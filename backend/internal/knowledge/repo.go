@@ -261,7 +261,7 @@ func (r *Repo) pointExists(ctx context.Context, tx pgx.Tx, userID, concept, poin
 
 // getPoint reads one cached point.
 func (r *Repo) getPoint(ctx context.Context, q pgx.Tx, userID, concept, point string) (PointState, error) {
-	rows, err := q.Query(ctx, pointSelect+` WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, userID, concept, point)
+	rows, err := q.Query(ctx, pointSelect+` WHERE s.user_id = $1 AND s.concept_key = $2 AND s.point_key = $3`, userID, concept, point)
 	if err != nil {
 		return PointState{}, fmt.Errorf("get point: %w", err)
 	}
@@ -275,20 +275,25 @@ func (r *Repo) getPoint(ctx context.Context, q pgx.Tx, userID, concept, point st
 	return pts[0], nil
 }
 
-const pointSelect = `SELECT concept_key, point_key, label, cluster_key, ref, level, status, miss_streak, hits, misses,
-       COALESCE(last_err_type, ''), COALESCE(last_err_sig, ''), rollup, last_seen_at FROM user_concept_state`
+const pointSelect = `SELECT s.concept_key, s.point_key, s.label, s.cluster_key, s.ref, s.level, s.status, s.miss_streak, s.hits, s.misses,
+       COALESCE(s.last_err_type, ''), COALESCE(s.last_err_sig, ''), s.rollup, s.last_seen_at, COALESCE(i.interval_days, 1), i.due_at
+  FROM user_concept_state s
+  LEFT JOIN srs_items i ON i.user_id = s.user_id AND i.subject_type = 'point' AND i.subject_id = s.concept_key || '/' || s.point_key`
 
 func scanPoint(row pgx.CollectableRow) (PointState, error) {
 	var p PointState
 	var status string
-	var seen *time.Time
+	var seen, due *time.Time
 	if err := row.Scan(&p.ConceptKey, &p.PointKey, &p.Label, &p.ClusterKey, &p.Ref, &p.Level, &status,
-		&p.MissStreak, &p.Hits, &p.Misses, &p.LastErrType, &p.LastErrSig, &p.Rollup, &seen); err != nil {
+		&p.MissStreak, &p.Hits, &p.Misses, &p.LastErrType, &p.LastErrSig, &p.Rollup, &seen, &p.IntervalDays, &due); err != nil {
 		return PointState{}, fmt.Errorf("scan point: %w", err)
 	}
 	p.Status = Status(status)
 	if seen != nil {
 		p.LastSeenAt = *seen
+	}
+	if due != nil {
+		p.DueAt = *due
 	}
 	return p, nil
 }
@@ -297,14 +302,14 @@ func scanPoint(row pgx.CollectableRow) (PointState, error) {
 // status "" matches every status.
 func (r *Repo) ListPoints(ctx context.Context, userID, concept string, status Status, limit, offset int) ([]PointState, error) {
 	var sb strings.Builder
-	sb.WriteString(pointSelect + ` WHERE user_id = $1 AND concept_key = $2`)
+	sb.WriteString(pointSelect + ` WHERE s.user_id = $1 AND s.concept_key = $2`)
 	args := []any{userID, concept}
 	if status != "" {
 		args = append(args, string(status))
-		sb.WriteString(fmt.Sprintf(` AND status = $%d`, len(args)))
+		sb.WriteString(fmt.Sprintf(` AND s.status = $%d`, len(args)))
 	}
 	args = append(args, limit, offset)
-	sb.WriteString(fmt.Sprintf(` ORDER BY ref LIMIT $%d OFFSET $%d`, len(args)-1, len(args)))
+	sb.WriteString(fmt.Sprintf(` ORDER BY s.ref LIMIT $%d OFFSET $%d`, len(args)-1, len(args)))
 	rows, err := r.pool.Query(ctx, sb.String(), args...)
 	if err != nil {
 		return nil, fmt.Errorf("list points: %w", err)

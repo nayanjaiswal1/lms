@@ -15,6 +15,7 @@ import (
 	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/interviewprep"
+	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/mistakes"
 	"github.com/mindforge/backend/internal/paths"
@@ -55,6 +56,9 @@ type mcpTool struct {
 	// permission gate (any active member). An empty value is a registration
 	// bug and is denied (see toolPermitted).
 	Permission string
+	// Feature, when set, is the feature flag gating this tool; otherwise the
+	// scope's flag (scopeFeature) applies.
+	Feature string
 	// Destructive tools delete or clear user data: callTool refuses them until
 	// the caller re-sends the call with confirm=true, so a model can't wipe
 	// data without surfacing it to the user first.
@@ -805,20 +809,54 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_learning_context",
-		Description: "Call this FIRST at the start of an open-ended conversation about the student's courses, practice, or progress, in any subject. Skip it when the request is a targeted write (save/update one problem, mistake or note): go straight to the write tools. Returns their enrolled courses with completion percentages, their most recent lesson reflections (what they recently understood or struggled with, across every course), and today_plan: for each learning path they follow, the current day's items, plus paused, paused_since and days_behind when the path is waiting on an unfinished day (nothing piles up and nothing resets), and items the student chose to move on from as carried-over. This exists so the student never has to re-explain their level, recent mistakes, or what they were last working on — check here before asking them to recap.",
+		Description: "Call this FIRST at the start of an open-ended conversation about the student's courses, practice, or progress, in any subject. Skip it when the request is a targeted write (save/update one problem, mistake or note): go straight to the write tools. With knowledge memory on it returns a session plan of 3-5 targets t:[{r,c,p,l,m,e?,s?,ru?}] (r point ref, c concept, p point, l level, m status, e error type, s error signature): teach those first, then record every assessed point with record_knowledge. Pass the returned etag as since; {nc:1} means nothing changed. Optional: topic narrows the concepts; vet_questions:[{q}] lists questions you plan to ask and vet marks the ones already asked (rep) with lvl_next to ask instead; cursor continues when next is set. mode returning adds cl, a cluster summary. Without it, or for a student with no recorded points and no arguments, it returns their enrolled courses with completion percentages, recent lesson reflections, and today_plan: the current day's items per learning path (paused, paused_since, days_behind when waiting on an unfinished day, and carried-over items). This exists so the student never has to re-explain their level, recent mistakes, or what they were last working on.",
 		Scope:       ScopeCoursesRead,
 		Permission:  permActiveMember,
-		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			lc, err := rt.coursesSvc.GetLearningContext(ctx, id.OrgID, id.UserID)
-			if err != nil {
-				return nil, err
-			}
-			plan, err := rt.pathsRepo.TodayPlan(ctx, id.OrgID, id.UserID, time.Now())
-			if err != nil {
-				return nil, err
-			}
-			return learningContext{LearningContext: lc, TodayPlan: plan}, nil
+		InputSchema: map[string]any{"type": "object", "properties": map[string]any{
+			"topic":         map[string]any{"type": "string", "description": "Optional concept key or prefix to plan for."},
+			"since":         map[string]any{"type": "string", "description": "The etag of your last plan; returns {nc:1} when nothing changed."},
+			"cursor":        map[string]any{"type": "integer", "description": "Offset into the ranked list, from a previous next."},
+			"vet_questions": map[string]any{"type": "array", "description": "Questions you plan to ask, to check for repeats.", "items": map[string]any{"type": "object", "properties": map[string]any{"q": map[string]any{"type": "string"}, "c": map[string]any{"type": "string"}, "p": map[string]any{"type": "string"}}, "required": []string{"q"}}},
+		}},
+		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			return rt.sessionContext(ctx, id, args)
+		},
+	},
+	{
+		Name:        "record_knowledge",
+		Description: "Record what the student showed in this exchange, once per exchange, after you assess it: items:[{c concept, label (the point, max 60 chars), outcome hit|miss|taught, level 0-5, score? 0-100, err_type?, sig? (max 120 chars, the error in your words, never the student's text), q? (the question asked)}], up to 20. idem_key makes a retry safe; undo=true with the same idem_key reverts the call. Returns res:[{r,l_next,due,m}]: ask the next question for that point at l_next. Limited to 30 calls a minute. Mistakes in written work still go through log_mistake.",
+		Scope:       ScopeSignals,
+		Permission:  srs.PermUse,
+		Feature:     featureKnowledge,
+		InputSchema: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"items": map[string]any{
+					"type": "array", "maxItems": knowledge.MaxBatchItems,
+					"items": map[string]any{
+						"type": "object",
+						"properties": map[string]any{
+							"c":        map[string]any{"type": "string", "description": "Concept key, e.g. \"go/concurrency\"."},
+							"p":        map[string]any{"type": "string", "description": "Point key hint; used as the label when label is absent."},
+							"label":    map[string]any{"type": "string", "description": "The knowledge point, max 60 characters."},
+							"outcome":  map[string]any{"type": "string", "enum": []string{"hit", "miss", "taught"}},
+							"score":    map[string]any{"type": "integer", "minimum": 0, "maximum": 100},
+							"level":    map[string]any{"type": "integer", "minimum": 0, "maximum": knowledge.LevelMax},
+							"err_type": map[string]any{"type": "string", "enum": []string{"misconception", "forgot", "confused", "syntax", "edge_case", "other"}},
+							"sig":      map[string]any{"type": "string", "description": "Short error signature, max 120 characters."},
+							"q":        map[string]any{"type": "string", "description": "The question asked; only a fingerprint is stored."},
+						},
+						"required": []string{"c", "outcome", "level"},
+					},
+				},
+				"idem_key": map[string]any{"type": "string", "description": "Unique per call (max 100 characters); reuse it to retry or undo."},
+				"undo":     map[string]any{"type": "boolean", "description": "Revert every item recorded under idem_key."},
+			},
+			"required": []string{"idem_key"},
+		},
+		TargetType: "knowledge_points",
+		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			return rt.recordKnowledge(ctx, id, args)
 		},
 	},
 	{
@@ -898,19 +936,35 @@ var tools = []mcpTool{
 				"context_tag": map[string]any{"type": "string", "description": "Optional — filter to one activity, e.g. journal-writing."},
 				"topic_tag":   map[string]any{"type": "string", "description": "Optional — only mistakes logged against this path item (problem/lesson)."},
 				"summary":     map[string]any{"type": "boolean", "description": "Return per-category counts and trend instead of the entries."},
+				"point_ref":   map[string]any{"type": "integer", "description": "Optional — only the mistakes behind this knowledge point (its r from get_learning_context)."},
+				"compact":     map[string]any{"type": "boolean", "description": "Short rows {id,c,t,o,s,d} (category, sub_topic, original, status, date) to save tokens."},
+				"limit":       map[string]any{"type": "integer", "description": "Max entries, default 20."},
 			},
 		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			if summary, _ := args["summary"].(bool); summary {
 				return rt.mistakesRepo.Summary(ctx, id.UserID, mistakes.ListFilter{PathID: optString(args, "path_id"), Subject: optString(args, "subject")})
 			}
-			return rt.mistakesRepo.List(ctx, id.UserID, mistakes.ListFilter{
+			entries, err := rt.mistakesRepo.List(ctx, id.UserID, mistakes.ListFilter{
 				Category:   optString(args, "category"),
 				ContextTag: optString(args, "context_tag"),
 				PathID:     optString(args, "path_id"),
 				TopicTag:   optString(args, "topic_tag"),
 				Subject:    optString(args, "subject"),
+				PointRef:   optIntPtr(args, "point_ref"),
+				Limit:      optInt(args, "limit", defaultMistakeLimit),
 			})
+			if err != nil {
+				return nil, err
+			}
+			if compact, _ := args["compact"].(bool); compact {
+				rows := make([]compactMistake, 0, len(entries))
+				for _, e := range entries {
+					rows = append(rows, compactMistake{ID: e.ID, C: e.Category, T: e.SubTopic, O: e.OriginalText, S: e.Status, D: e.CreatedAt.Format("2006-01-02")})
+				}
+				return rows, nil
+			}
+			return entries, nil
 		},
 	},
 	{
@@ -2816,6 +2870,9 @@ func (rt *Router) callerEntitlements(ctx context.Context, id mcpIdentity) ([]str
 // toolFeatureOn reports whether t's feature flag (if any) is in the entitled set.
 func toolFeatureOn(entitled []string, t mcpTool) bool {
 	key, gated := scopeFeature[t.Scope]
+	if t.Feature != "" {
+		key, gated = t.Feature, true
+	}
 	return !gated || slices.Contains(entitled, key)
 }
 

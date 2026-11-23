@@ -90,3 +90,40 @@ func RecordJobRun(handler, status string, duration time.Duration) {
 	jobRunsTotal.WithLabelValues(handler, status).Inc()
 	jobDurationSeconds.WithLabelValues(handler).Observe(duration.Seconds())
 }
+
+var (
+	knowledgeRepeatTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "mindforge_knowledge_repeat_total",
+		Help: "Recorded questions the learner had already been asked, by whether the level was the same.",
+	}, []string{"same_level"})
+
+	vetRepeatWarnTotal = promauto.NewCounter(prometheus.CounterOpts{
+		Name: "mindforge_vet_repeat_warn_total",
+		Help: "Planned questions flagged as repeats by get_learning_context vet_questions.",
+	})
+
+	knowledgeRecordTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "mindforge_knowledge_record_total",
+		Help: "Knowledge ledger rows recorded, by source channel.",
+	}, []string{"source"})
+
+	contextTokens = promauto.NewHistogram(prometheus.HistogramOpts{
+		Name:    "mindforge_context_tokens",
+		Help:    "Estimated tokens of a get_learning_context response.",
+		Buckets: []float64{5, 100, 300, 600, 900, 1200},
+	})
+)
+
+// KnowledgeRepeat counts a recorded question that was asked before.
+func KnowledgeRepeat(sameLevel bool) {
+	knowledgeRepeatTotal.WithLabelValues(strconv.FormatBool(sameLevel)).Inc()
+}
+
+// VetRepeatWarn counts one planned question flagged as a repeat.
+func VetRepeatWarn() { vetRepeatWarnTotal.Inc() }
+
+// KnowledgeRecorded counts one ledger row written by source.
+func KnowledgeRecorded(source string) { knowledgeRecordTotal.WithLabelValues(source).Inc() }
+
+// ContextTokens observes the size of one session-plan response.
+func ContextTokens(n int) { contextTokens.Observe(float64(n)) }

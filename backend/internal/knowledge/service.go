@@ -11,6 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mindforge/backend/internal/metrics"
 )
 
 const (
@@ -127,6 +129,17 @@ func (s *Service) Record(ctx context.Context, in RecordInput) (RecordResult, err
 		cluster = in.Concept
 	}
 
+	// A repeat is the same question asked again; sameLevel tells a stale ladder from a deliberate step up.
+	var prior askedAt
+	var repeat bool
+	if in.QFP != "" {
+		asked, err := s.repo.lastAsked(ctx, in.UserID, []string{in.QFP})
+		if err != nil {
+			return RecordResult{}, err
+		}
+		prior, repeat = asked[in.QFP], len(asked) > 0
+	}
+
 	var res RecordResult
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		key, err := s.repo.snap(ctx, tx, in.UserID, in.Concept, label)
@@ -165,6 +178,12 @@ func (s *Service) Record(ctx context.Context, in RecordInput) (RecordResult, err
 	})
 	if err != nil {
 		return RecordResult{}, fmt.Errorf("knowledge record: %w", err)
+	}
+	if !res.Duplicate {
+		metrics.KnowledgeRecorded(in.Source)
+		if repeat {
+			metrics.KnowledgeRepeat(prior.level == in.Level)
+		}
 	}
 	return res, nil
 }

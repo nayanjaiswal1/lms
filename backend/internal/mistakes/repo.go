@@ -4,9 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mindforge/backend/internal/knowledge"
 )
 
 type Repo struct {
@@ -144,6 +147,13 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Entry, 
 	}
 	if f.Subject != nil {
 		addFilter("subject =", *f.Subject)
+	}
+	if f.PointRef != nil {
+		// A mistake reaches the ledger as an attempt keyed "m:<mistake id>" (knowledge.IdemMistake).
+		addFilter("id::text IN (SELECT substr(a.idem_key, "+strconv.Itoa(len(knowledge.IdemMistake)+1)+`) FROM concept_attempts a
+			JOIN user_concept_state s ON s.user_id = a.user_id AND s.concept_key = a.concept_key AND s.point_key = a.point_key
+			WHERE a.user_id = $1 AND a.idem_key LIKE '`+knowledge.IdemMistake+`%' AND s.ref =`, *f.PointRef)
+		query += ")"
 	}
 	if f.From != nil {
 		addFilter("created_at >=", *f.From)

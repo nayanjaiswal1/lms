@@ -97,6 +97,8 @@ type ListFilter struct {
 	Subject    *string
 	From       *time.Time
 	To         *time.Time
+	// PointRef narrows to the mistakes behind one knowledge point (user_concept_state.ref).
+	PointRef *int
 	// Limit caps the returned rows; zero means DefaultListLimit.
 	Limit int
 }

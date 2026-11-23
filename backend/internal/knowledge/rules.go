@@ -502,14 +502,8 @@ func Rank(c Candidate, now time.Time) float64 {
 
 func clamp01(v float64) float64 { return max(0, min(1, v)) }
 
-// Select returns the points to review now, best first: ranked, never suppressed,
-// at most SessionTargets and never beyond what is left of the daily cap.
-func Select(cands []Candidate, p Prefs, reviewedToday int, now time.Time) []Candidate {
-	p = p.WithDefaults()
-	room := min(p.SessionTargets, p.DailyReviewCap-reviewedToday)
-	if room <= 0 {
-		return []Candidate{}
-	}
+// Ranked returns the non-suppressed candidates, best first.
+func Ranked(cands []Candidate, now time.Time) []Candidate {
 	ranked := make([]Candidate, 0, len(cands))
 	for _, c := range cands {
 		if c.Status != StatusSuppressed {
@@ -517,7 +511,21 @@ func Select(cands []Candidate, p Prefs, reviewedToday int, now time.Time) []Cand
 		}
 	}
 	sort.SliceStable(ranked, func(i, j int) bool { return Rank(ranked[i], now) > Rank(ranked[j], now) })
-	return ranked[:min(room, len(ranked))]
+	return ranked
+}
+
+// Room is how many points may still be asked now: SessionTargets, never beyond
+// what is left of the daily cap.
+func Room(p Prefs, reviewedToday int) int {
+	p = p.WithDefaults()
+	return max(min(p.SessionTargets, p.DailyReviewCap-reviewedToday), 0)
+}
+
+// Select returns the points to review now, best first: ranked, never suppressed,
+// at most Room.
+func Select(cands []Candidate, p Prefs, reviewedToday int, now time.Time) []Candidate {
+	ranked := Ranked(cands, now)
+	return ranked[:min(Room(p, reviewedToday), len(ranked))]
 }
 
 // NextIndex picks which of the still-unasked, rank-ordered candidates to ask
