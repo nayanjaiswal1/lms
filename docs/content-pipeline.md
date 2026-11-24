@@ -1,6 +1,6 @@
 # Content Pipeline
 
-Single current-state doc. First-party and tenant course content is authored as readable **bundle folders**, built into immutable digest-addressed bundles by `mf`, and served as **releases**. Planning history: `docs/content-pipeline-plan.md` (incl. "M9 as implemented"), `docs/content-pipeline-context.md`. The legacy markdown pipeline (`coursegen generate`, `content/courses/**.md`, `*.generated.sql` course fixtures) is deleted; git tag `pre-content-cutover` has it.
+Single current-state doc. First-party and tenant course content is authored as readable **bundle folders**, built into immutable digest-addressed bundles by `mf`, and served as **releases**. Planning history: issue #431. The legacy markdown pipeline (`coursegen generate`, `content/courses/**.md`, `*.generated.sql` course fixtures) is deleted; git tag `pre-content-cutover` has it.
 
 ## Architecture
 
