@@ -30,23 +30,6 @@ make dev-reset            # start containers, migrate, seed
 
 Dev login (password `Admin123!`): `admin@`, `orgadmin@`, `instructor@`, `mentor@`, `student@` + `mindforge.dev`.
 
-## Make Targets
-
-Full list in `Makefile`. Main ones:
-
-| Target | Does |
-|---|---|
-| `dev` / `dev-up` / `dev-down` | Start (fg / bg) / stop dev containers |
-| `dev-k3s` | Dev against the k3s box ([docs/dev-box-runbook.md](docs/dev-box-runbook.md)) |
-| `dev-reset` | Wipe volumes, start, migrate, seed |
-| `migrate` / `migrate-create name=x` / `seed` / `seed-courses` | DB migrations, fixtures, course bundles |
-| `backend` / `frontend` | Run Go server / Next.js dev server |
-| `test-backend` / `lint-frontend` | `go test ./...` / `bun run lint:strict` |
-| `build-backend` / `build-frontend` / `docker-build` | Builds |
-| `logs` / `psql` / `redis-cli` | Dev helpers |
-| `prod-deploy` / `prod-update` / `prod-down` / `prod-logs` | Single-server prod |
-| `prod-backup` / `prod-backup-full` / `prod-restore` / `prod-restore-drill` / `prod-migrate` | Prod data ops ([docs/backup-dr.md](docs/backup-dr.md)) |
-
 ## Layout
 
 ```
@@ -63,47 +46,21 @@ docs/          Per-domain design docs (index: docs/README.md)
 docker-compose.{dev,prod,ideapad,labhost}.yml, Caddyfile, Dockerfile.caddy, Makefile, ENV_VARS.md, .env.example, .env.prod.example
 ```
 
-## Migrations
-
-Plain SQL in `backend/db/migrations/`, numbered. `make migrate-create name=add_x` creates `NNN_add_x.sql` + `.down.sql`.
-
-- Never edit an applied migration.
-- Every up has a down.
-- `schema_migrations` tracks applied files.
-
 ## Environment Variables
 
 All variables documented in [`.env.example`](.env.example), [`backend/.env.example`](backend/.env.example), [`frontend/.env.example`](frontend/.env.example), and [`ENV_VARS.md`](ENV_VARS.md).
 
-## Production (single server)
+## Where to look
 
-Caddy handles HTTPS; only 80/443 are public. Needs Docker + Compose v2 and a domain pointing at the server.
-
-```bash
-cp .env.prod.example .env.prod   # fill every value
-make prod-deploy                 # build, create mindforge-labs network, start, wait for health
-```
-
-- `scripts/deploy-prod.sh` refuses placeholder values.
-- `NEXT_PUBLIC_*` vars are baked at build time: rebuild after changing.
-- Piston runs `privileged: true`. Use only on infrastructure you control.
-- Back up the named volumes before any `docker compose down -v`.
-
-## Kubernetes
-
-`k8s/` deploys the same stack to a cluster (domain setup: [docs/public-domain.md](docs/public-domain.md); full rebuild: [docs/rebuild-from-scratch.md](docs/rebuild-from-scratch.md)). Lab sandboxes run as Pods (`LABS_RUNTIME=kubernetes`, default `docker`). Local test: [docs/local-k3s-dev.md](docs/local-k3s-dev.md).
-
-Needs: Gateway API + implementation (e.g. Traefik), cert-manager with Gateway API and a `letsencrypt-prod` ClusterIssuer, a registry, a domain, `kubectl`, `helm`.
-
-```bash
-cp k8s/secrets.env.example k8s/secrets.prod.env   # fill in
-# set domain in k8s/chart/mindforge/values-prod.yaml (or pass DOMAIN=...)
-REGISTRY=ghcr.io/youruser bash scripts/build-push-k8s-images.sh
-IMAGE_REGISTRY=ghcr.io/youruser IMAGE_TAG=<tag printed above> bash scripts/deploy-k8s.sh prod
-```
-
-Limitations:
-- Under k8s, lab `setup_script` runs as the image's default user, not root.
-- Piston needs a privileged Pod. If forbidden (GKE Autopilot etc.), set `piston.enabled: false` in the values file and set `config.PISTON_URL` to an external instance.
-- Postgres/Redis/MinIO run in-cluster as StatefulSets. Swap for managed services via `DATABASE_URL` / `REDIS_URL` / `MINIO_*`.
-- Lab pod egress is not restricted beyond `k8s/base/networkpolicy-labs.yaml`.
+| Need | Go to |
+|---|---|
+| Doc index (all domains) | [docs/README.md](docs/README.md) |
+| Make targets | [docs/make-targets.md](docs/make-targets.md) |
+| DB migrations | [docs/migrations.md](docs/migrations.md) |
+| Environment variables | [ENV_VARS.md](ENV_VARS.md), `.env.example`, `backend/.env.example`, `frontend/.env.example` |
+| Deploy: single server | [docs/deploy-single-server.md](docs/deploy-single-server.md) |
+| Deploy: Kubernetes | [docs/deploy-kubernetes.md](docs/deploy-kubernetes.md), local: [docs/local-k3s-dev.md](docs/local-k3s-dev.md) |
+| Releases, rollback | [docs/release.md](docs/release.md) |
+| Backups, DR | [docs/backup-dr.md](docs/backup-dr.md) |
+| Course content pipeline | [docs/content-pipeline.md](docs/content-pipeline.md) |
+| Coding rules (humans + AI) | [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md) |
