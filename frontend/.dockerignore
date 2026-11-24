@@ -4,3 +4,10 @@ node_modules
 *.log
 .git
 .env*
+.pnpm-store
+.vercel
+.vscode
+AGENTS.md
+CLAUDE.md
+Dockerfile
+.dockerignore
