@@ -137,6 +137,14 @@ pipeline {
           env.RUN_LAB_VERIFY = (!polled || changed.contains('labs=true')).toString()
           env.RUN_FRONTEND_CHECK = (!polled || changed.contains('frontend=true')).toString()
           env.SKIP_BUILD = (polled && changed.contains('docs_only=true')).toString()
+          // GitHub Actions' `ci` workflow already ran the same go test / type-check / lint on this commit: take its word for it
+          // (scripts/ci-gh-handshake.sh; any doubt prints proven=false and the tests below run here as before).
+          if (polled && env.SKIP_BUILD != 'true' && (env.RUN_BACKEND_TEST == 'true' || env.RUN_FRONTEND_CHECK == 'true')) {
+            def proven = withCredentials([usernamePassword(credentialsId: 'github-repo', usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')]) {
+              sh(script: 'bash scripts/ci-gh-handshake.sh', returnStdout: true).trim().contains('proven=true')
+            }
+            if (proven) { env.RUN_BACKEND_TEST = 'false'; env.RUN_FRONTEND_CHECK = 'false' }
+          }
           if (env.SKIP_BUILD == 'true') { currentBuild.description = 'docs/CI-only change: nothing built or deployed' }
         }
       }
