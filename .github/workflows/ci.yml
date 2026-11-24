@@ -135,8 +135,9 @@ jobs:
           git fetch --depth=1 origin "${{ github.base_ref }}"
           bash scripts/lint-lab-blocks.sh FETCH_HEAD
 
+  # PR-only: the merged tree is what the PR already scanned. New CVEs in unchanged code are the nightly workflow's job.
   secrets:
-    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
     runs-on: [self-hosted, linux]
     permissions:
       contents: read
@@ -153,10 +154,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # Builds the production images and fails on fixable CRITICAL/HIGH CVEs. Accepted CVEs go in .trivyignore
-  # (one ID per line, each with a comment saying why and until when).
+  # (one ID per line, each with a comment saying why and until when). PR-only; master is re-scanned nightly (nightly.yml).
   image-scan:
     needs: changes
-    if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true') && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
+    if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true') && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
     runs-on: [self-hosted, linux]
     strategy:
       fail-fast: false
