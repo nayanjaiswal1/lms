@@ -97,8 +97,17 @@ spec:
         - name: minio
           port: 9000
 
+    # FT-02: under a traffic spike the frontend's single Node process queues
+    # SSR renders instead of shedding load, so a slow render used to hang the
+    # client up to the browser's own timeout (~20s observed). Bounding it here
+    # turns that hang into a fast 504 instead. Not applied to /api, /oauth,
+    # /mcp or /.well-known above: those carry SSE/long-poll responses (LLM
+    # chat, labs) that legitimately run longer than any page render should.
     - matches:
         - path: { type: PathPrefix, value: / }
+      timeouts:
+        request: 8s
+        backendRequest: 8s
       backendRefs:
         - name: frontend
           port: 3000
