@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useEditor, EditorContent } from "@tiptap/react";
 import type { JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -28,16 +29,38 @@ export function PathNoteEditorInner({ topicTag, initialContent, editable, bare, 
   const [status, setStatus] = useState<SaveStatus>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const router = useRouter();
+  const pending = useRef<JSONContent | null>(null);
+  const savedSincePageData = useRef(false);
+
   async function save(content: JSONContent) {
     setStatus("saving");
     const result = await updateProgressNotesAction(topicTag, content);
     setStatus(result.ok ? "saved" : "error");
-    if (!result.ok) toast.error(result.error ?? "Couldn't save your note.");
+    if (result.ok) savedSincePageData.current = true;
+    else toast.error(result.error ?? "Couldn't save your note.");
   }
 
   function scheduleSave(content: JSONContent) {
+    pending.current = content;
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void save(content), AUTOSAVE_DEBOUNCE_MS);
+    timer.current = setTimeout(() => {
+      pending.current = null;
+      void save(content);
+    }, AUTOSAVE_DEBOUNCE_MS);
+  }
+
+  // Leaving the note: save what is waiting, then re-read the page data once so the other views (notes-only,
+  // insights) see the new text. Autosaves themselves never refresh the page.
+  async function settle() {
+    if (timer.current) clearTimeout(timer.current);
+    const waiting = pending.current;
+    pending.current = null;
+    if (waiting) await save(waiting);
+    if (savedSincePageData.current) {
+      savedSincePageData.current = false;
+      router.refresh();
+    }
   }
 
   // TipTap's useEditor keeps the editor's own editable state when options change, so the prop alone never
@@ -53,6 +76,7 @@ export function PathNoteEditorInner({ topicTag, initialContent, editable, bare, 
       onChange?.(e.getJSON());
       scheduleSave(e.getJSON());
     },
+    onBlur: () => void settle(),
   });
 
   if (!editor) {

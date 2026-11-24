@@ -28,5 +28,4 @@ Subject = `cluster_key`, concept = `concept_key` in `user_concept_state`. No new
 ## Not built yet
 
 - Path-item revisions in the timeline. (Timeline strip is built: top of `/learning/subjects`.)
-- Merging the existing duplicate paths: `scripts/similar-paths-report.sql` (read-only) lists them.
-- Ideapad log analysis (ideapad was unreachable, Tailscale off).
+- Per-call MCP history beyond logs: each `/mcp` tool call now logs `mcpconnect: tool call` (tool, status, duration, args hash, `repeat`), but nothing is stored in a table.
