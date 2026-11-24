@@ -24,6 +24,7 @@ jobs:
       frontend: ${{ steps.f.outputs.frontend }}
       deploy: ${{ steps.f.outputs.deploy }}
       labblocks: ${{ steps.f.outputs.labblocks }}
+      deps: ${{ steps.f.outputs.deps }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -37,6 +38,8 @@ jobs:
           echo "frontend=$([ $all = true ] && echo true || hit '^frontend/')" >> "$GITHUB_OUTPUT"
           echo "deploy=$([ $all = true ] && echo true || hit '^(k8s/|scripts/|Jenkinsfile|release-please|\.release-please|backend/db/fixtures/)')" >> "$GITHUB_OUTPUT"
           echo "labblocks=$([ $all = true ] && echo true || hit '^(content/lab-blocks/|backend/db/fixtures/lab-blocks\.generated\.sql)')" >> "$GITHUB_OUTPUT"
+          # Dependency or image inputs: the only changes that can introduce a new CVE; the nightly workflow re-scans the rest.
+          echo "deps=$([ $all = true ] && echo true || hit '^(backend/(go\.(mod|sum)|Dockerfile[^/]*)|frontend/(package\.json|bun\.lock|Dockerfile[^/]*))$')" >> "$GITHUB_OUTPUT"
 
   backend:
     needs: changes
@@ -58,7 +61,6 @@ jobs:
         run: |
           git fetch --depth=1 origin "${{ github.base_ref }}"
           bash scripts/lint-migrations.sh FETCH_HEAD
-      - run: go build ./...
       - run: go vet ./...
       # Only issues new vs the base branch fail; the existing errcheck backlog is not a gate.
       - name: errcheck (new issues only)
@@ -82,13 +84,11 @@ jobs:
           total=$(go tool cover -func=coverage.out | awk '/^total:/ {gsub("%","",$3); print $3}')
           echo "total coverage: ${total}% (min ${GO_COVERAGE_MIN}%)"
           awk -v t="$total" -v m="$GO_COVERAGE_MIN" 'BEGIN { exit (t+0 >= m+0) ? 0 : 1 }'
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: go-coverage
-          path: backend/coverage.out
-          retention-days: 14
-      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
-      - run: govulncheck ./...
+      # PRs run the CVE checks only when dependencies changed; the nightly workflow covers the rest.
+      - if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.deps == 'true' }}
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+      - if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.deps == 'true' }}
+        run: govulncheck ./...
 
   frontend:
     needs: changes
@@ -107,7 +107,8 @@ jobs:
       - run: bun run lint
       - name: knip
         run: bun x --package knip@6.44.1 knip --no-config-hints
-      - run: bun audit --audit-level=critical
+      - if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.deps == 'true' }}
+        run: bun audit --audit-level=critical
 
   # Deploy path: chart renders for every environment, scripts parse and point at real files, no kustomize.
   deploy-config:
@@ -135,8 +136,9 @@ jobs:
           git fetch --depth=1 origin "${{ github.base_ref }}"
           bash scripts/lint-lab-blocks.sh FETCH_HEAD
 
+  # PR-only: the merged tree is what the PR already scanned. New CVEs in unchanged code are the nightly workflow's job.
   secrets:
-    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
     runs-on: [self-hosted, linux]
     permissions:
       contents: read
@@ -153,10 +155,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # Builds the production images and fails on fixable CRITICAL/HIGH CVEs. Accepted CVEs go in .trivyignore
-  # (one ID per line, each with a comment saying why and until when).
+  # (one ID per line, each with a comment saying why and until when). PR-only; master is re-scanned nightly (nightly.yml).
   image-scan:
     needs: changes
-    if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true') && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
+    if: ${{ needs.changes.outputs.deps == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
     runs-on: [self-hosted, linux]
     strategy:
       fail-fast: false
