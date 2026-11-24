@@ -73,9 +73,9 @@ func (c DirCache) Put(_ context.Context, key string, r *Result) error {
 	if err != nil {
 		return fmt.Errorf("dir cache: %w", err)
 	}
-	defer os.Remove(tmp.Name())
+	defer func() { _ = os.Remove(tmp.Name()) }() // best-effort: gone after a successful rename
 	if _, err := tmp.Write(raw); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return fmt.Errorf("dir cache write: %w", err)
 	}
 	if err := tmp.Close(); err != nil {
