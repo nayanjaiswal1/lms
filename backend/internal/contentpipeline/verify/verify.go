@@ -39,6 +39,9 @@ type Options struct {
 	// runtime (lab images) it ran on.
 	Cache     Cache
 	RuntimeID string
+	// LabCache keeps each passed container lab under LabKey, so editing one lab of a large
+	// bundle re-runs only that lab. Needs RuntimeID; ignored for tenant bundles (untrusted).
+	LabCache Cache
 	// Tenant verifies an untrusted tenant bundle under invariant 5: every lab
 	// must have a gradable task and be proven by a container run. Recipe labs
 	// are failures and the only permitted skip is a code lab (graded by the
@@ -128,7 +131,7 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 	if !ok {
 		return nil, errors.New("verify.VerifyBundle: the runtime cannot start network-less sandboxes")
 	}
-	if opts.Cache != nil && opts.RuntimeID == "" {
+	if (opts.Cache != nil || opts.LabCache != nil) && opts.RuntimeID == "" {
 		return nil, errors.New("verify.VerifyBundle: a cache needs a runtime id")
 	}
 	if len(opts.Seeds) == 0 {
@@ -171,6 +174,20 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 		case !hasGradableTask(spec):
 			lr.Skipped = "no task has a verification_script"
 		default:
+			labKey, useLabCache := "", opts.LabCache != nil && !opts.Tenant
+			if useLabCache {
+				var kerr error
+				if labKey, kerr = LabKey(spec, opts.Seeds, opts.RuntimeID); kerr != nil {
+					return nil, fmt.Errorf("verify.VerifyBundle: lab %s: %w", ml.StableKey, kerr)
+				}
+				_, hit, gerr := opts.LabCache.Get(ctx, labKey)
+				if gerr != nil {
+					return nil, fmt.Errorf("verify.VerifyBundle: lab cache get: %w", gerr)
+				}
+				if hit {
+					break // a passed lab: lr has no failures and no skip
+				}
+			}
 			fails, err := verifyContainerLab(ctx, rt, iso, spec, opts.Seeds)
 			if ctx.Err() != nil {
 				return nil, fmt.Errorf("verify.VerifyBundle: lab %s: %w", ml.StableKey, ctx.Err())
@@ -180,6 +197,11 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 				fails = append(fails, fmt.Sprintf("sandbox could not run: %v", err))
 			}
 			lr.Failures = fails
+			if useLabCache && len(fails) == 0 {
+				if perr := opts.LabCache.Put(ctx, labKey, &Result{Labs: []LabResult{lr}}); perr != nil {
+					return nil, fmt.Errorf("verify.VerifyBundle: lab cache put: %w", perr)
+				}
+			}
 		}
 		res.Labs = append(res.Labs, lr)
 		if opts.OnLab != nil {
