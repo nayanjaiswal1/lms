@@ -1,13 +1,13 @@
 /** Sends one merged set of changes; resolves with whether the server saved them. */
 export type SendChanges<T> = (changes: Partial<T>) => Promise<{ ok: boolean; error?: string }>;
 
-interface DebouncedSaverOptions {
+interface DebouncedSaverOptions<T> {
   /** Quiet time after the last change before it is sent. */
   delayMs?: number;
   /** The longest the first change waits, however busy the user keeps it. */
   maxWaitMs?: number;
-  /** A send was rejected; the saver forgets what it believed was saved. */
-  onError?: (message: string) => void;
+  /** A send was rejected; the saver forgets what it believed was saved. `failed` is what that request held. */
+  onError?: (message: string, failed: Partial<T>) => void;
 }
 
 /**
@@ -27,7 +27,7 @@ export class DebouncedSaver<T extends object> {
 
   constructor(
     private readonly send: SendChanges<T>,
-    private readonly options: DebouncedSaverOptions = {},
+    private readonly options: DebouncedSaverOptions<T> = {},
   ) {
     this.delayMs = options.delayMs ?? 400;
     this.maxWaitMs = options.maxWaitMs ?? 2000;
@@ -93,9 +93,8 @@ export class DebouncedSaver<T extends object> {
       } else {
         // Not saved: the server's value is unknown again, so the next change is sent whatever it is.
         this.sent = {};
-        this.pending = {};
-        this.options.onError?.(result.error ?? "Couldn't save your changes.");
-        return;
+        // Changes queued while it was in flight are separate edits: they still go out.
+        this.options.onError?.(result.error ?? "Couldn't save your changes.", changes);
       }
     }
   }

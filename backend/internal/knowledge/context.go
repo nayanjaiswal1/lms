@@ -25,6 +25,7 @@ const (
 	maxCandidates = 200
 	maxClusters   = 8
 	keepClusters  = 3
+	keepSections  = 10
 	maxVetQ       = 20
 	dateLayout    = "2006-01-02"
 	// ModeNormal and ModeReturning are the two plan shapes.
@@ -54,6 +55,15 @@ type Cluster struct {
 	LastSeen string `json:"last_seen"`
 }
 
+// TopicInfo is what the learner already has under the requested topic: the
+// canonical concept, the titles of its sections (so the AI sends only the delta)
+// and the latest live miss.
+type TopicInfo struct {
+	C   string       `json:"c"`
+	Sec []string     `json:"sec"`
+	Lm  *LastMistake `json:"lm,omitempty"`
+}
+
 // Vet flags one planned question the learner has already been asked.
 type Vet struct {
 	I       int    `json:"i"` // index into the vet_questions the caller sent
@@ -64,12 +74,15 @@ type Vet struct {
 
 // Context is the session plan an AI client gets: a few targets, never the history.
 type Context struct {
-	Etag string    `json:"etag,omitempty"`
-	NC   int       `json:"nc,omitempty"` // 1: nothing changed since the caller's etag
-	Mode string    `json:"mode,omitempty"`
-	T    []Target  `json:"t"`
-	Cl   []Cluster `json:"cl,omitempty"`
-	Vet  []Vet     `json:"vet,omitempty"`
+	Etag  string     `json:"etag,omitempty"`
+	NC    int        `json:"nc,omitempty"` // 1: nothing changed since the caller's etag
+	Mode  string     `json:"mode,omitempty"`
+	T     []Target   `json:"t"`
+	Cl    []Cluster  `json:"cl,omitempty"`
+	Topic *TopicInfo `json:"topic,omitempty"`
+	Vet   []Vet      `json:"vet,omitempty"`
+	// Pat is the weekly snapshot cut to contextPatternCap per list; omitted when empty.
+	Pat  *Patterns `json:"patterns,omitempty"`
 	Next string    `json:"next,omitempty"`
 	// Empty: the learner has no points at all (not serialized; the caller may fall back).
 	Empty bool `json:"-"`
@@ -98,6 +111,7 @@ func (c *Context) fit(start int) {
 	if !over() {
 		return
 	}
+	c.Pat = nil
 	for i := range c.T {
 		c.T[i].Ru = ""
 	}
@@ -106,6 +120,11 @@ func (c *Context) fit(start int) {
 	}
 	if len(c.Cl) > keepClusters && over() {
 		c.Cl = c.Cl[:keepClusters]
+	}
+	if c.Topic != nil {
+		for len(c.Topic.Sec) > keepSections && over() {
+			c.Topic.Sec = c.Topic.Sec[:len(c.Topic.Sec)-1]
+		}
 	}
 	for len(c.T) > 1 && over() {
 		c.T = c.T[:len(c.T)-1]
@@ -129,7 +148,17 @@ func (s *Service) Context(ctx context.Context, req ContextRequest) (Context, err
 	if out.Vet, err = s.vet(ctx, req.UserID, req.Vet); err != nil {
 		return Context{}, err
 	}
-	pts, err := s.repo.dueCandidates(ctx, req.UserID, req.Topic)
+	topic := strings.TrimSpace(req.Topic)
+	if topic != "" {
+		if out.Topic, err = s.topicInfo(ctx, req.UserID, topic); err != nil {
+			return Context{}, err
+		}
+		if out.Topic != nil {
+			topic = out.Topic.C
+			out.Empty = false
+		}
+	}
+	pts, err := s.repo.dueCandidates(ctx, req.UserID, topic)
 	if err != nil {
 		return Context{}, err
 	}
@@ -160,11 +189,21 @@ func (s *Service) Context(ctx context.Context, req ContextRequest) (Context, err
 			return Context{}, err
 		}
 	}
+	pat, err := s.Patterns(ctx, req.UserID)
+	if err != nil {
+		return Context{}, err
+	}
+	if !pat.IsEmpty() {
+		capped := pat.capped(contextPatternCap)
+		out.Pat = &capped
+	}
 	sum, _ := json.Marshal(struct {
 		M  string
 		T  []Target
 		Cl []Cluster
-	}{out.Mode, out.T, out.Cl})
+		Tp *TopicInfo
+		Pt *Patterns
+	}{out.Mode, out.T, out.Cl, out.Topic, out.Pat})
 	h := sha256.Sum256(sum)
 	out.Etag = hex.EncodeToString(h[:6])
 	if req.Since != "" && req.Since == out.Etag {
@@ -317,4 +356,29 @@ func (r *Repo) lastAsked(ctx context.Context, userID string, fps []string) (map[
 		out[fp] = a
 	}
 	return out, rows.Err()
+}
+
+// topicInfo snaps the topic to the learner's concept and reads its sections and
+// last miss; nil when the learner has nothing under it (the topic stays a plain
+// prefix filter).
+func (s *Service) topicInfo(ctx context.Context, userID, topic string) (*TopicInfo, error) {
+	concept, err := s.repo.snapConcept(ctx, s.repo.pool, userID, topic)
+	if err != nil {
+		return nil, err
+	}
+	if concept == "" {
+		concept = topic
+	}
+	sec, err := s.repo.sectionTitles(ctx, s.repo.pool, userID, concept, true)
+	if err != nil {
+		return nil, err
+	}
+	lm, err := s.repo.lastMistake(ctx, s.repo.pool, userID, concept)
+	if err != nil {
+		return nil, err
+	}
+	if len(sec) == 0 && lm == nil {
+		return nil, nil
+	}
+	return &TopicInfo{C: concept, Sec: sec, Lm: lm}, nil
 }

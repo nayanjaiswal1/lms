@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -166,9 +167,12 @@ func (rt *Router) rpcToolsCall(w http.ResponseWriter, r *http.Request, req rpcRe
 		return
 	}
 
+	// Hash before callTool: resolvePathSlugs rewrites args in place.
+	start := time.Now()
+	hash := argsHash(params.Arguments)
 	resultJSON, err := rt.callTool(r.Context(), id, params.Name, params.Arguments)
+	rt.logCall(r.Context(), id, params.Name, hash, start, err)
 	if err != nil {
-		slog.Warn("mcpconnect: tool call failed", "tool", params.Name, "user_id", id.UserID, "error", err)
 		// Tool errors (bad args, missing scope, not enrolled) surface as a
 		// successful JSON-RPC response with isError=true, per the MCP spec —
 		// distinct from a transport-level JSON-RPC error, which would mean the

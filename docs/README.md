@@ -2,6 +2,7 @@
 
 Core: overview (vision, roles, tenancy, phases), auth, rbac (permission codes, engine), orgs, infrastructure (file tree, env vars, AI rules, payments, SSRF denylist), entitlements (plans, seats, quotas; partial)
 Learning: courses, learning (challenges, quiz, SM-2, certificates), labs, labs-audit (2026-10-08 runtime/security/capacity), paths (lists + roadmaps; authoring: paths-authoring-plan, paths-social-flow-plan [deferred]), public-path-presence-plan (guest progress, anonymous community stats, sign-in-free MCP + exported skill), learning-journal, captures, diary, activity, analytics, anonymous, interview, interview-experiences, interview-practice, design (system design canvas), wiki
+Subject notebook (concept pages, merge-on-write sections, interview timeline): subject-notebook-plan
 Collab: session-booking, project-workspace (replaces project-marketplace, which is history only)
 Knowledge memory (no-repeat adaptive learning, MCP write-back, fixed-mistake status): knowledge-memory-plan, knowledge-memory-context (session start file)
 Integrations: calendar-sync, entity-schedules-and-calendar-sync, ai-connector (MCP)

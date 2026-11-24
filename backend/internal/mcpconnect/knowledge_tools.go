@@ -2,6 +2,7 @@ package mcpconnect
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -24,7 +25,8 @@ const serverInstructions = `MindForge keeps a durable memory of what this studen
 2. Before asking a question, you may send it in vet_questions; entries with rep=true were already asked, so ask something new at lvl_next.
 3. After you assess an answer, call record_knowledge once per exchange with every point: outcome hit, miss or taught, level 0-5, and for misses an err_type and a short sig. Reuse one idem_key per call so a retry is safe; undo=true with the same idem_key reverts it.
 4. Teach the targets in order; do not re-explain a point whose m is mastered or known.
-5. Mistakes in written work still go through log_mistake.
+5. Before writing notes on a concept, call get_learning_context with topic: topic.sec lists the section titles already stored. Send only new ones in record_knowledge sections (concept, subject, [{kind,title,body}]); the server snaps the concept and skips repeats.
+6. Mistakes in written work still go through log_mistake.
 Keep labels under 60 characters and never paste the student's text into sig.`
 
 // sessionContext serves get_learning_context: the knowledge session plan for a
@@ -103,29 +105,71 @@ func (rt *Router) recordKnowledge(ctx context.Context, id mcpIdentity, args map[
 		return map[string]any{"undone": n}, nil
 	}
 	raw, _ := args["items"].([]any)
-	items := make([]knowledge.BatchItem, 0, len(raw))
-	for i, v := range raw {
-		m, ok := v.(map[string]any)
-		if !ok {
-			return nil, fmt.Errorf("items[%d] must be an object", i)
-		}
-		label := optStringOr(m, "label", optStringOr(m, "p", ""))
-		items = append(items, knowledge.BatchItem{
-			Concept: optStringOr(m, "c", ""),
-			Label:   label,
-			Outcome: knowledge.Outcome(optStringOr(m, "outcome", "")),
-			Score:   optIntPtr(m, "score"),
-			Level:   optInt(m, "level", 0),
-			ErrType: optStringOr(m, "err_type", ""),
-			Sig:     optStringOr(m, "sig", ""),
-			Q:       optStringOr(m, "q", ""),
-		})
-	}
-	res, err := rt.know.RecordBatch(ctx, id.UserID, id.OrgID, id.ConnectionID, key, items)
+	secs, err := knowledgeSections(args)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"res": res}, nil
+	if len(raw) == 0 && len(secs) == 0 {
+		return nil, fmt.Errorf("send items, sections or both")
+	}
+	out := map[string]any{}
+	if len(raw) > 0 {
+		items := make([]knowledge.BatchItem, 0, len(raw))
+		for i, v := range raw {
+			m, ok := v.(map[string]any)
+			if !ok {
+				return nil, fmt.Errorf("items[%d] must be an object", i)
+			}
+			label := optStringOr(m, "label", optStringOr(m, "p", ""))
+			items = append(items, knowledge.BatchItem{
+				Concept: optStringOr(m, "c", ""),
+				Label:   label,
+				Outcome: knowledge.Outcome(optStringOr(m, "outcome", "")),
+				Score:   optIntPtr(m, "score"),
+				Level:   optInt(m, "level", 0),
+				ErrType: optStringOr(m, "err_type", ""),
+				Sig:     optStringOr(m, "sig", ""),
+				Q:       optStringOr(m, "q", ""),
+			})
+		}
+		// Items go first: RecordBatch reverts its own partial writes on failure, so an error
+		// from either half leaves nothing saved.
+		res, err := rt.know.RecordBatch(ctx, id.UserID, id.OrgID, id.ConnectionID, key, items)
+		if err != nil {
+			return nil, err
+		}
+		out["res"] = res
+	}
+	if len(secs) > 0 {
+		added, err := rt.know.AddSections(ctx, knowledge.SectionsRequest{
+			UserID: id.UserID, ConnID: id.ConnectionID,
+			Subject: optStringOr(args, "subject", ""), Concept: optStringOr(args, "concept", ""), Sections: secs,
+		})
+		if err != nil {
+			if len(raw) > 0 {
+				if _, uerr := rt.know.UndoKey(ctx, id.UserID, key); uerr != nil {
+					err = errors.Join(err, fmt.Errorf("reverting items: %w", uerr))
+				}
+			}
+			return nil, err
+		}
+		out["sections"] = added
+	}
+	return out, nil
+}
+
+// knowledgeSections reads the optional sections array of record_knowledge.
+func knowledgeSections(args map[string]any) ([]knowledge.Section, error) {
+	raw, _ := args["sections"].([]any)
+	out := make([]knowledge.Section, 0, len(raw))
+	for i, v := range raw {
+		m, ok := v.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("sections[%d] must be an object", i)
+		}
+		out = append(out, knowledge.Section{Kind: optStringOr(m, "kind", ""), Title: optStringOr(m, "title", ""), Body: optStringOr(m, "body", "")})
+	}
+	return out, nil
 }
 
 // compactMistake is the short get_mistake_history row.

@@ -45,7 +45,9 @@ const (
 	HandlerSRSDailyUser   = "srs.daily_cards_user"
 
 	// One-time replay of the mistake log into the knowledge ledger (internal/knowledge).
-	HandlerKnowledgeBackfill = "knowledge.backfill"
+	HandlerKnowledgeBackfill     = "knowledge.backfill"
+	HandlerKnowledgePatterns     = "knowledge.patterns"
+	HandlerMistakeLabelsBackfill = "mistakes.labels_backfill"
 
 	// Weekly recap email (internal/weeklyrecap).
 	HandlerWeeklyRecap     = "weekly_recap.fanout"

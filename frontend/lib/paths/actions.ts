@@ -27,7 +27,8 @@ import type {
 } from "@/lib/server/paths";
 
 export async function createPathAction(input: CreatePathInput): Promise<ActionResult<LearningPath>> {
-  const result = await apiAction<LearningPath>("POST", "/api/paths", input);
+  // The person typed this name on purpose; the near-duplicate guard (force_new) is for the AI connector.
+  const result = await apiAction<LearningPath>("POST", "/api/paths", { ...input, force_new: true });
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
   return result;
 }
@@ -165,16 +166,14 @@ export async function updatePathSettingsAction(
 }
 
 // No revalidatePath: this autosaves every couple seconds while the user
-// types, and refreshing the whole items list mid-keystroke would remount
-// every note editor on the page (same reasoning as lib/wiki/actions.ts).
+// types, and revalidating re-runs the whole path page (items, preferences, daily log, buddies, mistakes) on
+// every save and remounts every note editor (same reasoning as lib/wiki/actions.ts). The editor refreshes the
+// page data once, when the user leaves the note (path-note-editor-inner.tsx).
 export async function updateProgressNotesAction(
   topicTag: string,
   notes: JSONContent,
 ): Promise<ActionResult<PathItem>> {
-  const result = await apiAction<PathItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, { notes });
-  // the notes-only view reads notes from the page data
-  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
-  return result;
+  return apiAction<PathItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, { notes });
 }
 
 // Saves the view (list/table) and/or grouping the user just picked on the path page, on their account, so the

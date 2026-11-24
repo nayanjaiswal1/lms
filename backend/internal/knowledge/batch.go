@@ -53,9 +53,10 @@ func itemQuality(it BatchItem) int {
 }
 
 // RecordBatch records up to MaxBatchItems events of one AI session. Retrying the
-// same idemKey is a no-op per item. Items are independent: the first failure stops
-// the batch and the already recorded ones stay (undo removes them).
-func (s *Service) RecordBatch(ctx context.Context, userID, orgID, connID, idemKey string, items []BatchItem) ([]BatchResult, error) {
+// same idemKey is a no-op per item. Input is validated before anything is written; if a
+// later write still fails, the items already recorded under idemKey are voided, so an
+// error means nothing was saved.
+func (s *Service) RecordBatch(ctx context.Context, userID, orgID, connID, idemKey string, items []BatchItem) (out []BatchResult, err error) {
 	if len(items) == 0 || len(items) > MaxBatchItems {
 		return nil, fmt.Errorf("%w: items must hold 1-%d entries", ErrInvalid, MaxBatchItems)
 	}
@@ -80,7 +81,14 @@ func (s *Service) RecordBatch(ctx context.Context, userID, orgID, connID, idemKe
 	if created+len(items) > MaxNewPointsPerDay {
 		return nil, fmt.Errorf("%w: daily limit of %d new points reached", ErrInvalid, MaxNewPointsPerDay)
 	}
-	out := make([]BatchResult, 0, len(items))
+	defer func() {
+		if err != nil {
+			if _, uerr := s.UndoKey(ctx, userID, idemKey); uerr != nil {
+				err = errors.Join(err, fmt.Errorf("reverting batch: %w", uerr))
+			}
+		}
+	}()
+	out = make([]BatchResult, 0, len(items))
 	for i, it := range items {
 		in := RecordInput{
 			UserID: userID, OrgID: orgID, Concept: strings.TrimSpace(it.Concept), Point: it.Label,

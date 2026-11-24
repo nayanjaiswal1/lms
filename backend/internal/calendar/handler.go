@@ -53,6 +53,10 @@ type eventRequest struct {
 	EntityID        *string  `json:"entity_id"`
 	RecurrenceRule  *string  `json:"recurrence_rule"`
 	Priority        *string  `json:"priority"`
+	Kind            *string  `json:"kind"`
+	Status          *string  `json:"status"`
+	Company         *string  `json:"company"`
+	Round           *string  `json:"round"`
 	AttendeeUserIDs []string `json:"attendee_user_ids"`
 }
 
@@ -130,7 +134,27 @@ func (req eventRequest) applyTo(base Event) (Event, error) {
 			base.Priority = req.Priority
 		}
 	}
+	if req.Kind != nil {
+		base.Kind = *req.Kind
+	}
+	if req.Status != nil {
+		base.Status = *req.Status
+	}
+	if req.Company != nil {
+		base.Company = emptyToNil(req.Company)
+	}
+	if req.Round != nil {
+		base.Round = emptyToNil(req.Round)
+	}
 	return base, nil
+}
+
+// emptyToNil maps "" to nil so a client can clear an optional text field.
+func emptyToNil(s *string) *string {
+	if s != nil && *s == "" {
+		return nil
+	}
+	return s
 }
 
 func errInvalidf(msg string) error {

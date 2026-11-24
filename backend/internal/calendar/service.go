@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/auth"
@@ -75,10 +76,43 @@ func normalizeAndValidateEvent(e Event) (Event, error) {
 			return Event{}, fmt.Errorf("%w: %v", ErrInvalid, err)
 		}
 	}
+	if e.Kind == "" {
+		e.Kind = KindOther
+	}
+	if !IsValidKind(e.Kind) {
+		return Event{}, fmt.Errorf("%w: kind must be one of interview, deadline, study, other", ErrInvalid)
+	}
+	if e.Status == "" {
+		e.Status = EventStatusScheduled
+	}
+	if !IsValidEventStatus(e.Status) {
+		return Event{}, fmt.Errorf("%w: status must be one of scheduled, done, passed, rejected, offer, cancelled", ErrInvalid)
+	}
+	for field, v := range map[string]*string{"company": e.Company, "round": e.Round} {
+		if v != nil && utf8.RuneCountInString(*v) > MaxLabelLen { // runes, like the DB length() CHECK
+			return Event{}, fmt.Errorf("%w: %s must be at most %d characters", ErrInvalid, field, MaxLabelLen)
+		}
+	}
 	if e.Priority != nil && *e.Priority != "" && !IsValidPriority(*e.Priority) {
 		return Event{}, fmt.Errorf("%w: priority must be one of low, medium, high, urgent", ErrInvalid)
 	}
 	return e, nil
+}
+
+// checkStatusChange guards the outcome status. Cancelling and restoring go through
+// DeleteEvent/RestoreEvent only (they also drive the series exclusion rules), and a
+// recurring master has one status for the whole series, so an outcome (done, passed,
+// rejected, offer) can only be set on a single occurrence. base is the stored row;
+// the zero Event for a create.
+func checkStatusChange(base, patch Event) error {
+	if (patch.Status == EventStatusCancelled) != (base.Status == EventStatusCancelled) {
+		return fmt.Errorf("%w: cancel or restore an event with delete or restore, not by setting status", ErrInvalid)
+	}
+	recurring := patch.RecurrenceParentID == nil && patch.RecurrenceRule != nil && *patch.RecurrenceRule != ""
+	if recurring && patch.Status != EventStatusScheduled && patch.Status != base.Status {
+		return fmt.Errorf("%w: a recurring series stays scheduled; set the outcome on one occurrence (scope=single with occurrence_starts_at)", ErrInvalid)
+	}
+	return nil
 }
 
 // CreateEvent validates and creates a new event. The creator is always
@@ -94,6 +128,9 @@ func normalizeAndValidateEvent(e Event) (Event, error) {
 func (s *Service) CreateEvent(ctx context.Context, e Event, attendeeUserIDs []string) (Event, error) {
 	e, err := normalizeAndValidateEvent(e)
 	if err != nil {
+		return Event{}, fmt.Errorf("calendar.CreateEvent: %w", err)
+	}
+	if err := checkStatusChange(Event{Status: EventStatusScheduled}, e); err != nil {
 		return Event{}, fmt.Errorf("calendar.CreateEvent: %w", err)
 	}
 
@@ -231,9 +268,18 @@ func (s *Service) UpdateEvent(ctx context.Context, orgID, eventID, callerID, sco
 		if occurrenceStartsAt == nil {
 			return Event{}, fmt.Errorf("%w: occurrence_starts_at is required when scope=single on a recurring event", ErrInvalid)
 		}
+		// The detached copy is a fresh standalone row: it starts scheduled and may take an outcome.
+		if patch.Status == EventStatusCancelled {
+			return Event{}, fmt.Errorf("%w: cancel an occurrence with delete (scope=single), not by setting status", ErrInvalid)
+		}
 		return s.detachOccurrence(ctx, orgID, base, *occurrenceStartsAt, patch)
 	}
 
+	// A series edit may keep the master's status; a detached row is not recurring (no rule), so it may take an outcome.
+	patch.RecurrenceParentID = base.RecurrenceParentID
+	if err := checkStatusChange(base, patch); err != nil {
+		return Event{}, fmt.Errorf("calendar.UpdateEvent: %w", err)
+	}
 	patch.ID = base.ID
 	updated, err := s.repo.Update(ctx, orgID, patch)
 	if err != nil {
@@ -265,6 +311,10 @@ func (s *Service) detachOccurrence(ctx context.Context, orgID string, base Event
 			EntityID:           patch.EntityID,
 			RecurrenceParentID: &base.ID,
 			Priority:           patch.Priority,
+			Kind:               patch.Kind,
+			Status:             patch.Status,
+			Company:            patch.Company,
+			Round:              patch.Round,
 		}
 		var txErr error
 		detached, txErr = s.repo.CreateDetachedTx(ctx, tx, detachedRow)
