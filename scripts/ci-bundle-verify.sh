@@ -7,7 +7,7 @@
 # Lab images: every image a bundle lab names is built here (docker's layer cache makes an unchanged one a no-op), so the
 # verified runtime is exactly lab-images/ at this commit.
 # BUNDLE_VERIFY_CACHE=<dir> (default ~/.cache/mindforge-bundle-verify; set empty to disable): passed results are kept per
-# bundle digest + runtime (mf verify --cache), so an unchanged course on an unchanged runtime is not re-run.
+# bundle digest + runtime, and each passed lab per its own content + runtime (mf verify --cache), so only edited labs re-run.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

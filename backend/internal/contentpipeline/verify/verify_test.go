@@ -151,6 +151,25 @@ func TestVerifyBundleCacheHitSkipsRuntime(t *testing.T) {
 	}
 }
 
+// A passed lab is cached on disk by its own content, so re-verifying (new process, no bundle cache) skips it.
+func TestVerifyBundleLabCacheSkipsPassedLab(t *testing.T) {
+	b, tr := labBundle(t)
+	rt := &fakeRT{}
+	opts := Options{LabCache: DirCache{Dir: t.TempDir()}, RuntimeID: "runtime-0001"}
+	if _, err := VerifyBundle(context.Background(), rt, b, tr, opts); err != nil {
+		t.Fatal(err)
+	}
+	first := rt.starts
+	res, err := VerifyBundle(context.Background(), rt, b, tr, opts)
+	if err != nil || !res.Passed() || rt.starts != first {
+		t.Fatalf("lab cache miss: starts %d -> %d, err %v", first, rt.starts, err)
+	}
+	opts.RuntimeID = "runtime-0002"
+	if _, err := VerifyBundle(context.Background(), rt, b, tr, opts); err != nil || rt.starts == first {
+		t.Fatalf("new runtime id must re-verify (starts %d, err %v)", rt.starts, err)
+	}
+}
+
 // A runtime that cannot cut the network must be refused, never run with it on.
 func TestVerifyBundleRequiresIsolation(t *testing.T) {
 	b, tr := labBundle(t)
