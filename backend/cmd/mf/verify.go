@@ -21,7 +21,7 @@ func runVerify(args []string) error {
 	in := fs.String("in", "", "bundle .tgz or course folder (required)")
 	out := fs.String("out", "", "write the result as JSON here (the attestation `mf publish --verify-result` reads)")
 	runtime := fs.String("runtime", "docker", "sandbox runtime (only docker)")
-	cacheDir := fs.String("cache", "", "directory of passed results keyed by bundle digest + runtime; a hit skips the run")
+	cacheDir := fs.String("cache", "", "directory of passed results keyed by bundle digest + runtime (whole bundle) and by lab content + runtime (each passed lab); a hit skips the run")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -62,10 +62,14 @@ func runVerify(args []string) error {
 		return err
 	}
 	rt := labs.NewDockerContainerService(profiles).WithRoutedValidation()
-	res, err := verify.VerifyBundle(ctx, rt, b, tree, verify.Options{
+	opts := verify.Options{
 		Cache: &verify.MemCache{}, RuntimeID: runtimeID,
 		OnLab: func(l verify.LabResult) { fmt.Printf("%-40s %s\n", l.Key, labStatus(l)) },
-	})
+	}
+	if *cacheDir != "" {
+		opts.LabCache = verify.DirCache{Dir: *cacheDir} // a changed bundle re-runs only its changed labs
+	}
+	res, err := verify.VerifyBundle(ctx, rt, b, tree, opts)
 	if err != nil {
 		return err
 	}

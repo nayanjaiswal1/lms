@@ -135,6 +135,7 @@ pipeline {
           def polled = currentBuild.getBuildCauses('hudson.triggers.SCMTrigger$SCMTriggerCause').size() > 0
           env.RUN_BACKEND_TEST = (!polled || changed.contains('backend=true')).toString()
           env.RUN_LAB_VERIFY = (!polled || changed.contains('labs=true')).toString()
+          env.RUN_BUNDLE_VERIFY = (!polled || changed.contains('bundles=true')).toString()
           env.RUN_FRONTEND_CHECK = (!polled || changed.contains('frontend=true')).toString()
           env.SKIP_BUILD = (polled && changed.contains('docs_only=true')).toString()
           // GitHub Actions' `ci` workflow already ran the same go test / type-check / lint on this commit: take its word for it
@@ -286,7 +287,7 @@ pipeline {
         // there with "sandbox exited before becoming ready". Recipe/code labs are skipped by the verifier and covered by
         // 'Lab artifacts' + 'Check labs'. Results are stashed for 'Publish content' (no graders in them).
         stage('Bundle verify') {
-          when { expression { isLocal() && env.RUN_LAB_VERIFY == 'true' } }
+          when { expression { isLocal() && env.RUN_BUNDLE_VERIFY == 'true' } }
           agent { label 'built-in' }
           steps {
             sh 'bash scripts/ci-bundle-verify.sh bundle-verify'
