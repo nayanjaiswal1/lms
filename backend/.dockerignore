@@ -8,3 +8,14 @@ server.exe
 coursegen
 coursegen_local.exe
 .git
+*.exe
+.env.bak*
+.ruff_cache
+__pycache__
+.air.toml
+.golangci.yml
+.deadcode-ignore
+tygo.yaml
+Dockerfile*
+.dockerignore
+**/*_test.go
