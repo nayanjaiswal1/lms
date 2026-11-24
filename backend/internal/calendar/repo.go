@@ -46,13 +46,13 @@ type rowScanner interface {
 
 const eventColumns = `id, org_id, created_by, event_type, title, notes, meeting_url,
 	starts_at, ends_at, all_day, visibility, group_id, course_id, entity_type, entity_id,
-	recurrence_rule, recurrence_parent_id, excluded_occurrences, status, completed_at, priority, created_at, updated_at`
+	recurrence_rule, recurrence_parent_id, excluded_occurrences, status, completed_at, priority, kind, company, round, created_at, updated_at`
 
 func scanEvent(row rowScanner) (Event, error) {
 	var e Event
 	err := row.Scan(&e.ID, &e.OrgID, &e.CreatedBy, &e.EventType, &e.Title, &e.Notes, &e.MeetingURL,
 		&e.StartsAt, &e.EndsAt, &e.AllDay, &e.Visibility, &e.GroupID, &e.CourseID, &e.EntityType, &e.EntityID,
-		&e.RecurrenceRule, &e.RecurrenceParentID, &e.ExcludedOccurrences, &e.Status, &e.CompletedAt, &e.Priority, &e.CreatedAt, &e.UpdatedAt)
+		&e.RecurrenceRule, &e.RecurrenceParentID, &e.ExcludedOccurrences, &e.Status, &e.CompletedAt, &e.Priority, &e.Kind, &e.Company, &e.Round, &e.CreatedAt, &e.UpdatedAt)
 	return e, err
 }
 
@@ -61,12 +61,12 @@ func (r *Repo) CreateTx(ctx context.Context, tx pgx.Tx, e Event) (Event, error) 
 	row := tx.QueryRow(ctx,
 		`INSERT INTO calendar_events (org_id, created_by, event_type, title, notes, meeting_url,
 		   starts_at, ends_at, all_day, visibility, group_id, course_id, entity_type, entity_id,
-		   recurrence_rule, recurrence_parent_id, priority)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+		   recurrence_rule, recurrence_parent_id, priority, kind, status, company, round)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
 		 RETURNING `+eventColumns,
 		e.OrgID, e.CreatedBy, e.EventType, e.Title, e.Notes, e.MeetingURL,
 		e.StartsAt, e.EndsAt, e.AllDay, e.Visibility, e.GroupID, e.CourseID, e.EntityType, e.EntityID,
-		e.RecurrenceRule, e.RecurrenceParentID, e.Priority)
+		e.RecurrenceRule, e.RecurrenceParentID, e.Priority, e.Kind, e.Status, e.Company, e.Round)
 	created, err := scanEvent(row)
 	if err != nil {
 		return Event{}, fmt.Errorf("calendar: create event: %w", err)
@@ -188,11 +188,13 @@ func (r *Repo) Update(ctx context.Context, orgID string, e Event) (Event, error)
 		`UPDATE calendar_events
 		 SET title = $1, notes = $2, meeting_url = $3, starts_at = $4, ends_at = $5,
 		     all_day = $6, visibility = $7, group_id = $8, course_id = $9,
-		     entity_type = $10, entity_id = $11, recurrence_rule = $12, priority = $13, updated_at = now()
-		 WHERE id = $14 AND org_id = $15
+		     entity_type = $10, entity_id = $11, recurrence_rule = $12, priority = $13,
+		     kind = $14, status = $15, company = $16, round = $17, updated_at = now()
+		 WHERE id = $18 AND org_id = $19
 		 RETURNING `+eventColumns,
 		e.Title, e.Notes, e.MeetingURL, e.StartsAt, e.EndsAt, e.AllDay, e.Visibility,
-		e.GroupID, e.CourseID, e.EntityType, e.EntityID, e.RecurrenceRule, e.Priority, e.ID, orgID)
+		e.GroupID, e.CourseID, e.EntityType, e.EntityID, e.RecurrenceRule, e.Priority,
+		e.Kind, e.Status, e.Company, e.Round, e.ID, orgID)
 	updated, err := scanEvent(row)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -210,12 +212,12 @@ func (r *Repo) CreateDetachedTx(ctx context.Context, tx pgx.Tx, e Event) (Event,
 	row := tx.QueryRow(ctx,
 		`INSERT INTO calendar_events (org_id, created_by, event_type, title, notes, meeting_url,
 		   starts_at, ends_at, all_day, visibility, group_id, course_id, entity_type, entity_id,
-		   recurrence_parent_id, priority)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+		   recurrence_parent_id, priority, kind, status, company, round)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
 		 RETURNING `+eventColumns,
 		e.OrgID, e.CreatedBy, e.EventType, e.Title, e.Notes, e.MeetingURL,
 		e.StartsAt, e.EndsAt, e.AllDay, e.Visibility, e.GroupID, e.CourseID, e.EntityType, e.EntityID,
-		e.RecurrenceParentID, e.Priority)
+		e.RecurrenceParentID, e.Priority, e.Kind, e.Status, e.Company, e.Round)
 	created, err := scanEvent(row)
 	if err != nil {
 		return Event{}, fmt.Errorf("calendar: create detached occurrence: %w", err)
@@ -400,7 +402,7 @@ func (r *Repo) ListRange(ctx context.Context, orgID, userID string, from, to tim
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+eventColumns+`
 		 FROM calendar_events ce
-		 WHERE ce.status = 'scheduled'
+		 WHERE ce.status <> 'cancelled'
 		   AND (
 		     (ce.recurrence_rule IS NULL AND ce.starts_at <= $3 AND COALESCE(ce.ends_at, ce.starts_at) >= $2)
 		     OR (ce.recurrence_rule IS NOT NULL AND ce.starts_at <= $3)

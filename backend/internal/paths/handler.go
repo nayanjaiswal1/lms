@@ -213,12 +213,16 @@ func (h *Handler) CreatePath(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	path, err := h.repo.CreatePath(r.Context(), claims.UserID, Slugify(req.Name), req)
+	res, err := h.repo.CreatePathUnique(r.Context(), claims.UserID, req)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, path)
+	status := http.StatusCreated
+	if !res.Created {
+		status = http.StatusOK
+	}
+	httputil.WriteJSON(w, status, res)
 }
 
 // GetPathPreview handles GET /api/paths/:slug — minimal metadata for the

@@ -97,6 +97,23 @@ func optString(args map[string]any, key string) *string {
 	return &v
 }
 
+// applyTimelineFields copies the optional kind/status/company/round args onto
+// e; enum validation happens in calendar.Service at the boundary.
+func applyTimelineFields(e *calendar.Event, args map[string]any) {
+	if v := optString(args, "kind"); v != nil {
+		e.Kind = *v
+	}
+	if v := optString(args, "status"); v != nil {
+		e.Status = *v
+	}
+	if v := optString(args, "company"); v != nil {
+		e.Company = v
+	}
+	if v := optString(args, "round"); v != nil {
+		e.Round = v
+	}
+}
+
 // argTime parses a required RFC3339 timestamp argument (e.g. "2026-08-01T15:00:00Z").
 func argTime(args map[string]any, key string) (time.Time, error) {
 	raw, err := argString(args, key)
@@ -638,7 +655,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "list_calendar_events",
-		Description: "List the student's calendar events within a date range.",
+		Description: "List the student's calendar events within a date range. Each event carries kind, status, company and round; pass kind to keep only one kind.",
 		Scope:       ScopeCalendarManage,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
@@ -646,6 +663,7 @@ var tools = []mcpTool{
 			"properties": map[string]any{
 				"from": map[string]any{"type": "string", "description": "RFC3339 start of range, e.g. 2026-08-01T00:00:00Z"},
 				"to":   map[string]any{"type": "string", "description": "RFC3339 end of range, e.g. 2026-08-31T23:59:59Z"},
+				"kind": map[string]any{"type": "string", "description": "Optional filter, one of: interview, deadline, study, other."},
 			},
 			"required": []string{"from", "to"},
 		},
@@ -658,12 +676,62 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			return rt.calendarSvc.ListRange(ctx, id.OrgID, id.UserID, from, to)
+			kind := ""
+			if v := optString(args, "kind"); v != nil {
+				kind = *v
+			}
+			if kind != "" && !calendar.IsValidKind(kind) {
+				return nil, fmt.Errorf("kind must be one of interview, deadline, study, other")
+			}
+			events, err := rt.calendarSvc.ListRange(ctx, id.OrgID, id.UserID, from, to)
+			if err != nil || kind == "" {
+				return events, err
+			}
+			kept := make([]calendar.Event, 0, len(events))
+			for _, e := range events {
+				if e.Kind == kind {
+					kept = append(kept, e)
+				}
+			}
+			return kept, nil
+		},
+	},
+	{
+		Name:        "get_timeline",
+		Description: "Compact daily feed of the student's interviews, deadlines and study events (with status), due revisions and recent notebook/attempt activity, oldest first, capped to a token budget. Defaults to the last 7 and next 14 days; pass kind to keep only calendar events of that kind.",
+		Scope:       ScopeCalendarManage,
+		Permission:  permActiveMember,
+		InputSchema: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"from": map[string]any{"type": "string", "description": "Optional RFC3339 start, e.g. 2026-08-01T00:00:00Z"},
+				"to":   map[string]any{"type": "string", "description": "Optional RFC3339 end"},
+				"kind": map[string]any{"type": "string", "description": "Optional calendar-event kind: interview, deadline, study, other."},
+			},
+		},
+		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			var from, to time.Time
+			var err error
+			if optString(args, "from") != nil {
+				if from, err = argTime(args, "from"); err != nil {
+					return nil, err
+				}
+			}
+			if optString(args, "to") != nil {
+				if to, err = argTime(args, "to"); err != nil {
+					return nil, err
+				}
+			}
+			kind := ""
+			if v := optString(args, "kind"); v != nil {
+				kind = *v
+			}
+			return rt.timeline.Get(ctx, id.OrgID, id.UserID, from, to, kind)
 		},
 	},
 	{
 		Name:        "save_calendar_event",
-		Description: "Create or update an event on the student's calendar (e.g. a study reminder or deadline). Without event_id a new event is created; with event_id that existing event the student owns or can edit is updated (for a recurring event, the whole series; event_type is ignored on update).",
+		Description: "Create or update an event on the student's calendar (e.g. a study reminder, deadline or interview). Without event_id a new event is created; with event_id that existing event the student owns or can edit is updated (for a recurring event, the whole series; event_type is ignored on update).",
 		Scope:       ScopeCalendarManage,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
@@ -676,6 +744,10 @@ var tools = []mcpTool{
 				"notes":      map[string]any{"type": "string"},
 				"event_type": map[string]any{"type": "string", "description": "Create only. One of: custom, task, deadline. Defaults to custom."},
 				"priority":   map[string]any{"type": "string", "description": "Task priority, one of: low, medium, high, urgent. Only meaningful when event_type is task."},
+				"kind":       map[string]any{"type": "string", "description": "One of: interview, deadline, study, other. Defaults to other."},
+				"status":     map[string]any{"type": "string", "description": "One of: scheduled, done, passed, rejected, offer, cancelled. Defaults to scheduled; set the outcome after an interview. Cancelling goes through delete_calendar_event, and a recurring event cannot take an outcome."},
+				"company":    map[string]any{"type": "string", "description": "Company or organisation, max 120 characters (interviews)."},
+				"round":      map[string]any{"type": "string", "description": "Interview round, e.g. 'phone screen' or 'system design', max 120 characters."},
 			},
 			"required": []string{"title", "starts_at"},
 		},
@@ -724,13 +796,14 @@ var tools = []mcpTool{
 				if priority := optString(args, "priority"); priority != nil {
 					patch.Priority = priority
 				}
+				applyTimelineFields(&patch, args)
 				return rt.calendarSvc.UpdateEvent(ctx, id.OrgID, *eventID, id.UserID, calendar.ScopeSeries, nil, patch)
 			}
 			eventType := calendar.EventTypeCustom
 			if v, ok := args["event_type"].(string); ok && v != "" {
 				eventType = v
 			}
-			return rt.calendarSvc.CreateEvent(ctx, calendar.Event{
+			created := calendar.Event{
 				OrgID:     id.OrgID,
 				CreatedBy: id.UserID,
 				EventType: eventType,
@@ -739,7 +812,9 @@ var tools = []mcpTool{
 				StartsAt:  startsAt,
 				EndsAt:    endsAt,
 				Priority:  optString(args, "priority"),
-			}, nil)
+			}
+			applyTimelineFields(&created, args)
+			return rt.calendarSvc.CreateEvent(ctx, created, nil)
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			if entry.BeforeState == nil {
@@ -809,7 +884,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_learning_context",
-		Description: "Call this FIRST at the start of an open-ended conversation about the student's courses, practice, or progress, in any subject. Skip it when the request is a targeted write (save/update one problem, mistake or note): go straight to the write tools. With knowledge memory on it returns a session plan of 3-5 targets t:[{r,c,p,l,m,e?,s?,ru?}] (r point ref, c concept, p point, l level, m status, e error type, s error signature): teach those first, then record every assessed point with record_knowledge. Pass the returned etag as since; {nc:1} means nothing changed. Optional: topic narrows the concepts; vet_questions:[{q}] lists questions you plan to ask and vet marks the ones already asked (rep) with lvl_next to ask instead; cursor continues when next is set. mode returning adds cl, a cluster summary. Without it, or for a student with no recorded points and no arguments, it returns their enrolled courses with completion percentages, recent lesson reflections, and today_plan: the current day's items per learning path (paused, paused_since, days_behind when waiting on an unfinished day, and carried-over items). This exists so the student never has to re-explain their level, recent mistakes, or what they were last working on.",
+		Description: "Call this FIRST at the start of an open-ended conversation about the student's courses, practice, or progress, in any subject. Skip it when the request is a targeted write (save/update one problem, mistake or note): go straight to the write tools. With knowledge memory on it returns a session plan of 3-5 targets t:[{r,c,p,l,m,e?,s?,ru?}] (r point ref, c concept, p point, l level, m status, e error type, s error signature): teach those first, then record every assessed point with record_knowledge. Pass the returned etag as since; {nc:1} means nothing changed. Optional: topic narrows the concepts and adds topic:{c,sec,lm}: the concept's stored section titles (sec) and last live miss (lm), so you write only what is missing; vet_questions:[{q}] lists questions you plan to ask and vet marks the ones already asked (rep) with lvl_next to ask instead; cursor continues when next is set. mode returning adds cl, a cluster summary. Without it, or for a student with no recorded points and no arguments, it returns their enrolled courses with completion percentages, recent lesson reflections, and today_plan: the current day's items per learning path (paused, paused_since, days_behind when waiting on an unfinished day, and carried-over items). This exists so the student never has to re-explain their level, recent mistakes, or what they were last working on.",
 		Scope:       ScopeCoursesRead,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{
@@ -824,7 +899,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "record_knowledge",
-		Description: "Record what the student showed in this exchange, once per exchange, after you assess it: items:[{c concept, label (the point, max 60 chars), outcome hit|miss|taught, level 0-5, score? 0-100, err_type?, sig? (max 120 chars, the error in your words, never the student's text), q? (the question asked)}], up to 20. idem_key makes a retry safe; undo=true with the same idem_key reverts the call. Returns res:[{r,l_next,due,m}]: ask the next question for that point at l_next. Limited to 30 calls a minute. Mistakes in written work still go through log_mistake.",
+		Description: "Record what the student showed in this exchange, once per exchange, after you assess it: items:[{c concept, label (the point, max 60 chars), outcome hit|miss|taught, level 0-5, score? 0-100, err_type?, sig? (max 120 chars, the error in your words, never the student's text), q? (the question asked)}], up to 20. idem_key makes a retry safe; undo=true with the same idem_key reverts the call. Also stores notes on one concept: concept, subject? (the course or field, e.g. Django), sections:[{kind explanation|example|gotcha|qa|problem|session, title (max 120), body (max 4000)}], up to 10. The server snaps concept to the student's existing one, stores only sections whose body is new, and returns sections:{c, subject, covered:[titles], added:[titles], skipped_duplicates}: call get_learning_context with topic first and send only what its topic.sec lacks. Sections cannot be undone. Send items, sections or both. Returns res:[{r,l_next,due,m}] for items: ask the next question for that point at l_next. Limited to 30 calls a minute. Mistakes in written work still go through log_mistake.",
 		Scope:       ScopeSignals,
 		Permission:  srs.PermUse,
 		Feature:     featureKnowledge,
@@ -847,6 +922,20 @@ var tools = []mcpTool{
 							"q":        map[string]any{"type": "string", "description": "The question asked; only a fingerprint is stored."},
 						},
 						"required": []string{"c", "outcome", "level"},
+					},
+				},
+				"concept": map[string]any{"type": "string", "description": "Concept the sections belong to, e.g. \"django/querysets\"; required with sections."},
+				"subject": map[string]any{"type": "string", "description": "Course or field the concept sits in (max 60 characters); defaults to the concept's existing one."},
+				"sections": map[string]any{
+					"type": "array", "maxItems": knowledge.MaxSections,
+					"items": map[string]any{
+						"type": "object",
+						"properties": map[string]any{
+							"kind":  map[string]any{"type": "string", "enum": knowledge.SectionKinds},
+							"title": map[string]any{"type": "string", "description": "Short title, max 120 characters."},
+							"body":  map[string]any{"type": "string", "description": "The note, max 4000 characters."},
+						},
+						"required": []string{"kind", "title", "body"},
 					},
 				},
 				"idem_key": map[string]any{"type": "string", "description": "Unique per call (max 100 characters); reuse it to retry or undo."},
@@ -1571,7 +1660,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "create_path",
-		Description: "Create a new, empty problem path owned by the student — a private tracker for a custom problem list. Use add_path_items afterward to populate it, or combine_paths to build one from existing paths instead.",
+		Description: "Create a new, empty problem path owned by the student — a private tracker for a custom problem list. Use add_path_items afterward to populate it, or combine_paths to build one from existing paths instead. Call list_paths first: if the student already has a path on this topic, extend it with add_path_items or update_path. If one of their paths has a near-identical name (title similarity >= 0.6), nothing is created: the result has created=false, that existing path, and similar_paths — use it instead. Pass force_new=true only when the student explicitly wants a second, separate path.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1580,6 +1669,7 @@ var tools = []mcpTool{
 				"name":        map[string]any{"type": "string"},
 				"description": map[string]any{"type": "string"},
 				"category":    map[string]any{"type": "string"},
+				"force_new":   map[string]any{"type": "boolean", "description": "Create even if a path with a near-identical name exists. Only when the student explicitly asks for a separate path."},
 			},
 			"required": []string{"name"},
 		},
@@ -1589,8 +1679,10 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			return rt.pathsRepo.CreatePath(ctx, id.UserID, paths.Slugify(name), paths.CreatePathRequest{
+			forceNew, _ := args["force_new"].(bool)
+			return rt.pathsRepo.CreatePathUnique(ctx, id.UserID, paths.CreatePathRequest{
 				Name: name, Description: optString(args, "description"), Category: optString(args, "category"),
+				ForceNew: forceNew,
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {

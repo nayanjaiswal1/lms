@@ -124,6 +124,7 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 		{"save_my_lesson_note", all},          // PUT /api/modules/{id}/notes: any member
 		{"log_understanding", all},            // POST /api/modules/{id}/reflection: any member
 		{"list_calendar_events", all},         // /api/calendar/events: any member
+		{"get_timeline", all},                 // /api/timeline: any member
 		{"list_habits", all},                  // /api/habits: any member
 		{"log_mistake", learners},             // /api/mistakes: practice.use
 		{"get_interview_prep_plan", learners}, // /api/interview-prep: practice.use

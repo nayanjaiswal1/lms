@@ -36,6 +36,7 @@ import {
   CreditCard,
   SlidersHorizontal,
   Brain,
+  NotebookPen,
   type LucideIcon,
 } from "lucide-react";
 import ROUTES from "@/lib/routes";
@@ -231,6 +232,14 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     description:         "Your knowledge by topic, with the gaps and stuck points",
     href:               ROUTES.LEARNING_KNOWLEDGE,
     icon:               Brain,
+    requiredPermission: [...ACCESS.PRACTICE],
+    feature:            FEATURES.KNOWLEDGE_MEMORY,
+  },
+  notebook: {
+    label:              "Notebook",
+    description:         "One page per concept: notes, revision, mistakes and attempts",
+    href:               ROUTES.LEARNING_SUBJECTS,
+    icon:               NotebookPen,
     requiredPermission: [...ACCESS.PRACTICE],
     feature:            FEATURES.KNOWLEDGE_MEMORY,
   },
@@ -501,6 +510,7 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.weekly_recap,
       ALL_NAV_ITEMS.learning,
       ALL_NAV_ITEMS.knowledge,
+      ALL_NAV_ITEMS.notebook,
       ALL_NAV_ITEMS.highlights,
       ALL_NAV_ITEMS.paths,
       ALL_NAV_ITEMS.diary,

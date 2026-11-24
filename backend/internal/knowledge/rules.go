@@ -8,6 +8,7 @@ package knowledge
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -393,15 +394,17 @@ func TruncateRunes(s string, n int) string {
 
 // Prefs are a learner's review preferences, stored in user_profiles.learning.
 type Prefs struct {
-	DailyReviewCap      int `json:"daily_review_cap"`
-	SessionTargets      int `json:"session_targets"`
-	MaxConsecutiveFails int `json:"max_consecutive_fails"`
-	ReturningAfterDays  int `json:"returning_after_days"`
+	DailyReviewCap      int    `json:"daily_review_cap"`
+	SessionTargets      int    `json:"session_targets"`
+	MaxConsecutiveFails int    `json:"max_consecutive_fails"`
+	ReturningAfterDays  int    `json:"returning_after_days"`
+	NotebookView        string `json:"notebook_view"`
+	NotebookGroup       string `json:"notebook_group"`
 }
 
 // DefaultPrefs are used for every field a learner has not set.
 func DefaultPrefs() Prefs {
-	return Prefs{DailyReviewCap: 20, SessionTargets: 5, MaxConsecutiveFails: 2, ReturningAfterDays: 60}
+	return Prefs{DailyReviewCap: 20, SessionTargets: 5, MaxConsecutiveFails: 2, ReturningAfterDays: 60, NotebookView: ViewEdit, NotebookGroup: GroupSubject}
 }
 
 // Bounds of each preference.
@@ -429,6 +432,12 @@ func (p Prefs) WithDefaults() Prefs {
 	if p.ReturningAfterDays == 0 {
 		p.ReturningAfterDays = d.ReturningAfterDays
 	}
+	if p.NotebookView == "" {
+		p.NotebookView = d.NotebookView
+	}
+	if p.NotebookGroup == "" {
+		p.NotebookGroup = d.NotebookGroup
+	}
 	return p
 }
 
@@ -436,9 +445,12 @@ func (p Prefs) WithDefaults() Prefs {
 func (p Prefs) Validate() error {
 	check := func(name string, v, lo, hi int) error {
 		if v != 0 && (v < lo || v > hi) {
-			return fmt.Errorf("knowledge: %s must be between %d and %d", name, lo, hi)
+			return fmt.Errorf("%w: %s must be between %d and %d", ErrInvalid, name, lo, hi)
 		}
 		return nil
+	}
+	if err := p.validateNotebook(); err != nil {
+		return err
 	}
 	for _, err := range []error{
 		check("daily_review_cap", p.DailyReviewCap, minPositivePreference, maxDailyReviewCap),
@@ -449,6 +461,17 @@ func (p Prefs) Validate() error {
 		if err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// validateNotebook is the one notebook-preference check, shared by the profile
+// learning blob and SaveNotebookPrefs; empty means "use the default".
+func (p Prefs) validateNotebook() error {
+	if p.NotebookView != "" && !slices.Contains(notebookViews, p.NotebookView) ||
+		p.NotebookGroup != "" && !slices.Contains(notebookGroups, p.NotebookGroup) {
+		return fmt.Errorf("%w: view must be one of %s and group one of %s", ErrInvalid,
+			strings.Join(notebookViews, ", "), strings.Join(notebookGroups, ", "))
 	}
 	return nil
 }

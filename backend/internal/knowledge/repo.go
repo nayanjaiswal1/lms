@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -40,6 +41,22 @@ type PointState struct {
 	ClusterKey string `json:"cluster_key"`
 	Ref        int    `json:"ref"`
 	State
+}
+
+// MarshalJSON sends due_at and last_seen_at as null, not 0001-01-01, when unset.
+func (p PointState) MarshalJSON() ([]byte, error) {
+	type plain PointState
+	orNil := func(t time.Time) *time.Time {
+		if t.IsZero() {
+			return nil
+		}
+		return &t
+	}
+	return json.Marshal(struct {
+		plain
+		LastSeenAt *time.Time `json:"last_seen_at"`
+		DueAt      *time.Time `json:"due_at"`
+	}{plain(p), orNil(p.LastSeenAt), orNil(p.DueAt)})
 }
 
 // lockPoint serializes writers of one (user, concept, point) until commit.

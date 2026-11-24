@@ -255,3 +255,29 @@ func (r *Repo) Delete(ctx context.Context, userID, entryID string) error {
 	}
 	return nil
 }
+
+// maxSnapLabels bounds the labels one snap considers (the most used first).
+const maxSnapLabels = 500
+
+// Queryer is what Categories needs: a pool, or a transaction so the labels are
+// read in the same snapshot they are written in.
+type Queryer interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// Categories lists the user's distinct mistake categories with their counts,
+// most used first. Exact labels, so "Grammar" and "grammar" are separate rows.
+func (r *Repo) Categories(ctx context.Context, q Queryer, userID string) ([]CategoryCount, error) {
+	rows, err := q.Query(ctx,
+		`SELECT meta->>'category', count(*) FROM learning_annotations
+		  WHERE user_id = $1 AND annotation_type = 'mistake' AND COALESCE(meta->>'category', '') <> ''
+		  GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT $2`, userID, maxSnapLabels)
+	if err != nil {
+		return nil, fmt.Errorf("mistakes: categories: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[CategoryCount])
+	if err != nil {
+		return nil, fmt.Errorf("mistakes: categories: %w", err)
+	}
+	return out, nil
+}

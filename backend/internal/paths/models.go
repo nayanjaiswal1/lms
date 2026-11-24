@@ -186,6 +186,8 @@ type CreatePathRequest struct {
 	Icon        *string `json:"icon,omitempty"`
 	// DurationDays is optional; 0 or absent means open ended.
 	DurationDays *int `json:"duration_days,omitempty"`
+	// ForceNew creates the path even when one the caller owns has a near-identical title (see CreatePathUnique).
+	ForceNew bool `json:"force_new,omitempty"`
 }
 
 // CombinePathsRequest is the body for POST /api/paths/combine. The new
