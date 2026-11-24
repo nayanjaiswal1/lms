@@ -2,11 +2,13 @@
 
 Multi-tenant learning platform. LeetCode + KodeKloud + Udemy + Notion, self-hosted.
 
-**Stack:** Go 1.26.4 + Chi v5 + pgx/v5 · Next.js 16.2.9 + React 19 + Tailwind v4 · PostgreSQL 16 · Redis 7 · Docker Compose
+**Stack:** Go 1.26 + Chi v5 + pgx/v5 · Next.js 16 + React 19 + Tailwind v4 · PostgreSQL 16 · Redis 7 · MinIO · Docker Compose / Kubernetes (Helm)
+
+**Docs:** [docs/README.md](docs/README.md) is the index. Rules for contributors and AI agents: [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md). Release flow: [docs/release.md](docs/release.md).
 
 ## Prerequisites
 
-Docker + Compose, Go 1.26.4+, Node.js 22+, Bun 1.3+.
+Docker + Compose, Go 1.26+, Node.js 22+, Bun 1.3+.
 
 ## Quick Start
 
@@ -35,24 +37,30 @@ Full list in `Makefile`. Main ones:
 | Target | Does |
 |---|---|
 | `dev` / `dev-up` / `dev-down` | Start (fg / bg) / stop dev containers |
+| `dev-k3s` | Dev against the k3s box ([docs/dev-box-runbook.md](docs/dev-box-runbook.md)) |
 | `dev-reset` | Wipe volumes, start, migrate, seed |
-| `migrate` / `migrate-create name=x` / `seed` | DB migrations and fixtures |
+| `migrate` / `migrate-create name=x` / `seed` / `seed-courses` | DB migrations, fixtures, course bundles |
 | `backend` / `frontend` | Run Go server / Next.js dev server |
 | `test-backend` / `lint-frontend` | `go test ./...` / `bun run lint:strict` |
 | `build-backend` / `build-frontend` / `docker-build` | Builds |
 | `logs` / `psql` / `redis-cli` | Dev helpers |
 | `prod-deploy` / `prod-update` / `prod-down` / `prod-logs` | Single-server prod |
-| `prod-backup` / `prod-restore` / `prod-migrate` | Prod data ops |
+| `prod-backup` / `prod-backup-full` / `prod-restore` / `prod-restore-drill` / `prod-migrate` | Prod data ops ([docs/backup-dr.md](docs/backup-dr.md)) |
 
 ## Layout
 
 ```
-backend/    Go API. cmd/server entry, internal/<domain> packages, db/migrations, db/fixtures
-frontend/   Next.js App Router app (app/, components/, lib/)
-k8s/        Helm chart (chart/mindforge, values-dev|stage|prod.yaml)
-scripts/    dev-setup, deploy-prod, deploy-k8s, build-push-k8s-images, db-*
-docs/       Per-domain design docs (index in CLAUDE.md)
-docker-compose.{dev,prod}.yml, Caddyfile, Makefile, .env.example, .env.prod.example
+backend/       Go API: cmd/{server,coursegen,mf,...}, internal/<domain>, db/migrations, db/fixtures
+frontend/      Next.js App Router app (app/, components/, lib/, hooks/)
+content/       Course content: bundles/<slug>/ (built and published with `mf`), lab-blocks, interview-prep
+lab-images/    Lab sandbox container images (lab-linux, lab-k8s, lab-docker, ...)
+k8s/           Helm chart (chart/mindforge, values-dev|stage|prod.yaml), local-cluster-setup, images
+deploy/        Host-level deploy files (deploy/host)
+grafana/       Dashboards and provisioning (prometheus.yml at root)
+scripts/       dev-setup, deploy-prod, deploy-k8s, build-push-k8s-images, backups, CI helpers
+docs/          Per-domain design docs (index: docs/README.md)
+.github/       CI workflows (ci, nightly, release, cve-upgrade, mutation, ...); Jenkinsfile = deploy pipeline
+docker-compose.{dev,prod,ideapad,labhost}.yml, Caddyfile, Dockerfile.caddy, Makefile, ENV_VARS.md, .env.example, .env.prod.example
 ```
 
 ## Migrations
@@ -83,7 +91,7 @@ make prod-deploy                 # build, create mindforge-labs network, start, 
 
 ## Kubernetes
 
-`k8s/` deploys the same stack to a cluster. Lab sandboxes run as Pods (`LABS_RUNTIME=kubernetes`, default `docker`). Local test: [docs/local-k3s-dev.md](docs/local-k3s-dev.md).
+`k8s/` deploys the same stack to a cluster (domain setup: [docs/public-domain.md](docs/public-domain.md); full rebuild: [docs/rebuild-from-scratch.md](docs/rebuild-from-scratch.md)). Lab sandboxes run as Pods (`LABS_RUNTIME=kubernetes`, default `docker`). Local test: [docs/local-k3s-dev.md](docs/local-k3s-dev.md).
 
 Needs: Gateway API + implementation (e.g. Traefik), cert-manager with Gateway API and a `letsencrypt-prod` ClusterIssuer, a registry, a domain, `kubectl`, `helm`.
 
