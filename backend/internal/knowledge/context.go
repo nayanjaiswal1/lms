@@ -81,7 +81,9 @@ type Context struct {
 	Cl    []Cluster  `json:"cl,omitempty"`
 	Topic *TopicInfo `json:"topic,omitempty"`
 	Vet   []Vet      `json:"vet,omitempty"`
-	Next  string     `json:"next,omitempty"`
+	// Pat is the weekly snapshot cut to contextPatternCap per list; omitted when empty.
+	Pat  *Patterns `json:"patterns,omitempty"`
+	Next string    `json:"next,omitempty"`
 	// Empty: the learner has no points at all (not serialized; the caller may fall back).
 	Empty bool `json:"-"`
 }
@@ -109,6 +111,7 @@ func (c *Context) fit(start int) {
 	if !over() {
 		return
 	}
+	c.Pat = nil
 	for i := range c.T {
 		c.T[i].Ru = ""
 	}
@@ -186,12 +189,21 @@ func (s *Service) Context(ctx context.Context, req ContextRequest) (Context, err
 			return Context{}, err
 		}
 	}
+	pat, err := s.Patterns(ctx, req.UserID)
+	if err != nil {
+		return Context{}, err
+	}
+	if !pat.IsEmpty() {
+		capped := pat.capped(contextPatternCap)
+		out.Pat = &capped
+	}
 	sum, _ := json.Marshal(struct {
 		M  string
 		T  []Target
 		Cl []Cluster
 		Tp *TopicInfo
-	}{out.Mode, out.T, out.Cl, out.Topic})
+		Pt *Patterns
+	}{out.Mode, out.T, out.Cl, out.Topic, out.Pat})
 	h := sha256.Sum256(sum)
 	out.Etag = hex.EncodeToString(h[:6])
 	if req.Since != "" && req.Since == out.Etag {

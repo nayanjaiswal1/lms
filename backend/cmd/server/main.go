@@ -353,6 +353,7 @@ func main() {
 		fatal("enqueue knowledge backfill", err)
 	}
 
+	jobsRegistry.Register(handlers.HandlerKnowledgePatterns, handlers.NewKnowledgePatternsHandler(pool))
 	jobsRegistry.Register(handlers.HandlerMistakeLabelsBackfill, handlers.NewMistakeLabelsBackfillHandler(pool))
 	labelsKey := handlers.MistakeLabelsBackfillIdemKey
 	if _, err := jobs.Enqueue(ctx, pool, jobsRegistry, jobs.EnqueueParams{
@@ -517,6 +518,8 @@ func cronJobs() []jobs.CronJobDef {
 		// ai_weekly_summary_project has no cron entry of its own — it's
 		// enqueued per project by the fan-out above, not scheduled directly.
 		{Handler: handlers.HandlerWorkspaceAIWeeklySummary, Schedule: "0 6 * * 1", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
+		// Monday 03:00 UTC: weekly learning patterns snapshot (recurring errors, repeat misses, idle subjects).
+		{Handler: handlers.HandlerKnowledgePatterns, Schedule: "0 3 * * 1", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
 		// Backstop for roadmaps left in "generating" by a lost generation job.
 		{Handler: handlers.HandlerRoadmapStaleSweep, Schedule: "*/5 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 		// Hourly: each user's remind_time hour is matched against their own timezone.

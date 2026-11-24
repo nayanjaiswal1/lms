@@ -5,6 +5,7 @@ import { z } from "zod";
 import { apiAction } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 import { MAX_BODY, MAX_SECTION_OPS, MAX_TITLE, NOTEBOOK_GROUPS, NOTEBOOK_VIEWS, SECTION_KINDS } from "@/lib/learning/notebook";
+import { EVENT_STATUSES } from "@/lib/learning/timeline";
 
 type Result = { ok: boolean; error?: string };
 
@@ -20,6 +21,8 @@ const batchSchema = z.strictObject({
 });
 const sectionSchema = z.strictObject({ kind, title, body });
 const prefsSchema = z.strictObject({ view: z.enum(NOTEBOOK_VIEWS), group: z.enum(NOTEBOOK_GROUPS) });
+
+const statusSchema = z.strictObject({ id, at: z.string().datetime({ offset: true }), status: z.enum(EVENT_STATUSES) });
 
 const sectionsPath = (concept: string) => `/api/concepts/${encodeURIComponent(concept)}/sections`;
 
@@ -50,4 +53,20 @@ export async function saveNotebookPrefsAction(prefs: z.input<typeof prefsSchema>
   const result = await apiAction("PUT", "/api/concepts/preferences", parsed.data);
   if (!result.ok) return { ok: false, error: result.error ?? "Couldn't save your settings." };
   return { ok: true };
+}
+
+/**
+ * Sets the outcome of one calendar event. scope=single with the occurrence start makes a recurring series
+ * detach that one occurrence (a series itself rejects an outcome); a plain event ignores both. Returns the
+ * id the event has now, since a detached occurrence is a new row.
+ */
+export async function setEventStatusAction(input: z.input<typeof statusSchema>): Promise<Result & { id?: string }> {
+  const parsed = statusSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That status is not valid." };
+  const { id: eventId, at, status } = parsed.data;
+  const query = new URLSearchParams({ scope: "single", occurrence_starts_at: at });
+  const result = await apiAction<{ id: string }>("PATCH", `/api/calendar/events/${eventId}?${query}`, { status });
+  if (!result.ok) return { ok: false, error: result.error ?? "Couldn't save the status." };
+  revalidatePath(ROUTES.LEARNING_SUBJECTS);
+  return { ok: true, id: result.data?.id ?? eventId };
 }
