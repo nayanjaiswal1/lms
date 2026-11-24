@@ -136,9 +136,10 @@ jobs:
           git fetch --depth=1 origin "${{ github.base_ref }}"
           bash scripts/lint-lab-blocks.sh FETCH_HEAD
 
-  # PR-only: the merged tree is what the PR already scanned. New CVEs in unchanged code are the nightly workflow's job.
+  # Runs on PRs and master pushes: master has no branch protection (free plan), so a direct push must still be scanned.
+  # New CVEs in unchanged code are the nightly workflow's job.
   secrets:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
     runs-on: [self-hosted, linux]
     permissions:
       contents: read
