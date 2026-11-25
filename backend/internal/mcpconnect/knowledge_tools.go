@@ -27,7 +27,7 @@ const serverInstructions = `MindForge keeps a durable memory of what this studen
 4. Teach the targets in order; do not re-explain a point whose m is mastered or known.
 5. Before writing notes on a concept, call get_learning_context with topic: topic.sec lists the section titles already stored. Send only new ones in record_knowledge sections (concept, subject, [{kind,title,body}]); the server snaps the concept and skips repeats.
 6. Mistakes in written work still go through log_mistake.
-7. To save a whole session at once, send every write as one apply call: ops [{op, args}] with op record_knowledge, log_mistake, add_path_items or save_my_lesson_note. It returns a link to review it in MindForge.
+7. To save a whole session at once, send every write as one apply call: ops [{op, args}] with op record_knowledge, log_mistake, add_path_items, save_my_lesson_note or link_concept. It returns a link to review it in MindForge.
 Keep labels under 60 characters and never paste the student's text into sig.`
 
 // sessionContext serves get_learning_context: the knowledge session plan for a
