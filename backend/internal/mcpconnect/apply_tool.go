@@ -12,7 +12,7 @@ const maxApplyOps = 10
 
 // applyOps are the write tools apply may dispatch to, in the order shown to the model. Each op still
 // runs through callTool, so its own scope, permission, feature flag, rate limit and action log apply.
-var applyOps = []string{"record_knowledge", "log_mistake", "add_path_items", "save_my_lesson_note"}
+var applyOps = []string{"record_knowledge", "log_mistake", "add_path_items", "save_my_lesson_note", "link_concept"}
 
 // applyTool is the single write entry point: one payload names the write per op, so a study session
 // is saved in one call instead of one tool per kind of write.
