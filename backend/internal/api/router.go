@@ -18,6 +18,7 @@ import (
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/certificates"
+	"github.com/mindforge/backend/internal/codingpractice"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/coupons"
@@ -563,6 +564,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		// LeetCode sync — link a LeetCode account and mark its solved problems as solved elsewhere on every sheet.
 		leetcode.New(pool, rdb).RegisterRoutes(r, authzHandler.Service())
+
+		// Coding practice — LeetCode-style problems inside a course lesson.
+		codingpractice.New(pool, rdb, coursesSvc, cfg).RegisterRoutes(r, authzHandler.Service())
 
 		// Entries — learning journal (titled, categorised) and the one-page-a-day
 		// diary with AI-detected habit/task mentions and Fix English.

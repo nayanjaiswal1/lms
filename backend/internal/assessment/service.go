@@ -325,18 +325,12 @@ func (s *Service) RunSample(ctx context.Context, userID, attemptID, sessionToken
 
 	// Only non-hidden cases are ever run here — hidden cases stay server-side
 	// and are only exercised during final grading in Submit.
-	sampleOnly := c
-	sampleOnly.TestCases = make([]TestCase, 0, len(c.TestCases))
-	for _, tc := range c.TestCases {
-		if !tc.Hidden {
-			sampleOnly.TestCases = append(sampleOnly.TestCases, tc)
-		}
-	}
+	sampleOnly := c.SampleOnly()
 	if len(sampleOnly.TestCases) == 0 {
 		return RunResult{}, fmt.Errorf("assessment: question has no sample test cases to run against")
 	}
 
-	runCtx, cancel := runDeadline(ctx, s.cfg.Judge0Timeout)
+	runCtx, cancel := RunDeadline(ctx, s.cfg.Judge0Timeout)
 	defer cancel()
 	return exec.Run(runCtx, language, code, sampleOnly)
 }
@@ -379,7 +373,7 @@ func (s *Service) SubmitPublicAttempt(ctx context.Context, token string, answers
 		wg.Add(1)
 		go func(i int, q AssessmentQuestion) {
 			defer wg.Done()
-			runCtx, cancel := runDeadline(ctx, s.cfg.Judge0Timeout)
+			runCtx, cancel := RunDeadline(ctx, s.cfg.Judge0Timeout)
 			defer cancel()
 			_, _, pts, _, _, _, gradeErr := gradeCoding(runCtx, s.executorFor, q.Content, raw[q.ID], q.Points)
 			if gradeErr == nil {
@@ -474,7 +468,7 @@ func (s *Service) finalizeSubmit(ctx context.Context, orgID, userID, attemptID s
 			graded = append(graded, GradedAnswer{AnswerID: ans.ID, IsCorrect: correct, PointsAwarded: pts})
 
 		case QuestionTypeCoding:
-			runCtx, cancel := runDeadline(ctx, s.cfg.Judge0Timeout)
+			runCtx, cancel := RunDeadline(ctx, s.cfg.Judge0Timeout)
 			done, correct, pts, run, lang, src, gErr := gradeCoding(runCtx, s.executorFor, ans.Content, ans.Answer, ans.MaxPoints)
 			cancel()
 			if gErr != nil {

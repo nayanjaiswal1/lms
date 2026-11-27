@@ -51,6 +51,8 @@ var countQueries = []struct{ name, sql string }{
 	{"lab_tasks", `SELECT count(*) FROM lab_tasks WHERE lab_id IN (SELECT id FROM lab_definitions WHERE course_id = $1)`},
 	{"lab_task_versions", `SELECT count(*) FROM lab_task_versions WHERE lab_id IN (SELECT id FROM lab_definitions WHERE course_id = $1)`},
 	{"lab_sessions", `SELECT count(*) FROM lab_sessions WHERE lab_id IN (SELECT id FROM lab_definitions WHERE course_id = $1)`},
+	{"coding_problems", `SELECT count(*) FROM coding_problems WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = $1)`},
+	{"coding_problem_submissions", `SELECT count(*) FROM coding_problem_submissions s JOIN coding_problems p ON p.id = s.problem_id JOIN course_modules cm ON cm.id = p.module_id WHERE cm.course_id = $1`},
 	{"assessments", `SELECT count(*) FROM assessments WHERE id IN (SELECT assessment_id FROM course_modules WHERE course_id = $1)`},
 	{"assessment_questions", `SELECT count(*) FROM assessment_questions WHERE assessment_id IN (SELECT assessment_id FROM course_modules WHERE course_id = $1)`},
 	{"questions", `SELECT count(*) FROM questions WHERE id IN (SELECT question_id FROM assessment_questions WHERE assessment_id IN (SELECT assessment_id FROM course_modules WHERE course_id = $1))`},
@@ -336,6 +338,7 @@ var liveSets = []struct{ table, sql string }{
 	// A debug (recipe) lab's tasks are published by the platform lab import (`coursegen blocks import`), not by the
 	// bundle, so a live course legitimately holds tasks the bundle does not render for them.
 	{"lab_tasks", `SELECT id::text FROM lab_tasks WHERE lab_id IN (SELECT id FROM lab_definitions WHERE course_id = $1 AND lab_type <> 'debug')`},
+	{"coding_problems", `SELECT id::text FROM coding_problems WHERE retired_at IS NULL AND module_id IN (SELECT id FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL)`},
 	{"assessment_questions", `SELECT id::text FROM assessment_questions WHERE assessment_id IN (SELECT assessment_id FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL)`},
 	{"questions", `SELECT id::text FROM questions WHERE id IN (SELECT question_id FROM assessment_questions WHERE assessment_id IN (SELECT assessment_id FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL))`},
 }

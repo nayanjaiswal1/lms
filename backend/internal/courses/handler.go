@@ -168,10 +168,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.", func(w http.ResponseWriter, err error) bool {
-	var locked ModuleLockedError
-	if errors.As(err, &locked) {
-		httputil.WriteErrorCodeWithData(w, http.StatusForbidden, "module_locked", "Complete the previous module to unlock this one.",
-			map[string]string{"unlocks_after_module_id": locked.BlockingModuleID})
+	if WriteModuleLocked(w, err) {
 		return true
 	}
 	var ve ValidationError
@@ -181,6 +178,18 @@ var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went 
 	httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{ve.Field: ve.Message})
 	return true
 })
+
+// WriteModuleLocked answers a ModuleLockedError. It is an httputil.ErrHook,
+// shared by every package that gates on CheckModuleAccess.
+func WriteModuleLocked(w http.ResponseWriter, err error) bool {
+	var locked ModuleLockedError
+	if !errors.As(err, &locked) {
+		return false
+	}
+	httputil.WriteErrorCodeWithData(w, http.StatusForbidden, "module_locked", "Complete the previous module to unlock this one.",
+		map[string]string{"unlocks_after_module_id": locked.BlockingModuleID})
+	return true
+}
 
 // ─── Course CRUD ──────────────────────────────────────────────────────────────
 
@@ -662,10 +671,10 @@ func (h *Handler) UpdateModule(w http.ResponseWriter, r *http.Request) {
 	// but must remain editable once they exist on a course.
 	validTypes := map[string]bool{
 		ModuleTypeVideo: true, ModuleTypePDF: true, ModuleTypeNotes: true,
-		ModuleTypeAssessment: true, ModuleTypeLab: true,
+		ModuleTypeAssessment: true, ModuleTypeLab: true, ModuleTypeCoding: true,
 	}
 	if !validTypes[req.Type] {
-		fields["type"] = "Type must be video, pdf, notes, assessment, or lab."
+		fields["type"] = "Type must be video, pdf, notes, assessment, lab, or coding."
 	}
 	validate.CheckRange(req.StartsAt, req.EndsAt, fields)
 	if err := h.checkModuleRefs(r.Context(), claims.OrgID, req, fields); err != nil {

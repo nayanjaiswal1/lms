@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BookOpen, ChevronDown, CheckCircle2, Circle, Lock, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CourseTree, ModuleProgress } from "@/lib/server/courses";
+import { ModuleProblemLinks } from "@/components/courses/module-problem-links";
 import { ModuleTypeIcon } from "@/components/courses/module-type-icon";
 import { moduleStatus, computeCompletion } from "@/lib/courses/progress";
 import { groupSections } from "@/lib/courses/section-groups";
@@ -64,6 +65,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
     // Sequentially locked: not a link, so it can't be opened; the tooltip says why.
     if (mod.locked) {
       return (
+        <>
         <Tooltip>
           <TooltipTrigger asChild>
             <button
@@ -76,10 +78,13 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
           </TooltipTrigger>
           <TooltipContent side="right">{LOCKED_MODULE_HINT}</TooltipContent>
         </Tooltip>
+        {mod.problems && <ModuleProblemLinks href={null} problems={mod.problems} />}
+        </>
       );
     }
 
     return (
+      <>
       <Link
         aria-current={isCurrent ? "page" : undefined}
         className={cn(
@@ -92,6 +97,10 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
       >
         {row}
       </Link>
+      {mod.problems && (
+        <ModuleProblemLinks href={isLocked ? null : ROUTES.courseLearnModule(course.slug, mod.id)} problems={mod.problems} onNavigate={onNavigate} />
+      )}
+      </>
     );
   };
 
@@ -138,7 +147,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
         </div>
       </div>
 
-      <div className="mt-3 flex flex-col gap-1 overflow-y-auto pb-4">
+      <div className="focus-inset mt-3 flex flex-col gap-1 overflow-y-auto pb-4">
         {groupSections(course.sections).map(({ section, isGroupStart }) => {
           const sectionModules = isSearching
             ? section.modules.filter((m) => m.title.toLowerCase().includes(trimmed))

@@ -78,9 +78,12 @@ type Question struct {
 // + course_modules(type='assessment').
 type Quiz struct {
 	Common          `yaml:",inline"`
-	PassPercentage  int        `yaml:"pass_percentage"`
-	DurationMinutes int        `yaml:"duration_minutes"`
-	Questions       []Question `yaml:"questions"`
+	PassPercentage  int `yaml:"pass_percentage"`
+	DurationMinutes int `yaml:"duration_minutes"`
+	// Practice renders a LeetCode-style course_modules(type='coding') module
+	// instead of an assessment: unlimited submissions, no timer.
+	Practice  bool       `yaml:"practice,omitempty"`
+	Questions []Question `yaml:"questions"`
 }
 
 // LabFile is a starter file written into the lab container's workdir before
