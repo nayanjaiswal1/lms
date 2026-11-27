@@ -37,7 +37,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
   const orgId = await getCurrentOrgId();
   if (!orgId) redirect(ROUTES.ORG_SELECT);
 
-  const [permissions, orgType, allGroups, { orgFeatures }] = await Promise.all([
+  const [permissions, orgType, allGroups, { entitlements }] = await Promise.all([
     getMyPermissions(),
     getCurrentOrgType(),
     getGroups(),
@@ -45,7 +45,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
   ]);
   // Managers see and edit the whole hierarchy; mentors only the groups they mentor (and their sub-groups).
   const canManage = permissions.includes(PERMISSIONS.GROUPS.MANAGE);
-  const showProjects = canOpenProjects(new Set(permissions), orgFeatures);
+  const showProjects = canOpenProjects(new Set(permissions), entitlements);
   const t = resolveTerminology(orgType);
   const scoped = canManage ? allGroups : allGroups.filter((g) => g.access === "mentor");
   const matches: Record<Filter, (g: (typeof scoped)[number]) => boolean> = {

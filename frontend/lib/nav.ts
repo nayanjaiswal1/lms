@@ -47,6 +47,7 @@ import { isPermitted } from "@/lib/auth/permission-filter";
 import { platformGroupsFor } from "@/lib/platform-nav";
 import { isPlatformStaff } from "@/lib/platform";
 import { useTerminology } from "@/lib/terminology-context";
+import { useFeatureFlags } from "@/lib/feature-context";
 import { type Terminology } from "@/lib/terminology";
 
 // ─────────────────────────────────────────────
@@ -441,18 +442,28 @@ function applyTerminology(label: string, t: Terminology): string {
   return label.replace(/\bGroups\b/g, t.classPlural).replace(/\bGroup\b/g, t.class_);
 }
 
-// Pure: permission + hub + terminology filtering, then drops empty groups.
+type FeatureFlags = ReturnType<typeof useFeatureFlags>;
+
+// Same outcome as requireAccess on the page: an item stays only if its page opens, or offers an unlock.
+function isFeatureListed({ feature, mode }: NavItem, flags: FeatureFlags): boolean {
+  if (!feature) return true;
+  if (!flags.orgFeatures.has(feature)) return false;
+  return flags.entitlements.has(feature) || (mode !== "hide" && Boolean(flags.lockedInfo[feature]));
+}
+
+// Pure: permission + feature + hub + terminology filtering, then drops empty groups.
 export function filterNavGroups(
   groups: NavGroup[],
   perms: ReadonlySet<string>,
   t: Terminology,
+  flags?: FeatureFlags,
 ): NavGroup[] {
   return groups
     .map((group) => ({
       ...group,
       items: group.items
-        .filter((item) => isPermitted(item, perms))
-        .filter((item) => !item.hub || filterNavGroups(item.hub(), perms, t).length > 0)
+        .filter((item) => isPermitted(item, perms) && (!flags || isFeatureListed(item, flags)))
+        .filter((item) => !item.hub || filterNavGroups(item.hub(), perms, t, flags).length > 0)
         .map((item) =>
           BATCH_LABEL_HREFS.has(item.href) ? { ...item, label: applyTerminology(item.label, t) } : item,
         ),
@@ -471,7 +482,7 @@ export function withPlatformGroups(
 }
 
 export function useVisibleNavGroups(groups: NavGroup[] = MAIN_NAV_GROUPS): NavGroup[] {
-  return filterNavGroups(groups, usePermissions(), useTerminology());
+  return filterNavGroups(groups, usePermissions(), useTerminology(), useFeatureFlags());
 }
 
 // Every nav destination the user can reach (sidebar + both hubs), first label

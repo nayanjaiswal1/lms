@@ -8,6 +8,8 @@ import "@/components/habits/journal-theme.css";
 import { getHabitMonth } from "@/lib/server/habits";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
+import { AccessGate } from "@/components/shared/access-gate";
+import { FEATURES } from "@/lib/features";
 import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata = { title: "Habit Tracker" };
@@ -38,14 +40,16 @@ export default async function HabitsPage({ searchParams }: HabitsPageProps) {
         <div className="absolute right-4 top-4 z-raised flex items-center gap-2 print:hidden sm:right-6 sm:top-6">
           <HabitExportButton />
           <HabitViewSwitch />
-          <Link
-            aria-label="Open What Now?"
-            className="touch-target rounded-full border border-border bg-background text-foreground shadow-card transition-colors duration-fast ease-smooth hover:bg-accent"
-            href={ROUTES.NOW}
-            title="Open What Now?"
-          >
-            <Compass aria-hidden className="h-5 w-5" />
-          </Link>
+          <AccessGate feature={FEATURES.WHAT_NOW} mode="hide">
+            <Link
+              aria-label="Open What Now?"
+              className="touch-target rounded-full border border-border bg-background text-foreground shadow-card transition-colors duration-fast ease-smooth hover:bg-accent"
+              href={ROUTES.NOW}
+              title="Open What Now?"
+            >
+              <Compass aria-hidden className="h-5 w-5" />
+            </Link>
+          </AccessGate>
         </div>
         <div className="print:hidden">
           <PageHeader title="Habit Tracker" />
