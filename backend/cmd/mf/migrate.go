@@ -22,16 +22,19 @@ import (
 // It lives outside the checker closure (scripts/checker-id.sh), so pinning the baseline below does not change it.
 
 // legacyBaselineChecker is the one checker id old passes are carried to: the verifier that introduced the new keys.
-// Any later change to the verifier changes the id, which turns the migration off.
-const legacyBaselineChecker = "966d741e883df853"
+// Any later change to a file the id hashes turns the migration off. Carrying bundle-lab passes is sound because on master
+// go.mod, go.sum and the verifier packages did not change after 59afe92b, and the change that brought the new keys leaves
+// grading alone (it keys the cache and starts the same images by id). The cmd/coursegen files in the id judge only
+// recipes, and no recipe pass is carried over.
+const legacyBaselineChecker = "5b72ad34f45a96ff"
 
 // legacySince bounds the evidence: every old pass written from this time on came from a verifier that judges labs
 // exactly like the baseline one (the verdict code last changed on 2026-11-21 23:10 IST; the only later commit,
 // 59afe92b, added the per-lab cache). Older passes are not carried over.
 var legacySince = time.Date(2026, 11, 22, 0, 0, 0, 0, time.FixedZone("IST", 5*3600+1800))
 
-// legacySkipImage is never carried over: ci-lab-artifacts.sh retags it in a parallel stage and the old verifier
-// started sandboxes by tag, so an old key does not prove which image actually ran.
+// legacySkipImage is never carried over: while the old keys were written, ci-lab-artifacts.sh retagged it in a parallel
+// stage and the old verifier started sandboxes by tag, so an old key does not prove which image actually ran.
 const legacySkipImage = "mindforge/lab-debug:1"
 
 // migrateLegacyCache writes the new key of every container lab of b whose old key, on the images that exist now,
