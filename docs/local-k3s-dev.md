@@ -213,11 +213,12 @@ Platform labs are never built by the app; they are verified offline and imported
 
 ```bash
 cd backend && go run ./cmd/coursegen blocks verify --parallel 1 --artifact /tmp/labset-dev \
-  --cache ~/.cache/mindforge-lab-verify ../content/bundles/<course>/labs/<lab>/recipe.yaml
+  --cache ~/.cache/mindforge-lab-verify --checker-id "$(bash ../scripts/checker-id.sh)" \
+  ../content/bundles/<course>/labs/<lab>/recipe.yaml
 cd .. && bash scripts/import-lab-artifacts.sh --target local --partial /tmp/labset-dev && rm -rf /tmp/labset-dev
 ```
 
-Verification uses the locally built `mindforge/lab-debug:1` (`docker build -t mindforge/lab-debug:1 -f lab-images/lab-debug/Dockerfile lab-images`); the import compares its runtime stamp with the image the cluster pulls (`$LABS_IMAGE_REGISTRY/mindforge/lab-debug:1`), so push the lab image (`scripts/push-lab-images.sh`, `FORCE_LAB_REBUILD=1` after a grader change) before importing. The labset contains graders and fix/cheat overlays: delete it after the import.
+Verification uses the locally built `mindforge/lab-debug:1` (`docker build -t mindforge/lab-debug:1 -f lab-images/lab-debug/Dockerfile lab-images`); the import compares its runtime stamp with the image the cluster pulls (`$LABS_IMAGE_REGISTRY/mindforge/lab-debug:1`), so push the lab image (`scripts/push-lab-images.sh`; it rebuilds from the layer cache and pushes every run) before importing. The labset contains graders and fix/cheat overlays: delete it after the import.
 
 **Resources on a 4-CPU box:** set `LABS_CLEANROOM_MAX_CONCURRENT=2` in `backend/.env` (keep `LAB_VERIFY_PARALLEL_PER_ORG` at 1) and verify with `--parallel 1`. Validation pods request 25% CPU / 50% memory of their limits by default (`LABS_VALIDATION_*_REQUEST_PCT`, docs/infrastructure.md). `make dev-k3s` needs labproxy and piston from the cluster (it port-forwards both), so leave them running. It serves the app from Air + `next dev`, not from the in-cluster `backend`/`frontend` Deployments; if those run against the same database they also run job workers, and scaling them to 0 (`kubectl scale deploy/backend deploy/frontend -n mindforge --replicas=0`) frees CPU, but a Jenkins deploy's `Import labs` stage execs into `deploy/backend`, so scale it back first. Nothing here scales anything for you.
 
