@@ -2,7 +2,7 @@
 # scripts/ci-gh-handshake.sh — Jenkins 'Prepare': has GitHub Actions already proven everything since the last green build?
 # The 'ci' workflow runs the same go vet/go test and type-check/lint on every push to master, but its jobs only run for
 # what that one commit changed. So `ci-ok` on HEAD is not enough: every commit in <last green>..HEAD that touches
-# backend/ or content/ must have a `backend` job that concluded success, and every one that touches frontend/ a
+# a backend test input (scripts/backend-test-inputs.re) must have a `backend` job that concluded success, and every one that touches frontend/ a
 # successful `frontend` job (ci.yml itself needs both; a skipped job proves nothing). Only GitHub Actions' own check
 # runs count. Prints `proven=true` only then; waits up to GH_CI_WAIT_SECS (default 900) for HEAD's `ci-ok`. Any doubt
 # (no token, no green sha, rewritten history, API down, missing or failed check, timeout) prints `proven=false` and
@@ -61,7 +61,7 @@ for c in $commits; do
   commit_runs=""
   for job in backend frontend; do
     pattern='^(frontend/|\.github/workflows/ci\.yml$)'
-    [[ "$job" == frontend ]] || pattern='^(backend/|content/|\.github/workflows/ci\.yml$)'
+    [[ "$job" == frontend ]] || pattern="$(cat "$(dirname "${BASH_SOURCE[0]}")/backend-test-inputs.re")|^\.github/workflows/ci\.yml\$"
     grep -qE "$pattern" <<<"$files" || continue
     if [[ -z "$commit_runs" ]]; then
       commit_runs="$(runs "$c")" || no "GitHub API unreachable while checking ${c:0:7}"

@@ -34,8 +34,9 @@ jobs:
           files=$(git diff --name-only HEAD^1 HEAD)
           hit() { grep -qE "$1" <<<"$files" && echo true || echo false; }
           all=$(hit '^\.github/workflows/ci\.yml$')
-          # Backend tests read content/bundles, and Jenkins' handshake (scripts/ci-gh-handshake.sh) takes this job's word for it.
-          echo "backend=$([ $all = true ] && echo true || hit '^(backend/|content/)')" >> "$GITHUB_OUTPUT"
+          # Backend tests also read files outside backend/ (one list, shared with Jenkins), and Jenkins' handshake
+          # (scripts/ci-gh-handshake.sh) takes this job's word for them.
+          echo "backend=$([ $all = true ] && echo true || hit "$(cat scripts/backend-test-inputs.re)")" >> "$GITHUB_OUTPUT"
           echo "frontend=$([ $all = true ] && echo true || hit '^frontend/')" >> "$GITHUB_OUTPUT"
           echo "deploy=$([ $all = true ] && echo true || hit '^(k8s/|scripts/|Jenkinsfile|release-please|\.release-please|backend/db/fixtures/)')" >> "$GITHUB_OUTPUT"
           echo "labblocks=$([ $all = true ] && echo true || hit '^(content/lab-blocks/|backend/db/fixtures/lab-blocks\.generated\.sql)')" >> "$GITHUB_OUTPUT"
