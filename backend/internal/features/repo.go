@@ -87,6 +87,7 @@ func (r *Repo) EntitledUserIDs(ctx context.Context, featureKey string) ([]Entitl
 		   JOIN users u ON u.id = upo.user_id AND u.email <> '' AND u.status = 'active'
 		   LEFT JOIN user_profiles up ON up.user_id = u.id
 		  WHERE p.code = 'features.' || $1
+		    AND `+previewAllowsSQL("$1", "u.id")+`
 		  ORDER BY u.id, upo.granted_at DESC`,
 		featureKey,
 	)
@@ -110,6 +111,50 @@ func (r *Repo) EntitledUserIDs(ctx context.Context, featureKey string) ([]Entitl
 		out = append(out, eu)
 	}
 	return out, rows.Err()
+}
+
+// PreviewKeys returns every feature key assigned to a feature group, mapped to
+// whether userID belongs to one of those groups. A key absent from the map is
+// released: groups do not affect it.
+func (r *Repo) PreviewKeys(ctx context.Context, userID string) (map[string]bool, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT f.feature_key, bool_or(m.user_id IS NOT NULL)
+		   FROM feature_group_features f
+		   LEFT JOIN feature_group_members m ON m.group_slug = f.group_slug AND m.user_id = $1
+		  GROUP BY f.feature_key`,
+		userID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("features: preview keys: %w", err)
+	}
+	defer rows.Close()
+
+	keys := map[string]bool{}
+	for rows.Next() {
+		var key string
+		var member bool
+		if err := rows.Scan(&key, &member); err != nil {
+			return nil, fmt.Errorf("features: scan preview key: %w", err)
+		}
+		keys[key] = member
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("features: preview keys: %w", err)
+	}
+	return keys, nil
+}
+
+// previewMemberSQL is true when userExpr belongs to a group that has keyExpr.
+func previewMemberSQL(keyExpr, userExpr string) string {
+	return fmt.Sprintf(`EXISTS (SELECT 1 FROM feature_group_features gf
+	          JOIN feature_group_members gm ON gm.group_slug = gf.group_slug
+	         WHERE gf.feature_key = %s AND gm.user_id = %s)`, keyExpr, userExpr)
+}
+
+// previewAllowsSQL is true when keyExpr is released or userExpr is in its preview.
+func previewAllowsSQL(keyExpr, userExpr string) string {
+	return fmt.Sprintf(`(NOT EXISTS (SELECT 1 FROM feature_group_features WHERE feature_key = %s) OR %s)`,
+		keyExpr, previewMemberSQL(keyExpr, userExpr))
 }
 
 // OrgFeatureOverrides returns every org_feature_flags row for orgID as a
@@ -305,5 +350,7 @@ func UserFeatureSQL(userExpr, key string) string {
 		    LEFT JOIN org_feature_flags o ON o.org_id = m.org_id AND o.feature_key = %[2]s
 		    LEFT JOIN user_feature_flags u ON u.org_id = m.org_id AND u.user_id = m.user_id AND u.feature_key = %[2]s
 		   WHERE m.user_id = %[1]s::uuid AND m.status <> 'removed'
-		     AND COALESCE(o.enabled, %[3]t) AND COALESCE(u.enabled, true))`, userExpr, k, defaultEnabled(key))
+		     AND %[4]s
+		     AND COALESCE(o.enabled, %[3]t OR %[5]s) AND COALESCE(u.enabled, true))`,
+		userExpr, k, defaultEnabled(key), previewAllowsSQL(k, "m.user_id"), previewMemberSQL(k, "m.user_id"))
 }
