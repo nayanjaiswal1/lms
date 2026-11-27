@@ -9763,33 +9763,27 @@
   },
   {
     "course": "advanced-python-interview",
-    "entity": "assessment_questions",
-    "id": "0d493ea9-1888-502e-9a1e-c8bb0450818b",
-    "sha256": "ea51d5878abfcc0ab19469ab2f66b97b191629d8c7d2aa15d4409fee137238f2"
+    "entity": "coding_problems",
+    "id": "29155412-16b6-5184-8a1a-74cadc9b7819",
+    "sha256": "c69ede72e105ac8ee5cd1f3ba719bcbe07ecc122599b785950f5bc8a242515b8"
   },
   {
     "course": "advanced-python-interview",
-    "entity": "assessment_questions",
-    "id": "7a52d535-def7-5c0f-8b8c-21e92108448e",
-    "sha256": "2bf47d59c002bbd7cb985861d182fcc5d8ab0fb89df4259dec3562a998962c48"
+    "entity": "coding_problems",
+    "id": "518b9595-a0bd-5534-afcc-acb5f3d77649",
+    "sha256": "8f94e860d470d59ca6c23b870a10b42d04bad2b2d88ed6dd2e2e494bbb35fee6"
   },
   {
     "course": "advanced-python-interview",
-    "entity": "assessment_questions",
-    "id": "e5e4d019-82b2-5b60-a129-79f74fa2a170",
-    "sha256": "bd9d14f0a08b0b074aeca412fd66890084f2cc09fe5ed0406fe636566213d190"
+    "entity": "coding_problems",
+    "id": "71d0e763-46f0-5fe2-8b67-1edeafc2f0dd",
+    "sha256": "458bab6a33bba5350cec60f09db7cc3e62cce084b2fa8888b0bfcac7c9922f3a"
   },
   {
     "course": "advanced-python-interview",
-    "entity": "assessment_questions",
-    "id": "ec2c6cdc-7743-55fa-9756-129ee7d5455d",
-    "sha256": "b2c5cd0a070873a2326c6a4a78561572b30e93867b7556edf4fe46029c345d12"
-  },
-  {
-    "course": "advanced-python-interview",
-    "entity": "assessments",
-    "id": "2862cf1a-c8b8-5d26-9332-a83e2745afd5",
-    "sha256": "dec31e0ef2f3c475e299c5c99591e3e7a204d50cca361255c1b17b713377a165"
+    "entity": "coding_problems",
+    "id": "c24b4743-3e07-5844-821d-36c943eacd28",
+    "sha256": "f5ed6e7a004c9bdaa33f415929f0fc34284af2dfadbe9466559b6a5657225264"
   },
   {
     "course": "advanced-python-interview",
@@ -9963,7 +9957,7 @@
     "course": "advanced-python-interview",
     "entity": "course_modules",
     "id": "4b06d65f-e368-5740-96f7-9b7dccf8beee",
-    "sha256": "6d406460b32705534c20aaf388dfa23d01caef8f4d1c8116e6ea76a5864e34f5"
+    "sha256": "3e876cc009892df406b0610abb7ccb9593a97c19bbc54ceefd98848ce0e7789e"
   },
   {
     "course": "advanced-python-interview",
@@ -10366,54 +10360,6 @@
     "entity": "enrollments",
     "id": "cf30244b-cfe3-5e06-a244-290e1945e6e1",
     "sha256": "aa091131f0dd9bcd23ab80ec65ec912b45666f864778c7c3533199456a153567"
-  },
-  {
-    "course": "advanced-python-interview",
-    "entity": "question_versions",
-    "id": "2b5b25c2-326b-579a-91e8-68284f55df8a",
-    "sha256": "9239adbb6ad0029c117c28da0f8d4c3a6eeb3e8afa421ce7dc657873b7f8a205"
-  },
-  {
-    "course": "advanced-python-interview",
-    "entity": "question_versions",
-    "id": "481e7877-87e9-59f5-b3e3-358303e4b5df",
-    "sha256": "c83130e9871535ca6b4e146cdddc0d3f7ad8ed11b2497db6e9923861ea9c4df7"
-  },
-  {
-    "course": "advanced-python-interview",
-    "entity": "question_versions",
-    "id": "595fb9fa-453a-5de0-90f9-39eecf0d2ec5",
-    "sha256": "15ce998d406a2ae9b4afae6685033f62cfa0ed17e18f51791f05dbaba82b40be"
-  },
-  {
-    "course": "advanced-python-interview",
-    "entity": "question_versions",
-    "id": "9e4e2ee3-876c-596b-998b-c0fb46ec4abc",
-    "sha256": "07969eda516d2d7f3d602e0d5ecf1058b096f15ea20adb1daf972610683dc1d2"
-  },
-  {
-    "course": "advanced-python-interview",
-    "entity": "questions",
-    "id": "2cb019df-9d29-5ea9-8d41-b1b9f1888e1a",
-    "sha256": "8669ece191ff64b07b563639024ba23049f6c79589351eb5c1e2dc68a40b8ecd"
-  },
-  {
-    "course": "advanced-python-interview",
-    "entity": "questions",
-    "id": "5b40866f-2a8d-52a2-869f-5b1173df1467",
-    "sha256": "c42ab4c6090d5637c4e5b0dbd4b1e0f62fbc624b0c4affcd3366e7fb8c2b0408"
-  },
-  {
-    "course": "advanced-python-interview",
-    "entity": "questions",
-    "id": "a912cc4a-aae5-5654-a325-c5c75b511eb8",
-    "sha256": "c8a7499be3e682b5839df82064a779d5b90205ae97127cf100bc6faed1cbe140"
-  },
-  {
-    "course": "advanced-python-interview",
-    "entity": "questions",
-    "id": "bd8164c7-7cd8-5e39-9c9b-9e7be744a8f6",
-    "sha256": "6c02c1e885fb65b83d129b1949410fabaf9cbc613077e16a9b9d4d32cf06d513"
   },
   {
     "course": "docker",

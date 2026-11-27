@@ -10,7 +10,9 @@ import { useEffect, useRef } from "react"
 export function useKeyboardShortcut(
   enabled: boolean,
   matches: (e: KeyboardEvent) => boolean,
-  onTrigger: () => void,
+  onTrigger: (e: KeyboardEvent) => void,
+  /** Take the key before the focused widget (e.g. a code editor) can act on it. */
+  capture = false,
 ) {
   const matchesRef = useRef(matches)
   const onTriggerRef = useRef(onTrigger)
@@ -26,12 +28,13 @@ export function useKeyboardShortcut(
     function onKeyDown(e: KeyboardEvent) {
       if (!matchesRef.current(e)) return
       e.preventDefault()
-      onTriggerRef.current()
+      if (capture) e.stopPropagation()
+      onTriggerRef.current(e)
     }
 
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [enabled])
+    window.addEventListener("keydown", onKeyDown, capture)
+    return () => window.removeEventListener("keydown", onKeyDown, capture)
+  }, [enabled, capture])
 }
 
 export const isSaveCombo = (e: KeyboardEvent): boolean =>

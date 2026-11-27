@@ -72,7 +72,7 @@ func (e *sandboxExecutor) Run(ctx context.Context, lang, source string, content 
 	if timeout <= 0 {
 		timeout = 30 * time.Second
 	}
-	runCtx, cancel := runDeadline(ctx, timeout+15*time.Second) // container start/write overhead on top of the verify budget
+	runCtx, cancel := RunDeadline(ctx, timeout+15*time.Second) // container start/write overhead on top of the verify budget
 	defer cancel()
 
 	containerID, _, err := e.rt.Start(runCtx, "grade-"+id, 0, content.SandboxImage)

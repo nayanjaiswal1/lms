@@ -2,9 +2,11 @@
 
 import React, { useState } from "react"
 import dynamic from "next/dynamic"
+import type { OnMount } from "@monaco-editor/react"
 import { useTheme } from "next-themes"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
+import { useEditorValueSync } from "@/hooks/use-editor-value-sync"
 import { cn } from "@/lib/utils"
 
 const MonacoEditor = dynamic(
@@ -23,6 +25,8 @@ const MonacoEditor = dynamic(
   },
 )
 
+export type CodeEditorInstance = Parameters<OnMount>[0]
+
 interface CodeEditorProps {
   language?: string
   value?: string
@@ -34,6 +38,7 @@ interface CodeEditorProps {
   wordWrap?: boolean
   minimap?: boolean
   className?: string
+  onReady?: (editor: CodeEditorInstance) => void
 }
 
 interface BoundaryState {
@@ -72,10 +77,12 @@ export function CodeEditor({
   wordWrap = true,
   minimap = false,
   className,
+  onReady,
 }: CodeEditorProps) {
   // Monaco is client-only (ssr: false), so resolvedTheme is always settled
   // by the time the editor paints — no light/dark flash.
   const { resolvedTheme } = useTheme()
+  const sync = useEditorValueSync(value, onChange)
   // Monaco is ~1 MB: fetch it only once the editor is about to scroll into view, not on page load.
   const [nearViewport, setNearViewport] = useState(false)
   const watchViewport = (node: HTMLDivElement | null) => {
@@ -121,6 +128,9 @@ export function CodeEditor({
             // scroll hand off to the page at the editor's scroll boundary.
             scrollbar: { alwaysConsumeMouseWheel: false },
             lineNumbers: "on",
+            // Monaco's defaults leave a wide empty gutter: room for 5-digit numbers and an icon column nothing here uses.
+            lineNumbersMinChars: 3,
+            glyphMargin: false,
             tabSize,
             wordWrap: wordWrap ? "on" : "off",
             padding: { top: 12, bottom: 12 },
@@ -133,8 +143,12 @@ export function CodeEditor({
             fixedOverflowWidgets: true,
           }}
           theme={resolvedTheme === "light" ? "light" : "vs-dark"}
-          value={value}
-          onChange={onChange}
+          defaultValue={value}
+          onChange={sync.handleChange}
+          onMount={(editor) => {
+            sync.onMount(editor)
+            onReady?.(editor)
+          }}
         />}
       </div>
     </EditorErrorBoundary>

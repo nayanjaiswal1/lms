@@ -22,6 +22,8 @@ export interface TrackerModule {
   type: string;
   /** A lab is attached to this module. */
   hasLab: boolean;
+  /** Practice problems inside a coding lesson; 0 elsewhere. */
+  problemCount: number;
   tickable: boolean;
   /** Why the row has no tick, when it has none. */
   reason: string | null;
@@ -98,7 +100,7 @@ export function trackerModules(sections: CourseSection[]): Map<string, TrackerMo
   const out = new Map<string, TrackerModule>();
   for (const m of sections.flatMap((s) => s.modules)) {
     const reason = notTickableReason(m);
-    out.set(m.id, { id: m.id, type: m.type, hasLab: Boolean(m.lab_id), tickable: reason === null, reason });
+    out.set(m.id, { id: m.id, type: m.type, hasLab: Boolean(m.lab_id), problemCount: m.problems?.length ?? 0, tickable: reason === null, reason });
   }
   return out;
 }

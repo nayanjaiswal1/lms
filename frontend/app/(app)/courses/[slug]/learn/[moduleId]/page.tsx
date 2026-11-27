@@ -41,6 +41,10 @@ import { ModuleNotes } from "@/components/courses/module-notes";
 import { LessonNotes } from "@/components/courses/lesson-notes";
 import { ModuleAssessment } from "@/components/courses/module-assessment";
 import { ModuleLab } from "@/components/courses/module-lab";
+import { ModuleCodingPractice } from "@/components/courses/module-coding-practice";
+import { PracticeCourseMenu } from "@/components/courses/practice-course-menu";
+import { TopUserMenu } from "@/components/layout/top-user-menu";
+import { getCurrentUser } from "@/lib/server/auth";
 import { ModuleSystemDesign } from "@/components/courses/module-system-design";
 import { LessonMoreMenu } from "@/components/courses/lesson-more-menu";
 import { plainSummary } from "@/lib/seo";
@@ -124,6 +128,27 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   const prevModule = currentIndex > 0 ? slimModules[currentIndex - 1] : null;
   const nextModule = currentIndex < slimModules.length - 1 ? slimModules[currentIndex + 1] : null;
 
+  // Coding practice is its own full-screen page: none of the lesson chrome below.
+  if (currentModule.type === "coding" && !isLocked) {
+    const user = await getCurrentUser();
+    return (
+      <ModuleCodingPractice
+        account={user && <TopUserMenu user={user} />}
+        courseSlug={slug}
+        menu={
+          <PracticeCourseMenu
+            course={sidebarTree}
+            currentModuleId={moduleId}
+            isEnrolled={tree.is_enrolled}
+            progress={tree.progress?.modules ?? []}
+          />
+        }
+        moduleId={moduleId}
+        nextModuleId={nextModule?.id ?? null}
+      />
+    );
+  }
+
   const isEnrolled = tree.is_enrolled;
   const progressModules = tree.progress?.modules ?? [];
   const moduleProgress = progressModules.find((p) => p.module_id === moduleId);
@@ -199,6 +224,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
         ]
       : notes.segments
     : [];
+  const hasKnowledgeChecks = !tree.disable_knowledge_check && lessonSegments.some((s) => s.type === "knowledge-check");
   const showLabInRail = Boolean(moduleLab?.lab) && !isLabOpen && !lessonSegments.some((s) => s.type === "lab-launch");
   // system_design uses the default layout: its view is a compact guidance card like any other module, and the
   // whiteboard opens in its own fixed-position overlay that already escapes
@@ -299,7 +325,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
             {!isWideLayout && (
               <div className="mb-2 flex items-start justify-between gap-3">
                 <h2 className="min-w-0 flex-1 break-words text-2xl font-bold tracking-tight">{currentModule.title}</h2>
-                <LessonMoreMenu moduleId={moduleId} />
+                <LessonMoreMenu hasKnowledgeChecks={hasKnowledgeChecks} moduleId={moduleId} />
               </div>
             )}
             <div className="mb-6 flex flex-wrap items-center gap-2">
@@ -372,7 +398,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
                 </p>
               </div>
             )}
-            {!isLocked && !content?.presigned_url && currentModule.type !== "notes" && currentModule.type !== "assessment" && currentModule.type !== "lab" && currentModule.type !== "system_design" && (
+            {!isLocked && !content?.presigned_url && currentModule.type !== "notes" && currentModule.type !== "assessment" && currentModule.type !== "lab" && currentModule.type !== "system_design" && currentModule.type !== "coding" && (
               <div className="empty-state py-16">
                 <p className="text-sm text-muted-foreground">Content is not available yet.</p>
               </div>

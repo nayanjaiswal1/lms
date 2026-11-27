@@ -12,6 +12,7 @@ source:
   - user-supplied flatten_assessment problem statement
 pass_percentage: 70
 duration_minutes: 45
+practice: true
 questions:
   - stable_key: advanced-python-interview/coding-challenges/easy-collect-keys
     type: coding

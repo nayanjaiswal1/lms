@@ -73,6 +73,7 @@ export function CourseModuleRow({ item: serverItem, module, href, locked, cta }:
         )}
         {!canTick && !done && why && <p className="truncate text-xs text-muted-foreground">{why}</p>}
       </div>
+      {module.problemCount > 0 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{module.problemCount} {module.problemCount === 1 ? "problem" : "problems"}</span>}
       <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{MODULE_TYPE_LABEL[module.type] ?? module.type}</span>
       {item.estimated_minutes ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{item.estimated_minutes}m</span> : null}
       {cta && (
