@@ -83,8 +83,8 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
   usePageVisitTracker(pathname, allItems.map((i) => i.href));
   const groups = buildGroups({ sections, allItems, onPath, scope, inside, query, level, visits });
   // cmdk does not re-select when the list changes under a controlled query, so always drive the selection.
-  const selected = picked || groups[0]?.rows[0]?.id || "";
-  const selectedRow = groups.flatMap((g) => g.rows).find((r) => r.id === selected);
+  const selected = picked || groups[0]?.rows[0]?.href || "";
+  const selectedRow = groups.flatMap((g) => g.rows).find((r) => r.href === selected);
 
   // First press focuses the box; pressing again while it is open steps to the next level.
   useKeyboardShortcut(
@@ -311,9 +311,9 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
                 {group.rows.map((row) => (
                   <CommandItem
                     className={cn("group gap-3 px-3 py-2.5", row.current && "text-foreground")}
-                    key={row.id}
+                    key={row.href}
                     onSelect={() => openPage(row.href)}
-                    value={row.id}
+                    value={row.href}
                   >
                     <row.icon aria-hidden className={cn("h-4 w-4 shrink-0", !row.current && "text-muted-foreground")} />
                     <span className="flex min-w-0 flex-col">

@@ -61,6 +61,15 @@ describe("finder groups", () => {
     expect(siblingsOf("/paths", items, mine).map((s) => s.href)).toEqual(["/paths/roadmaps", "/paths/python"]);
   });
 
+  it("lists a page under another listed page only once you search for it", () => {
+    const page = (label: string, href: string) => ({ label, href, icon: Home });
+    const items = [page("Learning", "/learning"), page("Notebook", "/learning/subjects")];
+    const rows = (query: string) =>
+      buildGroups({ ...base, scope: [], sections: [{ label: "Pages", items }], allItems: items, query }).flatMap((g) => g.rows.map((r) => r.label));
+    expect(rows("")).toEqual(["Learning"]);
+    expect(rows("notebook")).toEqual(["Notebook"]);
+  });
+
   it("lists your recent and most visited pages while the box is empty, each page once, never the page you are on", () => {
     const page = (label: string) => ({ label, href: `/${label}`, icon: Home });
     const [a, b, c, d] = ["a", "b", "c", "d"].map(page);
@@ -69,9 +78,8 @@ describe("finder groups", () => {
     expect(groups.map((g) => [g.label, g.rows.map((r) => r.label)])).toEqual([
       ["Recent", ["b", "c"]],
       ["Most visited", ["d"]],
-      ["Pages", ["a", "b", "c", "d"]],
+      ["Pages", ["a"]],
     ]);
-    expect(new Set(groups.flatMap((g) => g.rows.map((r) => r.id))).size).toBe(7);
     expect(buildGroups({ ...args, query: "b", visits: { recent: ["/b"], frequent: [] } }).map((g) => g.label)).toEqual(["Results"]);
   });
 });
