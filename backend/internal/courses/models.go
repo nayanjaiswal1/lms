@@ -16,6 +16,10 @@ const (
 	ModuleTypeNotes        = "notes"
 	ModuleTypeAssessment   = "assessment"
 	ModuleTypeSystemDesign = "system_design"
+	// ModuleTypeCoding modules hold LeetCode-style practice problems
+	// (internal/codingpractice). The content pipeline creates them and only an
+	// accepted submission for every problem completes them.
+	ModuleTypeCoding = "coding"
 	// ModuleTypeLab modules are provisioned through the labs domain (see
 	// db/fixtures + internal/labs), never created via the generic
 	// CreateModule endpoint — only UpdateModule needs to recognize it so
@@ -148,11 +152,20 @@ type CourseModule struct {
 	// library.Service.Attach as a copy of another module's content_body
 	// (docs/debug-labs.md L1 "Notes lesson: Copy"). nil for every other kind
 	// of module, including referenced labs/quizzes.
-	CopiedFromModuleID *string    `json:"copied_from_module_id,omitempty"`
-	StartsAt           *time.Time `json:"starts_at"`
-	EndsAt             *time.Time `json:"ends_at"`
-	CreatedAt          time.Time  `json:"created_at"`
-	UpdatedAt          time.Time  `json:"updated_at"`
+	CopiedFromModuleID *string `json:"copied_from_module_id,omitempty"`
+	// Problems names what a type='coding' module holds, so the course outline can list them.
+	Problems  []ModuleProblem `json:"problems,omitempty"`
+	StartsAt  *time.Time      `json:"starts_at"`
+	EndsAt    *time.Time      `json:"ends_at"`
+	CreatedAt time.Time       `json:"created_at"`
+	UpdatedAt time.Time       `json:"updated_at"`
+}
+
+// ModuleProblem is one practice problem as the course outline lists it.
+type ModuleProblem struct {
+	ID         string `json:"id"`
+	Title      string `json:"title"`
+	Difficulty string `json:"difficulty"`
 }
 
 // KnowledgeCheckQuestion is one entry of a notes module's knowledge_check

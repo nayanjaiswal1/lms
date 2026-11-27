@@ -148,6 +148,9 @@ func (q *Quiz) Validate() error {
 	if len(q.Questions) == 0 {
 		errs = append(errs, fmt.Errorf("%s: at least one question is required", ctx))
 	}
+	if q.Practice && len(q.Questions) > maxPracticeProblems {
+		errs = append(errs, fmt.Errorf("%s: a practice quiz holds at most %d problems, got %d", ctx, maxPracticeProblems, len(q.Questions)))
+	}
 
 	for i, question := range q.Questions {
 		qctx := fmt.Sprintf("%s: question[%d] (id_key=%q)", ctx, i, question.IDKey)
@@ -174,6 +177,14 @@ func (q *Quiz) Validate() error {
 		if !validQuestionTypes[question.Type] {
 			errs = append(errs, fmt.Errorf("%s: invalid type %q", qctx, question.Type))
 			continue
+		}
+
+		if q.Practice {
+			if question.Type != "coding" {
+				errs = append(errs, fmt.Errorf("%s: a practice quiz holds only coding questions", qctx))
+			} else if _, _, ok := SplitProblemPrompt(question.Prompt); !ok {
+				errs = append(errs, fmt.Errorf("%s: a practice prompt starts with a bold title line followed by the description", qctx))
+			}
 		}
 
 		switch question.Type {

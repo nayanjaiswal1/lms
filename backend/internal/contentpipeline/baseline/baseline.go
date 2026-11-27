@@ -25,6 +25,7 @@ var generatedTables = map[string]bool{
 	"lab_tasks":              true,
 	"lab_task_versions":      true,
 	"lab_task_version_items": true,
+	"coding_problems":        true,
 	"assessments":            true,
 	"assessment_questions":   true,
 	"questions":              true,

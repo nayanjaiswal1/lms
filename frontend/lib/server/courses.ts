@@ -54,6 +54,8 @@ export interface CourseModule {
   content_body: string | null;
   assessment_id: string | null;
   estimated_minutes: number | null;
+  /** The practice problems of a type "coding" module. */
+  problems?: { id: string; title: string; difficulty: string }[];
   // Course library (migration 044) — see docs/courses.md "Course library".
   lab_id?: string | null;
   lab_is_required?: boolean;

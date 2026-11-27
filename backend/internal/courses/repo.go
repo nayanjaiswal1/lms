@@ -475,8 +475,15 @@ func (r *Repo) buildCourseTree(ctx context.Context, c Course) (CourseTree, error
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() (err error) { sections, err = r.listCourseSections(gctx, c.ID); return })
 	g.Go(func() (err error) { modsBySectionID, err = r.listCourseModulesBySection(gctx, c.ID); return })
+	var problems map[string][]ModuleProblem
+	g.Go(func() (err error) { problems, err = r.listCourseProblems(gctx, c.ID); return })
 	if err := g.Wait(); err != nil {
 		return CourseTree{}, fmt.Errorf("courses.buildCourseTree: %w", err)
+	}
+	for _, mods := range modsBySectionID {
+		for i := range mods {
+			mods[i].Problems = problems[mods[i].ID]
+		}
 	}
 
 	tree := CourseTree{Course: c}
@@ -543,6 +550,32 @@ func (r *Repo) listCourseModulesBySection(ctx context.Context, courseID string) 
 		return nil, fmt.Errorf("courses: module rows: %w", err)
 	}
 	return modsBySectionID, nil
+}
+
+// listCourseProblems returns the live practice problems of a course by module.
+func (r *Repo) listCourseProblems(ctx context.Context, courseID string) (map[string][]ModuleProblem, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT p.module_id, p.id, p.title, p.difficulty
+		 FROM coding_problems p JOIN course_modules m ON m.id = p.module_id
+		 WHERE m.course_id = $1 AND m.deleted_at IS NULL AND p.retired_at IS NULL
+		 ORDER BY p.module_id, p.position, p.id`, courseID)
+	if err != nil {
+		return nil, fmt.Errorf("courses: get problems: %w", err)
+	}
+	defer rows.Close()
+	out := map[string][]ModuleProblem{}
+	for rows.Next() {
+		var moduleID string
+		var p ModuleProblem
+		if err := rows.Scan(&moduleID, &p.ID, &p.Title, &p.Difficulty); err != nil {
+			return nil, fmt.Errorf("courses: scan problem: %w", err)
+		}
+		out[moduleID] = append(out[moduleID], p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("courses: problem rows: %w", err)
+	}
+	return out, nil
 }
 
 // CreateSection inserts a course section.
@@ -1640,6 +1673,18 @@ func copySectionsAndModules(ctx context.Context, tx pgx.Tx, fromCourseID, toCour
 			 FROM course_modules WHERE section_id=$3 AND deleted_at IS NULL ORDER BY position`,
 			toCourseID, newSecIDs[i], origSecID); err != nil {
 			return fmt.Errorf("courses: copy modules for section %s: %w", origSecID, err)
+		}
+		// Practice problems hang off the module id, which a copy changes. The
+		// copied module is the one at the same position in the new section.
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO coding_problems (module_id, position, title, difficulty, content)
+			 SELECT dst.id, p.position, p.title, p.difficulty, p.content
+			 FROM course_modules src
+			 JOIN course_modules dst ON dst.section_id = $1 AND dst.position = src.position AND dst.type = src.type AND dst.deleted_at IS NULL
+			 JOIN coding_problems p ON p.module_id = src.id AND p.retired_at IS NULL
+			 WHERE src.section_id = $2 AND src.type = $3 AND src.deleted_at IS NULL`,
+			newSecIDs[i], origSecID, ModuleTypeCoding); err != nil {
+			return fmt.Errorf("courses: copy coding problems for section %s: %w", origSecID, err)
 		}
 	}
 	return nil

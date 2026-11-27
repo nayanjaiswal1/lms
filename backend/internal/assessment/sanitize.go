@@ -61,32 +61,7 @@ func toStudentView(aq AssessmentQuestion, shuffleOptions bool) (StudentQuestion,
 		if err := json.Unmarshal(aq.Content, &c); err != nil {
 			return StudentQuestion{}, fmt.Errorf("assessment.toStudentView: %w", err)
 		}
-		// Only sample (non-hidden) cases are exposed; hidden cases, VerifyFiles,
-		// and VerifyCommand stay server-side (this map is an explicit allowlist,
-		// so new server-only CodingContent fields are safe by default).
-		samples := make([]map[string]string, 0)
-		if c.Runtime == RuntimeSandbox {
-			for _, tc := range c.TestCases {
-				if !tc.Hidden {
-					samples = append(samples, map[string]string{"name": tc.ID})
-				}
-			}
-		} else {
-			for _, tc := range c.TestCases {
-				if !tc.Hidden {
-					samples = append(samples, map[string]string{"stdin": tc.Stdin, "expected": tc.Expected})
-				}
-			}
-		}
-		safe := map[string]any{
-			"prompt":          c.Prompt,
-			"languages":       c.Languages,
-			"starter_code":    c.StarterCode,
-			"time_limit_ms":   c.TimeLimitMs,
-			"memory_limit_kb": c.MemoryLimitKb,
-			"sample_cases":    samples,
-			"hidden_count":    len(c.TestCases) - len(samples),
-		}
+		safe := StudentCodingView(c)
 		raw, err := json.Marshal(safe)
 		if err != nil {
 			return StudentQuestion{}, fmt.Errorf("assessment.toStudentView: %w", err)
@@ -113,4 +88,40 @@ func toStudentView(aq AssessmentQuestion, shuffleOptions bool) (StudentQuestion,
 	}
 
 	return sq, nil
+}
+
+// StudentCodingView is the learner-safe form of a coding payload. Only sample
+// (non-hidden) cases are exposed; hidden cases, VerifyFiles and VerifyCommand
+// stay server-side (the map is an explicit allowlist, so new server-only
+// CodingContent fields are safe by default).
+func StudentCodingView(c CodingContent) map[string]any {
+	samples := make([]map[string]string, 0)
+	for _, tc := range c.SampleOnly().TestCases {
+		if c.Runtime == RuntimeSandbox {
+			samples = append(samples, map[string]string{"name": tc.ID})
+		} else {
+			samples = append(samples, map[string]string{"stdin": tc.Stdin, "expected": tc.Expected})
+		}
+	}
+	return map[string]any{
+		"prompt":          c.Prompt,
+		"languages":       c.Languages,
+		"starter_code":    c.StarterCode,
+		"time_limit_ms":   c.TimeLimitMs,
+		"memory_limit_kb": c.MemoryLimitKb,
+		"sample_cases":    samples,
+		"hidden_count":    len(c.TestCases) - len(samples),
+	}
+}
+
+// SampleOnly returns the content with its hidden test cases removed.
+func (c CodingContent) SampleOnly() CodingContent {
+	visible := make([]TestCase, 0, len(c.TestCases))
+	for _, tc := range c.TestCases {
+		if !tc.Hidden {
+			visible = append(visible, tc)
+		}
+	}
+	c.TestCases = visible
+	return c
 }

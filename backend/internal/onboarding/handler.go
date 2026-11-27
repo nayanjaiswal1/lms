@@ -262,6 +262,15 @@ var uiPrefSpecs = map[string]struct {
 	"focus_nudge": {oneOf("on", "off"), "on, off"},
 	// Which view /diary opens on when the URL names none.
 	"diary_view": {oneOf("diary", "journal"), "diary, journal"},
+	// The coding practice workspace: layout, code editor, shortcuts and timer.
+	"practice_buttons":       {oneOf("toolbar", "editor"), "toolbar, editor"},
+	"practice_font_size":     {intBetween(12, 20), "a whole number from 12 to 20"},
+	"practice_tab_size":      {intBetween(2, 8), "a whole number from 2 to 8"},
+	"practice_word_wrap":     {oneOf("on", "off"), "on, off"},
+	"practice_minimap":       {oneOf("on", "off"), "on, off"},
+	"practice_shortcuts":     {oneOf("on", "off"), "on, off"},
+	"practice_timer":         {oneOf("stopwatch", "countdown"), "stopwatch, countdown"},
+	"practice_timer_minutes": {intBetween(1, 180), "a whole number from 1 to 180"},
 	"accent": {func(v any) bool {
 		s, ok := v.(string)
 		return ok && (s == "ink" || s == "amber" || accentHex.MatchString(s))

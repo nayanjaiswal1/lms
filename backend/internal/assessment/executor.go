@@ -275,9 +275,9 @@ func truncate(s string, max int) string {
 	return s[:max] + "…(truncated)"
 }
 
-// runDeadline derives a context deadline from the executor's per-run budget so a
+// RunDeadline derives a context deadline from the executor's per-run budget so a
 // hung engine cannot block an HTTP handler indefinitely.
-func runDeadline(parent context.Context, d time.Duration) (context.Context, context.CancelFunc) {
+func RunDeadline(parent context.Context, d time.Duration) (context.Context, context.CancelFunc) {
 	if d <= 0 {
 		d = 30 * time.Second
 	}
