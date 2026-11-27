@@ -306,6 +306,8 @@ var pistonLanguages = map[string]string{
 	"php":        "php",
 }
 
+const pistonStatusTimeout = "TO"
+
 type pistonExecutor struct {
 	baseURL string
 	client  *http.Client
@@ -330,6 +332,8 @@ type pistonRunOutput struct {
 	Output string `json:"output"`
 	Code   int    `json:"code"`
 	Signal string `json:"signal"`
+	// Piston's own classification, e.g. "TO" (time limit), "RE", "SG", "OL"; empty on success.
+	Status string `json:"status"`
 }
 
 type pistonResponse struct {
@@ -382,6 +386,9 @@ func (e *pistonExecutor) Run(ctx context.Context, lang, source string, content C
 
 		status := "accepted"
 		switch {
+		// A timeout also arrives as a SIGKILL with no exit code, so it is checked first.
+		case out.Run.Status == pistonStatusTimeout:
+			status = "tle"
 		case out.Run.Signal != "" && out.Run.Signal != "null":
 			status = "runtime_error"
 		case out.Run.Code != 0:

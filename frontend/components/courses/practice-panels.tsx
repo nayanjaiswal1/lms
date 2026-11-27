@@ -1,8 +1,9 @@
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
-import { EDITOR_COLLAPSED_PX, type usePracticeLayout } from "@/lib/courses/use-practice-layout";
+import { EDITOR_COLLAPSED_PX, PRACTICE_SIZES, type PracticeArrangement, type usePracticeLayout } from "@/lib/courses/use-practice-layout";
 
 interface PracticePanelsProps {
   isDesktop: boolean;
+  arrangement: PracticeArrangement;
   view: ReturnType<typeof usePracticeLayout>;
   side: React.ReactNode;
   editor: React.ReactNode;
@@ -12,9 +13,12 @@ interface PracticePanelsProps {
 // Panels sit apart on the page background, so the drag handles stay invisible until hovered.
 const HANDLE = { horizontal: "w-2 bg-transparent", vertical: "h-2 bg-transparent" };
 
-/** Description beside the editor with the console below it; stacked on small screens. */
-export function PracticePanels({ isDesktop, view, side, editor, output }: PracticePanelsProps) {
+/** Description beside the editor, with the console below it or in a third column; stacked on small screens. */
+export function PracticePanels({ isDesktop, arrangement, view, side, editor, output }: PracticePanelsProps) {
   const { layout, refs, onResize } = view;
+  const sizes = PRACTICE_SIZES[arrangement];
+  // Only the orientation changes between layouts, so the editor stays mounted and keeps its undo history.
+  const work = arrangement === "leet" ? "horizontal" : "vertical";
   if (!isDesktop) {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
@@ -27,17 +31,17 @@ export function PracticePanels({ isDesktop, view, side, editor, output }: Practi
   return (
     <div className="min-h-0 flex-1 px-2 pb-2">
       <ResizablePanelGroup groupRef={refs.columns} orientation="horizontal">
-        <ResizablePanel collapsedSize={0} collapsible defaultSize="45%" id="practice-side" maxSize="70%" minSize="25%" panelRef={refs.side} onResize={onResize.side}>
+        <ResizablePanel collapsedSize={0} collapsible defaultSize={`${sizes.columns["practice-side"]}%`} id="practice-side" maxSize="70%" minSize="25%" panelRef={refs.side} onResize={onResize.side}>
           <div className="h-full" inert={layout.sideHidden}>{side}</div>
         </ResizablePanel>
         <ResizableHandle className={HANDLE.horizontal} orientation="horizontal" />
-        <ResizablePanel defaultSize="55%" id="practice-work" minSize="30%">
-          <ResizablePanelGroup groupRef={refs.rows} orientation="vertical">
-            <ResizablePanel collapsedSize={EDITOR_COLLAPSED_PX} collapsible defaultSize="60%" id="practice-editor" minSize="20%" panelRef={refs.editor} onResize={onResize.editor}>
+        <ResizablePanel defaultSize={`${sizes.columns["practice-work"]}%`} id="practice-work" minSize="30%">
+          <ResizablePanelGroup groupRef={refs.rows} orientation={work}>
+            <ResizablePanel collapsedSize={EDITOR_COLLAPSED_PX} collapsible={work === "vertical"} defaultSize={`${sizes.work["practice-editor"]}%`} id="practice-editor" minSize="20%" panelRef={refs.editor} onResize={onResize.editor}>
               {editor}
             </ResizablePanel>
-            <ResizableHandle className={HANDLE.vertical} orientation="vertical" />
-            <ResizablePanel collapsedSize={0} collapsible defaultSize="40%" id="practice-console" minSize="12%" panelRef={refs.output} onResize={onResize.output}>
+            <ResizableHandle className={HANDLE[work]} orientation={work} />
+            <ResizablePanel collapsedSize={0} collapsible defaultSize={`${sizes.work["practice-console"]}%`} id="practice-console" minSize={work === "vertical" ? "12%" : "25%"} panelRef={refs.output} onResize={onResize.output}>
               <div className="h-full" inert={layout.consoleHidden}>{output}</div>
             </ResizablePanel>
           </ResizablePanelGroup>

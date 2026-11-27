@@ -9,6 +9,7 @@ const HOODIE_SHADE = "var(--buddy-hoodie-shade)";
 /** A friendly study buddy in a hoodie who blinks and waves. Colours are illustration tokens; motion stops for reduced-motion users. */
 export function WavingBuddy({ className }: { className?: string }) {
   return (
+    // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- inline SVG needs its theme tokens and animation; an <img> would lose both
     <svg aria-label={BUDDY_COPY.mascotLabel} className={className} role="img" viewBox="0 0 172 160">
       <circle className="fill-muted" cx="86" cy="80" r="76" />
 

@@ -19,7 +19,10 @@ export function PracticeLayoutSettings({ settings, onChange, onReset }: Practice
       <PracticeSettingRow label="Default layout">
         <Button size="sm" type="button" variant="secondary"
           onClick={() => {
-            onChange({ practice_buttons: PRACTICE_SETTINGS_DEFAULTS.practice_buttons });
+            onChange({
+              practice_layout: PRACTICE_SETTINGS_DEFAULTS.practice_layout,
+              practice_buttons: PRACTICE_SETTINGS_DEFAULTS.practice_buttons,
+            });
             onReset();
           }}
         >

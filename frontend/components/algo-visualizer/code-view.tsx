@@ -60,13 +60,15 @@ export function CodeView({
   const folded = foldComments && !editing;
   const blocks = folded ? commentBlocks(lines, language) : [];
 
-  // A new run folds everything again.
-  useEffect(() => {
+  // A new run folds everything again. Adjusted during render, so no frame shows the stale state.
+  const [wasFolding, setWasFolding] = useState(foldComments);
+  if (wasFolding !== foldComments) {
+    setWasFolding(foldComments);
     if (foldComments) {
       setEditing(false);
       setOpened(new Set());
     }
-  }, [foldComments]);
+  }
 
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: "nearest" });

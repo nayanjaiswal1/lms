@@ -44,10 +44,13 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
   const { completed: completedCount, total: totalCount } = computeCompletion(allModules.map((m) => m.id), progress);
   const hasMatches = !isSearching || allModules.some((m) => m.title.toLowerCase().includes(trimmed));
 
+  const isModuleLocked = (mod: CourseTree["sections"][number]["modules"][number]) =>
+    (!isEnrolled && !mod.is_free_preview) || mod.locked === true;
+
   const renderModule = (mod: CourseTree["sections"][number]["modules"][number], sectionTitle?: string) => {
     const status = moduleStatus(mod.id, progress);
     const isCurrent = mod.id === currentModuleId;
-    const isLocked = (!isEnrolled && !mod.is_free_preview) || mod.locked === true;
+    const isLocked = isModuleLocked(mod);
 
     // Centres the icon on the first line: a section label is shorter than a title line, so it needs no nudge.
     const iconOffset = sectionTitle ? "" : "mt-0.5";
@@ -90,7 +93,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
           </TooltipTrigger>
           <TooltipContent side="right">{LOCKED_MODULE_HINT}</TooltipContent>
         </Tooltip>
-        {mod.problems && <ModuleProblemLinks href={null} problems={mod.problems} />}
+        {mod.problems && <ModuleProblemLinks href={null} isCurrentLesson={false} problems={mod.problems} />}
         </>
       );
     }
@@ -110,7 +113,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
         {row}
       </Link>
       {mod.problems && (
-        <ModuleProblemLinks href={isLocked ? null : ROUTES.courseLearnModule(course.slug, mod.id)} problems={mod.problems} onNavigate={onNavigate} />
+        <ModuleProblemLinks href={isLocked ? null : ROUTES.courseLearnModule(course.slug, mod.id)} isCurrentLesson={isCurrent} problems={mod.problems} onNavigate={onNavigate} />
       )}
       </>
     );
@@ -169,6 +172,8 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
           const { completed: sectionCompleted } = computeCompletion(section.modules.map((m) => m.id), progress);
           const chapterLocked = section.modules.every((m) => m.locked);
           const containsCurrent = section.modules.some((m) => m.id === currentModuleId);
+          // A section that is one lesson of problems lists them directly: a lesson row would only repeat the header.
+          const onlyLesson = section.modules.length === 1 && section.modules[0].problems ? section.modules[0] : null;
 
           return (
             <div key={section.id}>
@@ -177,8 +182,9 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
                   {section.group_title}
                 </p>
               )}
-              {/* A one-module section is a direct link: no accordion to open first. */}
-              {section.modules.length === 1 ? (
+              {/* A one-module section is a direct link: no accordion to open first. A lesson with problems
+                  is a list of its own, so it gets the same group header as any other section. */}
+              {section.modules.length === 1 && !section.modules[0].problems ? (
                 renderModule(sectionModules[0], section.title)
               ) : (
               <details className="group" open={isSearching || containsCurrent}>
@@ -202,14 +208,26 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
                       <TooltipContent side="right">{LOCKED_MODULE_HINT}</TooltipContent>
                     </Tooltip>
                   )}
-                  <span className="shrink-0 text-xs font-normal text-muted-foreground">{sectionCompleted}/{section.modules.length}</span>
+                  <span className="shrink-0 text-xs font-normal text-muted-foreground">
+                    {onlyLesson?.problems ? `${onlyLesson.problems.length} problems` : `${sectionCompleted}/${section.modules.length}`}
+                  </span>
                 </summary>
 
-                <ul className="flex list-none flex-col">
-                  {sectionModules.map((mod) => (
-                    <li key={mod.id}>{renderModule(mod)}</li>
-                  ))}
-                </ul>
+                {onlyLesson?.problems ? (
+                  <ModuleProblemLinks
+                    flat
+                    href={isModuleLocked(onlyLesson) ? null : ROUTES.courseLearnModule(course.slug, onlyLesson.id)}
+                    isCurrentLesson={onlyLesson.id === currentModuleId}
+                    problems={onlyLesson.problems}
+                    onNavigate={onNavigate}
+                  />
+                ) : (
+                  <ul className="flex list-none flex-col">
+                    {sectionModules.map((mod) => (
+                      <li key={mod.id}>{renderModule(mod)}</li>
+                    ))}
+                  </ul>
+                )}
               </details>
               )}
             </div>
