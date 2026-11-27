@@ -18,5 +18,11 @@
 //   - code labs (graded by the Piston executor, not a container) and labs with
 //     no gradable task: reported as skipped.
 //
-// Skipped labs are listed in Result.Skipped, never counted as verified.
+// Skipped labs are listed in Result.Skipped, never counted as verified;
+// LabResult.SkipKind says which other check covers one.
+//
+// First-party runs cache each passed container lab (DirCache, LabKey). The key
+// holds the lab's own image id, its runtime class and the checker id: a hash of
+// this package's source closure (scripts/checker-id.sh), so editing the
+// verifier or the sandbox code invalidates old passes without a version bump.
 package verify

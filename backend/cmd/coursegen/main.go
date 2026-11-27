@@ -52,12 +52,13 @@ Usage:
       (scripts/push-lab-images.sh) and the mindforge-labs network. Exits non-zero
       if any recipe fails. --report writes the JSON reports.
 
-  coursegen blocks verify --artifact DIR [--cache DIR] [--cached-only] [--runtime-id ID]
+  coursegen blocks verify --artifact DIR [--cache DIR --checker-id ID] [--cached-only] [--runtime-id ID]
                           [--bundles DIR] [--git-sha SHA] [--ci-build N] [RECIPE.yaml...]
       Same verification, then write a labset to DIR (manifest.json + bundles/):
       the platform-lab release artifact. With no RECIPE args, every recipe a lab
       of a course bundle under --bundles uses. --cache reuses entries
-      <recipe_hash>-<runtime_id> instead of verifying again; --cached-only
+      <recipe_hash>-<runtime_id>-<checker_id> instead of verifying again
+      (--checker-id "$(bash scripts/checker-id.sh)"); --cached-only
       assembles from the cache without Docker. The runtime id defaults to the
       stamp in the local lab image. The labset holds graders, fixes and cheat
       overlays: treat it as a secret.

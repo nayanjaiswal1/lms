@@ -19,6 +19,11 @@
 #                     with `coursegen blocks verify --artifact DIR --cached-only`
 #                     for this environment's runtime id; fails if any platform
 #                     recipe is not in CACHE (Jenkins "Import labs")
+#   ... [--verify-missing]   with --from-cache: instead of failing, verify the recipes CACHE lacks, here, in
+#                     sandboxes of exactly the lab image the stamp was read from (Jenkins "Check labs").
+#                     (and "Import labs"). The stamp covers the image's toolchain, so a build agent whose
+#                     image has other package versions than the served one cannot vouch for it. Re-tags
+#                     mindforge/lab-debug:1.
 #
 # The expected runtime id is read from THIS environment's lab image with
 # `docker run --entrypoint cat` (never by starting a lab pod): the import
@@ -44,12 +49,13 @@ NAMESPACE="${NAMESPACE:-mindforge}"
 die() { echo "import-lab-artifacts: $*" >&2; exit 1; }
 usage() { die "usage: $0 --target k8s|local [--partial] [--from-cache CACHE] LABSET_DIR"; }
 
-target="" partial="" dir="" from_cache="" merge_cache="" assemble_only="" ssh_host=""
+target="" partial="" dir="" from_cache="" merge_cache="" assemble_only="" ssh_host="" verify_missing=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --target) target="${2:-}"; shift 2 ;;
     --partial) partial="--partial"; shift ;;
     --assemble-only) assemble_only=1; shift ;;
+    --verify-missing) verify_missing=1; shift ;;
     --ssh) ssh_host="${2:-}"; shift 2 ;;
     --from-cache) from_cache="${2:-}"; shift 2 ;;
     --merge-cache) merge_cache="${2:-}"; shift 2 ;;
@@ -71,6 +77,7 @@ kc() {
 }
 [[ -z "$assemble_only" || -n "$from_cache" ]] || die "--assemble-only needs --from-cache"
 [[ -z "$merge_cache" || -n "$from_cache" ]] || die "--merge-cache needs --from-cache"
+[[ -z "$verify_missing" || -n "$from_cache" ]] || die "--verify-missing needs --from-cache"
 if [[ -n "$merge_cache" ]]; then
   mkdir -p "$from_cache"
   if [[ -d "$merge_cache" ]]; then cp -a "$merge_cache/." "$from_cache/"; fi
@@ -99,8 +106,16 @@ if [[ -n "$from_cache" ]]; then
   mkdir -p "$dir"
   dir="$(cd "$dir" && pwd)"
   from_cache="$(cd "$from_cache" && pwd)"
+  checker="$(bash "$PROJECT_ROOT/scripts/checker-id.sh")"
+  mode=(--cached-only)
+  if [[ -n "$verify_missing" ]]; then
+    # coursegen runs recipes in mindforge/lab-debug:1: point that tag at the image the stamp came from.
+    docker tag "$LAB_IMAGE" "$LAB_IMAGE_NAME"
+    docker network inspect mindforge-labs >/dev/null 2>&1 || docker network create mindforge-labs >/dev/null
+    mode=(--parallel 1)
+  fi
   (cd "$PROJECT_ROOT/backend" && go run ./cmd/coursegen blocks verify --artifact "$dir" --cache "$from_cache" \
-     --cached-only --prune --runtime-id "$runtime_id")
+     "${mode[@]}" --prune --runtime-id "$runtime_id" --checker-id "$checker")
 fi
 [[ -f "$dir/manifest.json" ]] || die "$dir is not a labset (no manifest.json)"
 dir="$(cd "$dir" && pwd)"

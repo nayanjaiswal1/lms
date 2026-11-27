@@ -7,7 +7,7 @@
 # Around it, the non-course fixtures: platform author (k8s), shared lab blocks, then the roadmaps, learning-plan
 # templates, course translations/durations and icons that build on the courses. All idempotent.
 # Fails closed: a failed publish stops the seed before the fixtures that depend on the courses.
-# Env (see content-publish.sh): SEED_TARGET=docker|k8s, VERIFY_DIR, MF_BLOCKS_VERIFIED=1.
+# Env (see content-publish.sh): SEED_TARGET=docker|k8s, VERIFY_DIR, SERVED_IMAGES, MF_BLOCKS_VERIFIED=1.
 # ══════════════════════════════════════════════════════════════════════════════
 set -euo pipefail
 

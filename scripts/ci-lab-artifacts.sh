@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/ci-lab-artifacts.sh — Jenkins 'Lab artifacts': render + verify every platform lab recipe on the build
 # agent (needs Docker only; Go is fetched on demand). Run from the repo root. Only recipes missing from the agent's
-# verify cache (<recipe_hash>-<runtime_id>) are verified. Outputs for the Jenkinsfile to stash/archive:
+# verify cache (<recipe_hash>-<runtime_id>-<checker_id>) are verified. Outputs for the Jenkinsfile to stash/archive:
 #   lab-cache-new/  every live cache entry (graders + overlays: Jenkins-internal, NEVER archived)
 #   lab-reports/    verify.json + runtime-id (safe to archive)
 # GHCR (only when LAB_STATE_REGISTRY is set and docker is logged in; best effort, never fails the build): a wiped
@@ -47,9 +47,10 @@ fi
 before="$(ls "$cache" | sort | sha256sum)"
 rm -rf labset lab-cache-new lab-reports
 mkdir -p lab-cache-new lab-reports
+checker="$(bash scripts/checker-id.sh)"
 
 (cd backend && go run ./cmd/coursegen blocks verify --parallel "${LAB_VERIFY_PARALLEL:-1}" --artifact ../labset \
-  --cache "$cache" --prune --runtime-id "$rid" --report ../lab-reports/verify.json \
+  --cache "$cache" --prune --runtime-id "$rid" --checker-id "$checker" --report ../lab-reports/verify.json \
   --git-sha "${GIT_COMMIT:-}" --ci-build "${BUILD_NUMBER:-}")
 
 # Every live entry, not just new ones: --prune leaves only this runtime's recipes, and entries written by an earlier
