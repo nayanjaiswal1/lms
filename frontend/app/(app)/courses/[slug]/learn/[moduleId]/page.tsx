@@ -42,6 +42,7 @@ import { LessonNotes } from "@/components/courses/lesson-notes";
 import { ModuleAssessment } from "@/components/courses/module-assessment";
 import { ModuleLab } from "@/components/courses/module-lab";
 import { ModuleCodingPractice } from "@/components/courses/module-coding-practice";
+import { PracticeCourseMenu } from "@/components/courses/practice-course-menu";
 import { TopUserMenu } from "@/components/layout/top-user-menu";
 import { getCurrentUser } from "@/lib/server/auth";
 import { ModuleSystemDesign } from "@/components/courses/module-system-design";
@@ -134,6 +135,14 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
       <ModuleCodingPractice
         account={user && <TopUserMenu user={user} />}
         courseSlug={slug}
+        menu={
+          <PracticeCourseMenu
+            course={sidebarTree}
+            currentModuleId={moduleId}
+            isEnrolled={tree.is_enrolled}
+            progress={tree.progress?.modules ?? []}
+          />
+        }
         moduleId={moduleId}
         nextModuleId={nextModule?.id ?? null}
       />

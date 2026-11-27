@@ -10,6 +10,8 @@ import ROUTES from "@/lib/routes";
 interface ModuleCodingPracticeProps extends PracticeLessonLinks {
   /** The account menu: it belongs to the app layout, so the page passes it in. */
   account: React.ReactNode;
+  /** The course outline button: the page holds the course tree. */
+  menu: React.ReactNode;
 }
 
 export async function ModuleCodingPractice(props: ModuleCodingPracticeProps) {

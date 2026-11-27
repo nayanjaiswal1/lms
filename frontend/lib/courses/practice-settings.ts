@@ -18,7 +18,8 @@ export interface PracticeSettings {
 
 export const PRACTICE_SETTINGS_DEFAULTS: PracticeSettings = {
   practice_buttons: "toolbar",
-  practice_font_size: EDITOR_SETTINGS_DEFAULTS.fontSize,
+  // Smaller than the 14px lab default: monospace at the body text size looks larger than the description beside it.
+  practice_font_size: 13,
   practice_tab_size: EDITOR_SETTINGS_DEFAULTS.tabSize,
   practice_word_wrap: "on",
   practice_minimap: "off",

@@ -1,12 +1,11 @@
-import Link from "next/link";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PracticeProblemList } from "@/components/courses/practice-problem-list";
 import type { PracticeProblem } from "@/lib/courses/practice-types";
-import ROUTES from "@/lib/routes";
 
 interface PracticeNavProps {
-  courseSlug: string;
+  /** The course outline button, supplied by the page. */
+  menu: React.ReactNode;
   problems: PracticeProblem[];
   index: number;
   solvedIds: ReadonlySet<string>;
@@ -19,15 +18,11 @@ interface PracticeNavProps {
   tools: React.ReactNode;
 }
 
-export function PracticeNav({ courseSlug, problems, index, solvedIds, bookmarkedIds, listOpen, onListOpenChange, onSelect, center, tools }: PracticeNavProps) {
+export function PracticeNav({ menu, problems, index, solvedIds, bookmarkedIds, listOpen, onListOpenChange, onSelect, center, tools }: PracticeNavProps) {
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 px-2">
       <div className="flex min-w-0 flex-1 items-center gap-0.5">
-        <Button asChild size="sm" variant="ghost">
-          <Link aria-label="Back to course" href={ROUTES.course(courseSlug)}>
-            <ArrowLeft aria-hidden className="h-4 w-4" />
-          </Link>
-        </Button>
+        {menu}
         <PracticeProblemList bookmarkedIds={bookmarkedIds} index={index} open={listOpen} problems={problems} solvedIds={solvedIds} onOpenChange={onListOpenChange} onSelect={onSelect} />
         <Button aria-label="Previous problem" className="hidden sm:inline-flex" disabled={index === 0} size="sm" type="button" variant="ghost"
           onClick={() => onSelect(problems[index - 1].id)}
