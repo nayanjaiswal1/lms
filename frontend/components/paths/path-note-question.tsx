@@ -29,7 +29,8 @@ export function PathNoteQuestion({ item }: { item: PathItem }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start gap-2">
-        <StateIcon aria-label={STATE_LABEL[state]} className={cn("mt-0.5 h-4 w-4 shrink-0", STATE_CLASS[state])} role="img" />
+        <StateIcon aria-hidden className={cn("mt-0.5 h-4 w-4 shrink-0", STATE_CLASS[state])} />
+        <span className="sr-only">{STATE_LABEL[state]}</span>
         <h3 className="min-w-0 flex-1 text-sm font-semibold leading-snug text-foreground">
           {href ? (
             <a className="inline-flex items-center gap-1.5 hover:text-primary" href={href} rel="noopener noreferrer" target="_blank">
@@ -40,7 +41,12 @@ export function PathNoteQuestion({ item }: { item: PathItem }) {
             item.title
           )}
         </h3>
-        {item.is_starred && <Star aria-label="Starred" className="mt-0.5 h-4 w-4 shrink-0 fill-current text-primary" role="img" />}
+        {item.is_starred && (
+          <>
+            <Star aria-hidden className="mt-0.5 h-4 w-4 shrink-0 fill-current text-primary" />
+            <span className="sr-only">Starred</span>
+          </>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-6">
         {item.difficulty && <DifficultyBadge difficulty={item.difficulty} />}

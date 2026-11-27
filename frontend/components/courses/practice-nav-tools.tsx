@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, Flame, LayoutGrid, Settings } from "lucide-react";
+import { ArrowRight, Flame, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PracticeLayoutMenu, type PracticeLayoutMenuProps } from "@/components/courses/practice-layout-menu";
 import { NotificationBell } from "@/components/shared/notification-bell";
 import { LessonMoreMenu } from "@/components/courses/lesson-more-menu";
 import ROUTES from "@/lib/routes";
@@ -18,14 +18,12 @@ interface PracticeNavToolsProps extends PracticeLessonLinks {
   /** The account menu, supplied by the page. */
   account: React.ReactNode;
   timer: React.ReactNode;
-  descriptionHidden: boolean;
-  onToggleDescription: () => void;
-  onResetPanels: () => void;
+  layoutMenu: PracticeLayoutMenuProps;
   onOpenSettings: () => void;
 }
 
 export function PracticeNavTools(props: PracticeNavToolsProps) {
-  const { streak, account, timer, descriptionHidden, onToggleDescription, onResetPanels, onOpenSettings, moduleId, courseSlug, nextModuleId } = props;
+  const { streak, account, timer, layoutMenu, onOpenSettings, moduleId, courseSlug, nextModuleId } = props;
   return (
     <>
       {nextModuleId && (
@@ -35,20 +33,7 @@ export function PracticeNavTools(props: PracticeNavToolsProps) {
           </Link>
         </Button>
       )}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button aria-label="Layout" className="hidden lg:inline-flex" size="sm" title="Layout" type="button" variant="ghost">
-            <LayoutGrid aria-hidden className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuCheckboxItem checked={!descriptionHidden} onCheckedChange={onToggleDescription}>
-            Description panel
-          </DropdownMenuCheckboxItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={onResetPanels}>Reset panel sizes</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <PracticeLayoutMenu {...layoutMenu} />
       <Button aria-label="Settings" size="sm" title="Settings" type="button" variant="ghost" onClick={onOpenSettings}>
         <Settings aria-hidden className="h-4 w-4" />
       </Button>

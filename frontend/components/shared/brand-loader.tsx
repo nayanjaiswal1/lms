@@ -25,10 +25,9 @@ const SIZE_CLASS: Record<BrandLoaderSize, { wrap: string; icon: string }> = {
 export function BrandLoader({ size = "md", label, className }: BrandLoaderProps) {
   const { wrap, icon } = SIZE_CLASS[size];
   return (
-    <div
+    <output
       aria-live="polite"
       className={cn("brand-loader items-center justify-center", wrap, className)}
-      role="status"
     >
       {size === "lg" ? (
         <span className="relative grid size-28 place-items-center">
@@ -42,6 +41,6 @@ export function BrandLoader({ size = "md", label, className }: BrandLoaderProps)
       <span className={label ? "text-sm text-muted-foreground" : "sr-only"}>
         {label ?? BRAND_LOADER_COPY.srLabel}
       </span>
-    </div>
+    </output>
   );
 }

@@ -2,6 +2,9 @@
 
 import { useState, type RefObject } from "react";
 import { useGroupRef, usePanelRef, type PanelImperativeHandle, type PanelSize } from "react-resizable-panels";
+import type { PracticeSettings } from "@/lib/courses/practice-settings";
+
+export type PracticeArrangement = PracticeSettings["practice_layout"];
 
 export type PracticeSideTab = "description" | "submissions";
 
@@ -26,8 +29,14 @@ const INITIAL: PracticeLayout = {
 /** The editor's height once collapsed: just its header strip. */
 export const EDITOR_COLLAPSED_PX = 38;
 
-const COLUMNS = { "practice-side": 45, "practice-work": 55 };
-const ROWS = { "practice-editor": 60, "practice-console": 40 };
+/**
+ * Panel sizes in percent. "default" stacks the console under the editor; "leet" puts it in a
+ * third column, so the description gives up some width. `work` is the editor/console split.
+ */
+export const PRACTICE_SIZES: Record<PracticeArrangement, { columns: Record<string, number>; work: Record<string, number> }> = {
+  default: { columns: { "practice-side": 45, "practice-work": 55 }, work: { "practice-editor": 60, "practice-console": 40 } },
+  leet: { columns: { "practice-side": 32, "practice-work": 68 }, work: { "practice-editor": 60, "practice-console": 40 } },
+};
 
 type Flag = "sideHidden" | "editorCollapsed" | "consoleHidden";
 
@@ -67,10 +76,10 @@ export function usePracticeLayout() {
     if (!layout.editorCollapsed && layout.consoleHidden) set(output, "consoleHidden", false);
     set(editor, "editorCollapsed", !layout.editorCollapsed);
   };
-  const resetPanels = () => {
+  const resetPanels = (arrangement: PracticeArrangement) => {
     patch({ sideHidden: false, editorCollapsed: false, consoleHidden: false });
-    columns.current?.setLayout(COLUMNS);
-    rows.current?.setLayout(ROWS);
+    columns.current?.setLayout(PRACTICE_SIZES[arrangement].columns);
+    rows.current?.setLayout(PRACTICE_SIZES[arrangement].work);
   };
 
   return {

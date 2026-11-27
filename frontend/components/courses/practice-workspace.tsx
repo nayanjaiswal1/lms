@@ -41,6 +41,7 @@ export function PracticeWorkspace({ problems, userId, savedSettings, streak, acc
   const { layout, patch, toggleDescription, resetPanels } = view;
   const bookmarks = usePracticeBookmarks(problems);
   const { settings, update } = usePracticeSettings(savedSettings);
+  const arrangement = settings.practice_layout;
   const timer = usePracticeTimer();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const drafts = usePracticeDrafts(userId);
@@ -120,6 +121,7 @@ export function PracticeWorkspace({ problems, userId, savedSettings, streak, acc
         isDesktop ? (
           <PracticeEditorWindow
             collapsed={layout.editorCollapsed}
+            collapsible={arrangement === "default"}
             maximized={view.maximized}
             onToggleCollapsed={view.toggleEditor}
             onToggleMaximized={view.toggleMaximized}
@@ -153,7 +155,16 @@ export function PracticeWorkspace({ problems, userId, savedSettings, streak, acc
           <PracticeNavTools
             {...links}
             account={account}
-            descriptionHidden={layout.sideHidden}
+            layoutMenu={{
+              arrangement,
+              descriptionHidden: layout.sideHidden,
+              onArrangement: (next) => {
+                update({ practice_layout: next });
+                resetPanels(next);
+              },
+              onToggleDescription: toggleDescription,
+              onResetPanels: () => resetPanels(arrangement),
+            }}
             streak={streak}
             timer={
               <PracticeTimer
@@ -166,20 +177,18 @@ export function PracticeWorkspace({ problems, userId, savedSettings, streak, acc
               />
             }
             onOpenSettings={() => patch({ settingsOpen: true })}
-            onResetPanels={resetPanels}
-            onToggleDescription={toggleDescription}
           />
         }
         onListOpenChange={(listOpen) => patch({ listOpen })}
         onSelect={selectProblem}
       />
-      <PracticePanels editor={editor} isDesktop={isDesktop} output={output} side={side} view={view} />
+      <PracticePanels arrangement={arrangement} editor={editor} isDesktop={isDesktop} output={output} side={side} view={view} />
       <PracticeSettingsDialog
         open={layout.settingsOpen}
         settings={settings}
         onChange={update}
         onOpenChange={(settingsOpen) => patch({ settingsOpen })}
-        onResetLayout={resetPanels}
+        onResetLayout={() => resetPanels("default")}
       />
     </div>
   );

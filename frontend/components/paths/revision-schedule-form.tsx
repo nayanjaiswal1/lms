@@ -64,7 +64,7 @@ export function RevisionScheduleForm({ pathId, intervals, onDone }: RevisionSche
   return (
     <Form {...form}>
       <form className="flex flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1" role="group" aria-label="Presets">
+        <fieldset className="flex min-w-0 flex-wrap items-baseline gap-x-6 gap-y-1" aria-label="Presets">
           {REVISION_PRESETS.map((preset) => {
             const active = preset.days.length === days.length && preset.days.every((d, i) => d === days[i]);
             return (
@@ -83,7 +83,7 @@ export function RevisionScheduleForm({ pathId, intervals, onDone }: RevisionSche
               </Button>
             );
           })}
-        </div>
+        </fieldset>
 
         <div>
           {/* one frame: every step is a cell with its number and landing day on top and its days stepper below */}

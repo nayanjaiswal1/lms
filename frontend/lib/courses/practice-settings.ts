@@ -6,6 +6,7 @@ type OnOff = "on" | "off";
 
 /** Keys are the account's `ui_prefs` keys, registered in the backend's onboarding uiPrefSpecs. */
 export interface PracticeSettings {
+  practice_layout: "default" | "leet";
   practice_buttons: "toolbar" | "editor";
   practice_font_size: number;
   practice_tab_size: number;
@@ -17,6 +18,7 @@ export interface PracticeSettings {
 }
 
 export const PRACTICE_SETTINGS_DEFAULTS: PracticeSettings = {
+  practice_layout: "default",
   practice_buttons: "toolbar",
   // Smaller than the 14px lab default: monospace at the body text size looks larger than the description beside it.
   practice_font_size: 13,
@@ -29,6 +31,7 @@ export const PRACTICE_SETTINGS_DEFAULTS: PracticeSettings = {
 };
 
 const ALLOWED: { [K in keyof PracticeSettings]: readonly PracticeSettings[K][] } = {
+  practice_layout: ["default", "leet"],
   practice_buttons: ["toolbar", "editor"],
   practice_font_size: EDITOR_FONT_SIZES,
   practice_tab_size: EDITOR_TAB_SIZES,

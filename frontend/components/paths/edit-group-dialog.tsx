@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ItemField } from "@/components/paths/path-item-fields";
 import { PATH_ITEM_LIMITS, PATH_PLAN_COPY } from "@/lib/constants";
+import { formString } from "@/lib/form-data";
 import { updateGroupAction } from "@/lib/paths/actions";
 import type { GroupMeta } from "@/lib/server/paths";
 
@@ -29,8 +30,8 @@ export function EditGroupDialog({ pathId, groupPath, meta, onClose }: EditGroupD
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const name = String(fd.get("name") ?? "").trim();
-    const span = String(fd.get("span") ?? "").trim();
+    const name = formString(fd, "name").trim();
+    const span = formString(fd, "span").trim();
     const next: Record<string, string> = {};
     if (!name) next.name = PATH_PLAN_COPY.groupNameRequired;
     else if (name.includes("/")) next.name = PATH_PLAN_COPY.groupInvalid;
@@ -43,7 +44,7 @@ export function EditGroupDialog({ pathId, groupPath, meta, onClose }: EditGroupD
     const result = await updateGroupAction(pathId, {
       path: groupPath,
       name,
-      description: String(fd.get("description") ?? "").trim(),
+      description: formString(fd, "description").trim(),
       ...(isPhase ? { estimated_weeks: spanValue } : { estimated_hours: spanValue }),
     });
     setPending(false);

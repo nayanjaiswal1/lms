@@ -56,6 +56,12 @@ const nextConfig: NextConfig = {
   // wrong root.
   turbopack: { root: projectRoot },
 
+  // postcss (pulled in by sanitize-html) is on Next default server-external list.
+  // Turbopack loads it through a hashed alias it writes while compiling, which the
+  // already-running Bun dev server cannot resolve (every lesson page 500s).
+  // Bundling it removes the alias.
+  transpilePackages: ["postcss"],
+
   async headers() {
     return [
       { source: "/(.*)", headers: buildSecurityHeaders() },
