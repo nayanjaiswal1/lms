@@ -7,14 +7,19 @@
 # added but never wired into that import loop — see docs/local-k3s-dev.md).
 #
 # Usage:
-#   bash scripts/push-lab-images.sh                       # local dev default
-#   REGISTRY=ghcr.io/youruser bash scripts/push-lab-images.sh   # any registry
+#   VERIFIED_IMAGES_FILE=<record> bash scripts/push-lab-images.sh   # Jenkins: push what the labs were verified on
+#   bash scripts/push-lab-images.sh --bootstrap          # fresh host: push only the tags the registry does not serve yet
+#   bash scripts/push-lab-images.sh --unverified         # dev box: build this checkout and OVERWRITE every tag
+#   REGISTRY=ghcr.io/youruser bash scripts/push-lab-images.sh       # another registry: build and push every image
 #
 # REGISTRY   Optional. Any registry the cluster's nodes can pull from
 #            (a private registry, ghcr.io/youruser, docker.io/youruser, ...).
 #            Defaults to "localhost:5000" — a throwaway `registry:2` container
 #            this script starts itself (idempotent) — for local k3s dev with
 #            zero external account/credentials needed.
+#
+# localhost:5000 is what students' labs are pulled from on the production host, so nothing unverified reaches it by
+# default: without a record the script refuses unless --bootstrap (never overwrites a tag) or --unverified is given.
 #
 # After this, set LABS_IMAGE_REGISTRY="$REGISTRY" wherever the backend runs
 # (backend/.env for native hybrid dev, or the k8s overlay's ConfigMap patch
@@ -23,10 +28,11 @@
 # content frontmatter) regardless of registry; only the Pod's pulled image
 # gains the "<registry>/" prefix (runtime_kubernetes.go, qualifyImage).
 #
-# VERIFIED_IMAGES_FILE  Optional (set by Jenkins): the record scripts/ci-bundle-verify.sh wrote after every bundle
-#            passed. An image listed there is never built here: the recorded id is pushed and the registry must
-#            then serve exactly it. The record must belong to this commit's lab-images/ tree. Unlisted images
-#            (no lab verifies them), and every image without this variable, are built (layer cache) and pushed.
+# VERIFIED_IMAGES_FILE  The record scripts/ci-bundle-verify.sh wrote after every bundle passed; it must belong to this
+#            commit's lab-images/ and content/bundles trees. A listed image is never built here: the recorded id is
+#            pushed and the registry must then serve exactly it. An unlisted image (no lab verifies it) keeps its
+#            served tag unless its inputs changed since that tag was pushed (LAB_IMAGE_STATE_DIR); a tag served
+#            before that state existed is adopted as it is.
 # ══════════════════════════════════════════════════════════════════════════════
 set -euo pipefail
 
@@ -49,7 +55,22 @@ command -v docker &>/dev/null || error "docker is not installed."
 
 REGISTRY="${REGISTRY:-localhost:5000}"
 USING_LOCAL_DEFAULT=false
-[[ "$REGISTRY" == "localhost:5000" ]] && USING_LOCAL_DEFAULT=true
+case "$REGISTRY" in localhost:5000 | 127.0.0.1:5000 | 0.0.0.0:5000) USING_LOCAL_DEFAULT=true ;; esac
+
+case "${1:-}" in
+  "") mode="" ;;
+  --bootstrap) mode=bootstrap ;;
+  --unverified) mode=unverified ;;
+  *) error "unknown argument '$1' (--bootstrap or --unverified)" ;;
+esac
+if [[ -n "${VERIFIED_IMAGES_FILE:-}" ]]; then
+  [[ -z "$mode" ]] || error "--$mode does not combine with VERIFIED_IMAGES_FILE"
+  mode=verified
+elif [[ -z "$mode" ]]; then
+  [[ "$USING_LOCAL_DEFAULT" == false ]] ||
+    error "refusing to overwrite the lab images on ${REGISTRY} (what students run) without a verified-images record: use --bootstrap on a fresh host (pushes only missing tags) or --unverified on a dev box."
+  mode=unverified
+fi
 
 if [[ "$USING_LOCAL_DEFAULT" == true ]]; then
   if docker ps --format '{{.Names}}' | grep -qx mindforge-local-registry; then
@@ -84,48 +105,68 @@ fi
 source "${SCRIPT_DIR}/lib-lab-images.sh"
 
 declare -A verified=()
-if [[ -n "${VERIFIED_IMAGES_FILE:-}" ]]; then
-  rerun="run a full (manual) build so 'Bundle verify' records the images again"
-  [[ -f "$VERIFIED_IMAGES_FILE" ]] || error "$VERIFIED_IMAGES_FILE is missing: ${rerun}."
-  [[ "$(head -n1 "$VERIFIED_IMAGES_FILE")" == "# lab-images $(git rev-parse HEAD:lab-images)" ]] ||
-    error "$VERIFIED_IMAGES_FILE was recorded for another lab-images/ tree: ${rerun}."
+if [[ "$mode" == verified ]]; then
+  lab_record_current "$VERIFIED_IMAGES_FILE" ||
+    error "$VERIFIED_IMAGES_FILE is missing or was recorded for another lab-images/ or content/bundles tree: run a full (manual) build so 'Bundle verify' records the images again."
   while read -r name id; do
     [[ -z "$name" || "$name" == \#* ]] || verified["$name"]="$id"
   done <"$VERIFIED_IMAGES_FILE"
 fi
 
-# The image id the registry serves for a tag (its config digest); empty when it serves nothing readable.
-served_id() {
-  docker manifest inspect --insecure "$1" 2>/dev/null |
-    python3 -c 'import json,sys; print(json.load(sys.stdin)["config"]["digest"])' 2>/dev/null || true
+# push_id <id> <target> <served now>: makes <target> (local tag and registry) the image <id>.
+push_id() {
+  if docker image inspect "$1" &>/dev/null; then
+    docker tag "$1" "$2"
+    if [[ "$3" != "$1" ]]; then
+      info "Pushing ${2} (${1})..."
+      docker push "$2"
+    fi
+  elif [[ "$3" == "$1" ]]; then
+    # Pruned locally but served: later stages read the lab-debug stamp through this local tag, so pull it back.
+    docker pull -q "$2" >/dev/null
+  else
+    error "$2 serves ${3:-nothing}, but the labs were verified on $1, which is not in local docker: run a full (manual) build."
+  fi
+  local got
+  got="$(lab_image_served_id "$2")" || error "cannot confirm what $2 serves."
+  [[ "$got" == "$1" ]] || error "$2 serves ${got:-nothing} after the push, expected $1."
 }
 
 for spec in "${LAB_IMAGE_SPECS[@]}"; do
   IFS='|' read -r dockerfile name context <<<"$spec"
   target="${REGISTRY}/${name}"
-  id="${verified[$name]:-}"
-  if [[ -z "$id" ]]; then
+  if [[ "$mode" == unverified ]]; then
     info "Building ${name} (${dockerfile})..."
     docker build -t "$target" -f "$dockerfile" "$context"
     info "Pushing ${target}..."
     docker push "$target"
   else
-    # A pruned local image is fine as long as the registry already serves it; it is never rebuilt here.
-    pruned=""
-    if docker image inspect "$id" &>/dev/null; then
-      docker tag "$id" "$target"
-      info "Pushing verified ${target} (${id})..."
-      docker push "$target"
-    else
-      pruned=1
+    now="$(lab_image_served_id "$target")" || error "stopping: the registry state of ${target} is unknown."
+    if [[ "$mode" == bootstrap && -n "$now" ]]; then
+      info "${target} is already served; --bootstrap never overwrites it."
+      continue
     fi
-    got="$(served_id "$target")"
-    [[ "$got" == "$id" ]] ||
-      error "${target} serves ${got:-nothing}, but the labs were verified on ${id}, which is not in local docker: run a full (manual) build."
-    # Later stages read the lab-debug stamp through this local tag: it must not keep naming an older image.
-    [[ -z "$pruned" ]] || docker pull -q "$target" >/dev/null
+    inputs="$(lab_image_inputs "$name")" || error "cannot read the inputs of ${name}."
+    id="${verified[$name]:-}"
+    if [[ -z "$id" ]]; then
+      if [[ "$mode" == verified && -n "$now" ]]; then
+        state="$(lab_image_state served "$name")"
+        if [[ ! -f "$state" ]]; then
+          warn "${target}: served before its inputs were tracked; keeping it."
+          lab_image_remember served "$name" "$inputs" "$now"
+          continue
+        fi
+        if [[ "$(<"$state")" == "$inputs $now" ]]; then
+          info "${target}: inputs unchanged; keeping it."
+          continue
+        fi
+      fi
+      id="$(lab_image_resolve "$name")" || error "could not build ${name}."
+    fi
+    push_id "$id" "$target" "$now"
+    lab_image_remember served "$name" "$inputs" "$id"
   fi
-  success "${target} pushed."
+  success "${target} done."
 done
 
 echo ""

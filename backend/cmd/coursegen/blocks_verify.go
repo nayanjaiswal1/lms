@@ -25,7 +25,7 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 )
 
-// debugLabImage is the local debug-lab image (built by scripts/push-lab-images.sh).
+// debugLabImage is the local debug-lab image (resolved by scripts/lib-lab-images.sh).
 const debugLabImage = "mindforge/lab-debug:1"
 
 // defaultBundlesDir holds the course bundles whose recipe labs (labs/<key>/recipe.yaml)
@@ -453,7 +453,7 @@ func imageRuntimeID(inputs []recipeInput) (string, error) {
 		}
 		out, err := exec.Command("docker", "run", "--rm", "--entrypoint", "cat", kind.Image(), labbuild.RuntimeStampPath).Output()
 		if err != nil {
-			return "", fmt.Errorf("read the runtime stamp of %s (build it first: scripts/push-lab-images.sh): %w", kind.Image(), err)
+			return "", fmt.Errorf("read the runtime stamp of %s (build it first: docs/debug-labs.md): %w", kind.Image(), err)
 		}
 		got := strings.TrimSpace(string(out))
 		if id != "" && got != id {

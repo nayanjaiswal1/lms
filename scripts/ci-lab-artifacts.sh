@@ -4,10 +4,13 @@
 # verify cache (<recipe_hash>-<runtime_id>-<checker_id>) are verified. Outputs for the Jenkinsfile to stash/archive:
 #   lab-cache-new/  every live cache entry (graders + overlays: Jenkins-internal, NEVER archived)
 #   lab-reports/    verify.json + runtime-id (safe to archive)
+# This script never builds the lab image: recipes are verified only on the image the k3s host serves ('Lab runtime'
+# resolves it; the Jenkinsfile ships it to another agent as lab-debug-image/lab-debug.tar.gz), identified by
+# LAB_DEBUG_LAYERS.
 # GHCR (only when LAB_STATE_REGISTRY is set and docker is logged in; best effort, never fails the build): a wiped
-# agent restores mindforge-lab-debug:<lab-images tree> and the verify cache (mindforge-lab-cache, PRIVATE package: it
-# holds graders) from ghcr.io instead of rebuilding/re-verifying; both are pushed back only after they changed.
-# Env: LAB_STATE_REGISTRY, LAB_CACHE_DIR (default ~/.cache/mindforge-lab-verify), LAB_VERIFY_PARALLEL, GIT_COMMIT, BUILD_NUMBER (Jenkins), NODE_NAME, BUILD_AGENT.
+# agent restores the verify cache (mindforge-lab-cache, PRIVATE package: it holds graders) from ghcr.io instead of
+# re-verifying; it is pushed back only after it changed.
+# Env: LAB_DEBUG_LAYERS (required), LAB_STATE_REGISTRY, LAB_CACHE_DIR (default ~/.cache/mindforge-lab-verify), LAB_VERIFY_PARALLEL, GIT_COMMIT, BUILD_NUMBER (Jenkins), NODE_NAME, BUILD_AGENT.
 set -euo pipefail
 
 command -v docker >/dev/null || { echo "Lab artifacts: 'docker' is not installed on agent ${NODE_NAME:-?} (BUILD_AGENT=${BUILD_AGENT:-?}); install it or set BUILD_AGENT=built-in" >&2; exit 1; }
@@ -19,22 +22,18 @@ export PATH
 
 docker network inspect mindforge-labs >/dev/null 2>&1 || docker network create mindforge-labs >/dev/null
 reg="${LAB_STATE_REGISTRY:-}"
-tree="$(git rev-parse HEAD:lab-images)"
-img_ref="$reg/mindforge-lab-debug:$tree"
 cache_ref="$reg/mindforge-lab-cache:latest"
 push_state() { docker push -q "$1" >/dev/null || { sleep 5; docker push -q "$1" >/dev/null; } || echo "Lab artifacts: could not push $1 (continuing)" >&2; }
-have_image() { [ "$(docker image inspect -f '{{index .Config.Labels "mindforge.lab-images-tree"}}' mindforge/lab-debug:1 2>/dev/null)" = "$tree" ]; }
-if ! have_image && [ -n "$reg" ] && docker pull -q "$img_ref" >/dev/null 2>&1; then
-  docker tag "$img_ref" mindforge/lab-debug:1
-  echo "Lab artifacts: restored the lab image from $img_ref"
+# shellcheck source=lib-lab-images.sh
+source scripts/lib-lab-images.sh
+shipped=lab-debug-image/lab-debug.tar.gz
+if [ -f "$shipped" ]; then
+  docker load -q -i "$shipped"
 fi
-if ! have_image; then
-  docker build --label "mindforge.lab-images-tree=$tree" -t mindforge/lab-debug:1 -f lab-images/lab-debug/Dockerfile lab-images
-  if [ -n "$reg" ]; then
-    docker tag mindforge/lab-debug:1 "$img_ref"
-    push_state "$img_ref"
-  fi
-fi
+rm -rf lab-debug-image
+: "${LAB_DEBUG_LAYERS:?LAB_DEBUG_LAYERS is not set}"
+[ "$(lab_image_layers mindforge/lab-debug:1)" = "$LAB_DEBUG_LAYERS" ] ||
+  { echo "Lab artifacts: mindforge/lab-debug:1 on ${NODE_NAME:-this agent} is not the image the k3s host serves; refusing to verify on it" >&2; exit 1; }
 rid="$(docker run --rm --entrypoint cat mindforge/lab-debug:1 /opt/mindforge/RUNTIME_ID | tr -d '[:space:]')"
 
 cache="${LAB_CACHE_DIR:-$HOME/.cache/mindforge-lab-verify}"

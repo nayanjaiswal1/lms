@@ -4,8 +4,9 @@
 # Writes OUT_DIR/<slug>.json (default bundle-verify/), the attestation `mf publish --verify-result OUT_DIR` reads.
 # Container labs run in network-less sandboxes; recipe and code labs are skipped by the verifier and stay covered by
 # the platform lab stages (Lab artifacts / Check labs). Stops at the first failing course.
-# Lab images: every image a bundle manifest names (`mf images`) is built here (docker's layer cache makes an unchanged
-# one a no-op) and the labs run on that build's image id. Only when EVERY bundle passed are those ids written to
+# Lab images: every image a bundle manifest names (`mf images`), plus lab-debug (platform recipes run in it), is
+# resolved by scripts/lib-lab-images.sh (built only when its inputs changed) and the labs run on that image id. Only
+# when EVERY bundle passed are those ids written to
 # VERIFIED_IMAGES_FILE (default ~/.cache/mindforge-verified-lab-images): scripts/push-lab-images.sh pushes exactly them,
 # and `mf publish --served-images` refuses results from any other image.
 # BUNDLE_VERIFY_CACHE=<dir> (default ~/.cache/mindforge-bundle-verify; set empty to disable): each passed lab is kept
@@ -37,18 +38,11 @@ echo "bundle verify: checker id $checker"
 source scripts/lib-lab-images.sh
 needed="$("$out/.mf" images --bundles content/bundles)"
 : >"$ids"
-for name in $needed; do
-  found=""
-  for spec in "${LAB_IMAGE_SPECS[@]}"; do
-    IFS='|' read -r dockerfile image context <<<"$spec"
-    [[ "$image" == "$name" ]] || continue
-    found=1
-    started=$SECONDS
-    id="$(docker build -q -t "$name" -f "$dockerfile" "$context")"
-    printf '%s %s\n' "$name" "$id" >>"$ids"
-    echo "bundle verify: image $name is $id ($((SECONDS - started))s)"
-  done
-  [[ -n "$found" ]] || { echo "bundle verify: a bundle lab needs $name, which scripts/lib-lab-images.sh does not list" >&2; exit 1; }
+for name in $(printf '%s\n' $needed mindforge/lab-debug:1 | LC_ALL=C sort -u); do
+  started=$SECONDS
+  id="$(lab_image_resolve "$name")"
+  printf '%s %s\n' "$name" "$id" >>"$ids"
+  echo "bundle verify: image $name is $id ($((SECONDS - started))s)"
 done
 
 for dir in content/bundles/*/; do
@@ -62,7 +56,7 @@ done
 
 mkdir -p "$(dirname "$record")"
 {
-  echo "# lab-images $(git rev-parse HEAD:lab-images)"
+  lab_record_header
   cat "$ids"
 } >"$record.tmp"
 mv "$record.tmp" "$record"
