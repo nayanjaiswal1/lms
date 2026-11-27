@@ -14,16 +14,18 @@ interface PracticeResultProps {
   sampleCases: StudentCodingContent["sample_cases"];
 }
 
-const RUN_VERDICT: Record<RunResult["status"], PracticeVerdict> = {
-  passed: "accepted",
-  failed: "wrong_answer",
-  error: "runtime_error",
-};
+/** A run's verdict, by the rule the server applies to a submit: the first failing case decides. */
+function runVerdict(result: RunResult): PracticeVerdict {
+  if (result.status === "passed") return "accepted";
+  if (result.status === "error") return "compile_error";
+  const status = result.cases.find((c) => !c.passed)?.status;
+  return status && status !== "accepted" ? status : "wrong_answer";
+}
 
 /** Verdict headline, one pill per case, then the picked case's input and output. Opens on the first failure. */
 export function PracticeResult({ result, verdict, sampleCases }: PracticeResultProps) {
   const [selected, setSelected] = useState(() => Math.max(result.cases.findIndex((c) => !c.passed), 0));
-  const shown = verdict ?? RUN_VERDICT[result.status];
+  const shown = verdict ?? runVerdict(result);
   const current = result.cases[selected];
   const sample = sampleCases[selected];
   return (
