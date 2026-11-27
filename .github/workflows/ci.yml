@@ -34,7 +34,8 @@ jobs:
           files=$(git diff --name-only HEAD^1 HEAD)
           hit() { grep -qE "$1" <<<"$files" && echo true || echo false; }
           all=$(hit '^\.github/workflows/ci\.yml$')
-          echo "backend=$([ $all = true ] && echo true || hit '^backend/')" >> "$GITHUB_OUTPUT"
+          # Backend tests read content/bundles, and Jenkins' handshake (scripts/ci-gh-handshake.sh) takes this job's word for it.
+          echo "backend=$([ $all = true ] && echo true || hit '^(backend/|content/)')" >> "$GITHUB_OUTPUT"
           echo "frontend=$([ $all = true ] && echo true || hit '^frontend/')" >> "$GITHUB_OUTPUT"
           echo "deploy=$([ $all = true ] && echo true || hit '^(k8s/|scripts/|Jenkinsfile|release-please|\.release-please|backend/db/fixtures/)')" >> "$GITHUB_OUTPUT"
           echo "labblocks=$([ $all = true ] && echo true || hit '^(content/lab-blocks/|backend/db/fixtures/lab-blocks\.generated\.sql)')" >> "$GITHUB_OUTPUT"
@@ -118,6 +119,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: bash scripts/check-deploy-config.sh
+      - run: bash scripts/ci-scripts-test.sh
 
   # Lab block versions are immutable: a block edit without a version bump (e.g. a Dependabot CVE bump) otherwise
   # only fails at deploy, when the seed rejects the changed hash.
