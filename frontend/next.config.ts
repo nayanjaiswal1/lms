@@ -82,10 +82,16 @@ const nextConfig: NextConfig = {
       { source: "/lab", destination: "/labs/catalog", permanent: false },
       // The lab builder moved when "debug lab" and "lab" became one concept.
       { source: "/teach/debug-labs/:path*", destination: "/teach/labs/:path*", permanent: true },
+      // The weekly recap became a tab of My learning; sent emails link the old address.
+      { source: "/weekly-recap", destination: "/learning/recap", permanent: true },
+      // Saved highlights became a tab of My learning.
+      { source: "/highlights", destination: "/learning/highlights", permanent: true },
       // The learning journal became the second view of /diary.
       { source: "/journal", destination: "/diary/journal", permanent: true },
       // Mistakes became cards in the one revision queue.
-      { source: "/mistakes", destination: "/review", permanent: true },
+      { source: "/mistakes", destination: "/learning/revision", permanent: true },
+      // Revision became a tab of My learning; sent emails link the old address.
+      { source: "/review", destination: "/learning/revision", permanent: true },
       // Batches, cohort groups and cohorts became one Groups area (the roster page is the group's root).
       { source: "/batches/:id/people", destination: "/groups/:id", permanent: true },
       { source: "/batches/:id/:path*", destination: "/groups/:id/:path*", permanent: true },

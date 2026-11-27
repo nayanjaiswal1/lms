@@ -135,7 +135,7 @@ func (h *WeeklyRecapUserHandler) Handle(ctx context.Context, job jobs.Job) error
 	if err := h.pool.QueryRow(ctx, `SELECT email, name FROM users WHERE id = $1`, p.UserID).Scan(&email, &name); err != nil {
 		return fmt.Errorf("handlers.weekly_recap_user: user contact (user %s): %w", p.UserID, err)
 	}
-	pageURL := fmt.Sprintf("%s/weekly-recap?week=%s", h.cfg.FrontendURL, p.Week)
+	pageURL := fmt.Sprintf("%s/learning/recap?week=%s", h.cfg.FrontendURL, p.Week)
 	idemKey := fmt.Sprintf("weekly_recap_email:%s:%s", p.Week, p.UserID)
 	_, err = jobs.Enqueue(ctx, h.pool, h.registry, jobs.EnqueueParams{
 		Handler:  HandlerEmailSend,

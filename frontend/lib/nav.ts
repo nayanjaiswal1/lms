@@ -223,7 +223,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   learning: {
     label:              "My learning",
-    description:         "Weak spots from your mistakes",
+    description:         "Weak spots, revision and highlights",
     href:               ROUTES.LEARNING,
     icon:               Target,
     requiredPermission: [...ACCESS.PRACTICE],

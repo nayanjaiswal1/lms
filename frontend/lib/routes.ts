@@ -53,8 +53,8 @@ const ROUTES = {
   CALENDAR:            "/calendar",
   CALENDAR_SESSIONS:   "/calendar/sessions",
   LEADERBOARD:         "/leaderboard",
-  REVIEW:              "/review",
-  WEEKLY_RECAP:        "/weekly-recap",
+  REVIEW:              "/learning/revision",
+  WEEKLY_RECAP:        "/learning/recap",
   LEARNING:            "/learning",
   LEARNING_IMPROVING:  "/learning/improving",
   LEARNING_RESOLVED:   "/learning/resolved",
@@ -138,7 +138,7 @@ const ROUTES = {
   BILLING:             "/billing",
 
   // Highlights (AI-assisted text selection + saved revision)
-  HIGHLIGHTS:          "/highlights",
+  HIGHLIGHTS:          "/learning/highlights",
 
   // Support — general-purpose helpdesk tickets. /support is the learner's own
   // tickets; /support/queue is the staff queue (support.manage).

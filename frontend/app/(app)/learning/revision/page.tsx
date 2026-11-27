@@ -23,8 +23,7 @@ export default async function ReviewPage() {
 
   if (due.cards.length === 0) {
     return (
-      <main className="page-container">
-        <div className="mx-auto flex max-w-2xl flex-col gap-6">
+        <div className="flex flex-col gap-6">
           {problems.length === 0 && (
             <div className="empty-state">
               <Brain aria-hidden className="h-10 w-10 text-muted-foreground" />
@@ -37,7 +36,6 @@ export default async function ReviewPage() {
           <ProblemsDue revisions={problems} />
           <StrugglingList cards={struggling.cards} />
         </div>
-      </main>
     );
   }
 

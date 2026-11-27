@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { submitReviewAction, type ReviewAttempt } from "@/app/(app)/review/actions";
+import { submitReviewAction, type ReviewAttempt } from "@/app/(app)/learning/revision/actions";
 import { ProblemsDue } from "@/components/review/problems-due";
 import { StrugglingList } from "@/components/review/struggling-list";
 import { SRS_MINUTES_PER_CARD, SRS_SOURCE_FALLBACK_LABEL, SRS_SOURCE_LABEL } from "@/lib/constants";
@@ -124,14 +124,14 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
   if (sessionState === "complete") {
     const reviewed = ratings.again + ratings.hard + ratings.good + ratings.easy;
     return (
-      <main className="page-container">
+      <div>
         <div className="mx-auto max-w-lg">
           <div className="card-base flex flex-col items-center gap-6 p-8 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
               <Brain aria-hidden className="h-7 w-7 text-primary" />
             </span>
             <div className="flex flex-col gap-1">
-              <h1 className="page-title">Session complete</h1>
+              <h2 className="page-title">Session complete</h2>
               <p className="page-description">
                 You reviewed {reviewed} card{reviewed !== 1 ? "s" : ""}.
               </p>
@@ -156,7 +156,7 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
 <StrugglingList cards={struggling} />
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -165,7 +165,7 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
   const progressPct = total > 0 ? (index / total) * 100 : 0;
 
   return (
-    <main className="page-container">
+    <div>
       <div className="mx-auto max-w-2xl">
         <div className="mb-6 flex flex-col gap-3">
           <div className="flex-between gap-4">
@@ -277,7 +277,7 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
 <StrugglingList cards={struggling} />
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
