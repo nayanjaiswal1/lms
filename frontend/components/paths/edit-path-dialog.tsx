@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ItemSelect } from "@/components/paths/path-item-fields";
 import { SKILL_LEVEL_OPTIONS } from "@/lib/constants";
 import { DurationField } from "@/components/paths/duration-field";
+import { formString } from "@/lib/form-data";
 import { updatePathAction } from "@/lib/paths/actions";
 import type { LearningPath } from "@/lib/server/paths";
 
@@ -25,7 +26,7 @@ export function EditPathDialog({ path, onClose }: EditPathDialogProps) {
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const skill = String(new FormData(e.currentTarget).get("skill_level") ?? "");
+    const skill = formString(new FormData(e.currentTarget), "skill_level");
     const skillLevel = SKILL_LEVEL_OPTIONS.find((o) => o.value === skill)?.value ?? "";
     setPending(true);
     const result = await updatePathAction(path.id, {

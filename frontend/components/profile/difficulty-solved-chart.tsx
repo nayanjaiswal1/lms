@@ -25,7 +25,14 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 export function DifficultySolvedChart({ difficulty, solvedTotal, attempting }: Props) {
   const totalAvailable = difficulty.reduce((sum, d) => sum + d.total, 0)
-  let offset = 0
+  // Each arc starts where the ones before it end.
+  const segments = difficulty
+    .filter((d) => d.solved > 0 && solvedTotal > 0)
+    .map((d, i, shown) => ({
+      ...d,
+      fraction: d.solved / solvedTotal,
+      offset: (shown.slice(0, i).reduce((sum, prev) => sum + prev.solved, 0) / solvedTotal) * CIRCUMFERENCE,
+    }))
 
   return (
     <section aria-label="Problems solved by difficulty" className="card-base p-6 flex-1">
@@ -41,31 +48,26 @@ export function DifficultySolvedChart({ difficulty, solvedTotal, attempting }: P
               stroke="currentColor"
               strokeWidth="10"
             />
-            {solvedTotal > 0 &&
-              difficulty.map((d) => {
-                if (d.solved === 0) return null
-                const fraction = d.solved / solvedTotal
-                const dash = Math.max(fraction * CIRCUMFERENCE - 3, 0)
-                const segment = (
-                  <circle
-                    className={RING_COLOR[d.difficulty]}
-                    cx="50"
-                    cy="50"
-                    fill="none"
-                    key={d.difficulty}
-                    r={RADIUS}
-                    stroke="currentColor"
-                    strokeDasharray={`${dash} ${CIRCUMFERENCE - dash}`}
-                    strokeDashoffset={-offset}
-                    strokeLinecap="round"
-                    strokeWidth="10"
-                  >
-                    <title>{`${LABEL[d.difficulty]}: ${d.solved}/${d.total} solved`}</title>
-                  </circle>
-                )
-                offset += fraction * CIRCUMFERENCE
-                return segment
-              })}
+            {segments.map((d) => {
+              const dash = Math.max(d.fraction * CIRCUMFERENCE - 3, 0)
+              return (
+                <circle
+                  className={RING_COLOR[d.difficulty]}
+                  cx="50"
+                  cy="50"
+                  fill="none"
+                  key={d.difficulty}
+                  r={RADIUS}
+                  stroke="currentColor"
+                  strokeDasharray={`${dash} ${CIRCUMFERENCE - dash}`}
+                  strokeDashoffset={-d.offset}
+                  strokeLinecap="round"
+                  strokeWidth="10"
+                >
+                  <title>{`${LABEL[d.difficulty]}: ${d.solved}/${d.total} solved`}</title>
+                </circle>
+              )
+            })}
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-lg font-bold text-foreground tabular-nums">{solvedTotal}</span>
