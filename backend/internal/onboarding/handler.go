@@ -263,6 +263,7 @@ var uiPrefSpecs = map[string]struct {
 	// Which view /diary opens on when the URL names none.
 	"diary_view": {oneOf("diary", "journal"), "diary, journal"},
 	// The coding practice workspace: layout, code editor, shortcuts and timer.
+	"practice_layout":        {oneOf("default", "leet"), "default, leet"},
 	"practice_buttons":       {oneOf("toolbar", "editor"), "toolbar, editor"},
 	"practice_font_size":     {intBetween(12, 20), "a whole number from 12 to 20"},
 	"practice_tab_size":      {intBetween(2, 8), "a whole number from 2 to 8"},
