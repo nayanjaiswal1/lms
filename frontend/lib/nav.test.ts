@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { visibleOrgSettingsNav, ORG_SETTINGS_ACCESS } from "@/lib/org-settings-nav";
 import { ALL_NAV_ITEMS, withPlatformGroups, LEARN_HUB_GROUPS, MAIN_NAV_GROUPS, TEACHING_HUB_GROUPS, filterNavGroups, type NavGroup } from "@/lib/nav";
 import { resolveTerminology, type Terminology } from "@/lib/terminology";
-import { FEATURES } from "@/lib/features";
+import { FEATURES, type Feature } from "@/lib/features";
 
 // Copied from backend/internal/authz/testdata/role_matrix.golden.json (the
 // authoritative role matrix). Re-copy when that file changes.
@@ -235,6 +235,20 @@ describe("filterNavGroups", () => {
     expect(listed(true, false, false)).toBe(false); // turned off for this member
     expect(listed(true, false, true)).toBe(true); // upgrade badge
     expect(listed(true, true, false)).toBe(true);
+  });
+
+  it("lists Interview Experiences on its own only when the Interview hub is not listed", () => {
+    const { interview_prep, interview_exp } = ALL_NAV_ITEMS;
+    const listed = (practice: boolean) => {
+      const on = new Set<Feature>([FEATURES.INTERVIEW_EXP, ...(practice ? [FEATURES.PRACTICE_AI] : [])]);
+      const groups = [{ items: [interview_prep, interview_exp] }];
+      const flags = { orgFeatures: on, entitlements: on, lockedInfo: {} };
+      return filterNavGroups(groups, new Set(ROLES.member), resolveTerminology(null), flags).flatMap((g) =>
+        g.items.map((i) => i.label),
+      );
+    };
+    expect(listed(true)).toEqual([interview_prep.label]);
+    expect(listed(false)).toEqual([interview_exp.label]);
   });
 
   it("hideForPermission accepts an array (hide if ANY held)", () => {

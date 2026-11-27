@@ -8,6 +8,20 @@
 
 ---
 
+## Feature groups (preview)
+
+A feature assigned to a group (`feature_group_features`) is in preview: only members (`feature_group_members`) have it. Others get no nav link, a 404 page, a 403 from the API and no MCP tool. A member has it even if it is default-off or above their tier; an org or per-member "off" still wins. Removing it from its last group releases it to everyone. Platform staff manage groups at `/platform/feature-groups`; every change goes to `platform_audit_logs`. Migration 054 creates `dev` with `captures` and `practice_ai` (Interview Prep).
+
+To put another feature in preview, wire every entry point, then add its key to `previewableKeys` (`backend/internal/features/groups.go`):
+
+1. Add the key to `alwaysOrgEnabled` and `alwaysEntitled`, and to `FEATURES` / `FEATURE_META` (`frontend/lib/features.ts`).
+2. REST: mount `featuresRouter.RequireFeature(key)` on its routes.
+3. Pages: `requireAccess(FEATURES.X)` in the route's `layout.tsx`; set `feature` on its nav item.
+4. MCP: map its tools through `scopeFeature` or `mcpTool.Feature` (`backend/internal/mcpconnect`), so `tools/list` hides them.
+5. Background work: gate with `features.UserFeatureSQL` or `EntitledUserIDs`.
+
+---
+
 ## 0. Implementation status (2026-08-20)
 
 **Live:**
