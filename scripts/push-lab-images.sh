@@ -22,6 +22,11 @@
 # backend classifies against the bare image name (LABS_IMAGE_PROFILES,
 # content frontmatter) regardless of registry; only the Pod's pulled image
 # gains the "<registry>/" prefix (runtime_kubernetes.go, qualifyImage).
+#
+# VERIFIED_IMAGES_FILE  Optional (set by Jenkins): the record scripts/ci-bundle-verify.sh wrote after every bundle
+#            passed. An image listed there is never built here: the recorded id is pushed and the registry must
+#            then serve exactly it. The record must belong to this commit's lab-images/ tree. Unlisted images
+#            (no lab verifies them), and every image without this variable, are built (layer cache) and pushed.
 # ══════════════════════════════════════════════════════════════════════════════
 set -euo pipefail
 
@@ -78,19 +83,48 @@ fi
 # shellcheck source=lib-lab-images.sh
 source "${SCRIPT_DIR}/lib-lab-images.sh"
 
+declare -A verified=()
+if [[ -n "${VERIFIED_IMAGES_FILE:-}" ]]; then
+  rerun="run a full (manual) build so 'Bundle verify' records the images again"
+  [[ -f "$VERIFIED_IMAGES_FILE" ]] || error "$VERIFIED_IMAGES_FILE is missing: ${rerun}."
+  [[ "$(head -n1 "$VERIFIED_IMAGES_FILE")" == "# lab-images $(git rev-parse HEAD:lab-images)" ]] ||
+    error "$VERIFIED_IMAGES_FILE was recorded for another lab-images/ tree: ${rerun}."
+  while read -r name id; do
+    [[ -z "$name" || "$name" == \#* ]] || verified["$name"]="$id"
+  done <"$VERIFIED_IMAGES_FILE"
+fi
+
+# The image id the registry serves for a tag (its config digest); empty when it serves nothing readable.
+served_id() {
+  docker manifest inspect --insecure "$1" 2>/dev/null |
+    python3 -c 'import json,sys; print(json.load(sys.stdin)["config"]["digest"])' 2>/dev/null || true
+}
+
 for spec in "${LAB_IMAGE_SPECS[@]}"; do
   IFS='|' read -r dockerfile name context <<<"$spec"
   target="${REGISTRY}/${name}"
-  # Already in the registry -> nothing to do. FORCE_LAB_REBUILD=1 rebuilds anyway
-  # (needed after editing a lab Dockerfile, since the tag doesn't change).
-  if [[ "${FORCE_LAB_REBUILD:-}" != 1 ]] && docker manifest inspect --insecure "$target" &>/dev/null; then
-    info "${target} already in registry — skipping (FORCE_LAB_REBUILD=1 to rebuild)."
-    continue
+  id="${verified[$name]:-}"
+  if [[ -z "$id" ]]; then
+    info "Building ${name} (${dockerfile})..."
+    docker build -t "$target" -f "$dockerfile" "$context"
+    info "Pushing ${target}..."
+    docker push "$target"
+  else
+    # A pruned local image is fine as long as the registry already serves it; it is never rebuilt here.
+    pruned=""
+    if docker image inspect "$id" &>/dev/null; then
+      docker tag "$id" "$target"
+      info "Pushing verified ${target} (${id})..."
+      docker push "$target"
+    else
+      pruned=1
+    fi
+    got="$(served_id "$target")"
+    [[ "$got" == "$id" ]] ||
+      error "${target} serves ${got:-nothing}, but the labs were verified on ${id}, which is not in local docker: run a full (manual) build."
+    # Later stages read the lab-debug stamp through this local tag: it must not keep naming an older image.
+    [[ -z "$pruned" ]] || docker pull -q "$target" >/dev/null
   fi
-  info "Building ${name} (${dockerfile})..."
-  docker build -t "$target" -f "$dockerfile" "$context"
-  info "Pushing ${target}..."
-  docker push "$target"
   success "${target} pushed."
 done
 
