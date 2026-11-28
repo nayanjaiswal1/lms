@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { visibleOrgSettingsNav, ORG_SETTINGS_ACCESS } from "@/lib/org-settings-nav";
 import { ALL_NAV_ITEMS, withPlatformGroups, LEARN_HUB_GROUPS, MAIN_NAV_GROUPS, TEACHING_HUB_GROUPS, filterNavGroups, type NavGroup } from "@/lib/nav";
 import { resolveTerminology, type Terminology } from "@/lib/terminology";
+import { FEATURES } from "@/lib/features";
 
 // Copied from backend/internal/authz/testdata/role_matrix.golden.json (the
 // authoritative role matrix). Re-copy when that file changes.
@@ -221,6 +222,21 @@ describe("sidebar per role", () => {
 });
 
 describe("filterNavGroups", () => {
+  it("lists a feature item only when its page opens or can be unlocked", () => {
+    const { knowledge } = ALL_NAV_ITEMS;
+    const feature = FEATURES.KNOWLEDGE_MEMORY;
+    const listed = (org: boolean, entitled: boolean, unlockable: boolean) =>
+      filterNavGroups([{ items: [knowledge] }], new Set(ROLES.member), resolveTerminology(null), {
+        orgFeatures: new Set(org ? [feature] : []),
+        entitlements: new Set(entitled ? [feature] : []),
+        lockedInfo: unlockable ? { [feature]: { reason: "r", cta_label: "c", unlock_via: "plan" } } : {},
+      }).length > 0;
+    expect(listed(false, false, false)).toBe(false); // off for the org
+    expect(listed(true, false, false)).toBe(false); // turned off for this member
+    expect(listed(true, false, true)).toBe(true); // upgrade badge
+    expect(listed(true, true, false)).toBe(true);
+  });
+
   it("hideForPermission accepts an array (hide if ANY held)", () => {
     const items = [{ ...ALL_NAV_ITEMS.dashboard, label: "X", hideForPermission: ["a", "b"] }];
     expect(filterNavGroups([{ items }], new Set(["b"]), resolveTerminology(null)))

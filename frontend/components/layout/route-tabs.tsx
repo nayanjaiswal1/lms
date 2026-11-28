@@ -13,7 +13,7 @@ interface RouteTab {
 export function RouteTabs({ tabs }: { tabs: RouteTab[] }) {
   const pathname = usePathname();
   return (
-    <nav className="mb-4 flex gap-1 border-b">
+    <nav className="mb-4 flex flex-wrap gap-1 border-b">
       {tabs.map((t) => {
         const active = t.exact ? pathname === t.href : pathname.startsWith(t.href);
         return (
@@ -21,7 +21,7 @@ export function RouteTabs({ tabs }: { tabs: RouteTab[] }) {
             key={t.href}
             href={t.href}
             className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-sm",
+              "-mb-px whitespace-nowrap border-b-2 px-2 py-2 text-sm",
               active ? "border-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >

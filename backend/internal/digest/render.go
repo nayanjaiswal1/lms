@@ -66,7 +66,7 @@ const (
 	maxLearnedLines   = 3
 	maxTomorrowItems  = 5
 	pathPausedFormat  = "Paused on day %d, pick up where you left off:"
-	routeReview       = "/review"
+	routeReview       = "/learning/revision"
 	routeLessonFormat = "/courses/%s/learn/%s"
 )
 

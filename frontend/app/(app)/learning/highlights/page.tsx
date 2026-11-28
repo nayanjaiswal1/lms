@@ -8,7 +8,6 @@ import { getCurrentUser } from "@/lib/server/auth"
 import ROUTES from "@/lib/routes"
 import { isPlatformStaff } from "@/lib/platform"
 import { cn } from "@/lib/utils"
-import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata = { title: "Saved Highlights" }
 
@@ -21,16 +20,14 @@ export default async function SavedHighlightsPage() {
   const isStaff = isPlatformStaff(user)
 
   return (
-    <main className="page-container-sm">
-      <PageHeader icon={<BookmarkCheck aria-hidden className="size-6 text-primary" />} title="Saved Highlights">
-        <span className="text-sm text-muted-foreground">
-          {firstPage.items.length}
-          {firstPage.next_cursor ? "+" : ""} saved
-        </span>
-      </PageHeader>
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        {firstPage.items.length}
+        {firstPage.next_cursor ? "+" : ""} saved
+      </p>
 
       {isStaff && (
-        <div aria-label="Highlights view" className="flex gap-1 border-b border-border mb-6" role="tablist">
+        <div aria-label="Highlights view" className="flex gap-1 border-b border-border" role="tablist">
           <span
             aria-selected="true"
             className="px-3 py-2 text-sm font-medium border-b-2 border-primary text-foreground"
@@ -64,6 +61,6 @@ export default async function SavedHighlightsPage() {
       ) : (
         <HighlightList page={firstPage} />
       )}
-    </main>
+    </div>
   )
 }
