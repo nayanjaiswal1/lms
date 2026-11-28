@@ -248,18 +248,38 @@ func TestBlocksImport_FromTarOnStdin(t *testing.T) {
 	require.Equal(t, 1, catalog)
 }
 
+// A recipe pass belongs to the verifier that produced it: another checker id verifies again.
+func TestLabsetBuild_CheckerChangeReverifies(t *testing.T) {
+	inputs, payloads := testInputs(t)
+	cache := t.TempDir()
+	calls := 0
+	for _, step := range []struct {
+		checker string
+		want    int
+	}{{"checker-a", 1}, {"checker-a", 1}, {"checker-b", 2}} {
+		b := newTestBuild(t, cache, payloads, &calls)
+		b.checkerID = step.checker
+		_, err := b.run(inputs)
+		require.NoError(t, err)
+		require.Equal(t, step.want, calls, step.checker)
+	}
+}
+
 func TestPruneCacheKeepsOnlyCurrentEntries(t *testing.T) {
 	cache := t.TempDir()
 	hash := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	stale := "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-	for _, name := range []string{hash + "-rt-current-1", hash + "-rt-old-0001", stale + "-rt-current-1", stale + "-rt-current-1.tmp-42", "notes"} {
+	current := cacheEntryName(hash, "rt-current-1", "c1")
+	inFlight := cacheEntryName(stale, "rt-current-1", "c1") + ".tmp-42"
+	for _, name := range []string{current, cacheEntryName(hash, "rt-old-0001", "c1"), cacheEntryName(hash, "rt-current-1", "c0"),
+		cacheEntryName(stale, "rt-current-1", "c1"), inFlight, "notes"} {
 		require.NoError(t, os.MkdirAll(filepath.Join(cache, name), 0o700))
 	}
 	inputs := []recipeInput{{analysis: &labauthor.Analysis{RecipeHash: hash}}, {}}
 
-	n, err := pruneCache(cache, inputs, "rt-current-1")
+	n, err := pruneCache(cache, inputs, "rt-current-1", "c1")
 	require.NoError(t, err)
-	require.Equal(t, 2, n, "old runtime and stale hash go")
+	require.Equal(t, 3, n, "old runtime, old checker and stale hash go")
 
 	var left []string
 	ents, err := os.ReadDir(cache)
@@ -267,6 +287,6 @@ func TestPruneCacheKeepsOnlyCurrentEntries(t *testing.T) {
 	for _, e := range ents {
 		left = append(left, e.Name())
 	}
-	require.ElementsMatch(t, []string{hash + "-rt-current-1", stale + "-rt-current-1.tmp-42", "notes"}, left,
+	require.ElementsMatch(t, []string{current, inFlight, "notes"}, left,
 		"current entry kept; in-flight .tmp- write and unrelated dirs untouched")
 }

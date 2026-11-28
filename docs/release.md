@@ -4,7 +4,7 @@ How a change goes from a PR to sadhaklab.in, how it is versioned, and how to und
 
 ## Beta policy (current)
 
-The project is in **beta**. That means: versions stay `0.x` (no `1.0.0` until beta ends and people depend on the API), breaking changes are allowed with a `feat!:` title and a changelog line, and the heavy practices are deliberately skipped until there is real traffic: no staging environment, no canary/blue-green, no SBOM or image signing. What stays, because it is cheap and protects data: pinned images, automatic rollback, backups before each deploy, and backward-compatible migrations.
+The project is in **beta**. That means: versions stay `0.x` (no `1.0.0` until beta ends and people depend on the API), breaking changes are allowed with a `feat!:` title and a changelog line, and the heavy practices are deliberately skipped until there is real traffic: no staging environment, no canary/blue-green, no SBOM or image signing. What stays, because it is cheap and protects data: pinned app and third-party images (lab sandbox images are the exception: they are addressed by tag, and CI instead pushes exactly the image ids the labs were verified on, see `docs/content-pipeline.md`), automatic rollback, backups before each deploy, and backward-compatible migrations.
 
 Exit criteria for beta (then cut `1.0.0` with `release-as` in `release-please-config.json`): stable API, a staging environment, and an agreed backup-restore drill.
 
@@ -43,7 +43,7 @@ feature branch ──PR──▶ CI (ci.yml, pr-title.yml) ──squash-merge─
         Jenkins deploys it as exactly "v0.2.0" (the images built for that commit are retagged :v0.2.0, not rebuilt)
 ```
 
-- **Unneeded work is skipped** (`scripts/ci-changed.sh`, base = the last green commit): a polled commit that only touches `docs/`, `.github/`, `.claude/` or root `*.md` builds and deploys nothing; backend tests run only when `backend/` or `content/` changed, the frontend check only when `frontend/` changed. Manual builds and release commits always run in full.
+- **Unneeded work is skipped** (`scripts/ci-changed.sh`, base = the last green commit): a polled commit that only touches `docs/`, `.github/`, `.claude/` or root `*.md` builds and deploys nothing; backend tests run only when `backend/`, `content/` or the `Jenkinsfile` changed, the frontend check only when `frontend/` or its script changed. Jenkins also skips both when GitHub Actions proved every commit since the last green build (`scripts/ci-gh-handshake.sh`: each commit that changed their inputs needs a successful `backend` / `frontend` job; a skipped or missing one means Jenkins tests itself). Manual builds always run in full. A release commit is never skipped as docs-only, but its tests and lab verification still follow what changed.
 - **Every master merge is deployed** (beta policy). A release is a named checkpoint: the point you can roll back to and talk about. When a staging environment exists, switch to deploying only tagged releases to production (section 7).
 - **Version** lives in `.release-please-manifest.json` and is mirrored into `frontend/package.json` and `k8s/chart/mindforge/Chart.yaml` (`version`, `appVersion`). `CHANGELOG.md` is generated, never hand-edited.
 

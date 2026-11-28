@@ -6,14 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"os/signal"
-	"path/filepath"
-	"sort"
-	"strings"
+	"regexp"
+	"time"
 
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
-	"github.com/mindforge/backend/internal/labs"
 )
 
 func runVerify(args []string) error {
@@ -21,7 +18,9 @@ func runVerify(args []string) error {
 	in := fs.String("in", "", "bundle .tgz or course folder (required)")
 	out := fs.String("out", "", "write the result as JSON here (the attestation `mf publish --verify-result` reads)")
 	runtime := fs.String("runtime", "docker", "sandbox runtime (only docker)")
-	cacheDir := fs.String("cache", "", "directory of passed results keyed by bundle digest + runtime (whole bundle) and by lab content + runtime (each passed lab); a hit skips the run")
+	cacheDir := fs.String("cache", "", "directory of passed labs keyed by lab content, image id, runtime class and checker id; a hit skips that lab (needs --checker-id)")
+	checker := fs.String("checker-id", "", "id of the verifier's source (scripts/checker-id.sh); required with --cache")
+	imageIDs := fs.String("image-ids", "", "file of \"<image> <id>\" lines naming the exact images to verify on (default: what each name resolves to now)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -31,6 +30,16 @@ func runVerify(args []string) error {
 	if *runtime != "docker" {
 		return fmt.Errorf("unknown --runtime %q (only docker)", *runtime)
 	}
+	if *cacheDir != "" && !checkerIDRe.MatchString(*checker) {
+		return errors.New("--cache needs --checker-id \"$(bash scripts/checker-id.sh)\" (16-64 hex characters)")
+	}
+	var pinned map[string]string
+	if *imageIDs != "" {
+		var err error
+		if pinned, err = readImageIDs(*imageIDs); err != nil {
+			return err
+		}
+	}
 	b, tree, err := verify.Load(*in)
 	if err != nil {
 		return err
@@ -38,36 +47,27 @@ func runVerify(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	images := map[string]bool{}
-	for _, l := range b.Manifest.Labs {
-		if l.Image != "" {
-			images[l.Image] = true
-		}
-	}
-	runtimeID, err := dockerRuntimeID(ctx, images)
+	images, err := verify.ResolveImages(ctx, manifestImages(b.Manifest), pinned)
 	if err != nil {
 		return err
 	}
-	// A passed result for this exact bundle on this exact runtime is final: both are content-addressed.
-	var cached string
-	if *cacheDir != "" {
-		cached = filepath.Join(*cacheDir, strings.ReplaceAll(b.Digest, ":", "-")+"."+runtimeID+".json")
-		if raw, err := os.ReadFile(cached); err == nil {
-			fmt.Printf("%s verified earlier on this runtime (cache hit)\n", b.Digest)
-			return writeResult(*out, raw)
-		}
-	}
-	profiles, err := nestedProfiles(ctx, images)
+	rt, err := verify.NewDockerRuntime(images)
 	if err != nil {
 		return err
 	}
-	rt := labs.NewDockerContainerService(profiles).WithRoutedValidation()
 	opts := verify.Options{
-		Cache: &verify.MemCache{}, RuntimeID: runtimeID,
+		Images: images, CheckerID: *checker,
 		OnLab: func(l verify.LabResult) { fmt.Printf("%-40s %s\n", l.Key, labStatus(l)) },
 	}
 	if *cacheDir != "" {
-		opts.LabCache = verify.DirCache{Dir: *cacheDir} // a changed bundle re-runs only its changed labs
+		opts.LabCache = &verify.DirCache{Dir: *cacheDir} // a changed bundle or image re-runs only the labs it touches
+		n, err := migrateLegacyCache(*opts.LabCache, b, tree, images, *checker)
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			fmt.Printf("lab cache: carried %d recorded pass(es) over to the new keys\n", n)
+		}
 	}
 	res, err := verify.VerifyBundle(ctx, rt, b, tree, opts)
 	if err != nil {
@@ -89,17 +89,17 @@ func runVerify(args []string) error {
 	if !res.Passed() {
 		return fmt.Errorf("bundle %s failed verification", b.Digest)
 	}
-	if cached != "" {
-		if err := os.MkdirAll(*cacheDir, 0o755); err != nil {
-			return fmt.Errorf("--cache: %w", err)
-		}
-		if err := writeResult(cached, raw); err != nil {
-			return err
+	hits := 0
+	for _, l := range res.Labs {
+		if l.CacheHit {
+			hits++
 		}
 	}
-	fmt.Printf("%s verified (%d lab(s), %d skipped)\n", b.Digest, len(res.Labs), len(res.Skipped()))
+	fmt.Printf("%s verified (%d lab(s): %d from cache, %d skipped)\n", b.Digest, len(res.Labs), hits, len(res.Skipped()))
 	return nil
 }
+
+var checkerIDRe = regexp.MustCompile(`^[0-9a-f]{16,64}$`)
 
 // writeResult saves a verify result; an empty path means the caller did not ask for one.
 func writeResult(path string, raw []byte) error {
@@ -112,61 +112,21 @@ func writeResult(path string, raw []byte) error {
 	return nil
 }
 
-// nestedProfiles gives the nested-Docker images the same hardened profile the platform starts them with (sysbox-runc
-// when the host has it), so their sandboxes boot instead of running as a plain container that has no dockerd.
-func nestedProfiles(ctx context.Context, images map[string]bool) (map[string]labs.ImageProfile, error) {
-	names := map[string]string{}
-	for img := range images {
-		if strings.HasPrefix(img, "mindforge/lab-docker") || strings.HasPrefix(img, "mindforge/lab-k8s") {
-			names[img] = labs.ImageProfileNestedDocker
-		}
-	}
-	if len(names) == 0 {
-		return nil, nil
-	}
-	out, err := exec.CommandContext(ctx, "docker", "info", "--format", "{{json .Runtimes}}").Output()
-	if err != nil {
-		return nil, fmt.Errorf("docker info: %w", err)
-	}
-	runtime := ""
-	if strings.Contains(string(out), "sysbox-runc") {
-		runtime = "sysbox-runc"
-	}
-	profiles, err := labs.ResolveImageProfiles(names, runtime, "")
-	if err != nil {
-		return nil, fmt.Errorf("image profiles: %w", err)
-	}
-	return profiles, nil
-}
-
+// labStatus is one lab's progress line: whether it came from the cache, and if it ran, for how long and why.
 func labStatus(l verify.LabResult) string {
-	switch {
-	case l.Skipped != "":
+	if l.Skipped != "" {
 		return "SKIP " + l.Skipped
-	case len(l.Failures) > 0:
-		return "FAIL"
 	}
-	return "PASS"
-}
-
-// dockerRuntimeID names the lab runtime: the content ids of the local images
-// the bundle's labs run in (a pulled/rebuilt image gets a new id).
-func dockerRuntimeID(ctx context.Context, images map[string]bool) (string, error) {
-	names := make([]string, 0, len(images))
-	for img := range images {
-		names = append(names, img)
+	if l.CacheHit {
+		return "PASS HIT"
 	}
-	sort.Strings(names)
-	ids := make([]string, 0, len(names))
-	for _, img := range names {
-		out, err := exec.CommandContext(ctx, "docker", "image", "inspect", "--format", "{{.Id}}", img).Output()
-		if err != nil {
-			return "", fmt.Errorf("inspect image %s (pull or build it first): %w", img, err)
-		}
-		ids = append(ids, strings.TrimPrefix(strings.TrimSpace(string(out)), "sha256:")[:12])
+	verdict := "PASS"
+	if len(l.Failures) > 0 {
+		verdict = "FAIL"
 	}
-	if len(ids) == 0 {
-		return "routed-no-images", nil
+	status := fmt.Sprintf("%s RUN %s", verdict, l.Duration.Round(time.Second))
+	if l.Reason != "" {
+		status += " (" + l.Reason + ")"
 	}
-	return "routed-" + strings.Join(ids, "."), nil // sandboxes validate on the routed no-egress network
+	return status
 }

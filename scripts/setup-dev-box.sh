@@ -107,7 +107,9 @@ if [[ "$ans" =~ ^[Yy]$ ]]; then
   docker build -t mindforge/lab-debug:1 -f lab-images/lab-debug/Dockerfile lab-images
   labset="$(mktemp -d)/labset"
   trap 'rm -rf "$(dirname "$labset")"' EXIT   # the labset holds graders/fixes: never keep it around
-  (cd backend && go run ./cmd/coursegen blocks verify --parallel 1 --artifact "$labset" --cache "$HOME/.cache/mindforge-lab-verify")
+  checker="$(bash scripts/checker-id.sh)"
+  (cd backend && go run ./cmd/coursegen blocks verify --parallel 1 --artifact "$labset" --cache "$HOME/.cache/mindforge-lab-verify" \
+     --checker-id "$checker")
   bash scripts/import-lab-artifacts.sh --target local "$labset"
 fi
 

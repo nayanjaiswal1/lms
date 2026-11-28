@@ -99,8 +99,12 @@ if [[ -n "$from_cache" ]]; then
   mkdir -p "$dir"
   dir="$(cd "$dir" && pwd)"
   from_cache="$(cd "$from_cache" && pwd)"
+  checker="$(bash "$PROJECT_ROOT/scripts/checker-id.sh")"
+  # Only a real import prunes: an assemble-only run (probe, pre-deploy gate) must not drop the served image's entries.
+  prune=(--prune)
+  [[ -z "$assemble_only" ]] || prune=()
   (cd "$PROJECT_ROOT/backend" && go run ./cmd/coursegen blocks verify --artifact "$dir" --cache "$from_cache" \
-     --cached-only --prune --runtime-id "$runtime_id")
+     --cached-only "${prune[@]}" --runtime-id "$runtime_id" --checker-id "$checker")
 fi
 [[ -f "$dir/manifest.json" ]] || die "$dir is not a labset (no manifest.json)"
 dir="$(cd "$dir" && pwd)"
