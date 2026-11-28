@@ -71,7 +71,7 @@ bash scripts/build-k3s-local-images.sh
 # import loop kept missing newly-added lab images (mindforge/lab-k8s:1.31
 # shipped in content before anything ever imported it).
 info "── Step 4/6: push lab sandbox images ──"
-bash scripts/push-lab-images.sh
+bash scripts/push-lab-images.sh --bootstrap # only tags the registry lacks: never overwrites served lab images
 LABS_IMAGE_REGISTRY="${REGISTRY:-localhost:5000}"
 
 # ─── 4. Deploy ────────────────────────────────────────────────────────────────

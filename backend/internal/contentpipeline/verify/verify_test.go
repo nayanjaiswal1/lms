@@ -28,13 +28,15 @@ type fakeRT struct {
 	next   int
 	box    map[string]*fakeBox
 	starts int
+	images []string // the image reference each sandbox was started from
 }
 
 type fakeBox struct{ prepared, solved bool }
 
-func (f *fakeRT) StartIsolatedValidation(context.Context, string, string) (string, string, error) {
+func (f *fakeRT) StartIsolatedValidation(_ context.Context, _, image string) (string, string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.images = append(f.images, image)
 	if f.box == nil {
 		f.box = map[string]*fakeBox{}
 	}
@@ -132,41 +134,43 @@ func TestVerifyBundle(t *testing.T) {
 	}
 }
 
-func TestVerifyBundleCacheHitSkipsRuntime(t *testing.T) {
+// A passed lab is cached on disk under its own image and the checker id: rebuilding another image keeps the hit,
+// while rebuilding its own image or changing the verifier runs it again. Sandboxes start from the resolved id.
+func TestVerifyBundleLabCacheKey(t *testing.T) {
 	b, tr := labBundle(t)
-	rt := &fakeRT{}
-	opts := Options{Cache: &MemCache{}, RuntimeID: "runtime-0001"}
-	if _, err := VerifyBundle(context.Background(), rt, b, tr, opts); err != nil {
-		t.Fatal(err)
+	cache := &DirCache{Dir: t.TempDir()}
+	images := func(own, other string) map[string]Image {
+		return map[string]Image{"img:1": {ID: own, Class: classRunc}, "other:1": {ID: other, Class: classRunc}}
 	}
-	first := rt.starts
-	res, err := VerifyBundle(context.Background(), rt, b, tr, opts)
-	if err != nil || !res.Passed() || rt.starts != first {
-		t.Fatalf("second run touched the runtime: starts %d -> %d, err %v", first, rt.starts, err)
+	run := func(own, other, checker string) (LabResult, *fakeRT) {
+		t.Helper()
+		rt := &fakeRT{}
+		res, err := VerifyBundle(context.Background(), rt, b, tr, Options{Images: images(own, other), LabCache: cache, CheckerID: checker})
+		if err != nil || !res.Passed() {
+			t.Fatalf("verify: %+v %v", res, err)
+		}
+		if res.Images["img:1"] != own || len(res.Images) != 1 {
+			t.Fatalf("result images = %v, want only img:1 -> %s", res.Images, own)
+		}
+		return res.Labs[0], rt
 	}
-	// A different runtime is a different key.
-	opts.RuntimeID = "runtime-0002"
-	if _, err := VerifyBundle(context.Background(), rt, b, tr, opts); err != nil || rt.starts == first {
-		t.Fatalf("new runtime id must re-verify (starts %d, err %v)", rt.starts, err)
+	first, rt := run("sha256:a1", "sha256:b1", "checker1")
+	if first.CacheHit || rt.starts == 0 {
+		t.Fatalf("first run must run the lab: %+v", first)
 	}
-}
-
-// A passed lab is cached on disk by its own content, so re-verifying (new process, no bundle cache) skips it.
-func TestVerifyBundleLabCacheSkipsPassedLab(t *testing.T) {
-	b, tr := labBundle(t)
-	rt := &fakeRT{}
-	opts := Options{LabCache: DirCache{Dir: t.TempDir()}, RuntimeID: "runtime-0001"}
-	if _, err := VerifyBundle(context.Background(), rt, b, tr, opts); err != nil {
-		t.Fatal(err)
+	for _, image := range rt.images {
+		if image != "sha256:a1" {
+			t.Fatalf("sandbox started from %q, want the resolved id", image)
+		}
 	}
-	first := rt.starts
-	res, err := VerifyBundle(context.Background(), rt, b, tr, opts)
-	if err != nil || !res.Passed() || rt.starts != first {
-		t.Fatalf("lab cache miss: starts %d -> %d, err %v", first, rt.starts, err)
+	if l, rt := run("sha256:a1", "sha256:b2", "checker1"); !l.CacheHit || rt.starts != 0 {
+		t.Fatalf("an unrelated image change must keep the hit: %+v", l)
 	}
-	opts.RuntimeID = "runtime-0002"
-	if _, err := VerifyBundle(context.Background(), rt, b, tr, opts); err != nil || rt.starts == first {
-		t.Fatalf("new runtime id must re-verify (starts %d, err %v)", rt.starts, err)
+	if l, rt := run("sha256:a2", "sha256:b1", "checker1"); l.CacheHit || rt.starts == 0 || l.Reason != "changed: image" {
+		t.Fatalf("a new lab image must run the lab: %+v", l)
+	}
+	if l, rt := run("sha256:a1", "sha256:b1", "checker2"); l.CacheHit || rt.starts == 0 || l.Reason != "changed: checker" {
+		t.Fatalf("a new checker id must run the lab: %+v", l)
 	}
 }
 
@@ -237,16 +241,17 @@ func TestResultPassedTenantRejectsNonExemptSkip(t *testing.T) {
 	}
 }
 
-func TestVerifyBundleTenantCacheKeyedSeparately(t *testing.T) {
+// Tenant content is untrusted and verified under other rules: it never reads or writes the shared lab cache.
+func TestVerifyBundleTenantIgnoresLabCache(t *testing.T) {
 	b, tr := labBundle(t)
-	rt := &fakeRT{}
-	cache := &MemCache{}
-	if _, err := VerifyBundle(context.Background(), rt, b, tr, Options{Cache: cache, RuntimeID: "r"}); err != nil {
+	opts := Options{Images: map[string]Image{"img:1": {ID: "sha256:a1", Class: classRunc}}, LabCache: &DirCache{Dir: t.TempDir()}, CheckerID: "c"}
+	if _, err := VerifyBundle(context.Background(), &fakeRT{}, b, tr, opts); err != nil {
 		t.Fatal(err)
 	}
-	res, err := VerifyBundle(context.Background(), rt, b, tr, Options{Cache: cache, RuntimeID: "r", Tenant: true})
-	if err != nil || !res.Tenant {
-		t.Errorf("tenant run must not reuse a first-party cached result: %+v %v", res, err)
+	opts.Tenant = true
+	rt := &fakeRT{}
+	if res, err := VerifyBundle(context.Background(), rt, b, tr, opts); err != nil || !res.Tenant || rt.starts == 0 {
+		t.Errorf("tenant run must not reuse a first-party pass: %+v %v", res, err)
 	}
 }
 

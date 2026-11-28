@@ -10,6 +10,8 @@
 #   VERIFY_DIR        dir of <slug>.json from scripts/ci-bundle-verify.sh; unset = run that script now
 #   BLOCKS_VERIFIED   1 = attest that `coursegen blocks verify` passed for the recipe/code labs the verifier skips
 #                     (Jenkins sets it after 'Check labs'; the dev Makefile targets set it for a CI-verified checkout)
+#   SERVED_IMAGES     file of "<image> <id>" lines naming the lab images the registry serves (Jenkins: the verified-images
+#                     record 'Lab images' pushed from); results from other images are refused
 #   BACKFILL_LEGACY   1 = first move courses still on the legacy tables onto release #1 (`mf backfill --all --pending --adopt-bundle`: the bundle wins
 #                     over a stale legacy seed; a course already on a bundle or absent is skipped). Jenkins sets it for the one-time cutover rollout.
 #   DRY_RUN           1 = rehearse: everything runs, nothing persists
@@ -84,5 +86,9 @@ if [[ "${BACKFILL_LEGACY:-}" == 1 ]]; then
 fi
 args=(publish --bundles "$STAGE/bundles" --all --bootstrap --verify-result "$STAGE/results")
 [[ "${BLOCKS_VERIFIED:-}" == 1 ]] && args+=(--blocks-verified)
+if [[ -n "${SERVED_IMAGES:-}" ]]; then
+  in_backend sh -c 'cat >"$1"' _ "$STAGE/served-images" <"$SERVED_IMAGES"
+  args+=(--served-images "$STAGE/served-images")
+fi
 if [[ "${DRY_RUN:-}" == 1 ]]; then args+=(--dry-run); else args+=(--yes); fi
 mf "${args[@]}"

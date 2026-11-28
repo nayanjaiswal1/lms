@@ -25,7 +25,7 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 )
 
-// debugLabImage is the local debug-lab image (built by scripts/push-lab-images.sh).
+// debugLabImage is the local debug-lab image (resolved by scripts/lib-lab-images.sh).
 const debugLabImage = "mindforge/lab-debug:1"
 
 // defaultBundlesDir holds the course bundles whose recipe labs (labs/<key>/recipe.yaml)
@@ -37,6 +37,15 @@ const cacheRecipeFile = "recipe.json"
 
 // runtimeIDRe is what a runtime stamp must look like to name a cache entry.
 var runtimeIDRe = regexp.MustCompile(`^[A-Za-z0-9._-]{8,128}$`)
+
+// checkerIDRe is what the id from scripts/checker-id.sh looks like.
+var checkerIDRe = regexp.MustCompile(`^[0-9a-f]{16,64}$`)
+
+// cacheEntryName names the verify-cache entry of a recipe: a pass only holds for this recipe, on this lab
+// runtime, judged by this verifier.
+func cacheEntryName(recipeHash, runtimeID, checkerID string) string {
+	return recipeHash + "-" + runtimeID + "-" + checkerID
+}
 
 // recipeInput is one recipe file resolved against the block tree.
 type recipeInput struct {
@@ -58,7 +67,8 @@ func runBlocksVerify(args []string) error {
 	reportPath := fs.String("report", "", "write the JSON reports to this file")
 	outDir := fs.String("out", "", "keep each variant's renderer output under DIR/<recipe>/<variant>/")
 	artifact := fs.String("artifact", "", "write a labset (manifest.json + bundles/) to this new or empty directory")
-	cacheDir := fs.String("cache", "", "verified-recipe cache: entries <recipe_hash>-<runtime_id> are reused, not re-verified")
+	cacheDir := fs.String("cache", "", "verified-recipe cache: entries <recipe_hash>-<runtime_id>-<checker_id> are reused, not re-verified (needs --checker-id)")
+	checkerID := fs.String("checker-id", "", "id of the verifier's source (scripts/checker-id.sh); required with --cache")
 	cachedOnly := fs.Bool("cached-only", false, "with --artifact: assemble from --cache only (no Docker); fail if a recipe is not cached")
 	prune := fs.Bool("prune", false, "with --artifact and --cache and no recipe arguments: after success, delete cache entries not used by the current recipes and runtime")
 	runtimeID := fs.String("runtime-id", "", "lab runtime stamp the labset is for (default: read from the local lab image)")
@@ -75,8 +85,11 @@ func runBlocksVerify(args []string) error {
 	if *prune && (!labset || *cacheDir == "" || fs.NArg() > 0) {
 		return fmt.Errorf("blocks verify: --prune needs --artifact and --cache and verifies every platform recipe (no recipe arguments), otherwise it would delete entries other recipes still need")
 	}
-	if (*cacheDir != "" || *runtimeID != "") && !labset {
-		return fmt.Errorf("blocks verify: --cache and --runtime-id only apply with --artifact")
+	if (*cacheDir != "" || *runtimeID != "" || *checkerID != "") && !labset {
+		return fmt.Errorf("blocks verify: --cache, --checker-id and --runtime-id only apply with --artifact")
+	}
+	if *cacheDir != "" && !checkerIDRe.MatchString(*checkerID) {
+		return fmt.Errorf(`blocks verify: --cache needs --checker-id "$(bash scripts/checker-id.sh)" (16-64 hex characters)`)
 	}
 
 	loaded, err := labauthor.LoadBlockTree(*in)
@@ -176,7 +189,7 @@ func runBlocksVerify(args []string) error {
 		defer os.RemoveAll(tmp)
 		cache = tmp
 	}
-	b := labsetBuild{cacheDir: cache, outDir: *artifact, runtimeID: *runtimeID, cachedOnly: *cachedOnly, verify: verify,
+	b := labsetBuild{cacheDir: cache, outDir: *artifact, runtimeID: *runtimeID, checkerID: *checkerID, cachedOnly: *cachedOnly, verify: verify,
 		payloads: payloads, gitSHA: *gitSHA, ciBuild: *ciBuild}
 	if b.gitSHA == "" {
 		b.gitSHA = gitHead()
@@ -196,7 +209,7 @@ func runBlocksVerify(args []string) error {
 	fmt.Printf("coursegen blocks verify: labset %s: %d recipe(s), %d verified now, %d from cache (runtime %.12s)\n",
 		*artifact, len(inputs), res.verified, res.cached, *runtimeID)
 	if *prune {
-		n, err := pruneCache(cache, inputs, *runtimeID)
+		n, err := pruneCache(cache, inputs, *runtimeID, *checkerID)
 		if err != nil {
 			return err
 		}
@@ -209,6 +222,7 @@ func runBlocksVerify(args []string) error {
 // only the recipes that are not cached yet.
 type labsetBuild struct {
 	cacheDir, outDir, runtimeID string
+	checkerID                   string
 	cachedOnly                  bool
 	verify                      func(recipeInput) (*labbuild.Report, []labbuild.VariantArtifact, error)
 	payloads                    map[string][]byte // block version id -> payload tar.gz
@@ -242,7 +256,7 @@ func (b labsetBuild) run(inputs []recipeInput) (*labsetResult, error) {
 			res.reports[ri.path], failed = rep, append(failed, ri.path)
 			continue
 		}
-		entry := filepath.Join(b.cacheDir, ri.analysis.RecipeHash+"-"+b.runtimeID)
+		entry := filepath.Join(b.cacheDir, cacheEntryName(ri.analysis.RecipeHash, b.runtimeID, b.checkerID))
 		raw, err := os.ReadFile(filepath.Join(entry, cacheRecipeFile))
 		switch {
 		case err == nil:
@@ -257,7 +271,7 @@ func (b labsetBuild) run(inputs []recipeInput) (*labsetResult, error) {
 		case !errors.Is(err, fs.ErrNotExist):
 			return res, fmt.Errorf("blocks verify: %w", err)
 		case b.cachedOnly:
-			fmt.Printf("== %s: not in the cache (%.12s-%.12s)\n", ri.path, ri.analysis.RecipeHash, b.runtimeID)
+			fmt.Printf("== %s: not in the cache (%.12s-%.12s, checker %s)\n", ri.path, ri.analysis.RecipeHash, b.runtimeID, b.checkerID)
 			failed = append(failed, ri.path)
 			continue
 		}
@@ -346,18 +360,18 @@ func writeCacheEntry(entry string, r labbuild.LabsetRecipe, arts []labbuild.Vari
 	return nil
 }
 
-// cacheEntryRe matches verify-cache entry names (<recipe_hash>-<runtime_id>); anything else in the
+// cacheEntryRe matches verify-cache entry names (<recipe_hash>-<runtime_id>-<checker_id>); anything else in the
 // cache directory, including in-flight ".tmp-" writes, is left alone.
 var cacheEntryRe = regexp.MustCompile(`^[0-9a-f]{16,}-[A-Za-z0-9_-][A-Za-z0-9._-]{7,127}$`)
 
-// pruneCache removes cache entries that no current recipe uses for runtimeID: a cache hit never
+// pruneCache removes cache entries that no current recipe uses for runtimeID and checkerID: a cache hit never
 // changes an entry, so age says nothing about whether it is still needed. Only call it after a run
 // that covered every platform recipe (an entry for a recipe that was not in inputs would be lost).
-func pruneCache(cacheDir string, inputs []recipeInput, runtimeID string) (int, error) {
+func pruneCache(cacheDir string, inputs []recipeInput, runtimeID, checkerID string) (int, error) {
 	keep := map[string]bool{}
 	for _, ri := range inputs {
 		if ri.analysis != nil {
-			keep[ri.analysis.RecipeHash+"-"+runtimeID] = true
+			keep[cacheEntryName(ri.analysis.RecipeHash, runtimeID, checkerID)] = true
 		}
 	}
 	ents, err := os.ReadDir(cacheDir)
@@ -439,7 +453,7 @@ func imageRuntimeID(inputs []recipeInput) (string, error) {
 		}
 		out, err := exec.Command("docker", "run", "--rm", "--entrypoint", "cat", kind.Image(), labbuild.RuntimeStampPath).Output()
 		if err != nil {
-			return "", fmt.Errorf("read the runtime stamp of %s (build it first: scripts/push-lab-images.sh): %w", kind.Image(), err)
+			return "", fmt.Errorf("read the runtime stamp of %s (build it first: docs/debug-labs.md): %w", kind.Image(), err)
 		}
 		got := strings.TrimSpace(string(out))
 		if id != "" && got != id {
