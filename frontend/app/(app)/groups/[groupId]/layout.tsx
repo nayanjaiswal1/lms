@@ -39,7 +39,7 @@ function parentChain(all: Group[], leaf: Group): GroupTrailItem[] {
 
 export default async function GroupLayout({ params, children }: Props) {
   const { groupId } = await params;
-  const [orgId, orgType, permissions, { orgFeatures }, allGroups] = await Promise.all([
+  const [orgId, orgType, permissions, { entitlements }, allGroups] = await Promise.all([
     getCurrentOrgId(),
     getCurrentOrgType(),
     getMyPermissions(),
@@ -54,7 +54,7 @@ export default async function GroupLayout({ params, children }: Props) {
 
   const t = resolveTerminology(orgType);
   const testsLabel = `${t.class_} Tests`;
-  const tabs = groupTabs(new Set(permissions), orgFeatures, group.access);
+  const tabs = groupTabs(new Set(permissions), entitlements, group.access);
   const trail = parentChain(allGroups, group);
 
   return (

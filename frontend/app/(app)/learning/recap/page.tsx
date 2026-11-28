@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
@@ -30,12 +29,11 @@ export default async function WeeklyRecapPage({ searchParams }: { searchParams: 
   const empty = recap.stats.length === 0 && recap.streaks.length === 0 && recap.paths.length === 0;
 
   return (
-    <main className="page-container-sm">
-      <PageHeader
-        description={`${formatDay(recap.start)} to ${formatDay(recap.end)}, compared with the week before.`}
-        icon={<CalendarRange aria-hidden className="size-6 text-primary" />}
-        title="Weekly recap"
-      >
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {formatDay(recap.start)} to {formatDay(recap.end)}, compared with the week before.
+        </p>
         <div className="flex items-center gap-2">
           <Button asChild size="icon" variant="outline">
             <Link aria-label="Previous week" href={weekHref(recap.prev_week)}>
@@ -54,7 +52,7 @@ export default async function WeeklyRecapPage({ searchParams }: { searchParams: 
             </Button>
           )}
         </div>
-      </PageHeader>
+      </div>
 
       {empty && <p className="empty-state text-muted-foreground">Nothing recorded this week.</p>}
 
@@ -98,6 +96,6 @@ export default async function WeeklyRecapPage({ searchParams }: { searchParams: 
           </ul>
         </section>
       )}
-    </main>
+    </div>
   );
 }

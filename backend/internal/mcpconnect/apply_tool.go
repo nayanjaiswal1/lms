@@ -3,6 +3,7 @@ package mcpconnect
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 )
@@ -20,7 +21,7 @@ var applyTool = mcpTool{
 	Name: "apply",
 	Description: fmt.Sprintf("Save everything from a study session in one call (1 to %d ops, run in order). Each op is {op, args}: op is one of %s and args is exactly that tool's own arguments. "+
 		"All ops are validated before any runs. Ops are separate writes, not one transaction: if one fails the call errors and says how many were applied; those stay saved, so retry only the rest. "+
-		"Returns results[] in op order and link, where the student can review it in MindForge. Prefer this over calling those tools one by one.",
+		"Returns results[] in op order and, if knowledge memory is on for the student, link, where they can review it in MindForge. Prefer this over calling those tools one by one.",
 		maxApplyOps, strings.Join(applyOps, ", ")),
 	Scope:      ScopeSignals,
 	Permission: permActiveMember,
@@ -88,5 +89,14 @@ func (rt *Router) apply(ctx context.Context, id mcpIdentity, args map[string]any
 		}
 		results = append(results, out)
 	}
-	return map[string]any{"results": results, "link": rt.cfg.FrontendURL + "/learning/knowledge"}, nil
+	out := map[string]any{"results": results}
+	// The linked page is a 404 without knowledge_memory. The writes are already saved, so a failed
+	// lookup only drops the link: failing the call would make the client send them again.
+	entitled, err := rt.callerEntitlements(ctx, id)
+	if err != nil {
+		slog.Warn("mcpconnect: apply review link", "error", err)
+	} else if slices.Contains(entitled, featureKnowledge) {
+		out["link"] = rt.cfg.FrontendURL + "/learning/knowledge"
+	}
+	return out, nil
 }

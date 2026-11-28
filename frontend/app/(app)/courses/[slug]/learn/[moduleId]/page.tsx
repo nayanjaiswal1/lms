@@ -3,14 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { Clock, CheckCircle2, Brain, Lock, Terminal } from "lucide-react";
+import { Clock, CheckCircle2, Lock, Terminal } from "lucide-react";
 import { apiGet } from "@/lib/server/api";
 import { cn } from "@/lib/utils";
 import { getCourseDetailBySlug, getMyCheckProgress,getMyLessonNote, getPublicCourseTree, getModuleTranslations, getPublicModuleTranslations } from "@/lib/server/courses";
 import { AnonLessonPage } from "@/components/courses/anon-lesson-page";
 import { LessonLanguageSwitcher, pickTranslation } from "@/components/courses/lesson-language-switcher";
 import { getMyFeedback } from "@/lib/server/feedback";
-import { getDueCards } from "@/lib/server/srs";
 import { getModuleLab } from "@/lib/server/labs";
 import { isLabSessionActive } from "@/lib/labs";
 import { renderModuleMarkdown } from "@/lib/courses/markdown";
@@ -108,10 +107,9 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
 
   // One call resolves slug → tree + enrollment + progress (was catalog list +
   // enrollments + tree + progress across two serial rounds).
-  const [tree, content, dueRevisions, translations] = await Promise.all([
+  const [tree, content, translations] = await Promise.all([
     getCourseDetailBySlug(slug).catch(() => null),
     getModuleContent(moduleId),
-    getDueCards().catch(() => ({ cards: [] })),
     getModuleTranslations(moduleId),
   ]);
   if (!tree) notFound();
@@ -247,14 +245,6 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
         <Badge className="badge-success gap-1.5 rounded-full px-2.5 py-1 font-mono text-sm" variant="outline">
           <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />Completed
         </Badge>
-      )}
-      {dueRevisions.cards.length > 0 && (
-        <Link href={ROUTES.REVIEW}>
-          <Badge className="badge-warning gap-1.5 rounded-full px-2.5 py-1 font-mono text-sm" variant="outline">
-            <Brain aria-hidden className="h-3.5 w-3.5" />
-            {dueRevisions.cards.length} due for revision
-          </Badge>
-        </Link>
       )}
       {/* Lab type moved here from <LessonLabHero>'s own badge row — that row
           was cramming 4 badges into the w-80 rail card and wrapping.

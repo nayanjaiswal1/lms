@@ -8,8 +8,6 @@ import ROUTES from "@/lib/routes";
 type NavItem = NavGroup["items"][number];
 
 export interface Row {
-  /** Unique within the list (a page in Recent and in its menu section shares an href); defaults to the href. */
-  id: string;
   label: string;
   description?: string;
   href: string;
@@ -53,7 +51,6 @@ const PAGE_OBJECTS: Record<string, NonNullable<Row["object"]>> = {
 };
 
 const entryRow = (e: FinderEntry): Row => ({
-  id: e.href,
   label: e.label,
   description: e.description,
   href: e.href,
@@ -115,7 +112,6 @@ export function buildGroups({ sections, allItems, onPath, scope, inside, query, 
   const q = query.trim();
   const filter = (rows: Row[]) => (q ? search(rows, q) : rows);
   const navRow = (i: NavItem): Row => ({
-    id: i.href,
     label: i.label,
     description: i.description,
     href: i.href,
@@ -133,35 +129,42 @@ export function buildGroups({ sections, allItems, onPath, scope, inside, query, 
   const scoped: RowGroup[] = scope
     .filter((g) => (active === ALL_LABEL ? q || g.browse : g.label === active))
     .map((g) => ({ label: g.label, level: g.label, rows: g.entries.map(entryRow) }));
+  // The menu leaves out a page that sits under another listed page (/learning/subjects under /learning); typing finds it.
+  const parents = sections.flatMap((g) => g.items.map((i) => `${i.href}/`));
+  const topLevel = (i: NavItem) => !parents.some((p) => i.href.startsWith(p));
   const pages: RowGroup[] =
     active === ALL_LABEL || active === PAGES_LABEL
       ? q
         ? [{ label: RESULTS_LABEL, level: PAGES_LABEL, rows: allItems.map(navRow) }]
-        : sections.map((g) => ({ label: g.label, level: PAGES_LABEL, rows: g.items.map(navRow) }))
+        : sections.map((g) => ({ label: g.label, level: PAGES_LABEL, rows: g.items.filter(topLevel).map(navRow) }))
       : [];
 
   // Your own history, only while the box is empty: the pages you opened last, then the ones you open most.
   const visited: RowGroup[] = [];
   if (!q && active === ALL_LABEL) {
     const byHref = new Map(allItems.map((i) => [i.href, i]));
-    const pick = (hrefs: string[], skip: Set<string>, prefix: string): Row[] =>
+    const pick = (hrefs: string[], skip: Set<string>): Row[] =>
       hrefs
         .filter((h) => byHref.has(h) && !skip.has(h))
         .slice(0, VISIT_ROWS)
         .map((h) => byHref.get(h))
         .filter((i): i is NavItem => !!i)
-        .map((i) => ({ ...navRow(i), id: `${prefix}:${i.href}` }));
+        .map(navRow);
     // The page you are on is not a place to go back to.
     const here = new Set(allItems.filter(onPath).map((i) => i.href));
-    const recent = pick(visits.recent, here, "recent");
+    const recent = pick(visits.recent, here);
     const shown = new Set([...here, ...recent.map((r) => r.href)]);
     visited.push(
       { label: RECENT_LABEL, level: ALL_LABEL, rows: recent },
-      { label: FREQUENT_LABEL, level: ALL_LABEL, rows: pick(visits.frequent, shown, "frequent") },
+      { label: FREQUENT_LABEL, level: ALL_LABEL, rows: pick(visits.frequent, shown) },
     );
   }
 
+  // A page listed in your history is not repeated in its menu section below.
+  const inHistory = new Set(visited.flatMap((v) => v.rows.map((r) => r.href)));
+  const unlisted = pages.map((p) => ({ ...p, rows: p.rows.filter((r) => !inHistory.has(r.href)) }));
+
   const capScoped = active === ALL_LABEL ? ALL_LEVEL_SCOPE_ROWS : Infinity;
   const matched = (g: RowGroup, max = Infinity): RowGroup => ({ ...g, rows: filter(g.rows).slice(0, max) });
-  return [...visited.map((g) => matched(g)), ...scoped.map((g) => matched(g, capScoped)), ...pages.map((g) => matched(g))].filter(nonEmpty);
+  return [...visited.map((g) => matched(g)), ...scoped.map((g) => matched(g, capScoped)), ...unlisted.map((g) => matched(g))].filter(nonEmpty);
 }
