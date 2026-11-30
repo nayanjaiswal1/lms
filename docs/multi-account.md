@@ -26,7 +26,7 @@ A browser keeps a **list of signed-in accounts on the server**. Each account is 
 Backend
 1. Reuse detection: switching away must not rotate or revoke the old account's token. Switching back mints in that family and revokes the orphan.
 2. A `proxy.ts` refresh in flight with the old cookie can undo a switch. Mitigation: hard navigation + BroadcastChannel reload; cookies are always set as a triple so no mixed state.
-3. `enforceMaxSessions` can revoke a linked family from another device; list returns only live families, dead links are removed lazily.
+3. The session limit (`createSessionFamily`) can revoke a linked family from another device; list returns only live families, dead links are removed lazily.
 4. logout-all / password change / lock revoke tokens and bump `session_version`; the chooser drops those accounts silently.
 5. Switch skips MFA (same trust as refresh). Access token tagged `account_switch`.
 6. Cleanup: expired links removed by the existing refresh-token cleanup job.

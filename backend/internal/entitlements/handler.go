@@ -152,6 +152,28 @@ func (h *Handler) AdminUserTierHistory(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
+type setSessionLimitRequest struct {
+	// Limit is the override; null returns the user to their plan's limit.
+	Limit *int `json:"limit"`
+}
+
+// AdminSetUserSessionLimit sets or clears the {id} user's sign-in session limit.
+func (h *Handler) AdminSetUserSessionLimit(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req setSessionLimitRequest
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if err := h.service.SetSessionLimitOverride(r.Context(), chi.URLParam(r, "id"), req.Limit, claims.UserID); err != nil {
+		writeEntitlementsError(w, err, "Could not update the device limit.")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
 // AdminSetUserTier assigns a pricing tier to the individual account in the
 // {id} URL param.
 func (h *Handler) AdminSetUserTier(w http.ResponseWriter, r *http.Request) {
@@ -184,6 +206,8 @@ func (h *Handler) adminSetTier(w http.ResponseWriter, r *http.Request, kind stri
 
 func writeEntitlementsError(w http.ResponseWriter, err error, fallback string) {
 	switch {
+	case errors.Is(err, ErrInvalidLimit):
+		httputil.WriteError(w, http.StatusBadRequest, "That limit value is not allowed.")
 	case errors.Is(err, ErrInvalidTier):
 		httputil.WriteError(w, http.StatusBadRequest, "Unknown tier, or tier is for the wrong audience.")
 	case errors.Is(err, ErrSearchTooShort):

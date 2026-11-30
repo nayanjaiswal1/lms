@@ -25,6 +25,9 @@
   from the existing marketing copy). Org accounts are unaffected — no
   org-tier row exists for either key, so they keep today's
   `org_lab_config`-only caps.
+- Sign-in session limit: `login_sessions` quota (seeded 2 for every individual
+  tier, migration 055), read by `auth` at sign-in; per-user override via
+  `PUT /api/admin/users/{id}/session-limit` (see `docs/auth.md`).
 - Tier assignment (platform staff: `platform_admin` + `super_admin`; every
   change writes an `account_tier_changes` audit row in the same transaction):
   `GET /api/admin/users?search=`, `PUT /api/admin/users/{id}/tier`,
@@ -33,7 +36,7 @@
   paid CTA is still "Coming soon"). Individual users have a UI at
   `/platform/users`; org assignment is on `/platform/features/{id}`.
 - Admin limits editor: `/platform/pricing`'s tier cards now have a "Limits"
-  button (gate switch / quota number input) for the ten wired keys above.
+  button (gate switch / quota number input) for the wired keys above.
 - User-facing: `GET /api/me/usage` (tier name + `lab_hours` usage) and the
   `/billing` page now render real `pricing_tiers` data, real `lockedInfo`
   CTAs, and a lab-hours usage bar — replacing the old static

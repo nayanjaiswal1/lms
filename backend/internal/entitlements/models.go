@@ -7,6 +7,8 @@ package entitlements
 import (
 	"errors"
 	"time"
+
+	"github.com/mindforge/backend/internal/auth"
 )
 
 type Kind string
@@ -40,9 +42,10 @@ var (
 		"system_design", "interview_board", "load_test", "certificates",
 	}
 
-	// QuotaKeys are individual-tier only today — labs.Service is the one
-	// reader (StartSession pre-check, RecordSessionContainerUsage accrual).
-	QuotaKeys = []string{"lab_sessions_concurrent", "lab_hours"}
+	// QuotaKeys are individual-tier only. Readers: labs.Service for the lab
+	// keys (StartSession pre-check, RecordSessionContainerUsage accrual) and
+	// auth's createSessionFamily for the sign-in session limit.
+	QuotaKeys = []string{"lab_sessions_concurrent", "lab_hours", auth.LoginSessionsQuotaKey}
 )
 
 var (
@@ -53,6 +56,7 @@ var (
 	ErrUnknownAccount    = errors.New("entitlements: unknown account")
 	ErrReasonTooLong     = errors.New("entitlements: reason too long")
 	ErrInvalidAccountIDs = errors.New("entitlements: invalid account ids")
+	ErrInvalidLimit      = errors.New("entitlements: invalid limit value")
 )
 
 const (
@@ -66,6 +70,8 @@ const (
 
 	accountKindUser = "user"
 	accountKindOrg  = "org"
+
+	actionSessionLimitChanged = "user_session_limit_changed"
 )
 
 // TierChange is one audit row of an account's tier history.
@@ -87,6 +93,8 @@ type AccountUser struct {
 	Name     string `json:"name"`
 	TierID   string `json:"tier_id"`
 	TierName string `json:"tier_name"`
+	// SessionLimitOverride is nil when the user follows their plan's limit.
+	SessionLimitOverride *int `json:"session_limit_override"`
 }
 
 // PlanLimit is one (tier, feature_key) row — the admin-editable unit.

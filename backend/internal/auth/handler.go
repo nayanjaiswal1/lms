@@ -1383,36 +1383,6 @@ func (h *Handler) HandleCSRFToken(w http.ResponseWriter, r *http.Request) {
 
 // ─── shared helpers ───────────────────────────────────────────────────────────
 
-// enforceMaxSessions revokes the user's oldest session families until at most
-// max_sessions-1 remain, leaving room for the session the caller is about to
-// create.
-//
-// A single statement replaces the previous count-then-revoke pair. The old
-// version revoked exactly one family however far over the limit the user was,
-// so a count that had drifted above max_sessions — which two concurrent logins
-// could cause, since the count and the subsequent insert were not serialised —
-// stayed above it forever.
-func (h *Handler) enforceMaxSessions(ctx context.Context, userID string) error {
-	_, err := h.pool.Exec(ctx,
-		`WITH active AS (
-		   SELECT family_id, MIN(created_at) AS started_at
-		   FROM refresh_tokens
-		   WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()
-		   GROUP BY family_id
-		 ), keep AS (
-		   SELECT family_id FROM active
-		   ORDER BY started_at DESC
-		   LIMIT GREATEST((SELECT max_sessions FROM users WHERE id = $1) - 1, 0)
-		 )
-		 UPDATE refresh_tokens SET revoked_at = now()
-		 WHERE user_id = $1
-		   AND revoked_at IS NULL
-		   AND family_id IN (SELECT family_id FROM active EXCEPT SELECT family_id FROM keep)`,
-		userID,
-	)
-	return err
-}
-
 func (h *Handler) queryUserOrgs(ctx context.Context, userID string) ([]orgResponse, error) {
 	rows, err := h.pool.Query(ctx,
 		`SELECT o.id, o.slug, o.name, om.role
@@ -1497,11 +1467,6 @@ func (h *Handler) mintSession(w http.ResponseWriter, r *http.Request, sub sessio
 		return sessionBody{}, false
 	}
 
-	if err := h.enforceMaxSessions(r.Context(), sub.ID); err != nil {
-		slog.Error("auth: "+op+" enforce max sessions", "error", err)
-		return fail()
-	}
-
 	rawRefresh, refreshHash, err := CreateRefreshToken()
 	if err != nil {
 		slog.Error("auth: "+op+" create refresh token", "error", err)
@@ -1514,14 +1479,12 @@ func (h *Handler) mintSession(w http.ResponseWriter, r *http.Request, sub sessio
 		return fail()
 	}
 
-	if _, err := h.pool.Exec(r.Context(),
-		`INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id, device_hint, ip)
-		 VALUES ($1, $2, $3, $4, $5, $6)`,
-		sub.ID, refreshHash,
-		time.Now().Add(h.cfg.RefreshTokenTTL),
-		familyID, truncate(r.Header.Get("User-Agent"), 200), authevents.TruncateIP(r.RemoteAddr),
-	); err != nil {
-		slog.Error("auth: "+op+" insert refresh token", "error", err)
+	if err := h.createSessionFamily(r.Context(), newSession{
+		UserID: sub.ID, TokenHash: refreshHash, FamilyID: familyID,
+		DeviceHint: truncate(r.Header.Get("User-Agent"), 200), IP: authevents.TruncateIP(r.RemoteAddr),
+		ExpiresAt: time.Now().Add(h.cfg.RefreshTokenTTL),
+	}); err != nil {
+		slog.Error("auth: "+op+" create session", "error", err)
 		return fail()
 	}
 
