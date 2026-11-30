@@ -229,10 +229,11 @@ success "App images imported."
 source "${SCRIPT_DIR}/lib-lab-images.sh"
 info "Building + importing lab sandbox images..."
 for spec in "${LAB_IMAGE_SPECS[@]}"; do
-  IFS='|' read -r dockerfile name context <<<"$spec"
+  IFS='|' read -r _ name _ <<<"$spec"
   target="localhost:5000/${name}"
-  info "Building ${target}..."
-  docker build -t "$target" -f "$dockerfile" "$context"
+  # on the Jenkins host this is the image the labs were verified on: built only when its inputs changed
+  id="$(cd "${SCRIPT_DIR}/.." && lab_image_resolve "$name")" || error "Could not build ${name}."
+  docker tag "$id" "$target"
   import_image "$target"
 done
 success "Lab images built and imported."

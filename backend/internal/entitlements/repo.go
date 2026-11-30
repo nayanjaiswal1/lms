@@ -153,7 +153,7 @@ func (r *Repo) TierHistory(ctx context.Context, kind, accountID string) ([]TierC
 // with the pricing tier each is on. The caller bounds query length and limit.
 func (r *Repo) SearchUsers(ctx context.Context, query string, limit int) ([]AccountUser, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT u.id::text, u.email, u.name, u.tier_id, COALESCE(t.name, u.tier_id)
+		`SELECT u.id::text, u.email, u.name, u.tier_id, COALESCE(t.name, u.tier_id), u.max_sessions
 		 FROM users u LEFT JOIN pricing_tiers t ON t.id = u.tier_id
 		 WHERE u.email ILIKE '%' || $1 || '%' OR u.name ILIKE '%' || $1 || '%'
 		 ORDER BY u.email LIMIT $2`,
@@ -166,12 +166,49 @@ func (r *Repo) SearchUsers(ctx context.Context, query string, limit int) ([]Acco
 	out := []AccountUser{}
 	for rows.Next() {
 		var u AccountUser
-		if err := rows.Scan(&u.ID, &u.Email, &u.Name, &u.TierID, &u.TierName); err != nil {
+		if err := rows.Scan(&u.ID, &u.Email, &u.Name, &u.TierID, &u.TierName, &u.SessionLimitOverride); err != nil {
 			return nil, fmt.Errorf("entitlements: scan user: %w", err)
 		}
 		out = append(out, u)
 	}
 	return out, rows.Err()
+}
+
+// SetSessionLimitOverride sets (or, with nil, clears) userID's sign-in session
+// limit override and records the platform audit row in the same transaction.
+// An unchanged value writes nothing.
+func (r *Repo) SetSessionLimitOverride(ctx context.Context, userID string, limit *int, actorID string) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("entitlements: begin session limit: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var old *int
+	err = tx.QueryRow(ctx, `SELECT max_sessions FROM users WHERE id = $1 FOR NO KEY UPDATE`, userID).Scan(&old)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrUnknownAccount
+	}
+	if err != nil {
+		return fmt.Errorf("entitlements: lock user: %w", err)
+	}
+	if (old == nil && limit == nil) || (old != nil && limit != nil && *old == *limit) {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `UPDATE users SET max_sessions = $2, updated_at = now() WHERE id = $1`, userID, limit); err != nil {
+		return fmt.Errorf("entitlements: set session limit: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO platform_audit_logs (actor_user_id, action, target_user_id, before_state, after_state)
+		 VALUES ($1, $2, $3, jsonb_build_object('max_sessions', $4::int), jsonb_build_object('max_sessions', $5::int))`,
+		actorID, actionSessionLimitChanged, userID, old, limit,
+	); err != nil {
+		return fmt.Errorf("entitlements: audit session limit: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("entitlements: commit session limit: %w", err)
+	}
+	return nil
 }
 
 var likeEscaper = strings.NewReplacer(`\`, `\`, `%`, `\%`, `_`, `\_`)

@@ -43,6 +43,7 @@ func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 		r.Post("/api/admin/users/tiers/bulk", rt.handler.AdminBulkSetUsersTier)
 		r.Put("/api/admin/users/{id}/tier", rt.handler.AdminSetUserTier)
 		r.Get("/api/admin/users/{id}/tier-history", rt.handler.AdminUserTierHistory)
+		r.Put("/api/admin/users/{id}/session-limit", rt.handler.AdminSetUserSessionLimit)
 		r.Put("/api/admin/orgs/{id}/tier", rt.handler.AdminSetOrgTier)
 	})
 }

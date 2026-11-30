@@ -29,7 +29,7 @@ export default async function PlatformUsersPage({
   return (
     <div className="page-container">
       <PageHeader
-        description="Find a student by name or email and change their plan. Every change is recorded in their history."
+        description="Find a student by name or email to change their plan or device limit. Every change is recorded."
         title="Users"
       />
       <div className="mt-6">

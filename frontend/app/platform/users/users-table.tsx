@@ -10,6 +10,7 @@ import { TierSelector } from "@/components/shared/tier-selector";
 import type { PricingTier } from "@/lib/server/pricing";
 import { TIER_REASON_MAX, USER_BULK_MAX, capSelection, type PlatformUser } from "@/lib/platform-users";
 import { bulkSetUserTierAction, setUserTierAction } from "./actions";
+import { SessionLimitInput } from "./session-limit-input";
 import { TierHistoryDialog } from "./tier-history-dialog";
 
 interface UsersTableProps {
@@ -40,7 +41,7 @@ export function UsersTable({ users, tiers }: UsersTableProps) {
   }
 
   return (
-    <div className="stack-md">
+    <div className="flex flex-col gap-4">
       <div className="card-base flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
         <Input
           aria-label="Reason (optional)"
@@ -87,6 +88,7 @@ export function UsersTable({ users, tiers }: UsersTableProps) {
               <th className="pb-2 pr-6 font-medium">Email</th>
               <th className="pb-2 pr-6 font-medium">Plan</th>
               <th className="pb-2 pr-6 font-medium">Change plan</th>
+              <th className="pb-2 pr-6 font-medium">Device limit</th>
               <th className="pb-2 font-medium">History</th>
             </tr>
           </thead>
@@ -112,6 +114,9 @@ export function UsersTable({ users, tiers }: UsersTableProps) {
                     onSelect={(tierId) => setUserTierAction(u.id, reason, tierId)}
                     tiers={tiers}
                   />
+                </td>
+                <td className="py-3 pr-6">
+                  <SessionLimitInput override={u.session_limit_override} userId={u.id} userName={u.name} />
                 </td>
                 <td className="py-3">
                   <TierHistoryDialog userId={u.id} userName={u.name} />

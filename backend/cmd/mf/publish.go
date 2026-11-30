@@ -20,6 +20,7 @@ func runPublish(args []string) error {
 	all := fs.Bool("all", false, "publish every bundle course in plan order, stopping at the first failure")
 	vres := fs.String("verify-result", "", "`mf verify --out` JSON for --course; for --all a directory holding <slug>.json per course")
 	blocks := fs.Bool("blocks-verified", false, "attest that CI's `coursegen blocks verify` stage passed (covers recipe/code labs the verifier skips); pass only after that stage succeeded")
+	served := fs.String("served-images", "", "file of \"<image> <id>\" lines naming the lab images the platform serves; a verify result from other images is refused")
 	bootstrap := fs.Bool("bootstrap", false, "also create courses that do not exist at all (an empty database) as release #1; legacy-existing courses still need `mf backfill`")
 	dry := fs.Bool("dry-run", false, "run everything but roll back; upload no blob")
 	yes := fs.Bool("yes", false, "confirm the target printed above; required for any write")
@@ -40,6 +41,13 @@ func runPublish(args []string) error {
 		slugs = []string{*course}
 	}
 	// Read every bundle and attestation before the first DB write.
+	var servedImages map[string]string
+	if *served != "" {
+		var err error
+		if servedImages, err = readImageIDs(*served); err != nil {
+			return err
+		}
+	}
 	trees := map[string]bundle.Tree{}
 	atts := map[string]contentrelease.Attestation{}
 	for _, slug := range slugs {
@@ -48,7 +56,7 @@ func runPublish(args []string) error {
 			return err
 		}
 		trees[slug] = tr
-		att := contentrelease.Attestation{BlocksVerified: *blocks}
+		att := contentrelease.Attestation{BlocksVerified: *blocks, ServedImages: servedImages}
 		if path := *vres; path != "" {
 			if *all {
 				path = filepath.Join(path, slug+".json")

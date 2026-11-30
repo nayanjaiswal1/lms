@@ -159,7 +159,18 @@ COPY lab-debug/mf-build/ /opt/mindforge/mf-build/
 COPY lab-debug/entrypoint.sh /usr/local/bin/entrypoint.sh
 # Content stamp of everything that renders/grades a lab. The backend reads it to
 # key build reuse, so a grader change re-verifies labs without a hand-bumped version.
-RUN find /opt/mindforge /usr/local/bin/entrypoint.sh -type f ! -name '*.pyc' ! -name RUNTIME_ID -print0     | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 > /opt/mindforge/RUNTIME_ID
+# It also covers the toolchain, which can drift under an unchanged Dockerfile (npm
+# scaffold lockfile, Node, Python, Debian packages). set -e + a temp file: a
+# failing input aborts the build instead of silently dropping out of the stamp.
+RUN set -e; \
+    { find /opt/mindforge /usr/local/bin/entrypoint.sh -type f ! -name '*.pyc' ! -name RUNTIME_ID -print0 \
+        | sort -z | xargs -0 sha256sum; \
+      sha256sum /opt/scaffold/react-app/package-lock.json; \
+      node --version; \
+      python3 --version; \
+      dpkg-query -W; } > /tmp/stamp-inputs; \
+    sha256sum /tmp/stamp-inputs | cut -d' ' -f1 > /opt/mindforge/RUNTIME_ID; \
+    rm /tmp/stamp-inputs
 RUN chown -R root:root /opt/mindforge /usr/local/bin/entrypoint.sh \
     && chmod -R go-w /opt/mindforge \
     && chmod 755 /opt/mindforge/grade.sh /opt/mindforge/bin/* /opt/mindforge/services.d/*.sh /usr/local/bin/entrypoint.sh \
