@@ -19,10 +19,10 @@ var applyOps = []string{"record_knowledge", "log_mistake", "add_path_items", "sa
 // is saved in one call instead of one tool per kind of write.
 var applyTool = mcpTool{
 	Name: "apply",
-	Description: fmt.Sprintf("Save everything from a study session in one call (1 to %d ops, run in order). Each op is {op, args}: op is one of %s and args is exactly that tool's own arguments. "+
+	Description: fmt.Sprintf("Save everything from a study session in one call (1 to %d ops, run in order). Each op is {op, args}: op is one of the values its schema lists and args is exactly that tool's own arguments. "+
 		"All ops are validated before any runs. Ops are separate writes, not one transaction: if one fails the call errors and says how many were applied; those stay saved, so retry only the rest. "+
 		"Returns results[] in op order and, if knowledge memory is on for the student, link, where they can review it in MindForge. Prefer this over calling those tools one by one.",
-		maxApplyOps, strings.Join(applyOps, ", ")),
+		maxApplyOps),
 	Scope:      ScopeSignals,
 	Permission: permActiveMember,
 	InputSchema: map[string]any{
@@ -50,6 +50,23 @@ var applyTool = mcpTool{
 // init registers apply here, not in the tools literal: apply's Call reaches callTool, which reads
 // tools, and a literal entry would make that an initialization cycle.
 func init() { tools = append(tools, applyTool) }
+
+// offeredApplySchema is apply's advertised schema with op limited to the tools
+// this caller can call; ok is false when none are left.
+func offeredApplySchema(callable map[string]bool) (schema map[string]any, ok bool) {
+	ops := slices.DeleteFunc(slices.Clone(applyOps), func(op string) bool { return !callable[op] })
+	schema = advertisedSchema(applyTool) // a deep copy, safe to narrow
+	props, _ := schema["properties"].(map[string]any)
+	list, _ := props["ops"].(map[string]any)
+	items, _ := list["items"].(map[string]any)
+	itemProps, _ := items["properties"].(map[string]any)
+	op, found := itemProps["op"].(map[string]any)
+	if !found {
+		return nil, false
+	}
+	op["enum"] = ops
+	return schema, len(ops) > 0
+}
 
 type applyStep struct {
 	op   string

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -230,28 +231,7 @@ func TestToolGate_InactiveMemberDenied(t *testing.T) {
 // the connection lacks.
 func TestToolsList_FiltersByPermissionAndScope(t *testing.T) {
 	f := newPermFixture(t)
-	list := func(id mcpIdentity) []string {
-		body, _ := json.Marshal(rpcRequest{JSONRPC: jsonRPCVersion, ID: json.RawMessage(`1`), Method: "tools/list"})
-		req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewReader(body))
-		req = req.WithContext(context.WithValue(req.Context(), connectionContextKey, id))
-		rec := httptest.NewRecorder()
-		f.rt.HandleMCP(rec, req)
-		var resp struct {
-			Result struct {
-				Tools []struct {
-					Name string `json:"name"`
-				} `json:"tools"`
-			} `json:"result"`
-		}
-		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
-			t.Fatalf("decode tools/list: %v (%s)", err, rec.Body.String())
-		}
-		names := make([]string, 0, len(resp.Result.Tools))
-		for _, tl := range resp.Result.Tools {
-			names = append(names, tl.Name)
-		}
-		return names
-	}
+	list := func(id mcpIdentity) []string { return slices.Collect(maps.Keys(listTools(t, f.rt, id))) }
 
 	admin := list(allScopesIdentity(f.orgID, f.users["tenant_admin"]))
 	if slices.Contains(admin, "list_journal_entries") || slices.Contains(admin, "log_mistake") {
@@ -273,4 +253,30 @@ func TestToolsList_FiltersByPermissionAndScope(t *testing.T) {
 	if len(coursesOnly) == 0 {
 		t.Error("courses:read-only connection lists no tools")
 	}
+}
+
+// listTools runs tools/list for id and returns each offered tool's input schema by name.
+func listTools(t *testing.T, rt *Router, id mcpIdentity) map[string]map[string]any {
+	t.Helper()
+	body, _ := json.Marshal(rpcRequest{JSONRPC: jsonRPCVersion, ID: json.RawMessage(`1`), Method: "tools/list"})
+	req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewReader(body))
+	req = req.WithContext(context.WithValue(req.Context(), connectionContextKey, id))
+	rec := httptest.NewRecorder()
+	rt.HandleMCP(rec, req)
+	var resp struct {
+		Result struct {
+			Tools []struct {
+				Name        string         `json:"name"`
+				InputSchema map[string]any `json:"inputSchema"`
+			} `json:"tools"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode tools/list: %v (%s)", err, rec.Body.String())
+	}
+	out := make(map[string]map[string]any, len(resp.Result.Tools))
+	for _, tl := range resp.Result.Tools {
+		out[tl.Name] = tl.InputSchema
+	}
+	return out
 }

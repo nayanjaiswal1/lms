@@ -54,6 +54,7 @@ var alwaysOrgEnabled = []string{
 	"lesson_compiler_bottom_dock",
 	"multi_account",
 	"path_list_view",
+	"captures",
 }
 
 // defaultOffKeys are the alwaysOrgEnabled keys that start disabled: an org has them only after a platform admin
@@ -87,6 +88,7 @@ var alwaysEntitled = []string{
 	"lesson_compiler_bottom_dock",
 	"multi_account",
 	"path_list_view",
+	"captures",
 }
 
 // userToggleable is alwaysEntitled minus "ai_connector" and "session_booking"
@@ -112,6 +114,24 @@ var userToggleable = []string{
 	"interview_exp",
 	"gitlab_integration",
 	"lesson_compiler_bottom_dock",
+	"captures",
+}
+
+// orgEnabled is one key for one viewer: the org override over fallback. A key in
+// a feature group (preview, see Repo.PreviewKeys) is off for non-members
+// whatever the override says; for members it defaults to on, and an org
+// override can still turn it off.
+func orgEnabled(key string, fallback bool, overrides, preview map[string]bool) bool {
+	if member, inPreview := preview[key]; inPreview {
+		if !member {
+			return false
+		}
+		fallback = true
+	}
+	if v, ok := overrides[key]; ok {
+		return v
+	}
+	return fallback
 }
 
 // Sentinel errors returned by the admin-facing Set/List methods below.
@@ -181,7 +201,7 @@ func (s *Service) Resolve(ctx context.Context, userID, orgID string) (FeatureCon
 // (GrantedFeatureKeys) for entitlement, gated additionally by the org-level
 // toggle so a platform admin can still kill either org-wide.
 func (s *Service) resolve(ctx context.Context, userID, orgID string) (FeatureConfig, error) {
-	// The six reads are independent, so they run concurrently — sequentially
+	// The reads are independent, so they run concurrently — sequentially
 	// they dominated /api/me/features (hit by every page render via bootstrap).
 	var (
 		granted          []string
@@ -190,12 +210,14 @@ func (s *Service) resolve(ctx context.Context, userID, orgID string) (FeatureCon
 		tierID, audience string
 		aiConnectorOn    bool
 		sessionBookingOn bool
+		preview          map[string]bool
 	)
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() (err error) { granted, err = s.repo.GrantedFeatureKeys(gctx, userID); return })
 	g.Go(func() (err error) { orgOverrides, err = s.repo.OrgFeatureOverrides(gctx, orgID); return })
 	g.Go(func() (err error) { userOverrides, err = s.repo.UserFeatureOverrides(gctx, orgID, userID); return })
 	g.Go(func() (err error) { aiConnectorOn, err = s.repo.OrgAIConnectorEnabled(gctx, orgID); return })
+	g.Go(func() (err error) { preview, err = s.repo.PreviewKeys(gctx, userID); return })
 	g.Go(func() (err error) { sessionBookingOn, err = s.repo.OrgSessionBookingEnabled(gctx, orgID); return })
 	g.Go(func() (err error) {
 		_, tierID, audience, err = s.entitlements.ResolveAccount(gctx, userID, orgID)
@@ -217,10 +239,7 @@ func (s *Service) resolve(ctx context.Context, userID, orgID string) (FeatureCon
 		if audience == pricing.AudienceOrg && slices.Contains(ent.OrgGateKeys, key) {
 			enabled = gates.Enabled(key)
 		}
-		if v, ok := orgOverrides[key]; ok {
-			enabled = v
-		}
-		if enabled {
+		if orgEnabled(key, enabled, orgOverrides, preview) {
 			orgFeatures = append(orgFeatures, key)
 			orgFeatureSet[key] = true
 		}
@@ -245,7 +264,8 @@ func (s *Service) resolve(ctx context.Context, userID, orgID string) (FeatureCon
 			continue
 		}
 		enabled := true
-		tierGated := audience == pricing.AudienceIndividual && slices.Contains(ent.IndividualGateKeys, key)
+		// A preview member gets the feature whatever their tier says.
+		tierGated := !preview[key] && audience == pricing.AudienceIndividual && slices.Contains(ent.IndividualGateKeys, key)
 		if tierGated {
 			enabled = gates.Enabled(key)
 		}
@@ -342,14 +362,14 @@ func (s *Service) ListUserFeatureFlags(ctx context.Context, orgID, userID string
 	if err != nil {
 		return nil, fmt.Errorf("features: list user feature flags: %w", err)
 	}
+	preview, err := s.repo.PreviewKeys(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("features: list user feature flags: %w", err)
+	}
 
 	flags := []UserFeatureFlag{}
 	for _, key := range userToggleable {
-		orgEnabled := true
-		if v, ok := orgOverrides[key]; ok {
-			orgEnabled = v
-		}
-		if !orgEnabled {
+		if !orgEnabled(key, defaultEnabled(key), orgOverrides, preview) {
 			continue
 		}
 		v, overridden := userOverrides[key]
@@ -382,11 +402,11 @@ func (s *Service) SetUserFeatureFlag(ctx context.Context, orgID, userID, feature
 	if err != nil {
 		return fmt.Errorf("features: set user feature flag: %w", err)
 	}
-	orgEnabled := true
-	if v, ok := orgOverrides[featureKey]; ok {
-		orgEnabled = v
+	preview, err := s.repo.PreviewKeys(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("features: set user feature flag: %w", err)
 	}
-	if !orgEnabled {
+	if !orgEnabled(featureKey, defaultEnabled(featureKey), orgOverrides, preview) {
 		return ErrFeatureNotOrgEnabled
 	}
 

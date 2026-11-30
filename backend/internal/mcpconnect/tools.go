@@ -2945,9 +2945,10 @@ func (rt *Router) toolPermitted(ctx context.Context, id mcpIdentity, codes map[s
 // so a feature switched off for the caller's org or account disappears from MCP too.
 // Scopes absent here are not flag-gated.
 var scopeFeature = map[string]string{
-	ScopeSystemDesign: "system_design",
-	ScopeWikiRead:     "wiki",
-	ScopeWikiWrite:    "wiki",
+	ScopeInterviewPrep: "practice_ai",
+	ScopeSystemDesign:  "system_design",
+	ScopeWikiRead:      "wiki",
+	ScopeWikiWrite:     "wiki",
 }
 
 // callerEntitlements returns the feature keys the caller is entitled to in the connection's org.
