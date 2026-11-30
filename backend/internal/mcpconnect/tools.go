@@ -21,7 +21,6 @@ import (
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/srs"
-	"github.com/mindforge/backend/internal/systemdesign"
 	"github.com/mindforge/backend/internal/usertz"
 	"github.com/mindforge/backend/internal/wiki"
 )
@@ -140,26 +139,6 @@ func optTime(args map[string]any, key string) (*time.Time, error) {
 		return nil, fmt.Errorf("%q must be an RFC3339 timestamp (e.g. 2026-08-01T15:00:00Z): %w", key, err)
 	}
 	return &t, nil
-}
-
-// argScene decodes args[key] (a JSON-RPC object) into a systemdesign.Scene —
-// the MCP wire format for a scene arg is already the same shape Scene
-// marshals to, so round-tripping through json is simpler than hand-mapping
-// each field.
-func argScene(args map[string]any, key string) (systemdesign.Scene, error) {
-	raw, ok := args[key]
-	if !ok {
-		return systemdesign.Scene{}, fmt.Errorf("missing required argument %q", key)
-	}
-	b, err := json.Marshal(raw)
-	if err != nil {
-		return systemdesign.Scene{}, fmt.Errorf("%q: %w", key, err)
-	}
-	var scene systemdesign.Scene
-	if err := json.Unmarshal(b, &scene); err != nil {
-		return systemdesign.Scene{}, fmt.Errorf("%q must be an Excalidraw scene object ({\"elements\": [...], \"appState\": {...}}): %w", key, err)
-	}
-	return scene, nil
 }
 
 // argStringSlice reads args[key] as a []string, skipping non-string/empty
