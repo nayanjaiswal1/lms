@@ -1,5 +1,7 @@
 "use server";
 
+import type { Question } from "@/lib/assessments/types";
+import { OFFSET_PAGE_SIZE, offsetPage, type Page } from "@/lib/pagination";
 import { revalidatePath } from "next/cache";
 import { apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
@@ -72,4 +74,12 @@ export async function createCategoryAction(name: string): Promise<ActionResult<C
   const result = await apiAction<Category>("POST", "/api/categories", { name });
   if (result.ok) revalidatePath(ROUTES.QUESTION_BANK);
   return result;
+}
+
+export async function loadMoreQuestionsAction(search: string, cursor: string): Promise<ActionResult<Page<Question>>> {
+  const params = new URLSearchParams({ limit: String(OFFSET_PAGE_SIZE), offset: cursor });
+  if (search) params.set("search", search);
+  const res = await apiAction<{ questions: Question[] }>("GET", `/api/questions?${params}`);
+  if (!res.ok || !res.data) return { error: res.error };
+  return { ok: true, data: offsetPage(res.data.questions, Number(cursor)) };
 }

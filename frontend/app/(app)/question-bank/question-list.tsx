@@ -1,5 +1,8 @@
 "use client";
 
+import type { Page } from "@/lib/pagination";
+import { useInfinitePage, type LoadMorePage } from "@/lib/use-infinite-page";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +37,18 @@ const UNCATEGORIZED = "__uncategorized";
 const NOT_IN_A_TEST = "__no_test";
 const NOT_IN_A_COURSE = "__no_course";
 
-export function QuestionList({ questions, categories, usage }: Props) {
+/** Loads further pages as the reader scrolls; filters and groups apply to what is loaded. */
+export function QuestionList({ page, loadMore, ...props }: Omit<Props, "questions"> & { page: Page<Question>; loadMore: LoadMorePage<Question> }) {
+  const { items, hasMore, loading, fetchNext } = useInfinitePage(page, loadMore);
+  return (
+    <>
+      <QuestionListView {...props} questions={items} />
+      <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
+    </>
+  );
+}
+
+function QuestionListView({ questions, categories, usage }: Props) {
   const [type, setType] = useQueryState("type", parseAsStringLiteral(TYPE_FILTERS).withDefault("all"));
   const [group, setGroup] = useQueryState("group", parseAsStringLiteral(GROUP_MODES).withDefault("category"));
 
