@@ -25,17 +25,18 @@ export function WikiSearch({ spaceSlug }: WikiSearchProps) {
       setResults(null);
       return;
     }
-    const t = setTimeout(() => void doSearch(query), DEBOUNCE_MS);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- doSearch only reads query/spaceSlug
+    let stale = false;
+    const t = setTimeout(async () => {
+      const params = new URLSearchParams({ q: query });
+      if (spaceSlug) params.set("space", spaceSlug);
+      const data = await apiFetch<WikiSearchResult[]>(`/wiki/search?${params.toString()}`);
+      if (!stale) setResults(data ?? []);
+    }, DEBOUNCE_MS);
+    return () => {
+      stale = true;
+      clearTimeout(t);
+    };
   }, [query, spaceSlug]);
-
-  async function doSearch(q: string) {
-    const params = new URLSearchParams({ q });
-    if (spaceSlug) params.set("space", spaceSlug);
-    const data = await apiFetch<WikiSearchResult[]>(`/wiki/search?${params.toString()}`);
-    setResults(data ?? []);
-  }
 
   async function openResult(result: WikiSearchResult) {
     const detail = await apiFetch<WikiPageDetail>(`/wiki/pages/${result.page_id}`);

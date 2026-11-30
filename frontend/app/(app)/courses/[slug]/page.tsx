@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
 import { CourseActionsMenu } from "@/components/courses/course-actions-menu";
 import { CourseCover } from "@/components/courses/course-cover";
@@ -28,25 +29,19 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
   const { slug } = await params;
   const { groupId } = await searchParams;
 
-  const course = await getCourseDetailBySlug(slug).catch(() => null);
+  const course = await getCourseDetailBySlug(slug).catch(nullIfMissing);
   if (!course) notFound();
 
   const courseId = course.id;
   const isEnrolled = course.is_enrolled;
-
-  // Best-effort auto-issue check, run before the certificate read below — it
-  // must land before that read so a certificate issued just now shows up in
-  // this same render.
-  if (isEnrolled) {
-    await checkThresholdCertificate(courseId);
-  }
 
   const [faqs, wikiSpaces, finalTest, myCertificate, currency, archivedEnrollments] = await Promise.all([
     // visitors read the FAQ on this page; enrolled learners have it as a tab
     isEnrolled ? Promise.resolve([]) : getCourseFAQs(courseId).catch(() => []),
     isEnrolled ? getWikiSpaces().catch(() => []) : Promise.resolve([]),
     isEnrolled ? getFinalTest(courseId) : Promise.resolve(null),
-    isEnrolled ? getMyCertificateForCourse(courseId) : Promise.resolve(null),
+    // best-effort auto-issue, only while there is no certificate yet
+    isEnrolled ? getMyCertificateForCourse(courseId).then((cert) => cert ?? checkThresholdCertificate(courseId)) : Promise.resolve(null),
     getPaymentsCurrency(),
     isEnrolled ? getEnrollments({ archived: true }).catch(() => []) : Promise.resolve([]),
   ]);

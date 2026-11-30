@@ -3,11 +3,13 @@ import { Activity, Clock, Gauge, Hourglass, IndianRupee, ShieldAlert, Sparkles, 
 
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
+import { formatMoney } from "@/lib/money";
 import { getLabEconomics } from "@/lib/server/lab-economics";
 
 export const metadata: Metadata = { title: "Lab economics" };
 
-const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+// the backend fields are explicitly paise
+const rupees = (paise: number) => formatMoney(paise, "INR", "en-IN");
 const seconds = (n: number) => `${n.toFixed(n < 10 ? 1 : 0)}s`;
 const count = (n: number) => n.toLocaleString("en-IN");
 
