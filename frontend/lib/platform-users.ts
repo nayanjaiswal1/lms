@@ -1,6 +1,9 @@
 export const USER_SEARCH_MIN_CHARS = 2;
 export const USER_BULK_MAX = 200;
 export const TIER_REASON_MAX = 500;
+// Mirrors auth.MinLoginSessions / auth.MaxLoginSessions in the backend.
+export const SESSION_LIMIT_MIN = 1;
+export const SESSION_LIMIT_MAX = 100;
 
 export interface PlatformUser {
   id: string;
@@ -8,6 +11,8 @@ export interface PlatformUser {
   name: string;
   tier_id: string;
   tier_name: string;
+  /** null = the user follows their plan's device limit. */
+  session_limit_override: number | null;
 }
 
 export interface TierChange {
@@ -18,6 +23,13 @@ export interface TierChange {
   reason: string;
   changed_by_name: string;
   changed_at: string;
+}
+
+/** Device-limit input: blank means "use the plan" (null); undefined means invalid. */
+export function parseSessionLimit(raw: string): number | null | undefined {
+  if (raw.trim() === "") return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= SESSION_LIMIT_MIN && n <= SESSION_LIMIT_MAX ? n : undefined;
 }
 
 /** Cap check for the bulk toolbar: the first `USER_BULK_MAX` ids, and whether any were dropped. */
