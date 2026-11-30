@@ -64,7 +64,7 @@ func listSessions(t *testing.T, h *Handler, userID, cookie string) []sessionResp
 
 func TestSessionsListAndRevoke(t *testing.T) {
 	pool := testdb.New(t)
-	h := &Handler{pool: pool}
+	h := &Handler{pool: pool, cache: offlineCache(pool)}
 	ctx := context.Background()
 
 	var me, other string
