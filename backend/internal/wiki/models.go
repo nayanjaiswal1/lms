@@ -130,17 +130,6 @@ type Template struct {
 	CreatedAt   time.Time       `json:"created_at"`
 }
 
-// SimilarPage is one pg_trgm near-duplicate hit against another page's
-// title+search_text — the same similarity() convention captures/journal/
-// messaging already use for "is this basically the same thing again."
-type SimilarPage struct {
-	PageID     string  `json:"page_id"`
-	Title      string  `json:"title"`
-	SpaceSlug  string  `json:"space_slug"`
-	SpaceName  string  `json:"space_name"`
-	Similarity float64 `json:"similarity"`
-}
-
 // SearchResult is one full-text search hit.
 type SearchResult struct {
 	PageID    string    `json:"page_id"`

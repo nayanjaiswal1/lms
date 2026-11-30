@@ -390,6 +390,10 @@ func (r *Repo) RevokeConnections(ctx context.Context, userID string, ids []strin
 // BeforeState/AfterState arrive as raw Go values and are marshaled to JSON here,
 // the same approach internal/orgs.writeAuditLog uses for audit_logs.
 func (r *Repo) InsertActionLog(ctx context.Context, e ActionLogEntry) error {
+	argsJSON, err := json.Marshal(e.Args)
+	if err != nil {
+		return fmt.Errorf("mcpconnect: insert action log: marshal args: %w", err)
+	}
 	var beforeJSON, afterJSON []byte
 	if e.BeforeState != nil {
 		b, err := json.Marshal(*e.BeforeState)
@@ -414,10 +418,10 @@ func (r *Repo) InsertActionLog(ctx context.Context, e ActionLogEntry) error {
 		targetID = &e.TargetID
 	}
 
-	_, err := r.pool.Exec(ctx,
-		`INSERT INTO audit_logs (org_id, actor_user_id, source, action, target_type, target_id, before_state, after_state, connection_id, revertible)
-		 VALUES ($1, $2, 'mcp', $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9)`,
-		e.OrgID, e.UserID, e.ToolName, targetType, targetID, beforeJSON, afterJSON, e.ConnectionID, e.Revertible,
+	_, err = r.pool.Exec(ctx,
+		`INSERT INTO audit_logs (org_id, actor_user_id, source, action, target_type, target_id, before_state, after_state, connection_id, revertible, args)
+		 VALUES ($1, $2, 'mcp', $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9, $10::jsonb)`,
+		e.OrgID, e.UserID, e.ToolName, targetType, targetID, beforeJSON, afterJSON, e.ConnectionID, e.Revertible, argsJSON,
 	)
 	if err != nil {
 		return fmt.Errorf("mcpconnect: insert action log: %w", err)
@@ -425,7 +429,7 @@ func (r *Repo) InsertActionLog(ctx context.Context, e ActionLogEntry) error {
 	return nil
 }
 
-const actionLogColumns = `id, action as tool_name, target_type, target_id, before_state, after_state, revertible, reverted_at, reverted_by, connection_id, created_at`
+const actionLogColumns = `id, action as tool_name, target_type, target_id, before_state, after_state, revertible, reverted_at, reverted_by, connection_id, created_at, args`
 
 // rowScanner is satisfied by both pgx.Row (QueryRow) and pgx.Rows (Query's
 // per-row iterator), so scanActionLogEntry works for both a single-row fetch
@@ -438,7 +442,7 @@ func scanActionLogEntry(row rowScanner) (ActionLogEntry, error) {
 	var e ActionLogEntry
 	var targetType, targetID, revertedBy *string
 	if err := row.Scan(&e.ID, &e.ToolName, &targetType, &targetID,
-		&e.BeforeState, &e.AfterState, &e.Revertible, &e.RevertedAt, &revertedBy, &e.ConnectionID, &e.CreatedAt); err != nil {
+		&e.BeforeState, &e.AfterState, &e.Revertible, &e.RevertedAt, &revertedBy, &e.ConnectionID, &e.CreatedAt, &e.Args); err != nil {
 		return ActionLogEntry{}, err
 	}
 	if targetType != nil {

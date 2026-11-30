@@ -49,11 +49,8 @@ type ActionLogPage struct {
 }
 
 // extractTargetID identifies the row a tool call acted on. For tools whose
-// arguments name the target directly (attempt_id/module_id/event_id/topic_tag),
-// that's authoritative — attempt_id is checked first since the system-design
-// scene tools carry both a module_id (the parent question) and an attempt_id
-// (the actual row being written); every other tool only ever has one of these
-// keys, so the ordering doesn't change their behavior. topic_tag is the
+// arguments name the target directly (module_id/event_id/topic_tag), that's
+// authoritative; a tool only ever has one of these keys. topic_tag is the
 // path-progress tools' key — user_problem_progress has no surrogate id of
 // its own, so the topic_tag argument (shared across every path containing
 // it) is the only stable identifier a revert could act on. Every other
@@ -74,7 +71,7 @@ func extractTargetID(toolName string, args map[string]any, result any) string {
 			return id
 		}
 	}
-	for _, key := range []string{"attempt_id", "module_id", "event_id", "topic_tag"} {
+	for _, key := range []string{"module_id", "event_id", "topic_tag"} {
 		// target_id is a uuid column; topic_tag is a slug, so skip non-uuids.
 		if v, ok := args[key].(string); ok && uuid.Validate(v) == nil {
 			return v
