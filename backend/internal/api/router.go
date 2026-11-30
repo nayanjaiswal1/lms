@@ -140,6 +140,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	}
 	// Bare path for k8s probes (backend.yaml), which hit the pod directly, bypassing the gateway.
 	r.Get("/health", healthHandler)
+	// Readiness also needs the database. Redis is left out on purpose: with one
+	// replica, failing here on a Redis blip would take the whole site down.
+	r.Get("/ready", readyHandler(pool.Ping))
 	// Same handler under /api so it's reachable from outside the cluster too: the gateway only
 	// forwards /api, /oauth, /.well-known and /mcp to the backend (httproute.yaml) — a bare /health
 	// request falls through to the frontend's catch-all "/" route and never reaches this handler.
