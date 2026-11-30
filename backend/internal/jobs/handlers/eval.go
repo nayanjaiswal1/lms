@@ -92,6 +92,15 @@ func (h *EvalHandler) Handle(ctx context.Context, job jobs.Job) error {
 
 	start := time.Now()
 
+	// A rerun after the work finished (lost worker, shutdown) must not redo it.
+	current, err := h.repo.GetAttempt(jobCtx, payload.AttemptID)
+	if err != nil {
+		return fmt.Errorf("handlers.eval: get attempt (attempt %s): %w", payload.AttemptID, err)
+	}
+	if current.Status == "evaluated" {
+		return nil
+	}
+
 	// Mark attempt as evaluating in DB (source of truth).
 	if err := h.repo.SetAttemptEvalStatus(jobCtx, payload.AttemptID, "evaluating"); err != nil {
 		return fmt.Errorf("handlers.eval: mark evaluating (attempt %s): %w", payload.AttemptID, err)
@@ -127,9 +136,18 @@ func (h *EvalHandler) Handle(ctx context.Context, job jobs.Job) error {
 
 	slog.Info("eval started", "attempt", payload.AttemptID, "questions", len(questions))
 
+	saved, err := h.repo.SavedQuestionResults(jobCtx, payload.AttemptID)
+	if err != nil {
+		return fmt.Errorf("handlers.eval: load saved evaluations (attempt %s): %w", payload.AttemptID, err)
+	}
+
 	// Per-question evaluation loop.
 	perQuestion := make([]assessment.EvaluationResult, 0, len(questions))
 	for i, q := range questions {
+		if done, ok := saved[q.VersionID]; ok {
+			perQuestion = append(perQuestion, done)
+			continue
+		}
 		qStart := time.Now()
 
 		// Layer 1: sanitize transcript.
