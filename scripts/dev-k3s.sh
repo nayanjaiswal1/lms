@@ -13,8 +13,9 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 env_file="$root/backend/.env"
 PG_LOCAL_PORT=15432
 LABPROXY_LOCAL_PORT=18081
-export PATH="$HOME/.bun/bin:$PATH"
+export PATH="$HOME/.local/node/bin:$HOME/.bun/bin:$PATH"
 
+command -v node >/dev/null || { echo "node not found (Next under bun cannot load its hashed externals) — run scripts/setup-dev-box.sh" >&2; exit 1; }
 command -v bun >/dev/null || { echo "bun not found — run scripts/setup-dev-box.sh" >&2; exit 1; }
 
 # Shell vars exported earlier (e.g. `set -a; source backend/.env`) would override the
