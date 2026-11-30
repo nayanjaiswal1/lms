@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/storage"
 )
 
@@ -243,6 +244,12 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		return fmt.Errorf("privacy: delete mcp action log: %w", err)
 	}
 
+	// Before the UPDATE below: changing the email locks the user row against the
+	// reference a refresh's new token needs, so an in-flight refresh must finish first.
+	if err := session.RevokeAllTokens(ctx, tx, userID); err != nil {
+		return fmt.Errorf("privacy: revoke refresh tokens: %w", err)
+	}
+
 	if _, err := tx.Exec(ctx,
 		`UPDATE users
 		 SET name = 'Deleted User',
@@ -258,11 +265,6 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		userID, deletionReason,
 	); err != nil {
 		return fmt.Errorf("privacy: anonymize user: %w", err)
-	}
-	if _, err := tx.Exec(ctx,
-		`UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID,
-	); err != nil {
-		return fmt.Errorf("privacy: revoke refresh tokens: %w", err)
 	}
 
 	for _, key := range blobKeys {

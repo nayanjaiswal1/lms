@@ -11,8 +11,10 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
 )
@@ -27,7 +29,13 @@ func accountsHandler(t *testing.T) (*Handler, *pgxpool.Pool) {
 		RefreshTokenTTL: time.Hour,
 		DefaultOrgID:    "00000000-0000-0000-0000-000000000001",
 	}
-	return &Handler{cfg: cfg, pool: pool}, pool
+	return &Handler{cfg: cfg, pool: pool, cache: offlineCache(pool)}, pool
+}
+
+// offlineCache is a session cache whose Redis is unreachable, so every check
+// takes its PostgreSQL fallback.
+func offlineCache(pool *pgxpool.Pool) *session.Cache {
+	return session.NewCache(redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1}), pool)
 }
 
 func seedAccount(t *testing.T, pool *pgxpool.Pool, name string) string {
@@ -53,6 +61,23 @@ func switchReq(t *testing.T, h *Handler, from, to, device string) *httptest.Resp
 	rec := httptest.NewRecorder()
 	h.HandleAccountSwitch(rec, req.WithContext(SetClaims(req.Context(), &Claims{UserID: from})))
 	return rec
+}
+
+// assertAccessCookieSession checks that the minted access token names its
+// session, without which revoking the session would not end the token.
+func assertAccessCookieSession(t *testing.T, h *Handler, rec *httptest.ResponseRecorder, familyID string) {
+	t.Helper()
+	for _, c := range rec.Result().Cookies() {
+		if c.Name != "access_token" {
+			continue
+		}
+		claims, err := ParseToken(h.cfg, c.Value)
+		if err != nil || claims.SessionID != familyID {
+			t.Fatalf("access token session id = %v (err %v), want %s", claims, err, familyID)
+		}
+		return
+	}
+	t.Fatal("no access_token cookie")
 }
 
 func liveTokens(t *testing.T, pool *pgxpool.Pool, familyID string) int {
@@ -101,6 +126,7 @@ func TestAccountSwitch(t *testing.T) {
 		if !minted {
 			t.Fatal("no new refresh_token cookie")
 		}
+		assertAccessCookieSession(t, h, rec, famB)
 		if got := liveTokens(t, pool, famB); got != 1 {
 			t.Fatalf("target family live tokens = %d, want 1 (old revoked, new minted)", got)
 		}

@@ -13,6 +13,7 @@ import (
 	"github.com/mindforge/backend/internal/authz/sysrole"
 	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/platformsettings"
+	"github.com/mindforge/backend/internal/session"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/github"
 	"golang.org/x/oauth2/google"
@@ -501,11 +502,7 @@ func (h *Handler) findOrCreateSocialUser(ctx context.Context, provider string, p
 				); err != nil {
 					return "", false, fmt.Errorf("reclaim unverified account: %w", err)
 				}
-				if _, err = tx.Exec(ctx,
-					`UPDATE refresh_tokens SET revoked_at = now()
-					 WHERE user_id = $1 AND revoked_at IS NULL`,
-					userID,
-				); err != nil {
+				if err = session.RevokeAllTokens(ctx, tx, userID); err != nil {
 					return "", false, fmt.Errorf("revoke unverified account sessions: %w", err)
 				}
 			}

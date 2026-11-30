@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/authevents"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/session"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -122,9 +123,7 @@ func (h *Handler) applyPasswordChange(ctx context.Context, userID, newHash strin
 	).Scan(&version); err != nil {
 		return 0, fmt.Errorf("update user: %w", err)
 	}
-	if _, err := tx.Exec(ctx,
-		`UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID,
-	); err != nil {
+	if err := session.RevokeAllTokens(ctx, tx, userID); err != nil {
 		return 0, fmt.Errorf("revoke sessions: %w", err)
 	}
 	if err := revokeMCPConnections(ctx, tx, userID); err != nil {
