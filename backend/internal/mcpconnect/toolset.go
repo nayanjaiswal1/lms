@@ -8,7 +8,7 @@ import (
 
 // The tools a client sees are fewer than the operations behind them: related operations share one tool
 // and the caller picks one with the action argument. Each operation in tools keeps its own name (what the
-// action log records and a revert looks up, and what a client holding an older tool list may still call),
+// action log records and a revert looks up; a grouped operation is not callable by it),
 // scope, permission, feature flag and confirm gate, so grouping changes no authorization. A group never
 // mixes read-only, writing and deleting operations, so its annotations and a client's approval prompt stay
 // honest.
@@ -47,9 +47,6 @@ var toolSpecs = []toolSpec{
 	{Name: "get_interview_prep", ReadOnly: true, Description: "Read the student's interview-prep plans.", Actions: []toolAction{
 		{"plan", "get_interview_prep_plan"}, {"round", "get_interview_prep_round"},
 	}},
-	{Name: "get_system_design", ReadOnly: true, Description: "Read the student's work on a system-design question (a course module of type system_design).", Actions: []toolAction{
-		{"attempt", "get_system_design_attempt"}, {"chat", "list_system_design_chat"},
-	}},
 	{Name: "get_wiki", ReadOnly: true, Description: "Read the org wiki.", Actions: []toolAction{
 		{"spaces", "get_wiki_space"}, {"search", "search_wiki"}, {"page", "get_wiki_page"}, {"graph", "get_wiki_knowledge_graph"},
 	}},
@@ -80,17 +77,13 @@ var toolSpecs = []toolSpec{
 	{Name: "run_interview_prep", Description: "Start or take the student's interview-prep plans; plans and answers are AI-graded like in the app.", Actions: []toolAction{
 		{"create", "create_interview_prep_plan"}, {"answer", "submit_interview_prep_round_answer"}, {"code", "submit_interview_prep_coding_item"},
 	}},
-	{Name: "run_system_design", Description: "Work on a system-design question with the student.", Actions: []toolAction{
-		{"create", "create_system_design_attempt"}, {"scene", "save_system_design_scene"},
-		{"feedback", "generate_system_design_feedback"}, {"chat", "send_system_design_chat_message"},
-	}},
-	{Name: "save_wiki", Description: "Write the org wiki (needs manager rights on the space; instructors and mentors edit only their own pages).", Actions: []toolAction{
-		{"page", "save_wiki_page"}, {"move", "move_wiki_page"},
-	}},
 
-	{Name: "delete", Description: "Permanently delete the student's data. Ask the user first, then call with confirm=true; one confirmation covers a whole batch. Each deletion can be undone from the AI connector activity log.", Actions: []toolAction{
+	{Name: "delete", Description: "Permanently delete the student's calendar events, journal entries or habits. Ask the user first, then call with confirm=true; one confirmation covers a whole batch. Each deletion can be undone from the AI connector activity log.", Actions: []toolAction{
 		{"calendar_event", "delete_calendar_event"}, {"journal_entry", "delete_journal_entry"}, {"habit", "delete_habit"},
-		{"habit_check", "clear_habit_completion"}, {"path", "delete_path"}, {"path_items", "delete_path_items"},
+		{"habit_check", "clear_habit_completion"},
+	}},
+	{Name: "delete_paths", Description: "Permanently delete a path the student owns (which also removes everyone's subscription to it) or items of one. Ask the user first, then call with confirm=true; one confirmation covers a whole batch. Each deletion can be undone from the AI connector activity log.", Actions: []toolAction{
+		{"path", "delete_path"}, {"items", "delete_path_items"},
 	}},
 }
 
@@ -119,11 +112,11 @@ func (s toolSpec) actionKeys() []string {
 	return keys
 }
 
-// resolveOp maps a tools/call name and its arguments to the operation to run: a group's action, a
-// single-operation tool, or an operation's own name (what tool lists before grouping offered). It removes
-// the action argument, so the operation sees the arguments it always took.
+// resolveOp maps a tools/call name and its arguments to the operation to run: a group's action or a
+// single-operation tool. It removes the action argument, so the operation sees only its own arguments.
 func resolveOp(name string, args map[string]any) (mcpTool, error) {
-	if s, ok := findSpec(name); ok && s.Actions != nil {
+	s, published := findSpec(name)
+	if published && s.Actions != nil {
 		key, _ := args[actionArg].(string)
 		for _, a := range s.Actions {
 			if a.Key == key {
@@ -135,7 +128,7 @@ func resolveOp(name string, args map[string]any) (mcpTool, error) {
 		return mcpTool{}, fmt.Errorf("%s needs %q, one of: %s", name, actionArg, strings.Join(s.actionKeys(), ", "))
 	}
 	op, ok := findTool(name)
-	if !ok {
+	if !published || !ok {
 		return mcpTool{}, fmt.Errorf("unknown tool %q", name)
 	}
 	return op, nil
