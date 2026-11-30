@@ -326,7 +326,7 @@ users (
   platform_role    TEXT NOT NULL DEFAULT 'user',  -- 'super_admin' | 'user'
   email_verified   BOOLEAN NOT NULL DEFAULT false,
   session_version  INT NOT NULL DEFAULT 1,   -- bump to instantly invalidate all tokens
-  max_sessions     INT NOT NULL DEFAULT 2,   -- concurrent device cap (plan-driven); counted by distinct family_id
+  max_sessions     INT,                       -- per-user session limit override; NULL = plan limit
   created_at       TIMESTAMPTZ DEFAULT now(),
   updated_at       TIMESTAMPTZ DEFAULT now()
 )
@@ -369,7 +369,7 @@ WEBAUTHN_RP_DISPLAY_NAME=MindForge      # optional, defaults to "MindForge"
 - Login timing: always run bcrypt compare even when user is not found (dummy hash), to equalize response time.
 - OAuth state param: CSRF token stored in `httpOnly + SameSite=Lax + Secure` cookie; verified with constant-time compare on callback.
 - OAuth email linking: only when provider asserts `email_verified=true`. GitHub: use `GET /user/emails` primary+verified field. Never use the top-level `/user` email field.
-- Session cap: count distinct `family_id` (not individual rows). On login, if `COUNT(DISTINCT family_id) >= max_sessions` → revoke the oldest family.
+- Session cap: counted by distinct `family_id` (not individual rows). Limit = `users.max_sessions` (override, 1-100), else the `login_sessions` row in `plan_limits` for the user's individual tier (`users.tier_id`, also for org members), else 2. At sign-in, in one transaction holding the user row lock, the families refreshed longest ago are revoked until the new one fits; the login itself is never blocked. A lowered limit applies from the next sign-in. Edit plan values at `/platform/pricing` → Limits, overrides at `/platform/users` (audited in `platform_audit_logs`).
 - Refresh rotation grace: accept a "rotated" token up to `REFRESH_REUSE_GRACE` (30s) after it was rotated. The successor is derived as `HMAC-SHA256(COOKIE_SECRET, parent)`, so an in-grace replay re-emits the exact successor already issued (idempotent — racing responses all set the same cookie); if that successor is no longer live the replay gets 401 without revoking. Reuse outside the window → revoke entire family.
 - Next proxy (`frontend/proxy.ts`) must append the backend's Set-Cookie headers *after* any `response.cookies.set()` — `NextResponse.cookies.set()` rebuilds the Set-Cookie list and drops headers appended earlier (this lost rotated refresh tokens and caused the E2E logout, F8/C8).
 - Impossible travel (`>1000km in 2h` between refresh IPs): send email alert + require step-up auth on next sensitive action. Do NOT auto-revoke the family (high false-positive rate with VPNs/mobile).
