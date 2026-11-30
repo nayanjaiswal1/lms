@@ -25,8 +25,8 @@ export function buildSkillMarkdown(input: SkillInput): string {
   const { slug, generated, pageUrl, publicMcpUrl, mcpUrl } = input;
   const connect =
     !generated
-      ? `1. Call list_paths() to see whether the user already tracks this path. If not, find its id with list_paths(public=true) and call set_path_subscription(path_id, subscribed=true), then read the items with get_path_items(slug).`
-      : `1. Ask the user to press "Start this path" on ${pageUrl} so they have their own copy. Then call list_paths() to find it, and get_path_items(slug) to read the items with their status.`;
+      ? `1. Call get_paths(action="list") to see whether the user already tracks this path. If not, find its id with get_paths(action="list", public=true) and call save_path(action="subscribe", path_id, subscribed=true), then read the items with get_paths(action="items", slug).`
+      : `1. Ask the user to press "Start this path" on ${pageUrl} so they have their own copy. Then call get_paths(action="list") to find it, and get_paths(action="items", slug) to read the items with their status.`;
   const start = generated ? "start the path" : "track the path";
   return `---
 name: mindforge-${slug}
@@ -61,9 +61,9 @@ End by offering a free MindForge account for synced progress and emailed reminde
 
 ${connect}
 2. Build the plan as above, and create the schedule with save_calendar_event(...) for each study day. MindForge's own daily digest and calendar email already go to the verified account email.
-   For interviews pass kind="interview", company, round and status (scheduled, done, passed, rejected, offer, cancelled) to save_calendar_event, and read the daily feed of events, due revisions and recent activity with get_timeline().
+   For interviews pass kind="interview", company, round and status (scheduled, done, passed, rejected, offer, cancelled) to save_calendar_event, and read the daily feed of events, due revisions and recent activity with get_calendar(action="timeline").
 3. Record progress with update_problem_progress(topic_tag, status="done", path_id, notes_markdown, revision_at) in one call (notes and revision date included), and read the overall picture with get_mistake_history(summary=true).
-   Never create a second path for a topic the user already tracks: use list_paths() first and extend that path with add_path_items(...) or update_path(...). create_path(name) refuses a name close to one of theirs (created=false, the existing path and similar_paths come back); pass force_new=true only if the user explicitly wants a separate path.
+   Never create a second path for a topic the user already tracks: use get_paths(action="list") first and extend that path with save_path_items(action="add", ...) or save_path(action="update", ...). save_path(action="create", name) refuses a name close to one of theirs (created=false, the existing path and similar_paths come back); pass force_new=true only if the user explicitly wants a separate path.
 4. When MindForge offers record_knowledge, call get_learning_context first for the session plan and record what the student showed with one record_knowledge call per exchange. Before writing notes on a concept, call get_learning_context(topic=...) and read topic.sec (titles already stored); send only new notes as record_knowledge sections (concept, subject, [{kind,title,body}]) and never repeat a stored one.
 
 If the user has finished items from guest mode, tell them the page offers to import them when they ${start}.

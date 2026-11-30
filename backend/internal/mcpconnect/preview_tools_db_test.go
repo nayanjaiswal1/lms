@@ -31,13 +31,13 @@ func TestToolsList_FeaturePreview(t *testing.T) {
 		return false
 	}
 
-	gated := []string{"get_interview_prep_plan", "link_concept", "record_knowledge"}
+	gated := []string{"get_interview_prep", "link_concept", "record_knowledge"}
 	outside := listTools(t, f.rt, id)
 	for _, name := range gated {
 		if _, ok := outside[name]; ok {
 			t.Errorf("outside the group, tools/list still offers %s", name)
 		}
-		if _, err := f.rt.callTool(ctx, id, name, map[string]any{}); !errors.Is(err, errFeatureDisabled) {
+		if _, err := f.rt.callTool(ctx, id, name, map[string]any{actionArg: "plan"}); !errors.Is(err, errFeatureDisabled) {
 			t.Errorf("%s: callTool err = %v, want errFeatureDisabled", name, err)
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -13,13 +14,16 @@ const maxApplyOps = 10
 
 // applyOps are the write tools apply may dispatch to, in the order shown to the model. Each op still
 // runs through callTool, so its own scope, permission, feature flag, rate limit and action log apply.
-var applyOps = []string{"record_knowledge", "log_mistake", "add_path_items", "save_my_lesson_note", "link_concept"}
+var applyOps = []string{"record_knowledge", "log_mistake", "save_path_items", "save_lesson", "link_concept"}
+
+// legacyApplyOps are op names from before tools were grouped, still accepted from clients holding an older tool list.
+var legacyApplyOps = []string{"add_path_items", "save_my_lesson_note"}
 
 // applyTool is the single write entry point: one payload names the write per op, so a study session
 // is saved in one call instead of one tool per kind of write.
 var applyTool = mcpTool{
 	Name: "apply",
-	Description: fmt.Sprintf("Save everything from a study session in one call (1 to %d ops, run in order). Each op is {op, args}: op is one of the values its schema lists and args is exactly that tool's own arguments. "+
+	Description: fmt.Sprintf("Save everything from a study session in one call (1 to %d ops, run in order). Each op is {op, args}: op is one of the values its schema lists and args is exactly that tool's own arguments (with its action). "+
 		"All ops are validated before any runs. Ops are separate writes, not one transaction: if one fails the call errors and says how many were applied; those stay saved, so retry only the rest. "+
 		"Returns results[] in op order and, if knowledge memory is on for the student, link, where they can review it in MindForge. Prefer this over calling those tools one by one.",
 		maxApplyOps),
@@ -84,8 +88,12 @@ func parseApplyOps(args map[string]any) ([]applyStep, error) {
 		m, _ := v.(map[string]any)
 		op := optStringOr(m, "op", "")
 		a, _ := m["args"].(map[string]any)
-		if !slices.Contains(applyOps, op) || a == nil {
+		if !(slices.Contains(applyOps, op) || slices.Contains(legacyApplyOps, op)) || a == nil {
 			return nil, fmt.Errorf("ops[%d] needs op (one of %s) and an args object", i, strings.Join(applyOps, ", "))
+		}
+		// resolveOp consumes the action argument, so check on a copy.
+		if _, err := resolveOp(op, maps.Clone(a)); err != nil {
+			return nil, fmt.Errorf("ops[%d]: %w", i, err)
 		}
 		steps = append(steps, applyStep{op: op, args: a})
 	}

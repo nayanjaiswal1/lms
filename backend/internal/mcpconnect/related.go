@@ -325,7 +325,7 @@ func relatedWarnings(titles []string, hits [][]relatedHit) []string {
 	out := []string{}
 	for i, hs := range hits {
 		if len(hs) > 0 {
-			out = append(out, fmt.Sprintf("%q resembles %s. Tell the student; if it is the same thing, remove the new one (delete_path_items / delete_journal_entry) or point to the existing one instead of copying it.", titles[i], describeHits(hs)))
+			out = append(out, fmt.Sprintf("%q resembles %s. Tell the student; if it is the same thing, remove the new one with delete or point to the existing one instead of copying it.", titles[i], describeHits(hs)))
 		}
 	}
 	return out
