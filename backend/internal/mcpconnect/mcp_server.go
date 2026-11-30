@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"slices"
@@ -185,8 +186,13 @@ func (rt *Router) rpcToolsCall(w http.ResponseWriter, r *http.Request, req rpcRe
 	// Hash before callTool: resolvePathSlugs rewrites args in place.
 	start := time.Now()
 	hash := argsHash(params.Arguments)
+	// Log the operation, not its group, so usage stays countable per action.
+	logged := params.Name
+	if op, err := resolveOp(params.Name, maps.Clone(params.Arguments)); err == nil {
+		logged = op.Name
+	}
 	resultJSON, err := rt.callTool(r.Context(), id, params.Name, params.Arguments)
-	rt.logCall(r.Context(), id, params.Name, hash, start, err)
+	rt.logCall(r.Context(), id, logged, hash, start, err)
 	if err != nil {
 		// Tool errors (bad args, missing scope, not enrolled) surface as a
 		// successful JSON-RPC response with isError=true, per the MCP spec —

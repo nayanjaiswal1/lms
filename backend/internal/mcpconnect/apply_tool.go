@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -89,6 +90,10 @@ func parseApplyOps(args map[string]any) ([]applyStep, error) {
 		a, _ := m["args"].(map[string]any)
 		if !(slices.Contains(applyOps, op) || slices.Contains(legacyApplyOps, op)) || a == nil {
 			return nil, fmt.Errorf("ops[%d] needs op (one of %s) and an args object", i, strings.Join(applyOps, ", "))
+		}
+		// resolveOp consumes the action argument, so check on a copy.
+		if _, err := resolveOp(op, maps.Clone(a)); err != nil {
+			return nil, fmt.Errorf("ops[%d]: %w", i, err)
 		}
 		steps = append(steps, applyStep{op: op, args: a})
 	}

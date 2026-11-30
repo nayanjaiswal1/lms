@@ -165,3 +165,13 @@ func TestToolDefinitionAnnotations(t *testing.T) {
 		t.Errorf("delete does not advertise %q", confirmArg)
 	}
 }
+
+// A shared argument must not show one action the other action rules.
+func TestGroupArgumentDescriptionsAreLabelled(t *testing.T) {
+	s, _ := findSpec("save_wiki")
+	props, _ := s.definition(s.actions())["inputSchema"].(map[string]any)["properties"].(map[string]any)
+	got, _ := props["parent_id"].(map[string]any)["description"].(string)
+	if !strings.Contains(got, "page: Create only") || !strings.Contains(got, "| move: ") {
+		t.Errorf("parent_id description = %q", got)
+	}
+}

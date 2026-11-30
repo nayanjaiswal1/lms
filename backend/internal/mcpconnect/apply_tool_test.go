@@ -32,6 +32,7 @@ func TestParseApplyOpsRejectsBadPayloads(t *testing.T) {
 		"unknown op":   {"ops": []any{good, map[string]any{"op": "delete_path", "args": map[string]any{}}}},
 		"missing args": {"ops": []any{map[string]any{"op": "log_mistake"}}},
 		"not object":   {"ops": []any{"log_mistake"}},
+		"no action":    {"ops": []any{good, map[string]any{"op": "save_lesson", "args": map[string]any{}}}},
 	}
 	for name, args := range cases {
 		if _, err := parseApplyOps(args); err == nil {

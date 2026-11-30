@@ -2,6 +2,7 @@ package mcpconnect
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -140,6 +141,9 @@ func resolveOp(name string, args map[string]any) (mcpTool, error) {
 	return op, nil
 }
 
+// argNote is one action description of an argument its group publishes once.
+type argNote struct{ action, text string }
+
 // definition is s's tools/list entry, offering only the allowed actions (those the caller may run).
 func (s toolSpec) definition(allowed []toolAction) map[string]any {
 	first, _ := findTool(allowed[0].Op)
@@ -154,6 +158,7 @@ func (s toolSpec) definition(allowed []toolAction) map[string]any {
 	var desc strings.Builder
 	desc.WriteString(s.Description + " Set action to one of:")
 	props := map[string]any{}
+	notes := map[string][]argNote{}
 	keys := make([]string, len(allowed))
 	for i, a := range allowed {
 		op, _ := findTool(a.Op)
@@ -168,7 +173,21 @@ func (s toolSpec) definition(allowed []toolAction) map[string]any {
 			if _, taken := props[k]; !taken {
 				props[k] = v
 			}
+			text, _ := v.(map[string]any)["description"].(string)
+			notes[k] = append(notes[k], argNote{a.Key, text})
 		}
+	}
+	for k, n := range notes {
+		if !slices.ContainsFunc(n, func(x argNote) bool { return x.text != n[0].text }) {
+			continue
+		}
+		var parts []string
+		for _, x := range n {
+			if x.text != "" {
+				parts = append(parts, x.action+": "+x.text)
+			}
+		}
+		props[k].(map[string]any)["description"] = strings.Join(parts, " | ")
 	}
 	props[actionArg] = map[string]any{"type": "string", "enum": keys}
 	def["description"] = desc.String()
