@@ -135,27 +135,31 @@ func (rt *Router) rpcToolsList(w http.ResponseWriter, r *http.Request, req rpcRe
 		writeRPCError(w, req.ID, rpcInternalError, internalErrorText)
 		return
 	}
-	defs := make([]map[string]any, 0, len(tools))
+	defs := make([]map[string]any, 0, len(toolSpecs))
 	callable := map[string]bool{}
-	for _, t := range tools {
-		if !id.hasScope(t.Scope) || !toolFeatureOn(entitled, t) {
+	for _, s := range toolSpecs {
+		// A group is offered with only the actions this caller can run.
+		var allowed []toolAction
+		for _, a := range s.actions() {
+			t, _ := findTool(a.Op)
+			if !id.hasScope(t.Scope) || !toolFeatureOn(entitled, t) {
+				continue
+			}
+			ok, err := rt.toolPermitted(r.Context(), id, codes, t)
+			if err != nil {
+				slog.Warn("mcpconnect: tools/list permission check failed", "tool", t.Name, "user_id", id.UserID, "error", err)
+				writeRPCError(w, req.ID, rpcInternalError, "Internal error")
+				return
+			}
+			if ok {
+				allowed = append(allowed, a)
+			}
+		}
+		if len(allowed) == 0 {
 			continue
 		}
-		ok, err := rt.toolPermitted(r.Context(), id, codes, t)
-		if err != nil {
-			slog.Warn("mcpconnect: tools/list permission check failed", "tool", t.Name, "user_id", id.UserID, "error", err)
-			writeRPCError(w, req.ID, rpcInternalError, "Internal error")
-			return
-		}
-		if !ok {
-			continue
-		}
-		callable[t.Name] = true
-		defs = append(defs, map[string]any{
-			"name":        t.Name,
-			"description": t.Description,
-			"inputSchema": advertisedSchema(t),
-		})
+		callable[s.Name] = true
+		defs = append(defs, s.definition(allowed))
 	}
 	// apply dispatches to other tools, so it is narrowed once the whole set is known.
 	if i := slices.IndexFunc(defs, func(d map[string]any) bool { return d["name"] == applyTool.Name }); i >= 0 {

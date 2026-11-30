@@ -2,17 +2,24 @@ package mcpconnect
 
 import "testing"
 
-// Every apply op must name a registered, non-destructive tool, or apply could dispatch to nothing
-// or skip the confirm gate that callTool enforces on destructive tools.
+// Every apply op must name a registered tool whose every operation is a non-destructive write, or apply
+// could dispatch to nothing or skip the confirm gate that callTool enforces on destructive tools.
 func TestApplyOpsAreRegisteredWriteTools(t *testing.T) {
 	for _, name := range applyOps {
-		tool, ok := findTool(name)
-		if !ok {
-			t.Errorf("apply op %q is not a registered tool", name)
+		spec, ok := findSpec(name)
+		if !ok || spec.ReadOnly {
+			t.Errorf("apply op %q is not a registered write tool", name)
 			continue
 		}
-		if tool.Destructive {
-			t.Errorf("apply op %q is destructive and must not be batchable", name)
+		for _, a := range spec.actions() {
+			if op, _ := findTool(a.Op); op.Destructive {
+				t.Errorf("apply op %q can reach destructive %s", name, a.Op)
+			}
+		}
+	}
+	for _, name := range legacyApplyOps {
+		if op, ok := findTool(name); !ok || op.Destructive {
+			t.Errorf("legacy apply op %q must be a registered non-destructive operation", name)
 		}
 	}
 }
