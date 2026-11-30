@@ -228,8 +228,22 @@ func (r *Repo) Validate(ctx context.Context, orgID, userID, courseID, code strin
 // decided the coupon was already exhausted by the time this row lock was
 // acquired — not a check Go performed and then hoped stayed true.
 func (r *Repo) ConsumeTx(ctx context.Context, tx pgx.Tx, couponID, userID, purchaseID string, discountCents int) error {
+	// ON CONFLICT, not a caught unique violation: an error would abort tx, and the
+	// payment-confirm caller carries on in it to enroll a student who has paid.
+	tag, err := tx.Exec(ctx,
+		`INSERT INTO coupon_redemptions (coupon_id, user_id, purchase_id, discount_cents) VALUES ($1, $2, $3, $4)
+		 ON CONFLICT DO NOTHING`,
+		couponID, userID, purchaseID, discountCents,
+	)
+	if err != nil {
+		return fmt.Errorf("coupons: consume: insert redemption: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrAlreadyUsed
+	}
+
 	var redeemedCount int
-	err := tx.QueryRow(ctx,
+	err = tx.QueryRow(ctx,
 		`UPDATE coupons SET redeemed_count = redeemed_count + 1, updated_at = now()
 		 WHERE id = $1 AND is_active
 		   AND (starts_at IS NULL OR starts_at <= now())
@@ -238,23 +252,14 @@ func (r *Repo) ConsumeTx(ctx context.Context, tx pgx.Tx, couponID, userID, purch
 		 RETURNING redeemed_count`,
 		couponID,
 	).Scan(&redeemedCount)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrExhausted
+	if errors.Is(err, pgx.ErrNoRows) {
+		if _, err := tx.Exec(ctx, `DELETE FROM coupon_redemptions WHERE purchase_id = $1`, purchaseID); err != nil {
+			return fmt.Errorf("coupons: consume: drop unused redemption: %w", err)
 		}
-		return fmt.Errorf("coupons: consume: update coupon: %w", err)
+		return ErrExhausted
 	}
-
-	_, err = tx.Exec(ctx,
-		`INSERT INTO coupon_redemptions (coupon_id, user_id, purchase_id, discount_cents) VALUES ($1, $2, $3, $4)`,
-		couponID, userID, purchaseID, discountCents,
-	)
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return ErrAlreadyUsed
-		}
-		return fmt.Errorf("coupons: consume: insert redemption: %w", err)
+		return fmt.Errorf("coupons: consume: update coupon: %w", err)
 	}
 	return nil
 }

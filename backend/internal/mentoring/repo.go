@@ -286,13 +286,22 @@ func (r *Repo) GetPurchaseByProviderRef(ctx context.Context, provider, providerR
 // separate purchases for the same course concurrently — surfaced to the
 // caller to log loudly rather than silently picking one.
 func (r *Repo) MarkPurchaseCompletedTx(ctx context.Context, tx pgx.Tx, id, paymentRef string) (Purchase, bool, error) {
+	// 'failed' completes too: Razorpay lets the buyer retry on the same order, so a
+	// verified success can follow payment.failed. If a newer checkout now holds
+	// this purchase's coupon, drop the link: ux_course_purchases_coupon_user_open
+	// must never reject a payment already taken (the price paid stays recorded).
 	p, err := scanPurchase(tx.QueryRow(ctx,
 		`UPDATE purchases
 		 SET status = $2, payment_ref = $3, purchased_at = now(), updated_at = now(),
+		     coupon_id = CASE WHEN status = $5 AND EXISTS (
+		         SELECT 1 FROM purchases o
+		         WHERE o.coupon_id = purchases.coupon_id AND o.user_id = purchases.user_id
+		           AND o.id <> purchases.id AND o.status IN ($4, $2)
+		     ) THEN NULL ELSE coupon_id END,
 		     receipt_number = 'MF-' || extract(year from now())::text || '-' || lpad(nextval('receipt_number_seq')::text, 6, '0')
-		 WHERE id = $1 AND status = $4
+		 WHERE id = $1 AND status IN ($4, $5)
 		 RETURNING `+purchaseColumns,
-		id, PurchaseStatusCompleted, paymentRef, PurchaseStatusPending,
+		id, PurchaseStatusCompleted, paymentRef, PurchaseStatusPending, PurchaseStatusFailed,
 	))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
