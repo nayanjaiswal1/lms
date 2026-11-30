@@ -12,12 +12,14 @@ import (
 
 // PublicAttempt is a candidate's anonymous test session for a hiring assessment.
 type PublicAttempt struct {
-	ID           string          `json:"id"`
-	AssessmentID string          `json:"assessment_id"`
-	Name         string          `json:"name"`
-	Email        string          `json:"email"`
-	Phone        *string         `json:"phone,omitempty"`
-	SessionToken string          `json:"session_token"`
+	ID           string  `json:"id"`
+	AssessmentID string  `json:"assessment_id"`
+	Name         string  `json:"name"`
+	Email        string  `json:"email"`
+	Phone        *string `json:"phone,omitempty"`
+	// Never serialised: it authorises saving and submitting the attempt. The start
+	// endpoint hands it to the candidate explicitly; staff must never see it.
+	SessionToken string          `json:"-"`
 	Answers      json.RawMessage `json:"answers,omitempty"`
 	Score        *float64        `json:"score,omitempty"`
 	MaxScore     *float64        `json:"max_score,omitempty"`
@@ -256,7 +258,7 @@ func (r *Repo) OverridePublicAttemptScore(ctx context.Context, orgID, publicAtte
 // ListPublicAttempts returns all candidate attempts for an assessment (staff view).
 func (r *Repo) ListPublicAttempts(ctx context.Context, assessmentID string) ([]PublicAttempt, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT id, assessment_id, anonymous_identity, active_session_token,
+		`SELECT id, assessment_id, anonymous_identity,
 		        score, max_score, percentage, passed, flags, status,
 		        started_at, submitted_at, duration_sec
 		 FROM assessment_attempts
@@ -272,7 +274,7 @@ func (r *Repo) ListPublicAttempts(ctx context.Context, assessmentID string) ([]P
 		var att PublicAttempt
 		var anonID []byte
 		if err := rows.Scan(
-			&att.ID, &att.AssessmentID, &anonID, &att.SessionToken,
+			&att.ID, &att.AssessmentID, &anonID,
 			&att.Score, &att.MaxScore, &att.Percentage, &att.Passed,
 			&att.Flags, &att.Status, &att.StartedAt, &att.SubmittedAt, &att.DurationSec,
 		); err != nil {
@@ -282,14 +284,9 @@ func (r *Repo) ListPublicAttempts(ctx context.Context, assessmentID string) ([]P
 		if len(anonID) > 0 {
 			var anonData map[string]interface{}
 			if err := json.Unmarshal(anonID, &anonData); err == nil {
-				if v, ok := anonData["name"]; ok {
-					att.Name = v.(string)
-				}
-				if v, ok := anonData["email"]; ok {
-					att.Email = v.(string)
-				}
-				if v, ok := anonData["phone"]; ok {
-					phone := v.(string)
+				att.Name, _ = anonData["name"].(string)
+				att.Email, _ = anonData["email"].(string)
+				if phone, ok := anonData["phone"].(string); ok {
 					att.Phone = &phone
 				}
 			}
