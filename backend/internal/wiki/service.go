@@ -550,7 +550,7 @@ func (s *Service) DeleteTemplate(ctx context.Context, orgID, userID string, acc 
 }
 
 // readableSpaceIDs lists the spaces the caller passes canReadSpace for, so
-// search and similarity queries cannot surface excerpts from project-private
+// search queries cannot surface excerpts from project-private
 // or non-enrolled course spaces.
 func (s *Service) readableSpaceIDs(ctx context.Context, orgID, userID string, acc Access) ([]string, error) {
 	spaces, err := s.ListSpaces(ctx, orgID, userID, acc)
