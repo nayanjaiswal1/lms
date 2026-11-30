@@ -50,6 +50,15 @@ func (h *Handler) createSessionFamily(ctx context.Context, s newSession) error {
 		return fmt.Errorf("auth: session limit: %w", err)
 	}
 
+	// Wait out in-flight refreshes before choosing what to revoke. A refresh
+	// inserts a replacement row that a statement already waiting on the old row
+	// cannot see; the next statement can.
+	if _, err := tx.Exec(ctx,
+		`SELECT 1 FROM refresh_tokens WHERE user_id = $1 AND revoked_at IS NULL FOR UPDATE`, s.UserID,
+	); err != nil {
+		return fmt.Errorf("auth: lock live tokens: %w", err)
+	}
+
 	// Keep limit-1 live families, leaving room for the one inserted below. One
 	// statement, so a user far over a lowered limit is brought under it at once.
 	if _, err := tx.Exec(ctx,

@@ -67,3 +67,61 @@ func TestSessionLimit(t *testing.T) {
 		t.Fatalf("no plan row: live = %d, want %d", got, DefaultLoginSessions)
 	}
 }
+
+// A session being refreshed while a sign-in evicts it must not survive through
+// the replacement token the refresh inserts.
+func TestSessionLimitEvictsRefreshingSession(t *testing.T) {
+	h, pool := accountsHandler(t)
+	ctx := context.Background()
+	user := seedAccount(t, pool, "session-refresh-race")
+	family, _ := seedSession(t, pool, user, "old-laptop")
+	if _, err := pool.Exec(ctx, `UPDATE users SET max_sessions = 1 WHERE id = $1`, user); err != nil {
+		t.Fatal(err)
+	}
+
+	refresh, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = refresh.Rollback(ctx) }()
+	for _, q := range []string{
+		`UPDATE refresh_tokens SET rotated_at = now(), revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL`,
+		`INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id)
+		 SELECT user_id, 'successor', expires_at, family_id FROM refresh_tokens WHERE family_id = $1`,
+	} {
+		if _, err := refresh.Exec(ctx, q, family); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		done <- h.createSessionFamily(ctx, newSession{
+			UserID: user, TokenHash: "newcomer", FamilyID: uuid.NewString(), ExpiresAt: time.Now().Add(time.Hour),
+		})
+	}()
+	// Commit only once the sign-in is blocked on the refresh's row lock.
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		var blocked bool
+		if err := pool.QueryRow(ctx,
+			`SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock')`,
+		).Scan(&blocked); err != nil {
+			t.Fatal(err)
+		}
+		if blocked {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("sign-in never waited for the in-flight refresh")
+		}
+	}
+	if err := refresh.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if got := liveTokens(t, pool, family); got != 0 {
+		t.Fatalf("evicted family has %d live tokens, want 0", got)
+	}
+}

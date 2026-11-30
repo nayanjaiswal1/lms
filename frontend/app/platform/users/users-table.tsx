@@ -41,7 +41,7 @@ export function UsersTable({ users, tiers }: UsersTableProps) {
   }
 
   return (
-    <div className="stack-md">
+    <div className="flex flex-col gap-4">
       <div className="card-base flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
         <Input
           aria-label="Reason (optional)"
