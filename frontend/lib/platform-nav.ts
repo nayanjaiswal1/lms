@@ -1,4 +1,4 @@
-import { Briefcase, FlaskConical, GitPullRequest, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, FlaskConical, FlaskRound, GitPullRequest, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
 import { isPlatformOwner } from "@/lib/platform";
 
@@ -34,6 +34,7 @@ const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
       // Jobs + Worker health share one entry; tabs live in app/platform/jobs/layout.tsx.
       { label: "Jobs",          href: ROUTES.PLATFORM_JOBS,         icon: Briefcase, ownerOnly: true },
       { label: "Features",      href: ROUTES.PLATFORM_FEATURES,     icon: ToggleLeft },
+      { label: "Feature groups", href: ROUTES.PLATFORM_FEATURE_GROUPS, icon: FlaskRound },
       { label: "Pricing",       href: ROUTES.PLATFORM_PRICING,      icon: Tag },
       // Platform labs + Lab economics share one entry for the owner (tabs in
       // components/layout/labs-tabs.tsx); staff only get Lab economics.

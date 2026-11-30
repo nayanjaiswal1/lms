@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -135,6 +136,7 @@ func (rt *Router) rpcToolsList(w http.ResponseWriter, r *http.Request, req rpcRe
 		return
 	}
 	defs := make([]map[string]any, 0, len(tools))
+	callable := map[string]bool{}
 	for _, t := range tools {
 		if !id.hasScope(t.Scope) || !toolFeatureOn(entitled, t) {
 			continue
@@ -148,11 +150,20 @@ func (rt *Router) rpcToolsList(w http.ResponseWriter, r *http.Request, req rpcRe
 		if !ok {
 			continue
 		}
+		callable[t.Name] = true
 		defs = append(defs, map[string]any{
 			"name":        t.Name,
 			"description": t.Description,
 			"inputSchema": advertisedSchema(t),
 		})
+	}
+	// apply dispatches to other tools, so it is narrowed once the whole set is known.
+	if i := slices.IndexFunc(defs, func(d map[string]any) bool { return d["name"] == applyTool.Name }); i >= 0 {
+		if schema, ok := offeredApplySchema(callable); ok {
+			defs[i]["inputSchema"] = schema
+		} else {
+			defs = slices.Delete(defs, i, i+1)
+		}
 	}
 	writeRPCResult(w, req.ID, map[string]any{"tools": defs})
 }

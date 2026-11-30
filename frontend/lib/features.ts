@@ -27,6 +27,7 @@ export const FEATURES = {
   INTERVIEW_BOARD:   'interview_board',
   LOAD_TEST:         'load_test',
   PATH_TRACKER:      'path_tracker',
+  CAPTURES:          'captures',
   INTERVIEW_EXP:     'interview_exp',
 
   // Platform
@@ -132,6 +133,7 @@ export const FEATURE_META: Record<Feature, { label: string; description: string 
   system_design:    { label: 'System Design',       description: 'Drag-and-drop architecture canvas' },
   interview_board:  { label: 'Interview Board',     description: 'Live coding interviews with real-time shared editor' },
   load_test:        { label: 'Load Test Simulator', description: 'Real HTTP load testing and canvas traffic simulation' },
+  captures:         { label: 'Captures',            description: 'Screenshots, PDFs and links inbox, sorted into the journal or flashcards' },
   path_tracker:     { label: 'Paths',               description: 'Problem lists and AI roadmaps with notes, spaced revision and overlap view' },
   interview_exp:    { label: 'Interview Experiences', description: 'Crowd-sourced company/position interview Q&A with voting and nested discussion' },
   payments:         { label: 'Payments',            description: 'Paid course enrollment via Stripe / Razorpay' },

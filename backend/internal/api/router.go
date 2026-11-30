@@ -541,11 +541,14 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		couponsRouter.RegisterRoutes(r, authzHandler.Service())
 
 		// Practice — AI interview prep sessions and answer review.
-		practiceRouter.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("practice_ai"))
+			practiceRouter.RegisterRoutes(r, authzHandler.Service())
 
-		// Interview Prep — paste a job title/JD, get a scored multi-round mock
-		// test (conceptual round via practice, coding round self-contained).
-		interviewPrepRouter.RegisterRoutes(r, authzHandler.Service())
+			// Interview Prep — paste a job title/JD, get a scored multi-round mock
+			// test (conceptual round via practice, coding round self-contained).
+			interviewPrepRouter.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// Orgs — multi-tenant org management, members, invites, domains, onboarding.
 		orgsHandler.RegisterRoutes(r, authzHandler.Service())
@@ -575,7 +578,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Knowledge Captures — screenshot/PDF/link inbox: extract, AI-classify
 		// as a note or drillable question, dedup against the journal/SRS
 		// cards, promote on review. See docs/captures.md.
-		capturesRouter.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("captures"))
+			capturesRouter.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// Interview Experiences — crowd-sourced company/position-tagged Q&A
 		// board: multi-user continuation, nested discussion, voting. Unlike

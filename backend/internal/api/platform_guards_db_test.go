@@ -80,6 +80,7 @@ func TestPlatformTierGuards(t *testing.T) {
 		"/api/admin/access-requests",
 		"/api/admin/pricing",
 		"/api/admin/whats-new",
+		"/api/admin/feature-groups",
 		"/api/admin/orgs/" + orgID + "/feature-flags",
 		"/api/admin/platform/lab-economics",
 		"/api/admin/labs/warm-pools",
