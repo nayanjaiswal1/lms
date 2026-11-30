@@ -12,6 +12,7 @@ jobs:
   # A night with no new commits on master has nothing new to test; manual runs always go ahead.
   recent-commits:
     runs-on: [self-hosted, linux]
+    timeout-minutes: 60
     outputs:
       run: ${{ steps.r.outputs.run }}
     steps:
@@ -28,6 +29,7 @@ jobs:
   # ci.yml only see the day of the PR). A failure fails this run, which GitHub emails to the repo owner.
   security-scan:
     runs-on: [self-hosted, linux]
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -65,6 +67,7 @@ jobs:
     needs: recent-commits
     if: needs.recent-commits.outputs.run == 'true'
     runs-on: [self-hosted, linux]
+    timeout-minutes: 60
     # The service container is ephemeral and reachable only on the runner, so it
     # uses trust auth: no password is set and none appears in any connection string.
     services:

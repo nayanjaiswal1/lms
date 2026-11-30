@@ -35,7 +35,8 @@ func TestWeakSpotsGroupsPhrasingsAndIsolatesUsers(t *testing.T) {
 			t.Fatalf("seed user: %v", err)
 		}
 	}
-	seedMistake(t, pool, me, "Off-by-one", 3)
+	// Gaps must differ (2 days, then 1): with equal gaps the status depends on microseconds between inserts.
+	seedMistake(t, pool, me, "Off-by-one", 4)
 	seedMistake(t, pool, me, "off by one", 2)
 	seedMistake(t, pool, me, "OFF_BY_ONE", 1)
 	seedMistake(t, pool, me, "tense", 0)
