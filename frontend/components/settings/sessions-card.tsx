@@ -52,7 +52,7 @@ export function SessionsCard({ sessions }: SessionsCardProps) {
           Signed-in devices
         </h2>
         <p className="text-sm text-muted-foreground">
-          Sign out any device you don&apos;t recognise. It is cut off within minutes.
+          Sign out any device you don&apos;t recognise. It is cut off right away.
         </p>
       </div>
 

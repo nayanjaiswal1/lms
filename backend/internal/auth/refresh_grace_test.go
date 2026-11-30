@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -51,7 +52,7 @@ func TestClassifyReplay(t *testing.T) {
 		{"in grace, successor gone: reject without revoking", ago(time.Second), false, replayReject},
 		{"after grace, successor live: theft", ago(grace + time.Second), true, replayRevokeFamily},
 		{"after grace, successor gone: theft", ago(grace + time.Second), false, replayRevokeFamily},
-		{"revoked, never rotated: theft", nil, true, replayRevokeFamily},
+		{"revoked, never rotated: the session was ended", nil, false, replaySessionEnded},
 	}
 	for _, c := range cases {
 		if got := classifyReplay(c.rotatedAt, now, grace, c.successorLive); got != c.want {
@@ -90,7 +91,7 @@ func TestHandleRefreshReplay(t *testing.T) {
 		RefreshReuseGrace: 30 * time.Second,
 		DefaultOrgID:      "00000000-0000-0000-0000-000000000001",
 	}
-	h := &Handler{cfg: cfg, pool: pool}
+	h := &Handler{cfg: cfg, pool: pool, cache: offlineCache(pool)}
 
 	var userID string
 	if err := pool.QueryRow(ctx,
@@ -101,11 +102,13 @@ func TestHandleRefreshReplay(t *testing.T) {
 	}
 	familyID, parent := seedSession(t, pool, userID, "laptop")
 
+	var last *httptest.ResponseRecorder
 	refresh := func(token string) (int, string) {
 		req := httptest.NewRequest(http.MethodPost, "/api/auth/refresh", nil)
 		req.AddCookie(&http.Cookie{Name: "refresh_token", Value: token})
 		rec := httptest.NewRecorder()
 		h.HandleRefresh(rec, req)
+		last = rec
 		for _, c := range rec.Result().Cookies() {
 			if c.Name == "refresh_token" {
 				return rec.Code, c.Value
@@ -127,6 +130,7 @@ func TestHandleRefreshReplay(t *testing.T) {
 	if code != http.StatusOK || successor == "" {
 		t.Fatalf("first refresh = %d cookie %q, want 200 with a refresh cookie", code, successor)
 	}
+	assertAccessCookieSession(t, h, last, familyID)
 
 	code, replayed := refresh(parent)
 	if code != http.StatusOK {
@@ -135,6 +139,7 @@ func TestHandleRefreshReplay(t *testing.T) {
 	if replayed != successor {
 		t.Fatalf("replay within grace set refresh_token %q, want the already-issued successor %q", replayed, successor)
 	}
+	assertAccessCookieSession(t, h, last, familyID)
 	if n := liveInFamily(); n != 1 {
 		t.Fatalf("live tokens after in-grace replay = %d, want 1", n)
 	}
@@ -148,10 +153,19 @@ func TestHandleRefreshReplay(t *testing.T) {
 	if code, _ := refresh(parent); code != http.StatusUnauthorized {
 		t.Fatalf("replay after grace = %d, want 401", code)
 	}
+	wantMessage := func(want string) {
+		t.Helper()
+		if !strings.Contains(last.Body.String(), want) {
+			t.Fatalf("body = %s, want %q", last.Body, want)
+		}
+	}
+	wantMessage(sessionReuseMessage)
 	if n := liveInFamily(); n != 0 {
 		t.Fatalf("live tokens after out-of-grace replay = %d, want 0 (family revoked)", n)
 	}
 	if code, _ := refresh(successor); code != http.StatusUnauthorized {
 		t.Fatalf("successor after family revoke = %d, want 401", code)
 	}
+	// Never rotated, only revoked: no token was used twice.
+	wantMessage(sessionEndedMessage)
 }

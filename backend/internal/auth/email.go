@@ -91,6 +91,20 @@ func PasskeyCloneAlertMessage(cfg *config.Config) (subject, body string) {
 	return subject, body
 }
 
+// SessionEvictedMessage tells the account owner that a new sign-in went over
+// the session limit and signed out their least recently used session.
+// Delivered by the email.send queue (type session_evicted).
+func SessionEvictedMessage(cfg *config.Config) (subject, body string) {
+	subject = "A MindForge session was signed out"
+	body = "A new sign-in to your MindForge account reached your limit on signed-in sessions, " +
+		"so the session used least recently was signed out.\n\n" +
+		"If the new sign-in was you, no action is needed; sign in again on the other device " +
+		"when you need it. If it was not you, reset your password at " +
+		cfg.FrontendURL + "/forgot-password and review your sessions at " +
+		cfg.FrontendURL + "/settings/security."
+	return subject, body
+}
+
 // SendSecurityNotice tells the account owner that a credential changed, so a
 // takeover is noticed. In development it logs instead of using SMTP.
 func SendSecurityNotice(cfg *config.Config, to, change string) error {

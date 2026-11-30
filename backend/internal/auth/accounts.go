@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -14,6 +16,7 @@ import (
 
 	"github.com/mindforge/backend/internal/authevents"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/session"
 )
 
 // Multi-account (account switcher). A browser holds one active session in the
@@ -253,6 +256,34 @@ type switchAccountRequest struct {
 	UserID string `json:"user_id"`
 }
 
+// rotateIntoFamily replaces the family's live token with refreshHash and
+// reports whether it did. The replacement is inserted only from a row this
+// statement itself retired, as in HandleRefresh: reading the live row and
+// inserting separately would revive a family revoked in between. When the
+// statement waited on another rotation it matches nothing, so it runs once more
+// to see that rotation's successor; a revoked family matches nothing again.
+func (h *Handler) rotateIntoFamily(ctx context.Context, familyID, userID, refreshHash string) (bool, error) {
+	for range 2 {
+		tag, err := h.pool.Exec(ctx,
+			`WITH retired AS (
+			   UPDATE refresh_tokens SET rotated_at = now(), revoked_at = now()
+			   WHERE family_id = $1 AND user_id = $2 AND revoked_at IS NULL AND expires_at > now()
+			   RETURNING device_hint, ip, created_at
+			 )
+			 INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id, device_hint, ip)
+			 SELECT $2, $3, $4, $1, device_hint, ip FROM retired ORDER BY created_at DESC LIMIT 1`,
+			familyID, userID, refreshHash, time.Now().Add(h.cfg.RefreshTokenTTL),
+		)
+		if err != nil {
+			return false, fmt.Errorf("rotate into family: %w", err)
+		}
+		if tag.RowsAffected() > 0 {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // HandleAccountSwitch makes another account on this browser the active one.
 // It mints a new refresh token inside the target's existing family and revokes
 // that family's previous token (marked rotated, so a stale replay is rejected
@@ -309,22 +340,8 @@ func (h *Handler) HandleAccountSwitch(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not switch account.")
 		return
 	}
-	var live bool
-	if err := h.pool.QueryRow(r.Context(),
-		`WITH live AS (
-		   SELECT device_hint, ip FROM refresh_tokens
-		   WHERE family_id = $1 AND user_id = $2 AND revoked_at IS NULL AND expires_at > now()
-		   ORDER BY created_at DESC LIMIT 1
-		 ), retired AS (
-		   UPDATE refresh_tokens SET rotated_at = now(), revoked_at = now()
-		   WHERE family_id = $1 AND revoked_at IS NULL AND EXISTS (SELECT 1 FROM live)
-		 ), inserted AS (
-		   INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id, device_hint, ip)
-		   SELECT $2, $3, $4, $1, device_hint, ip FROM live
-		 )
-		 SELECT EXISTS (SELECT 1 FROM live)`,
-		familyID, target, refreshHash, time.Now().Add(h.cfg.RefreshTokenTTL),
-	).Scan(&live); err != nil {
+	live, err := h.rotateIntoFamily(r.Context(), familyID, target.String(), refreshHash)
+	if err != nil {
 		slog.Error("auth: account switch mint", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not switch account.")
 		return
@@ -334,7 +351,7 @@ func (h *Handler) HandleAccountSwitch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.setSessionCookies(w, r.Context(), req.UserID, sessionVersion, authMethodSwitch, rawRefresh); err != nil {
+	if err := h.setSessionCookies(w, r.Context(), req.UserID, familyID, sessionVersion, authMethodSwitch, rawRefresh); err != nil {
 		slog.Error("auth: account switch cookies", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not switch account.")
 		return
@@ -403,11 +420,7 @@ func (h *Handler) HandleAccountRemove(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not remove account.")
 		return
 	}
-	if _, err := h.pool.Exec(r.Context(),
-		`UPDATE refresh_tokens SET revoked_at = now()
-		 WHERE family_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
-		familyID, target,
-	); err != nil {
+	if _, err := h.endSession(r.Context(), target.String(), familyID); err != nil {
 		slog.Error("auth: account remove revoke", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not remove account.")
 		return
@@ -469,22 +482,24 @@ func (h *Handler) HandleAccountsSignOutAll(w http.ResponseWriter, r *http.Reques
 	if current != "" {
 		linked[claims.UserID] = current
 	}
-	for uid, fid := range linked {
-		if _, err := tx.Exec(r.Context(),
-			`UPDATE refresh_tokens SET revoked_at = now()
-			 WHERE family_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
-			fid, uid,
-		); err != nil {
+	var ended []string
+	// Sorted: each revoke locks its user row, and a fixed order cannot deadlock
+	// against another sign-out of the same accounts.
+	for _, uid := range slices.Sorted(maps.Keys(linked)) {
+		revoked, err := session.RevokeFamilies(r.Context(), tx, uid, []string{linked[uid]})
+		if err != nil {
 			slog.Error("auth: sign out all revoke", "error", err)
 			httputil.WriteError(w, http.StatusInternalServerError, "Could not sign out.")
 			return
 		}
+		ended = append(ended, revoked...)
 	}
 	if err := tx.Commit(r.Context()); err != nil {
 		slog.Error("auth: sign out all commit", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not sign out.")
 		return
 	}
+	h.cache.EndFamilies(r.Context(), ended...)
 	for uid := range linked {
 		authevents.Emit(r.Context(), h.pool, r, uid, authevents.AccountUnlinked)
 	}
@@ -492,12 +507,4 @@ func (h *Handler) HandleAccountsSignOutAll(w http.ResponseWriter, r *http.Reques
 	clearCookies(w, h.cfg)
 	h.clearDeviceCookie(w)
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "Signed out of all accounts."})
-}
-
-// unlinkFamily drops the chooser entry for a revoked session family so a
-// signed-out account is not offered again.
-func (h *Handler) unlinkFamily(ctx context.Context, familyID string) {
-	if _, err := h.pool.Exec(ctx, `DELETE FROM device_accounts WHERE family_id = $1`, familyID); err != nil {
-		slog.Error("auth: unlink family", "error", err)
-	}
 }

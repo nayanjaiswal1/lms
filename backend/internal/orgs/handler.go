@@ -295,6 +295,7 @@ func (h *Handler) handleSwitch(w http.ResponseWriter, r *http.Request) {
 		OrgRole:        summary.Role,
 		AuthMethod:     "switch",
 		SessionVersion: claims.SessionVersion,
+		SessionID:      claims.SessionID,
 	})
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to issue access token.")

@@ -20,6 +20,10 @@ type Claims struct {
 	OrgRole        string `json:"org_role"`
 	AuthMethod     string `json:"auth_method"`
 	SessionVersion int    `json:"sv"`
+	// SessionID is the refresh-token family the token was minted for, so
+	// revoking that session ends the token too. Empty on tokens minted before
+	// it existed.
+	SessionID string `json:"sid,omitempty"`
 	jwt.RegisteredClaims
 }
 
