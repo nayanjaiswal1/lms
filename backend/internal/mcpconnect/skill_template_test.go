@@ -6,15 +6,15 @@ import (
 	"testing"
 )
 
-// Every tool the exported skill tells an agent to call must exist: in /mcp (tools) or /mcp/public (publicTools).
+// Every tool the exported skill tells an agent to call must be published: in /mcp (toolSpecs) or /mcp/public (publicTools).
 func TestSkillTemplateToolsExist(t *testing.T) {
 	src, err := os.ReadFile("../../../frontend/lib/paths/skill-template.ts")
 	if err != nil {
 		t.Fatalf("read template: %v", err)
 	}
 	known := map[string]bool{}
-	for _, tl := range tools {
-		known[tl.Name] = true
+	for _, s := range toolSpecs {
+		known[s.Name] = true
 	}
 	for _, name := range PublicToolNames() {
 		known[name] = true

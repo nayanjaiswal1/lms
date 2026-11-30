@@ -41,6 +41,6 @@ Steps:
 
 How to use it afterwards:
 - In any conversation about my courses, practice or progress, call \`get_learning_context\` first so I never have to re-explain my level.
-- \`get_next_topic\` suggests what to learn next; \`list_my_courses\` and \`get_lesson\` read my courses and lessons; \`save_my_lesson_note\` and \`log_understanding\` write back what I learned.
+- \`get_courses\` reads my courses and lessons and suggests what to learn next; \`save_lesson\` writes back my notes and what I understood.
 - Ask before any change that creates, edits or deletes something (calendar events, habits, journal, wiki).`;
 }
