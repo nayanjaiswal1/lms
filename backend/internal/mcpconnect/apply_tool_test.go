@@ -17,11 +17,6 @@ func TestApplyOpsAreRegisteredWriteTools(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range legacyApplyOps {
-		if op, ok := findTool(name); !ok || op.Destructive {
-			t.Errorf("legacy apply op %q must be a registered non-destructive operation", name)
-		}
-	}
 }
 
 // A malformed op anywhere must reject the whole call before any op runs.

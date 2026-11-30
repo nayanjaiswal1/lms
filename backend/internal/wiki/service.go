@@ -549,32 +549,6 @@ func (s *Service) DeleteTemplate(ctx context.Context, orgID, userID string, acc 
 	return s.repo.DeleteTemplate(ctx, orgID, id)
 }
 
-// ─── Similarity (duplicate detection) ──────────────────────────────────────────
-
-// similarityThreshold/similarityLimit match the defaults captures/journal/
-// messaging already settled on for this same pg_trgm convention.
-const (
-	similarityThreshold = 0.3
-	similarityLimit     = 5
-)
-
-// FindSimilarToPage flags other published pages that look like they cover
-// the same ground as an existing page — call after creating or updating one
-// so the caller (human or agent) sees likely duplicates immediately, no
-// second round trip needed.
-func (s *Service) FindSimilarToPage(ctx context.Context, orgID, userID string, acc Access, pageID string) ([]SimilarPage, error) {
-	pd, err := s.GetPage(ctx, orgID, userID, acc, pageID)
-	if err != nil {
-		return nil, err
-	}
-	text := pd.Title + " " + extractText(pd.Content)
-	ids, err := s.readableSpaceIDs(ctx, orgID, userID, acc)
-	if err != nil {
-		return nil, err
-	}
-	return s.repo.FindSimilarPages(ctx, orgID, ids, acc.Manage, &pageID, text, similarityThreshold, similarityLimit)
-}
-
 // readableSpaceIDs lists the spaces the caller passes canReadSpace for, so
 // search and similarity queries cannot surface excerpts from project-private
 // or non-enrolled course spaces.
@@ -588,20 +562,6 @@ func (s *Service) readableSpaceIDs(ctx context.Context, orgID, userID string, ac
 		ids[i] = sp.ID
 	}
 	return ids, nil
-}
-
-// FindSimilarByText checks freeform text (e.g. a draft title/summary before
-// a page even exists) against the org's published wiki content.
-func (s *Service) FindSimilarByText(ctx context.Context, orgID, userID string, acc Access, text string) ([]SimilarPage, error) {
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return []SimilarPage{}, nil
-	}
-	ids, err := s.readableSpaceIDs(ctx, orgID, userID, acc)
-	if err != nil {
-		return nil, err
-	}
-	return s.repo.FindSimilarPages(ctx, orgID, ids, acc.Manage, nil, text, similarityThreshold, similarityLimit)
 }
 
 // ─── Search ───────────────────────────────────────────────────────────────────

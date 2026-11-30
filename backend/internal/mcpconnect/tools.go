@@ -1381,192 +1381,6 @@ var tools = []mcpTool{
 		// submission, only for the stored answer text, which isn't worth
 		// reverting on its own.
 	},
-	{
-		Name:        "create_system_design_attempt",
-		Description: "Start a fresh blank-canvas attempt; earlier attempts are kept. Check get_system_design first if one may be in progress.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type":       "object",
-			"properties": map[string]any{"module_id": map[string]any{"type": "string"}},
-			"required":   []string{"module_id"},
-		},
-		TargetType: "system_design_attempt",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.CreateAttempt(ctx, id.OrgID, id.UserID, moduleID)
-		},
-		// No Revert: systemdesign.Repo has no attempt-delete method
-		// (the in-app UI never deletes an attempt either, only supersedes it
-		// with a new one), so there's nothing to undo it into.
-	},
-	{
-		Name:        "get_system_design_attempt",
-		Description: "Without attempt_id the student's attempts, newest first; with it that attempt's Excalidraw scene (elements, appState) and any AI feedback.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"module_id":  map[string]any{"type": "string"},
-				"attempt_id": map[string]any{"type": "string", "description": "Optional; omit to list the attempts."},
-			},
-			"required": []string{"module_id"},
-		},
-		TargetType: "system_design_attempt",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			attemptID := optString(args, "attempt_id")
-			if attemptID == nil {
-				return rt.systemDesignSvc.ListAttempts(ctx, id.OrgID, id.UserID, moduleID)
-			}
-			return rt.systemDesignSvc.GetAttempt(ctx, id.OrgID, id.UserID, moduleID, *attemptID)
-		},
-	},
-	{
-		Name:        "save_system_design_scene",
-		Description: "Replace an attempt's whole Excalidraw canvas with scene {elements, appState}: the full canvas, not a patch. Read the current scene first so existing elements are kept.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"module_id":  map[string]any{"type": "string"},
-				"attempt_id": map[string]any{"type": "string"},
-				"scene": map[string]any{
-					"type":        "object",
-					"description": "Full Excalidraw scene, replacing what's currently on the canvas. Each element needs at least id/type/x/y/width/height (plus type-specific fields like text for a text element, or startBinding/endBinding for an arrow).",
-					"properties": map[string]any{
-						"elements": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
-						"appState": map[string]any{"type": "object"},
-					},
-					"required": []string{"elements"},
-				},
-			},
-			"required": []string{"module_id", "attempt_id", "scene"},
-		},
-		TargetType: "system_design_attempt",
-		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			attemptID, err := argString(args, "attempt_id")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.GetAttempt(ctx, id.OrgID, id.UserID, moduleID, attemptID)
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			attemptID, err := argString(args, "attempt_id")
-			if err != nil {
-				return nil, err
-			}
-			scene, err := argScene(args, "scene")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.SaveScene(ctx, id.UserID, moduleID, attemptID, scene)
-		},
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			var before systemdesign.Attempt
-			if err := decodeBeforeState(entry, &before); err != nil {
-				return err
-			}
-			moduleID, ok := entryArgString(entry, "module_id")
-			if !ok {
-				return fmt.Errorf("mcpconnect: revert save_system_design_scene: missing module_id in logged args")
-			}
-			_, err := rt.systemDesignSvc.SaveScene(ctx, id.UserID, moduleID, entry.TargetID, before.Scene)
-			return err
-		},
-	},
-	{
-		Name:        "generate_system_design_feedback",
-		Description: "AI critique of the attempt's current whiteboard against the question's guidance; saved on the attempt.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"module_id":  map[string]any{"type": "string"},
-				"attempt_id": map[string]any{"type": "string"},
-			},
-			"required": []string{"module_id", "attempt_id"},
-		},
-		TargetType: "system_design_attempt",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			attemptID, err := argString(args, "attempt_id")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.GenerateFeedback(ctx, id.OrgID, id.UserID, moduleID, attemptID)
-		},
-		// No Revert: the AI feedback has already been generated (and
-		// billed) by the time this returns, same as submit_interview_prep_coding_item;
-		// there's no meaningful undo for feedback that was already produced.
-	},
-	{
-		Name:        "list_system_design_chat",
-		Description: "The clarifying-question thread, oldest first.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type":       "object",
-			"properties": map[string]any{"module_id": map[string]any{"type": "string"}},
-			"required":   []string{"module_id"},
-		},
-		TargetType: "course_module",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.ListChat(ctx, id.OrgID, id.UserID, moduleID)
-		},
-	},
-	{
-		Name:        "send_system_design_chat_message",
-		Description: "Ask a clarifying question on the student's behalf; returns the message and the AI's grounded reply.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"module_id": map[string]any{"type": "string"},
-				"content":   map[string]any{"type": "string"},
-			},
-			"required": []string{"module_id", "content"},
-		},
-		TargetType: "course_module",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			content, err := argString(args, "content")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.SendChatMessage(ctx, id.OrgID, id.UserID, moduleID, content)
-		},
-		// No Revert: like send-message tools elsewhere in this file,
-		// the AI reply has already been generated by the time this returns.
-	},
 
 	{
 		Name:        "list_paths",
@@ -2413,15 +2227,14 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "search_wiki",
-		Description: "Full-text search of published pages, optionally in one space. similar=true treats query as a draft title/summary and returns pages already covering it: run it before writing a new page.",
+		Description: "Full-text search of published pages, optionally in one space.",
 		Scope:       ScopeWikiRead,
 		Permission:  wiki.PermAccess,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"query":   map[string]any{"type": "string"},
-				"space":   map[string]any{"type": "string", "description": "Optional space slug to restrict the search to."},
-				"similar": map[string]any{"type": "boolean", "description": "Match by title/summary similarity instead of full text; space is ignored."},
+				"query": map[string]any{"type": "string"},
+				"space": map[string]any{"type": "string", "description": "Optional space slug to restrict the search to."},
 			},
 			"required": []string{"query"},
 		},
@@ -2434,15 +2247,12 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if similar, _ := args["similar"].(bool); similar {
-				return rt.wikiSvc.FindSimilarByText(ctx, id.OrgID, id.UserID, acc, query)
-			}
 			return rt.wikiSvc.Search(ctx, id.OrgID, id.UserID, acc, query, optString(args, "space"))
 		},
 	},
 	{
 		Name:        "get_wiki_page",
-		Description: "A page as an OKF markdown document (YAML frontmatter, then the body). To edit, change it and pass it whole to save_wiki.",
+		Description: "A page as an OKF markdown document (YAML frontmatter, then the body).",
 		Scope:       ScopeWikiRead,
 		Permission:  wiki.PermAccess,
 		InputSchema: map[string]any{
@@ -2517,248 +2327,6 @@ var tools = []mcpTool{
 			return map[string]any{"space": swt.Space.Name, "nodes": nodes, "edges": edges}, nil
 		},
 	},
-	{
-		Name:        "save_wiki_page",
-		Description: "Without page_id create a page from an OKF document (space_id, title, markdown; parent_id nests it). With page_id replace that page's content and title from the document. The result lists possible_duplicates.",
-		Scope:       ScopeWikiWrite,
-		Permission:  wiki.PermAccess,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"page_id":   map[string]any{"type": "string", "description": "Omit to create a page; set to replace that page's content."},
-				"space_id":  map[string]any{"type": "string", "description": "Create only."},
-				"title":     map[string]any{"type": "string", "description": "Create only; on update the title comes from the markdown frontmatter."},
-				"parent_id": map[string]any{"type": "string", "description": "Create only. Optional — nests the new page under an existing one."},
-				"markdown":  map[string]any{"type": "string", "description": "A full OKF concept document: a YAML frontmatter block (--- ... ---) followed by the markdown body."},
-			},
-			"required": []string{"markdown"},
-		},
-		TargetType: "wiki_page",
-		// A create has no before-state (a revert deletes the new page); an update
-		// snapshots the current page (a revert restores it).
-		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pageID := optString(args, "page_id")
-			if pageID == nil {
-				return nil, nil
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return nil, err
-			}
-			return rt.wikiSvc.GetPage(ctx, id.OrgID, id.UserID, acc, *pageID)
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			if optString(args, "page_id") != nil {
-				pageID, err := argString(args, "page_id")
-				if err != nil {
-					return nil, err
-				}
-				markdown, err := argString(args, "markdown")
-				if err != nil {
-					return nil, err
-				}
-				acc, err := resolveWikiAccess(ctx, rt, id)
-				if err != nil {
-					return nil, err
-				}
-				title, status, okfMeta, content, err := wiki.FromOKFMarkdown(markdown)
-				if err != nil {
-					return nil, fmt.Errorf("markdown must be a full OKF document (frontmatter + body), like get_wiki action page returns: %w", err)
-				}
-				stamped, err := wiki.StampGenerated(okfMeta, wiki.ActorMCP)
-				if err != nil {
-					return nil, err
-				}
-				req := wiki.UpdatePageRequest{Content: &content, Status: status, OKFMetadata: &stamped}
-				if title != "" {
-					req.Title = &title
-				}
-				saved, err := rt.wikiSvc.UpdatePage(ctx, id.OrgID, id.UserID, acc, pageID, req)
-				if err != nil {
-					return nil, err
-				}
-				return withDuplicateCheck(ctx, rt, id.OrgID, id.UserID, acc, saved), nil
-			}
-			spaceID, err := argString(args, "space_id")
-			if err != nil {
-				return nil, err
-			}
-			title, err := argString(args, "title")
-			if err != nil {
-				return nil, err
-			}
-			markdown, err := argString(args, "markdown")
-			if err != nil {
-				return nil, err
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return nil, err
-			}
-			p, err := rt.wikiSvc.CreatePage(ctx, id.OrgID, id.UserID, acc, spaceID, wiki.CreatePageRequest{
-				Title: title, ParentID: optString(args, "parent_id"),
-			})
-			if err != nil {
-				return nil, err
-			}
-
-			// From here on, any failure must delete the page CreatePage
-			// already committed above — otherwise a rejected/malformed
-			// markdown submission leaves a stray empty page behind in the
-			// space instead of the call cleanly failing as a whole.
-			fail := func(err error) (any, error) {
-				_ = rt.wikiSvc.DeletePage(ctx, id.OrgID, id.UserID, acc, p.ID)
-				return nil, err
-			}
-
-			_, status, okfMeta, content, err := wiki.FromOKFMarkdown(markdown)
-			if err != nil {
-				return fail(fmt.Errorf("markdown must be a full OKF document (frontmatter + body), like get_wiki action page returns: %w", err))
-			}
-			stamped, err := wiki.StampGenerated(okfMeta, wiki.ActorMCP)
-			if err != nil {
-				return fail(err)
-			}
-			saved, err := rt.wikiSvc.UpdatePage(ctx, id.OrgID, id.UserID, acc, p.ID, wiki.UpdatePageRequest{
-				Content: &content, Status: status, OKFMetadata: &stamped,
-			})
-			if err != nil {
-				return fail(err)
-			}
-			return withDuplicateCheck(ctx, rt, id.OrgID, id.UserID, acc, saved), nil
-		},
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return err
-			}
-			if entry.BeforeState == nil {
-				return rt.wikiSvc.DeletePage(ctx, id.OrgID, id.UserID, acc, entry.TargetID)
-			}
-			var before wiki.PageDetail
-			if err := decodeBeforeState(entry, &before); err != nil {
-				return err
-			}
-			content := before.Content
-			meta := before.OKFMetadata
-			_, err = rt.wikiSvc.UpdatePage(ctx, id.OrgID, id.UserID, acc, entry.TargetID, wiki.UpdatePageRequest{
-				Title: &before.Title, Content: &content, Status: &before.Status, OKFMetadata: &meta,
-			})
-			return err
-		},
-	},
-	{
-		Name:        "move_wiki_page",
-		Description: "Reparent a page (parent_id; empty moves it to the space root) and place it at order_index among its siblings.",
-		Scope:       ScopeWikiWrite,
-		Permission:  wiki.PermAccess,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"page_id":     map[string]any{"type": "string"},
-				"parent_id":   map[string]any{"type": "string", "description": "The page to nest under. Omit or pass an empty string to move it to the space root."},
-				"order_index": map[string]any{"type": "integer", "description": "Position among its new siblings, 0-based. Defaults to 0."},
-			},
-			"required": []string{"page_id"},
-		},
-		TargetType: "wiki_page",
-		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pageID, err := argString(args, "page_id")
-			if err != nil {
-				return nil, err
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return nil, err
-			}
-			return rt.wikiSvc.GetPage(ctx, id.OrgID, id.UserID, acc, pageID)
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pageID, err := argString(args, "page_id")
-			if err != nil {
-				return nil, err
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return nil, err
-			}
-			orderIndex := optInt(args, "order_index", 0)
-			req := wiki.UpdatePageRequest{OrderIndex: &orderIndex, ClearParent: true}
-			if parentID := optString(args, "parent_id"); parentID != nil && *parentID != "" {
-				req.ParentID, req.ClearParent = parentID, false
-			}
-			saved, err := rt.wikiSvc.UpdatePage(ctx, id.OrgID, id.UserID, acc, pageID, req)
-			if err != nil {
-				return nil, err
-			}
-			return newWikiPageResult(saved), nil
-		},
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			var before wiki.PageDetail
-			if err := decodeBeforeState(entry, &before); err != nil {
-				return err
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return err
-			}
-			_, err = rt.wikiSvc.UpdatePage(ctx, id.OrgID, id.UserID, acc, entry.TargetID, wiki.UpdatePageRequest{
-				ParentID: before.ParentID, ClearParent: before.ParentID == nil, OrderIndex: &before.OrderIndex,
-			})
-			return err
-		},
-	},
-}
-
-// wikiPageResult is the confirmation save_wiki_page
-// return over MCP. It deliberately omits wiki.Page's Content field (the
-// full TipTap/ProseMirror JSON tree): the calling AI already has the
-// markdown it just wrote (or read via get_wiki_page), so echoing the
-// converted JSON back on every create/update only multiplies token cost —
-// for a large note it can dwarf the markdown that was actually sent.
-// "id" stays at the JSON top level — extractTargetID's fallback reads
-// result["id"] for save_wiki_page, since neither tool's
-// args are among the special-cased id keys (action_log.go).
-type wikiPageResult struct {
-	ID                 string             `json:"id"`
-	SpaceID            string             `json:"space_id"`
-	ParentID           *string            `json:"parent_id,omitempty"`
-	Title              string             `json:"title"`
-	Slug               string             `json:"slug"`
-	OrderIndex         int                `json:"order_index"`
-	Status             string             `json:"status"`
-	Emoji              *string            `json:"emoji,omitempty"`
-	Version            int                `json:"version"`
-	CreatedBy          string             `json:"created_by"`
-	UpdatedBy          *string            `json:"updated_by,omitempty"`
-	CreatedAt          time.Time          `json:"created_at"`
-	UpdatedAt          time.Time          `json:"updated_at"`
-	OKFMetadata        json.RawMessage    `json:"okf_metadata,omitempty"`
-	PossibleDuplicates []wiki.SimilarPage `json:"possible_duplicates,omitempty"`
-}
-
-func newWikiPageResult(p wiki.Page) wikiPageResult {
-	return wikiPageResult{
-		ID: p.ID, SpaceID: p.SpaceID, ParentID: p.ParentID, Title: p.Title, Slug: p.Slug,
-		OrderIndex: p.OrderIndex, Status: p.Status, Emoji: p.Emoji, Version: p.Version,
-		CreatedBy: p.CreatedBy, UpdatedBy: p.UpdatedBy, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
-		OKFMetadata: p.OKFMetadata,
-	}
-}
-
-// withDuplicateCheck runs FindSimilarToPage against the just-saved page and
-// attaches the result, so save_wiki_page surface likely
-// duplicates in the same round trip instead of requiring a follow-up call
-// to search_wiki (similar=true). A lookup failure here is logged away, not
-// fatal — the save itself already succeeded.
-func withDuplicateCheck(ctx context.Context, rt *Router, orgID, userID string, acc wiki.Access, p wiki.Page) any {
-	result := newWikiPageResult(p)
-	dupes, err := rt.wikiSvc.FindSimilarToPage(ctx, orgID, userID, acc, p.ID)
-	if err != nil {
-		return result
-	}
-	result.PossibleDuplicates = dupes
-	return result
 }
 
 // resolveWikiAccess resolves the connected user's wiki Access from their live
@@ -2948,9 +2516,7 @@ func (rt *Router) toolPermitted(ctx context.Context, id mcpIdentity, codes map[s
 // Scopes absent here are not flag-gated.
 var scopeFeature = map[string]string{
 	ScopeInterviewPrep: "practice_ai",
-	ScopeSystemDesign:  "system_design",
 	ScopeWikiRead:      "wiki",
-	ScopeWikiWrite:     "wiki",
 }
 
 // callerEntitlements returns the feature keys the caller is entitled to in the connection's org.

@@ -74,8 +74,9 @@ tool with a required `action` argument (`toolSpecs` in
 are never mixed in one tool, and every action keeps its own operation's scope,
 permission and feature gate, so `tools/list` offers a grouped tool with only the
 actions the caller may run. The operation name is what the action log records
-and reverts by, and clients still holding a tool list from before grouping can
-keep calling an operation by that name. `tools/list` sets `readOnlyHint` and
+and reverts by; a grouped operation cannot be called by that name. Wiki writing
+and the system-design whiteboard are web-only: their former scopes
+(`wiki:write`, `system_design:manage`) are ignored in an authorization request. `tools/list` sets `readOnlyHint` and
 `destructiveHint` annotations per tool.
 
 | Tool (action) | Scope | Permission | Delegates to (operation name in the action log) |
@@ -99,15 +100,13 @@ keep calling an operation by that name. `tools/list` sets `readOnlyHint` and
 | `list_habits` | `habits:manage` | any active member | `habit.Service.MonthView` — the connection's own habits plus every completion for one month, `month` defaults to the current one |
 | `get_interview_prep` `plan` | `interview_prep:manage` | `practice.use` | `get_interview_prep_plan`: `interviewprep.Service.ListPlans` (no `plan_id`), `GetPlan` (plan + rounds, but not a conceptual/behavioral round's question text, see the `round` action) or `GetReport` (`report=true`, readiness report) |
 | `get_interview_prep` `round` | `interview_prep:manage` | `practice.use` | `get_interview_prep_round`: `interviewprep.Service.GetRoundSession` → `practice.Service.GetSession` — every plan's round 1 (conceptual or behavioral) is a practice session; this is the only way to read its actual question text/answers/AI feedback, since the `plan` action only returns the opaque `practice_session_id` |
-| `get_system_design` `attempt` | `system_design:manage` | `content.system_design` | `get_system_design_attempt`: `systemdesign.Service.ListAttempts` (no `attempt_id`) or `GetAttempt` — scene (Excalidraw elements/appState) plus any saved feedback |
-| `get_system_design` `chat` | `system_design:manage` | `content.system_design` | `list_system_design_chat`: `systemdesign.Service.ListChat` |
 | `get_wiki` `spaces` | `wiki:read` | `content.wiki` or project-workspace member | `get_wiki_space`: `wiki.Service.ListSpaces` (no `slug`) or `GetSpace` (with `slug` — metadata plus the nested page tree, titles/slugs only) |
-| `get_wiki` `search` | `wiki:read` | `content.wiki` or project-workspace member | `search_wiki`: `wiki.Service.Search` — full-text over published pages, optional space filter; `similar=true` runs `FindSimilarByText` (near-duplicate check before creating a page) |
+| `get_wiki` `search` | `wiki:read` | `content.wiki` or project-workspace member | `search_wiki`: `wiki.Service.Search` — full-text over published pages, optional space filter|
 | `get_wiki` `page` | `wiki:read` | `content.wiki` or project-workspace member | `get_wiki_page`: `wiki.Service.GetPageOKF` — the page as an OKF markdown document |
 | `get_wiki` `graph` | `wiki:read` | `content.wiki` or project-workspace member | `get_wiki_knowledge_graph`: `wiki.Service.GetSpace` + `GetPageOKF` per page — nodes are pages, edges are in-space markdown links |
 | `record_knowledge` | `signals:write` | `content.srs` | `knowledge.Service.RecordBatch` — up to 20 `{c,label,outcome,level,...}` items per call, idempotent on `idem_key` (`undo=true` reverts), 30 calls/min per user, 5,000 new points/day. Optional `concept`, `subject`, `sections[{kind,title,body}]` (up to 10, `kind` explanation/example/gotcha/qa/problem/session) go to `knowledge.Service.AddSections`: the concept is snapped to the learner's existing one (trigram, 0.6), only sections whose body is new are inserted in one transaction into `concept_sections` (exact and near-duplicate bodies are skipped) and `sections:{c,subject,covered,added,skipped_duplicates}` comes back; sections are not undone by `undo`. `get_learning_context` with `topic` returns `topic:{c,sec,lm}` (section titles and last live miss) so the client writes only the delta; gated by the `knowledge_memory` feature flag |
 | `log_mistake` | `signals:write` | `practice.use` | `mistakes.Service.LogMistakes` — one call logs up to 20 mistakes atomically (`mistakes[]`), each `category` snapped to the learner's existing label (`mistakes.SnapCategory`: case/punctuation, trigram, or a one-word label inside the other, so `Grammar`/`English grammar` become `grammar`; the `mistakes.labels_backfill` job merges old rows once), optional `topic_tag` links them to a path item (revert: `mistakes.Repo.Delete` per created id) |
-| `apply` | `signals:write` | any active member | One write entry point: `ops[{op,args}]` (1 to 10; `op` is `record_knowledge`, `log_mistake`, `save_path_items`, `save_lesson` or `link_concept`, `args` is that tool's own arguments including its `action`; the pre-grouping names `add_path_items` and `save_my_lesson_note` are still accepted) run in order, each through the normal tool gate (its own scope, permission, feature flag, rate limit and action-log row). All ops are validated first; ops are separate writes, so a failure errors with the count already applied. Returns `results[]` and a `link` to `/learning/knowledge` |
+| `apply` | `signals:write` | any active member | One write entry point: `ops[{op,args}]` (1 to 10; `op` is `record_knowledge`, `log_mistake`, `save_path_items`, `save_lesson` or `link_concept`, `args` is that tool's own arguments including its `action`) run in order, each through the normal tool gate (its own scope, permission, feature flag, rate limit and action-log row). All ops are validated first; ops are separate writes, so a failure errors with the count already applied. Returns `results[]` and a `link` to `/learning/knowledge` |
 | `link_concept` | `signals:write` | any active member | `knowledge.Service.LinkConcept`: links a module, question, annotation or path item (`ref_type`, `ref_id`) to a concept (snapped onto an existing one); idempotent |
 | `mark_revision_result` | `signals:write` | `content.srs` | `srs.ReviewCard` — SM-2 reschedule from a correct/wrong flag |
 | `update_problem_progress` | `paths:manage` | `content.paths` | `paths.Repo.PatchProgress` — the one progress tool: optional `status`, `notes_markdown`, `revision_at`, `reviewed`(+`reviewed_at`), `starred` in one transaction, keyed by `topic_tag`, shared across every path containing it; `path_id` resolves the revision schedule when marking `done` |
@@ -128,18 +127,12 @@ keep calling an operation by that name. `tools/list` sets `readOnlyHint` and
 | `run_interview_prep` `create` | `interview_prep:manage` | `practice.use` | `create_interview_prep_plan`: `interviewprep.Service.CreatePlan` — quick or targeted, same validation and 5/day rate limit (`interviewprep.MaxPlansPerDay`) as the in-app form, since both go through the same `Service.CreatePlan` |
 | `run_interview_prep` `answer` | `interview_prep:manage` | `practice.use` | `submit_interview_prep_round_answer`: `interviewprep.Service.SubmitRoundAnswer` → `practice.Service.SubmitAnswer` |
 | `run_interview_prep` `code` | `interview_prep:manage` | `practice.use` | `submit_interview_prep_coding_item`: `interviewprep.Service.SubmitCodingItem` — round 2 (technical targeted plans only) |
-| `run_system_design` `create` | `system_design:manage` | `content.system_design` | `create_system_design_attempt`: `systemdesign.Service.CreateAttempt` — blank-canvas attempt; earlier attempts are kept, not overwritten |
-| `run_system_design` `scene` | `system_design:manage` | `content.system_design` | `save_system_design_scene`: `systemdesign.Service.SaveScene` — replaces the whole scene; the connected AI can draw/edit the whiteboard directly |
-| `run_system_design` `feedback` | `system_design:manage` | `content.system_design` | `generate_system_design_feedback`: `systemdesign.Service.GenerateFeedback` |
-| `run_system_design` `chat` | `system_design:manage` | `content.system_design` | `send_system_design_chat_message`: `systemdesign.Service.SendChatMessage` |
-| `save_wiki` `page` | `wiki:write` | `content.wiki` or project-workspace member | `save_wiki_page`: `wiki.Service.CreatePage` from an OKF document (no `page_id`; revert: `DeletePage`) or `UpdatePage` (with `page_id`; replaces content from an OKF document, revert restores the before-state) |
-| `save_wiki` `move` | `wiki:write` | `content.wiki` or project-workspace member | `move_wiki_page`: `wiki.Service.UpdatePage` — parent/position only (revert restores the before-state) |
 | `delete` `calendar_event` | `calendar:manage` | any active member | `delete_calendar_event`: `calendar.Service.DeleteEvent` |
 | `delete` `journal_entry` | `journal:manage` | `content.entries` | `delete_journal_entry`: `journal.Repo.DeleteEntry` |
 | `delete` `habit` | `habits:manage` | any active member | `delete_habit`: `habit.Service.Delete` |
 | `delete` `habit_check` | `habits:manage` | any active member | `clear_habit_completion`: `habit.Service.ClearCompletion` |
-| `delete` `path` | `paths:manage` | `content.paths` | `delete_path`: `paths.Repo.DeletePath` — cascades to the path's items and every subscriber's `user_paths` row |
-| `delete` `path_items` | `paths:manage` | `content.paths` | `delete_path_items`: `paths.Repo.DeleteItems` |
+| `delete_paths` `path` | `paths:manage` | `content.paths` | `delete_path`: `paths.Repo.DeletePath` — cascades to the path's items and every subscriber's `user_paths` row |
+| `delete_paths` `items` | `paths:manage` | `content.paths` | `delete_path_items`: `paths.Repo.DeleteItems` |
 
 ### Permission gate (RBAC)
 
@@ -169,11 +162,10 @@ for both `tools/call` and `tools/list`:
 | `log_mistake`, `get_mistake_history` | `practice.use` | `/api/mistakes*` |
 | `get_due_revisions`, `mark_revision_result` | `content.srs` | `/api/srs/*` |
 | `interview_prep:manage` | `practice.use` | `/api/interview-prep*` |
-| `system_design:manage` | `content.system_design` | `/api/modules/{id}/design/*` |
 | `paths:manage` | `content.paths` | `/api/paths*`, `/api/user/paths`, `/api/progress/*` |
 | `journal:manage` | `content.entries` | `/api/entries*` |
 | `record_knowledge` | `content.srs` | `/api/srs/*`; also hidden from `tools/list` and refused when the `knowledge_memory` flag (off by default) is off |
-| `wiki:read`, `wiki:write` | `content.wiki`, or membership of any project workspace in the org | `requireWikiOrProjectAccess` (shared `wiki.IsProjectMember`); the per-space ACL still applies inside each tool |
+| `wiki:read` | `content.wiki`, or membership of any project workspace in the org | `requireWikiOrProjectAccess` (shared `wiki.IsProjectMember`); the per-space ACL still applies inside each tool |
 
 "Any active member" tools use the `permActiveMember` sentinel; an empty
 `Permission` is a registration bug and is denied, and
@@ -188,10 +180,6 @@ Tests: `internal/mcpconnect/permissions_db_test.go`.
 
 Every interview-prep tool shares one scope rather than splitting read/write, mirroring `calendar:manage` — every call is already scoped to the connection's own plans. `create_interview_prep_plan` and both submit tools have no `Revert`: `CreatePlan` is capped at `interviewprep.MaxPlansPerDay` (5/day) via `CountRecentPlans`, and deleting a plan on revert would let a connected client bypass that cap by looping create+revert; the two submit tools have already run AI grading (and, for coding items, executed the code) by the time they return, so there's no meaningful undo for the stored answer alone.
 
-### `system_design:manage` — the whiteboard tool, not the (unbuilt) canvas doc describes
-
-This scope covers `internal/systemdesign`, the actual system-design feature: an Excalidraw whiteboard a student fills in against one `course_modules` row of `type='system_design'`, with AI feedback and a clarifying-question chat (`system_design_attempts`, `system_design_chat_messages`). It is unrelated to the standalone React-Flow canvas / `system_designs` table `docs/design.md` describes — that feature was never built; `docs/design.md` is stale. `save_system_design_scene` is the "update the design" tool: it takes a full Excalidraw scene (`{elements, appState}`) and replaces the attempt's canvas wholesale, the same as `SaveScene` does for the in-app autosave. One combined scope rather than a read/write split, same reasoning as `interview_prep:manage` — every call is already scoped to the connection's own attempts.
-
 ### `paths:manage` — the problem-path tracker, one scope like `calendar:manage`
 
 Covers `internal/paths` end to end: browsing/creating/combining paths, adding/editing/removing items, subscribe/unsubscribe, spaced-repetition settings, and cross-path problem progress (status, revision date, notes, star) keyed by `topic_tag` — see `docs/paths.md`. One combined scope rather than a read/write split, same reasoning as `calendar:manage`/`interview_prep:manage`: every tool is already scoped to the connection's own paths (owned or subscribed) and the connection's own `user_problem_progress` rows, enforced the same way the HTTP handlers do (`paths.Repo.IsOwner`/`UserHasAccess` before any write or cross-path read). `POST /api/paths/import/excel` has no MCP tool — it's a multipart `.xlsx` upload with no sensible JSON-RPC shape; a student importing a spreadpath still does that step in the web app, then the connected AI can pick up from `add_path_items` onward. Most paths mutations have no `Revert`: `paths.Repo` has no get-by-id/get-by-topic_tag read to snapshot a prior name, item field, progress state, or settings from (unlike `courses`/`calendar`, which expose one), so the exceptions are `create_path`, `combine_paths`, `add_path_items` (reverting a create deletes the rows it made), `update_path_items` (re-applies the logged item fields) and `delete_path_items` (re-adds the items under their original `topic_tag`, so progress and notes reattach). Path items are edited in batches of 1 to 100, all-or-nothing in one transaction; there is no reorder.
@@ -202,7 +190,7 @@ Covers `internal/entries` end to end: list/create/update/delete entries in the c
 
 ### `habits:manage` — the habit tracker, one scope like `journal:manage`
 
-Covers `internal/habit` end to end: list/save/delete habits and check/clear their period completions — see `docs/overview.md`'s feature list; there's no standalone habits doc. One combined scope, same reasoning as `journal:manage`/`paths:manage`: every tool is already scoped to the connection's own `user_id`. `save_habit`/`delete_habit` get a full `Revert` via `habit.Service.Get`. `set_habit_completion`/`clear_habit_completion` have no `Revert`: no by-period read exists to snapshot the prior completion count, and `SetCompletion` on an already-checked "any N times a week" habit increments rather than replaces, so a bare `ClearCompletion` undo could silently drop real progress instead of restoring it.
+Covers `internal/habit` end to end: list/save/delete habits and check/clear their period completions — see `docs/overview.md`'s feature list; there's no standalone habits doc. One combined scope, same reasoning as `journal:manage`/`paths:manage`: every tool is already scoped to the connection's own `user_id`. `save_habit`/`delete_habit` get a full `Revert` via `habit.Service.Get`. `set_habit_completion`/`clear_habit_completion` revert by restoring the period's prior completion (`habit.Service.RestoreCompletion`).
 
 ## Database Schema
 
@@ -288,7 +276,7 @@ reversible, since nothing ever needs to recover the raw token server-side.
 ## Privacy, retention and token hygiene
 
 - Connecting and revoking a connection write `mcp_connected` / `mcp_revoked` to the `auth_events` trail.
-- The MCP action log (full tool arguments and before/after text) is purged after `RETENTION_MCP_ACTION_DAYS` (default 180); expired auth codes and access tokens are purged once past `expires_at`.
+- The MCP action log (`audit_logs`: full tool arguments, which reverts read, and before/after text) is purged after `RETENTION_MCP_ACTION_DAYS` (default 180); expired auth codes and access tokens are purged once past `expires_at`.
 - `content_embeddings` rows whose path item, lesson or journal entry is gone are deleted by the same `retention.purge` job. Titles and body snippets are sent to the configured embedding endpoint.
 - Refresh tokens rotate on every use; presenting a rotated-out token again means it leaked and revokes the connection (migration 058, `previous_refresh_token_hash`).
 - `/oauth/register` is rate-limited per IP (`OAUTH_REGISTER_RATE_LIMIT_*`, default 10/h); `/oauth/*` and `/mcp` share the public per-IP budget (`PUBLIC_RATE_LIMIT_*`).
