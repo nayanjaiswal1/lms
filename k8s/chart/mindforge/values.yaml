@@ -107,3 +107,7 @@ config:
   PASSWORD_RESET_TTL: 30m
   EMAIL_VERIFICATION_TTL: 24h
   DEFAULT_ORG_ID: "00000000-0000-0000-0000-000000000001"
+
+# Disk limit for lab-namespace containers that set none.
+labs:
+  defaultDiskLimit: 6Gi

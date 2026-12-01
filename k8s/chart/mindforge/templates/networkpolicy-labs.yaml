@@ -75,6 +75,23 @@ spec:
               - 172.16.0.0/12
               - 192.168.0.0/16
               - 169.254.0.0/16
+              - 100.64.0.0/10   # carrier-grade NAT, used by Tailscale
+              - 198.18.0.0/15
+---
+# Lab and builder Pods that set no disk limit of their own still get one: the
+# node's disk is shared with production.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: labs-default-disk
+  namespace: {{ .Values.namespaces.labs }}
+spec:
+  limits:
+    - type: Container
+      default:
+        ephemeral-storage: {{ .Values.labs.defaultDiskLimit }}
+      defaultRequest:
+        ephemeral-storage: 256Mi
 ---
 {{- if .Values.piston.enabled }}
 apiVersion: networking.k8s.io/v1
@@ -94,4 +111,37 @@ spec:
           podSelector:
             matchLabels:
               app: backend
+---
+# Piston runs privileged: it may resolve names and download language runtimes
+# from the internet, never reach the cluster, the host or private networks.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: piston-restrict-egress
+  namespace: {{ .Values.namespaces.piston }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+              - 198.18.0.0/15
 {{- end }}
