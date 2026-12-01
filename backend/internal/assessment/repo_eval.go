@@ -37,7 +37,7 @@ func (r *Repo) SaveEvaluation(ctx context.Context, attemptID string, e Evaluatio
 		   $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
 		   $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23
 		 )
-		 ON CONFLICT (attempt_id, question_id, scope) DO NOTHING`,
+		 ON CONFLICT DO NOTHING`,
 		attemptID, questionID, e.Scope,
 		nullIfZero(e.TechnicalAccuracy), nullIfZero(e.Completeness), nullIfZero(e.Communication),
 		nullIfZero(e.Clarity), nullIfZero(e.Structure), nullIfZero(e.Confidence),
@@ -194,6 +194,34 @@ func (r *Repo) GetEvaluation(ctx context.Context, attemptID string) (FullEvaluat
 	}
 
 	return fe, nil
+}
+
+// SavedQuestionResults returns the per-question evaluations an earlier run of
+// this attempt already saved, by question id, so a retry does not pay for them again.
+func (r *Repo) SavedQuestionResults(ctx context.Context, attemptID string) (map[string]EvaluationResult, error) {
+	full, err := r.GetEvaluation(ctx, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	num := func(v *float64) float64 {
+		if v == nil {
+			return 0
+		}
+		return *v
+	}
+	out := make(map[string]EvaluationResult, len(full.PerQuestion))
+	for _, e := range full.PerQuestion {
+		if e.QuestionID == nil {
+			continue
+		}
+		out[*e.QuestionID] = EvaluationResult{
+			QuestionID: *e.QuestionID, Scope: e.Scope,
+			CompositeScore: num(e.CompositeScore), ReviewRequired: e.ReviewRequired,
+			Strengths: e.Strengths, Weaknesses: e.Weaknesses, MissingConcepts: e.MissingConcepts,
+			IncorrectConcepts: e.IncorrectConcepts, Improvements: e.Improvements,
+		}
+	}
+	return out, nil
 }
 
 // ─── Skill scores ─────────────────────────────────────────────────────────────
