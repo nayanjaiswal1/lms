@@ -10,6 +10,8 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     healthCheckPath: /health
+    # Production deploys come from Jenkins; do not redeploy this on every push.
+    autoDeploy: false
     envVars:
       - key: ENV
         value: production

@@ -164,6 +164,13 @@ func applyMigration(ctx context.Context, pool *pgxpool.Pool, name string) error 
 		return fmt.Errorf("migrate: begin tx for %s: %w", name, err)
 	}
 
+	// DDL waiting for a table lock queues every later query on that table behind
+	// it. Give up and fail the deploy instead of stalling the live app.
+	if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '10s'`); err != nil {
+		_ = tx.Rollback(ctx)
+		return fmt.Errorf("migrate: set lock_timeout for %s: %w", name, err)
+	}
+
 	if _, err := tx.Exec(ctx, string(sql)); err != nil {
 		_ = tx.Rollback(ctx)
 		return fmt.Errorf("migrate: apply %s: %w", name, err)
