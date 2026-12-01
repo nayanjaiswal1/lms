@@ -1,5 +1,8 @@
 "use client";
 
+import type { Page } from "@/lib/pagination";
+import { useInfinitePage, type LoadMorePage } from "@/lib/use-infinite-page";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import Link from "next/link";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
@@ -45,7 +48,18 @@ const GROUP_MODE_LABEL: Record<(typeof GROUP_MODES)[number], string> = {
 const STANDALONE_GROUP = "__standalone";
 const HIRING_GROUP = "__hiring";
 
-export function AssessmentList({ assessments, targetGroups }: Props) {
+/** Loads further pages as the reader scrolls; filters and groups apply to what is loaded. */
+export function AssessmentList({ page, loadMore, ...props }: Omit<Props, "assessments"> & { page: Page<Assessment>; loadMore: LoadMorePage<Assessment> }) {
+  const { items, hasMore, loading, fetchNext } = useInfinitePage(page, loadMore);
+  return (
+    <>
+      <AssessmentListView {...props} assessments={items} />
+      <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
+    </>
+  );
+}
+
+function AssessmentListView({ assessments, targetGroups }: Props) {
   const [status, setStatus] = useQueryState("status", parseAsStringLiteral(STATUS_FILTERS).withDefault("all"));
   const [group, setGroup] = useQueryState("group", parseAsStringLiteral(GROUP_MODES).withDefault("course"));
 
