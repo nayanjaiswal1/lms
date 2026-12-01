@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
 	"os"
 	"sync"
@@ -185,7 +186,7 @@ func TestConsumeTx_ConcurrentRedemptionRespectsMaxRedemptions(t *testing.T) {
 // stops a second redemption by the same user even when max_redemptions
 // would otherwise allow it.
 func TestConsumeTx_SameUserTwiceIsRejected(t *testing.T) {
-	pool := testPool(t)
+	pool := testdb.New(t)
 	repo := NewRepo(pool)
 	ctx := context.Background()
 
@@ -215,6 +216,9 @@ func TestConsumeTx_SameUserTwiceIsRejected(t *testing.T) {
 		t.Fatalf("begin tx2: %v", err)
 	}
 	err = repo.ConsumeTx(ctx, tx2, couponID, userID, purchase2, 100)
+	if _, execErr := tx2.Exec(ctx, `SELECT 1`); execErr != nil {
+		t.Fatalf("transaction must stay usable after a rejected redemption: %v", execErr)
+	}
 	_ = tx2.Rollback(ctx)
 	if !errors.Is(err, ErrAlreadyUsed) {
 		t.Fatalf("expected ErrAlreadyUsed on second redemption by the same user, got %v", err)

@@ -96,3 +96,36 @@ func TestRefundingIntentIsResolvedByReversal(t *testing.T) {
 		t.Fatalf("reverse from refunding = %+v err=%v", out, err)
 	}
 }
+
+// A pack payment that failed and then succeeded on the same order is credited once.
+func TestCompletePurchase_AfterFailureCreditsOnce(t *testing.T) {
+	repo := NewRepo(testdb.New(t))
+	ctx := context.Background()
+	orgID, userID, purchaseID := seedPackPurchase(t, repo, 3)
+	// A second, still-unpaid purchase of the same pack that the gateway reported failed.
+	p, err := repo.CreatePackPurchase(ctx, PackPurchase{OrgID: orgID, UserID: userID,
+		PackID: packIDOf(t, repo, purchaseID), Sessions: 3,
+		AmountCents: 1000, Currency: "USD", Provider: "stub", ProviderRef: "ref_retry"})
+	if err != nil {
+		t.Fatalf("create purchase: %v", err)
+	}
+	if err := repo.MarkPurchaseFailed(ctx, p.ID); err != nil {
+		t.Fatalf("mark failed: %v", err)
+	}
+	for i, want := range []bool{true, false} {
+		if ok, err := repo.CompletePurchase(ctx, p.ID, "pay_retry"); err != nil || ok != want {
+			t.Fatalf("call %d: ok=%v err=%v, want %v", i, ok, err, want)
+		}
+	}
+	if bal, err := repo.CreditBalance(ctx, orgID, userID); err != nil || bal != 6 {
+		t.Fatalf("balance = %d err=%v, want 6 (3 + 3, once)", bal, err)
+	}
+}
+
+func packIDOf(t *testing.T, repo *Repo, purchaseID string) (id string) {
+	t.Helper()
+	if err := repo.pool.QueryRow(context.Background(), `SELECT pack_id FROM purchases WHERE id = $1`, purchaseID).Scan(&id); err != nil {
+		t.Fatalf("pack id: %v", err)
+	}
+	return id
+}
