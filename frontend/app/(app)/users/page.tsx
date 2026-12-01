@@ -2,7 +2,9 @@ import { notFound, redirect } from "next/navigation"
 import { Badge } from "@/components/ui/badge";
 import { getMyPermissions } from "@/lib/server/permissions"
 import { apiGet } from "@/lib/server/api"
-import { getOrgMembers, getOrgInvites } from "@/lib/orgs/server";
+import { getAllOrgMembers, getOrgInvites } from "@/lib/orgs/server";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import type { Member, OrgRole } from "@/lib/orgs/types";
 import { PERMISSIONS } from "@/lib/auth/permission-codes"
 import ROUTES from "@/lib/routes"
@@ -12,6 +14,8 @@ import { AddPeoplePanel } from "@/app/(app)/users/add-people-panel";
 import { InviteList } from "@/app/(app)/users/invite-list";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { PageHeader } from "@/components/shared/page-header";
+
+const USERS_PAGE_SIZE = 100
 
 // Merges the two permission-gated fetches below into one row per person —
 // `members` carries org role/invite data (MANAGE_ORG), `users` carries RBAC
@@ -62,7 +66,7 @@ function mergeUsers(members: Member[], users: UserSummary[]): MergedUser[] {
 export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string }>
+  searchParams: Promise<{ search?: string; page?: string }>
 }) {
   const myPerms = await getMyPermissions()
   const canViewMembers = myPerms.includes(PERMISSIONS.ADMIN.VIEW_MEMBERS)
@@ -73,29 +77,34 @@ export default async function UsersPage({
   const orgId = await getCurrentOrgId()
   if (!orgId) redirect(ROUTES.ORG_SELECT)
 
-  const { search } = await searchParams
+  const { search, page } = await searchParams
+  const pageNumber = Math.max(1, Math.trunc(Number(page)) || 1)
   const query = search?.trim() ?? ""
   const qs = query ? `&search=${encodeURIComponent(query)}` : ""
 
   const [usersData, orgData] = await Promise.all([
     canViewMembers
       ? Promise.all([
-          apiGet<{ users: UserSummary[]; total: number; grantable_org_roles: OrgRole[] }>(`/api/admin/rbac/users?limit=100${qs}`),
+          apiGet<{ users: UserSummary[]; total: number; grantable_org_roles: OrgRole[] }>(`/api/admin/rbac/users?limit=${USERS_PAGE_SIZE}&offset=${(pageNumber - 1) * USERS_PAGE_SIZE}${qs}`),
           apiGet<{ roles: RoleOption[] }>(`/api/admin/rbac/roles?limit=100&active=true`),
         ])
       : null,
-    canManageMembers ? Promise.all([getOrgMembers(orgId), getOrgInvites(orgId)]) : null,
+    canManageMembers ? Promise.all([getAllOrgMembers(orgId), getOrgInvites(orgId)]) : null,
   ])
 
   const users = usersData?.[0].users ?? []
   const grantableOrgRoles = usersData?.[0].grantable_org_roles ?? []
   const roles = usersData?.[1].roles ?? []
-  const memberPage = orgData?.[0]
+  const members = orgData?.[0] ?? []
+  const total = usersData?.[0].total ?? 0
+  const pageCount = Math.max(1, Math.ceil(total / USERS_PAGE_SIZE))
+  const pageHref = (n: number) => `?${new URLSearchParams({ ...(query ? { search: query } : {}), page: String(n) })}`
   const invitePage = orgData?.[1]
   const pendingCount = invitePage
     ? invitePage.invites.filter((inv) => inv.accepted_at === null && inv.revoked_at === null).length
     : 0
-  const mergedUsers = mergeUsers(memberPage?.members ?? [], users)
+  // Members the directory does not list are appended only when it lists nobody (no view_members).
+  const mergedUsers = mergeUsers(members, users).slice(0, usersData ? users.length : undefined)
 
   return (
     <div className="page-container">
@@ -134,6 +143,23 @@ export default async function UsersPage({
               </div>
             ) : (
               <UserTable grantableOrgRoles={grantableOrgRoles} orgId={orgId} users={mergedUsers} />
+            )}
+            {pageCount > 1 && (
+              <nav aria-label="Pages" className="flex items-center justify-center gap-3 pt-4">
+                {pageNumber > 1 && (
+                  <Button asChild variant="outline">
+                    <Link href={pageHref(pageNumber - 1)}>Previous</Link>
+                  </Button>
+                )}
+                <p className="text-sm text-muted-foreground">
+                  Page {pageNumber} of {pageCount} · {total} users
+                </p>
+                {pageNumber < pageCount && (
+                  <Button asChild variant="outline">
+                    <Link href={pageHref(pageNumber + 1)}>Next</Link>
+                  </Button>
+                )}
+              </nav>
             )}
           </section>
         </div>
