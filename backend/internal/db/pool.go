@@ -3,21 +3,44 @@ package db
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/metrics"
 )
 
-// Connect creates and returns a validated pgxpool using the given databaseURL.
-// Applies production-safe connection pool limits.
-func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
+const (
+	defaultMaxConns = 25
+	// defaultStatementTimeout stops one runaway query from holding a connection
+	// forever. Override with ?statement_timeout=<ms> in the database URL.
+	defaultStatementTimeout = "60000"
+)
+
+// poolConfig parses databaseURL; pool_max_conns and statement_timeout set there
+// win over the defaults.
+func poolConfig(databaseURL string) (*pgxpool.Config, error) {
 	cfg, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("db: parse config: %w", err)
 	}
+	if !strings.Contains(databaseURL, "pool_max_conns") {
+		cfg.MaxConns = defaultMaxConns
+	}
+	if _, ok := cfg.ConnConfig.RuntimeParams["statement_timeout"]; !ok {
+		cfg.ConnConfig.RuntimeParams["statement_timeout"] = defaultStatementTimeout
+	}
+	return cfg, nil
+}
 
-	cfg.MaxConns = 25
+// Connect creates and returns a validated pgxpool using the given databaseURL.
+// Applies production-safe connection pool limits.
+func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
+	cfg, err := poolConfig(databaseURL)
+	if err != nil {
+		return nil, err
+	}
+
 	cfg.MinConns = 2
 	cfg.MaxConnLifetime = time.Hour
 	cfg.MaxConnIdleTime = 30 * time.Minute
