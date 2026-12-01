@@ -2,12 +2,12 @@ package handlers
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"net/smtp"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/assessment"
@@ -15,7 +15,6 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/mindforge/backend/internal/mailer"
 )
 
 // GroupImportPayload is the JSON payload stored in jobs.payload for
@@ -151,7 +150,7 @@ func (h *GroupImportHandler) processInvitees(ctx context.Context, orgID, groupID
 		if !ok {
 			continue
 		}
-		h.sendImportInviteEmail(email, fullNames[email], token, groupName)
+		h.queueImportInviteEmail(ctx, orgID, email, fullNames[email], token, groupName)
 		if alreadyInvited[email] {
 			resentEmails = append(resentEmails, email)
 		} else {
@@ -167,14 +166,14 @@ func (h *GroupImportHandler) processInvitees(ctx context.Context, orgID, groupID
 	}
 }
 
-// sendImportInviteEmail delivers the group invite email for a bulk-imported
-// student. Non-fatal: the invitation row exists regardless and can be
-// resent manually from the group invitations list.
-func (h *GroupImportHandler) sendImportInviteEmail(to, name, token, groupName string) {
+// queueImportInviteEmail queues the invite for a bulk-imported student on the
+// email.send job, which has the timeouts, retries and quota. Non-fatal: the
+// invitation row exists regardless and can be resent from the group page.
+func (h *GroupImportHandler) queueImportInviteEmail(ctx context.Context, orgID, to, name, token, groupName string) {
 	if !h.cfg.IsProd() {
 		// The token value is never logged: logs are routinely copied into
 		// tickets and chat, and an invite token is a credential.
-		slog.Info("DEV EMAIL: group import invite suppressed (dev)", "to", to, "group", groupName)
+		slog.Info("DEV EMAIL: group import invite suppressed (dev)", "group", groupName)
 		return
 	}
 
@@ -183,31 +182,24 @@ func (h *GroupImportHandler) sendImportInviteEmail(to, name, token, groupName st
 		greeting = "Hi " + strings.SplitN(name, " ", 2)[0]
 	}
 	link := h.cfg.FrontendURL + "/invitations/accept?token=" + token
-	subject := fmt.Sprintf("You've been invited to join %s on MindForge", groupName)
-	body := greeting + ",\n\n" +
-		"You've been added to \"" + groupName + "\" on MindForge.\n\n" +
-		"Click the link below to accept your invitation:\n\n" + link + "\n\n" +
-		"This invitation expires in 7 days. If you did not expect this email, no action is needed."
-
-	// The Brevo API path is used when configured — needed on hosts that block
-	// outbound SMTP ports (e.g. Render's free tier; see mailer.BrevoAPISender).
-	if h.cfg.BrevoAPIKey != "" {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		defer cancel()
-		if err := mailer.SendViaBrevoAPI(ctx, h.cfg.BrevoAPIKey, h.cfg.EmailFrom, h.cfg.EmailFromName, to, subject, body); err != nil {
-			slog.Warn("handlers.group_import: send invite email", "to", to, "group", groupName, "error", err)
-		}
+	payload, err := json.Marshal(EmailPayload{Type: emailTypeNotification, To: to, ToName: name, TemplateData: map[string]any{
+		"subject": fmt.Sprintf("You've been invited to join %s on MindForge", groupName),
+		"body": greeting + ",\n\n" +
+			"You've been added to \"" + groupName + "\" on MindForge.\n\n" +
+			"Click the link below to accept your invitation:\n\n" + link + "\n\n" +
+			"This invitation expires in 7 days. If you did not expect this email, no action is needed.",
+	}})
+	if err != nil {
+		slog.ErrorContext(ctx, "handlers.group_import: marshal invite email", "group", groupName, "error", err)
 		return
 	}
-
-	addr := h.cfg.SMTPHost + ":" + h.cfg.SMTPPort
-	var smtpAuth smtp.Auth
-	if h.cfg.SMTPUser != "" {
-		smtpAuth = smtp.PlainAuth("", h.cfg.SMTPUser, h.cfg.SMTPPass, h.cfg.SMTPHost)
-	}
-
-	msg := buildInviteMessage(h.cfg.EmailFromHeader(), to, subject, body)
-	if err := smtp.SendMail(addr, smtpAuth, h.cfg.EmailFrom, []string{to}, []byte(msg)); err != nil {
-		slog.Warn("handlers.group_import: send invite email", "to", to, "group", groupName, "error", err)
+	tokenHash := sha256.Sum256([]byte(token))
+	if _, err := h.pool.Exec(ctx,
+		`INSERT INTO jobs (handler, status, priority, payload, idempotency_key, org_id)
+		 VALUES ($1, 'queued', $2, $3, $4, $5)
+		 ON CONFLICT (idempotency_key) DO NOTHING`,
+		HandlerEmailSend, jobs.PriorityHigh, payload, "group_invite:"+hex.EncodeToString(tokenHash[:]), orgID,
+	); err != nil {
+		slog.ErrorContext(ctx, "handlers.group_import: queue invite email", "group", groupName, "error", err)
 	}
 }
