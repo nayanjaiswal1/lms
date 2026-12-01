@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { Download, ListChecks } from "lucide-react";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function CourseRevisionPage({ params }: Props) {
   const { slug } = await params;
-  const course = await getCourseDetailBySlug(slug).catch(() => null);
+  const course = await getCourseDetailBySlug(slug).catch(nullIfMissing);
   if (!course) notFound();
   if (!course.is_enrolled) redirect(ROUTES.course(slug));
 

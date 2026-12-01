@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/mindforge/backend/internal/usertz"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -219,9 +220,16 @@ func (r *Repo) CreateEntryTx(ctx context.Context, tx pgx.Tx, userID string, req 
 }
 
 func createEntry(ctx context.Context, db dbtx, userID string, req CreateEntryRequest) (Entry, error) {
+	if req.EntryDate == nil {
+		today, err := usertz.Today(ctx, db, userID)
+		if err != nil {
+			return Entry{}, fmt.Errorf("entries: create entry: %w", err)
+		}
+		req.EntryDate = &today
+	}
 	row := db.QueryRow(ctx,
 		`INSERT INTO entries (user_id, entry_type, entry_date, category, subcategory, title, content, path_id)
-		 SELECT $1, 'journal', COALESCE($2::date, CURRENT_DATE), $3, $4, $5, $6, $7::uuid
+		 SELECT $1, 'journal', $2::date, $3, $4, $5, $6, $7::uuid
 		  WHERE $7::uuid IS NULL OR EXISTS (SELECT 1 FROM user_paths WHERE user_id = $1 AND path_id = $7::uuid)
 		 ON CONFLICT DO NOTHING
 		 RETURNING `+entryColumns,
@@ -238,7 +246,7 @@ func createEntry(ctx context.Context, db dbtx, userID string, req CreateEntryReq
 	// index swallowed a repeat (return the entry already stored).
 	existing, err := scanEntry(db.QueryRow(ctx,
 		`SELECT `+entryColumns+` FROM entries
-		  WHERE entry_type = 'journal' AND user_id = $1 AND entry_date = COALESCE($2::date, CURRENT_DATE)
+		  WHERE entry_type = 'journal' AND user_id = $1 AND entry_date = $2::date
 		    AND category = $3 AND body_fp = content_fingerprint($4 || E'\n' || $5)`,
 		userID, req.EntryDate, req.Category, req.Title, req.Content))
 	if err != nil {

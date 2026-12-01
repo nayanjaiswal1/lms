@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/mindforge/backend/internal/usertz"
 	"log/slog"
 	"strconv"
 	"time"
@@ -104,35 +105,29 @@ func (r *Repo) UpdateUserLevel(ctx context.Context, userID string, level UserLev
 	return nil
 }
 
-// UpdateDailyStreak increments current_streak_days on the first XP event of each
-// calendar day. Subsequent events on the same day are no-ops. A gap of more than
-// one day resets the streak to 1. Returns the new streak value.
+// UpdateDailyStreak counts the user's current day into the streak: unchanged if
+// already counted, +1 after the previous day, otherwise back to 1. Days are cut
+// in the user's timezone. Returns the new streak value.
 func (r *Repo) UpdateDailyStreak(ctx context.Context, userID string) (int, error) {
+	today, err := usertz.Today(ctx, r.pool, userID)
+	if err != nil {
+		return 0, fmt.Errorf("rewards: update daily streak: %w", err)
+	}
 	var newStreak int
-	err := r.pool.QueryRow(ctx, `
-		WITH today_count AS (
-			SELECT COUNT(*) AS cnt
-			FROM xp_events
-			WHERE user_id = $1 AND created_at::date = current_date
-		),
-		had_yesterday AS (
-			SELECT EXISTS(
-				SELECT 1 FROM xp_events
-				WHERE user_id = $1 AND created_at::date = current_date - 1
-			) AS val
-		)
+	// >= : after a timezone change the stored day can be ahead of today.
+	if err := r.pool.QueryRow(ctx, `
 		UPDATE user_stats
 		SET current_streak_days = CASE
-			WHEN (SELECT cnt FROM today_count) > 1      THEN current_streak_days
-			WHEN (SELECT val FROM had_yesterday)        THEN current_streak_days + 1
+			WHEN last_active_date >= $2::date    THEN current_streak_days
+			WHEN last_active_date = $2::date - 1 THEN current_streak_days + 1
 			ELSE 1
 		END,
+		last_active_date = GREATEST(last_active_date, $2::date),
 		updated_at = now()
 		WHERE user_id = $1
 		RETURNING current_streak_days`,
-		userID,
-	).Scan(&newStreak)
-	if err != nil {
+		userID, today,
+	).Scan(&newStreak); err != nil {
 		return 0, fmt.Errorf("rewards: update daily streak: %w", err)
 	}
 	return newStreak, nil

@@ -16,6 +16,9 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+// cronKeyPrefix starts the idempotency key of a dispatched cron firing.
+const cronKeyPrefix = "cron:"
+
 // CronJobDef describes a recurring system job managed by the Scheduler.
 type CronJobDef struct {
 	Handler   string
@@ -187,7 +190,7 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 			timeoutMS = 30000
 		}
 
-		_, enqErr := Enqueue(ctx, s.pool, s.registry, EnqueueParams{
+		template, enqErr := Enqueue(ctx, s.pool, s.registry, EnqueueParams{
 			Handler:   def.Handler,
 			Priority:  def.Priority,
 			Payload:   nil,
@@ -199,6 +202,10 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 		})
 		if enqErr != nil && !errors.Is(enqErr, ErrDuplicateKey) {
 			return fmt.Errorf("scheduler: enqueue initial cron %q: %w", def.Handler, enqErr)
+		}
+
+		if err := SetNextCronRun(ctx, s.pool, template.ID, firstNext); err != nil {
+			return fmt.Errorf("scheduler: set first cron run %q: %w", def.Handler, err)
 		}
 
 		slog.Info("scheduler: cron registered",
@@ -248,7 +255,17 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 		timeoutMS = 30000
 	}
 
+	// Keyed on the due time: two leaders, or a crash before next_run_at is saved,
+	// cannot queue the same firing twice.
+	due := now.Truncate(time.Minute)
+	if nextRunAt != nil {
+		due = *nextRunAt
+	}
+	key := fmt.Sprintf("%s%s:%d", cronKeyPrefix, def.Handler, due.Unix())
+
 	_, enqErr := Enqueue(ctx, s.pool, s.registry, EnqueueParams{
+		IdempotencyKey: &key,
+
 		Handler:   def.Handler,
 		Priority:  def.Priority,
 		Payload:   nil,

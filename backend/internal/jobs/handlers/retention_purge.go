@@ -38,6 +38,13 @@ func NewRetentionPurgeHandler(pool *pgxpool.Pool, cfg *config.Config) *Retention
 // response can be replayed; clients retry within minutes, not days.
 const idempotencyKeyRetentionDays = 2
 
+// Finished queue rows (and, by cascade, their runs). Dead jobs are kept longer
+// for the admin console.
+const (
+	finishedJobRetentionDays = 30
+	deadJobRetentionDays     = 90
+)
+
 // retentionSteps builds the enabled purge steps from cfg. Expired MCP tokens
 // have no window: they are useless once past expires_at. mcp_connections
 // (revoked, or refresh token expired) are kept for the audit window first.
@@ -65,6 +72,16 @@ func retentionSteps(cfg *config.Config) []retentionStep {
 			           OR refresh_token_expires_at < now() - make_interval(days => $1)`},
 		{name: "idempotency_keys", days: idempotencyKeyRetentionDays, needsWindow: true,
 			query: `DELETE FROM idempotency_keys WHERE created_at` + olderThan},
+		// ponytail: keyed rows other than cron firings stay, because their key is what
+		// stops a one-time job from running again; add per-key windows if they pile up.
+		{name: "finished_jobs", days: finishedJobRetentionDays, needsWindow: true,
+			query: `DELETE FROM jobs WHERE status IN ('success', 'cancelled') AND job_type <> 'cron'
+			        AND (idempotency_key IS NULL OR idempotency_key LIKE 'cron:%')
+			        AND updated_at` + olderThan},
+		{name: "dead_jobs", days: deadJobRetentionDays, needsWindow: true,
+			query: `DELETE FROM jobs WHERE status = 'dead' AND job_type <> 'cron'
+			        AND (idempotency_key IS NULL OR idempotency_key LIKE 'cron:%')
+			        AND updated_at` + olderThan},
 		{name: "mcp_tokens", days: 1,
 			query: `DELETE FROM auth_tokens WHERE purpose IN ('mcp_auth_code', 'mcp_access_token') AND expires_at < now()`},
 		// content_embeddings has no foreign key (source_id points at one of three tables), so rows whose source

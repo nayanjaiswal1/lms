@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { notFound, redirect, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { entriesToPage, withCursor, type Page } from "@/lib/pagination";
 import { forwardSetCookies } from "@/lib/server/set-cookie";
@@ -99,6 +99,16 @@ export class BackendUnavailableError extends Error {
 }
 
 const UNAVAILABLE_STATUSES = new Set([502, 503, 504]);
+
+/**
+ * `.catch(nullIfMissing)` for a page's main record: null means "show 404".
+ * Redirects, notFound() and an unreachable backend still propagate.
+ */
+export function nullIfMissing(err: unknown): null {
+  unstable_rethrow(err);
+  if (err instanceof BackendUnavailableError) throw err;
+  return null;
+}
 
 async function fetchData<T>(method: "GET" | "POST", path: string, payload?: unknown): Promise<T> {
   // authHeaders() reads cookies(), which marks the render dynamic. It must run before

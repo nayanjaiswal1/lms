@@ -121,7 +121,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		{Prefix: "/oauth/register", Bucket: "oauth-register", Max: cfg.OAuthRegisterRateLimitMax, Window: cfg.OAuthRegisterRateLimitWindow},
 		{Prefix: "/oauth/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/mcp/public", Bucket: "mcp-public", Max: cfg.PublicMCPRateLimitMax, Window: cfg.PublicRateLimitWindow},
-		{Prefix: "/mcp", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
+		// Shared by everyone behind one AI vendor's addresses; the tight limit is per connection (mcpconnect).
+		{Prefix: "/mcp", Bucket: "mcp", Max: cfg.PublicRateLimitMax * 10, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/p/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/public/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/calendar/events.ics", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
@@ -140,6 +141,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	}
 	// Bare path for k8s probes (backend.yaml), which hit the pod directly, bypassing the gateway.
 	r.Get("/health", healthHandler)
+	// Readiness also needs the database. Redis is left out on purpose: with one
+	// replica, failing here on a Redis blip would take the whole site down.
+	r.Get("/ready", readyHandler(pool.Ping))
 	// Same handler under /api so it's reachable from outside the cluster too: the gateway only
 	// forwards /api, /oauth, /.well-known and /mcp to the backend (httproute.yaml) — a bare /health
 	// request falls through to the frontend's catch-all "/" route and never reaches this handler.

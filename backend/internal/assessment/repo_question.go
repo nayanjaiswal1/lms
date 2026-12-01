@@ -211,7 +211,7 @@ func (r *Repo) ListQuestions(ctx context.Context, orgID string, f QuestionFilter
 		`SELECT id, org_id, category_id, type, title, difficulty, default_points,
 		        tags, status, current_version, created_by, created_at, updated_at
 		 FROM questions WHERE %s
-		 ORDER BY updated_at DESC
+		 ORDER BY updated_at DESC, id
 		 LIMIT $%d OFFSET $%d`, where, len(args)-1, len(args))
 
 	rows, err := r.pool.Query(ctx, query, args...)

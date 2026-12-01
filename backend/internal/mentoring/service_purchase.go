@@ -491,6 +491,10 @@ func (s *Service) confirmPurchase(ctx context.Context, p Purchase, paymentRef, e
 			return nil
 		}
 
+		if p.CouponID != nil && completed.CouponID == nil {
+			slog.Error("mentoring: recovered payment's coupon is held by another checkout, redemption not recorded",
+				"purchase_id", completed.ID, "coupon_id", *p.CouponID)
+		}
 		if completed.CouponID != nil {
 			if cErr := s.coupons.ConsumeTx(ctx, tx, *completed.CouponID, completed.UserID, completed.ID, completed.DiscountCents); cErr != nil {
 				if errors.Is(cErr, coupons.ErrExhausted) || errors.Is(cErr, coupons.ErrAlreadyUsed) {

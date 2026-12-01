@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
 import { getPracticeSession } from "@/lib/server/practice";
 import { PracticeQuestion } from "@/components/practice/practice-question";
@@ -10,7 +11,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { sessionId } = await params;
-  const session = await getPracticeSession(sessionId).catch(() => null);
+  const session = await getPracticeSession(sessionId).catch(nullIfMissing);
   if (!session) return { title: "Practice" };
   return { title: `${session.technology} practice` };
 }
@@ -19,7 +20,7 @@ export default async function PracticeSessionPage({ params, searchParams }: Prop
   const { sessionId } = await params;
   const { q } = await searchParams;
 
-  const session = await getPracticeSession(sessionId).catch(() => null);
+  const session = await getPracticeSession(sessionId).catch(nullIfMissing);
   if (!session) notFound();
 
   const items = session.items ?? [];

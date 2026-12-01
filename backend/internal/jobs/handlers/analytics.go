@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -15,13 +14,6 @@ import (
 // pgErrUndefinedTable is the PostgreSQL error code for "relation does not exist".
 const pgErrUndefinedTable = "42P01"
 
-// AnalyticsPayload is the JSON payload for analytics.task jobs.
-type AnalyticsPayload struct {
-	// Date is a YYYY-MM-DD string for the daily rollup. Empty string skips the
-	// rollup and only performs the cleanup pass.
-	Date string `json:"date"`
-}
-
 // AnalyticsHandler implements jobs.Handler for HandlerAnalytics jobs.
 type AnalyticsHandler struct {
 	pool *pgxpool.Pool
@@ -32,57 +24,9 @@ func NewAnalyticsHandler(pool *pgxpool.Pool) *AnalyticsHandler {
 	return &AnalyticsHandler{pool: pool}
 }
 
-// Handle runs the optional daily rollup (when Date is set) and always runs the
-// expired-token cleanup pass.
-func (h *AnalyticsHandler) Handle(ctx context.Context, job jobs.Job) error {
-	var p AnalyticsPayload
-	if err := json.Unmarshal(job.Payload, &p); err != nil {
-		return fmt.Errorf("handlers.analytics: unmarshal payload: %w", err)
-	}
-
-	if p.Date != "" {
-		if err := h.runDailyRollup(ctx, p.Date); err != nil {
-			return err
-		}
-	}
-
+// Handle runs the periodic cleanup pass.
+func (h *AnalyticsHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	return h.runCleanup(ctx)
-}
-
-// runDailyRollup aggregates assessment attempt counts by org for the given date
-// and upserts them into analytics_summaries. If that table does not exist yet
-// (migration not yet applied), the step is skipped with a warning — the cleanup
-// still runs. Each metric is upserted atomically; the INSERT … ON CONFLICT
-// is idempotent so re-running for the same date is safe.
-func (h *AnalyticsHandler) runDailyRollup(ctx context.Context, date string) error {
-	_, err := h.pool.Exec(ctx,
-		`INSERT INTO analytics_summaries (date, org_id, metric_key, value, created_at)
-		 SELECT
-		   $1::date,
-		   aa.org_id,
-		   'assessment_attempts',
-		   COUNT(*),
-		   NOW()
-		 FROM assessment_attempts aa
-		 WHERE DATE(aa.created_at) = $1::date
-		 GROUP BY aa.org_id
-		 ON CONFLICT (date, org_id, metric_key) DO UPDATE
-		   SET value = EXCLUDED.value, updated_at = NOW()`,
-		date,
-	)
-	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == pgErrUndefinedTable {
-			slog.WarnContext(ctx, "handlers.analytics: analytics_summaries table does not exist yet, skipping rollup",
-				"date", date,
-				"hint", "apply the analytics_summaries migration to enable this rollup")
-			return nil
-		}
-		return fmt.Errorf("handlers.analytics: rollup assessment_attempts (%s): %w", date, err)
-	}
-
-	slog.InfoContext(ctx, "handlers.analytics: daily rollup complete", "date", date)
-	return nil
 }
 
 // runCleanup deletes expired rows from the auth token tables.
@@ -107,9 +51,9 @@ func (h *AnalyticsHandler) runCleanup(ctx context.Context) error {
 		},
 		{
 			table: "captures (stale processing)",
-			query: `UPDATE captures SET status = failed, processed_at = NOW(),
-				error_message = Processing was interrupted. You can retry from the inbox.
-				WHERE status = processing AND COALESCE(claimed_at, created_at) < NOW() - INTERVAL 15 minutes`,
+			query: `UPDATE captures SET status = 'failed', processed_at = NOW(),
+				error_message = 'Processing was interrupted. You can retry from the inbox.'
+				WHERE status = 'processing' AND COALESCE(claimed_at, created_at) < NOW() - INTERVAL '15 minutes'`,
 		},
 		{
 			table: "device_accounts",

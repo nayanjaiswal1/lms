@@ -32,3 +32,12 @@ func Location(ctx context.Context, q Querier, userID string) (*time.Location, er
 	}
 	return loc, nil
 }
+
+// Today returns the current date (YYYY-MM-DD) where userID is.
+func Today(ctx context.Context, q Querier, userID string) (string, error) {
+	loc, err := Location(ctx, q, userID)
+	if err != nil {
+		return "", err
+	}
+	return time.Now().In(loc).Format(time.DateOnly), nil
+}
