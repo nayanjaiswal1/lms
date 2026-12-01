@@ -140,7 +140,7 @@ type submitPublicAttemptRequest struct {
 	Answers json.RawMessage `json:"answers"`
 }
 
-// SubmitPublicAttempt grades MCQ answers and marks the session complete.
+// SubmitPublicAttempt grades the answers and marks the session complete.
 // POST /api/p/{code}/submit with X-Attempt-Token
 func (h *Handler) SubmitPublicAttempt(w http.ResponseWriter, r *http.Request) {
 	code := httputil.URLParam(r, "code")
@@ -183,16 +183,11 @@ func (h *Handler) SubmitPublicAttempt(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"score":        att.Score,
-		"max_score":    att.MaxScore,
-		"percentage":   att.Percentage,
-		"passed":       att.Passed,
-		"duration_sec": att.DurationSec,
-	})
+	httputil.WriteJSON(w, http.StatusOK, publicResultBody(att, a.ShowResults))
 }
 
-// GetPublicResult returns the scored result for a candidate session.
+// GetPublicResult returns a submitted candidate session, scored only when the
+// test shows results.
 // GET /api/p/{code}/result with X-Attempt-Token
 func (h *Handler) GetPublicResult(w http.ResponseWriter, r *http.Request) {
 	a, err := h.repo.GetAssessmentByShortCode(r.Context(), httputil.URLParam(r, "code"))
@@ -213,15 +208,26 @@ func (h *Handler) GetPublicResult(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusConflict, "Test has not been submitted yet.")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"name":         att.Name,
-		"score":        att.Score,
-		"max_score":    att.MaxScore,
-		"percentage":   att.Percentage,
-		"passed":       att.Passed,
+	body := publicResultBody(att, a.ShowResults)
+	body["name"] = att.Name
+	body["submitted_at"] = att.SubmittedAt
+	httputil.WriteJSON(w, http.StatusOK, body)
+}
+
+// publicResultBody is what a candidate may see of a submitted attempt. The
+// score and verdict are omitted entirely unless the test shows results.
+func publicResultBody(att PublicAttempt, showResults bool) map[string]any {
+	body := map[string]any{
+		"show_results": showResults,
 		"duration_sec": att.DurationSec,
-		"submitted_at": att.SubmittedAt,
-	})
+	}
+	if showResults {
+		body["score"] = att.Score
+		body["max_score"] = att.MaxScore
+		body["percentage"] = att.Percentage
+		body["passed"] = att.Passed
+	}
+	return body
 }
 
 // validatePublicCandidate bounds and checks the candidate's self-reported
