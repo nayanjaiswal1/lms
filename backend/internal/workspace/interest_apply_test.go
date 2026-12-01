@@ -4,29 +4,19 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/redis/go-redis/v9"
-
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/redis/go-redis/v9"
 )
 
 func TestApplyDuplicateWithdraw(t *testing.T) {
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatalf("connect: %v", err)
-	}
-	t.Cleanup(pool.Close)
+	pool := testdb.New(t)
 
 	sfx := time.Now().UnixNano()
 	var orgID, ownerID, applicantID, projectID string
