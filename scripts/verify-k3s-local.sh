@@ -74,8 +74,15 @@ success "The Kubernetes API advertises only node addresses."
 # size limit" BEFORE a student does, not after.
 if [[ "$SYSBOX_READY" == true ]]; then
   SYSBOX_IMAGE="${LABS_IMAGE_REGISTRY}/mindforge/lab-docker-sysbox:27"
+  # sysbox has failed to kill this pod (FailedKillPod), and a plain delete then
+  # waits forever with every later deploy queued behind it. Force it after 60s.
+  delete_test_pod() {
+    timeout 60 kubectl delete pod sysbox-e2e-test -n mindforge-labs --ignore-not-found --now &>/dev/null && return 0
+    warn "sysbox-e2e-test did not terminate; force-deleting. Its container may still be running: sudo crictl ps -a --name sandbox"
+    timeout 30 kubectl delete pod sysbox-e2e-test -n mindforge-labs --ignore-not-found --force --grace-period=0 &>/dev/null       || error "could not delete pod sysbox-e2e-test in mindforge-labs"
+  }
   info "End-to-end nested-docker smoke test (${SYSBOX_IMAGE}, pulled via registry — the real path a student's session takes)..."
-  kubectl delete pod sysbox-e2e-test -n mindforge-labs --ignore-not-found --now &>/dev/null
+  delete_test_pod
   cat <<EOF | kubectl apply -f - >/dev/null
 apiVersion: v1
 kind: Pod
@@ -113,7 +120,7 @@ EOF
   done
   if [[ "$scheduled" != true ]]; then
     kubectl describe pod sysbox-e2e-test -n mindforge-labs || true
-    kubectl delete pod sysbox-e2e-test -n mindforge-labs --ignore-not-found --now &>/dev/null
+    delete_test_pod
     error "Nested-docker test Pod never reached Running — see events above (common cause: no node labeled mindforge.io/sysbox=true)."
   fi
   # Same readiness check the actual course content uses (the docker course
@@ -122,10 +129,10 @@ EOF
   # the outer Pod scheduled.
   docker_ready=false
   for i in $(seq 1 70); do
-    kubectl exec sysbox-e2e-test -n mindforge-labs -- docker info &>/dev/null && { docker_ready=true; break; }
+    timeout 10 kubectl exec sysbox-e2e-test -n mindforge-labs -- docker info &>/dev/null && { docker_ready=true; break; }
     sleep 1
   done
-  kubectl delete pod sysbox-e2e-test -n mindforge-labs --ignore-not-found --now &>/dev/null
+  delete_test_pod
   [[ "$docker_ready" == true ]] || error "Nested dockerd never came up inside the sysbox Pod — the docker course would still fail for students."
   success "Nested-docker lab verified end-to-end — the docker course actually works."
 else
