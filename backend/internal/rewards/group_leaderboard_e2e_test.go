@@ -3,35 +3,19 @@ package rewards
 import (
 	"context"
 	"fmt"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/mindforge/backend/internal/testredis"
 	"github.com/redis/go-redis/v9"
 )
 
-// testRedis connects to TEST_REDIS_URL (falling back to the local dev
-// instance) — GetUserRank always calls into rdb first, so a real client is
-// needed even for the pure-DB-fallback assertions here.
 func testRedis(t *testing.T) *redis.Client {
 	t.Helper()
-	url := os.Getenv("TEST_REDIS_URL")
-	if url == "" {
-		url = "redis://localhost:6379/0"
-	}
-	opts, err := redis.ParseURL(url)
-	if err != nil {
-		t.Fatalf("parse redis url: %v", err)
-	}
-	rdb := redis.NewClient(opts)
-	if err := rdb.Ping(context.Background()).Err(); err != nil {
-		t.Skipf("redis not reachable at %s: %v", url, err)
-	}
-	t.Cleanup(func() { rdb.Close() })
-	return rdb
+	return testredis.New(t)
 }
 
 // groupLBFixture seeds Class 10 -> Section A / Section B, one student per
