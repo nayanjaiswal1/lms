@@ -111,6 +111,8 @@ jobs:
       - run: bun run type-check
       - run: bun run lint
       - run: bun run test
+      # Only a production build catches Next.js rules such as an error boundary missing "use client".
+      - run: bun run build
       - name: knip
         run: bun x --package knip@6.44.1 knip --no-config-hints
       - if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.deps == 'true' }}
