@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/mindforge/backend/internal/usertz"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -81,11 +82,15 @@ func collectCards(rows pgx.Rows) ([]Card, error) {
 // days plus weighted lapse count, then lowest ease factor. Not capped; the
 // review UI decides how many to show.
 func (r *Repo) GetDueCards(ctx context.Context, userID string) ([]Card, error) {
+	today, err := usertz.Today(ctx, r.pool, userID)
+	if err != nil {
+		return nil, fmt.Errorf("srs: get due cards: %w", err)
+	}
 	rows, err := r.pool.Query(ctx,
 		cardSelect+`
-		 WHERE c.user_id = $1 AND c.subject_type = 'card' AND c.due_at::date <= CURRENT_DATE
-		 ORDER BY (CURRENT_DATE - c.due_at::date) + $2 * lapses.n DESC, c.ease_factor ASC`,
-		userID, lapseWeight)
+		 WHERE c.user_id = $1 AND c.subject_type = 'card' AND c.due_at::date <= $3::date
+		 ORDER BY ($3::date - c.due_at::date) + $2 * lapses.n DESC, c.ease_factor ASC`,
+		userID, lapseWeight, today)
 	if err != nil {
 		return nil, fmt.Errorf("srs: get due cards: %w", err)
 	}
@@ -111,11 +116,15 @@ func (r *Repo) GetStrugglingCards(ctx context.Context, userID string) ([]Card, e
 // before the LIMIT; filtering GetDueCards' results in Go instead would
 // starve a source_type behind whichever cards sort first.
 func (r *Repo) GetDueCardsBySource(ctx context.Context, userID, sourceType string) ([]Card, error) {
+	today, err := usertz.Today(ctx, r.pool, userID)
+	if err != nil {
+		return nil, fmt.Errorf("srs: get due cards by source: %w", err)
+	}
 	rows, err := r.pool.Query(ctx,
 		cardSelect+`
-		 WHERE c.user_id = $1 AND c.subject_type = 'card' AND c.source_type = $2 AND c.due_at::date <= CURRENT_DATE
+		 WHERE c.user_id = $1 AND c.subject_type = 'card' AND c.source_type = $2 AND c.due_at::date <= $3::date
 		 ORDER BY c.due_at
-		 LIMIT 20`, userID, sourceType)
+		 LIMIT 20`, userID, sourceType, today)
 	if err != nil {
 		return nil, fmt.Errorf("srs: get due cards by source: %w", err)
 	}
@@ -202,7 +211,7 @@ func DeleteUnreviewedByAnnotationTx(ctx context.Context, tx pgx.Tx, annotationID
 // scheduling change while losing the history row on failure. nextDue is a
 // YYYY-MM-DD string; quality is the raw SM-2 grade in [0, 3]; attempt
 // (already Normalized) is stored beside it.
-func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInterval, newReps int, newEF float64, nextDue string, quality int, attempt Attempt) error {
+func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInterval, newReps int, newEF float64, nextDue, today string, quality int, attempt Attempt) error {
 	tag, err := r.pool.Exec(ctx,
 		`WITH upd AS (
 		   UPDATE srs_items
@@ -215,11 +224,11 @@ func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInte
 		   RETURNING id, user_id
 		 )
 		 INSERT INTO completions (user_id, subject_type, subject_id, occurred_on, metadata)
-		 SELECT user_id, 'srs_item', id::text, CURRENT_DATE,
+		 SELECT user_id, 'srs_item', id::text, $9::date,
 		        jsonb_build_object('quality', $6::int, 'interval_days', $2::int, 'ease_factor', $4::float8,
 		                   'mode', $7::text, 'answer', NULLIF($8::text, ''))
 		   FROM upd`,
-		cardID, newInterval, newReps, newEF, nextDue, quality, attempt.Mode, attempt.Answer)
+		cardID, newInterval, newReps, newEF, nextDue, quality, attempt.Mode, attempt.Answer, today)
 	if err != nil {
 		return fmt.Errorf("srs: update card after review: %w", err)
 	}
