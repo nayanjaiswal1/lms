@@ -138,6 +138,10 @@ func (p *GeminiProvider) Complete(ctx context.Context, req CompletionRequest) (C
 		return CompletionResponse{}, fmt.Errorf("ai: gemini read response: %w", err)
 	}
 
+	if resp.StatusCode != http.StatusOK {
+		return CompletionResponse{}, fmt.Errorf("ai: gemini: %w", newAPIError(resp, respBytes))
+	}
+
 	var or openAIResponse
 	if err := json.Unmarshal(respBytes, &or); err != nil {
 		return CompletionResponse{}, fmt.Errorf("ai: gemini parse response: %w", err)
