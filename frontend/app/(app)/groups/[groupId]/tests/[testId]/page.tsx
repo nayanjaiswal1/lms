@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
 import { ClipboardList } from "lucide-react";
 import { getOfflineTest } from "@/lib/server/groups";
@@ -11,7 +12,7 @@ interface Props {
 
 export default async function OfflineTestDetailPage({ params }: Props) {
   const { groupId: id, testId } = await params;
-  const test = await getOfflineTest(id, testId).catch(() => null);
+  const test = await getOfflineTest(id, testId).catch(nullIfMissing);
   if (!test) notFound();
 
   const avg = test.scores.length > 0

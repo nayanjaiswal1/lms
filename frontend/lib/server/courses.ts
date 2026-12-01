@@ -410,8 +410,8 @@ export async function getCertificateRule(courseID: string): Promise<CertificateR
 }
 
 // Evaluates and, if eligible, issues the caller's own threshold-based
-// certificate for this course. Safe to call on every course-page render —
-// a no-op once a certificate already exists or no rule is configured.
+// certificate for this course. A no-op once a certificate already exists or no
+// rule is configured.
 // Never throws: an unreachable backend just means no certificate this load.
 export async function checkThresholdCertificate(courseID: string): Promise<Certificate | null> {
   try {

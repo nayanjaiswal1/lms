@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
@@ -43,7 +44,7 @@ async function MemberPathPage({ slug }: { slug: string }) {
   // here so notFound() still wins.
   const [userPaths, itemsResponse, saved] = await Promise.all([
     getUserPaths(),
-    getPathItems(slug).catch(() => null),
+    getPathItems(slug).catch(nullIfMissing),
     getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null, show_buddies: null, dismissed_notices: [] })),
   ]);
   if (!itemsResponse) notFound();

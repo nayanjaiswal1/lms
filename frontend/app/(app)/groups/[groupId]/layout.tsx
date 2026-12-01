@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import { notFound, redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { GroupAvatar } from "@/components/groups/group-avatar";
@@ -20,7 +21,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { groupId } = await params;
-  const group = await getGroup(groupId).catch(() => null);
+  const group = await getGroup(groupId).catch(nullIfMissing);
   return { title: group ? group.name : "Group" };
 }
 
@@ -49,7 +50,7 @@ export default async function GroupLayout({ params, children }: Props) {
 
   if (!orgId) redirect(ROUTES.ORG_SELECT);
 
-  const group = await getGroup(groupId).catch(() => null);
+  const group = await getGroup(groupId).catch(nullIfMissing);
   if (!group) notFound();
 
   const t = resolveTerminology(orgType);

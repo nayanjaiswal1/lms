@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import { notFound, redirect } from "next/navigation";
 import { CourseReviewsList } from "@/components/courses/course-reviews-list";
 import { ReviewForm } from "@/components/courses/review-form";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function CourseReviewsPage({ params }: Props) {
   const { slug } = await params;
-  const course = await getCourseDetailBySlug(slug).catch(() => null);
+  const course = await getCourseDetailBySlug(slug).catch(nullIfMissing);
   if (!course) notFound();
   if (!course.is_enrolled) redirect(ROUTES.course(slug));
 

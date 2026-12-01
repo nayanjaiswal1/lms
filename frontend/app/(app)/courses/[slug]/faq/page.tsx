@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import { notFound, redirect } from "next/navigation";
 import { CourseTabPage } from "@/components/courses/course-tab-page";
 import { AskQuestion } from "@/components/messaging/ask-question";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function CourseFaqPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { groupId } = await searchParams;
-  const course = await getCourseDetailBySlug(slug).catch(() => null);
+  const course = await getCourseDetailBySlug(slug).catch(nullIfMissing);
   if (!course) notFound();
   if (!course.is_enrolled) redirect(ROUTES.course(slug));
 

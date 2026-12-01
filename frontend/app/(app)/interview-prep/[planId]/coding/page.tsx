@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, Circle } from "lucide-react";
@@ -18,7 +19,7 @@ export default async function InterviewPrepCodingPage({ params, searchParams }: 
   const { planId } = await params;
   const { item: itemParam } = await searchParams;
 
-  const plan = await getPrepPlan(planId).catch(() => null);
+  const plan = await getPrepPlan(planId).catch(nullIfMissing);
   if (!plan) notFound();
 
   const round = plan.rounds?.find((r) => r.round_type === "coding");
