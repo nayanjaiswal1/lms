@@ -27,6 +27,9 @@ postgres:
 
 config:
   ENV: production
+  # CAPTCHA on sign-in, sign-up, forgot-password and access requests. The backend serves this public
+  # key to the frontend; the secret key is in the Jenkins credential. To turn it off: CAPTCHA_DISABLED: "true".
+  TURNSTILE_SITE_KEY: 0x4AAAAAAFQ4eyVYHDUAahGd
   NEXT_PUBLIC_API_URL: ""
   LABS_IMAGE_REGISTRY: localhost:5000
   # 4 cores: reserve a quarter of each lab's CPU limit so a 2-CPU nested-docker lab fits beside other

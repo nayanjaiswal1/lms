@@ -91,6 +91,7 @@ def notify(String status) {
 // True when this build deploys to the machine running Jenkins (every stage that touches the local cluster).
 def isLocal() { params.DEPLOY_TARGET == 'local' }
 
+
 pipeline {
   agent { label 'built-in' } // must run on the k3s host (docker, kubectl, helm, rsync), not a container agent
   // 180 min: the first run after the lab-debug image changes verifies every platform recipe in 'Lab artifacts';
@@ -114,7 +115,6 @@ pipeline {
     // Defaults describe this box (polled builds run with them): the ideapad published on sadhaklab.in.
     string(name: 'DEPLOY_ENV', defaultValue: 'ideapad', description: 'Helm values/secrets set to deploy: dev, stage, prod or ideapad (k8s/chart/mindforge/values-<env>.yaml)')
     string(name: 'PUBLIC_HOST', defaultValue: 'sadhaklab.in', description: 'Internet hostname published through the Cloudflare Tunnel (chart value public.host); baked into the frontend image. Blank = LAN only. See docs/public-domain.md')
-    string(name: 'TURNSTILE_SITE_KEY', defaultValue: '', description: 'Public Cloudflare Turnstile site key baked into the frontend image; blank = no checkbox (then set CAPTCHA_DISABLED in the values file, else the backend rejects forms without a token)')
     string(name: 'ALERT_EMAIL', defaultValue: 'nayan.jaiswal.dev@gmail.com', description: 'Recipient of failed / unstable / recovered build emails (sent with the app SMTP account); blank = no email')
     booleanParam(name: 'GOOGLE_OAUTH_ENABLED', defaultValue: true, description: 'Show Google sign-in (needs the host registered in the Google OAuth client)')
   }

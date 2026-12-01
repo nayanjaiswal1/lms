@@ -69,6 +69,14 @@ func (v *TurnstileVerifier) Verify(ctx context.Context, token, remoteIP string) 
 	return out.Success, nil
 }
 
+// CaptchaConfig tells the frontend which widget to render; an empty site_key
+// means the CAPTCHA is off and no token is expected.
+func CaptchaConfig(cfg *config.Config) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		httputil.WriteJSON(w, http.StatusOK, map[string]string{"site_key": cfg.TurnstileSiteKey})
+	}
+}
+
 // RequireCaptcha gates an unauthenticated, abuse-prone endpoint behind a
 // Turnstile challenge. It is a no-op only when TURNSTILE_SECRET_KEY is unset,
 // which config.Load permits solely in development. Fails closed: a missing
