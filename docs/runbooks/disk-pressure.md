@@ -8,14 +8,17 @@ images that the next restart needs.
 
 | What | Where | Effect |
 | --- | --- | --- |
-| `mindforge-docker-prune.timer` | weekly, Sun 04:30 | anonymous volumes, build cache above 10 GB, dangling images |
-| `mindforge-docker-prune-disk.timer` | every 15 min | same prune when `/` is above 80% |
+| `mindforge-docker-prune.timer` | weekly, Sun 04:30 | anonymous volumes, build cache above 30 GB, dangling images |
+| `mindforge-docker-prune-disk.timer` | every 15 min | same prune when `/` is above 80%, build cache capped at 10 GB |
+| `scripts/prune-host.sh --apply` | cron, daily 04:10, installed copy `~/bin/mindforge-prune-host.sh` | images older than 72 h except lab images, build cache above 30 GB, old tool-cache files except verify caches and the Go toolchain |
 | `10-kubelet-gc.yaml` | `/etc/rancher/k3s/config.yaml.d/` | image GC from 75% down to 60%; soft eviction at 85%, hard at 92% |
 | `mindforge-sync-registry.timer` | every 30 min | every image a pod uses is copied to `localhost:5000` |
 | `registries.yaml` mirrors | `/etc/rancher/k3s/` | containerd pulls docker.io, quay.io, ghcr.io, registry.k8s.io images from `localhost:5000` first |
 | `NodeDiskUsageHigh` / `Critical` / `NodeDiskPressure` | Prometheus (`k8s/local-cluster-setup/monitoring/disk-alerts.yaml`) | `/` above 80% / 90%, DiskPressure condition or taint |
 
 Named Docker volumes (`backup_postgres_data`, `ollama`, `mindforge-registry-data`) are never pruned: `docker volume prune` without `-a` removes anonymous volumes only. Never add `-a`.
+
+Lab images (`mindforge/lab-*`) are verification state: never `docker image prune -a` or `docker system prune -a` on this host. A rebuilt lab image has a new id, so labs are verified again (hours). Trimming the build cache below the lab layers has the same effect on the next rebuild. Do not add another Docker prune timer: a hand-installed `disk-guard.timer` (`/usr/local/bin/disk-guard.sh`) ran `image prune -a` above 90% and is disabled.
 
 Alertmanager is disabled (`kps-values.yaml`): alerts show on Prometheus `/alerts` and in Grafana, nothing is sent.
 
@@ -38,7 +41,7 @@ Typical causes seen: dangling anonymous volumes from lab sandbox containers (63 
    sudo systemctl start mindforge-docker-prune.service     # or: sudo /usr/local/sbin/mindforge-docker-prune.sh
    df -h /                                                 # target: below 80%
    ```
-   Still high: `bash scripts/prune-host.sh --apply` (unused images older than 72 h, tool caches, old Jenkins workspaces, journal).
+   Still high: `bash scripts/prune-host.sh --apply` (unused images older than 72 h except lab images, tool caches, old Jenkins workspaces, journal).
 2. The kubelet clears the taint on its own once `/` is below the eviction line (about a minute). Check:
    `kubectl describe node ideapad | grep Taints` shows `<none>`.
 3. Pods that stayed down: `kubectl get pods -A | grep -v -E 'Running|Completed'`. Pods stuck in `Pending` start by themselves after the taint is gone.

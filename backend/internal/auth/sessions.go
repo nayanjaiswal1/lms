@@ -1,15 +1,20 @@
 package auth
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/mindforge/backend/internal/authevents"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/session"
 )
 
 // sessionResponse is one signed-in device. ID is the refresh-token family_id:
@@ -86,9 +91,51 @@ func (h *Handler) HandleSessionsList(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"sessions": sessions})
 }
 
-// HandleSessionRevoke signs out one device. Access tokens carry no family, so
-// the revoked device keeps working until its access token expires
-// (AccessTokenTTL) but can no longer refresh. Revoking the caller's own
+// endSession revokes one session family and drops its account-chooser entry,
+// then ends its access tokens. It reports false when the user has no live
+// session by that id. Every single-session sign-out goes through it.
+func (h *Handler) endSession(ctx context.Context, userID, familyID string) (bool, error) {
+	tx, err := h.pool.Begin(ctx)
+	if err != nil {
+		return false, fmt.Errorf("end session: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	revoked, err := session.RevokeFamilies(ctx, tx, userID, []string{familyID})
+	if err != nil {
+		return false, fmt.Errorf("end session: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM device_accounts WHERE family_id = $1 AND user_id = $2`, familyID, userID,
+	); err != nil {
+		return false, fmt.Errorf("end session: unlink: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, fmt.Errorf("end session: commit: %w", err)
+	}
+	h.cache.EndFamilies(ctx, revoked...)
+	return len(revoked) > 0, nil
+}
+
+// endSessionOfToken signs out the whole session a refresh token belongs to. The
+// token may already be rotated (a stale cookie, or a refresh racing the
+// logout), so revoking only its own row could leave the session alive.
+func (h *Handler) endSessionOfToken(ctx context.Context, tokenHash string) error {
+	var userID, familyID string
+	err := h.pool.QueryRow(ctx,
+		`SELECT user_id::text, family_id::text FROM refresh_tokens WHERE token_hash = $1`, tokenHash,
+	).Scan(&userID, &familyID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("find session: %w", err)
+	}
+	_, err = h.endSession(ctx, userID, familyID)
+	return err
+}
+
+// HandleSessionRevoke signs out one device: it can no longer refresh, and its
+// access tokens are refused from the next request. Revoking the caller's own
 // session behaves like logout.
 func (h *Handler) HandleSessionRevoke(w http.ResponseWriter, r *http.Request) {
 	claims, ok := RequireClaims(w, r)
@@ -104,22 +151,17 @@ func (h *Handler) HandleSessionRevoke(w http.ResponseWriter, r *http.Request) {
 
 	isCurrent := h.currentFamilyID(r) == familyID.String()
 
-	tag, err := h.pool.Exec(r.Context(),
-		`UPDATE refresh_tokens SET revoked_at = now()
-		 WHERE family_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
-		familyID, claims.UserID,
-	)
+	revoked, err := h.endSession(r.Context(), claims.UserID, familyID.String())
 	if err != nil {
 		slog.Error("auth: session revoke", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not revoke session.")
 		return
 	}
-	if tag.RowsAffected() == 0 {
+	if !revoked {
 		httputil.WriteError(w, http.StatusNotFound, "Session not found.")
 		return
 	}
 
-	h.unlinkFamily(r.Context(), familyID.String())
 	authevents.Emit(r.Context(), h.pool, r, claims.UserID, authevents.SessionRevoked)
 
 	if isCurrent {

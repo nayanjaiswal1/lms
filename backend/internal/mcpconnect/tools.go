@@ -21,7 +21,6 @@ import (
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/srs"
-	"github.com/mindforge/backend/internal/systemdesign"
 	"github.com/mindforge/backend/internal/usertz"
 	"github.com/mindforge/backend/internal/wiki"
 )
@@ -42,11 +41,13 @@ var (
 // to every active org member (learner course routes, calendar, habits).
 const permActiveMember = "active_member"
 
-// mcpTool bundles a tool's MCP-facing definition with its handler, so
-// tools/list and tools/call always agree on name/schema/required-scope in one
-// place instead of two definitions drifting apart.
+// mcpTool is one operation: its definition, gates and handler in one place, so
+// tools/list and tools/call always agree. toolSpecs (toolset.go) publishes it
+// as a tool of its own or as one action of a grouped tool.
 type mcpTool struct {
-	Name        string
+	// Name identifies the operation in the action log and on revert; never rename one.
+	Name string
+	// Description is the tool's description, or the action's line in its group's.
 	Description string
 	Scope       string
 	// Permission is the permission code the caller must hold in the
@@ -138,26 +139,6 @@ func optTime(args map[string]any, key string) (*time.Time, error) {
 		return nil, fmt.Errorf("%q must be an RFC3339 timestamp (e.g. 2026-08-01T15:00:00Z): %w", key, err)
 	}
 	return &t, nil
-}
-
-// argScene decodes args[key] (a JSON-RPC object) into a systemdesign.Scene —
-// the MCP wire format for a scene arg is already the same shape Scene
-// marshals to, so round-tripping through json is simpler than hand-mapping
-// each field.
-func argScene(args map[string]any, key string) (systemdesign.Scene, error) {
-	raw, ok := args[key]
-	if !ok {
-		return systemdesign.Scene{}, fmt.Errorf("missing required argument %q", key)
-	}
-	b, err := json.Marshal(raw)
-	if err != nil {
-		return systemdesign.Scene{}, fmt.Errorf("%q: %w", key, err)
-	}
-	var scene systemdesign.Scene
-	if err := json.Unmarshal(b, &scene); err != nil {
-		return systemdesign.Scene{}, fmt.Errorf("%q must be an Excalidraw scene object ({\"elements\": [...], \"appState\": {...}}): %w", key, err)
-	}
-	return scene, nil
 }
 
 // argStringSlice reads args[key] as a []string, skipping non-string/empty
@@ -505,7 +486,7 @@ func restoreCompletion(ctx context.Context, rt *Router, id mcpIdentity, entry Ac
 var tools = []mcpTool{
 	{
 		Name:        "list_my_courses",
-		Description: "List the courses the connected student is enrolled in.",
+		Description: "The courses the student is enrolled in.",
 		Scope:       ScopeCoursesRead,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
@@ -515,7 +496,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_lesson",
-		Description: "Read a lesson module's content (title, body, knowledge checks) the student is enrolled to see.",
+		Description: "A lesson module's content (title, body, knowledge checks).",
 		Scope:       ScopeCoursesRead,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
@@ -534,7 +515,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_my_lesson_note",
-		Description: "Read the student's personal note for a lesson module, if they have one.",
+		Description: "The student's personal note on a lesson module, if any.",
 		Scope:       ScopeNotesWrite,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
@@ -557,7 +538,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "save_my_lesson_note",
-		Description: "Write or replace the student's personal note for a lesson module — use this when the student asks you to save an explanation or summary to their notes.",
+		Description: "Write or replace the student's personal note on a lesson module, e.g. when they ask you to save an explanation; content is the full note.",
 		Scope:       ScopeNotesWrite,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
@@ -605,7 +586,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "log_understanding",
-		Description: "Record what the student said they understood or struggled with about a lesson — use this after helping them work through a concept, so MindForge can weight it into their revision plan.",
+		Description: "Record what the student understood or still struggles with in a lesson, in their own terms where possible; it weights their revision plan.",
 		Scope:       ScopeSignals,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
@@ -655,7 +636,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "list_calendar_events",
-		Description: "List the student's calendar events within a date range. Each event carries kind, status, company and round; pass kind to keep only one kind.",
+		Description: "Events between from and to (RFC3339), each with id, kind, status, company and round; kind keeps one kind.",
 		Scope:       ScopeCalendarManage,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
@@ -698,7 +679,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_timeline",
-		Description: "Compact daily feed of the student's interviews, deadlines and study events (with status), due revisions and recent notebook/attempt activity, oldest first, capped to a token budget. Defaults to the last 7 and next 14 days; pass kind to keep only calendar events of that kind.",
+		Description: "Compact daily feed of interviews, deadlines and study events (with status), due revisions and recent notebook/attempt activity, oldest first and token-capped. Defaults to the last 7 and next 14 days; kind keeps one kind of calendar event.",
 		Scope:       ScopeCalendarManage,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
@@ -745,7 +726,7 @@ var tools = []mcpTool{
 				"event_type": map[string]any{"type": "string", "description": "Create only. One of: custom, task, deadline. Defaults to custom."},
 				"priority":   map[string]any{"type": "string", "description": "Task priority, one of: low, medium, high, urgent. Only meaningful when event_type is task."},
 				"kind":       map[string]any{"type": "string", "description": "One of: interview, deadline, study, other. Defaults to other."},
-				"status":     map[string]any{"type": "string", "description": "One of: scheduled, done, passed, rejected, offer, cancelled. Defaults to scheduled; set the outcome after an interview. Cancelling goes through delete_calendar_event, and a recurring event cannot take an outcome."},
+				"status":     map[string]any{"type": "string", "description": "One of: scheduled, done, passed, rejected, offer, cancelled. Defaults to scheduled; set the outcome after an interview. Cancel with the delete tool; a recurring event cannot take an outcome."},
 				"company":    map[string]any{"type": "string", "description": "Company or organisation, max 120 characters (interviews)."},
 				"round":      map[string]any{"type": "string", "description": "Interview round, e.g. 'phone screen' or 'system design', max 120 characters."},
 			},
@@ -831,7 +812,7 @@ var tools = []mcpTool{
 	{
 		Name:        "delete_calendar_event",
 		Destructive: true,
-		Description: "Delete a calendar event the student owns or can edit. For a recurring event this deletes the whole series.",
+		Description: "A calendar event the student owns or can edit; for a recurring event the whole series.",
 		Scope:       ScopeCalendarManage,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
@@ -865,7 +846,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_next_topic",
-		Description: "Suggest what the student should learn next, chosen by rule rather than at random. First the started, unfinished course they touched most recently (reason \"continue\", with progress); then an enrolled course they have not opened yet (reason \"start\"); otherwise a course they haven't enrolled in, ranked by their stated topic interests, then fit to their next difficulty step, then rating. Pass skip_course_ids with courses already suggested to get the next-best one.",
+		Description: "What to learn next, by rule: the unfinished course touched most recently (reason \"continue\"), else an enrolled course not yet opened (\"start\"), else a new course ranked by stated interests, difficulty step and rating. skip_course_ids excludes earlier suggestions.",
 		Scope:       ScopeCoursesRead,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{
@@ -950,7 +931,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "log_mistake",
-		Description: "Record a distinct mistake the student made, in any subject (a grammar rule, a wrong concept, a misread problem, a slip in a proof) as a structured, timestamped event. Log every distinct error in ONE call: put them all in the mistakes array (up to 20, logged atomically), or for a single error pass category/sub_topic/original_text/corrected_text directly. topic_tag (from get_today_plan / get_path_items) links the mistakes to the problem or lesson they happened on. Call it after correcting any piece of student writing or work — never explain a mistake in chat and let it disappear, and never create a course module just to store one; this is the only place mistakes are recorded. Before re-explaining a rule, check get_mistake_history first — if the student has seen it 3+ times with no improvement, change the example or analogy instead of repeating the same explanation.",
+		Description: "Record a distinct mistake the student made, in any subject (a grammar rule, a wrong concept, a misread problem, a slip in a proof) as a structured, timestamped event. Log every distinct error in ONE call: put them all in the mistakes array (up to 20, logged atomically), or for a single error pass category/sub_topic/original_text/corrected_text directly. topic_tag (from get_paths today or items) links the mistakes to the problem or lesson they happened on. Call it after correcting any piece of student writing or work — never explain a mistake in chat and let it disappear, and never create a course module just to store one; this is the only place mistakes are recorded. Before re-explaining a rule, check get_mistake_history first — if the student has seen it 3+ times with no improvement, change the example or analogy instead of repeating the same explanation.",
 		Scope:       ScopeSignals,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
@@ -963,7 +944,7 @@ var tools = []mcpTool{
 				"corrected_text":   map[string]any{"type": "string", "description": "The corrected version."},
 				"context_tag":      map[string]any{"type": "string", "description": "Free label grouping the activity, e.g. image-description, presentation-practice, journal-writing, interview-prep."},
 				"source_module_id": map[string]any{"type": "string", "description": "Optional — set only if this happened while working through a specific lesson."},
-				"path_id":          map[string]any{"type": "string", "description": "Optional — the learning path (from get_today_plan) this mistake belongs to."},
+				"path_id":          map[string]any{"type": "string", "description": "Optional — the learning path (from get_paths) this mistake belongs to."},
 				"subject":          map[string]any{"type": "string", "description": "Optional free-text subject, e.g. \"English\", \"Calculus\", \"Go\"."},
 				"topic_tag":        map[string]any{"type": "string", "description": "Optional — the path item (problem/lesson) topic_tag these mistakes belong to; shared by every mistake in the call."},
 				"mistakes": map[string]any{
@@ -1089,7 +1070,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_today_plan",
-		Description: "Get today's study plan: for each learning path the student follows with a start date, the items of the student's current day (done or not) and any items they moved on from, in the student's own timezone. The day is progress-based: if it is unfinished the path is paused on it (paused, paused_since, days_behind), so a missed day never piles up and there is no streak to break; be gentle, never scold. Each item has topic_tag, title, cue, estimated_minutes, skill (free text) and the student's own notes. Use it to say what to do next, and ask for a one-line recall before marking an item done.",
+		Description: "Today's study plan, in the student's timezone: per path they follow with a start date, the current day's items (topic_tag, title, cue, estimated_minutes, skill, their notes) plus items carried over. An unfinished day pauses the path (paused, paused_since, days_behind), so nothing piles up: be gentle, never scold. Ask for a one-line recall before marking an item done.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
@@ -1099,13 +1080,13 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "log_study_day",
-		Description: "Write the student's study log for a learning path on a date: creates the path-linked journal entry for that day, or replaces its content if one already exists (one log per path per day). Use it to record what they covered and understood; for notes on a single item pass notes_markdown to update_problem_progress instead.",
+		Description: "Write the study log of a followed path for a date (default today): creates that day's path-linked entry or replaces its content (one per path per day). Notes on a single item go to update_problem_progress instead.",
 		Scope:       ScopeJournal,
 		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"path_id": map[string]any{"type": "string", "description": "A learning path the student follows (from get_today_plan)."},
+				"path_id": map[string]any{"type": "string", "description": "A learning path the student follows (from get_paths)."},
 				"date":    map[string]any{"type": "string", "description": "YYYY-MM-DD, defaults to today in the student's timezone."},
 				"title":   map[string]any{"type": "string", "description": "Short title; defaults to the path title."},
 				"content": map[string]any{"type": "string", "description": "What was studied and understood."},
@@ -1171,7 +1152,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_buddy_progress",
-		Description: "Get the progress of the student's accepted study buddies on one learning path: items done of total, current day, today's planned vs done, a 14-day done-count grid, and the buddy's item notes only if they chose to share them. Returns an empty list when the student has no accepted buddy on the path.",
+		Description: "Accepted study buddies' progress on one path: done of total, current day, today planned vs done, a 14-day grid, and their item notes only if they share them.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1216,7 +1197,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_interview_prep_plan",
-		Description: "Read the student's interview-prep plans (quick practice drills and job-targeted mock tests). Without plan_id it lists every plan, newest first. With plan_id it returns that plan including its rounds (conceptual/behavioral/coding) and their status/score, to check whether a round is ready to take; this does NOT include the question text for a conceptual/behavioral round, so call get_interview_prep_round with that round's practice_session_id for the questions. With plan_id and report=true it returns the aggregate readiness report of a job-targeted plan (readiness score, conceptual/coding scores, strong and weak skills, summary, next steps), only available once both rounds are completed; quick plans never generate one.",
+		Description: "Without plan_id every plan, newest first. With plan_id the plan and its rounds (conceptual/behavioral/coding, status, score, practice_session_id), without question text. With plan_id and report=true the readiness report of a targeted plan once both rounds are done.",
 		Scope:       ScopeInterviewPrep,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
@@ -1240,7 +1221,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "create_interview_prep_plan",
-		Description: "Start a new interview-prep plan for the student — either a 'quick' practice drill on one technology, or a 'targeted' mock test derived from a job title/description (conceptual + coding rounds, scored readiness report once both are completed). Capped at 5 new plans per day, same as the in-app form.",
+		Description: "Start a plan: mode quick (a drill on one technology) or targeted (from a job title and optional description: conceptual and coding rounds, then a readiness report). At most 5 new plans a day.",
 		Scope:       ScopeInterviewPrep,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
@@ -1283,7 +1264,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_interview_prep_round",
-		Description: "Get the actual questions, any answers already given, and AI feedback for an interview-prep plan's conceptual or behavioral round (round_type is 'conceptual' or 'behavioral' on get_interview_prep_plan — every plan has exactly one such round; a targeted technical plan also has a separate coding round, which uses submit_interview_prep_coding_item instead). Pass the round's practice_session_id, not the round_id or plan_id.",
+		Description: "The questions, given answers and AI feedback of a conceptual or behavioral round; session_id is the round's practice_session_id.",
 		Scope:       ScopeInterviewPrep,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
@@ -1302,14 +1283,14 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "submit_interview_prep_round_answer",
-		Description: "Submit the student's answer to one question of an interview-prep plan's conceptual or behavioral round (from get_interview_prep_round). Grades it with AI feedback (score, strengths, gaps, a suggested answer) the same as the in-app round UI — call get_interview_prep_round again afterward to see it.",
+		Description: "Answer one question (position) of a conceptual or behavioral round; it is AI-graded (score, strengths, gaps, suggested answer), readable afterwards via get_interview_prep.",
 		Scope:       ScopeInterviewPrep,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"session_id":  map[string]any{"type": "string", "description": "The round's practice_session_id, from get_interview_prep_plan."},
-				"position":    map[string]any{"type": "integer", "description": "The question's position within the round, from get_interview_prep_round."},
+				"position":    map[string]any{"type": "integer", "description": "The question's position within the round."},
 				"answer_text": map[string]any{"type": "string"},
 			},
 			"required": []string{"session_id", "position", "answer_text"},
@@ -1336,7 +1317,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "submit_interview_prep_coding_item",
-		Description: "Submit the student's code for one item of an interview-prep plan's coding round — runs it against the item's test cases and grades it, the same as the in-app code editor's submit button.",
+		Description: "Submit code for one item of a coding round: it runs against the item's test cases and is graded.",
 		Scope:       ScopeInterviewPrep,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
@@ -1379,196 +1360,10 @@ var tools = []mcpTool{
 		// submission, only for the stored answer text, which isn't worth
 		// reverting on its own.
 	},
-	{
-		Name:        "create_system_design_attempt",
-		Description: "Start a fresh, blank-canvas attempt at a system-design question. Earlier attempts (and their feedback) are kept, not overwritten — call get_system_design_attempt without attempt_id first if the student may already have one in progress.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type":       "object",
-			"properties": map[string]any{"module_id": map[string]any{"type": "string"}},
-			"required":   []string{"module_id"},
-		},
-		TargetType: "system_design_attempt",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.CreateAttempt(ctx, id.OrgID, id.UserID, moduleID)
-		},
-		// No Revert: systemdesign.Repo has no attempt-delete method
-		// (the in-app UI never deletes an attempt either, only supersedes it
-		// with a new one), so there's nothing to undo it into.
-	},
-	{
-		Name:        "get_system_design_attempt",
-		Description: "Read the student's whiteboard attempts at a system-design question (a course module of type system_design). Without attempt_id it lists the attempts, newest first; use that to see whether they've already started before creating a new one. With attempt_id it returns that attempt's current Excalidraw scene (elements/appState) and any AI feedback already generated for it.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"module_id":  map[string]any{"type": "string"},
-				"attempt_id": map[string]any{"type": "string", "description": "Optional; omit to list the attempts."},
-			},
-			"required": []string{"module_id"},
-		},
-		TargetType: "system_design_attempt",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			attemptID := optString(args, "attempt_id")
-			if attemptID == nil {
-				return rt.systemDesignSvc.ListAttempts(ctx, id.OrgID, id.UserID, moduleID)
-			}
-			return rt.systemDesignSvc.GetAttempt(ctx, id.OrgID, id.UserID, moduleID, *attemptID)
-		},
-	},
-	{
-		Name:        "save_system_design_scene",
-		Description: "Replace an attempt's whole Excalidraw canvas with a new scene — use this to draw or edit the diagram on the student's behalf (e.g. add a component, connect two boxes, label an edge). scene must be the full canvas content, not a partial patch: {\"elements\": [...], \"appState\": {...}}. Call get_system_design_attempt first to see the current scene's exact element shape before editing it, so existing elements aren't dropped.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"module_id":  map[string]any{"type": "string"},
-				"attempt_id": map[string]any{"type": "string"},
-				"scene": map[string]any{
-					"type":        "object",
-					"description": "Full Excalidraw scene, replacing what's currently on the canvas. Each element needs at least id/type/x/y/width/height (plus type-specific fields like text for a text element, or startBinding/endBinding for an arrow).",
-					"properties": map[string]any{
-						"elements": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
-						"appState": map[string]any{"type": "object"},
-					},
-					"required": []string{"elements"},
-				},
-			},
-			"required": []string{"module_id", "attempt_id", "scene"},
-		},
-		TargetType: "system_design_attempt",
-		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			attemptID, err := argString(args, "attempt_id")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.GetAttempt(ctx, id.OrgID, id.UserID, moduleID, attemptID)
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			attemptID, err := argString(args, "attempt_id")
-			if err != nil {
-				return nil, err
-			}
-			scene, err := argScene(args, "scene")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.SaveScene(ctx, id.UserID, moduleID, attemptID, scene)
-		},
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			var before systemdesign.Attempt
-			if err := decodeBeforeState(entry, &before); err != nil {
-				return err
-			}
-			moduleID, ok := entryArgString(entry, "module_id")
-			if !ok {
-				return fmt.Errorf("mcpconnect: revert save_system_design_scene: missing module_id in logged args")
-			}
-			_, err := rt.systemDesignSvc.SaveScene(ctx, id.UserID, moduleID, entry.TargetID, before.Scene)
-			return err
-		},
-	},
-	{
-		Name:        "generate_system_design_feedback",
-		Description: "Ask MindForge's AI to critique this attempt's current whiteboard against the question's guidance — reads back any text/labels already on the canvas and returns feedback, which is also saved on the attempt.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"module_id":  map[string]any{"type": "string"},
-				"attempt_id": map[string]any{"type": "string"},
-			},
-			"required": []string{"module_id", "attempt_id"},
-		},
-		TargetType: "system_design_attempt",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			attemptID, err := argString(args, "attempt_id")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.GenerateFeedback(ctx, id.OrgID, id.UserID, moduleID, attemptID)
-		},
-		// No Revert: the AI feedback has already been generated (and
-		// billed) by the time this returns, same as submit_interview_prep_coding_item;
-		// there's no meaningful undo for feedback that was already produced.
-	},
-	{
-		Name:        "list_system_design_chat",
-		Description: "List the clarifying-question thread for a system-design question, oldest first.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type":       "object",
-			"properties": map[string]any{"module_id": map[string]any{"type": "string"}},
-			"required":   []string{"module_id"},
-		},
-		TargetType: "course_module",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.ListChat(ctx, id.OrgID, id.UserID, moduleID)
-		},
-	},
-	{
-		Name:        "send_system_design_chat_message",
-		Description: "Ask a clarifying question about a system-design question on the student's behalf — answered with the question's guidance as grounding context plus recent thread history, the same as the in-app chat panel. Returns both the sent message and the AI's reply.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"module_id": map[string]any{"type": "string"},
-				"content":   map[string]any{"type": "string"},
-			},
-			"required": []string{"module_id", "content"},
-		},
-		TargetType: "course_module",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			content, err := argString(args, "content")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.SendChatMessage(ctx, id.OrgID, id.UserID, moduleID, content)
-		},
-		// No Revert: like send-message tools elsewhere in this file,
-		// the AI reply has already been generated by the time this returns.
-	},
 
 	{
 		Name:        "list_paths",
-		Description: "List problem paths. By default every path the student owns or subscribes to (their tab bar) as a slim row each (slug, name, category, role, item_count, solved_count, paused_since, days_behind); use get_path_preview for a path's description and the rest. Call this before create_path/set_path_subscription if unsure whether the student is already tracking a given path. With public=true it instead lists MindForge's system-seeded catalog (Striver's A2Z, NeetCode 150, Blind 75, Grind 169) a student can subscribe to or fork.",
+		Description: "Paths the student owns or subscribes to: slug, name, category, role, item_count, solved_count, paused_since, days_behind. public=true lists the system catalog (Striver's A2Z, NeetCode 150, Blind 75, Grind 169) to subscribe to or fork. Check it before creating or subscribing.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{
@@ -1594,7 +1389,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_path_preview",
-		Description: "Look up a path's metadata by slug (name, description, item count, whether the student already tracks it) — use this before subscribing, or to read the path id. Other path tools accept the slug directly as path_slug.",
+		Description: "A viewable path's metadata by slug: id, name, description, item count, whether the student tracks it. Every path argument also accepts path_slug.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1612,7 +1407,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_path_items",
-		Description: "Read every item in a path the student has access to (system-seeded, owned, or subscribed), joined with their own solve status/revision schedule/star for each, each row's ref is \"topic_tag|category|difficulty\" (the first segment is the topic_tag the write tools take), plus has_notes (whether a note exists — the note text itself isn't included here since a path can run to hundreds of items; pass notes_markdown to update_problem_progress to write one, or read it in the app). Fails if the student hasn't subscribed to or forked a non-system path yet. A path can be 100KB+: to find one item's topic_tag pass query (case-insensitive match on title or topic_tag) rather than reading them all; the response's path.id is the path_id update_problem_progress needs.",
+		Description: "Every item of a path the student can access, with their status, revision date and star. ref is \"topic_tag|category|difficulty\"; has_notes says a note exists. A path can be 100KB+: pass query (matches title or topic_tag) to find items. path.id is the path_id write tools take.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1660,7 +1455,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "create_path",
-		Description: "Create a new, empty problem path owned by the student — a private tracker for a custom problem list. Use add_path_items afterward to populate it, or combine_paths to build one from existing paths instead. Call list_paths first: if the student already has a path on this topic, extend it with add_path_items or update_path. If one of their paths has a near-identical name (title similarity >= 0.6), nothing is created: the result has created=false, that existing path, and similar_paths — use it instead. Pass force_new=true only when the student explicitly wants a second, separate path.",
+		Description: "A new empty path owned by the student. If one of theirs has a near-identical name nothing is created: the result has created=false, that path and similar_paths; use it. force_new=true only when they explicitly want a second path.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1694,7 +1489,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "update_path",
-		Description: "Rename, redescribe or set the length (duration_days) of a path the student owns. Only the given fields change.",
+		Description: "Rename, redescribe or set duration_days (1 to 1095, 0 clears) of an owned path; only given fields change.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1759,7 +1554,7 @@ var tools = []mcpTool{
 	{
 		Name:        "delete_path",
 		Destructive: true,
-		Description: "Permanently delete a path the student owns, along with its items and everyone's subscriptions to it. Cannot delete a system-seeded path.",
+		Description: "An owned path with its items and everyone's subscriptions; system paths cannot be deleted.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1801,7 +1596,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "combine_paths",
-		Description: "Create a new owned path whose items are the union of two or more paths the student has access to, deduped by topic_tag (first occurrence wins). A snapshot at combine time — later changes to the source paths don't flow in. exclude_topic_tags optionally drops specific problems from the result.",
+		Description: "A new owned path holding the items of path_ids, deduped by topic_tag (a snapshot), minus exclude_topic_tags.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1844,7 +1639,7 @@ var tools = []mcpTool{
 	deletePathItemsTool,
 	{
 		Name:        "set_path_subscription",
-		Description: "Track or stop tracking a path. subscribed=true pins it (typically a system path) to the student's tab bar; subscribed=false removes it. Does not affect paths the student owns.",
+		Description: "subscribed=true pins a path (typically a system one) to the student's tab bar, false removes it; owned paths are unaffected.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1903,7 +1698,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_path_settings",
-		Description: "Get the student's revision schedule for one path: revision_intervals, the days to wait after solving (then after each revision) before the next revision, e.g. [1,3,5,7]. Defaults to [1,3,5,7] if never customized.",
+		Description: "The student's revision intervals for one path, days per step, default [1,3,5,7].",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1921,7 +1716,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "update_path_settings",
-		Description: "Set the student's revision schedule for one path: revision_intervals is 1-10 steps, each 1-365 days — the wait after solving for the 1st revision, then after each revision for the next (e.g. [1,3,5,7]). The next revision date of every solved problem in the path is re-dated to the new schedule.",
+		Description: "Set a path's revision_intervals: 1 to 10 steps of 1 to 365 days, e.g. [1,3,5,7]. Every solved item's next revision is re-dated.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -2013,7 +1808,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "list_journal_entries",
-		Description: "List the student's personal learning journal entries, most recent day first, each with its full content. Optionally filter by category, subcategory, or a free-text search over title/content. Pass similar_title instead to check whether a closely-matching title is already logged (call it before save_journal_entry to avoid a near-duplicate); it returns only those matches and ignores the other filters. Defaults to the 20 most recent entries — pass limit for more (up to 1000); don't raise it just to browse, since every entry's full text counts against context.",
+		Description: "List the student's personal learning journal entries, most recent day first, each with its full content. Optionally filter by category, subcategory, or a free-text search over title/content. Pass similar_title instead to check whether a closely-matching title is already logged (call it before save_journal to avoid a near-duplicate); it returns only those matches and ignores the other filters. Defaults to the 20 most recent entries — pass limit for more (up to 1000); don't raise it just to browse, since every entry's full text counts against context.",
 		Scope:       ScopeJournal,
 		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
@@ -2040,7 +1835,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "save_journal_entry",
-		Description: "Add a new entry to the student's personal learning journal, or edit an existing one. Without entry_id a new entry is created — what they learned, under a free-typed category -> subcategory path (e.g. \"Backend\" / \"Redis\", \"DSA\" / \"Graphs\", \"English\" / \"Modal Verbs\"); category, subcategory, title and content are then required and entry_date defaults to today. The response includes similar_entries — any of the student's own past entries with a closely-matching title — mention it to the student rather than logging a silent duplicate. It also lists related: look-alike items in the student's paths, enrolled-course lessons and (when semantic matching is on) journal, each with match \"related\" or \"duplicate\". Reference a related item instead of re-explaining it; on a duplicate journal entry, fold the new content into the existing one by calling this tool with that entry_id and delete_journal_entry the new one, and tell the student. With entry_id an entry the student owns is edited and only the given fields change.",
+		Description: "Without entry_id create an entry (category, subcategory, title and content required; free-typed category -> subcategory such as \"DSA\" / \"Graphs\"; entry_date defaults to today). The result lists similar_entries (look-alike titles) and related (look-alikes in paths, lessons and journal, match related or duplicate): mention them instead of logging a silent duplicate; on a duplicate entry fold the content into it with entry_id and delete the new one. With entry_id only the given fields of that entry change.",
 		Scope:       ScopeJournal,
 		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
@@ -2130,7 +1925,7 @@ var tools = []mcpTool{
 	{
 		Name:        "delete_journal_entry",
 		Destructive: true,
-		Description: "Permanently delete a journal entry the student owns.",
+		Description: "One of the student's journal entries.",
 		Scope:       ScopeJournal,
 		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
@@ -2187,7 +1982,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "save_habit",
-		Description: "Create a habit for the student to track, or change an existing one. Without habit_id a new habit is created: name and cadence (daily, weekly, monthly) are required; for a weekly habit, either set target_count above 1 (\"any N times a week\") or weekdays (specific days, Sunday=0..Saturday=6) — not both. With habit_id only color, icon and/or tags change (the only attributes changeable after creation) and only the given fields change.",
+		Description: "Without habit_id create a habit: name and cadence (daily, weekly, monthly) required; a weekly habit takes target_count above 1 (any N times a week) or weekdays (Sunday=0..Saturday=6), not both. With habit_id only color, icon and tags change.",
 		Scope:       ScopeHabits,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
@@ -2280,7 +2075,7 @@ var tools = []mcpTool{
 	{
 		Name:        "delete_habit",
 		Destructive: true,
-		Description: "Permanently delete a habit the student owns, including its full check-off history.",
+		Description: "A habit with its whole check-off history.",
 		Scope:       ScopeHabits,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
@@ -2325,7 +2120,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "set_habit_completion",
-		Description: "Check off a habit for one period (a day, or the Monday of a week for weekly habits). Calling this again on an already-checked \"any N times a week\" habit adds another check-in, capped at its target_count.",
+		Description: "Check a habit off for one period (YYYY-MM-DD; the Monday for weekly habits). Again on an \"any N times a week\" habit adds a check-in, up to target_count.",
 		Scope:       ScopeHabits,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
@@ -2389,7 +2184,7 @@ var tools = []mcpTool{
 
 	{
 		Name:        "get_wiki_space",
-		Description: "Read the org's wiki spaces (topic containers) visible to the connected user. Without slug it lists them; with slug it returns that space's metadata plus its full nested page tree (titles/slugs only, no content).",
+		Description: "Without slug the spaces visible to the user; with slug that space and its page tree (titles and slugs).",
 		Scope:       ScopeWikiRead,
 		Permission:  wiki.PermAccess,
 		InputSchema: map[string]any{
@@ -2411,15 +2206,14 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "search_wiki",
-		Description: "Full-text search published wiki pages, optionally scoped to one space by slug. With similar=true, query is instead a draft title and/or summary and the result is existing pages already covering that topic by text similarity: call it BEFORE save_wiki_page when starting a page from scratch, to avoid a duplicate (save_wiki_page already runs this check on their own result).",
+		Description: "Full-text search of published pages, optionally in one space.",
 		Scope:       ScopeWikiRead,
 		Permission:  wiki.PermAccess,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"query":   map[string]any{"type": "string"},
-				"space":   map[string]any{"type": "string", "description": "Optional space slug to restrict the search to."},
-				"similar": map[string]any{"type": "boolean", "description": "Match by title/summary similarity instead of full text; space is ignored."},
+				"query": map[string]any{"type": "string"},
+				"space": map[string]any{"type": "string", "description": "Optional space slug to restrict the search to."},
 			},
 			"required": []string{"query"},
 		},
@@ -2432,15 +2226,12 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if similar, _ := args["similar"].(bool); similar {
-				return rt.wikiSvc.FindSimilarByText(ctx, id.OrgID, id.UserID, acc, query)
-			}
 			return rt.wikiSvc.Search(ctx, id.OrgID, id.UserID, acc, query, optString(args, "space"))
 		},
 	},
 	{
 		Name:        "get_wiki_page",
-		Description: "Read a wiki page as an OKF (Open Knowledge Format) markdown document — YAML frontmatter (title, status, and any provenance/trust fields the page carries) followed by the page body in markdown. To edit it, copy this output, change what's needed, and pass the whole document back to save_wiki_page with page_id.",
+		Description: "A page as an OKF markdown document (YAML frontmatter, then the body).",
 		Scope:       ScopeWikiRead,
 		Permission:  wiki.PermAccess,
 		InputSchema: map[string]any{
@@ -2467,7 +2258,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_wiki_knowledge_graph",
-		Description: "Build a knowledge graph for one wiki space: every page as a node, and a directed edge for every markdown link from one page to another within the space (OKF SPEC.md §6.1 treats any link between concepts as an untyped relationship edge). Use this to see how a space's pages relate before deciding where new content belongs, or to find orphaned/isolated pages.",
+		Description: "One space's pages as nodes with an edge per in-space markdown link, to see how pages relate or find orphans.",
 		Scope:       ScopeWikiRead,
 		Permission:  wiki.PermAccess,
 		InputSchema: map[string]any{
@@ -2515,248 +2306,6 @@ var tools = []mcpTool{
 			return map[string]any{"space": swt.Space.Name, "nodes": nodes, "edges": edges}, nil
 		},
 	},
-	{
-		Name:        "save_wiki_page",
-		Description: "Create a wiki page, or replace an existing page's content, from an OKF markdown document (frontmatter + body — start from get_wiki_page's output, edit it, and pass the whole thing back). Without page_id a new page is created: space_id, title and markdown are required, parent_id optionally nests it. With page_id that page's content is replaced (markdown required). Requires manager permissions on the space (admin/instructor/mentor) and, for instructor/mentor updating, page ownership. The response includes possible_duplicates — other existing pages that look like they already cover this topic; check it before assuming this page is the only one on the subject.",
-		Scope:       ScopeWikiWrite,
-		Permission:  wiki.PermAccess,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"page_id":   map[string]any{"type": "string", "description": "Omit to create a page; set to replace that page's content."},
-				"space_id":  map[string]any{"type": "string", "description": "Create only."},
-				"title":     map[string]any{"type": "string", "description": "Create only; on update the title comes from the markdown frontmatter."},
-				"parent_id": map[string]any{"type": "string", "description": "Create only. Optional — nests the new page under an existing one."},
-				"markdown":  map[string]any{"type": "string", "description": "A full OKF concept document: a YAML frontmatter block (--- ... ---) followed by the markdown body."},
-			},
-			"required": []string{"markdown"},
-		},
-		TargetType: "wiki_page",
-		// A create has no before-state (a revert deletes the new page); an update
-		// snapshots the current page (a revert restores it).
-		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pageID := optString(args, "page_id")
-			if pageID == nil {
-				return nil, nil
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return nil, err
-			}
-			return rt.wikiSvc.GetPage(ctx, id.OrgID, id.UserID, acc, *pageID)
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			if optString(args, "page_id") != nil {
-				pageID, err := argString(args, "page_id")
-				if err != nil {
-					return nil, err
-				}
-				markdown, err := argString(args, "markdown")
-				if err != nil {
-					return nil, err
-				}
-				acc, err := resolveWikiAccess(ctx, rt, id)
-				if err != nil {
-					return nil, err
-				}
-				title, status, okfMeta, content, err := wiki.FromOKFMarkdown(markdown)
-				if err != nil {
-					return nil, fmt.Errorf("markdown must be a full OKF document (frontmatter + body), like get_wiki_page returns: %w", err)
-				}
-				stamped, err := wiki.StampGenerated(okfMeta, wiki.ActorMCP)
-				if err != nil {
-					return nil, err
-				}
-				req := wiki.UpdatePageRequest{Content: &content, Status: status, OKFMetadata: &stamped}
-				if title != "" {
-					req.Title = &title
-				}
-				saved, err := rt.wikiSvc.UpdatePage(ctx, id.OrgID, id.UserID, acc, pageID, req)
-				if err != nil {
-					return nil, err
-				}
-				return withDuplicateCheck(ctx, rt, id.OrgID, id.UserID, acc, saved), nil
-			}
-			spaceID, err := argString(args, "space_id")
-			if err != nil {
-				return nil, err
-			}
-			title, err := argString(args, "title")
-			if err != nil {
-				return nil, err
-			}
-			markdown, err := argString(args, "markdown")
-			if err != nil {
-				return nil, err
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return nil, err
-			}
-			p, err := rt.wikiSvc.CreatePage(ctx, id.OrgID, id.UserID, acc, spaceID, wiki.CreatePageRequest{
-				Title: title, ParentID: optString(args, "parent_id"),
-			})
-			if err != nil {
-				return nil, err
-			}
-
-			// From here on, any failure must delete the page CreatePage
-			// already committed above — otherwise a rejected/malformed
-			// markdown submission leaves a stray empty page behind in the
-			// space instead of the call cleanly failing as a whole.
-			fail := func(err error) (any, error) {
-				_ = rt.wikiSvc.DeletePage(ctx, id.OrgID, id.UserID, acc, p.ID)
-				return nil, err
-			}
-
-			_, status, okfMeta, content, err := wiki.FromOKFMarkdown(markdown)
-			if err != nil {
-				return fail(fmt.Errorf("markdown must be a full OKF document (frontmatter + body), like get_wiki_page returns: %w", err))
-			}
-			stamped, err := wiki.StampGenerated(okfMeta, wiki.ActorMCP)
-			if err != nil {
-				return fail(err)
-			}
-			saved, err := rt.wikiSvc.UpdatePage(ctx, id.OrgID, id.UserID, acc, p.ID, wiki.UpdatePageRequest{
-				Content: &content, Status: status, OKFMetadata: &stamped,
-			})
-			if err != nil {
-				return fail(err)
-			}
-			return withDuplicateCheck(ctx, rt, id.OrgID, id.UserID, acc, saved), nil
-		},
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return err
-			}
-			if entry.BeforeState == nil {
-				return rt.wikiSvc.DeletePage(ctx, id.OrgID, id.UserID, acc, entry.TargetID)
-			}
-			var before wiki.PageDetail
-			if err := decodeBeforeState(entry, &before); err != nil {
-				return err
-			}
-			content := before.Content
-			meta := before.OKFMetadata
-			_, err = rt.wikiSvc.UpdatePage(ctx, id.OrgID, id.UserID, acc, entry.TargetID, wiki.UpdatePageRequest{
-				Title: &before.Title, Content: &content, Status: &before.Status, OKFMetadata: &meta,
-			})
-			return err
-		},
-	},
-	{
-		Name:        "move_wiki_page",
-		Description: "Reparent a wiki page — nest it under a new parent, move it back to the space root, or reorder it among its siblings. Use this to organize already-created pages into a folder-like hierarchy (save_wiki_page only accepts parent_id at creation time; this is how to fix it up afterward, e.g. grouping several flat top-level pages on the same topic under one of them).",
-		Scope:       ScopeWikiWrite,
-		Permission:  wiki.PermAccess,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"page_id":     map[string]any{"type": "string"},
-				"parent_id":   map[string]any{"type": "string", "description": "The page to nest under. Omit or pass an empty string to move it to the space root."},
-				"order_index": map[string]any{"type": "integer", "description": "Position among its new siblings, 0-based. Defaults to 0."},
-			},
-			"required": []string{"page_id"},
-		},
-		TargetType: "wiki_page",
-		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pageID, err := argString(args, "page_id")
-			if err != nil {
-				return nil, err
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return nil, err
-			}
-			return rt.wikiSvc.GetPage(ctx, id.OrgID, id.UserID, acc, pageID)
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pageID, err := argString(args, "page_id")
-			if err != nil {
-				return nil, err
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return nil, err
-			}
-			orderIndex := optInt(args, "order_index", 0)
-			req := wiki.UpdatePageRequest{OrderIndex: &orderIndex, ClearParent: true}
-			if parentID := optString(args, "parent_id"); parentID != nil && *parentID != "" {
-				req.ParentID, req.ClearParent = parentID, false
-			}
-			saved, err := rt.wikiSvc.UpdatePage(ctx, id.OrgID, id.UserID, acc, pageID, req)
-			if err != nil {
-				return nil, err
-			}
-			return newWikiPageResult(saved), nil
-		},
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			var before wiki.PageDetail
-			if err := decodeBeforeState(entry, &before); err != nil {
-				return err
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return err
-			}
-			_, err = rt.wikiSvc.UpdatePage(ctx, id.OrgID, id.UserID, acc, entry.TargetID, wiki.UpdatePageRequest{
-				ParentID: before.ParentID, ClearParent: before.ParentID == nil, OrderIndex: &before.OrderIndex,
-			})
-			return err
-		},
-	},
-}
-
-// wikiPageResult is the confirmation save_wiki_page
-// return over MCP. It deliberately omits wiki.Page's Content field (the
-// full TipTap/ProseMirror JSON tree): the calling AI already has the
-// markdown it just wrote (or read via get_wiki_page), so echoing the
-// converted JSON back on every create/update only multiplies token cost —
-// for a large note it can dwarf the markdown that was actually sent.
-// "id" stays at the JSON top level — extractTargetID's fallback reads
-// result["id"] for save_wiki_page, since neither tool's
-// args are among the special-cased id keys (action_log.go).
-type wikiPageResult struct {
-	ID                 string             `json:"id"`
-	SpaceID            string             `json:"space_id"`
-	ParentID           *string            `json:"parent_id,omitempty"`
-	Title              string             `json:"title"`
-	Slug               string             `json:"slug"`
-	OrderIndex         int                `json:"order_index"`
-	Status             string             `json:"status"`
-	Emoji              *string            `json:"emoji,omitempty"`
-	Version            int                `json:"version"`
-	CreatedBy          string             `json:"created_by"`
-	UpdatedBy          *string            `json:"updated_by,omitempty"`
-	CreatedAt          time.Time          `json:"created_at"`
-	UpdatedAt          time.Time          `json:"updated_at"`
-	OKFMetadata        json.RawMessage    `json:"okf_metadata,omitempty"`
-	PossibleDuplicates []wiki.SimilarPage `json:"possible_duplicates,omitempty"`
-}
-
-func newWikiPageResult(p wiki.Page) wikiPageResult {
-	return wikiPageResult{
-		ID: p.ID, SpaceID: p.SpaceID, ParentID: p.ParentID, Title: p.Title, Slug: p.Slug,
-		OrderIndex: p.OrderIndex, Status: p.Status, Emoji: p.Emoji, Version: p.Version,
-		CreatedBy: p.CreatedBy, UpdatedBy: p.UpdatedBy, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
-		OKFMetadata: p.OKFMetadata,
-	}
-}
-
-// withDuplicateCheck runs FindSimilarToPage against the just-saved page and
-// attaches the result, so save_wiki_page surface likely
-// duplicates in the same round trip instead of requiring a follow-up call
-// to search_wiki (similar=true). A lookup failure here is logged away, not
-// fatal — the save itself already succeeded.
-func withDuplicateCheck(ctx context.Context, rt *Router, orgID, userID string, acc wiki.Access, p wiki.Page) any {
-	result := newWikiPageResult(p)
-	dupes, err := rt.wikiSvc.FindSimilarToPage(ctx, orgID, userID, acc, p.ID)
-	if err != nil {
-		return result
-	}
-	result.PossibleDuplicates = dupes
-	return result
 }
 
 // resolveWikiAccess resolves the connected user's wiki Access from their live
@@ -2945,9 +2494,8 @@ func (rt *Router) toolPermitted(ctx context.Context, id mcpIdentity, codes map[s
 // so a feature switched off for the caller's org or account disappears from MCP too.
 // Scopes absent here are not flag-gated.
 var scopeFeature = map[string]string{
-	ScopeSystemDesign: "system_design",
-	ScopeWikiRead:     "wiki",
-	ScopeWikiWrite:    "wiki",
+	ScopeInterviewPrep: "practice_ai",
+	ScopeWikiRead:      "wiki",
 }
 
 // callerEntitlements returns the feature keys the caller is entitled to in the connection's org.
@@ -2975,9 +2523,9 @@ func toolFeatureOn(entitled []string, t mcpTool) bool {
 // captured first, so a later revert can restore it) — one instrumentation
 // point covers every tool instead of repeating it in each Call closure.
 func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, args map[string]any) (json.RawMessage, error) {
-	tool, ok := findTool(name)
-	if !ok {
-		return nil, fmt.Errorf("unknown tool %q", name)
+	tool, err := resolveOp(name, args)
+	if err != nil {
+		return nil, err
 	}
 	if !id.hasScope(tool.Scope) {
 		return nil, errMissingScope
@@ -2986,7 +2534,7 @@ func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, arg
 	if err != nil {
 		return nil, err
 	}
-	ok, err = rt.toolPermitted(ctx, id, codes, tool)
+	ok, err := rt.toolPermitted(ctx, id, codes, tool)
 	if err != nil {
 		return nil, err
 	}

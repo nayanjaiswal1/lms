@@ -20,15 +20,18 @@ interface SegmentedProps<T extends string> {
   onChange?: (value: T) => void;
   /** Show the label next to the icon; default is icon-only (label becomes the aria-label/title). */
   showLabels?: boolean;
-  /** Equal item width (CSS length) so the sliding pill lines up; default is the 2rem icon cell. */
+  /** Equal item width (CSS length) so the sliding pill lines up; default is the 2rem icon cell, or LABEL_WIDTH with labels. */
   itemWidth?: string;
   className?: string;
 }
 
+const LABEL_WIDTH = "6.5rem";
+
 /** The one view/kind/mode switcher: `.segmented` with a pill that slides to the active item. */
 export function Segmented<T extends string>({ options, value, ariaLabel, onChange, showLabels, itemWidth, className }: SegmentedProps<T>) {
   const activeIndex = Math.max(options.findIndex((o) => o.value === value), 0);
-  const size = itemWidth ? { width: itemWidth } : undefined;
+  const width = itemWidth ?? (showLabels ? LABEL_WIDTH : undefined);
+  const size = width ? { width } : undefined;
   return (
     // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- segmented switch over links/buttons; not a form fieldset, so native tags would change the look
     <div aria-label={ariaLabel} className={cn("segmented", className)} role="group">
@@ -38,7 +41,7 @@ export function Segmented<T extends string>({ options, value, ariaLabel, onChang
         const common = {
           "aria-label": showLabels ? undefined : o.label,
           "aria-pressed": o.value === value,
-          className: cn("segmented-item", showLabels && "gap-1.5 px-3 text-sm font-medium"),
+          className: cn("segmented-item", showLabels && "shrink-0 gap-1.5 whitespace-nowrap px-3 text-sm font-medium"),
           style: size,
           // undefined (not a closure) when unset, so server components can render this without passing a handler to a client prop
           onClick: onChange && (() => onChange(o.value)),

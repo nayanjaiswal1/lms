@@ -97,6 +97,7 @@
   },
   "overrides": {
     "baseline-browser-mapping": "^2.11.0",
+    "cross-spawn": "^7.1.0",
     "dompurify": "^3.4.16",
     "handlebars": "^4.7.10",
     "katex": "^0.18.2",

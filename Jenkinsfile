@@ -9,9 +9,12 @@
 // Stages (shell lives in scripts/, this file only describes the flow):
 //   Prepare            secrets file, image tag, public host, what changed since the last green build (scripts/ci-changed.sh:
 //                      a polled docs/CI-only commit skips everything below; unchanged backend/frontend skip their tests)
-//   Build & Test       parallel, failFast: Backend (Test > Image) | Frontend (Check > Image) | Cluster setup | Lab artifacts | Bundle verify | Lab images
+//   Lab runtime        resolve the lab-debug image recipes run in (and ship it to the 'Lab artifacts' agent)
+//   Build & Test       parallel, failFast: Backend (Test > Image) | Frontend (Check > Image) | Cluster setup | Lab artifacts | Bundle verify
 //   Resolve version    vX.Y.Z when this commit is a tagged release, else <last release>-dev.<build>+<sha>
-//   Release            Tag images (releases only) > Check labs (gate) > Deploy (backup + migrate initContainer + helm) > Publish content > Import labs > Monitoring
+//   Release            Tag images (releases only) > Check labs (gate) > Deploy (backup + migrate initContainer + helm) >
+//                      Lab images (publish rehearsal, then push the verified ids) > Publish content > Import labs
+//   Monitoring         Prometheus/Grafana + Loki/Alloy
 //   Post-deploy checks parallel: Public smoke | Verify
 
 // Runs cmd with IMAGE_REGISTRY = this build's PUSH_REGISTRY (blank = import into local k3s, nothing leaves the LAN);
@@ -53,13 +56,6 @@ def usableBuildAgent(String label) {
   return 'built-in'
 }
 
-// Iterating change sets must not run as CPS code: a closure holding GitChangeSetList (not Serializable)
-// breaks the pipeline's state save at the next step ("NotSerializableException: GitChangeSetList").
-@NonCPS
-def touchedPath(String prefix) {
-  currentBuild.changeSets.any { cs -> cs.items.any { it.affectedPaths.any { p -> p.startsWith(prefix) } } }
-}
-
 // Restores a stash made by a stage that may have been skipped (RUN_LAB_VERIFY=false); a missing one is an empty dir,
 // which downstream treats as "no new results": the lab cache assembles from its own entries, and mf publish accepts
 // only bundles the database already serves.
@@ -99,11 +95,16 @@ pipeline {
   agent { label 'built-in' } // must run on the k3s host (docker, kubectl, helm, rsync), not a container agent
   // 180 min: the first run after the lab-debug image changes verifies every platform recipe in 'Lab artifacts';
   // later runs only verify recipes whose hash changed (cache hits are free).
-  options { disableConcurrentBuilds(abortPrevious: true); timeout(time: 480, unit: 'MINUTES'); timestamps(); buildDiscarder(logRotator(numToKeepStr: '20')) }
+  // Builds queue, never abort: killing one mid `helm upgrade` leaves the release stuck in pending-upgrade.
+  options { disableConcurrentBuilds(); timeout(time: 480, unit: 'MINUTES'); timestamps(); buildDiscarder(logRotator(numToKeepStr: '20')) }
   triggers { pollSCM('H/2 * * * *') } // LAN-only host: no GitHub webhook can reach it
   environment {
     KUBECONFIG = "${JENKINS_HOME}/.kube/config"
     LAB_VERIFY_CACHE = "${JENKINS_HOME}/mindforge-lab-verify-cache" // the built-in agent's copy of the verified lab artifacts
+    // The image ids the last fully passed 'Bundle verify' ran on (kept outside ~/.cache): the only lab images pushed and attested.
+    VERIFIED_IMAGES_FILE = "${JENKINS_HOME}/mindforge-verified-lab-images"
+    // What each lab image was built and served from (scripts/lib-lab-images.sh): images are rebuilt only for new inputs.
+    LAB_IMAGE_STATE_DIR = "${JENKINS_HOME}/mindforge-lab-image-state"
   }
   parameters {
     string(name: 'DEPLOY_TARGET', defaultValue: 'local', description: 'local, or user@host of another k3s machine')
@@ -196,6 +197,34 @@ pipeline {
       when { expression { env.SKIP_BUILD != 'true' } }
       steps { sh 'bash scripts/disk-guard.sh' }
     }
+    // The lab-debug image is built in ONE place, here on the host that serves it, and only when its inputs changed. Recipes
+    // are verified on exactly that image: an agent other than built-in gets it shipped (docker save | stash) unless it
+    // already has the same layers. The stage also forces the verify stages when what they would vouch for is out of date.
+    stage('Lab runtime') {
+      when { expression { env.SKIP_BUILD != 'true' } }
+      steps {
+        sh 'rm -rf lab-debug-image'
+        script {
+          def lines = sh(script: 'bash scripts/ci-lab-runtime.sh', returnStdout: true).trim().readLines()
+          env.LAB_DEBUG_LAYERS = lines.find { it.startsWith('layers=') }.substring('layers='.length())
+          if (lines.contains('bundles_stale=true')) { env.RUN_BUNDLE_VERIFY = 'true' }
+          if (lines.contains('labs_missing=true')) { env.RUN_LAB_VERIFY = 'true' }
+          if (env.RUN_LAB_VERIFY == 'true' && env.CHECK_NODE != 'built-in') {
+            def agentLayers = ''
+            node(env.CHECK_NODE) {
+              agentLayers = sh(returnStdout: true, script: """
+                docker image inspect -f '{{json .RootFS.Layers}}' mindforge/lab-debug:1 2>/dev/null | sha256sum | cut -c1-64
+              """).trim()
+            }
+            if (agentLayers != env.LAB_DEBUG_LAYERS) {
+              sh 'mkdir -p lab-debug-image && docker save mindforge/lab-debug:1 | gzip -1 > lab-debug-image/lab-debug.tar.gz'
+              stash name: 'lab-debug-image', includes: 'lab-debug-image/**'
+              sh 'rm -rf lab-debug-image'
+            }
+          }
+        }
+      }
+    }
     // One branch per component, all running at once. failFast: the first failure stops the rest, so a broken
     // frontend does not wait behind a long lab verification. Inside a branch the steps are ordered: an image
     // is only built once that component's checks have passed.
@@ -208,7 +237,7 @@ pipeline {
             stage('Test') {
               when { expression { env.RUN_BACKEND_TEST == 'true' } } // unchanged since the last green build: already proven
               agent { label env.CHECK_NODE } // the 16-core laptop; internal/testdb needs that agent's Docker daemon
-              steps { sh 'export PATH="$(bash scripts/ensure-go.sh):$PATH" && cd backend && go vet ./... && go test -timeout 20m ./...' }
+              steps { sh 'export PATH="$(bash scripts/ensure-go.sh):$PATH" && cd backend && go vet ./... && go test -timeout 20m ./... && go test -count=1 ./internal/contentpipeline/drift' }
             }
             stage('Image') {
               when { expression { isLocal() } }
@@ -241,7 +270,7 @@ pipeline {
           }
         }
         // Platform labs are rendered + verified HERE, not in the app (docs/debug-labs.md B5).
-        // Only recipes not already in the agent's verify cache (<recipe_hash>-<runtime_id>) run;
+        // Only recipes not already in the agent's verify cache (<recipe_hash>-<runtime_id>-<checker_id>) run;
         // any failure fails the pipeline. The labset/cache hold graders and fix/cheat overlays:
         // only the new cache entries are stashed (Jenkins-internal) and only reports are archived.
         stage('Lab artifacts') {
@@ -253,6 +282,7 @@ pipeline {
           agent { label env.CHECK_NODE }
           environment { LAB_VERIFY_PARALLEL = "${env.CHECK_NODE == 'built-in' ? '1' : '3'}" }
           steps {
+            unstashIfPresent('lab-debug-image')
             script {
               def cacheEnv = env.CHECK_NODE == 'built-in' ? ["LAB_CACHE_DIR=${env.LAB_VERIFY_CACHE}"] : []
               withEnv(cacheEnv) {
@@ -295,16 +325,6 @@ pipeline {
             sh 'rm -rf bundle-verify'
           }
         }
-        stage('Lab images') {
-          when { expression { isLocal() } }
-          steps {
-            script {
-              // images already in the registry are skipped; rebuild only when this build touched lab-images/
-              def labChanged = touchedPath('lab-images/')
-              withEnv(["FORCE_LAB_REBUILD=${labChanged ? 1 : 0}"]) { sh 'bash scripts/push-lab-images.sh' }
-            }
-          }
-        }
       }
     }
     // Roll out: the gate proves every lab has a verified artifact BEFORE the backend is replaced, then deploy,
@@ -318,8 +338,9 @@ pipeline {
           steps { script { registrySh('bash scripts/promote-release-images.sh "$BUILT_TAG" "$RELEASE_VERSION"') } }
         }
         // Gate BEFORE Deploy (local target only): merge the new verify-cache entries into the built-in agent's cache and prove every
-        // platform recipe has a verified artifact for this environment's lab runtime. A missing or stale artifact
-        // fails here, so a backend is never rolled out while its labs cannot be published (no in-app fallback).
+        // platform recipe has a verified artifact for the lab-debug image 'Lab images' will push (the recorded local id, not
+        // what the registry serves now), and that every recorded image can be pushed. A missing or stale artifact fails here,
+        // so a backend is never rolled out while its labs cannot be published (no in-app fallback). Nothing is verified here.
         stage('Check labs') {
           when { expression { isLocal() } }
           steps {
@@ -328,7 +349,18 @@ pipeline {
               set -eu
               rm -rf labset
               trap 'rm -rf labset lab-cache-new' EXIT
+              LAB_IMAGE="$(bash scripts/ci-lab-runtime.sh recorded)"
+              export LAB_IMAGE
               bash scripts/import-lab-artifacts.sh --target k8s --from-cache "$LAB_VERIFY_CACHE" --merge-cache lab-cache-new --assemble-only labset
+            '''
+          }
+        }
+        // GitHub lints new migrations on PRs only; this also covers a direct push. Skipped with no recorded green build.
+        stage('Migration lint') {
+          steps {
+            sh '''
+              last="$(cat "$JENKINS_HOME/mindforge-last-green-sha" 2>/dev/null || true)"
+              [ -z "$last" ] || bash scripts/lint-migrations.sh "$last"
             '''
           }
         }
@@ -349,6 +381,18 @@ pipeline {
             '''
           }
         }
+        // As late as possible, because pods pull these tags: until 'Publish content' and 'Import labs' finish, the new images
+        // serve the old content and labsets. A publish rehearsal (rolled back) runs first, so a refused attestation or a
+        // content error stops the build before any tag moves. Pushes exactly the ids in VERIFIED_IMAGES_FILE (from this
+        // build or the last one that verified these lab-images/ and content/bundles trees).
+        stage('Lab images') {
+          when { expression { isLocal() } }
+          steps {
+            unstashIfPresent('bundle-verify')
+            sh 'DRY_RUN=1 SEED_TARGET=k8s VERIFY_DIR=bundle-verify SERVED_IMAGES="$VERIFIED_IMAGES_FILE" MF_BLOCKS_VERIFIED=1 BACKFILL_LEGACY=1 bash scripts/db-seed-courses.sh'
+            sh 'bash scripts/push-lab-images.sh'
+          }
+        }
         // First-party courses reach the database only as content bundles: `mf publish --all --bootstrap` inside the deployed
         // backend (scripts/content-publish.sh), with the 'Bundle verify' results and the blocks-verified attestation ('Check labs'
         // passed before Deploy). A fresh database gets release #1; a bundle already served is a no-op; a course whose digest
@@ -358,14 +402,13 @@ pipeline {
         stage('Publish content') {
           when { expression { isLocal() } }
           steps {
-            unstashIfPresent('bundle-verify')
-            sh 'SEED_TARGET=k8s VERIFY_DIR=bundle-verify MF_BLOCKS_VERIFIED=1 BACKFILL_LEGACY=1 bash scripts/db-seed-courses.sh'
+            sh 'SEED_TARGET=k8s VERIFY_DIR=bundle-verify SERVED_IMAGES="$VERIFIED_IMAGES_FILE" MF_BLOCKS_VERIFIED=1 BACKFILL_LEGACY=1 bash scripts/db-seed-courses.sh'
             sh 'rm -rf bundle-verify'
           }
         }
         // Publish the CI-verified platform labs into the deployed backend, local or over SSH (DEPLOY_TARGET=user@host).
         // For a local target the cache was already proved complete by 'Check labs'; a remote target has no pre-deploy gate
-        // (its lab image is only built inside deploy-remote-k3s.sh), so a missing artifact fails here, after the rollout.
+        // (deploy-remote-k3s.sh ships the lab images from this host), so a missing artifact fails here, after the rollout.
         stage('Import labs') {
           steps {
             unstashIfPresent('lab-cache-new')

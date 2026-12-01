@@ -2,7 +2,9 @@ package session
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -13,7 +15,14 @@ const (
 	cacheTTL  = 30 * time.Second
 	jtiPrefix = "jti:blocked:"
 	svPrefix  = "sv:"
+	sidPrefix = "sid:"
+
+	// sidLive and sidEnded are the cached states of one session family.
+	sidLive  = "1"
+	sidEnded = "0"
 )
+
+var errSessionEnded = errors.New("session revoked (ended session)")
 
 // Cache wraps Redis for JTI blocklist and session-version caching.
 // Falls back to PostgreSQL on Redis errors so a Redis outage degrades
@@ -54,37 +63,95 @@ func (c *Cache) RevokeJTI(ctx context.Context, jti, userID string, tokenExpiry t
 	return nil
 }
 
-// CheckSession runs the JTI-blocklist and session-version checks in a single
-// Redis round trip (pipelined) — it runs on every authenticated request, so
-// two sequential round trips to a remote Redis were a fixed per-call tax.
-// Any Redis failure other than a cache miss falls back to the individual
-// checks, which carry their own PostgreSQL fallbacks.
-func (c *Cache) CheckSession(ctx context.Context, jti, userID string, claimVersion int) error {
+// CheckSession runs the JTI-blocklist, session-version and session-family
+// checks in a single Redis round trip (pipelined) — it runs on every
+// authenticated request, so sequential round trips to a remote Redis would be a
+// fixed per-call tax. Any Redis failure other than a cache miss falls back to
+// the individual checks, which carry their own PostgreSQL fallbacks.
+//
+// familyID is empty for access tokens minted before they carried one; those
+// skip the family check and simply expire.
+func (c *Cache) CheckSession(ctx context.Context, jti, userID, familyID string, claimVersion int) error {
 	pipe := c.rdb.Pipeline()
 	blocked := pipe.Exists(ctx, jtiPrefix+jti)
 	version := pipe.Get(ctx, svPrefix+userID)
+	var family *redis.StringCmd
+	if familyID != "" {
+		family = pipe.Get(ctx, sidPrefix+familyID)
+	}
 	_, _ = pipe.Exec(ctx)
 
 	if blocked.Err() != nil {
 		if c.IsJTIBlocked(ctx, jti) {
 			return fmt.Errorf("session revoked (blocked jti)")
 		}
-		return c.CheckVersion(ctx, userID, claimVersion)
-	}
-	if blocked.Val() > 0 {
+	} else if blocked.Val() > 0 {
 		return fmt.Errorf("session revoked (blocked jti)")
 	}
 
-	cached, err := version.Int()
-	if err != nil {
+	if cached, err := version.Int(); err != nil {
 		// Cache miss (redis.Nil) or Redis error — CheckVersion reads through
 		// to the DB and repopulates the cache.
-		return c.CheckVersion(ctx, userID, claimVersion)
-	}
-	if claimVersion != cached {
+		if err := c.CheckVersion(ctx, userID, claimVersion); err != nil {
+			return err
+		}
+	} else if claimVersion != cached {
 		return fmt.Errorf("session version mismatch")
 	}
+
+	if family == nil {
+		return nil
+	}
+	switch family.Val() { // "" on a miss or a Redis error
+	case sidLive:
+		return nil
+	case sidEnded:
+		return errSessionEnded
+	}
+	return c.checkFamily(ctx, userID, familyID)
+}
+
+// checkFamily reads whether the session family still has a live refresh token
+// and caches the answer for cacheTTL.
+func (c *Cache) checkFamily(ctx context.Context, userID, familyID string) error {
+	var live bool
+	if err := c.pool.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM refresh_tokens
+		 WHERE family_id = $1 AND user_id = $2 AND revoked_at IS NULL AND expires_at > now())`,
+		familyID, userID,
+	).Scan(&live); err != nil {
+		return fmt.Errorf("check session family: %w", err)
+	}
+	state := sidEnded
+	if live {
+		state = sidLive
+	}
+	// NX: this read may predate a revocation that has since been published, and
+	// must not overwrite it.
+	_ = c.rdb.SetNX(ctx, sidPrefix+familyID, state, cacheTTL).Err()
+	if !live {
+		return errSessionEnded
+	}
 	return nil
+}
+
+// EndFamilies tells every replica that these session families were revoked, so
+// their access tokens are refused from the next request. Call it after the
+// revoking transaction commits. The entry only has to outlive a cached "live"
+// answer; after it expires the database gives the same one. If the write fails,
+// a cached "live" answer lasts at most cacheTTL.
+func (c *Cache) EndFamilies(ctx context.Context, familyIDs ...string) {
+	if len(familyIDs) == 0 {
+		return
+	}
+	ctx = context.WithoutCancel(ctx) // the revocation has committed
+	pipe := c.rdb.Pipeline()
+	for _, id := range familyIDs {
+		pipe.Set(ctx, sidPrefix+id, sidEnded, cacheTTL)
+	}
+	if _, err := pipe.Exec(ctx); err != nil {
+		slog.ErrorContext(ctx, "session: publish ended sessions", "error", err, "count", len(familyIDs))
+	}
 }
 
 // IsJTIBlocked reports whether a JWT ID has been revoked.

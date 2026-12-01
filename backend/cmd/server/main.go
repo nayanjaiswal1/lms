@@ -371,7 +371,11 @@ func main() {
 	workerPool := jobs.NewWorkerPool(pool, rdb, jobsRegistry, cfg, instanceID)
 	scheduler := jobs.NewScheduler(pool, rdb, cfg, jobsRegistry, instanceID, cronDefs)
 
-	go workerPool.Start(workerCtx)
+	workersDone := make(chan struct{})
+	go func() {
+		defer close(workersDone)
+		workerPool.Start(workerCtx)
+	}()
 	go scheduler.Start(workerCtx)
 
 	// Tenant bundle verification: a DB-backed queue, so the worker loop runs in
@@ -425,10 +429,14 @@ func main() {
 	}
 	// Stop claiming verification jobs; running ones are failed and can be re-queued.
 	workerCancel()
-	select {
-	case <-verifierDone:
-	case <-time.After(10 * time.Second):
-		slog.Warn("content verifier did not stop in time; stale jobs will be reclaimed")
+	deadline := time.After(10 * time.Second)
+	for _, done := range []<-chan struct{}{verifierDone, workersDone} {
+		select {
+		case <-done:
+		case <-deadline:
+			slog.Warn("background workers did not stop in time; unfinished jobs will be reclaimed")
+			deadline = time.After(0)
+		}
 	}
 
 	slog.Info("server stopped cleanly")
@@ -438,7 +446,6 @@ func cronJobs() []jobs.CronJobDef {
 	return []jobs.CronJobDef{
 		// Due flashcards ride along in the digest.nightly email (internal/digest);
 		// there is no separate review-reminder cron entry.
-		{Handler: handlers.HandlerAnalytics, Schedule: "0 2 * * *", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
 		{Handler: handlers.HandlerAnalytics, Schedule: "0 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 		// Job-system health checks and the daily dead-job digest (internal/opsalert).
 		{Handler: handlers.HandlerOpsHealth, Schedule: "*/5 * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 30000},

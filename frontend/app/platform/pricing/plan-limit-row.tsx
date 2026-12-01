@@ -9,11 +9,11 @@ import { FEATURE_META, type Feature } from "@/lib/features";
 import type { PlanLimit } from "@/lib/server/entitlements";
 import { updatePlanLimitAction } from "./limits-actions";
 
-// lab_sessions_concurrent/lab_hours are quota keys, not FEATURES.* gates —
-// FEATURE_META has no entry for them.
+// Quota keys are not FEATURES.* gates, so FEATURE_META has no entry for them.
 const QUOTA_LABELS: Record<string, string> = {
   lab_sessions_concurrent: "Concurrent lab sessions",
   lab_hours: "Lab hours per month",
+  login_sessions: "Signed-in devices",
 };
 
 function labelFor(key: string): string {

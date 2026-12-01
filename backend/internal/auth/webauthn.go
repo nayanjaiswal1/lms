@@ -510,7 +510,7 @@ type webauthnLoginFinishRequest struct {
 // HandleWebAuthnLoginFinish verifies the authenticator's response and, on
 // success, mints the same session cookies as every other login method. The
 // cookie-minting tail is deliberately identical to HandleSocialExchange in
-// social.go — same enforceMaxSessions/refresh-family/CSRF/cookie flow — the
+// social.go — same createSessionFamily/refresh-family/CSRF/cookie flow — the
 // only difference is AuthMethod:"passkey" in the JWT claims.
 func (h *Handler) HandleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Request) {
 	if !h.requireWebAuthn(w) {

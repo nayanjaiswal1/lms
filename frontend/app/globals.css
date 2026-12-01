@@ -42,6 +42,7 @@
   --color-success-foreground:     hsl(var(--success-foreground));
   --color-warning:                hsl(var(--warning));
   --color-warning-foreground:     hsl(var(--warning-foreground));
+  --color-expert:                 hsl(var(--expert));
   --color-ai:                     hsl(var(--ai));
   --color-ai-foreground:          hsl(var(--ai-foreground));
   --color-sidebar:                hsl(var(--sidebar));
@@ -219,6 +220,7 @@
   --destructive-foreground:0 0% 98%;
   --success:               142 71% 25%;
   --success-foreground:    0 0% 98%;
+  --expert:                263 70% 48%;   /* the hardest difficulty level; fixed so no accent can wash it out */
   --warning:               32 95% 29%;
   --warning-foreground:    0 0% 100%;
 
@@ -309,6 +311,7 @@
   --destructive-foreground:0 0% 0%;
   --success:               142 76% 42%;
   --success-foreground:    0 0% 0%;
+  --expert:                263 90% 76%;
   --warning:               38 92% 55%;
   --warning-foreground:    0 0% 0%;
 
@@ -462,6 +465,11 @@ html.dark[data-accent="amber"] {
      Ring follows --primary (theme and accent setting), not amber and not the browser default blue. */
   :focus-visible:not(.diary-write-area, .editor-surface) {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  /* Inside a scroll box an outside ring is cut off on the sides and reads as a stray line: draw it inside. */
+  .focus-inset :focus-visible {
+    @apply ring-inset ring-offset-0;
   }
 
   /* Page matches while typing in the top-bar finder (lib/finder/page-highlight.ts). */
@@ -1131,12 +1139,23 @@ html.dark[data-accent="amber"] {
   0%, 100% { transform: scale(1);    opacity: 1; }
   50%      { transform: scale(0.92); opacity: 0.7; }
 }
+@keyframes spin { to { transform: rotate(360deg); } }
 @keyframes brand-loader-sweep {
   from { transform: translateX(-100%); }
   to   { transform: translateX(250%); }
 }
 .brand-loader { animation: brand-loader-in 200ms ease-out 300ms backwards; }
 .brand-loader-mark { animation: brand-loader-pulse 1.4s ease-in-out infinite; }
+/* Full-page size: a still mark inside a faint track, with one arc travelling round it. */
+.brand-loader-ring {
+  position: absolute; inset: 0; border-radius: 9999px; border: 2px solid hsl(var(--border));
+}
+.brand-loader-ring::after {
+  content: ""; position: absolute; inset: -2px; border-radius: inherit;
+  background: conic-gradient(transparent 55%, hsl(var(--brand)));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  animation: spin 1.2s linear infinite;
+}
 .brand-loader-shimmer {
   position: relative; overflow: hidden; width: 4rem; height: 0.25rem;
   border-radius: 9999px; background: hsl(var(--muted));

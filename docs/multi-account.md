@@ -10,7 +10,7 @@ A browser keeps a **list of signed-in accounts on the server**. Each account is 
 - **Table:** `device_accounts(device_hash, user_id, family_id, created_at, last_used_at)`, PK `(device_hash, user_id)`, `user_id` FK `ON DELETE CASCADE`.
 - **Link on sign-in:** `mintSession` (password, passkey, social, MFA all end there) upserts the link. "Add account" is therefore just "open the login form while signed in"; no flag survives MFA or OAuth hops.
 - **Adopt the outgoing session:** when a sign-in request carries a valid `refresh_token`, that family is linked too, so sessions that predate this feature join the list the first time a second account is added. Refresh also upserts (`last_used_at`, cookie bootstrap).
-- **Switch** `POST /api/auth/accounts/switch {user_id}`: verifies the device link, a live family and that the account is not locked; mints a new token **inside the target's existing family**, revoking the orphaned previous token; sets all three cookies. The previous account's family is left untouched (see pitfall 1).
+- **Switch** `POST /api/auth/accounts/switch {user_id}`: verifies the device link, a live family and that the account is not locked; mints a new token **inside the target's existing family**, revoking the orphaned previous token (one statement, so it cannot revive a family being revoked); sets all three cookies. The previous account's family is left untouched (see pitfall 1).
 - **Endpoints** (authenticated + CSRF group, next to `/api/auth/sessions`):
   - `GET /api/auth/accounts` — linked live accounts (fresh name/email/avatar), `current`, `can_add`.
   - `POST /api/auth/accounts/switch`
@@ -26,7 +26,7 @@ A browser keeps a **list of signed-in accounts on the server**. Each account is 
 Backend
 1. Reuse detection: switching away must not rotate or revoke the old account's token. Switching back mints in that family and revokes the orphan.
 2. A `proxy.ts` refresh in flight with the old cookie can undo a switch. Mitigation: hard navigation + BroadcastChannel reload; cookies are always set as a triple so no mixed state.
-3. `enforceMaxSessions` can revoke a linked family from another device; list returns only live families, dead links are removed lazily.
+3. The session limit (`createSessionFamily`) can revoke a linked family from another device; list returns only live families, dead links are removed lazily.
 4. logout-all / password change / lock revoke tokens and bump `session_version`; the chooser drops those accounts silently.
 5. Switch skips MFA (same trust as refresh). Access token tagged `account_switch`.
 6. Cleanup: expired links removed by the existing refresh-token cleanup job.

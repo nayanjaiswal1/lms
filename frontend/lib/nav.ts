@@ -47,6 +47,7 @@ import { isPermitted } from "@/lib/auth/permission-filter";
 import { platformGroupsFor } from "@/lib/platform-nav";
 import { isPlatformStaff } from "@/lib/platform";
 import { useTerminology } from "@/lib/terminology-context";
+import { useFeatureFlags } from "@/lib/feature-context";
 import { type Terminology } from "@/lib/terminology";
 
 // ─────────────────────────────────────────────
@@ -62,6 +63,7 @@ import { type Terminology } from "@/lib/terminology";
 //                       and admins, who have their own mentoring surfaces.
 // `hub`              — entry point to a hub page: visible only if at least one
 //                       of the hub's own items is visible to the user.
+// `coveredBy`        — hidden while that item is listed, because its page links to this one.
 // `mode`             — how to gate: badge (show with badge), hide (remove entirely).
 // `hideFromBottomNav` — item stays in the sidebar/drawer but never occupies
 //                       one of the 4 mobile bottom-nav slots (e.g. Help &
@@ -78,6 +80,7 @@ interface NavItem {
   requiredPermission?: string | string[];
   hideForPermission?:  string | string[];
   hub?:                () => NavGroup[];
+  coveredBy?:          () => NavItem;
   mode?:               "badge" | "hide";
   exact?:              boolean;
   hideFromBottomNav?:  boolean;
@@ -222,7 +225,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   learning: {
     label:              "My learning",
-    description:         "Weak spots from your mistakes",
+    description:         "Weak spots, revision and highlights",
     href:               ROUTES.LEARNING,
     icon:               Target,
     requiredPermission: [...ACCESS.PRACTICE],
@@ -265,7 +268,8 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     href:                ROUTES.CAPTURES,
     icon:                Inbox,
     requiredPermission:  PERMISSIONS.CONTENT.CAPTURES,
-    mode:                "badge",
+    feature:             FEATURES.CAPTURES,
+    mode:                "hide",
   },
   diary: {
     label:               "Diary",
@@ -291,8 +295,8 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:                MessageSquare,
     feature:             FEATURES.INTERVIEW_EXP,
     requiredPermission:  PERMISSIONS.CONTENT.INTERVIEW_EXP,
-    // Reached through the Interview hub's Experiences tab for anyone who can practise.
-    hideForPermission:   PERMISSIONS.PRACTICE.USE,
+    // Reached through the Interview hub's Experiences tab for anyone who has that hub.
+    coveredBy:           () => ALL_NAV_ITEMS.interview_prep,
     mode:                "badge",
   },
   // system_design / interview_board / load_test nav items removed: those
@@ -441,18 +445,32 @@ function applyTerminology(label: string, t: Terminology): string {
   return label.replace(/\bGroups\b/g, t.classPlural).replace(/\bGroup\b/g, t.class_);
 }
 
-// Pure: permission + hub + terminology filtering, then drops empty groups.
+type FeatureFlags = ReturnType<typeof useFeatureFlags>;
+
+// Same outcome as requireAccess on the page: an item stays only if its page opens, or offers an unlock.
+function isFeatureListed({ feature, mode }: NavItem, flags: FeatureFlags): boolean {
+  if (!feature) return true;
+  if (!flags.orgFeatures.has(feature)) return false;
+  return flags.entitlements.has(feature) || (mode !== "hide" && Boolean(flags.lockedInfo[feature]));
+}
+
+function isListed(item: NavItem, perms: ReadonlySet<string>, flags?: FeatureFlags): boolean {
+  return isPermitted(item, perms) && (!flags || isFeatureListed(item, flags));
+}
+
+// Pure: permission + feature + hub + terminology filtering, then drops empty groups.
 export function filterNavGroups(
   groups: NavGroup[],
   perms: ReadonlySet<string>,
   t: Terminology,
+  flags?: FeatureFlags,
 ): NavGroup[] {
   return groups
     .map((group) => ({
       ...group,
       items: group.items
-        .filter((item) => isPermitted(item, perms))
-        .filter((item) => !item.hub || filterNavGroups(item.hub(), perms, t).length > 0)
+        .filter((item) => isListed(item, perms, flags) && !(item.coveredBy && isListed(item.coveredBy(), perms, flags)))
+        .filter((item) => !item.hub || filterNavGroups(item.hub(), perms, t, flags).length > 0)
         .map((item) =>
           BATCH_LABEL_HREFS.has(item.href) ? { ...item, label: applyTerminology(item.label, t) } : item,
         ),
@@ -471,7 +489,7 @@ export function withPlatformGroups(
 }
 
 export function useVisibleNavGroups(groups: NavGroup[] = MAIN_NAV_GROUPS): NavGroup[] {
-  return filterNavGroups(groups, usePermissions(), useTerminology());
+  return filterNavGroups(groups, usePermissions(), useTerminology(), useFeatureFlags());
 }
 
 // Every nav destination the user can reach (sidebar + both hubs), first label

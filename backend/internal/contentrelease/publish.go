@@ -19,12 +19,17 @@ import (
 //   - Result is the `mf verify --out` result for exactly the bundle's digest;
 //     it must have passed. It proves every container lab of the bundle.
 //   - BlocksVerified says CI's `coursegen blocks verify` stage succeeded. The
-//     verifier skips recipe and code labs (Result.Skipped); those are covered
-//     by that stage, so a result with skipped labs only attests the bundle
-//     together with BlocksVerified. CI passes it only after the stage passed.
+//     verifier skips recipe and code labs; those are covered by that stage, so a
+//     result with such skips only attests the bundle together with
+//     BlocksVerified. CI passes it only after the stage passed. A lab skipped
+//     for any other reason is verified by nothing and is never attested.
+//   - ServedImages, when set (CI always sets it), maps each lab environment to
+//     the image id the lab registry serves: the result must have run on exactly
+//     those images.
 type Attestation struct {
 	Result         *verify.Result
 	BlocksVerified bool
+	ServedImages   map[string]string
 }
 
 // check reports why a does not attest the bundle with this digest, or nil.
@@ -36,8 +41,32 @@ func (a Attestation) check(digest string) error {
 		return fmt.Errorf("contentrelease.PublishFirstParty: verify result is for %s, bundle is %s: %w", a.Result.Digest, digest, ErrNotVerified)
 	case !a.Result.Passed():
 		return fmt.Errorf("contentrelease.PublishFirstParty: verify result for %s did not pass: %w", digest, ErrNotVerified)
-	case len(a.Result.Skipped()) > 0 && !a.BlocksVerified:
-		return fmt.Errorf("contentrelease.PublishFirstParty: labs %v are not covered by the verify result; pass the blocks-verified attestation once `coursegen blocks verify` passed: %w", a.Result.Skipped(), ErrNotVerified)
+	}
+	ran := false
+	var needBlocks []string
+	for _, l := range a.Result.Labs {
+		switch {
+		case l.Skipped == "":
+			ran = true
+		case l.SkipKind == verify.SkipRecipe || l.SkipKind == verify.SkipCode:
+			needBlocks = append(needBlocks, l.Key)
+		default:
+			return fmt.Errorf("contentrelease.PublishFirstParty: lab %s was not verified (%s) and no other check covers it: %w", l.Key, l.Skipped, ErrNotVerified)
+		}
+	}
+	if len(needBlocks) > 0 && !a.BlocksVerified {
+		return fmt.Errorf("contentrelease.PublishFirstParty: labs %v are not covered by the verify result; pass the blocks-verified attestation once `coursegen blocks verify` passed: %w", needBlocks, ErrNotVerified)
+	}
+	if a.ServedImages == nil {
+		return nil
+	}
+	if ran && len(a.Result.Images) == 0 {
+		return fmt.Errorf("contentrelease.PublishFirstParty: verify result does not record the images its labs ran on: %w", ErrNotVerified)
+	}
+	for name, id := range a.Result.Images {
+		if served := a.ServedImages[name]; served != id {
+			return fmt.Errorf("contentrelease.PublishFirstParty: labs were verified on %s %s, but the platform serves %q: %w", name, id, served, ErrNotVerified)
+		}
 	}
 	return nil
 }

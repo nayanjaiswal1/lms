@@ -585,8 +585,8 @@ func (r *Repo) MarkPurchaseFailed(ctx context.Context, purchaseID string) error 
 }
 
 // CompletePurchase marks a purchase completed and credits the ledger, in one
-// transaction. The guarded UPDATE (status = 'pending' in the WHERE) is the
-// idempotency backstop: a redelivered webhook finds no pending row, reports
+// transaction. The guarded UPDATE (pending, or failed then retried at the
+// gateway) is the idempotency backstop: a redelivered webhook finds no such row, reports
 // transitioned=false, and never credits a second time.
 func (r *Repo) CompletePurchase(ctx context.Context, purchaseID, paymentRef string) (bool, error) {
 	var transitioned bool
@@ -595,7 +595,7 @@ func (r *Repo) CompletePurchase(ctx context.Context, purchaseID, paymentRef stri
 		err := tx.QueryRow(ctx,
 			`UPDATE purchases
 			    SET status = 'completed', completed_at = now(), payment_ref = NULLIF($2, '')
-			  WHERE id = $1 AND status = 'pending' AND product_type = 'session_pack'
+			  WHERE id = $1 AND status IN ('pending', 'failed') AND product_type = 'session_pack'
 			  RETURNING id, org_id, user_id, (granted->>'sessions')::int as sessions`,
 			purchaseID, paymentRef,
 		).Scan(&p.ID, &p.OrgID, &p.UserID, &p.Sessions)

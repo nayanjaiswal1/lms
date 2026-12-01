@@ -3,6 +3,7 @@ package srs
 import (
 	"context"
 	"fmt"
+	"github.com/mindforge/backend/internal/usertz"
 	"math"
 	"time"
 )
@@ -80,9 +81,14 @@ func ReviewCard(ctx context.Context, repo *Repo, userID, cardID string, quality 
 	}
 
 	newInterval, newReps, newEF := SM2(card.IntervalDays, card.Repetitions, card.EaseFactor, quality)
-	nextDue := time.Now().AddDate(0, 0, newInterval).Format("2006-01-02")
+	loc, err := usertz.Location(ctx, repo.pool, userID)
+	if err != nil {
+		return ReviewResult{}, fmt.Errorf("srs: review card: %w", err)
+	}
+	now := time.Now().In(loc)
+	today, nextDue := now.Format(time.DateOnly), now.AddDate(0, 0, newInterval).Format(time.DateOnly)
 
-	if err := repo.UpdateCardAfterReview(ctx, card.ID, newInterval, newReps, newEF, nextDue, quality, attempt); err != nil {
+	if err := repo.UpdateCardAfterReview(ctx, card.ID, newInterval, newReps, newEF, nextDue, today, quality, attempt); err != nil {
 		return ReviewResult{}, fmt.Errorf("srs: review card: %w", err)
 	}
 

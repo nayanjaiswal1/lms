@@ -8,10 +8,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/storage"
 )
 
@@ -225,6 +227,14 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		return err
 	}
 
+	var avatarURL string
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(avatar_url, '') FROM users WHERE id = $1`, userID).Scan(&avatarURL); err != nil {
+		return fmt.Errorf("privacy: anonymize: read avatar: %w", err)
+	}
+	if key := avatarBlobKey(avatarURL, userID); key != "" {
+		blobKeys = append(blobKeys, key)
+	}
+
 	tables, err := userCascadeTables(ctx, tx)
 	if err != nil {
 		return err
@@ -243,6 +253,12 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		return fmt.Errorf("privacy: delete mcp action log: %w", err)
 	}
 
+	// Before the UPDATE below: changing the email locks the user row against the
+	// reference a refresh's new token needs, so an in-flight refresh must finish first.
+	if err := session.RevokeAllTokens(ctx, tx, userID); err != nil {
+		return fmt.Errorf("privacy: revoke refresh tokens: %w", err)
+	}
+
 	if _, err := tx.Exec(ctx,
 		`UPDATE users
 		 SET name = 'Deleted User',
@@ -258,11 +274,6 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		userID, deletionReason,
 	); err != nil {
 		return fmt.Errorf("privacy: anonymize user: %w", err)
-	}
-	if _, err := tx.Exec(ctx,
-		`UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID,
-	); err != nil {
-		return fmt.Errorf("privacy: revoke refresh tokens: %w", err)
 	}
 
 	for _, key := range blobKeys {
@@ -321,6 +332,17 @@ func (r *Repo) ReErase(ctx context.Context, userIDs []string) (int, error) {
 
 // captureBlobKeys returns the object-storage keys of userID's uploaded
 // captures, read before the capture rows are deleted.
+// avatarBlobKey is the storage key of an avatar this user uploaded
+// (avatars/<user>/<file>), or "" for none or an external (OAuth) picture.
+func avatarBlobKey(avatarURL, userID string) string {
+	i := strings.Index(avatarURL, "avatars/"+userID+"/")
+	if i < 0 {
+		return ""
+	}
+	key, _, _ := strings.Cut(avatarURL[i:], "?")
+	return key
+}
+
 func captureBlobKeys(ctx context.Context, tx pgx.Tx, userID string) ([]string, error) {
 	rows, err := tx.Query(ctx, `SELECT storage_key FROM captures WHERE user_id = $1 AND storage_key IS NOT NULL`, userID)
 	if err != nil {

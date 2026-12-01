@@ -2,17 +2,19 @@ package mcpconnect
 
 import "testing"
 
-// Every apply op must name a registered, non-destructive tool, or apply could dispatch to nothing
-// or skip the confirm gate that callTool enforces on destructive tools.
+// Every apply op must name a registered tool whose every operation is a non-destructive write, or apply
+// could dispatch to nothing or skip the confirm gate that callTool enforces on destructive tools.
 func TestApplyOpsAreRegisteredWriteTools(t *testing.T) {
 	for _, name := range applyOps {
-		tool, ok := findTool(name)
-		if !ok {
-			t.Errorf("apply op %q is not a registered tool", name)
+		spec, ok := findSpec(name)
+		if !ok || spec.ReadOnly {
+			t.Errorf("apply op %q is not a registered write tool", name)
 			continue
 		}
-		if tool.Destructive {
-			t.Errorf("apply op %q is destructive and must not be batchable", name)
+		for _, a := range spec.actions() {
+			if op, _ := findTool(a.Op); op.Destructive {
+				t.Errorf("apply op %q can reach destructive %s", name, a.Op)
+			}
 		}
 	}
 }
@@ -25,6 +27,7 @@ func TestParseApplyOpsRejectsBadPayloads(t *testing.T) {
 		"unknown op":   {"ops": []any{good, map[string]any{"op": "delete_path", "args": map[string]any{}}}},
 		"missing args": {"ops": []any{map[string]any{"op": "log_mistake"}}},
 		"not object":   {"ops": []any{"log_mistake"}},
+		"no action":    {"ops": []any{good, map[string]any{"op": "save_lesson", "args": map[string]any{}}}},
 	}
 	for name, args := range cases {
 		if _, err := parseApplyOps(args); err == nil {

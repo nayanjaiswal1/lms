@@ -555,6 +555,10 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string)
 // ListItemsWithProgress already uses. Ordered soonest-due first, capped at
 // limit total across all paths.
 func (r *Repo) NextTasks(ctx context.Context, userID string, limit int) ([]PathItem, error) {
+	today, err := localToday(ctx, r.pool, userID)
+	if err != nil {
+		return nil, fmt.Errorf("paths: next tasks: %w", err)
+	}
 	rows, err := r.pool.Query(ctx,
 		`WITH due AS (
 			SELECT si.id, si.path_id, si.title, si.topic_tag, si.category, si.difficulty,
@@ -566,7 +570,7 @@ func (r *Repo) NextTasks(ctx context.Context, userID string, limit int) ([]PathI
 			  JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
 			  `+ackJoinSQL("us.user_id")+`
 			  JOIN srs_items d ON d.user_id = upp.user_id AND d.subject_type = 'problem' AND d.subject_id = upp.topic_tag
-			 WHERE us.user_id = $1 AND d.due_at::date <= CURRENT_DATE + 1 AND `+doneOnSheetSQL+`
+			 WHERE us.user_id = $1 AND d.due_at::date <= $3::date + 1 AND `+doneOnSheetSQL+`
 		),
 		next_todo AS (
 			SELECT DISTINCT ON (si.path_id)
@@ -587,7 +591,7 @@ func (r *Repo) NextTasks(ctx context.Context, userID string, limit int) ([]PathI
 		  FROM (SELECT * FROM due UNION SELECT * FROM next_todo) t
 		 ORDER BY (revision_at IS NULL), revision_at, order_index
 		 LIMIT $2`,
-		userID, limit)
+		userID, limit, today)
 	if err != nil {
 		return nil, fmt.Errorf("paths: next tasks: %w", err)
 	}

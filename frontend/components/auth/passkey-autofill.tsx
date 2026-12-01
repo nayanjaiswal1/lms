@@ -59,6 +59,12 @@ export function PasskeyAutofill({ next }: PasskeyAutofillProps) {
       // AbortError fires on unmount/navigation (or a second conditional
       // request superseding this one) — expected, not a failure to report.
       if (err instanceof Error && err.name === "AbortError") return;
+      // SecurityError: this address is not the configured passkey domain. The user did not ask
+      // for this sign-in, so leave a diagnostic and let them sign in another way.
+      if (err instanceof Error && err.name === "SecurityError") {
+        console.warn("[passkey] autofill unavailable on this address:", err);
+        return;
+      }
       console.error("[passkey] conditional sign-in failed:", err);
       const detail = err instanceof Error ? `${err.name}: ${err.message}` : "";
       toast.error(detail ? `Passkey sign-in failed: ${detail}` : "Passkey sign-in failed. Please try again.");

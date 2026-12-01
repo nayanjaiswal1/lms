@@ -8,6 +8,20 @@
 
 ---
 
+## Feature groups (preview)
+
+A feature assigned to a group (`feature_group_features`) is in preview: only members (`feature_group_members`) have it. Others get no nav link, a 404 page, a 403 from the API and no MCP tool. A member has it even if it is default-off or above their tier; an org or per-member "off" still wins. Removing it from its last group releases it to everyone. Platform staff manage groups at `/platform/feature-groups`; every change goes to `platform_audit_logs`. Migration 054 creates `dev` with `captures` and `practice_ai` (Interview Prep).
+
+To put another feature in preview, wire every entry point, then add its key to `previewableKeys` (`backend/internal/features/groups.go`):
+
+1. Add the key to `alwaysOrgEnabled` and `alwaysEntitled`, and to `FEATURES` / `FEATURE_META` (`frontend/lib/features.ts`).
+2. REST: mount `featuresRouter.RequireFeature(key)` on its routes.
+3. Pages: `requireAccess(FEATURES.X)` in the route's `layout.tsx`; set `feature` on its nav item.
+4. MCP: map its tools through `scopeFeature` or `mcpTool.Feature` (`backend/internal/mcpconnect`), so `tools/list` hides them.
+5. Background work: gate with `features.UserFeatureSQL` or `EntitledUserIDs`.
+
+---
+
 ## 0. Implementation status (2026-08-20)
 
 **Live:**
@@ -25,6 +39,9 @@
   from the existing marketing copy). Org accounts are unaffected — no
   org-tier row exists for either key, so they keep today's
   `org_lab_config`-only caps.
+- Sign-in session limit: `login_sessions` quota (seeded 2 for every individual
+  tier, migration 055), read by `auth` at sign-in; per-user override via
+  `PUT /api/admin/users/{id}/session-limit` (see `docs/auth.md`).
 - Tier assignment (platform staff: `platform_admin` + `super_admin`; every
   change writes an `account_tier_changes` audit row in the same transaction):
   `GET /api/admin/users?search=`, `PUT /api/admin/users/{id}/tier`,
@@ -33,7 +50,7 @@
   paid CTA is still "Coming soon"). Individual users have a UI at
   `/platform/users`; org assignment is on `/platform/features/{id}`.
 - Admin limits editor: `/platform/pricing`'s tier cards now have a "Limits"
-  button (gate switch / quota number input) for the ten wired keys above.
+  button (gate switch / quota number input) for the wired keys above.
 - User-facing: `GET /api/me/usage` (tier name + `lab_hours` usage) and the
   `/billing` page now render real `pricing_tiers` data, real `lockedInfo`
   CTAs, and a lab-hours usage bar — replacing the old static

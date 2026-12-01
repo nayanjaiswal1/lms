@@ -25,7 +25,8 @@ const AccountMismatchMessage = "You switched accounts in another tab. Reload thi
 // lastActiveTouchTimeout bounds the background last_active_at write.
 const lastActiveTouchTimeout = 5 * time.Second
 
-// validateSession runs the cookie → JWT → JTI-block → session-version checks
+// validateSession runs the cookie → JWT → JTI-block → session-version →
+// session-family checks
 // shared by RequireAuth and OptionalAuth. Returns the validated claims, or an
 // error describing which check failed (never written to the response here —
 // callers decide whether that's fatal).
@@ -40,7 +41,7 @@ func validateSession(r *http.Request, cfg *config.Config, cache *session.Cache) 
 		return nil, fmt.Errorf("invalid or expired token: %w", err)
 	}
 
-	if err := cache.CheckSession(r.Context(), claims.ID, claims.UserID, claims.SessionVersion); err != nil {
+	if err := cache.CheckSession(r.Context(), claims.ID, claims.UserID, claims.SessionID, claims.SessionVersion); err != nil {
 		return nil, fmt.Errorf("session revoked: %w", err)
 	}
 
@@ -49,7 +50,8 @@ func validateSession(r *http.Request, cfg *config.Config, cache *session.Cache) 
 
 // RequireAuth validates the access_token cookie and injects Claims into ctx.
 // Checks (in order): cookie present → JWT valid → JTI not blocked →
-// session_version matches DB value. Returns 401 on any failure.
+// session_version matches DB value → the token's session is not revoked.
+// Returns 401 on any failure.
 //
 // Also touches users.last_active_at — the WHERE clause skips the write
 // unless the stored value is stale by more than 5 minutes, so a user

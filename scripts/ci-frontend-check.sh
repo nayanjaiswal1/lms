@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/ci-frontend-check.sh — Jenkins 'Frontend / Check': install, then type-check and lint in parallel,
+# scripts/ci-frontend-check.sh — Jenkins 'Frontend / Check': install, type-check and lint in parallel, then the tests,
 # inside a throwaway bun container. Run from the repo root on the build agent (needs Docker).
 # A host cache dir (user-owned, unlike a named volume) keeps bun's package cache between runs.
 set -euo pipefail
@@ -22,4 +22,5 @@ docker run --rm --user "$(id -u):$(id -g)" \
     bun run lint & l=$!
     wait $t || rc=1   # both jobs finish so a failing type-check still shows the lint output
     wait $l || rc=1
+    bun run test || rc=1
     exit $rc'

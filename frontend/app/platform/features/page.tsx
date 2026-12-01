@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import ROUTES from "@/lib/routes";
 import { apiGet } from "@/lib/server/api";
 import { OrgFeatureTable } from "@/app/platform/features/org-feature-table";
 import type { Page } from "@/lib/pagination";
@@ -22,7 +24,15 @@ export default async function PlatformFeaturesPage({
 
   return (
     <div className="page-container">
-      <PageHeader title="Features" description="Pick an organisation to turn its features on or off." />
+      <PageHeader
+        title="Features"
+        description={
+          <p className="page-description">
+            Pick an organisation to turn its features on or off. A feature in a{" "}
+            <Link href={ROUTES.PLATFORM_FEATURE_GROUPS}>feature group</Link> stays limited to that group&apos;s members.
+          </p>
+        }
+      />
 
       <section className="mt-6">
         {orgs.length === 0 ? (

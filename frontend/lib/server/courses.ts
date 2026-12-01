@@ -54,6 +54,8 @@ export interface CourseModule {
   content_body: string | null;
   assessment_id: string | null;
   estimated_minutes: number | null;
+  /** The practice problems of a type "coding" module. */
+  problems?: { id: string; title: string; difficulty: string }[];
   // Course library (migration 044) — see docs/courses.md "Course library".
   lab_id?: string | null;
   lab_is_required?: boolean;
@@ -408,8 +410,8 @@ export async function getCertificateRule(courseID: string): Promise<CertificateR
 }
 
 // Evaluates and, if eligible, issues the caller's own threshold-based
-// certificate for this course. Safe to call on every course-page render —
-// a no-op once a certificate already exists or no rule is configured.
+// certificate for this course. A no-op once a certificate already exists or no
+// rule is configured.
 // Never throws: an unreachable backend just means no certificate this load.
 export async function checkThresholdCertificate(courseID: string): Promise<Certificate | null> {
   try {

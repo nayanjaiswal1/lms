@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
 
 import { getCourses, getEnrollments, findCourseBySlug } from "@/lib/server/courses";
@@ -19,7 +20,7 @@ export default async function ReceiptPage({ params }: Props) {
   if (!course) notFound();
 
   const [receipt, myPerms] = await Promise.all([
-    getReceipt(course.id, purchaseId).catch(() => null),
+    getReceipt(course.id, purchaseId).catch(nullIfMissing),
     getMyPermissions(),
   ]);
   if (!receipt) notFound();

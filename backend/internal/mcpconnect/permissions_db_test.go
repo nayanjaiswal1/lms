@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -112,36 +113,48 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 	ctx := context.Background()
 	all := systemRoles
 	learners := []string{"member", "instructor", "mentor"}
-	learnersAndAdmin := []string{"member", "instructor", "mentor", "tenant_admin"}
 	// content.wiki is invite-only for the member role (migration 005).
 	wikiRoles := []string{"instructor", "mentor", "tenant_admin"}
 
+	// Grouped tools are called by tool and action: each action keeps its own operation's gate.
 	cases := []struct {
-		tool    string
-		allowed []string
+		tool, action string
+		allowed      []string
 	}{
-		{"list_my_courses", all},              // /api/enrollments/me: any member
-		{"save_my_lesson_note", all},          // PUT /api/modules/{id}/notes: any member
-		{"log_understanding", all},            // POST /api/modules/{id}/reflection: any member
-		{"list_calendar_events", all},         // /api/calendar/events: any member
-		{"get_timeline", all},                 // /api/timeline: any member
-		{"list_habits", all},                  // /api/habits: any member
-		{"log_mistake", learners},             // /api/mistakes: practice.use
-		{"get_interview_prep_plan", learners}, // /api/interview-prep: practice.use
-		{"get_due_revisions", learners},       // /api/srs/due: content.srs
-		{"record_knowledge", learners},        // content.srs, behind the knowledge_memory flag
-		{"list_paths", learners},              // /api/user/paths: content.paths
-		{"update_problem_progress", learners}, // /api/progress/{tag}: content.paths
-		{"list_journal_entries", learners},    // /api/entries: content.entries (tenant_admin lost it in 010)
-		{"save_journal_entry", learners},
-		{"get_system_design_attempt", learnersAndAdmin}, // content.system_design
-		{"get_wiki_space", wikiRoles},                   // content.wiki
-		{"save_wiki_page", wikiRoles},
+		{"get_courses", "list", all},               // /api/enrollments/me: any member
+		{"save_lesson", "note", all},               // PUT /api/modules/{id}/notes: any member
+		{"save_lesson", "understanding", all},      // POST /api/modules/{id}/reflection: any member
+		{"get_calendar", "events", all},            // /api/calendar/events: any member
+		{"get_calendar", "timeline", all},          // /api/timeline: any member
+		{"list_habits", "", all},                   // /api/habits: any member
+		{"track_habits", "check", all},             // /api/habits: any member
+		{"delete", "habit", all},                   // /api/habits: any member
+		{"log_mistake", "", learners},              // /api/mistakes: practice.use
+		{"get_interview_prep", "plan", learners},   // /api/interview-prep: practice.use
+		{"run_interview_prep", "create", learners}, // practice.use
+		{"get_due_revisions", "", learners},        // /api/srs/due: content.srs
+		{"record_knowledge", "", learners},         // content.srs, behind the knowledge_memory flag
+		{"get_paths", "list", learners},            // /api/user/paths: content.paths
+		{"save_path", "create", learners},          // content.paths
+		{"save_path_items", "add", learners},       // content.paths
+		{"delete_paths", "items", learners},        // content.paths
+		{"update_problem_progress", "", learners},  // /api/progress/{tag}: content.paths
+		{"list_journal_entries", "", learners},     // /api/entries: content.entries (tenant_admin lost it in 010)
+		{"save_journal", "entry", learners},        // content.entries
+		{"save_journal", "study_day", learners},    // content.entries
+		{"delete", "journal_entry", learners},      // content.entries
+		{"get_wiki", "spaces", wikiRoles},          // content.wiki
+	}
+	args := func(action string) map[string]any {
+		if action == "" {
+			return map[string]any{}
+		}
+		return map[string]any{actionArg: action}
 	}
 	for _, c := range cases {
-		tool, ok := findTool(c.tool)
-		if !ok {
-			t.Fatalf("unknown tool %s", c.tool)
+		tool, err := resolveOp(c.tool, args(c.action))
+		if err != nil {
+			t.Fatalf("%s %s: %v", c.tool, c.action, err)
 		}
 		for _, role := range systemRoles {
 			id := allScopesIdentity(f.orgID, f.users[role])
@@ -151,17 +164,46 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 			}
 			got, err := f.rt.toolPermitted(ctx, id, codes, tool)
 			if err != nil {
-				t.Fatalf("%s/%s: %v", c.tool, role, err)
+				t.Fatalf("%s %s/%s: %v", c.tool, c.action, role, err)
 			}
 			if want := slices.Contains(c.allowed, role); got != want {
-				t.Errorf("%s as %s: allowed=%v, want %v", c.tool, role, got, want)
+				t.Errorf("%s %s as %s: allowed=%v, want %v", c.tool, c.action, role, got, want)
 			}
 			if !got {
-				if _, err := f.rt.callTool(ctx, id, c.tool, map[string]any{}); !errors.Is(err, errMissingPermission) {
-					t.Errorf("%s as %s: callTool err = %v, want errMissingPermission", c.tool, role, err)
+				if _, err := f.rt.callTool(ctx, id, c.tool, args(c.action)); !errors.Is(err, errMissingPermission) {
+					t.Errorf("%s %s as %s: callTool err = %v, want errMissingPermission", c.tool, c.action, role, err)
 				}
 			}
 		}
+	}
+}
+
+// A grouped tool checks each action's own scope: a connection without notes:write is offered get_courses
+// without its note action and refused it on call, and a delete still needs confirm.
+func TestGroupedTool_PerActionScopeAndConfirm(t *testing.T) {
+	f := newPermFixture(t)
+	ctx := context.Background()
+	id := mcpIdentity{OrgID: f.orgID, UserID: f.users["member"], Scopes: map[string]bool{ScopeCoursesRead: true}}
+
+	schema, ok := listTools(t, f.rt, id)["get_courses"]
+	if !ok {
+		t.Fatal("courses:read connection is not offered get_courses")
+	}
+	enum, _ := schema["properties"].(map[string]any)[actionArg].(map[string]any)["enum"].([]any)
+	if slices.Contains(enum, any("note")) || !slices.Contains(enum, any("lesson")) {
+		t.Errorf("get_courses actions = %v, want lesson offered and note withheld", enum)
+	}
+	if _, err := f.rt.callTool(ctx, id, "get_courses", map[string]any{actionArg: "note", "module_id": "x"}); !errors.Is(err, errMissingScope) {
+		t.Errorf("note without notes:write: err = %v, want errMissingScope", err)
+	}
+
+	all := allScopesIdentity(f.orgID, f.users["member"])
+	if _, err := f.rt.callTool(ctx, all, "delete", map[string]any{actionArg: "habit", "habit_id": "x"}); !errors.Is(err, errConfirmationRequired) {
+		t.Errorf("delete without confirm: err = %v, want errConfirmationRequired", err)
+	}
+	// A pre-grouping name is still served, behind the same gate.
+	if _, err := f.rt.callTool(ctx, all, "delete_paths", map[string]any{actionArg: "path", "path_id": "x"}); !errors.Is(err, errConfirmationRequired) {
+		t.Errorf("delete_habit without confirm: err = %v, want errConfirmationRequired", err)
 	}
 }
 
@@ -204,7 +246,7 @@ func TestToolGate_FeatureFlagOffHidesTool(t *testing.T) {
 	if err := f.rt.features.SetOrgFeatureFlag(ctx, f.orgID, "wiki", false, admin); err != nil {
 		t.Fatalf("disable wiki: %v", err)
 	}
-	if _, err := f.rt.callTool(ctx, id, "get_wiki_space", map[string]any{}); !errors.Is(err, errFeatureDisabled) {
+	if _, err := f.rt.callTool(ctx, id, "get_wiki", map[string]any{actionArg: "spaces"}); !errors.Is(err, errFeatureDisabled) {
 		t.Fatalf("err = %v, want errFeatureDisabled", err)
 	}
 	entitled, err := f.rt.callerEntitlements(ctx, id)
@@ -230,47 +272,58 @@ func TestToolGate_InactiveMemberDenied(t *testing.T) {
 // the connection lacks.
 func TestToolsList_FiltersByPermissionAndScope(t *testing.T) {
 	f := newPermFixture(t)
-	list := func(id mcpIdentity) []string {
-		body, _ := json.Marshal(rpcRequest{JSONRPC: jsonRPCVersion, ID: json.RawMessage(`1`), Method: "tools/list"})
-		req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewReader(body))
-		req = req.WithContext(context.WithValue(req.Context(), connectionContextKey, id))
-		rec := httptest.NewRecorder()
-		f.rt.HandleMCP(rec, req)
-		var resp struct {
-			Result struct {
-				Tools []struct {
-					Name string `json:"name"`
-				} `json:"tools"`
-			} `json:"result"`
-		}
-		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
-			t.Fatalf("decode tools/list: %v (%s)", err, rec.Body.String())
-		}
-		names := make([]string, 0, len(resp.Result.Tools))
-		for _, tl := range resp.Result.Tools {
-			names = append(names, tl.Name)
-		}
-		return names
-	}
+	list := func(id mcpIdentity) []string { return slices.Collect(maps.Keys(listTools(t, f.rt, id))) }
 
 	admin := list(allScopesIdentity(f.orgID, f.users["tenant_admin"]))
-	if slices.Contains(admin, "list_journal_entries") || slices.Contains(admin, "log_mistake") {
+	if slices.Contains(admin, "list_journal_entries") || slices.Contains(admin, "log_mistake") || slices.Contains(admin, "save_journal") {
 		t.Errorf("tenant_admin sees journal/practice tools: %v", admin)
 	}
-	if !slices.Contains(admin, "get_wiki_space") || !slices.Contains(admin, "list_habits") {
+	if !slices.Contains(admin, "get_wiki") || !slices.Contains(admin, "list_habits") {
 		t.Errorf("tenant_admin missing wiki/habit tools: %v", admin)
 	}
 	member := list(allScopesIdentity(f.orgID, f.users["member"]))
-	if !slices.Contains(member, "list_journal_entries") {
+	if !slices.Contains(member, "list_journal_entries") || !slices.Contains(member, "save_journal") {
 		t.Errorf("member missing journal tools: %v", member)
 	}
-	coursesOnly := list(mcpIdentity{OrgID: f.orgID, UserID: f.users["member"], Scopes: map[string]bool{ScopeCoursesRead: true}})
-	for _, name := range coursesOnly {
-		if tool, _ := findTool(name); tool.Scope != ScopeCoursesRead {
-			t.Errorf("courses:read-only connection lists %s (scope %s)", name, tool.Scope)
+	coursesOnly := listTools(t, f.rt, mcpIdentity{OrgID: f.orgID, UserID: f.users["member"], Scopes: map[string]bool{ScopeCoursesRead: true}})
+	for name, schema := range coursesOnly {
+		actions := []any{""}
+		if p, ok := schema["properties"].(map[string]any)[actionArg].(map[string]any); ok {
+			actions, _ = p["enum"].([]any)
+		}
+		for _, a := range actions {
+			if tool, _ := resolveOp(name, map[string]any{actionArg: a}); tool.Scope != ScopeCoursesRead {
+				t.Errorf("courses:read-only connection offers %s %v (scope %s)", name, a, tool.Scope)
+			}
 		}
 	}
 	if len(coursesOnly) == 0 {
 		t.Error("courses:read-only connection lists no tools")
 	}
+}
+
+// listTools runs tools/list for id and returns each offered tool's input schema by name.
+func listTools(t *testing.T, rt *Router, id mcpIdentity) map[string]map[string]any {
+	t.Helper()
+	body, _ := json.Marshal(rpcRequest{JSONRPC: jsonRPCVersion, ID: json.RawMessage(`1`), Method: "tools/list"})
+	req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewReader(body))
+	req = req.WithContext(context.WithValue(req.Context(), connectionContextKey, id))
+	rec := httptest.NewRecorder()
+	rt.HandleMCP(rec, req)
+	var resp struct {
+		Result struct {
+			Tools []struct {
+				Name        string         `json:"name"`
+				InputSchema map[string]any `json:"inputSchema"`
+			} `json:"tools"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode tools/list: %v (%s)", err, rec.Body.String())
+	}
+	out := make(map[string]map[string]any, len(resp.Result.Tools))
+	for _, tl := range resp.Result.Tools {
+		out[tl.Name] = tl.InputSchema
+	}
+	return out
 }

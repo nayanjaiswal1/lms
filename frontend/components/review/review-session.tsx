@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { submitReviewAction, type ReviewAttempt } from "@/app/(app)/review/actions";
+import { submitReviewAction, type ReviewAttempt } from "@/app/(app)/learning/revision/actions";
 import { ProblemsDue } from "@/components/review/problems-due";
 import { StrugglingList } from "@/components/review/struggling-list";
 import { SRS_MINUTES_PER_CARD, SRS_SOURCE_FALLBACK_LABEL, SRS_SOURCE_LABEL } from "@/lib/constants";
@@ -22,6 +22,35 @@ import ROUTES from "@/lib/routes";
 const MCQ_PREF_KEY = "review.mcq";
 const MCQ_LABEL = "Multiple choice";
 const MCQ_UNAVAILABLE_HINT = "Needs at least 4 cards with different answers";
+
+// The multiple-choice preference, read from storage. The in-memory value keeps the switch
+// working when storage is blocked.
+let mcqChoice: boolean | null = null;
+const mcqListeners = new Set<() => void>();
+
+function subscribeMcq(listener: () => void) {
+  mcqListeners.add(listener);
+  return () => mcqListeners.delete(listener);
+}
+
+function readMcq(): boolean {
+  if (mcqChoice !== null) return mcqChoice;
+  try {
+    return window.localStorage.getItem(MCQ_PREF_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function saveMcq(on: boolean) {
+  mcqChoice = on;
+  try {
+    window.localStorage.setItem(MCQ_PREF_KEY, on ? "1" : "0");
+  } catch {
+    // preference just won't persist
+  }
+  for (const listener of mcqListeners) listener();
+}
 
 type SessionState = "idle" | "revealed" | "complete";
 
@@ -44,31 +73,14 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
     easy: 0,
   });
 
-  const [wantsMcq, setWantsMcq] = React.useState(false);
+  const wantsMcq = React.useSyncExternalStore(subscribeMcq, readMcq, () => false);
   const [picked, setPicked] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    try {
-      setWantsMcq(window.localStorage.getItem(MCQ_PREF_KEY) === "1");
-    } catch {
-      // storage blocked: stay on flashcards
-    }
-  }, []);
 
   const total = cards.length;
   const card = cards[index];
   const options = React.useMemo(() => (card ? buildOptions(card, cards) : null), [card, cards]);
   const mcqAvailable = cards.some((c) => buildOptions(c, cards) !== null);
   const mcq = wantsMcq && options !== null;
-
-  function handleMcqToggle(on: boolean) {
-    setWantsMcq(on);
-    try {
-      window.localStorage.setItem(MCQ_PREF_KEY, on ? "1" : "0");
-    } catch {
-      // preference just won't persist
-    }
-  }
 
   function handleShowAnswer() {
     setSessionState("revealed");
@@ -112,14 +124,14 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
   if (sessionState === "complete") {
     const reviewed = ratings.again + ratings.hard + ratings.good + ratings.easy;
     return (
-      <main className="page-container">
+      <div>
         <div className="mx-auto max-w-lg">
           <div className="card-base flex flex-col items-center gap-6 p-8 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
               <Brain aria-hidden className="h-7 w-7 text-primary" />
             </span>
             <div className="flex flex-col gap-1">
-              <h1 className="page-title">Session complete</h1>
+              <h2 className="page-title">Session complete</h2>
               <p className="page-description">
                 You reviewed {reviewed} card{reviewed !== 1 ? "s" : ""}.
               </p>
@@ -144,7 +156,7 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
 <StrugglingList cards={struggling} />
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -153,7 +165,7 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
   const progressPct = total > 0 ? (index / total) * 100 : 0;
 
   return (
-    <main className="page-container">
+    <div>
       <div className="mx-auto max-w-2xl">
         <div className="mb-6 flex flex-col gap-3">
           <div className="flex-between gap-4">
@@ -172,7 +184,7 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
               {total} cards · ~{Math.max(1, Math.round(total * SRS_MINUTES_PER_CARD))} min
             </p>
             <div className="flex items-center gap-2" title={mcqAvailable ? undefined : MCQ_UNAVAILABLE_HINT}>
-              <Switch checked={wantsMcq && mcqAvailable} disabled={!mcqAvailable} id="review-mcq" onCheckedChange={handleMcqToggle} />
+              <Switch checked={wantsMcq && mcqAvailable} disabled={!mcqAvailable} id="review-mcq" onCheckedChange={saveMcq} />
               <Label className="text-xs" htmlFor="review-mcq">
                 {MCQ_LABEL}
               </Label>
@@ -265,7 +277,7 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
 <StrugglingList cards={struggling} />
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

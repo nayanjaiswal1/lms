@@ -188,13 +188,9 @@ const allowDuplicateArg = "allow_duplicate"
 
 var addPathItemsTool = mcpTool{
 	Name: "add_path_items",
-	Description: fmt.Sprintf("Add one or more problems/topics to a path the student owns, in one call (1 to %d items; all are added or none). "+
-		"Items are appended after the existing ones in the order given, and the new ids are returned. Per item: title (required), category, difficulty, external_url, "+
-		"description, item_type, group_path (the phase/milestone it is grouped under, e.g. [\"Week 1\"]), and for a day-by-day plan day_offset (0-based), estimated_minutes and cue_text. "+
-		"Items without day_offset show under \"Unspecified\" (a warning says so). Items cannot be reordered afterwards. "+
-		"Before anything is written the titles are checked against the student's paths, enrolled-course lessons and journal: if an item duplicates existing content the call fails, "+
-		"names the existing item and adds nothing. Point the student to that item; retry with allow_duplicate=true only if they confirm they want a second copy. "+
-		"Looser look-alikes do not block: they come back as warnings to relay to the student (remove the new item with delete_path_items if it repeats existing content).", paths.MaxBatchItems),
+	Description: fmt.Sprintf("Append 1 to %d items in the order given; returns their ids. For a day-by-day plan set day_offset, else items show under \"Unspecified\". Items cannot be reordered. "+
+		"If an item duplicates the student's paths, lessons or journal the call fails, names that item and adds nothing: point the student to it, and retry with allow_duplicate=true only if they want a copy. "+
+		"Looser look-alikes come back as warnings to relay.", paths.MaxBatchItems),
 	Scope:      ScopePaths,
 	Permission: paths.PermUse,
 	InputSchema: func() map[string]any {
@@ -286,7 +282,7 @@ func undatedWarning(all, added []paths.PathItem) []string {
 	if !planned || n == 0 {
 		return []string{}
 	}
-	return []string{fmt.Sprintf("%d added item(s) have no day_offset, so they show under \"Unspecified\" instead of a day. Set day_offset with update_path_items.", n)}
+	return []string{fmt.Sprintf("%d added item(s) have no day_offset, so they show under \"Unspecified\" instead of a day. Set day_offset with save_path_items action update.", n)}
 }
 
 func mergeFields(a, b map[string]any) map[string]any {
@@ -297,12 +293,10 @@ func mergeFields(a, b map[string]any) map[string]any {
 }
 
 var updatePathItemsTool = mcpTool{
-	Name: "update_path_items",
-	Description: fmt.Sprintf("Edit one or more items of a path the student owns, in one call (1 to %d updates; all apply or none). Each update is {item_id, ...fields}; only the given fields change, "+
-		"and solve status, notes and revision schedule are never touched. Editable: title, category, difficulty, external_url, description, item_type, group_path, day_offset, cue_text, estimated_minutes. "+
-		"Items cannot be reordered. Returns the updated items.", paths.MaxBatchItems),
-	Scope:      ScopePaths,
-	Permission: paths.PermUse,
+	Name:        "update_path_items",
+	Description: fmt.Sprintf("Edit 1 to %d items, each {item_id, ...fields}; only given fields change, never solve status, notes or revision schedule. Returns the updated items.", paths.MaxBatchItems),
+	Scope:       ScopePaths,
+	Permission:  paths.PermUse,
 	InputSchema: batchSchema("updates", map[string]any{
 		"type":       "object",
 		"properties": mergeFields(pathItemFields(), map[string]any{"item_id": map[string]any{"type": "string"}}),
@@ -381,11 +375,9 @@ var updatePathItemsTool = mcpTool{
 var deletePathItemsTool = mcpTool{
 	Name:        "delete_path_items",
 	Destructive: true,
-	Description: fmt.Sprintf("Remove one or more items from a path the student owns, in one call (1 to %d ids; all are removed or none). "+
-		"One confirmation covers the whole batch: ask the user once, then pass confirm=true. "+
-		"Deleting an item the student authored also deletes their solve progress on it; the action can be undone from the AI connector activity log, which re-adds the items at the end of the path without that progress.", paths.MaxBatchItems),
-	Scope:      ScopePaths,
-	Permission: paths.PermUse,
+	Description: fmt.Sprintf("1 to %d items of an owned path (all or none). An item the student authored loses its solve progress; undo re-adds the items at the end of the path without it.", paths.MaxBatchItems),
+	Scope:       ScopePaths,
+	Permission:  paths.PermUse,
 	InputSchema: map[string]any{
 		"type": "object",
 		"properties": map[string]any{

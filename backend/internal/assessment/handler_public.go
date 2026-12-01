@@ -9,6 +9,7 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 // ─── Public hiring assessment handlers (no auth required) ────────────────────
@@ -273,11 +274,16 @@ func (h *Handler) OverridePublicCandidateScore(w http.ResponseWriter, r *http.Re
 	httputil.WriteJSON(w, http.StatusOK, att)
 }
 
-// GetPublicCandidates returns all candidate attempts for a hiring assessment (staff).
+// GetPublicCandidates pages the candidate attempts of a hiring assessment (staff).
 // GET /api/assessments/{assessmentID}/candidates
 func (h *Handler) GetPublicCandidates(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
+		return
+	}
+	params, err := pagination.ParseParams(r.URL.Query())
+	if err != nil {
+		httputil.WriteError(w, http.StatusBadRequest, "Invalid cursor.")
 		return
 	}
 	id := httputil.URLParam(r, "assessmentID")
@@ -286,13 +292,10 @@ func (h *Handler) GetPublicCandidates(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
-	attempts, err := h.repo.ListPublicAttempts(r.Context(), id)
+	page, err := h.repo.ListPublicAttempts(r.Context(), id, params)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	if attempts == nil {
-		attempts = []PublicAttempt{}
-	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"candidates": attempts})
+	httputil.WriteJSON(w, http.StatusOK, page)
 }

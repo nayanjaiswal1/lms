@@ -173,7 +173,33 @@ export function DailyHabitWheel({
   // real content — RIM_MARGIN alone still easily covers the day-number labels.
   const SIZE_W = CENTER_X + gridOuterRadius + LABEL_AREA_WIDTH;
   const SIZE_H = CENTER_Y + gridOuterRadius + RIM_MARGIN;
-  let lineIndex = 0;
+  // Day ticks, one per cell edge of each ring. Built up front so every line's stagger delay is
+  // its index, instead of a counter advanced while rendering.
+  const spokes = orderedHabits.flatMap((habit, ringIndex) => {
+    const innerR = HOLE_RADIUS + ringIndex * ringThickness;
+    const cells = cellsForHabit(habit, month, days);
+    const target = habit.cadence === "weekly" && habit.weekdays.length === 0 ? habit.target_count : 1;
+    const cellDone = (cell: WheelCell) => (counts.get(`${habit.id}:${cell.period}`) ?? 0) >= target;
+    const boundaryDays = [cells[0].startDay - 1, ...cells.map((cell) => cell.endDay)];
+    return boundaryDays.flatMap((boundaryDay, i) => {
+      // Skip the seam between two consecutive done cells — a run of
+      // checked-off days reads as one unbroken block of color instead
+      // of being cut into strips by the ordinary day-tick grid. The
+      // ring's own outer start/end edges (i===0 or the last boundary)
+      // always draw — those are the ring's real boundary, not a seam.
+      const isInternalSeam = i > 0 && i < boundaryDays.length - 1;
+      if (isInternalSeam && cellDone(cells[i - 1]) && cellDone(cells[i])) return [];
+      const angle = SWEEP_START + boundaryDay * dayAngle;
+      return [{
+        key: `spoke-${habit.id}-${boundaryDay}`,
+        inner: polarToCartesian(CENTER_X, CENTER_Y, innerR, angle),
+        outer: polarToCartesian(CENTER_X, CENTER_Y, innerR + ringThickness, angle),
+      }];
+    });
+  });
+  // Lines draw in order: ring boundaries, then day ticks, then label leaders.
+  const spokeStart = ringCount + 1;
+  const leaderStart = spokeStart + spokes.length;
   // Short connector tick out of the ring, not a long run — scales with the
   // wheel's own radius instead of a flat pixel value so a small wheel
   // doesn't strand it disproportionately far from a tiny circle, capped
@@ -297,7 +323,7 @@ export function DailyHabitWheel({
           {/* Grid overlay — ring boundaries (habit rows), open arcs so the notch stays clear */}
           <g fill="none">
             {Array.from({ length: ringCount + 1 }, (_, i) => {
-              const delay = Math.min(lineIndex++ * 35, MAX_STAGGER_MS);
+              const delay = Math.min(i * 35, MAX_STAGGER_MS);
               return (
                 <path
                   className={cn(RING_LINE, !skipIntro && styles.gridLine, "pointer-events-none")}
@@ -318,41 +344,20 @@ export function DailyHabitWheel({
               their wedges are merged — each ring now only gets ticks at its own cell
               edges (week edges for a weekly ring, none but its outer edge for monthly). */}
           <g>
-            {orderedHabits.map((habit, ringIndex) => {
-              const innerR = HOLE_RADIUS + ringIndex * ringThickness;
-              const outerR = innerR + ringThickness;
-              const cells = cellsForHabit(habit, month, days);
-              const target = habit.cadence === "weekly" && habit.weekdays.length === 0 ? habit.target_count : 1;
-              const cellDone = (cell: WheelCell) => (counts.get(`${habit.id}:${cell.period}`) ?? 0) >= target;
-              const boundaryDays = [cells[0].startDay - 1, ...cells.map((cell) => cell.endDay)];
-              return boundaryDays.map((boundaryDay, i) => {
-                // Skip the seam between two consecutive done cells — a run of
-                // checked-off days reads as one unbroken block of color instead
-                // of being cut into strips by the ordinary day-tick grid. The
-                // ring's own outer start/end edges (i===0 or the last boundary)
-                // always draw — those are the ring's real boundary, not a seam.
-                const isInternalSeam = i > 0 && i < boundaryDays.length - 1;
-                if (isInternalSeam && cellDone(cells[i - 1]) && cellDone(cells[i])) return null;
-                const angle = SWEEP_START + boundaryDay * dayAngle;
-                const inner = polarToCartesian(CENTER_X, CENTER_Y, innerR, angle);
-                const outer = polarToCartesian(CENTER_X, CENTER_Y, outerR, angle);
-                const delay = Math.min(lineIndex++ * 8, MAX_STAGGER_MS);
-                return (
-                  <line
-                    className={cn(GRID_LINE, !skipIntro && styles.gridLine, "pointer-events-none")}
-                    key={`spoke-${habit.id}-${boundaryDay}`}
-                    pathLength={1}
-                    strokeWidth={1}
-                    // eslint-disable-next-line no-restricted-syntax -- staggered stroke-draw reveal needs a per-element delay
-                    style={{ animationDelay: `${delay}ms` }}
-                    x1={inner.x}
-                    x2={outer.x}
-                    y1={inner.y}
-                    y2={outer.y}
-                  />
-                );
-              });
-            })}
+            {spokes.map((spoke, i) => (
+              <line
+                className={cn(GRID_LINE, !skipIntro && styles.gridLine, "pointer-events-none")}
+                key={spoke.key}
+                pathLength={1}
+                strokeWidth={1}
+                // eslint-disable-next-line no-restricted-syntax -- staggered stroke-draw reveal needs a per-element delay
+                style={{ animationDelay: `${Math.min((spokeStart + i) * 8, MAX_STAGGER_MS)}ms` }}
+                x1={spoke.inner.x}
+                x2={spoke.outer.x}
+                y1={spoke.inner.y}
+                y2={spoke.outer.y}
+              />
+            ))}
           </g>
 
           {/* Leader lines — one per ring, anchored exactly where that ring's arc meets the notch */}
@@ -365,7 +370,7 @@ export function DailyHabitWheel({
               const anchor = polarToCartesian(CENTER_X, CENTER_Y, boundaryR, LABEL_ANCHOR_ANGLE);
               const lineEndX = anchor.x - labelLineLength;
               const labelStartX = lineEndX - LABEL_WIDTH;
-              const delay = Math.min(lineIndex++ * 35, MAX_STAGGER_MS);
+              const delay = Math.min((leaderStart + ringIndex) * 35, MAX_STAGGER_MS);
               const wheelFallbackIcon = hasEntryForm(habit) ? HABIT_TYPE_ICON[habit.type] : CADENCE_ICON[habit.cadence];
               return (
                 <g key={habit.id}>

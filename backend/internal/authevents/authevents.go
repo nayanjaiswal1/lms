@@ -27,6 +27,7 @@ const (
 	PasskeyRemoved         = "passkey_removed"
 	LogoutAll              = "logout_all"
 	SessionRevoked         = "session_revoked"
+	SessionEvicted         = "session_evicted"
 	MCPConnected           = "mcp_connected"
 	MCPRevoked             = "mcp_revoked"
 	DataExport             = "data_export"

@@ -61,8 +61,8 @@ func TestRender(t *testing.T) {
 	if !r.HasContent() || !(Recap{Streaks: r.Streaks}).HasContent() || (Recap{Stats: stats(map[string]int{"annotation:highlight": 5}, nil)}).HasContent() {
 		t.Fatal("activity or streaks count as content; untracked kinds do not")
 	}
-	body := Render(r, "https://app/weekly-recap?week=2026-W41")
-	for _, want := range []string{"Lessons completed: 4 (+3 vs last week)", "Flashcards reviewed: 1 (none last week)", "Read: 1 day\n", "Gym: 3 weeks", "https://app/weekly-recap?week=2026-W41"} {
+	body := Render(r, "https://app/learning/recap?week=2026-W41")
+	for _, want := range []string{"Lessons completed: 4 (+3 vs last week)", "Flashcards reviewed: 1 (none last week)", "Read: 1 day\n", "Gym: 3 weeks", "https://app/learning/recap?week=2026-W41"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("body missing %q:\n%s", want, body)
 		}

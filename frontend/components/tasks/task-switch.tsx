@@ -13,6 +13,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarClock, Compass, Repeat, StickyNote, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
+import { AccessGate } from "@/components/shared/access-gate";
+import { FEATURES } from "@/lib/features";
 
 function SwitchIconLink({ href, icon: Icon, label }: { href: string; icon: LucideIcon; label: string }) {
   return (
@@ -33,12 +35,13 @@ export function TaskSwitch() {
   const target = onPlan ? ROUTES.NOW : ROUTES.PLAN;
   const label = onPlan ? "Switch to What Now?" : "Switch to Plan Day";
   const Icon = onPlan ? Compass : CalendarClock;
+  const switchLink = <SwitchIconLink href={target} icon={Icon} label={label} />;
 
   return (
     <div className="absolute right-4 top-4 z-raised flex items-center gap-2 sm:right-6 sm:top-6">
       <SwitchIconLink href={ROUTES.HABITS} icon={Repeat} label="Open Habits" />
       <SwitchIconLink href={ROUTES.FOCUS_WALL} icon={StickyNote} label="Open Focus Wall" />
-      <SwitchIconLink href={target} icon={Icon} label={label} />
+      {onPlan ? <AccessGate feature={FEATURES.WHAT_NOW} mode="hide">{switchLink}</AccessGate> : switchLink}
     </div>
   );
 }

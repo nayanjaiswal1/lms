@@ -44,6 +44,7 @@ import {
   recordEventAction,
 } from "@/app/(app)/assessments/[id]/take/actions";
 import ROUTES from "@/lib/routes";
+import { AnswerSync } from "@/lib/assessments/answer-sync";
 import {
   isMCQQuestion,
   isSubjectiveQuestion,
@@ -126,18 +127,24 @@ export function TestRunner({ payload }: TestRunnerProps) {
     return true;
   }, []);
 
-  // Returns the in-flight save so callers that must guarantee persistence
-  // before proceeding (submit) can await it; goto() fires-and-forgets it.
+  const [answerSync] = React.useState(
+    () =>
+      new AnswerSync<AnswerValue>((qid, value) =>
+        "transcript" in value
+          ? saveAnswerAction(attempt.id, sessionToken, qid, null, 0, value.transcript)
+          : saveAnswerAction(attempt.id, sessionToken, qid, value, 0),
+      ),
+  );
+
+  // goto() fires and forgets this; a failed save stays in answerSync and is retried before submit.
   const flush = React.useCallback(
     async (qid: string, value: AnswerValue | undefined) => {
       if (!value) return;
-      const res =
-        "transcript" in value
-          ? await saveAnswerAction(attempt.id, sessionToken, qid, null, 0, value.transcript)
-          : await saveAnswerAction(attempt.id, sessionToken, qid, value, 0);
-      markSupersededIfNeeded(res.error);
+      const res = await answerSync.save(qid, value);
+      if (markSupersededIfNeeded(res.error) || res.ok) return;
+      toast.error("Your answer isn't saved yet. We'll retry before you submit.", { id: "answer-unsaved" });
     },
-    [attempt.id, markSupersededIfNeeded, sessionToken],
+    [answerSync, markSupersededIfNeeded],
   );
 
   const current = orderedQuestions[state.index];
@@ -147,7 +154,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
     : false;
 
   const submit = React.useCallback(
-    async (reason: string) => {
+    async (reason: string, automatic = false) => {
       if (submittedRef.current || supersededRef.current) return;
       submittedRef.current = true;
       // Flush the currently-displayed answer first — without this, an answer
@@ -156,7 +163,17 @@ export function TestRunner({ payload }: TestRunnerProps) {
       if (current) {
         await flush(current.assessment_question_id, state.answers[current.assessment_question_id]);
       }
+      const unsaved = await answerSync.settle();
       if (supersededRef.current) return;
+      // Time-up and policy submits cannot wait: the server closes the attempt either way.
+      if (unsaved > 0 && !automatic) {
+        submittedRef.current = false;
+        toast.error(
+          `${unsaved} answer${unsaved === 1 ? " is" : "s are"} not saved. Check your connection and submit again.`,
+          { id: "answer-unsaved" },
+        );
+        return;
+      }
       dispatch({ kind: "submitting", value: true });
       const res = await submitAttemptAction(attempt.id, sessionToken);
       if (!res.ok) {
@@ -169,7 +186,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
       finishTo(reason);
     },
-    [attempt.id, current, dispatch, finishTo, flush, markSupersededIfNeeded, sessionToken, state.answers, stopStream],
+    [answerSync, attempt.id, current, dispatch, finishTo, flush, markSupersededIfNeeded, sessionToken, state.answers, stopStream],
   );
 
   const proctor = useProctor({
@@ -186,26 +203,19 @@ export function TestRunner({ payload }: TestRunnerProps) {
       );
       if (markSupersededIfNeeded(res.error)) return;
       if (res.autoSubmitted)
-        void submit("Your test was submitted automatically due to a policy violation.");
+        void submit("Your test was submitted automatically due to a policy violation.", true);
     },
-    onTimeUp: () => void submit("Time is up — your test was submitted."),
-    onAutoSubmit: () => void submit("Your test was submitted because you exited fullscreen."),
+    onTimeUp: () => void submit("Time is up — your test was submitted.", true),
+    onAutoSubmit: () => void submit("Your test was submitted because you exited fullscreen.", true),
   });
 
   const clearCurrentAnswer = React.useCallback(() => {
     if (!current) return;
     const qid = current.assessment_question_id;
     dispatch({ kind: "clearAnswer", qid });
-    if (isMCQQuestion(current)) {
-      void saveAnswerAction(attempt.id, sessionToken, qid, { selected: [] }, 0).then((res) =>
-        markSupersededIfNeeded(res.error),
-      );
-    } else if (isSubjectiveQuestion(current)) {
-      void saveAnswerAction(attempt.id, sessionToken, qid, null, 0, "").then((res) =>
-        markSupersededIfNeeded(res.error),
-      );
-    }
-  }, [attempt.id, current, dispatch, markSupersededIfNeeded, sessionToken]);
+    if (isMCQQuestion(current)) void flush(qid, { selected: [] });
+    else if (isSubjectiveQuestion(current)) void flush(qid, { transcript: "" });
+  }, [current, dispatch, flush]);
 
   const goto = (index: number) => {
     if (current)

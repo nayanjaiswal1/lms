@@ -15,11 +15,12 @@ import { MultiSelectDropdown } from "@/components/shared/multi-select-dropdown";
 import type { ChecklistOption } from "@/components/shared/checklist-grid";
 import type { Coupon } from "@/lib/server/coupons";
 import { useCurrency, useMoney } from "@/lib/currency-context";
+import { toMajorUnits, toMinorUnits } from "@/lib/money";
 import { updateCouponAction } from "./actions";
 
 const Schema = z.object({
   description: z.string().max(255).optional(),
-  max_discount_cents: z.coerce.number().int().positive().optional(),
+  max_discount: z.coerce.number().positive().optional(),
   max_redemptions: z.coerce.number().int().positive().optional(),
 });
 type FormInput = z.input<typeof Schema>;
@@ -41,11 +42,13 @@ export function EditCouponDialog({ coupon, courseOptions }: EditCouponDialogProp
   const currency = useCurrency();
   const money = useMoney();
 
+  const maxDiscount = coupon.max_discount_cents ? toMajorUnits(coupon.max_discount_cents, currency) : undefined;
+
   const form = useForm<FormInput, unknown, FormData>({
     resolver: zodResolver(Schema),
     defaultValues: {
       description: coupon.description,
-      max_discount_cents: coupon.max_discount_cents,
+      max_discount: maxDiscount,
       max_redemptions: coupon.max_redemptions,
     },
   });
@@ -55,7 +58,8 @@ export function EditCouponDialog({ coupon, courseOptions }: EditCouponDialogProp
       description: data.description?.trim() ?? "",
       is_active: coupon.is_active,
       expires_at: coupon.expires_at,
-      max_discount_cents: coupon.discount_type === "percent" ? data.max_discount_cents : undefined,
+      max_discount_cents:
+        coupon.discount_type === "percent" && data.max_discount ? toMinorUnits(data.max_discount, currency) : undefined,
       max_redemptions: data.max_redemptions,
       course_ids: Array.from(courseIDs),
     });
@@ -77,7 +81,7 @@ export function EditCouponDialog({ coupon, courseOptions }: EditCouponDialogProp
         }
         form.reset({
           description: coupon.description,
-          max_discount_cents: coupon.max_discount_cents,
+          max_discount: maxDiscount,
           max_redemptions: coupon.max_redemptions,
         });
         setCourseIDs(new Set(coupon.course_ids));
@@ -104,9 +108,10 @@ export function EditCouponDialog({ coupon, courseOptions }: EditCouponDialogProp
             {coupon.discount_type === "percent" && (
               <FormInputField
                 control={form.control}
-                label={`Max discount cap (smallest ${currency} unit, optional)`}
-                name="max_discount_cents"
-                placeholder={`e.g. 2000 caps it at ${money(2000)} off`}
+                label={`Max discount cap (${currency}, optional)`}
+                name="max_discount"
+                placeholder={`e.g. 200 caps it at ${money(toMinorUnits(200, currency))} off`}
+                step="any"
                 type="number"
               />
             )}

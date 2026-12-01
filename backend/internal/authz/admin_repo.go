@@ -929,9 +929,7 @@ func (r *AdminRepo) setUserStatus(ctx context.Context, userID, status, reason st
 	// Suspending must end refresh tokens too, otherwise restoring the account
 	// would revive sessions from before the suspension.
 	if previous != status {
-		if _, err = tx.Exec(ctx,
-			`UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID,
-		); err != nil {
+		if err = session.RevokeAllTokens(ctx, tx, userID); err != nil {
 			return "", fmt.Errorf("admin: set user status: revoke refresh tokens: %w", err)
 		}
 	}

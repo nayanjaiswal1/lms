@@ -8,7 +8,7 @@ import { CategoryTabs } from "@/components/focus-wall/category-tabs";
 import { Button } from "@/components/ui/button";
 import { StickyNote } from "@/components/focus-wall/sticky-note";
 import { useFocusCategories } from "@/components/focus-wall/use-focus-categories";
-import { useFullscreen } from "@/components/focus-wall/use-fullscreen";
+import { useFullscreen } from "@/hooks/use-fullscreen";
 import { createNoteAction, deleteNoteAction, updateNoteAction } from "@/app/(app)/focus-wall/actions";
 import type { FocusCategory, FocusNote } from "@/lib/server/focus-wall";
 import { NOTE_CATEGORY, NOTE_COLOR_OPTIONS } from "@/lib/constants";

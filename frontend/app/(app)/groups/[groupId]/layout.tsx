@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import { notFound, redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { GroupAvatar } from "@/components/groups/group-avatar";
@@ -20,7 +21,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { groupId } = await params;
-  const group = await getGroup(groupId).catch(() => null);
+  const group = await getGroup(groupId).catch(nullIfMissing);
   return { title: group ? group.name : "Group" };
 }
 
@@ -39,7 +40,7 @@ function parentChain(all: Group[], leaf: Group): GroupTrailItem[] {
 
 export default async function GroupLayout({ params, children }: Props) {
   const { groupId } = await params;
-  const [orgId, orgType, permissions, { orgFeatures }, allGroups] = await Promise.all([
+  const [orgId, orgType, permissions, { entitlements }, allGroups] = await Promise.all([
     getCurrentOrgId(),
     getCurrentOrgType(),
     getMyPermissions(),
@@ -49,12 +50,12 @@ export default async function GroupLayout({ params, children }: Props) {
 
   if (!orgId) redirect(ROUTES.ORG_SELECT);
 
-  const group = await getGroup(groupId).catch(() => null);
+  const group = await getGroup(groupId).catch(nullIfMissing);
   if (!group) notFound();
 
   const t = resolveTerminology(orgType);
   const testsLabel = `${t.class_} Tests`;
-  const tabs = groupTabs(new Set(permissions), orgFeatures, group.access);
+  const tabs = groupTabs(new Set(permissions), entitlements, group.access);
   const trail = parentChain(allGroups, group);
 
   return (

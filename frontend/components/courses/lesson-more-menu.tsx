@@ -13,9 +13,11 @@ import { ReportContentButton } from "@/components/shared/report-content-button";
 
 interface LessonMoreMenuProps {
   moduleId: string;
+  /** The toggle only appears on a lesson that actually shows knowledge checks. */
+  hasKnowledgeChecks: boolean;
 }
 
-export function LessonMoreMenu({ moduleId }: LessonMoreMenuProps) {
+export function LessonMoreMenu({ moduleId, hasKnowledgeChecks }: LessonMoreMenuProps) {
   const hidden = useHideKnowledgeChecks();
   return (
     <DropdownMenu>
@@ -25,9 +27,11 @@ export function LessonMoreMenu({ moduleId }: LessonMoreMenuProps) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuCheckboxItem checked={!hidden} onCheckedChange={(v) => setHideKnowledgeChecks(!v)}>
-          Show knowledge checks
-        </DropdownMenuCheckboxItem>
+        {hasKnowledgeChecks && (
+          <DropdownMenuCheckboxItem checked={!hidden} onCheckedChange={(v) => setHideKnowledgeChecks(!v)}>
+            Show knowledge checks
+          </DropdownMenuCheckboxItem>
+        )}
         <ReportContentButton asMenuItem contentId={moduleId} contentType="course_module" />
       </DropdownMenuContent>
     </DropdownMenu>

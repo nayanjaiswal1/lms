@@ -3,14 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { Clock, CheckCircle2, Brain, Lock, Terminal } from "lucide-react";
+import { Clock, CheckCircle2, Lock, Terminal } from "lucide-react";
 import { apiGet } from "@/lib/server/api";
 import { cn } from "@/lib/utils";
 import { getCourseDetailBySlug, getMyCheckProgress,getMyLessonNote, getPublicCourseTree, getModuleTranslations, getPublicModuleTranslations } from "@/lib/server/courses";
 import { AnonLessonPage } from "@/components/courses/anon-lesson-page";
 import { LessonLanguageSwitcher, pickTranslation } from "@/components/courses/lesson-language-switcher";
 import { getMyFeedback } from "@/lib/server/feedback";
-import { getDueCards } from "@/lib/server/srs";
 import { getModuleLab } from "@/lib/server/labs";
 import { isLabSessionActive } from "@/lib/labs";
 import { renderModuleMarkdown } from "@/lib/courses/markdown";
@@ -41,6 +40,10 @@ import { ModuleNotes } from "@/components/courses/module-notes";
 import { LessonNotes } from "@/components/courses/lesson-notes";
 import { ModuleAssessment } from "@/components/courses/module-assessment";
 import { ModuleLab } from "@/components/courses/module-lab";
+import { ModuleCodingPractice } from "@/components/courses/module-coding-practice";
+import { PracticeCourseMenu } from "@/components/courses/practice-course-menu";
+import { TopUserMenu } from "@/components/layout/top-user-menu";
+import { getCurrentUser } from "@/lib/server/auth";
 import { ModuleSystemDesign } from "@/components/courses/module-system-design";
 import { LessonMoreMenu } from "@/components/courses/lesson-more-menu";
 import { plainSummary } from "@/lib/seo";
@@ -104,10 +107,9 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
 
   // One call resolves slug → tree + enrollment + progress (was catalog list +
   // enrollments + tree + progress across two serial rounds).
-  const [tree, content, dueRevisions, translations] = await Promise.all([
+  const [tree, content, translations] = await Promise.all([
     getCourseDetailBySlug(slug).catch(() => null),
     getModuleContent(moduleId),
-    getDueCards().catch(() => ({ cards: [] })),
     getModuleTranslations(moduleId),
   ]);
   if (!tree) notFound();
@@ -123,6 +125,27 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   const slimModules = sidebarTree.sections.flatMap((s) => s.modules);
   const prevModule = currentIndex > 0 ? slimModules[currentIndex - 1] : null;
   const nextModule = currentIndex < slimModules.length - 1 ? slimModules[currentIndex + 1] : null;
+
+  // Coding practice is its own full-screen page: none of the lesson chrome below.
+  if (currentModule.type === "coding" && !isLocked) {
+    const user = await getCurrentUser();
+    return (
+      <ModuleCodingPractice
+        account={user && <TopUserMenu user={user} />}
+        courseSlug={slug}
+        menu={
+          <PracticeCourseMenu
+            course={sidebarTree}
+            currentModuleId={moduleId}
+            isEnrolled={tree.is_enrolled}
+            progress={tree.progress?.modules ?? []}
+          />
+        }
+        moduleId={moduleId}
+        nextModuleId={nextModule?.id ?? null}
+      />
+    );
+  }
 
   const isEnrolled = tree.is_enrolled;
   const progressModules = tree.progress?.modules ?? [];
@@ -199,6 +222,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
         ]
       : notes.segments
     : [];
+  const hasKnowledgeChecks = !tree.disable_knowledge_check && lessonSegments.some((s) => s.type === "knowledge-check");
   const showLabInRail = Boolean(moduleLab?.lab) && !isLabOpen && !lessonSegments.some((s) => s.type === "lab-launch");
   // system_design uses the default layout: its view is a compact guidance card like any other module, and the
   // whiteboard opens in its own fixed-position overlay that already escapes
@@ -221,14 +245,6 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
         <Badge className="badge-success gap-1.5 rounded-full px-2.5 py-1 font-mono text-sm" variant="outline">
           <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />Completed
         </Badge>
-      )}
-      {dueRevisions.cards.length > 0 && (
-        <Link href={ROUTES.REVIEW}>
-          <Badge className="badge-warning gap-1.5 rounded-full px-2.5 py-1 font-mono text-sm" variant="outline">
-            <Brain aria-hidden className="h-3.5 w-3.5" />
-            {dueRevisions.cards.length} due for revision
-          </Badge>
-        </Link>
       )}
       {/* Lab type moved here from <LessonLabHero>'s own badge row — that row
           was cramming 4 badges into the w-80 rail card and wrapping.
@@ -299,7 +315,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
             {!isWideLayout && (
               <div className="mb-2 flex items-start justify-between gap-3">
                 <h2 className="min-w-0 flex-1 break-words text-2xl font-bold tracking-tight">{currentModule.title}</h2>
-                <LessonMoreMenu moduleId={moduleId} />
+                <LessonMoreMenu hasKnowledgeChecks={hasKnowledgeChecks} moduleId={moduleId} />
               </div>
             )}
             <div className="mb-6 flex flex-wrap items-center gap-2">
@@ -372,7 +388,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
                 </p>
               </div>
             )}
-            {!isLocked && !content?.presigned_url && currentModule.type !== "notes" && currentModule.type !== "assessment" && currentModule.type !== "lab" && currentModule.type !== "system_design" && (
+            {!isLocked && !content?.presigned_url && currentModule.type !== "notes" && currentModule.type !== "assessment" && currentModule.type !== "lab" && currentModule.type !== "system_design" && currentModule.type !== "coding" && (
               <div className="empty-state py-16">
                 <p className="text-sm text-muted-foreground">Content is not available yet.</p>
               </div>

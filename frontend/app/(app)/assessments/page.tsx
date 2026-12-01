@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { OFFSET_PAGE_SIZE, offsetPage } from "@/lib/pagination";
+import { loadMoreAssessmentsAction } from "./actions";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ClipboardCheck, Clock, Loader2, Plus, Target, Trophy } from "lucide-react";
@@ -45,7 +47,7 @@ async function StaffAssessmentsView({ searchParams }: AssessmentsPageProps) {
   const has = (...codes: string[]) => codes.some((c) => permissions.includes(c));
   // Analytics need view_results; the group list needs view_results or manage_batches. Authors without them still get the list.
   const [assessments, org, groups] = await Promise.all([
-    getAssessments(`?limit=200${qs}`),
+    getAssessments(`?limit=${OFFSET_PAGE_SIZE}${qs}`),
     has(PERMISSIONS.ASSESSMENTS.VIEW_RESULTS) ? getOrgAnalytics() : null,
     has(PERMISSIONS.ASSESSMENTS.VIEW_RESULTS, PERMISSIONS.ASSESSMENTS.MANAGE_BATCHES) ? getGroups() : [],
   ]);
@@ -57,7 +59,7 @@ async function StaffAssessmentsView({ searchParams }: AssessmentsPageProps) {
         description={<p className="page-description">
             {org
               ? `${org.total_assessments} assessments · ${org.total_attempts} attempts · ${Math.round(org.avg_pass_rate)}% avg pass rate`
-              : `${assessments.length} assessments`}
+              : `${assessments.length}${assessments.length === OFFSET_PAGE_SIZE ? "+" : ""} assessments`}
           </p>}>
         <Button asChild>
           <Link href={ROUTES.ASSESSMENT_NEW}>
@@ -74,7 +76,7 @@ async function StaffAssessmentsView({ searchParams }: AssessmentsPageProps) {
         </div>
       ) : (
         <div className="mt-8">
-          <AssessmentList assessments={assessments} targetGroups={groups} />
+          <AssessmentList loadMore={loadMoreAssessmentsAction.bind(null, query)} page={offsetPage(assessments)} targetGroups={groups} />
         </div>
       )}
     </main>

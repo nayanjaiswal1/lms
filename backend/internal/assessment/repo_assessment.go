@@ -143,7 +143,7 @@ func (r *Repo) ListAssessments(ctx context.Context, orgID string, f AssessmentFi
 		 FROM assessments a
 		 `+courseLinkJoin+`
 		 WHERE %s
-		 ORDER BY a.updated_at DESC
+		 ORDER BY a.updated_at DESC, a.id
 		 LIMIT $%d OFFSET $%d`, where, len(args)-1, len(args))
 
 	rows, err := r.pool.Query(ctx, query, args...)

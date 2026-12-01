@@ -7,7 +7,7 @@
 # Around it, the non-course fixtures: platform author (k8s), shared lab blocks, then the roadmaps, learning-plan
 # templates, course translations/durations and icons that build on the courses. All idempotent.
 # Fails closed: a failed publish stops the seed before the fixtures that depend on the courses.
-# Env (see content-publish.sh): SEED_TARGET=docker|k8s, VERIFY_DIR, MF_BLOCKS_VERIFIED=1.
+# Env (see content-publish.sh): SEED_TARGET=docker|k8s, VERIFY_DIR, SERVED_IMAGES, MF_BLOCKS_VERIFIED=1, DRY_RUN=1.
 # ══════════════════════════════════════════════════════════════════════════════
 set -euo pipefail
 
@@ -60,6 +60,11 @@ psql_load "${FIXTURES_DIR}/lab-blocks.generated.sql"
 info "Publishing content bundles: mf publish --all --bootstrap"
 TARGET="${SEED_TARGET:-docker}" BLOCKS_VERIFIED="${MF_BLOCKS_VERIFIED:-}" bash "${SCRIPT_DIR}/content-publish.sh" \
   || error "mf publish failed; the fixtures that build on the courses were not loaded"
+# A rehearsal stops here: the fixtures above are publish's prerequisites, the ones below are real writes.
+if [[ "${DRY_RUN:-}" == 1 ]]; then
+  success "Dry run: publish would succeed; later fixtures were not loaded."
+  exit 0
+fi
 
 # Hand-written fixtures that build on the courses, in dependency order: roadmaps, then
 # learning plans, course translations and icons/durations for everything published above.

@@ -73,7 +73,7 @@ func TestOKFFrontmatterRoundTrip(t *testing.T) {
 // not as a plain human edit by whoever's account made the MCP call.
 func TestOKFAgentAttributionSurvivesReRead(t *testing.T) {
 	meta, err := json.Marshal(map[string]any{
-		"generated": map[string]any{"by": ActorMCP, "at": "2026-06-20T22:53:05Z"},
+		"generated": map[string]any{"by": "agent:test", "at": "2026-06-20T22:53:05Z"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -92,8 +92,8 @@ func TestOKFAgentAttributionSurvivesReRead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ToOKFMarkdown: %v", err)
 	}
-	if !strings.Contains(out, ActorMCP) {
-		t.Errorf("frontmatter should attribute generated.by to %q, got:\n%s", ActorMCP, out)
+	if !strings.Contains(out, "agent:test") {
+		t.Errorf("frontmatter should attribute generated.by to %q, got:\n%s", "agent:test", out)
 	}
 	if strings.Contains(out, "some-other-human") {
 		t.Errorf("frontmatter should not fall back to the default actor when a generated override is stored, got:\n%s", out)

@@ -36,7 +36,7 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
   return (
     <nav aria-label="Notebook" className="flex min-w-0 flex-col gap-3">
       <Input aria-label="Search concepts" onChange={(e) => void setQ(e.target.value || null)} placeholder="Search concepts…" type="search" value={q} />
-      <Segmented ariaLabel="Group concepts" onChange={(g) => change({ group: g })} options={GROUP_OPTIONS} showLabels value={group} />
+      <Segmented ariaLabel="Group concepts" className="self-start" onChange={(g) => change({ group: g })} options={GROUP_OPTIONS} showLabels value={group} />
       {groups.length === 0 && <p className="text-sm text-muted-foreground">{q ? "No concept matches." : "No concepts yet."}</p>}
       {groups.map((g) => (
         <details key={g.key} open={Boolean(q) || g.items.some((c) => c.concept === active)}>

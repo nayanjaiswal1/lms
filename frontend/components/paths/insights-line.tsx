@@ -16,6 +16,7 @@ export function InsightLine({ series }: { series: Insights["series"] }) {
 
   return (
     <figure className="flex flex-col gap-1.5">
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- inline SVG needs its theme tokens and animation; an <img> would lose both */}
       <svg aria-label={`Total solved over time, ${end.total} so far`} className="w-full" role="img" viewBox={`0 0 ${W} ${H}`}>
         <line className="stroke-border" strokeWidth={1} x1={PAD} x2={W - PAD} y1={H - PAD} y2={H - PAD} />
         <path className="fill-success/10" d={`${line} L${x(series.length - 1)} ${H - PAD} L${x(0)} ${H - PAD} Z`} />

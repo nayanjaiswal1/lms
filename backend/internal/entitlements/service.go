@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/pricing"
 )
 
@@ -196,12 +197,51 @@ func (s *Service) UpsertPlanLimit(ctx context.Context, pl PlanLimit, updatedBy s
 		if pl.Kind != KindQuota || pl.NumericValue == nil || pl.Period == nil {
 			return fmt.Errorf("%w: %s is a quota key", ErrUnknownFeatureKey, pl.FeatureKey)
 		}
+		if err := validateQuota(pl.FeatureKey, *pl.NumericValue, *pl.Period); err != nil {
+			return err
+		}
 		pl.BoolValue = nil
 	default:
 		return ErrUnknownFeatureKey
 	}
 
 	return s.repo.UpsertPlanLimit(ctx, pl, updatedBy)
+}
+
+// validateQuota rejects values no reader can honour. The session limit must
+// let the user sign in at all.
+func validateQuota(key string, value int, period string) error {
+	if key == auth.LoginSessionsQuotaKey {
+		if period != PeriodConcurrent {
+			return fmt.Errorf("%w: %s is a concurrent limit", ErrInvalidLimit, key)
+		}
+		return validateSessionLimit(value)
+	}
+	if value < 0 {
+		return fmt.Errorf("%w: %s cannot be negative", ErrInvalidLimit, key)
+	}
+	return nil
+}
+
+func validateSessionLimit(n int) error {
+	if n < auth.MinLoginSessions || n > auth.MaxLoginSessions {
+		return fmt.Errorf("%w: session limit must be %d-%d", ErrInvalidLimit, auth.MinLoginSessions, auth.MaxLoginSessions)
+	}
+	return nil
+}
+
+// SetSessionLimitOverride gives one user their own sign-in session limit; nil
+// returns them to their plan's. It applies from their next sign-in.
+func (s *Service) SetSessionLimitOverride(ctx context.Context, userID string, limit *int, actorID string) error {
+	if _, err := uuid.Parse(userID); err != nil {
+		return ErrInvalidAccountIDs
+	}
+	if limit != nil {
+		if err := validateSessionLimit(*limit); err != nil {
+			return err
+		}
+	}
+	return s.repo.SetSessionLimitOverride(ctx, userID, limit, actorID)
 }
 
 // SearchUsers finds users by email/name fragment; query must be at least 2

@@ -28,15 +28,20 @@ need_file .env
 need_file backend/.env
 chmod 600 .env backend/.env
 
+export PATH="$HOME/.local/node/bin:$PATH"
 # ── Tools ────────────────────────────────────────────────────────────────────
 sudo apt-get update -y
 sudo apt-get install -y make git curl unzip golang-go postgresql-client openssl
 have bun       || curl -fsSL https://bun.sh/install | bash
+# Next dev must run under real Node (the Dockerfile pins 26); under bun it cannot load Turbopack-hashed externals like postcss.
+have node      || { v=$(curl -fsSL https://nodejs.org/dist/index.json | grep -o "\"version\":\"v26[^\"]*\"" | head -1 | cut -d\" -f4) \
+                    && mkdir -p ~/.local/node && curl -fsSL "https://nodejs.org/dist/$v/node-$v-linux-x64.tar.xz" | tar -xJ --strip-components=1 -C ~/.local/node; }
 have kubectl   || { curl -fsSLo /tmp/kubectl "https://dl.k8s.io/release/$(curl -fsSL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" \
                     && sudo install /tmp/kubectl /usr/local/bin/kubectl; }
 have tailscale || curl -fsSL https://tailscale.com/install.sh | sh
 
 grep -q ".bun/bin" ~/.bashrc || echo 'export PATH="$HOME/.bun/bin:$PATH"' >> ~/.bashrc
+grep -q ".local/node/bin" ~/.bashrc || echo 'export PATH="$HOME/.local/node/bin:$PATH"' >> ~/.bashrc
 export PATH="$HOME/.bun/bin:$PATH"
 
 # ── Cluster access (k3s kubectl defaults to a root-only file, then falls back to localhost:8080) ──
@@ -107,7 +112,9 @@ if [[ "$ans" =~ ^[Yy]$ ]]; then
   docker build -t mindforge/lab-debug:1 -f lab-images/lab-debug/Dockerfile lab-images
   labset="$(mktemp -d)/labset"
   trap 'rm -rf "$(dirname "$labset")"' EXIT   # the labset holds graders/fixes: never keep it around
-  (cd backend && go run ./cmd/coursegen blocks verify --parallel 1 --artifact "$labset" --cache "$HOME/.cache/mindforge-lab-verify")
+  checker="$(bash scripts/checker-id.sh)"
+  (cd backend && go run ./cmd/coursegen blocks verify --parallel 1 --artifact "$labset" --cache "$HOME/.cache/mindforge-lab-verify" \
+     --checker-id "$checker")
   bash scripts/import-lab-artifacts.sh --target local "$labset"
 fi
 

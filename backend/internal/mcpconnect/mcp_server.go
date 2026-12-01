@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -134,25 +136,39 @@ func (rt *Router) rpcToolsList(w http.ResponseWriter, r *http.Request, req rpcRe
 		writeRPCError(w, req.ID, rpcInternalError, internalErrorText)
 		return
 	}
-	defs := make([]map[string]any, 0, len(tools))
-	for _, t := range tools {
-		if !id.hasScope(t.Scope) || !toolFeatureOn(entitled, t) {
+	defs := make([]map[string]any, 0, len(toolSpecs))
+	callable := map[string]bool{}
+	for _, s := range toolSpecs {
+		// A group is offered with only the actions this caller can run.
+		var allowed []toolAction
+		for _, a := range s.actions() {
+			t, _ := findTool(a.Op)
+			if !id.hasScope(t.Scope) || !toolFeatureOn(entitled, t) {
+				continue
+			}
+			ok, err := rt.toolPermitted(r.Context(), id, codes, t)
+			if err != nil {
+				slog.Warn("mcpconnect: tools/list permission check failed", "tool", t.Name, "user_id", id.UserID, "error", err)
+				writeRPCError(w, req.ID, rpcInternalError, "Internal error")
+				return
+			}
+			if ok {
+				allowed = append(allowed, a)
+			}
+		}
+		if len(allowed) == 0 {
 			continue
 		}
-		ok, err := rt.toolPermitted(r.Context(), id, codes, t)
-		if err != nil {
-			slog.Warn("mcpconnect: tools/list permission check failed", "tool", t.Name, "user_id", id.UserID, "error", err)
-			writeRPCError(w, req.ID, rpcInternalError, "Internal error")
-			return
+		callable[s.Name] = true
+		defs = append(defs, s.definition(allowed))
+	}
+	// apply dispatches to other tools, so it is narrowed once the whole set is known.
+	if i := slices.IndexFunc(defs, func(d map[string]any) bool { return d["name"] == applyTool.Name }); i >= 0 {
+		if schema, ok := offeredApplySchema(callable); ok {
+			defs[i]["inputSchema"] = schema
+		} else {
+			defs = slices.Delete(defs, i, i+1)
 		}
-		if !ok {
-			continue
-		}
-		defs = append(defs, map[string]any{
-			"name":        t.Name,
-			"description": t.Description,
-			"inputSchema": advertisedSchema(t),
-		})
 	}
 	writeRPCResult(w, req.ID, map[string]any{"tools": defs})
 }
@@ -170,8 +186,13 @@ func (rt *Router) rpcToolsCall(w http.ResponseWriter, r *http.Request, req rpcRe
 	// Hash before callTool: resolvePathSlugs rewrites args in place.
 	start := time.Now()
 	hash := argsHash(params.Arguments)
+	// Log the operation, not its group, so usage stays countable per action.
+	logged := params.Name
+	if op, err := resolveOp(params.Name, maps.Clone(params.Arguments)); err == nil {
+		logged = op.Name
+	}
 	resultJSON, err := rt.callTool(r.Context(), id, params.Name, params.Arguments)
-	rt.logCall(r.Context(), id, params.Name, hash, start, err)
+	rt.logCall(r.Context(), id, logged, hash, start, err)
 	if err != nil {
 		// Tool errors (bad args, missing scope, not enrolled) surface as a
 		// successful JSON-RPC response with isError=true, per the MCP spec —

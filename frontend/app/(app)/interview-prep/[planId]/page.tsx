@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
 import { getPrepPlan } from "@/lib/server/interview-prep";
 import { RoundList } from "@/components/interview-prep/round-list";
@@ -10,14 +11,14 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { planId } = await params;
-  const plan = await getPrepPlan(planId).catch(() => null);
+  const plan = await getPrepPlan(planId).catch(nullIfMissing);
   if (!plan) return { title: "Interview Prep" };
   return { title: `${plan.job_title} prep` };
 }
 
 export default async function InterviewPrepPlanPage({ params }: Props) {
   const { planId } = await params;
-  const plan = await getPrepPlan(planId).catch(() => null);
+  const plan = await getPrepPlan(planId).catch(nullIfMissing);
   if (!plan) notFound();
 
   return (

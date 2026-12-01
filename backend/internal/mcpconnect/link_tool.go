@@ -16,6 +16,7 @@ var linkConceptTool = mcpTool{
 		strings.Join(knowledge.LinkRefTypes, ", ") + ", ref_id is that item's id. Linking twice is a no-op.",
 	Scope:      ScopeSignals,
 	Permission: permActiveMember,
+	Feature:    featureKnowledge,
 	InputSchema: map[string]any{
 		"type": "object",
 		"properties": map[string]any{

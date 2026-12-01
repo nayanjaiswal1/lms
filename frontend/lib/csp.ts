@@ -41,7 +41,8 @@ export function buildCsp(nonce: string): string {
     "style-src 'self' 'unsafe-inline'",
     // Allow avatars from OAuth providers + data URIs + blob URLs (canvas export) + user-uploaded media (MinIO/S3) + CNCF brand assets for seeded dev course covers + GitHub-hosted lesson screenshots (markdown-authored course content)
     ["img-src 'self' data: blob: https://avatars.githubusercontent.com https://lh3.googleusercontent.com https://graph.microsoft.com https://raw.githubusercontent.com https://user-images.githubusercontent.com https://cdn.razorpay.com", mediaUrl].filter(Boolean).join(" "),
-    "font-src 'self'",
+    // data: for Monaco, whose stylesheet embeds its icon font (folding arrows, find and suggest widgets)
+    "font-src 'self' data:",
     // labproxy WebSocket for the lab terminal
     ["connect-src 'self'", TURNSTILE_ORIGIN, RAZORPAY_ORIGINS, apiUrl, buildLabConnectSource(), ...buildLabFrameSources()].filter(Boolean).join(" "),
     // Worker required by Monaco Editor

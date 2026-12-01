@@ -42,7 +42,7 @@ deploy/        Host-level deploy files (deploy/host)
 grafana/       Dashboards and provisioning (prometheus.yml at root)
 scripts/       dev-setup, deploy-prod, deploy-k8s, build-push-k8s-images, backups, CI helpers
 docs/          Per-domain design docs (index: docs/README.md)
-.github/       CI workflows (ci, nightly, release, cve-upgrade, mutation, ...); Jenkinsfile = deploy pipeline
+.github/       CI workflows (ci, nightly, release, mutation, ...); Jenkinsfile = deploy pipeline
 docker-compose.{dev,prod,ideapad,labhost}.yml, Caddyfile, Dockerfile.caddy, Makefile, ENV_VARS.md, .env.example, .env.prod.example
 ```
 

@@ -18,6 +18,7 @@ import (
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/certificates"
+	"github.com/mindforge/backend/internal/codingpractice"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/coupons"
@@ -120,7 +121,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		{Prefix: "/oauth/register", Bucket: "oauth-register", Max: cfg.OAuthRegisterRateLimitMax, Window: cfg.OAuthRegisterRateLimitWindow},
 		{Prefix: "/oauth/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/mcp/public", Bucket: "mcp-public", Max: cfg.PublicMCPRateLimitMax, Window: cfg.PublicRateLimitWindow},
-		{Prefix: "/mcp", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
+		// Shared by everyone behind one AI vendor's addresses; the tight limit is per connection (mcpconnect).
+		{Prefix: "/mcp", Bucket: "mcp", Max: cfg.PublicRateLimitMax * 10, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/p/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/public/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/calendar/events.ics", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
@@ -139,6 +141,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	}
 	// Bare path for k8s probes (backend.yaml), which hit the pod directly, bypassing the gateway.
 	r.Get("/health", healthHandler)
+	// Readiness also needs the database. Redis is left out on purpose: with one
+	// replica, failing here on a Redis blip would take the whole site down.
+	r.Get("/ready", readyHandler(pool.Ping))
 	// Same handler under /api so it's reachable from outside the cluster too: the gateway only
 	// forwards /api, /oauth, /.well-known and /mcp to the backend (httproute.yaml) — a bare /health
 	// request falls through to the frontend's catch-all "/" route and never reaches this handler.
@@ -301,7 +306,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// systemDesignRouter.Service so its tools share the exact same
 	// enrollment/authorization rules and daily plan rate limit as the
 	// student-facing API.
-	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, systemDesignRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder, knowledgeSvc, ratelimit.New(rdb))
+	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder, knowledgeSvc, ratelimit.New(rdb))
 
 	// Notifications — generic, dependency-free in-app notification domain
 	// (Batch 5). Built before gitlabRouter below so its *notifications.Service
@@ -540,11 +545,14 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		couponsRouter.RegisterRoutes(r, authzHandler.Service())
 
 		// Practice — AI interview prep sessions and answer review.
-		practiceRouter.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("practice_ai"))
+			practiceRouter.RegisterRoutes(r, authzHandler.Service())
 
-		// Interview Prep — paste a job title/JD, get a scored multi-round mock
-		// test (conceptual round via practice, coding round self-contained).
-		interviewPrepRouter.RegisterRoutes(r, authzHandler.Service())
+			// Interview Prep — paste a job title/JD, get a scored multi-round mock
+			// test (conceptual round via practice, coding round self-contained).
+			interviewPrepRouter.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// Orgs — multi-tenant org management, members, invites, domains, onboarding.
 		orgsHandler.RegisterRoutes(r, authzHandler.Service())
@@ -564,6 +572,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// LeetCode sync — link a LeetCode account and mark its solved problems as solved elsewhere on every sheet.
 		leetcode.New(pool, rdb).RegisterRoutes(r, authzHandler.Service())
 
+		// Coding practice — LeetCode-style problems inside a course lesson.
+		codingpractice.New(pool, rdb, coursesSvc, cfg).RegisterRoutes(r, authzHandler.Service())
+
 		// Entries — learning journal (titled, categorised) and the one-page-a-day
 		// diary with AI-detected habit/task mentions and Fix English.
 		entriesRouter.RegisterRoutes(r, authzHandler.Service())
@@ -571,7 +582,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Knowledge Captures — screenshot/PDF/link inbox: extract, AI-classify
 		// as a note or drillable question, dedup against the journal/SRS
 		// cards, promote on review. See docs/captures.md.
-		capturesRouter.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("captures"))
+			capturesRouter.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// Interview Experiences — crowd-sourced company/position-tagged Q&A
 		// board: multi-user continuation, nested discussion, voting. Unlike

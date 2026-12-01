@@ -28,11 +28,6 @@ import (
 // ActorForUser returns the OKF actor string for a human wiki edit.
 func ActorForUser(userID string) string { return "human:" + userID }
 
-// ActorMCP is the actor string for a page written or edited through the MCP
-// connector (an agent acting on the connected user's behalf), rather than
-// directly by a human in the wiki UI.
-const ActorMCP = "mindforge-mcp/v1"
-
 // ─── Frontmatter (SPEC.md §4.1, §5, §10) ───────────────────────────────────
 
 type okfActor struct {
@@ -292,8 +287,7 @@ func tiptapToMarkdown(content json.RawMessage, resolveLink func(string) string) 
 // JSON document shape the wiki editor (and anything else storing rich text
 // in this shape, e.g. path problem notes) produces. Exported so callers
 // can accept plain markdown over a token-metered channel like MCP instead
-// of hand-authoring TipTap JSON node-by-node — the same reason
-// save_wiki_page takes OKF markdown, not raw content.
+// of hand-authoring TipTap JSON node-by-node.
 func MarkdownToTipTap(body string) (json.RawMessage, error) {
 	return markdownToTiptap(body)
 }

@@ -5,7 +5,7 @@ the dashboard's "Recent activity" widget and the full `/activity` page. Built
 so a student can revise and track progress: see what module completed when,
 and see it the moment an AI client updates their learning through the
 [AI Connector (MCP)](ai-connector.md) — a reflection logged via
-`log_understanding` or a flashcard graded via `mark_revision_result` shows up
+`save_lesson` (action `understanding`) or a flashcard graded via `mark_revision_result` shows up
 here just like anything done in-app.
 
 ## Design
@@ -27,7 +27,7 @@ inside `srs.ReviewCard` (shared by `POST /api/srs/review` and the MCP
 | `module_completed` | `module_progress` | `completed_at` | `status = 'completed'` only |
 | `course_completed` | `enrollments` | `completed_at` | |
 | `quiz_attempt` | `assessment_attempts` | `submitted_at` | includes pass/fail + score in the summary |
-| `reflection` | `lesson_reflections` | `created_at` | written by the MCP `log_understanding` tool (or the in-app Reflect box) |
+| `reflection` | `lesson_reflections` | `created_at` | written by the MCP `save_lesson` tool (action `understanding`) (or the in-app Reflect box) |
 | `path_problem_solved` | `user_problem_progress` | `solved_at` | keyed by `topic_tag`, shared across every path containing it |
 | `lab_completed` | `lab_sessions` | `completed_at` | |
 | `card_reviewed` | `completions` | `reviewed_at` | new table, see above |

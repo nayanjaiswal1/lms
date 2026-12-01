@@ -16,6 +16,9 @@ const questionIDLetters = "abcdefghijklmnopqrstuvwxyz"
 // this function emits assessments + questions + assessment_questions first,
 // then the linking module row.
 func renderQuiz(out *strings.Builder, o Options, courseID, sectionID string, quiz *canonical.Quiz, courseTags []string) error {
+	if quiz.Practice {
+		return renderPractice(out, courseID, sectionID, quiz)
+	}
 	assessmentID := canonical.ID(quiz.IDKey, "assessment")
 	moduleID := canonical.ID(quiz.IDKey, "module")
 

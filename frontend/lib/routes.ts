@@ -53,8 +53,8 @@ const ROUTES = {
   CALENDAR:            "/calendar",
   CALENDAR_SESSIONS:   "/calendar/sessions",
   LEADERBOARD:         "/leaderboard",
-  REVIEW:              "/review",
-  WEEKLY_RECAP:        "/weekly-recap",
+  REVIEW:              "/learning/revision",
+  WEEKLY_RECAP:        "/learning/recap",
   LEARNING:            "/learning",
   LEARNING_IMPROVING:  "/learning/improving",
   LEARNING_RESOLVED:   "/learning/resolved",
@@ -138,7 +138,7 @@ const ROUTES = {
   BILLING:             "/billing",
 
   // Highlights (AI-assisted text selection + saved revision)
-  HIGHLIGHTS:          "/highlights",
+  HIGHLIGHTS:          "/learning/highlights",
 
   // Support — general-purpose helpdesk tickets. /support is the learner's own
   // tickets; /support/queue is the staff queue (support.manage).
@@ -184,6 +184,7 @@ const ROUTES = {
   PLATFORM_HIGHLIGHTS_BY_SOURCE:  "/platform/highlights/by-source",
   PLATFORM_HIGHLIGHTS_BY_MODEL:   "/platform/highlights/by-model",
   PLATFORM_FEATURES:       "/platform/features",
+  PLATFORM_FEATURE_GROUPS: "/platform/feature-groups",
   PLATFORM_PRICING:        "/platform/pricing",
   PLATFORM_LAB_ECONOMICS:  "/platform/lab-economics",
   PLATFORM_WHATS_NEW:      "/platform/whats-new",
@@ -245,6 +246,7 @@ const ROUTES = {
   session:                  (id: string)                        => `/sessions/${id}`,
   menteeProgress:           (studentId: string)                 => `/mentoring/mentees/${studentId}`,
   mentorConversation:       (id: string)                        => `/mentoring/conversations/${id}/chat`,
+  platformFeatureGroup:     (slug: string)                      => `/platform/feature-groups/${slug}`,
   practiceSession:          (id: string)                        => `/practice/${id}`,
   interviewPrepPlan:        (id: string)                        => `/interview-prep/${id}`,
   interviewPrepCoding:      (id: string)                        => `/interview-prep/${id}/coding`,

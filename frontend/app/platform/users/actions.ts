@@ -30,6 +30,13 @@ export async function bulkSetUserTierAction(
   return result;
 }
 
+/** Sets one student's own device limit; null returns them to their plan's. */
+export async function setUserSessionLimitAction(userId: string, limit: number | null): Promise<ActionResult> {
+  const result = await apiAction("PUT", `/api/admin/users/${userId}/session-limit`, { limit });
+  if (!result.error) revalidatePath(ROUTES.PLATFORM_USERS);
+  return result;
+}
+
 /** Latest 20 tier changes for one student. */
 export async function getUserTierHistoryAction(userId: string): Promise<ActionResult<{ items: TierChange[] }>> {
   return apiAction<{ items: TierChange[] }>("GET", `/api/admin/users/${userId}/tier-history`);
