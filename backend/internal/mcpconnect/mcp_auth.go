@@ -3,7 +3,10 @@ package mcpconnect
 import (
 	"context"
 	"errors"
+	"github.com/mindforge/backend/internal/ai"
+	"github.com/mindforge/backend/internal/ratelimit"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/mindforge/backend/internal/auth"
@@ -79,6 +82,16 @@ func (rt *Router) requireMCPAuth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
+		// Limited per connection: every user of one AI vendor arrives from the
+		// same few addresses, so the per-IP limit alone cannot be tight.
+		if rt.limiter != nil {
+			if ok, wait := rt.limiter.Allow(r.Context(), "mcp:conn:"+conn.ID, rt.cfg.PublicRateLimitMax, rt.cfg.PublicRateLimitWindow); !ok {
+				w.Header().Set("Retry-After", strconv.Itoa(ratelimit.RetryAfterSeconds(wait)))
+				writeOAuthError(w, http.StatusTooManyRequests, "rate_limited", "Too many requests. Please try again later.")
+				return
+			}
+		}
+
 		scopeSet := make(map[string]bool, len(conn.Scopes))
 		for _, s := range conn.Scopes {
 			scopeSet[s] = true
@@ -86,6 +99,8 @@ func (rt *Router) requireMCPAuth(next http.HandlerFunc) http.HandlerFunc {
 		ctx := context.WithValue(r.Context(), connectionContextKey, mcpIdentity{
 			OrgID: conn.OrgID, UserID: conn.UserID, ConnectionID: conn.ID, Scopes: scopeSet,
 		})
+		// AI calls made by tools spend the caller's quota, as on the web API.
+		ctx, _ = ai.WithQuotaUser(ctx, conn.UserID)
 		next(w, r.WithContext(ctx))
 	}
 }
