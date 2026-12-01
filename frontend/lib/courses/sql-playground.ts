@@ -119,7 +119,8 @@ let sqlJsPromise: Promise<SqlJsStatic> | null = null;
 // since this is only ever invoked from an event handler.
 function loadSqlJs(): Promise<SqlJsStatic> {
   if (!sqlJsPromise) {
-    sqlJsPromise = initSqlJs({ locateFile: () => "/sql-wasm.wasm" });
+    // true is sql.js's own default; its types require it to be spelled out.
+    sqlJsPromise = initSqlJs({ locateFile: () => "/sql-wasm.wasm", useOldExtensionFunctions: true });
   }
   return sqlJsPromise;
 }
