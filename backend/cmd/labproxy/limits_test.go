@@ -4,13 +4,12 @@ import (
 	"context"
 	"fmt"
 	"net/http/httptest"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/testdomain"
-	"github.com/redis/go-redis/v9"
+	"github.com/mindforge/backend/internal/testredis"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -36,16 +35,8 @@ func TestOriginAllowed(t *testing.T) {
 	assert.False(t, originAllowed(r, nil), "empty allowlist fails closed")
 }
 
-// Needs a live Redis (the cap is global); skipped unless LABPROXY_TEST_REDIS_URL is set.
 func TestConnLimiter(t *testing.T) {
-	url := os.Getenv("LABPROXY_TEST_REDIS_URL")
-	if url == "" {
-		t.Skip("LABPROXY_TEST_REDIS_URL not set")
-	}
-	opts, err := redis.ParseURL(url)
-	require.NoError(t, err)
-	rdb := redis.NewClient(opts)
-	defer rdb.Close()
+	rdb := testredis.New(t)
 	// Two limiters model two replicas sharing one cap.
 	a, b := newConnLimiter(rdb), newConnLimiter(rdb)
 	user := fmt.Sprintf("test-%d", time.Now().UnixNano())

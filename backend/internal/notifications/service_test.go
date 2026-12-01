@@ -3,30 +3,20 @@ package notifications_test
 import (
 	"context"
 	"fmt"
-	"github.com/mindforge/backend/internal/testdomain"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
+	"github.com/mindforge/backend/internal/testdb"
+	"github.com/mindforge/backend/internal/testdomain"
 	"github.com/stretchr/testify/require"
 )
 
-// testPool connects to TEST_DATABASE_URL, skipping (not failing) the test
-// when it's unset — matches the convention in internal/gitlab/internal/
-// assessment's own test files (duplicated per-package rather than shared).
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
-	pool, err := pgxpool.New(context.Background(), dsn)
-	require.NoError(t, err)
-	t.Cleanup(func() { pool.Close() })
-	return pool
+	return testdb.New(t)
 }
 
 func seedOrgAndUser(t *testing.T, pool *pgxpool.Pool) (orgID, userID string) {
