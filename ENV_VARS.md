@@ -355,10 +355,10 @@ revert both URLs to `localhost` when done.
 | `METRICS_TOKEN` | – | Bearer token for `/metrics`; endpoint returns 404 in production when unset |
 | `PUBLIC_RATE_LIMIT_MAX` / `_WINDOW` | 120 / 1m | Per-IP budget on public routes |
 | `OAUTH_REGISTER_RATE_LIMIT_MAX` / `_WINDOW` | 10 / 1h | Per-IP budget on `/oauth/register` |
-| `TURNSTILE_SECRET_KEY` | – (required outside `ENV=development`) | Cloudflare Turnstile secret; gates register/login/forgot-password (`X-Captcha-Token`). Unset in dev disables the check. Operator creates keys in the Cloudflare dashboard |
-| `CAPTCHA_DISABLED` | `false` | `true` turns the CAPTCHA off and lifts the prod requirement for `TURNSTILE_SECRET_KEY`; pair with a blank frontend site key |
+| `TURNSTILE_SITE_KEY` | – (required outside `ENV=development`) | Public Cloudflare Turnstile widget key. The frontend reads it at request time from `GET /api/public/captcha`, so no rebuild is needed to change it. Chart: `config.TURNSTILE_SITE_KEY` |
+| `TURNSTILE_SECRET_KEY` | – (required outside `ENV=development`) | Secret half of the same widget; gates register/login/forgot-password/access requests (`X-Captcha-Token`). In dev, either key unset turns the CAPTCHA off |
+| `CAPTCHA_DISABLED` | `false` | The one switch: `true` hides the widget and stops requiring a token (allowed in production, logged as a warning). Restart the backend to apply |
 | `CAPTCHA_BYPASS_SECRET` | – | Shared with the frontend server (same var) so demo login and admin password reset can skip the widget; empty = no bypass |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (frontend) | – | Turnstile site key; widget renders only when set |
 | `USER_RATE_LIMIT_MAX` / `_WINDOW` | 600 / 1m | Per-user budget, authenticated routes |
 | `LLM_USER_MAX_PER_HOUR` / `_PER_DAY` | 60 / 300 | Per-user LLM call caps (429 when exceeded) |
 | `PAYMENT_RECONCILE_STALE_MINUTES` | 30 | Age before a stuck payment is alerted on |

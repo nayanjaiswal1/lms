@@ -473,10 +473,11 @@ type Config struct {
 	// neither is configured. A gateway's webhook secret is required the
 	// moment its secret key is set (enforced below) since a checkout that
 	// can charge but never confirm is worse than one that's simply absent.
-	// TurnstileSecretKey enables the Cloudflare Turnstile CAPTCHA on signup,
-	// login and forgot-password. Required outside development unless CAPTCHA_DISABLED=true (Load enforces it).
+	// TurnstileSiteKey and TurnstileSecretKey enable the Cloudflare Turnstile CAPTCHA on
+	// signup, login, forgot-password and access requests; both set or both empty (resolveCaptcha).
 	// CaptchaBypassSecret is the optional shared secret the Next.js server sends
 	// for its own server-to-server calls (demo login, admin password reset).
+	TurnstileSiteKey      string
 	TurnstileSecretKey    string
 	CaptchaBypassSecret   string
 	StripeSecretKey       string
@@ -765,19 +766,17 @@ func Load() *Config {
 
 	cfg.MCPPublicURL = getEnvDefault("MCP_PUBLIC_URL", cfg.BackendURL)
 
-	cfg.TurnstileSecretKey = os.Getenv("TURNSTILE_SECRET_KEY")
 	cfg.CaptchaBypassSecret = os.Getenv("CAPTCHA_BYPASS_SECRET")
 	captchaDisabled := getEnvDefault("CAPTCHA_DISABLED", "false") == "true"
-	if captchaDisabled && cfg.Env == "production" {
-		slog.Error("CAPTCHA_DISABLED=true is not allowed when ENV=production")
+	var captchaErr error
+	cfg.TurnstileSiteKey, cfg.TurnstileSecretKey, captchaErr = resolveCaptcha(
+		cfg.IsProd(), captchaDisabled, os.Getenv("TURNSTILE_SITE_KEY"), os.Getenv("TURNSTILE_SECRET_KEY"))
+	if captchaErr != nil {
+		slog.Error(captchaErr.Error())
 		os.Exit(1)
 	}
-	if captchaDisabled {
-		cfg.TurnstileSecretKey = "" // an empty key makes RequireCaptcha a no-op
-	}
-	if cfg.IsProd() && !captchaDisabled && cfg.TurnstileSecretKey == "" {
-		slog.Error("TURNSTILE_SECRET_KEY is required outside development (signup/login/forgot-password CAPTCHA)")
-		os.Exit(1)
+	if cfg.IsProd() && captchaDisabled {
+		slog.Warn("CAPTCHA_DISABLED=true: signup, login, forgot-password and access requests have no CAPTCHA")
 	}
 
 	cfg.StripeSecretKey = os.Getenv("STRIPE_SECRET_KEY")

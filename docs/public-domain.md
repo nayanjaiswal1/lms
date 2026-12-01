@@ -31,7 +31,6 @@ One-time: create a Cloudflare API token with Account Settings:Read, Cloudflare T
 
 ```bash
 export CLOUDFLARE_API_TOKEN=$(cat "$SECRETS_DIR/CLOUDFLARE_API_TOKEN")
-export TURNSTILE_SITE_KEY=<public key of the "mindforge" Turnstile widget>
 scripts/add-domain.py example.com
 ```
 
@@ -77,7 +76,7 @@ Set the registrar nameservers back to the previous provider (Vercel's `ns1/ns2.v
 
 ## Deploying
 
-Jenkins job `mindforge` (polls `master`) is the only deployer. Parameters for this box: `DEPLOY_ENV=ideapad`, `PUBLIC_HOST=sadhaklab.in`, `TURNSTILE_SITE_KEY`, `GOOGLE_OAUTH_ENABLED=true`. Secrets come from the Jenkins credential `mindforge-secrets-env`. Do not hand-edit chart-managed objects; change `values-ideapad.yaml` or the chart.
+Jenkins job `mindforge` (polls `master`) is the only deployer. Parameters for this box: `DEPLOY_ENV=ideapad`, `PUBLIC_HOST=sadhaklab.in`, `GOOGLE_OAUTH_ENABLED=true`. Secrets come from the Jenkins credential `mindforge-secrets-env`. Do not hand-edit chart-managed objects; change `values-ideapad.yaml` or the chart.
 
 ## What went wrong getting here
 

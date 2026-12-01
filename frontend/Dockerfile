@@ -34,7 +34,6 @@ ARG NEXT_PUBLIC_LAB_PROXY_URL
 ARG NEXT_PUBLIC_LAB_IDE_PATH_MODE
 ARG NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED
 ARG NEXT_PUBLIC_GITHUB_OAUTH_ENABLED
-ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
 ARG NEXT_PUBLIC_APP_VERSION
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
@@ -43,7 +42,6 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_LAB_IDE_PATH_MODE=$NEXT_PUBLIC_LAB_IDE_PATH_MODE \
     NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED=$NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED \
     NEXT_PUBLIC_GITHUB_OAUTH_ENABLED=$NEXT_PUBLIC_GITHUB_OAUTH_ENABLED \
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY \
     NEXT_PUBLIC_APP_VERSION=$NEXT_PUBLIC_APP_VERSION
 
 # Next.js standalone output bundles only the files needed to run the server.
@@ -64,7 +62,10 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN addgroup --system --gid 1001 nodejs && \
+# Take Alpine's OpenSSL fixes (CVE-2026-124709) the day they ship; the base image tag can lag by days and
+# the image-scan job fails the build on fixable HIGH CVEs.
+RUN apk upgrade --no-cache libcrypto3 libssl3 && \
+    addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs && \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 

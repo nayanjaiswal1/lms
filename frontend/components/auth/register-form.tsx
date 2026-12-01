@@ -24,7 +24,7 @@ import { registerSchema, type RegisterInput } from "@/lib/validation/auth";
 
 const INITIAL_STATE: RegisterState = {};
 
-export function RegisterForm() {
+export function RegisterForm({ captchaSiteKey }: { captchaSiteKey: string }) {
   const [state, formAction, isPending] = useActionState(
     registerAction,
     INITIAL_STATE,
@@ -147,7 +147,7 @@ export function RegisterForm() {
             serverError={state.fieldErrors?.acceptTerms}
           />
 
-          <TurnstileWidget />
+          <TurnstileWidget siteKey={captchaSiteKey} />
 
           <Button
             className="w-full"
