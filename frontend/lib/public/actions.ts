@@ -1,7 +1,7 @@
 "use server";
 
 import { apiActionPublic, type ActionResult } from "@/lib/server/api";
-import type { PublicSession } from "@/lib/server/public";
+import type { PublicSession, PublicSubmitResult } from "@/lib/server/public";
 
 export async function startPublicAttemptAction(
   code: string,
@@ -14,13 +14,13 @@ export async function submitPublicAttemptAction(
   code: string,
   token: string,
   answers: Record<string, string[]>,
-): Promise<ActionResult<{ percentage: number; passed: boolean; score: number; max_score: number }>> {
+): Promise<ActionResult<PublicSubmitResult>> {
   // Convert {aqId: [optionId, ...]} to {aqId: {selected: [optionId, ...]}}
   const payload: Record<string, { selected: string[] }> = {};
   for (const [aqId, selected] of Object.entries(answers)) {
     payload[aqId] = { selected };
   }
-  return apiActionPublic<{ percentage: number; passed: boolean; score: number; max_score: number }>(
+  return apiActionPublic<PublicSubmitResult>(
     "POST",
     `/api/p/${code}/submit`,
     { answers: payload },

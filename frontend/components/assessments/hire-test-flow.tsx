@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { FormInputField } from "@/components/ui/form-input-field";
 import { startPublicAttemptAction, submitPublicAttemptAction } from "@/lib/public/actions";
-import type { PublicTestInfo, PublicQuestion } from "@/lib/server/public";
+import type { PublicTestInfo, PublicQuestion, PublicSubmitResult } from "@/lib/server/public";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -23,7 +23,7 @@ interface Props {
 type FlowState =
   | { stage: "landing" }
   | { stage: "taking"; token: string; name: string; questions: PublicQuestion[]; meta: SessionMeta }
-  | { stage: "done"; name: string; percentage: number; passed: boolean; score: number; maxScore: number };
+  | { stage: "done"; name: string; result: PublicSubmitResult };
 
 interface SessionMeta {
   title: string;
@@ -99,7 +99,7 @@ function TestRunner({
   token: string;
   questions: PublicQuestion[];
   meta: SessionMeta;
-  onDone: (result: { percentage: number; passed: boolean; score: number; maxScore: number }) => void;
+  onDone: (result: PublicSubmitResult) => void;
 }) {
   // answers: {assessment_question_id: selected_option_ids[]}
   const [answers, setAnswers] = React.useState<Record<string, string[]>>({});
@@ -128,12 +128,7 @@ function TestRunner({
       toast.error(res.error ?? "Could not submit. Try again.");
       return;
     }
-    onDone({
-      percentage: res.data.percentage,
-      passed: res.data.passed,
-      score: res.data.score,
-      maxScore: res.data.max_score,
-    });
+    onDone(res.data);
   };
 
   if (!q) return null;
@@ -250,49 +245,47 @@ function TestRunner({
 
 // ─── Result view ──────────────────────────────────────────────────────────────
 
-function ResultView({
-  name,
-  percentage,
-  passed,
-  score,
-  maxScore,
-}: {
-  name: string;
-  percentage: number;
-  passed: boolean;
-  score: number;
-  maxScore: number;
-}) {
+function ResultView({ name, result }: { name: string; result: PublicSubmitResult }) {
+  const passed = result.show_results && result.passed;
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="card-base flex flex-col items-center gap-6 p-8 text-center">
-          {passed ? (
-            <CheckCircle aria-hidden className="h-16 w-16 text-primary" />
-          ) : (
+          {result.show_results && !passed ? (
             <XCircle aria-hidden className="h-16 w-16 text-destructive" />
+          ) : (
+            <CheckCircle aria-hidden className="h-16 w-16 text-primary" />
           )}
-          <div>
-            <p className="text-muted-foreground">Well done, {name}!</p>
-            <h1 className="page-title mt-1 tabular-nums">
-              {percentage.toFixed(0)}%
-            </h1>
-            <p className={`mt-1 font-semibold ${passed ? "text-primary" : "text-destructive"}`}>
-              {passed ? "Passed" : "Not Passed"}
-            </p>
-          </div>
-          <div className="grid w-full grid-cols-2 gap-3">
-            <div className="card-base p-4">
-              <p className="text-2xl font-bold tabular-nums">{score.toFixed(0)}</p>
-              <p className="text-xs text-muted-foreground">Score</p>
+          {result.show_results ? (
+            <>
+              <div>
+                <p className="text-muted-foreground">Well done, {name}!</p>
+                <h1 className="page-title mt-1 tabular-nums">
+                  {result.percentage.toFixed(0)}%
+                </h1>
+                <p className={`mt-1 font-semibold ${passed ? "text-primary" : "text-destructive"}`}>
+                  {passed ? "Passed" : "Not Passed"}
+                </p>
+              </div>
+              <div className="grid w-full grid-cols-2 gap-3">
+                <div className="card-base p-4">
+                  <p className="text-2xl font-bold tabular-nums">{result.score.toFixed(0)}</p>
+                  <p className="text-xs text-muted-foreground">Score</p>
+                </div>
+                <div className="card-base p-4">
+                  <p className="text-2xl font-bold tabular-nums">{result.max_score.toFixed(0)}</p>
+                  <p className="text-xs text-muted-foreground">Max score</p>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div>
+              <p className="text-muted-foreground">Thank you, {name}!</p>
+              <h1 className="page-title mt-1">Test submitted</h1>
             </div>
-            <div className="card-base p-4">
-              <p className="text-2xl font-bold tabular-nums">{maxScore.toFixed(0)}</p>
-              <p className="text-xs text-muted-foreground">Max score</p>
-            </div>
-          </div>
+          )}
           <p className="text-sm text-muted-foreground">
-            Your result has been recorded. You may close this window.
+            Your {result.show_results ? "result has" : "answers have"} been recorded. You may close this window.
           </p>
         </div>
       </div>
@@ -306,15 +299,7 @@ export function HireTestFlow({ code, testInfo }: Props) {
   const [flow, setFlow] = React.useState<FlowState>({ stage: "landing" });
 
   if (flow.stage === "done") {
-    return (
-      <ResultView
-        maxScore={flow.maxScore}
-        name={flow.name}
-        passed={flow.passed}
-        percentage={flow.percentage}
-        score={flow.score}
-      />
-    );
+    return <ResultView name={flow.name} result={flow.result} />;
   }
 
   if (flow.stage === "taking") {
@@ -325,7 +310,7 @@ export function HireTestFlow({ code, testInfo }: Props) {
         questions={flow.questions}
         token={flow.token}
         onDone={(result) =>
-          setFlow({ stage: "done", name: flow.name, ...result })
+          setFlow({ stage: "done", name: flow.name, result })
         }
       />
     );
