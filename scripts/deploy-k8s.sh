@@ -96,6 +96,13 @@ SECRET_SUM="$(sha256sum "$SECRETS" | cut -d' ' -f1)"
 ATOMIC=()
 if helm status mindforge -n "$NS" &>/dev/null; then ATOMIC=(--atomic); fi
 
+# Right before helm, so the image GC has no time to run again before the pods use them.
+if [[ "${LOCAL_IMAGES:-}" == 1 && -z "${IMAGE_REGISTRY:-}" && -n "${IMAGE_TAG:-}" ]]; then
+  # shellcheck source=scripts/lib-local-images.sh
+  source "$(dirname "${BASH_SOURCE[0]}")/lib-local-images.sh"
+  ensure_local_images "$IMAGE_TAG"
+fi
+
 info "helm upgrade --install (${ENV_NAME})..."
 helm upgrade --install mindforge "$CHART" -n "$NS" -f "$VALUES" \
   --set "secret.checksum=${SECRET_SUM}" \
