@@ -1,27 +1,47 @@
 "use client";
 
 import Script from "next/script";
+import { useEffect, useRef, useState } from "react";
 
 import { TURNSTILE_SCRIPT_URL } from "@/lib/captcha";
 
 declare global {
   interface Window {
-    turnstile?: { reset: () => void };
+    turnstile?: {
+      render: (container: HTMLElement, options: { sitekey: string }) => string | undefined;
+      remove: (widgetId: string) => void;
+      reset: () => void;
+    };
   }
 }
 
-const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-
-// Cloudflare Turnstile via implicit rendering: the script finds .cf-turnstile
-// and injects a hidden `cf-turnstile-response` input into the enclosing <form>.
-// Renders nothing when no site key is configured (dev). Next.js stamps the
+// Cloudflare Turnstile via explicit rendering: it injects a hidden
+// `cf-turnstile-response` input into the enclosing <form>. Implicit rendering only
+// scans when the script first loads, so a form reached by client-side navigation
+// would get no widget; onReady also fires on every later mount.
+// Renders nothing when siteKey is empty (the backend has the CAPTCHA off). Next.js stamps the
 // request's CSP nonce on <Script>, and 'strict-dynamic' trusts what it loads.
-export function TurnstileWidget() {
-  if (!SITE_KEY) return null;
+export function TurnstileWidget({ siteKey }: { siteKey: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (!ready || !siteKey || !containerRef.current) return;
+    const widgetId = window.turnstile?.render(containerRef.current, { sitekey: siteKey });
+    return () => {
+      if (widgetId) window.turnstile?.remove(widgetId);
+    };
+  }, [ready, siteKey]);
+
+  if (!siteKey) return null;
   return (
     <>
-      <Script src={TURNSTILE_SCRIPT_URL} strategy="afterInteractive" />
-      <div className="cf-turnstile" data-sitekey={SITE_KEY} />
+      <Script
+        src={`${TURNSTILE_SCRIPT_URL}?render=explicit`}
+        strategy="afterInteractive"
+        onReady={() => setReady(true)}
+      />
+      <div ref={containerRef} data-sitekey={siteKey} />
     </>
   );
 }

@@ -4,9 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/mindforge/backend/internal/testdomain"
 	"net/http"
-	"os"
 	"testing"
 	"time"
 
@@ -15,21 +13,14 @@ import (
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/payments"
+	"github.com/mindforge/backend/internal/testdb"
+	"github.com/mindforge/backend/internal/testdomain"
 	"github.com/mindforge/backend/internal/tickets"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
-	pool, err := pgxpool.New(context.Background(), dsn)
-	if err != nil {
-		t.Fatalf("connect: %v", err)
-	}
-	t.Cleanup(func() { pool.Close() })
-	return pool
+	return testdb.New(t)
 }
 
 func webhookTestService(pool *pgxpool.Pool) *Service {

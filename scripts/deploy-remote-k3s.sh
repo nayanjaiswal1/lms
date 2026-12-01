@@ -59,7 +59,7 @@ TARGET="${1:-}"
 shift
 
 DOMAIN=""
-# DEPLOY_ENV picks values-<env>.yaml + k8s/secrets.<env>.env; Jenkins also exports PUBLIC_HOST, GOOGLE_OAUTH_ENABLED, TURNSTILE_SITE_KEY for the frontend build.
+# DEPLOY_ENV picks values-<env>.yaml + k8s/secrets.<env>.env; Jenkins also exports PUBLIC_HOST, GOOGLE_OAUTH_ENABLED for the frontend build.
 DEPLOY_ENV="${DEPLOY_ENV:-dev}"
 FORCE_CLEAR_DOCKER=false
 for arg in "$@"; do
