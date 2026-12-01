@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import { withoutBodies } from "./slim-tree.ts";
 
-void test("withoutBodies nulls every content_body and keeps other fields", () => {
+test("withoutBodies nulls every content_body and keeps other fields", () => {
   const tree = {
     id: "c1",
     sections: [{ id: "s1", modules: [{ id: "m1", title: "T", content_body: "# big" }] }],
