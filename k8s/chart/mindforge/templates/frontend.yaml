@@ -56,11 +56,11 @@ spec:
           env:
             - name: PORT
               value: "3000"
-          # No dedicated health route in the Next.js app — "/" is sufficient
-          # to confirm the standalone server is actually serving requests.
+          # /healthz (frontend/app/healthz) renders nothing and calls no backend,
+          # unlike "/", which is server-rendered from API data.
           readinessProbe:
             httpGet:
-              path: /
+              path: /healthz
               port: 3000
             initialDelaySeconds: 10
             periodSeconds: 10
@@ -68,7 +68,7 @@ spec:
             failureThreshold: 6
           livenessProbe:
             httpGet:
-              path: /
+              path: /healthz
               port: 3000
             initialDelaySeconds: 20
             periodSeconds: 15
