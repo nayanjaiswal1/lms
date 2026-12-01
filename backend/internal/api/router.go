@@ -154,6 +154,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		httputil.WriteJSON(w, http.StatusOK, map[string]string{"version": cfg.AppVersion, "commit": cfg.AppCommit, "build": cfg.AppBuild, "built_at": cfg.AppBuiltAt})
 	})
 
+	// Public: the auth pages read it at request time (the site key is visible to browsers anyway).
+	r.Get("/api/public/captcha", apimiddleware.CaptchaConfig(cfg))
+
 	// ─── Metrics ──────────────────────────────────────────────────────────────
 	// Self-hosted, Caddy only proxies /api/*, so this is reachable only inside
 	// the docker network. On hosts that serve the container directly (Render)

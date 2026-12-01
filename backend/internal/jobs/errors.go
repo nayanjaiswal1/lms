@@ -25,17 +25,27 @@ func (e *PermanentError) Unwrap() error { return e.err }
 // circuit breaker, an exhausted per-org send quota — where waiting is the
 // correct response and burning the retry budget would kill a healthy job.
 //
-// Ceiling: nothing bounds how often a job can be deferred; a relay that
+// With RetryAfter nothing bounds how often a job can be deferred; a relay that
 // throttles forever keeps its jobs queued (visible via the breaker, logs and
-// the queued-job TTL sweep) rather than dropping them.
+// the queued-job TTL sweep) rather than dropping them. RetryAfterLimited bounds
+// it for conditions that may never clear.
 type RetryAfterError struct {
 	err   error
 	After time.Duration
+	Limit int // max runs within deferralLookback before the error counts as a plain failure; 0 = unbounded
 }
 
 // RetryAfter wraps err so jobs.Fail defers the job by at least d.
 func RetryAfter(err error, d time.Duration) error {
 	return &RetryAfterError{err: err, After: d}
+}
+
+// RetryAfterLimited is RetryAfter for at most limit runs; after that the job
+// spends its normal retry budget and can go dead. Runs are counted from the
+// job's recent history, not its age, so delayed and manually retried jobs get
+// the same allowance. limit*d must stay below deferralLookback.
+func RetryAfterLimited(err error, d time.Duration, limit int) error {
+	return &RetryAfterError{err: err, After: d, Limit: limit}
 }
 
 func (e *RetryAfterError) Error() string { return e.err.Error() }

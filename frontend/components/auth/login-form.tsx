@@ -26,6 +26,7 @@ interface LoginFormProps {
   next?: string;
   /** Adding another account to a signed-in browser: providers must show their account chooser. */
   adding?: boolean;
+  captchaSiteKey: string;
 }
 
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
@@ -44,7 +45,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   config: "Authentication is not configured. Contact support.",
 };
 
-export function LoginForm({ oauthError, next, adding }: LoginFormProps) {
+export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFormProps) {
   const [state, formAction, isPending] = useActionState(loginAction, INITIAL_STATE);
   // Set the instant a provider link is followed — the OAuth redirect takes
   // over the page shortly after, but until it does every other control
@@ -108,7 +109,7 @@ export function LoginForm({ oauthError, next, adding }: LoginFormProps) {
             type="password"
           />
 
-          <TurnstileWidget />
+          <TurnstileWidget siteKey={captchaSiteKey} />
 
           <Link
             className="-mt-2 self-end text-xs font-medium"

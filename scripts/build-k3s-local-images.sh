@@ -7,7 +7,7 @@
 #   otherwise          -> import into this host's k3s containerd (a separate image
 #                         store from the docker daemon's; a plain `docker build` alone
 #                         is not visible to k3s), as values-dev.yaml expects.
-# The frontend bakes in DOMAIN, GOOGLE_OAUTH_ENABLED and TURNSTILE_SITE_KEY from the env.
+# The frontend bakes in DOMAIN and GOOGLE_OAUTH_ENABLED from the env.
 #
 # Run this INSIDE WSL, from the mindforge/ directory, after
 # scripts/setup-k3s-local.sh. Re-run whenever backend/labproxy/frontend code
@@ -63,7 +63,6 @@ if [[ "$TARGET" != backend ]]; then
     --build-arg NEXT_PUBLIC_LAB_IDE_PATH_MODE="1" \
     --build-arg NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED="${GOOGLE_OAUTH_ENABLED:-false}" \
     --build-arg NEXT_PUBLIC_GITHUB_OAUTH_ENABLED="false" \
-    --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY="${TURNSTILE_SITE_KEY:-}" \
     frontend/
 fi
 

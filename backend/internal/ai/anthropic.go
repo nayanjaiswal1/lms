@@ -128,6 +128,10 @@ func (p *AnthropicProvider) Complete(ctx context.Context, req CompletionRequest)
 		return CompletionResponse{}, fmt.Errorf("ai: anthropic read response: %w", err)
 	}
 
+	if resp.StatusCode != http.StatusOK {
+		return CompletionResponse{}, fmt.Errorf("ai: anthropic: %w", newAPIError(resp, respBytes))
+	}
+
 	var ar anthropicResponse
 	if err := json.Unmarshal(respBytes, &ar); err != nil {
 		return CompletionResponse{}, fmt.Errorf("ai: anthropic parse response: %w", err)

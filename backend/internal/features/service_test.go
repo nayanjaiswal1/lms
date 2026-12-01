@@ -3,13 +3,13 @@ package features_test
 import (
 	"context"
 	"fmt"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/features"
+	"github.com/mindforge/backend/internal/testdb"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
 )
@@ -26,16 +26,7 @@ func newTestService(pool *pgxpool.Pool) *features.Service {
 
 func setupTestDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
-	pool, err := pgxpool.New(context.Background(), dsn)
-	if err != nil {
-		t.Fatalf("connect: %v", err)
-	}
-	t.Cleanup(func() { pool.Close() })
-	return pool
+	return testdb.New(t)
 }
 
 // createTestOrg inserts a minimal org and registers cleanup. Returns the org UUID.

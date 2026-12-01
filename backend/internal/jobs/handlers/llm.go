@@ -28,6 +28,26 @@ const roadmapPersistTimeout = 60 * time.Second
 // failureWriteTimeout bounds the write that records a failed generation.
 const failureWriteTimeout = 10 * time.Second
 
+// A throttled provider is retried every llmThrottleDelay (or its Retry-After,
+// capped at llmMaxThrottleDelay) without spending retries. llmThrottleRuns
+// delays cover at least a day, long enough to outlive a daily quota.
+const (
+	llmThrottleDelay    = 15 * time.Minute
+	llmMaxThrottleDelay = 20 * time.Minute
+	llmThrottleRuns     = 96
+)
+
+// deferThrottled is only for tasks that leave their row untouched on failure; a
+// task that has already marked its row failed must not run again later.
+func deferThrottled(err error) error {
+	var apiErr *ai.APIError
+	if errors.As(err, &apiErr) && apiErr.Throttled() {
+		delay := min(max(apiErr.RetryAfter, llmThrottleDelay), llmMaxThrottleDelay)
+		return jobs.RetryAfterLimited(err, delay, llmThrottleRuns)
+	}
+	return err
+}
+
 // markGenerationFailed records a failed generation on a context detached from the job's. After an AI
 // timeout the job context has usually hit its own deadline, and a MarkFailed on it would fail too and
 // leave the row stuck in "generating".
@@ -91,15 +111,15 @@ func (h *LLMHandler) Handle(ctx context.Context, job jobs.Job) error {
 
 	switch p.Task {
 	case "course_outline":
-		return h.handleCourseOutline(ctx, job, p)
+		return deferThrottled(h.handleCourseOutline(ctx, job, p))
 	case "interview_review":
-		return h.handleInterviewReview(ctx, job, p)
+		return deferThrottled(h.handleInterviewReview(ctx, job, p))
 	case "roadmap_generate":
 		return h.handleRoadmapGenerate(ctx, job, p)
 	case "revision_plan_generate":
 		return h.handleRevisionPlanGenerate(ctx, job, p)
 	case jobs.TaskAnnotationCardGenerate, jobs.TaskMistakeCardGenerateLegacy:
-		return h.handleAnnotationCardGenerate(ctx, p)
+		return deferThrottled(h.handleAnnotationCardGenerate(ctx, p))
 	default:
 		return fmt.Errorf("handlers.llm: unknown LLM task: %s", p.Task)
 	}

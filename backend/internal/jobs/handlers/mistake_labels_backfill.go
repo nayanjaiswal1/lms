@@ -12,7 +12,7 @@ import (
 )
 
 // MistakeLabelsBackfillIdemKey makes the one-time enqueue at startup a no-op once it has run.
-const MistakeLabelsBackfillIdemKey = "mistakes.labels.v1"
+const MistakeLabelsBackfillIdemKey = "mistakes.labels.v2"
 
 // MistakeLabelsBackfillHandler merges each user's near-duplicate mistake
 // categories (Grammar / grammar / English grammar) into the most used one. A
