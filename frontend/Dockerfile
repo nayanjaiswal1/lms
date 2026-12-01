@@ -62,7 +62,10 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN addgroup --system --gid 1001 nodejs && \
+# Take Alpine's OpenSSL fixes (CVE-2026-124709) the day they ship; the base image tag can lag by days and
+# the image-scan job fails the build on fixable HIGH CVEs.
+RUN apk upgrade --no-cache libcrypto3 libssl3 && \
+    addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs && \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
