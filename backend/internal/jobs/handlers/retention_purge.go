@@ -64,7 +64,7 @@ func retentionSteps(cfg *config.Config) []retentionStep {
 		{name: "lab_ai_interactions", days: cfg.RetentionLabAIDays, needsWindow: true,
 			query: `DELETE FROM lab_ai_interactions WHERE created_at` + olderThan},
 		{name: "public_test_candidates", days: cfg.RetentionPublicCandidatesDays, needsWindow: true,
-			query: `UPDATE assessment_attempts SET anonymous_identity = NULL
+			query: `UPDATE assessment_attempts SET anonymous_identity = NULL, answers = NULL
 			        WHERE user_id IS NULL AND anonymous_identity IS NOT NULL AND created_at` + olderThan},
 		{name: "mcp_connections", days: cfg.RetentionMCPConnectionDays, needsWindow: true,
 			query: `DELETE FROM mcp_connections
