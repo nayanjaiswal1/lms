@@ -24,6 +24,7 @@ import { SleepQualityCard } from "@/components/habits/sleep-quality-chart";
 import { Button } from "@/components/ui/button";
 import type { HabitColorValue } from "@/lib/constants";
 import type { MetadataByKey } from "@/lib/habits/summaries";
+import { addCount } from "@/lib/habits/counts";
 import { monthLabel, shiftMonth } from "@/lib/habits/dates";
 import type { CustomField, Habit, HabitCadence, HabitCompletion, HabitType } from "@/lib/server/habits";
 import { cn } from "@/lib/utils";
@@ -74,9 +75,14 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
   }
 
   async function handleDelete(habitId: string) {
+    const index = habits.findIndex((h) => h.id === habitId);
+    const removed = habits[index];
     setHabits((prev) => prev.filter((h) => h.id !== habitId));
     const result = await deleteHabitAction(habitId);
-    if (!result.ok) toast.error(result.error ?? "Couldn't delete habit.");
+    if (!result.ok) {
+      toast.error(result.error ?? "Couldn't delete habit.");
+      if (removed) setHabits((prev) => prev.toSpliced(index, 0, removed));
+    }
   }
 
   async function handleColorChange(habitId: string, color: HabitColorValue) {
@@ -107,24 +113,15 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
   async function handleToggle(habitId: string, period: string, done: boolean) {
     const key = completionKey(habitId, period);
     const prevCount = counts.get(key) ?? 0;
-    const nextCount = done ? 0 : prevCount + 1;
-    setCounts((prev) => {
-      const next = new Map(prev);
-      if (nextCount === 0) next.delete(key);
-      else next.set(key, nextCount);
-      return next;
-    });
+    const delta = done ? -prevCount : 1;
+    setCounts((prev) => addCount(prev, key, delta));
     const result = done
       ? await clearHabitCompletionAction(habitId, period)
       : await setHabitCompletionAction(habitId, period);
     if (!result.ok) {
       toast.error(result.error ?? "Couldn't save that check-off.");
-      setCounts((prev) => {
-        const next = new Map(prev);
-        if (prevCount === 0) next.delete(key);
-        else next.set(key, prevCount);
-        return next;
-      });
+      // Undo only this click: later clicks may already be on top of it.
+      setCounts((prev) => addCount(prev, key, -delta));
     }
   }
 
