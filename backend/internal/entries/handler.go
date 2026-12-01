@@ -57,8 +57,8 @@ var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went 
 
 const entryDateFormat = "2006-01-02"
 
-// normalizeEntryDate turns an empty pointer into nil (so the repo's SQL
-// COALESCE picks CURRENT_DATE/leaves the column unchanged) and validates a
+// normalizeEntryDate turns an empty pointer into nil (create: the user's today;
+// update: the column is left unchanged) and validates a
 // non-empty one parses as entryDateFormat, returning a field error otherwise.
 func normalizeEntryDate(p *string) (*string, string) {
 	if p == nil || *p == "" {
