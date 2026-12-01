@@ -39,14 +39,6 @@ export async function getOnboardingState(orgId: string): Promise<OnboardingState
   return apiGet<OnboardingState>(`/api/orgs/${orgId}/onboarding`);
 }
 
-export async function getOrgMembers(
-  orgId: string,
-  cursor?: string,
-): Promise<MemberPage> {
-  const params = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
-  return apiGet<MemberPage>(`/api/orgs/${orgId}/members${params}`);
-}
-
 export async function getAllOrgMembers(orgId: string): Promise<Member[]> {
   return fetchAllPages(async (path) => {
     const page = await apiGet<MemberPage>(path);
