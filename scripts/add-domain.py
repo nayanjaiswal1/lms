@@ -2,7 +2,6 @@
 """Publish a domain on the ideapad cluster through the Cloudflare Tunnel.
 
     export CLOUDFLARE_API_TOKEN=$(cat <secrets dir>/CLOUDFLARE_API_TOKEN)
-    export TURNSTILE_SITE_KEY=<public site key>
     export JENKINS_URL=http://ideapad:8080 JENKINS_USER=<user> JENKINS_TOKEN=<api token>
     scripts/add-domain.py example.com [--skip-deploy]
 
@@ -102,11 +101,11 @@ def ensure_turnstile_host(account, sitekey, domain):
     cf("PUT", path, {"name": widget["name"], "mode": widget["mode"], "domains": domains})
 
 
-def trigger_jenkins(domain, site_key):
+def trigger_jenkins(domain):
     """Queue the mindforge job: it builds the images with the domain baked in and helm-upgrades."""
     base = os.environ["JENKINS_URL"].rstrip("/")
     params = urllib.parse.urlencode({
-        "DEPLOY_ENV": "ideapad", "PUBLIC_HOST": domain, "TURNSTILE_SITE_KEY": site_key, "GOOGLE_OAUTH_ENABLED": "true"})
+        "DEPLOY_ENV": "ideapad", "PUBLIC_HOST": domain, "GOOGLE_OAUTH_ENABLED": "true"})
     token = base64.b64encode(f"{os.environ['JENKINS_USER']}:{os.environ['JENKINS_TOKEN']}".encode()).decode()
     req = urllib.request.Request(f"{base}/job/mindforge/buildWithParameters?{params}", method="POST",
                                  headers={"Authorization": f"Basic {token}"})
@@ -121,7 +120,7 @@ def main():
     p.add_argument("--widget-name", default=os.environ.get("TURNSTILE_WIDGET", "mindforge"))
     p.add_argument("--skip-deploy", action="store_true", help="Cloudflare side only; do not queue the Jenkins build")
     a = p.parse_args()
-    required = ["CLOUDFLARE_API_TOKEN", "TURNSTILE_SITE_KEY"] + ([] if a.skip_deploy else ["JENKINS_URL", "JENKINS_USER", "JENKINS_TOKEN"])
+    required = ["CLOUDFLARE_API_TOKEN"] + ([] if a.skip_deploy else ["JENKINS_URL", "JENKINS_USER", "JENKINS_TOKEN"])
     for var in required:
         if not os.environ.get(var):
             sys.exit(f"set {var}")
@@ -139,7 +138,7 @@ def main():
     print(f"cloudflare: zone {status}, tunnel route, DNS, www redirect, Turnstile host done")
 
     if not a.skip_deploy:
-        print("jenkins: build queued", trigger_jenkins(a.domain, os.environ["TURNSTILE_SITE_KEY"]))
+        print("jenkins: build queued", trigger_jenkins(a.domain))
 
     print(f"""
 Manual steps (no API exists):

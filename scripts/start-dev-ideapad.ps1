@@ -113,7 +113,6 @@ $env:BACKEND_URL = "http://localhost:$backendPort"
 $env:NEXT_PUBLIC_API_URL = "http://localhost:$backendPort"
 $env:NEXT_PUBLIC_LAB_PROXY_URL = "ws://localhost:18081"
 $env:NEXT_PUBLIC_LAB_IDE_PATH_MODE = "1"
-$env:NEXT_PUBLIC_TURNSTILE_SITE_KEY = ""
 
 Write-Host "-- Starting frontend (bun dev) in a new window --" -ForegroundColor Cyan
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$repoRoot\frontend'; bun run dev" -WindowStyle Normal

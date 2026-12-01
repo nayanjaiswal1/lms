@@ -20,7 +20,7 @@ www="$(curl -s -o /dev/null -m 20 -w '%{http_code} %{redirect_url}' "https://www
 gate="$(curl -s -m 20 -X POST -H 'Content-Type: application/json' -d '{}' "https://${host}/api/auth/login" || true)"
 if [[ "$gate" == *"Captcha verification required"* ]]; then
   page="$(curl -s -m 20 "https://${host}/login" || true)"
-  [[ "$page" == *data-sitekey=* ]] || bad "the backend requires a captcha but /login has no Turnstile widget (frontend built without TURNSTILE_SITE_KEY)"
+  [[ "$page" == *data-sitekey=* ]] || bad "the backend requires a captcha but /login has no Turnstile widget (check /api/public/captcha)"
 fi
 # The Google start must redirect to Google with a redirect_uri on this host (a wrong BACKEND_URL breaks sign-in).
 loc="$(curl -s -o /dev/null -m 20 -w '%{redirect_url}' "https://${host}/api/auth/google" || true)"

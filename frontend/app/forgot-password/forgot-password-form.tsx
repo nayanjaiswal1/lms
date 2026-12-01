@@ -17,7 +17,7 @@ import { forgotPasswordSchema, type ForgotPasswordInput, AUTH_COPY } from "@/lib
 
 const INITIAL_STATE: ForgotPasswordState = {};
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ captchaSiteKey }: { captchaSiteKey: string }) {
   const [state, formAction, isPending] = useActionState(forgotPasswordAction, INITIAL_STATE);
 
   const form = useForm<ForgotPasswordInput>({
@@ -61,7 +61,7 @@ export function ForgotPasswordForm() {
           type="email"
         />
 
-        <TurnstileWidget />
+        <TurnstileWidget siteKey={captchaSiteKey} />
 
         <Button className="w-full" disabled={isPending} size="lg" type="submit">
           {isPending ? (

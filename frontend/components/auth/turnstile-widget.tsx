@@ -15,27 +15,25 @@ declare global {
   }
 }
 
-const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-
 // Cloudflare Turnstile via explicit rendering: it injects a hidden
 // `cf-turnstile-response` input into the enclosing <form>. Implicit rendering only
 // scans when the script first loads, so a form reached by client-side navigation
 // would get no widget; onReady also fires on every later mount.
-// Renders nothing when no site key is configured (dev). Next.js stamps the
+// Renders nothing when siteKey is empty (the backend has the CAPTCHA off). Next.js stamps the
 // request's CSP nonce on <Script>, and 'strict-dynamic' trusts what it loads.
-export function TurnstileWidget() {
+export function TurnstileWidget({ siteKey }: { siteKey: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!ready || !SITE_KEY || !containerRef.current) return;
-    const widgetId = window.turnstile?.render(containerRef.current, { sitekey: SITE_KEY });
+    if (!ready || !siteKey || !containerRef.current) return;
+    const widgetId = window.turnstile?.render(containerRef.current, { sitekey: siteKey });
     return () => {
       if (widgetId) window.turnstile?.remove(widgetId);
     };
-  }, [ready]);
+  }, [ready, siteKey]);
 
-  if (!SITE_KEY) return null;
+  if (!siteKey) return null;
   return (
     <>
       <Script
@@ -43,7 +41,7 @@ export function TurnstileWidget() {
         strategy="afterInteractive"
         onReady={() => setReady(true)}
       />
-      <div ref={containerRef} data-sitekey={SITE_KEY} />
+      <div ref={containerRef} data-sitekey={siteKey} />
     </>
   );
 }

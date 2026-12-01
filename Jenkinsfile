@@ -91,8 +91,6 @@ def notify(String status) {
 // True when this build deploys to the machine running Jenkins (every stage that touches the local cluster).
 def isLocal() { params.DEPLOY_TARGET == 'local' }
 
-// Public key of the Cloudflare "mindforge" Turnstile widget (browsers see it; the secret key stays in the Jenkins credential).
-def SADHAKLAB_TURNSTILE_SITE_KEY = '0x4AAAAAAFQ4eyVYHDUAahGd'
 
 pipeline {
   agent { label 'built-in' } // must run on the k3s host (docker, kubectl, helm, rsync), not a container agent
@@ -117,7 +115,6 @@ pipeline {
     // Defaults describe this box (polled builds run with them): the ideapad published on sadhaklab.in.
     string(name: 'DEPLOY_ENV', defaultValue: 'ideapad', description: 'Helm values/secrets set to deploy: dev, stage, prod or ideapad (k8s/chart/mindforge/values-<env>.yaml)')
     string(name: 'PUBLIC_HOST', defaultValue: 'sadhaklab.in', description: 'Internet hostname published through the Cloudflare Tunnel (chart value public.host); baked into the frontend image. Blank = LAN only. See docs/public-domain.md')
-    string(name: 'TURNSTILE_SITE_KEY', defaultValue: '', description: 'Public Cloudflare Turnstile site key baked into the frontend image; blank = the sadhaklab.in widget key when PUBLIC_HOST is sadhaklab.in, else no widget (ENV=production still requires a token)')
     string(name: 'ALERT_EMAIL', defaultValue: 'nayan.jaiswal.dev@gmail.com', description: 'Recipient of failed / unstable / recovered build emails (sent with the app SMTP account); blank = no email')
     booleanParam(name: 'GOOGLE_OAUTH_ENABLED', defaultValue: true, description: 'Show Google sign-in (needs the host registered in the Google OAuth client)')
   }
@@ -132,8 +129,6 @@ pipeline {
           env.APP_DOMAIN = params.PUBLIC_HOST?.trim() ?: params.DOMAIN?.trim() ?: sh(script: 'echo "mindforge.$(hostname).local"', returnStdout: true).trim()
           env.DOMAIN = env.APP_DOMAIN
           env.GOOGLE_OAUTH_ENABLED = params.GOOGLE_OAUTH_ENABLED.toString()
-          // Resolved here, not as the parameter default: a polled build gets the previous build's defaults.
-          env.TURNSTILE_SITE_KEY = params.TURNSTILE_SITE_KEY?.trim() ?: (params.PUBLIC_HOST?.trim() == 'sadhaklab.in' ? SADHAKLAB_TURNSTILE_SITE_KEY : '')
           env.IMAGE_TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim() // new tag per commit so k3s re-pulls
           // What changed since the last green build. Only a poll-triggered build may skip anything: a manual build
           // (new parameters, a retry) always runs in full.
