@@ -77,7 +77,7 @@ Set the registrar nameservers back to the previous provider (Vercel's `ns1/ns2.v
 
 ## Deploying
 
-Jenkins job `mindforge` (polls `master`) is the only deployer. Parameters for this box: `DEPLOY_ENV=ideapad`, `PUBLIC_HOST=sadhaklab.in`, `TURNSTILE_SITE_KEY`, `GOOGLE_OAUTH_ENABLED=true`. Secrets come from the Jenkins credential `mindforge-secrets-env`. Do not hand-edit chart-managed objects; change `values-ideapad.yaml` or the chart.
+Jenkins job `mindforge` (polls `master`) is the only deployer. Parameters for this box: `DEPLOY_ENV=ideapad`, `PUBLIC_HOST=sadhaklab.in`, `TURNSTILE_SITE_KEY` (blank uses the sadhaklab.in widget key), `GOOGLE_OAUTH_ENABLED=true`. Secrets come from the Jenkins credential `mindforge-secrets-env`. Do not hand-edit chart-managed objects; change `values-ideapad.yaml` or the chart.
 
 ## What went wrong getting here
 
