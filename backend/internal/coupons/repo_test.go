@@ -4,28 +4,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/mindforge/backend/internal/testdb"
-	"github.com/mindforge/backend/internal/testdomain"
-	"os"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/testdb"
+	"github.com/mindforge/backend/internal/testdomain"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
-	pool, err := pgxpool.New(context.Background(), dsn)
-	if err != nil {
-		t.Fatalf("connect: %v", err)
-	}
-	t.Cleanup(func() { pool.Close() })
-	return pool
+	return testdb.New(t)
 }
 
 func seedTestOrg(t *testing.T, pool *pgxpool.Pool) string {
