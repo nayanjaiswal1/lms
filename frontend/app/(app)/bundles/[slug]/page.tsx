@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import Link from "next/link";
 import { formatDuration as formatDays } from "@/lib/paths/duration";
 import { notFound } from "next/navigation";
@@ -30,8 +31,8 @@ export default async function BundlePage({ params }: Props) {
   // Draft bundles 404 on the student endpoint; instructors preview them
   // through the managed one instead.
   const bundle =
-    (await getBundleBySlug(slug).catch(() => null)) ??
-    (canManage ? await getManagedBundleBySlug(slug).catch(() => null) : null);
+    (await getBundleBySlug(slug).catch(nullIfMissing)) ??
+    (canManage ? await getManagedBundleBySlug(slug).catch(nullIfMissing) : null);
   if (!bundle) notFound();
   const allEnrolled = bundle.courses.length > 0 && bundle.courses.every((c) => c.is_enrolled);
   const anyEnrolled = bundle.courses.some((c) => c.is_enrolled);

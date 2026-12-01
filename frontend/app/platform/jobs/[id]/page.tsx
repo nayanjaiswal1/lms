@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
 import { requirePlatformOwner } from "@/lib/server/auth";
 import { Badge } from "@/components/ui/badge";
@@ -57,7 +58,7 @@ export default async function PlatformJobDetailPage({ params }: PageProps) {
   await requirePlatformOwner();
   const { id: jobID } = await params;
 
-  const detail = await fetchAdminJobDetail(jobID).catch(() => null);
+  const detail = await fetchAdminJobDetail(jobID).catch(nullIfMissing);
   if (!detail) notFound();
   const { job, runs } = detail;
   const canRetry = job.status === "failed" || job.status === "dead";

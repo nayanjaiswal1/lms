@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getCourseDetailBySlug, getFinalTest } from "@/lib/server/courses";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function FinalTestPage({ params }: Props) {
   const { slug } = await params;
 
-  const course = await getCourseDetailBySlug(slug).catch(() => null);
+  const course = await getCourseDetailBySlug(slug).catch(nullIfMissing);
   if (!course) notFound();
   if (!course.is_enrolled) redirect(ROUTES.course(slug));
 
