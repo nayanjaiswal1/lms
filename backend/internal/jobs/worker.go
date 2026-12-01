@@ -15,6 +15,12 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+// About an hour of patience for a job type this process does not know.
+const (
+	unknownHandlerDelay = time.Minute
+	unknownHandlerRuns  = 60
+)
+
 // WorkerPool pulls jobs from the database and executes them concurrently.
 // Start blocks until all goroutines have exited (SIGTERM + drain).
 type WorkerPool struct {
@@ -137,9 +143,9 @@ func (p *WorkerPool) executeJob(ctx context.Context, workerID int, claimed *Clai
 	// Resolve handler before doing any further work.
 	handler, ok := p.registry.Get(job.Handler)
 	if !ok {
-		slog.Error("worker: unknown handler — marking job dead",
+		slog.Error("worker: unknown handler",
 			"job_id", job.ID, "handler", job.Handler, "worker", workerID)
-		p.markDeadUnknownHandler(ctx, job.ID, runID, job.Handler)
+		p.failUnknownHandler(ctx, job, runID)
 		return
 	}
 
@@ -254,33 +260,16 @@ func (p *WorkerPool) runHealthLog(ctx context.Context) {
 	}
 }
 
-// markDeadUnknownHandler immediately transitions a job to dead status when its
-// handler key is not registered in the registry. No retry is attempted because
-// the handler is structurally absent — retrying would produce the same outcome.
-func (p *WorkerPool) markDeadUnknownHandler(ctx context.Context, jobID string, runID int64, handlerKey string) {
-	errMsg := fmt.Sprintf("unknown handler: %s", handlerKey)
-
-	_, dbErr := p.pool.Exec(ctx,
-		`UPDATE jobs
-		 SET status = 'dead', last_error = $2,
-		     worker_id = NULL, claimed_at = NULL, updated_at = NOW()
-		 WHERE id = $1`,
-		jobID, errMsg,
-	)
-	if dbErr != nil {
-		slog.Error("worker: mark dead (unknown handler) — job update failed",
-			"job_id", jobID, "handler", handlerKey, "error", dbErr)
-	}
-
-	_, runErr := p.pool.Exec(ctx,
-		`UPDATE job_runs
-		 SET status = 'failed', finished_at = NOW(), error = $2
-		 WHERE id = $1`,
-		runID, errMsg,
-	)
-	if runErr != nil {
-		slog.Error("worker: mark dead (unknown handler) — run update failed",
-			"job_id", jobID, "run_id", runID, "handler", handlerKey, "error", runErr)
+// failUnknownHandler handles a job whose handler this process has not
+// registered. During a rolling deploy the old process can claim a job type only
+// the new one knows, so it is put back for a while before it can go dead.
+func (p *WorkerPool) failUnknownHandler(ctx context.Context, job Job, runID int64) {
+	err := RetryAfterLimited(fmt.Errorf("unknown handler: %s", job.Handler), unknownHandlerDelay, unknownHandlerRuns)
+	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if dbErr := Fail(writeCtx, p.pool, p.registry, job.ID, runID, err, 0); dbErr != nil {
+		slog.Error("worker: unknown handler — update failed",
+			"job_id", job.ID, "handler", job.Handler, "error", dbErr)
 	}
 }
 

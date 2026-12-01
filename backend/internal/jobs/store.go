@@ -348,6 +348,9 @@ func Complete(ctx context.Context, pool *pgxpool.Pool, jobID string, runID int64
 	return nil
 }
 
+// deferralLookback is the run history a RetryAfterLimited limit is counted in.
+const deferralLookback = "48 hours"
+
 // Fail handles a job execution failure. If retries remain the job is re-queued
 // with exponential backoff; otherwise it is moved to dead status and, if a
 // DeadLetterHook is registered for this job's handler, the hook fires
@@ -378,6 +381,16 @@ func Fail(ctx context.Context, pool *pgxpool.Pool, registry *Registry, jobID str
 	// and does not consume a retry; it only lengthens the backoff.
 	var deferErr *RetryAfterError
 	deferred := errors.As(jobErr, &deferErr)
+	if deferred && deferErr.Limit > 0 {
+		var runs int
+		if err := tx.QueryRow(ctx,
+			`SELECT COUNT(*) FROM job_runs WHERE job_id = $1 AND created_at > NOW() - $2::interval`,
+			jobID, deferralLookback,
+		).Scan(&runs); err != nil {
+			return fmt.Errorf("jobs.Fail: count runs: %w", err)
+		}
+		deferred = runs <= deferErr.Limit
+	}
 	wentDead := !deferred && (retryCount+1 >= maxRetries || errors.As(jobErr, &permErr))
 
 	if !wentDead {
