@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 // PublicAttempt is a candidate's anonymous test session for a hiring assessment.
@@ -25,11 +27,40 @@ type PublicAttempt struct {
 	MaxScore     *float64        `json:"max_score,omitempty"`
 	Percentage   *float64        `json:"percentage,omitempty"`
 	Passed       *bool           `json:"passed,omitempty"`
-	Flags        int             `json:"flags"`
 	Status       string          `json:"status"`
 	StartedAt    time.Time       `json:"started_at"`
 	SubmittedAt  *time.Time      `json:"submitted_at,omitempty"`
 	DurationSec  *int            `json:"duration_sec,omitempty"`
+	CreatedAt    time.Time       `json:"-"` // pagination cursor
+}
+
+const publicAttemptColumns = `id, assessment_id, anonymous_identity, COALESCE(active_session_token, ''),
+	answers, score, max_score, percentage, passed, status, started_at, submitted_at,
+	NULLIF(duration_seconds, 0), created_at`
+
+func scanPublicAttempt(row pgx.Row) (PublicAttempt, error) {
+	var att PublicAttempt
+	var answers, identity []byte
+	if err := row.Scan(
+		&att.ID, &att.AssessmentID, &identity, &att.SessionToken,
+		&answers, &att.Score, &att.MaxScore, &att.Percentage, &att.Passed,
+		&att.Status, &att.StartedAt, &att.SubmittedAt, &att.DurationSec, &att.CreatedAt,
+	); err != nil {
+		return PublicAttempt{}, err
+	}
+	// identity is NULL once retention has purged the candidate.
+	var who map[string]any
+	if len(identity) > 0 && json.Unmarshal(identity, &who) == nil {
+		att.Name, _ = who["name"].(string)
+		att.Email, _ = who["email"].(string)
+		if phone, ok := who["phone"].(string); ok {
+			att.Phone = &phone
+		}
+	}
+	if len(answers) > 0 {
+		att.Answers = answers
+	}
+	return att, nil
 }
 
 func (r *Repo) GetAssessmentByShortCode(ctx context.Context, code string) (Assessment, error) {
@@ -83,8 +114,8 @@ func (r *Repo) CreatePublicAttempt(ctx context.Context, assessmentID, name, emai
 	}
 
 	err = tx.QueryRow(ctx,
-		`INSERT INTO assessment_attempts (assessment_id, user_id, anonymous_identity, status, started_at, active_session_token)
-		 VALUES ($1, NULL, $2, 'in_progress', now(), gen_random_uuid()::text)
+		`INSERT INTO assessment_attempts (assessment_id, org_id, user_id, anonymous_identity, status, started_at, active_session_token)
+		 SELECT id, org_id, NULL, $2, 'in_progress', now(), gen_random_uuid()::text FROM assessments WHERE id = $1
 		 RETURNING id, active_session_token, started_at`,
 		assessmentID, anonJSON,
 	).Scan(&att.ID, &att.SessionToken, &att.StartedAt)
@@ -103,44 +134,14 @@ func (r *Repo) CreatePublicAttempt(ctx context.Context, assessmentID, name, emai
 }
 
 func (r *Repo) GetPublicAttemptByToken(ctx context.Context, token string) (PublicAttempt, error) {
-	var att PublicAttempt
-	var answers []byte
-	var anonID []byte
-	err := r.pool.QueryRow(ctx,
-		`SELECT id, assessment_id, anonymous_identity, active_session_token,
-		        answers, score, max_score, percentage, passed,
-		        flags, status, started_at, submitted_at, duration_sec
-		 FROM assessment_attempts
-		 WHERE active_session_token = $1 AND user_id IS NULL`, token,
-	).Scan(
-		&att.ID, &att.AssessmentID, &anonID, &att.SessionToken,
-		&answers, &att.Score, &att.MaxScore, &att.Percentage, &att.Passed,
-		&att.Flags, &att.Status, &att.StartedAt, &att.SubmittedAt, &att.DurationSec,
-	)
+	att, err := scanPublicAttempt(r.pool.QueryRow(ctx,
+		`SELECT `+publicAttemptColumns+` FROM assessment_attempts
+		 WHERE active_session_token = $1 AND user_id IS NULL`, token))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return PublicAttempt{}, ErrNotFound
+	}
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return PublicAttempt{}, ErrNotFound
-		}
 		return PublicAttempt{}, fmt.Errorf("assessment: get public attempt: %w", err)
-	}
-	// Extract name, email, phone from anonymous_identity jsonb
-	if len(anonID) > 0 {
-		var anonData map[string]interface{}
-		if err := json.Unmarshal(anonID, &anonData); err == nil {
-			if v, ok := anonData["name"]; ok {
-				att.Name = v.(string)
-			}
-			if v, ok := anonData["email"]; ok {
-				att.Email = v.(string)
-			}
-			if v, ok := anonData["phone"]; ok {
-				phone := v.(string)
-				att.Phone = &phone
-			}
-		}
-	}
-	if len(answers) > 0 {
-		att.Answers = answers
 	}
 	return att, nil
 }
@@ -162,7 +163,7 @@ func (r *Repo) FinalizePublicAttempt(ctx context.Context, token string, answersR
 	_, err = r.pool.Exec(ctx,
 		`UPDATE assessment_attempts
 		 SET answers = $2, score = $3, max_score = $4, percentage = $5,
-		     passed = $6, status = 'submitted', submitted_at = now(), duration_sec = $7
+		     passed = $6, status = 'submitted', submitted_at = now(), duration_seconds = $7, updated_at = now()
 		 WHERE active_session_token = $1 AND status = 'in_progress' AND user_id IS NULL`,
 		token, answersRaw, totalScore, maxScore, pct, passed, durationSec,
 	)
@@ -191,7 +192,7 @@ func (r *Repo) OverridePublicAttemptScore(ctx context.Context, orgID, publicAtte
 	if err := r.pool.QueryRow(ctx,
 		`SELECT a.pass_percentage, aa.max_score
 		 FROM assessment_attempts aa JOIN assessments a ON a.id = aa.assessment_id
-		 WHERE aa.id = $1 AND a.org_id = $2 AND aa.user_id IS NULL`,
+		 WHERE aa.id = $1 AND a.org_id = $2 AND aa.user_id IS NULL AND aa.status = 'submitted'`,
 		publicAttemptID, orgID).Scan(&passPercent, &maxScore); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return PublicAttempt{}, ErrNotFound
@@ -218,80 +219,27 @@ func (r *Repo) OverridePublicAttemptScore(ctx context.Context, orgID, publicAtte
 		return PublicAttempt{}, ErrNotFound
 	}
 
-	var att PublicAttempt
-	var answers []byte
-	var anonID []byte
-	if err := r.pool.QueryRow(ctx,
-		`SELECT id, assessment_id, anonymous_identity, active_session_token,
-		        answers, score, max_score, percentage, passed,
-		        flags, status, started_at, submitted_at, duration_sec
-		 FROM assessment_attempts WHERE id = $1 AND user_id IS NULL`, publicAttemptID,
-	).Scan(
-		&att.ID, &att.AssessmentID, &anonID, &att.SessionToken,
-		&answers, &att.Score, &att.MaxScore, &att.Percentage, &att.Passed,
-		&att.Flags, &att.Status, &att.StartedAt, &att.SubmittedAt, &att.DurationSec,
-	); err != nil {
+	att, err := scanPublicAttempt(r.pool.QueryRow(ctx,
+		`SELECT `+publicAttemptColumns+` FROM assessment_attempts WHERE id = $1 AND user_id IS NULL`, publicAttemptID))
+	if err != nil {
 		return PublicAttempt{}, fmt.Errorf("assessment: reload overridden public attempt: %w", err)
-	}
-	// Extract name, email, phone from anonymous_identity jsonb
-	if len(anonID) > 0 {
-		var anonData map[string]interface{}
-		if err := json.Unmarshal(anonID, &anonData); err == nil {
-			if v, ok := anonData["name"]; ok {
-				att.Name = v.(string)
-			}
-			if v, ok := anonData["email"]; ok {
-				att.Email = v.(string)
-			}
-			if v, ok := anonData["phone"]; ok {
-				phone := v.(string)
-				att.Phone = &phone
-			}
-		}
-	}
-	if len(answers) > 0 {
-		att.Answers = answers
 	}
 	return att, nil
 }
 
-// ListPublicAttempts returns all candidate attempts for an assessment (staff view).
-func (r *Repo) ListPublicAttempts(ctx context.Context, assessmentID string) ([]PublicAttempt, error) {
-	rows, err := r.pool.Query(ctx,
-		`SELECT id, assessment_id, anonymous_identity,
-		        score, max_score, percentage, passed, flags, status,
-		        started_at, submitted_at, duration_sec
-		 FROM assessment_attempts
-		 WHERE assessment_id = $1 AND user_id IS NULL
-		 ORDER BY started_at DESC`, assessmentID)
+// ListPublicAttempts pages the candidate attempts of an assessment, newest first (staff view).
+func (r *Repo) ListPublicAttempts(ctx context.Context, assessmentID string, p pagination.Params) (pagination.Page[PublicAttempt], error) {
+	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[PublicAttempt]{
+		Select: `SELECT ` + publicAttemptColumns + ` FROM assessment_attempts
+		 WHERE assessment_id = $1 AND user_id IS NULL`,
+		Args:    []any{assessmentID},
+		TimeCol: "created_at",
+		IDCol:   "id",
+		Scan:    func(row pgx.Rows) (PublicAttempt, error) { return scanPublicAttempt(row) },
+		Key:     func(a PublicAttempt) (time.Time, string) { return a.CreatedAt, a.ID },
+	})
 	if err != nil {
-		return nil, fmt.Errorf("assessment: list public attempts: %w", err)
+		return pagination.Page[PublicAttempt]{}, fmt.Errorf("assessment: list public attempts: %w", err)
 	}
-	defer rows.Close()
-
-	var out []PublicAttempt
-	for rows.Next() {
-		var att PublicAttempt
-		var anonID []byte
-		if err := rows.Scan(
-			&att.ID, &att.AssessmentID, &anonID,
-			&att.Score, &att.MaxScore, &att.Percentage, &att.Passed,
-			&att.Flags, &att.Status, &att.StartedAt, &att.SubmittedAt, &att.DurationSec,
-		); err != nil {
-			return nil, fmt.Errorf("assessment: scan public attempt: %w", err)
-		}
-		// Extract name, email, phone from anonymous_identity jsonb
-		if len(anonID) > 0 {
-			var anonData map[string]interface{}
-			if err := json.Unmarshal(anonID, &anonData); err == nil {
-				att.Name, _ = anonData["name"].(string)
-				att.Email, _ = anonData["email"].(string)
-				if phone, ok := anonData["phone"].(string); ok {
-					att.Phone = &phone
-				}
-			}
-		}
-		out = append(out, att)
-	}
-	return out, rows.Err()
+	return page, nil
 }

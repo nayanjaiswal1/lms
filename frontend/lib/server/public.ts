@@ -52,7 +52,6 @@ export interface PublicCandidate {
   max_score?: number;
   percentage?: number;
   passed?: boolean;
-  flags: number;
   status: string;
   started_at: string;
   submitted_at?: string;
