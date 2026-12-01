@@ -51,3 +51,34 @@ func TestCronFiresOnce(t *testing.T) {
 		t.Fatalf("runs = %d, want 1", got)
 	}
 }
+
+// A schedule changed in code reaches the stored row and pulls the next run
+// forward; a second live row for the same handler is refused.
+func TestCronScheduleSync(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	s := &Scheduler{pool: pool, registry: NewRegistry()}
+	def := CronJobDef{Handler: "test.cron", Schedule: "0 2 * * *", Priority: PriorityBackground}
+	if err := s.tickCronJob(ctx, def); err != nil {
+		t.Fatalf("register: %v", err)
+	}
+
+	def.Schedule = "* * * * *"
+	if err := s.tickCronJob(ctx, def); err != nil {
+		t.Fatalf("sync: %v", err)
+	}
+	var schedule string
+	var soon bool
+	if err := pool.QueryRow(ctx,
+		`SELECT schedule, next_run_at <= now() + interval '1 minute' FROM jobs WHERE job_type = 'cron'`,
+	).Scan(&schedule, &soon); err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if schedule != def.Schedule || !soon {
+		t.Fatalf("schedule = %q, soon = %v", schedule, soon)
+	}
+
+	if _, err := pool.Exec(ctx, `INSERT INTO jobs (handler, job_type) VALUES ('test.cron', 'cron')`); err == nil {
+		t.Fatal("a second live cron row must be rejected")
+	}
+}
