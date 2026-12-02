@@ -37,3 +37,53 @@ export function capSelection(ids: Iterable<string>): { ids: string[]; capped: bo
   const all = Array.from(ids);
   return { ids: all.slice(0, USER_BULK_MAX), capped: all.length > USER_BULK_MAX };
 }
+
+export const STATUS_REASON_MAX = 500;
+
+export interface UserPasskey {
+  id: string;
+  nickname: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+export interface UserMembership {
+  org_id: string;
+  org_name: string;
+  role: string;
+  status: string;
+  joined_at: string;
+}
+
+export interface UserAuthEvent {
+  event: string;
+  ip: string | null;
+  ts: string;
+}
+
+/** `GET /api/admin/platform/users/{id}`: the owner's support view of one account. */
+export interface PlatformUserDetail {
+  id: string;
+  email: string;
+  name: string;
+  platform_role: string;
+  status: "active" | "suspended" | "deactivated";
+  status_reason: string | null;
+  status_changed_at: string | null;
+  email_verified: boolean;
+  tier_id: string;
+  created_at: string | null;
+  last_active_at: string | null;
+  active_sessions: number;
+  mfa: { enabled: boolean; recovery_codes_remaining: number };
+  passkeys: UserPasskey[];
+  memberships: UserMembership[];
+  tier_history: TierChange[];
+  auth_events: UserAuthEvent[];
+}
+
+/** An account that asked for deletion; erasure is immediate, so only the id and time remain. */
+export interface ErasedAccount {
+  id: string;
+  erased_at: string;
+}

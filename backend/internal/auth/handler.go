@@ -118,6 +118,12 @@ func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rd
 // idempKey is derived from the token hash so a client retry (or a double
 // submit) never queues the same email twice.
 func (h *Handler) enqueueAuthEmail(ctx context.Context, emailType, to, token, idempKey string) error {
+	return enqueueEmailJob(ctx, h.pool, emailType, to, token, idempKey)
+}
+
+// enqueueEmailJob queues one email.send job carrying a token; q is the pool or
+// the caller's open transaction.
+func enqueueEmailJob(ctx context.Context, q Execer, emailType, to, token, idempKey string) error {
 	payload, err := json.Marshal(map[string]any{
 		"type": emailType,
 		"to":   to,
@@ -128,7 +134,7 @@ func (h *Handler) enqueueAuthEmail(ctx context.Context, emailType, to, token, id
 	if err != nil {
 		return fmt.Errorf("auth: marshal %s email payload: %w", emailType, err)
 	}
-	if _, err := h.pool.Exec(ctx,
+	if _, err := q.Exec(ctx,
 		`INSERT INTO jobs (handler, status, priority, payload, idempotency_key)
 		 VALUES ($1, 'queued', $2, $3, $4)
 		 ON CONFLICT (idempotency_key) DO NOTHING`,
@@ -1070,29 +1076,8 @@ func (h *Handler) HandleResendVerification(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	emailToken, emailTokenHash, err := CreateRefreshToken()
-	if err != nil {
-		slog.Error("auth: resend-verification generate token", "error", err)
-		httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
-		return
-	}
-
-	expires := time.Now().Add(h.cfg.EmailVerificationTTL)
-	if _, err := h.pool.Exec(r.Context(),
-		`INSERT INTO auth_tokens (purpose, token_hash, user_id, expires_at)
-		 VALUES ('email_verify', $1, $2, $3)`,
-		emailTokenHash, userID, expires,
-	); err != nil {
-		slog.Error("auth: resend-verification insert token", "error", err)
-		httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
-		return
-	}
-
-	// The queued job already logs instead of mailing on a local stack; a
-	// duplicate branch here would log the token a second time and, more to
-	// the point, decide that with its own copy of the environment check.
-	if err := h.enqueueAuthEmail(r.Context(), "auth_verify", req.Email, emailToken, "auth_verify:"+emailTokenHash); err != nil {
-		slog.Error("auth: resend-verification enqueue email", "error", err)
+	if err := QueueVerificationEmail(r.Context(), h.pool, h.cfg.EmailVerificationTTL, userID, req.Email); err != nil {
+		slog.Error("auth: resend-verification", "error", err)
 	}
 
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
