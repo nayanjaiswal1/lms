@@ -18,6 +18,7 @@ import (
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/certificates"
+	"github.com/mindforge/backend/internal/clienterrors"
 	"github.com/mindforge/backend/internal/codingpractice"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/contentrelease"
@@ -94,6 +95,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	r := chi.NewRouter()
 
 	// ─── Global middleware ────────────────────────────────────────────────────
+	// First, so the Recoverer and access log lines carry the request id too.
+	r.Use(apimiddleware.RequestID)
 	r.Use(chimiddleware.Recoverer)
 	// Not chimiddleware.RealIP: that one believes X-Forwarded-For from any
 	// caller, which lets a client directly reaching this service forge a fresh
@@ -125,6 +128,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		{Prefix: "/mcp/public", Bucket: "mcp-public", Max: cfg.PublicMCPRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		// Shared by everyone behind one AI vendor's addresses; the tight limit is per connection (mcpconnect).
 		{Prefix: "/mcp", Bucket: "mcp", Max: cfg.PublicRateLimitMax * 10, Window: cfg.PublicRateLimitWindow},
+		{Prefix: "/api/client-errors", Bucket: "client-errors", Max: cfg.PublicRateLimitMax / 4, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/p/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/public/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/calendar/events.ics", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
@@ -361,6 +365,11 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// The one that matters in production is main.go's — see that wiring's own
 	// doc comment for why webhook ingest always runs as a background job.
 	gitlabRouter.Service().SetWorkItemLinker(workspaceRouter.Service())
+
+	// Browser crash reports from the error boundaries: public (errors happen
+	// signed out too), no CSRF, body capped, per-IP limited above.
+	r.With(apimiddleware.MaxBody(clienterrors.MaxBodyBytes)).Post("/api/client-errors",
+		clienterrors.NewHandler(opsalert.NewService(pool, notifications.NewService(pool, jobsRegistry)), ratelimit.New(rdb)).Submit)
 
 	// Public auth routes — no auth, no CSRF. Rate-limited per client IP to blunt
 	// credential stuffing, token brute force, and email-trigger abuse.
