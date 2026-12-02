@@ -8,6 +8,7 @@ import { TierSelector } from "@/components/shared/tier-selector";
 import { getPublicPricingTiers } from "@/lib/server/pricing";
 import ROUTES from "@/lib/routes";
 import type { AdminOrgSummary } from "@/lib/orgs/types";
+import type { FeatureGroupList } from "@/lib/feature-groups";
 import { PageHeader } from "@/components/shared/page-header";
 
 interface PageProps {
@@ -25,11 +26,13 @@ export const metadata: Metadata = {
 
 export default async function PlatformOrgFeaturesPage({ params }: PageProps) {
   const { id: orgId } = await params;
-  const [org, { flags }, orgTiers] = await Promise.all([
+  const [org, { flags }, orgTiers, groups] = await Promise.all([
     fetchOrg(orgId),
     apiGet<{ flags: OrgFeatureFlagData[] }>(`/api/admin/orgs/${orgId}/feature-flags`),
     getPublicPricingTiers("org"),
+    apiGet<FeatureGroupList>("/api/admin/feature-groups"),
   ]);
+  const inPreview = new Set(groups.items.flatMap((g) => g.features));
 
   if (!org) notFound();
 
@@ -54,7 +57,7 @@ export default async function PlatformOrgFeaturesPage({ params }: PageProps) {
 
       <section className="mt-6 card-base p-6">
         {flags.map((flag) => (
-          <OrgFeatureFlagRow flag={flag} key={flag.key} orgId={orgId} />
+          <OrgFeatureFlagRow flag={flag} inPreview={inPreview.has(flag.key)} key={flag.key} orgId={orgId} />
         ))}
       </section>
     </div>
