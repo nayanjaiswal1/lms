@@ -24,7 +24,7 @@ export function CourseProgressBar({ completed, total, className, label = "Course
               to counter-rotate a nested <text> element back upright. */}
           <svg aria-hidden className="h-14 w-14 -rotate-90" viewBox="0 0 36 36">
             <circle
-              className="text-muted-foreground/20"
+              className="text-border"
               cx="18"
               cy="18"
               fill="none"
