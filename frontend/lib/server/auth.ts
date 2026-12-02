@@ -18,7 +18,7 @@ export interface AuthUser {
 
 export interface AuthMeResponse {
   user: AuthUser;
-  orgs: { id: string; slug: string; name: string; role: string }[];
+  orgs: { id: string; slug: string; name: string; role: string; status: string }[];
   onboarding_completed: boolean;
 }
 

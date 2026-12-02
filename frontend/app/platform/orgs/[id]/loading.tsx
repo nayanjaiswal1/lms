@@ -1,0 +1,12 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export default function PlatformOrgLoading() {
+  return (
+    <div className="page-container">
+      <PageHeaderSkeleton titleWidth="w-56" descriptionWidth="w-64" />
+      <Skeleton className="mt-6 h-32 w-full" />
+      <Skeleton className="mt-6 h-64 w-full" />
+    </div>
+  );
+}

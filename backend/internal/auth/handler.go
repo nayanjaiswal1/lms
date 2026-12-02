@@ -359,6 +359,8 @@ type orgResponse struct {
 	Slug string `json:"slug"`
 	Name string `json:"name"`
 	Role string `json:"role"`
+	// Status lets the client show "suspended" instead of failing on the 403.
+	Status string `json:"status"`
 }
 
 // ─── HandleRegister ───────────────────────────────────────────────────────────
@@ -1394,7 +1396,7 @@ func (h *Handler) HandleCSRFToken(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) queryUserOrgs(ctx context.Context, userID string) ([]orgResponse, error) {
 	rows, err := h.pool.Query(ctx,
-		`SELECT o.id, o.slug, o.name, om.role
+		`SELECT o.id, o.slug, o.name, om.role, o.status
 		 FROM organizations o
 		 JOIN org_members om ON o.id = om.org_id
 		 WHERE om.user_id = $1
@@ -1409,7 +1411,7 @@ func (h *Handler) queryUserOrgs(ctx context.Context, userID string) ([]orgRespon
 	var orgs []orgResponse
 	for rows.Next() {
 		var org orgResponse
-		if err := rows.Scan(&org.ID, &org.Slug, &org.Name, &org.Role); err != nil {
+		if err := rows.Scan(&org.ID, &org.Slug, &org.Name, &org.Role, &org.Status); err != nil {
 			return nil, fmt.Errorf("auth.queryUserOrgs: %w", err)
 		}
 		orgs = append(orgs, org)

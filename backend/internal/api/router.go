@@ -63,6 +63,7 @@ import (
 	"github.com/mindforge/backend/internal/platformaudit/auditapi"
 	"github.com/mindforge/backend/internal/platformoverview"
 	"github.com/mindforge/backend/internal/platformstaff"
+	"github.com/mindforge/backend/internal/platformorgs"
 	"github.com/mindforge/backend/internal/platformusers"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/presence"
@@ -683,6 +684,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Platform user support — the owner's cross-org account page: global
 		// suspend, MFA reset, force sign-out, resend verification, erased accounts.
 		platformusers.NewRouter(pool, platformusers.New(pool, cache, cfg.EmailVerificationTTL)).RegisterPlatformRoutes(r)
+
+		// Platform org management — list, detail, suspend/restore, transfer
+		// ownership, soft-delete with a grace period.
+		platformorgs.NewRouter(pool, platformorgs.New(pool)).RegisterPlatformRoutes(r)
 
 		// Platform audit log — the owner's read-only view of every staff mutation.
 		auditapi.New(pool).RegisterPlatformRoutes(r)
