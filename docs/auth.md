@@ -82,9 +82,11 @@ Org switching is not an /api/auth endpoint: it ships as POST /api/orgs/switch (s
 ### Email Verification
 
 ```
-POST /api/auth/verify-email         body: {token}   → marks email_verified=true
+POST /api/auth/verify-email         body: {token} | {email, code}   → marks email_verified=true
 POST /api/auth/resend-verification  body: {email}   → rate limited: 3 per email per hour
 ```
+
+The verification email carries a one-tap link (`?token=`) and a 6-digit code. Both are the same `auth_tokens` row (`purpose='email_verify'`; the code's hash, expiry and attempt count live in `payload`), so using either consumes both. The code expires after 30 minutes (the link after `EMAIL_VERIFICATION_TTL`, 24h), allows 5 wrong guesses per row (burned atomically before the compare), and is rate limited per account. Issuing a new one (register, resend) supersedes any older one. Every code failure returns the same `Invalid or expired code.` so the endpoint reveals nothing about which emails are registered.
 
 Unverified users can log in but are held on a "/verify-email" holding page. They cannot enroll in paid courses, create content, or hold instructor/mentor roles until verified.
 

@@ -118,12 +118,20 @@ func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rd
 // idempKey is derived from the token hash so a client retry (or a double
 // submit) never queues the same email twice.
 func (h *Handler) enqueueAuthEmail(ctx context.Context, emailType, to, token, idempKey string) error {
+	return h.enqueueEmailJob(ctx, emailType, to, map[string]any{"token": token}, idempKey)
+}
+
+// enqueueVerificationEmail queues the "auth_verify" email carrying both the
+// one-tap link token and the typeable 6-digit code.
+func (h *Handler) enqueueVerificationEmail(ctx context.Context, to, token, code, idempKey string) error {
+	return h.enqueueEmailJob(ctx, "auth_verify", to, map[string]any{"token": token, "code": code}, idempKey)
+}
+
+func (h *Handler) enqueueEmailJob(ctx context.Context, emailType, to string, templateData map[string]any, idempKey string) error {
 	payload, err := json.Marshal(map[string]any{
-		"type": emailType,
-		"to":   to,
-		"template_data": map[string]any{
-			"token": token,
-		},
+		"type":          emailType,
+		"to":            to,
+		"template_data": templateData,
 	})
 	if err != nil {
 		return fmt.Errorf("auth: marshal %s email payload: %w", emailType, err)
@@ -317,8 +325,12 @@ type loginRequest struct {
 	Password string `json:"password"`
 }
 
+// verifyEmailRequest carries either the emailed link token, or the address plus
+// the 6-digit code from the same email.
 type verifyEmailRequest struct {
 	Token string `json:"token"`
+	Email string `json:"email"`
+	Code  string `json:"code"`
 }
 
 type resendVerificationRequest struct {
@@ -447,13 +459,6 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	emailToken, emailTokenHash, err := CreateRefreshToken()
-	if err != nil {
-		slog.Error("auth: register generate email verification token", "error", err)
-		httputil.WriteError(w, http.StatusInternalServerError, "Registration failed.")
-		return
-	}
-
 	tx, err := h.pool.Begin(r.Context())
 	if err != nil {
 		slog.Error("auth: register begin tx", "error", err)
@@ -505,13 +510,9 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	expires := time.Now().Add(h.cfg.EmailVerificationTTL)
-	if _, err := tx.Exec(r.Context(),
-		`INSERT INTO auth_tokens (purpose, token_hash, user_id, expires_at)
-		 VALUES ('email_verify', $1, $2, $3)`,
-		emailTokenHash, userID, expires,
-	); err != nil {
-		slog.Error("auth: register insert email_verification", "error", err)
+	emailToken, emailCode, err := issueEmailVerification(r.Context(), tx, userID, h.cfg.EmailVerificationTTL)
+	if err != nil {
+		slog.Error("auth: register issue email verification", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Registration failed.")
 		return
 	}
@@ -529,7 +530,7 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	// anyone a verification token for an address they do not own — i.e.
 	// account takeover by registering as someone else. On a local stack the
 	// token is in the server log, which is where a developer already looks.
-	if err := h.enqueueAuthEmail(r.Context(), "auth_verify", req.Email, emailToken, "auth_verify:"+emailTokenHash); err != nil {
+	if err := h.enqueueVerificationEmail(r.Context(), req.Email, emailToken, emailCode, "auth_verify:"+HashToken(emailToken)); err != nil {
 		slog.Error("auth: register enqueue verification email", "error", err)
 	}
 
@@ -969,12 +970,49 @@ func (h *Handler) HandleVerifyEmail(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	if strings.TrimSpace(req.Token) == "" {
-		httputil.WriteError(w, http.StatusBadRequest, "Token is required.")
+	if token := strings.TrimSpace(req.Token); token != "" {
+		h.verifyEmailByToken(w, r, token)
 		return
 	}
+	if code := strings.TrimSpace(req.Code); code != "" {
+		h.verifyEmailByCode(w, r, strings.TrimSpace(strings.ToLower(req.Email)), code)
+		return
+	}
+	httputil.WriteError(w, http.StatusBadRequest, "Verification code is required.")
+}
 
-	tokenHash := HashToken(strings.TrimSpace(req.Token))
+const invalidVerifyCode = "Invalid or expired code."
+
+func (h *Handler) verifyEmailByCode(w http.ResponseWriter, r *http.Request, email, code string) {
+	if len(email) > MaxEmailLen || len(code) != verifyCodeDigits || !IsValidEmail(email) {
+		httputil.WriteError(w, http.StatusBadRequest, invalidVerifyCode)
+		return
+	}
+	if h.limitByAccount(w, r, "verify-email-code", email) {
+		return
+	}
+	evID, userID, ok, err := checkVerifyCode(r.Context(), h.pool, email, code)
+	if err != nil {
+		slog.Error("auth: verify-email code", "error", err)
+		httputil.WriteError(w, http.StatusInternalServerError, "Verification failed.")
+		return
+	}
+	if !ok {
+		httputil.WriteError(w, http.StatusBadRequest, invalidVerifyCode)
+		return
+	}
+	if err := h.completeEmailVerification(r.Context(), evID, userID); err != nil {
+		slog.Error("auth: verify-email code complete", "error", err)
+		httputil.WriteError(w, http.StatusInternalServerError, "Verification failed.")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]string{
+		"message": "Email verified. You can now sign in.",
+	})
+}
+
+func (h *Handler) verifyEmailByToken(w http.ResponseWriter, r *http.Request, token string) {
+	tokenHash := HashToken(token)
 
 	var evID, userID string
 	err := h.pool.QueryRow(r.Context(),
@@ -1000,39 +1038,36 @@ func (h *Handler) HandleVerifyEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tx, err := h.pool.Begin(r.Context())
-	if err != nil {
-		slog.Error("auth: verify-email begin tx", "error", err)
+	if err := h.completeEmailVerification(r.Context(), evID, userID); err != nil {
+		slog.Error("auth: verify-email complete", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Verification failed.")
 		return
 	}
-	defer tx.Rollback(r.Context()) //nolint:errcheck
-
-	if _, err := tx.Exec(r.Context(),
-		`UPDATE auth_tokens SET consumed_at = now() WHERE id = $1`, evID,
-	); err != nil {
-		slog.Error("auth: verify-email update token", "error", err)
-		httputil.WriteError(w, http.StatusInternalServerError, "Verification failed.")
-		return
-	}
-
-	if _, err := tx.Exec(r.Context(),
-		`UPDATE users SET email_verified = true WHERE id = $1`, userID,
-	); err != nil {
-		slog.Error("auth: verify-email update user", "error", err)
-		httputil.WriteError(w, http.StatusInternalServerError, "Verification failed.")
-		return
-	}
-
-	if err := tx.Commit(r.Context()); err != nil {
-		slog.Error("auth: verify-email commit tx", "error", err)
-		httputil.WriteError(w, http.StatusInternalServerError, "Verification failed.")
-		return
-	}
-
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{
 		"message": "Email verified. You can now sign in.",
 	})
+}
+
+// completeEmailVerification consumes the verification row and flips
+// email_verified in one transaction. It is the only place that does so, for
+// both the link and the code.
+func (h *Handler) completeEmailVerification(ctx context.Context, evID, userID string) error {
+	tx, err := h.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	if _, err := tx.Exec(ctx, `UPDATE auth_tokens SET consumed_at = now() WHERE id = $1`, evID); err != nil {
+		return fmt.Errorf("consume token: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE users SET email_verified = true WHERE id = $1`, userID); err != nil {
+		return fmt.Errorf("mark verified: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit: %w", err)
+	}
+	return nil
 }
 
 // ─── HandleResendVerification ─────────────────────────────────────────────────
@@ -1045,7 +1080,7 @@ func (h *Handler) HandleResendVerification(w http.ResponseWriter, r *http.Reques
 
 	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
 
-	const msg = "If that email exists, a new verification link was sent."
+	const msg = "If that email exists, a new verification email was sent."
 
 	if len(req.Email) > MaxEmailLen {
 		httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
@@ -1070,20 +1105,9 @@ func (h *Handler) HandleResendVerification(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	emailToken, emailTokenHash, err := CreateRefreshToken()
+	emailToken, emailCode, err := issueEmailVerification(r.Context(), h.pool, userID, h.cfg.EmailVerificationTTL)
 	if err != nil {
-		slog.Error("auth: resend-verification generate token", "error", err)
-		httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
-		return
-	}
-
-	expires := time.Now().Add(h.cfg.EmailVerificationTTL)
-	if _, err := h.pool.Exec(r.Context(),
-		`INSERT INTO auth_tokens (purpose, token_hash, user_id, expires_at)
-		 VALUES ('email_verify', $1, $2, $3)`,
-		emailTokenHash, userID, expires,
-	); err != nil {
-		slog.Error("auth: resend-verification insert token", "error", err)
+		slog.Error("auth: resend-verification issue token", "error", err)
 		httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
 		return
 	}
@@ -1091,7 +1115,7 @@ func (h *Handler) HandleResendVerification(w http.ResponseWriter, r *http.Reques
 	// The queued job already logs instead of mailing on a local stack; a
 	// duplicate branch here would log the token a second time and, more to
 	// the point, decide that with its own copy of the environment check.
-	if err := h.enqueueAuthEmail(r.Context(), "auth_verify", req.Email, emailToken, "auth_verify:"+emailTokenHash); err != nil {
+	if err := h.enqueueVerificationEmail(r.Context(), req.Email, emailToken, emailCode, "auth_verify:"+HashToken(emailToken)); err != nil {
 		slog.Error("auth: resend-verification enqueue email", "error", err)
 	}
 

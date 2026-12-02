@@ -11,21 +11,29 @@ import (
 	"github.com/mindforge/backend/internal/mailer"
 )
 
-// SendVerification sends the email-verification link to the given address.
+// SendVerification sends the email-verification message: a 6-digit code to
+// type on any device, and a link for one-tap verification. code may be empty
+// for a job queued before codes existed; the email is then link-only.
 // In local dev, logs to stdout instead of using SMTP unless `to` is in
 // config.Config.DevEmailAllowlist (see Config.ShouldSendRealEmail).
-func SendVerification(cfg *config.Config, to, token string) error {
+func SendVerification(cfg *config.Config, to, token, code string) error {
 	if !cfg.ShouldSendRealEmail(to) {
-		// The token value is never logged: logs are routinely copied into
-		// tickets and chat, and a verification token is a credential.
+		// Neither the token nor the code is ever logged: logs are routinely
+		// copied into tickets and chat, and both are credentials.
 		slog.Info("DEV EMAIL: verification email suppressed (dev)", "to", to)
 		return nil
 	}
-	subject := "Verify your MindForge account"
 	link := cfg.FrontendURL + "/verify-email?token=" + token
-	body := "Click the link below to verify your email address:\n\n" + link +
-		"\n\nThis link expires in 24 hours."
-	return sendSMTP(cfg, to, subject, body)
+	if code == "" {
+		return sendSMTP(cfg, to, "Verify your MindForge account",
+			"Click the link below to verify your email address:\n\n"+link+
+				"\n\nThis link expires in 24 hours.")
+	}
+	body := "Your MindForge verification code is:\n\n    " + code +
+		"\n\nEnter it on the verification page. It expires in 30 minutes." +
+		"\n\nOr verify in one tap by opening this link:\n\n" + link +
+		"\n\nThe link expires in 24 hours. If you did not create an account, ignore this email."
+	return sendSMTP(cfg, to, code+" is your MindForge verification code", body)
 }
 
 // SendPasswordReset sends the password-reset link to the given address.

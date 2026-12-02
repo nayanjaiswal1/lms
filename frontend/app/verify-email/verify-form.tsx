@@ -3,45 +3,98 @@
 import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
 
-import { verifyEmailAction, type VerifyEmailState } from "@/app/verify-email/actions";
+import {
+  resendVerificationAction,
+  verifyEmailAction,
+  type ResendVerificationState,
+  type VerifyEmailState,
+} from "@/app/verify-email/actions";
 import { AuthFormError } from "@/components/auth/auth-form-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const INITIAL_STATE: VerifyEmailState = {};
+const RESEND_INITIAL: ResendVerificationState = {};
 
-export function VerifyEmailForm() {
+interface VerifyEmailFormProps {
+  // Known after registering; when empty (page opened directly) the user types it.
+  email: string;
+}
+
+export function VerifyEmailForm({ email }: VerifyEmailFormProps) {
   const [state, formAction, isPending] = useActionState(verifyEmailAction, INITIAL_STATE);
+  const [resend, resendAction, isResending] = useActionState(
+    resendVerificationAction,
+    RESEND_INITIAL,
+  );
 
   return (
-    <form action={formAction} className="form-stack">
-      <AuthFormError message={state.error} />
+    <div className="flex flex-col gap-4">
+      <form action={formAction} className="form-stack">
+        <AuthFormError message={state.error} />
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="token">Verification code</Label>
-        <Input
-          autoComplete="one-time-code"
-          className="font-mono tracking-widest"
-          disabled={isPending}
-          id="token"
-          inputMode="numeric"
-          name="token"
-          placeholder="Enter the code from your email"
-          type="text"
-        />
-      </div>
-
-      <Button className="w-full" disabled={isPending} size="lg" type="submit">
-        {isPending ? (
-          <>
-            <Loader2 aria-hidden className="animate-spin" />
-            Verifying…
-          </>
+        {email ? (
+          <input name="email" type="hidden" value={email} />
         ) : (
-          "Verify email"
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              autoComplete="email"
+              disabled={isPending}
+              id="email"
+              name="email"
+              required
+              type="email"
+            />
+          </div>
         )}
-      </Button>
-    </form>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="code">Verification code</Label>
+          <Input
+            autoComplete="one-time-code"
+            className="font-mono tracking-widest"
+            disabled={isPending}
+            id="code"
+            inputMode="numeric"
+            maxLength={6}
+            name="code"
+            pattern="[0-9]{6}"
+            placeholder="123456"
+            required
+            type="text"
+          />
+        </div>
+
+        <Button className="w-full" disabled={isPending} size="lg" type="submit">
+          {isPending ? (
+            <>
+              <Loader2 aria-hidden className="animate-spin" />
+              Verifying…
+            </>
+          ) : (
+            "Verify email"
+          )}
+        </Button>
+      </form>
+
+      {email ? (
+        <form action={resendAction} className="flex flex-col gap-2 text-sm text-muted-foreground">
+          <AuthFormError message={resend.error} />
+          <input name="email" type="hidden" value={email} />
+          {resend.sent ? (
+            <output>A new code is on its way if that address has an unverified account.</output>
+          ) : (
+            <p className="flex flex-wrap items-center gap-x-1">
+              Didn&apos;t get it?
+              <Button disabled={isResending} size="sm" type="submit" variant="link">
+                {isResending ? "Sending…" : "Send a new code"}
+              </Button>
+            </p>
+          )}
+        </form>
+      ) : null}
+    </div>
   );
 }

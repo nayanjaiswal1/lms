@@ -10,12 +10,22 @@ export interface VerifyEmailState {
   error?: string;
 }
 
+export interface ResendVerificationState {
+  error?: string;
+  sent?: boolean;
+}
+
+// Verifies by the emailed link token, or by the 6-digit code plus the address
+// it was sent to. The backend accepts either; the form decides which to send.
 export async function verifyEmailAction(
   _prev: VerifyEmailState,
   formData: FormData,
 ): Promise<VerifyEmailState> {
   const token = formString(formData, "token").trim();
-  if (!token) return { error: "Enter the verification code from your email." };
+  const email = formString(formData, "email").trim();
+  const code = formString(formData, "code").replace(/\s+/g, "");
+  if (!token && !code) return { error: "Enter the 6-digit code from your email." };
+  if (!token && !email) return { error: "Enter the email address you registered with." };
 
   try {
     void baseURL();
@@ -26,7 +36,10 @@ export async function verifyEmailAction(
   let response: Response;
   let body: unknown;
   try {
-    const result = await authFetchWithCookies("/api/auth/verify-email", { token });
+    const result = await authFetchWithCookies(
+      "/api/auth/verify-email",
+      token ? { token } : { email, code },
+    );
     response = result.response;
     body = result.body;
   } catch {
@@ -47,4 +60,25 @@ export async function verifyEmailAction(
   }
 
   redirect(`${ROUTES.LOGIN}?verified=1`);
+}
+
+// The backend answers 200 whether or not the address exists (no enumeration),
+// so "sent" only means the request was accepted.
+export async function resendVerificationAction(
+  _prev: ResendVerificationState,
+  formData: FormData,
+): Promise<ResendVerificationState> {
+  const email = formString(formData, "email").trim();
+  if (!email) return { error: "Enter your email address first." };
+
+  try {
+    const { response } = await authFetchWithCookies("/api/auth/resend-verification", { email });
+    if (response.status === 429) {
+      return { error: "Too many requests. Please wait a bit before trying again." };
+    }
+    if (!response.ok) return { error: "We couldn't resend the email. Please try again." };
+  } catch {
+    return { error: "We couldn't reach the server. Check your connection and try again." };
+  }
+  return { sent: true };
 }
