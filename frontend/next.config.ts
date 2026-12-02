@@ -73,6 +73,8 @@ const nextConfig: NextConfig = {
   // Legacy /projects UI was replaced by Workspaces.
   async redirects() {
     return [
+      // The platform-owner labs page moved under the platform console.
+      { source: "/admin/labs/platform-labs", destination: "/platform/labs", permanent: true },
       { source: "/projects", destination: "/workspaces", permanent: false },
       { source: "/projects/:path*", destination: "/workspaces", permanent: false },
       // The guest view of a public path used to live under /paths/public; shared links keep working.

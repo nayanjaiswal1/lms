@@ -8,7 +8,7 @@ export async function LabsTabs() {
   return (
     <RouteTabs
       tabs={[
-        { label: "Platform labs", href: ROUTES.ADMIN_LABS_PLATFORM },
+        { label: "Platform labs", href: ROUTES.PLATFORM_LABS },
         { label: "Lab economics", href: ROUTES.PLATFORM_LAB_ECONOMICS },
       ]}
     />
