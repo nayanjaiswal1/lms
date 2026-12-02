@@ -12,6 +12,8 @@ export interface OrgFeatureFlagData {
   key: Feature;
   enabled: boolean;
   overridden: boolean;
+  /** State with no override (code default or the org's tier): what Reset returns to. */
+  default: boolean;
 }
 
 interface Props {
@@ -49,7 +51,7 @@ export function OrgFeatureFlagRow({ orgId, flag, inPreview }: Props) {
         toast.error(result.error);
         return;
       }
-      setEnabled(true);
+      setEnabled(flag.default);
       setOverridden(false);
       toast.success(`${meta.label} reset to default.`);
     });

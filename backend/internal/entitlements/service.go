@@ -46,6 +46,20 @@ func (s *Service) ResolveAccount(ctx context.Context, userID, orgID string) (acc
 	return orgID, tierID, pricing.AudienceOrg, nil
 }
 
+// OrgGateMap loads the gate rows behind orgID's org-wide feature defaults. The
+// shared individual org has none (each member carries their own tier), so it
+// gets an empty map.
+func (s *Service) OrgGateMap(ctx context.Context, orgID string) (GateMap, error) {
+	if orgID == s.defaultOrgID {
+		return GateMap{}, nil
+	}
+	tierID, err := s.repo.OrgTier(ctx, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("entitlements: org gate map: %w", err)
+	}
+	return s.GateMap(ctx, tierID)
+}
+
 // GateMap holds tierID's plan_limits gate rows. No row (feature_key not in
 // the seeded allowlist, or tier never configured) defaults to enabled, same
 // "absent means unrestricted" convention as every other override table in

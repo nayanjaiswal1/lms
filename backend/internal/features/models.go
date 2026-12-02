@@ -24,6 +24,8 @@ type OrgFeatureFlag struct {
 	Key        string `json:"key"`
 	Enabled    bool   `json:"enabled"`
 	Overridden bool   `json:"overridden"`
+	// Default is the state with no override (code default or the org's tier), what Reset returns to.
+	Default bool `json:"default"`
 }
 
 // UserFeatureFlag is one user-toggleable feature's resolved state for a
