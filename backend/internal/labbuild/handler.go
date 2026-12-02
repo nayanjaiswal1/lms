@@ -16,6 +16,7 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/library"
 	"github.com/mindforge/backend/internal/middleware"
+	"github.com/mindforge/backend/internal/platformaudit"
 )
 
 const maxBodyBytes = 1 << 16
@@ -47,6 +48,10 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 // runtime: POST /api/admin/lab-authoring/labset/import (super_admin). Idempotent;
 // the way to publish platform labs into any environment without kubectl access.
 func (h *Handler) HandleImportLabset(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
 	res, runtimeID, err := h.svc.ImportPublishedLabset(r.Context())
 	if err != nil {
 		if errors.Is(err, ErrLabsetNotPublished) || errors.Is(err, ErrLabsetRuntime) ||
@@ -63,6 +68,16 @@ func (h *Handler) HandleImportLabset(w http.ResponseWriter, r *http.Request) {
 		if !rc.Unchanged {
 			published++
 		}
+	}
+	// The import is file and S3 work that cannot join a DB transaction, so the
+	// audit row follows it; an audit failure is reported rather than hidden.
+	if err := platformaudit.Record(r.Context(), h.svc.pool, platformaudit.Entry{
+		ActorID: claims.UserID, Action: "labset.imported", TargetType: platformaudit.TargetLabset, TargetID: runtimeID,
+		After: map[string]any{"recipes": len(res.Recipes), "published": published, "bundles_uploaded": res.Uploaded},
+	}); err != nil {
+		slog.Error("labbuild: audit labset import", "error", err)
+		httputil.WriteError(w, http.StatusInternalServerError, "Labset imported but the audit entry failed.")
+		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
 		"runtime_id": runtimeID, "recipes": len(res.Recipes), "published": published, "bundles_uploaded": res.Uploaded,

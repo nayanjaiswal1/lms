@@ -1,4 +1,4 @@
-import { Briefcase, FlaskConical, FlaskRound, GitPullRequest, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, FlaskConical, FlaskRound, GitPullRequest, ScrollText, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
 import { isPlatformOwner } from "@/lib/platform";
 
@@ -42,6 +42,8 @@ const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
       { label: "What's new",    href: ROUTES.PLATFORM_WHATS_NEW,    icon: Sparkles },
       { label: "Access requests", href: ROUTES.PLATFORM_ACCESS_REQUESTS, icon: UserPlus },
       { label: "Users",         href: ROUTES.PLATFORM_USERS,        icon: Users },
+      // Owner-only: the log records staff actions, so staff do not review their own trail.
+      { label: "Audit log",     href: ROUTES.PLATFORM_AUDIT_LOG,    icon: ScrollText, ownerOnly: true },
     ],
   },
 ];

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/platformaudit"
 )
 
 const keySignupMode = "signup_mode"
@@ -39,12 +40,32 @@ func SignupClosed(ctx context.Context, pool *pgxpool.Pool, fallback string) (boo
 
 // SetSignupMode saves mode (open or closed; the table CHECK enforces it).
 func SetSignupMode(ctx context.Context, pool *pgxpool.Pool, mode, userID string) error {
-	if _, err := pool.Exec(ctx,
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("platformsettings: set signup mode: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var before *string
+	if err := tx.QueryRow(ctx, `SELECT value FROM platform_settings WHERE key = $1 FOR UPDATE`, keySignupMode).Scan(&before); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("platformsettings: read signup mode: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
 		`INSERT INTO platform_settings (key, value, updated_by) VALUES ($1, $2, $3)
 		 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`,
 		keySignupMode, mode, userID,
 	); err != nil {
 		return fmt.Errorf("platformsettings: set signup mode: %w", err)
+	}
+	if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+		ActorID: userID, Action: "signup_mode.set",
+		TargetType: platformaudit.TargetSetting, TargetID: keySignupMode,
+		Before: map[string]*string{"value": before}, After: map[string]string{"value": mode},
+	}); err != nil {
+		return fmt.Errorf("platformsettings: audit signup mode: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("platformsettings: set signup mode: commit: %w", err)
 	}
 	return nil
 }

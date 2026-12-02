@@ -22,6 +22,7 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/pagination"
+	"github.com/mindforge/backend/internal/platformaudit"
 )
 
 // Org change requests: an org owner's security change (sign-in config, AI
@@ -468,6 +469,13 @@ func (h *Handler) decideChangeRequest(ctx context.Context, id, deciderID string,
 			TargetID:    &id,
 			AfterState:  map[string]any{"kind": kind, "requested_by": requestedBy, "note": note},
 		})
+		if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+			ActorID: deciderID, Action: "org_change_request." + newStatus,
+			TargetType: platformaudit.TargetChangeReq, TargetID: id,
+			After: map[string]any{"org_id": orgID, "kind": kind, "requested_by": requestedBy, "note": note},
+		}); err != nil {
+			return err
+		}
 		return h.notifyRequesterOfDecision(ctx, tx, id, kind, newStatus, requestedBy, note)
 	})
 	if err != nil {

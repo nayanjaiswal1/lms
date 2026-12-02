@@ -2,14 +2,18 @@ package jobs
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/mindforge/backend/internal/platformaudit"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -377,7 +381,17 @@ func (h *HTTPHandler) handleAdminUpdateQuota(w http.ResponseWriter, r *http.Requ
 		MaxQueued:     req.MaxQueued,
 		PriorityFloor: req.PriorityFloor,
 	}
-	if err := UpdateQuota(r.Context(), h.pool, orgID, q); err != nil {
+	err := h.audited(r, func(tx pgx.Tx, actorID string) (platformaudit.Entry, error) {
+		before, err := GetQuota(r.Context(), tx, orgID)
+		if err != nil {
+			return platformaudit.Entry{}, err
+		}
+		if err := UpdateQuota(r.Context(), tx, orgID, q); err != nil {
+			return platformaudit.Entry{}, err
+		}
+		return platformaudit.Entry{ActorID: actorID, Action: "job_quota.updated", TargetType: platformaudit.TargetOrg, TargetID: orgID, Before: before, After: q}, nil
+	})
+	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
@@ -391,21 +405,29 @@ func (h *HTTPHandler) handleAdminUpdateQuota(w http.ResponseWriter, r *http.Requ
 func (h *HTTPHandler) handleAdminPauseAll(w http.ResponseWriter, r *http.Request) {
 	orgID := chi.URLParam(r, "id")
 
-	tag, err := h.pool.Exec(r.Context(),
-		`UPDATE jobs
-		 SET status = 'cancelled', updated_at = NOW()
-		 WHERE org_id = $1
-		   AND status IN ('pending', 'queued')
-		   AND deleted_at IS NULL`,
-		orgID,
-	)
+	var cancelled int64
+	err := h.audited(r, func(tx pgx.Tx, actorID string) (platformaudit.Entry, error) {
+		tag, err := tx.Exec(r.Context(),
+			`UPDATE jobs
+			 SET status = 'cancelled', updated_at = NOW()
+			 WHERE org_id = $1
+			   AND status IN ('pending', 'queued')
+			   AND deleted_at IS NULL`,
+			orgID,
+		)
+		if err != nil {
+			return platformaudit.Entry{}, err
+		}
+		cancelled = tag.RowsAffected()
+		return platformaudit.Entry{ActorID: actorID, Action: "jobs.paused_all", TargetType: platformaudit.TargetOrg, TargetID: orgID, After: map[string]int64{"cancelled": cancelled}}, nil
+	})
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
 
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"cancelled": tag.RowsAffected(),
+		"cancelled": cancelled,
 	})
 }
 
@@ -413,7 +435,13 @@ func (h *HTTPHandler) handleAdminPauseAll(w http.ResponseWriter, r *http.Request
 func (h *HTTPHandler) handleAdminForceRetry(w http.ResponseWriter, r *http.Request) {
 	jobID := chi.URLParam(r, "jobID")
 
-	if err := ForceRetry(r.Context(), h.pool, jobID); err != nil {
+	err := h.audited(r, func(tx pgx.Tx, actorID string) (platformaudit.Entry, error) {
+		if err := ForceRetry(r.Context(), tx, jobID); err != nil {
+			return platformaudit.Entry{}, err
+		}
+		return platformaudit.Entry{ActorID: actorID, Action: "job.force_retried", TargetType: platformaudit.TargetJob, TargetID: jobID, After: map[string]string{"status": "queued"}}, nil
+	})
+	if err != nil {
 		if errors.Is(err, ErrJobNotFound) {
 			httputil.WriteError(w, http.StatusNotFound, "job not found")
 			return
@@ -454,7 +482,13 @@ func (h *HTTPHandler) handleAdminGetJob(w http.ResponseWriter, r *http.Request) 
 func (h *HTTPHandler) handleAdminCancelJob(w http.ResponseWriter, r *http.Request) {
 	jobID := chi.URLParam(r, "jobID")
 
-	if err := Cancel(r.Context(), h.pool, jobID, nil); err != nil {
+	err := h.audited(r, func(tx pgx.Tx, actorID string) (platformaudit.Entry, error) {
+		if err := Cancel(r.Context(), tx, jobID, nil); err != nil {
+			return platformaudit.Entry{}, err
+		}
+		return platformaudit.Entry{ActorID: actorID, Action: "job.cancelled", TargetType: platformaudit.TargetJob, TargetID: jobID, After: map[string]string{"status": "cancelled"}}, nil
+	})
+	if err != nil {
 		if errors.Is(err, ErrJobNotFound) {
 			httputil.WriteError(w, http.StatusNotFound, "job not found")
 			return
@@ -483,4 +517,30 @@ func mapError(err error) (int, string) {
 	default:
 		return http.StatusInternalServerError, "internal server error"
 	}
+}
+
+// audited runs a platform-admin job mutation and its platform audit row in one
+// transaction. fn returns the audit entry to record once the change succeeded;
+// any error rolls everything back and is returned unchanged.
+func (h *HTTPHandler) audited(r *http.Request, fn func(tx pgx.Tx, actorID string) (platformaudit.Entry, error)) error {
+	claims, ok := auth.GetClaims(r.Context())
+	if !ok {
+		return errors.New("jobs: audited: no claims on an authenticated route")
+	}
+	tx, err := h.pool.Begin(r.Context())
+	if err != nil {
+		return fmt.Errorf("jobs: audited: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	entry, err := fn(tx, claims.UserID)
+	if err != nil {
+		return err
+	}
+	if err := platformaudit.Record(r.Context(), tx, entry); err != nil {
+		return fmt.Errorf("jobs: audited: %w", err)
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		return fmt.Errorf("jobs: audited: commit: %w", err)
+	}
+	return nil
 }
