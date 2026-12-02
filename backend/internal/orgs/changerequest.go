@@ -145,6 +145,10 @@ func loadAuthConfig(ctx context.Context, db dbx, orgID string) (*OrgAuthConfig, 
 }
 
 func applyAuthConfig(ctx context.Context, db dbx, orgID, actorID string, p authConfigPayload) (*OrgAuthConfig, error) {
+	// Re-checked here so a request queued before the provider was withdrawn cannot apply.
+	if err := validateSSOProvider(p.SSOProvider); err != nil {
+		return nil, err
+	}
 	if _, err := db.Exec(ctx,
 		`INSERT INTO org_auth_config (org_id, sso_enabled, sso_provider, allowed_domains)
 		 VALUES ($1, COALESCE($2::boolean, false), $3::text, COALESCE($4::text[], '{}'))
