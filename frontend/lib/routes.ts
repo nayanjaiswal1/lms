@@ -193,10 +193,12 @@ const ROUTES = {
   PLATFORM_USERS: "/platform/users",
   PLATFORM_USERS_ERASED: "/platform/users/erased",
   PLATFORM_AUDIT_LOG: "/platform/audit-log",
+  PLATFORM_ORGS: "/platform/orgs",
   PLATFORM_CHANGE_REQUESTS: "/platform/change-requests",
   PLATFORM_CHANGE_REQUESTS_HISTORY: "/platform/change-requests/history",
   platformUser:            (userId: string) => `/platform/users/${userId}`,
   platformJob:             (id: string) => `/platform/jobs/${id}`,
+  platformOrg:             (orgID: string) => `/platform/orgs/${orgID}`,
   platformOrgQuotas:       (orgID: string) => `/platform/orgs/${orgID}/quotas`,
   platformOrgFeatures:     (orgID: string) => `/platform/features/${orgID}`,
 

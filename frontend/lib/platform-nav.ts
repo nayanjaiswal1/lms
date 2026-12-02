@@ -1,4 +1,4 @@
-import { Briefcase, LayoutDashboard, FlaskConical, FlaskRound, GitPullRequest, ScrollText, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, Building2, LayoutDashboard, FlaskConical, FlaskRound, GitPullRequest, ScrollText, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
 import { isPlatformOwner } from "@/lib/platform";
 
@@ -40,7 +40,11 @@ const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
   },
   {
     label: "Orgs",
-    items: [{ label: "Change requests", href: ROUTES.PLATFORM_CHANGE_REQUESTS, icon: GitPullRequest }],
+    items: [
+      // Owner-only: suspend, transfer and delete are owner actions (the API rejects staff).
+      { label: "Organizations",   href: ROUTES.PLATFORM_ORGS,            icon: Building2, ownerOnly: true },
+      { label: "Change requests", href: ROUTES.PLATFORM_CHANGE_REQUESTS, icon: GitPullRequest },
+    ],
   },
   {
     label: "Content",
