@@ -118,16 +118,12 @@ func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rd
 // idempKey is derived from the token hash so a client retry (or a double
 // submit) never queues the same email twice.
 func (h *Handler) enqueueAuthEmail(ctx context.Context, emailType, to, token, idempKey string) error {
-	return h.enqueueEmailJob(ctx, emailType, to, map[string]any{"token": token}, idempKey)
+	return enqueueEmailJob(ctx, h.pool, emailType, to, map[string]any{"token": token}, idempKey)
 }
 
-// enqueueVerificationEmail queues the "auth_verify" email carrying both the
-// one-tap link token and the typeable 6-digit code.
-func (h *Handler) enqueueVerificationEmail(ctx context.Context, to, token, code, idempKey string) error {
-	return h.enqueueEmailJob(ctx, "auth_verify", to, map[string]any{"token": token, "code": code}, idempKey)
-}
-
-func (h *Handler) enqueueEmailJob(ctx context.Context, emailType, to string, templateData map[string]any, idempKey string) error {
+// enqueueEmailJob queues one email.send job; q is the pool or the caller's open
+// transaction. templateData carries the credentials the email delivers.
+func enqueueEmailJob(ctx context.Context, q Execer, emailType, to string, templateData map[string]any, idempKey string) error {
 	payload, err := json.Marshal(map[string]any{
 		"type":          emailType,
 		"to":            to,
@@ -136,7 +132,7 @@ func (h *Handler) enqueueEmailJob(ctx context.Context, emailType, to string, tem
 	if err != nil {
 		return fmt.Errorf("auth: marshal %s email payload: %w", emailType, err)
 	}
-	if _, err := h.pool.Exec(ctx,
+	if _, err := q.Exec(ctx,
 		`INSERT INTO jobs (handler, status, priority, payload, idempotency_key)
 		 VALUES ($1, 'queued', $2, $3, $4)
 		 ON CONFLICT (idempotency_key) DO NOTHING`,
@@ -510,9 +506,15 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	emailToken, emailCode, err := issueEmailVerification(r.Context(), tx, userID, h.cfg.EmailVerificationTTL)
-	if err != nil {
-		slog.Error("auth: register issue email verification", "error", err)
+	// The queued email.send job (handled by EmailHandler's "auth_verify" case)
+	// itself decides between SMTP and a stdout log based on the environment.
+	// The token is never returned in the response body: it used to be echoed
+	// as "dev_token" outside production, which meant a mis-set ENV handed
+	// anyone a verification token for an address they do not own — i.e.
+	// account takeover by registering as someone else. Queued in the register
+	// transaction, so an account never exists without its verification email.
+	if err := QueueVerificationEmail(r.Context(), tx, h.cfg.EmailVerificationTTL, userID, req.Email); err != nil {
+		slog.Error("auth: register queue verification email", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Registration failed.")
 		return
 	}
@@ -521,17 +523,6 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		slog.Error("auth: register commit tx", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Registration failed.")
 		return
-	}
-
-	// The queued email.send job (handled by EmailHandler's "auth_verify" case)
-	// itself decides between SMTP and a stdout log based on the environment.
-	// The token is never returned in the response body: it used to be echoed
-	// as "dev_token" outside production, which meant a mis-set ENV handed
-	// anyone a verification token for an address they do not own — i.e.
-	// account takeover by registering as someone else. On a local stack the
-	// token is in the server log, which is where a developer already looks.
-	if err := h.enqueueVerificationEmail(r.Context(), req.Email, emailToken, emailCode, "auth_verify:"+HashToken(emailToken)); err != nil {
-		slog.Error("auth: register enqueue verification email", "error", err)
 	}
 
 	httputil.WriteJSON(w, http.StatusCreated, map[string]string{
@@ -1105,18 +1096,13 @@ func (h *Handler) HandleResendVerification(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	emailToken, emailCode, err := issueEmailVerification(r.Context(), h.pool, userID, h.cfg.EmailVerificationTTL)
-	if err != nil {
-		slog.Error("auth: resend-verification issue token", "error", err)
-		httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
-		return
-	}
-
-	// The queued job already logs instead of mailing on a local stack; a
-	// duplicate branch here would log the token a second time and, more to
-	// the point, decide that with its own copy of the environment check.
-	if err := h.enqueueVerificationEmail(r.Context(), req.Email, emailToken, emailCode, "auth_verify:"+HashToken(emailToken)); err != nil {
-		slog.Error("auth: resend-verification enqueue email", "error", err)
+	// One transaction: superseding the old code, inserting the new one and
+	// queueing its email land together, so a failure never leaves the account
+	// with no live code.
+	if err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		return QueueVerificationEmail(r.Context(), tx, h.cfg.EmailVerificationTTL, userID, req.Email)
+	}); err != nil {
+		slog.Error("auth: resend-verification", "error", err)
 	}
 
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})

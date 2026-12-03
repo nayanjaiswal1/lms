@@ -254,6 +254,11 @@ export function isLabSessionAlreadyEnded(code: string | undefined): boolean {
   return code === LAB_ERROR_CODES.sessionAlreadyEnded
 }
 
+// The session no longer exists as a live one (ended elsewhere, expired, killed): a terminal reconnect can never succeed.
+export function isLabSessionGone(code: string | undefined): boolean {
+  return code === LAB_ERROR_CODES.sessionAlreadyEnded || code === LAB_ERROR_CODES.sessionNotRunning
+}
+
 // A request noticed the hard deadline and the lab closed as completed
 // (required tasks had passed): the lab succeeded, time just ran out.
 export function isLabCompletedAtDeadline(code: string | undefined): boolean {

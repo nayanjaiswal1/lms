@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { reportClientError } from "@/lib/client/report-error";
 // global-error catches errors thrown in the ROOT layout itself — the one case
 // app/error.tsx cannot handle, because it lives inside that layout. It must
 // render its own <html>/<body> since it replaces the entire shell.
@@ -12,6 +14,10 @@ interface GlobalErrorProps {
 }
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
+  useEffect(() => {
+    reportClientError(error);
+  }, [error]);
+
   return (
     <html lang="en">
       <body className="bg-background text-foreground font-sans antialiased">

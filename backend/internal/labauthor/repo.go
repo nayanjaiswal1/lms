@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/labblock"
+	"github.com/mindforge/backend/internal/platformaudit"
 )
 
 // Repo is the lab-authoring persistence layer (lab_blocks, lab_block_versions,
@@ -392,8 +393,14 @@ type AffectedLab struct {
 // the published labs that were built from it. Live labs are never touched.
 // ErrBlockNotFound if the version does not exist; ErrAlreadyYanked if it was
 // yanked before.
-func (r *Repo) YankVersion(ctx context.Context, versionID, reason string) ([]AffectedLab, error) {
-	tag, err := r.pool.Exec(ctx, `
+func (r *Repo) YankVersion(ctx context.Context, versionID, reason, actorID string) ([]AffectedLab, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("labauthor.Repo.YankVersion: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	tag, err := tx.Exec(ctx, `
 		UPDATE public.lab_block_versions SET yanked_at = now(), yanked_reason = $2
 		WHERE id = $1 AND yanked_at IS NULL`, versionID, reason)
 	if err != nil {
@@ -401,13 +408,22 @@ func (r *Repo) YankVersion(ctx context.Context, versionID, reason string) ([]Aff
 	}
 	if tag.RowsAffected() == 0 {
 		var exists bool
-		if err := r.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM public.lab_block_versions WHERE id = $1)`, versionID).Scan(&exists); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM public.lab_block_versions WHERE id = $1)`, versionID).Scan(&exists); err != nil {
 			return nil, fmt.Errorf("labauthor.Repo.YankVersion: %w", err)
 		}
 		if !exists {
 			return nil, ErrBlockNotFound
 		}
 		return nil, ErrAlreadyYanked
+	}
+	if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+		ActorID: actorID, Action: "lab_block_version.yanked",
+		TargetType: platformaudit.TargetLabBlock, TargetID: versionID, After: map[string]string{"reason": reason},
+	}); err != nil {
+		return nil, fmt.Errorf("labauthor.Repo.YankVersion: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("labauthor.Repo.YankVersion: commit: %w", err)
 	}
 	return r.AffectedLabs(ctx, versionID)
 }

@@ -7,7 +7,7 @@ import type { LabSettings } from "@/app/(app)/org/settings/labs/actions";
 import { apiGet } from "@/lib/server/api";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { isPlatformAdmin } from "@/lib/labs/builder/server";
-import { ImportLabsetButton } from "@/app/(app)/admin/labs/platform-labs/import-labset-button";
+import { ImportLabsetButton } from "@/app/platform/labs/import-labset-button";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 
 export const metadata: Metadata = {

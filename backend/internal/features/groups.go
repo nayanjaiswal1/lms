@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mindforge/backend/internal/pagination"
+	"github.com/mindforge/backend/internal/platformaudit"
 )
 
 // Feature groups (preview cohorts): a feature assigned to a group is available
@@ -39,6 +40,8 @@ const (
 	maxGroupDescriptionLen = 200
 
 	actionGroupCreated        = "feature_group.created"
+	actionOrgFeatureSet       = "org_feature.set"
+	actionOrgFeatureCleared   = "org_feature.cleared"
 	actionGroupFeatureAdded   = "feature_group.feature_added"
 	actionGroupFeatureRemoved = "feature_group.feature_removed"
 	actionGroupMemberAdded    = "feature_group.member_added"
@@ -128,12 +131,14 @@ func (r *Repo) writeAudited(ctx context.Context, actorID, action, targetUserID s
 	if tag.RowsAffected() == 0 {
 		return false, nil
 	}
-	if _, err := tx.Exec(ctx,
-		`INSERT INTO platform_audit_logs (actor_user_id, action, target_user_id, after_state)
-		 VALUES ($1, $2, NULLIF($3, '')::uuid, $4)`,
-		actorID, action, targetUserID, detail,
-	); err != nil {
-		return false, fmt.Errorf("features: %s: audit: %w", action, err)
+	entry := platformaudit.Entry{ActorID: actorID, Action: action, After: detail}
+	if targetUserID != "" {
+		entry.TargetType, entry.TargetID = platformaudit.TargetUser, targetUserID
+	} else {
+		entry.TargetType, entry.TargetID = platformaudit.TargetFeatureGroup, detail["group"]
+	}
+	if err := platformaudit.Record(ctx, tx, entry); err != nil {
+		return false, fmt.Errorf("features: %s: %w", action, err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return false, fmt.Errorf("features: %s: commit: %w", action, err)

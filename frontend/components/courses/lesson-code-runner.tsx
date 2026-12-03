@@ -90,17 +90,17 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
   useKeyboardShortcut(!!(error ?? result), (e) => e.key === "Escape", closeOutput);
 
   return (
-    <div className={cn("overflow-hidden rounded-lg border border-border bg-card", fill && "flex h-full flex-col")}>
-      <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-1.5">
+    <div className={cn("overflow-hidden rounded-lg border border-border bg-code text-code-foreground", fill && "flex h-full flex-col")}>
+      <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-3 py-1.5">
         {languageSwitcher ?? (
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-xs font-semibold text-code-muted">
             {RUNNABLE_LANGUAGES[lang] ?? language}
           </span>
         )}
         <div className="ml-auto flex items-center gap-1">
           <Button
             aria-label="Copy code"
-            className="touch-target text-muted-foreground"
+            className="touch-target text-code-muted hover:bg-white/10 hover:text-code-foreground"
             size="icon"
             variant="ghost"
             onClick={copyCode}
@@ -110,7 +110,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
           {isDirty && (
             <Button
               aria-label="Reset code"
-              className="touch-target text-muted-foreground"
+              className="touch-target text-code-muted hover:bg-white/10 hover:text-code-foreground"
               size="icon"
               variant="ghost"
               onClick={reset}
@@ -122,7 +122,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
             disabled={isRunning}
             size="sm"
             title="Run (Ctrl+Enter)"
-            variant="secondary"
+            variant="default"
             onClick={run}
           >
             {isRunning ? (
@@ -138,6 +138,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
       {fill ? (
         <div className="min-h-0 flex-1">
           <CodeEditor
+            forceDark
             height="100%"
             language={lang === "python3" ? "python" : lang}
             value={code}
@@ -146,6 +147,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
         </div>
       ) : (
         <CodeEditor
+          forceDark
           height={`${editorLines * 1.5}rem`}
           language={lang === "python3" ? "python" : lang}
           value={code}
@@ -166,15 +168,15 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
           />
           {/* eslint-enable jsx-a11y/prefer-tag-over-role */}
           <div
-            className="flex shrink-0 flex-col border-t border-border"
+            className="flex shrink-0 flex-col border-t border-white/10"
             // eslint-disable-next-line no-restricted-syntax -- dynamic drag-resized output height
             style={{ height: outputHeight }}
           >
             <div className="flex shrink-0 items-center gap-2 px-3 py-1.5">
-              <span className="text-xs font-semibold text-muted-foreground">Output</span>
+              <span className="text-xs font-semibold text-code-muted">Output</span>
               <Button
                 aria-label="Close output"
-                className="touch-target ml-auto text-muted-foreground"
+                className="touch-target ml-auto text-code-muted hover:bg-white/10 hover:text-code-foreground"
                 size="icon"
                 title="Close output (Esc)"
                 variant="ghost"
@@ -189,7 +191,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
               ) : result ? (
                 <div className="flex flex-col gap-2">
                   {result.stdout && (
-                    <pre className="whitespace-pre-wrap break-words font-mono text-xs text-foreground">
+                    <pre className="whitespace-pre-wrap break-words font-mono text-xs text-code-foreground">
                       {result.stdout}
                     </pre>
                   )}
@@ -199,7 +201,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
                     </pre>
                   )}
                   {!result.stdout && !result.stderr && (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-code-muted">
                       {result.exit_ok ? "Ran successfully — no output." : "Exited with an error — no output."}
                     </p>
                   )}

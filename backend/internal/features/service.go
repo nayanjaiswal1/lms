@@ -334,11 +334,11 @@ func (s *Service) SetOrgFeatureFlag(ctx context.Context, orgID, featureKey strin
 }
 
 // ClearOrgFeatureFlag reverts featureKey back to its code default for orgID.
-func (s *Service) ClearOrgFeatureFlag(ctx context.Context, orgID, featureKey string) error {
+func (s *Service) ClearOrgFeatureFlag(ctx context.Context, orgID, featureKey, actorID string) error {
 	if !slices.Contains(alwaysOrgEnabled, featureKey) {
 		return ErrUnknownFeatureKey
 	}
-	return s.repo.ClearOrgFeatureFlag(ctx, orgID, featureKey)
+	return s.repo.ClearOrgFeatureFlag(ctx, orgID, featureKey, actorID)
 }
 
 // ListUserFeatureFlags returns the resolved state of every user-toggleable

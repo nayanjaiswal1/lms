@@ -106,6 +106,10 @@ func (h *Handler) AdminCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) AdminUpdate(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
 	var req entryRequest
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
@@ -113,7 +117,7 @@ func (h *Handler) AdminUpdate(w http.ResponseWriter, r *http.Request) {
 	e, err := h.service.Update(r.Context(), chi.URLParam(r, "id"), Entry{
 		Title: req.Title, Description: req.Description, Icon: req.Icon,
 		CTALabel: req.CTALabel, CTAHref: req.CTAHref, Published: req.Published,
-	})
+	}, claims.UserID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -122,7 +126,11 @@ func (h *Handler) AdminUpdate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) AdminDelete(w http.ResponseWriter, r *http.Request) {
-	if err := h.service.Delete(r.Context(), chi.URLParam(r, "id")); err != nil {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	if err := h.service.Delete(r.Context(), chi.URLParam(r, "id"), claims.UserID); err != nil {
 		writeDomainError(w, err)
 		return
 	}

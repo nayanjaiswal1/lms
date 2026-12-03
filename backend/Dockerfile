@@ -30,7 +30,7 @@ FROM alpine:3.24
 # pull text from a captured PDF before AI structuring — a screenshot capture
 # is instead sent to the vision-capable LLM directly, no OCR binary needed).
 RUN apk add --no-cache ca-certificates tzdata docker-cli poppler-utils && \
-    apk upgrade --no-cache libcrypto3 libssl3
+    apk upgrade --no-cache libcrypto3 libssl3 busybox
 
 WORKDIR /app
 

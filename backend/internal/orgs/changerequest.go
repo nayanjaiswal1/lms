@@ -22,6 +22,7 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/pagination"
+	"github.com/mindforge/backend/internal/platformaudit"
 )
 
 // Org change requests: an org owner's security change (sign-in config, AI
@@ -144,6 +145,10 @@ func loadAuthConfig(ctx context.Context, db dbx, orgID string) (*OrgAuthConfig, 
 }
 
 func applyAuthConfig(ctx context.Context, db dbx, orgID, actorID string, p authConfigPayload) (*OrgAuthConfig, error) {
+	// Re-checked here so a request queued before the provider was withdrawn cannot apply.
+	if err := validateSSOProvider(p.SSOProvider); err != nil {
+		return nil, err
+	}
 	if _, err := db.Exec(ctx,
 		`INSERT INTO org_auth_config (org_id, sso_enabled, sso_provider, allowed_domains)
 		 VALUES ($1, COALESCE($2::boolean, false), $3::text, COALESCE($4::text[], '{}'))
@@ -468,6 +473,13 @@ func (h *Handler) decideChangeRequest(ctx context.Context, id, deciderID string,
 			TargetID:    &id,
 			AfterState:  map[string]any{"kind": kind, "requested_by": requestedBy, "note": note},
 		})
+		if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+			ActorID: deciderID, Action: "org_change_request." + newStatus,
+			TargetType: platformaudit.TargetChangeReq, TargetID: id,
+			After: map[string]any{"org_id": orgID, "kind": kind, "requested_by": requestedBy, "note": note},
+		}); err != nil {
+			return err
+		}
 		return h.notifyRequesterOfDecision(ctx, tx, id, kind, newStatus, requestedBy, note)
 	})
 	if err != nil {

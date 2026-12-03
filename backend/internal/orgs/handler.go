@@ -400,6 +400,8 @@ func (h *Handler) handleSaveOnboarding(w http.ResponseWriter, r *http.Request) {
 		switch err.Error() {
 		case "invalid_slug", "reserved_slug", "invalid_name", "invalid_org_type":
 			httputil.WriteError(w, http.StatusUnprocessableEntity, err.Error())
+		case ErrSSOProviderUnavailable.Error():
+			httputil.WriteErrorCode(w, http.StatusUnprocessableEntity, "sso_provider_unavailable", ssoUnavailableMsg)
 		default:
 			httputil.WriteError(w, http.StatusInternalServerError, "Failed to save onboarding step.")
 		}
@@ -428,6 +430,10 @@ func (h *Handler) handleGetAuthConfig(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleUpdateAuthConfig(w http.ResponseWriter, r *http.Request) {
 	var p authConfigPayload
 	if !httputil.DecodeJSON(w, r, &p) {
+		return
+	}
+	if err := validateSSOProvider(p.SSOProvider); err != nil {
+		httputil.WriteErrorCode(w, http.StatusUnprocessableEntity, "sso_provider_unavailable", ssoUnavailableMsg)
 		return
 	}
 	h.gate(w, r, gatedChange{

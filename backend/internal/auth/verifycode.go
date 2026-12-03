@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Email-verification one-time code.
@@ -50,11 +49,6 @@ func verifyCodeHash(tokenHash, code string) string {
 	return HashToken("verify-code:" + tokenHash + ":" + code)
 }
 
-// execer is the subset of pgx.Tx / pgxpool.Pool that issueEmailVerification needs.
-type execer interface {
-	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
-}
-
 // rowQuerier is the subset of pgxpool.Pool that checkVerifyCode needs.
 type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
@@ -64,7 +58,7 @@ type rowQuerier interface {
 // user and inserts a fresh one carrying both the link token and the code. It
 // returns the raw token and code to email. Superseding keeps one live code per
 // user, which is what makes the per-row attempt cap a per-account cap.
-func issueEmailVerification(ctx context.Context, db execer, userID string, linkTTL time.Duration) (token, code string, err error) {
+func issueEmailVerification(ctx context.Context, db Execer, userID string, linkTTL time.Duration) (token, code string, err error) {
 	token, tokenHash, err := CreateRefreshToken()
 	if err != nil {
 		return "", "", err
