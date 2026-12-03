@@ -12,8 +12,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/emaillog"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/mailer"
+	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/orgs"
 	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/redis/go-redis/v9"
@@ -123,6 +125,8 @@ type EmailHandler struct {
 	limiter *ratelimit.Limiter
 	breaker *mailer.Breaker
 	orgRepo *orgs.Repo
+	// elog is the delivery log; nil (no pool) logs nothing.
+	elog *emaillog.Log
 }
 
 // NewEmailHandler constructs an EmailHandler. sender is the delivery
@@ -131,7 +135,7 @@ type EmailHandler struct {
 // rdb backs the circuit breaker and the per-org quota counters; both degrade
 // to per-process state if Redis is unreachable.
 func NewEmailHandler(cfg *config.Config, sender mailer.Sender, pool *pgxpool.Pool, rdb *redis.Client) *EmailHandler {
-	return &EmailHandler{
+	h := &EmailHandler{
 		cfg:     cfg,
 		sender:  sender,
 		pool:    pool,
@@ -139,6 +143,10 @@ func NewEmailHandler(cfg *config.Config, sender mailer.Sender, pool *pgxpool.Poo
 		breaker: mailer.NewBreaker(rdb, cfg.EmailBreakerThreshold, cfg.EmailBreakerCooldown),
 		orgRepo: orgs.NewRepo(pool, nil),
 	}
+	if pool != nil {
+		h.elog = emaillog.New(pool)
+	}
+	return h
 }
 
 // Handle validates the job, applies the breaker and quota guards, then sends.
@@ -161,6 +169,16 @@ func (h *EmailHandler) Handle(ctx context.Context, job jobs.Job) error {
 		return jobs.Permanent(bad)
 	}
 
+	logID, suppressed, err := h.beginLog(ctx, job, p)
+	if err != nil {
+		return err
+	}
+	if suppressed {
+		// Never sent, so scrub the single-use token like a delivered job.
+		h.scrubToken(ctx, job.ID)
+		return nil
+	}
+
 	if remaining := h.breaker.Remaining(ctx); remaining > 0 {
 		return jobs.RetryAfter(fmt.Errorf("handlers.email: send circuit open, pausing sends for %s", remaining.Round(time.Second)), remaining)
 	}
@@ -170,11 +188,12 @@ func (h *EmailHandler) Handle(ctx context.Context, job jobs.Job) error {
 		}
 	}
 
-	err := h.deliver(ctx, p)
+	msgID, err := h.deliver(ctx, p)
 	h.breaker.Record(ctx, err)
 	if mailer.IsThrottle(err) {
 		return jobs.RetryAfter(err, h.cfg.EmailThrottleBackoff)
 	}
+	h.finishLog(ctx, logID, msgID, err)
 	if permErr := new(jobs.PermanentError); errors.As(err, &permErr) {
 		h.markInviteFailed(ctx, p, err)
 	}
@@ -182,6 +201,70 @@ func (h *EmailHandler) Handle(ctx context.Context, job jobs.Job) error {
 		h.scrubToken(ctx, job.ID)
 	}
 	return err
+}
+
+// emailCategory is the email_log category for a payload: a digest-style
+// notification carries List-Unsubscribe and is marketing, everything else is
+// transactional (an unsubscribe never blocks it).
+func emailCategory(p EmailPayload) string {
+	if p.Type == emailTypeNotification {
+		if hdrs, ok := p.TemplateData["headers"].(map[string]any); ok {
+			if _, has := hdrs[notifications.HeaderListUnsubscribe]; has {
+				return emaillog.CategoryMarketing
+			}
+		}
+	}
+	return emaillog.CategoryTransactional
+}
+
+// beginLog writes the queued log row and checks the suppression list, so a
+// suppressed address is logged as such and never reaches the transport.
+func (h *EmailHandler) beginLog(ctx context.Context, job jobs.Job, p EmailPayload) (logID string, suppressed bool, err error) {
+	if h.elog == nil {
+		return "", false, nil
+	}
+	subject, _ := p.TemplateData["subject"].(string)
+	category := emailCategory(p)
+	logID, err = h.elog.Begin(ctx, emaillog.Entry{
+		JobID: job.ID, OrgID: job.OrgID, To: p.To, Category: category, TemplateKey: p.Type, Subject: truncateErr(subject, maxEmailErrorLen),
+	})
+	if err != nil {
+		return "", false, fmt.Errorf("handlers.email: %w", err)
+	}
+	reason, err := h.elog.SuppressionReason(ctx, job.OrgID, p.To, category)
+	if err != nil {
+		return "", false, fmt.Errorf("handlers.email: %w", err)
+	}
+	if reason == "" {
+		return logID, false, nil
+	}
+	if err := h.elog.MarkSuppressed(ctx, logID, reason); err != nil {
+		return "", false, fmt.Errorf("handlers.email: %w", err)
+	}
+	h.markInviteFailed(ctx, p, fmt.Errorf("recipient is suppressed (%s)", reason))
+	slog.InfoContext(ctx, "handlers.email: recipient suppressed, not sending", "email_type", p.Type, "reason", reason)
+	return logID, true, nil
+}
+
+// finishLog records the send outcome. A bookkeeping failure after the mail left
+// is only logged: failing the job would resend it.
+func (h *EmailHandler) finishLog(ctx context.Context, logID, msgID string, sendErr error) {
+	if h.elog == nil || logID == "" {
+		return
+	}
+	var err error
+	if sendErr != nil {
+		err = h.elog.MarkFailed(ctx, logID, sendErr.Error())
+	} else {
+		provider := "smtp"
+		if h.cfg.BrevoAPIKey != "" {
+			provider = "brevo"
+		}
+		err = h.elog.MarkSent(ctx, logID, provider, msgID)
+	}
+	if err != nil {
+		slog.ErrorContext(ctx, "handlers.email: update delivery log", "log_id", logID, "error", err)
+	}
 }
 
 // scrubToken drops the raw single-use token from a delivered job's payload so
@@ -222,35 +305,39 @@ func (h *EmailHandler) checkOrgQuota(ctx context.Context, orgID string) (time.Du
 }
 
 // deliver sends one validated email; its error is the raw send outcome
-// (wrapped jobs.Permanent for 5xx rejections).
-func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) error {
+// (wrapped jobs.Permanent for 5xx rejections) and the provider's message id
+// when the transport returned one.
+func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) (string, error) {
+	var msgID string
 	switch p.Type {
 	case emailTypeAuthVerify:
 		token, _ := p.TemplateData["token"].(string)
 		if token == "" {
-			return fmt.Errorf("handlers.email: auth_verify requires template_data.token")
+			return "", fmt.Errorf("handlers.email: auth_verify requires template_data.token")
 		}
 		// Optional: a job queued before codes existed carries only the token.
 		code, _ := p.TemplateData["code"].(string)
 		if err := auth.SendVerification(h.cfg, p.To, token, code); err != nil {
-			return classifyErr(err, fmt.Errorf("handlers.email: send verification (to=%s): %w", p.To, err))
+			return "", classifyErr(err, fmt.Errorf("handlers.email: send verification (to=%s): %w", p.To, err))
 		}
 
 	case emailTypePasswordReset:
 		token, _ := p.TemplateData["token"].(string)
 		if token == "" {
-			return fmt.Errorf("handlers.email: password_reset requires template_data.token")
+			return "", fmt.Errorf("handlers.email: password_reset requires template_data.token")
 		}
 		if err := auth.SendPasswordReset(h.cfg, p.To, token); err != nil {
-			return classifyErr(err, fmt.Errorf("handlers.email: send password reset (to=%s): %w", p.To, err))
+			return "", classifyErr(err, fmt.Errorf("handlers.email: send password reset (to=%s): %w", p.To, err))
 		}
 
 	case emailTypeEvalComplete:
 		title, _ := p.TemplateData["assessment_title"].(string)
 		attemptID, _ := p.TemplateData["attempt_id"].(string)
-		if err := h.sendEvalComplete(ctx, p.To, p.ToName, title, attemptID); err != nil {
-			return classifyErr(err, fmt.Errorf("handlers.email: send eval complete (to=%s): %w", p.To, err))
+		id, err := h.sendEvalComplete(ctx, p.To, p.ToName, title, attemptID)
+		if err != nil {
+			return "", classifyErr(err, fmt.Errorf("handlers.email: send eval complete (to=%s): %w", p.To, err))
 		}
+		msgID = id
 
 	case emailTypeNotification:
 		subject, _ := p.TemplateData["subject"].(string)
@@ -258,7 +345,7 @@ func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) error {
 		if subject == "" || body == "" {
 			slog.WarnContext(ctx, "handlers.email: notification missing subject or body, skipping",
 				"to", p.To)
-			return nil
+			return "", nil
 		}
 		headers := map[string]string{}
 		// template_data.headers: extra headers from the enqueuer (digest's
@@ -280,21 +367,25 @@ func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) error {
 		if len(headers) == 0 {
 			headers = nil
 		}
-		if err := h.sender.Send(ctx, p.To, subject, body, headers); err != nil {
-			return classifyErr(err, fmt.Errorf("handlers.email: send notification (to=%s): %w", p.To, err))
+		id, err := h.sender.Send(ctx, p.To, subject, body, headers)
+		if err != nil {
+			return "", classifyErr(err, fmt.Errorf("handlers.email: send notification (to=%s): %w", p.To, err))
 		}
+		msgID = id
 
 	case emailTypeOrgInvite:
 		token, _ := p.TemplateData["token"].(string)
 		role, _ := p.TemplateData["role"].(string)
 		if token == "" || role == "" {
-			return fmt.Errorf("handlers.email: org_invite requires template_data.token and role")
+			return "", fmt.Errorf("handlers.email: org_invite requires template_data.token and role")
 		}
 		if h.cfg.ShouldSendRealEmail(p.To) {
 			subject, body := inviteEmailContent(h.cfg, role, token)
-			if err := h.sender.Send(ctx, p.To, subject, body, nil); err != nil {
-				return classifyErr(err, fmt.Errorf("handlers.email: send org invite (to=%s): %w", p.To, err))
+			id, err := h.sender.Send(ctx, p.To, subject, body, nil)
+			if err != nil {
+				return "", classifyErr(err, fmt.Errorf("handlers.email: send org invite (to=%s): %w", p.To, err))
 			}
+			msgID = id
 		} else {
 			slog.Info("DEV EMAIL: org invite suppressed (dev)", "to", p.To)
 		}
@@ -311,24 +402,25 @@ func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) error {
 		return h.sendAccountNotice(ctx, p, "Session signed out", auth.SessionEvictedMessage)
 
 	default:
-		return fmt.Errorf("handlers.email: unknown email type: %s", p.Type)
+		return "", fmt.Errorf("handlers.email: unknown email type: %s", p.Type)
 	}
 
-	return nil
+	return msgID, nil
 }
 
 // sendAccountNotice sends a fixed-text account-security email built by msg.
 // Dev gating matches every other email path (config.Config.ShouldSendRealEmail).
-func (h *EmailHandler) sendAccountNotice(ctx context.Context, p EmailPayload, devLabel string, msg func(*config.Config) (string, string)) error {
+func (h *EmailHandler) sendAccountNotice(ctx context.Context, p EmailPayload, devLabel string, msg func(*config.Config) (string, string)) (string, error) {
 	if !h.cfg.ShouldSendRealEmail(p.To) {
 		slog.Info("DEV EMAIL: "+devLabel, "to", p.To)
-		return nil
+		return "", nil
 	}
 	subject, body := msg(h.cfg)
-	if err := h.sender.Send(ctx, p.To, subject, body, nil); err != nil {
-		return classifyErr(err, fmt.Errorf("handlers.email: send %s (to=%s): %w", p.Type, p.To, err))
+	id, err := h.sender.Send(ctx, p.To, subject, body, nil)
+	if err != nil {
+		return "", classifyErr(err, fmt.Errorf("handlers.email: send %s (to=%s): %w", p.Type, p.To, err))
 	}
-	return nil
+	return id, nil
 }
 
 // inviteEmailContent is the org-invite email shared by the queued org_invite
@@ -373,12 +465,12 @@ func (h *EmailHandler) markInviteFailed(ctx context.Context, p EmailPayload, cau
 // sendEvalComplete sends the assessment-evaluation-complete notification.
 // In local dev, logs to stdout instead of using SMTP unless `to` is in
 // config.Config.DevEmailAllowlist (see Config.ShouldSendRealEmail).
-func (h *EmailHandler) sendEvalComplete(ctx context.Context, to, toName, assessmentTitle, attemptID string) error {
+func (h *EmailHandler) sendEvalComplete(ctx context.Context, to, toName, assessmentTitle, attemptID string) (string, error) {
 	if !h.cfg.ShouldSendRealEmail(to) {
 		slog.Info("DEV EMAIL: Eval complete",
 			"to", to, "to_name", toName,
 			"assessment_title", assessmentTitle, "attempt_id", attemptID)
-		return nil
+		return "", nil
 	}
 	subject := "Your assessment has been evaluated — " + assessmentTitle
 	link := h.cfg.FrontendURL + "/assessments/attempts/" + attemptID

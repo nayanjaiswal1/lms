@@ -16,6 +16,7 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/emaillog"
 	"github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/jobs"
@@ -78,6 +79,7 @@ func TestPlatformTierGuards(t *testing.T) {
 	platformstaff.New(pool).RegisterPlatformRoutes(r)
 	platformorgs.NewRouter(pool, platformorgs.New(pool)).RegisterPlatformRoutes(r)
 	platformpayments.NewRouter(pool, platformpayments.New(pool, nil, nil, nil, nil)).RegisterPlatformRoutes(r)
+	emaillog.NewRouter(pool, emaillog.New(pool)).RegisterPlatformRoutes(r)
 	auditapi.New(pool).RegisterPlatformRoutes(r)
 	platformoverview.New(pool).RegisterPlatformRoutes(r)
 	labsHandler := labs.NewHandler(labs.NewRepo(pool), nil, pool, rdb, "", "", nil)
@@ -94,6 +96,8 @@ func TestPlatformTierGuards(t *testing.T) {
 		"/api/admin/orgs/" + orgID + "/feature-flags",
 		"/api/admin/platform/lab-economics",
 		"/api/admin/platform/overview",
+		"/api/admin/platform/email/log",
+		"/api/admin/platform/email/suppressions",
 		"/api/admin/labs/warm-pools",
 	}
 	ownerRoutes := []string{

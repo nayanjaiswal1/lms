@@ -32,12 +32,12 @@ func NewSMTPSender(host, port, user, pass, from string) *SMTPSender {
 	return &SMTPSender{host: host, port: port, user: user, pass: pass, from: from}
 }
 
-func (s *SMTPSender) Send(ctx context.Context, to, subject, body string, headers map[string]string) error {
+func (s *SMTPSender) Send(ctx context.Context, to, subject, body string, headers map[string]string) (string, error) {
 	msg := buildMessage(s.from, to, subject, body, headers)
 	if err := SendRaw(ctx, s.host, s.port, s.user, s.pass, s.from, to, []byte(msg)); err != nil {
-		return fmt.Errorf("mailer: smtp send to %s: %w", to, err)
+		return "", fmt.Errorf("mailer: smtp send to %s: %w", to, err)
 	}
-	return nil
+	return "", nil
 }
 
 // SendRaw delivers a single pre-built RFC 5322 message over SMTP, bounded by
