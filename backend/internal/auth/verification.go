@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -13,21 +12,16 @@ type Execer interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
-// QueueVerificationEmail issues a fresh email_verify token for userID and
-// queues the email carrying it. q is the pool or the caller's open transaction,
-// so a caller can commit the token, the job and its own audit row together.
-// The token is never returned: it only travels by email.
+// QueueVerificationEmail issues a fresh email_verify row for userID (link token
+// plus 6-digit code, superseding any older one) and queues the email carrying
+// both. q is the pool or the caller's open transaction; pass a transaction, so
+// the supersede, the new row and the job commit together. Neither credential is
+// returned: they only travel by email.
 func QueueVerificationEmail(ctx context.Context, q Execer, ttl time.Duration, userID, email string) error {
-	token, hash, err := CreateRefreshToken()
+	token, code, err := issueEmailVerification(ctx, q, userID, ttl)
 	if err != nil {
-		return fmt.Errorf("auth: verification token: %w", err)
+		return err
 	}
-	if _, err := q.Exec(ctx,
-		`INSERT INTO auth_tokens (purpose, token_hash, user_id, expires_at)
-		 VALUES ('email_verify', $1, $2, $3)`,
-		hash, userID, time.Now().Add(ttl),
-	); err != nil {
-		return fmt.Errorf("auth: insert verification token: %w", err)
-	}
-	return enqueueEmailJob(ctx, q, "auth_verify", email, token, "auth_verify:"+hash)
+	return enqueueEmailJob(ctx, q, "auth_verify", email,
+		map[string]any{"token": token, "code": code}, "auth_verify:"+HashToken(token))
 }

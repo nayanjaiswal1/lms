@@ -230,7 +230,9 @@ func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) error {
 		if token == "" {
 			return fmt.Errorf("handlers.email: auth_verify requires template_data.token")
 		}
-		if err := auth.SendVerification(h.cfg, p.To, token); err != nil {
+		// Optional: a job queued before codes existed carries only the token.
+		code, _ := p.TemplateData["code"].(string)
+		if err := auth.SendVerification(h.cfg, p.To, token, code); err != nil {
 			return classifyErr(err, fmt.Errorf("handlers.email: send verification (to=%s): %w", p.To, err))
 		}
 
