@@ -117,6 +117,17 @@ var userToggleable = []string{
 	"captures",
 }
 
+// orgDefault is key's org-wide state with no override: the org's tier for
+// OrgGateKeys (gates is empty for individual accounts), else the code default.
+func orgDefault(key string, gates ent.GateMap) bool {
+	if slices.Contains(ent.OrgGateKeys, key) {
+		if v, ok := gates[key]; ok {
+			return v
+		}
+	}
+	return defaultEnabled(key)
+}
+
 // orgEnabled is one key for one viewer: the org override over fallback. A key in
 // a feature group (preview, see Repo.PreviewKeys) is off for non-members
 // whatever the override says; for members it defaults to on, and an org
@@ -139,6 +150,7 @@ var (
 	ErrUnknownFeatureKey    = errors.New("features: unknown feature key")
 	ErrFeatureNotOrgEnabled = errors.New("features: org has not enabled this feature")
 	ErrNotOrgMember         = errors.New("features: user is not an active member of this org")
+	ErrOrgNotFound          = errors.New("features: org not found")
 )
 
 const (
@@ -235,11 +247,11 @@ func (s *Service) resolve(ctx context.Context, userID, orgID string) (FeatureCon
 	orgFeatures := []string{}
 	orgFeatureSet := map[string]bool{}
 	for _, key := range alwaysOrgEnabled {
-		enabled := defaultEnabled(key)
-		if audience == pricing.AudienceOrg && slices.Contains(ent.OrgGateKeys, key) {
-			enabled = gates.Enabled(key)
+		orgGates := ent.GateMap{}
+		if audience == pricing.AudienceOrg {
+			orgGates = gates
 		}
-		if orgEnabled(key, enabled, orgOverrides, preview) {
+		if orgEnabled(key, orgDefault(key, orgGates), orgOverrides, preview) {
 			orgFeatures = append(orgFeatures, key)
 			orgFeatureSet[key] = true
 		}
@@ -307,36 +319,50 @@ func (s *Service) resolve(ctx context.Context, userID, orgID string) (FeatureCon
 // ListOrgFeatureFlags returns the resolved state of every org-toggleable
 // feature for orgID, for the platform admin's per-org feature-flags page.
 func (s *Service) ListOrgFeatureFlags(ctx context.Context, orgID string) ([]OrgFeatureFlag, error) {
+	if err := s.repo.requireOrg(ctx, orgID); err != nil {
+		return nil, err
+	}
 	overrides, err := s.repo.OrgFeatureOverrides(ctx, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("features: list org feature flags: %w", err)
+	}
+	gates, err := s.entitlements.OrgGateMap(ctx, orgID)
 	if err != nil {
 		return nil, fmt.Errorf("features: list org feature flags: %w", err)
 	}
 
 	flags := make([]OrgFeatureFlag, 0, len(alwaysOrgEnabled))
 	for _, key := range alwaysOrgEnabled {
+		def := orgDefault(key, gates)
 		v, overridden := overrides[key]
-		enabled := defaultEnabled(key)
+		enabled := def
 		if overridden {
 			enabled = v
 		}
-		flags = append(flags, OrgFeatureFlag{Key: key, Enabled: enabled, Overridden: overridden})
+		flags = append(flags, OrgFeatureFlag{Key: key, Enabled: enabled, Overridden: overridden, Default: def})
 	}
 	return flags, nil
 }
 
 // SetOrgFeatureFlag records a platform admin's on/off decision for
-// featureKey within orgID.
+// featureKey within orgID, with a platform audit row.
 func (s *Service) SetOrgFeatureFlag(ctx context.Context, orgID, featureKey string, enabled bool, updatedBy string) error {
 	if !slices.Contains(alwaysOrgEnabled, featureKey) {
 		return ErrUnknownFeatureKey
 	}
+	if err := s.repo.requireOrg(ctx, orgID); err != nil {
+		return err
+	}
 	return s.repo.SetOrgFeatureFlag(ctx, orgID, featureKey, enabled, updatedBy)
 }
 
-// ClearOrgFeatureFlag reverts featureKey back to its code default for orgID.
+// ClearOrgFeatureFlag reverts featureKey to its default for orgID, with a platform audit row.
 func (s *Service) ClearOrgFeatureFlag(ctx context.Context, orgID, featureKey, actorID string) error {
 	if !slices.Contains(alwaysOrgEnabled, featureKey) {
 		return ErrUnknownFeatureKey
+	}
+	if err := s.repo.requireOrg(ctx, orgID); err != nil {
+		return err
 	}
 	return s.repo.ClearOrgFeatureFlag(ctx, orgID, featureKey, actorID)
 }

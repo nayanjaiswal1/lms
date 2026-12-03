@@ -46,7 +46,7 @@ func (h *Handler) AdminListOrgFeatureFlags(w http.ResponseWriter, r *http.Reques
 	orgID := chi.URLParam(r, "id")
 	flags, err := h.service.ListOrgFeatureFlags(r.Context(), orgID)
 	if err != nil {
-		httputil.WriteError(w, http.StatusInternalServerError, "Could not list feature flags.")
+		writeFeatureFlagError(w, err, "Could not list feature flags.")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"flags": flags})
@@ -164,6 +164,8 @@ func writeFeatureFlagError(w http.ResponseWriter, err error, fallback string) {
 		httputil.WriteError(w, http.StatusNotFound, "Unknown feature key.")
 	case errors.Is(err, ErrFeatureNotOrgEnabled):
 		httputil.WriteError(w, http.StatusConflict, "The organisation has not enabled this feature.")
+	case errors.Is(err, ErrOrgNotFound):
+		httputil.WriteError(w, http.StatusNotFound, "Organisation not found.")
 	case errors.Is(err, ErrNotOrgMember):
 		httputil.WriteError(w, http.StatusNotFound, "Member not found.")
 	default:

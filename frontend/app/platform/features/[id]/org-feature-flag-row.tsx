@@ -12,14 +12,18 @@ export interface OrgFeatureFlagData {
   key: Feature;
   enabled: boolean;
   overridden: boolean;
+  /** State with no override (code default or the org's tier): what Reset returns to. */
+  default: boolean;
 }
 
 interface Props {
   orgId: string;
   flag: OrgFeatureFlagData;
+  /** Held by a feature group, so only that group's members get it even when on here. */
+  inPreview?: boolean;
 }
 
-export function OrgFeatureFlagRow({ orgId, flag }: Props) {
+export function OrgFeatureFlagRow({ orgId, flag, inPreview }: Props) {
   const [enabled, setEnabled] = useState(flag.enabled);
   const [overridden, setOverridden] = useState(flag.overridden);
   const [isPending, startTransition] = useTransition();
@@ -47,7 +51,7 @@ export function OrgFeatureFlagRow({ orgId, flag }: Props) {
         toast.error(result.error);
         return;
       }
-      setEnabled(true);
+      setEnabled(flag.default);
       setOverridden(false);
       toast.success(`${meta.label} reset to default.`);
     });
@@ -59,6 +63,7 @@ export function OrgFeatureFlagRow({ orgId, flag }: Props) {
         <p className="text-sm font-medium text-foreground">{meta.label}</p>
         <p className="text-xs text-muted-foreground mt-0.5">{meta.description}</p>
       </div>
+      {inPreview && <Badge variant="outline">In preview</Badge>}
       {overridden && (
         <>
           <Badge variant="secondary">Overridden</Badge>

@@ -191,3 +191,27 @@ func TestSetUserFeatureFlag_RejectsFeatureOrgHasNotEnabled(t *testing.T) {
 	err = service.SetUserFeatureFlag(ctx, orgID, userID, "flashcards", true, userID)
 	require.ErrorIs(t, err, features.ErrFeatureNotOrgEnabled)
 }
+
+// The admin list reports each key's no-override state, so Reset shows what the org really falls back to.
+func TestListOrgFeatureFlags_ReportsDefaultAndRejectsUnknownOrg(t *testing.T) {
+	pool := setupTestDB(t)
+	ctx := context.Background()
+
+	userID := createTestUser(t, pool, fmt.Sprintf("features-test-%d@mindforge.dev", time.Now().UnixNano()))
+	orgID := createTestOrg(t, pool, fmt.Sprintf("features-test-%d", time.Now().UnixNano()))
+	service := newTestService(pool)
+
+	require.NoError(t, service.SetOrgFeatureFlag(ctx, orgID, "wiki", true, userID))
+	flags, err := service.ListOrgFeatureFlags(ctx, orgID)
+	require.NoError(t, err)
+	byKey := map[string]features.OrgFeatureFlag{}
+	for _, f := range flags {
+		byKey[f.Key] = f
+	}
+	require.Equal(t, features.OrgFeatureFlag{Key: "wiki", Enabled: true, Overridden: true, Default: false}, byKey["wiki"])
+	require.True(t, byKey["courses"].Default)
+
+	_, err = service.ListOrgFeatureFlags(ctx, "00000000-0000-0000-0000-000000000000")
+	require.ErrorIs(t, err, features.ErrOrgNotFound)
+	require.ErrorIs(t, service.SetOrgFeatureFlag(ctx, "not-a-uuid", "wiki", true, userID), features.ErrOrgNotFound)
+}

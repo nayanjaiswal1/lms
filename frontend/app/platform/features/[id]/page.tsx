@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
-import { apiGet } from "@/lib/server/api";
+import { apiGet, nullIfMissing } from "@/lib/server/api";
 import { OrgFeatureFlagRow, type OrgFeatureFlagData } from "@/app/platform/features/[id]/org-feature-flag-row";
 import { setOrgTierAction } from "@/app/platform/features/[id]/actions";
 import { TierSelector } from "@/components/shared/tier-selector";
 import { getPublicPricingTiers } from "@/lib/server/pricing";
 import ROUTES from "@/lib/routes";
 import type { AdminOrgSummary } from "@/lib/orgs/types";
+import type { FeatureGroupList } from "@/lib/feature-groups";
 import { PageHeader } from "@/components/shared/page-header";
 
 interface PageProps {
@@ -25,13 +26,15 @@ export const metadata: Metadata = {
 
 export default async function PlatformOrgFeaturesPage({ params }: PageProps) {
   const { id: orgId } = await params;
-  const [org, { flags }, orgTiers] = await Promise.all([
+  const [org, flagList, orgTiers, groups] = await Promise.all([
     fetchOrg(orgId),
-    apiGet<{ flags: OrgFeatureFlagData[] }>(`/api/admin/orgs/${orgId}/feature-flags`),
+    apiGet<{ flags: OrgFeatureFlagData[] }>(`/api/admin/orgs/${encodeURIComponent(orgId)}/feature-flags`).catch(nullIfMissing),
     getPublicPricingTiers("org"),
+    apiGet<FeatureGroupList>("/api/admin/feature-groups"),
   ]);
-
-  if (!org) notFound();
+  if (!org || !flagList) notFound();
+  const { flags } = flagList;
+  const inPreview = new Set(groups.items.flatMap((g) => g.features));
 
   return (
     <div className="page-container">
@@ -54,7 +57,7 @@ export default async function PlatformOrgFeaturesPage({ params }: PageProps) {
 
       <section className="mt-6 card-base p-6">
         {flags.map((flag) => (
-          <OrgFeatureFlagRow flag={flag} key={flag.key} orgId={orgId} />
+          <OrgFeatureFlagRow flag={flag} inPreview={inPreview.has(flag.key)} key={`${flag.key}:${flag.enabled}:${flag.default}`} orgId={orgId} />
         ))}
       </section>
     </div>
