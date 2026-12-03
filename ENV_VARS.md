@@ -111,6 +111,14 @@ with the provider in prod.
 that get real email even when `ENV=development`; every other address just
 logs to stdout (`DEV EMAIL: ...`).
 
+Delivery log (backend): every `email.send` job writes an `email_log` row (see
+/platform/email). `BREVO_WEBHOOK_SECRET` authenticates Brevo's delivery webhooks
+at `POST /api/webhooks/email/brevo`; in Brevo's transactional webhook settings
+add the header `Authorization: Bearer <secret>` and subscribe to delivered,
+hard/soft bounce, blocked, invalid and spam events. Unset, the endpoint answers
+503 and the log stays at "sent" (bounces are then not detected). SMTP sends have
+no provider webhooks, so those rows never advance past "sent".
+
 Resilience knobs (backend): `EMAIL_BREAKER_THRESHOLD` (5) / `EMAIL_BREAKER_COOLDOWN` (2m)
 pause all sends after that many consecutive transient/throttle failures (state in Redis,
 per-process if Redis is down); `EMAIL_THROTTLE_BACKOFF` (5m) is the minimum re-queue delay

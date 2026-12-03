@@ -26,10 +26,10 @@ type fakeSender struct {
 	err     error
 }
 
-func (f *fakeSender) Send(_ context.Context, _, subject, _ string, _ map[string]string) error {
+func (f *fakeSender) Send(_ context.Context, _, subject, _ string, _ map[string]string) (string, error) {
 	f.calls.Add(1)
 	f.subject = subject
-	return f.err
+	return "", f.err
 }
 
 func testCfg() *config.Config {
@@ -309,5 +309,45 @@ func TestInviteBulkRecordsPerInviteResult(t *testing.T) {
 		if err := pool.QueryRow(ctx, `SELECT email_status FROM org_invites WHERE org_id=$1 AND email=$2`, org, email).Scan(&st); err != nil || st != want {
 			t.Fatalf("%s: status=%q err=%v want %s", email, st, err, want)
 		}
+	}
+}
+
+// A suppressed address is logged as suppressed and never reaches the transport;
+// a delivered send is logged sent with the provider's message id.
+func TestEmailSuppressionAndDeliveryLog(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `INSERT INTO email_suppressions (email, reason) VALUES ('bounced@x.com', 'hard_bounce')`); err != nil {
+		t.Fatal(err)
+	}
+	logRow := func(jobID string) (status string, msgID *string) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, `SELECT status, provider_message_id FROM email_log WHERE job_id = $1`, jobID).Scan(&status, &msgID); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+
+	s := &fakeSender{}
+	h := newEmailHandler(testCfg(), s, pool)
+	job := emailJob(nil, notif("Bounced@x.com"))
+	job.ID = "job-suppressed"
+	if err := h.Handle(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	if s.calls.Load() != 0 {
+		t.Fatal("sent to a suppressed address")
+	}
+	if st, _ := logRow("job-suppressed"); st != "suppressed" {
+		t.Fatalf("log status = %s, want suppressed", st)
+	}
+
+	job = emailJob(nil, notif("ok@x.com"))
+	job.ID = "job-ok"
+	if err := h.Handle(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := logRow("job-ok"); st != "sent" || s.calls.Load() != 1 {
+		t.Fatalf("log status = %s calls = %d, want sent/1", st, s.calls.Load())
 	}
 }

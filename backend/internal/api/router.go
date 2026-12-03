@@ -26,6 +26,7 @@ import (
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/digest"
+	"github.com/mindforge/backend/internal/emaillog"
 	"github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/features"
@@ -81,10 +82,10 @@ import (
 	"github.com/mindforge/backend/internal/secrets"
 	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/sessions"
+	"github.com/mindforge/backend/internal/sitestatus"
 	"github.com/mindforge/backend/internal/skillgap"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/storage"
-	"github.com/mindforge/backend/internal/sitestatus"
 	"github.com/mindforge/backend/internal/systemdesign"
 	"github.com/mindforge/backend/internal/tasks"
 	"github.com/mindforge/backend/internal/tickets"
@@ -466,6 +467,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// never a session cookie.
 	mentoringRouter.RegisterPublicRoutes(r)
 
+	// Email provider delivery webhooks (Brevo) — authenticated by the shared
+	// secret header, never a session; moves email_log forward and suppresses bounces.
+	emaillog.NewWebhookHandler(emaillog.New(pool), cfg.BrevoWebhookSecret).RegisterPublicRoutes(r)
+
 	// One-click digest unsubscribe — the signed token in the link is the
 	// credential (mail clients POST it with no session).
 	digest.NewUnsubscribeHandler(pool, cfg.DigestUnsubscribeSecret).RegisterPublicRoutes(r)
@@ -707,6 +712,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 			mentoringRouter.Service, platformpayments.RefundFunc(sessionsRouter.Service.RefundPack), mentoringRouter.Service,
 			func(err error) bool { return errors.Is(err, mentoring.ErrNotReplayable) },
 		)).RegisterPlatformRoutes(r)
+
+		// Platform email — delivery log (resend failed), suppression list.
+		emaillog.NewRouter(pool, emaillog.New(pool)).RegisterPlatformRoutes(r)
 
 		// Platform audit log — the owner's read-only view of every staff mutation.
 		auditapi.New(pool).RegisterPlatformRoutes(r)
