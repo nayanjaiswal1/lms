@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Globe, Shield, ScrollText, Cpu, GitBranch, FlaskConical, BadgeCheck, Gauge,
+  LayoutDashboard, Globe, Shield, ScrollText, Cpu, GitBranch, FlaskConical, BadgeCheck, Gauge, Database,
   type LucideIcon,
 } from "lucide-react";
 import ROUTES from "@/lib/routes";
@@ -19,12 +19,14 @@ const { APPROVE } = PERMISSIONS.CONTENT;
 const { MANAGE_ORG, MANAGE_SECURITY, VIEW_AUDIT_LOG } = PERMISSIONS.ADMIN;
 
 // Domains, Authentication and Integrations decide who gets in and which
-// credentials the org holds, so only owners (MANAGE_SECURITY) see them.
+// credentials the org holds, and Data lets the org take everything out, so only
+// owners (MANAGE_SECURITY) see them.
 const ORG_SETTINGS_NAV: OrgSettingsNavItem[] = [
   { label: "Overview",       href: ROUTES.ORG_SETTINGS,              icon: LayoutDashboard, requiredPermission: MANAGE_ORG, exact: true },
   { label: "Domains",        href: ROUTES.ORG_SETTINGS_DOMAINS,      icon: Globe,           requiredPermission: MANAGE_SECURITY },
   { label: "Authentication", href: ROUTES.ORG_SETTINGS_AUTH,         icon: Shield,          requiredPermission: MANAGE_SECURITY },
   { label: "Integrations",   href: ROUTES.ORG_SETTINGS_INTEGRATIONS, icon: GitBranch,       requiredPermission: MANAGE_SECURITY },
+  { label: "Data & retention", href: ROUTES.ORG_SETTINGS_DATA,    icon: Database,        requiredPermission: MANAGE_SECURITY },
   { label: "Labs",           href: ROUTES.ORG_SETTINGS_LABS,         icon: FlaskConical,    requiredPermission: MANAGE_ORG },
   { label: "Usage",          href: ROUTES.ORG_SETTINGS_USAGE,       icon: Gauge,           requiredPermission: MANAGE_ORG },
   { label: "Content approval", href: ROUTES.ORG_SETTINGS_CONTENT_APPROVAL, icon: BadgeCheck, requiredPermission: APPROVE },

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Member } from "@/lib/orgs/types";
+import type { Member, OrgDataExport, OrgRetention } from "@/lib/orgs/types";
 import type { OrgUsage } from "@/lib/orgs/usage";
 import { fetchAllPages, type Page } from "@/lib/pagination";
 import type {
@@ -133,4 +133,13 @@ export async function getAssignmentOptions(): Promise<AssignmentOptions> {
 /** The signed-in learner's open assignments, soonest due first. */
 export async function getMyAssignments(): Promise<MyAssignment[]> {
   return apiGet<MyAssignment[]>("/api/me/assignments");
+}
+
+/** The org's most recent data exports, newest first. */
+export async function getOrgDataExports(): Promise<OrgDataExport[]> {
+  return apiGet<OrgDataExport[]>("/api/org/data/exports");
+}
+
+export async function getOrgRetention(): Promise<OrgRetention> {
+  return apiGet<OrgRetention>("/api/org/data/retention");
 }
