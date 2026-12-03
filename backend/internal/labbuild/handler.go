@@ -11,7 +11,7 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/courses"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/labauthor"
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/library"

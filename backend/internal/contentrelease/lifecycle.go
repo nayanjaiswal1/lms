@@ -13,7 +13,7 @@ import (
 
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
-	"github.com/mindforge/backend/internal/pagination"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 // softDeleteRemoved hides modules of the course that the manifest no longer

@@ -12,7 +12,7 @@ import (
 
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/notifications"
-	"github.com/mindforge/backend/internal/pagination"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 // MaxApprovalCommentBytes bounds an approval or rejection comment.

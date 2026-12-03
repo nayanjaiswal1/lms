@@ -11,7 +11,7 @@ import (
 
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/ratelimit"
-	"github.com/mindforge/backend/internal/secrets"
+	"github.com/nayanjaiswal1/kit/secrets"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testredis"
 )
@@ -19,7 +19,7 @@ import (
 func newMFAHandler(t *testing.T) (*Handler, string) {
 	t.Helper()
 	pool := testdb.New(t)
-	vault, err := secrets.New(&config.Config{EncryptionKey: "0123456789abcdef0123456789abcdef"})
+	vault, err := secrets.New("0123456789abcdef0123456789abcdef", "")
 	if err != nil {
 		t.Fatalf("vault: %v", err)
 	}

@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // A table is one file in the export. Every query takes the org id as $1 and

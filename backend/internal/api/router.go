@@ -39,7 +39,7 @@ import (
 	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/highlights"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/impersonation"
 	"github.com/mindforge/backend/internal/impersonation/impersonationapi"
 	"github.com/mindforge/backend/internal/interviewexp"
@@ -58,6 +58,7 @@ import (
 	"github.com/mindforge/backend/internal/messaging"
 	"github.com/mindforge/backend/internal/metrics"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	kitmw "github.com/nayanjaiswal1/kit/middleware"
 	"github.com/mindforge/backend/internal/mistakes"
 	"github.com/mindforge/backend/internal/moderation"
 	"github.com/mindforge/backend/internal/notifications"
@@ -87,7 +88,7 @@ import (
 	"github.com/mindforge/backend/internal/revisionplan"
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/scim"
-	"github.com/mindforge/backend/internal/secrets"
+	"github.com/nayanjaiswal1/kit/secrets"
 	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/sessions"
 	"github.com/mindforge/backend/internal/sitestatus"
@@ -121,7 +122,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	r.Use(apimiddleware.RealIP(cfg))
 	r.Use(apimiddleware.RedactRequestURI)
 	httputil.SetMaxJSONBody(cfg.MaxBodyBytes)
-	r.Use(apimiddleware.SecureHeaders, apimiddleware.MaxBody(cfg.MaxBodyBytes))
+	r.Use(kitmw.SecureHeaders, kitmw.MaxBody(cfg.MaxBodyBytes))
 	r.Use(chimiddleware.Logger)
 	// No global chimiddleware.Timeout: it force-writes a 504 the instant its
 	// deadline passes (see its own doc comment), which cut off
@@ -192,7 +193,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// Secrets vault — created once and shared by auth (MFA secrets), gitlab
 	// (credentials) and orgs (OIDC client secrets). cmd/server/main.go builds its
 	// own instance for background jobs the same way.
-	secretsVault, err := secrets.New(cfg)
+	secretsVault, err := secrets.New(cfg.EncryptionKey, cfg.EncryptionKeyPrevious)
 	if err != nil {
 		slog.Error("api: secrets vault init failed", "error", err)
 		os.Exit(1)
@@ -389,14 +390,14 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	// Browser crash reports from the error boundaries: public (errors happen
 	// signed out too), no CSRF, body capped, per-IP limited above.
-	r.With(apimiddleware.MaxBody(clienterrors.MaxBodyBytes)).Post("/api/client-errors",
+	r.With(kitmw.MaxBody(clienterrors.MaxBodyBytes)).Post("/api/client-errors",
 		clienterrors.NewHandler(opsalert.NewService(pool, notifications.NewService(pool, jobsRegistry)), ratelimit.New(rdb)).Submit)
 
 	// Public auth routes — no auth, no CSRF. Rate-limited per client IP to blunt
 	// credential stuffing, token brute force, and email-trigger abuse.
 	r.Route("/api/auth", func(r chi.Router) {
 		r.Use(apimiddleware.RateLimit(rdb, cfg.AuthRateLimitMax, cfg.AuthRateLimitWindow))
-		r.Use(apimiddleware.RequireJSON, apimiddleware.MaxBody(cfg.AuthMaxBodyBytes))
+		r.Use(kitmw.RequireJSON, kitmw.MaxBody(cfg.AuthMaxBodyBytes))
 
 		captcha := apimiddleware.RequireCaptcha(cfg)
 		r.With(captcha).Post("/register", authHandler.HandleRegister)

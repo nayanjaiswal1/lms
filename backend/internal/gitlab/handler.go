@@ -3,7 +3,7 @@ package gitlab
 import (
 	"net/http"
 
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // Handler exposes the gitlab domain over HTTP. It owns the service.

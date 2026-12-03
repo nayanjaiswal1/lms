@@ -13,7 +13,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
-	"github.com/mindforge/backend/internal/secrets"
+	"github.com/nayanjaiswal1/kit/secrets"
 	"github.com/mindforge/backend/internal/testdb"
 )
 
@@ -38,7 +38,7 @@ func (noopJobHandler) Handle(context.Context, jobs.Job) error { return nil }
 // every other env var config.Load's startup validation demands.
 func testVault(t *testing.T) *secrets.Vault {
 	t.Helper()
-	v, err := secrets.New(&config.Config{EncryptionKey: "gitlab-webhook-test-key-32-bytes-min"})
+	v, err := secrets.New("gitlab-webhook-test-key-32-bytes-min", "")
 	if err != nil {
 		t.Fatalf("build vault: %v", err)
 	}

@@ -16,12 +16,12 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/orgpolicy"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
-	"github.com/mindforge/backend/internal/pagination"
-	"github.com/mindforge/backend/internal/secrets"
+	"github.com/nayanjaiswal1/kit/pagination"
+	"github.com/nayanjaiswal1/kit/secrets"
 	"github.com/mindforge/backend/internal/session"
 )
 

@@ -14,7 +14,7 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/netguard"
 	"github.com/mindforge/backend/internal/notifications"
-	"github.com/mindforge/backend/internal/secrets"
+	"github.com/nayanjaiswal1/kit/secrets"
 )
 
 // Service is the gitlab domain's business logic layer. Batch 1 covered

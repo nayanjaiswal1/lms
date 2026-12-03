@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // WeakSpot is one recurring kind of mistake, however many times and wherever

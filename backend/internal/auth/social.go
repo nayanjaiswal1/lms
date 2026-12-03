@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/authz/sysrole"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/platformsettings"
 	"github.com/mindforge/backend/internal/session"
 	"golang.org/x/oauth2"

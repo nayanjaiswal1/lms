@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // maxBundleCourses caps one bundle's course list — a bundle is a curated

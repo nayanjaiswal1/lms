@@ -9,7 +9,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	ent "github.com/mindforge/backend/internal/entitlements"
-	"github.com/mindforge/backend/internal/pagination"
+	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
 )

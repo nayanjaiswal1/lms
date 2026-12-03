@@ -14,7 +14,7 @@ import (
 
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
-	"github.com/mindforge/backend/internal/pagination"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 // jobWorkspaceProjectInviteEmail must stay in sync with

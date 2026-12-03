@@ -16,7 +16,7 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/coupons"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/orgstorage"
 	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/validate"

@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // readyHandler answers 503 while ping (the database) fails.

@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // ReportMentor lets any authenticated user file a complaint against a mentor.

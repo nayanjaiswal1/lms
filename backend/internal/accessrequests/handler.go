@@ -11,8 +11,9 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/config"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	kitmw "github.com/nayanjaiswal1/kit/middleware"
 	"github.com/mindforge/backend/internal/platformsettings"
 )
 
@@ -38,7 +39,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config) *Router {
 // per-IP public rate limit, captcha guards it like /register, and the small
 // auth body cap applies because the caller is anonymous.
 func (rt *Router) RegisterPublicRoutes(r chi.Router) {
-	r.With(apimiddleware.MaxBody(rt.cfg.AuthMaxBodyBytes), apimiddleware.RequireCaptcha(rt.cfg)).Post("/api/public/access-requests", rt.submit)
+	r.With(kitmw.MaxBody(rt.cfg.AuthMaxBodyBytes), apimiddleware.RequireCaptcha(rt.cfg)).Post("/api/public/access-requests", rt.submit)
 	r.Get("/api/public/signup-mode", rt.getSignupMode)
 }
 

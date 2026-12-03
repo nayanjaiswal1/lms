@@ -8,7 +8,7 @@ import (
 	"slices"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // Feature/notification keys behind the enrollment prompt. The nightly recap is

@@ -6,7 +6,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // webhookEnvelope is the minimal subset every GitLab project-hook payload

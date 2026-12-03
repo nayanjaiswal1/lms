@@ -19,7 +19,7 @@ import (
 	"unicode/utf8"
 
 	chimw "github.com/go-chi/chi/v5/middleware"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/opsalert"
 )

@@ -5,7 +5,7 @@ import (
 	"regexp"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // maxTranslationBodyLength matches the practical ceiling of an authored

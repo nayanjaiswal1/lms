@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mindforge/backend/internal/pagination"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 // service_comments.go — question-thread and item-thread comments

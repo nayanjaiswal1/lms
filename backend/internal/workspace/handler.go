@@ -6,7 +6,7 @@ import (
 	"strconv"
 
 	"github.com/mindforge/backend/internal/config"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/ratelimit"
 )
 

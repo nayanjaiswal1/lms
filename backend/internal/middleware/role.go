@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool" //nolint:staticcheck // shared pool type
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // Org-level roles, mirrored from the org_members.role CHECK constraint.

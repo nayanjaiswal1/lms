@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // maxReviewCommentRunes bounds the optional written review.
