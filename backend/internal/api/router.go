@@ -62,6 +62,7 @@ import (
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/onboarding"
 	"github.com/mindforge/backend/internal/opsalert"
+	"github.com/mindforge/backend/internal/orgdata"
 	"github.com/mindforge/backend/internal/orgreports"
 	"github.com/mindforge/backend/internal/orgpolicy"
 	"github.com/mindforge/backend/internal/orgs"
@@ -597,6 +598,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Orgs — multi-tenant org management, members, invites, domains, onboarding.
 		orgsHandler.RegisterRoutes(r, authzHandler.Service())
 		orgstorage.RegisterRoutes(r, storageLedger, authzHandler.Service())
+
+		// Org data export (owner-only zip built by a job, expiring download) and history retention.
+		orgdata.NewHandler(orgdata.NewService(pool, labsPrivateStore, jobsRegistry)).RegisterRoutes(r, authzHandler.Service())
 
 		// Org learner reports — progress table, CSV export, course funnel.
 		orgreports.NewHandler(orgreports.NewService(pool), ratelimit.New(rdb)).RegisterRoutes(r, authzHandler.Service())

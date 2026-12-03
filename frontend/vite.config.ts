@@ -567,7 +567,8 @@ export default defineConfig({
       {
         // account-actions: the switch response sets session cookies and its body feeds resolveLoginDestination, so the raw Response is needed.
         // org-reports/export, org-assignments/export: the response is a streamed text/csv download, not a JSON envelope.
-        files: ["app/api/tasks/**", "app/api/org-reports/**", "app/api/org-assignments/**", "lib/workspace/phase5-actions.ts", "app/actions/account-actions.ts"],
+        // org-data: the response is a streamed application/zip download, not a JSON envelope.
+        files: ["app/api/tasks/**", "app/api/org-reports/**", "app/api/org-assignments/**", "app/api/org-data/**", "lib/workspace/phase5-actions.ts", "app/actions/account-actions.ts"],
         rules: {
           "no-restricted-imports": "off",
         },
