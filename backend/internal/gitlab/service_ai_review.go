@@ -98,6 +98,7 @@ func (s *Service) ReviewMergeRequest(ctx context.Context, mrRowID string) error 
 	}
 
 	resp, err := s.aiProvider.Complete(ctx, ai.CompletionRequest{
+		Feature:      "gitlab.ReviewMergeRequest",
 		SystemPrompt: ai.MRCodeReviewSystemPrompt,
 		UserPrompt:   diffText,
 		MaxTokens:    600,

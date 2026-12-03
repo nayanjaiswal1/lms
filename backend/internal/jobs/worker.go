@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/metrics"
 	"github.com/redis/go-redis/v9"
@@ -300,5 +301,9 @@ func runHandler(ctx context.Context, handler Handler, job Job) (err error) {
 			err = fmt.Errorf("panic: %v", r)
 		}
 	}()
+	if job.OrgID != nil {
+		// LLM calls the handler makes count against the job's org (usage + budget).
+		ctx = ai.WithOrg(ctx, *job.OrgID)
+	}
 	return handler.Handle(ctx, job)
 }

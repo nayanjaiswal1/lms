@@ -436,6 +436,11 @@ type Config struct {
 	DigestUserMonthlyBudgetUSD   float64
 	DigestGlobalMonthlyBudgetUSD float64
 
+	// LLMPrices is a JSON object of per-model list prices in USD per million
+	// tokens, {"<model prefix>": {"input": 3, "output": 15}}; a model not listed
+	// is priced at LLMCostInputPerMTok / LLMCostOutputPerMTok. See aiusage.ParsePrices.
+	LLMPrices string
+
 	// AI evaluation worker pool (subjective question grading).
 	EvalWorkerCount int
 	EvalMaxRetries  int
@@ -472,6 +477,11 @@ type Config struct {
 	RetentionMCPActionDays        int
 	RetentionMCPConnectionDays    int
 	RetentionPublicCandidatesDays int
+
+	// Raw per-call AI usage rows are purged after RetentionAIUsageRawDays; the
+	// daily rollup after RetentionAIUsageDailyDays.
+	RetentionAIUsageRawDays   int
+	RetentionAIUsageDailyDays int
 
 	// Payments (course purchases). Each gateway is independently optional —
 	// payments.Registry.FromConfig registers only the ones with a secret
@@ -740,6 +750,7 @@ func Load() *Config {
 
 	cfg.LLMCostInputPerMTok = getEnvFloat("LLM_COST_INPUT_PER_MTOK", 0.30)
 	cfg.LLMCostOutputPerMTok = getEnvFloat("LLM_COST_OUTPUT_PER_MTOK", 2.50)
+	cfg.LLMPrices = os.Getenv("LLM_PRICES")
 	cfg.DigestUserMonthlyBudgetUSD = getEnvFloat("DIGEST_USER_MONTHLY_BUDGET_USD", 0.50)
 	cfg.DigestGlobalMonthlyBudgetUSD = getEnvFloat("DIGEST_GLOBAL_MONTHLY_BUDGET_USD", 50.00)
 
@@ -767,6 +778,8 @@ func Load() *Config {
 	cfg.RetentionAttemptEventsDays = getEnvInt("RETENTION_ATTEMPT_EVENTS_DAYS", 730)
 	cfg.RetentionXPEventsDays = getEnvInt("RETENTION_XP_EVENTS_DAYS", 730)
 	cfg.RetentionLabAIDays = getEnvInt("RETENTION_LAB_AI_DAYS", 180)
+	cfg.RetentionAIUsageRawDays = getEnvInt("RETENTION_AI_USAGE_RAW_DAYS", 30)
+	cfg.RetentionAIUsageDailyDays = getEnvInt("RETENTION_AI_USAGE_DAILY_DAYS", 730)
 	cfg.RetentionMCPActionDays = getEnvInt("RETENTION_MCP_ACTION_DAYS", 180)
 	cfg.RetentionMCPConnectionDays = getEnvInt("RETENTION_MCP_CONNECTION_DAYS", 90)
 	cfg.RetentionPublicCandidatesDays = getEnvInt("RETENTION_PUBLIC_CANDIDATES_DAYS", 180)

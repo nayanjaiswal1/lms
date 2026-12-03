@@ -18,7 +18,7 @@ func LLMQuotaContext(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		ctx, trip := ai.WithQuotaUser(r.Context(), claims.UserID)
+		ctx, trip := ai.WithQuotaUser(ai.WithOrg(r.Context(), claims.OrgID), claims.UserID)
 		next.ServeHTTP(&quotaWriter{ResponseWriter: w, trip: trip}, r.WithContext(ctx))
 	})
 }
@@ -30,7 +30,13 @@ type quotaWriter struct {
 
 func (q *quotaWriter) WriteHeader(code int) {
 	if code >= http.StatusInternalServerError && q.trip.Tripped() {
-		q.Header().Set("Retry-After", "3600")
+		if q.trip.BudgetTripped() {
+			// The org's monthly AI budget is spent; waiting an hour will not help.
+			q.Header().Set("X-AI-Limit", "org_budget")
+		} else {
+			q.Header().Set("Retry-After", "3600")
+			q.Header().Set("X-AI-Limit", "user_quota")
+		}
 		code = http.StatusTooManyRequests
 	}
 	q.ResponseWriter.WriteHeader(code)

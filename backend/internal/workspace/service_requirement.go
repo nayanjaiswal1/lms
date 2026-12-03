@@ -199,6 +199,7 @@ func (s *Service) RequirementGaps(ctx context.Context, pc *ProjectCtx) (*Require
 	}
 
 	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+		Feature:      "workspace.RequirementGaps",
 		SystemPrompt: ai.WorkspaceRequirementGapsSystemPrompt,
 		UserPrompt:   b.String(),
 		MaxTokens:    600,

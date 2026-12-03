@@ -100,7 +100,7 @@ func (rt *Router) requireMCPAuth(next http.HandlerFunc) http.HandlerFunc {
 			OrgID: conn.OrgID, UserID: conn.UserID, ConnectionID: conn.ID, Scopes: scopeSet,
 		})
 		// AI calls made by tools spend the caller's quota, as on the web API.
-		ctx, _ = ai.WithQuotaUser(ctx, conn.UserID)
+		ctx, _ = ai.WithQuotaUser(ai.WithOrg(ctx, conn.OrgID), conn.UserID)
 		next(w, r.WithContext(ctx))
 	}
 }

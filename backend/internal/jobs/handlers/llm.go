@@ -344,6 +344,7 @@ func (h *LLMHandler) handleInterviewReview(ctx context.Context, job jobs.Job, p 
 		questionText, ai.SanitizeAnswer(userAnswer))
 
 	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
+		Feature:      "handlers.handleInterviewReview",
 		SystemPrompt: ai.InterviewReviewSystemPrompt,
 		UserPrompt:   userPrompt,
 		MaxTokens:    1024,
@@ -443,6 +444,7 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 	defer cancel()
 
 	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
+		Feature:      "handlers.handleRoadmapGenerate",
 		SystemPrompt: ai.RoadmapSystemPrompt,
 		UserPrompt:   buildRoadmapPrompt(rm),
 		MaxTokens:    4096,
@@ -529,6 +531,7 @@ func (h *LLMHandler) handleRevisionPlanGenerate(ctx context.Context, job jobs.Jo
 	defer cancel()
 
 	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
+		Feature:      "handlers.handleRevisionPlanGenerate",
 		SystemPrompt: ai.RevisionPlanSystemPrompt,
 		UserPrompt:   revisionplan.BuildPrompt(signals),
 		MaxTokens:    2048,
@@ -625,6 +628,7 @@ func (h *LLMHandler) handleAnnotationCardGenerate(ctx context.Context, p LLMPayl
 	defer cancel()
 
 	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
+		Feature:      "handlers.handleAnnotationCardGenerate",
 		SystemPrompt: systemPrompt,
 		UserPrompt:   userPrompt,
 		MaxTokens:    512,

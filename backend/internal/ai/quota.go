@@ -20,10 +20,18 @@ type Allower interface {
 // QuotaTrip records, per request, that the quota rejected an LLM call, so the
 // HTTP layer can answer 429 whatever error the calling handler chose to
 // surface.
-type QuotaTrip struct{ tripped atomic.Bool }
+type QuotaTrip struct {
+	tripped atomic.Bool
+	budget  atomic.Bool
+}
 
-// Tripped reports whether a call in this request was rejected by the quota.
+// Tripped reports whether a call in this request was rejected by the per-user
+// quota or the org's monthly budget.
 func (t *QuotaTrip) Tripped() bool { return t.tripped.Load() }
+
+// BudgetTripped reports whether the rejection was the org's monthly budget
+// (as opposed to the user's call quota), so the client can say which.
+func (t *QuotaTrip) BudgetTripped() bool { return t.budget.Load() }
 
 type quotaCtxKey struct{}
 

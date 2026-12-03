@@ -13,6 +13,7 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/mindforge/backend/db"
 	"github.com/mindforge/backend/internal/ai"
+	"github.com/mindforge/backend/internal/aiusage"
 	"github.com/mindforge/backend/internal/api"
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/captures"
@@ -128,9 +129,15 @@ func main() {
 	slog.Info("minio private bundle storage ready")
 
 	// ─── AI Provider ─────────────────────────────────────────────────────────
-	aiProvider := ai.LLMProvider(ai.NewQuotaProvider(
+	aiPrices, err := aiusage.ParsePrices(cfg.LLMPrices, aiusage.Price{Input: cfg.LLMCostInputPerMTok, Output: cfg.LLMCostOutputPerMTok})
+	if err != nil {
+		fatal("ai: invalid LLM_PRICES", err)
+	}
+	aiUsage := aiusage.NewRecorder(pool, aiPrices, nil) // budget alerts are wired once opsalert exists, below
+	// Usage wraps the quota so a call the quota rejects is still recorded as a quota hit.
+	aiProvider := ai.LLMProvider(ai.NewUsageProvider(ai.NewQuotaProvider(
 		ai.NewProvider(cfg.LLMProvider, cfg.LLMAPIKey, cfg.LLMModel, cfg.LLMBaseURL),
-		ratelimit.New(rdb), cfg.LLMUserMaxPerHour, cfg.LLMUserMaxPerDay))
+		ratelimit.New(rdb), cfg.LLMUserMaxPerHour, cfg.LLMUserMaxPerDay), aiUsage, cfg.LLMProvider, cfg.LLMModel))
 	slog.Info("ai provider configured", "provider", cfg.LLMProvider, "available", aiProvider.Available())
 	embedder := ai.NewEmbedder(cfg.EmbedBaseURL, cfg.EmbedAPIKey, cfg.EmbedModel, cfg.EmbedDims)
 	slog.Info("embedder configured", "enabled", embedder != nil, "model", cfg.EmbedModel)
@@ -317,6 +324,7 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerGitlabHandoff, handlers.NewGitlabHandoffHandler(gitlabSvcForJobs))
 	jobsRegistry.Register(handlers.HandlerGitlabAIReviewMR, handlers.NewGitlabAIReviewMRHandler(gitlabSvcForJobs))
 	opsAlertSvc := opsalert.NewService(pool, notificationsSvcForJobs)
+	aiUsage.SetAlerts(opsAlertSvc)
 	jobsRegistry.OnAnyDead(opsAlertSvc.OnJobDead)
 	jobsRegistry.Register(handlers.HandlerOpsHealth, handlers.NewOpsHealthHandler(pool, cfg, opsAlertSvc))
 	jobsRegistry.Register(handlers.HandlerOpsDigest, handlers.NewOpsDigestHandler(pool, opsAlertSvc))

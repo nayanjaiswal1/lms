@@ -198,6 +198,8 @@ const ROUTES = {
   PLATFORM_PAYMENTS: "/platform/payments",
   PLATFORM_PAYMENTS_WEBHOOKS: "/platform/payments/webhooks",
   PLATFORM_PAYMENTS_REVENUE: "/platform/payments/revenue",
+  PLATFORM_AI_USAGE: "/platform/ai-usage",
+  PLATFORM_AI_USAGE_ORGS: "/platform/ai-usage/orgs",
   PLATFORM_EMAIL: "/platform/email",
   PLATFORM_EMAIL_SUPPRESSIONS: "/platform/email/suppressions",
   PLATFORM_CHANGE_REQUESTS: "/platform/change-requests",

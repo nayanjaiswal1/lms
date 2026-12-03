@@ -103,6 +103,7 @@ func GenerateOutline(ctx context.Context, provider LLMProvider, p OutlineParams)
 		UserPrompt:   OutlineUserPrompt(normalized),
 		MaxTokens:    outlineMaxTokens,
 		JSONMode:     true,
+		Feature:      "ai.GenerateOutline",
 	})
 	if err != nil {
 		return CourseOutline{}, "", fmt.Errorf("ai.GenerateOutline: %w", err)
