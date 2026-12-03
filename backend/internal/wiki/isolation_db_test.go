@@ -113,7 +113,7 @@ func TestWiki_TemplateTenantIsolation(t *testing.T) {
 	}
 }
 
-// Search and similarity only see the spaces the caller is allowed to read.
+// Search only sees the spaces the caller is allowed to read.
 func TestWiki_SearchRespectsSpaceList(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -142,8 +142,5 @@ func TestWiki_SearchRespectsSpaceList(t *testing.T) {
 	}
 	if got, err := repo.Search(ctx, org, []string{space.ID}, "zebracorn", nil); err != nil || len(got) != 1 {
 		t.Fatalf("Search with readable space = %d err=%v, want 1", len(got), err)
-	}
-	if got, err := repo.FindSimilarPages(ctx, org, []string{}, true, nil, "Zebracorn plan zebracorn secret", 0.1, 5); err != nil || len(got) != 0 {
-		t.Fatalf("FindSimilarPages with no readable spaces = %d err=%v, want 0", len(got), err)
 	}
 }

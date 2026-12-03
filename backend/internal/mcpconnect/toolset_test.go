@@ -18,7 +18,6 @@ var pinnedTools = []string{
 	"list_journal_entries",
 	"list_habits",
 	"get_interview_prep: plan=get_interview_prep_plan round=get_interview_prep_round",
-	"get_system_design: attempt=get_system_design_attempt chat=list_system_design_chat",
 	"get_wiki: spaces=get_wiki_space search=search_wiki page=get_wiki_page graph=get_wiki_knowledge_graph",
 	"record_knowledge",
 	"log_mistake",
@@ -33,9 +32,8 @@ var pinnedTools = []string{
 	"save_journal: entry=save_journal_entry study_day=log_study_day",
 	"track_habits: habit=save_habit check=set_habit_completion",
 	"run_interview_prep: create=create_interview_prep_plan answer=submit_interview_prep_round_answer code=submit_interview_prep_coding_item",
-	"run_system_design: create=create_system_design_attempt scene=save_system_design_scene feedback=generate_system_design_feedback chat=send_system_design_chat_message",
-	"save_wiki: page=save_wiki_page move=move_wiki_page",
-	"delete: calendar_event=delete_calendar_event journal_entry=delete_journal_entry habit=delete_habit habit_check=clear_habit_completion path=delete_path path_items=delete_path_items",
+	"delete: calendar_event=delete_calendar_event journal_entry=delete_journal_entry habit=delete_habit habit_check=clear_habit_completion",
+	"delete_paths: path=delete_path items=delete_path_items",
 }
 
 func TestToolSpecsPinned(t *testing.T) {
@@ -133,9 +131,9 @@ func TestResolveOp(t *testing.T) {
 			t.Errorf("action %v: err = %v, want the valid actions listed", bad[actionArg], err)
 		}
 	}
-	// Clients holding a tool list from before grouping still call operations by name.
-	if op, err := resolveOp("delete_path_items", map[string]any{}); err != nil || !op.Destructive {
-		t.Errorf("legacy delete_path_items = %+v, %v", op.Name, err)
+	// A grouped operation is not callable by its own name.
+	if _, err := resolveOp("delete_path_items", map[string]any{}); err == nil {
+		t.Error("retired name delete_path_items must be unknown")
 	}
 	if _, err := resolveOp("no_such_tool", nil); err == nil {
 		t.Error("unknown tool must error")
@@ -168,10 +166,10 @@ func TestToolDefinitionAnnotations(t *testing.T) {
 
 // A shared argument must not show one action the other action rules.
 func TestGroupArgumentDescriptionsAreLabelled(t *testing.T) {
-	s, _ := findSpec("save_wiki")
+	s, _ := findSpec("track_habits")
 	props, _ := s.definition(s.actions())["inputSchema"].(map[string]any)["properties"].(map[string]any)
-	got, _ := props["parent_id"].(map[string]any)["description"].(string)
-	if !strings.Contains(got, "page: Create only") || !strings.Contains(got, "| move: ") {
-		t.Errorf("parent_id description = %q", got)
+	got, _ := props["habit_id"].(map[string]any)["description"].(string)
+	if !strings.HasPrefix(got, "habit: Omit to create") {
+		t.Errorf("habit_id description = %q", got)
 	}
 }

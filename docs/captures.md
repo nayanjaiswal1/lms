@@ -25,6 +25,7 @@ extract (internal/captures/extract.go):
           as a vision input (no OCR binary; both configured providers, Anthropic and
           Gemini, read images natively — see ai.CompletionRequest.Image)
   pdf   → pdftotext (poppler-utils, shelled out, already in the backend image)
+          text past 5 MB is dropped (maxExtractBytes; same helper serves resume import)
   link  → fetched through the same SSRF-guarded transport internal/gitlab uses for
           admin-configured URLs (internal/netguard.GuardedTransport), then a minimal
           dependency-free HTML text/title walk (golang.org/x/net/html)

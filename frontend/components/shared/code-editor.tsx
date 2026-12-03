@@ -2,7 +2,7 @@
 
 import React, { useState } from "react"
 import dynamic from "next/dynamic"
-import type { OnMount } from "@monaco-editor/react"
+import type { BeforeMount, OnMount } from "@monaco-editor/react"
 import { useTheme } from "next-themes"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
@@ -25,6 +25,30 @@ const MonacoEditor = dynamic(
   },
 )
 
+// Catppuccin Mocha on the --code-bg surface (#1E1E2E).
+const defineMocha: BeforeMount = (monaco) => {
+  monaco.editor.defineTheme("catppuccin-mocha", {
+    base: "vs-dark",
+    inherit: true,
+    rules: [
+      { token: "comment", foreground: "9399b2", fontStyle: "italic" },
+      { token: "keyword", foreground: "cba6f7" },
+      { token: "string", foreground: "a6e3a1" },
+      { token: "number", foreground: "fab387" },
+      { token: "type", foreground: "f9e2af" },
+      { token: "delimiter", foreground: "9399b2" },
+      { token: "identifier", foreground: "cdd6f4" },
+    ],
+    colors: {
+      "editor.background": "#1e1e2e",
+      "editor.foreground": "#cdd6f4",
+      "editorLineNumber.foreground": "#7f849c",
+      "editor.lineHighlightBackground": "#313244",
+      "editor.selectionBackground": "#45475a",
+    },
+  })
+}
+
 export type CodeEditorInstance = Parameters<OnMount>[0]
 
 interface CodeEditorProps {
@@ -39,6 +63,8 @@ interface CodeEditorProps {
   minimap?: boolean
   className?: string
   onReady?: (editor: CodeEditorInstance) => void
+  /** Always use the dark Catppuccin theme (lesson code blocks sit on a dark surface in both themes). */
+  forceDark?: boolean
 }
 
 interface BoundaryState {
@@ -78,6 +104,7 @@ export function CodeEditor({
   minimap = false,
   className,
   onReady,
+  forceDark = false,
 }: CodeEditorProps) {
   // Monaco is client-only (ssr: false), so resolvedTheme is always settled
   // by the time the editor paints — no light/dark flash.
@@ -142,7 +169,8 @@ export function CodeEditor({
             // makes Monaco attach them to <body> with fixed positioning instead.
             fixedOverflowWidgets: true,
           }}
-          theme={resolvedTheme === "light" ? "light" : "vs-dark"}
+          theme={forceDark ? "catppuccin-mocha" : resolvedTheme === "light" ? "light" : "vs-dark"}
+          beforeMount={defineMocha}
           defaultValue={value}
           onChange={sync.handleChange}
           onMount={(editor) => {

@@ -3,6 +3,7 @@ package learnhub
 import (
 	"context"
 	"fmt"
+	"github.com/mindforge/backend/internal/usertz"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -91,7 +92,7 @@ SELECT
 
 	(SELECT COUNT(*) FROM learning_annotations WHERE user_id = $1 AND annotation_type = 'highlight' AND saved_for_revision = TRUE),
 
-	(SELECT COUNT(*) FROM srs_items WHERE user_id = $1 AND subject_type = 'card' AND due_at::date <= CURRENT_DATE),
+	(SELECT COUNT(*) FROM srs_items WHERE user_id = $1 AND subject_type = 'card' AND due_at::date <= $3::date),
 
 	COALESCE((SELECT SUM(item_count) FROM path_counts), 0),
 	COALESCE((SELECT SUM(solved_count) FROM path_counts), 0),
@@ -104,7 +105,11 @@ SELECT
 // the domain endpoint it replaces.
 func (r *Repo) GetStats(ctx context.Context, userID, orgID string) (Stats, error) {
 	var s Stats
-	err := r.pool.QueryRow(ctx, statsQuery, userID, orgID).Scan(
+	today, err := usertz.Today(ctx, r.pool, userID)
+	if err != nil {
+		return s, fmt.Errorf("learnhub: get stats: %w", err)
+	}
+	err = r.pool.QueryRow(ctx, statsQuery, userID, orgID, today).Scan(
 		&s.EnrollmentCount,
 		&s.HasRoadmap, &s.RoadmapModuleCount, &s.RoadmapCompletedCount,
 		&s.PrepPlanCount,

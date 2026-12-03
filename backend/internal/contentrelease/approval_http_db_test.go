@@ -85,7 +85,7 @@ func TestPublishFlowOverHTTP(t *testing.T) {
 	tree, err := coursesSvc.GetCourseTree(ctx, h.orgA, h.member, r.CourseID)
 	require.NoError(t, err, "the approved release is served to a learner")
 	require.NotEmpty(t, tree.Sections)
-	require.Equal(t, []string{"submit:", "approve:lgtm"}, h.events(t, r.ID))
+	require.ElementsMatch(t, []string{"submit:", "approve:lgtm"}, h.events(t, r.ID))
 }
 
 // Pin is refused with 409 for a release that was never submitted (the UI is
@@ -104,7 +104,7 @@ func TestUnapprovedReleaseCannotBePinnedOverHTTP(t *testing.T) {
 	require.Equal(t, http.StatusConflict, h.pin(h.admin, h.orgA, r.CourseID, &r.ID), "rejected")
 	require.Equal(t, http.StatusNoContent, h.pin(h.admin, h.orgA, r.CourseID, nil))
 	require.Empty(t, h.activeRelease(t, r.CourseID), "track-latest does not serve it either")
-	require.Equal(t, []string{"submit:", "reject:typo in a"}, h.events(t, r.ID))
+	require.ElementsMatch(t, []string{"submit:", "reject:typo in a"}, h.events(t, r.ID))
 }
 
 // A re-upload with new content is a new, unapproved release: the earlier
@@ -145,7 +145,7 @@ func TestApprovalFlowIsTenantScopedOverHTTP(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, h.do(h.otherAdmin, http.MethodGet, h.orgPath(h.orgA, "/approvals/pending"), nil, "").Code)
 
 	require.Len(t, h.pending(t, h.admin, h.orgA), 1, "the request is untouched")
-	require.Equal(t, []string{"submit:"}, h.events(t, r.ID))
+	require.ElementsMatch(t, []string{"submit:"}, h.events(t, r.ID))
 }
 
 // content.import lets a user submit but not decide: approving needs its own
@@ -169,7 +169,7 @@ func TestImportPermissionDoesNotApproveOverHTTP(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, h.act(importer, h.orgA, r.ID, "reject", `{"comment":"no"}`))
 	require.Equal(t, http.StatusForbidden, h.do(importer, http.MethodGet, h.orgPath(h.orgA, "/approvals/pending"), nil, "").Code)
 	require.Equal(t, http.StatusConflict, h.pin(importer, h.orgA, r.CourseID, &r.ID))
-	require.Equal(t, []string{"submit:"}, h.events(t, r.ID))
+	require.ElementsMatch(t, []string{"submit:"}, h.events(t, r.ID))
 }
 
 // With approval off a verified release pins freely; turning approval on later

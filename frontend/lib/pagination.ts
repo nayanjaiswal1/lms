@@ -11,6 +11,14 @@ export function entriesToPage<T>(envelope: { entries?: T[] | null; next_cursor?:
   return { items: envelope.entries ?? [], next_cursor: envelope.next_cursor };
 }
 
+/** Page size of the limit/offset lists below. */
+export const OFFSET_PAGE_SIZE = 100;
+
+/** Puts one limit/offset response into the Page shape; the cursor is the next offset. */
+export function offsetPage<T>(items: T[], offset = 0): Page<T> {
+  return { items, next_cursor: items.length === OFFSET_PAGE_SIZE ? String(offset + items.length) : undefined };
+}
+
 /** Backend pagination.MaxLimit — the largest page one request can ask for. */
 const MAX_PAGE_LIMIT = 200;
 

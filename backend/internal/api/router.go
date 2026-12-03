@@ -18,6 +18,7 @@ import (
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/certificates"
+	"github.com/mindforge/backend/internal/clienterrors"
 	"github.com/mindforge/backend/internal/codingpractice"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/contentrelease"
@@ -59,7 +60,10 @@ import (
 	"github.com/mindforge/backend/internal/pagevisits"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/payments"
+	"github.com/mindforge/backend/internal/platformaudit/auditapi"
+	"github.com/mindforge/backend/internal/platformoverview"
 	"github.com/mindforge/backend/internal/platformstaff"
+	"github.com/mindforge/backend/internal/platformusers"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/presence"
 	"github.com/mindforge/backend/internal/pricing"
@@ -92,6 +96,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	r := chi.NewRouter()
 
 	// ─── Global middleware ────────────────────────────────────────────────────
+	// First, so the Recoverer and access log lines carry the request id too.
+	r.Use(apimiddleware.RequestID)
 	r.Use(chimiddleware.Recoverer)
 	// Not chimiddleware.RealIP: that one believes X-Forwarded-For from any
 	// caller, which lets a client directly reaching this service forge a fresh
@@ -121,7 +127,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		{Prefix: "/oauth/register", Bucket: "oauth-register", Max: cfg.OAuthRegisterRateLimitMax, Window: cfg.OAuthRegisterRateLimitWindow},
 		{Prefix: "/oauth/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/mcp/public", Bucket: "mcp-public", Max: cfg.PublicMCPRateLimitMax, Window: cfg.PublicRateLimitWindow},
-		{Prefix: "/mcp", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
+		// Shared by everyone behind one AI vendor's addresses; the tight limit is per connection (mcpconnect).
+		{Prefix: "/mcp", Bucket: "mcp", Max: cfg.PublicRateLimitMax * 10, Window: cfg.PublicRateLimitWindow},
+		{Prefix: "/api/client-errors", Bucket: "client-errors", Max: cfg.PublicRateLimitMax / 4, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/p/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/public/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/calendar/events.ics", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
@@ -140,6 +148,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	}
 	// Bare path for k8s probes (backend.yaml), which hit the pod directly, bypassing the gateway.
 	r.Get("/health", healthHandler)
+	// Readiness also needs the database. Redis is left out on purpose: with one
+	// replica, failing here on a Redis blip would take the whole site down.
+	r.Get("/ready", readyHandler(pool.Ping))
 	// Same handler under /api so it's reachable from outside the cluster too: the gateway only
 	// forwards /api, /oauth, /.well-known and /mcp to the backend (httproute.yaml) — a bare /health
 	// request falls through to the frontend's catch-all "/" route and never reaches this handler.
@@ -149,6 +160,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	r.Get("/api/version", func(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteJSON(w, http.StatusOK, map[string]string{"version": cfg.AppVersion, "commit": cfg.AppCommit, "build": cfg.AppBuild, "built_at": cfg.AppBuiltAt})
 	})
+
+	// Public: the auth pages read it at request time (the site key is visible to browsers anyway).
+	r.Get("/api/public/captcha", apimiddleware.CaptchaConfig(cfg))
 
 	// ─── Metrics ──────────────────────────────────────────────────────────────
 	// Self-hosted, Caddy only proxies /api/*, so this is reachable only inside
@@ -302,7 +316,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// systemDesignRouter.Service so its tools share the exact same
 	// enrollment/authorization rules and daily plan rate limit as the
 	// student-facing API.
-	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, systemDesignRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder, knowledgeSvc, ratelimit.New(rdb))
+	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder, knowledgeSvc, ratelimit.New(rdb))
 
 	// Notifications — generic, dependency-free in-app notification domain
 	// (Batch 5). Built before gitlabRouter below so its *notifications.Service
@@ -352,6 +366,11 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// The one that matters in production is main.go's — see that wiring's own
 	// doc comment for why webhook ingest always runs as a background job.
 	gitlabRouter.Service().SetWorkItemLinker(workspaceRouter.Service())
+
+	// Browser crash reports from the error boundaries: public (errors happen
+	// signed out too), no CSRF, body capped, per-IP limited above.
+	r.With(apimiddleware.MaxBody(clienterrors.MaxBodyBytes)).Post("/api/client-errors",
+		clienterrors.NewHandler(opsalert.NewService(pool, notifications.NewService(pool, jobsRegistry)), ratelimit.New(rdb)).Submit)
 
 	// Public auth routes — no auth, no CSRF. Rate-limited per client IP to blunt
 	// credential stuffing, token brute force, and email-trigger abuse.
@@ -660,6 +679,16 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Platform staff — the platform owner (super_admin) appoints and
 		// removes platform admins.
 		platformStaffRouter.RegisterPlatformRoutes(r)
+
+		// Platform user support — the owner's cross-org account page: global
+		// suspend, MFA reset, force sign-out, resend verification, erased accounts.
+		platformusers.NewRouter(pool, platformusers.New(pool, cache, cfg.EmailVerificationTTL)).RegisterPlatformRoutes(r)
+
+		// Platform audit log — the owner's read-only view of every staff mutation.
+		auditapi.New(pool).RegisterPlatformRoutes(r)
+
+		// Platform overview — the /platform home rollup (queues, growth, owner-only ops health).
+		platformoverview.New(pool).RegisterPlatformRoutes(r)
 
 		// RBAC — permission catalogue, role CRUD, user-role assignment, audit log.
 		authzHandler.RegisterRoutes(r)

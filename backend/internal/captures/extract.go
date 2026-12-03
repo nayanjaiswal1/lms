@@ -22,19 +22,49 @@ import (
 // slot forever.
 const pdftotextTimeout = 30 * time.Second
 
+// maxExtractBytes bounds how much of a source (linked page, pdftotext output)
+// is kept — a personal capture is one article/document, never a reason to
+// buffer an unbounded body. A small PDF can expand to far more text than this.
+const maxExtractBytes = 5 << 20 // 5 MB
+
+// maxPDFErrorBytes bounds the pdftotext stderr kept for the error message; a
+// malformed PDF can make poppler warn without end.
+const maxPDFErrorBytes = 4 << 10
+
+// cappedBuffer keeps the first limit bytes written to it and discards the
+// rest. Write always reports success, so the child process is drained and
+// exits normally instead of hitting a broken pipe. buf is deliberately not
+// embedded: its ReadFrom would let io.Copy bypass Write and the cap.
+type cappedBuffer struct {
+	buf   bytes.Buffer
+	limit int
+}
+
+func (c *cappedBuffer) Write(p []byte) (int, error) {
+	c.buf.Write(p[:min(len(p), c.limit-c.buf.Len())])
+	return len(p), nil
+}
+
+// String returns the kept bytes as valid UTF-8: the cap can split a rune, and
+// Postgres rejects invalid UTF-8 in a text column.
+func (c *cappedBuffer) String() string {
+	return strings.ToValidUTF8(c.buf.String(), "")
+}
+
 // ExtractPDFText shells out to poppler-utils' pdftotext (already in the
 // backend image — see Dockerfile) to pull plain text out of a PDF. Reading
 // via stdin/stdout ("-" for both) avoids writing the upload to a temp file
-// just to hand pdftotext a path.
+// just to hand pdftotext a path. Text past maxExtractBytes is dropped.
 func ExtractPDFText(ctx context.Context, pdfBytes []byte) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, pdftotextTimeout)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "pdftotext", "-layout", "-", "-")
 	cmd.Stdin = bytes.NewReader(pdfBytes)
-	var out, errOut bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &errOut
+	out := &cappedBuffer{limit: maxExtractBytes}
+	errOut := &cappedBuffer{limit: maxPDFErrorBytes}
+	cmd.Stdout = out
+	cmd.Stderr = errOut
 	if err := cmd.Run(); err != nil {
 		if stderr := strings.TrimSpace(errOut.String()); stderr != "" {
 			return "", fmt.Errorf("captures: pdftotext: %s: %w", stderr, err)
@@ -47,10 +77,6 @@ func ExtractPDFText(ctx context.Context, pdfBytes []byte) (string, error) {
 	}
 	return text, nil
 }
-
-// maxLinkFetchBytes bounds how much of a linked page this reads — a personal
-// capture is one article/post, never a reason to stream an unbounded body.
-const maxLinkFetchBytes = 5 << 20 // 5 MB
 
 var linkFetchClient = &http.Client{
 	Timeout:   15 * time.Second,
@@ -93,7 +119,7 @@ func FetchLinkText(ctx context.Context, rawURL string) (title, text string, err 
 		return "", "", fmt.Errorf("captures: fetch url: status %d", resp.StatusCode)
 	}
 
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxLinkFetchBytes+1))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxExtractBytes+1))
 	if err != nil {
 		return "", "", fmt.Errorf("captures: read response body: %w", err)
 	}
@@ -150,8 +176,8 @@ func extractHTML(r io.Reader) (title, text string) {
 	walk(doc, false)
 
 	text = sb.String()
-	if len(text) > maxLinkFetchBytes {
-		text = text[:maxLinkFetchBytes]
+	if len(text) > maxExtractBytes {
+		text = text[:maxExtractBytes]
 	}
 	return title, text
 }

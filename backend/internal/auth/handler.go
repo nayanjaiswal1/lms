@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/go-webauthn/webauthn/webauthn"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/authevents"
@@ -39,9 +40,11 @@ const (
 	emailPriorityHigh = 2
 
 	// EmailHandler types for the account-security notices (mirror
-	// handlers.emailTypeDuplicateRegistration / emailTypePasskeyCloneAlert).
+	// handlers.emailTypeDuplicateRegistration / emailTypePasskeyCloneAlert /
+	// emailTypeSessionEvicted).
 	emailTypeDuplicateRegistration = "duplicate_registration"
 	emailTypePasskeyCloneAlert     = "passkey_clone_alert"
+	emailTypeSessionEvicted        = "session_evicted"
 )
 
 var emailRE = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
@@ -115,6 +118,12 @@ func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rd
 // idempKey is derived from the token hash so a client retry (or a double
 // submit) never queues the same email twice.
 func (h *Handler) enqueueAuthEmail(ctx context.Context, emailType, to, token, idempKey string) error {
+	return enqueueEmailJob(ctx, h.pool, emailType, to, token, idempKey)
+}
+
+// enqueueEmailJob queues one email.send job carrying a token; q is the pool or
+// the caller's open transaction.
+func enqueueEmailJob(ctx context.Context, q Execer, emailType, to, token, idempKey string) error {
 	payload, err := json.Marshal(map[string]any{
 		"type": emailType,
 		"to":   to,
@@ -125,7 +134,7 @@ func (h *Handler) enqueueAuthEmail(ctx context.Context, emailType, to, token, id
 	if err != nil {
 		return fmt.Errorf("auth: marshal %s email payload: %w", emailType, err)
 	}
-	if _, err := h.pool.Exec(ctx,
+	if _, err := q.Exec(ctx,
 		`INSERT INTO jobs (handler, status, priority, payload, idempotency_key)
 		 VALUES ($1, 'queued', $2, $3, $4)
 		 ON CONFLICT (idempotency_key) DO NOTHING`,
@@ -648,11 +657,17 @@ func withinReuseGrace(rotatedAt *time.Time, now time.Time, grace time.Duration) 
 	return rotatedAt != nil && now.Sub(*rotatedAt) <= grace
 }
 
+// The 401 bodies for a consumed refresh token.
+const (
+	sessionEndedMessage = "Your session has ended. Please sign in again."
+	sessionReuseMessage = "Session reuse detected. This session was signed out. Please sign in again."
+)
+
 // replayAction is what HandleRefresh does with an already-consumed token.
 type replayAction int
 
 const (
-	// replayRevokeFamily: outside the grace window — treat as theft.
+	// replayRevokeFamily: rotated, and outside the grace window — treat as theft.
 	replayRevokeFamily replayAction = iota
 	// replayReissueSuccessor: inside the window and the successor this token
 	// rotated into is still live — answer exactly as the winning request did.
@@ -661,12 +676,18 @@ const (
 	// family revoked, or already rotated on). Refuse without revoking, so a
 	// chain that legitimately moved on is left intact.
 	replayReject
+	// replaySessionEnded: revoked without ever being rotated, so the session
+	// was ended on purpose and the token was never used twice.
+	replaySessionEnded
 )
 
 // classifyReplay decides how to answer a refresh token that was already
 // rotated or revoked. successorLive reports whether the token derived from it
 // by successorRefreshToken still exists unrevoked and unexpired.
 func classifyReplay(rotatedAt *time.Time, now time.Time, grace time.Duration, successorLive bool) replayAction {
+	if rotatedAt == nil {
+		return replaySessionEnded
+	}
 	if !withinReuseGrace(rotatedAt, now, grace) {
 		return replayRevokeFamily
 	}
@@ -686,6 +707,7 @@ type refreshUser struct {
 	Status         string
 	OrgID          string
 	OrgRole        string
+	FamilyID       string
 }
 
 func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
@@ -742,13 +764,13 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 			SELECT user_id, $2, $3, family_id, device_hint, ip FROM rotated
 		)
 		SELECT u.id, u.name, u.email, u.avatar_url, u.session_version, u.status,
-		       COALESCE(a.org_id::text, $4::text), COALESCE(a.role, om.role, 'learner')
+		       COALESCE(a.org_id::text, $4::text), COALESCE(a.role, om.role, 'learner'), r.family_id::text
 		FROM rotated r
 		JOIN users u ON u.id = r.user_id
 		LEFT JOIN org_members om ON om.org_id = $4 AND om.user_id = u.id
 		LEFT JOIN org_members a ON a.org_id = u.active_org_id AND a.user_id = u.id AND a.status = 'active'`,
 		tokenHash, refreshHash, time.Now().Add(h.cfg.RefreshTokenTTL), h.cfg.DefaultOrgID,
-	).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.SessionVersion, &u.Status, &u.OrgID, &u.OrgRole)
+	).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.SessionVersion, &u.Status, &u.OrgID, &u.OrgRole, &u.FamilyID)
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			slog.Error("auth: refresh rotate", "error", err)
@@ -786,25 +808,30 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		u.FamilyID = familyID
 		switch classifyReplay(rotatedAt, time.Now(), h.cfg.RefreshReuseGrace, successorLive) {
 		case replayReject:
 			// No clearCookies: the browser may already hold the live successor,
 			// and expiring it here would sign the user out for nothing.
 			httputil.WriteError(w, http.StatusUnauthorized, "Invalid or expired refresh token.")
 			return
+		case replaySessionEnded:
+			// Signed out, evicted by the session limit or revoked: revoking
+			// already covered the whole family, so there is nothing to protect.
+			clearCookies(w, h.cfg)
+			httputil.WriteError(w, http.StatusUnauthorized, sessionEndedMessage)
+			return
 		case replayRevokeFamily:
-			// A token that has already been rotated or revoked must never be
-			// accepted again. Revoke the whole family so neither the legitimate
-			// user nor the attacker keeps a live session.
-			if _, revokeErr := h.pool.Exec(r.Context(),
-				`UPDATE refresh_tokens SET revoked_at = now()
-				 WHERE family_id = $1 AND revoked_at IS NULL`,
-				familyID,
-			); revokeErr != nil {
+			// A token that has already been rotated must never be accepted
+			// again. Revoke the whole family so neither the legitimate user
+			// nor the attacker keeps a live session.
+			if _, revokeErr := h.endSession(r.Context(), userID, familyID); revokeErr != nil {
 				slog.Error("auth: refresh revoke family", "error", fmt.Errorf("revoke family %s: %w", familyID, revokeErr))
+				httputil.WriteError(w, http.StatusInternalServerError, "Refresh failed.")
+				return
 			}
 			clearCookies(w, h.cfg)
-			httputil.WriteError(w, http.StatusUnauthorized, "Session reuse detected. All sessions revoked.")
+			httputil.WriteError(w, http.StatusUnauthorized, sessionReuseMessage)
 			return
 		case replayReissueSuccessor:
 			// Fall through to the normal response below with the same derived
@@ -842,6 +869,7 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 		OrgRole:        u.OrgRole,
 		AuthMethod:     "refresh",
 		SessionVersion: u.SessionVersion,
+		SessionID:      u.FamilyID,
 	})
 	if err != nil {
 		slog.Error("auth: refresh create access token", "error", err)
@@ -874,18 +902,9 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie("refresh_token"); err == nil {
-		tokenHash := HashToken(cookie.Value)
-		if _, err := h.pool.Exec(r.Context(),
-			`WITH unlinked AS (
-			   DELETE FROM device_accounts
-			   WHERE family_id = (SELECT family_id FROM refresh_tokens WHERE token_hash = $1)
-			 )
-			 UPDATE refresh_tokens SET revoked_at = now()
-			 WHERE token_hash = $1 AND revoked_at IS NULL`,
-			tokenHash,
-		); err != nil {
+		if err := h.endSessionOfToken(r.Context(), HashToken(cookie.Value)); err != nil {
 			// Cookies stay so the client can retry; clearing them would orphan a live refresh token.
-			slog.Error("auth: logout revoke refresh token", "error", err)
+			slog.Error("auth: logout revoke session", "error", err)
 			httputil.WriteError(w, http.StatusServiceUnavailable, "Could not sign out. Please try again.")
 			return
 		}
@@ -934,21 +953,11 @@ func revokeAllSessions(ctx context.Context, pool *pgxpool.Pool, userID string) e
 		return fmt.Errorf("auth: begin logout-all tx: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op after commit
-	if _, err := tx.Exec(ctx,
-		`UPDATE refresh_tokens SET revoked_at = now()
-		 WHERE user_id = $1 AND revoked_at IS NULL`,
-		userID,
-	); err != nil {
-		return fmt.Errorf("auth: revoke refresh tokens: %w", err)
+	if err := session.RevokeUserSessions(ctx, tx, userID); err != nil {
+		return fmt.Errorf("auth: logout-all: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM device_accounts WHERE user_id = $1`, userID); err != nil {
 		return fmt.Errorf("auth: unlink device accounts: %w", err)
-	}
-	if _, err := tx.Exec(ctx,
-		`UPDATE users SET session_version = session_version + 1 WHERE id = $1`,
-		userID,
-	); err != nil {
-		return fmt.Errorf("auth: bump session_version: %w", err)
 	}
 	if err := revokeMCPConnections(ctx, tx, userID); err != nil {
 		return err
@@ -1067,29 +1076,8 @@ func (h *Handler) HandleResendVerification(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	emailToken, emailTokenHash, err := CreateRefreshToken()
-	if err != nil {
-		slog.Error("auth: resend-verification generate token", "error", err)
-		httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
-		return
-	}
-
-	expires := time.Now().Add(h.cfg.EmailVerificationTTL)
-	if _, err := h.pool.Exec(r.Context(),
-		`INSERT INTO auth_tokens (purpose, token_hash, user_id, expires_at)
-		 VALUES ('email_verify', $1, $2, $3)`,
-		emailTokenHash, userID, expires,
-	); err != nil {
-		slog.Error("auth: resend-verification insert token", "error", err)
-		httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
-		return
-	}
-
-	// The queued job already logs instead of mailing on a local stack; a
-	// duplicate branch here would log the token a second time and, more to
-	// the point, decide that with its own copy of the environment check.
-	if err := h.enqueueAuthEmail(r.Context(), "auth_verify", req.Email, emailToken, "auth_verify:"+emailTokenHash); err != nil {
-		slog.Error("auth: resend-verification enqueue email", "error", err)
+	if err := QueueVerificationEmail(r.Context(), h.pool, h.cfg.EmailVerificationTTL, userID, req.Email); err != nil {
+		slog.Error("auth: resend-verification", "error", err)
 	}
 
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
@@ -1270,11 +1258,7 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := tx.Exec(r.Context(),
-		`UPDATE refresh_tokens SET revoked_at = now()
-		 WHERE user_id = $1 AND revoked_at IS NULL`,
-		userID,
-	); err != nil {
+	if err := session.RevokeAllTokens(r.Context(), tx, userID); err != nil {
 		slog.Error("auth: reset-password revoke refresh tokens", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Password reset failed.")
 		return
@@ -1473,22 +1457,25 @@ func (h *Handler) mintSession(w http.ResponseWriter, r *http.Request, sub sessio
 		return fail()
 	}
 
-	familyID, err := randomHex(16)
-	if err != nil {
-		slog.Error("auth: "+op+" generate family_id", "error", err)
-		return fail()
-	}
+	// The canonical form, as family_id::text returns it: it becomes the access
+	// token's sid.
+	familyID := uuid.NewString()
 
-	if err := h.createSessionFamily(r.Context(), newSession{
+	evicted, err := h.createSessionFamily(r.Context(), newSession{
 		UserID: sub.ID, TokenHash: refreshHash, FamilyID: familyID,
 		DeviceHint: truncate(r.Header.Get("User-Agent"), 200), IP: authevents.TruncateIP(r.RemoteAddr),
 		ExpiresAt: time.Now().Add(h.cfg.RefreshTokenTTL),
-	}); err != nil {
+	})
+	if err != nil {
 		slog.Error("auth: "+op+" create session", "error", err)
 		return fail()
 	}
+	if len(evicted) > 0 {
+		h.cache.EndFamilies(r.Context(), evicted...)
+		h.warnSessionsEvicted(r, sub.ID, sub.Email, familyID)
+	}
 
-	if err := h.setSessionCookies(w, r.Context(), sub.ID, sub.SessionVersion, authMethod, rawRefresh); err != nil {
+	if err := h.setSessionCookies(w, r.Context(), sub.ID, familyID, sub.SessionVersion, authMethod, rawRefresh); err != nil {
 		slog.Error("auth: "+op+" set session cookies", "error", err)
 		return fail()
 	}
@@ -1546,7 +1533,7 @@ func (h *Handler) activeOrg(ctx context.Context, userID string) (orgID, orgRole 
 // setSessionCookies mints the access token for the user's active org and sets
 // the access/refresh/CSRF triple. Sign-in and account switching share it so the
 // cookie set cannot drift between them.
-func (h *Handler) setSessionCookies(w http.ResponseWriter, ctx context.Context, userID string, sessionVersion int, authMethod, rawRefresh string) error {
+func (h *Handler) setSessionCookies(w http.ResponseWriter, ctx context.Context, userID, familyID string, sessionVersion int, authMethod, rawRefresh string) error {
 	orgID, orgRole := h.activeOrg(ctx, userID)
 	accessToken, err := CreateAccessToken(h.cfg, Claims{
 		UserID:         userID,
@@ -1554,6 +1541,7 @@ func (h *Handler) setSessionCookies(w http.ResponseWriter, ctx context.Context, 
 		OrgRole:        orgRole,
 		AuthMethod:     authMethod,
 		SessionVersion: sessionVersion,
+		SessionID:      familyID,
 	})
 	if err != nil {
 		return fmt.Errorf("create access token: %w", err)

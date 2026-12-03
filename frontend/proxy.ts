@@ -310,5 +310,5 @@ function isPageRequest(request: NextRequest): boolean {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons|icon.png|email-logo.png|apple-icon|monaco-vs|manifest.webmanifest|robots.txt|sitemap.xml|llms.txt|opengraph-image|twitter-image|landing/).*)"],
+  matcher: ["/((?!healthz$|_next/static|_next/image|favicon.ico|icons|icon.png|email-logo.png|apple-icon|monaco-vs|manifest.webmanifest|robots.txt|sitemap.xml|llms.txt|opengraph-image|twitter-image|landing/).*)"],
 }

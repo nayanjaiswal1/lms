@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -39,6 +40,9 @@ func (rt *Router) resolveAuthRequest(ctx context.Context, clientID, redirectURI,
 
 	var scopes []string
 	for _, s := range strings.Fields(scopeParam) {
+		if slices.Contains(retiredScopes, s) {
+			continue
+		}
 		if !validScope(s) {
 			return Client{}, nil, fmt.Errorf("mcpconnect: unknown scope %q", s)
 		}

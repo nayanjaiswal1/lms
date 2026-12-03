@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { CheckCircle2, Lock } from "lucide-react";
+import { Check, CheckCircle2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useOptimisticItem, useProgressQueue } from "@/components/paths/progress-sync-context";
@@ -51,7 +51,7 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, cla
         </>
       ) : (
         <>
-          {locked && <Lock aria-hidden className="mr-2 h-4 w-4" />}
+          {locked ? <Lock aria-hidden className="mr-2 h-4 w-4" /> : <Check aria-hidden className="mr-2 h-4 w-4" />}
           Mark as Complete
         </>
       )}

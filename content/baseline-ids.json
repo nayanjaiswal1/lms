@@ -9932,6 +9932,12 @@
   {
     "course": "advanced-python-interview",
     "entity": "course_modules",
+    "id": "3e50334f-cda3-58f1-a9ed-3bda422de9a4",
+    "sha256": "1a7060b91f9358209a7183168eaceb91fe18df2cbcc56f8d18c9ed553328b1ab"
+  },
+  {
+    "course": "advanced-python-interview",
+    "entity": "course_modules",
     "id": "3fc664eb-66e4-5bac-98a7-a1a6631c5046",
     "sha256": "df0595e9b8df996e08798b051b1c52d843bd8ea811b0c4050f477971eead56c6"
   },
@@ -10353,7 +10359,7 @@
     "course": "advanced-python-interview",
     "entity": "courses",
     "id": "a575d044-3374-561b-9cf6-d44aa7b0f855",
-    "sha256": "561a6b2f2191e8094bc4653e50c15f005def0cc50db8af57cbaadb376c07fe76"
+    "sha256": "ee05c8755c5606a262985ec896301e912e6d1f9729b5b9bae12e8243ee7f8879"
   },
   {
     "course": "advanced-python-interview",

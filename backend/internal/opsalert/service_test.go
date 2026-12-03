@@ -10,6 +10,7 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/opsalert"
+	"github.com/mindforge/backend/internal/platformaudit/auditassert"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/stretchr/testify/require"
 )
@@ -167,7 +168,7 @@ func TestDisabledRuleSuppresses(t *testing.T) {
 	admin := seedUser(t, pool, "admin", "user")
 	join(t, pool, org, admin, "admin", "2024-01-01")
 	_, err := svc.UpsertRule(context.Background(), opsalert.Rule{
-		Handler: "quiet.handler", Severity: "normal", DedupeWindowMinutes: 15, StormThreshold: 10, StormWindowMinutes: 10, Enabled: false})
+		Handler: "quiet.handler", Severity: "normal", DedupeWindowMinutes: 15, StormThreshold: 10, StormWindowMinutes: 10, Enabled: false}, admin)
 	require.NoError(t, err)
 
 	svc.OnJobDead(context.Background(), deadJob("quiet.handler", &org))
@@ -175,7 +176,8 @@ func TestDisabledRuleSuppresses(t *testing.T) {
 }
 
 func TestRuleValidation(t *testing.T) {
-	svc, _ := newSvc(t)
+	svc, pool := newSvc(t)
+	actor := seedUser(t, pool, "actor", "super_admin")
 	base := opsalert.Rule{Handler: "h", Severity: "normal", DedupeWindowMinutes: 15, StormThreshold: 10, StormWindowMinutes: 10, Enabled: true}
 	for name, mutate := range map[string]func(*opsalert.Rule){
 		"severity": func(r *opsalert.Rule) { r.Severity = "urgent" },
@@ -186,10 +188,11 @@ func TestRuleValidation(t *testing.T) {
 	} {
 		r := base
 		mutate(&r)
-		_, err := svc.UpsertRule(context.Background(), r)
+		_, err := svc.UpsertRule(context.Background(), r, actor)
 		require.ErrorIs(t, err, opsalert.ErrInvalidRule, fmt.Sprintf("case %s", name))
 	}
-	saved, err := svc.UpsertRule(context.Background(), base)
+	saved, err := svc.UpsertRule(context.Background(), base, actor)
 	require.NoError(t, err)
 	require.Equal(t, "h", saved.Handler)
+	require.Equal(t, []string{"ops_alert_rule.saved ops_alert_rules:h"}, auditassert.Rows(t, pool, actor), "only the accepted save is audited")
 }

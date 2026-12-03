@@ -19,7 +19,7 @@ import { AUTH_COPY, requestAccessSchema, type RequestAccessInput } from "@/lib/v
 
 // While sign-ups are closed, a visitor without an invite asks for one here;
 // a platform admin reviews it at /platform/access-requests.
-export function RequestAccessForm() {
+export function RequestAccessForm({ captchaSiteKey }: { captchaSiteKey: string }) {
   const [result, setResult] = useState<ActionResult<{ message: string }> | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -79,7 +79,7 @@ export function RequestAccessForm() {
           name="reason"
           rows={3}
         />
-        <TurnstileWidget />
+        <TurnstileWidget siteKey={captchaSiteKey} />
         <Button className="w-full" disabled={isPending} size="lg" type="submit">
           {isPending ? (
             <>

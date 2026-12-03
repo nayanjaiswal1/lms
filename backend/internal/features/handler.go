@@ -76,10 +76,14 @@ func (h *Handler) AdminSetOrgFeatureFlag(w http.ResponseWriter, r *http.Request)
 // AdminClearOrgFeatureFlag reverts a feature back to its code default for the
 // org in the {id} URL param.
 func (h *Handler) AdminClearOrgFeatureFlag(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
 	orgID := chi.URLParam(r, "id")
 	key := chi.URLParam(r, "key")
 
-	if err := h.service.ClearOrgFeatureFlag(r.Context(), orgID, key); err != nil {
+	if err := h.service.ClearOrgFeatureFlag(r.Context(), orgID, key, claims.UserID); err != nil {
 		writeFeatureFlagError(w, err, "Could not clear feature flag.")
 		return
 	}

@@ -57,7 +57,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
     const row = (
       <>
         {status === "completed" ? (
-          <CheckCircle2 aria-label="Completed" className={cn("h-4 w-4 shrink-0 text-primary", iconOffset)} />
+          <CheckCircle2 aria-label="Completed" className={cn("h-4 w-4 shrink-0 text-success", iconOffset)} />
         ) : status === "in_progress" ? (
           <Circle aria-label="In progress" className={cn("h-4 w-4 shrink-0 text-primary", iconOffset)} />
         ) : (
@@ -86,7 +86,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
             <button
               type="button"
               aria-disabled="true"
-              className="flex cursor-not-allowed items-start gap-3 border-l-2 border-transparent py-2.5 pl-4 pr-3 text-left text-sm text-muted-foreground"
+              className="flex cursor-not-allowed items-start gap-3 border-l-[3px] border-transparent py-2.5 pl-4 pr-3 text-left text-sm text-muted-foreground"
             >
               {row}
             </button>
@@ -103,8 +103,8 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
       <Link
         aria-current={isCurrent ? "page" : undefined}
         className={cn(
-          "flex items-start gap-3 border-l-2 border-transparent py-2.5 pl-4 pr-3 text-sm text-foreground transition-colors duration-fast hover:bg-muted",
-          isCurrent && "border-primary bg-primary/8 font-medium text-primary",
+          "flex items-start gap-3 border-l-[3px] border-transparent py-2.5 pl-4 pr-3 text-sm text-foreground transition-colors duration-fast hover:bg-muted",
+          isCurrent && "border-primary bg-muted font-medium text-primary hover:bg-muted",
         )}
         href={ROUTES.courseLearnModule(course.slug, mod.id)}
         prefetch={false}

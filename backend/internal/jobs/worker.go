@@ -15,6 +15,12 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+// About an hour of patience for a job type this process does not know.
+const (
+	unknownHandlerDelay = time.Minute
+	unknownHandlerRuns  = 60
+)
+
 // WorkerPool pulls jobs from the database and executes them concurrently.
 // Start blocks until all goroutines have exited (SIGTERM + drain).
 type WorkerPool struct {
@@ -137,9 +143,9 @@ func (p *WorkerPool) executeJob(ctx context.Context, workerID int, claimed *Clai
 	// Resolve handler before doing any further work.
 	handler, ok := p.registry.Get(job.Handler)
 	if !ok {
-		slog.Error("worker: unknown handler — marking job dead",
+		slog.Error("worker: unknown handler",
 			"job_id", job.ID, "handler", job.Handler, "worker", workerID)
-		p.markDeadUnknownHandler(ctx, job.ID, runID, job.Handler)
+		p.failUnknownHandler(ctx, job, runID)
 		return
 	}
 
@@ -161,10 +167,14 @@ func (p *WorkerPool) executeJob(ctx context.Context, workerID int, claimed *Clai
 
 	durationMS := int(time.Since(start).Milliseconds())
 
+	// Outcome writes must land even during shutdown, or a finished job runs again.
+	writeCtx, cancelWrite := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancelWrite()
+
 	// Determine outcome and update DB accordingly.
 	switch {
 	case handlerErr == nil:
-		if err := Complete(ctx, p.pool, job.ID, runID, durationMS); err != nil {
+		if err := Complete(writeCtx, p.pool, job.ID, runID, durationMS); err != nil {
 			slog.Error("worker: complete failed", "job_id", job.ID, "error", err, "worker", workerID)
 		}
 		p.logJobDone(job, StatusSuccess, durationMS)
@@ -173,15 +183,13 @@ func (p *WorkerPool) executeJob(ctx context.Context, workerID int, claimed *Clai
 		// Shutdown (SIGTERM / dev reload) interrupted an idempotent handler:
 		// requeue it now without consuming a retry. ctx is already cancelled,
 		// so the update uses its own short-lived context.
-		rctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		if err := Requeue(rctx, p.pool, job.ID, runID, "interrupted by worker shutdown"); err != nil {
+		if err := Requeue(writeCtx, p.pool, job.ID, runID, "interrupted by worker shutdown"); err != nil {
 			slog.Error("worker: requeue interrupted job failed; orphan reaper will reclaim",
 				"job_id", job.ID, "handler", job.Handler, "error", err, "worker", workerID)
 		} else {
 			slog.Info("worker: job interrupted by shutdown, requeued without consuming a retry",
 				"job_id", job.ID, "handler", job.Handler, "worker", workerID)
 		}
-		cancel()
 
 	case ctx.Err() == context.Canceled:
 		// Parent context cancelled (SIGTERM). Do NOT call Fail — the orphan
@@ -194,7 +202,7 @@ func (p *WorkerPool) executeJob(ctx context.Context, workerID int, claimed *Clai
 	default:
 		// Handler returned an error (including DeadlineExceeded from the job-level
 		// timeout context). Call Fail to handle retry or dead transition.
-		if err := Fail(ctx, p.pool, p.registry, job.ID, runID, handlerErr, durationMS); err != nil {
+		if err := Fail(writeCtx, p.pool, p.registry, job.ID, runID, handlerErr, durationMS); err != nil {
 			slog.Error("worker: fail update failed", "job_id", job.ID, "error", err, "worker", workerID)
 		}
 		p.logJobDone(job, StatusFailed, durationMS)
@@ -252,33 +260,16 @@ func (p *WorkerPool) runHealthLog(ctx context.Context) {
 	}
 }
 
-// markDeadUnknownHandler immediately transitions a job to dead status when its
-// handler key is not registered in the registry. No retry is attempted because
-// the handler is structurally absent — retrying would produce the same outcome.
-func (p *WorkerPool) markDeadUnknownHandler(ctx context.Context, jobID string, runID int64, handlerKey string) {
-	errMsg := fmt.Sprintf("unknown handler: %s", handlerKey)
-
-	_, dbErr := p.pool.Exec(ctx,
-		`UPDATE jobs
-		 SET status = 'dead', last_error = $2,
-		     worker_id = NULL, claimed_at = NULL, updated_at = NOW()
-		 WHERE id = $1`,
-		jobID, errMsg,
-	)
-	if dbErr != nil {
-		slog.Error("worker: mark dead (unknown handler) — job update failed",
-			"job_id", jobID, "handler", handlerKey, "error", dbErr)
-	}
-
-	_, runErr := p.pool.Exec(ctx,
-		`UPDATE job_runs
-		 SET status = 'failed', finished_at = NOW(), error = $2
-		 WHERE id = $1`,
-		runID, errMsg,
-	)
-	if runErr != nil {
-		slog.Error("worker: mark dead (unknown handler) — run update failed",
-			"job_id", jobID, "run_id", runID, "handler", handlerKey, "error", runErr)
+// failUnknownHandler handles a job whose handler this process has not
+// registered. During a rolling deploy the old process can claim a job type only
+// the new one knows, so it is put back for a while before it can go dead.
+func (p *WorkerPool) failUnknownHandler(ctx context.Context, job Job, runID int64) {
+	err := RetryAfterLimited(fmt.Errorf("unknown handler: %s", job.Handler), unknownHandlerDelay, unknownHandlerRuns)
+	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if dbErr := Fail(writeCtx, p.pool, p.registry, job.ID, runID, err, 0); dbErr != nil {
+		slog.Error("worker: unknown handler — update failed",
+			"job_id", job.ID, "handler", job.Handler, "error", dbErr)
 	}
 }
 

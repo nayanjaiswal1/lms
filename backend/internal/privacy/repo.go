@@ -8,10 +8,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/storage"
 )
 
@@ -110,9 +112,9 @@ func (r *Repo) ExportData(ctx context.Context, userID string) (map[string]any, e
 	return out, nil
 }
 
-// deletionReason is stored in users.status_reason: operator-facing context for
+// DeletionReason is stored in users.status_reason: operator-facing context for
 // why the account is deactivated.
-const deletionReason = "self-service account deletion (data erasure request)"
+const DeletionReason = "self-service account deletion (data erasure request)"
 
 // retainedUserTables are tables with an ON DELETE CASCADE foreign key to
 // users that erasure deliberately keeps: the rows are anonymized in effect
@@ -225,6 +227,14 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		return err
 	}
 
+	var avatarURL string
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(avatar_url, '') FROM users WHERE id = $1`, userID).Scan(&avatarURL); err != nil {
+		return fmt.Errorf("privacy: anonymize: read avatar: %w", err)
+	}
+	if key := avatarBlobKey(avatarURL, userID); key != "" {
+		blobKeys = append(blobKeys, key)
+	}
+
 	tables, err := userCascadeTables(ctx, tx)
 	if err != nil {
 		return err
@@ -243,6 +253,12 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		return fmt.Errorf("privacy: delete mcp action log: %w", err)
 	}
 
+	// Before the UPDATE below: changing the email locks the user row against the
+	// reference a refresh's new token needs, so an in-flight refresh must finish first.
+	if err := session.RevokeAllTokens(ctx, tx, userID); err != nil {
+		return fmt.Errorf("privacy: revoke refresh tokens: %w", err)
+	}
+
 	if _, err := tx.Exec(ctx,
 		`UPDATE users
 		 SET name = 'Deleted User',
@@ -255,14 +271,9 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		     session_version = session_version + 1,
 		     updated_at = now()
 		WHERE id = $1`,
-		userID, deletionReason,
+		userID, DeletionReason,
 	); err != nil {
 		return fmt.Errorf("privacy: anonymize user: %w", err)
-	}
-	if _, err := tx.Exec(ctx,
-		`UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID,
-	); err != nil {
-		return fmt.Errorf("privacy: revoke refresh tokens: %w", err)
 	}
 
 	for _, key := range blobKeys {
@@ -281,7 +292,7 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 // backup scripts keep this list outside the database so a restore can replay
 // erasures that happened after the restored snapshot (docs/backup-dr.md).
 func (r *Repo) ErasedUserIDs(ctx context.Context) ([]string, error) {
-	rows, err := r.pool.Query(ctx, `SELECT id::text FROM users WHERE status_reason = $1 ORDER BY id`, deletionReason)
+	rows, err := r.pool.Query(ctx, `SELECT id::text FROM users WHERE status_reason = $1 ORDER BY id`, DeletionReason)
 	if err != nil {
 		return nil, fmt.Errorf("privacy: list erased users: %w", err)
 	}
@@ -302,7 +313,7 @@ func (r *Repo) ReErase(ctx context.Context, userIDs []string) (int, error) {
 	for _, id := range userIDs {
 		var reason *string
 		err := r.pool.QueryRow(ctx, `SELECT status_reason FROM users WHERE id = $1`, id).Scan(&reason)
-		if errors.Is(err, pgx.ErrNoRows) || (err == nil && reason != nil && *reason == deletionReason) {
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && reason != nil && *reason == DeletionReason) {
 			continue
 		}
 		if err == nil {
@@ -321,6 +332,17 @@ func (r *Repo) ReErase(ctx context.Context, userIDs []string) (int, error) {
 
 // captureBlobKeys returns the object-storage keys of userID's uploaded
 // captures, read before the capture rows are deleted.
+// avatarBlobKey is the storage key of an avatar this user uploaded
+// (avatars/<user>/<file>), or "" for none or an external (OAuth) picture.
+func avatarBlobKey(avatarURL, userID string) string {
+	i := strings.Index(avatarURL, "avatars/"+userID+"/")
+	if i < 0 {
+		return ""
+	}
+	key, _, _ := strings.Cut(avatarURL[i:], "?")
+	return key
+}
+
 func captureBlobKeys(ctx context.Context, tx pgx.Tx, userID string) ([]string, error) {
 	rows, err := tx.Query(ctx, `SELECT storage_key FROM captures WHERE user_id = $1 AND storage_key IS NOT NULL`, userID)
 	if err != nil {

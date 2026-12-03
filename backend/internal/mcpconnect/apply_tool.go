@@ -16,9 +16,6 @@ const maxApplyOps = 10
 // runs through callTool, so its own scope, permission, feature flag, rate limit and action log apply.
 var applyOps = []string{"record_knowledge", "log_mistake", "save_path_items", "save_lesson", "link_concept"}
 
-// legacyApplyOps are op names from before tools were grouped, still accepted from clients holding an older tool list.
-var legacyApplyOps = []string{"add_path_items", "save_my_lesson_note"}
-
 // applyTool is the single write entry point: one payload names the write per op, so a study session
 // is saved in one call instead of one tool per kind of write.
 var applyTool = mcpTool{
@@ -88,7 +85,7 @@ func parseApplyOps(args map[string]any) ([]applyStep, error) {
 		m, _ := v.(map[string]any)
 		op := optStringOr(m, "op", "")
 		a, _ := m["args"].(map[string]any)
-		if !(slices.Contains(applyOps, op) || slices.Contains(legacyApplyOps, op)) || a == nil {
+		if !slices.Contains(applyOps, op) || a == nil {
 			return nil, fmt.Errorf("ops[%d] needs op (one of %s) and an args object", i, strings.Join(applyOps, ", "))
 		}
 		// resolveOp consumes the action argument, so check on a copy.

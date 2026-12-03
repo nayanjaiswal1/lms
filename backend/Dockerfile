@@ -21,13 +21,16 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
 # ─── Stage 2: Minimal runtime ────────────────────────────────────────────────
 FROM alpine:3.24
 
+# Take Alpine's OpenSSL fixes (CVE-2026-124709) the day they ship; the base image tag can lag by days and
+# the image-scan job fails the build on fixable HIGH CVEs.
 # CA certs for outbound HTTPS (OAuth, SMTP, MaxMind), timezone data, the
 # docker CLI (the server shells out to `docker` — internal/labs/container.go —
 # to spawn/exec/stop lab sandbox containers via the mounted host socket), and
 # poppler-utils' pdftotext (internal/captures/extract.go shells out to it to
 # pull text from a captured PDF before AI structuring — a screenshot capture
 # is instead sent to the vision-capable LLM directly, no OCR binary needed).
-RUN apk add --no-cache ca-certificates tzdata docker-cli poppler-utils
+RUN apk add --no-cache ca-certificates tzdata docker-cli poppler-utils && \
+    apk upgrade --no-cache libcrypto3 libssl3 busybox
 
 WORKDIR /app
 

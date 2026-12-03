@@ -15,15 +15,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MultiSelectDropdown } from "@/components/shared/multi-select-dropdown";
 import type { ChecklistOption } from "@/components/shared/checklist-grid";
 import { useCurrency, useMoney } from "@/lib/currency-context";
+import { toMinorUnits } from "@/lib/money";
 import { createCouponAction } from "./actions";
 
 const Schema = z.object({
   code: z.string().min(3, "Code must be at least 3 characters.").max(32),
   description: z.string().max(255).optional(),
   discount_type: z.enum(["percent", "fixed"]),
-  discount_value: z.coerce.number().int().positive("Must be a positive number."),
-  max_discount_cents: z.coerce.number().int().positive().optional(),
+  discount_value: z.coerce.number().positive("Must be a positive number."),
+  max_discount: z.coerce.number().positive().optional(),
   max_redemptions: z.coerce.number().int().positive().optional(),
+}).refine((v) => v.discount_type !== "percent" || Number.isInteger(v.discount_value), {
+  path: ["discount_value"],
+  message: "Percent must be a whole number.",
 });
 type FormInput = z.input<typeof Schema>;
 type FormData = z.output<typeof Schema>;
@@ -53,8 +57,9 @@ export function CreateCouponDialog({ courseOptions }: CreateCouponDialogProps) {
       code: data.code.trim(),
       description: data.description?.trim(),
       discount_type: data.discount_type,
-      discount_value: data.discount_value,
-      max_discount_cents: data.discount_type === "percent" ? data.max_discount_cents : undefined,
+      discount_value: data.discount_type === "fixed" ? toMinorUnits(data.discount_value, currency) : data.discount_value,
+      max_discount_cents:
+        data.discount_type === "percent" && data.max_discount ? toMinorUnits(data.max_discount, currency) : undefined,
       course_ids: Array.from(courseIDs),
       max_redemptions: data.max_redemptions,
     });
@@ -116,16 +121,18 @@ export function CreateCouponDialog({ courseOptions }: CreateCouponDialogProps) {
             />
             <FormInputField
               control={form.control}
-              label={discountType === "percent" ? "Discount (%)" : `Discount (smallest ${currency} unit)`}
+              label={discountType === "percent" ? "Discount (%)" : `Discount (${currency})`}
               name="discount_value"
+              step="any"
               type="number"
             />
             {discountType === "percent" && (
               <FormInputField
                 control={form.control}
-                label={`Max discount cap (smallest ${currency} unit, optional)`}
-                name="max_discount_cents"
-                placeholder={`e.g. 2000 caps it at ${money(2000)} off, however large the % is`}
+                label={`Max discount cap (${currency}, optional)`}
+                name="max_discount"
+                placeholder={`e.g. 200 caps it at ${money(toMinorUnits(200, currency))} off, however large the % is`}
+                step="any"
                 type="number"
               />
             )}

@@ -799,7 +799,16 @@ func (r *AdminRepo) SetUserStatus(ctx context.Context, userID, orgID, status, re
 			return fmt.Errorf("admin: set user status: %w", err)
 		}
 		return nil
-	})
+	}, nil)
+}
+
+// SetAccountStatus is SetUserStatus for platform staff: no org membership is
+// required. onChange, when set, runs inside the same transaction after the
+// status was written and its sessions were revoked, with the previous status,
+// so the caller can write its audit row atomically; an error rolls everything
+// back. It runs even when the status did not change.
+func (r *AdminRepo) SetAccountStatus(ctx context.Context, userID, status, reason string, onChange func(tx pgx.Tx, previous string) error) (string, error) {
+	return r.setUserStatus(ctx, userID, status, reason, nil, onChange)
 }
 
 // ErrOutranked is returned when a tenant admin tries to act on a member who is
@@ -871,7 +880,7 @@ func (r *AdminRepo) SetMemberStatus(ctx context.Context, actorID, userID, orgID,
 // SetUserStatus. guard, when non-nil, runs inside
 // the transaction before the status is read/written and can abort the
 // whole operation by returning an error.
-func (r *AdminRepo) setUserStatus(ctx context.Context, userID, status, reason string, guard func(pgx.Tx) error) (previous string, err error) {
+func (r *AdminRepo) setUserStatus(ctx context.Context, userID, status, reason string, guard func(pgx.Tx) error, onChange func(pgx.Tx, string) error) (previous string, err error) {
 	if status == "active" {
 		reason = ""
 	}
@@ -929,10 +938,14 @@ func (r *AdminRepo) setUserStatus(ctx context.Context, userID, status, reason st
 	// Suspending must end refresh tokens too, otherwise restoring the account
 	// would revive sessions from before the suspension.
 	if previous != status {
-		if _, err = tx.Exec(ctx,
-			`UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID,
-		); err != nil {
+		if err = session.RevokeAllTokens(ctx, tx, userID); err != nil {
 			return "", fmt.Errorf("admin: set user status: revoke refresh tokens: %w", err)
+		}
+	}
+
+	if onChange != nil {
+		if err = onChange(tx, previous); err != nil {
+			return "", fmt.Errorf("admin: set user status: %w", err)
 		}
 	}
 

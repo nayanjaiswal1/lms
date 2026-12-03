@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/pagination"
 	"github.com/redis/go-redis/v9"
@@ -152,6 +153,7 @@ func ActivateDue(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
 		`UPDATE jobs
 		 SET status = 'queued', updated_at = NOW()
 		 WHERE status = 'pending'
+		   AND job_type <> 'cron'
 		   AND run_at <= NOW()
 		   AND deleted_at IS NULL`,
 	)
@@ -189,7 +191,7 @@ func ClaimOneCapped(ctx context.Context, pool *pgxpool.Pool, workerID string, re
 
 	skip := []string{}
 	for range len(capKeys) + 1 {
-		job, overCap, err := claimTx(ctx, pool, workerID, capKeys, capVals, skip, caps)
+		job, runID, overCap, err := claimTx(ctx, pool, workerID, capKeys, capVals, skip, caps)
 		if err != nil {
 			return nil, fmt.Errorf("jobs.ClaimOne: claim: %w", err)
 		}
@@ -200,12 +202,6 @@ func ClaimOneCapped(ctx context.Context, pool *pgxpool.Pool, workerID string, re
 			skip = append(skip, job.Handler)
 			continue
 		}
-		attempt := job.RetryCount + 1
-		runID, err := InsertJobRun(ctx, pool, job.ID, workerID, attempt)
-		if err != nil {
-			return nil, fmt.Errorf("jobs.ClaimOne: insert job run: %w", err)
-		}
-		job.Attempt = attempt
 		return &ClaimedJob{Job: *job, RunID: runID}, nil
 	}
 	return nil, nil
@@ -215,10 +211,10 @@ func ClaimOneCapped(ctx context.Context, pool *pgxpool.Pool, workerID string, re
 // For a capped handler it re-counts that handler's running jobs under the
 // handler's advisory lock — held to commit, so a concurrent claimer of the same
 // handler counts this claim — and rolls back with overCap when the cap is full.
-func claimTx(ctx context.Context, pool *pgxpool.Pool, workerID string, capKeys []string, capVals []int32, skip []string, caps map[string]int32) (job *Job, overCap bool, err error) {
+func claimTx(ctx context.Context, pool *pgxpool.Pool, workerID string, capKeys []string, capVals []int32, skip []string, caps map[string]int32) (job *Job, runID int64, overCap bool, err error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
-		return nil, false, fmt.Errorf("begin: %w", err)
+		return nil, 0, false, fmt.Errorf("begin: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
@@ -254,38 +250,47 @@ func claimTx(ctx context.Context, pool *pgxpool.Pool, workerID string, capKeys [
 		workerID, capKeys, capVals, skip,
 	))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, false, nil
+		return nil, 0, false, nil
 	}
 	if err != nil {
-		return nil, false, err
+		return nil, 0, false, err
 	}
 
 	if limit, capped := caps[claimed.Handler]; capped {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('jobs:handler-cap:' || $1::text))`, claimed.Handler); err != nil {
-			return nil, false, fmt.Errorf("lock handler cap: %w", err)
+			return nil, 0, false, fmt.Errorf("lock handler cap: %w", err)
 		}
 		var running int32
 		if err := tx.QueryRow(ctx,
 			`SELECT COUNT(*) FROM jobs WHERE handler = $1 AND status = 'running' AND deleted_at IS NULL AND id <> $2`,
 			claimed.Handler, claimed.ID,
 		).Scan(&running); err != nil {
-			return nil, false, fmt.Errorf("recount handler cap: %w", err)
+			return nil, 0, false, fmt.Errorf("recount handler cap: %w", err)
 		}
 		if running >= limit {
-			return &claimed, true, nil // deferred rollback puts the job back
+			return &claimed, 0, true, nil // deferred rollback puts the job back
 		}
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, false, fmt.Errorf("commit: %w", err)
+	// Same transaction as the claim: a job is never 'running' without a run row,
+	// which is what the orphan reaper looks at.
+	claimed.Attempt = claimed.RetryCount + 1
+	runID, err = InsertJobRun(ctx, tx, claimed.ID, workerID, claimed.Attempt)
+	if err != nil {
+		return nil, 0, false, err
 	}
-	return &claimed, false, nil
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, false, fmt.Errorf("commit: %w", err)
+	}
+	return &claimed, runID, false, nil
 }
 
 // InsertJobRun records a new job_runs row for the current attempt.
 // Returns the generated run ID.
-func InsertJobRun(ctx context.Context, pool *pgxpool.Pool, jobID, workerID string, attempt int) (int64, error) {
+func InsertJobRun(ctx context.Context, db interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, jobID, workerID string, attempt int) (int64, error) {
 	var runID int64
-	err := pool.QueryRow(ctx,
+	err := db.QueryRow(ctx,
 		`INSERT INTO job_runs (job_id, status, attempt, worker_id, started_at)
 		 VALUES ($1, 'running', $2, $3, NOW())
 		 RETURNING id`,
@@ -344,6 +349,9 @@ func Complete(ctx context.Context, pool *pgxpool.Pool, jobID string, runID int64
 	return nil
 }
 
+// deferralLookback is the run history a RetryAfterLimited limit is counted in.
+const deferralLookback = "48 hours"
+
 // Fail handles a job execution failure. If retries remain the job is re-queued
 // with exponential backoff; otherwise it is moved to dead status and, if a
 // DeadLetterHook is registered for this job's handler, the hook fires
@@ -374,6 +382,16 @@ func Fail(ctx context.Context, pool *pgxpool.Pool, registry *Registry, jobID str
 	// and does not consume a retry; it only lengthens the backoff.
 	var deferErr *RetryAfterError
 	deferred := errors.As(jobErr, &deferErr)
+	if deferred && deferErr.Limit > 0 {
+		var runs int
+		if err := tx.QueryRow(ctx,
+			`SELECT COUNT(*) FROM job_runs WHERE job_id = $1 AND created_at > NOW() - $2::interval`,
+			jobID, deferralLookback,
+		).Scan(&runs); err != nil {
+			return fmt.Errorf("jobs.Fail: count runs: %w", err)
+		}
+		deferred = runs <= deferErr.Limit
+	}
 	wentDead := !deferred && (retryCount+1 >= maxRetries || errors.As(jobErr, &permErr))
 
 	if !wentDead {
@@ -483,7 +501,7 @@ func runDeadHook(hook DeadLetterHook, job Job) {
 
 // Cancel transitions a pending or queued job to cancelled status.
 // If orgID is non-nil it is used as an additional ownership filter.
-func Cancel(ctx context.Context, pool *pgxpool.Pool, jobID string, orgID *string) error {
+func Cancel(ctx context.Context, pool execQuerier, jobID string, orgID *string) error {
 	tag, err := pool.Exec(ctx,
 		`UPDATE jobs
 		 SET status = 'cancelled', updated_at = NOW()
@@ -509,8 +527,15 @@ func Cancel(ctx context.Context, pool *pgxpool.Pool, jobID string, orgID *string
 	return nil
 }
 
+// execQuerier is satisfied by *pgxpool.Pool and pgx.Tx, so a platform-admin call
+// can run inside the transaction that also writes its audit row.
+type execQuerier interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 // ForceRetry re-queues a failed or dead job, resetting its retry counter.
-func ForceRetry(ctx context.Context, pool *pgxpool.Pool, jobID string) error {
+func ForceRetry(ctx context.Context, pool execQuerier, jobID string) error {
 	tag, err := pool.Exec(ctx,
 		`UPDATE jobs
 		 SET status = 'queued', retry_count = 0, run_at = NOW(), updated_at = NOW()
@@ -746,7 +771,7 @@ func PlatformStats(ctx context.Context, pool *pgxpool.Pool) ([]OrgJobStats, erro
 // ─── Quota ────────────────────────────────────────────────────────────────────
 
 // GetQuota returns the job quota for an org, falling back to safe platform defaults.
-func GetQuota(ctx context.Context, pool *pgxpool.Pool, orgID string) (Quota, error) {
+func GetQuota(ctx context.Context, pool execQuerier, orgID string) (Quota, error) {
 	var q Quota
 	err := pool.QueryRow(ctx,
 		`SELECT COALESCE((jobs->>'max_concurrent')::int, 5),
@@ -766,7 +791,7 @@ func GetQuota(ctx context.Context, pool *pgxpool.Pool, orgID string) (Quota, err
 }
 
 // UpdateQuota upserts the jobs namespace of org_settings for an org.
-func UpdateQuota(ctx context.Context, pool *pgxpool.Pool, orgID string, q Quota) error {
+func UpdateQuota(ctx context.Context, pool execQuerier, orgID string, q Quota) error {
 	_, err := pool.Exec(ctx,
 		`INSERT INTO org_settings (org_id, jobs, updated_at)
 		 VALUES ($1, jsonb_build_object('max_concurrent', $2::int, 'max_queued', $3::int, 'priority_floor', $4::int), NOW())

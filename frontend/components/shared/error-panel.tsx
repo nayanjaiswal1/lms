@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ErrorIllustration } from "@/components/shared/status-illustrations";
 import { StatusPage } from "@/components/shared/status-page";
+import { reportClientError } from "@/lib/client/report-error";
 import ROUTES from "@/lib/routes";
 
 interface ErrorPanelProps {
@@ -19,6 +20,7 @@ export function ErrorPanel({ error, reset, title = "Something went wrong" }: Err
   const router = useRouter();
   useEffect(() => {
     console.error(error);
+    reportClientError(error);
   }, [error]);
 
   return (

@@ -28,6 +28,7 @@ const (
 	emailTypeOrgInvite             = "org_invite"
 	emailTypeDuplicateRegistration = "duplicate_registration"
 	emailTypePasskeyCloneAlert     = "passkey_clone_alert"
+	emailTypeSessionEvicted        = "session_evicted"
 )
 
 // Org invite email delivery states (org_invites.email_status).
@@ -303,6 +304,9 @@ func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) error {
 
 	case emailTypePasskeyCloneAlert:
 		return h.sendAccountNotice(ctx, p, "Passkey clone warning", auth.PasskeyCloneAlertMessage)
+
+	case emailTypeSessionEvicted:
+		return h.sendAccountNotice(ctx, p, "Session signed out", auth.SessionEvictedMessage)
 
 	default:
 		return fmt.Errorf("handlers.email: unknown email type: %s", p.Type)

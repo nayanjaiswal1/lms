@@ -3,50 +3,25 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/labheartbeat"
+	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/mindforge/backend/internal/testredis"
 	"github.com/redis/go-redis/v9"
 )
 
-// testPool/testRedis connect to TEST_DATABASE_URL/TEST_REDIS_URL, skipping
-// (not failing) when unset or unreachable — same convention as
-// internal/rewards/group_leaderboard_e2e_test.go.
-
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
-	pool, err := pgxpool.New(context.Background(), dsn)
-	if err != nil {
-		t.Fatalf("connect: %v", err)
-	}
-	t.Cleanup(pool.Close)
-	return pool
+	return testdb.New(t)
 }
 
 func testRedis(t *testing.T) *redis.Client {
 	t.Helper()
-	url := os.Getenv("TEST_REDIS_URL")
-	if url == "" {
-		t.Skip("TEST_REDIS_URL not set")
-	}
-	opts, err := redis.ParseURL(url)
-	if err != nil {
-		t.Fatalf("parse redis url: %v", err)
-	}
-	rdb := redis.NewClient(opts)
-	if err := rdb.Ping(context.Background()).Err(); err != nil {
-		t.Skipf("redis not reachable at %s: %v", url, err)
-	}
-	t.Cleanup(func() { _ = rdb.Close() })
-	return rdb
+	return testredis.New(t)
 }
 
 // flushHeartbeats lands pending Redis heartbeats in Postgres, as the server's

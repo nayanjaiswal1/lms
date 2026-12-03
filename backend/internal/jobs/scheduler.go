@@ -11,10 +11,14 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/redis/go-redis/v9"
 )
+
+// cronKeyPrefix starts the idempotency key of a dispatched cron firing.
+const cronKeyPrefix = "cron:"
 
 // CronJobDef describes a recurring system job managed by the Scheduler.
 type CronJobDef struct {
@@ -160,9 +164,10 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 	// Find the canonical cron row for this handler (system-level: org_id IS NULL).
 	var cronID string
 	var nextRunAt *time.Time
+	var rowSchedule *string
 
 	err := s.pool.QueryRow(ctx,
-		`SELECT id, next_run_at
+		`SELECT id, next_run_at, schedule
 		 FROM jobs
 		 WHERE handler = $1
 		   AND org_id IS NULL
@@ -170,9 +175,13 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 		   AND deleted_at IS NULL
 		 LIMIT 1`,
 		def.Handler,
-	).Scan(&cronID, &nextRunAt)
+	).Scan(&cronID, &nextRunAt, &rowSchedule)
 
 	now := time.Now().UTC()
+
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("scheduler: find cron %q: %w", def.Handler, err)
+	}
 
 	if err != nil {
 		// No cron row yet — create the canonical record.
@@ -187,7 +196,7 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 			timeoutMS = 30000
 		}
 
-		_, enqErr := Enqueue(ctx, s.pool, s.registry, EnqueueParams{
+		template, enqErr := Enqueue(ctx, s.pool, s.registry, EnqueueParams{
 			Handler:   def.Handler,
 			Priority:  def.Priority,
 			Payload:   nil,
@@ -201,11 +210,33 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 			return fmt.Errorf("scheduler: enqueue initial cron %q: %w", def.Handler, enqErr)
 		}
 
+		if err := SetNextCronRun(ctx, s.pool, template.ID, firstNext); err != nil {
+			return fmt.Errorf("scheduler: set first cron run %q: %w", def.Handler, err)
+		}
+
 		slog.Info("scheduler: cron registered",
 			"handler", def.Handler,
 			"next_run_at", firstNext,
 		)
 		return nil
+	}
+
+	// The schedule changed in code: store it, and pull the next run forward when
+	// the new schedule fires sooner. A run that is already due stays due.
+	if rowSchedule == nil || *rowSchedule != def.Schedule {
+		next, parseErr := nextCronTime(def.Schedule, now)
+		if parseErr != nil {
+			return fmt.Errorf("scheduler: parse cron schedule %q: %w", def.Schedule, parseErr)
+		}
+		if nextRunAt == nil || next.Before(*nextRunAt) {
+			nextRunAt = &next
+		}
+		if _, err := s.pool.Exec(ctx,
+			`UPDATE jobs SET schedule = $2, next_run_at = $3, updated_at = NOW() WHERE id = $1`,
+			cronID, def.Schedule, *nextRunAt,
+		); err != nil {
+			return fmt.Errorf("scheduler: update cron schedule %q: %w", def.Handler, err)
+		}
 	}
 
 	// Cron row exists but is not yet due.
@@ -248,7 +279,17 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 		timeoutMS = 30000
 	}
 
+	// Keyed on the due time: two leaders, or a crash before next_run_at is saved,
+	// cannot queue the same firing twice.
+	due := now.Truncate(time.Minute)
+	if nextRunAt != nil {
+		due = *nextRunAt
+	}
+	key := fmt.Sprintf("%s%s:%d", cronKeyPrefix, def.Handler, due.Unix())
+
 	_, enqErr := Enqueue(ctx, s.pool, s.registry, EnqueueParams{
+		IdempotencyKey: &key,
+
 		Handler:   def.Handler,
 		Priority:  def.Priority,
 		Payload:   nil,

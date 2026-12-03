@@ -19,17 +19,10 @@ const (
 	ScopeSignals        = "signals:write"
 	ScopeCalendarManage = "calendar:manage"
 	ScopeInterviewPrep  = "interview_prep:manage"
-	ScopeSystemDesign   = "system_design:manage"
 	ScopePaths          = "paths:manage"
 	ScopeJournal        = "journal:manage"
 	ScopeHabits         = "habits:manage"
-	// ScopeWikiRead/ScopeWikiWrite are split rather than one combined scope
-	// (unlike ScopePaths/ScopeCalendarManage) because a wiki page is
-	// org-shared content, not private to the connected user — granting
-	// write access lets an agent change what the rest of the org sees, a
-	// materially bigger blast radius than the private-data scopes above.
-	ScopeWikiRead  = "wiki:read"
-	ScopeWikiWrite = "wiki:write"
+	ScopeWikiRead       = "wiki:read"
 )
 
 // AllScopes is the full set offered on the consent screen — this MVP grants
@@ -41,7 +34,7 @@ const (
 // same one-combined-scope shape again: every paths tool only ever reads/writes
 // paths the connection's own user owns or subscribes to, or that user's own
 // cross-path problem progress.
-var AllScopes = []string{ScopeCoursesRead, ScopeNotesWrite, ScopeSignals, ScopeCalendarManage, ScopeInterviewPrep, ScopeSystemDesign, ScopePaths, ScopeJournal, ScopeHabits, ScopeWikiRead, ScopeWikiWrite}
+var AllScopes = []string{ScopeCoursesRead, ScopeNotesWrite, ScopeSignals, ScopeCalendarManage, ScopeInterviewPrep, ScopePaths, ScopeJournal, ScopeHabits, ScopeWikiRead}
 
 // DefaultScopes is what a client gets when it omits the scope parameter: the
 // least-privilege, read-only scope. Anything wider must be requested explicitly.
@@ -54,17 +47,19 @@ var ScopeDescriptions = map[string]string{
 	ScopeSignals:        "Log what you understood or struggled with",
 	ScopeCalendarManage: "View, create, update, and delete events on your calendar",
 	ScopeInterviewPrep:  "Create and run interview-prep practice plans, submit coding answers, and view your readiness report",
-	ScopeSystemDesign:   "Create and edit your system design whiteboard attempts, and get AI feedback",
 	ScopePaths:          "View and manage your problem-path trackers, items, and cross-path solve progress",
 	ScopeJournal:        "View, add, edit, and delete entries in your personal learning journal",
 	ScopeHabits:         "View, create, edit, and delete your habits, and check off completions",
 	ScopeWikiRead:       "Read your org's wiki spaces and pages, and the links between them",
-	ScopeWikiWrite:      "Create and edit pages in your org's wiki",
 }
+
+// retiredScopes were offered before their tools were removed. An authorization request may still name
+// one, so it is dropped rather than rejected.
+var retiredScopes = []string{"system_design:manage", "wiki:write"}
 
 func validScope(s string) bool {
 	switch s {
-	case ScopeCoursesRead, ScopeNotesWrite, ScopeSignals, ScopeCalendarManage, ScopeInterviewPrep, ScopeSystemDesign, ScopePaths, ScopeJournal, ScopeHabits, ScopeWikiRead, ScopeWikiWrite:
+	case ScopeCoursesRead, ScopeNotesWrite, ScopeSignals, ScopeCalendarManage, ScopeInterviewPrep, ScopePaths, ScopeJournal, ScopeHabits, ScopeWikiRead:
 		return true
 	default:
 		return false

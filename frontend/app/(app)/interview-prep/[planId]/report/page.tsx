@@ -1,3 +1,4 @@
+import { nullIfMissing } from "@/lib/server/api";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPrepPlan, getPrepReport } from "@/lib/server/interview-prep";
@@ -15,7 +16,7 @@ export const metadata = { title: "Readiness Report" };
 export default async function InterviewPrepReportPage({ params }: Props) {
   const { planId } = await params;
 
-  const plan = await getPrepPlan(planId).catch(() => null);
+  const plan = await getPrepPlan(planId).catch(nullIfMissing);
   if (!plan) notFound();
 
   const report = plan.plan_type === "quick" ? null : plan.report ?? (await getPrepReport(planId).catch(() => null));

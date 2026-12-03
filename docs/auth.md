@@ -50,10 +50,14 @@ POST /api/auth/refresh              (no body; reads refresh_token cookie)
                                     → checks session_version matches users.session_version
                                     → detects impossible travel (geo check: >1000km in 2h)
                                     → issues new access_token; rotates refresh_token (same family_id)
-                                    → if revoked token reused (outside 30s grace window) → revoke entire family → 401
+                                    → if a rotated token is reused (outside 30s grace window) → revoke entire family
+                                      → 401 "Session reuse detected. This session was signed out. Please sign in again."
+                                    → if the token was revoked without ever being rotated (sign-out, session limit,
+                                      password change, lock) → 401 "Your session has ended. Please sign in again."
                                     → impossible travel: email alert + step-up auth on next sensitive action (not auto-revoke)
 
-POST /api/auth/logout               → revokes current refresh_token (sets revoked_at)
+POST /api/auth/logout               → revokes the current session: every live token of the refresh cookie's family
+                                      (the cookie may be one rotation behind)
                                     → adds current jti to jti_blocklist
                                     → clears cookies
 
@@ -67,8 +71,8 @@ GET  /api/auth/sessions             → list live devices (one per refresh-token
 
 DELETE /api/auth/sessions/:id       → revokes that family's refresh tokens (404 if not the caller's or already revoked)
                                     → emits auth_event session_revoked
-                                    → the device keeps its access token until it expires (access tokens carry no
-                                      family_id, so they cannot be blocklisted per device) but can no longer refresh
+                                    → the device can no longer refresh, and its access token is refused from the
+                                      next request (see "Session revocation" below)
                                     → revoking the CURRENT device also blocklists its jti and clears cookies
                                       (response {revoked_current: true}; the UI redirects to /login)
 
@@ -86,7 +90,7 @@ Unverified users can log in but are held on a "/verify-email" holding page. They
 
 ### CAPTCHA (Cloudflare Turnstile)
 
-`/api/auth/register`, `/login` and `/forgot-password` sit behind `middleware.RequireCaptcha`: the browser widget's token is sent as `X-Captcha-Token` and verified against Turnstile siteverify (SSRF-guarded client, 5s timeout, remote IP included). Missing/rejected token -> 400; verifier unreachable -> 503 (fails closed). `TURNSTILE_SECRET_KEY` is mandatory when `ENV` is not `development`; unset in dev disables the check. The Next.js server's own calls (demo login, admin password reset) send `X-Captcha-Bypass` = `CAPTCHA_BYPASS_SECRET`. MFA verify is not gated: it requires a prior password success and is already rate limited.
+`/api/auth/register`, `/login` and `/forgot-password` sit behind `middleware.RequireCaptcha`: the browser widget's token is sent as `X-Captcha-Token` and verified against Turnstile siteverify (SSRF-guarded client, 5s timeout, remote IP included). Missing/rejected token -> 400; verifier unreachable -> 503 (fails closed). The backend alone decides whether the CAPTCHA is on: `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` both set, and not `CAPTCHA_DISABLED=true`. The frontend asks `GET /api/public/captcha` and renders the widget only when it gets a site key (empty = off), so the widget and the token check cannot disagree. Both keys are mandatory when `ENV` is not `development` unless `CAPTCHA_DISABLED=true`; in dev a missing key turns it off. The same gate covers `POST /api/public/access-requests`. The Next.js server's own calls (demo login, admin password reset) send `X-Captcha-Bypass` = `CAPTCHA_BYPASS_SECRET`. MFA verify is not gated: it requires a prior password success and is already rate limited.
 
 ### Password Reset
 
@@ -357,19 +361,27 @@ WEBAUTHN_RP_DISPLAY_NAME=MindForge      # optional, defaults to "MindForge"
 
 ---
 
+## Session revocation
+
+**Refresh tokens.** All revocation goes through `internal/session/revoke.go` (`RevokeFamilies`, `RevokeAllTokens`, `RevokeUserSessions`); never write `SET revoked_at` on `refresh_tokens` elsewhere. A refresh revokes the live token and inserts its successor in one transaction, and under READ COMMITTED a revoking `UPDATE` that waited on that row never sees the successor. The helper therefore locks the user row, then repeats the revoke until a later statement finds nothing live. Rotations (`HandleRefresh`, account switch) are the other half of the contract: the successor is inserted only from a row the same statement retired, so a revoked family cannot be revived.
+
+**Access tokens.** Each carries `sid`, its refresh family. On every authenticated request `session.Cache.CheckSession` refuses a token whose family has no live refresh token, in the same Redis round trip as the other two checks. The state is cached per family for 30s (`sid:<family>`), read through to PostgreSQL on a miss or a Redis error. Revoking one session writes the "ended" entry after commit (`EndFamilies`), so it takes effect on every replica at once and leaves the user's other sessions alone. If that Redis write fails (it is logged), a cached "live" entry can last up to 30s. Revoke-all paths bump `session_version` instead. Tokens issued without `sid` (before this check shipped) skip it and expire within `ACCESS_TOKEN_TTL`.
+
+---
+
 ## Security Rules (enforced at middleware level)
 
 - Startup: if `JWT_SECRET`, `COOKIE_SECRET`, or `ENCRYPTION_KEY` is unset, empty, matches the `change-me` default, or is under 32 bytes → **fatal exit**. Never run with default secrets.
 - JWT algorithm pinned to `HS256` in both sign and verify. Algorithm from token header is ignored.
-- Every protected request: JWT signature → `jti_blocklist` lookup → `session_version` match against DB.
-- `jti_blocklist` and `session_version` are cached in-process (30s TTL) to avoid two DB reads per request.
+- Every protected request: JWT signature → `jti_blocklist` lookup → `session_version` match against DB → the token's session (`sid`) is still live.
+- All three are answered from Redis in one pipelined round trip, with PostgreSQL as the fallback; `session_version` and session state are cached for 30s. Nothing is held in process memory.
 - bcrypt cost: 12 minimum. Never lower.
 - Password length: 8–72 chars enforced at registration. bcrypt silently truncates at 72; reject above that at the API level.
 - Login with null `password_hash` (social-only account): return generic 401 — do not reveal the account is social-only.
 - Login timing: always run bcrypt compare even when user is not found (dummy hash), to equalize response time.
 - OAuth state param: CSRF token stored in `httpOnly + SameSite=Lax + Secure` cookie; verified with constant-time compare on callback.
 - OAuth email linking: only when provider asserts `email_verified=true`. GitHub: use `GET /user/emails` primary+verified field. Never use the top-level `/user` email field.
-- Session cap: counted by distinct `family_id` (not individual rows). Limit = `users.max_sessions` (override, 1-100), else the `login_sessions` row in `plan_limits` for the user's individual tier (`users.tier_id`, also for org members), else 2. At sign-in, in one transaction holding the user row lock, the families refreshed longest ago are revoked until the new one fits; the login itself is never blocked. A lowered limit applies from the next sign-in. Edit plan values at `/platform/pricing` → Limits, overrides at `/platform/users` (audited in `platform_audit_logs`).
+- Session cap: counted by distinct `family_id` (not individual rows). Limit = `users.max_sessions` (override, 1-100), else the `login_sessions` row in `plan_limits` for the user's individual tier (`users.tier_id`, also for org members), else 2. At sign-in, in one transaction holding the user row lock, the families refreshed longest ago are revoked until the new one fits; the login itself is never blocked. When a sign-in evicts anything, it records one `session_evicted` auth event and queues one `session_evicted` security email to the account owner (nothing is sent otherwise; a failure to queue is logged and does not fail the sign-in). A lowered limit applies from the next sign-in. Edit plan values at `/platform/pricing` → Limits, overrides at `/platform/users` (audited in `platform_audit_logs`).
 - Refresh rotation grace: accept a "rotated" token up to `REFRESH_REUSE_GRACE` (30s) after it was rotated. The successor is derived as `HMAC-SHA256(COOKIE_SECRET, parent)`, so an in-grace replay re-emits the exact successor already issued (idempotent — racing responses all set the same cookie); if that successor is no longer live the replay gets 401 without revoking. Reuse outside the window → revoke entire family.
 - Next proxy (`frontend/proxy.ts`) must append the backend's Set-Cookie headers *after* any `response.cookies.set()` — `NextResponse.cookies.set()` rebuilds the Set-Cookie list and drops headers appended earlier (this lost rotated refresh tokens and caused the E2E logout, F8/C8).
 - Impossible travel (`>1000km in 2h` between refresh IPs): send email alert + require step-up auth on next sensitive action. Do NOT auto-revoke the family (high false-positive rate with VPNs/mobile).
@@ -392,7 +404,7 @@ WEBAUTHN_RP_DISPLAY_NAME=MindForge      # optional, defaults to "MindForge"
 
 Append-only table (migration 056) written only through `authevents.Emit`, which truncates the IP (IPv4 to /24, IPv6 to /48) and stores a hash of the User-Agent, never the raw value. A DB trigger rejects every UPDATE and DELETE; only the retention job may delete, by setting `mindforge.purge_auth_events=on` for its own transaction. `user_id` has no foreign key on purpose, so the trail survives account erasure.
 
-Events: `login`, `login_failed`, `password_reset`, `password_changed`, `passkey_added`, `passkey_removed`, `logout_all`, `mcp_connected`, `mcp_revoked`, `data_export`, `account_deletion`, `mfa_enabled`, `mfa_disabled`, `mfa_verified`, `mfa_failed`, `mfa_recovery_used`, `mfa_recovery_regenerated`. Retention: `RETENTION_AUTH_EVENTS_DAYS` (default 365).
+Events: `login`, `login_failed`, `password_reset`, `password_changed`, `passkey_added`, `passkey_removed`, `logout_all`, `session_revoked`, `session_evicted`, `mcp_connected`, `mcp_revoked`, `data_export`, `account_deletion`, `mfa_enabled`, `mfa_disabled`, `mfa_verified`, `mfa_failed`, `mfa_recovery_used`, `mfa_recovery_regenerated`. Retention: `RETENTION_AUTH_EVENTS_DAYS` (default 365).
 
 ## Privacy settings (AI consent and nominee)
 

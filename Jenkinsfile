@@ -91,11 +91,13 @@ def notify(String status) {
 // True when this build deploys to the machine running Jenkins (every stage that touches the local cluster).
 def isLocal() { params.DEPLOY_TARGET == 'local' }
 
+
 pipeline {
   agent { label 'built-in' } // must run on the k3s host (docker, kubectl, helm, rsync), not a container agent
   // 180 min: the first run after the lab-debug image changes verifies every platform recipe in 'Lab artifacts';
   // later runs only verify recipes whose hash changed (cache hits are free).
-  options { disableConcurrentBuilds(abortPrevious: true); timeout(time: 480, unit: 'MINUTES'); timestamps(); buildDiscarder(logRotator(numToKeepStr: '20')) }
+  // Builds queue, never abort: killing one mid `helm upgrade` leaves the release stuck in pending-upgrade.
+  options { disableConcurrentBuilds(); timeout(time: 480, unit: 'MINUTES'); timestamps(); buildDiscarder(logRotator(numToKeepStr: '20')) }
   triggers { pollSCM('H/2 * * * *') } // LAN-only host: no GitHub webhook can reach it
   environment {
     KUBECONFIG = "${JENKINS_HOME}/.kube/config"
@@ -113,7 +115,6 @@ pipeline {
     // Defaults describe this box (polled builds run with them): the ideapad published on sadhaklab.in.
     string(name: 'DEPLOY_ENV', defaultValue: 'ideapad', description: 'Helm values/secrets set to deploy: dev, stage, prod or ideapad (k8s/chart/mindforge/values-<env>.yaml)')
     string(name: 'PUBLIC_HOST', defaultValue: 'sadhaklab.in', description: 'Internet hostname published through the Cloudflare Tunnel (chart value public.host); baked into the frontend image. Blank = LAN only. See docs/public-domain.md')
-    string(name: 'TURNSTILE_SITE_KEY', defaultValue: '', description: 'Public Cloudflare Turnstile site key baked into the frontend image; blank = no checkbox (then set CAPTCHA_DISABLED in the values file, else the backend rejects forms without a token)')
     string(name: 'ALERT_EMAIL', defaultValue: 'nayan.jaiswal.dev@gmail.com', description: 'Recipient of failed / unstable / recovered build emails (sent with the app SMTP account); blank = no email')
     booleanParam(name: 'GOOGLE_OAUTH_ENABLED', defaultValue: true, description: 'Show Google sign-in (needs the host registered in the Google OAuth client)')
   }
@@ -236,7 +237,7 @@ pipeline {
             stage('Test') {
               when { expression { env.RUN_BACKEND_TEST == 'true' } } // unchanged since the last green build: already proven
               agent { label env.CHECK_NODE } // the 16-core laptop; internal/testdb needs that agent's Docker daemon
-              steps { sh 'export PATH="$(bash scripts/ensure-go.sh):$PATH" && cd backend && go vet ./... && go test -timeout 20m ./...' }
+              steps { sh 'export PATH="$(bash scripts/ensure-go.sh):$PATH" && cd backend && go vet ./... && go test -timeout 20m ./... && go test -count=1 ./internal/contentpipeline/drift' }
             }
             stage('Image') {
               when { expression { isLocal() } }
@@ -351,6 +352,15 @@ pipeline {
               LAB_IMAGE="$(bash scripts/ci-lab-runtime.sh recorded)"
               export LAB_IMAGE
               bash scripts/import-lab-artifacts.sh --target k8s --from-cache "$LAB_VERIFY_CACHE" --merge-cache lab-cache-new --assemble-only labset
+            '''
+          }
+        }
+        // GitHub lints new migrations on PRs only; this also covers a direct push. Skipped with no recorded green build.
+        stage('Migration lint') {
+          steps {
+            sh '''
+              last="$(cat "$JENKINS_HOME/mindforge-last-green-sha" 2>/dev/null || true)"
+              [ -z "$last" ] || bash scripts/lint-migrations.sh "$last"
             '''
           }
         }

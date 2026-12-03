@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
 import { apiGet } from "@/lib/server/api";
 import { getCurrentUser } from "@/lib/server/auth";
+import ROUTES from "@/lib/routes";
 import { isPlatformOwner } from "@/lib/platform";
 import { getPublicPricingTiers } from "@/lib/server/pricing";
 import { USER_SEARCH_MIN_CHARS, type PlatformUser } from "@/lib/platform-users";
@@ -26,6 +28,8 @@ export default async function PlatformUsersPage({
       : Promise.resolve<PlatformUser[]>([]),
   ]);
 
+  const owner = viewer !== null && isPlatformOwner(viewer);
+
   return (
     <div className="page-container">
       <PageHeader
@@ -37,14 +41,21 @@ export default async function PlatformUsersPage({
       </div>
       <section className="mt-6">
         {searched ? (
-          <UsersTable tiers={tiers} users={users} />
+          <UsersTable canOpenDetail={owner} tiers={tiers} users={users} />
         ) : (
           <div className="empty-state">
             <p className="text-muted-foreground">Type at least {USER_SEARCH_MIN_CHARS} characters to search.</p>
           </div>
         )}
       </section>
-      {viewer && isPlatformOwner(viewer) && <StaffSection ownerId={viewer.id} />}
+      {viewer && owner && (
+        <p className="mt-6 text-sm">
+          <Link className="text-muted-foreground hover:underline" href={ROUTES.PLATFORM_USERS_ERASED}>
+            Erased accounts
+          </Link>
+        </p>
+      )}
+      {viewer && owner && <StaffSection ownerId={viewer.id} />}
     </div>
   );
 }

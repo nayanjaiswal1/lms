@@ -41,6 +41,11 @@ export interface PublicSession {
   meta: PublicSessionMeta;
 }
 
+/** What a candidate gets back on submit: scores only when the test shows results. */
+export type PublicSubmitResult = { duration_sec: number | null } & (
+  | { show_results: true; score: number; max_score: number; percentage: number; passed: boolean }
+  | { show_results: false }
+);
 
 export interface PublicCandidate {
   id: string;
@@ -52,7 +57,6 @@ export interface PublicCandidate {
   max_score?: number;
   percentage?: number;
   passed?: boolean;
-  flags: number;
   status: string;
   started_at: string;
   submitted_at?: string;

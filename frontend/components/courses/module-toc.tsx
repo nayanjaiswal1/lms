@@ -38,9 +38,9 @@ export function ModuleToc({ entries, title = "On this page", renderTrailing, cla
                 hrefs (it can jump to the wrong heading). */}
             <a
               className={cn(
-                "flex items-center justify-between gap-2 py-1 text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground",
-                entry.level === 2 ? "font-medium" : "pl-3",
-                entry.id === activeId && "font-medium text-foreground",
+                "flex items-center justify-between gap-2 border-l-2 border-border py-1 pl-3 text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground",
+                entry.level === 2 ? "font-medium" : "pl-6",
+                entry.id === activeId && "border-primary font-medium text-primary hover:text-primary",
               )}
               href={`#${entry.id}`}
             >

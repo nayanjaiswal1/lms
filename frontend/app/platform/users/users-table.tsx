@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { TierSelector } from "@/components/shared/tier-selector";
+import ROUTES from "@/lib/routes";
 import type { PricingTier } from "@/lib/server/pricing";
 import { TIER_REASON_MAX, USER_BULK_MAX, capSelection, type PlatformUser } from "@/lib/platform-users";
 import { bulkSetUserTierAction, setUserTierAction } from "./actions";
@@ -16,9 +18,11 @@ import { TierHistoryDialog } from "./tier-history-dialog";
 interface UsersTableProps {
   users: PlatformUser[];
   tiers: PricingTier[];
+  /** Only the platform owner may open the account page. */
+  canOpenDetail: boolean;
 }
 
-export function UsersTable({ users, tiers }: UsersTableProps) {
+export function UsersTable({ users, tiers, canOpenDetail }: UsersTableProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [reason, setReason] = useState("");
 
@@ -102,7 +106,15 @@ export function UsersTable({ users, tiers }: UsersTableProps) {
                     onCheckedChange={(on) => toggle(u.id, on === true)}
                   />
                 </td>
-                <td className="py-3 pr-6 font-medium">{u.name}</td>
+                <td className="py-3 pr-6 font-medium">
+                  {canOpenDetail ? (
+                    <Link className="hover:underline" href={ROUTES.platformUser(u.id)}>
+                      {u.name}
+                    </Link>
+                  ) : (
+                    u.name
+                  )}
+                </td>
                 <td className="py-3 pr-6 text-muted-foreground">{u.email}</td>
                 <td className="py-3 pr-6">
                   <Badge variant="secondary">{u.tier_name}</Badge>

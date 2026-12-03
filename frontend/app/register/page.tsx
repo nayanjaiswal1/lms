@@ -7,6 +7,7 @@ import { RequestAccessForm } from "@/components/auth/request-access-form";
 import { pageMeta } from "@/lib/seo";
 import ROUTES from "@/lib/routes";
 import { getCurrentUser } from "@/lib/server/auth";
+import { getCaptchaSiteKey } from "@/lib/server/captcha";
 import { getSignupMode } from "@/lib/server/signup";
 
 export const metadata: Metadata = pageMeta("Create an account", "Create your MindForge account and start learning.");
@@ -17,7 +18,9 @@ export default async function RegisterPage() {
   // A signed-in visitor has nothing to register; same rule as /login.
   if (await getCurrentUser()) redirect(ROUTES.DASHBOARD);
 
-  if ((await getSignupMode()) === "closed") {
+  const [signupMode, captchaSiteKey] = await Promise.all([getSignupMode(), getCaptchaSiteKey()]);
+
+  if (signupMode === "closed") {
     return (
       <AuthPageShell
         alternateHref={ROUTES.LOGIN}
@@ -26,12 +29,12 @@ export default async function RegisterPage() {
         description="MindForge is a private learning project. New accounts are by invitation; ask for one below."
         title="Request access"
       >
-        <RequestAccessForm />
+        <RequestAccessForm captchaSiteKey={captchaSiteKey} />
         {/* Invited and allowlisted people still create their account here; the backend decides. */}
         <details className="group">
           <summary className="divider-label cursor-pointer list-none">Have an invite? Create your account</summary>
           <div className="mt-6">
-            <RegisterForm />
+            <RegisterForm captchaSiteKey={captchaSiteKey} />
           </div>
         </details>
       </AuthPageShell>
@@ -46,7 +49,7 @@ export default async function RegisterPage() {
       description="Create an account and turn what you learn into lasting skill."
       title="Start forging your path"
     >
-      <RegisterForm />
+      <RegisterForm captchaSiteKey={captchaSiteKey} />
     </AuthPageShell>
   );
 }

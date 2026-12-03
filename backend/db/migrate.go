@@ -51,6 +51,10 @@ func RunMigrations(ctx context.Context, pool *pgxpool.Pool) error {
 		return fmt.Errorf("migrate: acquire lock connection: %w", err)
 	}
 	defer lock.Release()
+	if _, err := lock.Exec(ctx, `SET statement_timeout = 0`); err != nil {
+		return fmt.Errorf("migrate: clear statement_timeout: %w", err)
+	}
+	defer func() { _, _ = lock.Exec(context.Background(), `RESET statement_timeout`) }()
 	if _, err := lock.Exec(ctx, `SELECT pg_advisory_lock($1)`, migrationLockID); err != nil {
 		return fmt.Errorf("migrate: take advisory lock: %w", err)
 	}
@@ -162,6 +166,19 @@ func applyMigration(ctx context.Context, pool *pgxpool.Pool, name string) error 
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("migrate: begin tx for %s: %w", name, err)
+	}
+
+	// A backfill or index build may legitimately outlast the app's statement timeout.
+	if _, err := tx.Exec(ctx, `SET LOCAL statement_timeout = 0`); err != nil {
+		_ = tx.Rollback(ctx)
+		return fmt.Errorf("migrate: clear statement_timeout for %s: %w", name, err)
+	}
+
+	// DDL waiting for a table lock queues every later query on that table behind
+	// it. Give up and fail the deploy instead of stalling the live app.
+	if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '10s'`); err != nil {
+		_ = tx.Rollback(ctx)
+		return fmt.Errorf("migrate: set lock_timeout for %s: %w", name, err)
 	}
 
 	if _, err := tx.Exec(ctx, string(sql)); err != nil {

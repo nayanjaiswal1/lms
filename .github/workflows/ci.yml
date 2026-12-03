@@ -9,8 +9,9 @@ on:
 permissions:
   contents: read
 
+# A newer push to a PR cancels its older run. Master runs are never cancelled: each commit keeps its own result.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -52,7 +53,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: backend/go.mod
           # Persistent self-hosted runners keep ~/go and the build cache on disk; the Actions cache service would re-download them every job.
@@ -78,6 +79,8 @@ jobs:
       - run: go test -timeout 20m -p "${GO_TEST_PKG_PARALLEL}" -coverprofile=coverage.out ./...
         env:
           GO_TEST_PKG_PARALLEL: 4
+      # This test reads content/, outside the Go module, which the test cache does not track: never reuse a result.
+      - run: go test -count=1 ./internal/contentpipeline/drift
       # Total statement coverage may not drop below the floor; raise GO_COVERAGE_MIN as coverage grows.
       - name: Coverage gate
         env:
@@ -107,6 +110,9 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run type-check
       - run: bun run lint
+      - run: bun run test
+      # Only a production build catches Next.js rules such as an error boundary missing "use client".
+      - run: bun run build
       - name: knip
         run: bun x --package knip@6.44.1 knip --no-config-hints
       - if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.deps == 'true' }}
@@ -130,7 +136,7 @@ jobs:
     runs-on: [self-hosted, linux]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: backend/go.mod
           cache: false
@@ -192,3 +198,23 @@ jobs:
         run: |
           echo "$RESULTS"
           if grep -qE '"(failure|cancelled)"' <<<"$RESULTS"; then exit 1; fi
+
+  # Dependabot security PRs merge themselves, but only after every check above passed on that exact commit.
+  automerge:
+    needs: ci-ok
+    if: ${{ !cancelled() && needs.ci-ok.result == 'success' && github.event_name == 'pull_request' && github.actor == 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - if: steps.meta.outputs.ghsa-id != ''
+        run: gh pr merge --squash --delete-branch --match-head-commit "$HEAD_SHA" "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

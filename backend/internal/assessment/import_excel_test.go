@@ -3,29 +3,17 @@ package assessment
 import (
 	"bytes"
 	"context"
-	"github.com/mindforge/backend/internal/testdomain"
-	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/testdb"
+	"github.com/mindforge/backend/internal/testdomain"
 	"github.com/xuri/excelize/v2"
 )
 
-// testPool connects to TEST_DATABASE_URL for tests that exercise DB-backed
-// status detection; skips (rather than fails) when unset, matching the
-// convention in internal/jobs/e2e_test.go.
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
-	pool, err := pgxpool.New(context.Background(), dsn)
-	if err != nil {
-		t.Fatalf("connect: %v", err)
-	}
-	t.Cleanup(func() { pool.Close() })
-	return pool
+	return testdb.New(t)
 }
 
 func buildTestXLSX(t *testing.T, header []string, dataRows [][]string) *bytes.Reader {

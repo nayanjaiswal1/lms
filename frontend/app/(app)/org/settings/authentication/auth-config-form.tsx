@@ -78,12 +78,18 @@ export function AuthConfigForm({ orgId, config }: AuthConfigFormProps) {
             </SelectTrigger>
             <SelectContent>
               {SSO_PROVIDERS.map((p) => (
-                <SelectItem key={p.value} value={p.value}>
+                <SelectItem disabled={p.available === false} key={p.value} value={p.value}>
                   {p.label}
+                  {p.available === false && " — not available yet"}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+          {ssoProvider === "saml" && (
+            <p className="text-xs text-destructive" role="alert">
+              SAML 2.0 sign-in is not available yet. Choose another provider to save.
+            </p>
+          )}
         </div>
       )}
 
@@ -117,7 +123,7 @@ export function AuthConfigForm({ orgId, config }: AuthConfigFormProps) {
         <p className="text-sm text-destructive" role="alert">{state.error}</p>
       )}
 
-      <Button disabled={isPending} type="submit">
+      <Button disabled={isPending || (ssoEnabled && ssoProvider === "saml")} type="submit">
         {isPending ? "Saving…" : "Save Changes"}
       </Button>
     </form>

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { OFFSET_PAGE_SIZE, offsetPage } from "@/lib/pagination";
+import { loadMoreQuestionsAction } from "./actions";
 import { FileQuestion } from "lucide-react";
 
 import { getCategories, getQuestions, getQuestionUsage } from "@/lib/assessments/server";
@@ -21,7 +23,7 @@ export default async function QuestionBankPage({ searchParams }: QuestionBankPag
   const qs = query ? `&search=${encodeURIComponent(query)}` : "";
 
   const [{ questions, total }, categories, usage] = await Promise.all([
-    getQuestions(`?limit=200${qs}`),
+    getQuestions(`?limit=${OFFSET_PAGE_SIZE}${qs}`),
     getCategories(),
     getQuestionUsage(),
   ]);
@@ -40,7 +42,7 @@ export default async function QuestionBankPage({ searchParams }: QuestionBankPag
         </div>
       ) : (
         <div className="mt-8">
-          <QuestionList categories={categories} questions={questions} usage={usage} />
+          <QuestionList categories={categories} loadMore={loadMoreQuestionsAction.bind(null, query)} page={offsetPage(questions)} usage={usage} />
         </div>
       )}
     </main>

@@ -10,6 +10,7 @@ import { ACCOUNT_COPY } from "@/lib/accounts";
 import { pageMeta } from "@/lib/seo";
 import ROUTES from "@/lib/routes";
 import { getCurrentUser } from "@/lib/server/auth";
+import { getCaptchaSiteKey } from "@/lib/server/captcha";
 import { safeNextPath } from "@/lib/utils";
 
 export const metadata: Metadata = pageMeta("Sign in", "Sign in to your MindForge account to continue learning.");
@@ -33,6 +34,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   const verified = params.verified === "1";
   const reset = params.reset === "1";
+
+  const captchaSiteKey = await getCaptchaSiteKey();
 
   return (
     <AuthPageShell
@@ -66,7 +69,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           Password updated! Sign in with your new password.
         </IconMessage>
       )}
-      <LoginForm adding={adding} next={params.next} oauthError={params.error} />
+      <LoginForm adding={adding} captchaSiteKey={captchaSiteKey} next={params.next} oauthError={params.error} />
     </AuthPageShell>
   );
 }

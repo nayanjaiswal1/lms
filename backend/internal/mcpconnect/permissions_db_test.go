@@ -113,7 +113,6 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 	ctx := context.Background()
 	all := systemRoles
 	learners := []string{"member", "instructor", "mentor"}
-	learnersAndAdmin := []string{"member", "instructor", "mentor", "tenant_admin"}
 	// content.wiki is invite-only for the member role (migration 005).
 	wikiRoles := []string{"instructor", "mentor", "tenant_admin"}
 
@@ -122,32 +121,29 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 		tool, action string
 		allowed      []string
 	}{
-		{"get_courses", "list", all},                       // /api/enrollments/me: any member
-		{"save_lesson", "note", all},                       // PUT /api/modules/{id}/notes: any member
-		{"save_lesson", "understanding", all},              // POST /api/modules/{id}/reflection: any member
-		{"get_calendar", "events", all},                    // /api/calendar/events: any member
-		{"get_calendar", "timeline", all},                  // /api/timeline: any member
-		{"list_habits", "", all},                           // /api/habits: any member
-		{"track_habits", "check", all},                     // /api/habits: any member
-		{"delete", "habit", all},                           // /api/habits: any member
-		{"log_mistake", "", learners},                      // /api/mistakes: practice.use
-		{"get_interview_prep", "plan", learners},           // /api/interview-prep: practice.use
-		{"run_interview_prep", "create", learners},         // practice.use
-		{"get_due_revisions", "", learners},                // /api/srs/due: content.srs
-		{"record_knowledge", "", learners},                 // content.srs, behind the knowledge_memory flag
-		{"get_paths", "list", learners},                    // /api/user/paths: content.paths
-		{"save_path", "create", learners},                  // content.paths
-		{"save_path_items", "add", learners},               // content.paths
-		{"delete", "path_items", learners},                 // content.paths
-		{"update_problem_progress", "", learners},          // /api/progress/{tag}: content.paths
-		{"list_journal_entries", "", learners},             // /api/entries: content.entries (tenant_admin lost it in 010)
-		{"save_journal", "entry", learners},                // content.entries
-		{"save_journal", "study_day", learners},            // content.entries
-		{"delete", "journal_entry", learners},              // content.entries
-		{"get_system_design", "attempt", learnersAndAdmin}, // content.system_design
-		{"run_system_design", "scene", learnersAndAdmin},
-		{"get_wiki", "spaces", wikiRoles}, // content.wiki
-		{"save_wiki", "page", wikiRoles},
+		{"get_courses", "list", all},               // /api/enrollments/me: any member
+		{"save_lesson", "note", all},               // PUT /api/modules/{id}/notes: any member
+		{"save_lesson", "understanding", all},      // POST /api/modules/{id}/reflection: any member
+		{"get_calendar", "events", all},            // /api/calendar/events: any member
+		{"get_calendar", "timeline", all},          // /api/timeline: any member
+		{"list_habits", "", all},                   // /api/habits: any member
+		{"track_habits", "check", all},             // /api/habits: any member
+		{"delete", "habit", all},                   // /api/habits: any member
+		{"log_mistake", "", learners},              // /api/mistakes: practice.use
+		{"get_interview_prep", "plan", learners},   // /api/interview-prep: practice.use
+		{"run_interview_prep", "create", learners}, // practice.use
+		{"get_due_revisions", "", learners},        // /api/srs/due: content.srs
+		{"record_knowledge", "", learners},         // content.srs, behind the knowledge_memory flag
+		{"get_paths", "list", learners},            // /api/user/paths: content.paths
+		{"save_path", "create", learners},          // content.paths
+		{"save_path_items", "add", learners},       // content.paths
+		{"delete_paths", "items", learners},        // content.paths
+		{"update_problem_progress", "", learners},  // /api/progress/{tag}: content.paths
+		{"list_journal_entries", "", learners},     // /api/entries: content.entries (tenant_admin lost it in 010)
+		{"save_journal", "entry", learners},        // content.entries
+		{"save_journal", "study_day", learners},    // content.entries
+		{"delete", "journal_entry", learners},      // content.entries
+		{"get_wiki", "spaces", wikiRoles},          // content.wiki
 	}
 	args := func(action string) map[string]any {
 		if action == "" {
@@ -206,7 +202,7 @@ func TestGroupedTool_PerActionScopeAndConfirm(t *testing.T) {
 		t.Errorf("delete without confirm: err = %v, want errConfirmationRequired", err)
 	}
 	// A pre-grouping name is still served, behind the same gate.
-	if _, err := f.rt.callTool(ctx, all, "delete_habit", map[string]any{"habit_id": "x"}); !errors.Is(err, errConfirmationRequired) {
+	if _, err := f.rt.callTool(ctx, all, "delete_paths", map[string]any{actionArg: "path", "path_id": "x"}); !errors.Is(err, errConfirmationRequired) {
 		t.Errorf("delete_habit without confirm: err = %v, want errConfirmationRequired", err)
 	}
 }

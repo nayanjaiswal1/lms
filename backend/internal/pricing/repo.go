@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mindforge/backend/internal/platformaudit"
 )
 
 type Repo struct {
@@ -98,8 +100,20 @@ func (r *Repo) Update(ctx context.Context, id string, t Tier, updatedBy string) 
 	if err != nil {
 		return Tier{}, fmt.Errorf("pricing: marshal features: %w", err)
 	}
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Tier{}, fmt.Errorf("pricing: begin update: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
 
-	row := r.pool.QueryRow(ctx,
+	before, err := scanTier(tx.QueryRow(ctx, `SELECT `+tierColumns+` FROM pricing_tiers WHERE id = $1 FOR UPDATE`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Tier{}, ErrNotFound
+	}
+	if err != nil {
+		return Tier{}, fmt.Errorf("pricing: read tier: %w", err)
+	}
+	updated, err := scanTier(tx.QueryRow(ctx,
 		`UPDATE pricing_tiers
 		    SET name = $2, price = $3, billing_note = $4, tagline = $5, features = $6,
 		        cta_label = $7, cta_disabled = $8, cta_href = $9, highlighted = $10,
@@ -108,13 +122,18 @@ func (r *Repo) Update(ctx context.Context, id string, t Tier, updatedBy string) 
 		  RETURNING `+tierColumns,
 		id, t.Name, t.Price, t.BillingNote, t.Tagline, featuresRaw,
 		t.CTALabel, t.CTADisabled, t.CTAHref, t.Highlighted, updatedBy,
-	)
-	updated, err := scanTier(row)
+	))
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return Tier{}, ErrNotFound
-		}
 		return Tier{}, fmt.Errorf("pricing: update: %w", err)
+	}
+	if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+		ActorID: updatedBy, Action: "pricing_tier.updated",
+		TargetType: platformaudit.TargetPricingTier, TargetID: id, Before: before, After: updated,
+	}); err != nil {
+		return Tier{}, fmt.Errorf("pricing: audit: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Tier{}, fmt.Errorf("pricing: commit update: %w", err)
 	}
 	return updated, nil
 }

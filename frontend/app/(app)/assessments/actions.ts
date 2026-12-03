@@ -1,5 +1,7 @@
 "use server";
 
+import type { Assessment } from "@/lib/assessments/types";
+import { OFFSET_PAGE_SIZE, offsetPage, type Page } from "@/lib/pagination";
 import { revalidatePath } from "next/cache";
 import { apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
@@ -83,4 +85,12 @@ export async function assignAssessmentAction(
     revalidatePath(ROUTES.ASSESSMENTS);
   }
   return result;
+}
+
+export async function loadMoreAssessmentsAction(search: string, cursor: string): Promise<ActionResult<Page<Assessment>>> {
+  const params = new URLSearchParams({ limit: String(OFFSET_PAGE_SIZE), offset: cursor });
+  if (search) params.set("search", search);
+  const res = await apiAction<{ assessments: Assessment[] }>("GET", `/api/assessments?${params}`);
+  if (!res.ok || !res.data) return { error: res.error };
+  return { ok: true, data: offsetPage(res.data.assessments, Number(cursor)) };
 }
