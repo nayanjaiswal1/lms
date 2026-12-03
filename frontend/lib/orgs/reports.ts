@@ -25,7 +25,7 @@ export interface CourseFunnel {
   modules: FunnelModule[];
 }
 
-export interface ReportOption {
+interface ReportOption {
   id: string;
   label: string;
 }
