@@ -1,3 +1,4 @@
+-- migrate-lint: allow-destructive created_at SET NOT NULL is safe mid-rollout: the column defaults to now() and no insert (old or new pods) sets it, so no writer can produce a NULL; existing NULLs are backfilled just above it.
 -- Platform org lifecycle: suspend/restore and soft-delete with a grace period.
 -- status already allows 'suspended' and 'archived'; these columns record why,
 -- when, what to restore to, and when a pending deletion becomes final.
