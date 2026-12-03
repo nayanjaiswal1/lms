@@ -138,12 +138,13 @@ func MaintenanceOn(ctx context.Context, pool *pgxpool.Pool) (Maintenance, error)
 	return m, nil
 }
 
-// SetBanner saves the banner (validated) and audits the change.
-func SetBanner(ctx context.Context, pool *pgxpool.Pool, b Banner, userID string) error {
+// SetBanner saves the banner (validated) and audits the change. It returns the
+// banner as stored, so the editor shows the normalized text.
+func SetBanner(ctx context.Context, pool *pgxpool.Pool, b Banner, userID string) (Banner, error) {
 	if err := b.Validate(); err != nil {
-		return err
+		return Banner{}, err
 	}
-	return saveJSON(ctx, pool, keySiteBanner, "site_banner.set", userID, b)
+	return b, saveJSON(ctx, pool, keySiteBanner, "site_banner.set", userID, b)
 }
 
 // ClearBanner removes the banner and audits it.
@@ -152,11 +153,12 @@ func ClearBanner(ctx context.Context, pool *pgxpool.Pool, userID string) error {
 }
 
 // SetMaintenance turns read-only mode on or off and audits it. An empty
-// message falls back to DefaultMaintenanceMessage.
-func SetMaintenance(ctx context.Context, pool *pgxpool.Pool, m Maintenance, userID string) error {
+// message falls back to DefaultMaintenanceMessage. It returns the state as
+// stored, default message included.
+func SetMaintenance(ctx context.Context, pool *pgxpool.Pool, m Maintenance, userID string) (Maintenance, error) {
 	m.Message = strings.TrimSpace(m.Message)
 	if len([]rune(m.Message)) > MaxMessageLen {
-		return fmt.Errorf("%w: message must be at most %d characters", ErrInvalid, MaxMessageLen)
+		return Maintenance{}, fmt.Errorf("%w: message must be at most %d characters", ErrInvalid, MaxMessageLen)
 	}
 	if m.Message == "" {
 		m.Message = DefaultMaintenanceMessage
@@ -165,7 +167,7 @@ func SetMaintenance(ctx context.Context, pool *pgxpool.Pool, m Maintenance, user
 	if m.Enabled {
 		action = "maintenance.enabled"
 	}
-	return saveJSON(ctx, pool, keyMaintenance, action, userID, m)
+	return m, saveJSON(ctx, pool, keyMaintenance, action, userID, m)
 }
 
 // saveJSON upserts key (or deletes it when val is nil) and records the audit

@@ -152,4 +152,3 @@ func RequireActiveOrg(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 		})
 	}
 }
-

@@ -15,12 +15,21 @@ import (
 )
 
 // maintenanceExempt are the write paths that keep working in maintenance mode:
-// sign-in and session refresh (staff must be able to log in), the browser
-// error report, and machine callers (payment and GitLab webhooks, OAuth and
-// MCP, whose POSTs are mostly reads) authenticated by their own credentials.
+// signing in (password, MFA step and forced enrolment, passkey, social),
+// refreshing, switching and signing out of sessions (staff must be able to log
+// in, and anyone may leave), ending a view-as, the browser error report, and
+// machine callers (payment and GitLab webhooks, OAuth and MCP, whose POSTs are
+// mostly reads) authenticated by their own credentials. Account changes under
+// /api/auth (register, verify, password reset or change, MFA and passkey setup)
+// are writes like any other and pause too.
 // ponytail: MCP tool calls that write are not blocked; ceiling is per-tool
 // write gating inside internal/mcp.
-var maintenanceExempt = []string{"/api/auth/", "/api/client-errors", "/api/payments/webhooks/", "/api/gitlab/webhook", "/oauth/", "/mcp"}
+var maintenanceExempt = []string{
+	"/api/auth/login", "/api/auth/mfa/verify", "/api/auth/mfa/enroll/", "/api/auth/webauthn/login/",
+	"/api/auth/social/exchange", "/api/auth/refresh", "/api/auth/logout", "/api/auth/sessions/",
+	"/api/auth/accounts/", impersonation.EndPath,
+	"/api/client-errors", "/api/payments/webhooks/", "/api/gitlab/webhook", "/oauth/", "/mcp",
+}
 
 // Maintenance makes the API read-only while the platform maintenance switch is
 // on: every non-safe request gets 503 with the staff-written message, except

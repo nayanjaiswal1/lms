@@ -96,11 +96,12 @@ func (rt *Router) putBanner(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &b) {
 		return
 	}
-	if err := platformsettings.SetBanner(r.Context(), rt.pool, b, claims.UserID); err != nil {
+	saved, err := platformsettings.SetBanner(r.Context(), rt.pool, b, claims.UserID)
+	if err != nil {
 		rt.writeError(w, r, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, b)
+	httputil.WriteJSON(w, http.StatusOK, saved)
 }
 
 func (rt *Router) deleteBanner(w http.ResponseWriter, r *http.Request) {
@@ -126,11 +127,12 @@ func (rt *Router) putMaintenance(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &m) {
 		return
 	}
-	if err := platformsettings.SetMaintenance(r.Context(), rt.pool, m, claims.UserID); err != nil {
+	saved, err := platformsettings.SetMaintenance(r.Context(), rt.pool, m, claims.UserID)
+	if err != nil {
 		rt.writeError(w, r, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, m)
+	httputil.WriteJSON(w, http.StatusOK, saved)
 }
 
 func (rt *Router) writeError(w http.ResponseWriter, r *http.Request, err error) {

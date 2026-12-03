@@ -56,7 +56,7 @@ func TestMaintenance(t *testing.T) {
 		t.Fatalf("switch off: write blocked (%d)", code)
 	}
 
-	if err := platformsettings.SetMaintenance(ctx, pool, platformsettings.Maintenance{Enabled: true, Message: "Back at 6pm."}, staff); err != nil {
+	if _, err := platformsettings.SetMaintenance(ctx, pool, platformsettings.Maintenance{Enabled: true, Message: "Back at 6pm."}, staff); err != nil {
 		t.Fatal(err)
 	}
 	if code, body := send(http.MethodPost, "/api/courses", learner, learnerV); code != http.StatusServiceUnavailable || !strings.Contains(body, "Back at 6pm.") {
@@ -73,11 +73,15 @@ func TestMaintenance(t *testing.T) {
 			t.Errorf("POST %s: %d, want 200 (exempt)", p, code)
 		}
 	}
+	// Only signing in is exempt under /api/auth: account changes pause like any write.
+	if code, _ := send(http.MethodPost, "/api/auth/register", "", 0); code != http.StatusServiceUnavailable {
+		t.Errorf("POST /api/auth/register: %d, want 503", code)
+	}
 	if code, _ := send(http.MethodPost, "/api/courses", staff, staffV); code != http.StatusOK {
 		t.Errorf("staff write: %d, want 200", code)
 	}
 
-	if err := platformsettings.SetMaintenance(ctx, pool, platformsettings.Maintenance{Enabled: false}, staff); err != nil {
+	if _, err := platformsettings.SetMaintenance(ctx, pool, platformsettings.Maintenance{Enabled: false}, staff); err != nil {
 		t.Fatal(err)
 	}
 	if code, _ := send(http.MethodPost, "/api/courses", learner, learnerV); code != http.StatusOK {
