@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/authevents"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/orgpolicy"
 	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/redis/go-redis/v9"
 )
@@ -69,6 +70,19 @@ func (h *Handler) isPrivileged(ctx context.Context, userID string) (bool, error)
 	return p, nil
 }
 
+// activeOrgRequiresMFA reports whether the org the user would sign in to has
+// switched MFA on and its grace period is over, so the user must enrol before
+// getting a session. Other orgs' requirements are enforced when the user
+// switches into them (see orgs.handleSwitch).
+func (h *Handler) activeOrgRequiresMFA(ctx context.Context, userID string) (bool, error) {
+	orgID, _ := h.activeOrg(ctx, userID)
+	p, err := orgpolicy.LoadFrom(ctx, h.pool, orgID)
+	if err != nil {
+		return false, fmt.Errorf("auth: org mfa policy: %w", err)
+	}
+	return p.MFAEnforced(time.Now()), nil
+}
+
 func (h *Handler) mfaEnabled(ctx context.Context, userID string) (bool, error) {
 	var e bool
 	err := h.pool.QueryRow(ctx,
@@ -81,9 +95,11 @@ func (h *Handler) mfaEnabled(ctx context.Context, userID string) (bool, error) {
 func (h *Handler) mfaGate(w http.ResponseWriter, r *http.Request, userID, method string, onboarding *bool) bool {
 	enabled, err := h.mfaEnabled(r.Context(), userID)
 	if err == nil && !enabled {
-		var priv bool
+		var priv, orgReq bool
 		if priv, err = h.isPrivileged(r.Context(), userID); err == nil && !priv {
-			return true
+			if orgReq, err = h.activeOrgRequiresMFA(r.Context(), userID); err == nil && !orgReq {
+				return true
+			}
 		}
 	}
 	if err != nil {
@@ -521,10 +537,20 @@ func (h *Handler) HandleMFAStatus(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		var required bool
 		if required, err = h.isPrivileged(r.Context(), claims.UserID); err == nil {
-			httputil.WriteJSON(w, http.StatusOK, map[string]any{
-				"enabled": enabled, "required": required, "recovery_codes_remaining": remaining,
-			})
-			return
+			var pol orgpolicy.Policy
+			if pol, err = orgpolicy.LoadFrom(r.Context(), h.pool, claims.OrgID); err == nil {
+				// org_deadline: when the active org starts refusing members
+				// without MFA; nil when the org does not require it.
+				var deadline *time.Time
+				if d, ok := pol.MFADeadline(); ok {
+					deadline = &d
+				}
+				httputil.WriteJSON(w, http.StatusOK, map[string]any{
+					"enabled": enabled, "required": required, "recovery_codes_remaining": remaining,
+					"org_required": pol.RequireMFA, "org_deadline": deadline,
+				})
+				return
+			}
 		}
 	}
 	slog.Error("auth: mfa status", "error", err)
