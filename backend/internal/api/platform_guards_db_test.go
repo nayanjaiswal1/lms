@@ -66,7 +66,7 @@ func TestPlatformTierGuards(t *testing.T) {
 	cfg := &config.Config{}
 	r := chi.NewRouter()
 	r.Use(chimw.Recoverer)
-	orgs.NewHandler(cfg, pool, nil, nil, nil).RegisterRoutes(r, perms)
+	orgs.NewHandler(cfg, pool, nil, nil, nil, nil).RegisterRoutes(r, perms)
 	accessrequests.New(pool, cfg).RegisterPlatformRoutes(r)
 	sitestatus.New(pool).RegisterPlatformRoutes(r)
 	pricing.New(pool).RegisterPlatformRoutes(r)

@@ -100,7 +100,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 	r := chi.NewRouter()
 	r.Use(chimw.Recoverer)
 	features.New(pool, entitlements.New(pool, orgID).Service, rdb).RegisterOrgAdminRoutes(r, perms)
-	orgs.NewHandler(cfg, pool, nil, nil, nil).RegisterRoutes(r, perms)
+	orgs.NewHandler(cfg, pool, nil, nil, nil, nil).RegisterRoutes(r, perms)
 	jobs.NewHTTPHandler(pool, rdb, cfg, nil).RegisterRoutes(r, perms)
 	messaging.New(pool, perms, groupsSvc).RegisterRoutes(r)
 	assessment.New(pool, cfg, nil, nil, nil, groupsSvc, nil).RegisterRoutes(r, perms)

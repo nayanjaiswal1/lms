@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,6 +18,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/orgpolicy"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/pagination"
 	"github.com/mindforge/backend/internal/secrets"
@@ -36,9 +38,10 @@ type Handler struct {
 	domSvc       *DomainService
 	jobsRegistry *jobs.Registry
 	authz        *authz.Service
+	policy       *orgpolicy.Store
 }
 
-func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, vault *secrets.Vault, jobsRegistry *jobs.Registry) *Handler {
+func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, vault *secrets.Vault, jobsRegistry *jobs.Registry, policy *orgpolicy.Store) *Handler {
 	return &Handler{
 		cfg:          cfg,
 		pool:         pool,
@@ -48,6 +51,7 @@ func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, va
 		memSvc:       NewMemberService(pool, cache),
 		domSvc:       NewDomainService(pool),
 		jobsRegistry: jobsRegistry,
+		policy:       policy,
 	}
 }
 
@@ -97,6 +101,8 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 
 		r.With(manageSecurity).Get("/auth-config", h.handleGetAuthConfig)
 		r.With(manageSecurity).Patch("/auth-config", h.handleUpdateAuthConfig)
+		r.With(manageSecurity).Get("/auth-policy", h.handleGetAuthPolicy)
+		r.With(manageSecurity).Put("/auth-policy", h.handlePutAuthPolicy)
 
 		r.With(manageSecurity).Get("/ai-connector-config", h.handleGetAIConnectorConfig)
 		r.With(manageSecurity).Patch("/ai-connector-config", h.handleUpdateAIConnectorConfig)
@@ -282,6 +288,20 @@ func (h *Handler) handleSwitch(w http.ResponseWriter, r *http.Request) {
 		}
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to switch organization.")
 		return
+	}
+
+	// The target org's IP allowlist and MFA requirement apply before anyone
+	// moves into it; otherwise the first request there would be refused.
+	if claims.ViewAs == nil && h.policy != nil {
+		code, err := h.policy.CheckAccess(r.Context(), summary.ID, claims.UserID, apimiddleware.ClientIP(r), time.Now())
+		if err != nil {
+			httputil.WriteError(w, http.StatusInternalServerError, "Failed to switch organization.")
+			return
+		}
+		if code != "" {
+			httputil.WriteErrorCode(w, http.StatusForbidden, code, orgpolicy.Message(code))
+			return
+		}
 	}
 
 	if err := h.orgSvc.SaveActiveOrg(r.Context(), claims.UserID, summary.ID); err != nil {
