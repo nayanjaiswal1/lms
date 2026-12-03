@@ -31,7 +31,7 @@ func NewBrevoAPISender(apiKey, fromEmail, fromName string) *BrevoAPISender {
 	return &BrevoAPISender{apiKey: apiKey, fromEmail: fromEmail, fromName: fromName}
 }
 
-func (s *BrevoAPISender) Send(ctx context.Context, to, subject, body string, headers map[string]string) error {
+func (s *BrevoAPISender) Send(ctx context.Context, to, subject, body string, headers map[string]string) (string, error) {
 	return sendBrevo(ctx, s.apiKey, s.fromEmail, s.fromName, to, subject, body, headers)
 }
 
@@ -41,12 +41,13 @@ func (s *BrevoAPISender) Send(ctx context.Context, to, subject, body string, hea
 // rejected — retrying unchanged won't help); a network error or 5xx is left
 // as-is so normal retry/backoff applies.
 func SendViaBrevoAPI(ctx context.Context, apiKey, fromEmail, fromName, to, subject, body string) error {
-	return sendBrevo(ctx, apiKey, fromEmail, fromName, to, subject, body, nil)
+	_, err := sendBrevo(ctx, apiKey, fromEmail, fromName, to, subject, body, nil)
+	return err
 }
 
 // sendBrevo is SendViaBrevoAPI plus optional custom message headers
 // (List-Unsubscribe, threading), which Brevo accepts as a "headers" object.
-func sendBrevo(ctx context.Context, apiKey, fromEmail, fromName, to, subject, body string, headers map[string]string) error {
+func sendBrevo(ctx context.Context, apiKey, fromEmail, fromName, to, subject, body string, headers map[string]string) (string, error) {
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, defaultTimeout)
@@ -62,12 +63,12 @@ func sendBrevo(ctx context.Context, apiKey, fromEmail, fromName, to, subject, bo
 		Headers:     headers,
 	})
 	if err != nil {
-		return fmt.Errorf("mailer: encode brevo request: %w", err)
+		return "", fmt.Errorf("mailer: encode brevo request: %w", err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, brevoAPIURL, bytes.NewReader(payload))
 	if err != nil {
-		return fmt.Errorf("mailer: build brevo request: %w", err)
+		return "", fmt.Errorf("mailer: build brevo request: %w", err)
 	}
 	req.Header.Set("api-key", apiKey)
 	req.Header.Set("Content-Type", "application/json")
@@ -75,23 +76,28 @@ func sendBrevo(ctx context.Context, apiKey, fromEmail, fromName, to, subject, bo
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("mailer: brevo request to %s: %w", to, err)
+		return "", fmt.Errorf("mailer: brevo request to %s: %w", to, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-		return nil
+		var ok struct {
+			MessageID string `json:"messageId"`
+		}
+		// A body we cannot read still means Brevo accepted the mail.
+		_ = json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&ok)
+		return ok.MessageID, nil
 	}
 
 	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	sendErr := fmt.Errorf("mailer: brevo send to %s: status %d: %s", to, resp.StatusCode, respBody)
 	if resp.StatusCode == http.StatusTooManyRequests {
-		return &ThrottleError{err: sendErr}
+		return "", &ThrottleError{err: sendErr}
 	}
 	if resp.StatusCode >= 400 && resp.StatusCode < 500 {
-		return &PermanentError{err: sendErr}
+		return "", &PermanentError{err: sendErr}
 	}
-	return sendErr
+	return "", sendErr
 }
 
 type brevoContact struct {

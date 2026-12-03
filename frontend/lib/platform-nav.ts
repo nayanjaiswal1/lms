@@ -1,4 +1,4 @@
-import { Briefcase, CreditCard, Megaphone, Building2, LayoutDashboard, FlaskConical, FlaskRound, GitPullRequest, ScrollText, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, CreditCard, Megaphone, Building2, LayoutDashboard, FlaskConical, FlaskRound, GitPullRequest, Mail, ScrollText, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
 import { isPlatformOwner } from "@/lib/platform";
 
@@ -36,6 +36,8 @@ const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
     items: [
       { label: "Users",           href: ROUTES.PLATFORM_USERS,           icon: Users },
       { label: "Access requests", href: ROUTES.PLATFORM_ACCESS_REQUESTS, icon: UserPlus },
+      // Delivery log and suppression list: staff answer "did my email arrive?" tickets.
+      { label: "Email",           href: ROUTES.PLATFORM_EMAIL,           icon: Mail },
     ],
   },
   {

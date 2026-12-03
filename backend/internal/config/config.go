@@ -123,6 +123,12 @@ type Config struct {
 	// such a host.
 	BrevoAPIKey string
 
+	// BrevoWebhookSecret authenticates Brevo's delivery webhooks
+	// (POST /api/webhooks/email/brevo): Brevo is configured to send it as
+	// "Authorization: Bearer <secret>". Empty disables the endpoint (503),
+	// never leaves it open.
+	BrevoWebhookSecret string
+
 	// DevEmailAllowlist: recipients that receive real email even in local
 	// dev (see ShouldSendRealEmail) — comma-separated via
 	// DEV_EMAIL_ALLOWLIST. Empty means local dev never sends real mail,
@@ -531,6 +537,7 @@ func Load() *Config {
 		EmailFrom:           getEnvDefault("EMAIL_FROM", "noreply@sadhaklab.in"),
 		EmailFromName:       getEnvDefault("EMAIL_FROM_NAME", "MindForge"),
 		BrevoAPIKey:         os.Getenv("BREVO_API_KEY"),
+		BrevoWebhookSecret:  os.Getenv("BREVO_WEBHOOK_SECRET"),
 		DevEmailAllowlist:   getEnvList("DEV_EMAIL_ALLOWLIST"),
 		SignupMode:          getEnvDefault("SIGNUP_MODE", SignupModeOpen),
 		SignupAllowedEmails: getEnvList("SIGNUP_ALLOWED_EMAILS"),
