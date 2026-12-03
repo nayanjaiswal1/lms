@@ -7,8 +7,8 @@ import { toast } from "sonner";
 import { AlertTriangle, FileText, RefreshCw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { ScheduleDesignReviewDialog } from "@/components/workspace/items/schedule-design-review-dialog";
 import { useProjectRole } from "@/components/workspace/project-role-provider";
 import { DOC_STATUS_LABEL } from "@/lib/workspace/items-constants";

@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { LabMarkdown } from "@/components/labs/kinds/debug/lab-markdown"
 import { ACTIVITY_DISCLOSURE, formatMissionClock } from "@/lib/labs/kinds/debug-mission"

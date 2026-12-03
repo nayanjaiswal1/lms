@@ -1,6 +1,6 @@
 'use client'
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { parseAsStringLiteral, useQueryState } from 'nuqs'
 import { History, ListChecks } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'

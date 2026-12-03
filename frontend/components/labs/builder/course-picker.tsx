@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { parseAsString, useQueryState } from "nuqs";
-import { Label } from "@/components/ui/label";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface CoursePickerProps {

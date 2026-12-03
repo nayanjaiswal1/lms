@@ -2,7 +2,7 @@
 
 import { useReducer } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
 import { fixEnglishAction } from "@/app/(app)/diary/actions";
 import type { FixEnglishSegment } from "@/lib/server/entries";

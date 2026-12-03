@@ -3,7 +3,7 @@
 import { MotionConfig, motion, type Variants } from "framer-motion";
 import { GitMerge, NotebookPen } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { JournalEntryCard } from "@/components/journal/journal-entry-card";
 import { useJournalMerge } from "@/components/journal/use-journal-merge";
 import type { JournalEntry } from "@/lib/server/entries";

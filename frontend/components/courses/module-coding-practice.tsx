@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Code2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getPracticeAccount, getPracticeProblems } from "@/lib/server/coding-practice";
 import { PracticeWorkspace } from "@/components/courses/practice-workspace";

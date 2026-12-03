@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Upload, Link as LinkIcon, FileDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -10,7 +10,7 @@ import { CodeEditor } from "@/components/shared/code-editor";
 import { CODE_LANGUAGE_OPTIONS } from "@/lib/constants";
 import type { PdfBlock, DownloadBlock, CodeBlock } from "@/lib/courses/draft-types";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 // ─── Shared: upload-or-url input ─────────────────────────────────────────────
 
 interface AssetInputProps {

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ClipboardCheck, Clock, Loader2, Plus, Target, Trophy } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { getMyAssessments, getMyAnalytics, getAssessments, getOrgAnalytics } from "@/lib/assessments/server";
 import { getGroups } from "@/lib/server/groups";
 import { getMyPermissions } from "@/lib/server/permissions";

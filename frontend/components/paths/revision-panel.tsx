@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DatePickButton } from "@/components/paths/date-pick-button";
 import { useProgressQueue } from "@/components/paths/progress-sync-context";

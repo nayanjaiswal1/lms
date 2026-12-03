@@ -10,7 +10,7 @@ import { toast } from "sonner";
 // course" — see the matching boundaries/dependencies allow-list entry in
 // eslint.config.mjs.
 import { createSpaceAction } from "@/lib/wiki/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import ROUTES from "@/lib/routes";
 
 interface CourseDocsToggleProps {

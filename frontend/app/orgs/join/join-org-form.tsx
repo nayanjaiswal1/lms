@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Building2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { joinOrgAction } from "@/app/orgs/join/actions";
 import type { ActionResult } from "@/lib/server/api";
 

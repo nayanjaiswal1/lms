@@ -4,8 +4,8 @@ import { parseAsString, useQueryState } from "nuqs";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { EMAIL_SEARCH_MAX } from "@/lib/platform-email";
 import { addSuppressionAction } from "./actions";
 

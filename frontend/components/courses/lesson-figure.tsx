@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import Image from "next/image";
 import { Maximize2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 interface LessonFigureProps {
   src: string;

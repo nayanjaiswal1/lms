@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CircleCheck, Clock, Star } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CourseCardCover } from "@/components/courses/course-card-cover";
 import { DifficultyPill } from "@/components/courses/difficulty-pill";
 import { DurationChip } from "@/components/shared/duration-chip";

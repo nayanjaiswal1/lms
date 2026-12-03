@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import type { Segment } from "@/lib/courses/markdown";
 import type { DesignAttempt, DesignAttemptSummary, DesignChatMessage } from "@/lib/design";
 import { getDesignAttemptAction } from "@/lib/design-actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { DesignAttemptSelector } from "@/components/courses/design-attempt-selector";
 import { DesignCanvas } from "@/components/courses/design-canvas";

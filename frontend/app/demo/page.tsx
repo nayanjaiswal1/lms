@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, FlaskConical, GraduationCap, ListChecks } from "lucide-react";
 
 import { BrandMark } from "@/components/shared/brand-mark";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { pageMeta } from "@/lib/seo";
 import ROUTES from "@/lib/routes";
 

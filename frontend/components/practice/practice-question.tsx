@@ -2,8 +2,8 @@
 
 import { useState, useActionState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { AIFeedbackCard } from "@/components/practice/ai-feedback-card";
 import { submitAnswerAction } from "@/lib/practice/actions";
 import type { PracticeItem } from "@/lib/server/practice";

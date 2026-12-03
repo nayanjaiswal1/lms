@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { cancelJobAction, loadMoreOrgJobsAction, retryJobAction } from "@/app/(app)/org/settings/jobs/[id]/actions";

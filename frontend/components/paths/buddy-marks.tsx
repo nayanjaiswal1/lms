@@ -2,7 +2,7 @@
 
 import { BuddyDetail } from "@/components/paths/buddy-detail";
 import { useBuddyMarks } from "@/components/paths/buddy-marks-context";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 

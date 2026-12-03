@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { DiaryEntryPreview } from "@/lib/server/entries";
 import { compareMonths, formatMonthParam, shiftMonth, type CalendarMonth } from "@/lib/diary/calendar-month";
 import ROUTES from "@/lib/routes";

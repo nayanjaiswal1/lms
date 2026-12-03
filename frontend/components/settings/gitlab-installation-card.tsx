@@ -2,7 +2,7 @@
 
 import { toast } from "sonner";
 import { ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,

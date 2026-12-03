@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { ListTree } from "lucide-react";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import type { BurndownCheckpoint } from "@/lib/workspace/project-types";
 
 const AssignmentBurndownInner = dynamic(() => import("@/components/workspace/project/assignment-burndown-inner"), {

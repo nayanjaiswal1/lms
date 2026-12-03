@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Clock, Compass, Loader2, Star } from "lucide-react";
 import { toast } from "sonner";
 import { DurationChip } from "@/components/shared/duration-chip";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { getNextTopicAction } from "@/lib/courses/actions";
 import type { NextTopic, NextTopicReason } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";

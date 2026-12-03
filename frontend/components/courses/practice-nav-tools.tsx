@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Flame, Settings } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { PracticeLayoutMenu, type PracticeLayoutMenuProps } from "@/components/courses/practice-layout-menu";
 import { NotificationBell } from "@/components/shared/notification-bell";
 import { LessonMoreMenu } from "@/components/courses/lesson-more-menu";

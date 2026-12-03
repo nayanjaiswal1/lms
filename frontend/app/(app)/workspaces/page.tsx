@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Compass, PlusCircle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { InvitationList } from "@/components/workspace/invitation-list";
 import { WithdrawInterestButton } from "@/components/workspace/withdraw-interest-button";

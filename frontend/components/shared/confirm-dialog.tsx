@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
 
 interface ConfirmDialogProps {

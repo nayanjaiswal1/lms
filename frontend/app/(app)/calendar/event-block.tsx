@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { CSSProperties } from "react";
 import { formatTimeLabel } from "@/app/(app)/calendar/calendar-math";
 import { CALENDAR_LAYER_OPTIONS, CALENDAR_PRIORITY_OPTIONS } from "@/lib/calendar/types";

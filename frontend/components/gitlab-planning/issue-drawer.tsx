@@ -15,8 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { IssueSteps } from "@/components/gitlab-planning/issue-steps";
 import { MarkdownSplitEditor } from "@/components/gitlab-planning/markdown-split-editor";
 import { QuadrantBadge } from "@/components/gitlab-planning/quadrant-badge";

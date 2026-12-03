@@ -3,8 +3,8 @@
 import { useRef, useState, useTransition } from "react";
 import { Loader2, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { cn } from "@/lib/utils";
 import { sendDesignChatMessageAction } from "@/lib/design-actions";
 import type { DesignChatMessage } from "@/lib/design";

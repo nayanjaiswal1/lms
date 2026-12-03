@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { ArrowRight, CheckCircle2, Circle, Flame } from "lucide-react";
 
 import { saveOnboardingAction } from "@/app/onboarding/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { SelectionCard, LEARNING_GOAL_OPTIONS, SKILL_OPTIONS } from "@/app/onboarding/onboarding-parts";
 import { cn } from "@/lib/utils";

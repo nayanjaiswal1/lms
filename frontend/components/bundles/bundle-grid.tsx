@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Library } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { getBundles, getManagedBundles } from "@/lib/server/bundles";
 import ROUTES from "@/lib/routes";

@@ -1,6 +1,6 @@
 import { Clock, HelpCircle, LogOut, Send, ShieldAlert, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { formatCountdown } from "@/components/assessments/format-countdown";
 
 interface ProctorBannerProps {

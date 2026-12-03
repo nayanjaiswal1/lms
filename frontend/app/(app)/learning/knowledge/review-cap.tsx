@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { DebouncedSaver } from "@/lib/debounced-saver";
 import { saveReviewCapAction } from "./actions";
 

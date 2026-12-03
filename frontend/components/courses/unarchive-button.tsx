@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { ArchiveRestore } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { archiveCourseAction } from "@/app/(app)/courses/actions";
 import { COURSE_ENROLLMENT_COPY as COPY } from "@/lib/constants";
 

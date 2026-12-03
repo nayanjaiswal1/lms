@@ -5,7 +5,7 @@
 // task join the plan without leaving this page.
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { PlanTask } from "@/lib/server/tasks";
 
 export const TASK_DRAG_MIME = "text/task-id";

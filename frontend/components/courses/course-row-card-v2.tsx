@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DurationChip } from "@/components/shared/duration-chip";
 import { BookOpen, Clock } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { Course, EnrollmentProgress } from "@/lib/server/courses";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";

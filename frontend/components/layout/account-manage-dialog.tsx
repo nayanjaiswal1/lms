@@ -2,9 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import { Check, LogOut, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { AccountIdentity, useDeviceAccounts } from "@/components/layout/account-switcher";
 import { useAccountActions } from "@/components/layout/use-account-actions";
 import { manageAccountsOpenSnapshot, setManageAccountsOpen, subscribeAccountSync } from "@/lib/client/account-sync";

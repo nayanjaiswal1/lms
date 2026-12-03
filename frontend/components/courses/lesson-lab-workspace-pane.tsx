@@ -3,7 +3,7 @@
 import { useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { CheckSquare, LogOut } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { LabTimer } from "@/components/labs/lab-timer"
 import { LabWorkspaceContent } from "@/components/labs/lab-workspace-content"
 import { useLessonLab } from "@/components/courses/lesson-lab-provider"

@@ -2,8 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { Star } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { rateMentorAction } from "@/lib/mentoring/actions";
 import type { ActionResult } from "@/lib/server/api";
 

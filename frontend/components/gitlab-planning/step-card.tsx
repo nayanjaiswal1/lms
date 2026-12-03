@@ -6,7 +6,7 @@ import { MarkdownFileBox } from "@/components/gitlab-planning/markdown-file-box"
 import type { AeStep, AeTone } from "@/lib/server/gitlab-planning";
 import { cn } from "@/lib/utils";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface StepCardProps {
   step: AeStep;
   index: number;

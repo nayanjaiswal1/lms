@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { fetchJob } from "@/lib/jobs/server";
 import type { JobPriority } from "@/lib/jobs/types";

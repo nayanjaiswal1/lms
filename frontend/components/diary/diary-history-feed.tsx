@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useState } from "react";
 import Link from "next/link";
 import { NotebookPen } from "lucide-react";

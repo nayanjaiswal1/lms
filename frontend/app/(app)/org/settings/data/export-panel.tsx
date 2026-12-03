@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { toast } from "sonner";
 import { Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { RefreshPoller } from "@/components/shared/refresh-poller";

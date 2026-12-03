@@ -7,7 +7,7 @@ import { WikiSidebarTree } from "@/components/wiki/wiki-sidebar-tree";
 import { cn } from "@/lib/utils";
 import type { WikiPageTreeNode, WikiTemplate } from "@/lib/server/wiki";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface WikiSidebarDrawerProps {
   spaceSlug: string;
   spaceId: string;

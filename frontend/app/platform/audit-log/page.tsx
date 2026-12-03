@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { AuditLogEntry } from "@/components/shared/audit-log-entry";
 import { PageHeader } from "@/components/shared/page-header";
 import { AUDIT_FILTER_KEYS, type PlatformAuditFilters } from "@/lib/platform-audit";

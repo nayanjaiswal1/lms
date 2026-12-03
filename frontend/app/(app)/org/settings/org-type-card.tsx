@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Select,
   SelectContent,

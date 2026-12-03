@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { MoreVertical } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,

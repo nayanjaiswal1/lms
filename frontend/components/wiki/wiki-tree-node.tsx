@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight, FileText, Plus, ChevronUp, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 import type { WikiPageTreeNode } from "@/lib/server/wiki";

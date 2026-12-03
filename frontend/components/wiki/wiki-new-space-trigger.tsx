@@ -2,7 +2,7 @@
 
 import { useQueryState } from "nuqs";
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { WikiNewSpaceDialog } from "@/components/wiki/wiki-new-space-dialog";
 
 export function WikiNewSpaceTrigger() {

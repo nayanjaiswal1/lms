@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Monitor } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,

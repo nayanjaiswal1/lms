@@ -1,6 +1,6 @@
 "use client"
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 import type { ReactNode } from "react"
 import { Plus, X, TerminalSquare, FlaskConical } from "lucide-react"

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CourseCard } from "@/components/courses/course-card";
 import { UnarchiveButton } from "@/components/courses/unarchive-button";
 import { PageHeader } from "@/components/shared/page-header";

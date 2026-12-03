@@ -6,7 +6,7 @@ import { gradeQuery } from "@/lib/courses/sql-playground";
 import { recordCheckAttemptAction } from "@/lib/courses/actions";
 import { useModuleGate } from "@/components/courses/module-gate-provider";
 import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { KnowledgeCheckQuestion } from "@/lib/courses/markdown";
 
 interface LessonSqlCheckQuestionProps {

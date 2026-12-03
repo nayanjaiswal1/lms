@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { DashboardHero } from "./dashboard-hero";

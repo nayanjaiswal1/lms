@@ -7,7 +7,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form } from "@/components/ui/form";
 import { FormTextareaField } from "@/components/ui/form-textarea-field";
 import { updateRequirementAction } from "@/lib/workspace/actions";

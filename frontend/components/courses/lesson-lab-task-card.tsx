@@ -2,7 +2,7 @@
 
 import { AlertCircle, Check, Loader2, Lock } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { useLessonLab } from "@/components/courses/lesson-lab-provider"
 
 interface LessonLabTaskCardProps {

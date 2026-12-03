@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AlertTriangle, ExternalLink } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getAssessment, getReviewQueue } from "@/lib/assessments/server";
 import ROUTES from "@/lib/routes";

@@ -11,7 +11,7 @@ import {
   type FieldPath,
   type FieldValues,
 } from "react-hook-form";
-import { Label } from "@/components/ui/label";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { cn } from "@/lib/utils";
 
 // Thin react-hook-form ↔ shadcn binding. FormField wires a field to RHF's

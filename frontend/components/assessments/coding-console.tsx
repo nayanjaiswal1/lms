@@ -2,7 +2,7 @@ import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RunResult } from "@/lib/assessments/types";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface SampleCase {
   stdin: string;
   expected: string;

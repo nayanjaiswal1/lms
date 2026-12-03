@@ -2,7 +2,7 @@
 
 import { ArrowLeft, History, UserPlus } from "lucide-react";
 import { parseAsBoolean, parseAsStringEnum, useQueryState } from "nuqs";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { BulkInviteForm } from "@/app/(app)/users/bulk-invite-form";
 import { InviteHistory } from "@/app/(app)/users/invite-history";

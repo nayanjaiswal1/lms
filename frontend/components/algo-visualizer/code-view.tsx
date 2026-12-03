@@ -9,8 +9,8 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { commentBlocks } from "@/lib/algo-visualizer/core/comment-blocks";
 import { applyEditKey } from "@/lib/algo-visualizer/core/editor-keys";
 import { formatCode } from "@/lib/algo-visualizer/core/format-code";

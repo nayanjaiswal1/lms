@@ -6,7 +6,7 @@ import { ChevronRight, MessageSquare, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { CreateGroupPanel } from "@/components/groups/create-group-panel";
 import { EditGroupPanel } from "@/components/groups/edit-group-panel";

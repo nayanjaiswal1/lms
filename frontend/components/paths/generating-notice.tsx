@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw, Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { RegeneratePathButton } from "@/components/paths/regenerate-path-button";
 import { IconMessage } from "@/components/shared/icon-message";
 import { POLL_TOTAL_MS, pollDelay } from "@/lib/paths/generation-poll";

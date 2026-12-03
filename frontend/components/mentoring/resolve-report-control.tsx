@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { resolveReportAction } from "@/lib/mentoring/actions";
 
 interface ResolveReportControlProps {

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import ROUTES from "@/lib/routes"
 import type { ResultOrigin } from "@/lib/labs/result-origin"
 

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import type { EngagementPoint } from "@/lib/server/groups";
 
 const EngagementScatterChartInner = dynamic(() => import("@/components/groups/engagement-scatter-chart-inner"), {

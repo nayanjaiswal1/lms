@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Code2, Keyboard, LayoutPanelLeft, Timer, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { PracticeEditorSettings } from "@/components/courses/practice-editor-settings";
 import { PracticeLayoutSettings } from "@/components/courses/practice-layout-settings";

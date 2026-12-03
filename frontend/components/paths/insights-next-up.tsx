@@ -3,7 +3,7 @@
 import { ArrowUpRight, Check } from "lucide-react";
 import { DifficultyBadge } from "@/components/paths/difficulty-badge";
 import { useProgressQueue } from "@/components/paths/progress-sync-context";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { PathItem } from "@/lib/server/paths";
 
 /** The one thing to do next: the first problem not solved yet, with the way to open it and to mark it solved. */

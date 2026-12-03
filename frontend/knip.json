@@ -6,7 +6,10 @@
   ],
   "ignoreDependencies": [
     "server-only",
-    "vite"
+    "vite",
+    "clsx",
+    "tailwind-merge",
+    "@radix-ui/react-label"
   ],
   "ignoreBinaries": [],
   "ignoreIssues": {

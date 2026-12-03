@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { PracticeAgainButton } from "@/components/interview-prep/practice-again-button";
 import { IconMessage } from "@/components/shared/icon-message";
 import type { PrepReport } from "@/lib/server/interview-prep";

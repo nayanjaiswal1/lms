@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { OrgAIConnectorConfig } from "@/lib/orgs/types";
 import { saveAIConnectorConfigAction } from "@/app/(app)/org/settings/integrations/actions";
 import { useGatedForm } from "@/hooks/use-gated-form";

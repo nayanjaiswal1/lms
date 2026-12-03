@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -13,8 +13,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { REJECT_NOTE_MAX, summarizeChangeRequest, type ChangeRequest } from "@/lib/change-requests";
 import { rejectChangeRequestAction } from "./actions";
 

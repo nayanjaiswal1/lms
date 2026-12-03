@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { RotateCcw, Columns2, Rows2, Loader2, CheckCircle2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { CodeEditor } from "@/components/shared/code-editor"
 import { LabCodeConsole } from "@/components/labs/lab-code-console"

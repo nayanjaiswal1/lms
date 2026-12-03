@@ -2,7 +2,7 @@ import { MoreVertical, Plus } from "lucide-react";
 import type { AeQuadrant } from "@/lib/server/gitlab-planning";
 import { cn } from "@/lib/utils";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface QuadrantCardProps {
   quadrant: AeQuadrant;
   selectedTaskId: string;

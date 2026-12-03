@@ -2,8 +2,8 @@
 
 import { useQueryState, parseAsString } from "nuqs";
 import { CalendarDays, ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { filterChipClass } from "@/components/shared/filter-chip-class";
 import { formatSolvedRange, lastDays, parseSolvedRange, type SolvedRange } from "@/lib/paths/solved-filter";

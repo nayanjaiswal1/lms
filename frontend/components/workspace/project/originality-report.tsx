@@ -6,7 +6,7 @@ import { ScanSearch } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { OriginalityMatchRow } from "@/components/workspace/project/originality-match-row";
 import { runProjectOriginalityScanAction } from "@/lib/workspace/project-actions";
 import { ORIGINALITY_STATUS_LABEL, ORIGINALITY_STATUS_VARIANT } from "@/lib/constants";

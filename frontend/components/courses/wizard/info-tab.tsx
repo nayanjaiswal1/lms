@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { Upload, Link as LinkIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { COURSE_DIFFICULTY_OPTIONS, PLACEHOLDER_DOMAIN } from "@/lib/constants";

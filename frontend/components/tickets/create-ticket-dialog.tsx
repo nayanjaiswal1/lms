@@ -6,7 +6,7 @@ import { z } from "zod";
 import { parseAsBoolean, useQueryState } from "nuqs";
 import { toast } from "sonner";
 import { PlusCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -17,8 +17,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { createSupportTicketAction } from "@/lib/tickets/actions";
 
 const CreateTicketSchema = z.object({

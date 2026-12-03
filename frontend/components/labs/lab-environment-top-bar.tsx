@@ -1,7 +1,7 @@
 "use client"
 
 import { LogOut, Trophy, Columns2, Rows2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { LabResetButton } from "@/components/labs/lab-reset-button"
 import { LabTimer } from "@/components/labs/lab-timer"

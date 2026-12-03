@@ -7,7 +7,7 @@ import { IssueDrawer } from "@/components/gitlab-planning/issue-drawer";
 import { IssueRow } from "@/components/gitlab-planning/issue-row";
 import type { AeIssue } from "@/lib/server/gitlab-planning";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 interface IssueListProps {
   issues: AeIssue[];

@@ -10,9 +10,9 @@ import {
   type VerifyEmailState,
 } from "@/app/verify-email/actions";
 import { AuthFormError } from "@/components/auth/auth-form-error";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 
 const INITIAL_STATE: VerifyEmailState = {};
 const RESEND_INITIAL: ResendVerificationState = {};

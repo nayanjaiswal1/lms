@@ -4,7 +4,7 @@ import { createLoader, type SearchParams } from "nuqs/server";
 import { Blocks, Plus } from "lucide-react";
 import { BackLink } from "@/components/labs/builder/back-link";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { BlockLibraryFilters } from "@/components/labs/builder/block-library-filters";
 import { BLOCKS_ALL, blockLibraryParsers } from "@/lib/labs/builder/library-params";
 import { canManageBlocks, getBlocks, requireLabAuthor } from "@/lib/labs/builder/server";

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import { useTheme } from "next-themes"
 import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { AppearanceControls, type AppearanceDraft } from "@/components/preferences/appearance-controls"
 import { AppearanceSample } from "@/components/preferences/appearance-sample"

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
 import { VoteButtons } from "@/components/interview-exp/vote-buttons";
 import { AddCommentForm } from "@/components/interview-exp/add-comment-form";

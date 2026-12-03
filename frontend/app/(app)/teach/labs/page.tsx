@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { AlertTriangle, ArrowUpCircle, Blocks, LayoutGrid, Plus, Wrench } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { BuildStatusBadge } from "@/components/labs/builder/build-status-badge";
 import { getRecipes, requireLabAuthor } from "@/lib/labs/builder/server";

@@ -7,7 +7,7 @@ import { parseAsStringEnum, useQueryState } from "nuqs";
 
 import { Badge } from "@/components/ui/badge";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { AcceptInterestDialog } from "@/components/workspace/accept-interest-dialog";

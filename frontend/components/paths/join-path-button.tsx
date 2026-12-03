@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { FocusCheckDialog } from "@/components/shared/focus-check-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useFocusCheck } from "@/lib/learning-load/use-focus-check";
 import { importGuestListProgressAction, subscribePathAction } from "@/lib/paths/actions";
 import { clearGuest, readGuestDone, readGuestId } from "@/lib/paths/guest-progress";

@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import type { QuestionSection } from "@/lib/assessments/types";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface SectionTabsProps {
   sections: QuestionSection[];
   currentType: string;

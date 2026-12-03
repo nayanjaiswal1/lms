@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { AccessRequest } from "@/lib/access-requests";
 import { reviewAccessRequestAction } from "./actions";
 

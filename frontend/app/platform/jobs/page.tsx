@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requirePlatformOwner } from "@/lib/server/auth";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { fetchAdminJobs, fetchPlatformStats, fetchWorkerHealth } from "@/lib/jobs/admin-server";
 import { WorkersClient } from "@/app/platform/jobs/workers-client";
 import { OrgStatsTable } from "@/app/platform/jobs/org-stats-table";

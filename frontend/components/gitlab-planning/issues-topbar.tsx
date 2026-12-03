@@ -1,6 +1,6 @@
 import { Bell, Plus, User } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 export function IssuesTopbar() {
   return (
     <header className="m-shadow safe-top sticky top-0 z-sticky flex h-14 items-center justify-between gap-3 bg-card/90 px-4 backdrop-blur-xl">

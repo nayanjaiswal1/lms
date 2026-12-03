@@ -4,8 +4,8 @@ import { useRef, useTransition } from "react";
 import { Paperclip, Send } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { createCapturesAction, uploadCapturesAction } from "@/app/(app)/captures/actions";
 
 // One or more lines that all look like http(s) URLs -> one link item each.

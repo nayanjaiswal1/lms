@@ -11,11 +11,11 @@ import { moduleStatus, computeCompletion } from "@/lib/courses/progress";
 import { groupSections } from "@/lib/courses/section-groups";
 import { CourseProgressBar } from "@/components/courses/course-progress-bar";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { LOCKED_MODULE_HINT } from "@/lib/courses/progress";
 import ROUTES from "@/lib/routes";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface CourseSidebarProps {
   course: CourseTree;
   currentModuleId?: string;

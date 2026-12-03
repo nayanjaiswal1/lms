@@ -4,8 +4,8 @@ import { useActionState, useState } from "react";
 import { toast } from "sonner";
 
 import { createAssignmentAction } from "@/app/actions/assignment-actions";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { dueFromDateInput, type AssignmentOption, type AssignmentOptions } from "@/lib/orgs/assignments";
 import type { ActionResult } from "@/lib/server/api";

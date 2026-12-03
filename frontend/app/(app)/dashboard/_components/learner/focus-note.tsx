@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Layers } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { setFocusRemindersAction } from "@/lib/learning-load/actions";
 import type { LoadItem } from "@/lib/learning-load/load";
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FilterChip } from "@/components/shared/filter-chip";
 import { filterChipClass } from "@/components/shared/filter-chip-class";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toMajorUnits } from "@/lib/money";
 import type { Course } from "@/lib/server/courses";

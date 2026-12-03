@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 import ROUTES from "@/lib/routes";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface Props {
   user: AuthUser;
   /** Called after "Profile settings" is clicked — used to close the mobile drawer. */

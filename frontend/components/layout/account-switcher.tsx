@@ -11,7 +11,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { AccessGate } from "@/components/shared/access-gate";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import { listAccountsAction } from "@/app/actions/account-actions";

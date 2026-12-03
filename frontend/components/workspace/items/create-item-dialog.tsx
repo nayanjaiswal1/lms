@@ -8,7 +8,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { PlusCircle } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +21,7 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { FormSelectField } from "@/components/ui/form-select-field";
 import { FormTextareaField } from "@/components/ui/form-textarea-field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { DuplicateCheckPanel } from "@/components/workspace/items/duplicate-check-panel";
 import { ItemSearchPicker } from "@/components/workspace/items/item-search-picker";
 import { createWorkItemAction, listSimilarItemsAction } from "@/lib/workspace/items-actions";

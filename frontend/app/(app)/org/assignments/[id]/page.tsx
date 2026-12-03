@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { formatDue, STATE_LABEL } from "@/lib/orgs/assignments";

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { FileText } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useProjectRole } from "@/components/workspace/project-role-provider";
 import { approveBriefAction, createBriefAction } from "@/lib/workspace/phase3-actions";

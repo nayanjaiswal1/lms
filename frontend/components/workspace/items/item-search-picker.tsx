@@ -1,8 +1,8 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useRef, useState, useTransition } from "react";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { searchWorkItemsAction } from "@/lib/workspace/items-actions";
 import type { ItemType, WorkItem } from "@/lib/workspace/types";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 // Native browser "Save as PDF" print destination — same pattern as
 // CertificateActions, no PDF library needed. journal-theme.css's

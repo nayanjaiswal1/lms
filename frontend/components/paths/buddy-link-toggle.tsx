@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import { Info } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { BUDDY_COPY } from "@/lib/constants";

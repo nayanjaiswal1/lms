@@ -2,8 +2,8 @@
 
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { askQuestionAction, getSimilarFAQsAction } from "@/lib/messaging/actions";
 import type { SimilarFAQ } from "@/lib/server/messaging";
 

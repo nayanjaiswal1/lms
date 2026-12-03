@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 import { ChevronDown, ChevronUp, Maximize2, Minimize2, TerminalSquare } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { cn } from "@/lib/utils"
 import { LabTaskChecklist } from "@/components/labs/lab-task-checklist"
 import type { LabTask, TaskCompletion } from "@/lib/labs"

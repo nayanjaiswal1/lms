@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 import { AppWindow, Code2, ExternalLink, RefreshCw } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DebugIdeFrame } from "@/components/labs/kinds/debug/debug-ide-frame"
 import { LabPreviewPane } from "@/components/labs/lab-preview-pane"

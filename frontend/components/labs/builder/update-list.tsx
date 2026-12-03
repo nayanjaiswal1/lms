@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useSaveSpec, type RecipeRef } from "@/components/labs/builder/use-save-spec";
 import { withVersion } from "@/lib/labs/builder/spec";
 import type { UpdateAvailable } from "@/lib/labs/builder/types";

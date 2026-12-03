@@ -5,7 +5,7 @@ import { Check, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { acceptProjectProposalAction } from "@/lib/workspace/project-actions";
 import type { DesignProposalView } from "@/lib/workspace/project-types";
 

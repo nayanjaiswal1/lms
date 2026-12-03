@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Select,
   SelectContent,

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { CourseTree, ModuleProgress } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface CourseSidebarDrawerProps {
   course: CourseTree;
   currentModuleId: string;

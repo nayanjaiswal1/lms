@@ -10,7 +10,7 @@ import { Inter } from "next/font/google";
 import { PlanningBottomNav } from "@/components/gitlab-planning/planning-bottom-nav";
 import { PlanningSidebar } from "@/components/gitlab-planning/planning-sidebar";
 import { PlanningSidebarUser } from "@/components/gitlab-planning/planning-sidebar-user";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { cn } from "@/lib/utils";
 import "@/components/gitlab-planning/planning.css";
 

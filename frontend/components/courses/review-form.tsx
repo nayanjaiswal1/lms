@@ -2,8 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { Sparkles, Star } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { isSuggestion, nextSuggestion } from "@/lib/courses/review-suggestions";
 import { submitReviewAction } from "@/lib/courses/actions";
 import type { ActionResult } from "@/lib/server/api";

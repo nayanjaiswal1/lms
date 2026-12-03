@@ -3,7 +3,7 @@ import { PartyPopper } from "lucide-react";
 
 import { MEMBER_STATUS_BADGE } from "@/components/groups/member-status";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { formatLastActive } from "@/lib/mentoring/format";
 import ROUTES from "@/lib/routes";
 import { DashboardEmptyState } from "../empty-state";
