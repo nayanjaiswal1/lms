@@ -23,7 +23,6 @@ type Execer interface {
 const (
 	TargetUser         = "user"
 	TargetOrg          = "org"
-	TargetTier         = "tier"
 	TargetPlanLimit    = "plan_limit"
 	TargetFeatureGroup = "feature_group"
 	TargetOrgFeature   = "org_feature"
