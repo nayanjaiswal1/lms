@@ -102,6 +102,7 @@ const ROLES = {
     "admin.manage_roles",
     "admin.view_audit_log",
     "admin.view_members",
+    "admin.view_reports",
     "assessments.create",
     "assessments.delete",
     "assessments.edit",

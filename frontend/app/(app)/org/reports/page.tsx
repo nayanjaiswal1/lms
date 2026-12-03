@@ -1,0 +1,107 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { PageHeader } from "@/components/shared/page-header";
+import { Button } from "@/components/ui/button";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { PERMISSIONS } from "@/lib/auth/permission-codes";
+import { formatMinutes, reportQuery, type ReportFilters } from "@/lib/orgs/reports";
+import { getLearnerReport, getReportOptions } from "@/lib/orgs/server";
+import ROUTES from "@/lib/routes";
+import { getMyPermissions } from "@/lib/server/permissions";
+
+import { ReportsFilters } from "./reports-filters";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Learner Reports",
+};
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const one = (v: string | string[] | undefined) => (typeof v === "string" && v ? v : undefined);
+
+export default async function LearnerReportsPage({ searchParams }: { searchParams: SearchParams }) {
+  const myPerms = await getMyPermissions();
+  if (!myPerms.includes(PERMISSIONS.ADMIN.VIEW_REPORTS)) notFound();
+
+  const sp = await searchParams;
+  const filters: ReportFilters = {
+    group_id: one(sp.group_id),
+    course_id: one(sp.course_id),
+    from: one(sp.from),
+    to: one(sp.to),
+    cursor: one(sp.cursor),
+  };
+  const [options, page] = await Promise.all([getReportOptions(), getLearnerReport(filters)]);
+  const nextHref = page.next_cursor
+    ? `${ROUTES.ORG_REPORTS}${reportQuery({ ...filters, cursor: page.next_cursor })}`
+    : null;
+
+  return (
+    <div className="page-container stack-lg">
+      <PageHeader
+        description="Progress, scores and activity for every learner in your organisation."
+        title="Learner reports"
+      >
+        {filters.course_id && (
+          <Button asChild variant="outline">
+            <Link href={ROUTES.orgReportsCourse(filters.course_id)}>Course funnel</Link>
+          </Button>
+        )}
+      </PageHeader>
+
+      <ReportsFilters options={options} />
+
+      {page.items.length === 0 ? (
+        <div className="empty-state py-12">
+          <p className="text-sm text-muted-foreground">No learners match these filters.</p>
+        </div>
+      ) : (
+        <ResponsiveTable>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-muted-foreground">
+                <th className="py-2 pr-4 font-medium">Learner</th>
+                <th className="py-2 pr-4 font-medium">Groups</th>
+                <th className="py-2 pr-4 font-medium">Courses</th>
+                <th className="py-2 pr-4 font-medium">Complete</th>
+                <th className="py-2 pr-4 font-medium">Last active</th>
+                <th className="py-2 pr-4 font-medium">Best score</th>
+                <th className="py-2 font-medium">Assessment time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.items.map((r) => (
+                <tr className="border-t border-border" key={r.user_id}>
+                  <td className="py-2 pr-4">
+                    <div className="font-medium text-foreground">{r.name}</div>
+                    <div className="text-xs text-muted-foreground">{r.email}</div>
+                  </td>
+                  <td className="py-2 pr-4">{r.groups.length ? r.groups.join(", ") : "—"}</td>
+                  <td className="py-2 pr-4 tabular-nums">{r.enrolled_courses}</td>
+                  <td className="py-2 pr-4 tabular-nums">{r.percent_complete}%</td>
+                  <td className="py-2 pr-4">
+                    {r.last_active_at ? new Date(r.last_active_at).toLocaleDateString() : "Never"}
+                  </td>
+                  <td className="py-2 pr-4 tabular-nums">
+                    {r.best_score_percent === null ? "—" : `${Math.round(r.best_score_percent)}%`}
+                  </td>
+                  <td className="py-2 tabular-nums">{formatMinutes(r.assessment_seconds)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ResponsiveTable>
+      )}
+
+      {nextHref && (
+        <Button asChild className="self-start" variant="outline">
+          <Link href={nextHref}>Next page</Link>
+        </Button>
+      )}
+    </div>
+  );
+}

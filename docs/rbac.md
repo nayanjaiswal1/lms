@@ -220,6 +220,7 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | admin | `admin.manage_roles` | Manage Roles |
 | admin | `admin.manage_permissions` | Manage Permissions |
 | admin | `admin.view_audit_log` | View Audit Log |
+| admin | `admin.view_reports` | View Learner Reports (tenant_admin) |
 | admin | `admin.manage_org` | Manage Organisation |
 | admin | `admin.manage_security` | Manage Organisation Security — domains, sign-in/auth config, AI connector, GitLab installations, activation. Held only through the `org_owner` system role (migration 011) |
 | payments | `payments.manage_coupons` | Manage Coupons |
@@ -611,6 +612,7 @@ All under route group `app/(app)/` — transparent to URL routing, so URLs are `
 | `/org/settings/invites` | `app/org/settings/invites/page.tsx` | `admin.manage_members` |
 
 **Owner vs admin.** Both labels hold `tenant_admin`; the owner additionally holds `org_owner`. Permissions flagged `permissions.owner_only` (the `admin.manage_*` codes) can only be handed out by an owner, as a role, a custom role or a per-user override, so an admin cannot mint a peer admin. `GET /api/admin/rbac/users[/{id}]` returns `manageable` per row and `grantable_org_roles` so the UI shows only actions the caller outranks.
+| `/org/reports`, `/org/reports/courses/[courseId]` | `app/(app)/org/reports/**` — learner progress table with group/course/date filters, CSV export (`/api/org-reports/export`), per-course completion funnel, over `/api/org/reports/*` (`internal/orgreports`) | `admin.view_reports` |
 | `/org/settings/audit-log` | `app/org/settings/audit-log/page.tsx` — the single audit-log UI (offset pagination, actor name) over `GET /api/admin/rbac/audit` | `admin.view_audit_log` |
 
 `app/(app)/users/[userId]/page.tsx` and `app/(app)/admin/rbac/roles/new/page.tsx`, previously listed here, do not exist in the current tree — role creation happens inline on `/admin/rbac/roles` via `create-role-dialog.tsx`, and there is no dedicated per-user admin page today.

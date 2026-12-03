@@ -31,6 +31,7 @@ DELETE /api/orgs/:id/change-requests/:rid  (admin.manage_security) cancel a pend
 DELETE /api/orgs/:id/members/:memberID     (admin.manage_members) remove member
 PATCH  /api/orgs/:id/members/:memberID     (admin.manage_members) body: {role} — change member role
                                            → bumps session_version for the affected user on demotion/removal
+GET    /api/org/reports/{options,learners,learners/export.csv,courses/:courseID/funnel}  (admin.view_reports; learner progress table with keyset pagination, streamed CSV rate-limited 20/h/user, course funnel; active members with role learner only; date range = activity in range, assessment time is the only time measure)
 GET    /api/admin/rbac/audit               (admin.view_audit_log; org-scoped by the caller's token org — the former /api/orgs/:id/audit-logs was removed, see docs/rbac.md Audit Log)
 ```
 
