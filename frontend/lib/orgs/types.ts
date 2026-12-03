@@ -149,7 +149,7 @@ export interface OnboardingState {
   auth_config: OrgAuthConfig | null;
 }
 
-export type OrgDataExportStatus = "queued" | "running" | "ready" | "failed" | "expired";
+type OrgDataExportStatus = "queued" | "running" | "ready" | "failed" | "expired";
 
 export interface OrgDataExport {
   id: string;

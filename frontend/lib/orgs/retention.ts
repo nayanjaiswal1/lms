@@ -1,5 +1,5 @@
 /** Retention presets for activity and attempt-event history; null keeps everything (the default). */
-export const RETENTION_OPTIONS: readonly { label: string; value: string }[] = [
+const RETENTION_OPTIONS: readonly { label: string; value: string }[] = [
   { label: "Keep forever", value: "keep" },
   { label: "90 days", value: "90" },
   { label: "180 days", value: "180" },
