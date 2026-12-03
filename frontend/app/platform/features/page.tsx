@@ -5,6 +5,7 @@ import { apiGet } from "@/lib/server/api";
 import { OrgFeatureTable } from "@/app/platform/features/org-feature-table";
 import type { Page } from "@/lib/pagination";
 import type { AdminOrgSummary } from "@/lib/orgs/types";
+import { OrgSearch } from "./org-search";
 import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata: Metadata = {
@@ -34,13 +35,15 @@ export default async function PlatformFeaturesPage({
         }
       />
 
+      <OrgSearch />
+
       <section className="mt-6">
         {orgs.length === 0 ? (
           <div className="empty-state">
-            <p className="text-muted-foreground">No organisations found.</p>
+            <p className="text-muted-foreground">{searchTerm ? "No organisations match that search." : "No organisations found."}</p>
           </div>
         ) : (
-          <OrgFeatureTable page={page} search={searchTerm} />
+          <OrgFeatureTable key={searchTerm} page={page} search={searchTerm} />
         )}
       </section>
     </div>

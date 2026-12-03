@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -252,6 +253,21 @@ func (r *Repo) ClearOrgFeatureFlag(ctx context.Context, orgID, featureKey, actor
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("features: clear org feature flag: commit: %w", err)
+	}
+	return nil
+}
+
+// requireOrg returns ErrOrgNotFound unless orgID names an existing org.
+func (r *Repo) requireOrg(ctx context.Context, orgID string) error {
+	if _, err := uuid.Parse(orgID); err != nil {
+		return ErrOrgNotFound
+	}
+	var exists bool
+	if err := r.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM organizations WHERE id = $1)`, orgID).Scan(&exists); err != nil {
+		return fmt.Errorf("features: find org: %w", err)
+	}
+	if !exists {
+		return ErrOrgNotFound
 	}
 	return nil
 }
