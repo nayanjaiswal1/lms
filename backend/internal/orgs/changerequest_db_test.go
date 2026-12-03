@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/pagination"
+	"github.com/mindforge/backend/internal/platformaudit/auditassert"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
 )
@@ -142,6 +144,11 @@ func TestChangeRequest_StateMachine(t *testing.T) {
 	rej := f.request(t, kindAIConnector, aiConnectorPayload{Enabled: false})
 	if got, err = f.h.decideChangeRequest(ctx, rej.ID, f.staff, false, "not now"); err != nil || got.Status != crRejected || got.DecisionNote == nil || *got.DecisionNote != "not now" {
 		t.Fatalf("reject: %+v err=%v", got, err)
+	}
+	// Both decisions are in the platform audit log (the refused ones are not).
+	wantAudit := []string{"org_change_request.approved org_change_request:" + cr.ID, "org_change_request.rejected org_change_request:" + rej.ID}
+	if got := auditassert.Rows(t, f.pool, f.staff); !slices.Equal(got, wantAudit) {
+		t.Fatalf("platform audit = %v, want %v", got, wantAudit)
 	}
 	var settings int
 	if err := f.pool.QueryRow(ctx, `SELECT count(*) FROM org_settings WHERE org_id = $1 AND ai_connector IS NOT NULL`, f.orgID).Scan(&settings); err != nil || settings != 0 {

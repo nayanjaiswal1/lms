@@ -9,6 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mindforge/backend/internal/platformaudit"
 )
 
 type Repo struct {
@@ -115,6 +117,18 @@ func (r *Repo) ApplyTierChanges(ctx context.Context, kind string, ids []string, 
 	); err != nil {
 		return 0, fmt.Errorf("entitlements: audit tier change: %w", err)
 	}
+	action, targetType := actionUserTierChanged, platformaudit.TargetUser
+	if kind == accountKindOrg {
+		action, targetType = actionOrgTierChanged, platformaudit.TargetOrg
+	}
+	for i, id := range changedIDs {
+		if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+			ActorID: changedBy, Action: action, TargetType: targetType, TargetID: id,
+			Before: map[string]string{"tier_id": oldTiers[i]}, After: map[string]string{"tier_id": tierID},
+		}); err != nil {
+			return 0, fmt.Errorf("entitlements: audit tier change: %w", err)
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return 0, fmt.Errorf("entitlements: commit tier change: %w", err)
 	}
@@ -198,11 +212,11 @@ func (r *Repo) SetSessionLimitOverride(ctx context.Context, userID string, limit
 	if _, err := tx.Exec(ctx, `UPDATE users SET max_sessions = $2, updated_at = now() WHERE id = $1`, userID, limit); err != nil {
 		return fmt.Errorf("entitlements: set session limit: %w", err)
 	}
-	if _, err := tx.Exec(ctx,
-		`INSERT INTO platform_audit_logs (actor_user_id, action, target_user_id, before_state, after_state)
-		 VALUES ($1, $2, $3, jsonb_build_object('max_sessions', $4::int), jsonb_build_object('max_sessions', $5::int))`,
-		actorID, actionSessionLimitChanged, userID, old, limit,
-	); err != nil {
+	if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+		ActorID: actorID, Action: actionSessionLimitChanged,
+		TargetType: platformaudit.TargetUser, TargetID: userID,
+		Before: map[string]*int{"max_sessions": old}, After: map[string]*int{"max_sessions": limit},
+	}); err != nil {
 		return fmt.Errorf("entitlements: audit session limit: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -314,16 +328,43 @@ func (r *Repo) ListPlanLimits(ctx context.Context, tierID string) ([]PlanLimit, 
 // against the allowlist and kind/audience consistency is the caller's job
 // (Service.UpsertPlanLimit).
 func (r *Repo) UpsertPlanLimit(ctx context.Context, pl PlanLimit, updatedBy string) error {
-	_, err := r.pool.Exec(ctx,
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("entitlements: begin plan limit: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var before *PlanLimit
+	var old PlanLimit
+	err = tx.QueryRow(ctx,
+		`SELECT kind, bool_value, numeric_value, period FROM plan_limits WHERE tier_id = $1 AND feature_key = $2 FOR UPDATE`,
+		pl.TierID, pl.FeatureKey,
+	).Scan(&old.Kind, &old.BoolValue, &old.NumericValue, &old.Period)
+	switch {
+	case err == nil:
+		before = &old
+	case !errors.Is(err, pgx.ErrNoRows):
+		return fmt.Errorf("entitlements: read plan limit: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
 		`INSERT INTO plan_limits (tier_id, feature_key, kind, bool_value, numeric_value, period, updated_by, updated_at)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, now())
 		 ON CONFLICT (tier_id, feature_key) DO UPDATE
 		   SET kind = EXCLUDED.kind, bool_value = EXCLUDED.bool_value, numeric_value = EXCLUDED.numeric_value,
 		       period = EXCLUDED.period, updated_by = EXCLUDED.updated_by, updated_at = now()`,
 		pl.TierID, pl.FeatureKey, pl.Kind, pl.BoolValue, pl.NumericValue, pl.Period, updatedBy,
-	)
-	if err != nil {
+	); err != nil {
 		return fmt.Errorf("entitlements: upsert plan limit: %w", err)
+	}
+	if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+		ActorID: updatedBy, Action: actionPlanLimitSet,
+		TargetType: platformaudit.TargetPlanLimit, TargetID: pl.TierID + "/" + pl.FeatureKey,
+		Before: before, After: pl,
+	}); err != nil {
+		return fmt.Errorf("entitlements: audit plan limit: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("entitlements: commit plan limit: %w", err)
 	}
 	return nil
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/jobs/handlers"
 	"github.com/mindforge/backend/internal/orgs"
 	"github.com/mindforge/backend/internal/pagination"
+	"github.com/mindforge/backend/internal/platformaudit"
 )
 
 var (
@@ -182,6 +183,12 @@ func (r *Repo) Approve(ctx context.Context, orgID, requestID, approverID string)
 	); err != nil {
 		return fmt.Errorf("accessrequests: approve: enqueue invite: %w", err)
 	}
+	if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+		ActorID: approverID, Action: "access_request.approved",
+		TargetType: platformaudit.TargetAccessReq, TargetID: requestID, After: map[string]string{"email": email},
+	}); err != nil {
+		return fmt.Errorf("accessrequests: approve: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("accessrequests: approve: commit: %w", err)
 	}
@@ -190,16 +197,32 @@ func (r *Repo) Approve(ctx context.Context, orgID, requestID, approverID string)
 
 // Decline closes a pending request without inviting.
 func (r *Repo) Decline(ctx context.Context, requestID, reviewerID string) error {
-	tag, err := r.pool.Exec(ctx,
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("accessrequests: decline: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	var email string
+	err = tx.QueryRow(ctx,
 		`UPDATE access_requests SET status = 'declined', reviewed_at = now(), reviewed_by = $2
-		  WHERE id = $1 AND status = 'pending'`,
+		  WHERE id = $1 AND status = 'pending' RETURNING email`,
 		requestID, reviewerID,
-	)
+	).Scan(&email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
 	if err != nil {
 		return fmt.Errorf("accessrequests: decline: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+	if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+		ActorID: reviewerID, Action: "access_request.declined",
+		TargetType: platformaudit.TargetAccessReq, TargetID: requestID, After: map[string]string{"email": email},
+	}); err != nil {
+		return fmt.Errorf("accessrequests: decline: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("accessrequests: decline: commit: %w", err)
 	}
 	return nil
 }

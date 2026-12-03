@@ -22,6 +22,7 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/orgs"
+	"github.com/mindforge/backend/internal/platformaudit/auditapi"
 	"github.com/mindforge/backend/internal/platformstaff"
 	"github.com/mindforge/backend/internal/pricing"
 	"github.com/mindforge/backend/internal/testdb"
@@ -70,6 +71,7 @@ func TestPlatformTierGuards(t *testing.T) {
 	jobs.NewHTTPHandler(pool, rdb, cfg, nil).RegisterRoutes(r, perms)
 	opsalert.NewHTTPHandler(pool, opsalert.NewService(pool, nil)).RegisterRoutes(r)
 	platformstaff.New(pool).RegisterPlatformRoutes(r)
+	auditapi.New(pool).RegisterPlatformRoutes(r)
 	labsHandler := labs.NewHandler(labs.NewRepo(pool), nil, pool, rdb, "", "", nil)
 	labsHandler.RegisterAdminRoutes(r, perms)
 	labsHandler.RegisterPlatformRoutes(r, 0, 0)
@@ -91,6 +93,7 @@ func TestPlatformTierGuards(t *testing.T) {
 		"/api/admin/ops-alert-rules",
 		"/api/admin/signup-mode",
 		"/api/admin/platform/staff",
+		"/api/admin/audit-log",
 		"/api/admin/platform/staff/lookup?email=nobody%40example.com",
 		"/api/admin/access-requests/" + orgID + "/approve",
 	}

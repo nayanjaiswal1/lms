@@ -9,6 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mindforge/backend/internal/platformaudit"
 )
 
 type Repo struct {
@@ -186,28 +188,70 @@ func (r *Repo) OrgFeatureOverrides(ctx context.Context, orgID string) (map[strin
 // featureKey. Validating featureKey against the toggleable domain is the
 // caller's job (Service.SetOrgFeatureFlag).
 func (r *Repo) SetOrgFeatureFlag(ctx context.Context, orgID, featureKey string, enabled bool, updatedBy string) error {
-	_, err := r.pool.Exec(ctx,
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("features: set org feature flag: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var before *bool
+	if err := tx.QueryRow(ctx,
+		`SELECT enabled FROM org_feature_flags WHERE org_id = $1 AND feature_key = $2 FOR UPDATE`,
+		orgID, featureKey,
+	).Scan(&before); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("features: read org feature flag: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
 		`INSERT INTO org_feature_flags (org_id, feature_key, enabled, updated_by, updated_at)
 		 VALUES ($1, $2, $3, $4, now())
 		 ON CONFLICT (org_id, feature_key) DO UPDATE
 		   SET enabled = EXCLUDED.enabled, updated_by = EXCLUDED.updated_by, updated_at = now()`,
 		orgID, featureKey, enabled, updatedBy,
-	)
-	if err != nil {
+	); err != nil {
 		return fmt.Errorf("features: set org feature flag: %w", err)
+	}
+	if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+		ActorID: updatedBy, Action: actionOrgFeatureSet,
+		TargetType: platformaudit.TargetOrgFeature, TargetID: orgID + "/" + featureKey,
+		Before: map[string]*bool{"enabled": before}, After: map[string]bool{"enabled": enabled},
+	}); err != nil {
+		return fmt.Errorf("features: audit org feature flag: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("features: set org feature flag: commit: %w", err)
 	}
 	return nil
 }
 
 // ClearOrgFeatureFlag removes an explicit org-level override, reverting the
-// feature back to its code default.
-func (r *Repo) ClearOrgFeatureFlag(ctx context.Context, orgID, featureKey string) error {
-	_, err := r.pool.Exec(ctx,
-		`DELETE FROM org_feature_flags WHERE org_id = $1 AND feature_key = $2`,
+// feature back to its code default. Clearing a flag that is not set audits nothing.
+func (r *Repo) ClearOrgFeatureFlag(ctx context.Context, orgID, featureKey, actorID string) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("features: clear org feature flag: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var before bool
+	err = tx.QueryRow(ctx,
+		`DELETE FROM org_feature_flags WHERE org_id = $1 AND feature_key = $2 RETURNING enabled`,
 		orgID, featureKey,
-	)
+	).Scan(&before)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("features: clear org feature flag: %w", err)
+	}
+	if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+		ActorID: actorID, Action: actionOrgFeatureCleared,
+		TargetType: platformaudit.TargetOrgFeature, TargetID: orgID + "/" + featureKey,
+		Before: map[string]bool{"enabled": before},
+	}); err != nil {
+		return fmt.Errorf("features: audit org feature flag: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("features: clear org feature flag: commit: %w", err)
 	}
 	return nil
 }

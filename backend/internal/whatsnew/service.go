@@ -53,13 +53,13 @@ func (s *Service) Create(ctx context.Context, e Entry) (Entry, error) {
 	return s.repo.Create(ctx, e)
 }
 
-func (s *Service) Update(ctx context.Context, id string, e Entry) (Entry, error) {
+func (s *Service) Update(ctx context.Context, id string, e Entry, actorID string) (Entry, error) {
 	if err := validate(&e); err != nil {
 		return Entry{}, err
 	}
-	return s.repo.Update(ctx, id, e)
+	return s.repo.Update(ctx, id, e, actorID)
 }
 
-func (s *Service) Delete(ctx context.Context, id string) error {
-	return s.repo.Delete(ctx, id)
+func (s *Service) Delete(ctx context.Context, id, actorID string) error {
+	return s.repo.Delete(ctx, id, actorID)
 }

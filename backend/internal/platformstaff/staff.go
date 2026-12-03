@@ -19,6 +19,7 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/mindforge/backend/internal/platformaudit"
 )
 
 const (
@@ -185,11 +186,11 @@ func (rt *Router) SetRole(ctx context.Context, actorID, targetID, role string) (
 		); err != nil {
 			return nil, fmt.Errorf("platformstaff: update role: %w", err)
 		}
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO platform_audit_logs (actor_user_id, action, target_user_id, before_state, after_state)
-			 VALUES ($1, $2, $3, jsonb_build_object('platform_role', $4::text), jsonb_build_object('platform_role', $5::text))`,
-			actorID, action, targetID, m.PlatformRole, role,
-		); err != nil {
+		if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+			ActorID: actorID, Action: action,
+			TargetType: platformaudit.TargetUser, TargetID: targetID,
+			Before: map[string]string{"platform_role": m.PlatformRole}, After: map[string]string{"platform_role": role},
+		}); err != nil {
 			return nil, fmt.Errorf("platformstaff: audit: %w", err)
 		}
 		m.PlatformRole = role

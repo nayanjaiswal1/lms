@@ -72,6 +72,9 @@ const (
 	accountKindOrg  = "org"
 
 	actionSessionLimitChanged = "user_session_limit_changed"
+	actionUserTierChanged     = "user_tier_changed"
+	actionOrgTierChanged      = "org_tier_changed"
+	actionPlanLimitSet        = "plan_limit_set"
 )
 
 // TierChange is one audit row of an account's tier history.
