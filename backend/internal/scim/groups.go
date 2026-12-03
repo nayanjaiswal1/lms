@@ -210,17 +210,6 @@ func addStudents(ctx context.Context, tx pgx.Tx, groupID string, userIDs []strin
 	return groups.EnrollInGroupCourses(ctx, tx, groupID, userIDs)
 }
 
-func removeStudents(ctx context.Context, tx pgx.Tx, groupID string, userIDs []string) error {
-	if len(userIDs) == 0 {
-		return nil
-	}
-	if _, err := tx.Exec(ctx,
-		`DELETE FROM group_members WHERE group_id = $1 AND role = 'student' AND user_id = ANY($2::uuid[])`, groupID, userIDs); err != nil {
-		return fmt.Errorf("scim: remove students: %w", err)
-	}
-	return nil
-}
-
 // NewGroup is a create request.
 type NewGroup struct {
 	DisplayName string
@@ -284,7 +273,8 @@ func (s *Service) CreateGroup(ctx context.Context, orgID, tokenID string, in New
 }
 
 // UpdateGroup applies changes: rename, externalId and student membership. The
-// order is replace, then add, then remove.
+// order is clear, replace, add, then remove, so "remove all, add X" in one PATCH
+// leaves X as the members.
 func (s *Service) UpdateGroup(ctx context.Context, orgID, id string, c GroupChanges) (Group, error) {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		cur, err := getGroupRow(ctx, tx, orgID, id, true)
@@ -304,6 +294,12 @@ func (s *Service) UpdateGroup(ctx context.Context, orgID, id string, c GroupChan
 				return err
 			}
 			after["external_id"] = c.ExternalID.Value
+		}
+		if c.RemoveAll {
+			if _, err := tx.Exec(ctx, `DELETE FROM group_members WHERE group_id = $1 AND role = 'student'`, cur.id); err != nil {
+				return fmt.Errorf("scim: clear members: %w", err)
+			}
+			after["members_cleared"] = true
 		}
 		if c.Replace != nil {
 			users, e := resolveUsers(ctx, tx, orgID, *c.Replace)
@@ -328,12 +324,6 @@ func (s *Service) UpdateGroup(ctx context.Context, orgID, id string, c GroupChan
 				return err
 			}
 			after["members_added"] = len(users)
-		}
-		if c.RemoveAll {
-			if _, err := tx.Exec(ctx, `DELETE FROM group_members WHERE group_id = $1 AND role = 'student'`, cur.id); err != nil {
-				return fmt.Errorf("scim: clear members: %w", err)
-			}
-			after["members_cleared"] = true
 		}
 		if len(c.Remove) > 0 {
 			// Removing someone who is not a member (or no longer exists) is a no-op, not an error.
