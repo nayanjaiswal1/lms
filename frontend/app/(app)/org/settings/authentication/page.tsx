@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
-import { Shield, ShieldCheck } from "lucide-react";
-import { getOrgAuthConfig, getOrgSecurityPolicy } from "@/lib/orgs/server";
+import { Shield, ShieldCheck, Users } from "lucide-react";
+import { getOrgAuthConfig, getOrgSecurityPolicy, getScimConfig } from "@/lib/orgs/server";
 import { SecurityPolicyForm } from "@/app/(app)/org/settings/authentication/security-policy-form";
 import { OrgChangeRequests } from "@/components/change-requests/org-change-requests";
+import { ScimCard } from "@/app/(app)/org/settings/authentication/scim-card";
 import { AuthConfigForm } from "@/app/(app)/org/settings/authentication/auth-config-form";
 import { SectionHeader } from "@/components/shared/section-header";
 import { getMyPermissions } from "@/lib/server/permissions";
@@ -25,7 +26,11 @@ export default async function AuthenticationPage() {
   const orgId = await getCurrentOrgId();
   if (!orgId) redirect(ROUTES.ORG_SELECT);
 
-  const [config, policy] = await Promise.all([getOrgAuthConfig(orgId), getOrgSecurityPolicy(orgId)]);
+  const [config, policy, scim] = await Promise.all([
+    getOrgAuthConfig(orgId),
+    getOrgSecurityPolicy(orgId),
+    getScimConfig(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -47,6 +52,15 @@ export default async function AuthenticationPage() {
           title="Security policies"
         />
         <SecurityPolicyForm orgId={orgId} policy={policy} />
+      </div>
+
+      <div className="card-base p-6">
+        <SectionHeader
+          description="Let your identity provider (Okta, Microsoft Entra ID) create, update and suspend members and groups automatically. Deprovisioned members are suspended, never deleted."
+          icon={Users}
+          title="SCIM provisioning"
+        />
+        <ScimCard config={scim} />
       </div>
 
       <div className="rounded-lg border border-border bg-muted p-4">

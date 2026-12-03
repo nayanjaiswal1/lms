@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
@@ -85,6 +86,7 @@ import (
 	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/revisionplan"
 	"github.com/mindforge/backend/internal/rewards"
+	"github.com/mindforge/backend/internal/scim"
 	"github.com/mindforge/backend/internal/secrets"
 	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/sessions"
@@ -446,6 +448,12 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// both authorized by their own token, not a session cookie.
 	calendarRouter.RegisterPublicRoutes(r)
 
+	// SCIM 2.0 — the org's IdP provisions members and groups; authorised by the
+	// org's bearer token, not a session cookie.
+	scimTokens := scim.NewTokens(pool)
+	scimBaseURL := strings.TrimRight(cfg.FrontendURL, "/") + scim.Root
+	scim.NewHandler(scim.NewService(pool, cache, authzHandler.Service().InvalidateUser, scimBaseURL), scimTokens, ratelimit.New(rdb)).RegisterRoutes(r)
+
 	// Public course catalog — anonymous marketplace listing for the landing page.
 	coursesRouter.RegisterPublicRoutes(r)
 
@@ -601,6 +609,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		// Org data export (owner-only zip built by a job, expiring download) and history retention.
 		orgdata.NewHandler(orgdata.NewService(pool, labsPrivateStore, jobsRegistry)).RegisterRoutes(r, authzHandler.Service())
+
+		// SCIM token management (owner-only).
+		scim.NewAdminHandler(scimTokens, scimBaseURL).RegisterRoutes(r, authzHandler.Service())
 
 		// Org learner reports — progress table, CSV export, course funnel.
 		orgreports.NewHandler(orgreports.NewService(pool), ratelimit.New(rdb)).RegisterRoutes(r, authzHandler.Service())

@@ -52,6 +52,12 @@ spec:
           port: 8080
 
     - matches:
+        - path: { type: PathPrefix, value: /scim }
+      backendRefs:
+        - name: backend
+          port: 8080
+
+    - matches:
         - path: { type: PathPrefix, value: /oauth }
       backendRefs:
         - name: backend

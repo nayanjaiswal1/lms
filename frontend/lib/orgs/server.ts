@@ -28,6 +28,7 @@ import type {
   OrgAuthConfig,
   OrgSecurityPolicy,
   OrgAIConnectorConfig,
+  ScimConfig,
 } from "@/lib/orgs/types";
 
 export async function getMyOrgs(): Promise<OrgSummary[]> {
@@ -83,6 +84,10 @@ export async function getOrgAuthConfig(orgId: string): Promise<OrgAuthConfig> {
 
 export async function getOrgSecurityPolicy(orgId: string): Promise<OrgSecurityPolicy> {
   return apiGet<OrgSecurityPolicy>(`/api/orgs/${orgId}/auth-policy`);
+}
+
+export async function getScimConfig(): Promise<ScimConfig> {
+  return apiGet<ScimConfig>("/api/org/scim");
 }
 
 export async function getOrgAIConnectorConfig(orgId: string): Promise<OrgAIConnectorConfig> {
