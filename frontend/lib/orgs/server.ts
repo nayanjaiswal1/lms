@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Member } from "@/lib/orgs/types";
+import type { OrgUsage } from "@/lib/orgs/usage";
 import { fetchAllPages } from "@/lib/pagination";
 import { apiGet } from "@/lib/server/api";
 import { getBootstrap } from "@/lib/server/bootstrap";
@@ -68,4 +69,13 @@ export async function getOrgAuthConfig(orgId: string): Promise<OrgAuthConfig> {
 
 export async function getOrgAIConnectorConfig(orgId: string): Promise<OrgAIConnectorConfig> {
   return apiGet<OrgAIConnectorConfig>(`/api/orgs/${orgId}/ai-connector-config`);
+}
+
+/** The org's plan and usage against each plan limit, or null when the caller cannot see it. */
+export async function getOrgUsage(): Promise<OrgUsage | null> {
+  try {
+    return await apiGet<OrgUsage>("/api/org/usage");
+  } catch {
+    return null;
+  }
 }

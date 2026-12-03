@@ -223,6 +223,7 @@ const ROUTES = {
   ORG_SETTINGS_INTEGRATIONS: "/org/settings/integrations",
   ORG_SETTINGS_LABS:       "/org/settings/labs",
   ORG_SETTINGS_CONTENT_APPROVAL: "/org/settings/content-approval",
+  ORG_SETTINGS_USAGE:      "/org/settings/usage",
   orgSettingsJobs:      (orgId: string) => `/org/settings/jobs/${orgId}`,
   orgSettingsJob:       (orgId: string, jobId: string) => `/org/settings/jobs/${orgId}/${jobId}`,
 

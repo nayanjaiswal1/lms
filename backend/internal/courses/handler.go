@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/orgstorage"
 	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/validate"
 )
@@ -698,11 +699,12 @@ func (h *Handler) UpdateModule(w http.ResponseWriter, r *http.Request) {
 		StartsAt:         req.StartsAt,
 		EndsAt:           req.EndsAt,
 	}
-	updated, err := h.repo.UpdateModule(r.Context(), claims.OrgID, m)
+	updated, released, err := h.repo.UpdateModule(r.Context(), claims.OrgID, m)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
+	h.service.DeleteAssetObject(r.Context(), released)
 	httputil.WriteJSON(w, http.StatusOK, updated)
 }
 
@@ -762,10 +764,12 @@ func (h *Handler) DeleteModule(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.repo.SoftDeleteModule(r.Context(), claims.OrgID, httputil.URLParam(r, "moduleID")); err != nil {
+	released, err := h.repo.SoftDeleteModule(r.Context(), claims.OrgID, httputil.URLParam(r, "moduleID"))
+	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
+	h.service.DeleteAssetObject(r.Context(), released)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -795,9 +799,10 @@ func (h *Handler) GetUploadURL(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		CourseID string `json:"course_id"`
-		ModuleID string `json:"module_id"`
-		MimeType string `json:"mime_type"`
+		CourseID  string `json:"course_id"`
+		ModuleID  string `json:"module_id"`
+		MimeType  string `json:"mime_type"`
+		SizeBytes int64  `json:"size_bytes"`
 	}
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
@@ -806,7 +811,14 @@ func (h *Handler) GetUploadURL(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"mime_type": "MIME type required."})
 		return
 	}
-	uploadURL, fields, key, err := h.service.PresignedUploadURL(r.Context(), claims.OrgID, req.CourseID, req.ModuleID, req.MimeType)
+	if req.SizeBytes <= 0 || req.SizeBytes > MaxPresignedUploadBytes {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"size_bytes": "File size must be between 1 byte and 2 GB."})
+		return
+	}
+	uploadURL, fields, key, err := h.service.PresignedUploadURL(r.Context(), claims.OrgID, req.CourseID, req.ModuleID, req.MimeType, req.SizeBytes)
+	if orgstorage.WriteLimitError(w, err) {
+		return
+	}
 	if errors.Is(err, ErrUnsupportedMime) {
 		httputil.WriteError(w, http.StatusUnsupportedMediaType, "Unsupported file type.")
 		return
@@ -853,6 +865,13 @@ func (h *Handler) UploadAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	url, key, err := h.service.UploadAsset(r.Context(), claims.OrgID, contentType, header.Size, file)
+	if orgstorage.WriteLimitError(w, err) {
+		return
+	}
+	if errors.Is(err, ErrUnsupportedMime) {
+		httputil.WriteError(w, http.StatusUnsupportedMediaType, "Unsupported file type.")
+		return
+	}
 	if err != nil {
 		httputil.WriteError(w, http.StatusServiceUnavailable, "Storage unavailable.")
 		return
