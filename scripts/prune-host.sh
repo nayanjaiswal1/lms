@@ -20,10 +20,9 @@ WORKSPACE_DAYS="${PRUNE_WORKSPACE_DAYS:-7}"
 JOURNAL_MAX="${PRUNE_JOURNAL_MAX:-200M}"
 # tool caches (go build, pip, bun, npm; mine, Jenkins' and the GitHub runner's), space-separated
 CACHE_DIRS="${PRUNE_CACHE_DIRS:-$HOME/.cache/go-build $HOME/.cache/pip $HOME/.npm/_cacache /var/lib/jenkins/.cache /home/jenkins-agent/.cache /home/gh-runner/.cache}"
-# Go marks a cache entry each time a build uses it, so busy CI never ages entries past TOOL_CACHE_DAYS: cap by size too.
-# Over the cap, entries unused for GO_CACHE_HOURS go (running builds only touch fresh ones).
+# Go marks a cache entry each time a build uses it (mtime), so busy CI never ages entries past TOOL_CACHE_DAYS, and many
+# branches fill it with fresh entries faster than any age rule frees: cap by size, evicting least recently used first.
 GO_CACHE_MAX_GB="${PRUNE_GO_CACHE_MAX_GB:-15}"
-GO_CACHE_HOURS="${PRUNE_GO_CACHE_HOURS:-6}"
 GO_CACHES="${PRUNE_GO_CACHES:-/root/.cache/go-build /home/gh-runner/.cache/go-build /home/jenkins-agent/.cache/go-build}"
 WORKSPACE_ROOTS="${PRUNE_WORKSPACE_ROOTS:-/var/lib/jenkins/workspace /home/jenkins-agent/jenkins/workspace}"
 # cron has no WSL interop env, so Docker Desktop's CLI may be missing or unreachable: skip the docker steps then, prune the rest
@@ -44,6 +43,15 @@ stale_images() {
     [[ "$ref" == *'<none>'* || "$ref" =~ $KEEP_IMAGES ]] && continue
     if (( $(date -d "${created% *}" +%s) < cutoff )); then echo "$ref"; fi
   done
+}
+
+# trim_go_cache <dir>: keep the most recently used entries up to GO_CACHE_MAX_GB, delete the rest (LRU). A running
+# build only touches fresh entries, which sort first and are kept.
+trim_go_cache() {
+  find "$1" -type f -printf '%T@ %s %p
+' 2>/dev/null | sort -rn |
+    awk -v cap="$(( GO_CACHE_MAX_GB * 1024 * 1024 * 1024 ))" '{ t += $2; if (t > cap) { sub(/^[^ ]+ [^ ]+ /, ""); printf "%s%c", $0, 0 } }' |
+    xargs -0r rm -f -- || true
 }
 
 # prune_files <dir> list|delete: files not touched for TOOL_CACHE_DAYS, never entering KEEP_DIRS.
@@ -69,7 +77,7 @@ if have_docker; then
   # an image a container still uses is refused by rmi and stays
   stale_images | while read -r ref; do docker rmi "$ref" || true; done
   docker image prune -f --filter "until=${IMAGE_AGE}"   # dangling only
-  docker builder prune -f --keep-storage "$CACHE_KEEP"
+  docker builder prune -f --max-used-space "$CACHE_KEEP"
   docker volume prune -f   # anonymous volumes only; named volumes (data) are kept
 else
   echo "docker unreachable: docker steps skipped"
@@ -79,7 +87,7 @@ for d in $CACHE_DIRS; do if [[ -d "$d" ]]; then prune_files "$d" delete; fi; don
 for d in $GO_CACHES; do
   [[ -d "$d" ]] || continue
   if (( $(du -s --block-size=1G "$d" | cut -f1) > GO_CACHE_MAX_GB )); then
-    find "$d" -type f -mmin "+$(( GO_CACHE_HOURS * 60 ))" -delete 2>/dev/null || true
+    trim_go_cache "$d"
     echo "go cache $d over ${GO_CACHE_MAX_GB}G: trimmed to $(du -sh "$d" | cut -f1)"
   fi
 done

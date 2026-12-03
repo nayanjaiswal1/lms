@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   gremlins:
-    runs-on: [self-hosted, linux]
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 240
     defaults:
       run:
@@ -24,7 +24,7 @@ jobs:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
       - run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
-      # --workers 1: each mutant's test run starts its own containers; running them in parallel overloads the runner.
+      # --workers 1: each mutant's test run starts its own Postgres/Redis containers; parallel runs overload one machine.
       - name: Mutate authz and payments
         run: |
           mkdir -p ../mutation-report

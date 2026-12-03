@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # ─── Stage 1: Build ──────────────────────────────────────────────────────────
 FROM golang:1.27.4-alpine AS builder
 
@@ -9,9 +10,12 @@ WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
 
-# Copy source and compile
+# Copy source and compile. The build cache mount survives between builds on the same daemon (Jenkins' k3s host,
+# a laptop), so a source change recompiles only the packages it touched instead of the whole tree. Modules stay in
+# the layer above, not a mount: CI's layer cache (type=gha) stores layers but never mount contents.
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+RUN --mount=type=cache,id=gobuild,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     go build -trimpath -ldflags="-s -w" -o /bin/server ./cmd/server \
     && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     go build -trimpath -ldflags="-s -w" -o /bin/coursegen ./cmd/coursegen \
