@@ -1,3 +1,4 @@
+-- migrate-lint: allow-destructive both plan_limits changes only widen (int to bigint, which old pods scan into a Go int; one more allowed period) and the table is a few dozen config rows, so the rewrite is instant and old and new pods both keep working.
 -- Course-file storage quota. plan_limits gains the 'total' period (a running
 -- total that never resets) and a bigint value so a byte limit fits. The org
 -- tiers get a storage_bytes limit; org_enterprise has no row, i.e. unlimited.
