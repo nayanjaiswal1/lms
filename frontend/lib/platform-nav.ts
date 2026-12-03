@@ -1,4 +1,4 @@
-import { Briefcase, FlaskConical, FlaskRound, GitPullRequest, ScrollText, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, LayoutDashboard, FlaskConical, FlaskRound, GitPullRequest, ScrollText, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
 import { isPlatformOwner } from "@/lib/platform";
 
@@ -29,21 +29,49 @@ interface PlatformNavGroup {
 const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
   {
     label: "Platform",
+    items: [{ label: "Overview", href: ROUTES.PLATFORM_HOME, icon: LayoutDashboard, exact: true }],
+  },
+  {
+    label: "People",
     items: [
-      { label: "Change requests", href: ROUTES.PLATFORM_CHANGE_REQUESTS, icon: GitPullRequest },
-      // Jobs + Worker health share one entry; tabs live in app/platform/jobs/layout.tsx.
-      { label: "Jobs",          href: ROUTES.PLATFORM_JOBS,         icon: Briefcase, ownerOnly: true },
-      { label: "Features",      href: ROUTES.PLATFORM_FEATURES,     icon: ToggleLeft },
-      { label: "Feature groups", href: ROUTES.PLATFORM_FEATURE_GROUPS, icon: FlaskRound },
-      { label: "Pricing",       href: ROUTES.PLATFORM_PRICING,      icon: Tag },
+      { label: "Users",           href: ROUTES.PLATFORM_USERS,           icon: Users },
+      { label: "Access requests", href: ROUTES.PLATFORM_ACCESS_REQUESTS, icon: UserPlus },
+    ],
+  },
+  {
+    label: "Orgs",
+    items: [{ label: "Change requests", href: ROUTES.PLATFORM_CHANGE_REQUESTS, icon: GitPullRequest }],
+  },
+  {
+    label: "Content",
+    items: [{ label: "What's new", href: ROUTES.PLATFORM_WHATS_NEW, icon: Sparkles }],
+  },
+  {
+    label: "Commerce",
+    items: [{ label: "Pricing", href: ROUTES.PLATFORM_PRICING, icon: Tag }],
+  },
+  {
+    label: "Labs",
+    items: [
       // Platform labs + Lab economics share one entry for the owner (tabs in
       // components/layout/labs-tabs.tsx); staff only get Lab economics.
-      { label: "Labs",          href: ROUTES.ADMIN_LABS_PLATFORM,   icon: FlaskConical, staffHref: ROUTES.PLATFORM_LAB_ECONOMICS },
-      { label: "What's new",    href: ROUTES.PLATFORM_WHATS_NEW,    icon: Sparkles },
-      { label: "Access requests", href: ROUTES.PLATFORM_ACCESS_REQUESTS, icon: UserPlus },
-      { label: "Users",         href: ROUTES.PLATFORM_USERS,        icon: Users },
+      { label: "Labs", href: ROUTES.PLATFORM_LABS, icon: FlaskConical, staffHref: ROUTES.PLATFORM_LAB_ECONOMICS },
+    ],
+  },
+  {
+    label: "Jobs & ops",
+    items: [
+      // Jobs + Worker health share one entry; tabs live in app/platform/jobs/layout.tsx.
+      { label: "Jobs",      href: ROUTES.PLATFORM_JOBS,      icon: Briefcase, ownerOnly: true },
       // Owner-only: the log records staff actions, so staff do not review their own trail.
-      { label: "Audit log",     href: ROUTES.PLATFORM_AUDIT_LOG,    icon: ScrollText, ownerOnly: true },
+      { label: "Audit log", href: ROUTES.PLATFORM_AUDIT_LOG, icon: ScrollText, ownerOnly: true },
+    ],
+  },
+  {
+    label: "Features",
+    items: [
+      { label: "Features",       href: ROUTES.PLATFORM_FEATURES,       icon: ToggleLeft },
+      { label: "Feature groups", href: ROUTES.PLATFORM_FEATURE_GROUPS, icon: FlaskRound },
     ],
   },
 ];
@@ -56,5 +84,5 @@ export function platformGroupsFor(user: { platform_role?: string | null }): Plat
     items: g.items
       .filter((i) => !i.ownerOnly)
       .map((i) => (i.staffHref ? { ...i, href: i.staffHref } : i)),
-  }));
+  })).filter((g) => g.items.length > 0);
 }

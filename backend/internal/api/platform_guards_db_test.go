@@ -23,6 +23,7 @@ import (
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/orgs"
 	"github.com/mindforge/backend/internal/platformaudit/auditapi"
+	"github.com/mindforge/backend/internal/platformoverview"
 	"github.com/mindforge/backend/internal/platformstaff"
 	"github.com/mindforge/backend/internal/pricing"
 	"github.com/mindforge/backend/internal/testdb"
@@ -72,6 +73,7 @@ func TestPlatformTierGuards(t *testing.T) {
 	opsalert.NewHTTPHandler(pool, opsalert.NewService(pool, nil)).RegisterRoutes(r)
 	platformstaff.New(pool).RegisterPlatformRoutes(r)
 	auditapi.New(pool).RegisterPlatformRoutes(r)
+	platformoverview.New(pool).RegisterPlatformRoutes(r)
 	labsHandler := labs.NewHandler(labs.NewRepo(pool), nil, pool, rdb, "", "", nil)
 	labsHandler.RegisterAdminRoutes(r, perms)
 	labsHandler.RegisterPlatformRoutes(r, 0, 0)
@@ -85,6 +87,7 @@ func TestPlatformTierGuards(t *testing.T) {
 		"/api/admin/feature-groups",
 		"/api/admin/orgs/" + orgID + "/feature-flags",
 		"/api/admin/platform/lab-economics",
+		"/api/admin/platform/overview",
 		"/api/admin/labs/warm-pools",
 	}
 	ownerRoutes := []string{

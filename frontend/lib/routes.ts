@@ -170,7 +170,6 @@ const ROUTES = {
   // Admin — Labs
   ADMIN_LABS_WARM_POOLS:   "/admin/labs/warm-pools",
   ADMIN_LABS_USAGE:        "/admin/labs/usage",
-  ADMIN_LABS_PLATFORM:     "/admin/labs/platform-labs",
 
   // Admin — Payments
   ADMIN_COUPONS:           "/admin/coupons",
@@ -179,6 +178,8 @@ const ROUTES = {
   ADMIN_CONTENT_REPORTS:   "/admin/content-reports",
 
   // Platform Admin (super_admin console — cross-tenant)
+  PLATFORM_HOME:           "/platform",
+  PLATFORM_LABS:           "/platform/labs",
   PLATFORM_JOBS:           "/platform/jobs",
   PLATFORM_HIGHLIGHTS:            "/platform/highlights",
   PLATFORM_HIGHLIGHTS_BY_SOURCE:  "/platform/highlights/by-source",
