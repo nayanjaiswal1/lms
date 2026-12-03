@@ -315,19 +315,24 @@ describe("org settings nav", () => {
 describe("withPlatformGroups", () => {
   const base = sidebar("tenant_admin");
   const platformLabels = (role: string) =>
-    withPlatformGroups(base, { platform_role: role }).find((g) => g.label === "Platform")?.items.map((i) => i.label) ?? [];
+    withPlatformGroups(base, { platform_role: role }).slice(base.length).flatMap((g) => g.items.map((i) => i.label));
 
-  it("the Platform owner gets every platform item", () => {
+  it("the Platform owner gets every platform item, grouped", () => {
     const out = withPlatformGroups(base, { platform_role: "super_admin" });
-    expect(out).toHaveLength(base.length + 1);
-    expect(platformLabels("super_admin")).toEqual(expect.arrayContaining(["Jobs", "Users", "Change requests"]));
+    expect(out.slice(base.length).map((g) => g.label)).toEqual([
+      "Platform", "People", "Orgs", "Content", "Commerce", "Labs", "Jobs & ops", "Features",
+    ]);
+    expect(platformLabels("super_admin")).toEqual(expect.arrayContaining(["Overview", "Jobs", "Users", "Change requests"]));
   });
-  it("platform staff get the Platform group without owner-only items", () => {
+  it("platform staff get the groups without owner-only items", () => {
     const labels = platformLabels("platform_admin");
+    expect(labels).toContain("Overview");
     expect(labels).toContain("Change requests");
     expect(labels).not.toContain("Jobs");
-    expect(labels).not.toContain("Staff");
-    const labs = withPlatformGroups(base, { platform_role: "platform_admin" }).flatMap((g) => g.items).find((i) => i.label === "Labs");
+    expect(labels).not.toContain("Audit log");
+    const staffGroups = withPlatformGroups(base, { platform_role: "platform_admin" }).slice(base.length);
+    expect(staffGroups.map((g) => g.label)).not.toContain("Jobs & ops");
+    const labs = staffGroups.flatMap((g) => g.items).find((i) => i.label === "Labs");
     expect(labs?.href).toBe("/platform/lab-economics");
   });
   it("other users and anonymous get the groups unchanged", () => {

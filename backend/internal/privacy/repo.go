@@ -112,9 +112,9 @@ func (r *Repo) ExportData(ctx context.Context, userID string) (map[string]any, e
 	return out, nil
 }
 
-// deletionReason is stored in users.status_reason: operator-facing context for
+// DeletionReason is stored in users.status_reason: operator-facing context for
 // why the account is deactivated.
-const deletionReason = "self-service account deletion (data erasure request)"
+const DeletionReason = "self-service account deletion (data erasure request)"
 
 // retainedUserTables are tables with an ON DELETE CASCADE foreign key to
 // users that erasure deliberately keeps: the rows are anonymized in effect
@@ -271,7 +271,7 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		     session_version = session_version + 1,
 		     updated_at = now()
 		WHERE id = $1`,
-		userID, deletionReason,
+		userID, DeletionReason,
 	); err != nil {
 		return fmt.Errorf("privacy: anonymize user: %w", err)
 	}
@@ -292,7 +292,7 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 // backup scripts keep this list outside the database so a restore can replay
 // erasures that happened after the restored snapshot (docs/backup-dr.md).
 func (r *Repo) ErasedUserIDs(ctx context.Context) ([]string, error) {
-	rows, err := r.pool.Query(ctx, `SELECT id::text FROM users WHERE status_reason = $1 ORDER BY id`, deletionReason)
+	rows, err := r.pool.Query(ctx, `SELECT id::text FROM users WHERE status_reason = $1 ORDER BY id`, DeletionReason)
 	if err != nil {
 		return nil, fmt.Errorf("privacy: list erased users: %w", err)
 	}
@@ -313,7 +313,7 @@ func (r *Repo) ReErase(ctx context.Context, userIDs []string) (int, error) {
 	for _, id := range userIDs {
 		var reason *string
 		err := r.pool.QueryRow(ctx, `SELECT status_reason FROM users WHERE id = $1`, id).Scan(&reason)
-		if errors.Is(err, pgx.ErrNoRows) || (err == nil && reason != nil && *reason == deletionReason) {
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && reason != nil && *reason == DeletionReason) {
 			continue
 		}
 		if err == nil {
