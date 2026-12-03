@@ -3,6 +3,12 @@ import "server-only";
 import type { Member } from "@/lib/orgs/types";
 import type { OrgUsage } from "@/lib/orgs/usage";
 import { fetchAllPages, type Page } from "@/lib/pagination";
+import type {
+  Assignment,
+  AssignmentOptions,
+  AssignmentRecipient,
+  MyAssignment,
+} from "@/lib/orgs/assignments";
 import {
   reportQuery,
   type CourseFunnel,
@@ -10,7 +16,7 @@ import {
   type ReportFilters,
   type ReportOptions,
 } from "@/lib/orgs/reports";
-import { apiGet } from "@/lib/server/api";
+import { apiGet, apiGetPage } from "@/lib/server/api";
 import { getBootstrap } from "@/lib/server/bootstrap";
 import type {
   OrgSummary,
@@ -99,4 +105,27 @@ export async function getReportOptions(): Promise<ReportOptions> {
 
 export async function getCourseFunnel(courseId: string): Promise<CourseFunnel> {
   return apiGet<CourseFunnel>(`/api/org/reports/courses/${encodeURIComponent(courseId)}/funnel`);
+}
+
+/** One keyset page of the org's course and path assignments with their progress totals. */
+export async function getAssignments(cursor?: string): Promise<Page<Assignment>> {
+  return apiGetPage<Assignment>("/api/org/assignments", cursor);
+}
+
+export async function getAssignment(id: string): Promise<Assignment> {
+  return apiGet<Assignment>(`/api/org/assignments/${encodeURIComponent(id)}`);
+}
+
+export async function getAssignmentRecipients(id: string, cursor?: string): Promise<Page<AssignmentRecipient>> {
+  return apiGetPage<AssignmentRecipient>(`/api/org/assignments/${encodeURIComponent(id)}/recipients`, cursor);
+}
+
+/** The group, member, course and path pickers of the assign form. */
+export async function getAssignmentOptions(): Promise<AssignmentOptions> {
+  return apiGet<AssignmentOptions>("/api/org/assignments/options");
+}
+
+/** The signed-in learner's open assignments, soonest due first. */
+export async function getMyAssignments(): Promise<MyAssignment[]> {
+  return apiGet<MyAssignment[]>("/api/me/assignments");
 }

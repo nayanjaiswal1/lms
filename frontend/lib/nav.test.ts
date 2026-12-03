@@ -96,6 +96,7 @@ const ROLES = {
     "wiki.manage_spaces",
   ],
   tenant_admin: [
+    "admin.manage_assignments",
     "admin.manage_members",
     "admin.manage_org",
     "admin.manage_permissions",

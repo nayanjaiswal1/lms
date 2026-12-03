@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { DashboardHero } from "./dashboard-hero";
+import { LearnerAssignments } from "./learner/learner-assignments";
 import { LearnerContinue } from "./learner/learner-continue";
 import { LearnerReviews } from "./learner/learner-reviews";
 import { LearnerUpNext, LearnerUpNextSkeleton } from "./learner/learner-up-next";
@@ -49,6 +50,9 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
                 </Suspense>
               </section>
             )}
+            <Suspense fallback={null}>
+              <LearnerAssignments />
+            </Suspense>
             <Suspense fallback={<ListSkeleton rows={4} />}>
               <LearnerContinue coursesOnly={coursesOnly} />
             </Suspense>

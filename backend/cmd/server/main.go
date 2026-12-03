@@ -286,6 +286,7 @@ func main() {
 	jobsRegistry.OnDead(handlers.HandlerLLM, handlers.NewRoadmapDeadHook(pool))
 	jobsRegistry.Register(handlers.HandlerRoadmapStaleSweep, handlers.NewRoadmapStaleSweepHandler(pool))
 	jobsRegistry.Register(handlers.HandlerPathReminder, handlers.NewPathReminderHandler(pool, notificationsSvcForJobs, cfg))
+	jobsRegistry.Register(handlers.HandlerAssignmentReminder, handlers.NewAssignmentReminderHandler(pool, notificationsSvcForJobs))
 	jobsRegistry.Register(handlers.HandlerAnalytics, handlers.NewAnalyticsHandler(pool))
 	jobsRegistry.Register(handlers.HandlerRetentionPurge, handlers.NewRetentionPurgeHandler(pool, cfg))
 	handlers.RegisterLeetcodeSync(jobsRegistry, pool, leetcode.NewService(pool))
@@ -539,6 +540,8 @@ func cronJobs() []jobs.CronJobDef {
 		{Handler: handlers.HandlerRoadmapStaleSweep, Schedule: "*/5 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 		// Hourly: each user's remind_time hour is matched against their own timezone.
 		{Handler: handlers.HandlerPathReminder, Schedule: "0 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
+		// Hourly: due-soon and overdue notices for course/path assignments (deduped per learner, so a re-run sends none twice).
+		{Handler: handlers.HandlerAssignmentReminder, Schedule: "15 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
 	}
 }
 
