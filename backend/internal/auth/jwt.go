@@ -24,7 +24,19 @@ type Claims struct {
 	// revoking that session ends the token too. Empty on tokens minted before
 	// it existed.
 	SessionID string `json:"sid,omitempty"`
+	// ViewAs is set in memory by RequireAuth while a platform
+	// staff member is viewing the account read-only; UserID/OrgID then describe
+	// the viewed account. Never minted into a token.
+	ViewAs *ViewAs `json:"-"`
 	jwt.RegisteredClaims
+}
+
+// ViewAs describes an active read-only "view as user" session.
+type ViewAs struct {
+	SessionID string
+	ActorID   string
+	Reason    string
+	ExpiresAt time.Time
 }
 
 // CreateAccessToken mints a new HS256-signed access token.

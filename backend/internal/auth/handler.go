@@ -1330,7 +1330,7 @@ func (h *Handler) HandleMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
+	body := map[string]any{
 		"user": userResponse{
 			ID:                 u.ID,
 			Name:               u.Name,
@@ -1343,7 +1343,12 @@ func (h *Handler) HandleMe(w http.ResponseWriter, r *http.Request) {
 		},
 		"orgs":                 orgs,
 		"onboarding_completed": onboardingCompleted,
-	})
+	}
+	if v := claims.ViewAs; v != nil {
+		// Drives the app-wide "viewing as" banner.
+		body["view_as"] = map[string]any{"reason": v.Reason, "expires_at": v.ExpiresAt}
+	}
+	httputil.WriteJSON(w, http.StatusOK, body)
 }
 
 // ─── HandleCSRFToken ─────────────────────────────────────────────────────────
