@@ -71,7 +71,7 @@ func newCRFixture(t *testing.T) *crFixture {
 	// Unreachable Redis: the permission cache misses and every check reads the database.
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	perms := authz.NewService(authz.NewRepo(pool), authz.NewCache(rdb))
-	f.h = NewHandler(&config.Config{}, pool, nil, nil, nil)
+	f.h = NewHandler(&config.Config{}, pool, nil, nil, nil, nil)
 	f.router = chi.NewRouter()
 	f.h.RegisterRoutes(f.router, perms)
 	return f

@@ -26,6 +26,7 @@ import type {
   AuditLogPage,
   Domain,
   OrgAuthConfig,
+  OrgSecurityPolicy,
   OrgAIConnectorConfig,
 } from "@/lib/orgs/types";
 
@@ -78,6 +79,10 @@ export async function getOrgDomains(orgId: string): Promise<Domain[]> {
 
 export async function getOrgAuthConfig(orgId: string): Promise<OrgAuthConfig> {
   return apiGet<OrgAuthConfig>(`/api/orgs/${orgId}/auth-config`);
+}
+
+export async function getOrgSecurityPolicy(orgId: string): Promise<OrgSecurityPolicy> {
+  return apiGet<OrgSecurityPolicy>(`/api/orgs/${orgId}/auth-policy`);
 }
 
 export async function getOrgAIConnectorConfig(orgId: string): Promise<OrgAIConnectorConfig> {

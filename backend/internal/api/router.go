@@ -63,6 +63,7 @@ import (
 	"github.com/mindforge/backend/internal/onboarding"
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/orgreports"
+	"github.com/mindforge/backend/internal/orgpolicy"
 	"github.com/mindforge/backend/internal/orgs"
 	"github.com/mindforge/backend/internal/orgstorage"
 	"github.com/mindforge/backend/internal/pagevisits"
@@ -263,7 +264,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	practiceRouter := practice.New(pool, aiProvider, knowledgeSvc)
 	interviewPrepRouter := interviewprep.New(pool, cfg, aiProvider, practiceRouter.Service, knowledgeSvc)
 
-	orgsHandler := orgs.NewHandler(cfg, pool, cache, secretsVault, jobsRegistry)
+	orgPolicy := orgpolicy.NewStore(pool, rdb)
+	orgsHandler := orgs.NewHandler(cfg, pool, cache, secretsVault, jobsRegistry, orgPolicy)
 	srsRouter := srs.New(pool)
 	srsRouter.SetReviewHook(knowledgeSvc.RecordCardReview)
 	// A second *srs.Repo wrapping the same pool (NewRepo holds no state of its
@@ -512,6 +514,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	r.Group(func(r chi.Router) {
 		r.Use(requireAuth)
 		r.Use(apimiddleware.RequireActiveOrg(pool))
+		r.Use(apimiddleware.RequireOrgSecurity(orgPolicy, cache, pool))
 		r.Use(apimiddleware.RequireCSRF(cfg))
 		r.Use(apimiddleware.RateLimitUser(rdb, cfg.UserRateLimitMax, cfg.UserRateLimitWindow))
 		r.Use(apimiddleware.LLMQuotaContext)

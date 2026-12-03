@@ -2,6 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
+import ROUTES from "@/lib/routes";
 import { entriesToPage, withCursor, type Page } from "@/lib/pagination";
 import { forwardSetCookies } from "@/lib/server/set-cookie";
 
@@ -129,7 +130,14 @@ async function fetchData<T>(method: "GET" | "POST", path: string, payload?: unkn
   // A forbidden read means the caller may not see this page at all. 404 matches the
   // convention for permission-gated pages (existence stays unknown) instead of
   // surfacing the raw backend message in error.tsx.
-  if (res.status === 403 && method === "GET") notFound();
+  if (res.status === 403 && method === "GET") {
+    const body = await res.clone().json().catch(() => ({})) as { error?: string; code?: string };
+    // The org's security policy, not a permission, refused the request: say so
+    // (and send the member to MFA setup) instead of pretending the page is missing.
+    if (body.code === "org_mfa_required") redirect(ROUTES.SETTINGS_SECURITY);
+    if (body.code === "org_ip_blocked") throw new Error(body.error ?? "Access from this network is not allowed.");
+    notFound();
+  }
   await assertOk(res, method, path);
   const body = await res.json() as { data: T };
   return body.data;

@@ -126,6 +126,18 @@ export interface OrgAuthConfig {
   allowed_domains: string[];
 }
 
+export interface OrgSecurityPolicy {
+  require_mfa: boolean;
+  mfa_grace_days: number;
+  mfa_required_since: string | null;
+  mfa_deadline: string | null;
+  session_max_minutes: number | null;
+  session_idle_minutes: number | null;
+  ip_allowlist: string[];
+  members_without_mfa: number;
+  your_ip: string;
+}
+
 export interface OrgAIConnectorConfig {
   enabled: boolean;
 }

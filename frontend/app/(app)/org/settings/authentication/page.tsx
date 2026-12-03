@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
-import { Shield } from "lucide-react";
-import { getOrgAuthConfig } from "@/lib/orgs/server";
+import { Shield, ShieldCheck } from "lucide-react";
+import { getOrgAuthConfig, getOrgSecurityPolicy } from "@/lib/orgs/server";
+import { SecurityPolicyForm } from "@/app/(app)/org/settings/authentication/security-policy-form";
 import { OrgChangeRequests } from "@/components/change-requests/org-change-requests";
 import { AuthConfigForm } from "@/app/(app)/org/settings/authentication/auth-config-form";
 import { SectionHeader } from "@/components/shared/section-header";
@@ -24,7 +25,7 @@ export default async function AuthenticationPage() {
   const orgId = await getCurrentOrgId();
   if (!orgId) redirect(ROUTES.ORG_SELECT);
 
-  const config = await getOrgAuthConfig(orgId);
+  const [config, policy] = await Promise.all([getOrgAuthConfig(orgId), getOrgSecurityPolicy(orgId)]);
 
   return (
     <div className="space-y-6">
@@ -37,6 +38,15 @@ export default async function AuthenticationPage() {
         />
 
         <AuthConfigForm config={config} orgId={orgId} />
+      </div>
+
+      <div className="card-base p-6">
+        <SectionHeader
+          description="Require MFA, limit how long sessions last and restrict sign-in to your networks. Changes apply immediately and are recorded in the audit log."
+          icon={ShieldCheck}
+          title="Security policies"
+        />
+        <SecurityPolicyForm orgId={orgId} policy={policy} />
       </div>
 
       <div className="rounded-lg border border-border bg-muted p-4">
