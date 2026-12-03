@@ -382,6 +382,13 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:                Flag,
     requiredPermission:  PERMISSIONS.MODERATION.MANAGE,
   },
+  org_reports: {
+    label:               "Learner Reports",
+    description:         "Progress, scores and CSV export",
+    href:                ROUTES.ORG_REPORTS,
+    icon:                BarChart3,
+    requiredPermission:  PERMISSIONS.ADMIN.VIEW_REPORTS,
+  },
   org_settings: {
     label:               "Organization Settings",
     description:         "Domains, sign-in and integrations",
@@ -606,6 +613,7 @@ export const MAIN_NAV_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.admin_users,
       ALL_NAV_ITEMS.admin_coupons,
       ALL_NAV_ITEMS.admin_content_reports,
+      ALL_NAV_ITEMS.org_reports,
       ALL_NAV_ITEMS.org_settings,
     ],
   },

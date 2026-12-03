@@ -61,6 +61,8 @@ export const PERMISSIONS = {
     MANAGE_ROLES:       "admin.manage_roles",
     MANAGE_PERMISSIONS: "admin.manage_permissions",
     VIEW_AUDIT_LOG:     "admin.view_audit_log",
+    // Learner progress reports and their CSV export (/org/reports).
+    VIEW_REPORTS:       "admin.view_reports",
     MANAGE_ORG:         "admin.manage_org",
     // Owner-only: domains, sign-in, integrations, activation (org_owner role).
     MANAGE_SECURITY:    "admin.manage_security",
