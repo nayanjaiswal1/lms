@@ -148,3 +148,21 @@ export interface OnboardingState {
   org: Org | null;
   auth_config: OrgAuthConfig | null;
 }
+
+export type OrgDataExportStatus = "queued" | "running" | "ready" | "failed" | "expired";
+
+export interface OrgDataExport {
+  id: string;
+  status: OrgDataExportStatus;
+  size_bytes: number | null;
+  created_at: string;
+  completed_at: string | null;
+  expires_at: string | null;
+  requested_by_name: string;
+  downloadable: boolean;
+}
+
+/** How long activity and attempt-event history is kept; null keeps everything. */
+export interface OrgRetention {
+  history_days: number | null;
+}
