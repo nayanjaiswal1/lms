@@ -14,7 +14,12 @@ const QUOTA_LABELS: Record<string, string> = {
   lab_sessions_concurrent: "Concurrent lab sessions",
   lab_hours: "Lab hours per month",
   login_sessions: "Signed-in devices",
+  storage_bytes: "Course file storage",
 };
+
+// Keys stored in bytes are edited in MB.
+const BYTES_PER_MB = 1024 * 1024;
+const MB_KEYS = new Set(["storage_bytes"]);
 
 function labelFor(key: string): string {
   return FEATURE_META[key as Feature]?.label ?? QUOTA_LABELS[key] ?? key;
@@ -28,7 +33,9 @@ interface PlanLimitRowProps {
 export function PlanLimitRow({ tierId, limit }: PlanLimitRowProps) {
   const [isPending, startTransition] = useTransition();
   const [boolValue, setBoolValue] = useState(limit.bool_value ?? false);
-  const [numericValue, setNumericValue] = useState(String(limit.numeric_value ?? 0));
+  const unit = MB_KEYS.has(limit.feature_key) ? BYTES_PER_MB : 1;
+  const shown = String(Math.round((limit.numeric_value ?? 0) / unit));
+  const [numericValue, setNumericValue] = useState(shown);
 
   if (limit.kind === "gate") {
     return (
@@ -61,22 +68,22 @@ export function PlanLimitRow({ tierId, limit }: PlanLimitRowProps) {
       <p className="text-sm font-medium text-foreground">{labelFor(limit.feature_key)}</p>
       <div className="flex items-center gap-2">
         <Input
-          className="w-20"
+          className="w-24"
           disabled={isPending}
           min={0}
           type="number"
           value={numericValue}
           onBlur={() => {
             const parsed = Number(numericValue);
-            if (!Number.isFinite(parsed) || parsed < 0 || parsed === limit.numeric_value) return;
+            if (!Number.isFinite(parsed) || parsed < 0 || parsed * unit === limit.numeric_value) return;
             startTransition(async () => {
               const res = await updatePlanLimitAction(tierId, limit.feature_key, {
                 kind: "quota",
-                numeric_value: parsed,
+                numeric_value: Math.round(parsed * unit),
                 period: limit.period,
               });
               if (res.error) {
-                setNumericValue(String(limit.numeric_value ?? 0));
+                setNumericValue(shown);
                 toast.error(res.error);
                 return;
               }
@@ -85,7 +92,7 @@ export function PlanLimitRow({ tierId, limit }: PlanLimitRowProps) {
           }}
           onChange={(e) => setNumericValue(e.target.value)}
         />
-        <span className="text-xs text-muted-foreground">/ {limit.period}</span>
+        <span className="text-xs text-muted-foreground">{unit === 1 ? `/ ${limit.period}` : "MB"}</span>
       </div>
     </div>
   );

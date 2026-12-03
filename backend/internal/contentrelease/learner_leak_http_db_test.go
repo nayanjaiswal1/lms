@@ -35,7 +35,7 @@ func TestLabFetchForLearnerCarriesNoGraderMaterial(t *testing.T) {
 	require.NoError(t, h.pool.QueryRow(ctx, `SELECT lab_id::text, id::text FROM course_modules WHERE course_id = $1 AND lab_id IS NOT NULL`, rel.CourseID).Scan(&labID, &moduleID))
 
 	repo := labs.NewRepo(h.pool)
-	coursesSvc := courses.NewService(courses.NewRepo(h.pool), nil, nil, nil, nil)
+	coursesSvc := courses.NewService(courses.NewRepo(h.pool), nil, nil, nil, nil, nil)
 	lh := labs.NewHandler(repo, labs.NewService(repo, nil, nil, h.pool, nil, coursesSvc, nil, nil, nil, "", nil, nil), h.pool, nil, "", "", nil)
 	r := chi.NewRouter()
 	lh.RegisterRoutes(r, nil)

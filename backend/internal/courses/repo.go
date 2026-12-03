@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/contentrelease/servable"
+	"github.com/mindforge/backend/internal/orgstorage"
 	"github.com/mindforge/backend/internal/pagination"
 	"golang.org/x/sync/errgroup"
 )
@@ -806,23 +807,69 @@ func (r *Repo) GetModuleByAssessmentID(ctx context.Context, orgID, assessmentID 
 }
 
 // UpdateModule updates mutable module fields.
-func (r *Repo) UpdateModule(ctx context.Context, orgID string, m CourseModule) (CourseModule, error) {
-	err := r.pool.QueryRow(ctx,
-		`UPDATE course_modules cm SET title=$3, type=$4, is_free_preview=$5, storage_key=$6,
-		        duration_seconds=$7, content_body=$8, assessment_id=$9, estimated_minutes=$10,
-		        starts_at=$11, ends_at=$12, updated_at=now()
-		 FROM courses c WHERE cm.id=$1 AND cm.course_id=c.id AND c.org_id=$2 AND cm.deleted_at IS NULL
-		 RETURNING cm.updated_at`,
-		m.ID, orgID, m.Title, m.Type, m.IsFreePreview, m.StorageKey, m.DurationSeconds,
-		m.ContentBody, m.AssessmentID, m.EstimatedMinutes, m.StartsAt, m.EndsAt,
-	).Scan(&m.UpdatedAt)
-	if err != nil {
+func (r *Repo) UpdateModule(ctx context.Context, orgID string, m CourseModule) (CourseModule, string, error) {
+	released := ""
+	err := r.tx(ctx, func(tx pgx.Tx) error {
+		var oldKey *string
+		err := tx.QueryRow(ctx,
+			`SELECT cm.storage_key FROM course_modules cm JOIN courses c ON c.id = cm.course_id
+			 WHERE cm.id=$1 AND c.org_id=$2 AND cm.deleted_at IS NULL FOR UPDATE OF cm`, m.ID, orgID).Scan(&oldKey)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return CourseModule{}, ErrNotFound
+			return ErrNotFound
 		}
-		return CourseModule{}, fmt.Errorf("courses: update module: %w", err)
+		if err != nil {
+			return fmt.Errorf("lock module: %w", err)
+		}
+		if err := tx.QueryRow(ctx,
+			`UPDATE course_modules cm SET title=$3, type=$4, is_free_preview=$5, storage_key=$6,
+			        duration_seconds=$7, content_body=$8, assessment_id=$9, estimated_minutes=$10,
+			        starts_at=$11, ends_at=$12, updated_at=now()
+			 FROM courses c WHERE cm.id=$1 AND cm.course_id=c.id AND c.org_id=$2 AND cm.deleted_at IS NULL
+			 RETURNING cm.updated_at`,
+			m.ID, orgID, m.Title, m.Type, m.IsFreePreview, m.StorageKey, m.DurationSeconds,
+			m.ContentBody, m.AssessmentID, m.EstimatedMinutes, m.StartsAt, m.EndsAt,
+		).Scan(&m.UpdatedAt); err != nil {
+			return fmt.Errorf("update module: %w", err)
+		}
+		if oldKey != nil && (m.StorageKey == nil || *m.StorageKey != *oldKey) {
+			released, err = releaseModuleAsset(ctx, tx, orgID, m.ID, *oldKey, false)
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return CourseModule{}, "", ErrNotFound
+		}
+		return CourseModule{}, "", fmt.Errorf("courses: update module: %w", err)
 	}
-	return m, nil
+	return m, released, nil
+}
+
+// releaseModuleAsset gives key's bytes back to the org's storage quota once no
+// other module can still serve the file: a live module with the same key, or a
+// soft-deleted one that a content release still pins, keeps it. When dropping
+// the module itself (moduleGone), a release pinning it keeps the file too.
+// Returns the key to delete from object storage, or "" when it stays.
+func releaseModuleAsset(ctx context.Context, tx pgx.Tx, orgID, moduleID, key string, moduleGone bool) (string, error) {
+	const pinned = `EXISTS (SELECT 1 FROM content_releases cr, jsonb_array_elements(cr.manifest->'entities') ent
+	                WHERE ent->>'kind' = 'module' AND ent->>'id' = cm.id::text)`
+	var inUse bool
+	if err := tx.QueryRow(ctx,
+		`SELECT EXISTS (SELECT 1 FROM course_modules cm JOIN courses c ON c.id = cm.course_id
+		   WHERE c.org_id = $1 AND cm.storage_key = $2 AND cm.id <> $3
+		     AND (cm.deleted_at IS NULL OR `+pinned+`))
+		 OR ($4 AND EXISTS (SELECT 1 FROM course_modules cm WHERE cm.id = $3 AND `+pinned+`))`,
+		orgID, key, moduleID, moduleGone).Scan(&inUse); err != nil {
+		return "", fmt.Errorf("check asset use: %w", err)
+	}
+	if inUse {
+		return "", nil
+	}
+	if err := orgstorage.Release(ctx, tx, orgID, key); err != nil {
+		return "", err
+	}
+	return key, nil
 }
 
 // SetModuleLabRequired updates a lab module's per-placement Required flag
@@ -879,18 +926,35 @@ func (r *Repo) SetNotesModuleLab(ctx context.Context, orgID, moduleID string, la
 }
 
 // SoftDeleteModule sets deleted_at; the module remains in DB for progress integrity.
-func (r *Repo) SoftDeleteModule(ctx context.Context, orgID, moduleID string) error {
-	tag, err := r.pool.Exec(ctx,
-		`UPDATE course_modules cm SET deleted_at=now()
-		 FROM courses c WHERE cm.id=$1 AND cm.course_id=c.id AND c.org_id=$2 AND cm.deleted_at IS NULL`,
-		moduleID, orgID)
+// Its file's bytes go back to the org's storage quota in the same transaction
+// unless something still serves it; the returned key (empty if kept) is the
+// object for the caller to remove from storage.
+func (r *Repo) SoftDeleteModule(ctx context.Context, orgID, moduleID string) (string, error) {
+	released := ""
+	err := r.tx(ctx, func(tx pgx.Tx) error {
+		var key *string
+		err := tx.QueryRow(ctx,
+			`UPDATE course_modules cm SET deleted_at=now()
+			 FROM courses c WHERE cm.id=$1 AND cm.course_id=c.id AND c.org_id=$2 AND cm.deleted_at IS NULL
+			 RETURNING cm.storage_key`, moduleID, orgID).Scan(&key)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("soft delete module: %w", err)
+		}
+		if key != nil && *key != "" {
+			released, err = releaseModuleAsset(ctx, tx, orgID, moduleID, *key, true)
+		}
+		return err
+	})
 	if err != nil {
-		return fmt.Errorf("courses: soft delete module: %w", err)
+		if errors.Is(err, ErrNotFound) {
+			return "", ErrNotFound
+		}
+		return "", fmt.Errorf("courses: soft delete module: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return released, nil
 }
 
 // ReorderModules sets positions for modules in a section in a single query.

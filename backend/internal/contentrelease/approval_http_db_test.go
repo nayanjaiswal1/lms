@@ -69,7 +69,7 @@ func TestPublishFlowOverHTTP(t *testing.T) {
 	ctx := context.Background()
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
 	approver := h.addOrgUser(t, "cr-admin2", h.orgA, "admin", "tenant_admin")
-	coursesSvc := courses.NewService(courses.NewRepo(h.pool), nil, nil, nil, nil)
+	coursesSvc := courses.NewService(courses.NewRepo(h.pool), nil, nil, nil, nil, nil)
 
 	r := h.importRelease(t, map[string]string{"a": "alpha"})
 	h.verifyRel(t, h.orgA, r)

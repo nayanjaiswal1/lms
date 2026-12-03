@@ -76,6 +76,10 @@ no-stub rule if added without a reader — revisit once a real driver exists):
 
 ---
 
+## Org course-file storage (`storage_bytes`)
+
+Org tiers carry a `storage_bytes` quota row (period `total`, bytes; no row = unlimited). `internal/orgstorage` enforces it: every upload (`POST /api/upload`, and `POST /api/upload/course-asset` with `size_bytes`) writes a `course_assets` row and adds its size to `usage_counters` in one conditional `UPDATE` (no read-then-write race). Over the limit the API answers 413 `{code:"limit_exceeded", data:{key,used,limit}}`. Deleting or replacing a module's file releases its bytes in the same transaction unless another live module, or a content release that still pins the module, serves the file. The shared default org is recorded but never limited. `GET /api/org/usage` (`admin.manage_org`) feeds the Usage page and the 80% banner under `/org/settings`.
+
 ## 1. Codebase research (as of 2026-08-20)
 
 ### 1.1 Pricing tiers are presentational only

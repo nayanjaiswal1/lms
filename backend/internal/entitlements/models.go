@@ -23,7 +23,13 @@ const (
 	PeriodDay        = "day"
 	PeriodMonth      = "month"
 	PeriodConcurrent = "concurrent"
+	// PeriodTotal is a running total that never resets (stored bytes).
+	PeriodTotal = "total"
 )
+
+// StorageQuotaKey is the org-tier byte limit on course files; usage_counters
+// holds the bytes in use under the same key.
+const StorageQuotaKey = "storage_bytes"
 
 // OrgGateKeys and IndividualGateKeys are the fixed, known feature_key
 // allowlists for kind=gate plan_limits rows — one key per axis (org tier vs
@@ -46,6 +52,9 @@ var (
 	// keys (StartSession pre-check, RecordSessionContainerUsage accrual) and
 	// auth's createSessionFamily for the sign-in session limit.
 	QuotaKeys = []string{"lab_sessions_concurrent", "lab_hours", auth.LoginSessionsQuotaKey}
+
+	// OrgQuotaKeys are the org-tier quota keys; orgstorage enforces storage_bytes.
+	OrgQuotaKeys = []string{StorageQuotaKey}
 )
 
 var (
