@@ -225,6 +225,8 @@ const ROUTES = {
   ORG_SETTINGS_CONTENT_APPROVAL: "/org/settings/content-approval",
   ORG_SETTINGS_USAGE:      "/org/settings/usage",
   ORG_REPORTS:             "/org/reports",
+  ORG_ASSIGNMENTS:         "/org/assignments",
+  orgAssignment:        (id: string) => `/org/assignments/${id}`,
   orgReportsCourse:     (courseId: string) => `/org/reports/courses/${courseId}`,
   orgSettingsJobs:      (orgId: string) => `/org/settings/jobs/${orgId}`,
   orgSettingsJob:       (orgId: string, jobId: string) => `/org/settings/jobs/${orgId}/${jobId}`,

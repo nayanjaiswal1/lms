@@ -32,6 +32,7 @@ DELETE /api/orgs/:id/members/:memberID     (admin.manage_members) remove member
 PATCH  /api/orgs/:id/members/:memberID     (admin.manage_members) body: {role} — change member role
                                            → bumps session_version for the affected user on demotion/removal
 GET    /api/org/reports/{options,learners,learners/export.csv,courses/:courseID/funnel}  (admin.view_reports; learner progress table with keyset pagination, streamed CSV rate-limited 20/h/user, course funnel; active members with role learner only; date range = activity in range, assessment time is the only time measure)
+GET/POST /api/org/assignments, GET/PUT/DELETE /api/org/assignments/:id, GET /api/org/assignments/{options,:id/recipients,:id/export.csv}  (admin.manage_assignments; assign a course or path to groups (whole subtree) or people with optional due date + reminder lead time, enrols/subscribes in the same tx; per-assignment completed/in-progress/overdue, streamed CSV 20/h/user). Group joiners inherit via groups.EnrollInGroupCourses. GET /api/me/assignments = the caller's open assignments. Hourly job `assignments.reminder` sends one due-soon and one overdue notification per learner (dedupe key; overdue only within 14 days of the deadline).
 GET    /api/admin/rbac/audit               (admin.view_audit_log; org-scoped by the caller's token org — the former /api/orgs/:id/audit-logs was removed, see docs/rbac.md Audit Log)
 ```
 

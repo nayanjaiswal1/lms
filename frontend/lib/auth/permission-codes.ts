@@ -63,6 +63,8 @@ export const PERMISSIONS = {
     VIEW_AUDIT_LOG:     "admin.view_audit_log",
     // Learner progress reports and their CSV export (/org/reports).
     VIEW_REPORTS:       "admin.view_reports",
+    // Assign courses/paths to groups or people with due dates (/org/assignments).
+    MANAGE_ASSIGNMENTS: "admin.manage_assignments",
     MANAGE_ORG:         "admin.manage_org",
     // Owner-only: domains, sign-in, integrations, activation (org_owner role).
     MANAGE_SECURITY:    "admin.manage_security",

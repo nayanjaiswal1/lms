@@ -15,6 +15,7 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/aiusage"
 	"github.com/mindforge/backend/internal/assessment"
+	"github.com/mindforge/backend/internal/assignments"
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/calendar"
@@ -596,6 +597,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		// Org learner reports — progress table, CSV export, course funnel.
 		orgreports.NewHandler(orgreports.NewService(pool), ratelimit.New(rdb)).RegisterRoutes(r, authzHandler.Service())
+
+		// Course/path assignments with due dates, their report and the learner's own list.
+		assignments.NewHandler(assignments.NewService(pool), ratelimit.New(rdb)).RegisterRoutes(r, authzHandler.Service())
 
 		// SRS — spaced-repetition cards, daily review queue, SM-2 scheduling.
 		srsRouter.RegisterRoutes(r, authzHandler.Service())

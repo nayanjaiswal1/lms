@@ -221,6 +221,7 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | admin | `admin.manage_permissions` | Manage Permissions |
 | admin | `admin.view_audit_log` | View Audit Log |
 | admin | `admin.view_reports` | View Learner Reports (tenant_admin) |
+| admin | `admin.manage_assignments` | Manage Assignments: assign courses/paths with due dates and read the completion report (tenant_admin) |
 | admin | `admin.manage_org` | Manage Organisation |
 | admin | `admin.manage_security` | Manage Organisation Security — domains, sign-in/auth config, AI connector, GitLab installations, activation. Held only through the `org_owner` system role (migration 011) |
 | payments | `payments.manage_coupons` | Manage Coupons |

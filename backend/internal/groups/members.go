@@ -172,6 +172,17 @@ func EnrollInGroupCourses(ctx context.Context, ex Execer, groupID string, userID
 		groupID, userIDs); err != nil {
 		return fmt.Errorf("groups: enroll in group courses: %w", err)
 	}
+	if _, err := ex.Exec(ctx,
+		`WITH RECURSIVE `+AncestorsCTE("up", "$1")+`
+		 INSERT INTO user_paths (user_id, path_id, role, started_on)
+		 SELECT DISTINCT u.user_id, ca.content_id, 'subscriber', CURRENT_DATE
+		 FROM unnest($2::uuid[]) AS u(user_id)
+		 JOIN content_assignments ca ON ca.assignee_type = 'group' AND ca.content_type = 'path'
+		                            AND ca.assignee_id IN (SELECT id FROM up)
+		 ON CONFLICT (user_id, path_id) DO NOTHING`,
+		groupID, userIDs); err != nil {
+		return fmt.Errorf("groups: subscribe to group paths: %w", err)
+	}
 	return nil
 }
 
@@ -192,6 +203,22 @@ func EnrollSubtreeInCourse(ctx context.Context, ex Execer, groupID, courseID, as
 	return nil
 }
 
+// SubscribeSubtreeToPath subscribes every student of groupID's subtree to
+// pathID. Used when a path is assigned to a group.
+func SubscribeSubtreeToPath(ctx context.Context, ex Execer, groupID, pathID string) error {
+	if _, err := ex.Exec(ctx,
+		`WITH RECURSIVE `+SubtreeCTE("sub", "$1")+`
+		 INSERT INTO user_paths (user_id, path_id, role, started_on)
+		 SELECT DISTINCT gm.user_id, $2::uuid, 'subscriber', CURRENT_DATE
+		 FROM group_members gm JOIN sub ON gm.group_id = sub.id
+		 WHERE gm.role = 'student'
+		 ON CONFLICT (user_id, path_id) DO NOTHING`,
+		groupID, pathID); err != nil {
+		return fmt.Errorf("groups: subscribe subtree to path: %w", err)
+	}
+	return nil
+}
+
 // enrollSubtreeInAncestorCourses enrolls the students of the moved subtree in
 // the courses assigned to the new parent and its ancestors.
 func enrollSubtreeInAncestorCourses(ctx context.Context, ex Execer, movedID, newParentID string) error {
@@ -208,6 +235,18 @@ func enrollSubtreeInAncestorCourses(ctx context.Context, ex Execer, movedID, new
 		 ON CONFLICT (user_id, course_id) DO NOTHING`,
 		movedID, newParentID); err != nil {
 		return fmt.Errorf("groups: enroll moved subtree: %w", err)
+	}
+	if _, err := ex.Exec(ctx,
+		`WITH RECURSIVE `+SubtreeCTE("sub", "$1")+`, `+AncestorsCTE("up", "$2")+`
+		 INSERT INTO user_paths (user_id, path_id, role, started_on)
+		 SELECT DISTINCT gm.user_id, ca.content_id, 'subscriber', CURRENT_DATE
+		 FROM group_members gm
+		 JOIN sub ON gm.group_id = sub.id AND gm.role = 'student'
+		 JOIN content_assignments ca ON ca.assignee_type = 'group' AND ca.content_type = 'path'
+		                            AND ca.assignee_id IN (SELECT id FROM up)
+		 ON CONFLICT (user_id, path_id) DO NOTHING`,
+		movedID, newParentID); err != nil {
+		return fmt.Errorf("groups: subscribe moved subtree to paths: %w", err)
 	}
 	return nil
 }
