@@ -20,7 +20,6 @@ export const EVENT_FILTER_OPTIONS = [
   { value: "duplicate", label: "Delivered twice" },
   { value: "all", label: "All" },
 ] as const;
-type EventFilter = (typeof EVENT_FILTER_OPTIONS)[number]["value"];
 
 export const REVENUE_GRANULARITY_OPTIONS = [
   { value: "day", label: "By day" },
