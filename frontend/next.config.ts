@@ -116,6 +116,7 @@ const nextConfig: NextConfig = {
       { source: "/api/:path*", destination: `${backendUrl}/api/:path*` },
       { source: "/oauth/:path*", destination: `${backendUrl}/oauth/:path*` },
       { source: "/.well-known/:path*", destination: `${backendUrl}/.well-known/:path*` },
+      { source: "/scim/:path*", destination: `${backendUrl}/scim/:path*` },
       { source: "/mcp", destination: `${backendUrl}/mcp` },
       { source: "/mcp/public", destination: `${backendUrl}/mcp/public` },
     ];
