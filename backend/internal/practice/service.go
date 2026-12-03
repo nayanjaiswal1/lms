@@ -203,6 +203,7 @@ func (s *Service) generateQuestionsFromLLM(ctx context.Context, technology, diff
 	}
 
 	resp, err := s.provider.Complete(ctx, ai.CompletionRequest{
+		Feature:      "practice.generateQuestionsFromLLM",
 		SystemPrompt: systemPrompt,
 		UserPrompt:   userPrompt,
 		MaxTokens:    2048,
@@ -349,6 +350,7 @@ func (s *Service) reviewAnswer(ctx context.Context, question, answer, category s
 	}
 
 	resp, err := s.provider.Complete(ctx, ai.CompletionRequest{
+		Feature:      "practice.reviewAnswer",
 		SystemPrompt: systemPrompt,
 		UserPrompt:   userPrompt,
 		MaxTokens:    1024,

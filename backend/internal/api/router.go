@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/activity"
 	"github.com/mindforge/backend/internal/ai"
+	"github.com/mindforge/backend/internal/aiusage"
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
@@ -715,6 +716,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		// Platform email — delivery log (resend failed), suppression list.
 		emaillog.NewRouter(pool, emaillog.New(pool)).RegisterPlatformRoutes(r)
+
+		// Platform AI usage — spend by day, model, feature and org, quota/budget hits,
+		// and the owner's per-org monthly budgets.
+		aiusage.NewRouter(pool, aiusage.NewService(pool)).RegisterPlatformRoutes(r)
 
 		// Platform audit log — the owner's read-only view of every staff mutation.
 		auditapi.New(pool).RegisterPlatformRoutes(r)

@@ -54,6 +54,7 @@ func (s *Service) suggestItems(ctx context.Context, pc *ProjectCtx, kind, cacheK
 	}
 
 	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+		Feature:      "workspace.suggestItems",
 		SystemPrompt: systemPrompt, UserPrompt: userPrompt, MaxTokens: 900, Temperature: 0.3, JSONMode: true,
 	})
 	if err != nil {
@@ -220,6 +221,7 @@ func (s *Service) SuggestAssignees(ctx context.Context, pc *ProjectCtx, itemID s
 	}
 
 	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+		Feature:      "workspace.SuggestAssignees",
 		SystemPrompt: ai.WorkspaceAssigneeSuggestSystemPrompt, UserPrompt: b.String(), MaxTokens: 500, Temperature: 0.2, JSONMode: true,
 	})
 	if err != nil {
@@ -297,6 +299,7 @@ func (s *Service) ExplainLate(ctx context.Context, pc *ProjectCtx, featureID str
 	}
 
 	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+		Feature:      "workspace.ExplainLate",
 		SystemPrompt: ai.WorkspaceExplainLateSystemPrompt, UserPrompt: b.String(), MaxTokens: 400, Temperature: 0.3, JSONMode: true,
 	})
 	if err != nil {
@@ -373,6 +376,7 @@ func (s *Service) ChangeImpact(ctx context.Context, pc *ProjectCtx, featureID st
 	}
 
 	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+		Feature:      "workspace.ChangeImpact",
 		SystemPrompt: ai.WorkspaceChangeImpactSystemPrompt, UserPrompt: b.String(), MaxTokens: 500, Temperature: 0.3, JSONMode: true,
 	})
 	if err != nil {
@@ -477,6 +481,7 @@ func (s *Service) computeWeeklySummary(ctx context.Context, projectID, orgID str
 	writeAttention("Spec reviews waiting", staleReviews)
 
 	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+		Feature:      "workspace.computeWeeklySummary",
 		SystemPrompt: ai.WorkspaceWeeklySummarySystemPrompt, UserPrompt: b.String(), MaxTokens: 700, Temperature: 0.3, JSONMode: true,
 	})
 	if err != nil {

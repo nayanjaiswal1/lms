@@ -142,6 +142,7 @@ func (h *SRSDailyUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 	llmCtx, cancel := context.WithTimeout(ctx, h.cfg.LLMTimeout)
 	defer cancel()
 	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
+		Feature:      "srs.daily",
 		SystemPrompt: ai.DailyCardsSystemPrompt,
 		UserPrompt:   srs.DailyPromptContext(studied, existing),
 		MaxTokens:    srsDailyMaxTokens,

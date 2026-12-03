@@ -292,6 +292,7 @@ func (s *Service) generateWriteupReview(ctx context.Context, sessionID, taskID, 
 	userPrompt := b.String()
 
 	resp, err := s.aiProvider.Complete(ctx, ai.CompletionRequest{
+		Feature:      "labs.generateWriteupReview",
 		SystemPrompt: writeupSystemPrompt, UserPrompt: userPrompt, MaxTokens: 500, Temperature: 0, JSONMode: true,
 	})
 	if err != nil {

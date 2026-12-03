@@ -63,6 +63,10 @@ func retentionSteps(cfg *config.Config) []retentionStep {
 			query: `DELETE FROM xp_events WHERE created_at` + olderThan},
 		{name: "lab_ai_interactions", days: cfg.RetentionLabAIDays, needsWindow: true,
 			query: `DELETE FROM lab_ai_interactions WHERE created_at` + olderThan},
+		{name: "ai_usage_events", days: cfg.RetentionAIUsageRawDays, needsWindow: true,
+			query: `DELETE FROM ai_usage_events WHERE created_at` + olderThan},
+		{name: "ai_usage_daily", days: cfg.RetentionAIUsageDailyDays, needsWindow: true,
+			query: `DELETE FROM ai_usage_daily WHERE day < (now() AT TIME ZONE 'UTC')::date - $1::int`},
 		{name: "public_test_candidates", days: cfg.RetentionPublicCandidatesDays, needsWindow: true,
 			query: `UPDATE assessment_attempts SET anonymous_identity = NULL, answers = NULL
 			        WHERE user_id IS NULL AND anonymous_identity IS NOT NULL AND created_at` + olderThan},

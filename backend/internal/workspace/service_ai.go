@@ -78,6 +78,7 @@ func (s *Service) RankInterest(ctx context.Context, pc *ProjectCtx, interestID s
 	}
 
 	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+		Feature:      "workspace.RankInterest",
 		SystemPrompt: ai.WorkspaceInterestRankSystemPrompt,
 		UserPrompt:   b.String(),
 		MaxTokens:    300,

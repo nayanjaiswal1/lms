@@ -241,6 +241,7 @@ func (s *Service) summarizeReport(ctx context.Context, plan Plan, readiness, con
 	defer cancel()
 
 	resp, err := s.ai.Complete(llmCtx, ai.CompletionRequest{
+		Feature:      "interviewprep.summarizeReport",
 		SystemPrompt: ai.PrepReportSystemPrompt,
 		UserPrompt:   userPrompt,
 		MaxTokens:    512,
