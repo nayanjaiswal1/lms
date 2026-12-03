@@ -102,7 +102,7 @@ export interface Domain {
   created_at: string;
 }
 
-export interface AuditLog {
+interface AuditLog {
   id: number;
   actor_id: string | null;
   actor_name: string | null;
