@@ -27,6 +27,7 @@ import (
 	"github.com/mindforge/backend/internal/platformorgs"
 	"github.com/mindforge/backend/internal/platformstaff"
 	"github.com/mindforge/backend/internal/pricing"
+	"github.com/mindforge/backend/internal/sitestatus"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
 	"github.com/mindforge/backend/internal/whatsnew"
@@ -65,6 +66,7 @@ func TestPlatformTierGuards(t *testing.T) {
 	r.Use(chimw.Recoverer)
 	orgs.NewHandler(cfg, pool, nil, nil, nil).RegisterRoutes(r, perms)
 	accessrequests.New(pool, cfg).RegisterPlatformRoutes(r)
+	sitestatus.New(pool).RegisterPlatformRoutes(r)
 	pricing.New(pool).RegisterPlatformRoutes(r)
 	whatsnew.New(pool).RegisterPlatformRoutes(r)
 	ent := entitlements.New(pool, orgID)
@@ -97,6 +99,7 @@ func TestPlatformTierGuards(t *testing.T) {
 		"/api/admin/jobs",
 		"/api/admin/ops-alert-rules",
 		"/api/admin/signup-mode",
+		"/api/admin/site-status",
 		"/api/admin/platform/staff",
 		"/api/admin/platform/orgs",
 		"/api/admin/platform/orgs/" + orgID,

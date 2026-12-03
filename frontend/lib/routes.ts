@@ -190,6 +190,7 @@ const ROUTES = {
   PLATFORM_LAB_ECONOMICS:  "/platform/lab-economics",
   PLATFORM_WHATS_NEW:      "/platform/whats-new",
   PLATFORM_ACCESS_REQUESTS: "/platform/access-requests",
+  PLATFORM_SITE_STATUS: "/platform/site-status",
   PLATFORM_USERS: "/platform/users",
   PLATFORM_USERS_ERASED: "/platform/users/erased",
   PLATFORM_AUDIT_LOG: "/platform/audit-log",

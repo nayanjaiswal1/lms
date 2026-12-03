@@ -82,6 +82,7 @@ import (
 	"github.com/mindforge/backend/internal/skillgap"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/storage"
+	"github.com/mindforge/backend/internal/sitestatus"
 	"github.com/mindforge/backend/internal/systemdesign"
 	"github.com/mindforge/backend/internal/tasks"
 	"github.com/mindforge/backend/internal/tickets"
@@ -121,6 +122,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// redundant for those and actively wrong for the one long-lived endpoint.
 	r.Use(corsMiddleware(cfg))
 	r.Use(metrics.Middleware)
+	// Read-only maintenance mode: refuses writes from non-staff while the switch is on.
+	r.Use(apimiddleware.Maintenance(cfg, cache, pool))
 
 	// Unauthenticated surface outside /api/auth: per-IP budgets, shared across
 	// each bucket so varying a path token or short code cannot dodge the limit.
@@ -295,6 +298,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	pricingRouter := pricing.New(pool)
 	whatsNewRouter := whatsnew.New(pool)
 	accessRequestsRouter := accessrequests.New(pool, cfg)
+	siteStatusRouter := sitestatus.New(pool)
 	platformStaffRouter := platformstaff.New(pool)
 	revisionPlanRouter := revisionplan.New(pool, jobsRegistry)
 
@@ -474,6 +478,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	// Request-access form and the sign-up mode read shown on /register.
 	accessRequestsRouter.RegisterPublicRoutes(r)
+	siteStatusRouter.RegisterPublicRoutes(r)
 
 	// Public roadmap Discover gallery — anonymous browse of roadmaps (paths of kind
 	// 'roadmap') their owners marked is_public, same pattern as the public course catalog.
@@ -680,6 +685,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Access requests — platform admin (super_admin) approves (queues an
 		// org invite) or declines requests made while sign-ups are closed.
 		accessRequestsRouter.RegisterPlatformRoutes(r)
+		siteStatusRouter.RegisterPlatformRoutes(r)
 
 		// Platform staff — the platform owner (super_admin) appoints and
 		// removes platform admins.

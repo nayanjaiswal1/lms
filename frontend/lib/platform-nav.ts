@@ -1,4 +1,4 @@
-import { Briefcase, Building2, LayoutDashboard, FlaskConical, FlaskRound, GitPullRequest, ScrollText, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, Megaphone, Building2, LayoutDashboard, FlaskConical, FlaskRound, GitPullRequest, ScrollText, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
 import { isPlatformOwner } from "@/lib/platform";
 
@@ -48,7 +48,11 @@ const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
   },
   {
     label: "Content",
-    items: [{ label: "What's new", href: ROUTES.PLATFORM_WHATS_NEW, icon: Sparkles }],
+    items: [
+      { label: "What's new", href: ROUTES.PLATFORM_WHATS_NEW, icon: Sparkles },
+      // Owner-only: maintenance mode stops every learner's writes (the API rejects staff).
+      { label: "Site status", href: ROUTES.PLATFORM_SITE_STATUS, icon: Megaphone, ownerOnly: true },
+    ],
   },
   {
     label: "Commerce",
