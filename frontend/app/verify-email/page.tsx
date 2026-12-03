@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { MailOpen } from "lucide-react";
 
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
@@ -10,7 +9,7 @@ import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {
   title: "Verify your email",
-  description: "Check your inbox and enter your verification code.",
+  description: "Check your inbox and enter your 6-digit verification code.",
 };
 
 interface VerifyEmailPageProps {
@@ -23,8 +22,8 @@ export default async function VerifyEmailPage({ searchParams }: VerifyEmailPageP
   const token = params.token;
 
   const description = email
-    ? `We sent a verification link to ${email}. Enter the code below to activate your account.`
-    : "Enter the verification code we sent to your email address.";
+    ? `We sent a 6-digit code to ${email}. Enter it below, or open the link in the email.`
+    : "Enter your email and the 6-digit code we sent you.";
 
   return (
     <AuthPageShell
@@ -48,18 +47,9 @@ export default async function VerifyEmailPage({ searchParams }: VerifyEmailPageP
         {token ? (
           <VerifyEmailAutoSubmit email={email} token={token} />
         ) : (
-          <VerifyEmailForm />
+          <VerifyEmailForm email={email} />
         )}
 
-        <p className="text-center text-sm text-muted-foreground sm:text-left">
-          Didn&apos;t receive it?{" "}
-          <Link
-            className="font-medium"
-            href={`${ROUTES.REGISTER}`}
-          >
-            Resend verification
-          </Link>
-        </p>
       </div>
     </AuthPageShell>
   );
