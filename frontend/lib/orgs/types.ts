@@ -138,6 +138,19 @@ export interface OrgSecurityPolicy {
   your_ip: string;
 }
 
+interface ScimToken {
+  prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+/** The org's SCIM endpoint and live token (never the secret, except in the response that creates it). */
+export interface ScimConfig {
+  base_url: string;
+  token: ScimToken | null;
+  secret?: string;
+}
+
 export interface OrgAIConnectorConfig {
   enabled: boolean;
 }

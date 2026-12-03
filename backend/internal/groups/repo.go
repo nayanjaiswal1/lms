@@ -287,3 +287,6 @@ func (s *Service) SetImageURL(ctx context.Context, orgID, id string, url *string
 	}
 	return nil
 }
+
+// Slug returns a URL-safe, collision-resistant slug for a new group named name.
+func Slug(name string) (string, error) { return slugify(name) }
