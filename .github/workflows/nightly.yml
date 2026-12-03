@@ -11,7 +11,7 @@ permissions:
 jobs:
   # A night with no new commits on master has nothing new to test; manual runs always go ahead.
   recent-commits:
-    runs-on: [self-hosted, linux]
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 60
     outputs:
       run: ${{ steps.r.outputs.run }}
@@ -21,14 +21,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           since=$(date -u -d '25 hours ago' +%FT%TZ)
-          # curl, not gh: the self-hosted runner has no gh CLI. An empty commit list is "[]".
+          # An empty commit list is "[]".
           body=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/commits?sha=master&since=$since&per_page=1" | tr -d '[:space:]')
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$body" != "[]" ]; then echo run=true >> "$GITHUB_OUTPUT"; else echo run=false >> "$GITHUB_OUTPUT"; fi
 
   # CVE databases change daily, code does not: rescan master every night even with no new commits (the per-PR scans in
   # ci.yml only see the day of the PR). A failure fails this run, which GitHub emails to the repo owner.
   security-scan:
-    runs-on: [self-hosted, linux]
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -36,8 +36,17 @@ jobs:
         image: [backend, frontend]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Same layer cache as ci.yml's image-scan; pull: true so a patched base image is never masked by the cache.
       - name: Build ${{ matrix.image }}
-        run: docker build -t scan/${{ matrix.image }}:nightly ${{ matrix.image }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.image }}
+          tags: scan/${{ matrix.image }}:nightly
+          load: true
+          pull: true
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: scan/${{ matrix.image }}:nightly
@@ -49,7 +58,7 @@ jobs:
         if: matrix.image == 'backend'
         with:
           go-version-file: backend/go.mod
-          cache: false
+          cache-dependency-path: backend/go.sum
       - name: govulncheck
         if: matrix.image == 'backend'
         working-directory: backend
@@ -66,7 +75,7 @@ jobs:
   env-gated-tests:
     needs: recent-commits
     if: needs.recent-commits.outputs.run == 'true'
-    runs-on: [self-hosted, linux]
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 60
     defaults:
       run:
