@@ -354,7 +354,7 @@ func (r *Repo) GetPurchase(ctx context.Context, orgID, id string) (Purchase, err
 // the gateway call, not just guarded here (see Service.Refund).
 func (r *Repo) MarkPurchaseRefundedTx(ctx context.Context, tx pgx.Tx, id string) (Purchase, bool, error) {
 	p, err := scanPurchase(tx.QueryRow(ctx,
-		`UPDATE purchases SET status = $2, updated_at = now()
+		`UPDATE purchases SET status = $2, refunded_at = COALESCE(refunded_at, now()), updated_at = now()
 		 WHERE id = $1 AND status IN ($3, $4)
 		 RETURNING `+purchaseColumns,
 		id, PurchaseStatusRefunded, PurchaseStatusCompleted, PurchaseStatusRefunding,
@@ -394,7 +394,7 @@ func (r *Repo) InsertPaymentEvent(ctx context.Context, provider, eventID, eventT
 	err = r.pool.QueryRow(ctx,
 		`INSERT INTO payment_events (provider, event_id, event_type, provider_ref, purchase_id, payload)
 		 VALUES ($1,$2,$3,$4,$5,$6)
-		 ON CONFLICT (provider, event_id) DO UPDATE SET event_id = payment_events.event_id
+		 ON CONFLICT (provider, event_id) DO UPDATE SET delivery_count = payment_events.delivery_count + 1
 		 RETURNING id, processed_at IS NOT NULL`,
 		provider, eventID, eventType, providerRef, purchaseID, payload,
 	).Scan(&id, &processed)
@@ -1236,4 +1236,42 @@ func (r *Repo) ApproveChangeRequest(ctx context.Context, orgID, requestID, revie
 		return ChangeRequest{}, tickets.Ticket{}, err
 	}
 	return cr, t, nil
+}
+
+// StoredPaymentEvent is the part of a payment_events row a replay needs.
+type StoredPaymentEvent struct {
+	Provider, EventID string
+	Payload           []byte
+}
+
+// ClaimPaymentEventForReplay reopens an event that is unprocessed or finished
+// with an error (clearing both so the replay's own outcome is what remains)
+// and returns its stored body. ErrNotReplayable when the event does not exist
+// or was already applied cleanly — the guarded UPDATE makes that check atomic.
+func (r *Repo) ClaimPaymentEventForReplay(ctx context.Context, eventRowID string) (StoredPaymentEvent, error) {
+	var e StoredPaymentEvent
+	err := r.pool.QueryRow(ctx,
+		`UPDATE payment_events SET processed_at = NULL, error = NULL
+		  WHERE id = $1 AND (processed_at IS NULL OR error IS NOT NULL)
+		  RETURNING provider, event_id, payload`, eventRowID,
+	).Scan(&e.Provider, &e.EventID, &e.Payload)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return StoredPaymentEvent{}, ErrNotReplayable
+		}
+		return StoredPaymentEvent{}, fmt.Errorf("mentoring: claim payment event for replay: %w", err)
+	}
+	return e, nil
+}
+
+// PaymentEventOutcome is the error an event was left with, empty if it applied.
+func (r *Repo) PaymentEventOutcome(ctx context.Context, eventRowID string) (string, error) {
+	var msg *string
+	if err := r.pool.QueryRow(ctx, `SELECT error FROM payment_events WHERE id = $1`, eventRowID).Scan(&msg); err != nil {
+		return "", fmt.Errorf("mentoring: payment event outcome: %w", err)
+	}
+	if msg == nil {
+		return "", nil
+	}
+	return *msg, nil
 }

@@ -18,8 +18,10 @@ export interface AuthUser {
 
 export interface AuthMeResponse {
   user: AuthUser;
-  orgs: { id: string; slug: string; name: string; role: string }[];
+  orgs: { id: string; slug: string; name: string; role: string; status: string }[];
   onboarding_completed: boolean;
+  /** Present while a platform owner is viewing this account read-only. */
+  view_as?: { reason: string; expires_at: string };
 }
 
 export async function getAuthMe(): Promise<AuthMeResponse | null> {

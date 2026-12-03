@@ -48,6 +48,12 @@ func (p *StubProvider) Refund(ctx context.Context, paymentRef string, amountCent
 }
 
 func (p *StubProvider) ParseWebhook(rawBody []byte, h http.Header) (Event, error) {
+	return p.ParseStored(rawBody, "")
+}
+
+// ParseStored re-normalizes a persisted delivery for an operator replay; the
+// stub has no signature, so it is the same decode as ParseWebhook.
+func (p *StubProvider) ParseStored(rawBody []byte, _ string) (Event, error) {
 	var body stubWebhookBody
 	if err := json.Unmarshal(rawBody, &body); err != nil {
 		return Event{}, fmt.Errorf("payments: stub decode webhook body: %w", err)

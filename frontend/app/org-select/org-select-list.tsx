@@ -6,6 +6,8 @@ import { Loader2, Building2, ChevronRight } from "lucide-react";
 
 import { selectOrgAction, type SelectOrgState } from "@/app/org-select/actions";
 import { AuthFormError } from "@/components/auth/auth-form-error";
+import { Badge } from "@/components/ui/badge";
+import { isOrgBlocked, orgStatusLabel } from "@/lib/platform-orgs";
 import { cn } from "@/lib/utils";
 
 interface Org {
@@ -13,6 +15,7 @@ interface Org {
   slug: string;
   name: string;
   role: string;
+  status: string;
 }
 
 interface OrgSelectListProps {
@@ -37,7 +40,7 @@ export function OrgSelectList({ orgs }: OrgSelectListProps) {
                   "card-interactive flex w-full items-center gap-4 p-4 text-left",
                   "disabled:pointer-events-none disabled:opacity-60",
                 )}
-                disabled={isPending}
+                disabled={isPending || isOrgBlocked(org.status)}
                 type="submit"
                 variant="unstyled"
               >
@@ -48,7 +51,9 @@ export function OrgSelectList({ orgs }: OrgSelectListProps) {
                   <span className="truncate font-semibold text-foreground">{org.name}</span>
                   <span className="truncate text-xs capitalize text-muted-foreground">{org.role}</span>
                 </span>
-                {isPending ? (
+                {isOrgBlocked(org.status) ? (
+                  <Badge variant="destructive">{org.status === "archived" ? "Deleted" : orgStatusLabel(org.status)}</Badge>
+                ) : isPending ? (
                   <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
                 ) : (
                   <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />

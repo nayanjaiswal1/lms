@@ -1,6 +1,7 @@
 // Package platformsettings holds platform-wide switches a super_admin changes
-// from the UI. Today that is the sign-up mode; SIGNUP_MODE only supplies the
-// value until someone saves one.
+// from the UI: the sign-up mode (SIGNUP_MODE only supplies the value until
+// someone saves one), the site banner and read-only maintenance mode (see
+// sitestatus.go).
 package platformsettings
 
 import (

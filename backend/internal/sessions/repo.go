@@ -679,7 +679,7 @@ func (r *Repo) ReversePurchase(ctx context.Context, purchaseID string) (ReverseO
 		var orgID, userID string
 		var sessions int
 		err := tx.QueryRow(ctx,
-			`UPDATE purchases SET status = 'refunded', updated_at = now()
+			`UPDATE purchases SET status = 'refunded', refunded_at = COALESCE(refunded_at, now()), updated_at = now()
 			  WHERE id = $1 AND product_type = 'session_pack' AND status IN ('completed', 'refunding')
 			  RETURNING org_id, user_id, COALESCE((granted->>'sessions')::int, 0)`,
 			purchaseID,

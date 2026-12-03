@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"github.com/mindforge/backend/internal/accessrequests"
 	"log/slog"
 	"net/http"
@@ -35,6 +36,8 @@ import (
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/highlights"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/impersonation"
+	"github.com/mindforge/backend/internal/impersonation/impersonationapi"
 	"github.com/mindforge/backend/internal/interviewexp"
 	"github.com/mindforge/backend/internal/interviewprep"
 	"github.com/mindforge/backend/internal/jobs"
@@ -61,7 +64,9 @@ import (
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/payments"
 	"github.com/mindforge/backend/internal/platformaudit/auditapi"
+	"github.com/mindforge/backend/internal/platformorgs"
 	"github.com/mindforge/backend/internal/platformoverview"
+	"github.com/mindforge/backend/internal/platformpayments"
 	"github.com/mindforge/backend/internal/platformstaff"
 	"github.com/mindforge/backend/internal/platformusers"
 	"github.com/mindforge/backend/internal/practice"
@@ -79,6 +84,7 @@ import (
 	"github.com/mindforge/backend/internal/skillgap"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/storage"
+	"github.com/mindforge/backend/internal/sitestatus"
 	"github.com/mindforge/backend/internal/systemdesign"
 	"github.com/mindforge/backend/internal/tasks"
 	"github.com/mindforge/backend/internal/tickets"
@@ -118,6 +124,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// redundant for those and actively wrong for the one long-lived endpoint.
 	r.Use(corsMiddleware(cfg))
 	r.Use(metrics.Middleware)
+	// Read-only maintenance mode: refuses writes from non-staff while the switch is on.
+	r.Use(apimiddleware.Maintenance(cfg, cache, pool))
 
 	// Unauthenticated surface outside /api/auth: per-IP budgets, shared across
 	// each bucket so varying a path token or short code cannot dodge the limit.
@@ -292,6 +300,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	pricingRouter := pricing.New(pool)
 	whatsNewRouter := whatsnew.New(pool)
 	accessRequestsRouter := accessrequests.New(pool, cfg)
+	siteStatusRouter := sitestatus.New(pool)
 	platformStaffRouter := platformstaff.New(pool)
 	revisionPlanRouter := revisionplan.New(pool, jobsRegistry)
 
@@ -471,6 +480,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	// Request-access form and the sign-up mode read shown on /register.
 	accessRequestsRouter.RegisterPublicRoutes(r)
+	siteStatusRouter.RegisterPublicRoutes(r)
 
 	// Public roadmap Discover gallery — anonymous browse of roadmaps (paths of kind
 	// 'roadmap') their owners marked is_public, same pattern as the public course catalog.
@@ -482,7 +492,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	pathsRouter.RegisterOptionalAuthRoutes(r, apimiddleware.OptionalAuth(cfg, cache), authzHandler.Service())
 
 	// Protected routes — RequireAuth + RequireCSRF on all mutations
-	requireAuth := apimiddleware.RequireAuth(cfg, cache, pool)
+	viewAsStore := impersonation.NewStore(pool, privacy.DeletionReason)
+	requireAuth := apimiddleware.RequireAuth(cfg, cache, pool, viewAsStore)
 
 	// GET /api/me: the caller plus ?include= parts in one call (see me.go). Dispatches
 	// through the top-level router r, so it's registered on r, not a group.
@@ -496,6 +507,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		r.Use(apimiddleware.LLMQuotaContext)
 
 		r.Get("/api/auth/me", authHandler.HandleMe)
+		impersonationapi.NewRouter(cfg, pool, viewAsStore).RegisterRoutes(r)
 		r.Post("/api/auth/logout-all", authHandler.HandleLogoutAll)
 		r.Get("/api/auth/sessions", authHandler.HandleSessionsList)
 		r.Delete("/api/auth/sessions/{id}", authHandler.HandleSessionRevoke)
@@ -675,6 +687,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Access requests — platform admin (super_admin) approves (queues an
 		// org invite) or declines requests made while sign-ups are closed.
 		accessRequestsRouter.RegisterPlatformRoutes(r)
+		siteStatusRouter.RegisterPlatformRoutes(r)
 
 		// Platform staff — the platform owner (super_admin) appoints and
 		// removes platform admins.
@@ -683,6 +696,17 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Platform user support — the owner's cross-org account page: global
 		// suspend, MFA reset, force sign-out, resend verification, erased accounts.
 		platformusers.NewRouter(pool, platformusers.New(pool, cache, cfg.EmailVerificationTTL)).RegisterPlatformRoutes(r)
+
+		// Platform org management — list, detail, suspend/restore, transfer
+		// ownership, soft-delete with a grace period.
+		platformorgs.NewRouter(pool, platformorgs.New(pool)).RegisterPlatformRoutes(r)
+
+		// Platform payments — purchase search, failed/duplicate webhook events with a
+		// safe replay, refunds through the org refund services, revenue by day/week.
+		platformpayments.NewRouter(pool, platformpayments.New(pool,
+			mentoringRouter.Service, platformpayments.RefundFunc(sessionsRouter.Service.RefundPack), mentoringRouter.Service,
+			func(err error) bool { return errors.Is(err, mentoring.ErrNotReplayable) },
+		)).RegisterPlatformRoutes(r)
 
 		// Platform audit log — the owner's read-only view of every staff mutation.
 		auditapi.New(pool).RegisterPlatformRoutes(r)
