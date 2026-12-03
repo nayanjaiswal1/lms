@@ -40,14 +40,14 @@ export function capSelection(ids: Iterable<string>): { ids: string[]; capped: bo
 
 export const STATUS_REASON_MAX = 500;
 
-export interface UserPasskey {
+interface UserPasskey {
   id: string;
   nickname: string;
   created_at: string;
   last_used_at: string | null;
 }
 
-export interface UserMembership {
+interface UserMembership {
   org_id: string;
   org_name: string;
   role: string;
@@ -55,7 +55,7 @@ export interface UserMembership {
   joined_at: string;
 }
 
-export interface UserAuthEvent {
+interface UserAuthEvent {
   event: string;
   ip: string | null;
   ts: string;

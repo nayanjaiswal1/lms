@@ -1,5 +1,5 @@
 /** One row of GET /api/admin/audit-log (platform_audit_logs joined to its actor). */
-export interface PlatformAuditRow {
+interface PlatformAuditRow {
   id: number;
   actor_id: string;
   actor_name: string | null;
