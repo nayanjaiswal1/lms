@@ -6,8 +6,9 @@
 # Never removed: lab sandbox images, bundle/lab verify caches and the ensure-go toolchain. Losing any of them makes the
 # next build re-verify labs (hours), and a toolchain keeps its tarball mtimes, so an age purge guts a fresh one.
 #   --apply   actually delete (default: list the images and cache files that would be deleted)
-# Cron runs an installed copy, so reinstall after editing: install -m 0755 scripts/prune-host.sh $HOME/bin/mindforge-prune-host.sh
-#   10 4 * * * $HOME/bin/mindforge-prune-host.sh --apply >> $HOME/.cache/mindforge-prune.log 2>&1
+# Cron runs an installed copy as root, hourly (it must reach every runner's cache; CI fills 30G+ a day), so reinstall
+# after editing: sudo install -m 0755 scripts/prune-host.sh /usr/local/bin/mindforge-prune-host.sh
+#   17 * * * * /usr/local/bin/mindforge-prune-host.sh --apply >> /var/log/mindforge-prune.log 2>&1
 # Check: bash scripts/prune-host.test.sh
 set -euo pipefail
 IMAGE_AGE="${PRUNE_IMAGE_AGE:-72h}"      # keep recent images so the next build still hits its layer cache
@@ -18,7 +19,15 @@ TOOL_CACHE_DAYS="${PRUNE_TOOL_CACHE_DAYS:-14}"
 WORKSPACE_DAYS="${PRUNE_WORKSPACE_DAYS:-7}"
 JOURNAL_MAX="${PRUNE_JOURNAL_MAX:-200M}"
 # tool caches (go build, pip, bun, npm; mine, Jenkins' and the GitHub runner's), space-separated
-CACHE_DIRS="${PRUNE_CACHE_DIRS:-$HOME/.cache/go-build $HOME/.cache/pip $HOME/.npm/_cacache /var/lib/jenkins/.cache /home/gh-runner/.cache}"
+CACHE_DIRS="${PRUNE_CACHE_DIRS:-$HOME/.cache/go-build $HOME/.cache/pip $HOME/.npm/_cacache /var/lib/jenkins/.cache /home/jenkins-agent/.cache /home/gh-runner/.cache}"
+# Go marks a cache entry each time a build uses it, so busy CI never ages entries past TOOL_CACHE_DAYS: cap by size too.
+# Over the cap, entries unused for GO_CACHE_HOURS go (running builds only touch fresh ones).
+GO_CACHE_MAX_GB="${PRUNE_GO_CACHE_MAX_GB:-15}"
+GO_CACHE_HOURS="${PRUNE_GO_CACHE_HOURS:-6}"
+GO_CACHES="${PRUNE_GO_CACHES:-/root/.cache/go-build /home/gh-runner/.cache/go-build /home/jenkins-agent/.cache/go-build}"
+WORKSPACE_ROOTS="${PRUNE_WORKSPACE_ROOTS:-/var/lib/jenkins/workspace /home/jenkins-agent/jenkins/workspace}"
+# cron has no WSL interop env, so Docker Desktop's CLI may be missing or unreachable: skip the docker steps then, prune the rest
+have_docker() { command -v docker >/dev/null && docker info >/dev/null 2>&1; }
 KEEP_DIRS=(-name mindforge-go -o -name mindforge-bundle-verify -o -name 'mindforge-lab-verify*')
 KEEP_IMAGES='(^|/)mindforge/lab-'
 [[ "$IMAGE_AGE" =~ ^[0-9]+h$ ]] || { echo "PRUNE_IMAGE_AGE must be whole hours, like 72h" >&2; exit 2; }
@@ -48,22 +57,36 @@ prune_files() {
 
 echo "== $(date -Is) disk before: $(df --output=pcent / | tail -1 | tr -d ' ')"
 if [[ "${1:-}" != --apply ]]; then
-  docker system df
-  stale_images | sed 's/^/would remove image /'
+  if have_docker; then docker system df; stale_images | sed 's/^/would remove image /'; else echo "docker unreachable: docker steps skipped"; fi
   for d in $CACHE_DIRS; do if [[ -d "$d" ]]; then prune_files "$d" list; fi; done
+  for d in $GO_CACHES; do if [[ -d "$d" ]]; then echo "go cache $d: $(du -sh "$d" | cut -f1) (cap ${GO_CACHE_MAX_GB}G)"; fi; done
   echo "dry run: pass --apply to delete"
   exit 0
 fi
 
-docker container prune -f --filter "until=${IMAGE_AGE}"
-# an image a container still uses is refused by rmi and stays
-stale_images | while read -r ref; do docker rmi "$ref" || true; done
-docker image prune -f --filter "until=${IMAGE_AGE}"   # dangling only
-docker builder prune -f --keep-storage "$CACHE_KEEP"
-docker volume prune -f   # anonymous volumes only; named volumes (data) are kept
+if have_docker; then
+  docker container prune -f --filter "until=${IMAGE_AGE}"
+  # an image a container still uses is refused by rmi and stays
+  stale_images | while read -r ref; do docker rmi "$ref" || true; done
+  docker image prune -f --filter "until=${IMAGE_AGE}"   # dangling only
+  docker builder prune -f --keep-storage "$CACHE_KEEP"
+  docker volume prune -f   # anonymous volumes only; named volumes (data) are kept
+else
+  echo "docker unreachable: docker steps skipped"
+fi
 
 for d in $CACHE_DIRS; do if [[ -d "$d" ]]; then prune_files "$d" delete; fi; done
+for d in $GO_CACHES; do
+  [[ -d "$d" ]] || continue
+  if (( $(du -s --block-size=1G "$d" | cut -f1) > GO_CACHE_MAX_GB )); then
+    find "$d" -type f -mmin "+$(( GO_CACHE_HOURS * 60 ))" -delete 2>/dev/null || true
+    echo "go cache $d over ${GO_CACHE_MAX_GB}G: trimmed to $(du -sh "$d" | cut -f1)"
+  fi
+done
 # parallel-build workspace copies (mindforge@2, @3...) idle for N days; the main workspace is never matched
-sudo -n find /var/lib/jenkins/workspace -maxdepth 1 -name '*@*' -not -name '*@tmp' -mtime "+$WORKSPACE_DAYS" -exec rm -rf {} + 2>/dev/null || true
+for w in $WORKSPACE_ROOTS; do
+  sudo -n find "$w" -maxdepth 1 -name '*@*' -not -name '*@tmp' -mtime "+$WORKSPACE_DAYS" -exec rm -rf {} + 2>/dev/null || true
+done
+fstrim / 2>/dev/null || true   # hand freed blocks back so the sparse VHDX on Windows shrinks too
 sudo -n journalctl --vacuum-size="$JOURNAL_MAX" 2>/dev/null || echo "journal vacuum skipped (needs passwordless sudo)"
 echo "== disk after: $(df --output=pcent / | tail -1 | tr -d ' ')"
