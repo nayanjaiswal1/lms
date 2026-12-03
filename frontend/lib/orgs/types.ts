@@ -138,7 +138,7 @@ export interface OrgSecurityPolicy {
   your_ip: string;
 }
 
-export interface ScimToken {
+interface ScimToken {
   prefix: string;
   created_at: string;
   last_used_at: string | null;
