@@ -233,7 +233,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
 
   const moduleMeta = (
     <>
-      <Badge className="gap-1.5 rounded-full border-primary/20 bg-accent px-2.5 py-1 font-mono text-sm capitalize text-primary" variant="outline">
+      <Badge className="gap-1.5 rounded-full border-border bg-transparent px-2.5 py-1 font-mono text-sm capitalize text-muted-foreground" variant="outline">
         {MODULE_TYPE_LABEL[currentModule.type] ?? currentModule.type}
       </Badge>
       {currentModule.estimated_minutes && (
@@ -255,7 +255,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
           reads as a duplicate, not two facts. Duration, task count, and
           points all stay on the lab card itself. */}
       {hasUnstartedLab && moduleLab?.lab && (
-        <Badge className="gap-1.5 rounded-full border-primary/20 bg-accent px-2.5 py-1 font-mono text-sm capitalize text-primary" variant="outline">
+        <Badge className="gap-1.5 rounded-full border-border bg-transparent px-2.5 py-1 font-mono text-sm capitalize text-muted-foreground" variant="outline">
           <Terminal aria-hidden className="h-3.5 w-3.5" />{moduleLab.lab.lab_type}
         </Badge>
       )}

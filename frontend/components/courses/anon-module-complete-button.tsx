@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import { Check, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,10 @@ export function AnonModuleCompleteButton({ completed, onToggle, className }: Ano
           Completed
         </>
       ) : (
-        "Mark as Complete"
+        <>
+          <Check aria-hidden className="mr-2 h-4 w-4" />
+          Mark as Complete
+        </>
       )}
     </Button>
   );
