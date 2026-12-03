@@ -60,10 +60,12 @@ export async function authHeaders(): Promise<Record<string, string>> {
   const csrfToken = store.get("csrf_token")?.value ?? "";
   // device_id lets account switch/list/remove find this browser's linked accounts.
   const deviceId = store.get("device_id")?.value;
+  // view_as is a platform owner's read-only view of another account; the backend ignores it unless it is theirs and live.
+  const viewAs = store.get("view_as")?.value;
   return {
     "Content-Type": "application/json",
     // eslint-disable-next-line no-restricted-syntax -- this is the one place allowed to build the Cookie header; everyone else must call authHeaders()/apiGet/apiAction.
-    Cookie: `access_token=${accessToken}; csrf_token=${csrfToken}${deviceId ? `; device_id=${deviceId}` : ""}`,
+    Cookie: `access_token=${accessToken}; csrf_token=${csrfToken}${deviceId ? `; device_id=${deviceId}` : ""}${viewAs ? `; view_as=${viewAs}` : ""}`,
     "X-CSRF-Token": csrfToken,
     ...(await clientIpHeaders()),
   };

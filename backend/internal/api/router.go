@@ -35,6 +35,8 @@ import (
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/highlights"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/impersonation"
+	"github.com/mindforge/backend/internal/impersonation/impersonationapi"
 	"github.com/mindforge/backend/internal/interviewexp"
 	"github.com/mindforge/backend/internal/interviewprep"
 	"github.com/mindforge/backend/internal/jobs"
@@ -61,9 +63,9 @@ import (
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/payments"
 	"github.com/mindforge/backend/internal/platformaudit/auditapi"
+	"github.com/mindforge/backend/internal/platformorgs"
 	"github.com/mindforge/backend/internal/platformoverview"
 	"github.com/mindforge/backend/internal/platformstaff"
-	"github.com/mindforge/backend/internal/platformorgs"
 	"github.com/mindforge/backend/internal/platformusers"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/presence"
@@ -483,7 +485,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	pathsRouter.RegisterOptionalAuthRoutes(r, apimiddleware.OptionalAuth(cfg, cache), authzHandler.Service())
 
 	// Protected routes — RequireAuth + RequireCSRF on all mutations
-	requireAuth := apimiddleware.RequireAuth(cfg, cache, pool)
+	viewAsStore := impersonation.NewStore(pool, privacy.DeletionReason)
+	requireAuth := apimiddleware.RequireAuth(cfg, cache, pool, viewAsStore)
 
 	// GET /api/me: the caller plus ?include= parts in one call (see me.go). Dispatches
 	// through the top-level router r, so it's registered on r, not a group.
@@ -497,6 +500,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		r.Use(apimiddleware.LLMQuotaContext)
 
 		r.Get("/api/auth/me", authHandler.HandleMe)
+		impersonationapi.NewRouter(cfg, pool, viewAsStore).RegisterRoutes(r)
 		r.Post("/api/auth/logout-all", authHandler.HandleLogoutAll)
 		r.Get("/api/auth/sessions", authHandler.HandleSessionsList)
 		r.Delete("/api/auth/sessions/{id}", authHandler.HandleSessionRevoke)
