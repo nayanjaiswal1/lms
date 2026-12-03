@@ -98,6 +98,11 @@ func RequireOrgMember(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 				return
 			}
 
+			if msg := orgBlockedMessage(orgStatus); msg != "" {
+				httputil.WriteError(w, http.StatusForbidden, msg)
+				return
+			}
+
 			ctx := context.WithValue(r.Context(), orgKey, &OrgCtx{
 				OrgID:      resolvedOrgID,
 				OrgStatus:  orgStatus,
@@ -107,6 +112,18 @@ func RequireOrgMember(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+// orgBlockedMessage is the 403 text for an org the platform has suspended or
+// deleted, or "" when the org may be used. One place so the two gates agree.
+func orgBlockedMessage(status string) string {
+	switch status {
+	case "suspended":
+		return "This organization is suspended."
+	case "archived":
+		return "This organization is archived."
+	}
+	return ""
 }
 
 // RequireActiveOrg blocks every request from a user whose JWT org is suspended
@@ -127,16 +144,11 @@ func RequireActiveOrg(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 				httputil.WriteError(w, http.StatusInternalServerError, "Failed to verify organization status.")
 				return
 			}
-			switch status {
-			case "suspended":
-				httputil.WriteError(w, http.StatusForbidden, "This organization is suspended.")
-				return
-			case "archived":
-				httputil.WriteError(w, http.StatusForbidden, "This organization is archived.")
+			if msg := orgBlockedMessage(status); msg != "" {
+				httputil.WriteError(w, http.StatusForbidden, msg)
 				return
 			}
 			next.ServeHTTP(w, r)
 		})
 	}
 }
-

@@ -35,6 +35,8 @@ const (
 	TargetChangeReq    = "org_change_request"
 	TargetLabBlock     = "lab_block_version"
 	TargetLabset       = "labset"
+	TargetPurchase     = "purchase"
+	TargetPaymentEvent = "payment_event"
 )
 
 // Entry is one audit row. Before/After are marshalled to JSON and may be nil.

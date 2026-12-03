@@ -11,8 +11,13 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/impersonation"
 	"github.com/mindforge/backend/internal/session"
 )
+
+// ReadOnlyViewMessage is the 403 body for a write attempted while a platform
+// owner is viewing an account.
+const ReadOnlyViewMessage = "You are viewing this account read-only. Exit the view to make changes."
 
 // AccountHeader is sent by browser clients with the id of the account the page
 // was rendered for. A mismatch means the browser switched accounts in another
@@ -58,7 +63,12 @@ func validateSession(r *http.Request, cfg *config.Config, cache *session.Cache) 
 // clicking around the app doesn't turn every request into a write. Best
 // effort: a failed touch is logged but never fails the request, since
 // presence tracking isn't worth rejecting an otherwise-valid session over.
-func RequireAuth(cfg *config.Config, cache *session.Cache, pool *pgxpool.Pool) func(http.Handler) http.Handler {
+//
+// When the request also carries a live view_as cookie owned by the caller (a
+// platform owner viewing an ordinary account), the claims are swapped for the
+// viewed account's and every request that is not a safe method is refused with
+// 403, except the one that ends the view.
+func RequireAuth(cfg *config.Config, cache *session.Cache, pool *pgxpool.Pool, viewAs *impersonation.Store) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			claims, err := validateSession(r, cfg, cache)
@@ -67,32 +77,65 @@ func RequireAuth(cfg *config.Config, cache *session.Cache, pool *pgxpool.Pool) f
 				return
 			}
 
+			viewing, err := applyViewAs(r, cfg, viewAs, claims)
+			if err != nil {
+				slog.ErrorContext(r.Context(), "RequireAuth: view-as lookup failed", "user_id", claims.UserID, "err", err)
+				httputil.WriteError(w, http.StatusInternalServerError, "Failed to verify the account view.")
+				return
+			}
+			if viewing && !impersonation.SafeMethod(r.Method) && r.URL.Path != impersonation.EndPath {
+				httputil.WriteError(w, http.StatusForbidden, ReadOnlyViewMessage)
+				return
+			}
+
 			if id := r.Header.Get(AccountHeader); id != "" && id != claims.UserID {
 				httputil.WriteError(w, http.StatusConflict, AccountMismatchMessage)
 				return
 			}
 
-			// Off the request path: presence tracking must not add a DB round
-			// trip to every authenticated call. WithoutCancel keeps the write
-			// alive after the response is sent; the timeout bounds it.
-			go func(ctx context.Context, userID string) {
-				ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), lastActiveTouchTimeout)
-				defer cancel()
-				if _, err := pool.Exec(ctx,
-					`UPDATE users SET last_active_at = now()
-					 WHERE id = $1 AND (last_active_at IS NULL OR last_active_at < now() - interval '5 minutes')`,
-					userID,
-				); err != nil {
-					slog.ErrorContext(ctx, "RequireAuth: failed to touch last_active_at",
-						"user_id", userID,
-						"err", err,
-					)
-				}
-			}(r.Context(), claims.UserID)
+			// Viewing must not make the viewed user look active.
+			if !viewing {
+				go touchLastActive(r.Context(), pool, claims.UserID)
+			}
 
 			ctx := auth.SetClaims(r.Context(), claims)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
+	}
+}
+
+// applyViewAs rewrites claims in place to the viewed account when the request
+// carries a live view_as cookie of this caller; a missing, foreign, ended or
+// expired cookie is ignored and the caller stays themselves.
+func applyViewAs(r *http.Request, cfg *config.Config, store *impersonation.Store, claims *auth.Claims) (bool, error) {
+	c, err := r.Cookie(impersonation.CookieName)
+	if err != nil || c.Value == "" || store == nil {
+		return false, nil
+	}
+	a, err := store.Lookup(r.Context(), claims.UserID, c.Value, cfg.DefaultOrgID)
+	if err != nil || a == nil {
+		return false, err
+	}
+	claims.ViewAs = &auth.ViewAs{SessionID: a.ID, ActorID: a.ActorID, Reason: a.Reason, ExpiresAt: a.ExpiresAt}
+	claims.UserID = a.TargetID
+	claims.OrgID = a.TargetOrgID
+	claims.OrgRole = a.TargetOrgRole
+	return true, nil
+}
+
+// touchLastActive stamps users.last_active_at off the request path. Presence
+// tracking must not add a DB round trip to every authenticated call;
+// WithoutCancel keeps the write alive after the response is sent and the
+// timeout bounds it.
+func touchLastActive(reqCtx context.Context, pool *pgxpool.Pool, userID string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(reqCtx), lastActiveTouchTimeout)
+	defer cancel()
+	if _, err := pool.Exec(ctx,
+		`UPDATE users SET last_active_at = now()
+		 WHERE id = $1 AND (last_active_at IS NULL OR last_active_at < now() - interval '5 minutes')`,
+		userID,
+	); err != nil {
+		slog.ErrorContext(ctx, "RequireAuth: failed to touch last_active_at", "user_id", userID, "err", err)
 	}
 }
 

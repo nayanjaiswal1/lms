@@ -18,6 +18,7 @@ import {
 } from "./actions";
 import { ConfirmActionButton } from "./confirm-action-button";
 import { StatusControl } from "./status-control";
+import { ViewAsButton } from "./view-as-button";
 
 export const metadata: Metadata = { title: "User — Platform Console" };
 // Reads the signed-in owner's live view of an account; nothing to prerender.
@@ -85,6 +86,7 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
           </p>
         ) : (
           <div className="mt-3 flex flex-wrap gap-2">
+            {user.platform_role === "user" && <ViewAsButton name={user.name} userId={user.id} />}
             <StatusControl name={user.name} suspended={suspended} userId={user.id} />
             <ConfirmActionButton
               action={revokeUserSessionsAction.bind(null, user.id)}

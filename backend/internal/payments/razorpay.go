@@ -158,7 +158,22 @@ func (p *RazorpayProvider) ParseWebhook(rawBody []byte, h http.Header) (Event, e
 	if eventID == "" {
 		eventID = payload.Event + ":" + payload.Payload.Payment.Entity.ID + ":" + strconv.FormatInt(payload.CreatedAt, 10)
 	}
+	return normalizeRazorpay(payload, eventID, rawBody), nil
+}
 
+// ParseStored re-normalizes a delivery payload already authenticated and
+// persisted at receipt (payment_events.payload), for an operator replay. There
+// is no signature or freshness check: the body never leaves our database, and
+// eventID is the stored row's own id.
+func (p *RazorpayProvider) ParseStored(rawBody []byte, eventID string) (Event, error) {
+	var payload razorpayWebhookPayload
+	if err := json.Unmarshal(rawBody, &payload); err != nil {
+		return Event{}, fmt.Errorf("payments: razorpay decode stored payload: %w", err)
+	}
+	return normalizeRazorpay(payload, eventID, rawBody), nil
+}
+
+func normalizeRazorpay(payload razorpayWebhookPayload, eventID string, rawBody []byte) Event {
 	switch payload.Event {
 	case "payment.captured":
 		return Event{
@@ -170,7 +185,7 @@ func (p *RazorpayProvider) ParseWebhook(rawBody []byte, h http.Header) (Event, e
 			Status:      StatusSucceeded,
 			AmountCents: payload.Payload.Payment.Entity.Amount,
 			Raw:         rawBody,
-		}, nil
+		}
 	case "payment.failed":
 		return Event{
 			ID:          eventID,
@@ -179,16 +194,16 @@ func (p *RazorpayProvider) ParseWebhook(rawBody []byte, h http.Header) (Event, e
 			PaymentRef:  payload.Payload.Payment.Entity.ID,
 			Status:      StatusFailed,
 			Raw:         rawBody,
-		}, nil
+		}
 	case "refund.processed":
 		r := payload.Payload.Refund.Entity
 		return Event{ID: eventID, Type: payload.Event, PaymentRef: r.PaymentID, Currency: r.Currency,
-			Status: StatusRefunded, AmountCents: r.Amount, Raw: rawBody}, nil
+			Status: StatusRefunded, AmountCents: r.Amount, Raw: rawBody}
 	case "payment.dispute.created":
 		return Event{ID: eventID, Type: payload.Event, PaymentRef: payload.Payload.Dispute.Entity.PaymentID,
-			Status: StatusRefunded, Raw: rawBody}, nil
+			Status: StatusRefunded, Raw: rawBody}
 	default:
-		return Event{ID: eventID, Type: payload.Event, Status: StatusIgnored, Raw: rawBody}, nil
+		return Event{ID: eventID, Type: payload.Event, Status: StatusIgnored, Raw: rawBody}
 	}
 }
 
