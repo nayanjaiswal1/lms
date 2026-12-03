@@ -219,7 +219,7 @@ func main() {
 	// A standalone courses.Service instance for the eval worker — it holds no
 	// in-process state beyond shared pointers (pool, store, ai, rewards), so
 	// constructing it separately from api.NewRouter's own instance is safe.
-	coursesSvcForJobs := courses.NewService(courses.NewRepo(pool), storageClient, aiProvider, cfg, rewardsSvc)
+	coursesSvcForJobs := courses.NewService(courses.NewRepo(pool), storageClient, aiProvider, cfg, rewardsSvc, nil)
 
 	jobsRegistry := jobs.NewRegistry()
 

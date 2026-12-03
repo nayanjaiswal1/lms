@@ -130,6 +130,30 @@ func (s *Service) QuotaLimit(ctx context.Context, tierID, featureKey string) (li
 	return s.repo.QuotaLimit(ctx, tierID, featureKey)
 }
 
+// OrgQuotaLimit is the quota limit of orgID's tier for featureKey. found=false
+// means unlimited.
+func (s *Service) OrgQuotaLimit(ctx context.Context, orgID, featureKey string) (limit int64, found bool, err error) {
+	tierID, err := s.repo.OrgTier(ctx, orgID)
+	if err != nil {
+		return 0, false, fmt.Errorf("entitlements.OrgQuotaLimit: %w", err)
+	}
+	n, _, found, err := s.repo.QuotaLimit(ctx, tierID, featureKey)
+	return int64(n), found, err
+}
+
+// OrgTierInfo returns orgID's tier id and display name.
+func (s *Service) OrgTierInfo(ctx context.Context, orgID string) (id, name string, err error) {
+	id, err = s.repo.OrgTier(ctx, orgID)
+	if err != nil {
+		return "", "", fmt.Errorf("entitlements.OrgTierInfo: %w", err)
+	}
+	name, err = s.repo.TierName(ctx, id)
+	if err != nil {
+		return "", "", fmt.Errorf("entitlements.OrgTierInfo: %w", err)
+	}
+	return id, name, nil
+}
+
 // MonthlySecondsUsed and AddMonthlySeconds back the lab_hours quota:
 // labs.Service reads the former before starting a session, and its usage
 // writer (RecordSessionContainerUsage/Batch) calls the latter once a session
@@ -177,11 +201,13 @@ func (s *Service) ListPlanLimits(ctx context.Context, tierID string) ([]PlanLimi
 		enabled := true
 		out = append(out, PlanLimit{TierID: tierID, FeatureKey: key, Kind: KindGate, BoolValue: &enabled})
 	}
-	if audience == pricing.AudienceIndividual {
-		for _, key := range QuotaKeys {
-			if pl, ok := byKey[key]; ok {
-				out = append(out, pl)
-			}
+	quotaKeys := QuotaKeys
+	if audience == pricing.AudienceOrg {
+		quotaKeys = OrgQuotaKeys
+	}
+	for _, key := range quotaKeys {
+		if pl, ok := byKey[key]; ok {
+			out = append(out, pl)
 		}
 	}
 	return out, nil
@@ -207,7 +233,8 @@ func (s *Service) UpsertPlanLimit(ctx context.Context, pl PlanLimit, updatedBy s
 			return fmt.Errorf("%w: %s is a gate key", ErrUnknownFeatureKey, pl.FeatureKey)
 		}
 		pl.NumericValue, pl.Period = nil, nil
-	case audience == pricing.AudienceIndividual && slices.Contains(QuotaKeys, pl.FeatureKey):
+	case (audience == pricing.AudienceIndividual && slices.Contains(QuotaKeys, pl.FeatureKey)) ||
+		(audience == pricing.AudienceOrg && slices.Contains(OrgQuotaKeys, pl.FeatureKey)):
 		if pl.Kind != KindQuota || pl.NumericValue == nil || pl.Period == nil {
 			return fmt.Errorf("%w: %s is a quota key", ErrUnknownFeatureKey, pl.FeatureKey)
 		}
@@ -233,6 +260,9 @@ func validateQuota(key string, value int, period string) error {
 	}
 	if value < 0 {
 		return fmt.Errorf("%w: %s cannot be negative", ErrInvalidLimit, key)
+	}
+	if key == StorageQuotaKey && period != PeriodTotal {
+		return fmt.Errorf("%w: %s is a running total", ErrInvalidLimit, key)
 	}
 	return nil
 }

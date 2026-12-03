@@ -5,6 +5,8 @@ import ROUTES from "@/lib/routes";
 import { requireAnyPermission } from "@/lib/server/permissions";
 import { ORG_SETTINGS_ACCESS } from "@/lib/org-settings-nav";
 import { getCurrentOrgId } from "@/lib/server/claims";
+import { getOrgUsage } from "@/lib/orgs/server";
+import { UsageBanner } from "@/components/orgs/usage-banner";
 
 
 export default async function OrgSettingsLayout({
@@ -16,6 +18,7 @@ export default async function OrgSettingsLayout({
   if (!orgId) redirect(ROUTES.ORG_SELECT);
 
   await requireAnyPermission(ORG_SETTINGS_ACCESS);
+  const usage = await getOrgUsage();
 
   return (
     <div className="page-container min-h-dvh">
@@ -23,6 +26,8 @@ export default async function OrgSettingsLayout({
         <h1 className="page-title mb-6">
           Organisation Settings
         </h1>
+
+        <UsageBanner usage={usage} />
 
         <OrgSettingsNav variant="mobile" />
 

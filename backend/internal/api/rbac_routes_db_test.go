@@ -104,7 +104,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 	jobs.NewHTTPHandler(pool, rdb, cfg, nil).RegisterRoutes(r, perms)
 	messaging.New(pool, perms, groupsSvc).RegisterRoutes(r)
 	assessment.New(pool, cfg, nil, nil, nil, groupsSvc, nil).RegisterRoutes(r, perms)
-	courses.NewHandler(coursesRepo, courses.NewService(coursesRepo, nil, nil, cfg, nil), nil, nil, rdb, cfg, perms).RegisterRoutes(r)
+	courses.NewHandler(coursesRepo, courses.NewService(coursesRepo, nil, nil, cfg, nil, nil), nil, nil, rdb, cfg, perms).RegisterRoutes(r)
 	wiki.New(pool, coursesRepo).RegisterRoutes(r, perms)
 	mentoring.New(pool, tickets.NewRepo(pool), nil, nil, coursesRepo, nil, perms, cfg).RegisterRoutes(r)
 	certificates.New(pool, coursesRepo, nil, nil, nil).RegisterRoutes(r, perms)

@@ -62,6 +62,7 @@ import (
 	"github.com/mindforge/backend/internal/onboarding"
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/orgs"
+	"github.com/mindforge/backend/internal/orgstorage"
 	"github.com/mindforge/backend/internal/pagevisits"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/payments"
@@ -203,7 +204,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// they call it to complete a course module when a lab/assessment finishes,
 	// which is the only path allowed to mark those module types "completed".
 	coursesRepo := courses.NewRepo(pool)
-	coursesSvc := courses.NewService(coursesRepo, store, aiProvider, cfg, rewardsSvc)
+	entitlementsRouter := entitlements.New(pool, cfg.DefaultOrgID)
+	storageLedger := orgstorage.NewLedger(pool, entitlementsRouter.Service, cfg.DefaultOrgID)
+	coursesSvc := courses.NewService(coursesRepo, store, aiProvider, cfg, rewardsSvc, storageLedger)
 
 	// authz is built before mentoring so its *authz.Service can back the
 	// mentoring.assign_tickets / mentoring.manage_reports permission guards.
@@ -297,7 +300,6 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	weeklyRecapRouter := weeklyrecap.New(pool)
 	learnHubHandler := learnhub.New(pool)
 	skillGapHandler := skillgap.New(pool)
-	entitlementsRouter := entitlements.New(pool, cfg.DefaultOrgID)
 	featuresRouter := features.New(pool, entitlementsRouter.Service, rdb)
 	pricingRouter := pricing.New(pool)
 	whatsNewRouter := whatsnew.New(pool)
@@ -589,6 +591,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		// Orgs — multi-tenant org management, members, invites, domains, onboarding.
 		orgsHandler.RegisterRoutes(r, authzHandler.Service())
+		orgstorage.RegisterRoutes(r, storageLedger, authzHandler.Service())
 
 		// SRS — spaced-repetition cards, daily review queue, SM-2 scheduling.
 		srsRouter.RegisterRoutes(r, authzHandler.Service())

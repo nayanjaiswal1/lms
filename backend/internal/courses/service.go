@@ -27,10 +27,29 @@ type Service struct {
 	ai         ai.LLMProvider
 	cfg        *config.Config
 	rewardsSvc *rewards.Service
+	quota      AssetQuota
 }
 
-func NewService(repo *Repo, store storage.StorageClient, aiProvider ai.LLMProvider, cfg *config.Config, rewardsSvc *rewards.Service) *Service {
-	return &Service{repo: repo, store: store, ai: aiProvider, cfg: cfg, rewardsSvc: rewardsSvc}
+// AssetQuota counts uploaded course files against the org's plan limit
+// (orgstorage.Ledger). Reserve returns an *orgstorage.LimitError over the limit.
+type AssetQuota interface {
+	Reserve(ctx context.Context, orgID, key string, size int64) error
+	Discard(ctx context.Context, orgID, key string) error
+}
+
+func NewService(repo *Repo, store storage.StorageClient, aiProvider ai.LLMProvider, cfg *config.Config, rewardsSvc *rewards.Service, quota AssetQuota) *Service {
+	return &Service{repo: repo, store: store, ai: aiProvider, cfg: cfg, rewardsSvc: rewardsSvc, quota: quota}
+}
+
+// DeleteAssetObject removes a released file from object storage. The quota is
+// already given back, so a failure only leaves an orphan object: it is logged.
+func (s *Service) DeleteAssetObject(ctx context.Context, key string) {
+	if key == "" {
+		return
+	}
+	if err := s.store.Delete(ctx, key); err != nil {
+		slog.Warn("courses: delete released asset", "key", key, "err", err)
+	}
 }
 
 // CompleteModule marks a module completed for a user and awards the module
@@ -434,14 +453,20 @@ const MaxPresignedUploadBytes = 2 * 1024 * 1024 * 1024
 
 // PresignedUploadURL returns a POST-policy upload target (url + form fields)
 // and the resulting storage key for a course asset.
-func (s *Service) PresignedUploadURL(ctx context.Context, orgID, courseID, moduleID, mimeType string) (string, map[string]string, string, error) {
+// sizeBytes is what the client will upload: it is reserved against the org's
+// storage limit now and caps the policy, so the object cannot exceed it.
+func (s *Service) PresignedUploadURL(ctx context.Context, orgID, courseID, moduleID, mimeType string, sizeBytes int64) (string, map[string]string, string, error) {
 	if _, err := CheckUploadMime(mimeType, nil); err != nil {
 		return "", nil, "", err
 	}
 	ext := mimeExtension(mimeType)
 	key := "orgs/" + orgID + "/courses/" + courseID + "/modules/" + moduleID + "/" + randomHex(8) + ext
-	url, fields, err := s.store.PresignedPost(ctx, key, mimeType, MaxPresignedUploadBytes)
+	if err := s.reserve(ctx, orgID, key, sizeBytes); err != nil {
+		return "", nil, "", err
+	}
+	url, fields, err := s.store.PresignedPost(ctx, key, mimeType, sizeBytes)
 	if err != nil {
+		s.discard(ctx, orgID, key)
 		return "", nil, "", fmt.Errorf("courses.PresignedUploadURL: %w", err)
 	}
 	return url, fields, key, nil
@@ -454,11 +479,32 @@ func (s *Service) UploadAsset(ctx context.Context, orgID, contentType string, si
 		return "", "", ErrUnsupportedMime
 	}
 	key := "orgs/" + orgID + "/uploads/" + randomHex(16) + ext
+	if err := s.reserve(ctx, orgID, key, size); err != nil {
+		return "", "", err
+	}
 	url, err := s.store.Upload(ctx, key, contentType, r, size)
 	if err != nil {
+		s.discard(ctx, orgID, key)
 		return "", "", fmt.Errorf("upload asset: %w", err)
 	}
 	return url, key, nil
+}
+
+func (s *Service) reserve(ctx context.Context, orgID, key string, size int64) error {
+	if s.quota == nil {
+		return nil
+	}
+	return s.quota.Reserve(ctx, orgID, key, size)
+}
+
+// discard undoes a reservation whose upload did not happen.
+func (s *Service) discard(ctx context.Context, orgID, key string) {
+	if s.quota == nil {
+		return
+	}
+	if err := s.quota.Discard(ctx, orgID, key); err != nil {
+		slog.Error("courses: discard asset reservation", "key", key, "err", err)
+	}
 }
 
 var mimeExtMap = map[string]string{
