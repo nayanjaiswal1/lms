@@ -3,7 +3,10 @@
 import { useRef, useState, useCallback, useEffect } from "react"
 import type { Terminal as XTerm } from "@xterm/xterm"
 import type { FitAddon as XFitAddon } from "@xterm/addon-fit"
+import { useRouter } from "next/navigation"
 import { mintWSTokenAction } from "@/app/(app)/labs/[labId]/actions"
+import { isLabSessionGone } from "@/lib/labs"
+import { useLabProvisioning } from "@/lib/labs/provisioning-context"
 import { getEditorSettings, subscribeEditorSettings } from "@/lib/labs/editor-settings"
 import { LAB_PROXY_WS_URL } from "@/lib/labs/preview-url"
 import { finalCloseMessage, isFinalMintStatus } from "@/lib/labs/terminal-retry"
@@ -58,6 +61,8 @@ export function useLabTerminal({
  // gaveUp are read together by every consumer and only ever change at the
  // same handful of call sites, so there is no independent-update case that
  // would need them split.
+ const router = useRouter()
+ const { clear: clearSession } = useLabProvisioning()
  const [connState, setConnState] = useState<ConnState>(DISCONNECTED)
  // `LabTerminal` is loaded via next/dynamic({ ssr: false }), so its ref-bearing
  // div doesn't exist on this hook's first render — a plain useRef would capture
@@ -129,6 +134,13 @@ export function useLabTerminal({
  void mintWSTokenAction(sessionId).then((res) => {
  if (disposed) return
  if (!res.ok || !res.data) {
+ // The session was ended elsewhere (another tab/device, timer, backend): drop it everywhere
+ // instead of leaving a dead terminal. clear() also tells this browser's other tabs.
+ if (isLabSessionGone(res.code)) {
+ clearSession(sessionId)
+ router.refresh()
+ return
+ }
  // 4xx means the server refused (rate limit, no access): retrying won't help.
  // Network/5xx failures are transient and keep the backoff.
  if (isFinalMintStatus(res.status)) {
@@ -326,7 +338,7 @@ export function useLabTerminal({
  termRef.current = null
  setConnState(DISCONNECTED)
  }
- }, [sessionId, containerNode])
+ }, [sessionId, containerNode, clearSession, router])
 
  return {
  containerRef,
