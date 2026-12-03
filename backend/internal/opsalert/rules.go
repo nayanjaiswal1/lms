@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/mindforge/backend/internal/platformaudit"
 )
 
 // Rule is one ops_alert_rules row.
@@ -79,11 +81,25 @@ func (r Rule) Validate() error {
 }
 
 // UpsertRule validates and saves a rule.
-func (s *Service) UpsertRule(ctx context.Context, r Rule) (Rule, error) {
+func (s *Service) UpsertRule(ctx context.Context, r Rule, actorID string) (Rule, error) {
 	if err := r.Validate(); err != nil {
 		return Rule{}, err
 	}
-	out, err := scanRule(s.pool.QueryRow(ctx,
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Rule{}, fmt.Errorf("opsalert.UpsertRule: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var beforeState any
+	before, err := scanRule(tx.QueryRow(ctx, `SELECT `+ruleColumns+` FROM ops_alert_rules WHERE handler = $1 FOR UPDATE`, r.Handler))
+	switch {
+	case err == nil:
+		beforeState = before
+	case !errors.Is(err, pgx.ErrNoRows):
+		return Rule{}, fmt.Errorf("opsalert.UpsertRule: read: %w", err)
+	}
+	out, err := scanRule(tx.QueryRow(ctx,
 		`INSERT INTO ops_alert_rules (handler, severity, dedupe_window_minutes, storm_threshold, storm_window_minutes, enabled)
 		 VALUES ($1, $2, $3, $4, $5, $6)
 		 ON CONFLICT (handler) DO UPDATE SET
@@ -94,6 +110,15 @@ func (s *Service) UpsertRule(ctx context.Context, r Rule) (Rule, error) {
 		r.Handler, r.Severity, r.DedupeWindowMinutes, r.StormThreshold, r.StormWindowMinutes, r.Enabled))
 	if err != nil {
 		return Rule{}, fmt.Errorf("opsalert.UpsertRule: %w", err)
+	}
+	if err := platformaudit.Record(ctx, tx, platformaudit.Entry{
+		ActorID: actorID, Action: "ops_alert_rule.saved",
+		TargetType: platformaudit.TargetOpsAlert, TargetID: r.Handler, Before: beforeState, After: out,
+	}); err != nil {
+		return Rule{}, fmt.Errorf("opsalert.UpsertRule: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Rule{}, fmt.Errorf("opsalert.UpsertRule: commit: %w", err)
 	}
 	return out, nil
 }

@@ -193,7 +193,8 @@ func (h *Handler) HandleDeleteBlock(w http.ResponseWriter, r *http.Request) {
 // (platform super_admin). Blocks new builds from the version; never touches
 // live labs, and lists the ones built from it.
 func (h *Handler) HandleYankVersion(w http.ResponseWriter, r *http.Request) {
-	if _, ok := auth.RequireClaims(w, r); !ok {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
 		return
 	}
 	id, ok := pathID(w, r, "versionID")
@@ -210,7 +211,7 @@ func (h *Handler) HandleYankVersion(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, ErrInvalidInput)
 		return
 	}
-	labs, err := h.svc.repo.YankVersion(r.Context(), id, body.Reason)
+	labs, err := h.svc.repo.YankVersion(r.Context(), id, body.Reason, claims.UserID)
 	if err != nil {
 		writeErr(w, err)
 		return

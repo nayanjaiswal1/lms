@@ -190,6 +190,7 @@ const ROUTES = {
   PLATFORM_WHATS_NEW:      "/platform/whats-new",
   PLATFORM_ACCESS_REQUESTS: "/platform/access-requests",
   PLATFORM_USERS: "/platform/users",
+  PLATFORM_AUDIT_LOG: "/platform/audit-log",
   PLATFORM_CHANGE_REQUESTS: "/platform/change-requests",
   PLATFORM_CHANGE_REQUESTS_HISTORY: "/platform/change-requests/history",
   platformJob:             (id: string) => `/platform/jobs/${id}`,

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/pagination"
 	"github.com/redis/go-redis/v9"
@@ -500,7 +501,7 @@ func runDeadHook(hook DeadLetterHook, job Job) {
 
 // Cancel transitions a pending or queued job to cancelled status.
 // If orgID is non-nil it is used as an additional ownership filter.
-func Cancel(ctx context.Context, pool *pgxpool.Pool, jobID string, orgID *string) error {
+func Cancel(ctx context.Context, pool execQuerier, jobID string, orgID *string) error {
 	tag, err := pool.Exec(ctx,
 		`UPDATE jobs
 		 SET status = 'cancelled', updated_at = NOW()
@@ -526,8 +527,15 @@ func Cancel(ctx context.Context, pool *pgxpool.Pool, jobID string, orgID *string
 	return nil
 }
 
+// execQuerier is satisfied by *pgxpool.Pool and pgx.Tx, so a platform-admin call
+// can run inside the transaction that also writes its audit row.
+type execQuerier interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 // ForceRetry re-queues a failed or dead job, resetting its retry counter.
-func ForceRetry(ctx context.Context, pool *pgxpool.Pool, jobID string) error {
+func ForceRetry(ctx context.Context, pool execQuerier, jobID string) error {
 	tag, err := pool.Exec(ctx,
 		`UPDATE jobs
 		 SET status = 'queued', retry_count = 0, run_at = NOW(), updated_at = NOW()
@@ -763,7 +771,7 @@ func PlatformStats(ctx context.Context, pool *pgxpool.Pool) ([]OrgJobStats, erro
 // ─── Quota ────────────────────────────────────────────────────────────────────
 
 // GetQuota returns the job quota for an org, falling back to safe platform defaults.
-func GetQuota(ctx context.Context, pool *pgxpool.Pool, orgID string) (Quota, error) {
+func GetQuota(ctx context.Context, pool execQuerier, orgID string) (Quota, error) {
 	var q Quota
 	err := pool.QueryRow(ctx,
 		`SELECT COALESCE((jobs->>'max_concurrent')::int, 5),
@@ -783,7 +791,7 @@ func GetQuota(ctx context.Context, pool *pgxpool.Pool, orgID string) (Quota, err
 }
 
 // UpdateQuota upserts the jobs namespace of org_settings for an org.
-func UpdateQuota(ctx context.Context, pool *pgxpool.Pool, orgID string, q Quota) error {
+func UpdateQuota(ctx context.Context, pool execQuerier, orgID string, q Quota) error {
 	_, err := pool.Exec(ctx,
 		`INSERT INTO org_settings (org_id, jobs, updated_at)
 		 VALUES ($1, jsonb_build_object('max_concurrent', $2::int, 'max_queued', $3::int, 'priority_floor', $4::int), NOW())
