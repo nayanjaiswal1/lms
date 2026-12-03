@@ -2,7 +2,14 @@ import "server-only";
 
 import type { Member } from "@/lib/orgs/types";
 import type { OrgUsage } from "@/lib/orgs/usage";
-import { fetchAllPages } from "@/lib/pagination";
+import { fetchAllPages, type Page } from "@/lib/pagination";
+import {
+  reportQuery,
+  type CourseFunnel,
+  type LearnerRow,
+  type ReportFilters,
+  type ReportOptions,
+} from "@/lib/orgs/reports";
 import { apiGet } from "@/lib/server/api";
 import { getBootstrap } from "@/lib/server/bootstrap";
 import type {
@@ -78,4 +85,18 @@ export async function getOrgUsage(): Promise<OrgUsage | null> {
   } catch {
     return null;
   }
+}
+
+/** One keyset page of the org's learner progress table. */
+export async function getLearnerReport(filters: ReportFilters): Promise<Page<LearnerRow>> {
+  return apiGet<Page<LearnerRow>>(`/api/org/reports/learners${reportQuery(filters)}`);
+}
+
+/** The group and course pickers of the learner report. */
+export async function getReportOptions(): Promise<ReportOptions> {
+  return apiGet<ReportOptions>("/api/org/reports/options");
+}
+
+export async function getCourseFunnel(courseId: string): Promise<CourseFunnel> {
+  return apiGet<CourseFunnel>(`/api/org/reports/courses/${encodeURIComponent(courseId)}/funnel`);
 }

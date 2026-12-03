@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/notifications"
 )
 
@@ -690,20 +691,6 @@ func joinLines(lines []string) string {
 	return out
 }
 
-// csvCell guards against formula injection when a spreadsheet app opens the
-// export (contract-phase5.md 5d): a cell whose first character would launch
-// a formula in Excel/Sheets/LibreOffice gets a leading apostrophe, which
-// every one of them renders as literal text instead of evaluating it.
-func csvCell(s string) string {
-	if len(s) > 0 {
-		switch s[0] {
-		case '=', '+', '-', '@':
-			return "'" + s
-		}
-	}
-	return s
-}
-
 // ExportCSV is GET …/export/{kind}.csv (manager+): items | time_logs |
 // members, streamed as text/csv straight to w.
 func (s *Service) ExportCSV(ctx context.Context, pc *ProjectCtx, kind string, w io.Writer) error {
@@ -771,7 +758,7 @@ func (s *Service) exportItemsCSV(ctx context.Context, pc *ProjectCtx, cw *csv.Wr
 				valueOrEmpty(it.ReleaseID), valueOrEmpty(it.SprintID), strings.Join(names, "; "),
 				estimate, dueAt, it.CreatedAt.UTC().Format(time.RFC3339)}
 			for i := range row {
-				row[i] = csvCell(row[i])
+				row[i] = httputil.CSVCell(row[i])
 			}
 			if err := cw.Write(row); err != nil {
 				return fmt.Errorf("workspace: export items csv: row: %w", err)
@@ -805,7 +792,7 @@ func (s *Service) exportTimeLogsCSV(ctx context.Context, pc *ProjectCtx, cw *csv
 			}
 			row := []string{l.ItemKey, l.UserName, strconv.Itoa(l.Minutes), note, l.LoggedOn, l.CreatedAt.UTC().Format(time.RFC3339)}
 			for i := range row {
-				row[i] = csvCell(row[i])
+				row[i] = httputil.CSVCell(row[i])
 			}
 			if err := cw.Write(row); err != nil {
 				return fmt.Errorf("workspace: export time logs csv: row: %w", err)
@@ -830,7 +817,7 @@ func (s *Service) exportMembersCSV(ctx context.Context, pc *ProjectCtx, cw *csv.
 	for _, m := range members {
 		row := []string{m.Name, m.Email, m.Role, m.Status, m.JoinedAt.UTC().Format(time.RFC3339), strconv.Itoa(m.OnboardingPct)}
 		for i := range row {
-			row[i] = csvCell(row[i])
+			row[i] = httputil.CSVCell(row[i])
 		}
 		if err := cw.Write(row); err != nil {
 			return fmt.Errorf("workspace: export members csv: row: %w", err)
