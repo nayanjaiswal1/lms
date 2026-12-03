@@ -70,7 +70,7 @@ jobs:
         if: ${{ github.event_name == 'pull_request' }}
         run: |
           git fetch --depth=1 origin "${{ github.base_ref }}"
-          go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.5.0 run --new-from-rev=FETCH_HEAD ./...
+          go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.5.0 run --allow-serial-runners --new-from-rev=FETCH_HEAD ./...
       - name: deadcode
         working-directory: .
         run: bash scripts/check-deadcode.sh
