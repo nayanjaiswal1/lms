@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"strconv"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -354,14 +353,7 @@ func (s *Service) SetOrgFeatureFlag(ctx context.Context, orgID, featureKey strin
 	if err := s.repo.requireOrg(ctx, orgID); err != nil {
 		return err
 	}
-	_, err := s.repo.writeAudited(ctx, updatedBy, actionOrgFlagSet, "",
-		map[string]string{"org": orgID, "feature": featureKey, "enabled": strconv.FormatBool(enabled)},
-		`INSERT INTO org_feature_flags (org_id, feature_key, enabled, updated_by, updated_at)
-		 VALUES ($1, $2, $3, $4, now())
-		 ON CONFLICT (org_id, feature_key) DO UPDATE
-		   SET enabled = EXCLUDED.enabled, updated_by = EXCLUDED.updated_by, updated_at = now()`,
-		orgID, featureKey, enabled, updatedBy)
-	return err
+	return s.repo.SetOrgFeatureFlag(ctx, orgID, featureKey, enabled, updatedBy)
 }
 
 // ClearOrgFeatureFlag reverts featureKey to its default for orgID, with a platform audit row.

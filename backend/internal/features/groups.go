@@ -46,8 +46,6 @@ const (
 	actionGroupFeatureRemoved = "feature_group.feature_removed"
 	actionGroupMemberAdded    = "feature_group.member_added"
 	actionGroupMemberRemoved  = "feature_group.member_removed"
-	actionOrgFlagSet          = "org_feature_flag.set"
-	actionOrgFlagCleared      = "org_feature_flag.cleared"
 )
 
 // groupSlugPattern mirrors the feature_groups.slug CHECK constraint.
