@@ -68,9 +68,9 @@ export async function MyPaths({ layout, discover }: MyPathsProps) {
       {userPaths.length === 0 ? (
         <div className="empty-state">
           <ListChecks aria-hidden className="empty-state-icon" />
-          <p className="text-muted-foreground font-medium">You\u2019re not tracking any path yet.</p>
+          <p className="text-muted-foreground font-medium">You’re not tracking any path yet.</p>
           <p className="text-sm text-muted-foreground">
-            Start with a built-in path like Striver\u2019s A2Z or NeetCode 150, create your own, or state a goal and let AI build one.
+            Start with a built-in path like Striver’s A2Z or NeetCode 150, create your own, or state a goal and let AI build one.
           </p>
           <p className="text-sm text-muted-foreground">{LEARNING_COPY.templateHint}</p>
           <DismissibleNotice account={{ dismissed: preferences.dismissed_notices.includes(HOW_NOTICE) }} className="mt-4 w-full max-w-xl text-left" guestStorageKey={`mf:${HOW_NOTICE}`} notice={HOW_NOTICE}>
