@@ -39,6 +39,7 @@ const (
 	TargetPaymentEvent     = "payment_event"
 	TargetEmailLog         = "email_log"
 	TargetEmailSuppression = "email_suppression"
+	TargetAIBudget         = "ai_budget"
 )
 
 // Entry is one audit row. Before/After are marshalled to JSON and may be nil.

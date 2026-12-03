@@ -244,6 +244,8 @@ The `retention.purge` job (`internal/jobs/handlers/retention_purge.go`, DPDP s.8
 | Assessment `attempt_events` (proctoring) | `RETENTION_ATTEMPT_EVENTS_DAYS` | 730 |
 | `xp_events` | `RETENTION_XP_EVENTS_DAYS` | 730 |
 | Lab AI interactions | `RETENTION_LAB_AI_DAYS` | 180 |
+| `ai_usage_events` (raw per-call AI usage) | `RETENTION_AI_USAGE_RAW_DAYS` | 30 |
+| `ai_usage_daily` (daily rollup) | `RETENTION_AI_USAGE_DAILY_DAYS` | 730 |
 | Public-test candidate name/email/phone (nulled, attempt kept) | `RETENTION_PUBLIC_CANDIDATES_DAYS` | 180 |
 | Revoked / refresh-expired `mcp_connections` | `RETENTION_MCP_CONNECTION_DAYS` | 90 |
 | Expired MCP auth codes and access tokens | fixed: past `expires_at` | - |

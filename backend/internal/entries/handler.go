@@ -394,6 +394,7 @@ func (h *Handler) StructureEntry(w http.ResponseWriter, r *http.Request) {
 	}
 
 	resp, err := h.provider.Complete(r.Context(), ai.CompletionRequest{
+		Feature:      "entries.StructureEntry",
 		SystemPrompt: ai.JournalStructureSystemPrompt,
 		UserPrompt:   buildStructureUserPrompt(trimmed, categories),
 		MaxTokens:    4096,

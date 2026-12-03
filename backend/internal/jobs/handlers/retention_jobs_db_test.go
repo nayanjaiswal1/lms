@@ -36,3 +36,30 @@ func TestRetentionPurgesOnlyOldFinishedJobs(t *testing.T) {
 		t.Fatalf("left = %s", left)
 	}
 }
+
+// Raw AI usage rows and daily rollups are purged on their own windows.
+func TestRetentionPurgesAIUsageOnItsWindows(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO ai_usage_events (created_at, provider, model, feature, outcome) VALUES
+		 (now() - interval '40 days', 'p', 'm', 'old', 'ok'), (now(), 'p', 'm', 'new', 'ok');
+		INSERT INTO ai_usage_daily (day, model, feature) VALUES
+		 ((now() AT TIME ZONE 'UTC')::date - 800, 'm', 'old'), ((now() AT TIME ZONE 'UTC')::date - 40, 'm', 'kept')`); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	cfg := &config.Config{RetentionAIUsageRawDays: 30, RetentionAIUsageDailyDays: 730}
+	h := NewRetentionPurgeHandler(pool, cfg)
+	for _, name := range []string{"ai_usage_events", "ai_usage_daily"} {
+		if _, err := h.run(ctx, findRetentionStep(t, cfg, name)); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	var raw, daily string
+	if err := pool.QueryRow(ctx, `SELECT (SELECT string_agg(feature, ',') FROM ai_usage_events), (SELECT string_agg(feature, ',') FROM ai_usage_daily)`).Scan(&raw, &daily); err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if raw != "new" || daily != "kept" {
+		t.Fatalf("raw=%q daily=%q, want new/kept", raw, daily)
+	}
+}

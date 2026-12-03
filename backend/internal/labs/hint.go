@@ -295,6 +295,7 @@ func (s *Service) generateHint(ctx context.Context, task *TaskSnapshot, level, a
 	}
 	complete := func() (ai.CompletionResponse, error) {
 		return s.aiProvider.Complete(ctx, ai.CompletionRequest{
+			Feature:      "labs.generateHint",
 			SystemPrompt: hintSystemPrompt,
 			UserPrompt:   userPrompt,
 			MaxTokens:    300,

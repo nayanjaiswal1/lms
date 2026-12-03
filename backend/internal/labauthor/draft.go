@@ -95,6 +95,7 @@ func (s *Service) TicketDraft(ctx context.Context, orgID, userID, recipeID, pers
 	}
 	prompt := buildDraftPrompt(r, persona)
 	resp, err := d.provider.Complete(ctx, ai.CompletionRequest{
+		Feature:      "labauthor.TicketDraft",
 		SystemPrompt: ticketDraftSystemPrompt, UserPrompt: prompt, MaxTokens: draftMaxTokens, Temperature: draftTemperature,
 	})
 	if err != nil || strings.TrimSpace(resp.Content) == "" {

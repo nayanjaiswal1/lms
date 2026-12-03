@@ -324,6 +324,16 @@ Flash list rates. At ~3k input + ~800 output tokens/digest that's
 of headroom per user), not rationing — raise or lower per deployment via env,
 no code change needed.
 
+### AI usage tracking (backend only)
+
+Every LLM call is recorded (org, user, model, feature, tokens, estimated cost, latency, outcome) and shown at
+`/platform/ai-usage`. Cost is estimated from `LLM_PRICES`, a JSON object of USD per million tokens keyed by model
+name prefix (longest prefix wins, so a dated model id matches its base name), for example
+`{"claude-sonnet-4-6": {"input": 3, "output": 15}}`. A model not listed costs `LLM_COST_INPUT_PER_MTOK` /
+`LLM_COST_OUTPUT_PER_MTOK`. An invalid value is fatal at startup. Raw per-call rows are purged after
+`RETENTION_AI_USAGE_RAW_DAYS` (default 30); the daily rollup after `RETENTION_AI_USAGE_DAILY_DAYS` (default 730).
+Per-org monthly budgets are set by the platform owner on the same page, not by env.
+
 ## Domain (prod only)
 
 `DOMAIN` is used by Caddy to obtain a TLS certificate via ACME (Let's

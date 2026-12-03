@@ -103,6 +103,7 @@ func (s *Service) Explain(ctx context.Context, userID string, req ExplainRequest
 	userPrompt := buildExplainUserPrompt(req)
 
 	resp, err := s.provider.Complete(ctx, ai.CompletionRequest{
+		Feature: "highlights.Explain",
 		SystemPrompt: ai.HighlightExplainSystemPrompt,
 		UserPrompt:   userPrompt,
 		MaxTokens:    700,

@@ -125,6 +125,7 @@ func (s *Service) GenerateFeedback(ctx context.Context, orgID, userID, moduleID,
 	)
 
 	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+		Feature:      "systemdesign.GenerateFeedback",
 		SystemPrompt: ai.SystemDesignFeedbackSystemPrompt,
 		UserPrompt:   userPrompt,
 		MaxTokens:    800,
@@ -188,6 +189,7 @@ func (s *Service) SendChatMessage(ctx context.Context, orgID, userID, moduleID, 
 	)
 
 	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+		Feature:      "systemdesign.SendChatMessage",
 		SystemPrompt: ai.SystemDesignChatSystemPrompt,
 		UserPrompt:   userPrompt,
 		MaxTokens:    400,

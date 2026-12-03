@@ -279,6 +279,7 @@ func (s *Service) GetReleaseNotes(ctx context.Context, pc *ProjectCtx, releaseID
 	}
 
 	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+		Feature:      "workspace.GetReleaseNotes",
 		SystemPrompt: ai.WorkspaceReleaseNotesPolishSystemPrompt,
 		UserPrompt:   b.String(),
 		MaxTokens:    600,

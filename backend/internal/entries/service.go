@@ -44,6 +44,7 @@ func (s *Service) FixEnglish(ctx context.Context, userID, content string) ([]Fix
 		return nil, fmt.Errorf("entries.FixEnglish: %w", err)
 	}
 	resp, err := s.provider.Complete(ctx, ai.CompletionRequest{
+		Feature:      "entries.FixEnglish",
 		SystemPrompt: ai.DiaryFixEnglishSystemPrompt,
 		UserPrompt:   content,
 		MaxTokens:    4096,
@@ -85,6 +86,7 @@ func (s *Service) Preview(ctx context.Context, userID, entryDate, content string
 	}
 
 	resp, err := s.provider.Complete(ctx, ai.CompletionRequest{
+		Feature:      "entries.Preview",
 		SystemPrompt: ai.DiaryAnalyzeSystemPrompt,
 		UserPrompt:   buildAnalyzePrompt(content, habits, openTasks, withLearned, categories),
 		MaxTokens:    2048,

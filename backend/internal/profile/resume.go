@@ -79,6 +79,7 @@ func (s *Service) ParseResume(ctx context.Context, pdf []byte) (ResumeExtract, e
 	}
 
 	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+		Feature:      "profile.ParseResume",
 		SystemPrompt: resumeSystemPrompt,
 		UserPrompt:   "<resume>\n" + text + "\n</resume>",
 		MaxTokens:    resumeMaxTokens,

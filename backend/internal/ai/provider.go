@@ -41,6 +41,9 @@ type CompletionRequest struct {
 	// input — used by the captures pipeline to have the model read a
 	// screenshot directly instead of running a separate OCR pass.
 	Image *ImageInput
+	// Feature names the product feature making the call (e.g. "interviewprep.report")
+	// for usage and cost attribution; empty is recorded as "unknown".
+	Feature string
 }
 
 // ImageInput is a single image attached to a CompletionRequest.

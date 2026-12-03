@@ -316,6 +316,7 @@ func (s *Service) extractProfile(ctx context.Context, jobTitle, jdText string) (
 	defer cancel()
 
 	resp, err := s.ai.Complete(llmCtx, ai.CompletionRequest{
+		Feature:      "interviewprep.extractProfile",
 		SystemPrompt: ai.JDExtractionSystemPrompt,
 		UserPrompt:   userPrompt,
 		MaxTokens:    512,
@@ -363,6 +364,7 @@ func (s *Service) generateCodingItems(ctx context.Context, profile extractedProf
 	defer cancel()
 
 	resp, err := s.ai.Complete(llmCtx, ai.CompletionRequest{
+		Feature:      "interviewprep.generateCodingItems",
 		SystemPrompt: ai.CodingRoundSystemPrompt,
 		UserPrompt:   userPrompt,
 		// 2-3 problems, each with a full prompt, starter code, and 3+ test

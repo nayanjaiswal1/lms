@@ -206,6 +206,7 @@ func evalQuestion(ctx context.Context, provider ai.LLMProvider, q evalQuestionRo
 	for attempt := 0; attempt <= 1; attempt++ {
 		llmCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 		resp, err := provider.Complete(llmCtx, ai.CompletionRequest{
+			Feature:      "assessment.evalQuestion",
 			SystemPrompt: ai.SubjectiveEvalSystemPrompt,
 			UserPrompt:   userPrompt,
 			MaxTokens:    1200,
@@ -229,6 +230,7 @@ func evalQuestion(ctx context.Context, provider ai.LLMProvider, q evalQuestionRo
 		// Retry once on malformed JSON.
 		llmCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 		resp, retryErr := provider.Complete(llmCtx, ai.CompletionRequest{
+			Feature:      "assessment.evalQuestion2",
 			SystemPrompt: ai.SubjectiveEvalSystemPrompt,
 			UserPrompt:   userPrompt,
 			MaxTokens:    1200,
@@ -302,6 +304,7 @@ func evalOverall(ctx context.Context, provider ai.LLMProvider, questions []evalQ
 
 	llmCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	resp, err := provider.Complete(llmCtx, ai.CompletionRequest{
+		Feature:      "assessment.evalOverall",
 		SystemPrompt: ai.SubjectiveOverallEvalSystemPrompt,
 		UserPrompt:   userPrompt,
 		MaxTokens:    800,

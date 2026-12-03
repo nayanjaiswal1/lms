@@ -170,6 +170,7 @@ func (h *DigestUserHandler) generateNarrative(ctx context.Context, userID string
 	defer cancel()
 
 	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
+		Feature:      "digest.narrative",
 		SystemPrompt: ai.RevisionDigestSystemPrompt,
 		UserPrompt:   ai.SanitizeAnswer(digest.PromptContext(sources)),
 		MaxTokens:    digestMaxTokens,

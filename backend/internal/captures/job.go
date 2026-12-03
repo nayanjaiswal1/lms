@@ -113,6 +113,7 @@ func (pr *Processor) Process(ctx context.Context, captureID, userID string) erro
 	defer cancel()
 
 	resp, err := pr.ai.Complete(llmCtx, ai.CompletionRequest{
+		Feature:      "captures.Process",
 		SystemPrompt: ai.CaptureStructureSystemPrompt,
 		UserPrompt:   buildCaptureUserPrompt(extractedText, categories),
 		Image:        image,
