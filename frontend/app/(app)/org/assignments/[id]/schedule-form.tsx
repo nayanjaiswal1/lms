@@ -15,7 +15,7 @@ export function ScheduleForm({ assignment, backHref }: { assignment: Assignment;
   const router = useRouter();
   const [state, save, saving] = useActionState<ActionResult, FormData>(async (_prev, form) => {
     const result = await updateAssignmentAction(assignment.id, {
-      due_at: dueFromDateInput(String(form.get("due") ?? "")),
+      due_at: dueFromDateInput((form.get("due") as string | null) ?? ""),
       remind_days_before: Number(form.get("remind") ?? 3),
     });
     if (result.ok) toast.success("Saved.");
@@ -30,13 +30,13 @@ export function ScheduleForm({ assignment, backHref }: { assignment: Assignment;
   return (
     <div className="flex flex-wrap items-end gap-3">
       <form action={save} className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+        <label className="flex flex-col gap-1.5 text-xs text-muted-foreground" htmlFor="schedule-due">
           Due date
-          <Input defaultValue={dateInputFromDue(assignment.due_at)} name="due" type="date" />
+          <Input defaultValue={dateInputFromDue(assignment.due_at)} id="schedule-due" name="due" type="date" />
         </label>
-        <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+        <label className="flex flex-col gap-1.5 text-xs text-muted-foreground" htmlFor="schedule-remind">
           Remind (days before)
-          <Input defaultValue={assignment.remind_days_before} max={30} min={0} name="remind" type="number" />
+          <Input defaultValue={assignment.remind_days_before} id="schedule-remind" max={30} min={0} name="remind" type="number" />
         </label>
         <Button className="touch-target" disabled={saving} type="submit" variant="outline">
           {saving ? "Saving…" : "Save"}

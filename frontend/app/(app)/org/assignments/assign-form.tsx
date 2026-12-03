@@ -30,7 +30,7 @@ export function AssignForm({ options }: { options: AssignmentOptions }) {
       content_id: contentId,
       assignee_type: assigneeType,
       assignee_ids: picked,
-      due_at: dueFromDateInput(String(form.get("due") ?? "")),
+      due_at: dueFromDateInput((form.get("due") as string | null) ?? ""),
       remind_days_before: Number(form.get("remind") ?? 3),
     });
     if (result.ok) {
