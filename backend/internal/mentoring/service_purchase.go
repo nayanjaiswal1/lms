@@ -379,16 +379,58 @@ func (s *Service) HandleWebhook(ctx context.Context, providerName string, rawBod
 		// earlier attempt failed is NOT skipped: it falls through and retries.
 		return nil
 	}
+	return s.processEvent(ctx, provider.Name(), ev, eventRowID)
+}
 
+// ErrNotReplayable is returned by ReplayEvent for an event that has no
+// outstanding problem (already processed cleanly) or does not exist.
+var ErrNotReplayable = errors.New("mentoring: payment event is not replayable")
+
+// ReplayEvent re-runs a stored gateway event that is unprocessed or finished
+// with an error — the operator's recovery for a webhook that failed. The
+// stored body was authenticated at receipt, so it is re-normalized without a
+// signature check (payments.Replayer) and fed through the same processEvent a
+// live delivery uses: every transition there is guarded (completed/refunded
+// only move once), so replaying an event, or racing a gateway redelivery, can
+// never grant or revoke twice. Returns the event's outcome: empty when applied,
+// otherwise the error it was left with.
+func (s *Service) ReplayEvent(ctx context.Context, eventRowID string) (string, error) {
+	row, err := s.repo.ClaimPaymentEventForReplay(ctx, eventRowID)
+	if err != nil {
+		return "", err
+	}
+	provider, err := s.providers.Get(row.Provider)
+	if err != nil {
+		return "", fmt.Errorf("mentoring.ReplayEvent: %w", err)
+	}
+	replayer, ok := provider.(payments.Replayer)
+	if !ok {
+		return "", fmt.Errorf("mentoring.ReplayEvent: provider %s cannot replay stored events", row.Provider)
+	}
+	ev, err := replayer.ParseStored(row.Payload, row.EventID)
+	if err != nil {
+		return "", s.failEvent(ctx, eventRowID, "replay: decode stored payload: "+err.Error(), err)
+	}
+	if err := s.processEvent(ctx, row.Provider, ev, eventRowID); err != nil {
+		// failEvent already recorded why on the row; the caller reports it.
+		return err.Error(), nil
+	}
+	return s.repo.PaymentEventOutcome(ctx, eventRowID)
+}
+
+// processEvent applies one authenticated, deduplicated event: the part of a
+// delivery after it has been recorded in payment_events. Shared by live
+// webhooks and operator replays.
+func (s *Service) processEvent(ctx context.Context, providerName string, ev payments.Event, eventRowID string) error {
 	if ev.Status == payments.StatusIgnored {
 		return s.repo.MarkPaymentEventProcessed(ctx, eventRowID)
 	}
 
 	if ev.Status == payments.StatusRefunded {
-		return s.handleReversal(ctx, provider.Name(), ev, eventRowID)
+		return s.handleReversal(ctx, providerName, ev, eventRowID)
 	}
 
-	p, err := s.repo.GetPurchaseByProviderRef(ctx, provider.Name(), ev.ProviderRef)
+	p, err := s.repo.GetPurchaseByProviderRef(ctx, providerName, ev.ProviderRef)
 	if err != nil {
 		if !errors.Is(err, ErrNotFound) {
 			return err
@@ -398,11 +440,11 @@ func (s *Service) HandleWebhook(ctx context.Context, providerName string, rawBod
 		// mentor session credit pack (see PackConfirmer). Its own amount /
 		// currency cross-check runs on its side, against its own row.
 		if s.packs != nil {
-			matched, packErr := s.packs.ConfirmPackPurchase(ctx, provider.Name(), ev.ProviderRef,
+			matched, packErr := s.packs.ConfirmPackPurchase(ctx, providerName, ev.ProviderRef,
 				ev.PaymentRef, ev.AmountCents, ev.Currency, ev.Status == payments.StatusSucceeded)
 			if packErr != nil {
 				slog.Error("mentoring: session pack confirmation failed",
-					"provider", provider.Name(), "provider_ref", ev.ProviderRef, "err", packErr)
+					"provider", providerName, "provider_ref", ev.ProviderRef, "err", packErr)
 				msg := "session pack confirmation failed: " + packErr.Error()
 				// A permanent failure (e.g. amount mismatch) is acked so the
 				// gateway stops; anything else returns non-2xx so it retries.
@@ -416,7 +458,7 @@ func (s *Service) HandleWebhook(ctx context.Context, providerName string, rawBod
 				return s.repo.MarkPaymentEventProcessed(ctx, eventRowID)
 			}
 		}
-		slog.Error("mentoring: webhook for unknown purchase", "provider", provider.Name(), "provider_ref", ev.ProviderRef, "event_type", ev.Type)
+		slog.Error("mentoring: webhook for unknown purchase", "provider", providerName, "provider_ref", ev.ProviderRef, "event_type", ev.Type)
 		return s.repo.MarkPaymentEventError(ctx, eventRowID, "no matching purchase for provider_ref")
 	}
 

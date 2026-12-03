@@ -105,3 +105,14 @@ var (
 	// secret — the caller must reject the request (401), never process it.
 	ErrInvalidSignature = errors.New("payments: invalid webhook signature")
 )
+
+// Replayer is implemented by providers that can re-normalize a delivery they
+// authenticated earlier, from the body persisted in payment_events.payload.
+// It is how a platform operator re-runs an event that failed: signatures and
+// freshness windows were checked at receipt and cannot be checked again, so
+// this must only ever be fed a stored payload, never a request body.
+type Replayer interface {
+	// ParseStored returns the normalized Event for rawBody; eventID is the
+	// stored row's event_id.
+	ParseStored(rawBody []byte, eventID string) (Event, error)
+}

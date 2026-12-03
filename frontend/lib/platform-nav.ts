@@ -1,4 +1,4 @@
-import { Briefcase, Megaphone, Building2, LayoutDashboard, FlaskConical, FlaskRound, GitPullRequest, ScrollText, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, CreditCard, Megaphone, Building2, LayoutDashboard, FlaskConical, FlaskRound, GitPullRequest, ScrollText, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
 import { isPlatformOwner } from "@/lib/platform";
 
@@ -56,7 +56,11 @@ const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
   },
   {
     label: "Commerce",
-    items: [{ label: "Pricing", href: ROUTES.PLATFORM_PRICING, icon: Tag }],
+    items: [
+      { label: "Pricing", href: ROUTES.PLATFORM_PRICING, icon: Tag },
+      // Owner-only: refunds move money and replays re-run webhook side effects (the API rejects staff).
+      { label: "Payments", href: ROUTES.PLATFORM_PAYMENTS, icon: CreditCard, ownerOnly: true },
+    ],
   },
   {
     label: "Labs",

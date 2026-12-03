@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ReasonActionButton } from "@/components/platform/reason-action-button";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
@@ -17,7 +18,6 @@ import { apiGet, nullIfMissing } from "@/lib/server/api";
 import { requirePlatformOwner } from "@/lib/server/auth";
 import { formatDate, formatDateTime } from "@/lib/tickets/format";
 import { deleteOrgAction, restoreOrgAction, suspendOrgAction } from "./actions";
-import { ReasonActionButton } from "./reason-action-button";
 import { TransferOwnership } from "./transfer-ownership";
 
 export const metadata: Metadata = { title: "Organization — Platform Console" };

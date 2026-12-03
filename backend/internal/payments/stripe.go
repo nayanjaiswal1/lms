@@ -87,7 +87,21 @@ func (p *StripeProvider) ParseWebhook(rawBody []byte, h http.Header) (Event, err
 	if err != nil {
 		return Event{}, ErrInvalidSignature
 	}
+	return normalizeStripe(event, rawBody)
+}
 
+// ParseStored re-normalizes a delivery payload already authenticated and
+// persisted at receipt (payment_events.payload), for an operator replay. There
+// is no signature check: the body never leaves our database.
+func (p *StripeProvider) ParseStored(rawBody []byte, _ string) (Event, error) {
+	var event stripe.Event
+	if err := json.Unmarshal(rawBody, &event); err != nil {
+		return Event{}, fmt.Errorf("payments: stripe decode stored payload: %w", err)
+	}
+	return normalizeStripe(event, rawBody)
+}
+
+func normalizeStripe(event stripe.Event, rawBody []byte) (Event, error) {
 	switch event.Type {
 	case stripe.EventTypeCheckoutSessionCompleted, stripe.EventTypeCheckoutSessionAsyncPaymentSucceeded:
 		session, err := decodeCheckoutSession(event.Data.Object)

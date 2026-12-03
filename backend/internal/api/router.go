@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"github.com/mindforge/backend/internal/accessrequests"
 	"log/slog"
 	"net/http"
@@ -65,6 +66,7 @@ import (
 	"github.com/mindforge/backend/internal/platformaudit/auditapi"
 	"github.com/mindforge/backend/internal/platformorgs"
 	"github.com/mindforge/backend/internal/platformoverview"
+	"github.com/mindforge/backend/internal/platformpayments"
 	"github.com/mindforge/backend/internal/platformstaff"
 	"github.com/mindforge/backend/internal/platformusers"
 	"github.com/mindforge/backend/internal/practice"
@@ -698,6 +700,13 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Platform org management — list, detail, suspend/restore, transfer
 		// ownership, soft-delete with a grace period.
 		platformorgs.NewRouter(pool, platformorgs.New(pool)).RegisterPlatformRoutes(r)
+
+		// Platform payments — purchase search, failed/duplicate webhook events with a
+		// safe replay, refunds through the org refund services, revenue by day/week.
+		platformpayments.NewRouter(pool, platformpayments.New(pool,
+			mentoringRouter.Service, platformpayments.RefundFunc(sessionsRouter.Service.RefundPack), mentoringRouter.Service,
+			func(err error) bool { return errors.Is(err, mentoring.ErrNotReplayable) },
+		)).RegisterPlatformRoutes(r)
 
 		// Platform audit log — the owner's read-only view of every staff mutation.
 		auditapi.New(pool).RegisterPlatformRoutes(r)
