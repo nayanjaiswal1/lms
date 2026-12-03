@@ -39,6 +39,9 @@ var (
 	ErrInvitePending        = errors.New("invite_pending")
 	ErrOnboardingIncomplete = errors.New("onboarding_incomplete")
 	ErrInvalidStatus        = errors.New("invalid_status")
+	// ErrSSOProviderUnavailable: the provider is a known value but has no
+	// login flow behind it, so enabling it would only pretend SSO is on.
+	ErrSSOProviderUnavailable = errors.New("sso_provider_unavailable")
 )
 
 // Create validates and inserts a new org, bootstraps default records, and writes an audit log.
@@ -387,3 +390,20 @@ func (s *OrgService) SaveActiveOrg(ctx context.Context, userID, orgID string) er
 	}
 	return nil
 }
+
+// ssoProviderUnavailable lists providers the DB constraint allows but that no
+// login flow implements yet. SAML: org_auth_config.saml_metadata_xml is kept
+// for the future SP flow, but nothing reads it, so it cannot be selected.
+var ssoProviderUnavailable = map[string]bool{"saml": true}
+
+// validateSSOProvider rejects a provider that has no working login flow.
+// nil (leave unchanged) and unknown values pass: the DB check constraint owns
+// the allowed set.
+func validateSSOProvider(p *string) error {
+	if p != nil && ssoProviderUnavailable[*p] {
+		return ErrSSOProviderUnavailable
+	}
+	return nil
+}
+
+const ssoUnavailableMsg = "This SSO provider is not available yet."
