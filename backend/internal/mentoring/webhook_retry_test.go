@@ -7,7 +7,6 @@ import (
 	"testing"
 )
 
-// flakyPacks fails the first failFor calls, then confirms.
 type flakyPacks struct{ failFor, calls int }
 
 func (f *flakyPacks) ConfirmPackPurchase(context.Context, string, string, string, int, string, bool) (bool, error) {
@@ -22,8 +21,6 @@ func (f *flakyPacks) ReversePackPurchase(context.Context, string, string, int) (
 	return false, nil
 }
 
-// A failed confirm must answer non-2xx and leave the event unprocessed, and
-// the gateway's redelivery of the same event must re-run it (not be deduped).
 func TestHandleWebhook_FailedConfirmIsRetriedOnRedelivery(t *testing.T) {
 	pool := testPool(t)
 	svc := webhookTestService(pool)

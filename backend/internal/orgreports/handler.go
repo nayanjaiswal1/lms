@@ -18,24 +18,19 @@ import (
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
-// Permission gates every report route.
 const Permission = "admin.view_reports"
 
-// exportsPerHour bounds CSV exports per user: each one scans the org's learners.
 const exportsPerHour = 20
 
-// Handler serves the report routes.
 type Handler struct {
 	svc     *Service
 	limiter *ratelimit.Limiter
 }
 
-// NewHandler builds the handler.
 func NewHandler(svc *Service, limiter *ratelimit.Limiter) *Handler {
 	return &Handler{svc: svc, limiter: limiter}
 }
 
-// RegisterRoutes mounts the org report routes under /api/org/reports.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.Route("/api/org/reports", func(r chi.Router) {
 		r.Use(authz.RequirePermission(authzSvc, Permission))
@@ -137,7 +132,7 @@ func (h *Handler) exportCSV(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// Checked before any byte is written: a streamed 200 cannot be un-sent.
+
 	if allowed, retry := h.limiter.Allow(r.Context(), "rl:orgreports:export:"+claims.UserID, exportsPerHour, time.Hour); !allowed {
 		w.Header().Set("Retry-After", strconv.Itoa(ratelimit.RetryAfterSeconds(retry)))
 		httputil.WriteError(w, http.StatusTooManyRequests, "Too many exports. Please try again later.")

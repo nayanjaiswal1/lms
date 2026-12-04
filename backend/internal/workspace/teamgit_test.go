@@ -22,7 +22,6 @@ func TestMapGitlabErr(t *testing.T) {
 	}
 }
 
-// Unauthenticated callers never reach a team-git handler.
 func TestTeamGitRolesRejectAnonymous(t *testing.T) {
 	for _, role := range []string{RoleViewer, RoleMember, RoleOwner} {
 		h := RequireProjectRole(nil, nil, role)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
@@ -36,7 +35,6 @@ func TestTeamGitRolesRejectAnonymous(t *testing.T) {
 	}
 }
 
-// ProposalAction must stop at a missing team before touching any proposal.
 func TestProposalActionRequiresTeam(t *testing.T) {
 	s := &Service{}
 	err := s.ProposalAction(context.Background(), &ProjectCtx{}, "p1", func(*gitlab.Service, string, string) error {

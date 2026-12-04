@@ -15,12 +15,6 @@ import (
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
-// clientCompletableModuleTypes are module types whose "completed" status may
-// be set directly by the student's client. Lab and assessment modules are
-// deliberately excluded — those only complete via server-verified events
-// (lab.Service.VerifyTask, assessment.Service.Submit) that call
-// Service.CompleteModule themselves, so a client can never PATCH its way to
-// finishing a lab or assessment without actually doing it.
 var clientCompletableModuleTypes = map[string]bool{
 	ModuleTypeVideo:        true,
 	ModuleTypePDF:          true,
@@ -28,7 +22,6 @@ var clientCompletableModuleTypes = map[string]bool{
 	ModuleTypeSystemDesign: true,
 }
 
-// GetModuleContent serves module content to enrolled students (or free-preview viewers).
 func (h *Handler) GetModuleContent(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -42,7 +35,6 @@ func (h *Handler) GetModuleContent(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, mc)
 }
 
-// Enroll enrolls the authenticated student in a free course.
 func (h *Handler) Enroll(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -73,15 +65,6 @@ func (h *Handler) Enroll(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, created)
 }
 
-// StartCheckout begins a paid-course purchase: validates the course and any
-// coupon code, opens a checkout with the requested (or default) payments
-// provider, and returns what the frontend needs to send the student to
-// finish paying. It does NOT grant access — only a webhook-confirmed
-// purchase (see PurchaseStatus) does, since a real gateway confirms
-// asynchronously and the request/response here only starts that process.
-// Free courses must go through Enroll instead — that endpoint stays
-// 402-blocked for paid courses, and this one is 400-blocked for free
-// courses, so each course only ever has one valid path to access.
 func (h *Handler) StartCheckout(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -104,8 +87,7 @@ func (h *Handler) StartCheckout(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength != 0 && !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	// Checkout is a coupon oracle too — it answers "is this code real?" just
-	// as PreviewCoupon does, so it shares the same per-user attempt budget.
+
 	if req.CouponCode != "" && h.limitCouponAttempts(w, r, claims.UserID) {
 		return
 	}
@@ -124,9 +106,7 @@ func (h *Handler) StartCheckout(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusUnprocessableEntity, "Unknown payment provider.")
 			return
 		}
-		// A coupon rejected at checkout-start is the client's problem to fix,
-		// not a server fault — the code may have expired, been exhausted, or
-		// been redeemed by this student between preview and purchase.
+
 		if writeCouponError(w, err) {
 			return
 		}
@@ -136,19 +116,11 @@ func (h *Handler) StartCheckout(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, session)
 }
 
-// limitCouponAttempts enforces a per-user budget on coupon-code guesses and
-// reports whether the caller should stop. Keyed on the user, not the client
-// IP: every browser-facing call reaches this service from the Next.js server,
-// so an IP-keyed limit would let one attacker exhaust the budget for the
-// entire user base while never singling themselves out (the same reasoning
-// behind auth.Handler.limitByAccount).
 func (h *Handler) limitCouponAttempts(w http.ResponseWriter, r *http.Request, userID string) bool {
 	return h.allowOrReject(w, r, "coupon", userID, h.cfg.CouponRateLimitMax, h.cfg.CouponRateLimitWindow,
 		"Too many coupon attempts. Please try again later.")
 }
 
-// allowOrReject spends one unit of the user's budget in bucket and, when it is
-// exhausted, writes the 429 + Retry-After and returns true.
 func (h *Handler) allowOrReject(w http.ResponseWriter, r *http.Request, bucket, userID string, max int, window time.Duration, msg string) bool {
 	allowed, retryAfter := h.limiter.Allow(r.Context(), "rl:"+bucket+":"+userID, max, window)
 	if allowed {
@@ -159,7 +131,6 @@ func (h *Handler) allowOrReject(w http.ResponseWriter, r *http.Request, bucket, 
 	return true
 }
 
-// userRateLimit is middleware applying a per-user budget to a route group.
 func (h *Handler) userRateLimit(bucket string, max int, window time.Duration) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -175,10 +146,6 @@ func (h *Handler) userRateLimit(bucket string, max int, window time.Duration) fu
 	}
 }
 
-// writeCouponError maps the coupons package's sentinel errors to their HTTP
-// response and reports whether it recognized err — shared by PreviewCoupon
-// and StartCheckout so the two can never disagree about what "this coupon is
-// expired" looks like to a client.
 func writeCouponError(w http.ResponseWriter, err error) bool {
 	switch {
 	case errors.Is(err, coupons.ErrNotFound):
@@ -195,10 +162,6 @@ func writeCouponError(w http.ResponseWriter, err error) bool {
 	return true
 }
 
-// PurchaseStatus is polled by the frontend's checkout return page after a
-// gateway redirect (or Checkout.js modal close) — the redirect itself never
-// grants access, only a webhook-confirmed "completed" status does, which may
-// arrive slightly after the redirect.
 func (h *Handler) PurchaseStatus(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -212,8 +175,6 @@ func (h *Handler) PurchaseStatus(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, status)
 }
 
-// GetReceipt returns a completed purchase's receipt — the caller's own
-// purchase only (see mentoring.Service.GetReceipt), regardless of course.
 func (h *Handler) GetReceipt(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -227,10 +188,6 @@ func (h *Handler) GetReceipt(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, receipt)
 }
 
-// RefundPurchase reverses a completed purchase via the gateway and revokes
-// the enrollment it granted. Staff-only — gated by payments.manage_refunds
-// in routes.go; never self-serve, so a human always reviews the request
-// before money moves.
 func (h *Handler) RefundPurchase(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -248,10 +205,6 @@ func (h *Handler) RefundPurchase(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "Purchase refunded."})
 }
 
-// PreviewCoupon validates a coupon code against a paid course and returns the
-// discount it would apply — advisory only, re-validated and recomputed
-// server-side again at webhook confirmation, so a client can never trust
-// (or forge) the discount shown here into a lower actual charge.
 func (h *Handler) PreviewCoupon(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -286,7 +239,6 @@ func (h *Handler) PreviewCoupon(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, preview)
 }
 
-// MyEnrollments returns a page of the courses the authenticated student is enrolled in.
 func (h *Handler) MyEnrollments(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -304,7 +256,6 @@ func (h *Handler) MyEnrollments(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// ArchiveEnrollment hides or restores the caller's enrollment in My Courses; access and progress stay.
 func (h *Handler) ArchiveEnrollment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -323,8 +274,6 @@ func (h *Handler) ArchiveEnrollment(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Unenroll leaves a free course and deletes the caller's progress in it; a paid or group-assigned
-// enrollment is rejected with 409.
 func (h *Handler) Unenroll(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -339,12 +288,6 @@ func (h *Handler) Unenroll(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// UpdateProgress updates module progress for the authenticated student.
-// When a video/pdf/notes module is marked completed, XP is awarded and streak
-// is updated; if that finishes the entire course, course-completion XP fires
-// too. Lab and assessment modules reject a client-submitted "completed" status
-// — those only complete through server-verified events (see
-// clientCompletableModuleTypes).
 func (h *Handler) UpdateProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -353,8 +296,7 @@ func (h *Handler) UpdateProgress(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Status              string `json:"status"`
 		LastPositionSeconds int    `json:"last_position_seconds"`
-		// SkipChecks is the learner's own "hide knowledge checks" preference
-		// (client-side setting) — it only ever relaxes their own gate.
+
 		SkipChecks bool `json:"skip_checks"`
 	}
 	if !httputil.DecodeJSON(w, r, &req) {
@@ -373,8 +315,6 @@ func (h *Handler) UpdateProgress(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Status == ProgressCompleted {
-		// A notes lesson carrying a required lab completes through the lab
-		// (finalizeTaskPass), never by a direct client call.
 		if m.LabID != nil && m.LabIsRequired {
 			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
 				"status": "Finish the lab to complete this module.",
@@ -387,12 +327,7 @@ func (h *Handler) UpdateProgress(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
-		// A notes module authored with an embedded ```knowledge-check block
-		// (see contentpipeline/generator/render_lesson.go) can't be marked
-		// complete until every required question has a recorded correct
-		// attempt — checked server-side (not just the UI button's disabled
-		// state) so a direct API call can't skip the questions, same
-		// rationale as the clientCompletableModuleTypes check above.
+
 		if len(m.KnowledgeCheck) > 0 {
 			passed, err := h.repo.GetPassedQuestionIDs(r.Context(), claims.UserID, moduleID)
 			if err != nil {
@@ -435,8 +370,6 @@ func (h *Handler) UpdateProgress(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"progress": updated})
 }
 
-// GetMyProgress returns the authenticated student's aggregate and per-module
-// progress in a course.
 func (h *Handler) GetMyProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -461,14 +394,6 @@ func (h *Handler) GetMyProgress(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// RecordCheckAttempt records one submit of an embedded lesson knowledge-check
-// question (right or wrong — every attempt is kept for future analytics).
-// MCQ answers are graded here, server-side, against the module's stored
-// answer key, so a client can't fake a pass. "sql" questions have no
-// server-side executor (see backend/internal/assessment/executor.go, which
-// has no "sql" language entry either) — ClientCorrect is trusted only for
-// that type, the same trust level the pre-existing sql-challenge lesson
-// segment already ships for SQL grading.
 func (h *Handler) RecordCheckAttempt(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -539,17 +464,11 @@ func (h *Handler) RecordCheckAttempt(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, resp)
 }
 
-// checkAttemptResponse is a recorded attempt plus, once it is correct, the
-// question's explanation (withheld from the lesson body until then).
 type checkAttemptResponse struct {
 	LessonCheckAttempt
 	Explanation string `json:"explanation,omitempty"`
 }
 
-// GetMyCheckProgress returns the knowledge-check question IDs the
-// authenticated student has ever answered correctly for a module — used to
-// seed the frontend's Mark-Complete gate on page load without re-asking
-// already-passed questions.
 func (h *Handler) GetMyCheckProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -563,9 +482,6 @@ func (h *Handler) GetMyCheckProgress(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"passed_question_ids": ids})
 }
 
-// GetNextTopic serves the "what to learn next" card: the course the student
-// should pick up next, by rule (see Service.GetNextTopic). The optional `skip`
-// query param is a comma-separated list of course ids already shown.
 func (h *Handler) GetNextTopic(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -583,7 +499,6 @@ func (h *Handler) GetNextTopic(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, topic)
 }
 
-// GetAllProgress returns all student progress for a course (instructor/mentor view).
 func (h *Handler) GetAllProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

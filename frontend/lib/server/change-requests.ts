@@ -12,13 +12,11 @@ export interface PlatformStaffMember {
   platform_role: PlatformRole;
 }
 
-/** An org's own requests, newest first. */
 export async function getOrgChangeRequests(orgId: string, status?: ChangeRequestStatus): Promise<ChangeRequest[]> {
   const query = status ? `?status=${status}` : "";
   return fetchAllPages((path) => apiGet<Page<ChangeRequest>>(path), `/api/orgs/${orgId}/change-requests${query}`);
 }
 
-/** The platform inbox: `pending` for the queue, `all` for history. */
 export async function getAdminChangeRequests(status: "pending" | "all"): Promise<ChangeRequest[]> {
   return fetchAllPages((path) => apiGet<Page<ChangeRequest>>(path), `/api/admin/change-requests?status=${status}`);
 }

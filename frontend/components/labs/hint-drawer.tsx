@@ -28,10 +28,6 @@ interface HintDrawerProps {
   onOpenChange: (open: boolean) => void
 }
 
-// HintDrawer — AI content, so .ai-surface/.ai-badge (cyan), never amber
-// (frontend/CLAUDE.md's amber-is-human / cyan-is-AI rule). Each POST
-// .../hint call always advances one level (1 -> 2 -> 3); this only ever
-// shows a "get the next hint" action, never a level picker.
 export function HintDrawer({
   task,
   open,

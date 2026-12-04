@@ -23,8 +23,6 @@ const MCQ_PREF_KEY = "review.mcq";
 const MCQ_LABEL = "Multiple choice";
 const MCQ_UNAVAILABLE_HINT = "Needs at least 4 cards with different answers";
 
-// The multiple-choice preference, read from storage. The in-memory value keeps the switch
-// working when storage is blocked.
 let mcqChoice: boolean | null = null;
 const mcqListeners = new Set<() => void>();
 
@@ -47,7 +45,6 @@ function saveMcq(on: boolean) {
   try {
     window.localStorage.setItem(MCQ_PREF_KEY, on ? "1" : "0");
   } catch {
-    // preference just won't persist
   }
   for (const listener of mcqListeners) listener();
 }
@@ -97,7 +94,6 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
     }
   }
 
-  /** Saves the review; returns false (after a toast) when it could not be saved. */
   async function save(rating: SrsRating, attempt?: ReviewAttempt) {
     if (submitting || !card) return false;
     setSubmitting(true);
@@ -280,8 +276,6 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
     </div>
   );
 }
-
-// ─── Sub-components ────────────────────────────────────────────────────────────
 
 interface RatingButtonProps {
   label: string;

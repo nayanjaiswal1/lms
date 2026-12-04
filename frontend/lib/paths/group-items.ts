@@ -1,6 +1,5 @@
 import type { GroupMeta, PathItem } from "@/lib/server/paths";
 
-/** "none", "topic", "difficulty", or `meta:<key>` to group by a path-item metadata key (e.g. `meta:day`). */
 export type GroupBy = string;
 
 export const META_PREFIX = "meta:";
@@ -13,16 +12,13 @@ export interface GroupOption {
 export interface ItemGroup {
   label: string;
   items: PathItem[];
-  /** Icon name from the path's `group_meta` (topic groups only). */
   icon?: string | null;
-  /** A heading drawn above this group, for the first of a run that shares one (a course's section groups). */
   eyebrow?: string;
 }
 
 const DIFFICULTY_ORDER = ["easy", "medium", "hard"] as const;
 const DIFFICULTY_LABEL: Record<string, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const UNSPECIFIED = "Unspecified";
-/** Groups by the item's planned day (`day_offset`), earliest first. */
 export const DAY_GROUP = "day";
 
 const metaValue = (item: PathItem, key: string): string | number | null => {
@@ -33,7 +29,6 @@ const metaLabel = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).re
 
 export const hasDay = (item: PathItem) => typeof item.day_offset === "number";
 
-/** Planned-day groups ("Day 1" = offset 0), earliest first, unplanned items last. */
 function groupByDay(items: PathItem[]): ItemGroup[] {
   const days = new Map<number, PathItem[]>();
   const unplanned: PathItem[] = [];
@@ -45,7 +40,6 @@ function groupByDay(items: PathItem[]): ItemGroup[] {
   return unplanned.length ? [...out, { label: UNSPECIFIED, items: unplanned }] : out;
 }
 
-/** The groupings a path's data supports: the built-ins plus one per metadata key its items carry, so new data needs no code. */
 export function groupOptions(items: PathItem[], topicLabel: string): GroupOption[] {
   const keys = new Set<string>();
   for (const item of items) for (const key of Object.keys(item.metadata ?? {})) if (metaValue(item, key) !== null) keys.add(key);
@@ -58,7 +52,6 @@ export function groupOptions(items: PathItem[], topicLabel: string): GroupOption
   ];
 }
 
-/** Metadata groups in value order (numbers numerically, else first-seen), items without the key last. */
 function groupByMeta(items: PathItem[], key: string, meta: Record<string, GroupMeta>): ItemGroup[] {
   const groups = new Map<string | number, PathItem[]>();
   const missing: PathItem[] = [];
@@ -74,7 +67,6 @@ function groupByMeta(items: PathItem[], key: string, meta: Record<string, GroupM
   return missing.length ? [...out, { label: UNSPECIFIED, items: missing }] : out;
 }
 
-/** Buckets items by topic or difficulty; difficulty groups follow easy → hard, topics keep first-seen order. */
 export function groupItems(items: PathItem[], groupBy: GroupBy, meta: Record<string, GroupMeta> = {}): ItemGroup[] {
   if (groupBy === DAY_GROUP) return groupByDay(items);
   if (groupBy.startsWith(META_PREFIX)) return groupByMeta(items, groupBy.slice(META_PREFIX.length), meta);
@@ -97,10 +89,6 @@ export function groupItems(items: PathItem[], groupBy: GroupBy, meta: Record<str
   return Array.from(groups.entries()).map(([label, groupItems]) => ({ label, items: groupItems, icon: meta[label]?.icon }));
 }
 
-/**
- * A path's items, in order, with the phase (first group_path entry) as the topic, so one grouping (and one table
- * column) serves generated and hand-made items alike. An item without a phase keeps its own category.
- */
 export function phaseGroups(items: PathItem[]): PathItem[] {
   return [...items].sort((a, b) => a.order_index - b.order_index).map((i) => ({ ...i, category: i.group_path?.[0] ?? i.category }));
 }

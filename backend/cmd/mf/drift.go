@@ -32,7 +32,6 @@ func runDrift(args []string) error {
 	return nil
 }
 
-// runDriftDB writes nothing: it needs no --yes, and the target is printed first.
 func runDriftDB() error {
 	t, err := openTarget(false, true)
 	if err != nil {

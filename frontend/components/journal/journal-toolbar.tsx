@@ -15,13 +15,6 @@ interface JournalToolbarProps {
   categories: JournalCategoryNode[];
 }
 
-// Quick-capture input. Typing doesn't
-// open the full form right away — it waits until the user pauses.
-// Position/width stay fixed across both states; height is conditional (FLOATING_BOX_OPEN_CLASS)
-// so the closed single-line input isn't stranded inside a tall empty box, and
-// the open form still gets a bounded height for its flex-1 textarea to fill.
-// Not LessonFloatingPanel here: that component intentionally auto-sizes to
-// content, which is exactly what a fixed, equal-size box can't do.
 const TYPING_PAUSE_MS = 800;
 const FLOATING_BOX_CLASS =
   "fixed above-bottom-nav inset-x-24 sm:inset-x-auto sm:right-4 sm:left-auto sm:w-full sm:max-w-md " +
@@ -39,9 +32,6 @@ interface DragState {
   maxY: number;
 }
 
-// Lets the user drag the box off its default corner anchor. Offset is a
-// translate3d layered on top of the fixed position, clamped to the viewport
-// at drag-start so it can never be dropped off-screen with no way back.
 function useDraggableBox(boxRef: RefObject<HTMLDivElement | null>) {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const drag = useRef<DragState | null>(null);
@@ -96,9 +86,6 @@ interface ResizeState {
   maxHeight: number;
 }
 
-// Bottom-right corner handle, sized in raw px once the user grabs it — same
-// clamp-at-drag-start approach as useDraggableBox so it can't grow past the
-// viewport edge from its current position.
 function useResizableBox(boxRef: RefObject<HTMLDivElement | null>) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const resize = useRef<ResizeState | null>(null);
@@ -125,8 +112,6 @@ function useResizableBox(boxRef: RefObject<HTMLDivElement | null>) {
     const r = resize.current;
     if (!r) return;
     e.stopPropagation();
-    // Locked 1:1 — one delta drives both axes so width and height always
-    // move together, instead of dragging into an arbitrary rectangle.
     const delta = Math.max(e.clientX - r.startX, e.clientY - r.startY);
     setSize({
       width: Math.min(r.maxWidth, Math.max(MIN_BOX_WIDTH, r.startWidth + delta)),
@@ -144,9 +129,6 @@ function useResizableBox(boxRef: RefObject<HTMLDivElement | null>) {
   return { size, resetSize, resizeHandleProps: { onPointerDown, onPointerMove, onPointerUp } };
 }
 
-// Hide the box behind a small chat-launcher-style bubble; hovering the
-// bubble previews the closed input via CSS (group-hover), clicking it pins
-// the box back open — the hover preview alone wouldn't work on touch.
 function useMinimizable() {
   const [minimized, setMinimized] = useState(false);
   return { minimized, hide: () => setMinimized(true), show: () => setMinimized(false) };

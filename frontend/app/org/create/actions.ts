@@ -72,11 +72,6 @@ export async function createOrgAction(
   const accessToken = store.get("access_token")?.value ?? "";
   const csrfToken = store.get("csrf_token")?.value ?? "";
 
-  // authFetchWithCookies instead of apiAction: needs the raw Response for
-  // the 409 slug-taken status check below AND for forwardSetCookies() (org
-  // creation switches the caller's active org, which re-issues
-  // access_token) — apiAction only returns {ok, data, error} and never
-  // captures Set-Cookie.
   let response: Response;
   let body: unknown;
   try {

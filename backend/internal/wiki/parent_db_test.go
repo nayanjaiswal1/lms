@@ -10,8 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestCheckNewParent: a page may only be nested under another page of its own
-// space that is neither itself nor one of its descendants.
 func TestCheckNewParent(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)

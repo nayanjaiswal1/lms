@@ -15,7 +15,6 @@ import type { OnboardingStep } from "@/lib/workspace/types";
 interface OnboardingChecklistProps {
   workspaceId: string;
   steps: OnboardingStep[];
-  /** member+ can check off their own steps; viewers are read-only. */
   canComplete: boolean;
   canManage: boolean;
 }

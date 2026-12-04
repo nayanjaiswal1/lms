@@ -17,23 +17,6 @@ import (
 	"github.com/mindforge/backend/internal/pricing"
 )
 
-// alwaysOrgEnabled lists every feature key a platform admin can toggle on/off
-// per org via org_feature_flags (Service.SetOrgFeatureFlag). A key with no
-// row in org_feature_flags for a given org defaults to enabled — every org
-// behaves exactly as before an admin ever touches this table. The keys in
-// entitlements.OrgGateKeys/IndividualGateKeys are the exception: their
-// default now comes from the account's pricing tier (see Resolve), and
-// org_feature_flags/user_feature_flags still override that default exactly
-// as before.
-//
-// ai_connector and session_booking are deliberately absent: they keep their
-// own dedicated org_settings columns (see OrgAIConnectorEnabled/
-// OrgSessionBookingEnabled) because "enabled" there lives alongside other
-// policy fields in the same settings blob — folding just the flag into this
-// generic table would fork that state into two sources of truth. social_auth,
-// magic_link, ai_features, quizzes, payments, anonymous_tests, multi_org,
-// profile, and batch_chat are also absent: Resolve never gates on them today,
-// so there is nothing for a toggle to control yet.
 var alwaysOrgEnabled = []string{
 	"what_now",
 	"revision_digest",
@@ -57,17 +40,10 @@ var alwaysOrgEnabled = []string{
 	"captures",
 }
 
-// defaultOffKeys are the alwaysOrgEnabled keys that start disabled: an org has them only after a platform admin
-// turns them on (an org_feature_flags row with enabled = true).
 var defaultOffKeys = []string{"path_list_view", "wiki", "knowledge_memory"}
 
-// defaultEnabled is a key's state for an org with no override row.
 func defaultEnabled(key string) bool { return !slices.Contains(defaultOffKeys, key) }
 
-// alwaysEntitled is alwaysOrgEnabled minus "what_now" and "revision_digest":
-// once an org has one of these on, every member is entitled by default (no
-// plan/add-on to gate behind), unless an org admin explicitly revokes it for
-// that member via user_feature_flags (Service.SetUserFeatureFlag).
 var alwaysEntitled = []string{
 	"assessments",
 	"courses",
@@ -91,13 +67,6 @@ var alwaysEntitled = []string{
 	"captures",
 }
 
-// userToggleable is alwaysEntitled minus "ai_connector" and "session_booking"
-// — the set of feature keys an org admin can grant/revoke per member via
-// user_feature_flags. ai_connector/session_booking stay org-gated-only by
-// design (see their doc comments in repo.go): what a member may do with them
-// is bounded by other domain-specific limits, not a per-user entitlement, so
-// exposing a redundant per-user toggle here would just be a second, weaker
-// copy of a limit already enforced elsewhere.
 var userToggleable = []string{
 	"assessments",
 	"courses",
@@ -117,8 +86,6 @@ var userToggleable = []string{
 	"captures",
 }
 
-// orgDefault is key's org-wide state with no override: the org's tier for
-// OrgGateKeys (gates is empty for individual accounts), else the code default.
 func orgDefault(key string, gates ent.GateMap) bool {
 	if slices.Contains(ent.OrgGateKeys, key) {
 		if v, ok := gates[key]; ok {
@@ -128,10 +95,6 @@ func orgDefault(key string, gates ent.GateMap) bool {
 	return defaultEnabled(key)
 }
 
-// orgEnabled is one key for one viewer: the org override over fallback. A key in
-// a feature group (preview, see Repo.PreviewKeys) is off for non-members
-// whatever the override says; for members it defaults to on, and an org
-// override can still turn it off.
 func orgEnabled(key string, fallback bool, overrides, preview map[string]bool) bool {
 	if member, inPreview := preview[key]; inPreview {
 		if !member {
@@ -145,7 +108,6 @@ func orgEnabled(key string, fallback bool, overrides, preview map[string]bool) b
 	return fallback
 }
 
-// Sentinel errors returned by the admin-facing Set/List methods below.
 var (
 	ErrUnknownFeatureKey    = errors.New("features: unknown feature key")
 	ErrFeatureNotOrgEnabled = errors.New("features: org has not enabled this feature")
@@ -155,7 +117,7 @@ var (
 
 const (
 	configCachePrefix = "features:config:"
-	// configCacheTTL only bounds memory: invalidation is by version (see Resolve).
+
 	configCacheTTL = 30 * time.Minute
 )
 
@@ -165,16 +127,10 @@ type Service struct {
 	rdb          *redis.Client
 }
 
-// NewService builds the features service; rdb caches resolved configs (see Resolve).
 func NewService(repo *Repo, entitlementsSvc *ent.Service, rdb *redis.Client) *Service {
 	return &Service{repo: repo, entitlements: entitlementsSvc, rdb: rdb}
 }
 
-// Resolve returns the user's feature config (see resolve), cached in Redis
-// under the global/org/user versions the feature_config_versions triggers
-// bump on every write to an input table: a changed input moves the key, so a
-// cached config is never served stale. Redis being unreachable only costs the
-// cache — the config is then resolved from the database.
 func (s *Service) Resolve(ctx context.Context, userID, orgID string) (FeatureConfig, error) {
 	v, err := s.repo.ConfigVersions(ctx, userID, orgID)
 	if err != nil {
@@ -201,20 +157,7 @@ func (s *Service) Resolve(ctx context.Context, userID, orgID string) (FeatureCon
 	return cfg, nil
 }
 
-// resolve builds the full feature config for a user. Every key in
-// alwaysOrgEnabled/alwaysEntitled defaults to on, same as before
-// org_feature_flags/user_feature_flags existed, EXCEPT the keys in
-// entitlements.OrgGateKeys/IndividualGateKeys — those default to whatever
-// the account's pricing tier says (see entitlements.Service.ResolveAccount
-// for the individual-vs-org axis split), with org_feature_flags/
-// user_feature_flags still able to override that default same as always. An
-// explicit override row flips the default for one org or one member.
-// what_now/revision_digest also stay on the permission-grant mechanism
-// (GrantedFeatureKeys) for entitlement, gated additionally by the org-level
-// toggle so a platform admin can still kill either org-wide.
 func (s *Service) resolve(ctx context.Context, userID, orgID string) (FeatureConfig, error) {
-	// The reads are independent, so they run concurrently — sequentially
-	// they dominated /api/me/features (hit by every page render via bootstrap).
 	var (
 		granted          []string
 		orgOverrides     map[string]bool
@@ -276,7 +219,7 @@ func (s *Service) resolve(ctx context.Context, userID, orgID string) (FeatureCon
 			continue
 		}
 		enabled := true
-		// A preview member gets the feature whatever their tier says.
+
 		tierGated := !preview[key] && audience == pricing.AudienceIndividual && slices.Contains(ent.IndividualGateKeys, key)
 		if tierGated {
 			enabled = gates.Enabled(key)
@@ -316,8 +259,6 @@ func (s *Service) resolve(ctx context.Context, userID, orgID string) (FeatureCon
 	}, nil
 }
 
-// ListOrgFeatureFlags returns the resolved state of every org-toggleable
-// feature for orgID, for the platform admin's per-org feature-flags page.
 func (s *Service) ListOrgFeatureFlags(ctx context.Context, orgID string) ([]OrgFeatureFlag, error) {
 	if err := s.repo.requireOrg(ctx, orgID); err != nil {
 		return nil, err
@@ -344,8 +285,6 @@ func (s *Service) ListOrgFeatureFlags(ctx context.Context, orgID string) ([]OrgF
 	return flags, nil
 }
 
-// SetOrgFeatureFlag records a platform admin's on/off decision for
-// featureKey within orgID, with a platform audit row.
 func (s *Service) SetOrgFeatureFlag(ctx context.Context, orgID, featureKey string, enabled bool, updatedBy string) error {
 	if !slices.Contains(alwaysOrgEnabled, featureKey) {
 		return ErrUnknownFeatureKey
@@ -356,7 +295,6 @@ func (s *Service) SetOrgFeatureFlag(ctx context.Context, orgID, featureKey strin
 	return s.repo.SetOrgFeatureFlag(ctx, orgID, featureKey, enabled, updatedBy)
 }
 
-// ClearOrgFeatureFlag reverts featureKey to its default for orgID, with a platform audit row.
 func (s *Service) ClearOrgFeatureFlag(ctx context.Context, orgID, featureKey, actorID string) error {
 	if !slices.Contains(alwaysOrgEnabled, featureKey) {
 		return ErrUnknownFeatureKey
@@ -367,10 +305,6 @@ func (s *Service) ClearOrgFeatureFlag(ctx context.Context, orgID, featureKey, ac
 	return s.repo.ClearOrgFeatureFlag(ctx, orgID, featureKey, actorID)
 }
 
-// ListUserFeatureFlags returns the resolved state of every user-toggleable
-// feature the org currently has enabled, for one member — for the org
-// admin's per-user feature-flags dialog. Features the org itself doesn't
-// have are omitted entirely: there is nothing for the org admin to grant.
 func (s *Service) ListUserFeatureFlags(ctx context.Context, orgID, userID string) ([]UserFeatureFlag, error) {
 	isMember, err := s.repo.IsActiveOrgMember(ctx, orgID, userID)
 	if err != nil {
@@ -408,10 +342,6 @@ func (s *Service) ListUserFeatureFlags(ctx context.Context, orgID, userID string
 	return flags, nil
 }
 
-// SetUserFeatureFlag records an org admin's on/off decision for featureKey
-// for one member. Rejects keys the org hasn't enabled — granting a feature
-// the org itself doesn't have would create a dangling override that never
-// takes effect and is confusing to audit later.
 func (s *Service) SetUserFeatureFlag(ctx context.Context, orgID, userID, featureKey string, enabled bool, updatedBy string) error {
 	if !slices.Contains(userToggleable, featureKey) {
 		return ErrUnknownFeatureKey
@@ -439,8 +369,6 @@ func (s *Service) SetUserFeatureFlag(ctx context.Context, orgID, userID, feature
 	return s.repo.SetUserFeatureFlag(ctx, orgID, userID, featureKey, enabled, updatedBy)
 }
 
-// ClearUserFeatureFlag reverts featureKey back to the org's default
-// entitlement for one member.
 func (s *Service) ClearUserFeatureFlag(ctx context.Context, orgID, userID, featureKey string) error {
 	if !slices.Contains(userToggleable, featureKey) {
 		return ErrUnknownFeatureKey

@@ -9,13 +9,8 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// resolveFunc is Service.Resolve's shape, so the gate can be tested without a DB.
 type resolveFunc func(ctx context.Context, userID, orgID string) (FeatureConfig, error)
 
-// RequireFeature rejects the request with 403 unless the caller is entitled to
-// key. Mount it on a route group after auth middleware so a feature that is
-// hidden or locked in the UI cannot be reached by calling the API directly.
-// Resolve serves the config from cache, so a gated route costs one version read.
 func (s *Service) RequireFeature(key string) func(http.Handler) http.Handler {
 	return requireFeature(s.Resolve, key)
 }

@@ -51,29 +51,8 @@ import { useTerminology } from "@/lib/terminology-context";
 import { useFeatureFlags } from "@/lib/feature-context";
 import { type Terminology } from "@/lib/terminology";
 
-// ─────────────────────────────────────────────
-// Nav item shape
-// `feature`          — if present, item is wrapped in <AccessGate> automatically.
-// `requiredPermission` — RBAC permission code(s); item hidden unless the user
-//                       holds it. An array is an any-of check (e.g. a hub
-//                       entry that should show if the user can reach any one
-//                       of the pages it links to).
-// `hideForPermission`  — inverse of the above; item hidden if user holds it (or,
-//                       for an array, ANY of them) — e.g. the learner-facing
-//                       mentor directory is hidden from instructors, mentors
-//                       and admins, who have their own mentoring surfaces.
-// `hub`              — entry point to a hub page: visible only if at least one
-//                       of the hub's own items is visible to the user.
-// `coveredBy`        — hidden while that item is listed, because its page links to this one.
-// `mode`             — how to gate: badge (show with badge), hide (remove entirely).
-// `hideFromBottomNav` — item stays in the sidebar/drawer but never occupies
-//                       one of the 4 mobile bottom-nav slots (e.g. Help &
-//                       Support — reachable via the Menu drawer instead).
-// ─────────────────────────────────────────────
-
 interface NavItem {
   label:               string;
-  /** One line shown under the title in the top-bar menus. */
   description?:        string;
   href:                string;
   icon:                LucideIcon;
@@ -85,16 +64,13 @@ interface NavItem {
   mode?:               "badge" | "hide";
   exact?:              boolean;
   hideFromBottomNav?:  boolean;
+  publicReason?:       string;
 }
 
 export interface NavGroup {
   label?: string;
   items:  NavItem[];
 }
-
-// ─────────────────────────────────────────────
-// SETTINGS SIDEBAR
-// ─────────────────────────────────────────────
 
 export const SETTINGS_NAV: NavGroup[] = [
   {
@@ -105,28 +81,18 @@ export const SETTINGS_NAV: NavGroup[] = [
       { label: "Security",     href: ROUTES.SETTINGS_SECURITY,     icon: Shield, exact: true },
       { label: "Privacy",      href: ROUTES.SETTINGS_PRIVACY,      icon: Lock,   exact: true },
       { label: "Integrations", href: ROUTES.SETTINGS_INTEGRATIONS, icon: Bot,    exact: true },
-      // public: every signed-in user sees their own plan, entitlements and usage.
-      { label: "Billing",      href: ROUTES.BILLING,               icon: CreditCard, exact: true },
+      { label: "Billing",      href: ROUTES.BILLING,               icon: CreditCard, exact: true, publicReason: "every signed-in user sees their own plan, entitlements and usage" },
     ],
   },
 ];
 
-// ─────────────────────────────────────────────
-// ALL NAV ITEMS — permission-keyed catalogue
-//
-// The sidebar renders items from this map filtered by the current user's
-// effective RBAC permissions. No role names ever appear here.
-// The backend returns permission codes; the frontend renders only items
-// whose requiredPermission is in that set.
-// ─────────────────────────────────────────────
-
 export const ALL_NAV_ITEMS: Record<string, NavItem> = {
-  // public: every signed-in user lands here; it only shows what they can access.
   dashboard: {
     label: "Dashboard",
     href:  ROUTES.DASHBOARD,
     icon:  LayoutDashboard,
     exact: true,
+    publicReason: "every signed-in user lands here; it only shows what they can access",
   },
   courses: {
     label:               "Courses",
@@ -168,21 +134,19 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     href:               ROUTES.MENTORS,
     icon:               UserCheck,
     requiredPermission: PERMISSIONS.MENTORING.CHAT,
-    // Learner directory only: instructors, mentors and admins have their own
-    // mentoring surfaces.
     hideForPermission:  [
       PERMISSIONS.MENTORING.VIEW_TICKETS,
       PERMISSIONS.MENTORING.MANAGE_BATCHES,
       PERMISSIONS.ADMIN.MANAGE_ROLES,
     ],
   },
-  // public: every signed-in user can raise a ticket.
   support: {
     label:  "Help & Support",
     href:   ROUTES.SUPPORT,
     icon:   LifeBuoy,
     hideFromBottomNav: true,
     exact: true,
+    publicReason: "every signed-in user can raise a ticket",
   },
   learn_hub: {
     label: "Learn",
@@ -296,14 +260,9 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:                MessageSquare,
     feature:             FEATURES.INTERVIEW_EXP,
     requiredPermission:  PERMISSIONS.CONTENT.INTERVIEW_EXP,
-    // Reached through the Interview hub's Experiences tab for anyone who has that hub.
     coveredBy:           () => ALL_NAV_ITEMS.interview_prep,
     mode:                "badge",
   },
-  // system_design / interview_board / load_test nav items removed: those
-  // routes (/design, /interview, /load-test) have no page.tsx yet. Re-add
-  // once each ships. FEATURES.SYSTEM_DESIGN etc. stay defined — still used
-  // by the in-course design canvas (components/courses/design-canvas.tsx).
   instructor_assessments: {
     label:               "Assessments",
     description:         "Author and grade assessments",
@@ -322,9 +281,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     requiredPermission:  PERMISSIONS.ASSESSMENTS.MANAGE_QUESTIONS,
     mode:                "badge",
   },
-  // One entry for the whole Groups area (rosters, courses, assessments,
-  // projects). Mentors reach the same page as managers, scoped to the groups
-  // they mentor; the Projects half is a switcher inside the area, not a nav item.
   groups: {
     label:               "Groups",
     description:         "Rosters, courses and projects",
@@ -332,9 +288,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:                FolderTree,
     requiredPermission:  [PERMISSIONS.GROUPS.MANAGE, PERMISSIONS.MENTORING.MANAGE_BATCHES],
   },
-  // Gated on projects.view, not projects.create: creating a workspace needs
-  // create, but anyone who can view can be invited into someone else's
-  // workspace — the create button on /workspaces is what's gated on create.
   workspaces: {
     label:              "Workspaces",
     description:         "Boards and lists for your projects",
@@ -342,8 +295,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:               Briefcase,
     requiredPermission: PERMISSIONS.PROJECTS.VIEW,
   },
-  // One inbox for mentorship questions and support tickets; /tickets shows
-  // the kinds the viewer's permissions allow.
   tickets: {
     label:               "Tickets",
     description:         "Support and mentorship requests",
@@ -440,20 +391,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
 };
 
-// ─────────────────────────────────────────────
-// VISIBLE NAV GROUPS — shared filtering logic.
-//
-// Used by the desktop sidebar, the mobile drawer/bottom-nav and both hub pages
-// so permission filtering lives in exactly one place.
-// ─────────────────────────────────────────────
-
-// Nav items whose label carries the word "Group"/"Groups" — the org-flavored
-// noun (Class/Cohort/Team depending on org type). A word-boundary replace
-// (not a full label swap) so prefixed labels like "My Groups" keep their
-// "My " and become "My Classes". Scoped to the groups item only:
-// the separate 1:1 mentoring-ticket system (ROUTES.MENTORS directory, and the
-// per-ticket chat reached from a mentor's profile) is a distinct support
-// feature, not the class-teacher concept, so it keeps its own wording.
 const BATCH_LABEL_HREFS = new Set<string>([ROUTES.GROUPS]);
 
 function applyTerminology(label: string, t: Terminology): string {
@@ -462,7 +399,6 @@ function applyTerminology(label: string, t: Terminology): string {
 
 type FeatureFlags = ReturnType<typeof useFeatureFlags>;
 
-// Same outcome as requireAccess on the page: an item stays only if its page opens, or offers an unlock.
 function isFeatureListed({ feature, mode }: NavItem, flags: FeatureFlags): boolean {
   if (!feature) return true;
   if (!flags.orgFeatures.has(feature)) return false;
@@ -473,7 +409,6 @@ function isListed(item: NavItem, perms: ReadonlySet<string>, flags?: FeatureFlag
   return isPermitted(item, perms) && (!flags || isFeatureListed(item, flags));
 }
 
-// Pure: permission + feature + hub + terminology filtering, then drops empty groups.
 export function filterNavGroups(
   groups: NavGroup[],
   perms: ReadonlySet<string>,
@@ -493,9 +428,6 @@ export function filterNavGroups(
     .filter((group) => group.items.length > 0);
 }
 
-// Platform groups (owner: all, staff: non-owner-only) sit on a separate axis
-// from org RBAC, so they are appended after filtering. Used by the sidebar,
-// mobile nav and tests.
 export function withPlatformGroups(
   groups: NavGroup[],
   user: { platform_role?: string | null } | null | undefined,
@@ -507,9 +439,6 @@ export function useVisibleNavGroups(groups: NavGroup[] = MAIN_NAV_GROUPS): NavGr
   return filterNavGroups(groups, usePermissions(), useTerminology(), useFeatureFlags());
 }
 
-// Every nav destination the user can reach (sidebar + both hubs), first label
-// per href wins. Used for breadcrumbs and page search so hub-only pages
-// (Revision, Journal, Question Bank, ...) resolve like sidebar ones.
 const ALL_GROUPS = () => [MAIN_NAV_GROUPS, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS].flat();
 
 export function useAllVisibleNavItems(): NavItem[] {
@@ -517,14 +446,6 @@ export function useAllVisibleNavItems(): NavItem[] {
   const seen = new Set<string>();
   return visible.flatMap((g) => g.items).filter((i) => !seen.has(i.href) && seen.add(i.href));
 }
-
-// ─────────────────────────────────────────────
-// LEARN HUB — every content-type destination (courses, assessments, practice,
-// wiki, ...) lives behind one sidebar
-// entry (ALL_NAV_ITEMS.learn_hub → /learn) instead of each having its own
-// permanent slot. Rendered as cards on that page via useVisibleNavGroups
-// (frontend/app/(app)/learn/page.tsx), so it's gated exactly like the sidebar.
-// ─────────────────────────────────────────────
 
 export const LEARN_HUB_GROUPS: NavGroup[] = [
   {
@@ -554,17 +475,7 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.workspaces,
     ],
   },
-  // "Tools" group (System Design, Interview Board, Load Test) removed: those
-  // routes have no page.tsx yet, so the cards 404'd. Re-add once each ships.
 ];
-
-// ─────────────────────────────────────────────
-// TEACH HUB — course/lab/assessment authoring, question bank, mentoring and
-// delivery for the /teach page, reached via the "Instructor" sidebar entry
-// (ALL_NAV_ITEMS.teach_hub). Groups is also a direct sidebar
-// link — a roster tool used constantly. Rendered as cards on /teach via
-// useVisibleNavGroups (frontend/app/(app)/teach/page.tsx).
-// ─────────────────────────────────────────────
 
 export const TEACHING_HUB_GROUPS: NavGroup[] = [
   {

@@ -48,13 +48,9 @@ function toFormValues(entry: WhatsNewEntry): FormData {
 }
 
 interface EntryFormDialogProps {
-  // Omit for the "New entry" trigger; pass the row to edit in place.
   entry?: WhatsNewEntry;
 }
 
-// One dialog handles both create and edit — the only difference is which
-// action fires and what the form starts prefilled with. Open state lives in
-// the URL (?entry=new or ?entry=<id>), mirroring EditPricingTierDialog.
 export function EntryFormDialog({ entry }: EntryFormDialogProps) {
   const openKey = entry?.id ?? "new";
   const [openId, setOpenId] = useQueryState("entry", parseAsString);

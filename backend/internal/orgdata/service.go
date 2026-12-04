@@ -1,7 +1,3 @@
-// Package orgdata lets an org owner take the organisation's data with them
-// (a zip of CSV/JSON built by a background job, behind an expiring download)
-// and set how long activity and attempt-event history is kept. Every query is
-// scoped to one org id.
 package orgdata
 
 import (
@@ -21,15 +17,11 @@ import (
 )
 
 const (
-	// HandlerExport builds one org's export zip; HandlerHousekeeping expires old
-	// exports and applies every org's retention setting.
 	HandlerExport       = "org.data_export"
 	HandlerHousekeeping = "org.data_housekeeping"
 
-	// DownloadTTL is how long a finished export stays downloadable.
 	DownloadTTL = 72 * time.Hour
 
-	// MinRetentionDays and MaxRetentionDays mirror the org_retention check.
 	MinRetentionDays = 30
 	MaxRetentionDays = 3650
 
@@ -43,21 +35,18 @@ const (
 	exportStatusFailed  = "failed"
 	exportStatusExpired = "expired"
 
-	// exportJobTimeoutMS bounds one build; a big org's tables stream through a temp file.
 	exportJobTimeoutMS = 30 * 60 * 1000
 	listLimit          = 20
 )
 
 var (
-	// ErrExportInProgress means the org already has a queued or running export.
 	ErrExportInProgress = errors.New("an export is already in progress")
-	// ErrExportNotFound covers a missing export, another org's export, and one that is not downloadable.
+
 	ErrExportNotFound = errors.New("export not found")
-	// ErrInvalidRetention means history_days is outside the allowed range.
+
 	ErrInvalidRetention = fmt.Errorf("history_days must be between %d and %d", MinRetentionDays, MaxRetentionDays)
 )
 
-// Export is one export as shown to the owner.
 type Export struct {
 	ID          string     `json:"id"`
 	Status      string     `json:"status"`
@@ -65,18 +54,16 @@ type Export struct {
 	CreatedAt   time.Time  `json:"created_at"`
 	CompletedAt *time.Time `json:"completed_at"`
 	ExpiresAt   *time.Time `json:"expires_at"`
-	// RequestedByName is empty when the requesting account has since been deleted.
+
 	RequestedByName string `json:"requested_by_name"`
-	// Downloadable is true while the file exists and its link has not expired.
+
 	Downloadable bool `json:"downloadable"`
 }
 
-// Retention is an org's history retention setting; a nil HistoryDays keeps everything.
 type Retention struct {
 	HistoryDays *int `json:"history_days"`
 }
 
-// Validate checks the days are within the allowed range.
 func (r Retention) Validate() error {
 	if r.HistoryDays != nil && (*r.HistoryDays < MinRetentionDays || *r.HistoryDays > MaxRetentionDays) {
 		return ErrInvalidRetention
@@ -84,7 +71,6 @@ func (r Retention) Validate() error {
 	return nil
 }
 
-// Service owns export requests, downloads and the retention setting.
 type Service struct {
 	pool     *pgxpool.Pool
 	store    storage.PrivateStore
@@ -93,7 +79,6 @@ type Service struct {
 	now      func() time.Time
 }
 
-// NewService builds the service.
 func NewService(pool *pgxpool.Pool, store storage.PrivateStore, registry *jobs.Registry) *Service {
 	return &Service{pool: pool, store: store, registry: registry, audit: authz.NewAuditRepo(pool), now: time.Now}
 }
@@ -103,8 +88,6 @@ type exportPayload struct {
 	OrgID    string `json:"org_id"`
 }
 
-// Request records an export for orgID and queues the job that builds it. It
-// returns ErrExportInProgress while another is queued or running.
 func (s *Service) Request(ctx context.Context, orgID, userID string) (Export, error) {
 	var e Export
 	err := s.pool.QueryRow(ctx,
@@ -119,7 +102,6 @@ func (s *Service) Request(ctx context.Context, orgID, userID string) (Export, er
 		return Export{}, fmt.Errorf("orgdata: record export: %w", err)
 	}
 
-	// The request is part of the audit trail: if it cannot be recorded, withdraw it.
 	if err := s.audit.Write(ctx, orgID, userID, auditExportRequested, "org_data_export", e.ID, nil); err != nil {
 		s.discard(ctx, e.ID)
 		return Export{}, fmt.Errorf("orgdata: audit export request: %w", err)
@@ -141,14 +123,12 @@ func (s *Service) Request(ctx context.Context, orgID, userID string) (Export, er
 	return e, nil
 }
 
-// discard marks a request that could not be queued as failed so it stops blocking the org.
 func (s *Service) discard(ctx context.Context, id string) {
 	_, _ = s.pool.Exec(context.WithoutCancel(ctx),
 		`UPDATE org_data_exports SET status = 'failed', error = 'could not be queued', completed_at = now()
 		 WHERE id = $1 AND status = 'queued'`, id)
 }
 
-// List returns the org's most recent exports, newest first.
 func (s *Service) List(ctx context.Context, orgID string) ([]Export, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT e.id, e.status, e.size_bytes, e.created_at, e.completed_at, e.expires_at, COALESCE(u.name, ''),
@@ -170,8 +150,6 @@ func (s *Service) List(ctx context.Context, orgID string) ([]Export, error) {
 	return out, rows.Err()
 }
 
-// Download returns the zip of a ready, unexpired export of orgID and records
-// the download in the audit log.
 func (s *Service) Download(ctx context.Context, orgID, userID, exportID string) ([]byte, error) {
 	var key string
 	err := s.pool.QueryRow(ctx,
@@ -184,7 +162,7 @@ func (s *Service) Download(ctx context.Context, orgID, userID, exportID string) 
 	if err != nil {
 		return nil, fmt.Errorf("orgdata: find export: %w", err)
 	}
-	// The download is audited before any bytes leave.
+
 	if err := s.audit.Write(ctx, orgID, userID, auditExportDownloaded, "org_data_export", exportID, nil); err != nil {
 		return nil, fmt.Errorf("orgdata: audit export download: %w", err)
 	}
@@ -195,7 +173,6 @@ func (s *Service) Download(ctx context.Context, orgID, userID, exportID string) 
 	return data, nil
 }
 
-// Retention returns the org's retention setting.
 func (s *Service) Retention(ctx context.Context, orgID string) (Retention, error) {
 	var r Retention
 	err := s.pool.QueryRow(ctx, `SELECT history_days FROM org_retention WHERE org_id = $1`, orgID).Scan(&r.HistoryDays)
@@ -208,7 +185,6 @@ func (s *Service) Retention(ctx context.Context, orgID string) (Retention, error
 	return r, nil
 }
 
-// SetRetention saves the setting and audit-logs the change, in one transaction.
 func (s *Service) SetRetention(ctx context.Context, orgID, userID string, next Retention) error {
 	if err := next.Validate(); err != nil {
 		return err
@@ -244,7 +220,6 @@ func (s *Service) SetRetention(ctx context.Context, orgID, userID string, next R
 
 func intPtr(n int) *int { return &n }
 
-// jsonOf renders v for a jsonb audit column; the types passed here always marshal.
 func jsonOf(v any) string {
 	b, err := json.Marshal(v)
 	if err != nil {

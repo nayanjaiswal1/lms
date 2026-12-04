@@ -14,19 +14,14 @@ import (
 	"github.com/mindforge/backend/internal/platformaudit"
 )
 
-// Repo is the lab-authoring persistence layer (lab_blocks, lab_block_versions,
-// lab_recipes, lab_ai_drafts). Every query that returns block or recipe data
-// takes the caller's orgID and scopes by it: platform blocks (org_id NULL) are
-// visible to everyone, org blocks and recipes only to their org.
 type Repo struct{ pool *pgxpool.Pool }
 
-// NewRepo returns a Repo over pool.
 func NewRepo(pool *pgxpool.Pool) *Repo { return &Repo{pool: pool} }
 
 const (
 	pgUniqueViolation     = "23505"
 	pgForeignKeyViolation = "23503"
-	// semverOrder sorts a lab_block_versions row by its semantic version.
+
 	semverOrder = `string_to_array(v.version, '.')::int[]`
 )
 
@@ -38,9 +33,6 @@ func pgCode(err error) (code, constraint string) {
 	return "", ""
 }
 
-// ─── blocks ─────────────────────────────────────────────────────────────────
-
-// BlockSummary is one library row: a block and its newest non-yanked version.
 type BlockSummary struct {
 	ID              string   `json:"id"`
 	OrgID           *string  `json:"org_id"`
@@ -54,19 +46,15 @@ type BlockSummary struct {
 	Category        string   `json:"category"`
 	Difficulty      string   `json:"difficulty"`
 	Skills          []string `json:"skills"`
-	// OrgOwned is true for blocks the caller's org authored (editable text
-	// blocks); false for platform-shipped blocks.
+
 	OrgOwned bool `json:"org_owned"`
 }
 
-// BlockFilter narrows ListBlocks.
 type BlockFilter struct {
 	Kind, Stack, Category string
 	Limit, Offset         int
 }
 
-// ListBlocks lists the blocks visible to orgID, each with its newest
-// non-yanked version (blocks whose every version is yanked are omitted).
 func (r *Repo) ListBlocks(ctx context.Context, orgID string, f BlockFilter) ([]BlockSummary, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT b.id, b.org_id, b.block_key, b.kind, b.stack, v.id, v.version,
@@ -107,7 +95,6 @@ func (r *Repo) ListBlocks(ctx context.Context, orgID string, f BlockFilter) ([]B
 	return out, rows.Err()
 }
 
-// BlockVersionInfo is one version row in a block's detail view.
 type BlockVersionInfo struct {
 	ID          string          `json:"id"`
 	Version     string          `json:"version"`
@@ -118,13 +105,11 @@ type BlockVersionInfo struct {
 	YankedAt    *time.Time      `json:"yanked_at"`
 	YankedWhy   *string         `json:"yanked_reason"`
 	CreatedAt   time.Time       `json:"created_at"`
-	// RecipeCount is how many of the caller's org's recipes pin this
-	// version; LabCount how many published labs were built from it.
+
 	RecipeCount int `json:"recipe_count"`
 	LabCount    int `json:"lab_count"`
 }
 
-// BlockDetail is a block with its full version history, newest first.
 type BlockDetail struct {
 	ID       string             `json:"id"`
 	OrgID    *string            `json:"org_id"`
@@ -135,8 +120,6 @@ type BlockDetail struct {
 	Versions []BlockVersionInfo `json:"versions"`
 }
 
-// GetBlock returns a block visible to orgID with all of its versions, or
-// ErrBlockNotFound.
 func (r *Repo) GetBlock(ctx context.Context, orgID, blockID string) (*BlockDetail, error) {
 	var d BlockDetail
 	err := r.pool.QueryRow(ctx, `
@@ -176,9 +159,6 @@ func (r *Repo) GetBlock(ctx context.Context, orgID, blockID string) (*BlockDetai
 	return &d, rows.Err()
 }
 
-// ResolveVersions loads block versions by id as ResolvedBlock templates,
-// restricted to blocks visible to orgID (platform + own org). Ids that do not
-// exist or belong to another org are simply absent from the result.
 func (r *Repo) ResolveVersions(ctx context.Context, orgID string, ids []string) (map[string]*labblock.ResolvedBlock, error) {
 	out := map[string]*labblock.ResolvedBlock{}
 	if len(ids) == 0 {
@@ -209,7 +189,6 @@ func (r *Repo) ResolveVersions(ctx context.Context, orgID string, ids []string) 
 	return out, rows.Err()
 }
 
-// VersionRef is a lightweight (version id, semver, changelog) tuple.
 type VersionRef struct {
 	ID        string
 	BlockID   string
@@ -217,7 +196,6 @@ type VersionRef struct {
 	Changelog string
 }
 
-// LiveVersions returns every non-yanked version of the given blocks.
 func (r *Repo) LiveVersions(ctx context.Context, blockIDs []string) ([]VersionRef, error) {
 	if len(blockIDs) == 0 {
 		return nil, nil
@@ -241,8 +219,6 @@ func (r *Repo) LiveVersions(ctx context.Context, blockIDs []string) ([]VersionRe
 	return out, rows.Err()
 }
 
-// CreateTextBlock inserts an org-owned block and its first version in one
-// transaction. Returns ErrBlockKeyTaken if the org already has that key.
 func (r *Repo) CreateTextBlock(ctx context.Context, orgID, userID string, m *labblock.Manifest, changelog string) (blockID, versionID string, err error) {
 	raw, err := m.CanonicalJSON()
 	if err != nil {
@@ -290,10 +266,6 @@ func insertVersion(ctx context.Context, tx pgx.Tx, blockID, userID string, m *la
 	return id, nil
 }
 
-// AddTextVersion appends an immutable version to an org-owned text block.
-// ErrBlockNotFound if the block is not the org's; ErrVersionImmutable if the
-// version string already exists; ErrNoChange if the content equals an
-// existing version.
 func (r *Repo) AddTextVersion(ctx context.Context, orgID, userID, blockID string, m *labblock.Manifest, changelog string) (string, error) {
 	raw, err := m.CanonicalJSON()
 	if err != nil {
@@ -325,8 +297,6 @@ func (r *Repo) AddTextVersion(ctx context.Context, orgID, userID, blockID string
 	return id, nil
 }
 
-// LatestManifest returns the newest version's manifest of an org-owned block
-// (used to default the next version number on edit).
 func (r *Repo) LatestManifest(ctx context.Context, orgID, blockID string) (*labblock.Manifest, error) {
 	var raw []byte
 	err := r.pool.QueryRow(ctx, `
@@ -343,8 +313,6 @@ func (r *Repo) LatestManifest(ctx context.Context, orgID, blockID string) (*labb
 	return labblock.ManifestFromJSON(raw)
 }
 
-// DeleteTextBlock removes an org-owned block and its versions, unless a
-// recipe pins one of its versions or a build used it (ErrBlockInUse).
 func (r *Repo) DeleteTextBlock(ctx context.Context, orgID, blockID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -382,17 +350,12 @@ func (r *Repo) DeleteTextBlock(ctx context.Context, orgID, blockID string) error
 	return tx.Commit(ctx)
 }
 
-// AffectedLab is a published lab built from a given block version.
 type AffectedLab struct {
 	ID    string `json:"id"`
 	OrgID string `json:"org_id"`
 	Title string `json:"title"`
 }
 
-// YankVersion marks a block version yanked (new builds refuse it) and returns
-// the published labs that were built from it. Live labs are never touched.
-// ErrBlockNotFound if the version does not exist; ErrAlreadyYanked if it was
-// yanked before.
 func (r *Repo) YankVersion(ctx context.Context, versionID, reason, actorID string) ([]AffectedLab, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -428,7 +391,6 @@ func (r *Repo) YankVersion(ctx context.Context, versionID, reason, actorID strin
 	return r.AffectedLabs(ctx, versionID)
 }
 
-// AffectedLabs lists the published labs built from a block version (any org).
 func (r *Repo) AffectedLabs(ctx context.Context, versionID string) ([]AffectedLab, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT DISTINCT ld.id, ld.org_id, ld.title
@@ -450,9 +412,6 @@ func (r *Repo) AffectedLabs(ctx context.Context, versionID string) ([]AffectedLa
 	return out, rows.Err()
 }
 
-// ─── recipes ────────────────────────────────────────────────────────────────
-
-// Recipe is a lab_recipes row.
 type Recipe struct {
 	ID              string          `json:"id"`
 	OrgID           string          `json:"org_id"`
@@ -463,22 +422,17 @@ type Recipe struct {
 	Revision        int             `json:"revision"`
 	LabID           *string         `json:"lab_id"`
 	TargetPlacement json.RawMessage `json:"target_placement"`
-	// IsPlatform marks a recipe shipped as course content: CI verifies it and
-	// deploys import it (labbuild.ImportLabset); it is never built in the app.
+
 	IsPlatform bool      `json:"is_platform"`
 	CreatedAt  time.Time `json:"created_at"`
 	UpdatedAt  time.Time `json:"updated_at"`
-	// LatestBuild is the recipe's newest build (any hash); set by the list and
-	// detail reads only.
+
 	LatestBuild *BuildRef `json:"latest_build,omitempty"`
-	// UpdatesAvailable counts pinned blocks with a newer (or, when yanked, a
-	// replacement) version; YankedBlocks counts pinned yanked versions. Set by
-	// Service.ListRecipes and GetRecipeView.
+
 	UpdatesAvailable int `json:"updates_available"`
 	YankedBlocks     int `json:"yanked_blocks"`
 }
 
-// BuildRef is a build's identity and status, for recipe lists and the wizard.
 type BuildRef struct {
 	ID         string     `json:"id"`
 	Status     string     `json:"status"`
@@ -505,7 +459,6 @@ func scanRecipe(row pgx.Row) (*Recipe, error) {
 	return &rc, nil
 }
 
-// CreateRecipe inserts a recipe.
 func (r *Repo) CreateRecipe(ctx context.Context, orgID, ownerID, labKind, title string, spec labblock.Spec, placement json.RawMessage) (*Recipe, error) {
 	raw, err := json.Marshal(spec)
 	if err != nil {
@@ -528,7 +481,6 @@ func nullJSON(b json.RawMessage) any {
 	return []byte(b)
 }
 
-// GetRecipe returns the org's recipe or ErrRecipeNotFound.
 func (r *Repo) GetRecipe(ctx context.Context, orgID, id string) (*Recipe, error) {
 	rc, err := scanRecipe(r.pool.QueryRow(ctx, `SELECT `+recipeCols+` FROM public.lab_recipes WHERE id = $1 AND org_id = $2`, id, orgID))
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -540,7 +492,6 @@ func (r *Repo) GetRecipe(ctx context.Context, orgID, id string) (*Recipe, error)
 	return rc, nil
 }
 
-// AttachLatestBuilds sets LatestBuild on each recipe (one query).
 func (r *Repo) AttachLatestBuilds(ctx context.Context, recipes []*Recipe) error {
 	if len(recipes) == 0 {
 		return nil
@@ -569,7 +520,6 @@ func (r *Repo) AttachLatestBuilds(ctx context.Context, recipes []*Recipe) error 
 	return rows.Err()
 }
 
-// ListRecipes lists the org's recipes, newest first.
 func (r *Repo) ListRecipes(ctx context.Context, orgID string, limit, offset int) ([]*Recipe, error) {
 	rows, err := r.pool.Query(ctx, `SELECT `+recipeCols+` FROM public.lab_recipes WHERE org_id = $1 ORDER BY updated_at DESC LIMIT $2 OFFSET $3`, orgID, limit, offset)
 	if err != nil {
@@ -587,8 +537,6 @@ func (r *Repo) ListRecipes(ctx context.Context, orgID string, limit, offset int)
 	return out, rows.Err()
 }
 
-// UpdateRecipe replaces title/spec/placement if the stored revision equals
-// expectedRevision, bumping it. ErrRecipeNotFound / ErrRevisionConflict.
 func (r *Repo) UpdateRecipe(ctx context.Context, orgID, id, title string, spec labblock.Spec, placement json.RawMessage, expectedRevision int) (*Recipe, error) {
 	raw, err := json.Marshal(spec)
 	if err != nil {
@@ -611,8 +559,6 @@ func (r *Repo) UpdateRecipe(ctx context.Context, orgID, id, title string, spec l
 	return rc, nil
 }
 
-// DeleteRecipe removes the org's recipe; ErrRecipeInUse when a published lab
-// still hangs off one of its builds.
 func (r *Repo) DeleteRecipe(ctx context.Context, orgID, id string) error {
 	tag, err := r.pool.Exec(ctx, `DELETE FROM public.lab_recipes WHERE id = $1 AND org_id = $2`, id, orgID)
 	if err != nil {
@@ -627,9 +573,6 @@ func (r *Repo) DeleteRecipe(ctx context.Context, orgID, id string) error {
 	return nil
 }
 
-// ─── AI draft cache ─────────────────────────────────────────────────────────
-
-// GetDraft returns the cached draft response for cacheKey, or ("", false).
 func (r *Repo) GetDraft(ctx context.Context, cacheKey string) (string, bool, error) {
 	var resp string
 	err := r.pool.QueryRow(ctx, `SELECT response FROM public.lab_ai_drafts WHERE cache_key = $1`, cacheKey).Scan(&resp)
@@ -642,7 +585,6 @@ func (r *Repo) GetDraft(ctx context.Context, cacheKey string) (string, bool, err
 	return resp, true, nil
 }
 
-// PutDraft stores a draft (first writer wins) and returns the winning response.
 func (r *Repo) PutDraft(ctx context.Context, cacheKey, orgID, kind, prompt, response string, tokens int) (string, error) {
 	if _, err := r.pool.Exec(ctx, `
 		INSERT INTO public.lab_ai_drafts (cache_key, org_id, kind, prompt, response, tokens_used)
@@ -657,11 +599,8 @@ func (r *Repo) PutDraft(ctx context.Context, cacheKey, orgID, kind, prompt, resp
 	return resp, nil
 }
 
-// PayloadRef locates a block version's payload in the private store.
 type PayloadRef struct{ Key, SHA string }
 
-// PayloadRefs returns the payload key and sha256 of each given block version
-// (text-only versions are absent from the result).
 func (r *Repo) PayloadRefs(ctx context.Context, versionIDs []string) (map[string]PayloadRef, error) {
 	out := map[string]PayloadRef{}
 	if len(versionIDs) == 0 {

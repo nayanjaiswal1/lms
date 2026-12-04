@@ -7,7 +7,6 @@ export interface PlanningNavItem {
   icon: LucideIcon;
 }
 
-// Sidebar (lg+) — the Stitch rail, pointed at the pages that exist.
 export const PLANNING_SIDEBAR_NAV: PlanningNavItem[] = [
   { label: "Dashboard", href: ROUTES.GITLAB_PLANNING, icon: LayoutDashboard },
   { label: "Board", href: ROUTES.WORKSPACES_DISCOVER, icon: FolderKanban },
@@ -15,7 +14,6 @@ export const PLANNING_SIDEBAR_NAV: PlanningNavItem[] = [
   { label: "Settings", href: ROUTES.SETTINGS_INTEGRATIONS, icon: Settings },
 ];
 
-// Bottom nav (<lg) — Stitch mobile layout.
 export const PLANNING_BOTTOM_NAV: PlanningNavItem[] = [
   { label: "Home", href: ROUTES.WORKSPACES, icon: House },
   { label: "Matrix", href: ROUTES.GITLAB_PLANNING, icon: LayoutDashboard },

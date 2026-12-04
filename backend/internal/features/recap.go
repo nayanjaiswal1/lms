@@ -11,25 +11,16 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Feature/notification keys behind the enrollment prompt. The nightly recap is
-// a per-user grant (recapFeatureKey); the weekly recap is on for everyone and
-// only needs its opt-out stored (weeklyRecapKey). Each is "answered" once its
-// key exists in user_profiles.notifications, the same keys the send jobs honour.
 const (
 	recapFeatureKey = "revision_digest"
 	weeklyRecapKey  = "weekly_recap"
 )
 
-// RecapAsk says which recap emails the student should be asked about: those
-// they have not answered yet, once they have enrolled in a course or subscribed
-// to a path. The nightly question also needs the org to have the feature on and
-// the student not to hold it already.
 type RecapAsk struct {
 	Nightly bool `json:"ask_nightly"`
 	Weekly  bool `json:"ask_weekly"`
 }
 
-// RecapAsk resolves the prompt for one student.
 func (s *Service) RecapAsk(ctx context.Context, userID, orgID string) (RecapAsk, error) {
 	st, err := s.repo.RecapState(ctx, userID)
 	if err != nil || !st.Enrolled {
@@ -45,9 +36,6 @@ func (s *Service) RecapAsk(ctx context.Context, userID, orgID string) (RecapAsk,
 	}, nil
 }
 
-// SetRecap records the student's answers; a nil field is left untouched.
-// Accepting the nightly recap grants the feature and clears any opt-out;
-// declining stores the opt-out so they are never asked again. One transaction.
 func (s *Service) SetRecap(ctx context.Context, userID, orgID string, nightly, weekly *bool) error {
 	if nightly != nil {
 		cfg, err := s.Resolve(ctx, userID, orgID)
@@ -61,14 +49,12 @@ func (s *Service) SetRecap(ctx context.Context, userID, orgID string, nightly, w
 	return s.repo.SetRecap(ctx, userID, orgID, nightly, weekly)
 }
 
-// RecapState is what the prompt needs to know about one student.
 type RecapState struct {
 	Enrolled        bool
 	NightlyAnswered bool
 	WeeklyAnswered  bool
 }
 
-// RecapState reads enrollment and which recap questions already have an answer.
 func (r *Repo) RecapState(ctx context.Context, userID string) (RecapState, error) {
 	var st RecapState
 	err := r.pool.QueryRow(ctx,
@@ -84,7 +70,6 @@ func (r *Repo) RecapState(ctx context.Context, userID string) (RecapState, error
 	return st, nil
 }
 
-// SetRecap stores the answers and, when the nightly recap is accepted, its grant.
 func (r *Repo) SetRecap(ctx context.Context, userID, orgID string, nightly, weekly *bool) error {
 	answers := map[string]bool{}
 	if nightly != nil {
@@ -128,7 +113,6 @@ func (r *Repo) SetRecap(ctx context.Context, userID, orgID string, nightly, week
 	return nil
 }
 
-// GetRecapPrompt handles GET /api/me/recap-prompt.
 func (h *Handler) GetRecapPrompt(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -142,7 +126,6 @@ func (h *Handler) GetRecapPrompt(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, ask)
 }
 
-// SetRecap handles PUT /api/me/recap.
 func (h *Handler) SetRecap(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

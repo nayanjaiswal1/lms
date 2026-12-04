@@ -12,8 +12,6 @@ interface SegmentedControlProps<T extends string> {
   className?: string;
 }
 
-/** Equal-width pill segments on a muted track — fills its row on mobile so
- * every segment stays a full 44px target. */
 export function SegmentedControl<T extends string>({ label, value, options, onChange, className }: SegmentedControlProps<T>) {
   return (
     <fieldset className={cn("flex min-w-0 rounded-lg bg-muted p-1", className)}>

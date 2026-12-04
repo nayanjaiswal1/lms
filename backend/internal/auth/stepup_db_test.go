@@ -12,9 +12,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// TestVerifyStepUp: a password account must re-enter its password, an MFA
-// account must also present a current code, and an account with neither
-// factor passes on its session alone.
 func TestVerifyStepUp(t *testing.T) {
 	h, userID := newMFAHandler(t)
 	ctx := context.Background()

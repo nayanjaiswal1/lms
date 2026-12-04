@@ -1,6 +1,5 @@
 import { BUDDY_COPY } from "@/lib/constants";
 
-/** Initial in a circle plus the full name, so each row says who it is at a glance. */
 export function Person({ name }: { name: string | null }) {
   const shown = name?.trim() || BUDDY_COPY.unknownName;
   return (

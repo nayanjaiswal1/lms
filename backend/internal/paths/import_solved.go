@@ -10,22 +10,13 @@ import (
 	"github.com/mindforge/backend/internal/srs"
 )
 
-// ExternalSolve is a problem solved outside MindForge (a LeetCode import): its topic_tag (the
-// LeetCode slug, see TopicTag) and, when the source knows it, when it was solved.
 type ExternalSolve struct {
 	TopicTag string
 	SolvedAt *time.Time
 }
 
-// importRevisionWindow: an imported solve this recent enters the default revision schedule from its
-// real date. Older or undated ones are marked "no revision needed", so linking an account with
-// hundreds of solves never floods the revision queue with overdue problems; the user switches
-// revision on per problem from the revision panel.
 const importRevisionWindow = 7 * 24 * time.Hour
 
-// MarkSolved marks each topic done for userID inside tx, but only where the user has no progress or
-// it is still "todo": an import never downgrades, re-dates or resets progress the user made here.
-// Returns how many topics it newly marked.
 func MarkSolved(ctx context.Context, tx pgx.Tx, userID string, solves []ExternalSolve, now time.Time) (int, error) {
 	seen := make(map[string]bool, len(solves))
 	var tags []string
@@ -33,7 +24,7 @@ func MarkSolved(ctx context.Context, tx pgx.Tx, userID string, solves []External
 	var noRevision []bool
 	for _, s := range solves {
 		if seen[s.TopicTag] {
-			continue // ON CONFLICT cannot touch the same row twice in one statement
+			continue
 		}
 		seen[s.TopicTag] = true
 		at, d, off := now, (*time.Time)(nil), true

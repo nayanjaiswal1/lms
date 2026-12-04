@@ -12,17 +12,14 @@ import (
 	"github.com/mindforge/backend/internal/notifications"
 )
 
-// AssignmentReminderHandler sends the due-soon and overdue notices of course and path assignments.
 type AssignmentReminderHandler struct {
 	reminders *assignments.Reminders
 }
 
-// NewAssignmentReminderHandler constructs an AssignmentReminderHandler.
 func NewAssignmentReminderHandler(pool *pgxpool.Pool, notif *notifications.Service) *AssignmentReminderHandler {
 	return &AssignmentReminderHandler{reminders: assignments.NewReminders(pool, notif)}
 }
 
-// Handle sends the notices that are owed now; a re-run sends none twice.
 func (h *AssignmentReminderHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	sent, err := h.reminders.Run(ctx, time.Now())
 	if err != nil {

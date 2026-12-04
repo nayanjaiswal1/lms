@@ -6,18 +6,16 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/storage"
 	"github.com/mindforge/backend/internal/validate"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Handler serves the core group API: tree, members, mentors, cover image.
 type Handler struct {
 	svc   *Service
 	store storage.StorageClient
 }
 
-// NewHandler builds the core group handler. store backs cover-image uploads.
 func NewHandler(svc *Service, store storage.StorageClient) *Handler {
 	return &Handler{svc: svc, store: store}
 }
@@ -38,7 +36,6 @@ type groupRequest struct {
 	MentorID    *string    `json:"mentor_id"`
 }
 
-// validate checks the editable fields and returns the cleaned input.
 func (req groupRequest) validate() (GroupInput, map[string]string) {
 	fields := map[string]string{}
 	name := strings.TrimSpace(req.Name)
@@ -49,7 +46,6 @@ func (req groupRequest) validate() (GroupInput, map[string]string) {
 	return GroupInput{Name: name, Description: req.Description, LevelLabel: req.LevelLabel, StartsAt: req.StartsAt, EndsAt: req.EndsAt}, fields
 }
 
-// Create handles POST /api/groups.
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -73,7 +69,6 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, g)
 }
 
-// List handles GET /api/groups: every group the caller can see.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -92,7 +87,6 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"groups": items})
 }
 
-// ListMine handles GET /api/my/groups.
 func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -106,7 +100,6 @@ func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"groups": items})
 }
 
-// Get handles GET /api/groups/{groupID}: the group, its students and its mentors.
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -135,7 +128,6 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"group": g, "members": students, "mentors": mentors})
 }
 
-// Update handles PATCH /api/groups/{groupID}.
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -159,7 +151,6 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, g)
 }
 
-// Move handles PUT /api/groups/{groupID}/parent.
 func (h *Handler) Move(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -178,7 +169,6 @@ func (h *Handler) Move(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "Group moved."})
 }
 
-// Archive handles POST /api/groups/{groupID}/archive.
 func (h *Handler) Archive(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -191,7 +181,6 @@ func (h *Handler) Archive(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListMembers handles GET /api/groups/{groupID}/members?role=student|mentor.
 func (h *Handler) ListMembers(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -210,7 +199,6 @@ func (h *Handler) ListMembers(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"members": members})
 }
 
-// AddMembers handles POST /api/groups/{groupID}/members.
 func (h *Handler) AddMembers(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -233,7 +221,6 @@ func (h *Handler) AddMembers(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-// RemoveMember handles DELETE /api/groups/{groupID}/members/{userID}.
 func (h *Handler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -246,7 +233,6 @@ func (h *Handler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// SetMemberRole handles PUT /api/groups/{groupID}/members/{userID}/role.
 func (h *Handler) SetMemberRole(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -269,7 +255,6 @@ func (h *Handler) SetMemberRole(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-// ListMentors handles GET /api/groups/{groupID}/mentors.
 func (h *Handler) ListMentors(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -283,7 +268,6 @@ func (h *Handler) ListMentors(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"mentors": mentors})
 }
 
-// AddMentor handles POST /api/groups/{groupID}/mentors.
 func (h *Handler) AddMentor(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -307,7 +291,6 @@ func (h *Handler) AddMentor(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-// RemoveMentor handles DELETE /api/groups/{groupID}/mentors/{userID}.
 func (h *Handler) RemoveMentor(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

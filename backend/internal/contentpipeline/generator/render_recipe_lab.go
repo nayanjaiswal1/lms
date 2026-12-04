@@ -9,14 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/labkinds"
 )
 
-// renderRecipeLabRows emits a recipe lab (docs/debug-labs.md Part 2 B5
-// "Platform course content"): the lab_definitions row UNPUBLISHED (lab type,
-// image and setup script come from the lab kind) and a platform lab_recipes row
-// pinned to the recipe's blocks. It emits no tasks, task version or publish:
-// CI verifies the recipe (a labset) and `coursegen blocks import` publishes the lab
-// through the same publish path instructors use, which creates the tasks and
-// the task version from the kind. The recipe row is an idempotent upsert; its
-// revision only moves when the spec actually changes.
 func renderRecipeLabRows(out *strings.Builder, o Options, courseID, moduleID, idKey, title string, spec *canonical.LabSpec) error {
 	rs := spec.RecipeSpec
 	kind, ok := labkinds.Get(rs.LabKind)
@@ -32,7 +24,7 @@ func renderRecipeLabRows(out *strings.Builder, o Options, courseID, moduleID, id
 		return fmt.Errorf("renderRecipeLabRows: %q: marshaling recipe spec: %w", idKey, err)
 	}
 
-	labID := canonical.ID(idKey, "lab") // must match renderLab's module link
+	labID := canonical.ID(idKey, "lab")
 	maxDuration := spec.MaxDuration
 	if maxDuration <= 0 {
 		maxDuration = defaultMaxDuration
@@ -60,7 +52,7 @@ func renderRecipeLabRows(out *strings.Builder, o Options, courseID, moduleID, id
 		"INSERT INTO lab_recipes (id, org_id, owner_id, lab_kind, title, spec, lab_id, is_platform)\nVALUES (%s, %s, %s, %s, %s, %s::jsonb, %s, %s)\nON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_kind=EXCLUDED.lab_kind, lab_id=EXCLUDED.lab_id,\n  revision = CASE WHEN lab_recipes.spec IS DISTINCT FROM EXCLUDED.spec THEN lab_recipes.revision + 1 ELSE lab_recipes.revision END,\n  spec=EXCLUDED.spec, updated_at=now();\n\n",
 		sqlString(canonical.LabRecipeID(idKey)), sqlString(o.OrgID), sqlString(o.CreatorID),
 		sqlString(kind.Name()), sqlString(title), dollarQuote("json", string(specJSON)), sqlString(labID),
-		// Only first-party (un-namespaced) recipes are platform recipes; ingest rejects tenant ones.
+
 		sqlBool(o.IDNamespace == ""),
 	)
 	return nil

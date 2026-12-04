@@ -16,10 +16,6 @@ interface ItemChildrenProps {
 
 export function ItemChildren({ workspaceId, item, tracks }: ItemChildrenProps) {
   const { atLeast } = useProjectRole();
-  // epic/feature creation is manager+ only from this shortcut (the general
-  // "New item" flow on board/list still lets a track lead create a feature
-  // with their own track_id, per contract-phase2.md's "manager+ or lead of
-  // track_id" rule — approximated here to keep this picker simple).
   const childTypes = ITEM_CHILD_TYPES[item.type].filter((t) => (t === "epic" || t === "feature" ? atLeast("manager") : true));
 
   return (

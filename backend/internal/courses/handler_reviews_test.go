@@ -10,7 +10,7 @@ func TestValidateReview(t *testing.T) {
 		name    string
 		rating  int
 		comment string
-		field   string // "" when valid
+		field   string
 	}{
 		{"rating only", 4, "", ""},
 		{"with comment", 5, "Clear and practical.", ""},

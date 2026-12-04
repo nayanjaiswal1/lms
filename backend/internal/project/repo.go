@@ -15,7 +15,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// Create inserts a new project owned by userID.
 func (r *Repo) Create(ctx context.Context, userID string, req CreateRequest) (Project, error) {
 	var p Project
 	err := r.pool.QueryRow(ctx,
@@ -30,7 +29,6 @@ func (r *Repo) Create(ctx context.Context, userID string, req CreateRequest) (Pr
 	return p, nil
 }
 
-// ListByUser returns all of a user's projects, newest first.
 func (r *Repo) ListByUser(ctx context.Context, userID string) ([]Project, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, name, description, created_at FROM projects

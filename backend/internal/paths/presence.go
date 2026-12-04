@@ -13,14 +13,10 @@ import (
 	"github.com/mindforge/backend/internal/presence"
 )
 
-// PresenceKind is the presence kind name for paths; a subject's ref is the path slug.
 const PresenceKind = "path"
 
-// presenceKind plugs public paths into presence: "public" is exactly what an anonymous reader can already
-// open (publicPathSQL), so stats and the public MCP never expose more than the page does.
 type presenceKind struct{ pool *pgxpool.Pool }
 
-// NewPresenceKind returns the presence.Kind for public paths.
 func NewPresenceKind(pool *pgxpool.Pool) presence.Kind { return presenceKind{pool: pool} }
 
 func (k presenceKind) Resolve(ctx context.Context, ref string) (presence.Subject, error) {
@@ -53,7 +49,6 @@ func (k presenceKind) PublicSubjectIDs(ctx context.Context) ([]string, error) {
 	return ids, rows.Err()
 }
 
-// catalogLimit bounds the public catalog handed to an AI client.
 const catalogLimit = 100
 
 func (k presenceKind) Catalog(ctx context.Context) ([]presence.CatalogEntry, error) {
@@ -75,8 +70,6 @@ func (k presenceKind) Catalog(ctx context.Context) ([]presence.CatalogEntry, err
 	return out, rows.Err()
 }
 
-// Detail returns a public path (roadmap or system list) with its items, text cleaned for use as model input: item text is
-// user-authored.
 func (k presenceKind) Detail(ctx context.Context, ref string) (presence.Detail, error) {
 	subj, err := k.Resolve(ctx, ref)
 	if err != nil {
@@ -106,7 +99,7 @@ func (k presenceKind) Detail(ctx context.Context, ref string) (presence.Detail, 
 		}
 		it.Position = len(d.Items) + 1
 		it.Title = presence.Clean(it.Title, 200)
-		if len(group) == 0 && category != nil { // a list's section is its category; a roadmap's is its group path
+		if len(group) == 0 && category != nil {
 			group = []string{*category}
 		}
 		it.Group = presence.Clean(strings.Join(group, " / "), 200)
@@ -115,8 +108,6 @@ func (k presenceKind) Detail(ctx context.Context, ref string) (presence.Detail, 
 	return d, rows.Err()
 }
 
-// UserProgress counts, per signed-in user with at least one item of the path done, how many and when the
-// latest was finished.
 func (k presenceKind) UserProgress(ctx context.Context, subjectID string) (presence.UserProgress, error) {
 	var p presence.UserProgress
 	if err := k.pool.QueryRow(ctx, `SELECT COUNT(*) FROM path_items WHERE path_id = $1`, subjectID).Scan(&p.Total); err != nil {
@@ -142,8 +133,6 @@ func (k presenceKind) UserProgress(ctx context.Context, subjectID string) (prese
 	return p, rows.Err()
 }
 
-// NewPresenceService builds the presence service with the paths kind registered; the server's HTTP router and
-// its job runner each build one over the same pool and Redis.
 func NewPresenceService(pool *pgxpool.Pool, rdb *redis.Client, secret string) *presence.Service {
 	svc := presence.New(pool, rdb, secret)
 	svc.Register(PresenceKind, NewPresenceKind(pool))

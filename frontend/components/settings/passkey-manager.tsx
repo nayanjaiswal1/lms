@@ -53,8 +53,6 @@ interface PasskeyManagerProps {
   credentials: PasskeyCredential[];
 }
 
-// Rename and delete are mutually exclusive dialogs, so one discriminated-union
-// state slot covers both — keeps this component at 2 useState calls total.
 type ActiveDialog =
   | { type: "rename"; credential: PasskeyCredential }
   | { type: "delete"; credential: PasskeyCredential }
@@ -86,7 +84,6 @@ export function PasskeyManager({ credentials }: PasskeyManagerProps) {
         return;
       }
 
-      // Backend defaults to "Passkey" — renaming afterward is one click away.
       const finish = await registerPasskeyFinishAction(
         begin.data.handle,
         "",
@@ -184,8 +181,6 @@ export function PasskeyManager({ credentials }: PasskeyManagerProps) {
 
       <RenameDialog
         credential={dialog?.type === "rename" ? dialog.credential : null}
-        // Remounts fresh whenever the target changes, so the input's initial
-        // value always starts at that credential's current nickname.
         key={dialog?.type === "rename" ? dialog.credential.id : "none"}
         onOpenChange={(open) => !open && setDialog(null)}
         onSubmit={handleRename}

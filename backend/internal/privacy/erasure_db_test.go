@@ -27,8 +27,6 @@ func (f *fakeStore) PresignedGetURL(context.Context, string, time.Duration) (str
 	return "", nil
 }
 
-// Erasure must remove personal content (diary, captures + blobs, MCP action
-// log), keep the retained records, and the export must list the same content.
 func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -101,9 +99,6 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 	}
 }
 
-// A restore resurrects accounts erased after the snapshot; ReErase must erase them
-// again, skip accounts already erased or absent from the restored DB, and
-// ErasedUserIDs must list them for the next restore.
 func TestReErase_ReplaysErasureAfterRestore(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

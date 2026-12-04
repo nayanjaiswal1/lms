@@ -40,7 +40,6 @@ interface RevisionScheduleFormProps {
 
 const toSteps = (days: readonly number[]) => days.map((d) => ({ days: d }));
 
-/** Edits the path's revision schedule: a horizontal timeline with one numbered step per revision (the day it lands on, then its days), plus presets and Add a step. */
 export function RevisionScheduleForm({ pathId, intervals, onDone }: RevisionScheduleFormProps) {
   const form = useForm<FormInput, unknown, FormData>({
     resolver: zodResolver(Schema),
@@ -86,7 +85,6 @@ export function RevisionScheduleForm({ pathId, intervals, onDone }: RevisionSche
         </fieldset>
 
         <div>
-          {/* one frame: every step is a cell with its number and landing day on top and its days stepper below */}
           <ol className="flex overflow-x-auto">
             {fields.map((field, i) => (
               <li className={cn("group relative flex min-w-24 flex-1 flex-col border-y border-l border-input", i === 0 && "rounded-l-md")} key={field.id}>

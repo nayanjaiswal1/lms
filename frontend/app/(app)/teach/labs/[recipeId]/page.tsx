@@ -16,8 +16,6 @@ interface RecipePageProps {
   searchParams: Promise<{ step?: string; course?: string }>;
 }
 
-// The builder wizard (docs/debug-labs.md B4): step in the URL, the recipe saved
-// on every change, and the server's composition validator re-run on each render.
 export default async function RecipeBuilderPage({ params, searchParams }: RecipePageProps) {
   await requireLabAuthor();
   const [{ recipeId }, { step: stepKey, course }] = await Promise.all([params, searchParams]);

@@ -19,9 +19,6 @@ interface QuestionThreadProps {
   initialPage: Page<RequirementQuestion>;
 }
 
-/** Owns the Q&A list's state so a freshly-asked question appears instantly
- * (composed here rather than router.refresh()-ing the whole page) and so
- * "Already asked — view thread" can scroll straight to it. */
 export function QuestionThread({ workspaceId, initialPage }: QuestionThreadProps) {
   const { items: questions, hasMore, loading, fetchNext, setItems: setQuestions } = useInfinitePage(
     initialPage,

@@ -34,10 +34,6 @@ export function useLabVerify(
   labLanguage: LabCodeLanguage | null,
   initialTaskId: string | null,
 ) {
-  // A lab with a language on record is locked to it — the editor must never
-  // let the student switch away from the language the task's verification
-  // script was actually authored in. Only a lab with no language on record
-  // (legacy/unset) falls back to a student-selectable default.
   const isLanguageLocked = labLanguage !== null
   const initialLanguage = labLanguage ?? "javascript"
 
@@ -63,9 +59,6 @@ export function useLabVerify(
     savedCodes.current = {}
   }
 
-  // Memoized: passed into effect dependency arrays by consumers (e.g. the
-  // course-notes lab bridge) — a fresh identity every render would fire
-  // those effects on every render regardless of real state changes.
   const selectTask = useCallback(
     (taskId: string) => {
       if (currentTaskIdRef.current !== null) {

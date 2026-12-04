@@ -5,7 +5,6 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { PrimitiveArrayValue } from "@/lib/algo-visualizer/core/pointer-detect";
 import { cn } from "@/lib/utils";
 
-// Matches globals.css --duration-normal / --ease-smooth.
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 const MAX_CELLS = 30;
 
@@ -31,7 +30,6 @@ export function StructureView({ name, kind, values }: StructureViewProps) {
   }
 
   const rows = values.map((v, i) => {
-    // "last" means TOP for a stack, REAR for a queue — same tail position either way.
     const isLast = i === values.length - 1;
     const isFront = i === 0;
     return (

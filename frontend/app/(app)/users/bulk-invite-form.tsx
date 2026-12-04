@@ -39,9 +39,6 @@ interface Props {
   orgId: string;
 }
 
-// Invites are queued and emailed async (see bulkCreateInvitesAction) — the
-// backend doesn't expose per-invite progress for this endpoint, so success
-// just reports how many were queued vs. skipped, not a live send status.
 export function BulkInviteForm({ orgId }: Props) {
   const [text, setText] = React.useState("");
   const [role, setRole] = React.useState<OrgRole>("learner");

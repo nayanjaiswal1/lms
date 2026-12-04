@@ -17,10 +17,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// IsCourseComplete reports whether userID has completed every module in
-// courseID — the gate Service.Generate checks before allowing a plan to be
-// requested, since a revision plan only makes sense once there's a full
-// course of performance signal to reason about.
 func (r *Repo) IsCourseComplete(ctx context.Context, userID, courseID string) (bool, error) {
 	var completed, total int
 	err := r.pool.QueryRow(ctx,
@@ -38,12 +34,6 @@ func (r *Repo) IsCourseComplete(ctx context.Context, userID, courseID string) (b
 	return total > 0 && completed == total, nil
 }
 
-// CreateOrResetShell creates the (user, course) plan row, or — if a plan was
-// already requested before (e.g. a previous failed attempt, or the learner
-// wants a fresh read after revisiting weak lessons) — resets it back to
-// "generating" in place. Existing topics are left untouched until the new
-// generation's ReplaceTopics call arrives, so a fetch mid-regeneration still
-// shows the previous plan rather than a hole.
 func (r *Repo) CreateOrResetShell(ctx context.Context, userID, courseID, orgID string) (RevisionPlan, error) {
 	var p RevisionPlan
 	err := r.pool.QueryRow(ctx,
@@ -60,8 +50,6 @@ func (r *Repo) CreateOrResetShell(ctx context.Context, userID, courseID, orgID s
 	return p, nil
 }
 
-// GetByID fetches a plan by id, with no user ownership check — used by the
-// background job handler, which only has the plan id (job.EntityID).
 func (r *Repo) GetByID(ctx context.Context, id string) (RevisionPlan, error) {
 	var p RevisionPlan
 	err := r.pool.QueryRow(ctx,
@@ -77,8 +65,6 @@ func (r *Repo) GetByID(ctx context.Context, id string) (RevisionPlan, error) {
 	return p, nil
 }
 
-// GetForUser returns userID's plan for courseID (with topics attached, once
-// ready), or ErrNotFound if they've never requested one.
 func (r *Repo) GetForUser(ctx context.Context, userID, courseID string) (RevisionPlan, error) {
 	var p RevisionPlan
 	err := r.pool.QueryRow(ctx,
@@ -123,8 +109,6 @@ func (r *Repo) getTopics(ctx context.Context, planID string) ([]Topic, error) {
 	return topics, rows.Err()
 }
 
-// MarkFailed records why generation failed so the frontend can show the
-// learner a reason and a retry action.
 func (r *Repo) MarkFailed(ctx context.Context, planID, reason string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE revision_plans SET status = $1, generation_error = $2, updated_at = now() WHERE id = $3`,
@@ -135,9 +119,6 @@ func (r *Repo) MarkFailed(ctx context.Context, planID, reason string) error {
 	return nil
 }
 
-// ReplaceTopics deletes any existing topics for planID and inserts the given
-// ones, then flips the plan to "ready" — all in one transaction, so a reader
-// never sees a plan marked ready with a half-inserted topic list.
 func (r *Repo) ReplaceTopics(ctx context.Context, planID string, topics []Topic) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -166,10 +147,6 @@ func (r *Repo) ReplaceTopics(ctx context.Context, planID string, topics []Topic)
 	return tx.Commit(ctx)
 }
 
-// GatherSignals reads userID's actual performance data for courseID — every
-// notes-type lesson's knowledge-check accuracy plus their own reflection —
-// restricted to lessons that have at least one of those two signals. This is
-// the only data BuildPrompt is allowed to hand the AI.
 func (r *Repo) GatherSignals(ctx context.Context, userID, courseID string) (CourseSignals, error) {
 	var signals CourseSignals
 	if err := r.pool.QueryRow(ctx, `SELECT title FROM courses WHERE id = $1`, courseID).Scan(&signals.CourseTitle); err != nil {

@@ -31,7 +31,6 @@ interface FocusCheckDialogProps {
 }
 
 interface DialogState {
-  /** Items paused from this dialog, hidden from the list. */
   paused: string[];
   pausing: string | null;
   dontShow: boolean;
@@ -39,8 +38,6 @@ interface DialogState {
 
 const INITIAL: DialogState = { paused: [], pausing: null, dontShow: false };
 
-// "Add one more?" shown by useFocusCheck. Lists what's in progress (nearest to done first) with a
-// pause per item; the learner can always go ahead. Progress is kept by both pause kinds.
 export function FocusCheckDialog({ request, onSettle }: FocusCheckDialogProps) {
   const [state, setState] = useState<DialogState>(INITIAL);
   const items = request?.load.items.filter((i) => !state.paused.includes(i.id)) ?? [];

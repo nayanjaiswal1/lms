@@ -1,8 +1,3 @@
-// GET /api/org-data/exports/<id>/download — the org's export zip. The browser
-// cannot reach the Go API with the session itself, so this forwards the cookie
-// and streams the zip through. Owner permission, tenant scope, expiry and the
-// audit entry are all enforced by the backend.
-
 import { type NextRequest, NextResponse } from "next/server";
 import { baseURL, authHeaders } from "@/lib/server/api";
 

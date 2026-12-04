@@ -9,10 +9,6 @@ interface SectionLibraryMenuProps {
   sectionId: string;
 }
 
-/** "Add from library" trigger next to "Add module" in the course-builder
- * section menu (app/(app)/courses/[slug]/edit/page.tsx) — opens the picker
- * dialog, which appends the placed item at the end of the section and
- * refreshes the page itself. */
 export function SectionLibraryMenu({ sectionId }: SectionLibraryMenuProps) {
   const [open, setOpen] = useState(false);
 

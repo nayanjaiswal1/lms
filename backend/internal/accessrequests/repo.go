@@ -1,6 +1,3 @@
-// Package accessrequests lets a visitor ask for an account while sign-ups are
-// closed (SIGNUP_MODE=closed). A platform admin approves a request, which
-// queues an ordinary org invite through the invite.bulk job, or declines it.
 package accessrequests
 
 import (
@@ -16,8 +13,8 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/jobs/handlers"
 	"github.com/mindforge/backend/internal/orgs"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 var (
@@ -27,11 +24,10 @@ var (
 
 const (
 	adminNoticeSubject = "New MindForge access request"
-	// PlatformQueuePath mirrors ROUTES.PLATFORM_ACCESS_REQUESTS in frontend/lib/routes.ts.
+
 	PlatformQueuePath = "/platform/access-requests"
 )
 
-// NotifyEnabled reports whether the admin gets the new-request email (default on).
 func (r *Repo) NotifyEnabled(ctx context.Context, userID string) (bool, error) {
 	enabled := true
 	err := r.pool.QueryRow(ctx,
@@ -43,7 +39,6 @@ func (r *Repo) NotifyEnabled(ctx context.Context, userID string) (bool, error) {
 	return enabled, nil
 }
 
-// SetNotify saves the admin's new-request email preference.
 func (r *Repo) SetNotify(ctx context.Context, userID string, enabled bool) error {
 	if _, err := r.pool.Exec(ctx,
 		`INSERT INTO platform_admin_prefs (user_id, notify_access_requests) VALUES ($1, $2)
@@ -55,7 +50,6 @@ func (r *Repo) SetNotify(ctx context.Context, userID string, enabled bool) error
 	return nil
 }
 
-// Request is one row of access_requests.
 type Request struct {
 	ID         string     `json:"id"`
 	Email      string     `json:"email"`
@@ -72,11 +66,6 @@ type Repo struct {
 
 func NewRepo(pool *pgxpool.Pool) *Repo { return &Repo{pool: pool} }
 
-// Submit records a request and, in the same statement, queues one email.send
-// notification per active super_admin so the queue gets looked at. Asking
-// again while one is pending refreshes it rather than adding a second row
-// (uq_access_requests_pending_email); the per-request, per-admin idempotency
-// key means a refresh does not email the admins again.
 func (r *Repo) Submit(ctx context.Context, frontendURL, email, name, reason string) error {
 	body := fmt.Sprintf("%s <%s> asked for access to MindForge.\n\nReason: %s\n\nReview it: %s%s",
 		name, email, reasonOrNone(reason), frontendURL, PlatformQueuePath)
@@ -111,7 +100,6 @@ func reasonOrNone(reason string) string {
 	return reason
 }
 
-// ListPending returns one page of open requests, newest first.
 func (r *Repo) ListPending(ctx context.Context, p pagination.Params) (pagination.Page[Request], error) {
 	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[Request]{
 		Select: `SELECT id, email, name, reason, status, created_at, reviewed_at
@@ -132,9 +120,6 @@ func (r *Repo) ListPending(ctx context.Context, p pagination.Params) (pagination
 	return page, nil
 }
 
-// Approve marks a pending request approved and, in the same transaction,
-// queues the invite.bulk job that creates the org invite and emails it. The
-// job is keyed on the request, so approving twice cannot invite twice.
 func (r *Repo) Approve(ctx context.Context, orgID, requestID, approverID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -142,8 +127,6 @@ func (r *Repo) Approve(ctx context.Context, orgID, requestID, approverID string)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	// The invite job checks the inviter's org role (CanGrantRole); fail here
-	// with a clear error instead of in a background retry loop.
 	var role string
 	err = tx.QueryRow(ctx,
 		`SELECT role FROM org_members WHERE org_id = $1 AND user_id = $2 AND status = 'active'`,
@@ -195,7 +178,6 @@ func (r *Repo) Approve(ctx context.Context, orgID, requestID, approverID string)
 	return nil
 }
 
-// Decline closes a pending request without inviting.
 func (r *Repo) Decline(ctx context.Context, requestID, reviewerID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {

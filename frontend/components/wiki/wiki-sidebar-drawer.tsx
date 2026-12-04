@@ -18,9 +18,6 @@ interface WikiSidebarDrawerProps {
   currentTitle: string;
 }
 
-// Mobile equivalent of WikiSidebarTree — same right-anchored drawer shell as
-// components/courses/course-sidebar-drawer.tsx. WikiSidebarTree itself stays
-// visible unconditionally on lg+ via the wrapping div in each wiki page.
 export function WikiSidebarDrawer({ currentTitle, ...treeProps }: WikiSidebarDrawerProps) {
   const [open, setOpen] = useState(false);
 

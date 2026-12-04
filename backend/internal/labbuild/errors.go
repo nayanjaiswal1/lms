@@ -7,9 +7,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Domain errors and their envelope codes. The lab-authoring codes
-// (recipe_invalid, block_yanked, ...) live in labauthor; these are the build
-// and publish ones.
 var (
 	ErrBuildNotFound  = errors.New("labbuild: build not found")
 	ErrBuildInFlight  = errors.New("labbuild: a build of this recipe version is already in progress")
@@ -19,12 +16,10 @@ var (
 	ErrBadPlacement   = errors.New("labbuild: invalid course placement")
 	ErrVariantUnknown = errors.New("labbuild: unknown variant")
 	ErrNoWorker       = errors.New("labbuild: could not queue the build")
-	// ErrPlatformRecipe: platform recipes are verified in CI and imported on
-	// deploy (ImportLabset), never built in the app.
+
 	ErrPlatformRecipe = errors.New("labbuild: platform labs are built and verified in CI, not in the app")
 )
 
-// Machine-readable codes in the API error envelope.
 const (
 	CodeBuildNotFound  = "build_not_found"
 	CodeBuildInFlight  = "build_in_flight"

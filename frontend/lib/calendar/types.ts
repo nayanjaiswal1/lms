@@ -1,13 +1,3 @@
-// ─────────────────────────────────────────────
-// Calendar domain types — the wire-contract shapes (Event, Attendee, enums)
-// are the canonical source in lib/server/calendar.ts (a shared-lib module);
-// they're re-exported here (type-only, so it's erased at compile time and
-// never touches that file's "use server" runtime exports) for the calendar
-// UI, which also needs the option lists derived from them. Boundaries lint
-// forbids a shared-lib file depending on a feature-lib one, so the
-// dependency only ever points this direction: feature-lib → shared-lib.
-// ─────────────────────────────────────────────
-
 export type {
   Attendee,
   AttendeeRole,
@@ -21,9 +11,6 @@ export type {
 
 import type { AttendeeRole, CalendarEventPriority } from "@/lib/server/calendar";
 
-
-// Only meaningful on event_type: "task" rows — badge/swatch classes reuse the
-// same categorical token palette CALENDAR_LAYER_OPTIONS draws from.
 export const CALENDAR_PRIORITY_OPTIONS: {
   label: string;
   value: CalendarEventPriority;
@@ -36,21 +23,16 @@ export const CALENDAR_PRIORITY_OPTIONS: {
   { label: "Urgent", value: "urgent", badgeClassName: "badge-destructive", swatchClassName: "bg-destructive" },
 ];
 
-// Lower rank sorts first (urgent → low); an unset priority always sorts last.
 export const CALENDAR_PRIORITY_RANK: Record<CalendarEventPriority, number> = Object.fromEntries(
   [...CALENDAR_PRIORITY_OPTIONS].reverse().map((opt, i) => [opt.value, i]),
 ) as Record<CalendarEventPriority, number>;
 export const CALENDAR_PRIORITY_UNSET_RANK = CALENDAR_PRIORITY_OPTIONS.length;
-
 
 export const ATTENDEE_ROLE_OPTIONS: { label: string; value: AttendeeRole }[] = [
   { label: "Owner",  value: "owner" },
   { label: "Editor", value: "editor" },
   { label: "Viewer", value: "viewer" },
 ];
-
-// ── UI-only option sets (view toggle, layer filters) — never referenced by
-// the server action layer, so these live only here. ──────────────────────
 
 export const CALENDAR_VIEW = {
   DAY:    "day",
@@ -76,11 +58,6 @@ export const CALENDAR_LAYER = {
 } as const;
 export type CalendarLayer = (typeof CALENDAR_LAYER)[keyof typeof CALENDAR_LAYER];
 
-// Swatch/text classes are drawn from the existing token palette only — the
-// same reuse pattern as globals.css .difficulty-* (primary/success/warning/
-// destructive as categorical hues, not literal severity). --ai is deliberately
-// excluded: it is reserved app-wide for AI-generated content, and none of
-// these layers are AI-generated.
 export const CALENDAR_LAYER_OPTIONS: {
   label: string;
   value: CalendarLayer;

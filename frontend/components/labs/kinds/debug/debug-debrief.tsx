@@ -5,9 +5,7 @@ import { apiGet } from "@/lib/server/api"
 import type { LabDebriefProps } from "@/components/labs/kinds/debrief-registry"
 import type { DebugDebriefResponse } from "@/lib/labs/kinds/debug"
 
-/** Post-completion debrief: what the root cause was, and the reference fix beside the student's own diff. */
 export async function DebugDebrief({ sessionId }: LabDebriefProps) {
-  // The debrief is a bonus on the result page — never fail the page over it.
   const data = await apiGet<DebugDebriefResponse>(
     `/api/labs/sessions/${sessionId}/debrief`,
   ).catch(() => null)

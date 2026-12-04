@@ -1,7 +1,5 @@
 import { Playfair_Display, Hanken_Grotesk } from "next/font/google";
 
-// Scoped to the habits grid view's journal theme only (see journal-theme.css)
-// — everywhere else keeps --font-sans/--font-mono from app/layout.tsx.
 export const journalSerif = Playfair_Display({
   subsets: ["latin"],
   variable: "--font-journal-serif",

@@ -10,11 +10,6 @@ interface DuplicateCheckPanelProps {
   searching: boolean;
 }
 
-/** Purely presentational — create-item-dialog.tsx owns the debounced search
- * (wired into the title field's onChange, not a useEffect watcher, per
- * frontend/CLAUDE.md's "no fetch() in useEffect" rule) and passes results
- * down. "Link as duplicate instead" navigates to the existing item — it does
- * not create anything (04-frontend.md §7 "Duplicate check"). */
 export function DuplicateCheckPanel({ workspaceId, similar, searching }: DuplicateCheckPanelProps) {
   if (!searching && similar.length === 0) return null;
 

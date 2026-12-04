@@ -9,8 +9,6 @@ import (
 	"unicode/utf8"
 )
 
-// fakePDFToText puts a shell script named pdftotext first on PATH, so the
-// output bounds can be tested without crafting a hostile PDF.
 func fakePDFToText(t *testing.T, script string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -21,8 +19,6 @@ func fakePDFToText(t *testing.T, script string) {
 }
 
 func TestExtractPDFTextBoundsOutput(t *testing.T) {
-	// Three-byte runes, so the byte cap falls inside one. The script writes far
-	// past the cap and must still exit cleanly (set -e fails it on a broken pipe).
 	flood := "set -e\nyes '€€€€€€€€' | head -c 12000000"
 
 	t.Run("stdout is truncated to valid UTF-8", func(t *testing.T) {

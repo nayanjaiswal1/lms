@@ -13,8 +13,6 @@ interface AddCategoryTabProps {
   onAdd: (name: string) => Promise<boolean>;
 }
 
-// Mirrors sticky-note.tsx's draft pattern (plain input + onBlur, no
-// react-hook-form) — a single-field inline toggle, not a page-level form.
 export function AddCategoryTab({ onAdd }: AddCategoryTabProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState("");

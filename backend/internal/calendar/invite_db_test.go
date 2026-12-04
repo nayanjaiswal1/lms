@@ -81,8 +81,6 @@ func TestExternalInvite_AcceptRequiresMatchingVerifiedSession(t *testing.T) {
 		t.Fatalf("invitee attendee rows = %d err=%v, want 1", n, err)
 	}
 
-	// The accepted invitee belongs to no org of the event's, yet sees it from
-	// their own org; an account that was never invited does not.
 	var otherOrg string
 	if err := pool.QueryRow(ctx, `INSERT INTO organizations (slug, name) VALUES ('cal-inv-other', 'cal-inv-other') RETURNING id`).Scan(&otherOrg); err != nil {
 		t.Fatalf("seed other org: %v", err)

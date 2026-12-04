@@ -49,8 +49,6 @@ const OverrideSchema = z
     note: z.string().max(500).optional(),
   })
   .superRefine((data, ctx) => {
-    // An open (extra hours) override always needs a time range — the API
-    // rejects an all-day opening. A blocked override may cover the whole day.
     if (data.kind === "open" && (!data.start_time || !data.end_time)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -207,7 +205,6 @@ interface AvailabilityExceptionsProps {
   exceptions: AvailabilityException[];
 }
 
-/** One-off overrides — a blocked holiday or an extra open day outside the weekly grid. */
 export function AvailabilityExceptions({ exceptions }: AvailabilityExceptionsProps) {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [, startTransition] = useTransition();

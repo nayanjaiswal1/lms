@@ -25,41 +25,28 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 )
 
-// debugLabImage is the local debug-lab image (resolved by scripts/lib-lab-images.sh).
 const debugLabImage = "mindforge/lab-debug:1"
 
-// defaultBundlesDir holds the course bundles whose recipe labs (labs/<key>/recipe.yaml)
-// are the platform recipes, and name their deterministic recipe ids.
 const defaultBundlesDir = "../content/bundles"
 
-// cacheRecipeFile is a verify-cache entry's recipe (a LabsetRecipe without id).
 const cacheRecipeFile = "recipe.json"
 
-// runtimeIDRe is what a runtime stamp must look like to name a cache entry.
 var runtimeIDRe = regexp.MustCompile(`^[A-Za-z0-9._-]{8,128}$`)
 
-// checkerIDRe is what the id from scripts/checker-id.sh looks like.
 var checkerIDRe = regexp.MustCompile(`^[0-9a-f]{16,64}$`)
 
-// cacheEntryName names the verify-cache entry of a recipe: a pass only holds for this recipe, on this lab
-// runtime, judged by this verifier.
 func cacheEntryName(recipeHash, runtimeID, checkerID string) string {
 	return recipeHash + "-" + runtimeID + "-" + checkerID
 }
 
-// recipeInput is one recipe file resolved against the block tree.
 type recipeInput struct {
 	path     string
-	ids      []string // lab_recipes ids of the lab documents using it (labset mode)
+	ids      []string
 	recipe   *labblock.Recipe
 	analysis *labauthor.Analysis
 	issues   []labblock.Issue
 }
 
-// runBlocksVerify builds and verifies recipes against the local block tree in
-// local Docker (labbuild.VerifyLocal). With --artifact it writes a labset (the
-// platform-lab release artifact ImportLabset imports), reusing --cache entries
-// so an unchanged recipe on an unchanged lab runtime is never verified twice.
 func runBlocksVerify(args []string) error {
 	fs := newFlagSet("blocks verify")
 	in := fs.String("in", defaultBlocksDir, "block tree")
@@ -218,14 +205,12 @@ func runBlocksVerify(args []string) error {
 	return nil
 }
 
-// labsetBuild assembles a labset from the verify cache, verifying (and caching)
-// only the recipes that are not cached yet.
 type labsetBuild struct {
 	cacheDir, outDir, runtimeID string
 	checkerID                   string
 	cachedOnly                  bool
 	verify                      func(recipeInput) (*labbuild.Report, []labbuild.VariantArtifact, error)
-	payloads                    map[string][]byte // block version id -> payload tar.gz
+	payloads                    map[string][]byte
 	gitSHA, ciBuild             string
 }
 
@@ -327,8 +312,6 @@ func (b labsetBuild) run(inputs []recipeInput) (*labsetResult, error) {
 	return res, nil
 }
 
-// writeCacheEntry stores a verified recipe under entry, atomically (a crashed
-// run never leaves a half-written entry that later runs would trust).
 func writeCacheEntry(entry string, r labbuild.LabsetRecipe, arts []labbuild.VariantArtifact) error {
 	tmp := fmt.Sprintf("%s.tmp-%d", entry, os.Getpid())
 	if err := os.RemoveAll(tmp); err != nil {
@@ -349,8 +332,6 @@ func writeCacheEntry(entry string, r labbuild.LabsetRecipe, arts []labbuild.Vari
 		return fmt.Errorf("blocks verify: cache: %w", err)
 	}
 	if err := os.Rename(tmp, entry); err != nil {
-		// Entries are content-addressed: a concurrent run (or an earlier one)
-		// already stored the same verified recipe. Keep it, drop ours.
 		if _, statErr := os.Stat(filepath.Join(entry, cacheRecipeFile)); statErr == nil {
 			_ = os.RemoveAll(tmp)
 			return nil
@@ -360,13 +341,8 @@ func writeCacheEntry(entry string, r labbuild.LabsetRecipe, arts []labbuild.Vari
 	return nil
 }
 
-// cacheEntryRe matches verify-cache entry names (<recipe_hash>-<runtime_id>-<checker_id>); anything else in the
-// cache directory, including in-flight ".tmp-" writes, is left alone.
 var cacheEntryRe = regexp.MustCompile(`^[0-9a-f]{16,}-[A-Za-z0-9_-][A-Za-z0-9._-]{7,127}$`)
 
-// pruneCache removes cache entries that no current recipe uses for runtimeID and checkerID: a cache hit never
-// changes an entry, so age says nothing about whether it is still needed. Only call it after a run
-// that covered every platform recipe (an entry for a recipe that was not in inputs would be lost).
 func pruneCache(cacheDir string, inputs []recipeInput, runtimeID, checkerID string) (int, error) {
 	keep := map[string]bool{}
 	for _, ri := range inputs {
@@ -413,9 +389,6 @@ func blockVersionIDs(r *labblock.Recipe) []string {
 	return out
 }
 
-// platformRecipeIDs maps each recipe file (absolute path) under the course
-// bundles in dir to the lab_recipes id of the recipe lab next to it
-// (canonical.LabRecipeID of the lab's stable_key).
 func platformRecipeIDs(dir string) (map[string][]string, error) {
 	recipes, err := filepath.Glob(filepath.Join(dir, "*", "labs", "*", bundle.RecipeMarker))
 	if err != nil {
@@ -442,8 +415,6 @@ func platformRecipeIDs(dir string) (map[string][]string, error) {
 	return out, nil
 }
 
-// imageRuntimeID reads the runtime stamp of the local image the recipes'
-// lab kind runs in. A labset is for exactly one runtime.
 func imageRuntimeID(inputs []recipeInput) (string, error) {
 	id := ""
 	for _, ri := range inputs {
@@ -464,7 +435,6 @@ func imageRuntimeID(inputs []recipeInput) (string, error) {
 	return id, nil
 }
 
-// gitHead is the checked-out commit, or "unknown" outside a git work tree.
 func gitHead() string {
 	out, err := exec.Command("git", "rev-parse", "HEAD").Output()
 	if err != nil {
@@ -534,7 +504,6 @@ func writeReports(path string, reports map[string]*labbuild.Report) error {
 	return nil
 }
 
-// printReport prints the failures of a report (passes were streamed by OnRun).
 func printReport(rep *labbuild.Report) {
 	if rep.Error != "" {
 		fmt.Printf("   ERROR %s\n", rep.Error)

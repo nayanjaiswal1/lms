@@ -16,25 +16,12 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// meIncludes maps each ?include= name on GET /api/me to the endpoint whose
-// "data" payload it embeds.
 var meIncludes = map[string]string{
 	"permissions":         "/api/me/permissions",
 	"features":            "/api/me/features",
 	"active_lab_sessions": "/api/labs/sessions/active",
 }
 
-// meHandler serves GET /api/me[?include=permissions,features,active_lab_sessions,org]
-// — the caller (always, under "me") plus any related resources asked for, so
-// the frontend app shell reads everything it needs per render in one call.
-// It fans the existing endpoints out in parallel in-process through the
-// router instead of re-implementing them, so each part still runs its own
-// middleware (auth, org membership, feature gates) and handler.
-//
-// Response: {"data": {"me": …, "<include>": …}} — each value is exactly that
-// endpoint's own "data" payload. "org" is the caller's active org (omitted
-// without one). A part whose endpoint didn't return 200 is omitted, and the
-// frontend falls back per part. An unknown include is a 422.
 func meHandler(mux http.Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		claims, ok := auth.RequireClaims(w, r)
@@ -80,11 +67,7 @@ func meHandler(mux http.Handler) http.HandlerFunc {
 	}
 }
 
-// dispatchGet runs a GET for path through mux with the caller's headers and
-// cookies, returning the response envelope's "data" on a 200.
 func dispatchGet(mux http.Handler, r *http.Request, path string) (json.RawMessage, bool) {
-	// Clear chi's route context — Mux.ServeHTTP reuses one found in ctx
-	// instead of routing, which would dispatch to the bootstrap route itself.
 	ctx := context.WithValue(r.Context(), chi.RouteCtxKey, nil)
 	sub := r.Clone(ctx)
 	sub.Method = http.MethodGet

@@ -35,10 +35,8 @@ func TestDiscountCents(t *testing.T) {
 	}
 }
 
-// Amounts are the smallest currency unit (paise for INR). A ₹499 course is
-// 49900; discount math must stay in that unit and never scale to rupees.
 func TestDiscountCentsStaysInPaise(t *testing.T) {
-	const price = 49900 // ₹499.00
+	const price = 49900
 
 	if got := DiscountCents(Coupon{DiscountType: DiscountTypePercent, DiscountValue: 10}, price); got != 4990 {
 		t.Errorf("10%% of 49900 paise = %d, want 4990", got)

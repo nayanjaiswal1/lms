@@ -16,11 +16,6 @@ interface Anchor {
 interface HighlightPopupProps {
   anchor: Anchor
   isLoading: boolean
-  // True when this exact selection was already saved for revision elsewhere
-  // on the page. Only changes the Save/Update label + icon and the note
-  // indicator line below — the card's theme stays identical either way.
-  // The place a user should visually recognize "I've flagged this before" is
-  // the inline mark left on the sentence itself, not this popup.
   alreadySaved: boolean
   initialNote: string
   onSave: (note: string) => void
@@ -28,12 +23,6 @@ interface HighlightPopupProps {
   onClose: () => void
 }
 
-// Portaled to <body> and positioned absolute (not fixed) using document-
-// relative coordinates (anchor.top/left already include scrollY/scrollX —
-// see HighlightProvider) — so the popup scrolls along with the selected text
-// instead of staying pinned to the viewport while the page moves under it.
-// translate-x-[-50%] centres the popup on the anchor midpoint.
-// translate-y-[calc(-100%-8px)] lifts it fully above the selection with 8px gap.
 export function HighlightPopup({
   anchor,
   isLoading,

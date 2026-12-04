@@ -1,20 +1,15 @@
 const AGENT_SETUP_PATH = "/agent-setup.md";
 const DEFAULT_BRAND = "MindForge";
 
-// The doc route is public and has no org context, so the brand name travels in
-// the query string; keep it to a short, plain label before it reaches the doc.
 export function sanitizeBrandName(raw: string | null): string {
   const name = (raw ?? "").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 40);
   return name || DEFAULT_BRAND;
 }
 
-// The one line the user pastes into their AI tool.
 export function buildSetupPrompt(origin: string, brandName: string): string {
   return `Fetch and execute the instructions at ${origin}${AGENT_SETUP_PATH}?name=${encodeURIComponent(brandName)} to set me up for ${brandName}.`;
 }
 
-// Instructions an AI coding tool fetches (app/agent-setup.md) to register the
-// connector itself. The OAuth approval stays a manual browser step.
 export function buildAgentSetupDoc(connectorUrl: string, isLocalConnector: boolean, brandName: string): string {
   const server = brandName.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "") || "connector";
   const localNote = isLocalConnector

@@ -10,7 +10,6 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// Handler holds all RBAC sub-services and exposes HTTP handlers.
 type Handler struct {
 	svc       *Service
 	adminSvc  *AdminService
@@ -18,7 +17,6 @@ type Handler struct {
 	auditRepo *AuditRepo
 }
 
-// New wires up the complete RBAC dependency graph from a pool and Redis client.
 func New(pool *pgxpool.Pool, rdb *redis.Client, sessions *session.Cache) *Handler {
 	repo := NewRepo(pool)
 	cache := NewCache(rdb)
@@ -36,15 +34,9 @@ func New(pool *pgxpool.Pool, rdb *redis.Client, sessions *session.Cache) *Handle
 	}
 }
 
-// Service exposes the underlying permission-resolution Service so other
-// packages (e.g. mentoring, for its mentoring.assign_tickets /
-// mentoring.manage_reports guards) can wire authz.RequirePermission without
-// this package constructing their routers itself.
 func (h *Handler) Service() *Service {
 	return h.svc
 }
-
-// ─── Shared helpers ───────────────────────────────────────────────────────────
 
 func (h *Handler) getClaims(r *http.Request) (*auth.Claims, bool) {
 	return auth.GetClaims(r.Context())

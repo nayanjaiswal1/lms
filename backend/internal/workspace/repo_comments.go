@@ -9,13 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// repo_comments.go — the generic `comments` table (already used by wiki,
-// messaging, etc.) applied to two new subject types (contract-phase3.md):
-// "requirement_question" (question threads) and "work_item" (item threads).
-// Raw SQL against the shared table, matching wiki/repo.go's own comments
-// section, rather than a shared comments package — see that file's doc
-// comment on why every domain owns its own scoped queries here.
-
 const commentColumns = `c.id, c.subject_id, c.parent_id, c.author_id, COALESCE(u.name, 'Former member'), c.content, c.created_at, c.updated_at`
 
 func scanComment(row pgx.Row) (*Comment, error) {
@@ -30,8 +23,6 @@ func scanComment(row pgx.Row) (*Comment, error) {
 	return &c, nil
 }
 
-// ListComments cursor-paginates one subject's comment thread, oldest first
-// (a thread reads top-to-bottom, unlike every other list in this package).
 func (r *Repo) ListComments(ctx context.Context, db DBTX, subjectType, subjectID string, cursorAt time.Time, cursorID string, limit int) ([]Comment, error) {
 	var rows pgx.Rows
 	var err error
@@ -63,7 +54,6 @@ func (r *Repo) ListComments(ctx context.Context, db DBTX, subjectType, subjectID
 	return out, rows.Err()
 }
 
-// InsertComment appends one comment row on subjectType/subjectID.
 func (r *Repo) InsertComment(ctx context.Context, db DBTX, subjectType, subjectID, authorID, content string, parentID *string) (*Comment, error) {
 	row := db.QueryRow(ctx,
 		`WITH ins AS (

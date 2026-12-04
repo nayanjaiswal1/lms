@@ -13,28 +13,16 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// digestSendHourLocal is the student's local hour the nightly digest sends
-// at — 21:00 (9pm), an end-of-day recap likely to land before the student is
-// fully done studying for the night.
 const digestSendHourLocal = 21
 
-// digestQuietLookbackDays is how far back a student's activity counts as
-// "recently active" when deciding to send a recap on a quiet day.
 const digestQuietLookbackDays = 7
 
-// DigestNightlyHandler implements jobs.Handler for HandlerDigestNightly —
-// the fan-out half of the nightly AI revision digest (see internal/digest's
-// package doc). Registered on an hourly cron (cmd/server/main.go), so every
-// student's own local send hour is covered by one cron entry; most
-// invocations are a no-op for most students, since only those whose local
-// clock currently reads digestSendHourLocal are ever enqueued.
 type DigestNightlyHandler struct {
 	pool     *pgxpool.Pool
 	features *features.Repo
 	digest   *digest.Repo
 }
 
-// NewDigestNightlyHandler constructs a DigestNightlyHandler.
 func NewDigestNightlyHandler(pool *pgxpool.Pool) *DigestNightlyHandler {
 	return &DigestNightlyHandler{
 		pool:     pool,
@@ -43,18 +31,6 @@ func NewDigestNightlyHandler(pool *pgxpool.Pool) *DigestNightlyHandler {
 	}
 }
 
-// Handle fans out one digest.user job per features.revision_digest entitled
-// user who is currently at their local send hour, hasn't opted out, hasn't
-// already received a digest today (revision_digests' UNIQUE(user_id,
-// digest_date) is the authoritative cap; this is the cheap pre-check), and
-// has something worth sending — today's activity, a due SRS flashcard, a
-// periodic cadence closing tonight, or several merged into one digest
-// (digest.MergeCadences). A due flashcard with no other activity still
-// counts, since this digest replaced the standalone "Cards due for review"
-// email (handlers/srs.go).
-// Uses a raw INSERT with an idempotency key rather than going through
-// jobs.Enqueue, since this handler (unlike digest.user) never needs the
-// registry for anything else.
 func (h *DigestNightlyHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	users, err := h.features.EntitledUserIDs(ctx, "revision_digest")
 	if err != nil {
@@ -104,9 +80,7 @@ func (h *DigestNightlyHandler) Handle(ctx context.Context, _ jobs.Job) error {
 			return fmt.Errorf("handlers.digest_nightly: anchor date (user %s): %w", u.UserID, err)
 		}
 		due := digest.DueCadences(anchor, local)
-		// A quiet day (no activity, nothing due) still earns the recap when
-		// tomorrow has a plan and the student has been active this week;
-		// otherwise it is noise.
+
 		worthSending := hasActivityToday || hasDueCards
 		if !worthSending {
 			worthSending, err = h.quietDayWorthSending(ctx, u, dayStart, local)
@@ -131,9 +105,6 @@ func (h *DigestNightlyHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	return nil
 }
 
-// quietDayWorthSending reports whether a day with no activity and no due
-// cards still warrants a digest: something is planned for tomorrow and the
-// student did something in the last digestQuietLookbackDays days.
 func (h *DigestNightlyHandler) quietDayWorthSending(ctx context.Context, u features.EntitledUser, dayStart, local time.Time) (bool, error) {
 	recent, err := h.digest.HasActivity(ctx, u.UserID, u.OrgID, dayStart.AddDate(0, 0, -digestQuietLookbackDays), local)
 	if err != nil {
@@ -149,9 +120,6 @@ func (h *DigestNightlyHandler) quietDayWorthSending(ctx context.Context, u featu
 	return planned, nil
 }
 
-// enqueue inserts one digest.user job, deduped on
-// "revision_digest:{localDate}:{userID}" so a redelivered/re-run nightly
-// fan-out never double-enqueues the same user's same night.
 func (h *DigestNightlyHandler) enqueue(ctx context.Context, u features.EntitledUser, localDate string, cadences []digest.Cadence) (int, error) {
 	cadenceStrs := make([]string, len(cadences))
 	for i, c := range cadences {
@@ -177,18 +145,11 @@ func (h *DigestNightlyHandler) enqueue(ctx context.Context, u features.EntitledU
 	return int(tag.RowsAffected()), nil
 }
 
-// Keys of user_profiles.notifications that opt a user out of an email.
 const (
 	notifKeyRevisionDigest = "revision_digest"
 	notifKeyWeeklyRecap    = "weekly_recap"
 )
 
-// optedOut reports whether the user explicitly turned an email off via its
-// notifications.<key> preference (frontend Preferences
-// form). Absent/unset defaults to enabled — the same "no row = on"
-// convention features.Repo.OrgAIConnectorEnabled already uses elsewhere in
-// this codebase, since the feature grant itself is the opt-in; the
-// preference is only an opt-*out*.
 func optedOut(notifications map[string]any, key string) bool {
 	v, ok := notifications[key]
 	if !ok {

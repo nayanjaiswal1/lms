@@ -7,8 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/knowledge"
 )
 
-// linkConceptTool ties a lesson, question, note or path item to a knowledge concept, so progress and
-// revision recorded on the concept show wherever that content appears.
 var linkConceptTool = mcpTool{
 	Name: "link_concept",
 	Description: "Link course content to a knowledge concept so what the student knows about it follows them across courses. " +

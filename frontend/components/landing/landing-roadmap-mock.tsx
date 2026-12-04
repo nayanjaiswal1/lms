@@ -2,7 +2,6 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 
-// Illustrative AI roadmap: a path that draws itself across four phases, nodes lighting up in turn.
 const NODES = [
   { x: 60, y: 150, label: "Foundations" },
   { x: 240, y: 70, label: "Build" },

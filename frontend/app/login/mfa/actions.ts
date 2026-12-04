@@ -14,8 +14,6 @@ export interface MfaVerifyState {
   error?: string;
 }
 
-// The backend answers a wrong code with exactly this message; any other 401
-// means the challenge itself expired or was already spent.
 const INVALID_CODE_MESSAGE = "Invalid code.";
 
 function failure(status: number, body: unknown): string {
@@ -114,9 +112,6 @@ export async function finishMfaEnrollAction(code: string): Promise<ActionResult<
       return { error: failure(response.status, body), status: response.status };
     }
     const codes = getField(getField(body, "data"), "recovery_codes");
-    // Keep the challenge cookie: deleting it re-renders /login/mfa, which then
-    // redirects to /login and unmounts the recovery-codes screen. It is single-use
-    // server-side and expires on its own (see TTL_SECONDS).
     return {
       ok: true,
       data: {

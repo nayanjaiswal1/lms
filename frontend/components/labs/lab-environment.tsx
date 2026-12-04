@@ -36,7 +36,6 @@ interface LabEnvironmentProps {
   lab: Lab
   initialCompletions: TaskCompletion[]
   kindBlock?: LabKindBlock
-  /** The org's debug workspace mode, resolved server-side. */
   labUi?: DebugUiMode
 }
 
@@ -53,13 +52,8 @@ export function LabEnvironment({ session, lab, initialCompletions, kindBlock, la
   const router = useRouter()
 
   const maxScore = lab.tasks.reduce((s, t) => s + t.points, 0)
-  // The mission workspace brings its own header (timer, Ship, Reset).
   const hasOwnTopBar = usesMissionWorkspace(lab.lab_type, labUi)
 
-  // Clearing LabProvisioningContext happens on the result page itself
-  // (ClearActiveLabSession), not here — that page is the one guaranteed
-  // destination for every path off a terminal session (manual end, discovered
-  // auto-expiry, stale resume), so it's the single place that needs to know.
   const endAndGoToResult = async () => {
     const res = await endLabSessionAction(session.id)
     if (!res.ok && !isLabSessionAlreadyEnded(res.code)) {

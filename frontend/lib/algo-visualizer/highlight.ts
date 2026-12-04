@@ -25,9 +25,6 @@ export interface Token {
 const TOKEN_PATTERN =
   /("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|`(?:[^`\\]|\\.)*`?|\/\/.*|#.*|\b\d+\.?\d*\b|[A-Za-z_]\w*)/g;
 
-// Regex-based tokenizer, not a real parser — good enough for the two toy
-// languages this visualizer supports, avoids pulling in a highlighting
-// library for two keyword sets.
 export function tokenizeLine(line: string, language: LanguageId): Token[] {
   const keywords = KEYWORDS[language];
   const tokens: Token[] = [];

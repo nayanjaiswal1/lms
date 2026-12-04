@@ -19,8 +19,6 @@ func TestValidRemindTime(t *testing.T) {
 	}
 }
 
-// Only the chosen local hour fires; an unfinished day pauses the path with calm copy and no carried count; a second
-// pass the same day, a pass with everything done and a pause of pathReminderPauseDays send nothing more.
 func TestPathReminders(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)

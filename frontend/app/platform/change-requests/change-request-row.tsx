@@ -15,7 +15,6 @@ interface ChangeRequestRowProps {
 
 export function ChangeRequestRow({ request }: ChangeRequestRowProps) {
   const [isPending, startTransition] = useTransition();
-  // Optimistic: the card leaves the queue the moment a decision is made and comes back if the server refuses it.
   const [decided, setDecided] = useState(false);
 
   function approve() {

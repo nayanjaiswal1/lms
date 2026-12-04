@@ -7,10 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 )
 
-// renderPractice emits a LeetCode-style practice module: the course_modules row
-// first (coding_problems references it), then its problems. A problem the
-// document no longer declares is retired, never deleted, in both render modes,
-// so submission history survives a republish.
 func renderPractice(out *strings.Builder, courseID, sectionID string, quiz *canonical.Quiz) error {
 	moduleID := canonical.ID(quiz.IDKey, "module")
 	fmt.Fprintf(out,

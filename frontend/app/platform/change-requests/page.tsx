@@ -4,7 +4,6 @@ import { getAdminChangeRequests } from "@/lib/server/change-requests";
 import { ChangeRequestRow } from "./change-request-row";
 
 export const metadata: Metadata = { title: "Change requests" };
-// Reads the live review queue; the image build has no backend to prerender against.
 export const dynamic = "force-dynamic";
 
 export default async function PendingChangeRequestsPage() {

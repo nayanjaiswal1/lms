@@ -9,12 +9,6 @@ import (
 
 const questionIDLetters = "abcdefghijklmnopqrstuvwxyz"
 
-// renderQuiz emits, in FK-safe order: the linking course_modules(type=
-// 'assessment') row is emitted LAST here because assessments.id must exist
-// first for course_modules.assessment_id to reference it (the reverse
-// dependency direction from lab's module-before-definition ordering) — so
-// this function emits assessments + questions + assessment_questions first,
-// then the linking module row.
 func renderQuiz(out *strings.Builder, o Options, courseID, sectionID string, quiz *canonical.Quiz, courseTags []string) error {
 	if quiz.Practice {
 		return renderPractice(out, courseID, sectionID, quiz)
@@ -46,10 +40,6 @@ func renderQuiz(out *strings.Builder, o Options, courseID, sectionID string, qui
 		passPct = 60
 	}
 
-	// Release output cuts one immutable question version per release (version
-	// number = release seq) and repoints the live link at it; in-flight attempts
-	// keep the version their answer rows pinned. First-party output keeps its
-	// single in-place version 1 (baseline parity).
 	versioned := o.LabVersion > 0
 	version := 1
 	versionSuffix := ""
@@ -58,7 +48,6 @@ func renderQuiz(out *strings.Builder, o Options, courseID, sectionID string, qui
 		versionSuffix = fmt.Sprintf(":v%d", version)
 	}
 
-	// 1. questions + question_versions, one pair per authored question.
 	assessmentQuestionRows := make([]string, 0, len(quiz.Questions))
 	for i, q := range quiz.Questions {
 		questionID := canonical.ID(quiz.IDKey, "question:"+q.IDKey)
@@ -78,7 +67,7 @@ func renderQuiz(out *strings.Builder, o Options, courseID, sectionID string, qui
 		}
 		onConflict := "DO UPDATE SET content=EXCLUDED.content"
 		if versioned {
-			onConflict = "DO NOTHING" // a version is immutable once cut; attempts pin it
+			onConflict = "DO NOTHING"
 		}
 		fmt.Fprintf(out,
 			"INSERT INTO question_versions (id, question_id, version, content, created_by)\nVALUES (%s, %s, %d, %s, %s)\nON CONFLICT (id) %s;\n\n",
@@ -91,7 +80,6 @@ func renderQuiz(out *strings.Builder, o Options, courseID, sectionID string, qui
 		))
 	}
 
-	// 2. assessments.
 	fmt.Fprintf(out,
 		"INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)\nVALUES (%s, %s, %s, %s, %s, %s, 'published', 'module', %s, %s, %s, 5, %s, true, true, true, true, %s, now())\nON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();\n\n",
 		sqlString(assessmentID), sqlString(o.OrgID), sqlString(quiz.Title),
@@ -101,9 +89,6 @@ func renderQuiz(out *strings.Builder, o Options, courseID, sectionID string, qui
 		sqlString(o.CreatorID),
 	)
 
-	// 3. assessment_questions links. Prune links to questions the document no
-	//    longer declares first — upserts never delete, so a removed question
-	//    would otherwise stay in the live quiz.
 	questionIDs := make([]string, 0, len(quiz.Questions))
 	for _, q := range quiz.Questions {
 		questionIDs = append(questionIDs, sqlString(canonical.ID(quiz.IDKey, "question:"+q.IDKey)))
@@ -112,10 +97,6 @@ func renderQuiz(out *strings.Builder, o Options, courseID, sectionID string, qui
 		fmt.Fprintf(out, "DELETE FROM assessment_questions WHERE assessment_id = %s%s;\n\n",
 			sqlString(assessmentID), notInClause("question_id", questionIDs))
 	} else {
-		// attempt_answers cascade from assessment_questions, so a removed question
-		// leaves the live quiz only while no attempt has answer rows for it.
-		// ponytail: a removed question that already has attempts stays in the live
-		// quiz (ceiling: no retired flag on assessment_questions yet).
 		fmt.Fprintf(out, "DELETE FROM assessment_questions aq WHERE aq.assessment_id = %s%s AND NOT EXISTS (SELECT 1 FROM attempt_answers ans WHERE ans.assessment_question_id = aq.id);\n\n",
 			sqlString(assessmentID), notInClause("aq.question_id", questionIDs))
 	}
@@ -125,14 +106,10 @@ func renderQuiz(out *strings.Builder, o Options, courseID, sectionID string, qui
 		out.WriteString("\nON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;\n\n")
 	}
 	if o.Additive {
-		// Kept removed questions and dropped ones change the sum: total_points
-		// must equal what the live quiz now holds.
 		fmt.Fprintf(out, "UPDATE assessments SET total_points = (SELECT COALESCE(SUM(points), 0) FROM assessment_questions WHERE assessment_id = %s) WHERE id = %s;\n\n",
 			sqlString(assessmentID), sqlString(assessmentID))
 	}
 
-	// 4. Linking course_modules row — inserted after assessments so its
-	//    assessment_id FK target already exists.
 	estMinutes := quiz.EstimatedMinutes
 	if estMinutes <= 0 {
 		estMinutes = durationMinutes

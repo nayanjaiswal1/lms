@@ -13,11 +13,6 @@ const SEVERITY_STYLE: Record<BannerSeverity, string> = {
   critical: "bg-destructive text-destructive-foreground",
 };
 
-/**
- * Notice strip above every page, signed in or not: the maintenance message when read-only mode is on
- * (cannot be dismissed), otherwise the staff-written banner while it is inside its window and this
- * browser has not dismissed this version of it.
- */
 export async function SiteBanner() {
   const status = await getSiteStatus();
   if (!status) return null;

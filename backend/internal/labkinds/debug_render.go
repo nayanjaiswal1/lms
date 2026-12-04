@@ -10,19 +10,11 @@ import (
 	"github.com/mindforge/backend/internal/labblock"
 )
 
-// The debug kind's renderer contract (docs/debug-labs.md Phase 1c-ii). The
-// pipeline streams one document per variant, built here, to
-// /opt/mindforge/mf-build in the lab-debug image. Everything that could be a
-// trust problem is finished on this side: parameters are already formatted as
-// source literals (labauthor.RenderLiteral) and ticket text is already
-// substituted, so the renderer only moves text around and never interprets a
-// parameter.
-
 const (
 	renderSchemaVersion = 1
 	defaultBaseURLHost  = "http://127.0.0.1"
 	defaultPort         = 8000
-	// defaultBrief is used when a recipe has no ticket block.
+
 	defaultBrief = "Users are reporting a problem with the application. Reproduce it, find the root cause, fix it, and write up what you found."
 )
 
@@ -31,7 +23,6 @@ var (
 	captureNames  = map[string]bool{"trace": true, "log": true, "slow_queries": true}
 )
 
-// RenderOverrides is a resolved override set: slot values are final source text.
 type RenderOverrides struct {
 	Dir   string            `json:"dir"`
 	Slots []renderSlot      `json:"slots,omitempty"`
@@ -126,8 +117,7 @@ type renderVariant struct {
 	HintLadder  []string                `json:"hint_ladder"`
 	Rubric      labblock.RubricDefaults `json:"rubric"`
 	Captures    []string                `json:"captures"`
-	// Custom is set for a hand-made scenario: mf-build builds the variant from the
-	// block's own workspace/solution/grader tree (scenario.json) instead of app + faults.
+
 	Custom *renderCustomRef `json:"custom,omitempty"`
 }
 
@@ -136,7 +126,6 @@ type renderCustomRef struct {
 	Root string `json:"root"`
 }
 
-// RenderSpec implements Kind.
 func (DebugKind) RenderSpec(in RenderInput) (json.RawMessage, error) {
 	var active []*labblock.ResolvedBlock
 	for _, b := range in.Recipe.Blocks {
@@ -237,7 +226,6 @@ func (DebugKind) RenderSpec(in RenderInput) (json.RawMessage, error) {
 		rubricPts = append(rubricPts, fs.Rubric.KeyPoints...)
 		misconceptions = append(misconceptions, fs.Rubric.Misconceptions...)
 
-		// Checks referenced by this fault.
 		seen := map[string]int{}
 		for _, cr := range fs.Checks {
 			cb := sub.ByKey(cr.Ref)
@@ -263,7 +251,7 @@ func (DebugKind) RenderSpec(in RenderInput) (json.RawMessage, error) {
 			})
 		}
 	}
-	// Check blocks no fault references are extra recipe-level regression checks.
+
 	referenced := map[string]bool{}
 	for _, f := range faults {
 		for _, cr := range f.Manifest.Fault.Checks {
@@ -289,7 +277,6 @@ func (DebugKind) RenderSpec(in RenderInput) (json.RawMessage, error) {
 			Pins: nonNil(es.Pins), Supervisor: nonNil(es.Supervisor), MissingVar: es.MissingVar})
 	}
 
-	// Ticket, hints, rubric.
 	ticket, err := renderTicket(in, sub, faults, faultParams)
 	if err != nil {
 		return nil, err
@@ -336,8 +323,6 @@ func nonNilFiles(s []labblock.FileOp) []labblock.FileOp {
 	return s
 }
 
-// orderFaults returns faults in chain order: a fault comes after the one it
-// chains after; ties break by block key so the order is deterministic.
 func orderFaults(faults []*labblock.ResolvedBlock) []*labblock.ResolvedBlock {
 	sorted := append([]*labblock.ResolvedBlock(nil), faults...)
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Key < sorted[j].Key })
@@ -356,15 +341,13 @@ func orderFaults(faults []*labblock.ResolvedBlock) []*labblock.ResolvedBlock {
 			placed[f.Key] = true
 			progressed = true
 		}
-		if !progressed { // cycle: validation rejects these; keep the loop finite
+		if !progressed {
 			break
 		}
 	}
 	return out
 }
 
-// resolveOverrides pre-renders a fault's override set: `{{params.x}}` tokens in
-// slot values become source literals typed by the slot's declared literal.
 func resolveOverrides(in RenderInput, f *labblock.ResolvedBlock, o labblock.Overrides, params map[string]any, slots map[string]labblock.SlotDecl) (RenderOverrides, error) {
 	out := RenderOverrides{Dir: in.BlockDirs[f.VersionID], Files: o.Files}
 	for _, so := range o.Slots {
@@ -398,8 +381,6 @@ func resolveOverrides(in RenderInput, f *labblock.ResolvedBlock, o labblock.Over
 	return out, nil
 }
 
-// resolveParamRef turns a check-ref param of the exact form "{{params.x}}" into
-// the fault's typed param value; every other value passes through unchanged.
 func resolveParamRef(v any, params map[string]any) (any, error) {
 	s, ok := v.(string)
 	if !ok {
@@ -416,9 +397,6 @@ func resolveParamRef(v any, params map[string]any) (any, error) {
 	return val, nil
 }
 
-// substituteText fills `{{symptom.x}}` (from symptom) and `{{params.x}}` (from
-// params) in Markdown text. `{{captured.*}}` placeholders are kept for the
-// verification step; anything else unresolved is an error.
 func substituteText(text string, symptom map[string]string, params map[string]any) (string, error) {
 	var firstErr error
 	out := placeholderRe.ReplaceAllStringFunc(text, func(tok string) string {
@@ -446,11 +424,10 @@ func substituteText(text string, symptom map[string]string, params map[string]an
 	return out, firstErr
 }
 
-// renderTicket builds the final TICKET.md text (captured placeholders intact).
 func renderTicket(in RenderInput, sub *labblock.Recipe, faults []*labblock.ResolvedBlock, faultParams []map[string]any) (string, error) {
 	symptom := map[string]string{}
 	params := map[string]any{}
-	for i := len(faults) - 1; i >= 0; i-- { // earlier faults win on a name clash
+	for i := len(faults) - 1; i >= 0; i-- {
 		for k, val := range faults[i].Manifest.Fault.Symptom.Vars {
 			symptom[k] = val
 		}
@@ -458,7 +435,7 @@ func renderTicket(in RenderInput, sub *labblock.Recipe, faults []*labblock.Resol
 			params[k] = val
 		}
 	}
-	// A symptom var may itself reference params.
+
 	for k, val := range symptom {
 		resolved, err := substituteText(val, nil, params)
 		if err != nil {
@@ -522,8 +499,6 @@ func renderTicket(in RenderInput, sub *labblock.Recipe, faults []*labblock.Resol
 	return text, nil
 }
 
-// mergeHints returns the hint ladder: a hints block wins; otherwise the faults'
-// own ladders merged level by level ("Issue N: ..." when there are several).
 func mergeHints(sub *labblock.Recipe, faults []*labblock.ResolvedBlock) []string {
 	if hb := sub.ByKind("hints"); len(hb) > 0 {
 		return append([]string{}, hb[0].Manifest.Hints.Ladder...)
@@ -550,9 +525,6 @@ func mergeHints(sub *labblock.Recipe, faults []*labblock.ResolvedBlock) []string
 	return out
 }
 
-// renderCustom is the render spec of a hand-made scenario (`custom` block): the
-// block carries the whole scenario under custom.root (see mf-build custom.py);
-// only the ticket, hints and rubric blocks of the recipe are merged in.
 func renderCustom(in RenderInput, sub *labblock.Recipe, c *labblock.ResolvedBlock) (json.RawMessage, error) {
 	v := renderVariant{
 		Schema: renderSchemaVersion, Key: in.VariantKey, Seed: in.Seed, SeedHex: fmt.Sprintf("%016x", uint64(in.Seed)),

@@ -17,8 +17,6 @@ interface MoveGroupSelectProps {
   className?: string;
 }
 
-// Keyboard/touch equivalent of dragging a group onto another. The group itself
-// is not offered as a target; the server rejects moves under its own subtree.
 export function MoveGroupSelect({ groupId, groupName, currentParentId, options, className }: MoveGroupSelectProps) {
   async function handleChange(value: string) {
     const res = await moveGroupAction(groupId, value === TOP_LEVEL ? null : value);

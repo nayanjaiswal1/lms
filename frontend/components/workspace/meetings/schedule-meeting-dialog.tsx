@@ -24,7 +24,6 @@ import { scheduleMeetingAction } from "@/lib/workspace/phase3-actions";
 import { MEETING_KIND_LABEL } from "@/lib/workspace/meetings-constants";
 import type { Member, MeetingKind } from "@/lib/workspace/types";
 
-// datetime-local <-> ISO — same convention as checkpoint-dialog.tsx.
 function localInputToIso(value: string): string | null {
   return value ? new Date(value).toISOString() : null;
 }

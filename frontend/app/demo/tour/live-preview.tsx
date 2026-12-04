@@ -5,21 +5,15 @@ import { useEffect } from "react";
 const RESULT_MESSAGE = "mf-demo-lab-result";
 
 interface LivePreviewProps {
-  /** Body markup of the previewed page. */
   html: string;
   css: string;
-  /** Learner code, run before the harness. */
   script: string;
-  /** JS expression evaluating to one boolean per lab task. */
   harness: string;
-  /** Bumped on every Run to force a fresh iframe. */
   runKey: number;
-  /** The page's CSP nonce — srcdoc iframes inherit the parent policy. */
   nonce: string;
   onResults: (results: boolean[]) => void;
 }
 
-// Escape "</" so learner code can never close the injected tag early.
 function safe(source: string): string {
   return source.replace(/<\//g, "<\\/");
 }
@@ -38,12 +32,9 @@ parent.postMessage({ type: "${RESULT_MESSAGE}", results: ${harness} }, "*");
 </script></body>`;
 }
 
-// The learner's code runs in a sandboxed iframe (scripts only, no same-origin
-// access) and reports task results back by postMessage.
 export function LivePreview(props: LivePreviewProps) {
   const { onResults, runKey } = props;
 
-  // Subscribing to window messages is an external-system sync, not data fetching.
   useEffect(() => {
     function onMessage(e: MessageEvent) {
       if (e.data?.type !== RESULT_MESSAGE || !Array.isArray(e.data.results)) return;

@@ -7,7 +7,6 @@ import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-/** URL segment for a task section: /gitlab/planning/task/<slug>. */
 export function tabSlug(label: string): string {
   return label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
@@ -15,7 +14,6 @@ export function tabSlug(label: string): string {
 interface TaskDetailPanelProps {
   task: AeTaskDetail;
   changeLog: AeChangeLogEntry[];
-  /** Index into task.tabs (URL path segment, see tabSlug), 0 = Steps. */
   activeTab: number;
   className?: string;
 }

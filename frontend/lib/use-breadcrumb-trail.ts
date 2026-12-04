@@ -10,8 +10,6 @@ function humanize(segment: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-// Trail derived from the URL: Home / Segment / … / Current. Labels come from
-// the sidebar nav where a segment is a nav destination, else the humanized slug.
 export function useBreadcrumbTrail(pathname: string) {
   const items = useAllVisibleNavItems();
   const navLabels = new Map(items.map((i) => [i.href, i.label]));

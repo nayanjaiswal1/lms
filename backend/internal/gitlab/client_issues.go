@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-// Issue is the subset of a GitLab issue this package needs for the activity
-// mirror (gitlab_issues) and, in later batches, milestone/checkpoint mapping.
 type Issue struct {
 	ID        int64  `json:"id"`
 	IID       int64  `json:"iid"`
@@ -28,8 +26,6 @@ type Issue struct {
 	ClosedAt  *time.Time `json:"closed_at"`
 }
 
-// ListIssues calls GET /projects/:id/issues?state=... — state is one of
-// "opened"/"closed"/"all".
 func (c *Client) ListIssues(ctx context.Context, projectID int64, state string) ([]Issue, error) {
 	q := url.Values{"per_page": {"100"}}
 	if state != "" {
@@ -47,7 +43,6 @@ type createIssueRequest struct {
 	Description string `json:"description"`
 }
 
-// CreateIssue calls POST /projects/:id/issues.
 func (c *Client) CreateIssue(ctx context.Context, projectID int64, title, description string) (*Issue, error) {
 	var issue Issue
 	if err := c.doJSON(ctx, http.MethodPost, fmt.Sprintf("/projects/%d/issues", projectID), createIssueRequest{
@@ -58,7 +53,6 @@ func (c *Client) CreateIssue(ctx context.Context, projectID int64, title, descri
 	return &issue, nil
 }
 
-// GetIssue calls GET /projects/:id/issues/:issue_iid.
 func (c *Client) GetIssue(ctx context.Context, projectID, issueIID int64) (*Issue, error) {
 	var issue Issue
 	if err := c.do(ctx, http.MethodGet, fmt.Sprintf("/projects/%d/issues/%d", projectID, issueIID), nil, &issue); err != nil {

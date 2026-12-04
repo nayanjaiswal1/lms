@@ -13,8 +13,6 @@ interface NomineeCardProps {
   nominee: Nominee | null;
 }
 
-// Nominee who may exercise the user's data rights on their behalf (DPDP s.14).
-// Saving all three fields blank clears the nominee.
 export function NomineeCard({ nominee }: NomineeCardProps) {
   const [state, formAction, pending] = useActionState(saveNomineeAction, INITIAL_STATE);
 

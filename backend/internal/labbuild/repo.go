@@ -12,11 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Repo persists builds, variants and block usages (lab_builds,
-// lab_build_variants, lab_block_usages).
 type Repo struct{ pool *pgxpool.Pool }
 
-// NewRepo returns a Repo over pool.
 func NewRepo(pool *pgxpool.Pool) *Repo { return &Repo{pool: pool} }
 
 const buildCols = `b.id, b.recipe_id, b.recipe_hash, b.runtime_id, b.status, b.report, b.derived_difficulty, b.created_by, b.created_at, b.finished_at, b.spec_snapshot`
@@ -33,8 +30,6 @@ func scanBuild(row pgx.Row) (*Build, error) {
 	return &b, nil
 }
 
-// CreateBuild inserts a queued build. If the recipe already has an in-flight
-// build for the same hash, that build is returned with ErrBuildInFlight.
 func (r *Repo) CreateBuild(ctx context.Context, recipeID, hash, runtimeID string, snap Snapshot, difficulty, createdBy string) (*Build, error) {
 	raw, err := json.Marshal(snap)
 	if err != nil {
@@ -58,7 +53,6 @@ func (r *Repo) CreateBuild(ctx context.Context, recipeID, hash, runtimeID string
 	return b, nil
 }
 
-// GetBuild loads a build by id (ErrBuildNotFound).
 func (r *Repo) GetBuild(ctx context.Context, id string) (*Build, error) {
 	b, err := scanBuild(r.pool.QueryRow(ctx, `SELECT `+buildCols+` FROM public.lab_builds b WHERE b.id = $1`, id))
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -70,7 +64,6 @@ func (r *Repo) GetBuild(ctx context.Context, id string) (*Build, error) {
 	return b, nil
 }
 
-// GetBuildForOrg loads a build only if its recipe belongs to orgID.
 func (r *Repo) GetBuildForOrg(ctx context.Context, orgID, id string) (*Build, error) {
 	b, err := scanBuild(r.pool.QueryRow(ctx, `
 		SELECT `+buildCols+` FROM public.lab_builds b
@@ -85,7 +78,6 @@ func (r *Repo) GetBuildForOrg(ctx context.Context, orgID, id string) (*Build, er
 	return b, nil
 }
 
-// LatestBuild returns the newest build of a recipe for a hash and lab runtime, or (nil, nil).
 func (r *Repo) LatestBuild(ctx context.Context, recipeID, hash, runtimeID string) (*Build, error) {
 	b, err := scanBuild(r.pool.QueryRow(ctx, `
 		SELECT `+buildCols+` FROM public.lab_builds b
@@ -99,7 +91,6 @@ func (r *Repo) LatestBuild(ctx context.Context, recipeID, hash, runtimeID string
 	return b, nil
 }
 
-// SetJob records the enqueued job id.
 func (r *Repo) SetJob(ctx context.Context, id, jobID string) error {
 	if _, err := r.pool.Exec(ctx, `UPDATE public.lab_builds SET job_id = $2 WHERE id = $1`, id, jobID); err != nil {
 		return fmt.Errorf("labbuild.Repo.SetJob: %w", err)
@@ -107,9 +98,6 @@ func (r *Repo) SetJob(ctx context.Context, id, jobID string) error {
 	return nil
 }
 
-// Advance moves a build to status `to` if it is currently in one of `from`.
-// It reports whether the transition happened, which is what makes the jobs safe
-// to retry: a retried job whose build already moved on simply does nothing.
 func (r *Repo) Advance(ctx context.Context, id string, from []string, to string) (bool, error) {
 	tag, err := r.pool.Exec(ctx, `UPDATE public.lab_builds SET status = $3 WHERE id = $1 AND status = ANY($2)`, id, from, to)
 	if err != nil {
@@ -118,7 +106,6 @@ func (r *Repo) Advance(ctx context.Context, id string, from []string, to string)
 	return tag.RowsAffected() == 1, nil
 }
 
-// SaveReport stores the live report without changing status.
 func (r *Repo) SaveReport(ctx context.Context, id string, rep Report) error {
 	raw, err := json.Marshal(rep)
 	if err != nil {
@@ -130,8 +117,6 @@ func (r *Repo) SaveReport(ctx context.Context, id string, rep Report) error {
 	return nil
 }
 
-// Finish sets a terminal status (verified|failed) with its report, only from an
-// in-flight status (a verified build is never overwritten).
 func (r *Repo) Finish(ctx context.Context, id, status string, rep Report) (bool, error) {
 	raw, err := json.Marshal(rep)
 	if err != nil {
@@ -146,9 +131,6 @@ func (r *Repo) Finish(ctx context.Context, id, status string, rep Report) (bool,
 	return tag.RowsAffected() == 1, nil
 }
 
-// InsertVariants stores the rendered variants and the block versions used, and
-// moves the build rendering -> verifying, all in one transaction. Idempotent
-// (ON CONFLICT DO NOTHING), so a retried render job cannot duplicate rows.
 func (r *Repo) InsertVariants(ctx context.Context, buildID string, rows []VariantRow, usageVersionIDs []string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -164,8 +146,6 @@ func (r *Repo) InsertVariants(ctx context.Context, buildID string, rows []Varian
 	return nil
 }
 
-// insertVariants is InsertVariants inside the caller's transaction (the
-// labset importer writes a whole release in one).
 func insertVariants(ctx context.Context, tx pgx.Tx, buildID string, rows []VariantRow, usageVersionIDs []string) error {
 	for _, v := range rows {
 		if _, err := tx.Exec(ctx, `
@@ -188,18 +168,14 @@ func insertVariants(ctx context.Context, tx pgx.Tx, buildID string, rows []Varia
 	return nil
 }
 
-// ListVariants returns a build's variants ordered by key.
 func (r *Repo) ListVariants(ctx context.Context, buildID string) ([]VariantRow, error) {
 	return listVariants(ctx, r.pool, buildID)
 }
 
-// querier is what pgxpool.Pool and pgx.Tx share for reads.
 type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// listVariants reads a build's variants through q (a pool, or the caller's
-// transaction so it sees rows that transaction wrote).
 func listVariants(ctx context.Context, q querier, buildID string) ([]VariantRow, error) {
 	rows, err := q.Query(ctx, `
 		SELECT build_id, variant_key, workspace_bundle_key, workspace_bundle_sha256, grader_bundle_key, grader_bundle_sha256,
@@ -225,8 +201,6 @@ func listVariants(ctx context.Context, q querier, buildID string) ([]VariantRow,
 	return out, rows.Err()
 }
 
-// UpdateVariantBrief replaces a variant's workspace bundle and brief (the
-// captured trace was substituted after the broken run).
 func (r *Repo) UpdateVariantBrief(ctx context.Context, buildID, key, wsKey, wsSHA, brief string) error {
 	if _, err := r.pool.Exec(ctx, `
 		UPDATE public.lab_build_variants SET workspace_bundle_key = $3, workspace_bundle_sha256 = $4, brief_md = $5
@@ -236,15 +210,6 @@ func (r *Repo) UpdateVariantBrief(ctx context.Context, buildID, key, wsKey, wsSH
 	return nil
 }
 
-// FailStuck fails, as infra failures, in-flight builds older than grace that
-// have no live (pending/queued/running) render or verify job: their job died
-// before the dead hook ran, was cancelled, or was never enqueued (a crash
-// between CreateBuild and enqueue). Without this they would hold the in-flight
-// unique index for their recipe hash forever. A live job always exists while a
-// build is legitimately in flight (render enqueues verify, and a deferral
-// re-queues the same row, before the running job finishes), and the grace
-// covers CreateBuild -> enqueue, so a live build is never matched. Existing
-// partial report fields are kept. Returns the number of builds failed.
 func (r *Repo) FailStuck(ctx context.Context, grace time.Duration) (int64, error) {
 	tag, err := r.pool.Exec(ctx, `
 		UPDATE public.lab_builds b

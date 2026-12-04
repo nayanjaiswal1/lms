@@ -12,19 +12,11 @@ import {
 import { cn } from "@/lib/utils"
 
 interface DebugShellProps {
-  /** Optional strip above the split (grader problems). */
   notice?: ReactNode
-  /** Ticket / checks / write-up tabs. */
   panel: ReactNode
-  /** The IDE + app area; receives the panel toggle so it can sit in its own tab row. */
   children: (panelToggle: ReactNode) => ReactNode
 }
 
-/**
- * LeetCode-style split: description panel on the left, IDE on the right, a
- * draggable divider between them and no chrome of its own. The panel
- * collapses on md+ and becomes a bottom sheet below md (closed by default).
- */
 export function DebugShell({ notice, panel, children }: DebugShellProps) {
   const panelRef = usePanelRef()
   const [docked, setDocked] = useState(true)

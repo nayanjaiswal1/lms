@@ -3,8 +3,6 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-// One route per tab (/groups/<id>/projects/<id>, …/checkpoints, …/originality, …/insights) so a shared link or a
-// refresh lands on the same section. Only the active tab's content is rendered.
 const TAB_VALUES = ["teams", "checkpoints", "originality", "insights"] as const;
 export type AssignmentTab = (typeof TAB_VALUES)[number];
 

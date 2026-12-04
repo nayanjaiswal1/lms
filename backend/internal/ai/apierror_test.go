@@ -10,8 +10,6 @@ import (
 	"time"
 )
 
-// Whatever shape the error body has, the status and a message must survive
-// instead of surfacing as a parse error.
 func TestProviderErrorBodies(t *testing.T) {
 	for name, tc := range map[string]struct {
 		status    int

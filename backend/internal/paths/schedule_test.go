@@ -46,7 +46,7 @@ func TestNextDue(t *testing.T) {
 	if got := NextDue(anchor, steps, -1); got != nil {
 		t.Errorf("negative count: got %v, want nil", got)
 	}
-	// a month boundary is crossed by calendar days, not by 24h blocks
+
 	if got := NextDue(anchor, []int{3}, 0); got.Month() != time.April || got.Day() != 2 {
 		t.Errorf("month rollover: got %v", got)
 	}

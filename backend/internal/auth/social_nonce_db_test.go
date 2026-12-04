@@ -14,8 +14,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestSocialExchangeRequiresBrowserNonce covers login CSRF: an exchange token
-// minted in one browser must not be redeemable without that browser's nonce.
 func TestSocialExchangeRequiresBrowserNonce(t *testing.T) {
 	pool := testdb.New(t)
 	h := &Handler{pool: pool}

@@ -9,30 +9,27 @@ import (
 )
 
 const (
-	// MaxBatchItems is the most items one record_knowledge call may carry.
 	MaxBatchItems = 20
-	// MaxNewPointsPerDay bounds how many new points one user can create in a day.
+
 	MaxNewPointsPerDay = 5000
-	// MaxSigRunes bounds an error signature.
+
 	MaxSigRunes = 120
-	// MaxBatchLabelRunes bounds a label sent by an AI client.
+
 	MaxBatchLabelRunes = 60
-	maxBatchIdemRunes  = 100 // leaves room for the per-item suffix under maxIdemRunes
+	maxBatchIdemRunes  = 100
 )
 
-// BatchItem is one learning event of a record_knowledge call.
 type BatchItem struct {
 	Concept string
 	Label   string
 	Outcome Outcome
-	Score   *int // 0-100, optional
+	Score   *int
 	Level   int
 	ErrType string
 	Sig     string
-	Q       string // the question text; only its fingerprint is stored
+	Q       string
 }
 
-// BatchResult is the state of one point after its item was recorded.
 type BatchResult struct {
 	R     int    `json:"r"`
 	LNext int    `json:"l_next"`
@@ -40,7 +37,6 @@ type BatchResult struct {
 	M     Status `json:"m"`
 }
 
-// itemQuality maps an item onto SM-2 quality: the score when given, else the outcome.
 func itemQuality(it BatchItem) int {
 	switch {
 	case it.Score != nil:
@@ -52,10 +48,6 @@ func itemQuality(it BatchItem) int {
 	}
 }
 
-// RecordBatch records up to MaxBatchItems events of one AI session. Retrying the
-// same idemKey is a no-op per item. Input is validated before anything is written; if a
-// later write still fails, the items already recorded under idemKey are voided, so an
-// error means nothing was saved.
 func (s *Service) RecordBatch(ctx context.Context, userID, orgID, connID, idemKey string, items []BatchItem) (out []BatchResult, err error) {
 	if len(items) == 0 || len(items) > MaxBatchItems {
 		return nil, fmt.Errorf("%w: items must hold 1-%d entries", ErrInvalid, MaxBatchItems)
@@ -111,7 +103,6 @@ func (s *Service) RecordBatch(ctx context.Context, userID, orgID, connID, idemKe
 	return out, nil
 }
 
-// UndoKey voids every attempt a RecordBatch call wrote under idemKey and returns how many.
 func (s *Service) UndoKey(ctx context.Context, userID, idemKey string) (int, error) {
 	ids, err := s.repo.attemptIDsByKey(ctx, userID, idemKey)
 	if err != nil {
@@ -130,7 +121,6 @@ func (s *Service) UndoKey(ctx context.Context, userID, idemKey string) (int, err
 	return n, nil
 }
 
-// newPointsToday counts the points whose first attempt landed since UTC midnight.
 func (r *Repo) newPointsToday(ctx context.Context, userID string) (int, error) {
 	var n int
 	if err := r.pool.QueryRow(ctx,
@@ -142,7 +132,6 @@ func (r *Repo) newPointsToday(ctx context.Context, userID string) (int, error) {
 	return n, nil
 }
 
-// attemptIDsByKey lists the live attempts recorded under a batch's idem key.
 func (r *Repo) attemptIDsByKey(ctx context.Context, userID, idemKey string) ([]string, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id FROM concept_attempts WHERE user_id = $1 AND voided_at IS NULL AND idem_key LIKE $2 || ':%'

@@ -2,8 +2,6 @@ package mcpconnect
 
 import "testing"
 
-// Every apply op must name a registered tool whose every operation is a non-destructive write, or apply
-// could dispatch to nothing or skip the confirm gate that callTool enforces on destructive tools.
 func TestApplyOpsAreRegisteredWriteTools(t *testing.T) {
 	for _, name := range applyOps {
 		spec, ok := findSpec(name)
@@ -19,7 +17,6 @@ func TestApplyOpsAreRegisteredWriteTools(t *testing.T) {
 	}
 }
 
-// A malformed op anywhere must reject the whole call before any op runs.
 func TestParseApplyOpsRejectsBadPayloads(t *testing.T) {
 	good := map[string]any{"op": "record_knowledge", "args": map[string]any{}}
 	cases := map[string]map[string]any{

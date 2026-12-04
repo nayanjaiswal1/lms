@@ -6,13 +6,9 @@ interface InfiniteSentinelProps {
   hasMore: boolean;
   loading: boolean;
   onVisible: () => void;
-  /** Button text; defaults to "Load more". */
   label?: string;
 }
 
-/** Placed under a list fed by useInfinitePage(): loads the next page when it
- *  scrolls into view, and doubles as a "Load more" button (keyboard, no
- *  IntersectionObserver). Renders nothing once the last page is in. */
 export function InfiniteSentinel({ hasMore, loading, onVisible, label = "Load more" }: InfiniteSentinelProps) {
   if (!hasMore) return null;
   return (

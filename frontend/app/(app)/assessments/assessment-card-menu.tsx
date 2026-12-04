@@ -40,9 +40,6 @@ interface AssessmentCardMenuProps {
   groups: Group[];
 }
 
-// Row-level actions for the assessment list. "Edit settings" jumps
-// straight to the config editor (not the question builder, which stays a
-// click on the card title); status moves and group assignment happen inline.
 export function AssessmentCardMenu({ assessment, groups }: AssessmentCardMenuProps) {
   const [ui, setUi] = useState<{ dialog: "assign" | "status" | null; targetStatus: string | null; pending: boolean }>({
     dialog: null,

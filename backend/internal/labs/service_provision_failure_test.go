@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// A full node is reported to the student as a capacity message and must not count as a broken lab.
 func TestProvisionFailure(t *testing.T) {
 	wrapped := fmt.Errorf("labs.Service.acquireSandbox: start container: %w", fmt.Errorf("pod x: %w: 0/1 nodes are available: 1 Insufficient cpu", ErrUnschedulable))
 	reason, detail := provisionFailure(wrapped)

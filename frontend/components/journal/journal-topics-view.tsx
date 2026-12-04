@@ -8,10 +8,6 @@ import { NotebookPen } from "lucide-react";
 import { JournalTopicsNav } from "@/components/journal/journal-topics-nav";
 import type { JournalEntry } from "@/lib/server/entries";
 
-// The Journal's course-page-style layout: a topic tree (rail on desktop,
-// drawer on mobile) next to a reading pane for whichever entry is selected.
-// Selection lives in the URL (?entry=) so it's shareable/refresh-safe, same
-// as every other filter/sort/page state in this app.
 export function JournalTopicsView({ entries }: { entries: JournalEntry[] }) {
   const [selectedId] = useQueryState("entry", { defaultValue: "", shallow: false });
   const selected = entries.find((e) => e.id === selectedId) ?? entries[0] ?? null;

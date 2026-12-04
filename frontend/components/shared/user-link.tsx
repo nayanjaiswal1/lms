@@ -27,11 +27,6 @@ interface Props {
   children: React.ReactNode;
 }
 
-// Same route the users list/audit log/roster tables link to
-// (frontend/app/(app)/users/[id]/page.tsx) — this just previews it on hover
-// instead of making every viewer click through to see if it was worth it.
-// Gated the same way the destination page is: viewers without the RBAC
-// permission just get plain, unlinked text, since the target would 404.
 export function UserLink({ userId, className, children }: Props) {
   const canView = useHasAnyPermission([PERMISSIONS.ADMIN.VIEW_MEMBERS, PERMISSIONS.ADMIN.MANAGE_MEMBERS]);
   const [preview, setPreview] = useState<UserPreview | null>(null);

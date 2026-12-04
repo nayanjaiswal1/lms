@@ -13,7 +13,7 @@ func TestAllowRewrittenInlineScripts(t *testing.T) {
 	doc := `<script>var a=1</script><script>var u='/p/x/stable-1'</script>`
 	allowRewrittenInlineScripts(h, doc, "/p/x")
 	got := h.Get("Content-Security-Policy")
-	if strings.Count(got, "'sha256-") != 2 { // old + exactly one new (only the rewritten script)
+	if strings.Count(got, "'sha256-") != 2 {
 		t.Fatalf("want one added hash, got %q", got)
 	}
 }

@@ -11,11 +11,9 @@ interface UseWithAiProps {
   name: string;
   slug: string;
   generated: boolean;
-  /** Site origin, e.g. https://mindforge.example. */
   origin: string;
 }
 
-/** Popover button: the sign-in-free MCP URL to paste into an AI assistant, and a downloadable SKILL.md. */
 export function UseWithAi({ name, slug, generated, origin }: UseWithAiProps) {
   const publicMcpUrl = `${origin}/mcp/public`;
 

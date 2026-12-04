@@ -11,8 +11,6 @@ interface BundleEnrollButtonProps {
   paidCourseTitles: Record<string, string>;
 }
 
-// Enrolls in every free course of the bundle at once. Paid courses can't be
-// granted here, so the toast names them for the student to buy one by one.
 export function BundleEnrollButton({ bundleID, slug, paidCourseTitles }: BundleEnrollButtonProps) {
   const [pending, startTransition] = useTransition();
 

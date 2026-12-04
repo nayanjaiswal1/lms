@@ -9,7 +9,6 @@ import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { EMAIL_SEARCH_MAX } from "@/lib/platform-email";
 import { addSuppressionAction } from "./actions";
 
-/** Search the list by address, and block a new one. */
 export function SuppressionForm() {
   const [search, setSearch] = useQueryState("search", parseAsString.withDefault("").withOptions({ shallow: false, throttleMs: 400 }));
   const [email, setEmail] = useState("");

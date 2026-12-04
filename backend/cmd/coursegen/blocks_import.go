@@ -22,20 +22,10 @@ import (
 
 const (
 	importTimeout = 30 * time.Minute
-	// maxLabsetTarBytes bounds a labset read from stdin (47 recipes x up to 8
-	// variants x 3 bundles stays well under this).
+
 	maxLabsetTarBytes = 8 << 30
 )
 
-// runBlocksImport imports a CI labset into this environment's database and
-// private bundle store (labbuild.ImportLabset). "-" reads the labset as a tar
-// on stdin, so a deploy can stream it into the backend pod:
-//
-//	tar -C labset -cf - . | kubectl exec -i deploy/backend -- /app/coursegen blocks import --expect-runtime-id ID -
-//
-// Credentials are the backend's own: DATABASE_URL and MINIO_* from the
-// environment (and, run from backend/ on a dev box, backend/.env exactly like
-// cmd/server).
 func runBlocksImport(args []string, stdin io.Reader) error {
 	fs := newFlagSet("blocks import")
 	expect := fs.String("expect-runtime-id", "", "runtime stamp of this environment's lab image (required)")
@@ -46,7 +36,7 @@ func runBlocksImport(args []string, stdin io.Reader) error {
 	if fs.NArg() != 1 || *expect == "" {
 		return fmt.Errorf("%s", blocksUsage)
 	}
-	_ = godotenv.Load() // same as cmd/server: optional .env, never overrides the environment
+	_ = godotenv.Load()
 
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
@@ -70,7 +60,6 @@ func runBlocksImport(args []string, stdin io.Reader) error {
 		labbuild.ImportOptions{ExpectRuntimeID: *expect, Partial: *partial})
 }
 
-// importLabsetFrom imports the labset at src (a directory, or "-" for a tar on stdin).
 func importLabsetFrom(ctx context.Context, imp *labbuild.Service, src string, stdin io.Reader, opt labbuild.ImportOptions) error {
 	dir := src
 	if src == "-" {
@@ -99,8 +88,6 @@ func importLabsetFrom(ctx context.Context, imp *labbuild.Service, src string, st
 	return nil
 }
 
-// extractTar unpacks a plain tar of regular files and directories into dir,
-// rejecting links, absolute or escaping paths, and archives over maxBytes.
 func extractTar(r io.Reader, dir string, maxBytes int64) error {
 	tr := tar.NewReader(r)
 	var total int64
@@ -146,11 +133,6 @@ func extractTar(r io.Reader, dir string, maxBytes int64) error {
 	}
 }
 
-// runBlocksPublishLabset uploads a CI-verified labset to the private bucket
-// (labsets/<runtime_id>.tar.gz) so any environment can import it with
-// POST /api/admin/lab-authoring/labset/import. Credentials: MINIO_* from the
-// environment, exactly like `blocks sync`. "-" reads the labset as a tar on
-// stdin, like `blocks import`, so a deploy can publish from inside the backend pod.
 func runBlocksPublishLabset(args []string, stdin io.Reader) error {
 	fs := newFlagSet("blocks publish-labset")
 	if err := fs.Parse(args); err != nil {

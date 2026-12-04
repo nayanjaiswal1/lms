@@ -11,7 +11,6 @@ const saver = new DebouncedSaver<Record<string, boolean>>(savePracticeBookmarksA
 });
 if (typeof document !== "undefined") saver.flushWhenHidden();
 
-/** Bookmarked problems: toggled at once, saved in one batched request. */
 export function usePracticeBookmarks(problems: PracticeProblem[]) {
   const [changed, setChanged] = useState<Record<string, boolean>>({});
   const saved = Object.fromEntries(problems.map((p) => [p.id, p.bookmarked]));

@@ -25,7 +25,6 @@ import (
 	"github.com/mindforge/backend/internal/wiki"
 )
 
-// confirmArg is the boolean argument a caller sets to run a Destructive tool.
 const confirmArg = "confirm"
 
 var (
@@ -33,50 +32,30 @@ var (
 	errMissingPermission = errors.New("mcpconnect: your role in this organization does not allow this tool")
 	errNotOrgMember      = errors.New("mcpconnect: not an active member of this org")
 	errFeatureDisabled   = errors.New("mcpconnect: this feature is turned off for your organization")
-	// errConfirmationRequired text is read by the model: it must say what to do next.
+
 	errConfirmationRequired = errors.New("mcpconnect: this tool permanently deletes data. Ask the user to confirm, then call it again with \"confirm\": true")
 )
 
-// permActiveMember is the Permission of a tool whose REST equivalent is open
-// to every active org member (learner course routes, calendar, habits).
 const permActiveMember = "active_member"
 
-// mcpTool is one operation: its definition, gates and handler in one place, so
-// tools/list and tools/call always agree. toolSpecs (toolset.go) publishes it
-// as a tool of its own or as one action of a grouped tool.
 type mcpTool struct {
-	// Name identifies the operation in the action log and on revert; never rename one.
 	Name string
-	// Description is the tool's description, or the action's line in its group's.
+
 	Description string
 	Scope       string
-	// Permission is the permission code the caller must hold in the
-	// connection's org — the same code that gates this tool's REST
-	// equivalent, so a tool is never reachable over MCP when its REST route
-	// would 403. permActiveMember marks tools whose REST equivalent has no
-	// permission gate (any active member). An empty value is a registration
-	// bug and is denied (see toolPermitted).
+
 	Permission string
-	// Feature, when set, is the feature flag gating this tool; otherwise the
-	// scope's flag (scopeFeature) applies.
+
 	Feature string
-	// Destructive tools delete or clear user data: callTool refuses them until
-	// the caller re-sends the call with confirm=true, so a model can't wipe
-	// data without surfacing it to the user first.
+
 	Destructive bool
 	InputSchema map[string]any
 	Call        func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error)
-	// TargetType labels the kind of thing this tool acts on, for the action
-	// log's display — "" for tools with no single target (list/get-context).
+
 	TargetType string
-	// BeforeState captures the pre-call snapshot a Revert will restore. nil
-	// for read-only tools (nothing to revert) and create-type tools (nothing
-	// existed before).
+
 	BeforeState func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error)
-	// Revert undoes a previously-applied call of this tool using its logged
-	// before/after snapshots. nil means the tool is not revertible (every
-	// read-only tool, plus any mutation whose undo would touch state outside
-	// the caller's control — see propose_module_to_org_course once approved).
+
 	Revert func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error
 }
 
@@ -88,8 +67,6 @@ func argString(args map[string]any, key string) (string, error) {
 	return v, nil
 }
 
-// optString returns args[key] as a *string, nil if absent/empty — for
-// optional patch-style fields (notes, event_type overrides).
 func optString(args map[string]any, key string) *string {
 	v, ok := args[key].(string)
 	if !ok || v == "" {
@@ -98,8 +75,6 @@ func optString(args map[string]any, key string) *string {
 	return &v
 }
 
-// applyTimelineFields copies the optional kind/status/company/round args onto
-// e; enum validation happens in calendar.Service at the boundary.
 func applyTimelineFields(e *calendar.Event, args map[string]any) {
 	if v := optString(args, "kind"); v != nil {
 		e.Kind = *v
@@ -115,7 +90,6 @@ func applyTimelineFields(e *calendar.Event, args map[string]any) {
 	}
 }
 
-// argTime parses a required RFC3339 timestamp argument (e.g. "2026-08-01T15:00:00Z").
 func argTime(args map[string]any, key string) (time.Time, error) {
 	raw, err := argString(args, key)
 	if err != nil {
@@ -128,7 +102,6 @@ func argTime(args map[string]any, key string) (time.Time, error) {
 	return t, nil
 }
 
-// optTime parses an optional RFC3339 timestamp argument, nil if absent/empty.
 func optTime(args map[string]any, key string) (*time.Time, error) {
 	raw, ok := args[key].(string)
 	if !ok || raw == "" {
@@ -141,9 +114,6 @@ func optTime(args map[string]any, key string) (*time.Time, error) {
 	return &t, nil
 }
 
-// argStringSlice reads args[key] as a []string, skipping non-string/empty
-// entries — JSON-RPC array arguments decode as []any, so this is the array
-// counterpart to argString (e.g. combine_paths' path_ids/exclude_topic_tags).
 func argStringSlice(args map[string]any, key string) []string {
 	raw, ok := args[key].([]any)
 	if !ok {
@@ -158,8 +128,6 @@ func argStringSlice(args map[string]any, key string) []string {
 	return out
 }
 
-// argInt32Slice reads args[key] as a []int32 — the weekdays counterpart to
-// argStringSlice (e.g. save_habit's weekdays, Sunday=0..Saturday=6).
 func argInt32Slice(args map[string]any, key string) []int32 {
 	raw, ok := args[key].([]any)
 	if !ok {
@@ -174,8 +142,6 @@ func argInt32Slice(args map[string]any, key string) []int32 {
 	return out
 }
 
-// argIntSlice reads args[key] as a []int (e.g. update_path_settings' revision_intervals),
-// erroring if absent or if any element is not a number.
 func argIntSlice(args map[string]any, key string) ([]int, error) {
 	raw, ok := args[key].([]any)
 	if !ok {
@@ -192,9 +158,6 @@ func argIntSlice(args map[string]any, key string) ([]int, error) {
 	return out, nil
 }
 
-// requirePathOwner errors unless userID owns pathID — the same ownership
-// check every mutating paths HTTP handler (UpdatePath, DeletePath, AddItem,
-// UpdateItem, DeleteItem) makes before writing.
 func requirePathOwner(ctx context.Context, rt *Router, userID, pathID string) error {
 	isOwner, err := rt.pathsRepo.IsOwner(ctx, userID, pathID)
 	if err != nil {
@@ -206,8 +169,6 @@ func requirePathOwner(ctx context.Context, rt *Router, userID, pathID string) er
 	return nil
 }
 
-// requirePathAccess errors unless userID may read pathID's items — either
-// it's system-seeded or userID owns/subscribes to it. Mirrors GetPathItems.
 func requirePathAccess(ctx context.Context, rt *Router, userID, pathID string) error {
 	hasAccess, err := rt.pathsRepo.UserHasAccess(ctx, userID, pathID)
 	if err != nil {
@@ -219,10 +180,6 @@ func requirePathAccess(ctx context.Context, rt *Router, userID, pathID string) e
 	return nil
 }
 
-// entryArgString reads a string field back out of a logged ActionLogEntry's
-// Args — which decodes from jsonb as map[string]any, not the original
-// map[string]any the tool call received, so this is a plain type assertion
-// rather than a second argString-style validator.
 func entryArgString(entry ActionLogEntry, key string) (string, bool) {
 	m, ok := entry.Args.(map[string]any)
 	if !ok {
@@ -232,17 +189,13 @@ func entryArgString(entry ActionLogEntry, key string) (string, bool) {
 	return v, ok
 }
 
-// maxProgressItems caps update_problem_progress's items array, like log_mistake's.
 const maxProgressItems = 20
 
-// progressSnapshot is one item's pre-call progress, kept for the revert.
 type progressSnapshot struct {
 	TopicTag string          `json:"topic_tag"`
-	Before   *paths.PathItem `json:"before"` // nil when the caller never touched the item
+	Before   *paths.PathItem `json:"before"`
 }
 
-// progressItems returns update_problem_progress's items array, else the call's
-// own top-level fields as the single item.
 func progressItems(args map[string]any) ([]map[string]any, error) {
 	raw, _ := args["items"].([]any)
 	if len(raw) == 0 {
@@ -262,8 +215,6 @@ func progressItems(args map[string]any) ([]map[string]any, error) {
 	return items, nil
 }
 
-// progressBefore snapshots the caller's progress on every item's topic_tag for
-// restoreProgressAndNotes.
 func progressBefore(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 	items, err := progressItems(args)
 	if err != nil {
@@ -289,8 +240,6 @@ func progressBefore(ctx context.Context, rt *Router, id mcpIdentity, args map[st
 	return snaps, nil
 }
 
-// decodeProgressBefore reads the snapshots back; rows logged before batching
-// hold the bare item (or nothing) and take their topic_tag from TargetID.
 func decodeProgressBefore(entry ActionLogEntry) ([]progressSnapshot, error) {
 	if entry.BeforeState == nil {
 		return []progressSnapshot{{TopicTag: entry.TargetID}}, nil
@@ -306,7 +255,6 @@ func decodeProgressBefore(entry ActionLogEntry) ([]progressSnapshot, error) {
 	return []progressSnapshot{{TopicTag: entry.TargetID, Before: &legacy}}, nil
 }
 
-// progressPatch parses one update_problem_progress item.
 func progressPatch(m map[string]any) (paths.TopicPatch, error) {
 	topicTag, err := argString(m, "topic_tag")
 	if err != nil {
@@ -366,8 +314,6 @@ func progressPatch(m map[string]any) (paths.TopicPatch, error) {
 	return paths.TopicPatch{TopicTag: topicTag, Patch: patch}, nil
 }
 
-// mistakeRequests builds log_mistake's batch: the mistakes array when given,
-// else the single top-level mistake. Shared fields apply to every item.
 func mistakeRequests(args map[string]any) ([]mistakes.LogRequest, error) {
 	shared := mistakes.LogRequest{
 		ContextTag:     optString(args, "context_tag"),
@@ -388,7 +334,7 @@ func mistakeRequests(args map[string]any) ([]mistakes.LogRequest, error) {
 		}
 		req := shared
 		if tag := optString(m, "topic_tag"); tag != nil {
-			req.TopicTag = tag // an item's own topic_tag overrides the shared one
+			req.TopicTag = tag
 		}
 		if et := optString(m, "err_type"); et != nil {
 			req.ErrType = *et
@@ -408,9 +354,6 @@ func mistakeRequests(args map[string]any) ([]mistakes.LogRequest, error) {
 	return reqs, nil
 }
 
-// restoreProgressAndNotes reverts update_problem_progress to its snapshots,
-// including the notes and star of items that wrote them. ponytail: one
-// transaction per item, so a failed revert can leave a batch half restored.
 func restoreProgressAndNotes(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 	snaps, err := decodeProgressBefore(entry)
 	if err != nil {
@@ -446,7 +389,6 @@ func restoreProgressAndNotes(ctx context.Context, rt *Router, id mcpIdentity, en
 	return nil
 }
 
-// completionBefore snapshots the call's habit period for restoreCompletion; nil when unmarked.
 func completionBefore(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 	habitID, err := argString(args, "habit_id")
 	if err != nil {
@@ -466,7 +408,6 @@ func completionBefore(ctx context.Context, rt *Router, id mcpIdentity, args map[
 	return c, nil
 }
 
-// restoreCompletion reverts set/clear_habit_completion to its completionBefore snapshot.
 func restoreCompletion(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 	habitID, okHabit := entryArgString(entry, "habit_id")
 	period, okPeriod := entryArgString(entry, "period")
@@ -733,8 +674,7 @@ var tools = []mcpTool{
 			"required": []string{"title", "starts_at"},
 		},
 		TargetType: "calendar_event",
-		// A create has no before-state (a revert deletes the new event); an update
-		// snapshots the current row (a revert restores it).
+
 		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			eventID := optString(args, "event_id")
 			if eventID == nil || *eventID == "" {
@@ -757,12 +697,6 @@ var tools = []mcpTool{
 				return nil, err
 			}
 			if eventID := optString(args, "event_id"); eventID != nil && *eventID != "" {
-				// UpdateEvent overwrites every column Repo.Update touches (including
-				// group_id/course_id/entity_type/entity_id/meeting_url/all_day), so
-				// the patch must start from the current row — the same merge the
-				// HTTP handler's eventRequest.applyTo does — rather than a bare
-				// struct literal, which would silently wipe fields this tool never
-				// meant to touch.
 				current, _, _, err := rt.calendarSvc.GetEvent(ctx, id.OrgID, *eventID, id.UserID)
 				if err != nil {
 					return nil, err
@@ -974,11 +908,9 @@ var tools = []mcpTool{
 			return rt.mistakesSvc.LogMistakes(ctx, id.UserID, reqs)
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			// topic_tag in args makes entry.TargetID the tag, not a mistake id,
-			// so the created ids come from the logged result.
 			var entries []mistakes.Entry
 			if err := decodeAfterState(entry, &entries); err != nil {
-				var single mistakes.Entry // rows logged before batching hold one Entry
+				var single mistakes.Entry
 				if err := decodeAfterState(entry, &single); err != nil {
 					return err
 				}
@@ -1257,10 +1189,6 @@ var tools = []mcpTool{
 				QuestionCount: optInt(args, "question_count", 0),
 			})
 		},
-		// No Revert: creation is capped at interviewprep.MaxPlansPerDay
-		// per day via CountRecentPlans; deleting the row on revert would let a
-		// connected client bypass that cap by looping create+revert, and the AI
-		// cost of generating the plan has already been spent either way.
 	},
 	{
 		Name:        "get_interview_prep_round",
@@ -1311,9 +1239,6 @@ var tools = []mcpTool{
 			}
 			return rt.interviewPrepSvc.SubmitRoundAnswer(ctx, sessionID, id.UserID, position, answerText)
 		},
-		// No Revert: like submit_interview_prep_coding_item, the AI
-		// grading has already run by the time this returns; there's no
-		// meaningful undo for an answer that's already been scored.
 	},
 	{
 		Name:        "submit_interview_prep_coding_item",
@@ -1355,10 +1280,6 @@ var tools = []mcpTool{
 			}
 			return rt.interviewPrepSvc.SubmitCodingItem(ctx, planID, roundID, itemID, id.UserID, code, language)
 		},
-		// No Revert: the code has already run against the test cases
-		// by the time this returns; there's no meaningful undo for an executed
-		// submission, only for the stored answer text, which isn't worth
-		// reverting on its own.
 	},
 
 	{
@@ -1526,7 +1447,7 @@ var tools = []mcpTool{
 			}); err != nil {
 				return nil, err
 			}
-			// Re-read: UpdatePath's row carries no item counts, so its result would show item_count 0.
+
 			return rt.pathsRepo.GetPath(ctx, pathID, id.UserID)
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
@@ -1537,8 +1458,7 @@ var tools = []mcpTool{
 			if err := decodeBeforeState(entry, &before); err != nil {
 				return err
 			}
-			// UpdatePath leaves nil fields alone, so a description that was
-			// unset before goes back to empty rather than staying as written.
+
 			desc := ""
 			if before.Description != nil {
 				desc = *before.Description
@@ -1651,8 +1571,7 @@ var tools = []mcpTool{
 			"required": []string{"path_id", "subscribed"},
 		},
 		TargetType: "path",
-		// Both directions are idempotent, so BeforeState records whether the
-		// student already subscribed and a revert restores exactly that state.
+
 		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			pathID, err := argString(args, "path_id")
 			if err != nil {
@@ -1850,8 +1769,7 @@ var tools = []mcpTool{
 			},
 		},
 		TargetType: "journal_entry",
-		// A create has no before-state (a revert deletes the new entry); an edit
-		// snapshots the current entry (a revert restores it).
+
 		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			entryID := optString(args, "entry_id")
 			if entryID == nil {
@@ -1895,8 +1813,7 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			// similar_entries above already carries the journal's trigram look-alikes; only the embedder adds
-			// journal matches worth repeating in related (same meaning, different title).
+
 			skip := relatedJournalEntry
 			if rt.embedder != nil {
 				skip = ""
@@ -1951,9 +1868,7 @@ var tools = []mcpTool{
 			}
 			return map[string]any{"deleted": true, "id": entryID}, nil
 		},
-		// Revert recreates the entry via CreateEntry, which mints a fresh id —
-		// safe here since nothing else in the schema references a journal
-		// entry by id (unlike paths' topic_tag orphan risk on delete_path_item).
+
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			var before entries.Entry
 			if err := decodeBeforeState(entry, &before); err != nil {
@@ -2001,8 +1916,7 @@ var tools = []mcpTool{
 			},
 		},
 		TargetType: "habit",
-		// A create has no before-state (a revert deletes the new habit); an update
-		// snapshots the current habit (a revert restores its color, icon and tags).
+
 		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			habitID := optString(args, "habit_id")
 			if habitID == nil {
@@ -2101,10 +2015,7 @@ var tools = []mcpTool{
 			}
 			return map[string]any{"deleted": true, "id": habitID}, nil
 		},
-		// Revert recreates the habit via Create, which mints a fresh id and
-		// drops its check-off history — same tradeoff delete_journal_entry's
-		// revert makes, and nothing else in the schema references a habit by
-		// id, so the new id is safe.
+
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			var before habit.Habit
 			if err := decodeBeforeState(entry, &before); err != nil {
@@ -2292,7 +2203,7 @@ var tools = []mcpTool{
 			for _, n := range flat {
 				md, err := rt.wikiSvc.GetPageOKF(ctx, id.OrgID, id.UserID, acc, n.ID)
 				if err != nil {
-					continue // a page that became unreadable mid-walk shouldn't fail the whole graph
+					continue
 				}
 				seen := map[string]bool{}
 				for _, m := range okfLinkPattern.FindAllStringSubmatch(md, -1) {
@@ -2308,10 +2219,6 @@ var tools = []mcpTool{
 	},
 }
 
-// resolveWikiAccess resolves the connected user's wiki Access from their live
-// permission set — mcpIdentity carries only OrgID/UserID (see mcp_auth.go),
-// so nothing cached in a token is trusted. A caller who is no longer an
-// active member is refused.
 func resolveWikiAccess(ctx context.Context, rt *Router, id mcpIdentity) (wiki.Access, error) {
 	if _, ok := middleware.LiveOrgRole(ctx, rt.pool, id.UserID, id.OrgID); !ok {
 		return wiki.Access{}, fmt.Errorf("mcpconnect: not an active member of this org")
@@ -2323,14 +2230,10 @@ func resolveWikiAccess(ctx context.Context, rt *Router, id mcpIdentity) (wiki.Ac
 	return acc, nil
 }
 
-// mcpPathItem is the slim item row MCP tools return: the web UI's paths.PathItem minus what an AI can't
-// use or already knows (path_id — the call named the path; created_at; external_url, order_index and the per-day metadata, which the AI never needs to act on a row; the per-review timestamp list —
-// review_count says how many; the opaque TipTap notes — has_notes says whether any exist), with false /
-// empty flags omitted. A path can run to hundreds of rows, so every dropped key is multiplied.
 type mcpPathItem struct {
 	ID               string     `json:"id"`
 	Title            string     `json:"title"`
-	Ref              string     `json:"ref"` // "topic_tag|category|difficulty", see itemRef
+	Ref              string     `json:"ref"`
 	Status           string     `json:"status"`
 	SolvedAt         *time.Time `json:"solved_at,omitempty"`
 	RevisionAt       *time.Time `json:"revision_at,omitempty"`
@@ -2352,8 +2255,6 @@ type mcpPathItem struct {
 	DueOn            *string    `json:"due_on,omitempty"`
 }
 
-// mcpPathSummary is list_paths' row: just enough to pick a path and see its progress. The full Path
-// (description, group_meta, topics, schedule fields) is the web UI's shape and cost ~1KB per path.
 type mcpPathSummary struct {
 	Slug        string  `json:"slug"`
 	Name        string  `json:"name"`
@@ -2365,8 +2266,6 @@ type mcpPathSummary struct {
 	DaysBehind  int     `json:"days_behind,omitempty"`
 }
 
-// itemRef folds topic_tag, category and difficulty into one "tag|category|difficulty" string (empty
-// segments kept so positions stay fixed) — three JSON keys per row saved across hundreds of rows.
 func itemRef(it paths.PathItem) string {
 	parts := [3]string{it.TopicTag}
 	if it.Category != nil {
@@ -2398,12 +2297,6 @@ func mcpPathItems(items []paths.PathItem) []mcpPathItem {
 
 var okfLinkPattern = regexp.MustCompile(`\]\(([^)]+)\)`)
 
-// qualityFromBool maps the boolean grading a caller of mark_revision_result
-// has (right/wrong) onto an SM-2 quality grade: 2 ("Good") on a correct
-// answer, 0 ("Again") on a wrong one. Reviewed: this is a deliberate
-// simplification, not a gap — a caller with finer-grained recall (hesitated
-// but got it right, etc.) already has an escape hatch: call
-// POST /api/srs/review directly with a real 0-3 quality instead of this tool.
 func qualityFromBool(wasCorrect bool) int {
 	if wasCorrect {
 		return 2
@@ -2411,9 +2304,6 @@ func qualityFromBool(wasCorrect bool) int {
 	return 0
 }
 
-// optStringOr returns args[key] as a string, or def if absent/empty — for
-// optional non-pointer string fields where the callee expects a plain ""
-// sentinel rather than a *string.
 func optStringOr(args map[string]any, key, def string) string {
 	if v, ok := args[key].(string); ok && v != "" {
 		return v
@@ -2421,7 +2311,6 @@ func optStringOr(args map[string]any, key, def string) string {
 	return def
 }
 
-// optIntPtr returns args[key] as an int, or nil if absent or not a number (JSON numbers decode as float64).
 func optIntPtr(args map[string]any, key string) *int {
 	v, ok := args[key].(float64)
 	if !ok {
@@ -2431,9 +2320,6 @@ func optIntPtr(args map[string]any, key string) *int {
 	return &n
 }
 
-// optInt returns args[key] as an int, or def if absent — JSON-RPC numeric
-// arguments decode as float64, so this is the numeric counterpart to
-// optStringOr (e.g. create_interview_prep_plan's question_count).
 func optInt(args map[string]any, key string, def int) int {
 	if v, ok := args[key].(float64); ok {
 		return int(v)
@@ -2450,10 +2336,6 @@ func findTool(name string) (mcpTool, bool) {
 	return mcpTool{}, false
 }
 
-// callerPermissions returns the caller's effective permission codes in the
-// connection's org (authz.Service, Redis-cached), refusing a caller who is no
-// longer an active member — so a removed member's still-valid token cannot
-// reach even the permActiveMember tools.
 func (rt *Router) callerPermissions(ctx context.Context, id mcpIdentity) (map[string]bool, error) {
 	if _, ok := middleware.LiveOrgRole(ctx, rt.pool, id.UserID, id.OrgID); !ok {
 		return nil, errNotOrgMember
@@ -2469,11 +2351,6 @@ func (rt *Router) callerPermissions(ctx context.Context, id mcpIdentity) (map[st
 	return codes, nil
 }
 
-// toolPermitted is the single permission gate for every tool: tools/call
-// and tools/list both route through it. Wiki tools mirror the REST front
-// gate exactly — content.wiki, or membership of any project workspace in the
-// org (wiki.IsProjectMember); the wiki service's per-space ACL still applies
-// inside the tool.
 func (rt *Router) toolPermitted(ctx context.Context, id mcpIdentity, codes map[string]bool, t mcpTool) (bool, error) {
 	switch {
 	case t.Permission == "":
@@ -2490,15 +2367,11 @@ func (rt *Router) toolPermitted(ctx context.Context, id mcpIdentity, codes map[s
 	return false, nil
 }
 
-// scopeFeature maps a scope to the feature flag that also gates its REST routes,
-// so a feature switched off for the caller's org or account disappears from MCP too.
-// Scopes absent here are not flag-gated.
 var scopeFeature = map[string]string{
 	ScopeInterviewPrep: "practice_ai",
 	ScopeWikiRead:      "wiki",
 }
 
-// callerEntitlements returns the feature keys the caller is entitled to in the connection's org.
 func (rt *Router) callerEntitlements(ctx context.Context, id mcpIdentity) ([]string, error) {
 	cfg, err := rt.features.Resolve(ctx, id.UserID, id.OrgID)
 	if err != nil {
@@ -2507,7 +2380,6 @@ func (rt *Router) callerEntitlements(ctx context.Context, id mcpIdentity) ([]str
 	return cfg.Entitlements, nil
 }
 
-// toolFeatureOn reports whether t's feature flag (if any) is in the entitled set.
 func toolFeatureOn(entitled []string, t mcpTool) bool {
 	key, gated := scopeFeature[t.Scope]
 	if t.Feature != "" {
@@ -2516,12 +2388,6 @@ func toolFeatureOn(entitled []string, t mcpTool) bool {
 	return !gated || slices.Contains(entitled, key)
 }
 
-// callTool enforces the connection's granted scope and the caller's
-// permission code (toolPermitted) before invoking a tool —
-// the single choke point every /mcp tools/call request passes through. This
-// is also where every call gets logged to mcp_action_log (before-state
-// captured first, so a later revert can restore it) — one instrumentation
-// point covers every tool instead of repeating it in each Call closure.
 func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, args map[string]any) (json.RawMessage, error) {
 	tool, err := resolveOp(name, args)
 	if err != nil {
@@ -2580,10 +2446,6 @@ const (
 	argPathSlug = "path_slug"
 )
 
-// resolvePathSlugs rewrites every path_slug in args (top level and inside
-// nested items/mistakes objects) into the path_id the tools consume, so clients
-// can name a path by its slug and skip a list_paths round trip. A slug only
-// maps to an id: each tool still runs its own access check on that id.
 func (rt *Router) resolvePathSlugs(ctx context.Context, v any) error {
 	switch x := v.(type) {
 	case map[string]any:
@@ -2612,20 +2474,17 @@ func (rt *Router) resolvePathSlugs(ctx context.Context, v any) error {
 	return nil
 }
 
-// learningContext is get_learning_context's reply: the course context plus today's plan.
 type learningContext struct {
 	courses.LearningContext
 	TodayPlan []paths.DayPlan `json:"today_plan"`
 }
 
-// dueRevision is one get_due_revisions row; Source says which of Card (mistake) or Item (path_item) is set.
 type dueRevision struct {
 	Source string
 	Card   *srs.Card
 	Item   *paths.DueRevision
 }
 
-// MarshalJSON flattens the card or item next to the source tag, so a mistake row keeps its old card shape.
 func (d dueRevision) MarshalJSON() ([]byte, error) {
 	var inner any = d.Item
 	if d.Card != nil {
@@ -2639,7 +2498,6 @@ func (d dueRevision) MarshalJSON() ([]byte, error) {
 	return append(append([]byte(`{"source":`), tag...), append([]byte(`,`), b[1:]...)...), nil
 }
 
-// studyDate is the date argument of log_study_day, or the student's local today.
 func (rt *Router) studyDate(ctx context.Context, id mcpIdentity, args map[string]any) (string, error) {
 	if d := optString(args, "date"); d != nil {
 		if _, err := time.Parse(time.DateOnly, *d); err != nil {

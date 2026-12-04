@@ -17,7 +17,7 @@ import (
 
 const (
 	hangTimeout = 300 * time.Millisecond
-	paise499    = 49900 // ₹499.00
+	paise499    = 49900
 )
 
 var testCheckout = CheckoutParams{
@@ -31,7 +31,6 @@ func serverError() *httptest.Server {
 	}))
 }
 
-// hangServer blocks until the client gives up (or the test ends).
 func hangServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	release := make(chan struct{})
@@ -48,7 +47,7 @@ func hangServer(t *testing.T) *httptest.Server {
 func newRazorpay(baseURL string) *RazorpayProvider {
 	p := NewRazorpayProvider("rzp_key", "rzp_secret", "whsec")
 	p.client.Request.BaseURL = baseURL
-	p.client.Request.SetTimeout(1) // SDK takes whole seconds
+	p.client.Request.SetTimeout(1)
 	return p
 }
 
@@ -120,8 +119,6 @@ func TestProvidersWrapServerErrors(t *testing.T) {
 	assertWrapped(t, "stripe refund", newStripe(srv.URL).Refund(ctx, "pi_1", paise499), "payments: stripe refund")
 }
 
-// The razorpay SDK's timeout is whole seconds (1s minimum), so the hang is
-// bounded by the client timeout itself; the assertion is on the error kind, not wall-clock time.
 func TestProvidersReturnErrorWhenUpstreamHangs(t *testing.T) {
 	srv := hangServer(t)
 

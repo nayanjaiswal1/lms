@@ -16,10 +16,6 @@ interface BugTriageQueueProps {
   members: Member[];
 }
 
-/** Untriaged (severity === null) bugs, oldest first — the "queue" the
- * contract asks for. Once triaged a bug always has a severity, so the row
- * simply drops out on the next server fetch (revalidatePath in
- * triageBugAction); we also remove it optimistically here. */
 export function BugTriageQueue({ workspaceId, bugs, members }: BugTriageQueueProps) {
   const { atLeast, isLeadOf } = useProjectRole();
   const [rows, setRows] = useState(bugs);

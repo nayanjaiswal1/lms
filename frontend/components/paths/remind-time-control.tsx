@@ -11,11 +11,9 @@ import { remindPathAction } from "@/lib/paths/actions";
 
 interface RemindTimeControlProps {
   pathId: string;
-  /** The saved daily reminder time (HH:MM), null when off. */
   remindTime: string | null;
 }
 
-/** "Remind me at" a local time of day; "" means off. A pick shows at once and saves as one debounced request. */
 export function RemindTimeControl({ pathId, remindTime }: RemindTimeControlProps) {
   const [value, setValue] = useState(remindTime ?? "");
 

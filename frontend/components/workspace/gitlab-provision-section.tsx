@@ -20,8 +20,6 @@ interface GitlabProvisionSectionProps {
   installations: GitlabInstallationOption[];
 }
 
-/** Provisions the workspace's GitLab repo and shows its links + status.
- * Only shown while gitlab_enabled is on. */
 export function GitlabProvisionSection({ workspaceId, project, installations }: GitlabProvisionSectionProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

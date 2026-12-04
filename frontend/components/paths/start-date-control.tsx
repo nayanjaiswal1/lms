@@ -14,13 +14,10 @@ import { useToday } from "@/lib/paths/use-today";
 
 interface StartDateControlProps {
   pathId: string;
-  /** The saved "Day 1" (YYYY-MM-DD), null until chosen. */
   startedOn: string | null;
-  /** The saved daily reminder time (HH:MM), null when off. */
   remindTime: string | null;
 }
 
-/** "Day 1 starts" for a path the viewer follows: a pick shows at once and saves as one debounced request. */
 export function StartDateControl({ pathId, startedOn, remindTime }: StartDateControlProps) {
   const [value, setValue] = useState(startedOn ?? "");
   const today = useToday();

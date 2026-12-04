@@ -9,9 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ModuleTranslation is one language version of a lesson's body
-// (course_modules.content_body). Only the body is translated — see
-// migration 049_module_translations.sql.
 type ModuleTranslation struct {
 	ModuleID    string    `json:"module_id"`
 	Locale      string    `json:"locale"`
@@ -37,9 +34,6 @@ func (r *Repo) scanTranslations(rows pgx.Rows) ([]ModuleTranslation, error) {
 	return out, nil
 }
 
-// ListModuleTranslations returns every translation of a lesson in the caller's
-// org, ordered by locale. An empty slice (not ErrNotFound) means the lesson
-// exists but is untranslated; ErrNotFound means it isn't visible to the org.
 func (r *Repo) ListModuleTranslations(ctx context.Context, orgID, moduleID string) ([]ModuleTranslation, error) {
 	if _, err := r.GetModule(ctx, orgID, moduleID); err != nil {
 		return nil, fmt.Errorf("courses.ListModuleTranslations: %w", err)
@@ -53,9 +47,6 @@ func (r *Repo) ListModuleTranslations(ctx context.Context, orgID, moduleID strin
 	return r.scanTranslations(rows)
 }
 
-// ListPublicModuleTranslations is the anonymous counterpart of
-// ListModuleTranslations, gated by the same published + is_public filter as
-// GetPublicCourseBySlug, and by the module belonging to that course.
 func (r *Repo) ListPublicModuleTranslations(ctx context.Context, slug, moduleID string) ([]ModuleTranslation, error) {
 	c, err := r.GetPublicCourseBySlug(ctx, slug)
 	if err != nil {
@@ -79,9 +70,6 @@ func (r *Repo) ListPublicModuleTranslations(ctx context.Context, slug, moduleID 
 	return r.scanTranslations(rows)
 }
 
-// UpsertModuleTranslation creates or replaces one language version. The
-// INSERT ... SELECT joins through courses so a module outside the caller's org
-// (or soft-deleted) inserts nothing and surfaces as ErrNotFound.
 func (r *Repo) UpsertModuleTranslation(ctx context.Context, orgID, moduleID, locale, body string) (ModuleTranslation, error) {
 	var t ModuleTranslation
 	err := r.pool.QueryRow(ctx,
@@ -102,8 +90,6 @@ func (r *Repo) UpsertModuleTranslation(ctx context.Context, orgID, moduleID, loc
 	return t, nil
 }
 
-// DeleteModuleTranslation removes one language version; ErrNotFound when it
-// doesn't exist or the module isn't in the caller's org.
 func (r *Repo) DeleteModuleTranslation(ctx context.Context, orgID, moduleID, locale string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM module_translations mt USING course_modules cm, courses c

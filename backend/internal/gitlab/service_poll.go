@@ -7,21 +7,8 @@ import (
 	"time"
 )
 
-// pollStaleThreshold is how long a provisioned team can go without a
-// received webhook event before poll_sync treats its hook as possibly
-// broken and re-lists activity directly from the API. Set above the cron's
-// own 10-minute cadence (kind-herding-cookie.md §3) so a healthy team with a
-// working hook isn't re-polled on every tick.
 const pollStaleThreshold = 20 * time.Minute
 
-// PollSync is the gitlab.poll_sync cron job body — a self-healing pull for
-// installations running webhook_mode='poll' (no webhook reachable at all,
-// e.g. the GitLab instance can't reach this app) or any provisioned team
-// that hasn't received a webhook event recently despite being ready (a
-// silently broken hook). It re-lists commits/merge requests/pipelines/issues
-// straight from the GitLab API and upserts them through the exact same repo
-// methods the webhook path uses, so a team never sees different data
-// depending on which path happens to be working.
 func (s *Service) PollSync(ctx context.Context) error {
 	teams, err := s.repo.ListTeamsNeedingPoll(ctx, pollStaleThreshold)
 	if err != nil {

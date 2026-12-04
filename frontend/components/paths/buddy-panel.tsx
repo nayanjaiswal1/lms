@@ -16,13 +16,10 @@ import type { BuddyLink, PathBuddy } from "@/lib/server/paths";
 
 interface BuddyPanelProps {
   pathId: string;
-  /** Live (pending or accepted) buddies; empty when none yet. */
   buddies: PathBuddy[];
-  /** The caller's join link. */
   link: BuddyLink;
 }
 
-/** Header icon: opens a popover with the join-link switch and a Manage button for the people on this path. */
 export function BuddyPanel({ pathId, buddies, link }: BuddyPanelProps) {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
@@ -39,7 +36,6 @@ export function BuddyPanel({ pathId, buddies, link }: BuddyPanelProps) {
           {requests.some((r) => r.role === "inviter") && <span aria-hidden className="h-2 w-2 rounded-full bg-primary" />}
         </Button>
       </PopoverTrigger>
-      {/* focus stays on the panel, not the first control, or the info tooltip would open by itself */}
       <PopoverContent align="end" className="flex max-h-[80vh] w-80 flex-col gap-3 overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
         <div className="flex items-center gap-3">
           <WavingBuddy className="h-16 w-16 shrink-0" />
@@ -64,7 +60,6 @@ export function BuddyPanel({ pathId, buddies, link }: BuddyPanelProps) {
             <Switch checked={show} id={`show-buddies-${pathId}`} onCheckedChange={setShow} />
           </div>
         )}
-        {/* one layer at a time: the popover closes as the manage dialog opens */}
         <Button
           type="button"
           variant="outline"

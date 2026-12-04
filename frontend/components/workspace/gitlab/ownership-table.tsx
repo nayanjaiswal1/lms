@@ -6,8 +6,6 @@ interface OwnershipTableProps {
   files: FileOwnershipRow[];
 }
 
-// Per-file top contributor, aggregated from real change history (no AI) —
-// "who to ask about this part of the codebase," not a grading signal.
 export function OwnershipTable({ files }: OwnershipTableProps) {
   if (files.length === 0) {
     return (

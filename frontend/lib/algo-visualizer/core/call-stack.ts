@@ -18,8 +18,6 @@ function callArgs(step: Step): string {
     .join(",");
 }
 
-// Every call seen up to `index`, in call order; the call running at `index` is marked active.
-// Args come from the call's first step, so they show the arguments rather than later locals.
 export function callTreeAt(steps: Step[], index: number): CallNode[] {
   const nodes = new Map<number, CallNode>();
   for (let i = 0; i <= index && i < steps.length; i++) {
@@ -34,7 +32,6 @@ export function callTreeAt(steps: Step[], index: number): CallNode[] {
   return list;
 }
 
-// True when a call starts while an earlier call of the same function is one of its ancestors.
 export function isRecursive(steps: Step[]): boolean {
   const funcOf = new Map<number, string>();
   const parentOf = new Map<number, number | null>();

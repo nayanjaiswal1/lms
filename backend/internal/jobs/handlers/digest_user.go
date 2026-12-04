@@ -16,28 +16,16 @@ import (
 	"github.com/mindforge/backend/internal/privacy"
 )
 
-// digestMaxTokens bounds the structured recap reply (headline, 3 bullets, one
-// fix), well under the cost of the prose recap it replaces.
 const digestMaxTokens = 400
 
-// DigestUserPayload is the JSON payload for digest.user jobs. The cadence
-// list is decided once, by DigestNightlyHandler, and carried through here
-// rather than recomputed — recomputing independently could let the two
-// handlers reach different conclusions if time ticks past a boundary
-// between enqueue and run.
 type DigestUserPayload struct {
 	UserID     string   `json:"user_id"`
 	OrgID      string   `json:"org_id"`
-	DigestDate string   `json:"digest_date"` // YYYY-MM-DD, the user's local date
+	DigestDate string   `json:"digest_date"`
 	Cadences   []string `json:"cadences"`
-	Timezone   string   `json:"timezone"` // IANA name; empty or unknown means UTC
+	Timezone   string   `json:"timezone"`
 }
 
-// DigestUserHandler implements jobs.Handler for HandlerDigestUser: gathers
-// one student's activity/path-tracker sources for the merged cadence
-// window, spends at most one AI call (subject to the budget caps —
-// generateNarrative), and persists+emails the result via
-// digest.Repo.InsertDigest.
 type DigestUserHandler struct {
 	pool         *pgxpool.Pool
 	digest       *digest.Repo
@@ -46,14 +34,12 @@ type DigestUserHandler struct {
 	jobsRegistry *jobs.Registry
 }
 
-// NewDigestUserHandler constructs a DigestUserHandler.
 func NewDigestUserHandler(pool *pgxpool.Pool, aiProvider ai.LLMProvider, cfg *config.Config, jobsRegistry *jobs.Registry) *DigestUserHandler {
 	return &DigestUserHandler{
 		pool: pool, digest: digest.NewRepo(pool), ai: aiProvider, cfg: cfg, jobsRegistry: jobsRegistry,
 	}
 }
 
-// Handle builds and sends one user's digest for one night.
 func (h *DigestUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 	var p DigestUserPayload
 	if err := json.Unmarshal(job.Payload, &p); err != nil {
@@ -68,11 +54,6 @@ func (h *DigestUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 		return fmt.Errorf("handlers.digest_user: parse digest_date %q: %w", p.DigestDate, err)
 	}
 
-	// Belt-and-suspenders re-check of the daily cap: DigestNightlyHandler's
-	// own pre-check and this job actually running are not atomic, so a
-	// retry or a race between two fan-out runs could enqueue twice for the
-	// same user+night. revision_digests' UNIQUE constraint (via InsertDigest)
-	// is the real guarantee; this just avoids spending an AI call first.
 	alreadySent, err := h.digest.AlreadySent(ctx, p.UserID, digestDate)
 	if err != nil {
 		return fmt.Errorf("handlers.digest_user: already sent check (user %s): %w", p.UserID, err)
@@ -127,18 +108,11 @@ func (h *DigestUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 	return nil
 }
 
-// generateNarrative spends at most one AI call, subject to both budget caps
-// (checked user-first, then global, since a hit either way skips generation
-// the same way). Any skip/failure path still returns a nil error — this is
-// never fatal to the job, since Render always produces a sendable
-// deterministic body even with an empty narrative (see internal/digest's
-// package doc and Render's own comment on why "no AI" must never mean
-// "no email").
 func (h *DigestUserHandler) generateNarrative(ctx context.Context, userID string, sources digest.Sources) (sections digest.AISections, status, model string, inputTokens, outputTokens int, costUSD float64, err error) {
 	if !h.ai.Available() {
 		return digest.AISections{}, digest.AIStatusSkippedUnavailable, "", 0, 0, 0, nil
 	}
-	// The digest prompt is built from the user's own notes; without consent send the deterministic body only.
+
 	if err := privacy.RequireAIConsent(ctx, h.pool, userID); err != nil {
 		if !errors.Is(err, privacy.ErrAIConsentRequired) {
 			return digest.AISections{}, "", "", 0, 0, 0, fmt.Errorf("consent check: %w", err)
@@ -183,7 +157,6 @@ func (h *DigestUserHandler) generateNarrative(ctx context.Context, userID string
 		return digest.AISections{}, digest.AIStatusFailed, "", 0, 0, 0, nil
 	}
 
-	// The call was made and billed even if the reply turns out unusable.
 	cost := (float64(resp.Usage.InputTokens)/1_000_000)*h.cfg.LLMCostInputPerMTok +
 		(float64(resp.Usage.OutputTokens)/1_000_000)*h.cfg.LLMCostOutputPerMTok
 	sections, parseErr := digest.ParseAISections(resp.Content, sources.Mistakes)
@@ -195,10 +168,6 @@ func (h *DigestUserHandler) generateNarrative(ctx context.Context, userID string
 	return sections, digest.AIStatusGenerated, resp.Model, resp.Usage.InputTokens, resp.Usage.OutputTokens, cost, nil
 }
 
-// userContact resolves email/name for the delivery email, mirroring
-// internal/notifications' own unexported Repo.userContact — small enough
-// (one query) that duplicating it here beats adding a cross-package
-// dependency on notifications for a single helper.
 func (h *DigestUserHandler) userContact(ctx context.Context, userID string) (email, name string, err error) {
 	err = h.pool.QueryRow(ctx, `SELECT email, name FROM users WHERE id = $1`, userID).Scan(&email, &name)
 	if err != nil {

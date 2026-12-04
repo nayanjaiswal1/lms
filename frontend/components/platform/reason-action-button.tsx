@@ -24,14 +24,11 @@ interface ReasonActionButtonProps {
   title: string;
   description: string;
   successMessage: string;
-  /** Server action bound to its target; receives the reason (empty when not asked or left blank). */
   action: (reason: string) => Promise<ActionResult>;
-  /** Shows a reason box whose text is kept in the audit log. */
   askReason?: boolean;
   destructive?: boolean;
 }
 
-/** A platform action that confirms first, optionally records a reason, and reports the outcome in a toast. */
 export function ReasonActionButton({
   label,
   title,

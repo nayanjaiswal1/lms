@@ -6,7 +6,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// GetBrief is GET …/brief.
 func (h *Handler) GetBrief(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -20,7 +19,6 @@ func (h *Handler) GetBrief(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, view)
 }
 
-// CreateBriefPage is POST …/brief.
 func (h *Handler) CreateBriefPage(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -34,7 +32,6 @@ func (h *Handler) CreateBriefPage(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, view)
 }
 
-// ApproveBrief is POST …/brief/approve.
 func (h *Handler) ApproveBrief(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

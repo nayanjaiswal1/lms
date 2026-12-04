@@ -16,8 +16,6 @@ interface DayOption {
   dayLabel: string;
 }
 
-/** Local-calendar-day key (yyyy-mm-dd) — avoids the UTC date shift that
- * `toISOString().slice(0, 10)` would introduce for timezones behind UTC. */
 function dateKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -50,22 +48,13 @@ interface DayView {
 }
 
 interface SlotPickerProps {
-  /** Whose availability to show. Changing it reloads the current day. */
   mentorId: string;
-  /** Fires with the chosen slot, or null when the selection is cleared. */
   onSelect: (slot: Slot | null) => void;
 }
 
-/**
- * The day strip + open-slot grid, shared by the booking and reschedule
- * dialogs. Owns which day is showing and which slot is picked; the parent
- * only needs the resulting slot.
- */
 export function SlotPicker({ mentorId, onSelect }: SlotPickerProps) {
   const days = React.useMemo(() => buildDayOptions(), []);
 
-  // One state object: picking a day clears the old slots and the selection,
-  // so they always move together.
   const [view, setView] = React.useState<DayView>({
     day: days[0].key,
     slots: [],
@@ -73,13 +62,8 @@ export function SlotPicker({ mentorId, onSelect }: SlotPickerProps) {
     selected: null,
   });
 
-  // Tracks the day/mentor pair the latest request was for, so a slow response
-  // for a day the user has already navigated away from is discarded instead of
-  // overwriting the newer results.
   const latest = React.useRef("");
 
-  // Touches only this component's own state, never the parent's — so the
-  // first-render kickoff below can't update another component mid-render.
   const loadDay = React.useCallback(
     async (day: string) => {
       if (!mentorId) return;
@@ -89,8 +73,6 @@ export function SlotPicker({ mentorId, onSelect }: SlotPickerProps) {
 
       const { from, to } = dayBounds(day);
       const result = await getMentorSlotsAction(mentorId, from, to);
-      // A slow response for a day the user has already navigated away from
-      // must not overwrite the newer results.
       if (latest.current !== token) return;
 
       if (!result.ok || !result.data) {
@@ -104,16 +86,10 @@ export function SlotPicker({ mentorId, onSelect }: SlotPickerProps) {
     [mentorId, setView],
   );
 
-  // Fetch kicked off from the first render rather than useEffect,
-  // which the frontend rules ban. The picker only ever mounts inside an open
-  // dialog, so "on mount" is the correct trigger, and the ref guard keeps it
-  // to once per mentor.
   const loadedFor = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (loadedFor.current === mentorId) return;
     loadedFor.current = mentorId;
-    // Deferred to a task so the day/state reset inside loadDay never applies
-    // synchronously during the effect.
     const kickoff = setTimeout(() => void loadDay(days[0].key), 0);
     return () => clearTimeout(kickoff);
   }, [loadDay, days, mentorId]);

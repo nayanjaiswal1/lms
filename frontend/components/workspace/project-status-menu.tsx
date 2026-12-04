@@ -17,15 +17,11 @@ import { setWorkspaceStatusAction } from "@/lib/workspace/actions";
 import { PROJECT_STATUS_NEXT, type ProjectStatus } from "@/lib/workspace/types";
 import { PROJECT_STATUS_LABEL, PROJECT_STATUS_VARIANT } from "@/lib/workspace/roles";
 
-// Transitions that discard work in progress (recruiting/interests, active
-// delivery) get a confirmation step; the rest (e.g. paused → active) don't
-// need one.
 const CONFIRM_TARGETS = new Set<ProjectStatus>(["cancelled", "completed", "archived"]);
 
 interface ProjectStatusMenuProps {
   workspaceId: string;
   status: ProjectStatus;
-  /** Owner only — callers gate this via useProjectRole().isOwner before rendering as interactive. */
   canChange: boolean;
 }
 

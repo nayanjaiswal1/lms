@@ -14,7 +14,6 @@ interface EnrollButtonProps {
   title: string;
 }
 
-/** Free enrollment, after the "add one more?" check when the learner already has several in progress. */
 export function EnrollButton({ courseId, title }: EnrollButtonProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

@@ -161,8 +161,6 @@ export function pySlice<T extends PyValue[] | string>(
   return (isStr ? out.map((v) => pyStr(v)).join("") : out) as T;
 }
 
-// `seen` holds the containers on the current path so a cyclic structure
-// (node.next pointing back) is cut instead of recursing forever.
 function cloneValue(v: PyValue, seen: Set<object>): unknown {
   if (typeof v !== "object" || v === null) return v;
   if (seen.has(v)) return isInstance(v) ? `<${v.__instance_of__} …>` : "[…]";

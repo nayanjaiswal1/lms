@@ -11,13 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/wiki"
 )
 
-// service_brief.go — the project brief page and its two-person sign-off
-// (contract-phase3.md, D13).
-
-// approverRoleFor resolves the role tag ApproveBrief/CreateBriefPage records
-// for the caller: 'owner'/'manager' from their project role, or 'track_lead'
-// if they lead at least one track. Empty string means neither — the caller
-// isn't eligible for either action.
 func (s *Service) approverRoleFor(ctx context.Context, db DBTX, pc *ProjectCtx) (string, error) {
 	if pc.Role == RoleOwner {
 		return RoleOwner, nil
@@ -35,9 +28,6 @@ func (s *Service) approverRoleFor(ctx context.Context, db DBTX, pc *ProjectCtx) 
 	return "", nil
 }
 
-// briefTemplateContent seeds the "Project Brief" wiki page: the requirement
-// as written, then a Q&A log built from every answered question at the
-// current requirement version (contract-phase3.md "CreateBriefPage").
 func briefTemplateContent(requirement string, answered []RequirementQuestion) json.RawMessage {
 	nodes := []map[string]any{
 		{"type": "heading", "attrs": map[string]any{"level": 2}, "content": []map[string]any{{"type": "text", "text": "Requirement"}}},
@@ -76,7 +66,6 @@ func briefSearchText(requirement string, answered []RequirementQuestion) string 
 	return text
 }
 
-// GetBrief is GET …/brief.
 func (s *Service) GetBrief(ctx context.Context, pc *ProjectCtx) (*BriefView, error) {
 	project, err := s.repo.GetProject(ctx, s.pool, pc.OrgID, pc.ProjectID)
 	if err != nil {
@@ -122,9 +111,6 @@ func (s *Service) GetBrief(ctx context.Context, pc *ProjectCtx) (*BriefView, err
 	return view, nil
 }
 
-// CreateBriefPage provisions the project's brief wiki page from the seeded
-// "Project Brief" template — manager+ or any track lead, once (subsequent
-// calls are a conflict; edit the page directly instead).
 func (s *Service) CreateBriefPage(ctx context.Context, pc *ProjectCtx) (*BriefView, error) {
 	approverRole, err := s.approverRoleFor(ctx, s.pool, pc)
 	if err != nil {
@@ -172,8 +158,6 @@ func (s *Service) CreateBriefPage(ctx context.Context, pc *ProjectCtx) (*BriefVi
 	return s.GetBrief(ctx, pc)
 }
 
-// ApproveBrief records the caller's approval at the brief page's current
-// version and, once the D13 two-person rule is met, marks the brief agreed.
 func (s *Service) ApproveBrief(ctx context.Context, pc *ProjectCtx) (*BriefView, error) {
 	approverRole, err := s.approverRoleFor(ctx, s.pool, pc)
 	if err != nil {

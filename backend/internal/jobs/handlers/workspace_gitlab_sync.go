@@ -9,16 +9,10 @@ import (
 	"github.com/mindforge/backend/internal/workspace"
 )
 
-// WorkspaceGitlabSyncHandler implements jobs.Handler for
-// HandlerWorkspaceGitlabSync — retries one pending MR-reviewer sync
-// (docs/project-workspace-plan/contract-phase4.md 4a step 5). One attempt per
-// invocation; the job system's own retry/backoff (MaxRetries) covers repeated
-// failures.
 type WorkspaceGitlabSyncHandler struct {
 	svc *workspace.Service
 }
 
-// NewWorkspaceGitlabSyncHandler constructs a WorkspaceGitlabSyncHandler.
 func NewWorkspaceGitlabSyncHandler(svc *workspace.Service) *WorkspaceGitlabSyncHandler {
 	return &WorkspaceGitlabSyncHandler{svc: svc}
 }
@@ -30,7 +24,6 @@ type workspaceGitlabSyncPayload struct {
 	MRRef  string `json:"mr_ref"`
 }
 
-// Handle retries the reviewer sync described by job.Payload.
 func (h *WorkspaceGitlabSyncHandler) Handle(ctx context.Context, job jobs.Job) error {
 	var p workspaceGitlabSyncPayload
 	if err := json.Unmarshal(job.Payload, &p); err != nil {

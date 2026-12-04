@@ -28,8 +28,6 @@ func (c *cpuRuntime) Kill(_ context.Context, id string) error {
 	return nil
 }
 
-// seedMonitoredSession inserts a running, container-backed lab session whose
-// last student activity was activeAgo (a Postgres interval literal) ago.
 func seedMonitoredSession(t *testing.T, ctx context.Context, pool *pgxpool.Pool, slug, containerID, activeAgo string) string {
 	t.Helper()
 	var orgID, userID, labID, versionID, sessionID string
@@ -79,7 +77,6 @@ func TestLabMonitor_KillsSustainedIdleCPU(t *testing.T) {
 	require.NoError(t, pool.QueryRow(ctx, `SELECT COUNT(*) FROM lab_abuse_flags WHERE session_id=$1`, sessionID).Scan(&flags))
 	require.Equal(t, 1, flags)
 
-	// Idempotent: the terminated session is no longer sampled.
 	require.NoError(t, h.Handle(ctx, jobs.Job{}))
 	require.Len(t, rt.killed, 1)
 }
@@ -101,8 +98,6 @@ func TestLabMonitor_ActiveStudentIsNeverStruck(t *testing.T) {
 	require.Empty(t, rt.killed)
 }
 
-// A 2-core profile keeping one core busy (docker stats 99) is using half its
-// allotment, under the abuse share, so it is never struck.
 func TestLabMonitor_MultiCoreProfileScalesThreshold(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -116,7 +111,7 @@ func TestLabMonitor_MultiCoreProfileScalesThreshold(t *testing.T) {
 	require.NoError(t, pool.QueryRow(ctx, `SELECT cpu_strikes FROM lab_sessions WHERE id=$1`, sessionID).Scan(&strikes))
 	require.Zero(t, strikes)
 
-	rt.cpu = 190 // both cores pegged
+	rt.cpu = 190
 	require.NoError(t, h.Handle(ctx, jobs.Job{}))
 	require.NoError(t, pool.QueryRow(ctx, `SELECT cpu_strikes FROM lab_sessions WHERE id=$1`, sessionID).Scan(&strikes))
 	require.Equal(t, 1, strikes)

@@ -11,10 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// Regression: a burst of long-running lab build jobs (no org, so no per-org
-// cap) could occupy every worker slot. With a per-handler cap, a capped
-// handler at its limit is skipped and another handler's job is claimed even
-// though the capped one has higher priority.
 func TestClaimOneCappedSkipsHandlerAtCap(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
@@ -40,9 +36,6 @@ func TestClaimOneCappedSkipsHandlerAtCap(t *testing.T) {
 	}
 }
 
-// Regression: the cap's count and the claim were separate steps, so workers
-// claiming at the same instant could all pass the count and overshoot it.
-// Twenty concurrent claimers against a cap of 2 must leave exactly 2 running.
 func TestClaimOneCappedIsExactUnderConcurrentClaims(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
@@ -78,9 +71,6 @@ func TestClaimOneCappedIsExactUnderConcurrentClaims(t *testing.T) {
 	}
 }
 
-// executeInterrupted claims a job of handler, runs it in a worker whose
-// context is cancelled mid-handler (a shutdown), and returns the job's status
-// and retry_count afterwards.
 func executeInterrupted(t *testing.T, resumable bool) (string, int) {
 	t.Helper()
 	ctx := context.Background()
@@ -119,10 +109,6 @@ func executeInterrupted(t *testing.T, resumable bool) (string, int) {
 	return status, retries
 }
 
-// Regression: a job interrupted by shutdown (deploy, air reload) was left
-// running for the orphan reaper, whose Fail consumed a retry - two reloads
-// killed a healthy lab build. A resumable handler is requeued at once without
-// consuming a retry.
 func TestShutdownRequeuesResumableJobWithoutRetry(t *testing.T) {
 	status, retries := executeInterrupted(t, true)
 	if status != StatusQueued || retries != 0 {
@@ -130,8 +116,6 @@ func TestShutdownRequeuesResumableJobWithoutRetry(t *testing.T) {
 	}
 }
 
-// Control: a handler not marked resumable keeps the conservative path (left
-// running for the orphan reaper).
 func TestShutdownLeavesNonResumableJobForReaper(t *testing.T) {
 	status, _ := executeInterrupted(t, false)
 	if status != StatusRunning {

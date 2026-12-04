@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// A tool behind a feature in preview is neither listed nor callable outside the
-// group, and apply only offers the ops the caller can run.
 func TestToolsList_FeaturePreview(t *testing.T) {
 	f := newPermFixture(t)
 	ctx := context.Background()

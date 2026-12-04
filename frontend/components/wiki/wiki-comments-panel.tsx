@@ -18,9 +18,6 @@ interface WikiCommentsPanelProps {
 export function WikiCommentsPanel({ pageId, initialThreads, currentUserId, canModerate }: WikiCommentsPanelProps) {
   const [threads, setThreads] = useState(initialThreads);
   const [activeAction, setActiveAction] = useState<CommentAction>(null);
-  // One shared busy flag rather than per-comment state — simplest way to
-  // block a double-submit (new comment, reply, edit, or delete firing twice
-  // before the first request returns) without a state entry per comment.
   const [pending, setPending] = useState(false);
 
   async function submitNew(e: React.FormEvent<HTMLFormElement>) {

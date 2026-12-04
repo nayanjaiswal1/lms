@@ -7,7 +7,6 @@ import { fetchMyProfile } from "@/lib/profile/server";
 import { NOTEBOOK_DEFAULTS, NOTEBOOK_GROUPS, NOTEBOOK_VIEWS, type NotebookPrefs } from "@/lib/learning/notebook";
 import type { PointStatus } from "@/lib/server/knowledge";
 
-/** knowledge.SubjectSummary */
 export interface SubjectSummary {
   subject: string;
   concept_count: number;
@@ -16,7 +15,6 @@ export interface SubjectSummary {
   last_activity: string | null;
 }
 
-/** knowledge.ConceptSummary */
 export interface ConceptSummary {
   subject: string;
   concept: string;
@@ -28,7 +26,6 @@ export interface ConceptSummary {
   last_activity: string | null;
 }
 
-/** knowledge.SectionView */
 export interface SectionView {
   id: string;
   kind: string;
@@ -41,7 +38,6 @@ export interface SectionView {
   updated_at: string;
 }
 
-/** knowledge.ClientStats */
 interface ClientStats {
   client: string;
   attempts: number;
@@ -52,7 +48,6 @@ interface ClientStats {
   last_at: string;
 }
 
-/** knowledge.AttemptView */
 interface AttemptView {
   id: string;
   point: string;
@@ -65,7 +60,6 @@ interface AttemptView {
   occurred_at: string;
 }
 
-/** knowledge.MistakeGroup */
 interface MistakeGroup {
   point: string;
   label: string;
@@ -76,7 +70,6 @@ interface MistakeGroup {
   trend: "worsening" | "stable" | "improving";
 }
 
-/** The slice of knowledge.PointState the page shows. */
 interface ConceptPoint {
   point_key: string;
   label: string;
@@ -87,7 +80,6 @@ interface ConceptPoint {
   due_at: string | null;
 }
 
-/** knowledge.ConceptDetail */
 export interface ConceptDetail {
   concept: string;
   subject: string;
@@ -101,10 +93,8 @@ export interface ConceptDetail {
   mistakes: MistakeGroup[];
 }
 
-/** The notebook is rendered whole in the sidebar, so it reads every page (the server caps one at 200). */
 export const getSubjects = () => fetchAllPages((p) => apiGet<Page<SubjectSummary>>(p), "/api/concepts/subjects");
 export const getConcepts = () => fetchAllPages((p) => apiGet<Page<ConceptSummary>>(p), "/api/concepts");
-/** One concept by its key (encoded once here; the router already decoded the URL). An unknown key is a 404 page. */
 export async function getConcept(concept: string): Promise<ConceptDetail> {
   const res = await apiAction<ConceptDetail>("GET", `/api/concepts/${encodeURIComponent(concept)}`);
   if (res.status === 404) notFound();
@@ -112,7 +102,6 @@ export async function getConcept(concept: string): Promise<ConceptDetail> {
   return res.data;
 }
 
-/** The saved view and grouping from the account; a missing or unknown value falls back to the default. */
 export async function getNotebookPrefs(): Promise<NotebookPrefs> {
   const learning = (await fetchMyProfile() as { learning?: { notebook_view?: string; notebook_group?: string } | null } | null)?.learning;
   return {

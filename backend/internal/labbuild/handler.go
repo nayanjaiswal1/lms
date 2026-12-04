@@ -11,27 +11,20 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/courses"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/labauthor"
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/library"
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 const maxBodyBytes = 1 << 16
 
-// Handler serves the build/preview/publish endpoints under
-// /api/instructor/lab-authoring (docs/debug-labs.md B5).
 type Handler struct{ svc *Service }
 
-// NewHandler returns a Handler over svc.
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
-// RegisterRoutes mounts the endpoints. Full paths are used (not r.Route) because
-// labauthor already owns the /api/instructor/lab-authoring subrouter.
-// Building and previewing need labauthor.compose; publishing additionally
-// needs courses.publish.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	const base = "/api/instructor/lab-authoring"
 	compose := authz.RequirePermission(authzSvc, labauthor.PermCompose)
@@ -44,9 +37,6 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		Post("/api/admin/lab-authoring/labset/import", h.HandleImportLabset)
 }
 
-// HandleImportLabset imports the CI-published labset for this environment's lab
-// runtime: POST /api/admin/lab-authoring/labset/import (super_admin). Idempotent;
-// the way to publish platform labs into any environment without kubectl access.
 func (h *Handler) HandleImportLabset(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -69,8 +59,7 @@ func (h *Handler) HandleImportLabset(w http.ResponseWriter, r *http.Request) {
 			published++
 		}
 	}
-	// The import is file and S3 work that cannot join a DB transaction, so the
-	// audit row follows it; an audit failure is reported rather than hidden.
+
 	if err := platformaudit.Record(r.Context(), h.svc.pool, platformaudit.Entry{
 		ActorID: claims.UserID, Action: "labset.imported", TargetType: platformaudit.TargetLabset, TargetID: runtimeID,
 		After: map[string]any{"recipes": len(res.Recipes), "published": published, "bundles_uploaded": res.Uploaded},
@@ -127,8 +116,6 @@ func decode(w http.ResponseWriter, r *http.Request, dst any) bool {
 	return true
 }
 
-// HandleStartBuild: POST /recipes/{id}/builds -> 202 {build_id, status}. A
-// verified build of the same recipe hash is reused (200, reused=true).
 func (h *Handler) HandleStartBuild(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -150,7 +137,6 @@ func (h *Handler) HandleStartBuild(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, status, map[string]any{"build_id": res.Build.ID, "status": res.Build.Status, "reused": res.Reused})
 }
 
-// HandleGetBuild: GET /builds/{id} -> status, live report and variant keys.
 func (h *Handler) HandleGetBuild(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -168,8 +154,6 @@ func (h *Handler) HandleGetBuild(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, v)
 }
 
-// HandlePreview: POST /builds/{id}/preview-session {variant_key?} -> the
-// is_test lab session.
 func (h *Handler) HandlePreview(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -193,9 +177,6 @@ func (h *Handler) HandlePreview(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, session)
 }
 
-// HandlePublish: POST /builds/{id}/publish {course_id, section_id, position,
-// is_required} - one transaction; omitted placement falls back to the recipe's
-// target_placement.
 func (h *Handler) HandlePublish(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

@@ -7,8 +7,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ListMentorDirectory returns every mentor in the caller's org with a live
-// mentee count and aggregated rating.
 func (h *Handler) ListMentorDirectory(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

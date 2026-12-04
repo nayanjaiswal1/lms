@@ -17,9 +17,6 @@ export function VerifyEmailAutoSubmit({ token, email }: VerifyEmailAutoSubmitPro
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, isPending] = useActionState(verifyEmailAction, INITIAL_STATE);
 
-  // One-time DOM interaction on mount — the only valid useEffect in this codebase.
-  // We auto-submit because the token arrives via URL from the email link and the
-  // user doesn't need to copy-paste anything; the verification should be seamless.
   useEffect(() => {
     formRef.current?.requestSubmit();
   }, []);

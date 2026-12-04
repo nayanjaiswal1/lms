@@ -8,7 +8,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ListMeetings is GET …/meetings.
 func (h *Handler) ListMeetings(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -22,7 +21,6 @@ func (h *Handler) ListMeetings(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// ScheduleMeeting is POST …/meetings.
 func (h *Handler) ScheduleMeeting(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -40,7 +38,6 @@ func (h *Handler) ScheduleMeeting(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, meeting)
 }
 
-// RecordAttendance is PUT …/meetings/{eventID}/attendance.
 func (h *Handler) RecordAttendance(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -57,7 +54,6 @@ func (h *Handler) RecordAttendance(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{})
 }
 
-// ConvertActionItem is POST …/meetings/{eventID}/action-items.
 func (h *Handler) ConvertActionItem(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -75,7 +71,6 @@ func (h *Handler) ConvertActionItem(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, result)
 }
 
-// ListStandups is GET …/standups.
 func (h *Handler) ListStandups(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -89,7 +84,6 @@ func (h *Handler) ListStandups(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, standups)
 }
 
-// PostStandup is PUT …/standups.
 func (h *Handler) PostStandup(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

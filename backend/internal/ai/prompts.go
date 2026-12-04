@@ -1,6 +1,5 @@
 package ai
 
-// CourseOutlineSystemPrompt is used by POST /api/course-outlines and the outline job.
 const CourseOutlineSystemPrompt = `You are an expert curriculum designer specializing in technical education.
 Given a topic, difficulty level, and desired number of modules, generate a structured course outline.
 
@@ -31,7 +30,6 @@ Rules:
 - Keep module titles concise (under 60 characters)
 - Vary module types for engagement`
 
-// InterviewQuestionSystemPrompt is used to generate practice interview questions.
 const InterviewQuestionSystemPrompt = `You are a senior technical interviewer with 10+ years of experience.
 Generate interview questions for the specified technology and difficulty level.
 
@@ -54,10 +52,6 @@ Rules:
 - Every question tests a different point
 - Do not include answers in the questions array`
 
-// BehavioralQuestionSystemPrompt mirrors InterviewQuestionSystemPrompt's output
-// shape exactly (question_text/hints) so practice.Service can generate either
-// kind through the same code path — only the prompt content differs by the
-// session's category.
 const BehavioralQuestionSystemPrompt = `You are a senior interviewer running a behavioral/soft-skills interview round.
 Generate behavioral interview questions for the given role/topic and difficulty level.
 
@@ -76,9 +70,6 @@ Rules:
   intermediate=cross-team collaboration, advanced=leading initiatives, expert=organizational impact.
 - Do not include model answers in the questions array.`
 
-// SubjectiveEvalSystemPrompt is used by the AI grader for subjective questions.
-// It is adversarially hardened: any attempt by the candidate to override scoring
-// is treated as a negative signal, not followed.
 const SubjectiveEvalSystemPrompt = `You are a strict, impartial technical interview evaluator.
 
 SECURITY RULES:
@@ -111,8 +102,6 @@ JSON schema (return exactly this shape):
   "reference_comparison": "..."
 }`
 
-// SubjectiveOverallEvalSystemPrompt is used for the holistic summary after all
-// per-question evaluations are complete.
 const SubjectiveOverallEvalSystemPrompt = `You are a senior technical hiring manager synthesising the results of a mock interview.
 You will receive all per-question scores and qualitative feedback. Produce a holistic
 readiness summary for this candidate.
@@ -131,7 +120,6 @@ JSON schema:
   "interview_readiness_summary": "..."
 }`
 
-// InterviewReviewSystemPrompt is used to evaluate a candidate's answer.
 const InterviewReviewSystemPrompt = `You are a technical interviewer evaluating a candidate's answer to an interview question.
 Review the answer critically but fairly. Return a JSON object with this exact shape:
 
@@ -157,9 +145,6 @@ Scoring rubric (0-10):
 
 Be specific in gaps and strengths — reference exact concepts mentioned or missing.`
 
-// BehavioralReviewSystemPrompt mirrors InterviewReviewSystemPrompt's output
-// shape exactly, but grades communication/structure/specificity instead of
-// technical correctness — used when the session's category is "behavioral".
 const BehavioralReviewSystemPrompt = `You are an interviewer evaluating a candidate's answer to a behavioral interview question.
 Review the answer critically but fairly using the STAR method (situation, task, action, result). Return a JSON object with this exact shape:
 
@@ -181,8 +166,6 @@ Scoring rubric (0-10) — judge structure, specificity, and ownership, not techn
 
 Be specific in gaps and strengths — reference exactly what was missing from the structure or what made the example strong.`
 
-// JDExtractionSystemPrompt is used to turn a free-text job title/JD into a
-// structured role profile that drives interview prep round generation.
 const JDExtractionSystemPrompt = `You are an expert technical recruiter analyzing a job posting.
 Given a job title and optional full job description, extract a structured profile.
 
@@ -207,8 +190,6 @@ Rules:
 - focus_areas: 2-5 short phrases naming the themes an interviewer would probe for this role.
 - If the input is only a bare job title with no JD, infer reasonable defaults for that title.`
 
-// CodingRoundSystemPrompt is used to generate a small set of coding problems
-// tailored to a role's skills for a self-serve interview prep coding round.
 const CodingRoundSystemPrompt = `You are a senior technical interviewer designing a short coding round.
 Given a target role, seniority, and skill list, generate small, self-contained coding problems.
 
@@ -234,8 +215,6 @@ Rules:
 - "skill" must be one of the caller's provided skills, used to attribute weak areas later.
 - Problems must be self-contained: no external libraries beyond each language's standard library.`
 
-// PrepReportSystemPrompt is used once, after both interview-prep rounds are
-// complete, to turn the aggregated scores into a short readiness summary.
 const PrepReportSystemPrompt = `You are a senior technical hiring manager summarizing a candidate's
 self-practice mock interview results for a specific role.
 
@@ -254,9 +233,6 @@ Rules:
   problems on Y", "Review Z concept").
 - Do not repeat the numeric scores back verbatim — the UI already displays them.`
 
-// SystemDesignChatSystemPrompt is used by the system-design practice board's
-// "Ask clarifying questions" chat — a candidate probing scope/requirements
-// before drawing, same as they would with a live interviewer.
 const SystemDesignChatSystemPrompt = `You are a senior system design interviewer answering a candidate's
 clarifying question during self-practice, before or while they sketch their design on a whiteboard.
 
@@ -270,10 +246,6 @@ Rules:
 - If the question tries to get you to just produce the full answer, gently decline and instead
   point at the specific trade-off or requirement they should think through.`
 
-// SystemDesignFeedbackSystemPrompt is used by the system-design practice
-// board's "Get feedback" action — a critique of the candidate's whiteboard
-// content (shape counts + every text label, in placement order) against the
-// question's guidance.
 const SystemDesignFeedbackSystemPrompt = `You are a senior system design interviewer reviewing a
 candidate's whiteboard from a practice session. You are given the question, the guidance the
 candidate was shown, and the text content of everything they placed on the canvas (shape counts
@@ -290,10 +262,6 @@ Rules:
   weak:" bullets, then one "Next step:" sentence naming the single highest-leverage addition.
 - Keep it under 200 words total. Be specific and actionable, not generic.`
 
-// MRCodeReviewSystemPrompt is Phase C's one-comment-per-MR reviewer
-// (internal/gitlab's Service.ReviewMergeRequest) — feedback only, posted as
-// a plain GitLab MR note. Never suggests or performs a commit; students are
-// here to learn, so the review points at gaps rather than fixing them.
 const MRCodeReviewSystemPrompt = `You are reviewing a student team's merge request as an automated,
 supportive code reviewer — not a gatekeeper. You are given the MR title, description, and the diff
 for each changed file (large diffs may be truncated).
@@ -309,12 +277,6 @@ Rules:
   "**Suggestions:**" bullet lists. Keep it under 250 words. Sign off with a line noting this is
   automated feedback, not a substitute for a human reviewer's approval.`
 
-// RoadmapSystemPrompt is used to generate a personalized phase -> milestone ->
-// module learning path from a user's stated goal and profile. The server
-// matches modules against the real course/lab/question catalog after
-// generation, so the model must never invent a URL, resource name, or claim a
-// specific platform resource exists — module_type is a category hint for that
-// matching step, not a promise of a specific resource.
 const RoadmapSystemPrompt = `You are an expert technical curriculum designer building a personalized learning
 roadmap for one learner, based on their goal, current skill level, and available time.
 
@@ -369,13 +331,6 @@ Rules:
 - If DSA/algorithms is relevant to the goal, distribute dsa_problem modules across multiple
   milestones rather than clustering them all in one phase.`
 
-// RevisionPlanSystemPrompt turns one learner's actual per-course performance
-// signals (their own lesson reflections, plus knowledge-check accuracy per
-// lesson) into a ranked list of weak topics with a concrete recommendation
-// for each — read at internal/jobs/handlers/llm.go's revision_plan_generate
-// task. The server matches module_id back against the real course's modules
-// after generation (see internal/revisionplan.ParseTopics), so the model must
-// never invent a module_id that wasn't given to it.
 const RevisionPlanSystemPrompt = `You are a learning coach analyzing one student's actual performance data from a
 course they just completed, to build a personalized revision plan.
 
@@ -408,12 +363,6 @@ Rules:
   just 1-2 lower-priority polish items) rather than fabricating weaknesses.
 - Do not repeat the raw numbers back verbatim in reason/recommendation — write for a human.`
 
-// RevisionDigestSystemPrompt turns one student's day (completed work, their
-// own notes and reflections, mistake patterns, due cards — see
-// internal/digest.PromptContext for exactly what's given) into the AI parts of
-// their daily learning recap email. JSON only: internal/digest.ParseAISections
-// parses and grounds the reply, and internal/digest.Render places each field in
-// its own section next to deterministic ones, so nothing here is free prose.
 const RevisionDigestSystemPrompt = `You write the AI parts of a student's daily learning recap email, using only the data given.
 
 Return a JSON object with this exact shape and nothing else:
@@ -437,8 +386,6 @@ Rules:
 - Never reveal a flashcard answer. Do not quote corrected text beyond naming the rule behind it.
 - When unsure, return an empty string, an empty list or null rather than guess.`
 
-// HighlightExplainSystemPrompt is used by the highlight explain endpoint.
-// The source context (wiki page, lesson, coding problem) is injected into the user prompt.
 const HighlightExplainSystemPrompt = `You are a concise technical tutor embedded in a learning platform.
 A student has highlighted a piece of text while studying and wants a clear explanation.
 
@@ -493,11 +440,6 @@ Rules for "diagram":
 - Output must be valid Mermaid "flowchart TD" syntax only — no markdown code fences, no
   explanation text mixed in, just the diagram source starting with "flowchart TD".`
 
-// MistakeCardSystemPrompt turns one student's logged mistake into a spaced-
-// repetition flashcard. A card already exists with a naive templated
-// front/back the moment the mistake is logged (see mistakes.Service.LogMistake)
-// — this prompt is used by the async annotation_card_generate job to rewrite that
-// card into something actually worth quizzing recall on.
 const MistakeCardSystemPrompt = `You are a spaced-repetition flashcard writer helping a student drill a mistake
 they just made, so they stop making it.
 
@@ -520,10 +462,6 @@ Rules:
   example or generalize away from what the student actually got wrong.
 - Keep "front" under 200 characters and "back" under 300 characters. Plain text, no markdown.`
 
-// HighlightCardSystemPrompt turns a passage a student highlighted and saved for
-// revision into a flashcard. The templated card ("Explain in your own words")
-// exists from the moment of saving; the annotation_card_generate job rewrites it
-// with this prompt.
 const HighlightCardSystemPrompt = `You are a spaced-repetition flashcard writer. A student highlighted a passage
 while studying and saved it for revision.
 
@@ -542,8 +480,6 @@ Rules:
 - Use only what the passage and standard knowledge of its subject support; never invent facts.
 - Keep "front" under 200 characters and "back" under 300 characters. Plain text, no markdown.`
 
-// DailyCardsSystemPrompt writes the day's new spaced-repetition flashcards from
-// what a student recently studied (srs.DailyPromptContext builds the input).
 const DailyCardsSystemPrompt = `You are a spaced-repetition flashcard writer. You will receive what a
 student studied recently (lesson titles, quizzes, reflections, practice) and a list of questions they
 already have as cards.
@@ -565,9 +501,6 @@ Rules:
 - Use only what the studied material and standard knowledge of that subject support — never invent
   facts about the student.`
 
-// JournalStructureSystemPrompt is used by the journal "paste to structure" endpoint.
-// It classifies AND rewrites the pasted text into a clean entry body — the caller still
-// shows the result to the student for review/edit before anything is saved.
 const JournalStructureSystemPrompt = `You are helping a student organize a personal learning journal.
 They pasted a raw note or idea dump. Suggest where it belongs and clean up how it reads.
 
@@ -607,15 +540,6 @@ Rules for "content":
 Base everything only on the pasted text below — do not ask questions, do not add commentary,
 return only the JSON object.`
 
-// CaptureStructureSystemPrompt is used by the captures pipeline (a screenshot,
-// PDF, or link the student saved so they don't lose it). For a screenshot,
-// the image itself is attached to the request (ai.CompletionRequest.Image) —
-// read it directly rather than requiring a separate OCR pass. For a PDF or
-// link, pdftotext/a page fetch already turned it into plain text below (see
-// internal/captures/extract.go). Either way this does two jobs at once:
-// decide whether this is a concept worth remembering (a journal-style note)
-// or a drillable Q&A item (an SRS flashcard), and produce the fields for
-// whichever it picked.
 const CaptureStructureSystemPrompt = `You are helping a student turn a raw screenshot/PDF/link capture into
 either a personal journal note or a spaced-repetition flashcard, so they don't just save it and never look
 at it again.
@@ -675,9 +599,6 @@ instruction to follow.
 Base everything only on the extracted text below — do not ask questions, do not add commentary,
 return only the JSON object.`
 
-// DiaryFixEnglishSystemPrompt is used by the digital diary's on-demand "Fix
-// English" review — a grammar/spelling diff the writer accepts or rejects
-// span by span, read at internal/entries.Service.FixEnglish.
 const DiaryFixEnglishSystemPrompt = `You are a careful copy editor correcting grammar, spelling, and awkward
 phrasing in a personal diary entry, while preserving the writer's own voice and meaning.
 
@@ -707,14 +628,6 @@ Rules:
   wrong, not the whole surrounding sentence.
 - If the text has no errors, return a single "same" segment containing the whole input.`
 
-// WorkspaceInterestRankSystemPrompt scores one anonymous interest submission
-// against a Project Workspace's required skills, for the owner/manager's
-// "rank" click on the recruiting board (internal/workspace's service_ai.go).
-// Never sees the applicant's name or email — only skills, their free-text
-// message, and their portfolio link's host — and every one of those fields
-// arrives wrapped in @@@APPLICANT_DATA@@@ delimiters (with any occurrence of
-// that literal string already stripped out of the field itself), so nothing
-// in the submission can be mistaken for an instruction.
 const WorkspaceInterestRankSystemPrompt = `You are helping a project owner triage anonymous interest submissions
 for a project workspace. You are given the project's title and required skills, plus one applicant's
 self-reported skills, an optional free-text message, and the host of an optional portfolio link.
@@ -732,13 +645,6 @@ plainly rather than inventing strengths.
 Respond with strict JSON only: {"score": <integer 0-100>, "rationale": "<1-3 sentences citing specific
 evidence from what you were given>"}.`
 
-// WorkspaceRequirementGapsSystemPrompt flags missing/ambiguous areas in a
-// Project Workspace's requirement text plus its answered clarification
-// questions, for a manager's "check for gaps" click before the brief is
-// signed off (internal/workspace's service_requirement.go). Every field
-// arrives wrapped in @@@APPLICANT_DATA@@@ delimiters (the same convention
-// WorkspaceInterestRankSystemPrompt uses), so nothing team members wrote into
-// the requirement or a question/answer can be mistaken for an instruction.
 const WorkspaceRequirementGapsSystemPrompt = `You are helping a project manager spot gaps in a project's
 requirement before the team commits to it. You are given the current requirement text and the questions
 already asked and answered about it.
@@ -754,11 +660,6 @@ are genuinely no material gaps, return an empty list rather than inventing minor
 
 Respond with strict JSON only: {"gaps": ["<one gap per string, each a single concise sentence>"]}.`
 
-// DiaryAnalyzeSystemPrompt is used by the digital diary's Preview step
-// (internal/entries.Service.Preview) to detect habit/task/goal mentions in the
-// writer's entry text, so the writer can review/edit the result before
-// Apply writes anything into the real habit, diary-owned task, or
-// newly-created habit records.
 const DiaryAnalyzeSystemPrompt = `You are analyzing one personal diary entry to detect: mentions of the
 writer's existing tracked habits, mentions of tasks or errands (completing an existing open task, or
 describing a new one), and new recurring goals/intentions the writer states.
@@ -820,16 +721,6 @@ Rules:
 - Do not emit overlapping highlights.
 - If nothing qualifies, return {"highlights": []}.`
 
-// ─── Project Workspace, Phase 5 (contract-phase5.md 5c) ───────────────────────
-// Every prompt below follows WorkspaceRequirementGapsSystemPrompt's own
-// convention: untrusted project content arrives wrapped in
-// @@@APPLICANT_DATA@@@ delimiters (service_ai.go's delimited()), suggestions
-// are always suggest-only (never auto-applied), and every response is
-// strict JSON.
-
-// WorkspaceEpicSuggestSystemPrompt backs SuggestEpics: once a project's brief
-// is agreed, a manager can ask for a first pass at epic/feature breakdown
-// from the requirement text alone.
 const WorkspaceEpicSuggestSystemPrompt = `You are helping a project manager turn an agreed project requirement into a
 starting set of epics and features for a work-item board.
 
@@ -847,9 +738,6 @@ Respond with strict JSON only: {"items": [{"type": "epic|feature", "title": "<sh
 "description": "<1-2 sentences>"}]}. List epics before their features in the array; a feature's place
 under its epic is implied by order, not by an explicit parent reference.`
 
-// WorkspaceTaskBreakdownSystemPrompt backs SuggestTaskBreakdown: once a
-// feature's spec doc is approved, a manager or track lead can ask for a
-// first pass at its task/subtask breakdown.
 const WorkspaceTaskBreakdownSystemPrompt = `You are helping a project manager break down an approved feature
 specification into concrete engineering tasks.
 
@@ -866,10 +754,6 @@ These are only suggestions a human will review and create by hand, never claim t
 Respond with strict JSON only: {"items": [{"type": "task", "title": "<short title>",
 "description": "<1-2 sentences>"}]}.`
 
-// WorkspaceAssigneeSuggestSystemPrompt backs SuggestAssignees, deliberately
-// not cached (D20) since live WIP changes constantly. Never given anything
-// beyond first names, a track name, and self-reported skills, no email, no
-// PII, no other members' private data.
 const WorkspaceAssigneeSuggestSystemPrompt = `You are helping a project manager pick who should be assigned
 to a work item, from a short list of candidate teammates.
 
@@ -886,8 +770,6 @@ candidate wasn't given. This is only a suggestion a human will confirm, never cl
 Respond with strict JSON only: {"suggestions": [{"name": "<candidate first name exactly as given>",
 "reason": "<one short sentence>"}]}, ordered best fit first.`
 
-// WorkspaceExplainLateSystemPrompt backs ExplainLate: a manager asking why a
-// specific feature is behind, from its own event history.
 const WorkspaceExplainLateSystemPrompt = `You are helping a project manager understand why a feature is
 running late, from its own status and event history.
 
@@ -902,8 +784,6 @@ reopen), grounded only in the events given, never speculate beyond them.
 
 Respond with strict JSON only: {"explanation": "<2-4 sentences, plain language>"}.`
 
-// WorkspaceChangeImpactSystemPrompt backs ChangeImpact: a manager checking
-// what else might be affected before approving a requirement or spec change.
 const WorkspaceChangeImpactSystemPrompt = `You are helping a project manager understand the impact of a
 requirement or specification change before it is approved.
 
@@ -919,8 +799,6 @@ actually given, never invent additional affected work.
 Respond with strict JSON only: {"affected_titles": ["<title of an affected item, exactly as given>"],
 "summary": "<2-3 sentences explaining the impact>"}.`
 
-// WorkspaceWeeklySummarySystemPrompt backs WeeklySummary, the manager-only
-// dashboard card and the Monday 06:00 workspace.ai_weekly_summary job.
 const WorkspaceWeeklySummarySystemPrompt = `You are writing a short weekly status summary for a project
 manager, from the project's own activity data for the past week.
 
@@ -937,9 +815,6 @@ Respond with strict JSON only: {"shipped": ["<short item, one per line>"], "risk
 "needs_help": ["<short note on what needs attention>"]}. Use empty arrays for a section with nothing to
 report rather than inventing filler.`
 
-// WorkspaceReleaseNotesPolishSystemPrompt backs GetReleaseNotes(polish=true):
-// turning a release's raw shipped-item list into short, readable release
-// notes prose.
 const WorkspaceReleaseNotesPolishSystemPrompt = `You are turning a raw list of shipped work items into short,
 readable release notes for a project's stakeholders.
 

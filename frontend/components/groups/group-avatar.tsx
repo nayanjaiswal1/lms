@@ -37,7 +37,6 @@ interface GroupAvatarProps {
   name: string;
   imageUrl?: string | null;
   size?: "sm" | "md" | "lg";
-  /** Shows the upload/remove controls. Only meaningful for staff on the group's own pages. */
   editable?: boolean;
 }
 
@@ -93,8 +92,6 @@ export function GroupAvatar({
           onError={() => setLoadFailed(true)}
         />
       ) : (
-        // Deterministic hash-based color, guarantees every group without a
-        // custom image still gets a stable, visually distinct fallback.
         <div
           aria-label={`${name} avatar`}
           className={cn(

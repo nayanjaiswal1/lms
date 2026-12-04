@@ -280,7 +280,6 @@ class JavaScriptParser {
         return { type: "Assign", target, value, line };
       }
     } catch {
-      // not a destructuring assignment — fall through to a plain expression statement
     }
     this.pos = save;
     return this.parseExpressionStatement();

@@ -11,8 +11,6 @@ import (
 	"strings"
 )
 
-// Bounds for tars read from untrusted-ish sources (block payloads, sandbox
-// output). Renderer output is trusted code's, but is still bounded.
 const (
 	maxTarFileBytes  = 16 << 20
 	maxTarTotalBytes = 96 << 20
@@ -25,7 +23,6 @@ type tarEntry struct {
 	Mode int64
 }
 
-// packTarGz writes entries (sorted by name for determinism) as a tar.gz.
 func packTarGz(entries []tarEntry) ([]byte, error) {
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Name < entries[j].Name })
 	var buf bytes.Buffer
@@ -52,7 +49,6 @@ func packTarGz(entries []tarEntry) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// cleanTarName rejects absolute and escaping paths.
 func cleanTarName(name string) (string, error) {
 	n := path.Clean(strings.TrimPrefix(name, "./"))
 	if n == "." || n == ".." || strings.HasPrefix(n, "../") || strings.HasPrefix(n, "/") {
@@ -61,9 +57,6 @@ func cleanTarName(name string) (string, error) {
 	return n, nil
 }
 
-// readTar reads regular files from a tar or tar.gz (detected by magic bytes)
-// into a map keyed by cleaned path. Directories are skipped; symlinks and other
-// special entries are rejected.
 func readTar(data []byte) (map[string][]byte, error) {
 	var r io.Reader = bytes.NewReader(data)
 	if len(data) > 2 && data[0] == 0x1f && data[1] == 0x8b {
@@ -111,8 +104,6 @@ func readTar(data []byte) (map[string][]byte, error) {
 	}
 }
 
-// replaceTarEntry returns tgz with the regular file `name` replaced by data,
-// preserving every other entry (headers included) and order.
 func replaceTarEntry(tgz []byte, name string, data []byte) ([]byte, error) {
 	gr, err := gzip.NewReader(bytes.NewReader(tgz))
 	if err != nil {

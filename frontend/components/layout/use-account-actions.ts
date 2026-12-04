@@ -7,23 +7,20 @@ import { removeAccountAction, signOutAllAccountsAction, switchAccountAction } fr
 import { announceAccountSwitch, beginAccountSwitch, endAccountSwitch } from "@/lib/client/account-sync";
 import { ACCOUNT_COPY, type DeviceAccount } from "@/lib/accounts";
 
-/** Every account operation, shared by the user menus and the manage-accounts dialog. */
 export function useAccountActions(onChanged: () => void) {
   const [pending, startTransition] = useTransition();
 
   const switchTo = (account: DeviceAccount) => {
-    // The overlay (AccountSyncGuard) stays up until the hard navigation replaces the page: no flash of the old account.
     beginAccountSwitch(account.name);
     startTransition(async () => {
       const result = await switchAccountAction(account.id);
       if (!result.ok || !result.data) {
         endAccountSwitch();
         toast.error(result.error ?? ACCOUNT_COPY.switchFailed);
-        onChanged(); // a dead session drops out of the list
+        onChanged();
         return;
       }
       announceAccountSwitch(account.id, result.data.name);
-      // Full navigation: every cached server render belongs to the old account.
       window.location.assign(result.data.redirectTo);
     });
   };

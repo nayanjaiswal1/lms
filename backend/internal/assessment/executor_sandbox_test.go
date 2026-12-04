@@ -58,8 +58,6 @@ func TestParseJUnit_PytestMixedResults(t *testing.T) {
 }
 
 func TestParseJUnit_VitestBareTestsuiteRoot(t *testing.T) {
-	// vitest's junit reporter emits a bare <testsuite> root (no wrapping
-	// <testsuites>) when there is only one suite — the parser must handle both.
 	expected := []TestCase{{ID: "increments on click", Weight: 1}}
 	res, err := parseJUnit(vitestJUnitFixture, expected)
 	if err != nil {
@@ -71,9 +69,6 @@ func TestParseJUnit_VitestBareTestsuiteRoot(t *testing.T) {
 }
 
 func TestParseJUnit_MissingTestFailsClosed(t *testing.T) {
-	// A test the question expects but the report never mentions (e.g. the
-	// candidate's code crashed before pytest could even collect it) must be
-	// recorded as failed, not silently dropped from scoring.
 	expected := []TestCase{{ID: "test_never_ran", Weight: 1}}
 	res, err := parseJUnit(`<testsuite name="x"></testsuite>`, expected)
 	if err != nil {

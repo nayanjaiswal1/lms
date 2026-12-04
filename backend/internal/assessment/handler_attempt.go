@@ -9,15 +9,11 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/rewards"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ─── Student: assigned list ──────────────────────────────────────────────────
-
-// ListMyAssessments returns assessments assigned to the authenticated student
-// with their attempt progress.
 func (h *Handler) ListMyAssessments(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -35,11 +31,6 @@ func (h *Handler) ListMyAssessments(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// attemptPayload is the response shape for starting or resuming an attempt.
-// SessionToken is returned once here and must be echoed back on every
-// mutating call (save answer, run code, record event, submit) — it proves
-// this device is the attempt's current active session. Opening the attempt
-// again (another tab, another device) rotates it and supersedes this one.
 type attemptPayload struct {
 	Attempt      Attempt           `json:"attempt"`
 	Questions    []StudentQuestion `json:"questions"`
@@ -57,8 +48,6 @@ type attemptMeta struct {
 	PassPercentage  float64 `json:"pass_percentage"`
 }
 
-// StartAttempt creates or resumes the student's attempt and returns the
-// sanitized question set plus proctoring policy.
 func (h *Handler) StartAttempt(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -89,7 +78,6 @@ func (h *Handler) StartAttempt(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// ResumeAttempt returns the current state of an owned in-flight attempt.
 func (h *Handler) ResumeAttempt(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -128,8 +116,6 @@ type saveAnswerRequest struct {
 	SessionToken         string          `json:"session_token"`
 }
 
-// SaveAnswer stores a draft answer mid-attempt. For subjective questions the
-// client sends transcript; for MCQ/coding it sends the answer JSON payload.
 func (h *Handler) SaveAnswer(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -156,8 +142,6 @@ type submitAttemptRequest struct {
 	SessionToken string `json:"session_token"`
 }
 
-// SubmitAttempt grades and finalizes the attempt. Returns 202 when the attempt
-// contains subjective questions that require AI evaluation.
 func (h *Handler) SubmitAttempt(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -177,7 +161,7 @@ func (h *Handler) SubmitAttempt(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteJSON(w, http.StatusAccepted, att)
 		return
 	}
-	// Sync graded path (MCQ/coding): award XP, complete the embedding module.
+
 	if att.Passed != nil && *att.Passed {
 		if h.rewardsSvc != nil {
 			att = h.awardAttemptXP(r.Context(), att)
@@ -192,11 +176,6 @@ type overrideAnswerScoreRequest struct {
 	Note  string  `json:"note"`
 }
 
-// OverrideAnswerScore lets staff manually adjust one auto-graded answer's
-// score during hiring-assessment review — e.g. a sandbox-graded FastAPI/React
-// submission passed its tests but a reviewer wants to dock points for code
-// quality, or a borderline failure deserves partial credit. Recomputes the
-// attempt's aggregate score/percentage/passed from the answers table.
 func (h *Handler) OverrideAnswerScore(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -219,9 +198,6 @@ func (h *Handler) OverrideAnswerScore(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, att)
 }
 
-// awardAttemptXP awards XP for a synchronously graded passed attempt, stores the
-// reward result in the DB, and returns the attempt with RewardResult populated.
-// All errors are logged and swallowed — reward failures must not break the response.
 func (h *Handler) awardAttemptXP(ctx context.Context, att Attempt) Attempt {
 	xp := rewards.XPQuizPassedRepeat
 	if att.AttemptNumber == 1 {
@@ -236,7 +212,7 @@ func (h *Handler) awardAttemptXP(ctx context.Context, att Attempt) Attempt {
 		RefType: &refType,
 		XP:      xp,
 	})
-	// Perfect score bonus: additional XP + badge check.
+
 	if att.Percentage != nil && *att.Percentage == 100 {
 		perfect := h.rewardsSvc.AwardXP(ctx, rewards.AwardXPRequest{
 			UserID:  att.UserID,
@@ -252,7 +228,7 @@ func (h *Handler) awardAttemptXP(ctx context.Context, att Attempt) Attempt {
 			result.NewLevel = perfect.NewLevel
 		}
 	}
-	// Streak update — every passed quiz counts as a learning activity.
+
 	streakResult := h.rewardsSvc.UpdateStreakAndCheckMilestones(ctx, att.UserID, att.OrgID)
 	result.XPGained += streakResult.XPGained
 	result.NewAchievements = append(result.NewAchievements, streakResult.NewAchievements...)
@@ -270,9 +246,6 @@ func (h *Handler) awardAttemptXP(ctx context.Context, att Attempt) Attempt {
 	return att
 }
 
-// completeEmbeddingModule marks the course module wrapping this assessment
-// (if any) completed once the attempt has passed. Non-fatal: a course-module
-// linkage failure must not break the attempt response the student is waiting on.
 func (h *Handler) completeEmbeddingModule(ctx context.Context, att Attempt) {
 	if h.coursesSvc == nil {
 		return
@@ -282,11 +255,7 @@ func (h *Handler) completeEmbeddingModule(ctx context.Context, att Attempt) {
 	}
 }
 
-// enqueueEval enqueues an eval.subjective job via the Job Management System.
-// Errors are logged but not returned — the attempt is already saved and can be
-// retried manually or via the admin jobs UI.
 func (h *Handler) enqueueEval(ctx context.Context, attemptID string) {
-	// Load the attempt to get orgID for quota enforcement and tenant isolation.
 	att, err := h.repo.GetAttempt(ctx, attemptID)
 	if err != nil {
 		slog.Error("eval: get attempt for enqueue", "attempt", attemptID, "error", err)
@@ -303,7 +272,6 @@ func (h *Handler) enqueueEval(ctx context.Context, attemptID string) {
 	})
 	if enqErr != nil && !errors.Is(enqErr, jobs.ErrDuplicateKey) {
 		slog.Error("failed to enqueue eval job", "attempt_id", attemptID, "error", enqErr)
-		// non-fatal: attempt is saved, eval will be retried manually
 	}
 }
 
@@ -313,9 +281,6 @@ type runCodeRequest struct {
 	SessionToken string `json:"session_token"`
 }
 
-// RunCode executes the student's current code against the coding question's
-// sample (non-hidden) test cases for pre-submit feedback. It never touches
-// grading — final scoring only happens in SubmitAttempt.
 func (h *Handler) RunCode(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -355,8 +320,6 @@ var validEventTypes = map[string]bool{
 	"window_resize": true, "network_offline": true, "heartbeat": true,
 }
 
-// RecordEvent ingests a proctoring signal. If a hard cap is breached and
-// auto-submit is on, the attempt is force-submitted and the response signals it.
 func (h *Handler) RecordEvent(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -382,8 +345,6 @@ func (h *Handler) RecordEvent(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"auto_submitted": forced})
 }
 
-// attemptReviewable reports whether an attempt has ended, so its correct
-// answers may be shown. An allowlist: a status added later stays hidden.
 func attemptReviewable(status string) bool {
 	switch status {
 	case AttemptSubmitted, AttemptEvaluating, AttemptEvaluated, AttemptEvalFailed, AttemptExpired:
@@ -392,9 +353,6 @@ func attemptReviewable(status string) bool {
 	return false
 }
 
-// GetAttemptResult returns the graded result for an owned attempt. Per-question
-// review (correct answers, explanations) is included only when the assessment
-// permits showing results.
 func (h *Handler) GetAttemptResult(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -416,8 +374,6 @@ func (h *Handler) GetAttemptResult(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The review carries correct answers and explanations, so it exists only
-	// once the attempt is over; an open attempt has its answer rows seeded.
 	showReview := a.ShowResults && attemptReviewable(att.Status)
 	resp := map[string]any{"attempt": att, "show_review": showReview}
 	if showReview {

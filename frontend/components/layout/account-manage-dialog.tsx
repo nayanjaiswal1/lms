@@ -11,7 +11,6 @@ import { manageAccountsOpenSnapshot, setManageAccountsOpen, subscribeAccountSync
 import { ACCOUNT_COPY, ADD_ACCOUNT_PARAM, MAX_DEVICE_ACCOUNTS } from "@/lib/accounts";
 import ROUTES from "@/lib/routes";
 
-/** Every account operation in one place: switch, sign out of one or all, add. Opened from the user menus' "Manage". */
 export function AccountManageDialog() {
   const open = useSyncExternalStore(subscribeAccountSync, manageAccountsOpenSnapshot, () => false);
   const { list, load } = useDeviceAccounts();

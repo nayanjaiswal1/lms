@@ -18,8 +18,6 @@ interface LessonLanguageMenuProps {
   activeLocale: string | null;
 }
 
-// Searchable language picker. Navigation (not state) selects the language: the
-// choice lives in the URL (?lang=), so it survives refresh and can be shared.
 export function LessonLanguageMenu({ options, activeLocale }: LessonLanguageMenuProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);

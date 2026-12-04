@@ -9,8 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// CountByKind groups the same events ListWindow returns, honors the window,
-// and omits kinds with no events.
 func TestCountByKind_WindowAndGrouping(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)

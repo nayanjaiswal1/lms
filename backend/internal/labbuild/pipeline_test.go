@@ -17,8 +17,6 @@ import (
 	"github.com/nayanjaiswal1/kit/redistest"
 )
 
-// fakeRuntime counts validation sandbox starts. Any other runtime call panics
-// (nil embedded interface): these tests must never reach a real sandbox.
 type fakeRuntime struct {
 	labs.ContainerRuntime
 	starts atomic.Int32
@@ -35,7 +33,6 @@ func newTestService(t *testing.T, pool *pgxpool.Pool, cfg Config) (*Service, *fa
 	return New(pool, redistest.New(t), rt, nil, nil, nil, nil, nil, cfg), rt
 }
 
-// fillPodSlots holds every global validation-pod slot until the test ends.
 func fillPodSlots(t *testing.T, s *Service) {
 	t.Helper()
 	for i := 0; i < max(s.cfg.ValidatePodsMax, 1); i++ {
@@ -47,7 +44,6 @@ func fillPodSlots(t *testing.T, s *Service) {
 	}
 }
 
-// seedBuild inserts an org, user, recipe and a build in status created age ago.
 func seedBuild(t *testing.T, pool *pgxpool.Pool, status string, age time.Duration) string {
 	t.Helper()
 	ctx := context.Background()
@@ -84,10 +80,6 @@ func buildState(t *testing.T, pool *pgxpool.Pool, id string) (string, Report) {
 	return status, rep
 }
 
-// Regression: every render started a validation Pod regardless of capacity,
-// holding a worker slot while it sat Pending. With no free pod slot the render
-// job must defer (RetryAfter: frees the slot, consumes no retry), start no
-// sandbox, and leave the build queued.
 func TestRunBuildDefersWhenNoPodSlot(t *testing.T) {
 	pool := testdb.New(t)
 	s, rt := newTestService(t, pool, Config{ValidatePodsMax: 1, BuildDeadline: time.Hour})
@@ -107,8 +99,6 @@ func TestRunBuildDefersWhenNoPodSlot(t *testing.T) {
 	}
 }
 
-// A build that waited longer than the deadline fails as an infra failure
-// instead of deferring forever.
 func TestDeferBuildPastDeadlineFailsAsInfra(t *testing.T) {
 	pool := testdb.New(t)
 	s, _ := newTestService(t, pool, Config{ValidatePodsMax: 1, BuildDeadline: time.Hour})
@@ -126,10 +116,6 @@ func TestDeferBuildPastDeadlineFailsAsInfra(t *testing.T) {
 	}
 }
 
-// Regression: builds whose job vanished (died before the dead hook ran, was
-// cancelled, or was never enqueued) stayed in flight forever, blocking every
-// new build of their hash. Only those are failed - never one with a live job
-// or one younger than the grace.
 func TestFailStuckOnlyFailsBuildsWithoutLiveJob(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -141,13 +127,12 @@ func TestFailStuckOnlyFailsBuildsWithoutLiveJob(t *testing.T) {
 		HandlerRecipeVerify, live); err != nil {
 		t.Fatal(err)
 	}
-	// A finished job for the stuck build must not count as live.
+
 	if _, err := pool.Exec(ctx, `INSERT INTO jobs (handler, status, payload) VALUES ($1, 'dead', jsonb_build_object('build_id', $2::text))`,
 		HandlerRecipeBuild, stuck); err != nil {
 		t.Fatal(err)
 	}
 
-	// lab.build_gc is FailStuck's periodic caller.
 	if err := s.GCBuilds(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -161,8 +146,6 @@ func TestFailStuckOnlyFailsBuildsWithoutLiveJob(t *testing.T) {
 	}
 }
 
-// Regression: a dead pipeline job marked the build plainly failed, as if the
-// recipe were broken. It is an infra failure.
 func TestDeadHookMarksInfra(t *testing.T) {
 	pool := testdb.New(t)
 	s, _ := newTestService(t, pool, Config{})
@@ -174,9 +157,6 @@ func TestDeadHookMarksInfra(t *testing.T) {
 	}
 }
 
-// Regression: with no free CPU the runtime probe started a Pod that sat
-// Pending until the 120s sync job timed out. With no pod slot it must not
-// start a sandbox, and must fall back to the last known stamp.
 func TestRuntimeIDUsesLastKnownStampWithoutCapacity(t *testing.T) {
 	s, rt := newTestService(t, nil, Config{ValidatePodsMax: 1})
 	fillPodSlots(t, s)
@@ -198,8 +178,6 @@ func TestRuntimeIDUsesLastKnownStampWithoutCapacity(t *testing.T) {
 	}
 }
 
-// A run whose sandbox the cluster could not schedule is deferred like a full
-// semaphore, not counted as a failed verification (which burns retries).
 func TestExecuteRunDefersUnschedulable(t *testing.T) {
 	kind, _ := labkinds.Get("debug")
 	grade := func(context.Context, labs.GradeTarget, *labkinds.VariantView, []byte, []string, string) (map[string]*labs.GradeResult, error) {

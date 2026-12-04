@@ -33,7 +33,6 @@ type ReportInput = z.infer<typeof reportSchema>;
 interface ReportContentButtonProps {
   contentType: "wiki_page" | "course_module";
   contentId: string;
-  /** Renders as a DropdownMenuItem instead of a standalone Button — for use inside LessonMoreMenu. */
   asMenuItem?: boolean;
 }
 

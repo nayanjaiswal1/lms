@@ -9,12 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Replan re-estimates a behind-schedule roadmap without any AI call: it sets
-// timeframe_weeks (see ReplanWeeks) and redistributes each unfinished phase's
-// estimated_weeks in group_meta, all in one transaction. Items and progress
-// are left untouched. A second call right after returns ErrNotBehind because
-// the new timeframe is on pace. ErrNotFound unless userID owns the roadmap,
-// ErrNotActive unless it is active.
 func (r *Repo) Replan(ctx context.Context, id, userID string, now time.Time) (Path, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -54,7 +48,7 @@ func (r *Repo) Replan(ctx context.Context, id, userID string, now time.Time) (Pa
 		return Path{}, fmt.Errorf("paths: replan items: %w", err)
 	}
 	total, completed, completedMin, remainingMin := 0, 0, 0, 0
-	var phases []string // in order of first appearance
+	var phases []string
 	phaseIdx := map[string]int{}
 	var phaseRemaining []int
 	for rows.Next() {

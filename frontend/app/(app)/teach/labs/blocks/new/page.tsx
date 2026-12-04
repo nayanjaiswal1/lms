@@ -14,7 +14,6 @@ interface NewBlockPageProps {
   searchParams: Promise<{ kind?: string }>;
 }
 
-/** Create an org text block (docs/debug-labs.md B4): markdown and params only, never executed. */
 export default async function NewBlockPage({ searchParams }: NewBlockPageProps) {
   await requireLabAuthor();
   await requireBlockManager();

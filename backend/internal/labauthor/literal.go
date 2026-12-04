@@ -13,29 +13,6 @@ import (
 	"github.com/mindforge/backend/internal/labblock"
 )
 
-// Language-aware literal rendering: the ONLY way a recipe parameter may enter
-// generated source (docs/debug-labs.md §B7). The renderer (phase 1c-ii) must
-// call RenderLiteral with the literal type the target `value` slot declares
-// (labblock.SlotDecl.Literal), and paste the returned text verbatim; it must
-// never interpolate a param into source any other way. The output of every
-// function here is a complete, self-delimited literal token: strings come back
-// already quoted, so an attacker-controlled value can never terminate the
-// literal or start new code.
-
-// RenderLiteral formats v as a source literal of type lit.
-//
-//	python_str    'single-quoted' with Python repr escaping (\\ \' \n \r \t,
-//	              \xNN for other control chars, \uNNNN/\UNNNNNNNN for
-//	              non-printable code points; printable Unicode kept)
-//	python_int    decimal integer
-//	python_float  finite float, always with '.' or exponent
-//	python_bool   True | False
-//	json          compact JSON (HTML-safe: < > & U+2028 U+2029 escaped)
-//	js_string     "double-quoted" JS string; < > & and every non-printable or
-//	              non-ASCII-control code point escaped as \uNNNN, so the token
-//	              is also safe inside an inline <script>
-//	js_number     finite number
-//	js_bool       true | false
 func RenderLiteral(lit string, v any) (string, error) {
 	switch lit {
 	case labblock.LitPythonStr:
@@ -104,7 +81,6 @@ func integerOf(v any) (int64, bool) {
 	return 0, false
 }
 
-// PythonRepr renders s like Python's repr() but always single-quoted.
 func PythonRepr(s string) string {
 	var b strings.Builder
 	b.WriteByte('\'')
@@ -138,8 +114,6 @@ func PythonRepr(s string) string {
 	return b.String()
 }
 
-// JSString renders s as a double-quoted JavaScript string literal that is safe
-// in a .js file and inside an inline <script>.
 func JSString(s string) string {
 	var b strings.Builder
 	b.WriteByte('"')
@@ -156,7 +130,7 @@ func JSString(s string) string {
 		case r == '\t':
 			b.WriteString(`\t`)
 		case r == '<' || r == '>' || r == '&' || r == '\'' || r == '`' || r == '$':
-			// '`' and '$' keep the token inert if it is ever re-embedded in a template literal.
+
 			fmt.Fprintf(&b, `\u%04x`, r)
 		case r == utf8.RuneError || r < 0x20 || r == 0x7f || r == 0x2028 || r == 0x2029:
 			fmt.Fprintf(&b, `\u%04x`, r)
@@ -173,8 +147,6 @@ func JSString(s string) string {
 	return b.String()
 }
 
-// JSONLiteral renders v as compact, HTML-safe JSON (encoding/json escapes
-// < > & U+2028 U+2029 by default).
 func JSONLiteral(v any) (string, error) {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)

@@ -12,7 +12,6 @@ export interface GroupTrailItem {
 }
 
 interface Props {
-  // Root-to-current chain; the last entry is the group being viewed.
   trail: GroupTrailItem[];
   rootLabel: string;
   testsLabel: string;
@@ -27,11 +26,6 @@ const SEGMENT_LABELS: Record<string, string> = {
   projects: "Projects",
 };
 
-// Renders the "Groups / parent / … / group / tab" trail for every route under
-// this layout, derived from the URL and the parent chain fetched once by the
-// layout. The one route this can't label (tests/[testId], which needs the
-// test's own title) renders its own Breadcrumb from the page instead — see
-// group-name-context.tsx.
 export function GroupBreadcrumb({ trail, rootLabel, testsLabel }: Props) {
   const pathname = usePathname();
   const current = trail[trail.length - 1];
@@ -40,7 +34,7 @@ export function GroupBreadcrumb({ trail, rootLabel, testsLabel }: Props) {
   const segments = rest ? rest.split("/") : [];
 
   const isTestDetail = segments[0] === "tests" && segments.length === 2 && segments[1] !== "new";
-  if (isTestDetail) return null; // page renders its own trail with the test title
+  if (isTestDetail) return null;
 
   const items: BreadcrumbItem[] = [
     { label: rootLabel, href: ROUTES.GROUPS },
@@ -56,7 +50,7 @@ export function GroupBreadcrumb({ trail, rootLabel, testsLabel }: Props) {
       items.push({ label: testsLabel });
     } else {
       items.push({ label: testsLabel, href: ROUTES.groupTab(current.id, "tests") });
-      items.push({ label: "New" }); // only remaining case: segments[1] === "new"
+      items.push({ label: "New" });
     }
   } else if (segments.length > 0) {
     items.push({ label: SEGMENT_LABELS[segments[0]] ?? segments[0] });

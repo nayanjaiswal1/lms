@@ -7,17 +7,11 @@ import { useLabReadiness } from "@/lib/labs/use-lab-readiness"
 
 interface LabReadinessWaitProps {
   sessionId: string
-  /** Title of a mission-mode lab: shows the "Building your mission" screen instead of the spinner. */
   missionTitle?: string
   onReady: () => void
   onFailed: () => void
 }
 
-// Full-screen takeover for the dedicated /labs/sessions/[sessionId] route —
-// that route *is* the lab, so covering the viewport while it provisions is
-// correct there. Course-page callers (LessonLabHero, ModuleLabClient) use
-// <LabReadinessInline> instead, which shares useLabReadiness but stays
-// scoped to the lab card's own footprint.
 export function LabReadinessWait({
   sessionId,
   missionTitle,
@@ -36,7 +30,6 @@ export function LabReadinessWait({
 
   return (
     <div className="fixed inset-0 bg-background z-modal flex flex-col safe-inset">
-      {/* Blurred skeleton of the lab layout behind the loading indicator */}
       <div aria-hidden className="absolute inset-0 flex flex-col opacity-20 blur-sm pointer-events-none">
         <div className="h-14 shrink-0 border-b border-border bg-card" />
         <div className="flex flex-1 overflow-hidden">

@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// WithTx runs fn inside a transaction, rolling back on error.
 func (r *Repo) WithTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -28,17 +27,11 @@ func (r *Repo) WithTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
 	return nil
 }
 
-// ContentHash is the dedup key used to skip re-analysis of unchanged
-// content — sha256 is overkill for collision resistance here, but it's
-// already an import-free stdlib call and the exact same "did this content
-// change" hash used elsewhere in the codebase (e.g. idempotency keys).
 func ContentHash(content string) string {
 	sum := sha256.Sum256([]byte(content))
 	return hex.EncodeToString(sum[:])
 }
 
-// GetOrCreateDiaryDay returns userID's entry for entryDate, creating an empty
-// one if it doesn't exist yet. entryDate must already be "2006-01-02".
 func (r *Repo) GetOrCreateDiaryDay(ctx context.Context, userID, entryDate string) (Entry, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO entries (user_id, entry_type, entry_date)
@@ -55,7 +48,6 @@ func (r *Repo) GetOrCreateDiaryDay(ctx context.Context, userID, entryDate string
 		return Entry{}, fmt.Errorf("entries: get or create by date: insert: %w", err)
 	}
 
-	// The row already existed (ON CONFLICT DO NOTHING returned no row) — fetch it.
 	row = r.pool.QueryRow(ctx,
 		`SELECT `+entryColumns+` FROM entries WHERE entry_type = 'diary' AND user_id = $1 AND entry_date = $2::date`,
 		userID, entryDate,
@@ -67,7 +59,6 @@ func (r *Repo) GetOrCreateDiaryDay(ctx context.Context, userID, entryDate string
 	return e, nil
 }
 
-// GetDiaryDay returns userID's entry for entryDate, or ErrNotFound.
 func (r *Repo) GetDiaryDay(ctx context.Context, userID, entryDate string) (Entry, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT `+entryColumns+` FROM entries WHERE entry_type = 'diary' AND user_id = $1 AND entry_date = $2::date`,
@@ -83,8 +74,6 @@ func (r *Repo) GetDiaryDay(ctx context.Context, userID, entryDate string) (Entry
 	return e, nil
 }
 
-// UpdateDiaryContent overwrites id's content. Ownership is enforced by the WHERE
-// clause.
 func (r *Repo) UpdateDiaryContent(ctx context.Context, userID, id, content string) (Entry, error) {
 	row := r.pool.QueryRow(ctx,
 		`UPDATE entries SET content = $3, updated_at = now()
@@ -102,7 +91,6 @@ func (r *Repo) UpdateDiaryContent(ctx context.Context, userID, id, content strin
 	return e, nil
 }
 
-// SaveAnalysisTx is SaveAnalysis inside the caller's transaction.
 func (r *Repo) SaveAnalysisTx(ctx context.Context, tx pgx.Tx, id string, highlights []Highlight, hash string) error {
 	return saveAnalysis(ctx, tx, id, highlights, hash)
 }
@@ -131,10 +119,6 @@ func saveAnalysis(ctx context.Context, db dbtx, id string, highlights []Highligh
 const diaryListLimit = 30
 const diaryMaxListLimit = 100
 
-// ListDiaryPreviews returns a page of userID's entry previews, newest day first,
-// optionally narrowed to [from, to] and paginated by an entry_date cursor
-// (the last page's oldest entry_date — strictly less-than, so a day with
-// exactly one entry per user never repeats across pages).
 func (r *Repo) ListDiaryPreviews(ctx context.Context, userID, from, to, cursor string, limit int) ([]EntryPreview, error) {
 	if limit <= 0 || limit > diaryMaxListLimit {
 		limit = diaryListLimit
@@ -174,8 +158,6 @@ func (r *Repo) ListDiaryPreviews(ctx context.Context, userID, from, to, cursor s
 	return out, rows.Err()
 }
 
-// previewOf truncates content to previewLength runes for the history list,
-// so a long entry doesn't bloat the list payload.
 func previewOf(content string) string {
 	r := []rune(content)
 	if len(r) <= previewLength {

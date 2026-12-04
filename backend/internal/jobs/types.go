@@ -9,12 +9,6 @@ import (
 
 type Priority = int
 
-// HandlerLLM is the single source of truth for the generic LLM-task job
-// handler name. handlers.HandlerLLM aliases this value; domain services
-// (mistakes, roadmap, revisionplan) reference this constant via the jobs
-// package instead of a string literal because importing jobs/handlers from
-// those packages would be an import cycle (handlers/llm.go depends on
-// roadmap and revisionplan).
 const HandlerLLM = "llm.task"
 
 const (
@@ -37,7 +31,6 @@ const (
 	StatusCancelled Status = "cancelled"
 )
 
-// Sentinel errors
 var (
 	ErrJobNotFound    = errors.New("job not found")
 	ErrQuotaExceeded  = errors.New("org job quota exceeded")
@@ -73,7 +66,7 @@ type Job struct {
 	CreatedAt      time.Time       `json:"created_at"`
 	UpdatedAt      time.Time       `json:"updated_at"`
 	DeletedAt      *time.Time      `json:"deleted_at"`
-	// Attempt is populated from job_runs when worker claims the job
+
 	Attempt int `json:"-"`
 }
 
@@ -95,7 +88,7 @@ type EnqueueParams struct {
 	Handler        string
 	Priority       Priority
 	Payload        any
-	JobType        string // defaults to "one_time"
+	JobType        string
 	Schedule       *string
 	RunAt          *time.Time
 	MaxRetries     *int
@@ -109,7 +102,7 @@ type ListFilter struct {
 	OrgID   *string
 	Status  *string
 	Handler *string
-	After   string // cursor
+	After   string
 	Limit   int
 }
 
@@ -137,8 +130,6 @@ type WorkerInfo struct {
 	LastSeen   time.Time `json:"last_seen"`
 }
 
-// ClaimedJob is returned by ClaimOne so the worker has both the job details
-// and the job_runs row ID needed for heartbeat/complete/fail calls.
 type ClaimedJob struct {
 	Job   Job
 	RunID int64

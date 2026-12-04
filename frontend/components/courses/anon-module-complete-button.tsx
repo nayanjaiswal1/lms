@@ -10,10 +10,6 @@ interface AnonModuleCompleteButtonProps {
   className?: string;
 }
 
-// Anonymous counterpart to module-complete-button.tsx — no server round trip
-// (the caller, anon-lesson-page.tsx, owns the localStorage write) and no
-// knowledge-check/lab gate, since anonymous access is only offered for
-// notes/system_design modules, which never carry either.
 export function AnonModuleCompleteButton({ completed, onToggle, className }: AnonModuleCompleteButtonProps) {
   return (
     <Button

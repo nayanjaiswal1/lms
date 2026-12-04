@@ -19,11 +19,6 @@ interface WikiCommentRowProps {
   onDelete: (commentId: string) => void;
 }
 
-/** Pure presentational row — no hooks of its own. Reply/edit "open" state and
- * form submission both live in the parent panel, kept to its 2-useState
- * budget by collapsing reply+edit into one `activeAction` value; `pending`
- * (a third value, not a third hook) disables every action here while any
- * comment mutation in the thread is in flight. */
 export function WikiCommentRow({
   comment, isReply, currentUserId, canModerate, activeAction, pending, onSetActiveAction,
   onSubmitReply, onSubmitEdit, onDelete,

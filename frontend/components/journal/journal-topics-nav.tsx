@@ -8,9 +8,6 @@ import { JournalTopicsTree } from "@/components/journal/journal-topics-tree";
 import { cn } from "@/lib/utils";
 import type { JournalEntry } from "@/lib/server/entries";
 
-// The topic tree in both shells: a sticky rail on desktop (shell of
-// components/courses/course-sidebar-rail.tsx, fixed w-72) and a right-anchored
-// drawer on mobile (components/courses/course-sidebar-drawer.tsx).
 export function JournalTopicsNav({ entries, currentTitle }: { entries: JournalEntry[]; currentTitle: string }) {
   const [open, setOpen] = useState(false);
 

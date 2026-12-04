@@ -29,7 +29,6 @@ import (
 
 const permManageMembers = "admin.manage_members"
 
-// Handler wires all org-related HTTP handlers.
 type Handler struct {
 	cfg          *config.Config
 	pool         *pgxpool.Pool
@@ -57,12 +56,10 @@ func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, va
 	}
 }
 
-// RegisterRoutes mounts all org routes. Callers must have already applied
-// RequireAuth and RequireCSRF on the parent router.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	h.memSvc.invalidatePerms = authzSvc.InvalidateUser
 	h.authz = authzSvc
-	// Idempotency-Key only on the resource-creating POSTs.
+
 	idem := apimiddleware.Idempotency(h.pool)
 
 	r.With(idem).Post("/api/orgs", h.handleCreate)
@@ -82,16 +79,12 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 
 	r.Route("/api/orgs/{id}", func(r chi.Router) {
 		r.Use(apimiddleware.RequireOrgMember(h.pool))
-		// Every check runs against the {id} org (RequireOrgMember's OrgCtx),
-		// which is the org these handlers act on, not the JWT org.
+
 		manageOrg := authz.RequireOrgCtxPermission(authzSvc, "admin.manage_org")
 		manageMembers := authz.RequireOrgCtxPermission(authzSvc, permManageMembers)
-		// Domains, sign-in and the AI connector decide who can get into the org
-		// and how, so they are owner-only (the org_owner system role), not
-		// every tenant_admin.
+
 		manageSecurity := authz.RequireOrgCtxPermission(authzSvc, "admin.manage_security")
 
-		// Listing members is read-only: view_members (mentors, instructors) is enough; edits stay manage_members.
 		r.With(authz.RequireAnyPermission(authzSvc, permManageMembers, "admin.view_members")).Get("/members", h.handleListMembers)
 
 		r.Get("/", h.handleGet)
@@ -134,11 +127,8 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 			r.Patch("/members/{memberID}", h.handleUpdateMember)
 			r.Delete("/members/{memberID}", h.handleRemoveMember)
 		})
-
 	})
 }
-
-// ─── org CRUD ─────────────────────────────────────────────────────────────────
 
 func (h *Handler) handleCreate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.GetClaims(r.Context())
@@ -180,8 +170,6 @@ const (
 	adminOrgsMaxLimit     = 100
 )
 
-// handleAdminListOrgs is the platform admin's cross-tenant org picker —
-// ?search= filters by name/slug substring; ?limit=&cursor= paginate.
 func (h *Handler) handleAdminListOrgs(w http.ResponseWriter, r *http.Request) {
 	search := strings.TrimSpace(r.URL.Query().Get("search"))
 	limit := httputil.QueryLimit(r, adminOrgsDefaultLimit, adminOrgsMaxLimit)
@@ -292,8 +280,6 @@ func (h *Handler) handleSwitch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The target org's IP allowlist and MFA requirement apply before anyone
-	// moves into it; otherwise the first request there would be refused.
 	if claims.ViewAs == nil && h.policy != nil {
 		code, err := h.policy.CheckAccess(r.Context(), summary.ID, claims.UserID, kitmw.ClientIP(r), time.Now())
 		if err != nil {
@@ -369,13 +355,10 @@ func (h *Handler) handleJoin(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	// Join may re-activate a membership and change its label, so a cached
-	// permission set for (user, org) would be stale.
+
 	h.memSvc.invalidatePermissions(r.Context(), claims.UserID, inv.OrgID)
 	httputil.WriteJSON(w, http.StatusOK, inv)
 }
-
-// ─── onboarding ───────────────────────────────────────────────────────────────
 
 func (h *Handler) handleGetOnboarding(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
@@ -432,8 +415,6 @@ func (h *Handler) handleSaveOnboarding(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, state)
 }
 
-// ─── auth config ─────────────────────────────────────────────────────────────
-
 func (h *Handler) handleGetAuthConfig(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
 	if !ok {
@@ -468,12 +449,6 @@ func (h *Handler) handleUpdateAuthConfig(w http.ResponseWriter, r *http.Request)
 	})
 }
 
-// ─── AI connector config ───────────────────────────────────────────────────
-
-// handleGetAIConnectorConfig reads the org's AI Connector (MCP) on/off
-// switch. Unlike auth config, no row is seeded at org creation, so a missing
-// row means "never toggled" — defaults to enabled, matching
-// features.Repo.OrgAIConnectorEnabled's same default.
 func (h *Handler) handleGetAIConnectorConfig(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
 	if !ok {
@@ -509,8 +484,6 @@ func (h *Handler) handleUpdateAIConnectorConfig(w http.ResponseWriter, r *http.R
 		},
 	})
 }
-
-// ─── domains ──────────────────────────────────────────────────────────────────
 
 func (h *Handler) handleListDomains(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.OrgCtxOr403(w, r)
@@ -603,8 +576,6 @@ func (h *Handler) handleRemoveDomain(w http.ResponseWriter, r *http.Request) {
 		},
 	})
 }
-
-// ─── invites ──────────────────────────────────────────────────────────────────
 
 func (h *Handler) handleCreateInvite(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.GetClaims(r.Context())
@@ -762,7 +733,6 @@ func (h *Handler) handleBatchCreateInvites(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	// Deduplicate and validate emails.
 	seen := make(map[string]struct{}, len(req.Emails))
 	var validEmails []string
 	var skipped []SkippedInvite
@@ -783,7 +753,6 @@ func (h *Handler) handleBatchCreateInvites(w http.ResponseWriter, r *http.Reques
 		validEmails = append(validEmails, email)
 	}
 
-	// Batch-check already-members.
 	if len(validEmails) > 0 {
 		memberRows, err := h.pool.Query(r.Context(),
 			`SELECT u.email FROM org_members m
@@ -822,7 +791,6 @@ func (h *Handler) handleBatchCreateInvites(w http.ResponseWriter, r *http.Reques
 		validEmails = filtered
 	}
 
-	// Chunk valid emails into groups of 50 and enqueue one job per chunk.
 	const chunkSize = 50
 	queued := 0
 	jobCount := 0
@@ -952,11 +920,6 @@ func (h *Handler) handleBatchResendInvites(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-// ─── members ──────────────────────────────────────────────────────────────────
-
-// handleListMembers returns the full member rows to manage_members holders; a
-// view_members-only caller (mentor, instructor) gets the directory view with
-// no email, status or join date.
 func (h *Handler) handleListMembers(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.GetClaims(r.Context())
 	if !ok {
@@ -1055,8 +1018,6 @@ func (h *Handler) handleRemoveMember(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ─── error mapping ────────────────────────────────────────────────────────────
-
 func (h *Handler) mapOrgError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrSlugTaken):
@@ -1088,7 +1049,6 @@ func (h *Handler) mapOrgError(w http.ResponseWriter, err error) {
 	}
 }
 
-// handleGetContentApproval reads whether tenant course releases need approval before being served.
 func (h *Handler) handleGetContentApproval(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.OrgCtxOr403(w, r)
 	if !ok {
@@ -1102,8 +1062,6 @@ func (h *Handler) handleGetContentApproval(w http.ResponseWriter, r *http.Reques
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"content_approval": mode})
 }
 
-// handlePutContentApproval switches the gate. It only gates new activations,
-// pins and track-latest picks; content already served keeps being served.
 func (h *Handler) handlePutContentApproval(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.OrgCtxOr403(w, r)
 	if !ok {

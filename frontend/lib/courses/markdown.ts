@@ -12,12 +12,6 @@ export interface TocEntry {
   level: 2 | 3;
 }
 
-// One question inside a ```knowledge-check block. `correct` (the mcq answer
-// key) never reaches this type — parseKnowledgeCheck strips it before the
-// segment is built, so it never ships to the browser. Grading for mcq
-// happens server-side (see backend/internal/courses/handler_student.go's
-// RecordCheckAttempt); sql has no server executor and stays client-graded,
-// same trust level the sql-challenge segment already uses.
 export interface KnowledgeCheckQuestion {
   id: string;
   type: "mcq" | "sql";
@@ -33,13 +27,6 @@ export interface CodeVariant {
   code: string;
 }
 
-// Lesson content split at the two seams the reader UI cares about: code
-// blocks (live Run button) and images (pulled into the side diagram panel).
-// Everything else batches into opaque html segments. A code segment can
-// carry more than one variant when the author writes the same snippet back
-// to back in multiple languages (see the `+` continuation marker in
-// markdownToSegments) — LessonCodeBlock then renders a real switcher between
-// genuinely different source text, not a relabel of one string.
 export type Segment =
   | { type: "html"; html: string }
   | { type: "code"; variants: CodeVariant[] }
@@ -50,15 +37,6 @@ export type Segment =
   | { type: "lab-task"; position: number }
   | { type: "lab-launch" };
 
-// A sql-challenge fenced block is authored as three `-- marker` sections:
-//   -- prompt
-//   what to write
-//   -- starter
-//   SELECT
-//   -- solution
-//   SELECT title FROM books WHERE price > 15;
-// The solution section is graded client-side against the seed data and never
-// rendered to the student.
 function parseSqlChallenge(source: string): { prompt: string; starter: string; solution: string } {
   const sections: Record<"prompt" | "starter" | "solution", string[]> = { prompt: [], starter: [], solution: [] };
   let current: "prompt" | "starter" | "solution" = "prompt";
@@ -77,19 +55,10 @@ function parseSqlChallenge(source: string): { prompt: string; starter: string; s
   };
 }
 
-// A knowledge-check fenced block is authored as a JSON object:
-//   { "questions": [
-//       { "id": "...", "type": "mcq", "prompt": "...", "options": [{"id":"a","text":"..."}], "correct": "a", "explanation": "..." },
-//       { "id": "...", "type": "sql", "prompt": "...", "starter": "SELECT", "solution": "SELECT ..." }
-//   ] }
-// `correct` is the mcq answer key — authored so the generator can extract it
-// into course_modules.knowledge_check for server-side grading, but stripped
-// here before the segment reaches any client component.
 function parseKnowledgeCheck(source: string): KnowledgeCheckQuestion[] {
   const parsed = JSON.parse(source) as { questions: (KnowledgeCheckQuestion & { correct?: string })[] };
   return parsed.questions.map(({ correct: _correct, ...question }) => question);
 }
-
 
 interface ParsedModuleContent {
   segments: Segment[];
@@ -112,8 +81,6 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
-
-// ─── Wizard blocks → segments ────────────────────────────────────────────────
 
 function blockToHtml(block: ContentBlock): string {
   switch (block.type) {
@@ -148,7 +115,6 @@ function blockToHtml(block: ContentBlock): string {
     }
     case "divider":
       return "<hr />";
-    // code/image are handled as dedicated segments before this is called
     case "code":
     case "image":
       return "";
@@ -188,11 +154,6 @@ function blocksToSegments(blocks: ContentBlock[]): Segment[] {
   return segments;
 }
 
-// ─── Raw markdown → segments ─────────────────────────────────────────────────
-
-// A paragraph whose only meaningful inline token is an image is a standalone
-// figure — pull it out as an image segment. Inline images inside running text
-// stay in the html flow untouched.
 function soleImage(token: Token): Tokens.Image | null {
   if (token.type !== "paragraph") return null;
   const meaningful = (token.tokens ?? []).filter(
@@ -217,14 +178,6 @@ function markdownToSegments(body: string): Segment[] {
 
   for (const token of tokens) {
     if (token.type === "code") {
-      // Fence info string is "<language>" normally, or "<language> +" to mark
-      // this fence as another language variant of the code segment directly
-      // above it (same snippet, translated) rather than a new segment of its
-      // own (e.g. the same algorithm in Python, then Java). This is opt-in
-      // and explicit on purpose: two unrelated fenced blocks that merely
-      // happen to sit back to back (common throughout existing
-      // lessons) must never silently merge into one switcher and hide the
-      // second block.
       const fenceInfo = ((token.lang as string | undefined) ?? "").trim();
       const spaceIdx = fenceInfo.indexOf(" ");
       const language = spaceIdx === -1 ? fenceInfo : fenceInfo.slice(0, spaceIdx);
@@ -282,11 +235,6 @@ function markdownToSegments(body: string): Segment[] {
   return segments;
 }
 
-// ─── Heading ids + TOC + image→section association ───────────────────────────
-
-// Walks segments in document order: gives every h2/h3 a slug id (deduped
-// across the whole lesson), collects the TOC, and stamps each image segment
-// with the id of the heading it appears under.
 function annotate(segments: Segment[]): ParsedModuleContent {
   const toc: TocEntry[] = [];
   const seen = new Map<string, number>();
@@ -317,11 +265,6 @@ function annotate(segments: Segment[]): ParsedModuleContent {
   return { segments: annotated, toc };
 }
 
-// Modules built with the block-based wizard store `content_body` as a JSON
-// array of ContentBlock. Modules created via the plain-text editor store raw
-// markdown instead. Detect which shape we have, split it into segments (html /
-// code / image), then derive an anchor-linkable TOC from the h2/h3 headings so
-// the content body and the "on this page" rail render off a single source.
 export function renderModuleMarkdown(body: string): ParsedModuleContent {
   let parsed: unknown;
   try {

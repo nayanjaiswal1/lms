@@ -11,9 +11,6 @@ interface GenerateRevisionPlanButtonProps {
   label: string;
 }
 
-// Fires the generation request and lets the meta-refresh in
-// RevisionPlanCard (matching the roadmap generating-state pattern) pick up
-// the transition to "ready" — no client polling or useEffect needed here.
 export function GenerateRevisionPlanButton({ courseId, label }: GenerateRevisionPlanButtonProps) {
   const [pending, setPending] = useState(false);
 

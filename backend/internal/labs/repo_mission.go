@@ -5,9 +5,6 @@ import (
 	"fmt"
 )
 
-// StartMission starts the mission clock: the session keeps its original time
-// budget (expires_at - started_at) but counts it from now. A no-op when the
-// mission already started or the session is not running.
 func (r *Repo) StartMission(ctx context.Context, sessionID, userID string) error {
 	if _, err := r.pool.Exec(ctx, `
 		UPDATE lab_sessions
@@ -21,8 +18,6 @@ func (r *Repo) StartMission(ctx context.Context, sessionID, userID string) error
 	return nil
 }
 
-// InsertActivity stores a validated batch, dropping whatever would push the
-// session past ActivityMaxPerSession.
 func (r *Repo) InsertActivity(ctx context.Context, sessionID string, events []ActivityEventInput) error {
 	types := make([]string, len(events))
 	details := make([]string, len(events))
@@ -43,7 +38,6 @@ func (r *Repo) InsertActivity(ctx context.Context, sessionID string, events []Ac
 	return nil
 }
 
-// ActivitySummary aggregates a session's recorded events.
 func (r *Repo) ActivitySummary(ctx context.Context, sessionID string) (*ActivitySummary, error) {
 	sum := ActivitySummary{FilesOpened: []ActivityFile{}, Recent: []ActivityEvent{}}
 	if err := r.pool.QueryRow(ctx, `
@@ -95,8 +89,6 @@ func (r *Repo) ActivitySummary(ctx context.Context, sessionID string) (*Activity
 	return &sum, nil
 }
 
-// SetDebugUI merges debug_ui into org_settings.labs, leaving the namespace's
-// other keys (concurrency, durations, allowed images) untouched.
 func (r *Repo) SetDebugUI(ctx context.Context, orgID, mode string) error {
 	if _, err := r.pool.Exec(ctx, `
 		INSERT INTO org_settings (org_id, labs, updated_at)

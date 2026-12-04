@@ -1,12 +1,5 @@
 package paths
 
-// The day's study log of a tracked path, stored as the path-linked journal entry of that date.
-//
-//	GET /api/paths/{id}/daily-log?date=YYYY-MM-DD   (date defaults to today in the user's timezone)
-//	    -> DailyLog {"date":"YYYY-MM-DD","text":".."}  (text "" when nothing is logged)
-//	PUT /api/paths/{id}/daily-log                   body DailyLog; empty text removes the day's log
-//	    -> DailyLog
-
 import (
 	"errors"
 	"net/http"
@@ -17,17 +10,15 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/entries"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/usertz"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// DailyLog is one path's study log for one date.
 type DailyLog struct {
 	Date string `json:"date"`
 	Text string `json:"text"`
 }
 
-// logDate returns date when set (validated), else today in the user's timezone.
 func (h *Handler) logDate(w http.ResponseWriter, r *http.Request, userID, date string) (string, bool) {
 	if date != "" {
 		if _, err := time.Parse(time.DateOnly, date); err != nil {
@@ -44,7 +35,6 @@ func (h *Handler) logDate(w http.ResponseWriter, r *http.Request, userID, date s
 	return time.Now().In(loc).Format(time.DateOnly), true
 }
 
-// GetDailyLog handles GET /api/paths/{id}/daily-log.
 func (h *Handler) GetDailyLog(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -67,7 +57,6 @@ func (h *Handler) GetDailyLog(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, DailyLog{Date: date, Text: e.Content})
 }
 
-// PutDailyLog handles PUT /api/paths/{id}/daily-log.
 func (h *Handler) PutDailyLog(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

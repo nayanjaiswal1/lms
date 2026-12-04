@@ -17,8 +17,6 @@ type Handler struct {
 	service *Service
 }
 
-// Generate requests a fresh (or regenerated) revision plan for the
-// authenticated student's completed course.
 func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -36,8 +34,6 @@ func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, plan)
 }
 
-// GetMine returns the authenticated student's revision plan for a course, or
-// null if they haven't requested one yet.
 func (h *Handler) GetMine(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -55,7 +51,6 @@ func (h *Handler) GetMine(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"plan": plan})
 }
 
-// GetSkill downloads the learner's course data as a zipped Agent Skill for an AI assistant.
 func (h *Handler) GetSkill(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -79,7 +74,7 @@ func (h *Handler) GetSkill(w http.ResponseWriter, r *http.Request) {
 			_, err = fw.Write([]byte(f.Body))
 		}
 		if err != nil {
-			return // headers are sent; a truncated zip fails to open rather than half-working
+			return
 		}
 	}
 	_ = zw.Close()

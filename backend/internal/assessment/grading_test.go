@@ -15,7 +15,6 @@ func mustJSON(t *testing.T, v any) json.RawMessage {
 	return b
 }
 
-// rawJSON marshals static test fixtures where an error is not possible.
 func rawJSON(v any) json.RawMessage {
 	b, _ := json.Marshal(v)
 	return b
@@ -50,7 +49,7 @@ func TestGradeMCQ(t *testing.T) {
 	tests := []struct {
 		name      string
 		content   json.RawMessage
-		answer    json.RawMessage // nil → no answer submitted
+		answer    json.RawMessage
 		max       float64
 		checkErr  bool
 		wantRight bool
@@ -58,17 +57,17 @@ func TestGradeMCQ(t *testing.T) {
 	}{
 		{"single correct", singleMCQ(), rawJSON(mcqAnswer{Selected: []string{"b"}}), 5, true, true, 5},
 		{"single wrong", singleMCQ(), rawJSON(mcqAnswer{Selected: []string{"a"}}), 5, false, false, 0},
-		// Two options on a single-select question must not award credit.
+
 		{"single multiple selected rejected", singleMCQ(), rawJSON(mcqAnswer{Selected: []string{"a", "b"}}), 5, false, false, 0},
-		// 1 of 2 correct, 0 wrong → ratio 0.5, not fully correct.
+
 		{"multi partial", multiMCQ(), rawJSON(mcqAnswer{Selected: []string{"a"}}), 10, false, false, 5},
-		// 2 correct + 1 wrong → (2-1)/2 = 0.5.
+
 		{"multi penalises wrong", multiMCQ(), rawJSON(mcqAnswer{Selected: []string{"a", "b", "c"}}), 10, false, false, 5},
 		{"multi all correct", multiMCQ(), rawJSON(mcqAnswer{Selected: []string{"a", "b"}}), 10, false, true, 10},
 		{"no selection", multiMCQ(), nil, 10, false, false, 0},
-		// Explicit empty slice (not nil raw message) must score 0 without panicking.
+
 		{"empty slice selection", multiMCQ(), rawJSON(mcqAnswer{Selected: []string{}}), 10, true, false, 0},
-		// 2 correct + 2 wrong → ratio 0, clamped, never negative.
+
 		{"multi over-selection", multiMCQ(), rawJSON(mcqAnswer{Selected: []string{"a", "b", "c", "d"}}), 10, true, false, 0},
 	}
 	for _, tc := range tests {
@@ -85,7 +84,6 @@ func TestGradeMCQ(t *testing.T) {
 }
 
 func TestGradeCoding_EmptyTestCases(t *testing.T) {
-	// A coding question with no test cases must return 0 points without panicking.
 	exec := fakeExecutor{available: true, result: RunResult{
 		Status: "passed", TestsTotal: 0, TestsPassed: 0, Cases: nil,
 	}}
@@ -110,7 +108,6 @@ func TestGradeCoding_EmptyTestCases(t *testing.T) {
 	}
 }
 
-// fakeExecutor returns a fixed run result for coding-grade tests.
 type fakeExecutor struct {
 	available bool
 	result    RunResult
@@ -122,9 +119,6 @@ func (f fakeExecutor) Run(context.Context, string, string, CodingContent) (RunRe
 	return f.result, f.err
 }
 
-// always adapts a fixed CodeExecutor to gradeCoding's resolve signature —
-// production code resolves per-question via Service.executorFor, but these
-// unit tests always want the one fakeExecutor regardless of content.Runtime.
 func always(exec CodeExecutor) func(CodingContent) CodeExecutor {
 	return func(CodingContent) CodeExecutor { return exec }
 }
@@ -152,7 +146,6 @@ func TestGradeCoding_ExecutorUnavailable(t *testing.T) {
 }
 
 func TestGradeCoding_WeightedPass(t *testing.T) {
-	// t1 (w1) passes, t2 (w3) fails → 1/4 of points.
 	exec := fakeExecutor{available: true, result: RunResult{
 		Status: "failed", TestsTotal: 2, TestsPassed: 1,
 		Cases: []CaseResult{{CaseID: "t1", Passed: true, Weight: 1}, {CaseID: "t2", Passed: false, Weight: 3}},
@@ -165,7 +158,7 @@ func TestGradeCoding_WeightedPass(t *testing.T) {
 	if !graded || correct {
 		t.Fatalf("want graded and not fully correct, got graded=%v correct=%v", graded, correct)
 	}
-	if pts != 2 { // 1/4 * 8
+	if pts != 2 {
 		t.Fatalf("want 2 points, got %v", pts)
 	}
 }

@@ -178,9 +178,9 @@ func TestMondayOfWeek(t *testing.T) {
 		date string
 		want string
 	}{
-		{"2026-08-01", "2026-07-27"}, // Saturday -> preceding Monday
-		{"2026-08-03", "2026-08-03"}, // already a Monday
-		{"2026-08-09", "2026-08-03"}, // Sunday -> preceding Monday
+		{"2026-08-01", "2026-07-27"},
+		{"2026-08-03", "2026-08-03"},
+		{"2026-08-09", "2026-08-03"},
 	}
 	for _, c := range cases {
 		d, err := time.Parse("2006-01-02", c.date)

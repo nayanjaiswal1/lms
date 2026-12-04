@@ -33,8 +33,6 @@ interface IssueCertificateDialogProps {
   hasCertificate: boolean;
 }
 
-/** Owner-only, project completed (contract-phase5.md 5b) — a deliberate
- * human award, never automatic. */
 export function IssueCertificateDialog({ workspaceId, userId, userName, hasCertificate }: IssueCertificateDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);

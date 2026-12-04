@@ -1,6 +1,5 @@
 export const EMAIL_SEARCH_MAX = 200;
 
-/** Delivery statuses (mirrors email_log.status), in lifecycle order. */
 export const EMAIL_STATUS_OPTIONS = [
   { value: "queued", label: "Queued" },
   { value: "sent", label: "Sent" },
@@ -39,7 +38,6 @@ export function suppressionReasonLabel(reason: string): string {
   return REASON_LABELS[reason] ?? reason;
 }
 
-/** `GET /api/admin/platform/email/log` row. */
 export interface PlatformEmail {
   id: string;
   org_id: string | null;
@@ -55,11 +53,9 @@ export interface PlatformEmail {
   created_at: string;
   sent_at: string | null;
   updated_at: string;
-  /** True for a failed email whose job can be re-queued. */
   resendable: boolean;
 }
 
-/** `GET /api/admin/platform/email/suppressions` row. */
 export interface EmailSuppression {
   id: string;
   org_id: string | null;

@@ -20,9 +20,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// CountRecentPlans returns how many plans the user created in the last 24h,
-// for the handler's rate limit (5/day, same lightweight COUNT-based cap used
-// by the practice and labs packages).
 func (r *Repo) CountRecentPlans(ctx context.Context, userID string) (int, error) {
 	var n int
 	err := r.pool.QueryRow(ctx,
@@ -36,8 +33,6 @@ func (r *Repo) CountRecentPlans(ctx context.Context, userID string) (int, error)
 	return n, nil
 }
 
-// CreatePlanWithRounds inserts a plan and its rounds in a single transaction —
-// a plan is never useful without its rounds, so partial creation must not persist.
 func (r *Repo) CreatePlanWithRounds(ctx context.Context, plan Plan, rounds []Round) (Plan, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -107,7 +102,6 @@ func scanPlan(row pgx.Row) (Plan, error) {
 const planColumns = `id, user_id, org_id, plan_type, category, job_title, jd_text, technology, difficulty,
 	extracted_role, extracted_seniority, extracted_skills, status, report, ai_model, created_at, completed_at`
 
-// GetPlan fetches a plan owned by userID, including its rounds ordered by stage.
 func (r *Repo) GetPlan(ctx context.Context, planID, userID string) (Plan, error) {
 	plan, err := scanPlan(r.pool.QueryRow(ctx,
 		`SELECT `+planColumns+` FROM interview_prep_plans WHERE id = $1 AND user_id = $2`,
@@ -128,7 +122,6 @@ func (r *Repo) GetPlan(ctx context.Context, planID, userID string) (Plan, error)
 	return plan, nil
 }
 
-// ListPlans returns the user's plans, most recent first, without round detail.
 func (r *Repo) ListPlans(ctx context.Context, userID string) ([]Plan, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+planColumns+` FROM interview_prep_plans
@@ -186,7 +179,6 @@ func scanRound(row pgx.Row) (Round, error) {
 	return rnd, nil
 }
 
-// GetRoundForUser fetches a round, verifying it belongs to a plan owned by userID.
 func (r *Repo) GetRoundForUser(ctx context.Context, roundID, planID, userID string) (Round, error) {
 	rnd, err := scanRound(r.pool.QueryRow(ctx,
 		`SELECT r.id, r.plan_id, r.round_type, r.order_index, r.practice_session_id, r.items, r.status, r.score, r.created_at, r.completed_at
@@ -204,8 +196,6 @@ func (r *Repo) GetRoundForUser(ctx context.Context, roundID, planID, userID stri
 	return rnd, nil
 }
 
-// SaveRoundItems persists the (possibly partially-submitted) items array and,
-// when completed is true, flips the round to completed with the given score.
 func (r *Repo) SaveRoundItems(ctx context.Context, roundID string, items []CodingItem, completed bool, score *float64) error {
 	itemsRaw, err := json.Marshal(items)
 	if err != nil {
@@ -228,9 +218,6 @@ func (r *Repo) SaveRoundItems(ctx context.Context, roundID string, items []Codin
 	return nil
 }
 
-// SaveReport stores the aggregate report exactly once. If another request has
-// already written it (report IS NOT NULL), this is a no-op — the caller should
-// re-fetch the plan rather than trust its own in-memory report.
 func (r *Repo) SaveReport(ctx context.Context, planID string, report Report) (bool, error) {
 	raw, err := json.Marshal(report)
 	if err != nil {

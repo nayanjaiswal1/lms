@@ -22,17 +22,12 @@ interface CourseTrackerProps {
   sections: CourseSection[];
   progress: ModuleProgress[];
   enforceSequential: boolean;
-  /** The course's title block (title, instructor, description). */
   header: ReactNode;
-  /** The thumbnail, top of the right column. */
   cover: ReactNode;
-  /** The course details card, in the right column. */
   details: ReactNode;
-  /** The Content / Revision / FAQ / Reviews tabs, above the filters. */
   tabs: ReactNode;
 }
 
-/** The enrolled course page: the paths layout over the course's sections, with ticks that save in batches. */
 export function CourseTracker(props: CourseTrackerProps) {
   return (
     <CourseProgressProvider courseId={props.courseId} slug={props.slug}>
@@ -51,7 +46,6 @@ function Body({ slug, sections, progress, courseId, enforceSequential, header, c
   const extras = useMemo(() => trackerModules(sections), [sections]);
   const types = useMemo(() => [...new Set(sections.flatMap((s) => s.modules.map((m) => m.type)))], [sections]);
 
-  // the rows apply their own queued ticks; the counts, filter and lock below read the same ticks through `live`
   const live = useOptimisticItems(items);
   const doneIds = useMemo(() => new Set(live.filter((i) => i.status === "done").map((i) => i.id)), [live]);
   const locked = useMemo(() => lockedIds(sections, doneIds, enforceSequential), [sections, doneIds, enforceSequential]);
@@ -61,11 +55,9 @@ function Body({ slug, sections, progress, courseId, enforceSequential, header, c
   const groups = useMemo(() => sectionGroups(sections, visible), [sections, visible]);
   const openLabel = groups.find((g) => g.items.some((i) => i.id === next?.id))?.label ?? groups[0]?.label;
 
-  // "Continue" once the learner has finished or opened any lesson, "Start" before that
   const started = doneIds.size > 0 || progress.some((p) => p.status !== "not_started");
   const ctaLabel = started ? "Continue" : "Start";
 
-  // title and the lesson list on the left; the cover, progress and details are one column on the right (below the title on phones)
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-8">
       <div className="flex min-w-0 flex-col gap-1 lg:col-start-1 lg:row-start-1">{header}</div>

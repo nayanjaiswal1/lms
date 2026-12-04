@@ -17,34 +17,18 @@ type Router struct {
 	pool    *pgxpool.Pool
 }
 
-// New builds the wiki Router with its full dependency graph. coursesRepo is
-// shared with the courses package (read-only here) to validate course_id on
-// space create and to check enrollment on course-linked spaces.
 func New(pool *pgxpool.Pool, coursesRepo *courses.Repo) *Router {
 	repo := NewRepo(pool)
 	service := NewService(repo, coursesRepo)
 	return &Router{handler: newHandler(service, pool), pool: pool}
 }
 
-// PermAccess is the wiki's front-gate permission code (REST and MCP tools).
 const PermAccess = "content.wiki"
 
-// IsProjectMember reports whether userID is an active or invited member of
-// at least one Project Workspace in orgID — the second way past the wiki's
-// front gate (see requireWikiOrProjectAccess), shared with the MCP tool gate.
 func IsProjectMember(ctx context.Context, pool *pgxpool.Pool, userID, orgID string) (bool, error) {
 	return authz.NewRepo(pool).IsProjectMember(ctx, userID, orgID)
 }
 
-// requireWikiOrProjectAccess admits a caller who either holds content.wiki
-// (the normal RBAC gate the frontend's nav entry and <AccessGate> already
-// check) or is an active member of at least one Project Workspace in the
-// org — a project-scoped wiki space (02 §7.0) is reached by project role,
-// not by content.wiki, and many project members (e.g. an org "learner") are
-// never granted that permission. This only gets the request past the front
-// gate; the service's own per-space ACL (canReadSpace/canEditOrDeletePage)
-// still decides what the caller may actually see or change on any given
-// space, project-scoped or not.
 func requireWikiOrProjectAccess(authzSvc *authz.Service, pool *pgxpool.Pool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -66,11 +50,6 @@ func requireWikiOrProjectAccess(authzSvc *authz.Service, pool *pgxpool.Pool) fun
 	}
 }
 
-// RegisterRoutes mounts wiki endpoints under the caller's authenticated
-// group, gated on content.wiki or active project-workspace membership (see
-// requireWikiOrProjectAccess) — enforced again here since UI gates are UX,
-// not security. Space deletion is additionally restricted to content.moderate
-// holders at the route layer (defense in depth on top of the service check).
 func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	rt.handler.perms = authzSvc
 	r.With(requireWikiOrProjectAccess(authzSvc, rt.pool)).Group(func(r chi.Router) {
@@ -87,9 +66,6 @@ func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Patch("/api/wiki/pages/{id}", rt.handler.UpdatePage)
 		r.Delete("/api/wiki/pages/{id}", rt.handler.DeletePage)
 
-		// OKF (github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf)
-		// export/import — same pages, same RBAC, a markdown+frontmatter
-		// representation instead of raw TipTap JSON.
 		r.Get("/api/wiki/pages/{id}/okf", rt.handler.GetPageOKF)
 		r.Put("/api/wiki/pages/{id}/okf", rt.handler.UpdatePageOKF)
 		r.Get("/api/wiki/spaces/{slug}/okf", rt.handler.GetSpaceOKF)

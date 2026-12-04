@@ -8,10 +8,6 @@ import { JournalEntryCard } from "@/components/journal/journal-entry-card";
 import { useJournalMerge } from "@/components/journal/use-journal-merge";
 import type { JournalEntry } from "@/lib/server/entries";
 
-// Matches globals.css --duration-slow / --ease-smooth so the mount cascade
-// reads as the same motion language as the rest of the app. Two-level
-// stagger (group, then its cards) via variant propagation — only the top
-// <ol> declares initial/animate, everything below inherits.
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
 const listVariants: Variants = {
@@ -48,8 +44,6 @@ interface DateGroup {
   entries: JournalEntry[];
 }
 
-// entries arrive newest-day-first from the API, so entries sharing a date
-// are already adjacent — one sequential pass groups them without a Map.
 function groupByDate(entries: JournalEntry[]): DateGroup[] {
   const groups: DateGroup[] = [];
   for (const entry of entries) {

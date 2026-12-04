@@ -2,8 +2,6 @@ import { useSyncExternalStore } from "react"
 
 export type SaveState = "idle" | "saving" | "saved" | "error"
 
-// One status for every preference save on the page (account preferences and
-// interface preferences use separate savers but show one indicator).
 let state: SaveState = "idle"
 const listeners = new Set<() => void>()
 
@@ -21,7 +19,6 @@ export function useSaveState(): SaveState {
   return useSyncExternalStore(subscribe, () => state, () => "idle")
 }
 
-/** Wraps a send so the shared status follows it. */
 export function trackSave<A extends unknown[]>(
   send: (...args: A) => Promise<{ ok: boolean; error?: string }>,
 ): (...args: A) => Promise<{ ok: boolean; error?: string }> {

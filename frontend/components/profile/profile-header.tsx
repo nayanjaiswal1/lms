@@ -19,7 +19,6 @@ interface Props {
   uploadAction?: (formData: FormData) => Promise<void>
 }
 
-// Ring sits 8px outside the 96px avatar: 112px box, 4px stroke.
 const RING_RADIUS = 54
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 

@@ -54,30 +54,19 @@ const GENERATED_VIEWS = ["list", "table", "map"] as const;
 interface PathDetailBodyProps {
   path: LearningPath;
   items: PathItem[];
-  /** The caller's revision schedule for this path ([] when not tracked). */
   intervals: number[];
-  /** The path is on the caller's account: stars, revision, notes and saving work. Otherwise progress stays in the browser. */
   tracked: boolean;
   isOwner: boolean;
-  /** The layout and grouping saved on the account; null when there is none (signed out or not tracked). */
   saved: PathPreferences | null;
-  /** Community median progress in percent, when the stats are public. */
   medianProgress: number | null;
-  /** The path's title block; the actions and the progress sit at its right. */
   header: ReactNode;
-  /** The owner's path actions (a three-dot menu), top right. */
   menu: ReactNode;
-  /** What to do about a path you do not track, shown under the header. */
   notice: ReactNode;
-  /** The study-buddy panel (owners and subscribers only); null for everyone else. */
   buddy: ReactNode;
-  /** Today's study log text. */
   dailyLog: string;
-  /** The mistakes logged on this path's problems. */
   mistakes: PathMistake[];
 }
 
-/** Everything below a path's title, the same for every path, signed in or out. */
 export function PathDetailBody(props: PathDetailBodyProps) {
   const { path, items, intervals, tracked } = props;
   const ordered = useMemo(() => phaseGroups(items), [items]);
@@ -96,7 +85,6 @@ export function PathDetailBody(props: PathDetailBodyProps) {
   );
 }
 
-// Tracked: progress saves to the account. Otherwise it is kept in this browser, ticks laid over the items.
 function ProgressScope({ tracked, items, slug, children }: { tracked: boolean; items: PathItem[]; slug: string; children: (items: PathItem[]) => ReactNode }) {
   const refs = useMemo(() => items.map((i) => i.topic_tag), [items]);
   const store = useMemo(() => new GuestStore("path", slug, refs), [slug, refs]);
@@ -113,9 +101,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const generated = isGenerated(path);
   const listOn = useIsEntitled(FEATURES.PATH_LIST_VIEW);
   const search = useSearchParams();
-  // URL -> saved on the account -> default
   const [view, setView] = useQueryState("view", parseAsStringLiteral(PATH_VIEW_MODES).withDefault(saved?.view ?? "list"));
-  // a path with planned days opens grouped by day unless the URL or the account says otherwise
   const planned = useMemo(() => items.some(hasDay), [items]);
   const [groupParam] = useQueryState("group", parseAsString.withDefault(saved?.group_by ?? (planned ? DAY_GROUP : "topic")));
   const [status, setStatus] = useQueryState("status", parseAsStringLiteral(STATUS_VALUES).withDefault("all"));
@@ -127,17 +113,13 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const notes = useNotesPanel();
   const canEdit = tracked && isOwner;
   const editing = canEdit && edit === "1";
-  // the list view is behind a feature flag (off by default); editing items only exists there, so it opens it
-  // Notes (only the problems that have one) needs an account to hold them
   const views: readonly PathViewMode[] = [...(generated ? GENERATED_VIEWS : LIST_VIEWS), ...(tracked ? (["notes"] as const) : [])].filter(
     (v) => v !== "list" || listOn || editing,
   );
-  // Insights is opened from the path settings menu, not the view switcher
   const shownView = view === "insights" && tracked ? "insights" : views.includes(view) ? view : views[0];
 
   const live = useOptimisticItems(items);
   const done = live.filter((i) => i.status === "done").length;
-  // filter on what the click just did, but hand the rows the base items (they apply the queued changes themselves)
   const visible = useMemo(
     () =>
       items.filter(
@@ -166,30 +148,23 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   }
 
   const options = useMemo(() => groupOptions(items, generated ? "Phase" : "Topic"), [items, generated]);
-  // a saved or linked grouping this path's data no longer supports falls back to topic
   const groupBy = options.some((o) => o.value === groupParam) ? groupParam : planned ? DAY_GROUP : "topic";
   const filters = status === "all" ? [] : [status];
-  // the Categories box sits left of the content (lg+) when the path is grouped; the map has no groups to jump to
   const groups = useMemo(() => (groupBy === "none" ? [] : groupItems(visible, groupBy, path.group_meta)), [visible, groupBy, path.group_meta]);
-  // the notes view needs the width: the Categories box steps aside while it is open
   const notesShown = notes.open && shownView === "list";
-  // the map and the notes-only view are flat: no categories to jump to
   const flat = shownView === "map" || shownView === "notes" || shownView === "insights";
   const sideBox = panelOpen && !notesShown && !flat && groups.length > 0;
-  // Opening the path (no #row link) scrolls to the first problem not yet done, in the order shown.
   const firstOpen = useRef<string | null>(null);
   const firstOpenId = (groupBy === "none" ? visible : groups.flatMap((g) => g.items)).find((i) => live.find((l) => l.id === i.id)?.status !== "done")?.id ?? null;
   useEffect(() => {
     firstOpen.current = firstOpenId;
   });
   useEffect(() => {
-    // ponytail: tracked only (a guest's ticks load after mount); one scan per open, find() per item is O(n²) at path sizes
     if (!tracked || window.location.hash || !firstOpen.current) return;
     revealRow(pathRowId(firstOpen.current));
   }, [tracked]);
   const phases = useMemo(() => buildRoadmapTree(visible, path.group_meta), [visible, path.group_meta]);
 
-  // nuqs setters, not a Link: the date picker and status menu write through nuqs, which a plain navigation does not reset
   const clearFilter = (
     <Button size="sm" variant="outline" onClick={() => { void setStatus(null, { history: "replace", scroll: false }); void setSolved(null, { history: "replace", scroll: false }); }}>
       Clear filter
@@ -202,7 +177,6 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
     </>
   );
 
-  // the insights view is about the whole path: the status filter and grouping don't apply to it
   const content =
     shownView === "insights" ? (
       <PathInsightsView items={live} />

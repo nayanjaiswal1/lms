@@ -27,10 +27,6 @@ interface RecapOptInDialogProps {
   askWeekly: boolean;
 }
 
-// Shown right after a student's first enrollment or path subscription (see
-// RecapOptInGate), once per question. Both switches start on; Save stores the
-// answers on the account in one request, so it is never asked twice. Closing
-// without saving only hides it for this visit.
 export function RecapOptInDialog({ askNightly, askWeekly }: RecapOptInDialogProps) {
   const [open, setOpen] = useState(true);
   const [isPending, startTransition] = useTransition();

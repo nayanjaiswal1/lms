@@ -36,7 +36,7 @@ func TestQueueTenantCapAndFairness(t *testing.T) {
 		mu.Unlock()
 		return nil
 	}
-	// Enqueue before workers start so the claim order is deterministic.
+
 	c := NewMemClaimer()
 	q := NewQueue(c, h, QueueOptions{Workers: 4, Poll: 2 * time.Millisecond})
 	for i := 0; i < 4; i++ {
@@ -61,8 +61,6 @@ func TestQueueTenantCapAndFairness(t *testing.T) {
 	}
 }
 
-// With free capacity, a tenant with a deep backlog must not be served again
-// before another tenant that has been waiting.
 func TestMemClaimerFairAcrossTenants(t *testing.T) {
 	ctx := context.Background()
 	c := NewMemClaimer()
@@ -89,7 +87,7 @@ func TestQueueJobTimeoutKillsJobAndFreesSlot(t *testing.T) {
 	h := func(ctx context.Context, j Job) error {
 		ran.Add(1)
 		if j.ID == "slow" {
-			<-ctx.Done() // a hung verification
+			<-ctx.Done()
 			return ctx.Err()
 		}
 		return nil
@@ -101,7 +99,7 @@ func TestQueueJobTimeoutKillsJobAndFreesSlot(t *testing.T) {
 		wg.Done()
 	}}, h)
 	defer stop()
-	for _, id := range []string{"slow", "next"} { // same tenant, cap 1
+	for _, id := range []string{"slow", "next"} {
 		if err := q.Submit(context.Background(), Job{ID: id, TenantID: "T"}); err != nil {
 			t.Fatal(err)
 		}

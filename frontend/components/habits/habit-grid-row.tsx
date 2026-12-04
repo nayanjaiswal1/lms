@@ -12,9 +12,6 @@ import { HABIT_TYPE_ICON, hasEntryForm } from "@/lib/habits/type-schemas";
 import type { Habit } from "@/lib/server/habits";
 import { cn } from "@/lib/utils";
 
-// Consecutive completed periods counting back from the most recent one that
-// has actually happened (see elapsedDays) — a habit's remaining, not-yet-lived
-// periods this month don't count as a break.
 function currentStreak(cells: WheelCell[], counts: Map<string, number>, habitId: string, target: number, elapsed: number): number {
   const happened = cells.filter((cell) => cell.interactive && cell.endDay <= elapsed);
   let streak = 0;
@@ -39,11 +36,6 @@ interface HabitGridRowProps {
   onCustomize: (habitId: string, icon: string, tags: string[]) => Promise<boolean>;
 }
 
-// One row of the journal-themed grid — done/missed/future marks (check / x /
-// dot) are derived purely from the existing count+elapsed data, no new
-// stored state. A row whose habit has an entry form (see type-schemas.ts)
-// has a clickable name that opens it below the grid instead of just showing
-// the cadence icon.
 export function HabitGridRow({ habit, month, days, elapsed, counts, selected, onSelect, onDelete, onToggle, onCustomize }: HabitGridRowProps) {
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const rowFallbackIcon = hasEntryForm(habit) ? HABIT_TYPE_ICON[habit.type] : CADENCE_ICON[habit.cadence];
@@ -131,8 +123,6 @@ export function HabitGridRow({ habit, month, days, elapsed, counts, selected, on
               <MoreHorizontal aria-hidden className="size-4" />
             </Button>
           </DropdownMenuTrigger>
-          {/* Portal-rendered to document.body, outside .habits-journal — the
-              scoped theme class is repeated here so it still picks it up. */}
           <DropdownMenuContent align="end" className="habits-journal">
             <DropdownMenuItem onSelect={() => setCustomizeOpen(true)}>Customize icon &amp; tags</DropdownMenuItem>
             <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => onDelete(habit.id)}>

@@ -25,18 +25,14 @@ export function useCourseDraft(initialCourse?: Parameters<typeof courseTreeToDra
     error:          null,
   }));
 
-  // File references — not in React state (File objects are not serializable)
   const pendingFiles = useRef<Map<string, File>>(new Map());
   const coverFile    = useRef<File | null>(null);
 
-  // Real backend IDs removed from the draft since load — diffed against on save.
   const removedSectionIds = useRef<Set<string>>(new Set());
   const removedModuleIds  = useRef<Set<string>>(new Set());
 
   const patch = useCallback((partial: Partial<WizardState>) =>
     setState((s) => ({ ...s, ...partial })), []);
-
-  // ── Info ──────────────────────────────────────────────────────────────────
 
   const setInfo = useCallback(
     (info: Partial<CourseDraft["info"]>) =>
@@ -51,8 +47,6 @@ export function useCourseDraft(initialCourse?: Parameters<typeof courseTreeToDra
       draft: { ...s.draft, info: { ...s.draft.info, cover_url: file ? URL.createObjectURL(file) : "" } },
     }));
   }, []);
-
-  // ── Sections ──────────────────────────────────────────────────────────────
 
   const addSection = useCallback(() =>
     setState((s) => ({ ...s, draft: { ...s.draft, sections: [...s.draft.sections, makeSection()] } })), []);
@@ -89,8 +83,6 @@ export function useCourseDraft(initialCourse?: Parameters<typeof courseTreeToDra
       [secs[index], secs[index + 1]] = [secs[index + 1], secs[index]];
       return { ...s, draft: { ...s.draft, sections: secs } };
     }), []);
-
-  // ── Modules ───────────────────────────────────────────────────────────────
 
   const addModule = useCallback((sectionLocalId: string, type = "notes") =>
     setState((s) => ({
@@ -133,8 +125,6 @@ export function useCourseDraft(initialCourse?: Parameters<typeof courseTreeToDra
         },
       };
     }), []);
-
-  // ── Blocks ────────────────────────────────────────────────────────────────
 
   const setBlocks = useCallback(
     (sectionLocalId: string, moduleLocalId: string, blocks: ContentBlock[]) =>
@@ -191,23 +181,18 @@ export function useCourseDraft(initialCourse?: Parameters<typeof courseTreeToDra
     coverFile,
     removedSectionIds,
     removedModuleIds,
-    // info
     setInfo,
     setCoverFile,
-    // sections
     addSection,
     updateSection,
     removeSection,
     moveSectionUp,
     moveSectionDown,
-    // modules
     addModule,
     updateModule,
     removeModule,
-    // blocks
     setBlocks,
     addBlock,
-    // navigation
     setStatus,
     setActiveTab:       (tab: WizardTab) => patch({ activeTab: tab }),
     setActiveModuleId:  (id: string | null) => patch({ activeModuleId: id }),

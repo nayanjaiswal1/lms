@@ -9,7 +9,6 @@ import { EMAIL_CATEGORY_OPTIONS, EMAIL_SEARCH_MAX, EMAIL_STATUS_OPTIONS } from "
 const ANY = "any";
 const REFRESH = { shallow: false } as const;
 
-/** Search, status and category filters; each lives in the URL so a refresh keeps the list. */
 export function LogFilters() {
   const [search, setSearch] = useQueryState("search", parseAsString.withDefault("").withOptions({ ...REFRESH, throttleMs: 400 }));
   const [status, setStatus] = useQueryState("status", parseAsString.withDefault("").withOptions(REFRESH));

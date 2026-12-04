@@ -20,11 +20,6 @@ import type {
   WorkItem,
 } from "@/lib/workspace/types";
 
-// ── Request-body shapes the contract names (AskQuestionRequest,
-// AnswerQuestionRequest, ReviewDocRequest, RecordAttendanceRequest,
-// ActionItemRequest, PostStandupRequest) but that types.ts (lead-owned)
-// doesn't declare. ──
-
 interface AskQuestionInput {
   question: string;
 }
@@ -61,8 +56,6 @@ interface CommentInput {
   content: string;
 }
 
-// ── Requirement Q&A ──────────────────────────────────────────────────────────
-
 export async function askQuestionAction(workspaceId: string, question: string): Promise<ActionResult<AskQuestionResult>> {
   const result = await apiAction<AskQuestionResult>("POST", `/api/workspaces/${workspaceId}/questions`, { question } satisfies AskQuestionInput);
   if (result.ok) revalidatePath(ROUTES.workspaceRequirement(workspaceId));
@@ -87,8 +80,6 @@ export async function requirementGapsAction(workspaceId: string, idempotencyKey:
   return apiAction<RequirementGaps>("POST", `/api/workspaces/${workspaceId}/requirement/gaps`, undefined, idempotencyHeader(idempotencyKey));
 }
 
-// ── Brief ────────────────────────────────────────────────────────────────────
-
 export async function createBriefAction(workspaceId: string): Promise<ActionResult<BriefView>> {
   const result = await apiAction<BriefView>("POST", `/api/workspaces/${workspaceId}/brief`);
   if (result.ok) revalidatePath(ROUTES.workspaceBrief(workspaceId));
@@ -100,8 +91,6 @@ export async function approveBriefAction(workspaceId: string): Promise<ActionRes
   if (result.ok) revalidatePath(ROUTES.workspaceBrief(workspaceId));
   return result;
 }
-
-// ── Doc gate ─────────────────────────────────────────────────────────────────
 
 export async function submitDocAction(workspaceId: string, itemId: string): Promise<ActionResult<DocView>> {
   const result = await apiAction<DocView>("POST", `/api/workspaces/${workspaceId}/items/${itemId}/doc/submit`);
@@ -135,8 +124,6 @@ export async function scheduleDesignReviewAction(
   return result;
 }
 
-// ── Bug triage ───────────────────────────────────────────────────────────────
-
 export async function triageBugAction(
   workspaceId: string,
   itemId: string,
@@ -150,8 +137,6 @@ export async function triageBugAction(
   }
   return result;
 }
-
-// ── Meetings & standups ──────────────────────────────────────────────────────
 
 export async function scheduleMeetingAction(workspaceId: string, input: ScheduleMeetingInput): Promise<ActionResult<Meeting>> {
   const result = await apiAction<Meeting>("POST", `/api/workspaces/${workspaceId}/meetings`, input);
@@ -183,8 +168,6 @@ export async function postStandupAction(workspaceId: string, input: PostStandupI
   if (result.ok) revalidatePath(ROUTES.workspaceMeetings(workspaceId));
   return result;
 }
-
-// ── Comments (items + questions) ────────────────────────────────────────────
 
 export async function createQuestionCommentAction(
   workspaceId: string,

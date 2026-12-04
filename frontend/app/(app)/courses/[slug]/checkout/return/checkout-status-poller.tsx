@@ -10,7 +10,7 @@ import { purchaseStatusAction } from "@/lib/mentoring/actions";
 import ROUTES from "@/lib/routes";
 
 const POLL_INTERVAL_MS = 2000;
-const MAX_ATTEMPTS = 15; // ~30s — comfortably past typical webhook delivery latency
+const MAX_ATTEMPTS = 15;
 
 type Status = "polling" | "completed" | "pending_timeout" | "failed";
 
@@ -25,11 +25,6 @@ interface Result {
   purchaseId: string | null;
 }
 
-// The gateway redirect that lands here never grants access by itself — only
-// a webhook-confirmed purchase (courses.PurchaseStatus.status === "completed")
-// does, which can arrive slightly after the redirect. This polls until that
-// confirmation lands (or a well-past-typical-latency timeout), closing the
-// redirect-vs-webhook race a naive "redirect = success" page would have.
 export function CheckoutStatusPoller({ courseId, courseSlug, courseTitle }: Props) {
   const [result, setResult] = useState<Result>({ status: "polling", purchaseId: null });
 

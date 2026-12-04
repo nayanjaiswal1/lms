@@ -12,15 +12,9 @@ import ROUTES from "@/lib/routes"
 interface DebugIdeUnavailableProps {
   sessionId: string
   labId: string
-  /** Re-mints the IDE token; the frame renders again once it succeeds. */
   onRetry: () => Promise<unknown>
 }
 
-/**
- * Shown when the IDE token cannot be minted (the session ended or its sandbox
- * is gone). Offers a retry for a transient failure, or ending the session so
- * the student can start a fresh one from the lab page.
- */
 export function DebugIdeUnavailable({ sessionId, labId, onRetry }: DebugIdeUnavailableProps) {
   const router = useRouter()
   const [isRetrying, setIsRetrying] = useState(false)

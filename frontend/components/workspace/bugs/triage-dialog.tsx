@@ -53,10 +53,6 @@ interface TriageDialogProps {
   onTriaged: (bugId: string) => void;
 }
 
-/** One dialog for all three TriageBugRequest decisions — the field set
- * (duplicate target / reason / severity+owner+parent) is decision-specific,
- * not a single fixed form, so it's driven off `decision` rather than reusing
- * CreateItemDialog's shape wholesale. */
 export function TriageDialog({ workspaceId, bug, members, open, onOpenChange, onTriaged }: TriageDialogProps) {
   const [duplicateOf, setDuplicateOf] = useState<WorkItem | null>(null);
   const [parent, setParent] = useState<WorkItem | null>(null);

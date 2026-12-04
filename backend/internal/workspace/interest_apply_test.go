@@ -42,7 +42,7 @@ func TestApplyDuplicateWithdraw(t *testing.T) {
 
 	cfg := &config.Config{}
 	cfg.Workspace.InterestPerEmailDay = 100
-	// Unreachable Redis makes the limiter use its in-process fallback.
+
 	svc := &Service{repo: NewRepo(pool), pool: pool, cfg: cfg,
 		limiter: ratelimit.New(redis.NewClient(&redis.Options{Addr: "127.0.0.1:1"}))}
 

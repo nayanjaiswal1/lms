@@ -7,9 +7,6 @@ interface ContributionBreakdownProps {
   contributions: ContributionRow[];
 }
 
-// Framed constructively — "here's what the team has contributed" — not a
-// public shaming leaderboard. A member with zero commits gets a subtle,
-// neutral badge instead of anything alarming/punitive.
 export function ContributionBreakdown({ contributions }: ContributionBreakdownProps) {
   if (contributions.length === 0) {
     return (

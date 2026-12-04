@@ -91,7 +91,7 @@ plus one partial `(user_id, ts DESC) ` index in a new migration — see
 `coding_submissions`, `practice_sessions`, `wiki_pages`. Add one when it's
 actually asked for, not before — every branch added is one more index to keep
 the `MergeAppend` query plan intact as data grows (see the `ponytail:`
-comment in `repo.go`).
+note for `repo.go` in [code-notes](code-notes/backend/internal/activity.md)).
 
 **Note:** `highlights` and `mistake_entries` are now unified under one
 `learning_annotations` branch (annotation_type='highlight'/'mistake'); they

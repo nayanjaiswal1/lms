@@ -9,7 +9,6 @@ import { getTimelineEvents } from "@/lib/server/timeline";
 
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
 
-/** Formats in the learner's saved timezone, so server and browser agree; a bad zone falls back to the default. */
 function dateFormat(timeZone: string | null | undefined) {
   try {
     return new Intl.DateTimeFormat("en", { ...DATE_OPTIONS, timeZone: timeZone ?? undefined });
@@ -18,7 +17,6 @@ function dateFormat(timeZone: string | null | undefined) {
   }
 }
 
-/** Interviews, deadlines and study blocks from the last week and the next two, with the outcome of each. */
 export async function TimelineStrip() {
   const [{ events, error }, profile] = await Promise.all([getTimelineEvents(), fetchMyProfile()]);
   const format = dateFormat(profile?.timezone);

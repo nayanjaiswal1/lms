@@ -14,8 +14,6 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// Sub-millisecond floor up to multi-second: the point of these histograms is
-// telling "each round trip costs 3ms" apart from "each costs 300ms".
 var ioBuckets = []float64{.001, .0025, .005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5}
 
 var (
@@ -43,8 +41,6 @@ var (
 
 type startKey struct{}
 
-// DBTracer records per-query and per-connect latency. Install it on
-// pgxpool.Config.ConnConfig.Tracer before the pool is created.
 type DBTracer struct{}
 
 func (DBTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryStartData) context.Context {
@@ -68,16 +64,10 @@ func (DBTracer) TraceConnectEnd(ctx context.Context, _ pgx.TraceConnectEndData) 
 }
 
 var (
-	// currentPool is the pool the collectors below report on; the latest
-	// RegisterPool call wins, so a second Connect in one process (tests,
-	// a reconnect) swaps the source instead of registering twice and panicking.
 	currentPool      atomic.Pointer[pgxpool.Pool]
 	registerPoolOnce sync.Once
 )
 
-// RegisterPool exposes pgxpool's own counters. A climbing new_conns or
-// acquire_duration total means requests are paying to reconnect or queue for
-// a connection rather than for the query itself.
 func RegisterPool(pool *pgxpool.Pool) {
 	currentPool.Store(pool)
 	registerPoolOnce.Do(func() {
@@ -104,7 +94,6 @@ func RegisterPool(pool *pgxpool.Pool) {
 	})
 }
 
-// RedisHook records per-command, per-pipeline, and per-dial latency.
 type RedisHook struct{}
 
 func (RedisHook) DialHook(next redis.DialHook) redis.DialHook {

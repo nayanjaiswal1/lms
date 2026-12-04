@@ -9,12 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/labblock"
 )
 
-// Debug-kind composition rules (docs/debug-labs.md Part 2 §B2 rules 3, 4, 6,
-// 8 and the §B7 value-slot trust boundary). The generic engine
-// (internal/labauthor) has already run stack/capability/conflict/budget/param
-// checks; everything here is about faults, slots and chains.
-
-// Issue codes local to the debug kind.
 const (
 	codeSlotUnknown    = "slot_unknown"
 	codeReferenceTest  = "reference_test_missing"
@@ -25,18 +19,14 @@ const (
 
 var paramRefRe = regexp.MustCompile(`\{\{\s*params\.([A-Za-z_][A-Za-z0-9_]*)\s*\}\}`)
 
-// customCombinesDefault is what a `custom` (hand-made scenario) block may be
-// combined with when its manifest does not say otherwise.
 var customCombinesDefault = []string{"ticket", "hints", "rubric"}
 
-// ValidateRecipe implements Kind.
 func (DebugKind) ValidateRecipe(r *labblock.Recipe, pv labblock.ParamValidator) []labblock.Issue {
 	var issues []labblock.Issue
 	apps := r.ByKind("app")
 	faults := r.ByKind("fault")
 	customs := r.ByKind("custom")
 
-	// Cardinality.
 	if len(customs) > 1 {
 		issues = append(issues, labblock.Errf(codeCardinality, customs[1].Key, "a recipe takes at most one custom block"))
 	}
@@ -97,8 +87,6 @@ func (DebugKind) ValidateRecipe(r *labblock.Recipe, pv labblock.ParamValidator) 
 	return issues
 }
 
-// debugChains implements rule 4: chain targets exist, modes are valid, chains
-// are acyclic.
 func debugChains(faults []*labblock.ResolvedBlock) []labblock.Issue {
 	var issues []labblock.Issue
 	after := map[string]string{}
@@ -138,8 +126,6 @@ func debugChains(faults []*labblock.ResolvedBlock) []labblock.Issue {
 	return issues
 }
 
-// debugSlots implements rule 3: one fault per slot, except explicit chains;
-// migration slots are ordered insertion points and exempt.
 func debugSlots(faults []*labblock.ResolvedBlock, slots map[string]labblock.SlotDecl) []labblock.Issue {
 	var issues []labblock.Issue
 	chained := func(a, b *labblock.ResolvedBlock) bool {
@@ -184,8 +170,6 @@ func debugSlots(faults []*labblock.ResolvedBlock, slots map[string]labblock.Slot
 	return issues
 }
 
-// debugFaultRules covers rule 6 (check + carrier coverage) and the value-slot
-// trust boundary for one fault.
 func debugFaultRules(r *labblock.Recipe, f, app *labblock.ResolvedBlock, slots map[string]labblock.SlotDecl, features map[string]bool, pv labblock.ParamValidator) []labblock.Issue {
 	var issues []labblock.Issue
 	fs := f.Manifest.Fault
@@ -220,14 +204,11 @@ func debugFaultRules(r *labblock.Recipe, f, app *labblock.ResolvedBlock, slots m
 			fmt.Sprintf("carrier feature %q is not covered by the app's regression suite (%s)", fs.Carrier.Feature, app.Key)))
 	}
 
-	// Every fault ships a reference test in its fix (student-test verification).
 	if !hasReferenceTest(fs.Fix.Files, app.Manifest.App.TestGlobs) {
 		issues = append(issues, labblock.Errf(codeReferenceTest, f.Key,
 			"fault.fix.files must add a reference test matching the app's test globs (it proves student-test on the fix)"))
 	}
 
-	// Value-slot trust boundary: params only enter source through `value`
-	// slots, and only with a matching literal type.
 	props, _ := f.Manifest.Params["properties"].(map[string]any)
 	overrideSets := []labblock.Overrides{fs.Inject, fs.Fix, fs.Carrier.Overrides}
 	for _, ch := range fs.Cheats {
@@ -249,7 +230,7 @@ func checkParamSlot(faultKey, param, slot string, props map[string]any, slots ma
 	}
 	decl, ok := slots[slot]
 	if !ok {
-		return nil // reported by debugSlots
+		return nil
 	}
 	p, ok := props[param].(map[string]any)
 	if !ok {
@@ -270,9 +251,6 @@ func checkParamSlot(faultKey, param, slot string, props map[string]any, slots ma
 	return nil
 }
 
-// literalAccepts reports whether a param of JSON type paramType (and, for
-// strings, declared literal paramLit) may be rendered into a slot whose
-// declared literal type is slotLit.
 func literalAccepts(slotLit, paramType, paramLit string) bool {
 	if slotLit == "" {
 		return false
@@ -290,8 +268,6 @@ func literalAccepts(slotLit, paramType, paramLit string) bool {
 	return false
 }
 
-// DeriveDifficulty implements Kind (rule 8): the hardest fault, +1 for a
-// `masks` chain, +1 for two or more red herrings, clamped to the top level.
 func (DebugKind) DeriveDifficulty(r *labblock.Recipe) string {
 	if customs := r.ByKind("custom"); len(customs) > 0 {
 		return customs[0].Manifest.Difficulty
@@ -343,11 +319,8 @@ func contains(xs []string, x string) bool {
 	return false
 }
 
-// DefaultTestGlobs are the fnmatch patterns that identify a student's own test
-// files when the app does not declare test_globs (mirrors the grader engine).
 var DefaultTestGlobs = []string{"tests/*", "*/test_*.py", "test_*.py"}
 
-// hasReferenceTest reports whether any fix file path matches the test globs.
 func hasReferenceTest(files []labblock.FileOp, globs []string) bool {
 	if len(globs) == 0 {
 		globs = DefaultTestGlobs
@@ -362,8 +335,6 @@ func hasReferenceTest(files []labblock.FileOp, globs []string) bool {
 	return false
 }
 
-// FnMatch is Python's fnmatch.fnmatchcase: '*' matches any run of characters
-// including '/', '?' one character, '[seq]' a class.
 func FnMatch(pattern, name string) bool {
 	re := regexp.MustCompile("^" + fnmatchRegexp(pattern) + "$")
 	return re.MatchString(name)

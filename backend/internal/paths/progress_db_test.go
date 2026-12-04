@@ -11,8 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestPatchProgressAppliesAllFields: one PATCH sets status, notes and the star
-// together; revision_at alone then reschedules the done item.
 func TestPatchProgressAppliesAllFields(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -40,8 +38,6 @@ func TestPatchProgressAppliesAllFields(t *testing.T) {
 	}
 }
 
-// TestPatchProgressBatchIsAtomic: a bad entry (no-revision toggle on an untouched topic) rolls back
-// the entries before it.
 func TestPatchProgressBatchIsAtomic(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -70,9 +66,6 @@ func TestPatchProgressBatchIsAtomic(t *testing.T) {
 	}
 }
 
-// TestResetPathProgress: a reset wipes status, revisions and stars on the sheet's own problems, only drops this
-// sheet's confirmation of the ones shared with another sheet (which keeps them and its own confirmation), keeps
-// notes, and refuses a sheet the user does not track.
 func TestResetPathProgress(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -144,7 +137,6 @@ func TestResetPathProgress(t *testing.T) {
 		t.Fatalf("other sheet lost the shared problem: %+v, %v", sib, err)
 	}
 
-	// confirming it again on the reset sheet shows it there
 	if _, err := repo.PatchProgress(ctx, userID, "shared", ProgressPatch{Status: &done, PathID: path.ID}); err != nil {
 		t.Fatalf("re-solve: %v", err)
 	}
@@ -163,9 +155,6 @@ func TestResetPathProgress(t *testing.T) {
 	}
 }
 
-// TestPerSheetConfirmation: progress is shared, but a sheet counts a problem as done only once it was confirmed
-// there. A completion with no sheet shows as solved elsewhere, confirming it is idempotent and keeps the shared row,
-// and un-ticking removes only that sheet's confirmation.
 func TestPerSheetConfirmation(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -214,7 +203,7 @@ func TestPerSheetConfirmation(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT solved_at FROM user_problem_progress WHERE user_id = $1 AND topic_tag = 'two-sum'`, userID).Scan(&solvedAt); err != nil {
 		t.Fatalf("solved_at: %v", err)
 	}
-	for range 2 { // confirming twice is a no-op the second time
+	for range 2 {
 		if _, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &done, PathID: a.ID}); err != nil {
 			t.Fatalf("confirm on a: %v", err)
 		}
@@ -261,8 +250,6 @@ func TestPerSheetConfirmation(t *testing.T) {
 	}
 }
 
-// TestRestoreProgress: a GetProgress snapshot taken before a status change puts status,
-// solve date and every dated revision back; a nil snapshot clears to "todo" but keeps notes.
 func TestRestoreProgress(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -318,8 +305,6 @@ func equalTimePtr(a, b *time.Time) bool {
 	return (a == nil && b == nil) || (a != nil && b != nil && a.Equal(*b))
 }
 
-// TestRestorePath: a deleted plain path comes back from its snapshot with the same
-// item ids and every subscriber's custom revision schedule.
 func TestRestorePath(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)

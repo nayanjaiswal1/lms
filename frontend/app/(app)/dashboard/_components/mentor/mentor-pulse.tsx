@@ -59,7 +59,6 @@ function GroupRow({ group, pulse }: { group: MentorGroup; pulse?: GroupPulse }) 
   );
 }
 
-// Right rail: one health bar per group, then the chapters that cost students the most hints.
 export async function MentorPulse({ canList, canResults }: { canList: boolean; canResults: boolean }) {
   const [groups, pulse] = await Promise.all([loadMentorGroups(canList), loadGroupPulse(canList, canResults)]);
   const byId = new Map(pulse.map((p) => [p.group.id, p]));

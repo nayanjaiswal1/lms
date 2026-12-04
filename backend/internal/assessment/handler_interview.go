@@ -7,9 +7,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// HandleGetEvaluationStatus is a lightweight poll endpoint. The client calls
-// this every few seconds after a 202 response from SubmitAttempt until
-// has_result is true, then fetches the full evaluation.
 func (h *Handler) HandleGetEvaluationStatus(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -33,8 +30,6 @@ func (h *Handler) HandleGetEvaluationStatus(w http.ResponseWriter, r *http.Reque
 	httputil.WriteJSON(w, http.StatusOK, status)
 }
 
-// HandleGetEvaluation returns the complete AI evaluation for an owned attempt.
-// Only available once status is 'evaluated'.
 func (h *Handler) HandleGetEvaluation(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -58,8 +53,6 @@ func (h *Handler) HandleGetEvaluation(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, eval)
 }
 
-// HandleCompareEvaluations returns two evaluations side-by-side for the owner.
-// Used by the frontend attempt comparison view.
 func (h *Handler) HandleCompareEvaluations(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -103,8 +96,6 @@ func (h *Handler) HandleCompareEvaluations(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-// HandleStudentProgress returns the student's readiness trend and skill
-// breakdown for the interview progress dashboard.
 func (h *Handler) HandleStudentProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -118,8 +109,6 @@ func (h *Handler) HandleStudentProgress(w http.ResponseWriter, r *http.Request) 
 	httputil.WriteJSON(w, http.StatusOK, progress)
 }
 
-// HandleSkillTrends returns the rolling average and latest score per skill for
-// the authenticated student.
 func (h *Handler) HandleSkillTrends(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -133,9 +122,6 @@ func (h *Handler) HandleSkillTrends(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"skill_trends": trends})
 }
 
-// HandleReviewQueue returns the paginated list of flagged attempts for staff
-// (assessments.view_results). Callers without groups.manage see
-// only attempts by students of groups they mentor.
 func (h *Handler) HandleReviewQueue(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

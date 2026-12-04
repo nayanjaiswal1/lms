@@ -21,8 +21,6 @@ function Section({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-/** Manager+ only (contract-phase5.md 5c/dashboard). Cached per ISO week;
- * "Regenerate" is capped server-side (SummaryRegenPerDay/day). */
 export function WeeklySummaryCard({ workspaceId, initial }: { workspaceId: string; initial: WeeklySummary | null }) {
   const [summary, setSummary] = useState(initial);
   const [pending, startTransition] = useTransition();

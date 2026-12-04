@@ -83,8 +83,6 @@ interface LinkPickerProps {
   onOpenChange: (open: boolean) => void;
 }
 
-// Minimal link target picker: type tabs + a combobox over already-loaded
-// page data (personal-scale lists) — no search endpoint needed.
 function LinkPicker({ task, allTasks, diaryEntries, projects, open, onOpenChange }: LinkPickerProps) {
   const [type, setType] = useState<LinkTargetType>("task");
   const [, startTransition] = useTransition();

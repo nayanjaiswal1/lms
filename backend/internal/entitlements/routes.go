@@ -6,29 +6,22 @@ import (
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 )
 
-// Router wires the entitlements domain into the main chi router.
 type Router struct {
 	handler *Handler
 	pool    *pgxpool.Pool
 	Service *Service
 }
 
-// New builds the entitlements Router with its full dependency graph.
-// defaultOrgID is cfg.DefaultOrgID — see Service.ResolveAccount.
 func New(pool *pgxpool.Pool, defaultOrgID string) *Router {
 	repo := NewRepo(pool)
 	service := NewService(repo, defaultOrgID)
 	return &Router{handler: newHandler(service), pool: pool, Service: service}
 }
 
-// RegisterRoutes mounts the current-account usage endpoint under the
-// caller's authenticated group.
 func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Get("/api/me/usage", rt.handler.GetMyUsage)
 }
 
-// RegisterPlatformRoutes mounts the platform admin's plan limits editor (super_admin) and
-// tier-assignment endpoints (platform staff).
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/plan-limits/{tierID}", func(r chi.Router) {
 		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))

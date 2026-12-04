@@ -6,14 +6,6 @@ import (
 	"time"
 )
 
-// repo_inactivity.go — the workspace.inactivity_sweep daily job's read
-// (contract-phase4.md 4c). last_active is the most recent of: a work item
-// event actored by them, a time log, a standup update, or (best-effort,
-// cross-package raw read — see repo_gitlab.go's own doc comment for why this
-// package reads gitlab's tables directly) a GitLab commit on the project's
-// team, floored at their own joined_at so a just-added member is never
-// flagged before they've had a chance to do anything.
-
 type inactiveMember struct {
 	ProjectID  string
 	OrgID      string
@@ -21,11 +13,6 @@ type inactiveMember struct {
 	LastActive time.Time
 }
 
-// ListActiveMembersLastActivity returns every active member of every active
-// project, with their computed last-activity time — the sweep's own code
-// buckets these into the 7d/14d stages (service_reminders.go's
-// RunInactivitySweep) rather than filtering in SQL, so one query serves both
-// thresholds.
 func (r *Repo) ListActiveMembersLastActivity(ctx context.Context) ([]inactiveMember, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT pm.project_id, p.org_id, pm.user_id,

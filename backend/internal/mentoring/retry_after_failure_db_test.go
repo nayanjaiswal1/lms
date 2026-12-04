@@ -9,9 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// Razorpay lets the buyer retry on the same order: payment.failed then
-// payment.captured must still complete and enroll, even when a newer checkout
-// has since taken the same coupon.
 func TestHandleWebhook_SuccessAfterFailureEnrolls(t *testing.T) {
 	pool := testdb.New(t)
 	svc := webhookTestService(pool)

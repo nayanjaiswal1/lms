@@ -26,15 +26,11 @@ type DraftValues = z.infer<typeof DraftSchema>;
 
 interface TicketDraftPanelProps {
   recipe: RecipeRef;
-  /** The recipe's current ticket block version(s); the new ticket replaces them. */
   ticketVersionIds: string[];
-  /** The server only drafts for a buildable composition (it feeds the faults' symptoms to the model). */
   canDraft: boolean;
-  /** Whether the caller may save the result as an org ticket block. */
   canSave: boolean;
 }
 
-/** AI ticket drafting (docs/debug-labs.md B4 step 6). The server calls the model once per (composition, persona) and caches it. */
 export function TicketDraftPanel({ recipe, ticketVersionIds, canDraft, canSave }: TicketDraftPanelProps) {
   const { save, pending: saving } = useSaveSpec(recipe);
   const [drafting, startDraft] = useTransition();

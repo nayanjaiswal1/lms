@@ -26,9 +26,6 @@ export async function removeUserAction(orgId: string, memberId: string): Promise
   return result;
 }
 
-// No bulk endpoint exists on the backend for member status/removal, so this
-// fans out over the existing single-member endpoints — same permission
-// checks, just N requests instead of one.
 export async function bulkUpdateUserStatusAction(
   orgId: string,
   memberIds: string[],
@@ -56,10 +53,6 @@ export async function bulkRemoveUsersAction(
   return { ok: true, data: { failed: 0 } };
 }
 
-// Locks or restores the platform ACCOUNT, which is a different thing from the
-// org-membership suspend above: updateUserStatusAction only removes access to
-// this organization, while this refuses every sign-in path platform-wide and
-// kills the user's live sessions. Distinct endpoint, distinct wording in the UI.
 export async function setAccountStatusAction(
   userId: string,
   status: "active" | "suspended" | "deactivated",
@@ -73,16 +66,9 @@ export async function setAccountStatusAction(
   return result;
 }
 
-// Re-triggers the same self-service "forgot password" email flow on the
-// user's behalf — the admin never sees or sets the password itself.
 export async function resetUserPasswordAction(email: string): Promise<ActionResult> {
   return apiAction("POST", "/api/auth/forgot-password", { email }, captchaBypassHeaders());
 }
-
-// ─── Org role / invites (MANAGE_ORG) ───────────────────────────────────────
-// Distinct from the org-membership suspend/remove above (MANAGE_MEMBERS):
-// these cover the coarse owner/admin/instructor/mentor/learner role, and
-// bringing new people into the org in the first place.
 
 export async function revokeInviteAction(
   prev: MemberActionState,
@@ -108,10 +94,6 @@ export async function resendInviteAction(orgId: string, inviteId: string): Promi
   return result;
 }
 
-// Queues one org invite per email (async, emailed in the background — see
-// invite.bulk job handler) instead of the single-invite round trip above.
-// `skipped` reports emails the backend rejected up front (bad format,
-// already invited, already a member) so the caller can surface them inline.
 export async function bulkCreateInvitesAction(
   orgId: string,
   emails: string[],

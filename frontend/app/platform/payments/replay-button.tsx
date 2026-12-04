@@ -8,11 +8,9 @@ import { replayEventAction } from "./actions";
 
 interface ReplayButtonProps {
   eventId: string;
-  /** Purchase page to refresh alongside the lists, when replayed from one. */
   purchaseId?: string;
 }
 
-/** Re-runs a failed event from its stored payload; the result (applied or still failing) is toasted. */
 export function ReplayButton({ eventId, purchaseId }: ReplayButtonProps) {
   const [pending, startTransition] = useTransition();
   const replay = () =>

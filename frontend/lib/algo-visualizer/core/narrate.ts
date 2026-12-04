@@ -13,10 +13,6 @@ function arraysEqual(a: PrimitiveArrayValue[], b: PrimitiveArrayValue[]): boolea
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
-// Classifies a variable's whole trace history: one that only ever grows or
-// shrinks at its tail is a stack; one that also touches its head (unshift or
-// front-removal) is a queue; anything else — in-place mutation, arbitrary
-// insert/remove — is a plain array (sorting/searching's bar-chart view).
 export function classifyStructure(steps: Step[], name: string): StructureKind {
   let sawTail = false;
   let sawHead = false;
@@ -97,9 +93,6 @@ function keywordPhase(line: string): StepNarration {
   return { phase: "Step", caption: trimmed || "…" };
 }
 
-// Best-effort plain-English caption for a step, derived purely from the
-// locals diff (no changes to the trace schema) — falls back to the source
-// line itself when nothing structural changed on this step.
 export function narrateStep(
   prevLocals: Record<string, unknown> | undefined,
   curr: Step,

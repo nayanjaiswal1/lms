@@ -22,13 +22,11 @@ const KNOWLEDGE_TABS = [
   { label: "Knowledge", href: ROUTES.LEARNING_KNOWLEDGE },
   { label: "Notebook", href: ROUTES.LEARNING_SUBJECTS },
 ];
-// Both need the revision permission their pages' APIs check.
 const REVISION_TAB = { label: "Revision", href: ROUTES.REVIEW };
 const RECAP_TAB = { label: "Weekly recap", href: ROUTES.WEEKLY_RECAP };
 
 export default async function LearningLayout({ children }: { children: React.ReactNode }) {
   const { orgFeatures, entitlements } = await getFeatureConfig();
-  // Same test as requireAccess on the page: org on and the user not opted out.
   const showKnowledge = orgFeatures.includes(FEATURES.KNOWLEDGE_MEMORY) && entitlements.includes(FEATURES.KNOWLEDGE_MEMORY);
   const canRevise = (await getMyPermissions()).includes(PERMISSIONS.CONTENT.SRS);
   const tabs = [...TABS, ...(canRevise ? [REVISION_TAB] : []), ...(showKnowledge ? KNOWLEDGE_TABS : []), ...(canRevise ? [RECAP_TAB] : [])];

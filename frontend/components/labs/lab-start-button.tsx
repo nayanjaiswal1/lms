@@ -13,27 +13,13 @@ import ROUTES from "@/lib/routes"
 import { isLabSessionAlreadyEnded, type Lab } from "@/lib/labs"
 
 interface LabStartButtonProps {
-  /** Only what starting needs — catalog rows have no tasks/description. */
   lab: Pick<Lab, "id" | "title" | "lab_type">
   className?: string
   label?: string
-  /** Style while idle; an active (resumable) lab always uses the primary style. */
   idleVariant?: ButtonProps["variant"]
   size?: ButtonProps["size"]
 }
 
-// Starts a lab session. Code-type labs are ready immediately, so we route
-// straight there. Every other lab type provisions a container in the
-// background — LabProvisioningWatcher (mounted in the root layout) tracks
-// readiness via toast so the user isn't stuck on a blocking full-page spinner
-// and can keep browsing until the environment is ready.
-//
-// The backend only allows one active lab per user (labs.Service.StartSession),
-// so this button has three states beyond idle: provisioning this lab, this
-// lab already running/paused (resumable), or a *different* lab active
-// elsewhere. That last case stays clickable — it offers a way out (end the
-// other lab and switch, or jump to resume it) instead of just sitting
-// disabled with no path forward.
 export function LabStartButton({ lab, className, label = "Launch Lab", idleVariant, size = "lg" }: LabStartButtonProps) {
   const [isStarting, setIsStarting] = useState(false)
   const router = useRouter()

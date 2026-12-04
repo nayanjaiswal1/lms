@@ -18,7 +18,6 @@ import { TierHistoryDialog } from "./tier-history-dialog";
 interface UsersTableProps {
   users: PlatformUser[];
   tiers: PricingTier[];
-  /** Only the platform owner may open the account page. */
   canOpenDetail: boolean;
 }
 

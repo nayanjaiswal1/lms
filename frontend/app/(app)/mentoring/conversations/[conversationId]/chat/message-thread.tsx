@@ -9,13 +9,10 @@ import { loadOlderMessagesAction } from "../../actions";
 
 interface MessageThreadProps {
   conversationId: string;
-  /** Newest page first, as the API returns it. */
   page: Page<DirectMessage>;
   currentUserId?: string;
 }
 
-/** The chat reads oldest-to-newest, so the sentinel sits above the bubbles and
- *  each scroll-up fetch appends an older page to the (newest-first) items. */
 export function MessageThread({ conversationId, page, currentUserId }: MessageThreadProps) {
   const { items, hasMore, loading, fetchNext } = useInfinitePage(page, (cursor) =>
     loadOlderMessagesAction(conversationId, cursor),

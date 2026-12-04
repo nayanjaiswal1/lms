@@ -13,15 +13,13 @@ import (
 )
 
 var (
-	// ErrScheduleComplete: every step of the path's revision schedule is already done.
 	ErrScheduleComplete = errors.New("paths: every revision step is already done")
-	// ErrReviewDate: a revision date in the future, or out of order with its neighbours.
+
 	ErrReviewDate = errors.New("paths: revision date out of order")
-	// ErrNoRevision: the user marked this problem "no revision needed", so it can't be revised.
+
 	ErrNoRevision = errors.New("paths: revision is switched off for this problem")
 )
 
-// progressSelect loads one progress row with its dated revisions ($1 user, $2 topic_tag).
 const progressSelect = `SELECT upp.topic_tag, upp.status, upp.solved_at, ` + srs.ProblemDueSQL + `, ` + srs.ProblemReviewCountSQL + `,
 	       upp.notes, upp.is_starred, ` + srs.ProblemReviewsSQL + `, upp.no_revision
 	  FROM user_problem_progress upp
@@ -40,9 +38,6 @@ func loadProgress(ctx context.Context, q rowQuerier, userID, topicTag string) (P
 	return it, nil
 }
 
-// loadSheetProgress is loadProgress as pathID's sheet shows it: a problem done but not confirmed there comes back
-// as solved elsewhere (see ListItemsWithProgress), so a write on one sheet never ticks it on another. Without a
-// sheet it is loadProgress.
 func loadSheetProgress(ctx context.Context, q rowQuerier, userID, pathID, topicTag string) (PathItem, error) {
 	it, err := loadProgress(ctx, q, userID, topicTag)
 	if err != nil || pathID == "" || (it.Status != "done" && it.Status != "revisit") {
@@ -61,14 +56,10 @@ func loadSheetProgress(ctx context.Context, q rowQuerier, userID, pathID, topicT
 	return it, nil
 }
 
-// GetProgress returns userID's progress on topicTag with its revision dates; ErrNotFound when never touched.
 func (r *Repo) GetProgress(ctx context.Context, userID, topicTag string) (PathItem, error) {
 	return loadProgress(ctx, r.pool, userID, topicTag)
 }
 
-// RestoreProgress puts topicTag's status and revision history back to a GetProgress snapshot
-// (before nil: never touched, so back to a cleared "todo"). Notes and the bookmark are left as
-// they are — they have their own setters.
 func (r *Repo) RestoreProgress(ctx context.Context, userID, topicTag string, before *PathItem) (PathItem, error) {
 	snap := PathItem{Status: "todo"}
 	if before != nil {
@@ -113,12 +104,10 @@ func (r *Repo) RestoreProgress(ctx context.Context, userID, topicTag string, bef
 	return it, nil
 }
 
-// GetPathSettings returns the user's revision schedule for one path,
-// defaulting to DefaultRevisionIntervals when they never customised it.
 func (r *Repo) GetPathSettings(ctx context.Context, userID, pathID string) (UserPathSettings, error) {
 	var intervals []int
 	var err error
-	if pathID != "" { // no sheet (lab, lesson, import): the default schedule
+	if pathID != "" {
 		err = r.pool.QueryRow(ctx,
 			`SELECT revision_intervals FROM user_paths WHERE user_id = $1 AND path_id = $2`,
 			userID, pathID,
@@ -133,9 +122,6 @@ func (r *Repo) GetPathSettings(ctx context.Context, userID, pathID string) (User
 	return UserPathSettings{RevisionIntervals: intervals}, nil
 }
 
-// UpsertPathSettings sets the user's revision schedule for one path and
-// re-dates the next revision of every solved problem in it. The caller must
-// already track the path (owner or subscriber).
 func (r *Repo) UpsertPathSettings(ctx context.Context, userID, pathID string, intervals []int) (UserPathSettings, error) {
 	if err := ValidateIntervals(intervals); err != nil {
 		return UserPathSettings{}, err
@@ -189,9 +175,6 @@ func (r *Repo) UpsertPathSettings(ctx context.Context, userID, pathID string, in
 	return UserPathSettings{RevisionIntervals: intervals}, nil
 }
 
-// recomputeDue re-dates the next revision of a solved problem from its latest
-// milestone (last revision, else the solve) and the schedule; a no-op for any
-// problem that is not "done". NULL once every step is done, or when the user marked it "no revision needed".
 func recomputeDue(ctx context.Context, tx pgx.Tx, userID, topicTag string, intervals []int) error {
 	var solvedAt, lastReview *time.Time
 	var count int
@@ -223,22 +206,6 @@ func recomputeDue(ctx context.Context, tx pgx.Tx, userID, topicTag string, inter
 	return srs.SetProblemDue(ctx, tx, userID, topicTag, due)
 }
 
-// applyStatus moves a topic to status, keeping the revision history coherent:
-//   - "todo"    only drops the next due date: solved_at, the revisions and "no revision needed" are kept,
-//     so a mistaken un-check loses nothing (clear the history with the reset endpoints)
-//   - "done"    for a problem never solved starts a fresh schedule: solved_at = now,
-//     no revisions, due = the first step; otherwise (from "revisit", or from "todo" after an
-//     un-check) it resumes the schedule from the latest milestone. revisionAt, when set, overrides the due date.
-//   - "revisit" is due now and keeps the history
-//
-// pathID, when set, is the sheet the change is made on, and the sheet's own confirmation moves with it
-// (path_item_acks, see doneOnSheetSQL): "done" and "revisit" confirm the problem there, and "todo" removes only
-// that sheet's confirmation. While another sheet still holds a confirmation the shared row stays as it is, so that
-// sheet keeps the problem done; once none does, "todo" is applied to the shared row as above. Confirming a problem
-// that is already "done" (solved elsewhere, or ticked again) only adds the confirmation. Without pathID no
-// confirmation is written, and "todo" clears all of them.
-//
-// intervals is only read for "done" without a revisionAt override.
 func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID, status string, revisionAt *time.Time, intervals []int) error {
 	var prev string
 	var solvedAt *time.Time
@@ -265,7 +232,6 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID, statu
 		return confirm(ctx, tx, userID, pathID, topicTag)
 	}
 
-	// a problem solved before keeps its history through "todo"; only a never-solved one starts fresh
 	fresh := !exists || solvedAt == nil
 
 	clearReviews := func() error {
@@ -326,8 +292,6 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID, statu
 	return confirm(ctx, tx, userID, pathID, topicTag)
 }
 
-// confirm marks the problem as done on pathID's sheet; a no-op without a sheet, when already confirmed, or when
-// the sheet does not list the problem.
 func confirm(ctx context.Context, tx pgx.Tx, userID, pathID, topicTag string) error {
 	if pathID == "" {
 		return nil
@@ -341,8 +305,6 @@ func confirm(ctx context.Context, tx pgx.Tx, userID, pathID, topicTag string) er
 	return nil
 }
 
-// unconfirm drops the confirmation of the problem on pathID's sheet, or on every sheet when there is no sheet.
-// keep is true when another sheet still holds one, so the shared progress must stay.
 func unconfirm(ctx context.Context, tx pgx.Tx, userID, pathID, topicTag string) (keep bool, err error) {
 	if _, err := tx.Exec(ctx,
 		`DELETE FROM path_item_acks WHERE user_id = $1 AND topic_tag = $2 AND ($3 = '' OR path_id = $3::uuid)`,
@@ -360,9 +322,6 @@ func unconfirm(ctx context.Context, tx pgx.Tx, userID, pathID, topicTag string) 
 	return keep, nil
 }
 
-// intervalsFor resolves the schedule a patch needs: a "done" transition without
-// a revisionAt override, or switching "no revision needed" back off. nil when
-// the patch does not use one.
 func (r *Repo) intervalsFor(ctx context.Context, userID string, p ProgressPatch) ([]int, error) {
 	solving := p.Status != nil && *p.Status == "done" && p.RevisionAt == nil
 	resuming := p.NoRevision != nil && !*p.NoRevision
@@ -376,9 +335,6 @@ func (r *Repo) intervalsFor(ctx context.Context, userID string, p ProgressPatch)
 	return s.RevisionIntervals, nil
 }
 
-// setNoRevision switches "no revision needed" on (no next due date, history kept) or
-// off (the schedule resumes from the latest milestone; a revisit item is due now).
-// ErrNotFound unless the problem is solved.
 func setNoRevision(ctx context.Context, tx pgx.Tx, userID, topicTag string, off bool, intervals []int) error {
 	var status string
 	err := tx.QueryRow(ctx,
@@ -402,7 +358,6 @@ func setNoRevision(ctx context.Context, tx pgx.Tx, userID, topicTag string, off 
 	return recomputeDue(ctx, tx, userID, topicTag, intervals)
 }
 
-// setRevisionAt moves the next due date of a solved (done or revisit) problem; ErrNotFound otherwise.
 func setRevisionAt(ctx context.Context, tx pgx.Tx, userID, topicTag string, at time.Time) error {
 	var solved bool
 	if err := tx.QueryRow(ctx,
@@ -417,32 +372,22 @@ func setRevisionAt(ctx context.Context, tx pgx.Tx, userID, topicTag string, at t
 	return srs.SetProblemDue(ctx, tx, userID, topicTag, &at)
 }
 
-// UpsertProgress sets the status for a topic_tag (see applyStatus). pathID
-// picks the revision schedule that dates the first revision when status is
-// "done" and revisionAt is nil.
 func (r *Repo) UpsertProgress(ctx context.Context, userID, topicTag, status, pathID string, revisionAt *time.Time) (PathItem, error) {
 	return r.PatchProgress(ctx, userID, topicTag, ProgressPatch{Status: &status, PathID: pathID, RevisionAt: revisionAt})
 }
 
-// ProgressPatch is a partial update of the caller's progress on one topic.
-// RevisionAt with Status "done" overrides the computed first due date; without
-// a Status it reschedules an already-done/revisit item. PathID picks the
-// schedule when Status is "done" (RevisionAt nil) or NoRevision is false. It is also the sheet the status change is
-// confirmed on (see applyStatus); without it nothing is confirmed.
 type ProgressPatch struct {
 	Status     *string
 	PathID     string
 	RevisionAt *time.Time
 	Notes      *json.RawMessage
 	Starred    *bool
-	NoRevision *bool // true = no revision needed; false resumes the schedule (needs PathID)
-	// Review records one dated revision (ReviewedAt nil = now); needs PathID.
+	NoRevision *bool
+
 	Review     bool
 	ReviewedAt *time.Time
 }
 
-// PatchProgress applies every field of p to userID's progress on topicTag in
-// one transaction and returns the resulting row.
 func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p ProgressPatch) (PathItem, error) {
 	items, err := r.PatchProgressBatch(ctx, userID, []TopicPatch{{TopicTag: topicTag, Patch: p}})
 	if err != nil {
@@ -451,14 +396,11 @@ func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p Pro
 	return items[0], nil
 }
 
-// TopicPatch is one entry of a PatchProgressBatch.
 type TopicPatch struct {
 	TopicTag string
 	Patch    ProgressPatch
 }
 
-// PatchProgressBatch applies every patch in one transaction (all or nothing)
-// and returns the resulting rows in input order.
 func (r *Repo) PatchProgressBatch(ctx context.Context, userID string, patches []TopicPatch) ([]PathItem, error) {
 	schedules := make([][]int, len(patches))
 	for i, tp := range patches {
@@ -517,7 +459,6 @@ func patchProgressTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, p 
 	return loadSheetProgress(ctx, tx, userID, p.PathID, topicTag)
 }
 
-// lockedProgress is a progress row held FOR UPDATE with its dated revisions.
 type lockedProgress struct {
 	status     string
 	solvedAt   *time.Time
@@ -541,8 +482,6 @@ func lockProgress(ctx context.Context, tx pgx.Tx, userID, topicTag string) (lock
 	return p, nil
 }
 
-// milestone is the date the step after n revisions counts from: the latest
-// revision, else the solve.
 func (p lockedProgress) milestone() *time.Time {
 	if n := len(p.reviews); n > 0 {
 		return &p.reviews[n-1]
@@ -550,8 +489,6 @@ func (p lockedProgress) milestone() *time.Time {
 	return p.solvedAt
 }
 
-// inTx runs one change inside a transaction with the path's schedule, then returns the problem's
-// reloaded progress. Every revision-history endpoint goes through it.
 func (r *Repo) inTx(ctx context.Context, userID, topicTag, pathID string, fn func(tx pgx.Tx, intervals []int) error) (PathItem, error) {
 	settings, err := r.GetPathSettings(ctx, userID, pathID)
 	if err != nil {
@@ -575,10 +512,6 @@ func (r *Repo) inTx(ctx context.Context, userID, topicTag, pathID string, fn fun
 	return it, nil
 }
 
-// RecordReview records one more revision ("I revised this"), dated reviewedAt
-// (default now), keeps the problem "done" and dates the next step. The date
-// can't be in the future or before the previous milestone. ErrNotFound for a
-// "todo" problem, ErrNoRevision when it is marked "no revision needed", ErrScheduleComplete once every step is done.
 func (r *Repo) RecordReview(ctx context.Context, userID, topicTag, pathID string, reviewedAt *time.Time) (PathItem, error) {
 	return r.inTx(ctx, userID, topicTag, pathID, func(tx pgx.Tx, intervals []int) error {
 		return recordReviewTx(ctx, tx, userID, topicTag, intervals, reviewedAt)
@@ -619,9 +552,6 @@ func recordReviewTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, int
 	return srs.SetProblemDue(ctx, tx, userID, topicTag, NextDue(at, intervals, done+1))
 }
 
-// UpdateReviewDate changes the date of revision number reviewNo (1-based). It
-// must stay between the previous milestone and the next revision (or today);
-// editing the latest revision re-dates the next step.
 func (r *Repo) UpdateReviewDate(ctx context.Context, userID, topicTag, pathID string, reviewNo int, at time.Time) (PathItem, error) {
 	return r.inTx(ctx, userID, topicTag, pathID, func(tx pgx.Tx, intervals []int) error {
 		return updateReviewDateTx(ctx, tx, userID, topicTag, intervals, reviewNo, at)
@@ -658,8 +588,6 @@ func updateReviewDateTx(ctx context.Context, tx pgx.Tx, userID, topicTag string,
 	return nil
 }
 
-// setSolvedAtTx changes the day a solved (done or revisit) problem was solved and re-dates the next revision from it.
-// The day can't be in the future or after the first revision. ErrNotFound for a problem not solved.
 func setSolvedAtTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, intervals []int, at time.Time) error {
 	p, err := lockProgress(ctx, tx, userID, topicTag)
 	if err != nil {
@@ -683,8 +611,6 @@ func setSolvedAtTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, inte
 	return recomputeDue(ctx, tx, userID, topicTag, intervals)
 }
 
-// UndoLastReview removes the most recent revision and re-dates the next step
-// from the milestone before it. ErrNotFound when there is none.
 func (r *Repo) UndoLastReview(ctx context.Context, userID, topicTag, pathID string) (PathItem, error) {
 	return r.inTx(ctx, userID, topicTag, pathID, func(tx pgx.Tx, intervals []int) error {
 		return undoLastReviewTx(ctx, tx, userID, topicTag, intervals)
@@ -706,8 +632,6 @@ func undoLastReviewTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, i
 	return recomputeDue(ctx, tx, userID, topicTag, intervals)
 }
 
-// ResetReviews clears every revision of a problem and restarts its schedule
-// from the solve date. The problem stays solved.
 func (r *Repo) ResetReviews(ctx context.Context, userID, topicTag, pathID string) (PathItem, error) {
 	return r.inTx(ctx, userID, topicTag, pathID, func(tx pgx.Tx, intervals []int) error {
 		return resetReviewsTx(ctx, tx, userID, topicTag, intervals)
@@ -725,7 +649,6 @@ func resetReviewsTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, int
 	return recomputeDue(ctx, tx, userID, topicTag, intervals)
 }
 
-// BulkError says which problem's change failed a bulk request; it unwraps to the cause.
 type BulkError struct {
 	TopicTag string
 	Err      error
@@ -736,9 +659,6 @@ func (e *BulkError) Error() string {
 }
 func (e *BulkError) Unwrap() error { return e.Err }
 
-// BulkProgress applies every update, in order, in one transaction — all or nothing, so the client's queued
-// clicks either all land or none do. It returns the resulting progress of each distinct problem touched, in
-// the order first touched. pathID selects the revision schedule.
 func (r *Repo) BulkProgress(ctx context.Context, userID, pathID string, updates []ProgressUpdate) ([]PathItem, error) {
 	settings, err := r.GetPathSettings(ctx, userID, pathID)
 	if err != nil {
@@ -780,7 +700,6 @@ func (r *Repo) BulkProgress(ctx context.Context, userID, pathID string, updates 
 	return items, nil
 }
 
-// applyOp runs one change inside the bulk transaction, exactly as its single-change endpoint would.
 func applyOp(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID string, op ProgressOp, intervals []int) error {
 	switch op.Type {
 	case OpStatus:
@@ -806,11 +725,6 @@ func applyOp(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID string, op
 	return fmt.Errorf("paths: unknown progress op %q", op.Type)
 }
 
-// ResetPathProgress puts the path's problems back to untouched for userID in one transaction: status todo,
-// no solve date, revisions or due date, star off. Notes stay. Progress is per problem, not per sheet, so a problem
-// that is also on another sheet the user tracks keeps its row, and only this sheet's confirmations are removed
-// (path_item_acks), so other sheets stay as they are; the number of such problems is returned so the caller can
-// say so.
 func (r *Repo) ResetPathProgress(ctx context.Context, userID, pathID string) (keptShared int, err error) {
 	now, err := userNow(ctx, r.pool, userID)
 	if err != nil {
@@ -822,12 +736,10 @@ func (r *Repo) ResetPathProgress(ctx context.Context, userID, pathID string) (ke
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	// Restarts the day (logging a pause it abandons) before the wipe, so the pause is judged on the real progress.
 	if err := restartTx(ctx, tx, userID, pathID, now, ""); err != nil {
 		return 0, err
 	}
 
-	// Shared problems keep their row; this sheet just loses its confirmations (see doneOnSheetSQL).
 	if _, err := tx.Exec(ctx,
 		`DELETE FROM path_item_acks WHERE user_id = $1 AND path_id = $2`, userID, pathID); err != nil {
 		return 0, fmt.Errorf("paths: reset progress: acks: %w", err)

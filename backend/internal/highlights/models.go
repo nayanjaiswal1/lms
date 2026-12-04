@@ -2,8 +2,6 @@ package highlights
 
 import "time"
 
-// SourceType constrains which content types a highlight can anchor to.
-// Assessments are intentionally excluded — AI assist during a live exam is cheating.
 type SourceType string
 
 const (
@@ -16,9 +14,6 @@ func validSourceType(s SourceType) bool {
 	return s == SourceTypeWikiPage || s == SourceTypeLesson || s == SourceTypeProblem
 }
 
-// Highlight is a text selection anchored to a content resource by one user,
-// stored in learning_annotations with annotation_type='highlight'.
-// ListFilter narrows GET /api/highlights; nil fields don't filter.
 type ListFilter struct {
 	SourceType *string
 	SourceID   *string
@@ -39,10 +34,6 @@ type Highlight struct {
 	UpdatedAt        time.Time    `json:"updated_at"`
 }
 
-// Explanation is the shared cached AI response for a (text, source_type, source_id)
-// combination — scoped to the specific lesson/page/problem so the same word
-// highlighted in different content doesn't share one generic explanation.
-// FromCache indicates whether this was retrieved from the cache or freshly generated.
 type Explanation struct {
 	ID           string    `json:"id"`
 	TextHash     string    `json:"text_hash"`
@@ -56,8 +47,6 @@ type Explanation struct {
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }
-
-// ─── Request / Response ───────────────────────────────────────────────────────
 
 type CreateRequest struct {
 	SourceType      SourceType `json:"source_type"`
@@ -78,8 +67,6 @@ type ExplainResponse struct {
 	Explanation *Explanation `json:"explanation"`
 }
 
-// ToggleRevisionRequest updates a highlight's revision flag and, optionally, its note.
-// Note is a pointer so "omit" (no change) is distinguishable from "" (clear the note).
 type ToggleRevisionRequest struct {
 	SaveForRevision bool    `json:"save_for_revision"`
 	Note            *string `json:"note,omitempty"`

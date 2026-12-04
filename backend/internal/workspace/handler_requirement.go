@@ -8,7 +8,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ListQuestions is GET …/questions.
 func (h *Handler) ListQuestions(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -22,7 +21,6 @@ func (h *Handler) ListQuestions(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// SimilarQuestions is GET …/questions/similar.
 func (h *Handler) SimilarQuestions(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -36,7 +34,6 @@ func (h *Handler) SimilarQuestions(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, items)
 }
 
-// AskQuestion is POST …/questions.
 func (h *Handler) AskQuestion(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -54,7 +51,6 @@ func (h *Handler) AskQuestion(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, result)
 }
 
-// AnswerQuestion is POST …/questions/{questionID}/answer.
 func (h *Handler) AnswerQuestion(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -72,7 +68,6 @@ func (h *Handler) AnswerQuestion(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, q)
 }
 
-// RequirementGaps is POST …/requirement/gaps.
 func (h *Handler) RequirementGaps(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -86,7 +81,6 @@ func (h *Handler) RequirementGaps(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, gaps)
 }
 
-// ListQuestionComments is GET …/questions/{questionID}/comments.
 func (h *Handler) ListQuestionComments(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -101,7 +95,6 @@ func (h *Handler) ListQuestionComments(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// CreateQuestionComment is POST …/questions/{questionID}/comments.
 func (h *Handler) CreateQuestionComment(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -119,7 +112,6 @@ func (h *Handler) CreateQuestionComment(w http.ResponseWriter, r *http.Request) 
 	httputil.WriteJSON(w, http.StatusCreated, c)
 }
 
-// ListItemComments is GET …/items/{itemID}/comments.
 func (h *Handler) ListItemComments(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -134,7 +126,6 @@ func (h *Handler) ListItemComments(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// CreateItemComment is POST …/items/{itemID}/comments.
 func (h *Handler) CreateItemComment(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

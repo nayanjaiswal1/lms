@@ -6,22 +6,15 @@ import (
 	"log/slog"
 )
 
-// Service composes Repo and Cache to provide permission resolution with
-// a Redis read-through cache backed by PostgreSQL.
 type Service struct {
 	repo  *Repo
 	cache *Cache
 }
 
-// NewService constructs a Service.
 func NewService(repo *Repo, cache *Cache) *Service {
 	return &Service{repo: repo, cache: cache}
 }
 
-// GetEffectivePermissions returns all permission codes held by userID within
-// tenantID. It checks Redis first; on a cache miss it queries the DB and
-// back-fills the cache. A Redis write failure is logged but does not fail the
-// call — the DB result is always authoritative.
 func (s *Service) GetEffectivePermissions(ctx context.Context, userID, tenantID string) ([]string, error) {
 	cached, err := s.cache.Get(ctx, tenantID, userID)
 	if err != nil {
@@ -45,7 +38,6 @@ func (s *Service) GetEffectivePermissions(ctx context.Context, userID, tenantID 
 	return codes, nil
 }
 
-// HasPermission reports whether userID holds code within tenantID.
 func (s *Service) HasPermission(ctx context.Context, userID, tenantID, code string) (bool, error) {
 	codes, err := s.GetEffectivePermissions(ctx, userID, tenantID)
 	if err != nil {
@@ -59,8 +51,6 @@ func (s *Service) HasPermission(ctx context.Context, userID, tenantID, code stri
 	return false, nil
 }
 
-// HasAnyPermission reports whether userID holds at least one of the given codes
-// within tenantID.
 func (s *Service) HasAnyPermission(ctx context.Context, userID, tenantID string, codes ...string) (bool, error) {
 	effective, err := s.GetEffectivePermissions(ctx, userID, tenantID)
 	if err != nil {
@@ -78,8 +68,6 @@ func (s *Service) HasAnyPermission(ctx context.Context, userID, tenantID string,
 	return false, nil
 }
 
-// HasAllPermissions reports whether userID holds every one of the given codes
-// within tenantID.
 func (s *Service) HasAllPermissions(ctx context.Context, userID, tenantID string, codes ...string) (bool, error) {
 	effective, err := s.GetEffectivePermissions(ctx, userID, tenantID)
 	if err != nil {
@@ -97,8 +85,6 @@ func (s *Service) HasAllPermissions(ctx context.Context, userID, tenantID string
 	return true, nil
 }
 
-// OrgPermissionHolders returns every user holding code in orgID. Uncached:
-// it serves recipient lists, not per-request guards.
 func (s *Service) OrgPermissionHolders(ctx context.Context, orgID, code string) ([]string, error) {
 	userIDs, err := s.repo.OrgPermissionHolders(ctx, orgID, code)
 	if err != nil {
@@ -107,7 +93,6 @@ func (s *Service) OrgPermissionHolders(ctx context.Context, orgID, code string) 
 	return userIDs, nil
 }
 
-// InvalidateUser flushes the permission cache for a single (userID, tenantID) pair.
 func (s *Service) InvalidateUser(ctx context.Context, userID, tenantID string) error {
 	if err := s.cache.Invalidate(ctx, tenantID, userID); err != nil {
 		return fmt.Errorf("authz service: invalidate user: %w", err)
@@ -115,9 +100,6 @@ func (s *Service) InvalidateUser(ctx context.Context, userID, tenantID string) e
 	return nil
 }
 
-// InvalidateForRoleChange flushes the permission cache for every user that holds
-// roleID. Partial failures are logged; the function continues invalidating
-// remaining assignments and returns the last error encountered.
 func (s *Service) InvalidateForRoleChange(ctx context.Context, roleID string) error {
 	assignments, err := s.repo.GetAssignmentsForRole(ctx, roleID)
 	if err != nil {

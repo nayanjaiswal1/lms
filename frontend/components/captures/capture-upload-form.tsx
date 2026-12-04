@@ -8,18 +8,12 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { createCapturesAction, uploadCapturesAction } from "@/app/(app)/captures/actions";
 
-// One or more lines that all look like http(s) URLs -> one link item each.
-// Anything else -> the whole paste is one raw-HTML/text item (splitting a
-// single pasted HTML document by newline would break it apart).
 function itemsFromPaste(text: string): string[] {
   const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
   const allLinks = lines.length > 0 && lines.every((l) => l.startsWith("http://") || l.startsWith("https://"));
   return allLinks ? lines : [text.trim()];
 }
 
-// Two ways in: pick files (screenshots/PDFs, multiple at once) or paste
-// text (one or more links, one per line, or a single raw-HTML blob). Both
-// hit the same POST /api/captures batch endpoint — see docs/captures.md.
 export function CaptureUploadForm() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pasteRef = useRef<HTMLTextAreaElement>(null);

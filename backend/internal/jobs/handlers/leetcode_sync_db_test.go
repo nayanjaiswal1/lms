@@ -12,9 +12,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// The fan-out queues one leetcode.sync_user job per stale account only: a
-// second hourly run while those jobs are still queued adds nothing, and a
-// freshly synced account is skipped.
 func TestLeetcodeSyncFanOutQueuesEachStaleAccountOnce(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

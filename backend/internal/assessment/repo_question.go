@@ -10,8 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ─── Categories ──────────────────────────────────────────────────────────────
-
 func (r *Repo) CreateCategory(ctx context.Context, orgID string, parentID *string, name, slug string) (Category, error) {
 	var c Category
 	err := r.pool.QueryRow(ctx,
@@ -46,9 +44,6 @@ func (r *Repo) ListCategories(ctx context.Context, orgID string) ([]Category, er
 	return out, rows.Err()
 }
 
-// ─── Questions ───────────────────────────────────────────────────────────────
-
-// CreateQuestion inserts the question and its first version in one transaction.
 func (r *Repo) CreateQuestion(ctx context.Context, q Question, content json.RawMessage) (Question, error) {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		row := tx.QueryRow(ctx,
@@ -77,8 +72,6 @@ func (r *Repo) CreateQuestion(ctx context.Context, q Question, content json.RawM
 	return q, nil
 }
 
-// UpdateQuestion writes metadata and, when content is non-nil, appends a new
-// version and bumps current_version atomically.
 func (r *Repo) UpdateQuestion(ctx context.Context, orgID string, q Question, content json.RawMessage) (Question, error) {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		var nextVersion int
@@ -120,7 +113,6 @@ func (r *Repo) UpdateQuestion(ctx context.Context, orgID string, q Question, con
 	return q, nil
 }
 
-// GetQuestion returns the question with its current version content.
 func (r *Repo) GetQuestion(ctx context.Context, orgID, id string) (Question, error) {
 	var q Question
 	var content []byte
@@ -146,7 +138,6 @@ func (r *Repo) GetQuestion(ctx context.Context, orgID, id string) (Question, err
 	return q, nil
 }
 
-// QuestionFilter narrows a question-bank listing.
 type QuestionFilter struct {
 	Type       string
 	CategoryID string
@@ -156,13 +147,10 @@ type QuestionFilter struct {
 	Status     string
 	Limit      int
 	Offset     int
-	// ExcludeAssessmentID, when set, drops questions already pinned to that
-	// assessment — lets the "add from bank" list exclude attached questions
-	// in the same query instead of the caller diffing two lists client-side.
+
 	ExcludeAssessmentID string
 }
 
-// ListQuestions returns metadata rows (no content) matching the filter.
 func (r *Repo) ListQuestions(ctx context.Context, orgID string, f QuestionFilter) ([]Question, int, error) {
 	conds := []string{"org_id = $1"}
 	args := []any{orgID}
@@ -233,9 +221,6 @@ func (r *Repo) ListQuestions(ctx context.Context, orgID string, f QuestionFilter
 	return out, total, rows.Err()
 }
 
-// ListQuestionTags returns every distinct tag used by the org's active
-// question bank, for populating tag-filter dropdowns dynamically — tags are
-// free-form per question, not a fixed enum, so there is no static option list.
 func (r *Repo) ListQuestionTags(ctx context.Context, orgID string) ([]string, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT DISTINCT tag FROM questions, unnest(tags) AS tag
@@ -257,9 +242,6 @@ func (r *Repo) ListQuestionTags(ctx context.Context, orgID string) ([]string, er
 	return out, rows.Err()
 }
 
-// ListQuestionUsage returns one row per (question, assessment) pin across the
-// org, so callers can group the question bank by the test — and, transitively,
-// the course — each question actually belongs to.
 func (r *Repo) ListQuestionUsage(ctx context.Context, orgID string) ([]QuestionUsage, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT aq.question_id, a.id, a.title, course.course_id, course.title
@@ -284,7 +266,6 @@ func (r *Repo) ListQuestionUsage(ctx context.Context, orgID string) ([]QuestionU
 	return out, rows.Err()
 }
 
-// ArchiveQuestion soft-deletes by flipping status to archived.
 func (r *Repo) ArchiveQuestion(ctx context.Context, orgID, id string) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE questions SET status = 'archived', updated_at = now()

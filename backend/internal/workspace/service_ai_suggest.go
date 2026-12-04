@@ -13,32 +13,13 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// service_ai_suggest.go — Phase 5 (contract-phase5.md 5c): the six new AI
-// suggestion methods plus the weekly-summary job. Every method (SuggestAssignees
-// excepted, D20) follows service_requirement.go's RequirementGaps convention
-// exactly: cache-before-call in workspace_ai_cache, delimited untrusted
-// inputs, JSON mode, and a per-project AIPerProjectDay cap. Results are
-// suggest-only prose/data — nothing here writes a work item, assignee, or
-// spec change on its own.
-
-// jobWorkspaceAIWeeklySummaryProject must stay in sync with
-// handlers.HandlerWorkspaceAIWeeklySummaryProject (internal/jobs/handlers/
-// constants.go) — a plain string literal for the same reason
-// jobWorkspaceGitlabSync is (service_gitlab.go): internal/jobs/handlers
-// imports this package, so this package can't import handlers back.
 const jobWorkspaceAIWeeklySummaryProject = "workspace.ai_weekly_summary_project"
 
-// isoWeek formats t as the AI cache/idempotency key convention this file
-// uses for weekly data: "2026-W39".
 func isoWeek(t time.Time) string {
 	y, w := t.ISOWeek()
 	return fmt.Sprintf("%04d-W%02d", y, w)
 }
 
-// suggestItems runs the shared cache/rate-limit/complete/parse pipeline every
-// "type": "epic"|"feature"|"task" suggestion endpoint uses (SuggestEpics,
-// SuggestTaskBreakdown) — RequirementGaps' own convention, factored out since
-// only the prompt/cache-key differ between the two callers.
 func (s *Service) suggestItems(ctx context.Context, pc *ProjectCtx, kind, cacheKey, systemPrompt, userPrompt, auditAction string) (*ItemSuggestions, error) {
 	var cached ItemSuggestions
 	if found, err := s.repo.GetAICache(ctx, s.pool, pc.ProjectID, kind, cacheKey, &cached); err != nil {
@@ -77,9 +58,6 @@ func (s *Service) suggestItems(ctx context.Context, pc *ProjectCtx, kind, cacheK
 	return &result, nil
 }
 
-// SuggestEpics is POST …/ai/epics (manager+, StatusesPlanning): once the
-// brief is agreed, a first pass at epic/feature breakdown from the
-// requirement text and its answered questions.
 func (s *Service) SuggestEpics(ctx context.Context, pc *ProjectCtx) (*ItemSuggestions, error) {
 	if !RoleAtLeast(pc.Role, RoleManager) {
 		return nil, ErrForbidden
@@ -122,9 +100,6 @@ func (s *Service) SuggestEpics(ctx context.Context, pc *ProjectCtx) (*ItemSugges
 	return s.suggestItems(ctx, pc, "epic_suggestions", cacheKey, ai.WorkspaceEpicSuggestSystemPrompt, b.String(), "workspace_ai.epics_suggested")
 }
 
-// SuggestTaskBreakdown is POST …/items/{itemID}/ai/breakdown (route min
-// member; service: manager+ or the feature's own track lead), only once the
-// feature's spec doc is approved.
 func (s *Service) SuggestTaskBreakdown(ctx context.Context, pc *ProjectCtx, featureID string) (*ItemSuggestions, error) {
 	feature, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, featureID)
 	if err != nil {
@@ -161,10 +136,6 @@ func (s *Service) SuggestTaskBreakdown(ctx context.Context, pc *ProjectCtx, feat
 	return s.suggestItems(ctx, pc, "task_breakdown", cacheKey, ai.WorkspaceTaskBreakdownSystemPrompt, b.String(), "workspace_ai.breakdown_suggested")
 }
 
-// SuggestAssignees is POST …/items/{itemID}/ai/assignees (route min member;
-// service: manager+ or the item's track lead). Deliberately not cached
-// (D20): live WIP changes constantly, and this is per-user rate limited
-// instead (AssigneeSuggestPerMinute), never per-project.
 func (s *Service) SuggestAssignees(ctx context.Context, pc *ProjectCtx, itemID string) ([]AssigneeSuggestion, error) {
 	item, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, itemID)
 	if err != nil {
@@ -252,9 +223,6 @@ func (s *Service) SuggestAssignees(ctx context.Context, pc *ProjectCtx, itemID s
 	return out, nil
 }
 
-// ExplainLate is POST …/items/{itemID}/ai/why-late (manager+, no status
-// gate): a plain-language explanation of why a feature is running late, from
-// its own event history — cached per calendar day.
 func (s *Service) ExplainLate(ctx context.Context, pc *ProjectCtx, featureID string) (*LateExplanation, error) {
 	if !RoleAtLeast(pc.Role, RoleManager) {
 		return nil, ErrForbidden
@@ -331,9 +299,6 @@ func optionalReason(reason string) string {
 	return " (" + reason + ")"
 }
 
-// ChangeImpact is POST …/items/{itemID}/ai/change-impact (manager+,
-// StatusesDiscuss): which linked/related items are likely affected by a
-// change to this feature's spec.
 func (s *Service) ChangeImpact(ctx context.Context, pc *ProjectCtx, featureID string) (*ChangeImpact, error) {
 	if !RoleAtLeast(pc.Role, RoleManager) {
 		return nil, ErrForbidden
@@ -407,8 +372,6 @@ func (s *Service) ChangeImpact(ctx context.Context, pc *ProjectCtx, featureID st
 	return &result, nil
 }
 
-// WeeklySummary is POST …/ai/weekly-summary?regenerate= (manager+, no status
-// gate): cached per ISO week, regeneration capped at SummaryRegenPerDay/day.
 func (s *Service) WeeklySummary(ctx context.Context, pc *ProjectCtx, regenerate bool) (*WeeklySummary, error) {
 	if !RoleAtLeast(pc.Role, RoleManager) {
 		return nil, ErrForbidden
@@ -429,10 +392,6 @@ func (s *Service) WeeklySummary(ctx context.Context, pc *ProjectCtx, regenerate 
 	return s.computeWeeklySummary(ctx, pc.ProjectID, pc.OrgID, &actor, week, regenerate)
 }
 
-// computeWeeklySummary is the one real AI call WeeklySummary and the
-// per-project cron job (ComputeWeeklySummaryForJob) both make.
-// forceOverwrite is only ever true for an explicit manager regenerate — the
-// scheduled job always leaves an already-cached week alone.
 func (s *Service) computeWeeklySummary(ctx context.Context, projectID, orgID string, actorID *string, week string, forceOverwrite bool) (*WeeklySummary, error) {
 	if s.ai == nil || !s.ai.Available() {
 		return nil, fmt.Errorf("%w: AI is not configured", ErrInvalidState)
@@ -517,9 +476,6 @@ func (s *Service) computeWeeklySummary(ctx context.Context, projectID, orgID str
 	return &parsed, nil
 }
 
-// ComputeWeeklySummaryForJob is the workspace.ai_weekly_summary_project job
-// body: skip silently if this project's week is already cached (a manager
-// may have already regenerated it), otherwise spend the one AI call.
 func (s *Service) ComputeWeeklySummaryForJob(ctx context.Context, projectID string) error {
 	orgID, err := s.repo.GetProjectOrgID(ctx, s.pool, projectID)
 	if err != nil {
@@ -536,11 +492,6 @@ func (s *Service) ComputeWeeklySummaryForJob(ctx context.Context, projectID stri
 	return err
 }
 
-// RunWeeklySummaries is the workspace.ai_weekly_summary Monday-06:00 cron
-// job's own body: fan out one workspace.ai_weekly_summary_project job per
-// active project, idempotency-keyed on project+ISO week so a redelivered or
-// re-run cron tick never double-enqueues the same project's same week (the
-// same fan-out shape digest.nightly/digest.user use).
 func (s *Service) RunWeeklySummaries(ctx context.Context) (int, error) {
 	projectIDs, err := s.repo.ListActiveProjectIDs(ctx)
 	if err != nil {

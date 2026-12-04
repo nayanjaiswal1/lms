@@ -8,8 +8,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 type Handler struct {
@@ -36,8 +36,6 @@ func optionalQueryParam(r *http.Request, key string) *string {
 	}
 	return &v
 }
-
-// ─── Posts ────────────────────────────────────────────────────────────────────
 
 func (h *Handler) ListPosts(w http.ResponseWriter, r *http.Request) {
 	if _, ok := auth.RequireClaims(w, r); !ok {
@@ -91,8 +89,6 @@ func (h *Handler) GetPost(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, detail)
 }
 
-// ─── Entries ──────────────────────────────────────────────────────────────────
-
 func (h *Handler) CreateEntry(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -109,8 +105,6 @@ func (h *Handler) CreateEntry(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusCreated, e)
 }
-
-// ─── Qna ──────────────────────────────────────────────────────────────────────
 
 func (h *Handler) CreateStandaloneQna(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -155,7 +149,7 @@ func (h *Handler) UpdateQna(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	// Cross-org content: only platform super_admins may moderate others' posts.
+
 	moderator := middleware.IsPlatformSuperAdmin(r.Context(), h.pool, claims.UserID)
 	q, err := h.service.UpdateQna(r.Context(), claims.UserID, moderator, chi.URLParam(r, "id"), req)
 	if err != nil {
@@ -170,7 +164,7 @@ func (h *Handler) DeleteQna(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// Cross-org content: only platform super_admins may moderate others' posts.
+
 	moderator := middleware.IsPlatformSuperAdmin(r.Context(), h.pool, claims.UserID)
 	if err := h.service.DeleteQna(r.Context(), claims.UserID, moderator, chi.URLParam(r, "id")); err != nil {
 		writeDomainError(w, err)
@@ -178,8 +172,6 @@ func (h *Handler) DeleteQna(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
-
-// ─── Comments ─────────────────────────────────────────────────────────────────
 
 func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -220,7 +212,7 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// Cross-org content: only platform super_admins may moderate others' posts.
+
 	moderator := middleware.IsPlatformSuperAdmin(r.Context(), h.pool, claims.UserID)
 	if err := h.service.DeleteComment(r.Context(), claims.UserID, moderator, chi.URLParam(r, "id")); err != nil {
 		writeDomainError(w, err)
@@ -228,8 +220,6 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
-
-// ─── Votes ────────────────────────────────────────────────────────────────────
 
 func (h *Handler) Vote(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -246,8 +236,6 @@ func (h *Handler) Vote(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
-
-// ─── FAQ ──────────────────────────────────────────────────────────────────────
 
 func (h *Handler) GetFaq(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)

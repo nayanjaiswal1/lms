@@ -13,7 +13,6 @@ interface EditBlockPageProps {
   params: Promise<{ blockId: string }>;
 }
 
-/** Saving appends a new immutable version; recipes keep their pinned one until the author takes the update. */
 export default async function EditBlockPage({ params }: EditBlockPageProps) {
   await requireLabAuthor();
   await requireBlockManager();

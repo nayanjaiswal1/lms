@@ -16,7 +16,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// Record adds the counts and trims the user's rows to the most recent keepPerUser, in one transaction.
 func (r *Repo) Record(ctx context.Context, userID string, visits []Visit) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -76,7 +75,6 @@ func (r *Repo) paths(ctx context.Context, userID, orderBy string) ([]string, err
 	return out, nil
 }
 
-// Lists returns the user's pages by last visit and by visit count (constant ORDER BY clauses, never user input).
 func (r *Repo) Lists(ctx context.Context, userID string) (Lists, error) {
 	recent, err := r.paths(ctx, userID, "last_visited_at DESC")
 	if err != nil {

@@ -14,9 +14,9 @@ import (
 
 func TestRenderRecap(t *testing.T) {
 	loc := time.FixedZone("IST", 5*3600+1800)
-	now := time.Date(2026, 3, 10, 21, 0, 0, 0, loc) // Tuesday
+	now := time.Date(2026, 3, 10, 21, 0, 0, 0, loc)
 	today := time.Date(2026, 3, 10, 9, 0, 0, 0, loc)
-	tomorrow := time.Date(2026, 3, 11, 0, 0, 0, 0, loc) // Wednesday
+	tomorrow := time.Date(2026, 3, 11, 0, 0, 0, 0, loc)
 	revisionAt := now
 
 	card := func(front, back, source string, created time.Time) srs.Card {

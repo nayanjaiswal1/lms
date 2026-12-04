@@ -1,4 +1,3 @@
-/** Remaining test time as m:ss, or h:mm:ss once an hour or more is left. */
 export function formatCountdown(total: number): string {
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);

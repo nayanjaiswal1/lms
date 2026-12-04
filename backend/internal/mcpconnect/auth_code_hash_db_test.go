@@ -10,8 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestAuthCodeStoredHashed: the code is only ever at rest as a hash, yet
-// round-trips through ConsumeAuthCode by its raw value, once.
 func TestAuthCodeStoredHashed(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

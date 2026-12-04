@@ -21,17 +21,10 @@ interface Menu {
   sections: NavGroup[];
 }
 
-// The Learn hub entry's label in the nav (the menu inherits it).
 const ALL_LEARN_LABEL = ALL_NAV_ITEMS.learn_hub.label;
 
-// Reachable from the sidebar and the page finder; kept off the strip to leave room for the finder.
 const OFF_STRIP = new Set<string>([ROUTES.GROUPS, ROUTES.USERS, ROUTES.TEACH]);
 
-/**
- * Brand, dropdown menus and flat links for the "navigation in the top bar" layout. Everything the sidebar lists is
- * reachable here: the Learn and Instructor hubs open into their sections, other labelled groups become menus,
- * single items stay links. Dashboard is the brand mark.
- */
 export function TopNavStrip({ user, children }: { user: AuthUser | null; children?: ReactNode }) {
   const pathname = usePathname();
   const mainGroups = withPlatformGroups(useVisibleNavGroups(), user);
@@ -43,7 +36,6 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
 
   const menus: Menu[] = [];
   const links: Item[] = [];
-  // Everyday pages (Calendar, Tickets, Mentors) go in the Learn menu's last section.
   const everyday: Item[] = [];
   for (const group of mainGroups) {
     const rest: Item[] = [];
@@ -61,13 +53,11 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
   }
   const learn = menus.find((m) => m.label === ALL_LEARN_LABEL);
   if (learn) {
-    // Paths and others can sit in both the hub and the main groups; list each page once.
     const listed = new Set(menuItems(learn).map((i) => i.href));
     const more = everyday.filter((i) => !listed.has(i.href));
     if (more.length > 0) learn.sections.push({ label: "More", items: more });
   } else links.unshift(...everyday);
 
-  // The brand mark goes to the saved landing page, so Dashboard needs its own entry unless that is the landing page.
   if (user && homeHref(user.default_landing_page) !== ROUTES.DASHBOARD) {
     const dashboard = ALL_NAV_ITEMS.dashboard;
     if (learn) learn.sections.unshift({ label: "Overview", items: [dashboard] });
@@ -76,7 +66,6 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
 
   return (
     <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
-      {/* Equal side columns keep the finder in the bar's true centre. */}
       <div className="flex min-w-0 items-center gap-4">
       <Link className="shrink-0" href={homeHref(user?.default_landing_page)}>
         <BrandMark showName />

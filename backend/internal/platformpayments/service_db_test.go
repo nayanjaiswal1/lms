@@ -10,10 +10,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/platformaudit/auditassert"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 type fakeRefunder struct {
@@ -22,7 +22,6 @@ type fakeRefunder struct {
 	err   error
 }
 
-// Refund stands in for the org-level services: it moves the purchase to refunded like they do.
 func (f *fakeRefunder) Refund(ctx context.Context, orgID, purchaseID string) error {
 	f.calls++
 	if f.err != nil {
@@ -68,7 +67,6 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-// purchase inserts a pack-less, course-less purchase (both are nullable).
 func (f *fixture) purchase(t *testing.T, ref, status string, cents int, purchasedAt time.Time, refundedAt *time.Time) string {
 	t.Helper()
 	var id string
@@ -81,7 +79,6 @@ func (f *fixture) purchase(t *testing.T, ref, status string, cents int, purchase
 	return id
 }
 
-// Search finds a purchase by email, purchase id, provider order id or payment id, and nothing else.
 func TestListPurchasesSearch(t *testing.T) {
 	f := newFixture(t)
 	id := f.purchase(t, "order_1", "completed", 49900, time.Now(), nil)
@@ -105,7 +102,6 @@ func TestListPurchasesSearch(t *testing.T) {
 	}
 }
 
-// A refund calls the gateway once, audits intent and outcome, and a repeat is a no-op.
 func TestRefund(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -132,7 +128,6 @@ func TestRefund(t *testing.T) {
 		t.Errorf("unknown: err=%v, want ErrNotFound", err)
 	}
 
-	// A gateway failure leaves the purchase refundable and is reported, not swallowed.
 	f.courses.err = fmt.Errorf("gateway down")
 	retry := f.purchase(t, "order_g", "completed", 100, time.Now(), nil)
 	if _, err := f.svc.Refund(ctx, f.actor, retry, ""); err == nil {
@@ -140,8 +135,6 @@ func TestRefund(t *testing.T) {
 	}
 }
 
-// Sales count on the day they completed, refunds on the day they were refunded;
-// net is gross minus refunds, in paise.
 func TestRevenue(t *testing.T) {
 	f := newFixture(t)
 	day := func(d int) time.Time {
@@ -158,7 +151,7 @@ func TestRevenue(t *testing.T) {
 	if err != nil || len(points) != 2 {
 		t.Fatalf("points = %+v err=%v, want 2 buckets", points, err)
 	}
-	// Newest first: the refund day, then the sale day.
+
 	if p := points[0]; p.GrossCents != 0 || p.RefundCents != 30000 || p.NetCents != -30000 || p.RefundsCount != 1 {
 		t.Errorf("refund day = %+v", p)
 	}
@@ -167,7 +160,6 @@ func TestRevenue(t *testing.T) {
 	}
 }
 
-// Failed and duplicated events are listed; an event applied cleanly once is not.
 func TestListEvents(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()

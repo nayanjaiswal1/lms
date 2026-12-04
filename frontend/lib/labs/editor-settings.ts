@@ -1,10 +1,4 @@
-// VS Code-style user preferences for the lab IDE (editor + terminal),
-// persisted in localStorage. A plain module-level store (not React state) so
-// the imperative xterm hook can read/subscribe to it the same way React
-// components do via useEditorSettings.
-
 export interface EditorSettings {
-  /** Applied to both Monaco and the terminal, like VS Code's editor.fontSize default flowing into terminal. */
   fontSize: number
   tabSize: number
   wordWrap: boolean
@@ -46,7 +40,6 @@ export function updateEditorSettings(patch: Partial<EditorSettings>): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current))
   } catch {
-    // Storage full/blocked — settings still apply for this session.
   }
   for (const listener of listeners) listener()
 }

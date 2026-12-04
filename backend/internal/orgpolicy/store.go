@@ -18,17 +18,14 @@ const (
 	startPrefix  = "orgpol:start:"
 	seenPrefix   = "orgpol:seen:"
 
-	// policyTTL bounds how stale another replica's cached policy can be if the
-	// invalidation on save is lost.
 	policyTTL = 30 * time.Second
-	// seenGranularity is how often a session's last-activity stamp is rewritten.
+
 	seenGranularity = 30 * time.Second
-	// seenTTL outlives the longest idle timeout, after which the stamp is moot.
+
 	seenTTL  = time.Duration(MaxSessionIdle) * time.Minute
 	startTTL = 24 * time.Hour
 )
 
-// Store loads, caches and saves org policies, and tracks session activity.
 type Store struct {
 	pool *pgxpool.Pool
 	rdb  *redis.Client
@@ -36,7 +33,6 @@ type Store struct {
 
 func NewStore(pool *pgxpool.Pool, rdb *redis.Client) *Store { return &Store{pool: pool, rdb: rdb} }
 
-// DB is the query surface shared by the pool and a transaction.
 type DB interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
@@ -68,8 +64,6 @@ func intPtr(v *int32) *int {
 	return &i
 }
 
-// LoadFrom reads the policy straight from the database; an org with no
-// org_auth_config row has no policy.
 func LoadFrom(ctx context.Context, db DB, orgID string) (Policy, error) {
 	p, err := scanPolicy(db.QueryRow(ctx, selectPolicy, orgID))
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -81,8 +75,6 @@ func LoadFrom(ctx context.Context, db DB, orgID string) (Policy, error) {
 	return p, nil
 }
 
-// Get returns the org's policy through a short Redis cache — it is read on
-// every authenticated request. A cache failure falls back to the database.
 func (s *Store) Get(ctx context.Context, orgID string) (Policy, error) {
 	if raw, err := s.rdb.Get(ctx, policyPrefix+orgID).Bytes(); err == nil {
 		var p Policy
@@ -100,7 +92,6 @@ func (s *Store) Get(ctx context.Context, orgID string) (Policy, error) {
 	return p, nil
 }
 
-// Invalidate drops the cached policy; call it after a save commits.
 func (s *Store) Invalidate(ctx context.Context, orgID string) {
 	if s == nil || s.rdb == nil {
 		return
@@ -108,9 +99,6 @@ func (s *Store) Invalidate(ctx context.Context, orgID string) {
 	_ = s.rdb.Del(context.WithoutCancel(ctx), policyPrefix+orgID).Err()
 }
 
-// Save writes the policy in the caller's transaction. mfa_required_since is
-// stamped when the requirement is newly switched on and cleared when it is
-// switched off, so changing only the grace period does not restart the clock.
 func Save(ctx context.Context, tx pgx.Tx, orgID string, p Policy) error {
 	if p.IPAllowlist == nil {
 		p.IPAllowlist = []string{}
@@ -136,9 +124,6 @@ func Save(ctx context.Context, tx pgx.Tx, orgID string, p Policy) error {
 	return nil
 }
 
-// SessionTimes returns when the session family began and when it was last seen
-// (zero if not tracked yet), and stamps it as seen now. The start is immutable,
-// so it is cached; the stamp is rewritten at most every seenGranularity.
 func (s *Store) SessionTimes(ctx context.Context, familyID string, now time.Time) (started, lastSeen time.Time, err error) {
 	if v, e := s.rdb.Get(ctx, startPrefix+familyID).Int64(); e == nil {
 		started = time.Unix(v, 0)
@@ -149,14 +134,13 @@ func (s *Store) SessionTimes(ctx context.Context, familyID string, now time.Time
 		).Scan(&first); err != nil {
 			return time.Time{}, time.Time{}, fmt.Errorf("orgpolicy: session start: %w", err)
 		}
-		if first == nil { // no rows: nothing to measure a lifetime from
+		if first == nil {
 			return now, time.Time{}, nil
 		}
 		started = *first
 		_ = s.rdb.Set(ctx, startPrefix+familyID, started.Unix(), startTTL).Err()
 	}
-	// A Redis failure leaves lastSeen zero: the idle check is skipped rather
-	// than signing everyone out of an org during a cache outage.
+
 	if v, e := s.rdb.Get(ctx, seenPrefix+familyID).Int64(); e == nil {
 		lastSeen = time.Unix(v, 0)
 	}
@@ -166,7 +150,6 @@ func (s *Store) SessionTimes(ctx context.Context, familyID string, now time.Time
 	return started, lastSeen, nil
 }
 
-// HasMFA reports whether the user has MFA enabled.
 func HasMFA(ctx context.Context, db DB, userID string) (bool, error) {
 	var on bool
 	if err := db.QueryRow(ctx,
@@ -177,19 +160,14 @@ func HasMFA(ctx context.Context, db DB, userID string) (bool, error) {
 	return on, nil
 }
 
-// Messages for each violation code.
 var messages = map[string]string{
 	CodeIPBlocked:      "Your organization only allows sign-in from approved networks.",
 	CodeMFARequired:    "Your organization requires two-factor authentication. Set it up to continue.",
 	CodeSessionExpired: "Your session has ended under your organization's security policy. Please sign in again.",
 }
 
-// Message is the user-facing text for a violation code.
 func Message(code string) string { return messages[code] }
 
-// CheckAccess applies the IP allowlist and the MFA requirement of orgID to a
-// user arriving from ip. It returns "" when access is allowed, else a violation
-// code. Session lifetime is separate (CheckSession): it needs a live session.
 func (s *Store) CheckAccess(ctx context.Context, orgID, userID, ip string, now time.Time) (string, error) {
 	p, err := s.Get(ctx, orgID)
 	if err != nil {
@@ -198,7 +176,6 @@ func (s *Store) CheckAccess(ctx context.Context, orgID, userID, ip string, now t
 	return CheckAccess(ctx, s.pool, p, userID, ip, now)
 }
 
-// CheckAccess is the pure-policy form used when the policy is already loaded.
 func CheckAccess(ctx context.Context, db DB, p Policy, userID, ip string, now time.Time) (string, error) {
 	if !p.IPAllowed(ip) {
 		return CodeIPBlocked, nil

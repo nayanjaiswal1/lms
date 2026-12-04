@@ -3,8 +3,6 @@ import type { ProgressUpdate } from "@/lib/paths/progress-ops";
 import type { PathItem } from "@/lib/server/paths";
 import type { CourseModule, CourseSection, ModuleProgress } from "@/lib/server/courses";
 
-// Mirrors backend/internal/courses (clientCompletableModuleTypes): lab and assessment modules complete only through a
-// server-checked pass, so the overview never offers a tick for them.
 const TICKABLE_TYPES: ReadonlySet<string> = new Set(["video", "pdf", "notes", "system_design"]);
 
 export const NOT_TICKABLE_REASON: Record<string, string> = {
@@ -16,20 +14,15 @@ export const NOT_TICKABLE_REASON: Record<string, string> = {
   locked: "Finish the earlier lessons to unlock this one",
 };
 
-/** What a row needs beyond the shared item shape. */
 export interface TrackerModule {
   id: string;
   type: string;
-  /** A lab is attached to this module. */
   hasLab: boolean;
-  /** Practice problems inside a coding lesson; 0 elsewhere. */
   problemCount: number;
   tickable: boolean;
-  /** Why the row has no tick, when it has none. */
   reason: string | null;
 }
 
-/** Why a learner cannot tick this module from the overview; null when they can. */
 export function notTickableReason(m: CourseModule): string | null {
   if (m.type === "lab") return NOT_TICKABLE_REASON.lab;
   if (m.type === "assessment") return NOT_TICKABLE_REASON.assessment;
@@ -39,7 +32,6 @@ export function notTickableReason(m: CourseModule): string | null {
   return null;
 }
 
-/** Same rule as the backend's lockTree: after the first unfinished required module, everything is locked. */
 export function lockedIds(sections: CourseSection[], doneIds: ReadonlySet<string>, enforceSequential: boolean): Set<string> {
   const locked = new Set<string>();
   if (!enforceSequential) return locked;
@@ -51,7 +43,6 @@ export function lockedIds(sections: CourseSection[], doneIds: ReadonlySet<string
   return locked;
 }
 
-/** Section titles can repeat across a group; the accordion keys on the title, so repeats get a number. */
 function uniqueTitles(sections: CourseSection[]): string[] {
   const seen = new Map<string, number>();
   return sections.map((s) => {
@@ -61,10 +52,6 @@ function uniqueTitles(sections: CourseSection[]): string[] {
   });
 }
 
-/**
- * The course's modules as the items the paths page lists: the module id is the key, the section is the category,
- * and completed modules are "done". Everything the paths page tracks beyond that stays at its empty value.
- */
 export function toTrackerItems(courseId: string, sections: CourseSection[], progress: ModuleProgress[]): PathItem[] {
   const done = new Set(progress.filter((p) => p.status === "completed").map((p) => p.module_id));
   const completedAt = new Map(progress.map((p) => [p.module_id, p.completed_at]));
@@ -95,7 +82,6 @@ export function toTrackerItems(courseId: string, sections: CourseSection[], prog
   );
 }
 
-/** Per-module extras the row needs, by module id. */
 export function trackerModules(sections: CourseSection[]): Map<string, TrackerModule> {
   const out = new Map<string, TrackerModule>();
   for (const m of sections.flatMap((s) => s.modules)) {
@@ -105,7 +91,6 @@ export function trackerModules(sections: CourseSection[]): Map<string, TrackerMo
   return out;
 }
 
-/** The sections that still have rows after filtering, in course order; a "group_title" heading sits on the first of each run. */
 export function sectionGroups(sections: CourseSection[], visible: PathItem[]): ItemGroup[] {
   const titles = uniqueTitles(sections);
   const groups: ItemGroup[] = [];
@@ -120,7 +105,6 @@ export function sectionGroups(sections: CourseSection[], visible: PathItem[]): I
   return groups;
 }
 
-/** The first module the learner can open that is not done yet. */
 export function nextUp(sections: CourseSection[], doneIds: ReadonlySet<string>, locked: ReadonlySet<string>): CourseModule | null {
   return sections.flatMap((s) => s.modules).find((m) => !doneIds.has(m.id) && !locked.has(m.id)) ?? null;
 }
@@ -129,7 +113,6 @@ export function minutesLeft(sections: CourseSection[], doneIds: ReadonlySet<stri
   return sections.flatMap((s) => s.modules).reduce((sum, m) => (doneIds.has(m.id) ? sum : sum + (m.estimated_minutes ?? 0)), 0);
 }
 
-/** "1h 20m", "45m"; "Self-paced" when there is no time to show. */
 export function formatMinutes(totalMinutes: number): string {
   if (totalMinutes <= 0) return "Self-paced";
   const hours = Math.floor(totalMinutes / 60);
@@ -138,10 +121,6 @@ export function formatMinutes(totalMinutes: number): string {
   return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
 }
 
-/**
- * What the server now holds for a module just saved, in the shape the save queue keeps on screen until the refreshed
- * page arrives. Only the progress fields are read from it.
- */
 export function answeredItem(courseId: string, moduleId: string, completed: boolean): PathItem {
   return {
     id: moduleId,
@@ -170,7 +149,6 @@ export interface ModuleChange {
   completed: boolean;
 }
 
-/** One change per module: the last tick or untick it got, in the order the modules were first touched. */
 export function lastChanges(updates: ProgressUpdate[]): ModuleChange[] {
   const out = new Map<string, boolean>();
   for (const { topic_tag, ops } of updates) {

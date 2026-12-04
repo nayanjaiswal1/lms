@@ -27,12 +27,6 @@ interface ActionItemDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** "Convert to ticket" for a meeting action item — mirrors create-item-dialog's
- * duplicate-check UX, but the check runs server-side on submit (ListSimilarItems,
- * contract-phase3.md's ConvertActionItem) instead of a debounced live search,
- * since there's no title field to watch until the manager starts typing one
- * anyway. A first submit with hits and Force=false creates nothing (item.id
- * is empty) — "Create anyway" resubmits the same input with force:true. */
 export function ActionItemDialog({ workspaceId, meeting, open, onOpenChange }: ActionItemDialogProps) {
   const router = useRouter();
   const [title, setTitle] = useState("");

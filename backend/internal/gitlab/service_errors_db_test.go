@@ -10,8 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// A DB failure inside DeleteAssignment must surface as a wrapped error, never
-// be misreported as ErrNotFound/ErrConflict.
 func TestDeleteAssignment_DBFailureIsWrappedNotSentinel(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx, cancel := context.WithCancel(context.Background())
@@ -29,7 +27,6 @@ func TestDeleteAssignment_DBFailureIsWrappedNotSentinel(t *testing.T) {
 	}
 }
 
-// markTeamProvisionFailed must persist the failed status and cause.
 func TestMarkTeamProvisionFailed_PersistsStatus(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -66,9 +63,6 @@ func TestMarkTeamProvisionFailed_PersistsStatus(t *testing.T) {
 	}
 }
 
-// The "check exists" Scan inside DeleteAssignment runs only when the DELETE
-// affects zero rows. Cancelling the context as the second connection is
-// acquired lets the DELETE succeed and fails exactly the Scan step.
 func TestDeleteAssignment_ScanFailureIsWrappedNotSentinel(t *testing.T) {
 	base := testdb.New(t)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -104,7 +98,6 @@ func TestDeleteAssignment_ScanFailureIsWrappedNotSentinel(t *testing.T) {
 	}
 }
 
-// recordMemberSyncResult must persist a failed roster sync status and cause.
 func TestRecordMemberSyncResult_PersistsFailure(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

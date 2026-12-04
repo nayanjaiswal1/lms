@@ -22,8 +22,6 @@ interface MentorDashboardProps {
   perms: readonly string[];
 }
 
-// Action-first mentor home: today's briefing, then the queues in urgency order on the left
-// (reply, sessions, students, grading) and group health on the right. Totals live on /groups.
 export function MentorDashboard({ firstName, userId, perms }: MentorDashboardProps) {
   const can = (code: string) => perms.includes(code);
   const canResults = can(PERMISSIONS.ASSESSMENTS.VIEW_RESULTS);

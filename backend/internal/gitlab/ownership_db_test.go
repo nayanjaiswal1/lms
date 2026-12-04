@@ -7,12 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// TestUpsertCommitFilesAndListFileOwnership exercises the pgx.Batch insert
-// (UpsertCommitFiles) and the DISTINCT ON aggregation (ListFileOwnership)
-// against a real database — neither can be checked with pure-Go tests: the
-// batch insert's per-statement error handling and the DISTINCT ON query's
-// tie-break-by-count behavior both depend on Postgres actually running the
-// SQL.
 func TestUpsertCommitFilesAndListFileOwnership(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -37,9 +31,6 @@ func TestUpsertCommitFilesAndListFileOwnership(t *testing.T) {
 	authorMain := seedTeamTestUser(t, pool)
 	authorMinor := seedTeamTestUser(t, pool)
 
-	// authorMain touches main.go 3 times (across 3 commits) and shared.go once;
-	// authorMinor touches main.go once and shared.go twice. Expected top
-	// owner: authorMain for main.go (3 > 1), authorMinor for shared.go (2 > 1).
 	seedCommitFile := func(sha, path, author string) {
 		if err := repo.UpsertCommitFiles(ctx, orgID, team.ID, sha, nil, &author, nil, []string{path}, nil, nil); err != nil {
 			t.Fatalf("upsert commit files (sha=%s path=%s): %v", sha, path, err)
@@ -53,9 +44,6 @@ func TestUpsertCommitFilesAndListFileOwnership(t *testing.T) {
 	seedCommitFile("sha6", "shared.go", authorMinor)
 	seedCommitFile("sha7", "shared.go", authorMinor)
 
-	// Redelivery of an already-seen (sha, file_path) pair must be a silent
-	// no-op (ON CONFLICT DO NOTHING), not a duplicate row that would skew
-	// the aggregation.
 	seedCommitFile("sha1", "main.go", authorMain)
 
 	owners, err := repo.ListFileOwnership(ctx, team.ID)
@@ -93,7 +81,6 @@ func TestUpsertCommitFilesAndListFileOwnership(t *testing.T) {
 		t.Errorf("expected shared.go change_count=2, got %d", sharedOwner.ChangeCount)
 	}
 
-	// A "removed" file must never count toward ownership.
 	if err := repo.UpsertCommitFiles(ctx, orgID, team.ID, "sha8", nil, &authorMinor, nil, nil, nil, []string{"gone.go"}); err != nil {
 		t.Fatalf("upsert removed file: %v", err)
 	}

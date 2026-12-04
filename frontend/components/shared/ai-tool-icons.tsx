@@ -1,8 +1,5 @@
 import type { SVGProps } from "react";
 
-// Brand marks of the AI tools the setup prompt works with (paths from the
-// MIT-licensed @lobehub/icons-static-svg set). Monochrome marks use
-// currentColor so they follow the theme; Claude keeps its brand color.
 type IconProps = SVGProps<SVGSVGElement>;
 
 export function ClaudeIcon(props: IconProps) {

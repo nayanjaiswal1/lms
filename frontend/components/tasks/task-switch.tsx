@@ -1,14 +1,5 @@
 "use client";
 
-// The only nav surface for switching between What Now?'s two views — the
-// sidebar links to /now alone; this icon is how a user reaches /plan and
-// back. Also carries the Focus Wall and Habits shortcuts, since neither has
-// a sidebar entry of its own. Absolutely positioned inside each page's own
-// `relative` wrapper (not `fixed` to the viewport) — a transformed ancestor
-// anywhere in the app shell would silently rebase a `fixed` element's
-// containing block, which is exactly what broke click targeting on /now
-// during manual testing.
-
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarClock, Compass, Repeat, StickyNote, type LucideIcon } from "lucide-react";

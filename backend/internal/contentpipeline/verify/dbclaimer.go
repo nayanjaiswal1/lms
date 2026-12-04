@@ -11,28 +11,19 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// MaxPendingPerTenant bounds one tenant's queued + running jobs.
 const MaxPendingPerTenant = 2
 
 const maxJobErrorBytes = 500
 
 var (
-	// ErrBacklog means the tenant already has MaxPendingPerTenant live jobs.
 	ErrBacklog = errors.New("verify: tenant verification backlog is full")
-	// ErrDuplicate means the release already has a queued or running job.
+
 	ErrDuplicate = errors.New("verify: release is already queued for verification")
 )
 
-// DBClaimer is the multi-replica Claimer over content_verify_jobs (migration
-// 043). A Job's Payload is the release id (text form of a uuid) and its
-// TenantID the org id. Every claim runs under one advisory lock so the
-// per-tenant running cap cannot be overshot by concurrent workers; the
-// SKIP LOCKED row lock keeps a claimed row away from other transactions.
 type DBClaimer struct {
 	pool *pgxpool.Pool
-	// staleAfter reclaims a 'running' job whose worker vanished (crash,
-	// partition): it is failed so the tenant's slot frees. It must exceed the
-	// queue's job timeout.
+
 	staleAfter time.Duration
 }
 
@@ -62,7 +53,7 @@ func (c *DBClaimer) Enqueue(ctx context.Context, j Job) error {
 		return ErrDuplicate
 	}
 	if pending >= MaxPendingPerTenant {
-		return ErrBacklog // rolled back: the row above is not kept
+		return ErrBacklog
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("verify.DBClaimer.Enqueue: commit: %w", err)
@@ -70,8 +61,6 @@ func (c *DBClaimer) Enqueue(ctx context.Context, j Job) error {
 	return nil
 }
 
-// Claim picks the queued job of the tenant served least recently among tenants
-// below tenantCap running jobs (FIFO within a tenant).
 func (c *DBClaimer) Claim(ctx context.Context, tenantCap int) (*Job, error) {
 	tx, err := c.pool.Begin(ctx)
 	if err != nil {
@@ -110,8 +99,6 @@ func (c *DBClaimer) Claim(ctx context.Context, tenantCap int) (*Job, error) {
 	return &j, nil
 }
 
-// Complete records the outcome. A job already reclaimed as stale keeps its
-// failed state.
 func (c *DBClaimer) Complete(ctx context.Context, id string, jobErr error) error {
 	state, msg := "done", (*string)(nil)
 	if jobErr != nil {

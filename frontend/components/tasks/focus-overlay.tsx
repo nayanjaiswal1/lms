@@ -1,8 +1,5 @@
 "use client";
 
-// Focus — the world extinguishes. Fixed overlay above the app shell:
-// one task, a soft timer, and three honest exits (Done / Pause / Stuck).
-
 import { useEffect, useState } from "react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
@@ -33,7 +30,6 @@ export function FocusOverlay({
   onExit,
 }: {
   task: Task;
-  /** message is surfaced as a toast by the parent; refresh=true reloads Now */
   onExit: (message: string | null) => void;
 }) {
   const [mode, setMode] = useState<Mode>("focus");

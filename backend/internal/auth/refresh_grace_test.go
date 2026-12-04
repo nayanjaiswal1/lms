@@ -63,10 +63,6 @@ func TestClassifyReplay(t *testing.T) {
 	}
 }
 
-// TestHandleRefreshReplay drives the real handler: a replay of a just-rotated
-// token inside the grace window must hand back the very successor the first
-// call issued (no revocation), and the same replay after the window must
-// revoke the whole family.
 func TestHandleRefreshReplay(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -153,6 +149,6 @@ func TestHandleRefreshReplay(t *testing.T) {
 	if code, _ := refresh(successor); code != http.StatusUnauthorized {
 		t.Fatalf("successor after family revoke = %d, want 401", code)
 	}
-	// Never rotated, only revoked: no token was used twice.
+
 	wantMessage(sessionEndedMessage)
 }

@@ -9,11 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// LockItemGraph takes the per-project advisory transaction lock that
-// serialises every `blocks`-cycle check and Move's ancestor rewrite (01 §4).
-// pg_advisory_xact_lock auto-releases at commit/rollback, which is required
-// behind the Neon pooler — a session-scoped lock would leak across pooled
-// connections.
 func (r *Repo) LockItemGraph(ctx context.Context, tx pgx.Tx, projectID string) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('work_item_graph:' || $1, 0))`, projectID); err != nil {
 		return fmt.Errorf("workspace: lock item graph: %w", err)
@@ -21,10 +16,6 @@ func (r *Repo) LockItemGraph(ctx context.Context, tx pgx.Tx, projectID string) e
 	return nil
 }
 
-// LoadBlocksEdges loads every `blocks` edge in a project into an in-memory
-// adjacency map for statemachine.HasPath — the "shared DFS ... once the
-// graph is loaded under the project graph lock" statemachine.go documents.
-// Must be called after LockItemGraph in the same tx.
 func (r *Repo) LoadBlocksEdges(ctx context.Context, tx pgx.Tx, projectID string) (map[string][]string, error) {
 	rows, err := tx.Query(ctx, `SELECT from_id, to_id FROM work_item_links WHERE project_id = $1 AND kind = 'blocks'`, projectID)
 	if err != nil {
@@ -42,8 +33,6 @@ func (r *Repo) LoadBlocksEdges(ctx context.Context, tx pgx.Tx, projectID string)
 	return edges, rows.Err()
 }
 
-// InsertLink inserts one work_item_links row. Duplicate-kind/relates/duplicates
-// violations surface as db.IsUniqueViolation for the caller to map to ErrConflict.
 func (r *Repo) InsertLink(ctx context.Context, tx pgx.Tx, projectID, fromID, toID, kind, createdBy string) error {
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO work_item_links (project_id, from_id, to_id, kind, created_by) VALUES ($1,$2,$3,$4,$5)`,
@@ -68,9 +57,6 @@ func (r *Repo) DeleteLink(ctx context.Context, db DBTX, projectID, fromID, toID,
 	return nil
 }
 
-// LinkExists reports whether the exact (from,to,kind) row is already there —
-// used by the blocked-transition path to avoid inserting a duplicate blocker
-// link (contract: "creates the blocker → item blocks link if absent").
 func (r *Repo) LinkExists(ctx context.Context, db DBTX, fromID, toID, kind string) (bool, error) {
 	var exists bool
 	if err := db.QueryRow(ctx,
@@ -82,7 +68,6 @@ func (r *Repo) LinkExists(ctx context.Context, db DBTX, fromID, toID, kind strin
 	return exists, nil
 }
 
-// ListItemLinks returns every link touching itemID, from both directions.
 func (r *Repo) ListItemLinks(ctx context.Context, db DBTX, projectID, itemID string) ([]ItemLink, error) {
 	rows, err := db.Query(ctx,
 		`SELECT l.kind, 'outgoing', `+itemRefColumns+`, l.created_by, l.created_at

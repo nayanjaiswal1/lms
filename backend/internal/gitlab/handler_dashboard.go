@@ -9,9 +9,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ─── staff+mentor dashboards ────────────────────────────────────────────────
-
-// GetAssignmentDashboard handles GET /api/group-projects/{projectID}/dashboard.
 func (h *Handler) GetAssignmentDashboard(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -25,7 +22,6 @@ func (h *Handler) GetAssignmentDashboard(w http.ResponseWriter, r *http.Request)
 	httputil.WriteJSON(w, http.StatusOK, view)
 }
 
-// GetAssignmentOwnership handles GET /api/group-projects/{projectID}/ownership.
 func (h *Handler) GetAssignmentOwnership(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -39,7 +35,6 @@ func (h *Handler) GetAssignmentOwnership(w http.ResponseWriter, r *http.Request)
 	httputil.WriteJSON(w, http.StatusOK, view)
 }
 
-// GetAssignmentBurndown handles GET /api/group-projects/{projectID}/burndown.
 func (h *Handler) GetAssignmentBurndown(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -53,7 +48,6 @@ func (h *Handler) GetAssignmentBurndown(w http.ResponseWriter, r *http.Request) 
 	httputil.WriteJSON(w, http.StatusOK, view)
 }
 
-// GetAssignmentLeaderboard handles GET /api/group-projects/{projectID}/leaderboard.
 func (h *Handler) GetAssignmentLeaderboard(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -66,5 +60,3 @@ func (h *Handler) GetAssignmentLeaderboard(w http.ResponseWriter, r *http.Reques
 	}
 	httputil.WriteJSON(w, http.StatusOK, view)
 }
-
-// ─── student-facing "my projects" (any org member, row-scoped) ────────────

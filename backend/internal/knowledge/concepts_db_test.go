@@ -28,7 +28,6 @@ func TestEditSections_CollisionRollsBackAndTenantScoped(t *testing.T) {
 	}
 	a, b := secs[0], secs[1]
 
-	// Reorder plus an edit that copies the other section's body: the whole batch rolls back.
 	dup := b.Body
 	_, err = svc.EditSections(ctx, u, "django/orm", SectionsEdit{
 		Edits: []SectionPatch{{ID: a.ID, Body: &dup}},
@@ -42,13 +41,11 @@ func TestEditSections_CollisionRollsBackAndTenantScoped(t *testing.T) {
 		t.Fatalf("batch must roll back: %+v", after)
 	}
 
-	// A valid reorder sticks.
 	got, err := svc.EditSections(ctx, u, "django/orm", SectionsEdit{Order: []string{b.ID, a.ID}})
 	if err != nil || !slices.Equal([]string{got[0].ID, got[1].ID}, []string{b.ID, a.ID}) {
 		t.Fatalf("reorder: %+v %v", got, err)
 	}
 
-	// Another learner cannot edit or delete this learner's section.
 	title := "x"
 	if _, err := svc.EditSections(ctx, other, "django/orm", SectionsEdit{Edits: []SectionPatch{{ID: a.ID, Title: &title}}}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("other edit: %v", err)
@@ -109,7 +106,7 @@ func TestRecordBatch_FailureLeavesNothingSaved(t *testing.T) {
 
 	items := []BatchItem{
 		{Concept: "go/maps", Label: "nil map write", Outcome: OutcomeMiss},
-		{Concept: "go/maps", Label: "!!!", Outcome: OutcomeMiss}, // no letters or digits: rejected mid-batch
+		{Concept: "go/maps", Label: "!!!", Outcome: OutcomeMiss},
 	}
 	if _, err := svc.RecordBatch(ctx, u, "", "", "atomic-key", items); err == nil {
 		t.Fatal("batch with a bad second item must fail")

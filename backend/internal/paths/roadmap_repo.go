@@ -13,13 +13,10 @@ import (
 	"github.com/mindforge/backend/internal/srs"
 )
 
-// roadmapTagPrefix starts the topic_tag of every roadmap item: "rm:<item id>", unique per item so a
-// fork never shares progress with its source.
 const roadmapTagPrefix = "rm:"
 
 var ErrAlreadyGenerating = errors.New("paths: roadmap is already generating")
 
-// newRoadmap describes a roadmap row to insert (a fresh AI shell or a fork).
 type newRoadmap struct {
 	UserID         string
 	OrgID          *string
@@ -34,14 +31,11 @@ type newRoadmap struct {
 	SourcePathID   *string
 }
 
-// execQuerier is satisfied by pgx.Tx and *pgxpool.Pool.
 type execQuerier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// CreateRoadmap inserts a roadmap, its owner row and, when tree is given (fork), its items and group
-// metadata — all in one transaction. A roadmap created with a tree is already generated.
 func (r *Repo) CreateRoadmap(ctx context.Context, nr newRoadmap, tree *roadmapTree) (Path, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -59,7 +53,6 @@ func (r *Repo) CreateRoadmap(ctx context.Context, nr newRoadmap, tree *roadmapTr
 	return s, nil
 }
 
-// createRoadmapTx is CreateRoadmap's body on a caller-owned transaction (the caller commits).
 func createRoadmapTx(ctx context.Context, tx pgx.Tx, nr newRoadmap, tree *roadmapTree) (Path, error) {
 	focus := nr.FocusAreas
 	if focus == nil {
@@ -101,7 +94,6 @@ func createRoadmapTx(ctx context.Context, tx pgx.Tx, nr newRoadmap, tree *roadma
 	return s, nil
 }
 
-// insertItems writes roadmap items in order; every item gets its own id and the matching rm:<id> topic_tag.
 func insertItems(ctx context.Context, tx pgx.Tx, pathID string, items []itemDraft) error {
 	batch := &pgx.Batch{}
 	for i, it := range items {
@@ -134,16 +126,10 @@ func nullIfEmpty(s string) *string {
 	return &s
 }
 
-// liveGenerationJobSQL is true for a roadmap aliased p that still has a generation job pending, queued or
-// running. A generating roadmap with such a job is in progress, not stuck, so nothing may fail it.
 const liveGenerationJobSQL = `EXISTS (SELECT 1 FROM jobs j
 	WHERE j.payload->>'task' = '` + generateTask + `' AND j.payload->>'entity_id' = p.id::text
 	  AND j.status IN ('pending', 'queued', 'running') AND j.deleted_at IS NULL)`
 
-// CountRecentGenerations counts the generation jobs (create + regenerate) the user enqueued in the last
-// day, on q so the caller can count inside its advisory-lock transaction. A roadmap already flipped to
-// generating whose job is not enqueued yet (the commit-then-enqueue window) counts as one too, so a
-// parallel request cannot slip under the cap in that window.
 func CountRecentGenerations(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }, userID string) (int, error) {
@@ -161,14 +147,10 @@ func CountRecentGenerations(ctx context.Context, q interface {
 	return n, nil
 }
 
-// SetGenerating flips an owned roadmap back to status generating for a regenerate run and returns the
-// roadmap's own org_id (the job must be scoped to it, not to the caller's current org). ErrNotFound unless
-// userID owns it (404, never 403); ErrAlreadyGenerating if it is already generating.
 func (r *Repo) SetGenerating(ctx context.Context, id, userID string) (*string, error) {
 	return setGenerating(ctx, r.pool, id, userID)
 }
 
-// setGenerating is SetGenerating on any querier, so a caller can run it inside its own transaction.
 func setGenerating(ctx context.Context, q rowQuerier, id, userID string) (*string, error) {
 	var orgID *string
 	err := q.QueryRow(ctx,
@@ -195,10 +177,6 @@ func setGenerating(ctx context.Context, q rowQuerier, id, userID string) (*strin
 	return nil, ErrAlreadyGenerating
 }
 
-// FailStaleGenerating marks roadmaps stuck in generating since before cutoff as failed (a lost job or a
-// crashed worker never reports back) and returns how many it fixed. A roadmap whose job is still live is
-// skipped: a queued job can wait past the cutoff behind a backlog, and failing the roadmap would discard
-// the paid result. A running job that hangs is the orphan reaper's to kill, which fires the dead hook.
 func (r *Repo) FailStaleGenerating(ctx context.Context, cutoff time.Time, reason string) (int64, error) {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE paths p SET status = 'failed', generation_error = $2, updated_at = now()
@@ -211,10 +189,6 @@ func (r *Repo) FailStaleGenerating(ctx context.Context, cutoff time.Time, reason
 	return tag.RowsAffected(), nil
 }
 
-// ReplaceTree stores a generated tree: in one transaction it flips the roadmap generating -> active, sets
-// its group metadata and replaces every item (dropping the old items' progress). It reports false and
-// changes nothing when the roadmap is no longer generating (deleted, or the job already ran), so a job
-// retry never overwrites a finished roadmap.
 func (r *Repo) ReplaceTree(ctx context.Context, pathID string, t roadmapTree) (bool, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -222,8 +196,6 @@ func (r *Repo) ReplaceTree(ctx context.Context, pathID string, t roadmapTree) (b
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	// The AI names the path only while it still carries the placeholder name made from the goal; a name the
-	// owner typed or edited is never replaced, on regenerate either.
 	var name string
 	var role, goal *string
 	err = tx.QueryRow(ctx,
@@ -283,8 +255,6 @@ func (r *Repo) ReplaceTree(ctx context.Context, pathID string, t roadmapTree) (b
 	return true, nil
 }
 
-// MarkFailed records a generation failure so the frontend can show it and offer a retry, instead of
-// leaving the roadmap stuck in 'generating'.
 func (r *Repo) MarkFailed(ctx context.Context, pathID, reason string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE paths SET status = 'failed', generation_error = $2, updated_at = now()
@@ -295,8 +265,6 @@ func (r *Repo) MarkFailed(ctx context.Context, pathID, reason string) error {
 	return nil
 }
 
-// MarkFailedIfIdle is MarkFailed for a dead job's hook: it does nothing while another generation job for the
-// roadmap is still live (the user regenerated after this one started), since that job owns the outcome.
 func (r *Repo) MarkFailedIfIdle(ctx context.Context, pathID, reason string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE paths p SET status = 'failed', generation_error = $2, updated_at = now()
@@ -307,8 +275,6 @@ func (r *Repo) MarkFailedIfIdle(ctx context.Context, pathID, reason string) erro
 	return nil
 }
 
-// loadPublicRoadmap fetches a published roadmap and its items (as drafts, without resource links) for the
-// fork flow. ErrNotFound unless the roadmap is public and finished generating.
 func (r *Repo) loadPublicRoadmap(ctx context.Context, id string) (Path, []itemDraft, error) {
 	src, err := scanPath(r.pool.QueryRow(ctx,
 		`SELECT `+pathColumnsS+` FROM paths s WHERE s.id = $1 AND s.goal_description IS NOT NULL AND `+publicPathSQL, id))
@@ -336,8 +302,6 @@ func (r *Repo) loadPublicRoadmap(ctx context.Context, id string) (Path, []itemDr
 	return src, items, rows.Err()
 }
 
-// ListDiscover returns the Discover gallery: published, finished roadmaps, newest first, one page at a
-// time. Owner-only fields are blanked.
 func (r *Repo) ListDiscover(ctx context.Context, limit, offset int) ([]Path, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+pathColumnsS+`, (SELECT COUNT(*) FROM path_items si WHERE si.path_id = s.id)
@@ -360,14 +324,10 @@ func (r *Repo) ListDiscover(ctx context.Context, limit, offset int) ([]Path, err
 	return out, rows.Err()
 }
 
-// redactForReader drops what only the owner needs, for a roadmap shown to someone else.
 func (s *Path) redactForReader() {
 	s.OrgID, s.GenerationError, s.CreatedBy = nil, nil, nil
 }
 
-// syncPathStatus re-derives completed <-> active for the paths (owned by ownerID) whose items match
-// itemFilter (a predicate on path_items alias si with one argument at $2): completed when every item is
-// done, active again when one is not. Archived, generating and failed paths are left alone.
 func syncPathStatus(ctx context.Context, q execQuerier, ownerID, itemFilter string, arg any) error {
 	_, err := q.Exec(ctx,
 		`UPDATE paths s SET status = c.target, updated_at = now()
@@ -389,7 +349,6 @@ func syncPathStatus(ctx context.Context, q execQuerier, ownerID, itemFilter stri
 	return nil
 }
 
-// syncPathTags re-derives completion, and the day the user is on, of the paths that contain the given topic_tags.
 func syncPathTags(ctx context.Context, q dayQuerier, userID string, topicTags []string) error {
 	if len(topicTags) == 0 {
 		return nil
@@ -401,10 +360,6 @@ func syncPathTags(ctx context.Context, q dayQuerier, userID string, topicTags []
 	return syncDayTags(ctx, q, userID, topicTags)
 }
 
-// resolveResources fills ResourceTitle / ResourceSlug of linked items from the catalog tables, at read
-// time (never persisted, so they always match the resource's current title). Unless userID owns the
-// path only published, public catalog entries resolve, so a shared roadmap never reveals private or
-// draft course and lab titles.
 func (r *Repo) resolveResources(ctx context.Context, items []PathItem, pathID, userID string) error {
 	ids := map[string][]string{}
 	for _, it := range items {

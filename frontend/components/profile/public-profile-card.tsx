@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils"
 import ROUTES from "@/lib/routes"
 import type { PublicProfile, Skill } from "@/lib/profile/types"
 
-// Inline client sub-component — only interactive piece in this file
 function CopyButton({ url }: { url: string }) {
   const [copied, setCopied] = useState(false)
 
@@ -139,7 +138,6 @@ export function PublicProfileCard({ profile }: Props) {
         </section>
       )}
 
-      {/* Certificates — each one independently verifiable at its own cert_uuid link */}
       {certificates && certificates.length > 0 && (
         <section aria-label="Certificates">
           <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">

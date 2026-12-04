@@ -31,10 +31,6 @@ interface EditCouponDialogProps {
   courseOptions: ChecklistOption[];
 }
 
-// Discount type/value are never editable here — see updateCouponAction's own
-// comment. is_active and expires_at are passed through unchanged (toggling
-// active is the existing standalone Deactivate button's job; expiry has no
-// UI surface yet at all, same gap the create dialog already has).
 export function EditCouponDialog({ coupon, courseOptions }: EditCouponDialogProps) {
   const [openId, setOpenId] = useQueryState("edit-coupon", parseAsString);
   const isOpen = openId === coupon.id;

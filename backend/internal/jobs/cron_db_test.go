@@ -7,8 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// A cron firing is queued exactly once: the template row never runs itself, and
-// dispatching the same due time again adds nothing.
 func TestCronFiresOnce(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -35,8 +33,8 @@ func TestCronFiresOnce(t *testing.T) {
 		}
 	}
 
-	tick() // registers
-	tick() // not due yet
+	tick()
+	tick()
 	exec(`UPDATE jobs SET run_at = now() - interval '1 minute' WHERE job_type = 'cron'`)
 	if n, err := ActivateDue(ctx, pool); err != nil || n != 0 || runs() != 0 {
 		t.Fatalf("activated %d err=%v runs=%d, want the template left alone", n, err, runs())
@@ -45,15 +43,13 @@ func TestCronFiresOnce(t *testing.T) {
 	exec(`UPDATE jobs SET next_run_at = '2000-01-01T00:00:00Z' WHERE job_type = 'cron'`)
 	tick()
 	exec(`UPDATE jobs SET status = 'success' WHERE job_type = 'one_time'`)
-	exec(`UPDATE jobs SET next_run_at = '2000-01-01T00:00:00Z' WHERE job_type = 'cron'`) // as if next_run_at was never saved
+	exec(`UPDATE jobs SET next_run_at = '2000-01-01T00:00:00Z' WHERE job_type = 'cron'`)
 	tick()
 	if got := runs(); got != 1 {
 		t.Fatalf("runs = %d, want 1", got)
 	}
 }
 
-// A schedule changed in code reaches the stored row and pulls the next run
-// forward; a second live row for the same handler is refused.
 func TestCronScheduleSync(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

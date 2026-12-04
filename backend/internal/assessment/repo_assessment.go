@@ -75,10 +75,6 @@ func (r *Repo) GetAssessment(ctx context.Context, orgID, id string) (Assessment,
 	return scanAssessment(row)
 }
 
-// courseLinkJoin resolves the course a assessment is actually embedded in, via
-// the course_modules.assessment_id back-reference (not the self-reported
-// parent_type/parent_id columns, which the course builder never sets). Shared
-// by every query that scans through scanAssessment.
 const courseLinkJoin = `
 	LEFT JOIN LATERAL (
 		SELECT cm.course_id, c.title
@@ -89,7 +85,6 @@ const courseLinkJoin = `
 		LIMIT 1
 	) course(course_id, title) ON true`
 
-// AssessmentFilter narrows a staff assessment listing.
 type AssessmentFilter struct {
 	Status     string
 	Type       string
@@ -113,7 +108,6 @@ func (r *Repo) ListAssessments(ctx context.Context, orgID string, f AssessmentFi
 	if f.Type != "" {
 		add("a.type = $%d", f.Type)
 	} else {
-		// Lesson knowledge checks are created by courses.InsertCheckAttempt, not authored here.
 		add("a.type <> $%d", AssessmentTypeKnowledgeCheck)
 	}
 	if f.ParentType != "" {
@@ -163,8 +157,6 @@ func (r *Repo) ListAssessments(ctx context.Context, orgID string, f AssessmentFi
 	return out, rows.Err()
 }
 
-// SetStatus transitions the assessment lifecycle. publishedAt is set when moving
-// into a live state for the first time.
 func (r *Repo) SetStatus(ctx context.Context, orgID, id, status string, setPublished bool) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE assessments SET status = $3,
@@ -180,9 +172,6 @@ func (r *Repo) SetStatus(ctx context.Context, orgID, id, status string, setPubli
 	return nil
 }
 
-// ─── Assessment questions ────────────────────────────────────────────────────
-
-// AssessmentQuestion is the ordered join row plus the pinned version content.
 type AssessmentQuestion struct {
 	ID           string          `json:"id"`
 	AssessmentID string          `json:"assessment_id"`
@@ -197,8 +186,6 @@ type AssessmentQuestion struct {
 	Content      json.RawMessage `json:"content,omitempty"`
 }
 
-// AddQuestion pins the current version of a question into the assessment and
-// recomputes total_points. Only draft assessments may be edited.
 func (r *Repo) AddQuestion(ctx context.Context, orgID, assessmentID, questionID string, points *float64) (AssessmentQuestion, error) {
 	var aq AssessmentQuestion
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -260,21 +247,13 @@ func (r *Repo) AddQuestion(ctx context.Context, orgID, assessmentID, questionID 
 	return aq, nil
 }
 
-// AutoSelectQuestions attaches up to count questions matching f (typically
-// CategoryID/Difficulty/Tags) picked at random from the active question bank,
-// reusing ListQuestions' filter and AddQuestion's single-question insert (and
-// its position-sequencing/recomputeTotals) rather than duplicating either.
-// Each pick is its own small transaction via AddQuestion — if one insert fails
-// partway through (e.g. the assessment stops being a draft mid-loop), the
-// questions already attached stay attached and totals stay consistent; the
-// caller gets back exactly what succeeded plus the error.
 func (r *Repo) AutoSelectQuestions(ctx context.Context, orgID, assessmentID string, f QuestionFilter, count int) ([]AssessmentQuestion, error) {
 	if count <= 0 {
 		return nil, fmt.Errorf("assessment: auto-select count must be positive")
 	}
 
 	f.Status = "active"
-	f.Limit = 200 // ListQuestions caps at 200; pick count at random from that pool
+	f.Limit = 200
 	pool, _, err := r.ListQuestions(ctx, orgID, f)
 	if err != nil {
 		return nil, fmt.Errorf("assessment: list questions for auto-select: %w", err)
@@ -296,7 +275,6 @@ func (r *Repo) AutoSelectQuestions(ctx context.Context, orgID, assessmentID stri
 	return added, nil
 }
 
-// RemoveQuestion detaches a question and recomputes totals (draft only).
 func (r *Repo) RemoveQuestion(ctx context.Context, orgID, assessmentID, assessmentQuestionID string) error {
 	return r.tx(ctx, func(tx pgx.Tx) error {
 		var status string
@@ -324,9 +302,6 @@ func (r *Repo) RemoveQuestion(ctx context.Context, orgID, assessmentID, assessme
 	})
 }
 
-// AssessmentQuestionFilter narrows an attached-questions listing. All fields
-// are optional — the zero value lists every attached question, unfiltered,
-// matching the previous unconditional behavior.
 type AssessmentQuestionFilter struct {
 	Type       string
 	Difficulty string
@@ -334,9 +309,6 @@ type AssessmentQuestionFilter struct {
 	Search     string
 }
 
-// ListAssessmentQuestions returns the ordered questions with pinned content,
-// narrowed by f. Filtering/search/ordering all happen in this query so
-// callers never re-filter or re-sort the result client-side.
 func (r *Repo) ListAssessmentQuestions(ctx context.Context, assessmentID string, f AssessmentQuestionFilter) ([]AssessmentQuestion, error) {
 	conds := []string{"aq.assessment_id = $1"}
 	args := []any{assessmentID}
@@ -387,11 +359,6 @@ func (r *Repo) ListAssessmentQuestions(ctx context.Context, assessmentID string,
 	return out, rows.Err()
 }
 
-// ListAttemptQuestions returns the questions an attempt was started with, with
-// the content version each answer row pinned (attempt_answers.version_id), so
-// resuming after the assessment was repointed at a newer release still shows
-// what the student began with. Questions added to the assessment since are not
-// part of the attempt and are not returned.
 func (r *Repo) ListAttemptQuestions(ctx context.Context, attemptID string) ([]AssessmentQuestion, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT aq.id, aq.assessment_id, aq.question_id, ans.version_id, aq.position,
@@ -421,7 +388,6 @@ func (r *Repo) ListAttemptQuestions(ctx context.Context, attemptID string) ([]As
 	return out, rows.Err()
 }
 
-// recomputeTotals refreshes total_points and the derived type (mcq/coding/mixed).
 func recomputeTotals(ctx context.Context, tx pgx.Tx, assessmentID string) error {
 	_, err := tx.Exec(ctx,
 		`UPDATE assessments a SET
@@ -443,9 +409,6 @@ func recomputeTotals(ctx context.Context, tx pgx.Tx, assessmentID string) error 
 	return nil
 }
 
-// ─── Assignments ─────────────────────────────────────────────────────────────
-
-// Assignment is who must take an assessment.
 type Assignment struct {
 	ID           string  `json:"id"`
 	AssessmentID string  `json:"assessment_id"`
@@ -456,12 +419,9 @@ type Assignment struct {
 	AssignedBy   string  `json:"assigned_by"`
 }
 
-// CreateAssignments inserts assignments for multiple assignees in one transaction,
-// verifying org ownership of the assessment once before any writes.
 func (r *Repo) CreateAssignments(ctx context.Context, orgID, assessmentID, assigneeType string, assigneeIDs []string, assignedBy string, dueAt *string) ([]string, error) {
 	ids := make([]string, 0, len(assigneeIDs))
 	err := r.tx(ctx, func(tx pgx.Tx) error {
-		// Guard org ownership once for the whole batch.
 		var owns bool
 		if err := tx.QueryRow(ctx,
 			`SELECT EXISTS(SELECT 1 FROM assessments WHERE id = $1 AND org_id = $2)`,
@@ -538,10 +498,6 @@ func (r *Repo) DeleteAssignment(ctx context.Context, orgID, assessmentID, assign
 	return nil
 }
 
-// IsUserAssigned reports whether the user may take the assessment.
-// Access is granted if any of these conditions hold:
-//  1. The user has a direct or group assignment in content_assignments.
-//  2. The assessment is linked to a course module and the user is enrolled in that course.
 func (r *Repo) IsUserAssigned(ctx context.Context, assessmentID, userID string) (bool, error) {
 	var ok bool
 	err := r.pool.QueryRow(ctx,
@@ -566,8 +522,6 @@ func (r *Repo) IsUserAssigned(ctx context.Context, assessmentID, userID string) 
 	return ok, nil
 }
 
-// scanAssessment maps a row (from QueryRow or Rows) into an Assessment, decoding
-// the proctoring JSONB. The column order must match the SELECT lists above.
 func scanAssessment(row pgx.Row) (Assessment, error) {
 	var a Assessment
 	var proctoring []byte

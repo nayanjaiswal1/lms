@@ -1,6 +1,3 @@
-// Package codingpractice serves LeetCode-style practice modules
-// (course_modules.type = "coding"): a problem list, sample runs and unlimited
-// graded submissions. It is not an assessment: no attempts and no timer.
 package codingpractice
 
 import (
@@ -25,12 +22,11 @@ const (
 	statusAccepted     = "accepted"
 	statusWrongAnswer  = "wrong_answer"
 	statusCompileError = "compile_error"
-	// runStatusError is what the executor reports for a run that never reached
-	// the test cases (a compile error).
+
 	runStatusError = "error"
 
 	historyLimit = 20
-	// listLimit matches the content pipeline's cap on problems per module.
+
 	listLimit = 100
 )
 
@@ -39,13 +35,11 @@ var (
 	errBadLanguage     = errors.New("codingpractice: language not offered for this problem")
 )
 
-// LastSubmission lets the editor restore the code the learner last submitted.
 type LastSubmission struct {
 	Language string `json:"language"`
 	Code     string `json:"code"`
 }
 
-// Problem is the learner view: hidden test cases are never part of Content.
 type Problem struct {
 	ID             string          `json:"id"`
 	Title          string          `json:"title"`
@@ -56,7 +50,6 @@ type Problem struct {
 	LastSubmission *LastSubmission `json:"last_submission"`
 }
 
-// Submission is one row of a learner's history for a problem.
 type Submission struct {
 	ID          string    `json:"id"`
 	Language    string    `json:"language"`
@@ -68,7 +61,6 @@ type Submission struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
-// SubmitResult is the outcome of grading against every test case.
 type SubmitResult struct {
 	Result          assessment.RunResult `json:"result"`
 	Verdict         string               `json:"verdict"`
@@ -143,8 +135,6 @@ func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Probl
 	return out, nil
 }
 
-// problem loads a live problem and enforces the lesson gate, which is also the
-// tenant scope: CheckModuleAccess only finds modules of the caller's org.
 func (s *service) problem(ctx context.Context, l learner, problemID string) (problemRow, error) {
 	if _, err := uuid.Parse(problemID); err != nil {
 		return problemRow{}, errProblemNotFound
@@ -207,14 +197,12 @@ func (s *service) execute(ctx context.Context, language, code string, content as
 	defer cancel()
 	result, err := s.exec.Run(runCtx, language, code, content)
 	if err != nil {
-		// The learner only sees "not available", so the cause is logged here.
 		slog.Error("codingpractice: code engine", "error", err)
 		return assessment.RunResult{}, fmt.Errorf("codingpractice.execute: %w: %w", assessment.ErrExecutorUnavailable, err)
 	}
 	return result, nil
 }
 
-// run executes the sample cases only; nothing is saved.
 func (s *service) run(ctx context.Context, l learner, problemID, language, code string) (assessment.RunResult, error) {
 	p, err := s.problem(ctx, l, problemID)
 	if err != nil {
@@ -226,8 +214,6 @@ func (s *service) run(ctx context.Context, l learner, problemID, language, code 
 	return s.execute(ctx, language, code, p.content.SampleOnly())
 }
 
-// submit grades every case, saves the submission and completes the lesson once
-// every live problem in it has an accepted submission.
 func (s *service) submit(ctx context.Context, l learner, problemID, language, code string) (SubmitResult, error) {
 	p, err := s.problem(ctx, l, problemID)
 	if err != nil {
@@ -272,7 +258,6 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 	return out, nil
 }
 
-// verdictOf is accepted when every case passes, else the first failing case's status.
 func verdictOf(r assessment.RunResult) string {
 	if r.Status == runStatusError {
 		return statusCompileError
@@ -291,8 +276,6 @@ func verdictOf(r assessment.RunResult) string {
 	return statusAccepted
 }
 
-// redactHidden drops hidden-case output: a program can echo its stdin, so the
-// output would leak the hidden input.
 func redactHidden(r *assessment.RunResult) {
 	for i := range r.Cases {
 		if r.Cases[i].Hidden {

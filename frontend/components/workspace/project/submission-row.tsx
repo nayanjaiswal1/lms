@@ -18,10 +18,6 @@ import { CHECKPOINT_STATUS_LABEL, CHECKPOINT_STATUS_VARIANT, CI_STATUS_LABEL, CI
 import { commentOnProjectSubmissionAction, gradeProjectSubmissionAction, mergeProjectSubmissionAction } from "@/lib/workspace/project-actions";
 import type { ProjectCheckpoint, ProjectTeamCheckpoint } from "@/lib/workspace/project-types";
 
-// Why the Merge button is disabled, mirroring Service.TryMergeCheckpoint's
-// own gate (service_checkpoint.go) so the UI never offers a click the
-// backend would reject anyway — checked in the same order the backend
-// checks it (already merged/graded, no MR, approvals, CI).
 function mergeBlockedReason(row: ProjectTeamCheckpoint, checkpoint: ProjectCheckpoint, requiredApprovals: number): string | null {
   if (row.status === "merged" || row.status === "graded") return "Already merged.";
   if (!row.mr_iid) return "No merge request submitted yet.";

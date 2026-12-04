@@ -29,9 +29,6 @@ const FILE_ICONS: Record<string, typeof FileText> = { "index.html": FileText, "s
 const LANGUAGES: Record<string, string> = { "index.html": "html", "styles.css": "css", "app.js": "javascript" };
 const INITIAL_WORKSPACE: Workspace = { files: LAB.files, active: "app.js" };
 
-// VS Code-style workbench: explorer, tabbed Monaco editor, live preview and a
-// terminal panel. The real debug labs embed openvscode-server in a container;
-// this runs the same edit → run → grade loop entirely in the browser.
 export function IdeLabDemo({ nonce }: IdeLabDemoProps) {
   const [ws, setWs] = useState<Workspace>(INITIAL_WORKSPACE);
   const [exec, setExec] = useState<Execution>({ files: LAB.files, run: 0, results: null });

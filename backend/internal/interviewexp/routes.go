@@ -6,7 +6,6 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 )
 
-// Router wires the interview-experiences domain into the main chi router.
 type Router struct {
 	handler *Handler
 }
@@ -17,11 +16,6 @@ func New(pool *pgxpool.Pool) *Router {
 	return &Router{handler: newHandler(service, pool)}
 }
 
-// RegisterRoutes mounts interview-experiences endpoints under the caller's
-// authenticated group, gated on content.interview_exp — same permission
-// code the frontend nav entry checks. Unlike every other domain, reads here
-// are never org-scoped (see docs/interview-experiences.md); the permission
-// gate just requires the caller to be an authenticated member of some org.
 func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, "content.interview_exp")).Group(func(r chi.Router) {
 		r.Get("/api/interview-exp/posts", rt.handler.ListPosts)

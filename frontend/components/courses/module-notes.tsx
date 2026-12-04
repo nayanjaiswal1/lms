@@ -17,9 +17,7 @@ interface ModuleNotesProps {
   lab?: Lab | null;
   initialSession?: GetSessionResponse | null;
   highlights?: Highlight[];
-  /** Course-level kill switch (courses.disable_code_run) — locks Run on every code block in this lesson. */
   disableCodeRun?: boolean;
-  /** Course-level kill switch (courses.disable_knowledge_check) — drops the embedded Knowledge Check. */
   disableKnowledgeCheck?: boolean;
 }
 
@@ -32,14 +30,7 @@ export function ModuleNotes({
   disableCodeRun = false,
   disableKnowledgeCheck = false,
 }: ModuleNotesProps) {
-  // True once the linked lab is actually running — ModuleNotes then puts the
-  // notes and the live workspace side by side instead of stacking the
-  // workspace inline where the [[lab-task:N]] marker happens to fall.
   const isLabOpen = Boolean(lab && initialSession && isLabSessionActive(initialSession.session.status));
-  // While the lab is not-started OR provisioning, page.tsx's rail owns the
-  // hero (badges, title, Launch button / provisioning status) — see
-  // showLabInRail there. Once running, the hero draws nothing: the floating
-  // session pill (LessonLabWorkspacePane) carries status, tasks, timer and End Lab.
 
   const body = (
     <div className="flex flex-col gap-8">
@@ -54,9 +45,6 @@ export function ModuleNotes({
               />
             );
           case "code":
-            // The block owns its own language switcher and picks the live
-            // runner vs. a static display for whichever language is
-            // currently selected — see lesson-code-block.tsx.
             return (
               <LessonCodeBlock
                 key={index}

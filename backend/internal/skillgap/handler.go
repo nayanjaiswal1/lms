@@ -14,15 +14,12 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/practice"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 var goalPattern = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
 
-// defaultRecommendations is the static advice every report carries.
-// ponytail: model-generated recommendations (quota-metered) are a follow-up;
-// the gap report itself never depends on the AI.
 var defaultRecommendations = []string{
 	"Focus on your weak areas first",
 	"Practice daily coding challenges",
@@ -50,14 +47,10 @@ type Handler struct{ repo *Repo }
 
 func New(pool *pgxpool.Pool) *Handler { return &Handler{repo: NewRepo(pool)} }
 
-// RegisterRoutes mounts GET /api/me/skill-gap, gated on practice.use like the
-// other learner-progress reads. The caller applies RequireAuth first.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, practice.PermUse)).Get("/api/me/skill-gap", h.Get)
 }
 
-// Get handles GET /api/me/skill-gap?goal=web_development. An unknown goal
-// yields an empty report, not an error.
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -105,8 +98,6 @@ func (h *Handler) report(ctx context.Context, userID, orgID, goal string) (Repor
 	return rep, nil
 }
 
-// gapItem compares a target with the learner's evidence; ok is false when the
-// target is already met (gap <= 0).
 func gapItem(t Target, e Evidence) (Item, bool) {
 	cur, conf := Assess(e.Correct, e.Total)
 	gap := int(t.Level - cur)
@@ -116,7 +107,6 @@ func gapItem(t Target, e Evidence) (Item, bool) {
 	return Item{Skill: t.Skill, Current: cur.String(), Target: t.Level.String(), Gap: gap, Confidence: conf, Evidence: e.Total, Resources: []Resource{}}, true
 }
 
-// sortItems orders by gap descending, then skill name.
 func sortItems(items []Item) {
 	sort.Slice(items, func(i, j int) bool {
 		if items[i].Gap != items[j].Gap {

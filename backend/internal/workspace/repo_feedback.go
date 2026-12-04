@@ -9,13 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// repo_feedback.go — Phase 5 (contract-phase5.md 5b) data layer for
-// peer_feedback and the member outcome report (migration 040 + existing
-// Phase 1-4 tables).
-
-// HasSharedWork reports whether userA and userB were both assignees (any
-// role) on at least one non-archived item in projectID — SubmitPeerFeedback's
-// own "worked together" gate (ErrNoSharedWork).
 func (r *Repo) HasSharedWork(ctx context.Context, db DBTX, projectID, userA, userB string) (bool, error) {
 	var shared bool
 	if err := db.QueryRow(ctx,
@@ -31,9 +24,6 @@ func (r *Repo) HasSharedWork(ctx context.Context, db DBTX, projectID, userA, use
 	return shared, nil
 }
 
-// ListRateableMembers returns every active member of projectID (other than
-// callerID) who shares at least one item with callerID — GetFeedback's own
-// "who can I rate" list.
 func (r *Repo) ListRateableMembers(ctx context.Context, db DBTX, projectID, callerID string) ([]PersonRef, error) {
 	rows, err := db.Query(ctx,
 		`SELECT DISTINCT pm.user_id, u.name
@@ -62,8 +52,6 @@ func (r *Repo) ListRateableMembers(ctx context.Context, db DBTX, projectID, call
 	return out, rows.Err()
 }
 
-// UpsertPeerFeedback inserts or (while the window is still open) replaces
-// one caller's rating of one teammate.
 func (r *Repo) UpsertPeerFeedback(ctx context.Context, db DBTX, projectID, fromUser, toUser string, rating int, comment *string) error {
 	if _, err := db.Exec(ctx,
 		`INSERT INTO peer_feedback (project_id, from_user, to_user, rating, comment)
@@ -77,10 +65,6 @@ func (r *Repo) UpsertPeerFeedback(ctx context.Context, db DBTX, projectID, fromU
 	return nil
 }
 
-// peer_feedback.from_user/to_user are ON DELETE SET NULL, so a rater or
-// ratee whose account was later deleted must be scanned as a nullable id —
-// PersonRef.UserID falls back to "" the same way ActorName falls back to
-// "Former member" elsewhere in this package.
 func scanPeerFeedbackRows(rows pgx.Rows) ([]PeerFeedbackRow, error) {
 	defer rows.Close()
 	out := []PeerFeedbackRow{}
@@ -105,7 +89,6 @@ func scanPeerFeedbackRows(rows pgx.Rows) ([]PeerFeedbackRow, error) {
 const peerFeedbackRowSelect = `pf.from_user, COALESCE(fu.name, 'Former member'), pf.to_user, COALESCE(tu.name, 'Former member'),
 	pf.rating, pf.comment, pf.created_at`
 
-// ListGivenFeedback returns every rating fromUser has given in projectID.
 func (r *Repo) ListGivenFeedback(ctx context.Context, db DBTX, projectID, fromUser string) ([]PeerFeedbackRow, error) {
 	rows, err := db.Query(ctx,
 		`SELECT `+peerFeedbackRowSelect+`
@@ -121,8 +104,6 @@ func (r *Repo) ListGivenFeedback(ctx context.Context, db DBTX, projectID, fromUs
 	return scanPeerFeedbackRows(rows)
 }
 
-// ListAllFeedback returns every rating in projectID — owner/overseer only
-// (D15).
 func (r *Repo) ListAllFeedback(ctx context.Context, db DBTX, projectID string) ([]PeerFeedbackRow, error) {
 	rows, err := db.Query(ctx,
 		`SELECT `+peerFeedbackRowSelect+`
@@ -138,10 +119,6 @@ func (r *Repo) ListAllFeedback(ctx context.Context, db DBTX, projectID string) (
 	return scanPeerFeedbackRows(rows)
 }
 
-// FeedbackReceivedStats returns toUser's average rating, sorted comments, and
-// distinct rater count — MyFeedback's own "average + comments only after ≥3
-// raters" input (02 §7.1), and the same average an owner sees unconditionally
-// (BuildMemberReport).
 func (r *Repo) FeedbackReceivedStats(ctx context.Context, db DBTX, projectID, toUser string) (avg float64, comments []string, raters int, err error) {
 	if err = db.QueryRow(ctx,
 		`SELECT COALESCE(AVG(rating), 0), count(*) FROM peer_feedback WHERE project_id = $1 AND to_user = $2`,
@@ -171,7 +148,6 @@ func (r *Repo) FeedbackReceivedStats(ctx context.Context, db DBTX, projectID, to
 	return avg, comments, raters, nil
 }
 
-// SetShowcaseOptIn updates the caller's own showcase opt-in flag.
 func (r *Repo) SetShowcaseOptIn(ctx context.Context, db DBTX, projectID, userID string, optIn bool) error {
 	tag, err := db.Exec(ctx,
 		`UPDATE project_members SET showcase_opt_in = $3 WHERE project_id = $1 AND user_id = $2`,
@@ -186,17 +162,12 @@ func (r *Repo) SetShowcaseOptIn(ctx context.Context, db DBTX, projectID, userID 
 	return nil
 }
 
-// memberReportBase holds the person/role/showcase fields MemberReport starts
-// from — the one row every report needs regardless of which stats a caller
-// may see.
 type memberReportBase struct {
 	Person        PersonRef
 	Role          string
 	ShowcaseOptIn bool
 }
 
-// GetMemberReportBase resolves the reported-on member's identity/role/
-// showcase flag, or ErrNotFound if they were never a member of this project.
 func (r *Repo) GetMemberReportBase(ctx context.Context, db DBTX, projectID, userID string) (*memberReportBase, error) {
 	var b memberReportBase
 	err := db.QueryRow(ctx,
@@ -214,9 +185,6 @@ func (r *Repo) GetMemberReportBase(ctx context.Context, db DBTX, projectID, user
 	return &b, nil
 }
 
-// MemberReportCounters is every count-shaped field BuildMemberReport needs
-// from a handful of small, indexed queries — grouped into one struct so the
-// service layer stays a single readable assembly step.
 type MemberReportCounters struct {
 	ItemsOwned       int
 	ItemsDoneOwned   int
@@ -231,7 +199,6 @@ type MemberReportCounters struct {
 	StandupsPosted   int
 }
 
-// MemberReportCounts runs every MemberReportCounters sub-query.
 func (r *Repo) MemberReportCounts(ctx context.Context, db DBTX, projectID, userID string) (MemberReportCounters, error) {
 	var c MemberReportCounters
 	if err := db.QueryRow(ctx,
@@ -284,9 +251,6 @@ func (r *Repo) MemberReportCounts(ctx context.Context, db DBTX, projectID, userI
 	return c, nil
 }
 
-// MemberReportGitlabCounts returns MR-opened/merged counts for userID on a
-// GitLab-linked project's own team — zero/zero when teamID is nil (no GitLab
-// project yet), the same shape GitlabQualitySignals uses.
 func (r *Repo) MemberReportGitlabCounts(ctx context.Context, db DBTX, teamID, userID string) (opened, merged int, err error) {
 	if err = db.QueryRow(ctx,
 		`SELECT count(*), count(*) FILTER (WHERE merged_at IS NOT NULL)

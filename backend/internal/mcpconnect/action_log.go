@@ -18,14 +18,6 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// ActionLogEntry is one row of mcp_action_log — a single MCP tool call and,
-// for mutating tools, enough before/after state to revert it. The same type
-// serves both directions: logAction populates Args/BeforeState/AfterState
-// with the raw Go values a tool call produced (about to be marshaled to
-// jsonb), while ListActionLog/GetActionLogEntry populate them by scanning
-// jsonb columns back into `any` (Postgres's generic decode, not the original
-// typed struct) — see decodeBeforeState for why a Revert closure re-encodes
-// before typed-unmarshaling.
 type ActionLogEntry struct {
 	ID           string     `json:"id"`
 	OrgID        string     `json:"-"`
@@ -48,23 +40,6 @@ type ActionLogPage struct {
 	NextCursor string           `json:"next_cursor,omitempty"`
 }
 
-// extractTargetID identifies the row a tool call acted on. For tools whose
-// arguments name the target directly (module_id/event_id/topic_tag), that's
-// authoritative; a tool only ever has one of these keys. topic_tag is the
-// path-progress tools' key — user_problem_progress has no surrogate id of
-// its own, so the topic_tag argument (shared across every path containing
-// it) is the only stable identifier a revert could act on. Every other
-// mutating tool creates something new with no id to pass in — its target
-// only exists in the call's own result, so we fall back to that result's own
-// "id" field (every Course/CourseModule/Event/CourseContentProposal/PathItem
-// JSON-tags one). Deliberately does NOT check course_id/target_course_id/
-// path_id: those args name a *parent* or *destination* row, never the thing
-// a revert would actually act on.
-//
-// Tools that create a row (create_/combine_/add_ prefix) take the target from
-// their own result first: their args are caller-controlled and not
-// schema-validated, so an extra "event_id" arg must not redirect a later
-// revert at someone else's row.
 func extractTargetID(toolName string, args map[string]any, result any) string {
 	if strings.HasPrefix(toolName, "create_") || strings.HasPrefix(toolName, "combine_") || strings.HasPrefix(toolName, "add_") {
 		if id := resultID(result); id != "" {
@@ -72,7 +47,6 @@ func extractTargetID(toolName string, args map[string]any, result any) string {
 		}
 	}
 	for _, key := range []string{"module_id", "event_id", "topic_tag"} {
-		// target_id is a uuid column; topic_tag is a slug, so skip non-uuids.
 		if v, ok := args[key].(string); ok && uuid.Validate(v) == nil {
 			return v
 		}
@@ -95,20 +69,10 @@ func resultID(result any) string {
 	return ""
 }
 
-// matchedExistingResult is implemented by tool results that resolved to an
-// already-existing row instead of creating a new one. logAction checks it to
-// force Revertible=false for these — the row's ID lands in TargetID same as
-// a real create, but nothing was created, so a later Revert must never
-// delete/soft-delete a row that existed before this call.
 type matchedExistingResult interface {
 	IsMatchedExisting() bool
 }
 
-// isRevertible decides whether a completed tool call should be recorded as
-// undoable. A tool with no Revert closure never is; one that resolved to an
-// already-existing row (see matchedExistingResult) never is either, however
-// its Revert closure is not nil — Revert exists for the ordinary "created
-// something new" case, and there is nothing for it to safely undo here.
 func isRevertible(tool mcpTool, result any) bool {
 	if tool.Revert == nil {
 		return false
@@ -119,9 +83,6 @@ func isRevertible(tool mcpTool, result any) bool {
 	return true
 }
 
-// logAction records a completed tool call. Fire-and-forget, mirroring
-// internal/orgs.writeAuditLog: a logging failure must never fail the tool
-// call itself, since the student's AI already got its real result.
 func (rt *Router) logAction(ctx context.Context, id mcpIdentity, tool mcpTool, args map[string]any, before, result any) {
 	revertible := isRevertible(tool, result)
 	var beforePtr *any
@@ -139,10 +100,6 @@ func (rt *Router) logAction(ctx context.Context, id mcpIdentity, tool mcpTool, a
 	}
 }
 
-// decodeBeforeState re-encodes a jsonb-decoded before_state (scanned into a
-// generic `any` — a map/slice, not the original struct) back into dst. The
-// log row is always read in a separate request from the one that captured
-// it, so there's no way around this round-trip.
 func decodeBeforeState(entry ActionLogEntry, dst any) error {
 	if entry.BeforeState == nil {
 		return fmt.Errorf("mcpconnect: revert %s: no before-state recorded", entry.ToolName)
@@ -157,12 +114,6 @@ func decodeBeforeState(entry ActionLogEntry, dst any) error {
 	return nil
 }
 
-// ─── HTTP handlers ──────────────────────────────────────────────────────────
-
-// ListMyActionLog handles GET /api/mcp-action-log — the activity-log page's
-// paginated feed of the caller's own connected AI's tool calls. Never
-// org-wide: every query is scoped to claims.UserID, so one user can never
-// see another's AI activity.
 func (rt *Router) ListMyActionLog(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -193,12 +144,6 @@ func (rt *Router) ListMyActionLog(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// RevertActionLogEntry handles POST /api/mcp-action-log/{entryID}/revert.
-// Scoped to claims.UserID at the fetch step, so an entryID belonging to
-// another user 404s rather than confirming it exists. Reconstructs an
-// mcpIdentity from the caller's own session claims rather than an actual MCP
-// bearer token — this endpoint is only ever called by our own frontend, on
-// the connected student's behalf, never by an external MCP client.
 func (rt *Router) RevertActionLogEntry(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

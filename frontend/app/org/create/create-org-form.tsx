@@ -21,8 +21,6 @@ import {
 } from "@/components/ui/form";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 
-// ─── Schema ───────────────────────────────────────────────────────────────────
-
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 
 const schema = z.object({
@@ -37,8 +35,6 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-// ─── Slug helpers ─────────────────────────────────────────────────────────────
-
 function slugify(value: string): string {
   return value
     .toLowerCase()
@@ -47,14 +43,10 @@ function slugify(value: string): string {
     .slice(0, 63);
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
 const INITIAL_STATE: CreateOrgState = {};
 
 export function CreateOrgForm() {
   const [state, formAction, isPending] = useActionState(createOrgAction, INITIAL_STATE);
-  // Stable per-mounted-dialog key (useId), so resends of the same submit share
-  // one idempotency key without impure Date.now/Math.random in the render.
   const idempotencyKey = useId();
 
   const form = useForm<FormValues>({

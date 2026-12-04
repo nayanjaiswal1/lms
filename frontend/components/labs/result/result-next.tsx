@@ -8,7 +8,6 @@ interface ResultNextProps {
   origin: ResultOrigin
 }
 
-/** Where to go from here: back to where the lab was opened from, or another attempt. */
 export function ResultNext({ labId, origin }: ResultNextProps) {
   return (
     <section aria-labelledby="result-next" className="flex flex-col gap-3">

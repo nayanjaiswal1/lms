@@ -216,7 +216,6 @@ func TestEdit_AllOrNothingAndUserScoped(t *testing.T) {
 	}
 	key := a.Point.PointKey
 
-	// The second edit names a point that does not exist: the first must roll back.
 	_, err = svc.Edit(ctx, u, []Edit{
 		{Concept: testConcept, Point: key, Op: EditSuppress},
 		{Concept: testConcept, Point: "no-such-point", Op: EditKnown},
@@ -229,7 +228,6 @@ func TestEdit_AllOrNothingAndUserScoped(t *testing.T) {
 		t.Fatalf("failed batch must change nothing: %+v", pts)
 	}
 
-	// Another user's point is invisible to the edit.
 	if _, err := svc.Edit(ctx, other, []Edit{{Concept: testConcept, Point: key, Op: EditSuppress}}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("editing someone else's point: want ErrNotFound, got %v", err)
 	}

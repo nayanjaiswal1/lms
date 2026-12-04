@@ -26,8 +26,6 @@ func (s *stubLLM) Complete(context.Context, CompletionRequest) (CompletionRespon
 	return CompletionResponse{Model: "m-1", Usage: UsageStats{InputTokens: 7, OutputTokens: 3}}, s.err
 }
 
-// A spent org budget stops the call before the provider, trips the request (so HTTP answers 429)
-// and is recorded as a budget hit.
 func TestUsageProviderBudget(t *testing.T) {
 	sink := &fakeSink{budgetErr: ErrBudgetExceeded}
 	inner := &stubLLM{}
@@ -44,7 +42,6 @@ func TestUsageProviderBudget(t *testing.T) {
 	}
 }
 
-// Success records the model and tokens the provider reported; a failure and a quota rejection keep their own outcomes.
 func TestUsageProviderOutcomes(t *testing.T) {
 	sink := &fakeSink{}
 	inner := &stubLLM{}
@@ -64,7 +61,6 @@ func TestUsageProviderOutcomes(t *testing.T) {
 	}
 }
 
-// A budget lookup that fails must not take AI down.
 func TestUsageProviderFailsOpen(t *testing.T) {
 	sink := &fakeSink{budgetErr: errors.New("db down")}
 	inner := &stubLLM{}

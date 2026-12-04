@@ -17,28 +17,21 @@ const (
 	svPrefix  = "sv:"
 	sidPrefix = "sid:"
 
-	// sidLive and sidEnded are the cached states of one session family.
 	sidLive  = "1"
 	sidEnded = "0"
 )
 
 var errSessionEnded = errors.New("session revoked (ended session)")
 
-// Cache wraps Redis for JTI blocklist and session-version caching.
-// Falls back to PostgreSQL on Redis errors so a Redis outage degrades
-// gracefully rather than locking all users out.
 type Cache struct {
 	rdb  *redis.Client
 	pool *pgxpool.Pool
 }
 
-// NewCache constructs a Cache backed by Redis with the given DB pool as fallback.
 func NewCache(rdb *redis.Client, pool *pgxpool.Pool) *Cache {
 	return &Cache{rdb: rdb, pool: pool}
 }
 
-// BlockJTI marks a JWT ID as revoked in Redis until the token expires.
-// The caller also writes to jti_blocklist in Postgres for restart durability.
 func (c *Cache) BlockJTI(ctx context.Context, jti string, tokenExpiry time.Time) {
 	ttl := time.Until(tokenExpiry)
 	if ttl <= 0 {
@@ -47,9 +40,6 @@ func (c *Cache) BlockJTI(ctx context.Context, jti string, tokenExpiry time.Time)
 	_ = c.rdb.Set(ctx, jtiPrefix+jti, "1", ttl).Err()
 }
 
-// RevokeJTI durably blocklists a JWT ID: Postgres first (survives a Redis
-// restart), then Redis (fast per-request check). A Postgres failure is returned
-// so the caller can refuse to report the token as revoked.
 func (c *Cache) RevokeJTI(ctx context.Context, jti, userID string, tokenExpiry time.Time, reason string) error {
 	if _, err := c.pool.Exec(ctx,
 		`INSERT INTO jti_blocklist (jti, user_id, expires_at, reason)
@@ -63,14 +53,6 @@ func (c *Cache) RevokeJTI(ctx context.Context, jti, userID string, tokenExpiry t
 	return nil
 }
 
-// CheckSession runs the JTI-blocklist, session-version and session-family
-// checks in a single Redis round trip (pipelined) — it runs on every
-// authenticated request, so sequential round trips to a remote Redis would be a
-// fixed per-call tax. Any Redis failure other than a cache miss falls back to
-// the individual checks, which carry their own PostgreSQL fallbacks.
-//
-// familyID is empty for access tokens minted before they carried one; those
-// skip the family check and simply expire.
 func (c *Cache) CheckSession(ctx context.Context, jti, userID, familyID string, claimVersion int) error {
 	pipe := c.rdb.Pipeline()
 	blocked := pipe.Exists(ctx, jtiPrefix+jti)
@@ -90,8 +72,6 @@ func (c *Cache) CheckSession(ctx context.Context, jti, userID, familyID string, 
 	}
 
 	if cached, err := version.Int(); err != nil {
-		// Cache miss (redis.Nil) or Redis error — CheckVersion reads through
-		// to the DB and repopulates the cache.
 		if err := c.CheckVersion(ctx, userID, claimVersion); err != nil {
 			return err
 		}
@@ -102,7 +82,7 @@ func (c *Cache) CheckSession(ctx context.Context, jti, userID, familyID string, 
 	if family == nil {
 		return nil
 	}
-	switch family.Val() { // "" on a miss or a Redis error
+	switch family.Val() {
 	case sidLive:
 		return nil
 	case sidEnded:
@@ -111,8 +91,6 @@ func (c *Cache) CheckSession(ctx context.Context, jti, userID, familyID string, 
 	return c.checkFamily(ctx, userID, familyID)
 }
 
-// checkFamily reads whether the session family still has a live refresh token
-// and caches the answer for cacheTTL.
 func (c *Cache) checkFamily(ctx context.Context, userID, familyID string) error {
 	var live bool
 	if err := c.pool.QueryRow(ctx,
@@ -126,8 +104,7 @@ func (c *Cache) checkFamily(ctx context.Context, userID, familyID string) error 
 	if live {
 		state = sidLive
 	}
-	// NX: this read may predate a revocation that has since been published, and
-	// must not overwrite it.
+
 	_ = c.rdb.SetNX(ctx, sidPrefix+familyID, state, cacheTTL).Err()
 	if !live {
 		return errSessionEnded
@@ -135,16 +112,11 @@ func (c *Cache) checkFamily(ctx context.Context, userID, familyID string) error 
 	return nil
 }
 
-// EndFamilies tells every replica that these session families were revoked, so
-// their access tokens are refused from the next request. Call it after the
-// revoking transaction commits. The entry only has to outlive a cached "live"
-// answer; after it expires the database gives the same one. If the write fails,
-// a cached "live" answer lasts at most cacheTTL.
 func (c *Cache) EndFamilies(ctx context.Context, familyIDs ...string) {
 	if len(familyIDs) == 0 {
 		return
 	}
-	ctx = context.WithoutCancel(ctx) // the revocation has committed
+	ctx = context.WithoutCancel(ctx)
 	pipe := c.rdb.Pipeline()
 	for _, id := range familyIDs {
 		pipe.Set(ctx, sidPrefix+id, sidEnded, cacheTTL)
@@ -154,8 +126,6 @@ func (c *Cache) EndFamilies(ctx context.Context, familyIDs ...string) {
 	}
 }
 
-// IsJTIBlocked reports whether a JWT ID has been revoked.
-// Falls back to the jti_blocklist table if Redis is unavailable.
 func (c *Cache) IsJTIBlocked(ctx context.Context, jti string) bool {
 	val, err := c.rdb.Exists(ctx, jtiPrefix+jti).Result()
 	if err == nil {
@@ -166,20 +136,15 @@ func (c *Cache) IsJTIBlocked(ctx context.Context, jti string) bool {
 		`SELECT EXISTS(SELECT 1 FROM jti_blocklist WHERE jti = $1 AND expires_at > now())`,
 		jti,
 	).Scan(&exists); err != nil {
-		return true // both stores failed: fail closed rather than honour a possibly revoked token
+		return true
 	}
 	return exists
 }
 
-// InvalidateVersionCache removes the cached session_version for a user so the
-// next request re-fetches from the database immediately.
 func (c *Cache) InvalidateVersionCache(ctx context.Context, userID string) {
 	_ = c.rdb.Del(ctx, svPrefix+userID).Err()
 }
 
-// CheckVersion compares claimVersion against the authoritative session_version
-// in the database. Uses a 30s Redis read-through cache to avoid a DB hit on
-// every request. Falls back to a direct DB query if Redis is unavailable.
 func (c *Cache) CheckVersion(ctx context.Context, userID string, claimVersion int) error {
 	key := svPrefix + userID
 

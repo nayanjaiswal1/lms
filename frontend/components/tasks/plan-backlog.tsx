@@ -1,9 +1,5 @@
 "use client";
 
-// The unscheduled backlog — drag to rank (persisted as plan_position via
-// onReorder), drag onto the timeline to time-block. The Inbox section lets a
-// task join the plan without leaving this page.
-
 import { useState } from "react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { PlanTask } from "@/lib/server/tasks";

@@ -23,23 +23,15 @@ import (
 )
 
 const (
-	maxUploadBytes   = 20 << 20 // 20 MB — covers both an image and a PDF, one limit
+	maxUploadBytes   = 20 << 20
 	maxHTMLChars     = 2_000_000
 	captureKeyPrefix = "captures"
 
-	// Job handler key — plain string literal, same reasoning as every other
-	// job constant referenced from a domain package (internal/jobs/handlers
-	// imports captures for CapturesProcessHandler, so captures cannot import
-	// handlers back). MUST stay in sync with handlers.HandlerCapturesProcess
-	// in internal/jobs/handlers/constants.go.
 	jobCapturesProcess = "captures.process"
 
-	// aiConsentMessage is the user-facing refusal for AI-backed captures when
-	// the user has not opted in under Settings > Privacy.
 	aiConsentMessage = "Turn on AI processing under Settings > Privacy to use captures."
 )
 
-// Handler exposes the captures domain over HTTP.
 type Handler struct {
 	repo    *Repo
 	journal *entries.Repo
@@ -47,11 +39,10 @@ type Handler struct {
 	storage storage.StorageClient
 	jobs    *jobs.Registry
 	pool    *pgxpool.Pool
-	// quotaBytes caps one user's stored uploads.
+
 	quotaBytes int64
 }
 
-// NewHandler constructs the captures handler.
 func NewHandler(pool *pgxpool.Pool, storageClient storage.StorageClient, jobsRegistry *jobs.Registry, quotaBytes int64) *Handler {
 	return &Handler{
 		quotaBytes: quotaBytes,
@@ -70,10 +61,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// enqueueProcessing queues the captures.process job for a newly created
-// capture. On failure it marks the capture failed itself (rather than
-// leaving it stuck "pending" forever with no worker ever picking it up) and
-// returns the original enqueue error so the caller can log/respond.
 func (h *Handler) enqueueProcessing(r *http.Request, userID, orgID, captureID string) error {
 	var orgIDPtr *string
 	if orgID != "" {
@@ -92,12 +79,6 @@ func (h *Handler) enqueueProcessing(r *http.Request, userID, orgID, captureID st
 	return err
 }
 
-// Create handles POST /api/captures — the single entry point for all four
-// capture sources. A multipart request (Content-Type: multipart/form-data)
-// is a file upload (image or PDF — auto-detected from magic bytes, no
-// separate route per type needed); anything else is decoded as JSON
-// (CreateJSONRequest), where exactly one of url/html selects a link fetch or
-// a raw-HTML paste.
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
 		h.createUpload(w, r)
@@ -106,17 +87,10 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	h.createFromJSON(w, r)
 }
 
-// requireAIConsent writes a 403 and returns false when the caller has not
-// opted in to AI processing: every capture is read by a vision/text model, so
-// nothing may be stored for processing without consent (DPDP s.6).
 func (h *Handler) requireAIConsent(w http.ResponseWriter, r *http.Request, userID string) bool {
 	return privacy.EnforceAIConsent(w, r, h.pool, userID, aiConsentMessage)
 }
 
-// createUpload handles one or many files in a single request — the browser
-// sends repeated "file" fields (<input type="file" multiple>), each becomes
-// its own Capture row and its own job, so one bad file in the batch never
-// blocks the rest.
 func (h *Handler) createUpload(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok || !h.requireAIConsent(w, r, claims.UserID) {
@@ -139,10 +113,6 @@ func (h *Handler) createUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Read + validate every file up front — same "don't create a partial,
-	// unreturned batch" reasoning as createFromJSON. Reading into memory
-	// (bounded by maxUploadBytes each) IS the validation step here (mime
-	// sniffing needs the bytes), so this pass costs nothing extra.
 	type validatedFile struct {
 		data        []byte
 		mime        string
@@ -158,7 +128,6 @@ func (h *Handler) createUpload(w http.ResponseWriter, r *http.Request) {
 		validated = append(validated, validatedFile{data: data, mime: mime, captureType: captureType})
 	}
 
-	// ponytail: read-then-insert, so concurrent uploads can overshoot by one request's worth; a per-user advisory lock if abuse shows up.
 	var incoming int64
 	for _, v := range validated {
 		incoming += int64(len(v.data))
@@ -224,9 +193,6 @@ func readAndValidateUpload(fh *multipart.FileHeader) (data []byte, mime, capture
 	return data, mime, captureType, nil
 }
 
-// createFromJSON handles one or many urls/html items in a single request —
-// each becomes its own Capture row and its own job, same "one bad item never
-// blocks the rest" reasoning as createUpload.
 func (h *Handler) createFromJSON(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok || !h.requireAIConsent(w, r, claims.UserID) {
@@ -251,11 +217,6 @@ func (h *Handler) createFromJSON(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Validate every item up front, before creating anything — one malformed
-	// item in the batch must not leave a partial mix of created-but-
-	// unreported rows behind (see extractedHTML below, computed here too so
-	// the "no extractable text" check is also a pre-creation validation, not
-	// a mid-batch failure).
 	urls := make([]string, 0, len(req.URLs))
 	for _, rawURL := range req.URLs {
 		u := strings.TrimSpace(rawURL)
@@ -300,9 +261,6 @@ func (h *Handler) createFromJSON(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// All validated — now actually create + enqueue. A failure past this
-	// point (DB error, enqueue error) is a genuine runtime fault, not
-	// something the caller could have avoided by fixing their input.
 	captures := make([]Capture, 0, len(urls)+len(extractedHTML))
 	for _, u := range urls {
 		capture, err := h.repo.CreateLinkCapture(r.Context(), claims.UserID, u)
@@ -330,7 +288,6 @@ func (h *Handler) createFromJSON(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusAccepted, captures)
 }
 
-// ListCaptures handles GET /api/captures — the inbox, optionally filtered by ?status=.
 func (h *Handler) ListCaptures(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -344,8 +301,6 @@ func (h *Handler) ListCaptures(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, captures)
 }
 
-// GetCapture handles GET /api/captures/:id — a ready capture's detail plus
-// its live-computed similar matches (see CaptureDetail).
 func (h *Handler) GetCapture(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -383,7 +338,6 @@ func (h *Handler) similarMatches(r *http.Request, userID string, capture Capture
 	return out, nil
 }
 
-// Retry handles POST /api/captures/:id/retry — re-queues a failed capture.
 func (h *Handler) Retry(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok || !h.requireAIConsent(w, r, claims.UserID) {
@@ -406,7 +360,6 @@ func (h *Handler) Retry(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusAccepted, map[string]string{"status": StatusPending})
 }
 
-// Dismiss handles POST /api/captures/:id/dismiss.
 func (h *Handler) Dismiss(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -418,9 +371,7 @@ func (h *Handler) Dismiss(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
-	// Blob first: if the delete fails the capture stays as-is and the user
-	// can retry; if the row update fails afterwards, the retry re-deletes the
-	// (idempotent) missing key. Either way no blob outlives a dismissed row.
+
 	if capture.StorageKey != nil {
 		if err := h.storage.Delete(r.Context(), *capture.StorageKey); err != nil {
 			httputil.WriteError(w, http.StatusInternalServerError, "Failed to remove the stored file.")
@@ -434,12 +385,6 @@ func (h *Handler) Dismiss(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Promote handles POST /api/captures/:id/promote — turns a "ready" capture
-// into a real journal entry (kind=note) or SRS card (kind=question). If
-// req.MergeIntoID names an existing journal entry, it's merged via
-// entries.Repo.MergeEntries instead of creating a new one (an existing SRS
-// card is only ever linked, never merged — the point of a question-kind
-// duplicate is "you already have this card," not two answers combined).
 func (h *Handler) Promote(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -481,7 +426,6 @@ func (h *Handler) Promote(w http.ResponseWriter, r *http.Request) {
 	switch kind {
 	case KindQuestion:
 		if req.MergeIntoID != "" {
-			// The card must belong to the caller before it can be linked.
 			if _, err := h.srs.GetCard(r.Context(), req.MergeIntoID, claims.UserID); err != nil {
 				writeDomainError(w, err)
 				return
@@ -508,12 +452,8 @@ func (h *Handler) Promote(w http.ResponseWriter, r *http.Request) {
 		}
 		httputil.WriteJSON(w, http.StatusCreated, card)
 
-	default: // KindNote
+	default:
 		if req.MergeIntoID != "" {
-			// A capture isn't itself a journal row, so there's nothing for
-			// entries.Repo.MergeEntries (which folds two existing entries
-			// together) to operate on here — "merge into" just means
-			// appending the capture's content onto the existing entry.
 			existing, err := h.journal.GetEntry(r.Context(), claims.UserID, req.MergeIntoID)
 			if err != nil {
 				writeDomainError(w, err)

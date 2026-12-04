@@ -12,12 +12,10 @@ import { linkLeetcodeAction } from "@/app/(app)/settings/integrations/actions";
 import { leetcodeLinkSchema, syncSummary, type LeetcodeLinkInput } from "@/lib/validation/leetcode";
 
 interface LeetcodeLinkFormProps {
-  /** The linked username when changing it; empty when linking for the first time. */
   defaultUsername?: string;
   onDone?: () => void;
 }
 
-/** Links a LeetCode username and imports its recent solves. */
 export function LeetcodeLinkForm({ defaultUsername = "", onDone }: LeetcodeLinkFormProps) {
   const [isPending, startTransition] = useTransition();
   const form = useForm<LeetcodeLinkInput>({

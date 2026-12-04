@@ -18,9 +18,6 @@ const (
 
 var blockIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*(\.[a-z0-9][a-z0-9_-]*)+(:[A-Za-z0-9_.-]+)?$`)
 
-// AllBlockKinds is the union of every registered lab kind's BlockKinds() and
-// the shared kinds (preset). Block kinds are validated in Go, never by a DB
-// enum, so a new lab kind adds its own without a migration.
 func AllBlockKinds() []string {
 	set := map[string]bool{labblock.KindPreset: true}
 	for _, k := range labkinds.Default.All() {
@@ -31,8 +28,6 @@ func AllBlockKinds() []string {
 	return sortedNames(set)
 }
 
-// KindAllows reports whether a recipe of labKind may contain blocks of
-// blockKind.
 func KindAllows(labKind, blockKind string) bool {
 	if blockKind == labblock.KindPreset {
 		return true
@@ -41,11 +36,8 @@ func KindAllows(labKind, blockKind string) bool {
 	return ok && contains(k.BlockKinds(), blockKind)
 }
 
-// IsTextKind reports whether blockKind may be authored by an org instructor.
 func IsTextKind(blockKind string) bool { return contains(labblock.TextKinds, blockKind) }
 
-// sectionCount returns how many kind sections m carries and whether the one
-// named after m.Kind is among them.
 func sectionCount(m *labblock.Manifest) (n int, own bool) {
 	present := map[string]bool{
 		"app": m.App != nil, "fault": m.Fault != nil, "data": m.Data != nil, "stub": m.Stub != nil,
@@ -60,10 +52,6 @@ func sectionCount(m *labblock.Manifest) (n int, own bool) {
 	return n, present[m.Kind]
 }
 
-// ValidateManifest checks one block manifest structurally: identity fields,
-// enum-like fields, capability tokens, the params schema (incl. string-param
-// use rules and randomize), and the kind section. It does not check the
-// payload directory (see sync.go) or cross-block rules (see Validate).
 func ValidateManifest(m *labblock.Manifest) []labblock.Issue {
 	var issues []labblock.Issue
 	fail := func(msg string) {
@@ -92,7 +80,6 @@ func ValidateManifest(m *labblock.Manifest) []labblock.Issue {
 		fail("faults require category and difficulty")
 	}
 	for _, t := range m.Conflicts {
-		// a conflict names a capability token or another block's key.
 		if !validToken(t) && !blockIDRe.MatchString(t) {
 			fail(fmt.Sprintf("conflict %q is neither a capability token nor a block key", t))
 		}

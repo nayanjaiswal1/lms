@@ -13,8 +13,6 @@ interface BulkActionsBarProps {
   onClear: () => void;
 }
 
-// Generalizes the selection summary bar already duplicated (with drifted
-// markup) in invite-table.tsx and add-people-panel.tsx.
 export function BulkActionsBar({ count, actions, onClear }: BulkActionsBarProps) {
   if (count === 0) return null;
 

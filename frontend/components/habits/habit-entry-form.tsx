@@ -19,10 +19,6 @@ interface HabitEntryFormProps {
   onSave: (metadata: Record<string, unknown>) => Promise<boolean>;
 }
 
-// Dynamic entry form rendered below the grid when a typed habit's row is
-// clicked — the mockup's "Dynamic fields based on habit type" panel. Field
-// list and validation both come from lib/habits/type-schemas.ts so a new
-// habit type only needs to be added there.
 export function HabitEntryForm({ habit, period, initialMetadata, onClose, onSave }: HabitEntryFormProps) {
   const fields = fieldsForHabit(habit);
   const Schema = schemaForFields(fields);

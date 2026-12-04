@@ -13,29 +13,18 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
-	"github.com/nayanjaiswal1/kit/secrets"
 	"github.com/mindforge/backend/internal/testdb"
+	"github.com/nayanjaiswal1/kit/secrets"
 )
 
-// noopJobHandler satisfies jobs.Handler without doing anything — registered
-// under jobIngestEvent so jobs.Enqueue's registry.Get lookup succeeds; these
-// tests exercise HandleWebhook's token-verification and dedupe-insert logic,
-// not the ingest_event job body itself (that's covered by IngestEvent's own
-// dispatch, exercised indirectly via team_test.go's provisioning coverage).
 type noopJobHandler struct{}
 
-// testProjectIDSeq hands out a GitLab project ID unique per call, so tests can
-// never collide on the UNIQUE project-id column.
 var testProjectIDSeq atomic.Int64
 
 func nextTestProjectID() int64 { return testProjectIDSeq.Add(1) }
 
 func (noopJobHandler) Handle(context.Context, jobs.Job) error { return nil }
 
-// testVault builds a *secrets.Vault directly from a fixed, test-only 32+
-// byte key. config.Load isn't called here — this test has no need for the
-// rest of config.Config, and constructing it directly avoids requiring
-// every other env var config.Load's startup validation demands.
 func testVault(t *testing.T) *secrets.Vault {
 	t.Helper()
 	v, err := secrets.New("gitlab-webhook-test-key-32-bytes-min", "")
@@ -45,21 +34,12 @@ func testVault(t *testing.T) *secrets.Vault {
 	return v
 }
 
-// seededWebhookTeam is a fully-forked project_teams row (fake GitLab project
-// ID — no real GitLab instance involved) plus its org's installation, set up
-// for HandleWebhook to resolve against.
 type seededWebhookTeam struct {
 	orgID           string
 	teamID          string
 	gitlabProjectID int64
 }
 
-// seedWebhookTestTeam seeds an org + a PAT installation whose webhook secret
-// is then overwritten to a known plaintext (so the test can present a
-// "correct" token) + a group/assignment/team chain with a fake forked
-// gitlab_project_id. Reuses seedTeamTestOrg/seedTeamTestUser/
-// seedTeamTestGroup from team_test.go (same package) rather than
-// duplicating them.
 func seedWebhookTestTeam(t *testing.T, pool *pgxpool.Pool, repo *Repo, vault *secrets.Vault, webhookSecret string) seededWebhookTeam {
 	t.Helper()
 	ctx := context.Background()
@@ -105,11 +85,6 @@ func seedWebhookTestTeam(t *testing.T, pool *pgxpool.Pool, repo *Repo, vault *se
 	return seededWebhookTeam{orgID: orgID, teamID: team.ID, gitlabProjectID: gitlabProjectID}
 }
 
-// TestHandleWebhook_RejectsWrongToken proves the X-Gitlab-Token
-// constant-time-compare in HandleWebhook rejects a token that doesn't match
-// the installation's decrypted webhook secret — and, just as importantly,
-// that the mismatched delivery never gets as far as inserting a
-// gitlab_webhook_events row.
 func TestHandleWebhook_RejectsWrongToken(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -136,8 +111,6 @@ func TestHandleWebhook_RejectsWrongToken(t *testing.T) {
 		t.Fatalf("expected no webhook event row for a rejected token, got %d", count)
 	}
 
-	// The correct secret, for contrast, is accepted (proves the rejection
-	// above is really about the token value, not some other seeding mistake).
 	eventUUID2 := fmt.Sprintf("right-token-test-%d", time.Now().UnixNano())
 	if err := svc.HandleWebhook(ctx, seeded.gitlabProjectID, "Push Hook", eventUUID2, "correct-webhook-secret", []byte(`{"object_kind":"push"}`)); err != nil {
 		t.Fatalf("expected the correct token to be accepted, got error: %v", err)
@@ -150,10 +123,6 @@ func TestHandleWebhook_RejectsWrongToken(t *testing.T) {
 	}
 }
 
-// TestInsertWebhookEvent_RedeliveryIsIdempotent proves
-// ON CONFLICT(org_id,event_uuid) DO NOTHING makes a redelivered webhook
-// event (the same event_uuid inserted twice) result in exactly one row,
-// with the second call correctly reporting "not inserted."
 func TestInsertWebhookEvent_RedeliveryIsIdempotent(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -189,11 +158,6 @@ func TestInsertWebhookEvent_RedeliveryIsIdempotent(t *testing.T) {
 	}
 }
 
-// TestHandleWebhook_SameGitlabProjectIDAcrossOrgsResolvesPerOrg is the TEN-20
-// regression (migration 061): gitlab_project_id is only unique per GitLab
-// instance, so two orgs can own the same numeric id. Each webhook must be
-// attributed to the org whose installation secret matches the token, and a
-// delivery for org A must never write anything under org B.
 func TestHandleWebhook_SameGitlabProjectIDAcrossOrgsResolvesPerOrg(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -208,7 +172,7 @@ func TestHandleWebhook_SameGitlabProjectIDAcrossOrgsResolvesPerOrg(t *testing.T)
 	if a.orgID == b.orgID {
 		t.Fatal("fixtures must be two distinct orgs")
 	}
-	// Collide the ids: migration 061 makes (org_id, gitlab_project_id) the unique key.
+
 	if _, err := pool.Exec(ctx, `UPDATE project_teams SET gitlab_project_id = $2 WHERE id = $1`, b.teamID, a.gitlabProjectID); err != nil {
 		t.Fatalf("collide project ids across orgs: %v", err)
 	}
@@ -235,7 +199,6 @@ func TestHandleWebhook_SameGitlabProjectIDAcrossOrgsResolvesPerOrg(t *testing.T)
 		t.Fatalf("event for B recorded under wrong org: A=%d B=%d, want 0/1", eventsFor(a.orgID, "evt-for-b"), eventsFor(b.orgID, "evt-for-b"))
 	}
 
-	// Both rows still resolve to their own org, and org B's row was not rewritten.
 	gotA, err := repo.GetTeamByOrgGitlabProjectID(ctx, a.orgID, a.gitlabProjectID)
 	if err != nil || gotA.ID != a.teamID {
 		t.Fatalf("org A resolves to %+v err=%v, want team %s", gotA, err, a.teamID)

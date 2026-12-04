@@ -16,7 +16,6 @@ const formatDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, {
 
 const weekHref = (week: string) => `${ROUTES.WEEKLY_RECAP}?week=${week}`;
 
-/** Mirrors the email wording (weeklyrecap.Change on the backend). */
 function change({ count, previous }: RecapStat) {
   if (previous === 0) return "none last week";
   const d = count - previous;

@@ -8,7 +8,6 @@ interface ItemBannersProps {
   item: ItemDetail;
 }
 
-/** Change-request / blocked / duplicate state callouts (04-frontend.md §4). */
 export function ItemBanners({ workspaceId, item }: ItemBannersProps) {
   const blocker = item.links.find((l) => l.kind === "blocks" && l.direction === "incoming");
   const duplicateOf = item.links.find((l) => l.kind === "duplicates" && l.direction === "outgoing");

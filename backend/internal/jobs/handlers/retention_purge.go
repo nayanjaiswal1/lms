@@ -10,10 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// retentionStep is one purge statement. Statements with needsWindow take the
-// age in days as $1; days == 0 disables the step. allowAuthEventsDelete lets
-// the statement through the auth_events append-only trigger for its own
-// transaction only.
 type retentionStep struct {
 	name                  string
 	days                  int
@@ -22,32 +18,22 @@ type retentionStep struct {
 	allowAuthEventsDelete bool
 }
 
-// RetentionPurgeHandler enforces the retention schedule (DPDP s.8(7)): old
-// audit/event rows, public-test candidate PII and expired MCP tokens.
 type RetentionPurgeHandler struct {
 	pool *pgxpool.Pool
 	cfg  *config.Config
 }
 
-// NewRetentionPurgeHandler constructs a RetentionPurgeHandler.
 func NewRetentionPurgeHandler(pool *pgxpool.Pool, cfg *config.Config) *RetentionPurgeHandler {
 	return &RetentionPurgeHandler{pool: pool, cfg: cfg}
 }
 
-// idempotencyKeyRetentionDays bounds how long a stored Idempotency-Key
-// response can be replayed; clients retry within minutes, not days.
 const idempotencyKeyRetentionDays = 2
 
-// Finished queue rows (and, by cascade, their runs). Dead jobs are kept longer
-// for the admin console.
 const (
 	finishedJobRetentionDays = 30
 	deadJobRetentionDays     = 90
 )
 
-// retentionSteps builds the enabled purge steps from cfg. Expired MCP tokens
-// have no window: they are useless once past expires_at. mcp_connections
-// (revoked, or refresh token expired) are kept for the audit window first.
 func retentionSteps(cfg *config.Config) []retentionStep {
 	const olderThan = ` < now() - make_interval(days => $1)`
 	all := []retentionStep{
@@ -76,8 +62,7 @@ func retentionSteps(cfg *config.Config) []retentionStep {
 			           OR refresh_token_expires_at < now() - make_interval(days => $1)`},
 		{name: "idempotency_keys", days: idempotencyKeyRetentionDays, needsWindow: true,
 			query: `DELETE FROM idempotency_keys WHERE created_at` + olderThan},
-		// ponytail: keyed rows other than cron firings stay, because their key is what
-		// stops a one-time job from running again; add per-key windows if they pile up.
+
 		{name: "finished_jobs", days: finishedJobRetentionDays, needsWindow: true,
 			query: `DELETE FROM jobs WHERE status IN ('success', 'cancelled') AND job_type <> 'cron'
 			        AND (idempotency_key IS NULL OR idempotency_key LIKE 'cron:%')
@@ -88,9 +73,7 @@ func retentionSteps(cfg *config.Config) []retentionStep {
 			        AND updated_at` + olderThan},
 		{name: "mcp_tokens", days: 1,
 			query: `DELETE FROM auth_tokens WHERE purpose IN ('mcp_auth_code', 'mcp_access_token') AND expires_at < now()`},
-		// content_embeddings has no foreign key (source_id points at one of three tables), so rows whose source
-		// is gone are swept here. ponytail: rows of a model no longer configured stay until their source is deleted;
-		// add a model filter if EMBED_MODEL ever changes often.
+
 		{name: "content_embeddings_orphans", days: 1,
 			query: `DELETE FROM content_embeddings ce WHERE NOT EXISTS (
 			          SELECT 1 FROM path_items WHERE ce.source_type = 'path_item' AND id = ce.source_id
@@ -106,8 +89,6 @@ func retentionSteps(cfg *config.Config) []retentionStep {
 	return steps
 }
 
-// Handle runs every enabled purge step in its own transaction so one failing
-// table does not block the others; the first error is returned after all ran.
 func (h *RetentionPurgeHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	var firstErr error
 	for _, s := range retentionSteps(h.cfg) {

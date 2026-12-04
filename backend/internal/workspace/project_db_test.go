@@ -33,9 +33,6 @@ type projectFixture struct {
 	owner, m1, m2, outsider, mentor string
 }
 
-// newProjectFixture seeds an org with owner/m1/m2 as active members, one
-// outsider user who is not in the org, and a project on a group with the given description. The group has a
-// child group; m1 (in the child) and m2 are its students, mentor is its mentor.
 func newProjectFixture(t *testing.T, description *string) projectFixture {
 	t.Helper()
 	pool := testdb.New(t)
@@ -77,8 +74,6 @@ func newProjectFixture(t *testing.T, description *string) projectFixture {
 	return f
 }
 
-// CreateAssignmentWorkspace must link the workspace to both the project and its
-// new gitlab team, and roster the members on both sides.
 func TestCreateAssignmentWorkspace_LinksTeamAndProjectAndRostersMembers(t *testing.T) {
 	f := newProjectFixture(t, nil)
 	s, pool, ctx := f.s, f.s.pool, context.Background()
@@ -172,8 +167,6 @@ func TestDeleteDraftProject_BlockedByWorkspace(t *testing.T) {
 	}
 }
 
-// New team members must be students in the project group's subtree: a mentor
-// of the group is rejected and nothing is created.
 func TestCreateAssignmentWorkspace_RejectsNonStudentMembers(t *testing.T) {
 	f := newProjectFixture(t, nil)
 	ctx := context.Background()

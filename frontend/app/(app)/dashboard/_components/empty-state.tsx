@@ -11,12 +11,9 @@ interface DashboardEmptyStateProps {
   icon: LucideIcon;
   message: string;
   action?: DashboardEmptyStateAction;
-  /** One-line row for queues that are usually non-empty, instead of the tall centred block. */
   compact?: boolean;
 }
 
-// Single config-driven empty state for dashboard sections — icon, message,
-// and an optional CTA, so sections can't drift apart.
 export function DashboardEmptyState({ icon: Icon, message, action, compact = false }: DashboardEmptyStateProps) {
   if (compact) {
     return (

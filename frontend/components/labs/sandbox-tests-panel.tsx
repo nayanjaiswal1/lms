@@ -11,10 +11,6 @@ interface SandboxTestsPanelProps {
   error: string | null
 }
 
-/**
- * Content of the sandbox bottom panel's Tests tab: raw sample-test output
- * from Run, and per-task pass/fail from Submit. Purely presentational.
- */
 export function SandboxTestsPanel({ tasks, runResult, submitResult, error }: SandboxTestsPanelProps) {
   const titleFor = (taskId: string) =>
     tasks.find((t) => t.task_id === taskId)?.title ?? taskId

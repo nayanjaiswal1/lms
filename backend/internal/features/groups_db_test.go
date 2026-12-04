@@ -9,19 +9,16 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	ent "github.com/mindforge/backend/internal/entitlements"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// TestFeatureGroupPreview: a grouped feature reaches only members (beating a
-// default-off key, losing to an org "off"), in both the request resolver and the
-// background-job SQL, and releasing it opens it to everyone.
 func TestFeatureGroupPreview(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
 	repo := NewRepo(pool)
-	// Unreachable Redis: every call resolves from the database.
+
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	svc := NewService(repo, ent.NewService(ent.NewRepo(pool), ""), rdb)
 
@@ -66,7 +63,7 @@ func TestFeatureGroupPreview(t *testing.T) {
 	}
 
 	must(svc.AddGroupMember(ctx, member, "dev", "GRP-IN@"+testdomain.Domain))
-	// The two reads behind the platform page.
+
 	groups, _, err := svc.ListGroups(ctx)
 	must(err)
 	if len(groups) != 1 || groups[0].MemberCount != 1 || !slices.Equal(groups[0].Features, []string{"captures", "practice_ai"}) {
@@ -80,7 +77,7 @@ func TestFeatureGroupPreview(t *testing.T) {
 	check("seeded preview, member", member, "captures", true)
 	check("seeded preview, outsider", outsider, "captures", false)
 
-	must(svc.SetGroupFeature(ctx, member, "dev", "wiki", true)) // wiki is default-off
+	must(svc.SetGroupFeature(ctx, member, "dev", "wiki", true))
 	check("default-off in preview, member", member, "wiki", true)
 	check("default-off in preview, outsider", outsider, "wiki", false)
 

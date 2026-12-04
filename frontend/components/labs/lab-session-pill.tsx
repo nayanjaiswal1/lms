@@ -9,27 +9,18 @@ const EDGE_GAP = 8
 const KEY_STEP = 16
 
 interface LabSessionPillProps {
-  /** Resting distance from the window's bottom edge, in px (above a docked console). Omit to position with `className`. */
   bottom?: number
-  /** Receives the node a workspace portals its connection status into; omit when `children` carry their own status. */
   statusRef?: (node: HTMLDivElement | null) => void
-  /** Overrides the default desktop-only visibility and placement. */
   className?: string
-  /** False drops the drag grip (the collapsed icon-only form has no room for it). Default true. */
   movable?: boolean
-  /** Session controls: tasks, timer, End Lab. */
   children: ReactNode
 }
 
-// ponytail: the dragged offset lives in this component only, so it resets on reload; saving it on the account
-// is the upgrade if people ask for it.
-/** The running lab's floating session pill. Drag the grip (or focus it and use the arrow keys) to move it. */
 export function LabSessionPill({ bottom, statusRef, className, movable = true, children }: LabSessionPillProps) {
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const pill = useRef<HTMLDivElement>(null)
   const lastPointer = useRef<{ x: number; y: number } | null>(null)
 
-  // Shifts by (dx, dy), stopping at the window edges.
   function move(dx: number, dy: number) {
     const rect = pill.current?.getBoundingClientRect()
     if (!rect) return

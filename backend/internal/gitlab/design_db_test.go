@@ -9,14 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// TestMain wires internal/testdb's shared Postgres testcontainer for this
-// package's *_db_test.go files (design_db_test.go, ownership_db_test.go).
-// The pre-existing team_test.go/checkpoint_test.go/dashboard_test.go/
-// webhook_test.go files use their own env-var-gated testPool(t) instead —
-// unaffected by this, since they never call testdb.New(t).
-// seedDesignProposalFixture creates an org/instructor/group/assignment/team
-// (via team_test.go's own seed helpers) plus one checkpoint and two student
-// users — the minimum needed to exercise proposal submission and voting.
 func seedDesignProposalFixture(t *testing.T, ctx context.Context, pool *pgxpool.Pool, repo *Repo) (orgID, teamID, checkpointID, studentA, studentB string) {
 	t.Helper()
 
@@ -51,13 +43,6 @@ func seedDesignProposalFixture(t *testing.T, ctx context.Context, pool *pgxpool.
 	return orgID, team.ID, checkpoint.ID, studentA, studentB
 }
 
-// TestDesignProposalVotingAndAccept exercises the full Batch 7 flow against
-// a real database: two proposals, votes from both students, ranking by vote
-// count, and — the riskiest query in this batch — AcceptDesignProposal's
-// clear-then-set transaction, which must never let two proposals for the
-// same (checkpoint, team) end up accepted at once (migration 022's partial
-// unique index would reject that at the SQL level if the transaction were
-// wrong).
 func TestDesignProposalVotingAndAccept(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -78,14 +63,13 @@ func TestDesignProposalVotingAndAccept(t *testing.T) {
 		t.Fatalf("create proposal B: %v", err)
 	}
 
-	// Proposal A gets 2 votes, proposal B gets 1 — A should rank first.
 	if err := repo.VoteForProposal(ctx, proposalA.ID, studentA); err != nil {
 		t.Fatalf("vote A by studentA: %v", err)
 	}
 	if err := repo.VoteForProposal(ctx, proposalA.ID, studentB); err != nil {
 		t.Fatalf("vote A by studentB: %v", err)
 	}
-	// Voting twice from the same user must not double-count (ON CONFLICT DO NOTHING).
+
 	if err := repo.VoteForProposal(ctx, proposalA.ID, studentA); err != nil {
 		t.Fatalf("re-vote A by studentA: %v", err)
 	}
@@ -110,9 +94,6 @@ func TestDesignProposalVotingAndAccept(t *testing.T) {
 		t.Fatalf("expected proposal B second with 1 vote, got id=%s votes=%d", ranked[1].ID, ranked[1].VoteCount)
 	}
 
-	// Accept B first, then A — B must flip back to not-accepted, and at no
-	// point should the underlying UPDATEs be able to leave both accepted
-	// (the partial unique index would surface that as an error here).
 	if _, err := repo.AcceptDesignProposal(ctx, orgID, proposalB.ID); err != nil {
 		t.Fatalf("accept proposal B: %v", err)
 	}
@@ -141,7 +122,6 @@ func TestDesignProposalVotingAndAccept(t *testing.T) {
 		t.Fatalf("expected exactly 1 accepted proposal, got %d", acceptedCount)
 	}
 
-	// RemoveVote must be idempotent and actually remove the vote.
 	if err := repo.RemoveVote(ctx, proposalA.ID, studentB); err != nil {
 		t.Fatalf("remove vote: %v", err)
 	}

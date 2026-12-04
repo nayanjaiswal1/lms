@@ -13,7 +13,6 @@ interface LandingPricingProps {
   subtitle: string;
   tiers: PricingTier[];
   note?: ReactNode;
-  // "enabled": emphasise the tier that can be bought now; "highlighted": follow the tier's highlighted flag.
   emphasis: "enabled" | "highlighted";
 }
 

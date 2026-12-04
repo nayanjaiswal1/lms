@@ -1,14 +1,3 @@
-// Passkey (WebAuthn) ceremony helpers. The browser's native
-// navigator.credentials API works directly with ArrayBuffers, but the Go
-// backend (go-webauthn) sends/expects base64url strings for every binary
-// field. These functions bridge the two — no third-party WebAuthn library
-// needed, the platform API already covers it.
-//
-// The shapes below mirror go-webauthn's protocol.CredentialCreation /
-// protocol.CredentialAssertion JSON exactly: the actual options always sit
-// under a nested "publicKey" key (that's the wire format the WebAuthn spec
-// itself defines for navigator.credentials.create/get), not flattened.
-
 function base64urlToBuffer(value: string): ArrayBuffer {
   const padded = value.replace(/-/g, "+").replace(/_/g, "/").padEnd(
     value.length + ((4 - (value.length % 4)) % 4),
@@ -27,20 +16,11 @@ function bufferToBase64url(buffer: ArrayBuffer): string {
   return btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-// ── Registration (navigator.credentials.create) ──────────────────────────────
-
 export function prepareCreationOptions(
   options: WebAuthnCreationOptions,
 ): CredentialCreationOptions {
   const pk = options.publicKey;
   return {
-    // Note: CredentialCreationOptions has no "mediation" field — that only
-    // applies to retrieval (.get()), not creation. go-webauthn still sends
-    // one on the creation response; it's intentionally unused here.
-    //
-    // Cast bridges go-webauthn's plain-string enums (residentKey,
-    // userVerification, attestation, transports) to the DOM lib's literal-union
-    // types — same spec strings, no runtime risk, just a JSON-vs-buffer shape gap.
     publicKey: {
       ...pk,
       challenge: base64urlToBuffer(pk.challenge),
@@ -69,15 +49,12 @@ export function serializeCreatedCredential(credential: PublicKeyCredential): unk
   };
 }
 
-// ── Login (navigator.credentials.get) ─────────────────────────────────────────
-
 export function prepareRequestOptions(
   options: WebAuthnRequestOptions,
 ): CredentialRequestOptions {
   const pk = options.publicKey;
   return {
     mediation: options.mediation as CredentialMediationRequirement | undefined,
-    // See cast note in prepareCreationOptions above.
     publicKey: {
       ...pk,
       challenge: base64urlToBuffer(pk.challenge),
@@ -110,9 +87,6 @@ export function passkeysSupported(): boolean {
   return typeof window !== "undefined" && "PublicKeyCredential" in window;
 }
 
-// ── Shapes matching the JSON go-webauthn sends (base64url strings, not buffers) ─
-// Mirrors protocol.CredentialCreation: { publicKey: {...}, mediation? }
-
 export interface WebAuthnCreationOptions {
   publicKey: {
     rp: { id?: string; name: string };
@@ -132,7 +106,6 @@ export interface WebAuthnCreationOptions {
   mediation?: string;
 }
 
-// Mirrors protocol.CredentialAssertion: { publicKey: {...}, mediation? }
 export interface WebAuthnRequestOptions {
   publicKey: {
     challenge: string;

@@ -1,6 +1,3 @@
-// Mirrors backend/internal/workspace/models.go (Project Workspace). Lead-owned:
-// feature agents import from here and never redeclare these shapes.
-
 export type ProjectStatus =
   | "draft"
   | "recruiting"
@@ -23,7 +20,6 @@ export const PROJECT_ROLE_RANK: Record<ProjectRole, number> = {
   owner: 4,
 };
 
-// Legal lifecycle edges — same table as statemachine.go ProjectStatusMachine.
 export const PROJECT_STATUS_NEXT: Record<ProjectStatus, ProjectStatus[]> = {
   draft: ["recruiting", "cancelled"],
   recruiting: ["active", "cancelled"],
@@ -205,8 +201,6 @@ export interface Page<T> {
   next_cursor?: string;
 }
 
-// ─── Request bodies ───────────────────────────────────────────────────────────
-
 export interface CreateProjectInput {
   title: string;
   requirement: string;
@@ -240,10 +234,8 @@ export interface SubmitInterestInput {
   skills: string[];
   portfolio_url: string;
   message: string;
-  website: string; // honeypot — always sent empty by the real form
+  website: string;
 }
-
-// ─── Phase 2: work items (models_items.go) ────────────────────────────────────
 
 export type ItemType = "epic" | "feature" | "task" | "bug" | "subtask";
 export type ItemStatus =
@@ -261,7 +253,6 @@ export type DocStatus = "draft" | "in_review" | "changes_requested" | "approved"
 export type AssigneeRole = "owner" | "developer" | "reviewer" | "tester";
 export type LinkKind = "blocks" | "relates" | "duplicates";
 
-// Same edges as statemachine.go WorkItemStatusMachine (task/bug/subtask only).
 export const ITEM_STATUS_NEXT: Record<ItemStatus, ItemStatus[]> = {
   todo: ["in_progress", "blocked", "wont_do"],
   in_progress: ["in_review", "blocked", "wont_do"],
@@ -273,7 +264,6 @@ export const ITEM_STATUS_NEXT: Record<ItemStatus, ItemStatus[]> = {
   wont_do: [],
 };
 
-// Same table as statemachine.go HierarchyRules ("" = project root).
 export const ITEM_CHILD_TYPES: Record<ItemType | "", ItemType[]> = {
   "": ["epic", "bug"],
   epic: ["feature", "bug"],
@@ -418,8 +408,6 @@ export interface AssigneeInput {
   role: AssigneeRole;
 }
 
-// ─── Phase 3: clarification, brief, doc gate, triage, meetings (models_phase3.go) ─
-
 export type MeetingKind = "kickoff" | "sprint_planning" | "standup" | "design_review" | "retro" | "demo";
 export type ReviewVerdict = "approved" | "changes_requested" | "commented";
 export type TriageDecision = "duplicate" | "not_a_bug" | "confirmed";
@@ -538,8 +526,6 @@ export interface Standup {
   blocker_keys: ItemRef[];
   updated_at: string;
 }
-
-// ─── Phase 4: GitLab linking, time logs, dashboard (models_phase4.go) ─────────
 
 type GitlabLinkKind = "branch" | "mr" | "commit";
 type GitlabSyncStatus = "synced" | "pending" | "failed";
@@ -778,11 +764,8 @@ export interface DashboardFilter {
   release?: string;
 }
 
-// ─── Phase 5: releases, sprints, completion, feedback, AI (models_phase5.go) ──
-
 export type ReleaseStatus = "planned" | "frozen" | "released";
 export type SprintStatus = "planned" | "active" | "completed";
-
 
 export interface Release {
   id: string;
@@ -953,7 +936,6 @@ export interface ReleaseMetrics {
 
 export type ExportKind = "items" | "time_logs" | "members";
 
-/** Minimal GitLab installation shape for the provision picker. */
 export interface GitlabInstallationOption {
   id: string;
   name: string;

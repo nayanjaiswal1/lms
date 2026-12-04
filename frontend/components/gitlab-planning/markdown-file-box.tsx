@@ -7,8 +7,6 @@ interface MarkdownFileBoxProps {
   markdown: string;
 }
 
-// Renders **bold** spans inside a line; the attached step notes are short
-// Stitch-style outlines, not full markdown (the issue drawer uses react-markdown).
 function inline(text: string) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith("**") && part.endsWith("**")

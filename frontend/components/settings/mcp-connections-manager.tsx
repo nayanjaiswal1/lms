@@ -45,11 +45,9 @@ interface McpConnectionsManagerProps {
 
 export function McpConnectionsManager({ connections }: McpConnectionsManagerProps) {
   const brand = useBranding();
-  // Connections queued for the confirm dialog: one (row menu) or the checked set (bulk bar).
   const [revokeTargets, setRevokeTargets] = useState<McpConnection[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  // Drop ids that no longer exist (revoked, or the list refreshed) so the count never goes stale.
   const liveSelected = connections.filter((c) => selected.has(c.id));
   const allSelected = connections.length > 0 && liveSelected.length === connections.length;
 

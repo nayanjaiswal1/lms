@@ -8,20 +8,17 @@ import (
 	"time"
 )
 
-// Why a NextTopic was picked.
 const (
-	NextReasonContinue = "continue" // an enrolled course the student has started but not finished
-	NextReasonStart    = "start"    // an enrolled course the student has not opened yet
-	NextReasonInterest = "interest" // a new course tagged with a stated topic interest
-	NextReasonLevel    = "level"    // a new course at the student's next difficulty step
+	NextReasonContinue = "continue"
+	NextReasonStart    = "start"
+	NextReasonInterest = "interest"
+	NextReasonLevel    = "level"
 )
 
-// maxNextTopicSkip caps the "already shown" ids a caller may pass.
 const maxNextTopicSkip = 50
 
 var difficultyRank = map[string]int{DifficultyBeginner: 0, DifficultyIntermediate: 1, DifficultyAdvanced: 2}
 
-// lastTouched is when the student last worked on an enrollment.
 func lastTouched(e Enrollment) time.Time {
 	if e.Progress.LastActivityAt != nil {
 		return *e.Progress.LastActivityAt
@@ -29,20 +26,14 @@ func lastTouched(e Enrollment) time.Time {
 	return e.EnrolledAt
 }
 
-// started reports whether the student has done anything in the course.
 func started(e Enrollment) bool {
 	return e.Progress.LastActivityAt != nil || e.Progress.Pct > 0
 }
 
-// pickContinue returns the started, unfinished enrolled course the student
-// touched most recently, skipping ids in skip. Unpublished and archived courses
-// are never suggested.
 func pickContinue(enrollments []Enrollment, skip map[string]bool) (Enrollment, bool) {
 	return pickEnrolled(enrollments, skip, true)
 }
 
-// pickStart returns the enrolled course the student has not opened yet,
-// most recently enrolled first, under the same exclusions as pickContinue.
 func pickStart(enrollments []Enrollment, skip map[string]bool) (Enrollment, bool) {
 	return pickEnrolled(enrollments, skip, false)
 }
@@ -62,8 +53,6 @@ func pickEnrolled(enrollments []Enrollment, skip map[string]bool, wantStarted bo
 	return best, found
 }
 
-// targetDifficultyRank is one step above the hardest course the student has
-// completed (beginner when they have completed none), capped at advanced.
 func targetDifficultyRank(enrollments []Enrollment) int {
 	hardest := -1
 	for _, e := range enrollments {
@@ -83,9 +72,6 @@ func matchesInterest(c Course, interests []string) bool {
 	return false
 }
 
-// rankNewCourses orders candidates best-first: interest matches before the
-// rest, then the smallest gap to the target difficulty, then the higher
-// average rating. The sort is stable, so ties keep the caller's order.
 func rankNewCourses(candidates []Course, interests []string, targetRank int) []Course {
 	ranked := slices.Clone(candidates)
 	gap := func(c Course) int {
@@ -122,14 +108,6 @@ func rankNewCourses(candidates []Course, interests []string, targetRank int) []C
 	return ranked
 }
 
-// GetNextTopic suggests what the student should learn next, by rule:
-//  1. the started, unfinished enrolled course they touched most recently;
-//  2. otherwise an enrolled course they have not opened yet;
-//  3. otherwise a course they haven't enrolled in, ranked by stated topic
-//     interest, then fit to their next difficulty step, then rating.
-//
-// skipCourseIDs are courses already shown, so "show another" walks down the
-// ranking instead of repeating. Returns ErrNotFound when nothing is left.
 func (s *Service) GetNextTopic(ctx context.Context, orgID, userID string, skipCourseIDs []string) (NextTopic, error) {
 	active, err := s.repo.AllMyEnrollments(ctx, userID, orgID, false)
 	if err != nil {

@@ -28,8 +28,6 @@ export interface ProctoringEvent {
   created_at: string;
 }
 
-// ─── Student reads ───────────────────────────────────────────────────────────
-
 export async function getMyAssessments(): Promise<AssignedAssessment[]> {
   return fetchAllPages<AssignedAssessment>(apiGet, "/api/my/assessments");
 }
@@ -48,8 +46,6 @@ export async function getMyAnalytics(): Promise<{
 }> {
   return apiGet("/api/my/analytics");
 }
-
-// ─── Staff reads ─────────────────────────────────────────────────────────────
 
 export async function getAssessments(query = ""): Promise<Assessment[]> {
   const data = await apiGet<{ assessments: Assessment[] }>(`/api/assessments${query}`);
@@ -121,14 +117,9 @@ export async function getOrgAnalytics(): Promise<{
   return apiGet("/api/analytics/overview");
 }
 
-// startAttempt is a POST but is invoked from a server component on the take page
-// to obtain the question set, so it lives with the server reads.
 export async function startAttempt(assessmentId: string): Promise<AttemptPayload> {
   return apiPost<AttemptPayload>(`/api/assessments/${assessmentId}/attempts`);
 }
-
-// ─── Interview evaluation ─────────────────────────────────────────────────────
-
 
 export async function getEvaluation(attemptId: string): Promise<FullEvaluation> {
   return apiGet(`/api/attempts/${attemptId}/evaluation`);
@@ -149,8 +140,6 @@ export async function getReviewQueue(
   return apiGet(`/api/interview/review-queue?limit=${limit}&offset=${offset}`);
 }
 
-// getGradingQueue lists submitted attempts with answers awaiting manual grading
-// (requires assessments.view_results; callers gate before calling).
 export async function getGradingQueue(limit: number): Promise<GradingQueue> {
   return apiGet<GradingQueue>(`/api/assessments/grading-queue?limit=${limit}`);
 }

@@ -9,7 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/presence"
 )
 
-// PresenceRollupHandler is the hourly job behind the public pages' community stats (internal/presence).
 type PresenceRollupHandler struct{ svc *presence.Service }
 
 func NewPresenceRollupHandler(svc *presence.Service) *PresenceRollupHandler {

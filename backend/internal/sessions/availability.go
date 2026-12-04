@@ -6,8 +6,6 @@ import (
 	"time"
 )
 
-// timeRange is a half-open [Start, End) interval used while folding rules,
-// exceptions, and existing bookings into a slot grid.
 type timeRange struct {
 	Start time.Time
 	End   time.Time
@@ -17,25 +15,8 @@ func (r timeRange) overlaps(o timeRange) bool {
 	return r.Start.Before(o.End) && o.Start.Before(r.End)
 }
 
-// maxSlotWindow bounds how wide a single slot query may span. Slot expansion
-// is O(days x rules x slots-per-day), so an unbounded ?from=&to= is a cheap
-// way to make the server do a year of arithmetic per request.
 const maxSlotWindow = 62 * 24 * time.Hour
 
-// ExpandSlots computes every bookable window for one mentor between from and
-// to, marking the ones already taken rather than dropping them (see Slot).
-//
-// Precedence, highest first:
-//  1. a blocking exception removes a slot outright — a mentor marking a day
-//     off means off, even if a weekly rule says otherwise;
-//  2. an opening exception (is_blocked=false) adds a window the weekly rules
-//     don't cover;
-//  3. the weekly rules themselves.
-//
-// busy is the mentor's existing scheduled sessions; overlapping slots come
-// back Taken=true. Slots starting sooner than minNotice from now, or further
-// out than the org's horizon, are not returned at all — an unbookable slot
-// rendered as free is a booking the server will only reject later.
 func ExpandSlots(rules []AvailabilityRule, exceptions []AvailabilityException, busy []timeRange, from, to, now time.Time, cfg Config) ([]Slot, error) {
 	if !to.After(from) {
 		return nil, fmt.Errorf("%w: to must be after from", ErrInvalid)
@@ -60,13 +41,9 @@ func ExpandSlots(rules []AvailabilityRule, exceptions []AvailabilityException, b
 		}{r, slotMinutes})
 	}
 
-	// Exceptions first: a block is authoritative over everything below it,
-	// and an opening exception is an extra window in its own right.
 	for _, exc := range exceptions {
 		loc, err := time.LoadLocation(exc.Timezone)
 		if err != nil {
-			// A zone that no longer resolves must not take the whole
-			// availability query down with it — skip the one bad row.
 			continue
 		}
 		day, err := time.ParseInLocation("2006-01-02", exc.OnDate, loc)
@@ -90,9 +67,6 @@ func ExpandSlots(rules []AvailabilityRule, exceptions []AvailabilityException, b
 		addOpen(window, exc.SlotMinutes)
 	}
 
-	// Weekly rules, expanded date by date in each rule's own zone. The
-	// iteration is padded a day either side because a window that starts on
-	// the day before `from` in the mentor's zone can still end inside it.
 	for _, rule := range rules {
 		if !rule.Active {
 			continue
@@ -109,19 +83,13 @@ func ExpandSlots(rules []AvailabilityRule, exceptions []AvailabilityException, b
 			}
 			y, m, d := cursor.Date()
 			addOpen(timeRange{
-				// time.Date normalizes an out-of-range minute, so a start of
-				// 540 becomes 09:00 local — and picks the correct UTC offset
-				// for that wall-clock time, which is what makes a "every
-				// Tuesday 09:00" rule survive a DST shift.
 				Start: time.Date(y, m, d, 0, rule.StartMinute, 0, 0, loc),
 				End:   time.Date(y, m, d, 0, rule.EndMinute, 0, 0, loc),
 			}, rule.SlotMinutes)
 		}
 	}
 
-	// Chop each open window into its slot grid, dropping anything blocked,
-	// out of range, or outside the bookable horizon.
-	seen := make(map[[2]int64]int) // slot bounds -> index into out
+	seen := make(map[[2]int64]int)
 	out := []Slot{}
 	for _, w := range open {
 		if w.slotMinutes <= 0 {
@@ -144,10 +112,6 @@ func ExpandSlots(rules []AvailabilityRule, exceptions []AvailabilityException, b
 			key := [2]int64{slot.Start.Unix(), slot.End.Unix()}
 			taken := anyOverlap(busy, slot)
 			if idx, dup := seen[key]; dup {
-				// Two rules can publish the same slot (an opening exception
-				// layered over a weekly rule is the common case). Keep one,
-				// and let Taken win — a duplicate that says "free" must not
-				// mask the copy that knows it is booked.
 				if taken {
 					out[idx].Taken = true
 				}
@@ -171,12 +135,6 @@ func anyOverlap(ranges []timeRange, r timeRange) bool {
 	return false
 }
 
-// validateRule checks one availability rule against the same bounds the
-// mentor_availability_rules CHECK constraints enforce, so a bad rule is
-// rejected with a readable message instead of a 500 from a constraint
-// violation. The timezone is validated by actually resolving it — a name the
-// server's tzdata doesn't know would silently disable the rule in
-// ExpandSlots, which looks like "my availability vanished" to the mentor.
 func validateRule(r AvailabilityRule) error {
 	if r.Weekday < 0 || r.Weekday > 6 {
 		return fmt.Errorf("%w: weekday must be 0 (Sunday) through 6 (Saturday)", ErrInvalid)
@@ -196,7 +154,6 @@ func validateRule(r AvailabilityRule) error {
 	return nil
 }
 
-// validateException mirrors validateRule for one-off overrides.
 func validateException(e AvailabilityException) error {
 	if _, err := time.Parse("2006-01-02", e.OnDate); err != nil {
 		return fmt.Errorf("%w: on_date must be a YYYY-MM-DD date", ErrInvalid)

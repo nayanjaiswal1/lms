@@ -12,9 +12,6 @@ const STATS: { key: string; icon: LucideIcon; label: string }[] = [
   { key: "duration", icon: Clock, label: "Duration" },
 ];
 
-// Small stat-tile row for the assessment builder header, replacing the
-// plain "9 questions · 73 points · 15 min" text line with the same tile
-// look used for meta stats elsewhere (see proctor-preflight.tsx).
 export function HeaderStats({ questionCount, totalPoints, durationMinutes }: HeaderStatsProps) {
   const values: Record<string, string> = {
     questions: `${questionCount}`,

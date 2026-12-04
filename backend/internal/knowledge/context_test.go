@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// A learner with 500 points still gets a plan under the token cap, shed in the
-// documented order: rollups, error detail, clusters, then the lowest-ranked targets.
 func TestContextFitHoldsTokenCapWith500Points(t *testing.T) {
 	cands := make([]Candidate, 0, 500)
 	for i := 1; i <= 500; i++ {

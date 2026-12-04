@@ -7,9 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 )
 
-// The grading queue holds submitted/eval_failed attempts with an answer no
-// grader has scored; an unscoped caller sees the whole org's, a mentor only
-// attempts by students of groups they mentor.
 func TestGradingQueue_Scoping(t *testing.T) {
 	f := newMentorFixture(t)
 	ctx := context.Background()
@@ -32,8 +29,6 @@ func TestGradingQueue_Scoping(t *testing.T) {
 	one(&ver, `INSERT INTO question_versions (question_id, version, content, created_by) VALUES ($1, 1, '{}', $2) RETURNING id`, q, f.instructor)
 	one(&aq, `INSERT INTO assessment_questions (assessment_id, question_id, version_id, position) VALUES ($1, $2, $3, 0) RETURNING id`, asmt, q, ver)
 
-	// attempt seeds a learner in groupID with one attempt in status whose
-	// single answer is graded or not.
 	attempt := func(tag, groupID, status string, graded bool) string {
 		uid := mentorSeedUser(t, f.pool, f.orgID, "learner", tag)
 		exec(`INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, 'student')`, groupID, uid)
@@ -46,9 +41,9 @@ func TestGradingQueue_Scoping(t *testing.T) {
 	}
 	inA := attempt("sa", f.groupA, AttemptSubmitted, false)
 	inB := attempt("sb", f.groupB, AttemptEvalFailed, false)
-	attempt("sc", f.groupA, AttemptSubmitted, true)  // fully graded: not pending
-	attempt("sd", f.groupA, AttemptEvaluated, false) // evaluated: not pending
-	attempt("se", f.groupA, "evaluating", false)     // AI still owns it
+	attempt("sc", f.groupA, AttemptSubmitted, true)
+	attempt("sd", f.groupA, AttemptEvaluated, false)
+	attempt("se", f.groupA, "evaluating", false)
 
 	all, total, err := NewRepo(f.pool).GradingQueue(ctx, f.orgID, nil, 10)
 	if err != nil {
@@ -85,8 +80,6 @@ func TestGradingQueue_Scoping(t *testing.T) {
 	}
 }
 
-// The interview review queue (review_required evaluations) follows the same
-// mentor scope: unscoped sees the org, a mentor only their groups' students.
 func TestReviewQueue_Scoping(t *testing.T) {
 	f := newMentorFixture(t)
 	ctx := context.Background()

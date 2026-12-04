@@ -8,7 +8,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// GetDoc is GET …/items/{itemID}/doc.
 func (h *Handler) GetDoc(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -22,7 +21,6 @@ func (h *Handler) GetDoc(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, view)
 }
 
-// SubmitDoc is POST …/items/{itemID}/doc/submit.
 func (h *Handler) SubmitDoc(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -36,7 +34,6 @@ func (h *Handler) SubmitDoc(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, view)
 }
 
-// ReviewDoc is POST …/items/{itemID}/doc/reviews.
 func (h *Handler) ReviewDoc(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -54,7 +51,6 @@ func (h *Handler) ReviewDoc(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, view)
 }
 
-// ScheduleDesignReview is POST …/items/{itemID}/doc/design-review.
 func (h *Handler) ScheduleDesignReview(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -72,7 +68,6 @@ func (h *Handler) ScheduleDesignReview(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, meeting)
 }
 
-// TriageBug is POST …/items/{itemID}/triage.
 func (h *Handler) TriageBug(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

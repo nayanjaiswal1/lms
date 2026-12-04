@@ -1,8 +1,3 @@
-// Package clienterrors receives browser-side crash reports from the Next.js
-// error boundaries. Reports are written as one structured JSON log line (the
-// cluster's Alloy/Loki pipeline collects stdout) and raise a deduplicated,
-// globally capped alert to platform admins. Payloads are scrubbed of
-// identifiers before they are logged.
 package clienterrors
 
 import (
@@ -19,13 +14,12 @@ import (
 	"unicode/utf8"
 
 	chimw "github.com/go-chi/chi/v5/middleware"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/opsalert"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 const (
-	// MaxBodyBytes bounds a report; the router applies it before decoding.
 	MaxBodyBytes = 8 << 10
 
 	maxMessage = 300
@@ -33,16 +27,13 @@ const (
 	maxField   = 128
 	maxRoute   = 200
 
-	// AlertType is the notification type of the ops alert.
 	AlertType = "ops.client_error"
-	// alertRule is the ops_alert_rules key; absent a row it uses the '*' default.
+
 	alertRule = "client.error"
-	// alertsPerHour caps alerts across all fingerprints, so a flood of distinct
-	// errors (or crafted payloads) cannot fill admins' inboxes.
+
 	alertsPerHour = 10
 )
 
-// Report is the request body. Only these fields are accepted.
 type Report struct {
 	Message string `json:"message"`
 	Stack   string `json:"stack"`
@@ -51,26 +42,21 @@ type Report struct {
 	Release string `json:"release"`
 }
 
-// Alerter raises the ops alert (implemented by *opsalert.Service).
 type Alerter interface {
 	Rule(ctx context.Context, handler string) (opsalert.Rule, error)
 	NotifyPlatformAdmins(ctx context.Context, alert opsalert.Alert) error
 }
 
-// Allower is the shared sliding-window limiter (implemented by *ratelimit.Limiter).
 type Allower interface {
 	Allow(ctx context.Context, key string, max int, window time.Duration) (bool, time.Duration)
 }
 
-// Handler serves POST /api/client-errors.
 type Handler struct {
 	alerts  Alerter
 	limiter Allower
 	log     *slog.Logger
 }
 
-// NewHandler builds the handler. Reports always go to a JSON logger on stdout,
-// whatever format the rest of the process logs in, so Loki can parse the fields.
 func NewHandler(alerts Alerter, limiter Allower) *Handler {
 	return &Handler{
 		alerts:  alerts,
@@ -81,17 +67,15 @@ func NewHandler(alerts Alerter, limiter Allower) *Handler {
 
 var (
 	emailRe = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
-	// Long opaque runs: JWTs, API keys, session ids, hex/base64 blobs.
+
 	secretRe = regexp.MustCompile(`[A-Za-z0-9_+/=-]{24,}`)
-	// Anything after "?" up to whitespace/quote: query strings in URLs.
+
 	queryRe  = regexp.MustCompile(`\?[^\s"')]*`)
 	uuidRe   = regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
 	idSegRe  = regexp.MustCompile(`/\d+(/|$)`)
 	digestRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 )
 
-// Scrub removes e-mail addresses, query strings, UUIDs and long opaque tokens
-// from free text, then cuts it to max runes.
 func Scrub(s string, max int) string {
 	s = queryRe.ReplaceAllString(s, "")
 	s = emailRe.ReplaceAllString(s, "[email]")
@@ -108,8 +92,6 @@ func truncate(s string, max int) string {
 	return string([]rune(s)[:max])
 }
 
-// scrubRoute keeps only the path of a route and replaces id-like segments, so
-// /courses/<uuid>/lessons/42 groups as /courses/:id/lessons/:id.
 func scrubRoute(s string) string {
 	if i := strings.IndexAny(s, "?#"); i >= 0 {
 		s = s[:i]
@@ -121,7 +103,6 @@ func scrubRoute(s string) string {
 	return truncate(s, maxRoute)
 }
 
-// Clean validates and scrubs r. ok is false when the report has no message.
 func Clean(r Report) (Report, bool) {
 	out := Report{
 		Message: Scrub(strings.TrimSpace(r.Message), maxMessage),
@@ -135,14 +116,11 @@ func Clean(r Report) (Report, bool) {
 	return out, out.Message != ""
 }
 
-// Fingerprint groups equal errors for alert dedupe: same route and message.
 func (r Report) Fingerprint() string {
 	sum := sha256.Sum256([]byte(r.Route + "\x00" + r.Message))
 	return hex.EncodeToString(sum[:8])
 }
 
-// Submit handles POST /api/client-errors. It is public (errors happen signed
-// out too); the router rate-limits it per client IP and caps the body.
 func (h *Handler) Submit(w http.ResponseWriter, r *http.Request) {
 	var in Report
 	if !httputil.DecodeJSON(w, r, &in) {
@@ -167,7 +145,6 @@ func (h *Handler) Submit(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// alert never fails the request: the report is already logged.
 func (h *Handler) alert(ctx context.Context, rep Report) {
 	rule, err := h.alerts.Rule(ctx, alertRule)
 	if err != nil {

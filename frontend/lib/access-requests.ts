@@ -1,4 +1,3 @@
-/** One row of the backend's access_requests queue (internal/accessrequests). */
 export interface AccessRequest {
   id: string;
   email: string;

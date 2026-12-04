@@ -11,13 +11,6 @@ interface AIConnectorNudgeProps {
   hasConnection: boolean;
 }
 
-// A one-click nudge for students who have never connected an AI: the pill copies a setup prompt for their AI tool (same button as Settings →
-// Integrations). Only relevant when the org has the AI Connector feature on
-// (AccessGate) and the student hasn't connected one yet. Dismissal is
-// per-render only (no persistence) — it naturally stops showing the moment
-// the student actually connects, which is the state that matters; a
-// localStorage-backed "never show again" would need a client-only read that
-// mismatches server-rendered HTML on first paint, not worth it for a nudge.
 export function AIConnectorNudge({ hasConnection }: AIConnectorNudgeProps) {
   const [dismissed, setDismissed] = useState(false);
 

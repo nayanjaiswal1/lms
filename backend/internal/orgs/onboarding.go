@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// OrgOnboardingService handles step-by-step onboarding progress.
 type OrgOnboardingService struct {
 	pool *pgxpool.Pool
 }
@@ -19,7 +18,6 @@ func NewOrgOnboardingService(pool *pgxpool.Pool) *OrgOnboardingService {
 	return &OrgOnboardingService{pool: pool}
 }
 
-// GetState returns the current onboarding state (org data + auth config + step).
 func (s *OrgOnboardingService) GetState(ctx context.Context, orgID string) (*OnboardingState, error) {
 	var org Org
 	err := s.pool.QueryRow(ctx,
@@ -53,8 +51,6 @@ func (s *OrgOnboardingService) GetState(ctx context.Context, orgID string) (*Onb
 	}, nil
 }
 
-// SaveStep upserts data for the given step number and advances onboarding_step if needed.
-// Step 4 completion sets onboarding_completed_at.
 func (s *OrgOnboardingService) SaveStep(ctx context.Context, orgID string, step int, req SaveOnboardingRequest) (*OnboardingState, error) {
 	switch step {
 	case 1:
@@ -150,7 +146,6 @@ func (s *OrgOnboardingService) saveStep2(ctx context.Context, orgID string, req 
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	// Upsert auth config.
 	upsertClauses := []string{}
 	args := []any{orgID}
 	argIdx := 2
@@ -197,7 +192,6 @@ func (s *OrgOnboardingService) saveStep2(ctx context.Context, orgID string, req 
 		return fmt.Errorf("orgs: onboarding step2: upsert auth config: %w", err)
 	}
 
-	// Advance org status and step.
 	if _, err := tx.Exec(ctx,
 		`UPDATE organizations
 		 SET onboarding_step = GREATEST(onboarding_step, 2),
@@ -258,7 +252,6 @@ func (s *OrgOnboardingService) fetchAuthConfig(ctx context.Context, orgID string
 		orgID,
 	).Scan(&cfg.OrgID, &cfg.SSOEnabled, &cfg.SSOProvider, &cfg.PasswordPolicy, &allowedDomains)
 	if errors.Is(err, pgx.ErrNoRows) {
-		// Bootstrap may not have run yet — return a zero config rather than an error.
 		return &OrgAuthConfig{OrgID: orgID, AllowedDomains: []string{}}, nil
 	}
 	if err != nil {

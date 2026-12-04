@@ -34,7 +34,6 @@ export interface PracticeWorkspaceProps extends PracticeLessonLinks {
   menu: React.ReactNode;
 }
 
-/** Full-screen LeetCode-style practice: top bar, description beside the editor, console below it. */
 export function PracticeWorkspace({ problems, userId, savedSettings, streak, account, menu, ...links }: PracticeWorkspaceProps) {
   const [problemId, setProblemId] = useQueryState("problem", parseAsString);
   const view = usePracticeLayout();

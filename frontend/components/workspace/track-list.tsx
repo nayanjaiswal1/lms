@@ -25,7 +25,6 @@ interface TrackListProps {
   currentUserId: string;
   canManage: boolean;
   ledTrackIds: string[];
-  /** Structure edits are locked once the project leaves draft/recruiting/active (StatusesPlanning). */
   canEditStructure: boolean;
 }
 

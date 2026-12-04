@@ -16,7 +16,6 @@ import (
 	"github.com/mindforge/backend/internal/metrics"
 )
 
-// FeatureKey is the feature flag that gates every user-facing knowledge surface.
 const FeatureKey = "knowledge_memory"
 
 const (
@@ -33,12 +32,11 @@ var (
 	validOut    = []Outcome{OutcomeHit, OutcomeMiss, OutcomeTaught, OutcomeKnown, OutcomeReset, OutcomeSuppress}
 )
 
-// Service records learning events and keeps the per-point cache in step with them.
 type Service struct {
 	pool *pgxpool.Pool
 	repo *Repo
 	now  func() time.Time
-	// gate reports whether FeatureKey is on for a user; replaced in tests.
+
 	gate func(ctx context.Context, userID string) (bool, error)
 }
 
@@ -50,33 +48,28 @@ func NewService(pool *pgxpool.Pool) *Service {
 		}}
 }
 
-// Enabled reports whether the knowledge memory feature is on for the user.
 func (s *Service) Enabled(ctx context.Context, userID string) (bool, error) {
 	return s.gate(ctx, userID)
 }
 
-// RecordInput is one learning event. Point is a free-text label; it is snapped
-// onto an existing similar point of the same Concept or becomes a new point.
 type RecordInput struct {
 	UserID     string
-	OrgID      string // optional
-	Concept    string // concept key, e.g. "go/concurrency"
-	Point      string // human label of the key point
-	Cluster    string // optional; defaults to Concept
+	OrgID      string
+	Concept    string
+	Point      string
+	Cluster    string
 	Outcome    Outcome
-	Level      int // ladder level asked at, 0-4
-	Quality    int // 0-3, see QualityFromScore
+	Level      int
+	Quality    int
 	Source     string
-	ConnID     string // session id from the client, optional
-	IdemKey    string // makes retries a no-op, optional
-	QFP        string // fingerprint of the question, never its text
+	ConnID     string
+	IdemKey    string
+	QFP        string
 	ErrType    string
 	ErrSig     string
-	OccurredAt time.Time // zero means now; clamped to the last 24h (not for SourceBackfill)
+	OccurredAt time.Time
 }
 
-// RecordResult is the state after the event. Duplicate is true when IdemKey was
-// already recorded, in which case nothing changed.
 type RecordResult struct {
 	AttemptID string
 	Duplicate bool
@@ -107,7 +100,6 @@ func (in RecordInput) validate() error {
 	return nil
 }
 
-// pointKey turns a label into a stable key.
 func pointKey(label string) string {
 	k := strings.Trim(nonSlug.ReplaceAllString(strings.ToLower(label), "-"), "-")
 	if utf8.RuneCountInString(k) > MaxConceptRunes {
@@ -131,8 +123,6 @@ func (s *Service) inTx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return nil
 }
 
-// Record appends one event to the ledger and refreshes the point's cached state
-// and review schedule, all in one transaction.
 func (s *Service) Record(ctx context.Context, in RecordInput) (RecordResult, error) {
 	if err := in.validate(); err != nil {
 		return RecordResult{}, err
@@ -144,7 +134,6 @@ func (s *Service) Record(ctx context.Context, in RecordInput) (RecordResult, err
 		cluster = in.Concept
 	}
 
-	// A repeat is the same question asked again; sameLevel tells a stale ladder from a deliberate step up.
 	var prior askedAt
 	var repeat bool
 	if in.QFP != "" {
@@ -203,8 +192,6 @@ func (s *Service) Record(ctx context.Context, in RecordInput) (RecordResult, err
 	return res, nil
 }
 
-// occurredAt clamps a client clock to the last 24h; a backfill keeps the
-// original event time, which can be months old, and is only held back from the future.
 func occurredAt(in RecordInput, recorded time.Time) time.Time {
 	if in.Source == SourceBackfill && !in.OccurredAt.IsZero() && in.OccurredAt.Before(recorded) {
 		return in.OccurredAt
@@ -212,8 +199,6 @@ func occurredAt(in RecordInput, recorded time.Time) time.Time {
 	return ClampOccurred(in.OccurredAt, recorded)
 }
 
-// recompute folds a point's ledger into its cache row and schedule. The caller
-// holds the point lock.
 func (s *Service) recompute(ctx context.Context, tx pgx.Tx, userID, concept, point string) error {
 	rows, err := s.repo.loadAttempts(ctx, tx, userID, concept, point)
 	if err != nil {
@@ -222,8 +207,6 @@ func (s *Service) recompute(ctx context.Context, tx pgx.Tx, userID, concept, poi
 	return s.repo.saveState(ctx, tx, userID, concept, point, Fold(rows, s.now()))
 }
 
-// Recompute rebuilds one point's cached state from its ledger, under the
-// point's advisory lock. Safe to call at any time and from any number of workers.
 func (s *Service) Recompute(ctx context.Context, userID, concept, point string) (PointState, error) {
 	var out PointState
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
@@ -243,13 +226,9 @@ func (s *Service) Recompute(ctx context.Context, userID, concept, point string) 
 	return out, nil
 }
 
-// Undo voids one attempt of the user (the ledger row stays) and rebuilds the
-// point it belonged to. ErrNotFound when it is not theirs or already voided.
 func (s *Service) Undo(ctx context.Context, userID, attemptID string) (PointState, error) {
 	var out PointState
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
-		// ponytail: the point is read before it is locked; an attempt moved by a concurrent Merge
-		// in between is voided and recomputed under the old key, and the next Recompute repairs it.
 		concept, point, err := s.repo.attemptPoint(ctx, tx, userID, attemptID)
 		if err != nil {
 			return err
@@ -272,8 +251,6 @@ func (s *Service) Undo(ctx context.Context, userID, attemptID string) (PointStat
 	return out, nil
 }
 
-// Merge folds point from into point into of the same concept (two labels that
-// turned out to be the same idea): attempts move over, from disappears.
 func (s *Service) Merge(ctx context.Context, userID, concept, from, into string) (PointState, error) {
 	if from == into {
 		return PointState{}, fmt.Errorf("knowledge merge: %w: points are the same", ErrInvalid)
@@ -281,7 +258,7 @@ func (s *Service) Merge(ctx context.Context, userID, concept, from, into string)
 	var out PointState
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		keys := []string{from, into}
-		slices.Sort(keys) // fixed order so two opposite merges cannot deadlock
+		slices.Sort(keys)
 		for _, k := range keys {
 			if err := lockPoint(ctx, tx, userID, concept, k); err != nil {
 				return err
@@ -297,7 +274,6 @@ func (s *Service) Merge(ctx context.Context, userID, concept, from, into string)
 	return out, nil
 }
 
-// mergeTx folds from into into inside tx. The caller holds both point locks.
 func (s *Service) mergeTx(ctx context.Context, tx pgx.Tx, userID, concept, from, into string) (PointState, error) {
 	for _, k := range []string{from, into} {
 		ok, err := s.repo.pointExists(ctx, tx, userID, concept, k)
@@ -317,7 +293,6 @@ func (s *Service) mergeTx(ctx context.Context, tx pgx.Tx, userID, concept, from,
 	return s.repo.getPoint(ctx, tx, userID, concept, into)
 }
 
-// List pages a user's points (limit 1-200).
 func (s *Service) List(ctx context.Context, userID string, f PointFilter, limit, offset int) ([]PointState, error) {
 	if limit < 1 || limit > maxPageSize || offset < 0 {
 		return nil, fmt.Errorf("%w: limit must be 1-%d and offset >= 0", ErrInvalid, maxPageSize)
@@ -325,10 +300,8 @@ func (s *Service) List(ctx context.Context, userID string, f PointFilter, limit,
 	return s.repo.ListPoints(ctx, userID, f, limit, offset)
 }
 
-// ValidErrType reports whether t is "" or one of the Err* classes.
 func ValidErrType(t string) bool { return slices.Contains(validErr, t) }
 
-// Clusters lists the user's clusters with mastery counts, open gaps first.
 func (s *Service) Clusters(ctx context.Context, userID string) ([]Cluster, error) {
 	return s.repo.clusters(ctx, userID, s.now(), maxPageSize)
 }

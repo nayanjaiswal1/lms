@@ -17,9 +17,6 @@ export async function listAccountsAction(): Promise<ActionResult<DeviceAccountLi
   return apiAction<DeviceAccountList>("GET", "/api/auth/accounts");
 }
 
-// Not apiAction: the switch response sets the new session cookies and the
-// destination (onboarding / org select / org auto-switch) comes from its body,
-// both handled by resolveLoginDestination, which needs the raw Response.
 export async function switchAccountAction(userId: string): Promise<ActionResult<SwitchResult>> {
   let res: Response;
   let body: unknown;
@@ -40,7 +37,6 @@ export async function switchAccountAction(userId: string): Promise<ActionResult<
     return { error: actionErrorMessage((body ?? {}) as { error?: string }, ACCOUNT_COPY.switchFailed) };
   }
 
-  // Per-account landing state must not follow the user into the other account.
   const jar = await cookies();
   jar.delete(LAST_PAGE_COOKIE);
   jar.delete(LAST_PAGE_SYNC_COOKIE);

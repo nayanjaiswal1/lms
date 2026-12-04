@@ -12,13 +12,11 @@ interface ProfilePrefs {
   profile: { ui_prefs: { focus_nudge?: string } | null };
 }
 
-/** False once the learner chose "Don't show this again". */
 export async function fetchFocusRemind(): Promise<boolean> {
   const prefs = await apiGet<ProfilePrefs>("/api/user/onboarding").catch(() => null);
   return prefs?.profile.ui_prefs?.focus_nudge !== "off";
 }
 
-/** Everything the learner has in progress plus whether they still want the reminder. Paths off → courses only. */
 export async function fetchLearningLoad(): Promise<LearningLoad> {
   const [enrollments, tracked, remind] = await Promise.all([
     getEnrollments().catch((): Enrollment[] => []),

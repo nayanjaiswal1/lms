@@ -20,7 +20,6 @@ interface ConversationParty {
 interface ConversationListProps {
   page: Page<MentorConversation>;
   currentUserId?: string;
-  /** Mentor directory keyed by user id. */
   parties: Record<string, ConversationParty>;
 }
 

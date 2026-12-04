@@ -29,22 +29,15 @@ const SIZE_CLASSES = {
 interface IconMessageProps {
   icon: LucideIcon;
   tone?: "neutral" | "success" | "destructive" | "ai";
-  /** "card"/"strip" bring their own border+background; "plain" is bare (icon+text alignment only) for embedding inside an already-styled container (e.g. `ai-surface`, `card-base`) via `className`. */
   variant?: "card" | "strip" | "plain";
   size?: "xs" | "sm" | "md";
   role?: "alert" | "status";
   className?: string;
-  /** One-off icon color/size override (e.g. a tone-less accent) — merged over the tone's default. */
   iconClassName?: string;
-  /** Optional trailing action (e.g. a dismiss button) — rendered shrink-0 at the end of the row. */
   action?: React.ReactNode;
   children: React.ReactNode;
 }
 
-// Icon pinned to the first line via items-start + mt-0.5 — items-center
-// re-centers the icon against the whole block once the message wraps.
-// Root is a div (not p) so multi-line/block children (e.g. a title +
-// description pair) don't produce invalid nested-block HTML.
 export function IconMessage({
   icon: Icon,
   tone = "neutral",

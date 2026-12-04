@@ -9,8 +9,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ─── invitations (no RequireProjectRole — the invitee isn't a member yet) ──────
-
 func (h *Handler) ListMyInvitations(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -39,8 +37,6 @@ func (h *Handler) RespondToInvite(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{})
 }
-
-// ─── members ────────────────────────────────────────────────────────────────
 
 func (h *Handler) ListMembers(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
@@ -100,8 +96,6 @@ func (h *Handler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
-
-// ─── tracks ─────────────────────────────────────────────────────────────────
 
 func (h *Handler) ListTracks(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
@@ -205,8 +199,6 @@ func (h *Handler) LeaveTrack(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
-
-// ─── onboarding ─────────────────────────────────────────────────────────────
 
 func (h *Handler) ListOnboarding(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)

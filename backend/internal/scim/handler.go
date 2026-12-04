@@ -16,29 +16,23 @@ import (
 )
 
 const (
-	// Root is where the SCIM API is mounted. It is outside /api because IdPs are
-	// given one base URL and append /Users, /Groups, ...
 	Root = "/scim/v2"
 
 	maxBodyBytes = 1 << 20
-	// requestsPerMinute caps one org's token; IdP full syncs are bursty but bounded.
+
 	requestsPerMinute = 600
 )
 
-// Handler serves the SCIM API. It authenticates with the org bearer token, not a session.
 type Handler struct {
 	svc     *Service
 	tokens  *Tokens
 	limiter *ratelimit.Limiter
 }
 
-// NewHandler builds the SCIM handler.
 func NewHandler(svc *Service, tokens *Tokens, limiter *ratelimit.Limiter) *Handler {
 	return &Handler{svc: svc, tokens: tokens, limiter: limiter}
 }
 
-// RegisterRoutes mounts the SCIM routes on the public router: authorisation is the
-// org's bearer token, resolved to exactly one org for every query.
 func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.Route(Root, func(r chi.Router) {
 		r.Use(h.authenticate)
@@ -72,8 +66,6 @@ func writeSCIM(w http.ResponseWriter, status int, body any) {
 
 func writeErr(w http.ResponseWriter, e *Error) { writeSCIM(w, e.Status, e.body()) }
 
-// fail renders err: a *Error as itself, anything else as a logged 500 that does
-// not leak internals.
 func fail(w http.ResponseWriter, r *http.Request, err error) {
 	var e *Error
 	if errors.As(err, &e) {
@@ -112,7 +104,6 @@ func (h *Handler) authenticate(next http.Handler) http.Handler {
 	})
 }
 
-// decode reads a bounded JSON body into v.
 func decode(w http.ResponseWriter, r *http.Request, v any) *Error {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	if err != nil {
@@ -124,7 +115,6 @@ func decode(w http.ResponseWriter, r *http.Request, v any) *Error {
 	return nil
 }
 
-// page parses startIndex (1-based) and count per RFC 7644 §3.4.2.4.
 func page(r *http.Request) (start, count int) {
 	start, count = 1, DefaultPageSize
 	q := r.URL.Query()
@@ -144,8 +134,6 @@ func list(w http.ResponseWriter, resources any, total, start, n int) {
 		Schemas: []string{SchemaList}, TotalResults: total, StartIndex: start, ItemsPerPage: n, Resources: resources,
 	})
 }
-
-// --- users ---
 
 type userBody struct {
 	UserName    string  `json:"userName"`
@@ -269,8 +257,6 @@ func (h *Handler) deleteUser(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// --- groups ---
-
 type groupBody struct {
 	DisplayName string      `json:"displayName"`
 	ExternalID  *string     `json:"externalId"`
@@ -293,7 +279,7 @@ func (h *Handler) listGroups(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	start, count := page(r)
-	// excludedAttributes=members lets IdPs skip the (large) members arrays when listing.
+
 	withMembers := !strings.Contains(strings.ToLower(r.URL.Query().Get("excludedAttributes")), "members")
 	groups, total, err := h.svc.ListGroups(r.Context(), p.OrgID, f, start, count, withMembers)
 	if err != nil {

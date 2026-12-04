@@ -1,8 +1,3 @@
-// Shared types for the GitLab project-assignment domain (Batch 2: teams &
-// provisioning). These mirror backend/internal/gitlab/models.go exactly —
-// see handler_assignment.go / handler_team.go for the request/response
-// shapes this was verified against.
-
 type ProjectVisibility = "private" | "internal";
 type ProjectAssignmentStatus = "draft" | "active" | "archived";
 type TeamProvisionStatus = "pending" | "provisioning" | "ready" | "failed";
@@ -13,7 +8,7 @@ type GitlabAccessLevel = 20 | 30 | 40;
 export interface ProjectAssignment {
   id: string;
   org_id: string;
-  group_id: string | null; // null = workspace-origin project with no group
+  group_id: string | null;
   group_name: string | null;
   course_id: string | null;
   lab_id: string | null;
@@ -67,16 +62,10 @@ interface ProjectTeamMember {
   synced_at: string | null;
   added_by: string | null;
   added_at: string;
-  // Populated only by ListTeamMembers' joined query.
   name?: string;
   email?: string;
 }
 
-// Batch 3 add-on: read-only team activity feed (GET
-// /api/workspaces/{id}/gitlab/activity) — see backend/internal/gitlab/
-// models.go's own "Batch 3 add-on" section for why these are a narrower
-// projection than the full mirrored gitlab_commits/gitlab_merge_requests/
-// gitlab_pipelines rows.
 type MergeRequestState = "opened" | "merged" | "closed" | "locked";
 
 interface TeamActivityCommit {
@@ -94,10 +83,6 @@ interface TeamActivityMergeRequest {
 }
 
 interface TeamActivityPipeline {
-  // GitLab's pipeline status enum (created/pending/running/success/failed/
-  // canceled/skipped/manual/scheduled/...) isn't pinned to a union here — the
-  // backend has no CHECK constraint on it either, so a new GitLab status
-  // value shows up as plain text rather than a type error.
   status: string;
   web_url: string | null;
 }
@@ -107,10 +92,6 @@ export interface TeamActivityView {
   merge_requests: TeamActivityMergeRequest[];
   pipeline: TeamActivityPipeline | null;
 }
-
-// Batch 4: contribution tracking & dashboards — mirrors backend/internal/
-// gitlab/models.go's own "Batch 4" section exactly. No rollup table backs
-// these; every view is a direct aggregation read (see repo_dashboard.go).
 
 export interface ContributionRow {
   user_id: string;
@@ -123,16 +104,11 @@ export interface ContributionRow {
   is_free_rider: boolean;
 }
 
-// GET /api/workspaces/{id}/gitlab/contributions.
 export interface TeamContributionsView {
   team_id: string;
   contributions: ContributionRow[];
 }
 
-// One student's ranked commit totals across every team under an assignment —
-// note this shape has no is_free_rider field of its own (unlike
-// ContributionRow above); the same "zero commits" signal is derived from
-// commit_count === 0 where the leaderboard needs to show it.
 export interface LeaderboardRow {
   rank: number;
   user_id: string;
@@ -150,9 +126,6 @@ export interface AssignmentLeaderboardView {
   leaderboard: LeaderboardRow[];
 }
 
-// One checkpoint's issue open/close tally. Correctly empty until Batch 5
-// wires up checkpoint CRUD and milestone->checkpoint issue mapping — not a
-// bug, nothing to match yet (see backend's own doc comment on this type).
 export interface BurndownCheckpoint {
   checkpoint_id: string;
   title: string;
@@ -168,15 +141,6 @@ export interface AssignmentBurndownView {
   checkpoints: BurndownCheckpoint[];
 }
 
-// One team's rolled-up commit/MR/pipeline/free-rider summary — the
-// assignment-wide, aggregated counterpart to TeamActivityView above (which
-// stays unaggregated recent-activity, on purpose).
-//
-// members/activity are embedded by the backend (Service.GetAssignmentDashboard,
-// backed by one extra assignment-wide query each — never per-team) so the
-// assignment detail page can render every team's roster and activity feed
-// straight from this one dashboard response instead of fanning out
-// getProjectTeamMembers/getTeamActivity across every team itself.
 interface TeamDashboardSummary {
   team_id: string;
   team_name: string;
@@ -195,17 +159,9 @@ export interface AssignmentDashboardView {
   teams: TeamDashboardSummary[];
 }
 
-// ─── Batch 5: checkpoints & peer review ────────────────────────────────────
-// Mirrors backend/internal/gitlab/models.go's own "Batch 5" section exactly —
-// verified directly against models.go/handler_checkpoint.go, not guessed.
-// required_approvals lives on ProjectAssignment above, not on
-// ProjectCheckpoint — there is no such column on project_checkpoints.
-
 type CheckpointStatus = "open" | "submitted" | "approved" | "merged" | "graded";
 type CIStatus = "none" | "pending" | "running" | "success" | "failed" | "canceled";
 
-// Batch 7 (Phase B) — the SDLC gate a checkpoint represents. "milestone" is
-// the original default kind.
 type CheckpointKind = "requirement_doc" | "design_review" | "architecture_review" | "mr_review" | "milestone";
 
 export interface ProjectCheckpoint {
@@ -227,8 +183,6 @@ export interface ProjectCheckpoint {
   updated_at: string;
 }
 
-// One team's submission state against one checkpoint — MR-as-submission, CI
-// result, approval count, and grade all live on this one row.
 export interface ProjectTeamCheckpoint {
   id: string;
   org_id: string;
@@ -256,18 +210,9 @@ export interface ProjectTeamCheckpoint {
   updated_at: string;
 }
 
-// GET /api/group-projects/{projectID}/checkpoints' response row —
-// Go embeds ProjectCheckpoint's fields directly (untagged struct embedding,
-// same pattern OriginalityReportView below uses), so this flattens the same
-// way on the wire; submissions is the only field added on top. Replaces the
-// assignment detail page's former per-checkpoint GetCheckpointSubmissions
-// call (Promise.all(checkpoints.map(getCheckpointSubmissions))).
 export interface ProjectCheckpointWithSubmissions extends ProjectCheckpoint {
   submissions: ProjectTeamCheckpoint[];
 }
-
-// ─── Batch 6: originality + handoff ────────────────────────────────────────
-// Mirrors backend/internal/gitlab/models.go's own "Batch 6" section exactly.
 
 type OriginalityReportStatus = "pending" | "running" | "complete" | "failed";
 
@@ -284,10 +229,6 @@ export interface ProjectOriginalityReport {
   completed_at: string | null;
 }
 
-// One file-pair whose Jaccard similarity crossed the backend's threshold
-// (0.6 — see originality.go's originalityMatchThreshold). team_b_id null
-// means the match is against the assignment's template project, not another
-// team.
 export interface ProjectOriginalityMatch {
   id: string;
   report_id: string;
@@ -300,9 +241,6 @@ export interface ProjectOriginalityMatch {
   sample: string | null;
 }
 
-// GET .../originality's response row — Go embeds ProjectOriginalityReport's
-// fields directly (untagged struct embedding), so this flattens the same way
-// on the wire; matches is the only field added on top.
 export interface OriginalityReportView extends ProjectOriginalityReport {
   matches: ProjectOriginalityMatch[];
 }
@@ -326,9 +264,6 @@ export interface ProjectHandoff {
   completed_at: string | null;
 }
 
-// ─── Batch 7 (Phase B): design proposals/voting, task board ───────────────
-// Mirrors backend/internal/gitlab/models.go's own "Batch 7" section.
-
 export interface ProjectDesignProposal {
   id: string;
   org_id: string;
@@ -342,15 +277,10 @@ export interface ProjectDesignProposal {
   created_at: string;
 }
 
-// GET .../proposals' response row — a proposal plus its vote count and
-// whether the caller has voted.
 export interface DesignProposalView extends ProjectDesignProposal {
   vote_count: number;
   my_vote: boolean;
 }
-
-// ─── Batch 8 (Phase C): AI MR review + feature ownership ───────────────────
-// Mirrors backend/internal/gitlab/models.go's own "Batch 8" section.
 
 export interface FileOwnershipRow {
   file_path: string;
@@ -369,9 +299,6 @@ export interface AssignmentOwnershipView {
   teams: TeamOwnershipView[];
 }
 
-
-// Student-scoped checkpoint row: a checkpoint's own fields LEFT JOINed with
-// the caller's team submission (submission fields null until submitted).
 export interface MyCheckpointRow {
   checkpoint_id: string;
   title: string;

@@ -12,10 +12,6 @@ import (
 	"github.com/mindforge/backend/internal/authevents"
 )
 
-// HandleToken handles POST /oauth/token (RFC 6749 §3.2). Real OAuth/MCP
-// clients POST this as application/x-www-form-urlencoded, not JSON — this is
-// the one endpoint in the package that must speak form encoding to be
-// interoperable.
 func (rt *Router) HandleToken(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "Malformed form body.")
@@ -49,9 +45,6 @@ func (rt *Router) exchangeAuthorizationCode(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	// A code is single-use the moment ConsumeAuthCode deletes it — every check
-	// below runs after deletion, so a failure here cannot be retried with the
-	// same code (matches RFC 6749 §4.1.2's replay-prevention requirement).
 	if r.FormValue("client_id") != ac.ClientID {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "client_id does not match the authorization request.")
 		return
@@ -94,12 +87,6 @@ func (rt *Router) exchangeRefreshToken(w http.ResponseWriter, r *http.Request) {
 	rt.issueTokens(w, r, conn.OrgID, conn.UserID, conn.ClientID, conn.Scopes, conn.ID, hash)
 }
 
-// issueTokens mints a fresh access token (always) and refresh token (always —
-// rotation-on-use for an existing connection, initial issuance for a new
-// one), persists the connection/token rows, and writes the token response.
-// existingConnectionID is "" on first-time authorization (UpsertConnection
-// creates the row); non-empty on a refresh (RotateRefreshToken updates it,
-// compare-and-set against oldRefreshHash).
 func (rt *Router) issueTokens(w http.ResponseWriter, r *http.Request, orgID, userID, clientID string, scopes []string, existingConnectionID, oldRefreshHash string) {
 	rawAccess, accessHash := authtoken.New()
 	rawRefresh, refreshHash := authtoken.New()

@@ -33,7 +33,7 @@ func TestSetSessionLimitOverride(t *testing.T) {
 	if err := svc.SetSessionLimitOverride(ctx, id, &zero, id); !errors.Is(err, ErrInvalidLimit) {
 		t.Fatalf("zero: err = %v, want ErrInvalidLimit", err)
 	}
-	// set, repeat (no-op), clear: two real changes, two audit rows.
+
 	for _, limit := range []*int{&five, &five, nil} {
 		if err := svc.SetSessionLimitOverride(ctx, id, limit, id); err != nil {
 			t.Fatal(err)

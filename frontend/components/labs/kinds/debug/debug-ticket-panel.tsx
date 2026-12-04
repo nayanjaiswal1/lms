@@ -8,10 +8,8 @@ interface DebugTicketPanelProps {
   brief: string
 }
 
-/** The incident ticket the student starts from — reporter, severity, then the authored brief. */
 export function DebugTicketPanel({ title, brief }: DebugTicketPanelProps) {
   const { severity, reporter, body } = parseTicketMeta(brief)
-  // A brief that opens with its own "# Title" already names the incident.
   const hasOwnTitle = /^#\s/.test(body)
 
   return (

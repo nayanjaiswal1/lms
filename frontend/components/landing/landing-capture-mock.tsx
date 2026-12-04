@@ -12,7 +12,6 @@ const INPUTS = [
 const CARD = "rounded-xl border border-border bg-card p-4";
 const CHIP = "mt-3 inline-block rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs text-muted-foreground";
 
-// Illustrative capture flow: three inputs, a connector that draws once, then a note and a flashcard.
 export function CaptureMock() {
   const reduce = useReducedMotion();
   const enter = (delay: number) => ({

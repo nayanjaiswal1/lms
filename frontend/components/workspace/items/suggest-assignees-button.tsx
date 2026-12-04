@@ -16,9 +16,6 @@ interface SuggestAssigneesButtonProps {
   onAssign: (userId: string) => void;
 }
 
-/** AI-suggested candidates for this item (contract-phase5.md 5c, D20 — never
- * cached, always a fresh live-WIP read). Suggest-only: "Assign" still goes
- * through the normal setAssigneesAction path via the caller's onAssign. */
 export function SuggestAssigneesButton({ workspaceId, itemId, onAssign }: SuggestAssigneesButtonProps) {
   const [suggestions, setSuggestions] = useState<AssigneeSuggestion[] | null>(null);
   const [pending, startTransition] = useTransition();

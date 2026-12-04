@@ -21,19 +21,14 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// canManage reports whether callerID holds kind's manage permission in orgID.
 func (h *Handler) canManage(r *http.Request, userID, orgID, kind string) (bool, error) {
 	return h.authzSvc.HasPermission(r.Context(), userID, orgID, ManagePermission[kind])
 }
 
-// canViewQueue reports whether callerID holds kind's queue-visibility
-// permission in orgID.
 func (h *Handler) canViewQueue(r *http.Request, userID, orgID, kind string) (bool, error) {
 	return h.authzSvc.HasPermission(r.Context(), userID, orgID, QueuePermission[kind])
 }
 
-// CreateSupportTicket lets any authenticated org member raise a new support
-// ticket. Body: {"subject": "...", "message": "..."}.
 func (h *Handler) CreateSupportTicket(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -54,8 +49,6 @@ func (h *Handler) CreateSupportTicket(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, ticket)
 }
 
-// ListMine returns the authenticated caller's own tickets, optionally
-// filtered by ?kind=.
 func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -73,9 +66,6 @@ func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, tickets)
 }
 
-// ListQueue returns every ticket of the required ?kind= in the org,
-// optionally filtered by ?status= and ?mine=true (assigned to the caller).
-// Requires kind's QueuePermission.
 func (h *Handler) ListQueue(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -111,9 +101,6 @@ func (h *Handler) ListQueue(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, tickets)
 }
 
-// Get returns a single ticket's detail plus its full reply thread in one
-// response — allowed for its own requester, its current assignee, or a
-// caller holding its kind's manage permission.
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -138,9 +125,6 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, detail)
 }
 
-// ListMessages returns a ticket's full reply thread — allowed for its own
-// requester, its current assignee, or a caller holding its kind's manage
-// permission.
 func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -165,9 +149,6 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"messages": messages})
 }
 
-// SendMessage posts a reply on a ticket's thread — allowed for its own
-// requester, its current assignee, or a caller holding its kind's manage
-// permission. Body: {"body": "..."}.
 func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -198,8 +179,6 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, message)
 }
 
-// SetStatus changes a support ticket's status. Requires support.manage.
-// Body: {"status": "..."}.
 func (h *Handler) SetStatus(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -234,8 +213,6 @@ func (h *Handler) SetStatus(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, ticket)
 }
 
-// SetProperties sets a support ticket's category and priority — the staff
-// triage step. Requires support.manage. Body: {"category": "...", "priority": "..."}.
 func (h *Handler) SetProperties(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

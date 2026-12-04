@@ -24,11 +24,6 @@ interface ModuleLabClientProps {
   initialSession: GetSessionResponse | null;
 }
 
-// Inline course-page counterpart to LabEnvironment/LabStartButton — same
-// start/end calls, but renders in place instead of navigating to
-// /labs/sessions/[sessionId]. router.refresh() re-runs the server-side
-// ModuleLab fetch (lab + active session), so provisioning->running and
-// end->overview transitions just fall out of a fresh server render.
 export function ModuleLabClient({ lab, title, moduleId, initialSession }: ModuleLabClientProps) {
   const router = useRouter();
   const { session: activeSession, track, clear } = useLabProvisioning();
@@ -61,8 +56,6 @@ export function ModuleLabClient({ lab, title, moduleId, initialSession }: Module
         expires_at: result.data.expires_at,
         last_active_at: result.data.last_active_at,
       });
-      // Open the full-screen IDE workspace (CodeSandbox-style) instead of the
-      // boxed in-page embed — the session page owns the provisioning wait.
       router.push(ROUTES.labSession(result.data.id));
     });
   };
@@ -100,9 +93,6 @@ export function ModuleLabClient({ lab, title, moduleId, initialSession }: Module
     initialSession &&
     (initialSession.session.status === "running" || initialSession.session.status === "paused")
   ) {
-    // Console-layout labs flow the task checklist inline with the rest of
-    // the notes and pin the terminal to the bottom of the viewport instead
-    // (see LabFixedConsole) — they don't need a bounded box of their own.
     const isConsoleLayout = lab.layout === "console";
     return (
       <div

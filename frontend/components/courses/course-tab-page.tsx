@@ -15,7 +15,6 @@ interface CourseTabPageProps {
   children: ReactNode;
 }
 
-/** An enrolled course's Revision, FAQ or Reviews tab: breadcrumb, the course's title block, the tabs, then the tab's content. */
 export function CourseTabPage({ course, currency, active, groupId, children }: CourseTabPageProps) {
   return (
     <main className="page-container">

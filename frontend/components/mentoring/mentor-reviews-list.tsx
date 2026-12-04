@@ -14,9 +14,6 @@ interface Props {
   reviews: PublicReview[];
 }
 
-// "Recent reviews" card — the first couple are always visible so the page
-// scans without a click; the rest sit behind a URL-backed toggle. Not
-// rendered at all without a written review (an empty card isn't worth the space).
 export function MentorReviewsList({ reviews }: Props) {
   const [open, setOpen] = useQueryState("reviews", parseAsBoolean.withDefault(false));
 

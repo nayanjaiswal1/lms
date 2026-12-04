@@ -21,7 +21,6 @@ import { rejectChangeRequestAction } from "./actions";
 interface RejectChangeRequestDialogProps {
   request: ChangeRequest;
   disabled: boolean;
-  /** Called once the server accepted the rejection, so the row can leave the queue. */
   onRejected: () => void;
 }
 

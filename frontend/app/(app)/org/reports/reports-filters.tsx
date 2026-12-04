@@ -22,7 +22,6 @@ interface ReportsFiltersProps {
   options: ReportOptions;
 }
 
-/** Filter bar of the learner report. State lives in the URL; changing a filter drops the page cursor. */
 export function ReportsFilters({ options }: ReportsFiltersProps) {
   const [f, setF] = useQueryStates(
     { ...FILTER_PARAMS, cursor: parseAsString },

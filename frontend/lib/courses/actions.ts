@@ -33,9 +33,6 @@ export async function enrollAction(courseID: string): Promise<ActionResult> {
   return result;
 }
 
-// Folds an anonymous visitor's client-side-only progress (lib/courses/anon-progress.ts)
-// into their real account, called once by <AnonProgressMigrator> right after
-// login/register finds leftover localStorage progress for this course.
 export async function migrateAnonProgressAction(
   courseID: string,
   input: { completed_module_ids: string[]; notes: Record<string, string>; reflections: Record<string, string> },
@@ -43,8 +40,6 @@ export async function migrateAnonProgressAction(
   return apiAction("POST", `/api/courses/${courseID}/anon-progress/migrate`, input);
 }
 
-// Next suggestion after the ones already shown (`skip` = course ids), used by
-// the card's "Show another" button.
 export async function getNextTopicAction(skip: string[]): Promise<ActionResult<NextTopic>> {
   const query = skip.length ? `?skip=${encodeURIComponent(skip.join(","))}` : "";
   return apiAction<NextTopic>("GET", `/api/courses/next-topic${query}`);
@@ -60,7 +55,6 @@ export async function updateProgressAction(input: {
   moduleID: string;
   status: "not_started" | "in_progress" | "completed";
   last_position_seconds?: number;
-  /** Learner's hide-knowledge-checks preference — lifts the server's completion gate for them. */
   skip_checks?: boolean;
 }): Promise<ActionResult<ProgressResult>> {
   return apiAction<ProgressResult>("PATCH", `/api/modules/${input.moduleID}/progress`, {
@@ -70,10 +64,6 @@ export async function updateProgressAction(input: {
   });
 }
 
-/**
- * Saves a burst of ticks from the course overview: one PATCH per module, in the order the modules were touched,
- * stopping at the first refusal. Modules saved before it stay saved; the refreshed page shows what the server holds.
- */
 export async function saveCourseProgressAction(
   slug: string,
   changes: { moduleId: string; completed: boolean }[],
@@ -95,15 +85,9 @@ export async function saveCourseProgressAction(
 interface CheckAttemptResult {
   id: string;
   is_correct: boolean;
-  /** Present on a correct mcq attempt; the lesson body no longer ships it. */
   explanation?: string;
 }
 
-// Records one submit of an embedded lesson knowledge-check question. mcq
-// answers are graded server-side (see backend RecordCheckAttempt) — the
-// caller only sends the selection. sql questions have no server-side
-// executor, so clientCorrect carries the client-graded (sql.js) result,
-// same trust level the pre-existing sql-challenge segment already uses.
 export async function recordCheckAttemptAction(input: {
   moduleID: string;
   questionID: string;
@@ -176,7 +160,6 @@ export async function updateCourseAction(
   return result;
 }
 
-
 export async function createSectionAction(input: {
   course_id: string;
   title:     string;
@@ -225,14 +208,10 @@ export async function updateModuleAction(
   });
 }
 
-// Toggles a lab module's per-placement Required flag (course_modules.lab_is_required,
-// migration 044) — same lab can be required in one course and optional in another.
 export async function updateModuleLabRequiredAction(moduleId: string, isRequired: boolean): Promise<ActionResult> {
   return apiAction("PATCH", `/api/modules/${moduleId}/lab-required`, { is_required: isRequired });
 }
 
-// Attaches (or, with null, detaches) the lab a notes lesson launches via its
-// [[lab]] marker or right-rail hero (course_modules.lab_id).
 export async function setNotesModuleLabAction(moduleId: string, labId: string | null): Promise<ActionResult> {
   return apiAction("PUT", `/api/modules/${moduleId}/lab`, { lab_id: labId });
 }
@@ -251,8 +230,6 @@ export async function reorderModulesAction(
 export async function publishCourseAction(courseId: string): Promise<ActionResult> {
   const result = await apiAction("POST", `/api/courses/${courseId}/publish`);
   if (result.ok) {
-    // Slug isn't known here — revalidate the dynamic route pattern itself
-    // (Next.js resolves this to every matching /courses/{slug}/edit instance).
     revalidatePath("/courses/[slug]/edit", "page");
     revalidatePath(ROUTES.COURSES);
   }
@@ -264,8 +241,6 @@ export async function uploadAssetAction(
 ): Promise<ActionResult<{ url: string; storage_key: string }>> {
   return apiUpload<{ url: string; storage_key: string }>("/api/upload", formData);
 }
-
-// ─── Final test + certificates ───────────────────────────────────────────────
 
 export async function upsertFinalTestAction(
   courseId: string,

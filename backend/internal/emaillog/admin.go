@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 var (
@@ -22,14 +22,12 @@ var (
 	ErrInvalidAddress = errors.New("emaillog: invalid email address")
 )
 
-// Platform audit actions.
 const (
 	actionResent            = "email.resent"
 	actionSuppressionAdded  = "email.suppression_added"
 	actionSuppressionLifted = "email.suppression_removed"
 )
 
-// Item is one row of the delivery log.
 type Item struct {
 	ID                string     `json:"id"`
 	OrgID             *string    `json:"org_id"`
@@ -45,25 +43,22 @@ type Item struct {
 	CreatedAt         time.Time  `json:"created_at"`
 	SentAt            *time.Time `json:"sent_at"`
 	UpdatedAt         time.Time  `json:"updated_at"`
-	// Resendable is true for a failed email whose job can be re-queued.
+
 	Resendable bool `json:"resendable"`
 }
 
-// Filter narrows the log. Zero values mean "any".
 type Filter struct {
-	Search   string // recipient address (exact) or log id
+	Search   string
 	Status   string
 	Category string
 }
 
-// ValidStatus / ValidCategory back the handler's input checks.
 var (
 	ValidStatus = map[string]bool{StatusQueued: true, StatusSent: true, StatusDelivered: true, StatusBounced: true,
 		StatusComplained: true, StatusFailed: true, StatusSuppressed: true}
 	ValidCategory = map[string]bool{CategoryTransactional: true, CategoryMarketing: true, CategoryBroadcast: true}
 )
 
-// List pages the delivery log newest first across every tenant.
 func (l *Log) List(ctx context.Context, p pagination.Params, f Filter) (pagination.Page[Item], error) {
 	search := strings.TrimSpace(f.Search)
 	var asUUID *string
@@ -95,10 +90,6 @@ func (l *Log) List(ctx context.Context, p pagination.Params, f Filter) (paginati
 	return page, nil
 }
 
-// Resend re-queues the email.send job behind a failed email, so it goes out
-// again through the same guards (suppression, breaker, quota). Only a failed
-// email can be resent: a delivered one already arrived, and a suppressed one
-// must have its suppression lifted first.
 func (l *Log) Resend(ctx context.Context, actorID, id string) error {
 	if !isUUID(id) {
 		return ErrNotFound
@@ -133,7 +124,6 @@ func (l *Log) Resend(ctx context.Context, actorID, id string) error {
 	return nil
 }
 
-// Suppression is one blocked address.
 type Suppression struct {
 	ID        string    `json:"id"`
 	OrgID     *string   `json:"org_id"`
@@ -143,7 +133,6 @@ type Suppression struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// ListSuppressions pages the suppression list newest first. search is an exact address.
 func (l *Log) ListSuppressions(ctx context.Context, p pagination.Params, search string) (pagination.Page[Suppression], error) {
 	search = Normalize(search)
 	page, err := pagination.Query(ctx, l.pool, p, pagination.Keyset[Suppression]{
@@ -166,7 +155,6 @@ func (l *Log) ListSuppressions(ctx context.Context, p pagination.Params, search 
 	return page, nil
 }
 
-// AddSuppression blocks an address for every tenant (reason manual).
 func (l *Log) AddSuppression(ctx context.Context, actorID, email string) (Suppression, error) {
 	email = Normalize(email)
 	if addr, err := mail.ParseAddress(email); err != nil || addr.Address != email {
@@ -199,8 +187,6 @@ func (l *Log) AddSuppression(ctx context.Context, actorID, email string) (Suppre
 	return s, nil
 }
 
-// RemoveSuppression lifts a block, whatever its reason (a provider can flag an
-// address wrongly). The removal is audited with the address and old reason.
 func (l *Log) RemoveSuppression(ctx context.Context, actorID, id string) error {
 	if !isUUID(id) {
 		return ErrNotFound

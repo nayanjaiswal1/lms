@@ -7,39 +7,30 @@ import (
 	"github.com/mindforge/backend/internal/labkinds"
 )
 
-// Budget limits (rule 7, docs/debug-labs.md §B2). They are properties of the
-// build pipeline (sandbox setup time and bundle sizes the runtime tolerates),
-// not tenant settings, so they live here as named constants.
 const (
 	MaxSetupSeconds   = 25
 	MaxWorkspaceBytes = 2 << 20
 	MaxGraderBytes    = 512 << 10
-	// maxDifficultyGap is the widest difficulty spread a fault pool may have.
+
 	maxDifficultyGap = 1
 )
 
-// Analysis is the full, side-effect-free result of validating a recipe.
 type Analysis struct {
 	Issues []labblock.Issue `json:"issues"`
-	// Valid is true when no issue has error severity.
+
 	Valid bool `json:"valid"`
-	// RecipeHash is sha256 of the canonical resolved spec ("" if the recipe
-	// could not be resolved far enough to hash).
+
 	RecipeHash string `json:"recipe_hash"`
-	// DerivedDifficulty is what the lab kind derives (rule 8); Difficulty is
-	// the effective value (the author's override when set).
+
 	DerivedDifficulty string `json:"derived_difficulty"`
 	Difficulty        string `json:"difficulty"`
-	// VariantCount is how many variants a build would materialise (<= 8);
-	// VariantTotal is the full product before capping.
+
 	VariantCount int `json:"variant_count"`
 	VariantTotal int `json:"variant_total"`
-	// Budget is the worst-case estimated resource use across pool choices.
+
 	Budget labblock.Budget `json:"budget"`
 }
 
-// issueSet collects issues de-duplicated by (code, block, message) - the same
-// finding is reported once even when several pool combinations trigger it.
 type issueSet struct {
 	seen map[string]bool
 	list []labblock.Issue
@@ -58,11 +49,6 @@ func (s *issueSet) add(is ...labblock.Issue) {
 	}
 }
 
-// Analyze validates r and computes its hash, difficulty, variant count and
-// budget. Order of checks: block-level (yank, org scope, kind allowed,
-// section present) -> parameters -> pools -> per pool combination: stack and
-// app range (1), capabilities (2), conflicts (5), budgets (7), then the lab
-// kind's own rules (3, 4, 6 and difficulty 8 for debug).
 func Analyze(r *labblock.Recipe) *Analysis {
 	a := &Analysis{}
 	var is issueSet
@@ -189,8 +175,6 @@ func rankOf(d string) int {
 	return -1
 }
 
-// resolveParams fills each block's effective params (defaults <- matching
-// preset <- explicit) and validates them against the block's JSON Schema.
 func resolveParams(r *labblock.Recipe, is *issueSet) {
 	presets := map[string][]*labblock.ResolvedBlock{}
 	for _, b := range r.ByKind(labblock.KindPreset) {
@@ -223,8 +207,6 @@ func resolveParams(r *labblock.Recipe, is *issueSet) {
 	}
 }
 
-// poolIssues checks fault pools (docs/debug-labs.md §B6): >= 2 members, all of
-// one kind and category, difficulty within +-1.
 func poolIssues(r *labblock.Recipe, is *issueSet) {
 	pools := map[string][]*labblock.ResolvedBlock{}
 	for _, b := range r.Blocks {
@@ -258,8 +240,6 @@ func poolIssues(r *labblock.Recipe, is *issueSet) {
 	}
 }
 
-// stackIssues implements rule 1: every block's stack equals the app's stack or
-// "any", and the app's version satisfies the recipe's app range.
 func stackIssues(r *labblock.Recipe) []labblock.Issue {
 	apps := r.ByKind("app")
 	if len(apps) == 0 {
@@ -304,7 +284,6 @@ func maxBudget(a, b labblock.Budget) labblock.Budget {
 	}
 }
 
-// budgetIssues implements rule 7.
 func budgetIssues(b labblock.Budget) []labblock.Issue {
 	var out []labblock.Issue
 	if b.SetupSeconds > MaxSetupSeconds {
@@ -319,10 +298,6 @@ func budgetIssues(b labblock.Budget) []labblock.Issue {
 	return out
 }
 
-// BuildRecipe joins a spec's block refs to their stored versions. versions is
-// keyed by block_version_id and must contain only rows the caller's org may
-// see (platform + own-org); a ref with no row becomes a block_not_found issue,
-// which also covers another org's block (its existence is never revealed).
 func BuildRecipe(labKind, orgID string, spec labblock.Spec, versions map[string]*labblock.ResolvedBlock) (*labblock.Recipe, []labblock.Issue) {
 	r := &labblock.Recipe{LabKind: labKind, OrgID: orgID, Spec: spec}
 	var issues []labblock.Issue
@@ -336,8 +311,6 @@ func BuildRecipe(labKind, orgID string, spec labblock.Spec, versions map[string]
 		cp.Ref = ref
 		cp.Params = nil
 		if ref.Chain != nil && v.Manifest.Fault != nil {
-			// The recipe's chain replaces the manifest's, on private copies
-			// (the resolved manifest is shared with other recipes).
 			m, f := *v.Manifest, *v.Manifest.Fault
 			f.Chain = ref.Chain
 			m.Fault = &f

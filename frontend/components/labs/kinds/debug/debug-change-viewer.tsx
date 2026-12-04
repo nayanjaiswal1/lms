@@ -8,7 +8,6 @@ import { parseUnifiedDiff, type DiffFile } from "@/lib/labs/kinds/diff"
 import { cn } from "@/lib/utils"
 
 interface DebugChangeViewerProps {
-  /** The student's own diff; empty when the workspace is gone. */
   studentDiff: string
   referenceDiff: string
 }
@@ -20,7 +19,6 @@ function rowsFor(files: DiffFile[], path: string) {
   return files.find((f) => f.path === path)?.rows ?? []
 }
 
-/** Per-file diff viewer: Your fix / Reference fix, plus side-by-side on wide screens. */
 export function DebugChangeViewer({ studentDiff, referenceDiff }: DebugChangeViewerProps) {
   const student = parseUnifiedDiff(studentDiff)
   const reference = parseUnifiedDiff(referenceDiff)

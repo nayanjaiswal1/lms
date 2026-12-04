@@ -7,7 +7,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ListAssigneesByItem returns one item's assignee rows with the user's name.
 func (r *Repo) ListAssigneesByItem(ctx context.Context, db DBTX, itemID string) ([]Assignee, error) {
 	rows, err := db.Query(ctx,
 		`SELECT a.user_id, u.name, a.role, a.assigned_by, a.assigned_at
@@ -30,8 +29,6 @@ func (r *Repo) ListAssigneesByItem(ctx context.Context, db DBTX, itemID string) 
 	return out, rows.Err()
 }
 
-// ListAssigneesForItems batch-loads assignees for a page of items (list/board
-// reads), keyed by item id, avoiding one round trip per row.
 func (r *Repo) ListAssigneesForItems(ctx context.Context, db DBTX, itemIDs []string) (map[string][]Assignee, error) {
 	out := map[string][]Assignee{}
 	if len(itemIDs) == 0 {
@@ -58,9 +55,6 @@ func (r *Repo) ListAssigneesForItems(ctx context.Context, db DBTX, itemIDs []str
 	return out, rows.Err()
 }
 
-// InsertAssignee adds one assignee row. Unique-violation on the one-owner
-// partial index surfaces as db.IsUniqueViolation to the caller (service_assign.go
-// maps it to ErrConflict — 02 §4 "unique-owner violation (23505) → ErrConflict").
 func (r *Repo) InsertAssignee(ctx context.Context, tx pgx.Tx, itemID, userID, role, assignedBy string) error {
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO work_item_assignees (item_id, user_id, role, assigned_by) VALUES ($1,$2,$3,$4)`,
@@ -81,20 +75,12 @@ func (r *Repo) DeleteAssignee(ctx context.Context, tx pgx.Tx, itemID, userID, ro
 	return nil
 }
 
-// LeavingItemAssignment is one open item a leaving/removed member was
-// assigned to (service_onboarding.go's RemoveMember cascade, contract-
-// phase4.md 4c).
 type LeavingItemAssignment struct {
 	ItemID  string
 	ItemKey string
 	Role    string
 }
 
-// ListOpenAssignmentsForUser returns every non-archived, non-terminal
-// (not done/wont_do) item's assignee rows for userID in projectID — every
-// role, not just owner, since RemoveMember drops all of them on an open item
-// (reviewer/tester/developer included) while leaving history on closed items
-// untouched.
 func (r *Repo) ListOpenAssignmentsForUser(ctx context.Context, tx pgx.Tx, projectID, userID string) ([]LeavingItemAssignment, error) {
 	rows, err := tx.Query(ctx,
 		`SELECT wia.item_id, p.key_prefix || '-' || w.key_num, wia.role
@@ -119,8 +105,6 @@ func (r *Repo) ListOpenAssignmentsForUser(ctx context.Context, tx pgx.Tx, projec
 	return out, rows.Err()
 }
 
-// IsApprovedTrackMember reports whether userID is an approved member of
-// trackID — the assignee eligibility rule for a tracked item.
 func (r *Repo) IsApprovedTrackMember(ctx context.Context, db DBTX, trackID, userID string) (bool, error) {
 	var ok bool
 	if err := db.QueryRow(ctx,

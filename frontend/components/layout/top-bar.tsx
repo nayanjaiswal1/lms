@@ -12,8 +12,6 @@ import { useBreadcrumbTrail } from "@/lib/use-breadcrumb-trail";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-// Pages whose search filters the page's own list through a query param. Every
-// other page uses the same box to jump to a page.
 type PageSearch = { placeholder: string; param: string };
 const PAGE_SEARCH: [RegExp, PageSearch][] = [
   [/^\/courses(\/browse)?$/, { placeholder: "Search courses…", param: "q" }],
@@ -43,7 +41,6 @@ function SearchBar({ pathname }: { pathname: string }) {
   const [value, setValue] = useState(pageSearch ? current : "");
   const [focused, setFocused] = useState(false);
   const [pending, startTransition] = useTransition();
-  // Typing but not yet applied to the URL (debounce window) also counts as busy.
   const busy = pageSearch ? pending || value.trim() !== current : false;
   const matches = items.filter((i) => i.label.toLowerCase().includes(value.trim().toLowerCase()));
 
@@ -121,7 +118,6 @@ function SearchBar({ pathname }: { pathname: string }) {
                 className="gap-3 px-3 py-2"
                 key={item.href}
                 value={item.href}
-                // mousedown keeps the input from blurring before the click lands
                 onMouseDown={(e) => e.preventDefault()}
                 onSelect={() => {
                   router.push(item.href);

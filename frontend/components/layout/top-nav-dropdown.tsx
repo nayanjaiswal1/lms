@@ -15,7 +15,6 @@ interface TopNavDropdownProps {
   onPath: (item: Item) => boolean;
 }
 
-/** One top-bar dropdown: pill trigger plus its sectioned menu. */
 export function TopNavDropdown({ label, sections, current, onPath }: TopNavDropdownProps) {
   return (
     <DropdownMenu>

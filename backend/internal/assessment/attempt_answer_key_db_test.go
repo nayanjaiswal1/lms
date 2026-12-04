@@ -17,8 +17,6 @@ const (
 	explanationSentinel = "EXPLANATION-SENTINEL"
 )
 
-// answerKeyFixture seeds an MCQ assessment (show_results on) and one attempt
-// of a learner in the given status, with the answer rows CreateAttempt seeds.
 func answerKeyFixture(t *testing.T, status string) (h *Handler, f mentorFixture, learner, attempt string) {
 	t.Helper()
 	f = newMentorFixture(t)
@@ -58,7 +56,6 @@ func (f mentorFixture) get(t *testing.T, h http.HandlerFunc, route, userID, path
 	return rec.Body.String()
 }
 
-// Fetching the quiz to take it exposes no correct flag and no explanation.
 func TestQuizFetchBeforeSubmitHasNoAnswerKey(t *testing.T) {
 	h, f, learner, attempt := answerKeyFixture(t, AttemptInProgress)
 	body := f.get(t, h.ResumeAttempt, "/api/attempts/{attemptID}", learner, "/api/attempts/"+attempt)
@@ -72,8 +69,6 @@ func TestQuizFetchBeforeSubmitHasNoAnswerKey(t *testing.T) {
 	}
 }
 
-// The result endpoint of an attempt still being taken must not hand out the
-// review (correct answers + explanations); once submitted it does.
 func TestAttemptResultReviewOnlyAfterSubmit(t *testing.T) {
 	for status, wantReview := range map[string]bool{
 		AttemptCreated: false, AttemptInProgress: false, AttemptSubmitted: true, AttemptEvaluated: true,

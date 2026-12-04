@@ -20,9 +20,6 @@ type changePasswordRequest struct {
 	NewPassword     string `json:"new_password"`
 }
 
-// HandleChangePassword lets a signed-in user replace their password. Every other
-// session is revoked and the caller gets a fresh one, so a stolen session does
-// not survive the change.
 func (h *Handler) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 	claims, ok := RequireClaims(w, r)
 	if !ok {
@@ -44,7 +41,7 @@ func (h *Handler) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	// Guards current-password guessing from a hijacked session.
+
 	if h.limitByAccount(w, r, "change-password", claims.UserID) {
 		return
 	}
@@ -99,7 +96,6 @@ func (h *Handler) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 	authevents.Emit(r.Context(), h.pool, r, claims.UserID, authevents.PasswordChanged)
 	h.notifySecurityChange(u.Email, "your password was changed")
 
-	// The version bump invalidated the caller's own tokens too; re-issue them.
 	body, ok := h.mintSession(w, r, sessionSubject{
 		ID: claims.UserID, Name: u.Name, Email: u.Email, AvatarURL: u.AvatarURL, SessionVersion: version,
 	}, claims.AuthMethod, "change password", "Password changed, but re-signing in failed. Please sign in again.", nil)
@@ -109,8 +105,6 @@ func (h *Handler) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, body)
 }
 
-// applyPasswordChange stores the new hash, bumps session_version and revokes
-// every refresh token in one transaction; it returns the new session version.
 func (h *Handler) applyPasswordChange(ctx context.Context, userID, newHash string) (int, error) {
 	tx, err := h.pool.Begin(ctx)
 	if err != nil {
@@ -137,9 +131,6 @@ func (h *Handler) applyPasswordChange(ctx context.Context, userID, newHash strin
 	return version, nil
 }
 
-// revokeMCPConnections revokes the user's active MCP connections. They hold
-// their own long-lived refresh tokens, so credential resets and "log out
-// everywhere" must kill them too or a stolen MCP grant survives the reset.
 func revokeMCPConnections(ctx context.Context, tx pgx.Tx, userID string) error {
 	if _, err := tx.Exec(ctx,
 		`UPDATE mcp_connections SET status = 'revoked', revoked_at = now()

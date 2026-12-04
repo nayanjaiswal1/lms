@@ -3,11 +3,9 @@ import { cn } from "@/lib/utils";
 
 interface InsightBarsProps {
   rows: Tally[];
-  /** Fill class for the filled part; the track is the muted one. */
   fillClass?: string;
 }
 
-/** Done out of total per row: a thin bar from the baseline, the count at its end. */
 export function InsightBars({ rows, fillClass = "progress-fill-success" }: InsightBarsProps) {
   return (
     <ul className="flex flex-col gap-3">

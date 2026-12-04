@@ -25,7 +25,6 @@ const Schema = z.object({
 type FormInput = z.input<typeof Schema>;
 type FormData = z.output<typeof Schema>;
 
-/** Admin-only: directly adjust a specific student's credit balance — support cases, manual corrections. */
 export function GrantCreditsDialog() {
   const [open, setOpen] = useQueryState("grant-credits", parseAsBoolean.withDefault(false));
   const form = useForm<FormInput, unknown, FormData>({

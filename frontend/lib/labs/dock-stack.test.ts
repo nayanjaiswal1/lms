@@ -24,14 +24,12 @@ describe("dock stack", () => {
     expect(vars.get("--lab-console-bottom")).toBe("500px");
     expect(vars.get("--lab-console-right")).toBe("400px");
 
-    // Resizing keeps the order; closing the lower panel drops the other to the edge.
     setDock("terminal", "bottom", 44);
     expect(dockOffset("toc")).toBe(44);
     removeDock("terminal");
     expect(dockOffset("toc")).toBe(0);
     expect(vars.get("--lab-console-bottom")).toBe("200px");
 
-    // Re-docking to the other edge moves its reservation there.
     setDock("toc", "right", 200);
     expect(vars.has("--lab-console-bottom")).toBe(false);
     expect(vars.get("--lab-console-right")).toBe("600px");

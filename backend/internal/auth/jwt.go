@@ -17,18 +17,13 @@ type Claims struct {
 	OrgRole        string `json:"org_role"`
 	AuthMethod     string `json:"auth_method"`
 	SessionVersion int    `json:"sv"`
-	// SessionID is the refresh-token family the token was minted for, so
-	// revoking that session ends the token too. Empty on tokens minted before
-	// it existed.
+
 	SessionID string `json:"sid,omitempty"`
-	// ViewAs is set in memory by RequireAuth while a platform
-	// staff member is viewing the account read-only; UserID/OrgID then describe
-	// the viewed account. Never minted into a token.
+
 	ViewAs *ViewAs `json:"-"`
 	jwt.RegisteredClaims
 }
 
-// ViewAs describes an active read-only "view as user" session.
 type ViewAs struct {
 	SessionID string
 	ActorID   string
@@ -36,8 +31,6 @@ type ViewAs struct {
 	ExpiresAt time.Time
 }
 
-// CreateAccessToken mints a new HS256-signed access token.
-// jti is a fresh UUID-like random hex string; exp = now + ACCESS_TOKEN_TTL.
 func CreateAccessToken(cfg *config.Config, claims Claims) (string, error) {
 	jti := authtoken.RandomHex(16)
 
@@ -56,12 +49,9 @@ func CreateAccessToken(cfg *config.Config, claims Claims) (string, error) {
 	return signed, nil
 }
 
-// ParseToken parses and validates a JWT string, pinning the algorithm to HS256.
-// Returns Claims on success; wraps the underlying jwt error on failure.
 func ParseToken(cfg *config.Config, tokenStr string) (*Claims, error) {
 	claims, token, err := parseWithSecret(cfg.JWTSecret, tokenStr)
 	if err != nil && cfg.JWTSecretPrevious != "" && errors.Is(err, jwt.ErrTokenSignatureInvalid) {
-		// Rotation window: tokens signed before the key change stay valid until they expire.
 		claims, token, err = parseWithSecret(cfg.JWTSecretPrevious, tokenStr)
 	}
 	if err != nil {
@@ -83,5 +73,3 @@ func parseWithSecret(secret, tokenStr string) (*Claims, *jwt.Token, error) {
 	}, jwt.WithValidMethods([]string{"HS256"}))
 	return claims, token, err
 }
-
-// ─── helpers ──────────────────────────────────────────────────────────────────

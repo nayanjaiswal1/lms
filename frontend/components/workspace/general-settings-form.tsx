@@ -14,8 +14,6 @@ import { TagInput } from "@/components/ui/tag-input";
 import { updateWorkspaceAction } from "@/lib/workspace/actions";
 import type { ProjectDetail } from "@/lib/workspace/types";
 
-// datetime-local works in local time with no timezone suffix; the API
-// exchanges UTC ISO strings — same conversion as create-project-form.tsx.
 function isoToLocalInput(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);

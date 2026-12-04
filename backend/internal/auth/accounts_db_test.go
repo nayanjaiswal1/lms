@@ -34,8 +34,6 @@ func accountsHandler(t *testing.T) (*Handler, *pgxpool.Pool) {
 	return &Handler{cfg: cfg, pool: pool, cache: offlineCache(pool)}, pool
 }
 
-// offlineCache is a session cache whose Redis is unreachable, so every check
-// takes its PostgreSQL fallback.
 func offlineCache(pool *pgxpool.Pool) *session.Cache {
 	return session.NewCache(redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1}), pool)
 }
@@ -65,8 +63,6 @@ func switchReq(t *testing.T, h *Handler, from, to, device string) *httptest.Resp
 	return rec
 }
 
-// assertAccessCookieSession checks that the minted access token names its
-// session, without which revoking the session would not end the token.
 func assertAccessCookieSession(t *testing.T, h *Handler, rec *httptest.ResponseRecorder, familyID string) {
 	t.Helper()
 	for _, c := range rec.Result().Cookies() {
@@ -187,7 +183,7 @@ func TestLinkDeviceKeepsOneLinkPerUserAndCapsTheList(t *testing.T) {
 			t.Fatalf("link %d: inserted=%v err=%v", i, inserted, err)
 		}
 		users = append(users, id)
-		// last_used_at must differ so the eviction order is deterministic.
+
 		if _, err := pool.Exec(ctx,
 			`UPDATE device_accounts SET last_used_at = now() + make_interval(secs => $3)
 			 WHERE device_hash = $1 AND user_id = $2`, device, id, i); err != nil {

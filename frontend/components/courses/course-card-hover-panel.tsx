@@ -9,7 +9,6 @@ import { COURSE_ENROLLMENT_COPY as COPY } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 
-// More lessons than this are bucketed so each segment stays wide enough to read.
 const SEGMENT_CAP = 12;
 
 interface CourseCardHoverPanelProps {
@@ -18,10 +17,6 @@ interface CourseCardHoverPanelProps {
   progressPct?: number;
 }
 
-/**
- * Content of the enrolled card's hover popover: a larger copy of the card (cover included). `ExpandableCourseCard`
- * owns the positioning and the open/close animation; the description clamps to three lines.
- */
 export function CourseCardHoverPanel({
   course,
   progress,

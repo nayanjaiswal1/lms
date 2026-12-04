@@ -6,8 +6,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 type Handler struct {
@@ -18,7 +18,6 @@ func newHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
-// GetMyFeatures resolves and returns the current user's feature config.
 func (h *Handler) GetMyFeatures(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -38,10 +37,6 @@ type setFeatureFlagRequest struct {
 	Enabled bool `json:"enabled"`
 }
 
-// ─── Platform admin (super_admin): per-org feature flags ─────────────────────
-
-// AdminListOrgFeatureFlags returns every org-toggleable feature's resolved
-// state for the org in the {id} URL param.
 func (h *Handler) AdminListOrgFeatureFlags(w http.ResponseWriter, r *http.Request) {
 	orgID := chi.URLParam(r, "id")
 	flags, err := h.service.ListOrgFeatureFlags(r.Context(), orgID)
@@ -52,7 +47,6 @@ func (h *Handler) AdminListOrgFeatureFlags(w http.ResponseWriter, r *http.Reques
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"flags": flags})
 }
 
-// AdminSetOrgFeatureFlag turns a feature on/off for the org in the {id} URL param.
 func (h *Handler) AdminSetOrgFeatureFlag(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -73,8 +67,6 @@ func (h *Handler) AdminSetOrgFeatureFlag(w http.ResponseWriter, r *http.Request)
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// AdminClearOrgFeatureFlag reverts a feature back to its code default for the
-// org in the {id} URL param.
 func (h *Handler) AdminClearOrgFeatureFlag(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -90,17 +82,12 @@ func (h *Handler) AdminClearOrgFeatureFlag(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ─── Org admin (admin.manage_org): per-member feature flags ──────────────
-
-// ListMemberFeatureFlags returns every user-toggleable feature the org has
-// enabled, resolved for the member in the {memberID} URL param.
 func (h *Handler) ListMemberFeatureFlags(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.OrgCtxOr403(w, r)
 	if !ok {
 		return
 	}
-	// The {memberID} URL segment carries the target user's ID (not an
-	// org_members row ID) — see routes.go's RegisterOrgAdminRoutes doc comment.
+
 	userID := chi.URLParam(r, "memberID")
 
 	flags, err := h.service.ListUserFeatureFlags(r.Context(), orgCtx.OrgID, userID)
@@ -111,8 +98,6 @@ func (h *Handler) ListMemberFeatureFlags(w http.ResponseWriter, r *http.Request)
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"flags": flags})
 }
 
-// SetMemberFeatureFlag turns a feature on/off for the member in the
-// {memberID} URL param.
 func (h *Handler) SetMemberFeatureFlag(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.OrgCtxOr403(w, r)
 	if !ok {
@@ -122,8 +107,7 @@ func (h *Handler) SetMemberFeatureFlag(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// The {memberID} URL segment carries the target user's ID (not an
-	// org_members row ID) — see routes.go's RegisterOrgAdminRoutes doc comment.
+
 	userID := chi.URLParam(r, "memberID")
 	key := chi.URLParam(r, "key")
 
@@ -139,15 +123,12 @@ func (h *Handler) SetMemberFeatureFlag(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// ClearMemberFeatureFlag reverts a feature back to the org's default
-// entitlement for the member in the {memberID} URL param.
 func (h *Handler) ClearMemberFeatureFlag(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.OrgCtxOr403(w, r)
 	if !ok {
 		return
 	}
-	// The {memberID} URL segment carries the target user's ID (not an
-	// org_members row ID) — see routes.go's RegisterOrgAdminRoutes doc comment.
+
 	userID := chi.URLParam(r, "memberID")
 	key := chi.URLParam(r, "key")
 

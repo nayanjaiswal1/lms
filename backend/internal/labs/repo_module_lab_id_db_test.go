@@ -11,10 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// seedLabFixture inserts the minimum org/user/course/section/module rows a
-// DB-backed labs test needs, plus one published lab linked through
-// course_modules.lab_id (migration 044_course_library.sql) — the resolution
-// path GetLabByModuleID now uses instead of lab_definitions.module_id.
 func seedLabFixture(t *testing.T, ctx context.Context, pool *pgxpool.Pool) (orgID, userID, moduleID, labID string) {
 	t.Helper()
 
@@ -35,10 +31,6 @@ func seedLabFixture(t *testing.T, ctx context.Context, pool *pgxpool.Pool) (orgI
 		courseID,
 	).Scan(&sectionID))
 
-	// lab_definitions first (module_id NULL — the legacy column, unused on
-	// this resolution path) since course_modules.lab_id's FK is DEFERRABLE
-	// INITIALLY DEFERRED specifically so either insert order works; here we
-	// have the lab row ready before the module needs to reference it.
 	require.NoError(t, pool.QueryRow(ctx,
 		`INSERT INTO lab_definitions (org_id, title, lab_type, environment, is_published, created_by, library_visibility, scope)
 		 VALUES ($1,'Lab','terminal','mindforge/lab-terminal:1',true,$2,'org','standalone') RETURNING id`,
@@ -61,11 +53,6 @@ func seedLabFixture(t *testing.T, ctx context.Context, pool *pgxpool.Pool) (orgI
 	return orgID, userID, moduleID, labID
 }
 
-// TestGetLabByModuleID_ResolvesThroughLabID is the regression check for the
-// fork bug (docs/debug-labs.md L0): resolution must go through
-// course_modules.lab_id, not lab_definitions.module_id (which this fixture
-// deliberately leaves NULL), and must return the PLACEMENT's
-// lab_is_required, not the lab's own legacy default.
 func TestGetLabByModuleID_ResolvesThroughLabID(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -80,9 +67,6 @@ func TestGetLabByModuleID_ResolvesThroughLabID(t *testing.T) {
 	require.True(t, lab.IsRequired, "IsRequired must come from the placement's course_modules.lab_is_required")
 }
 
-// TestGetLabByModuleID_CrossOrgRejected confirms a module in one org never
-// resolves a lab through a course belonging to another org, even if the
-// caller somehow guesses a real module id.
 func TestGetLabByModuleID_CrossOrgRejected(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

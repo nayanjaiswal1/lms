@@ -25,13 +25,6 @@ const LabCodePanel = dynamic(
   { ssr: false, loading: () => <Skeleton className="h-full w-full rounded-none" /> },
 )
 
-/**
- * The session-agnostic core of a running lab: task panel + code/container
- * workspace with verification wiring. Owns `useLabVerify`; hosts (the
- * full-screen `LabEnvironment`, or an inline course embed) provide their own
- * chrome (top bar, dialogs, navigation guards) around it. Must be rendered
- * inside a `flex flex-col` container.
- */
 export type { LabVerifyBridge, LabWorkspaceContentProps }
 
 export function StandardLabWorkspace({
@@ -125,10 +118,6 @@ export function StandardLabWorkspace({
     })
   }, [completions, isVerifying, selectedTaskId, verifyError, onVerifyStateChange, handleTaskSelect, verify])
 
-  // Sandbox/playground labs get the CodeSandbox-style IDE instead of the
-  // task-checklist layout — no per-task Check; grading (if the lab has tasks)
-  // happens through the workspace's batch Submit. Early return is safe here:
-  // every hook above has already run unconditionally.
   if (lab.lab_type === "sandbox" || lab.lab_type === "playground") {
     return (
       <div className="relative flex flex-col flex-1 min-h-0">
@@ -162,7 +151,6 @@ export function StandardLabWorkspace({
       isVerifying={isVerifying}
       previewPort={lab.preview_port}
       sessionId={session.id}
-      // Hosts that list tasks inline (hideTaskChecklist) carry the Check button there.
       taskId={hideTaskChecklist ? undefined : (selectedTaskId ?? undefined)}
       onCheck={verify}
     />

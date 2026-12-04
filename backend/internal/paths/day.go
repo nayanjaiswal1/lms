@@ -11,46 +11,34 @@ import (
 	"github.com/mindforge/backend/internal/usertz"
 )
 
-// The single place that decides which day of a path a user is on. A day only arrives once the one before it is
-// done: the stored cursor (user_paths.current_day_offset, started on current_day_since) moves forward as items
-// are finished, and a day left open simply keeps waiting (a "pause") instead of piling work onto later days.
-// Reads run advance in memory and never write; the writes that can change the answer (progress, reset, start
-// date, move on) save the result in their own transaction through syncDayTx.
-
-// How a pause ended (path_pauses.how).
 const (
 	pauseCompleted = "completed"
 	pauseMovedOn   = "moved_on"
 	pauseRestarted = "restarted"
 )
 
-// dayQuerier is the surface the day writes need; pgx.Tx satisfies it.
 type dayQuerier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// trackedPath is one user_paths row with a start date, as stored.
 type trackedPath struct {
 	PathID, Slug, Name string
-	StartedOn, Since   time.Time // dates at UTC midnight; Since is when day Cur began
-	Cur                int       // 0-based day_offset the user is on
+	StartedOn, Since   time.Time
+	Cur                int
 }
 
-// dayStat is one day_offset of a path for one user.
 type dayStat struct {
-	Open     int        // items not done or revisit
-	LastDone *time.Time // local date of the latest solved_at among finished items
+	Open     int
+	LastDone *time.Time
 }
 
-// dayStats are a path's scheduled days; a day_offset with no entry holds no items (a rest day).
 type dayStats struct {
-	Last int // highest day_offset, -1 when nothing is scheduled
+	Last int
 	By   map[int]dayStat
 }
 
-// pauseRow is one finished (or abandoned) wait on a day, ready to insert into path_pauses.
 type pauseRow struct {
 	DayOffset           int
 	PausedOn, ResumedOn time.Time
@@ -58,19 +46,17 @@ type pauseRow struct {
 	How                 string
 }
 
-// DayState is the evaluated position of one path for one user on one local date.
 type DayState struct {
 	Cur         int
 	Since       time.Time
-	Finished    bool      // Cur is past the last scheduled day
-	Paused      bool      // Cur's day should have been left by now but still has open items
-	PausedSince time.Time // first day of the wait; only meaningful when Paused
-	DaysBehind  int       // calendar days elapsed since started_on beyond the day reached
+	Finished    bool
+	Paused      bool
+	PausedSince time.Time
+	DaysBehind  int
 	OpenOnCur   int
-	Pauses      []pauseRow // waits that ended on the way to Cur, for the writers to log
+	Pauses      []pauseRow
 }
 
-// pathDay is a tracked path with its evaluated state.
 type pathDay struct {
 	trackedPath
 	State DayState
@@ -78,15 +64,10 @@ type pathDay struct {
 
 func addDay(t time.Time, n int) time.Time { return t.AddDate(0, 0, n) }
 
-// dateOf cuts t to its calendar date in t's own location, as a UTC-midnight value comparable with DB dates.
 func dateOf(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-// advance moves the cursor (cur, started on since) forward as far as today allows. While day cur is done, the
-// next day starts on the later of the day after since and the day after the latest item was finished; it
-// arrives only once that date is today or past. A day finished after its successor was due is logged as a
-// completed pause from since+1 up to (excluding) the day after it was finished, which is when the next day starts.
 func advance(cur int, since, today time.Time, days dayStats) (int, time.Time, []pauseRow) {
 	var pauses []pauseRow
 	for cur <= days.Last {
@@ -114,7 +95,6 @@ func advance(cur int, since, today time.Time, days dayStats) (int, time.Time, []
 	return cur, since, pauses
 }
 
-// stateOf evaluates a tracked path on the local date today.
 func stateOf(t trackedPath, today time.Time, days dayStats) DayState {
 	cur, since, pauses := advance(t.Cur, t.Since, today, days)
 	s := DayState{Cur: cur, Since: since, Finished: cur > days.Last, Pauses: pauses}
@@ -128,8 +108,6 @@ func stateOf(t trackedPath, today time.Time, days dayStats) DayState {
 	return s
 }
 
-// dueOn is the date item offset falls on for this state, nil for a day already left behind. A paused path's
-// current day is today and the days after it follow from there.
 func (s DayState) dueOn(today time.Time, offset int) *string {
 	if offset < s.Cur {
 		return nil
@@ -142,8 +120,6 @@ func (s DayState) dueOn(today time.Time, offset int) *string {
 	return &d
 }
 
-// loadTracked reads userID's dated paths (system paths or paths of orgID; empty orgID means any org), narrowed
-// to pathIDs when given, ordered by name. lock takes the rows FOR UPDATE for the writers.
 func loadTracked(ctx context.Context, q Querier, orgID, userID string, pathIDs []string, lock bool) ([]trackedPath, error) {
 	sql := `SELECT p.id::text, p.slug, p.name, up.started_on, COALESCE(up.current_day_since, up.started_on), up.current_day_offset
 	          FROM user_paths up
@@ -177,8 +153,6 @@ func loadTracked(ctx context.Context, q Querier, orgID, userID string, pathIDs [
 	return out, nil
 }
 
-// loadDayStats reads, per scheduled day of each path, how many items userID still has open and when the
-// latest one was finished (as a date in loc).
 func loadDayStats(ctx context.Context, q Querier, userID string, pathIDs []string, loc *time.Location) (map[string]dayStats, error) {
 	rows, err := q.Query(ctx,
 		`SELECT si.path_id::text, si.day_offset,
@@ -220,8 +194,6 @@ func loadDayStats(ctx context.Context, q Querier, userID string, pathIDs []strin
 	return out, nil
 }
 
-// loadDays evaluates every dated path of userID (or just pathIDs) at now, which must be in the user's own
-// timezone. lock is for writers inside a transaction.
 func loadDays(ctx context.Context, q Querier, orgID, userID string, pathIDs []string, now time.Time, lock bool) ([]pathDay, error) {
 	tracked, err := loadTracked(ctx, q, orgID, userID, pathIDs, lock)
 	if err != nil || len(tracked) == 0 {
@@ -247,7 +219,6 @@ func loadDays(ctx context.Context, q Querier, orgID, userID string, pathIDs []st
 	return out, nil
 }
 
-// userNow is the current time in userID's timezone.
 func userNow(ctx context.Context, q usertz.Querier, userID string) (time.Time, error) {
 	loc, err := usertz.Location(ctx, q, userID)
 	if err != nil {
@@ -256,7 +227,6 @@ func userNow(ctx context.Context, q usertz.Querier, userID string) (time.Time, e
 	return time.Now().In(loc), nil
 }
 
-// savePauses logs finished pauses; re-running with the same rows adds nothing.
 func savePauses(ctx context.Context, tx dayQuerier, userID, pathID string, rows []pauseRow) error {
 	for _, p := range rows {
 		if _, err := tx.Exec(ctx,
@@ -270,7 +240,6 @@ func savePauses(ctx context.Context, tx dayQuerier, userID, pathID string, rows 
 	return nil
 }
 
-// saveCursor stores where day cur began.
 func saveCursor(ctx context.Context, tx dayQuerier, userID, pathID string, cur int, since time.Time) error {
 	if _, err := tx.Exec(ctx,
 		`UPDATE user_paths SET current_day_offset = $3, current_day_since = $4 WHERE user_id = $1 AND path_id = $2`,
@@ -280,18 +249,13 @@ func saveCursor(ctx context.Context, tx dayQuerier, userID, pathID string, cur i
 	return nil
 }
 
-// abandonedPause is the pause a user leaves on purpose (move on, restart) while paused, or none.
 func (d pathDay) abandonedPause(today time.Time, how string) []pauseRow {
-	// ponytail: the table requires resumed_on > paused_on, so leaving on the very day the pause began is not
-	// logged; it lasted no full day.
 	if !d.State.Paused || !today.After(d.State.PausedSince) {
 		return nil
 	}
 	return []pauseRow{{DayOffset: d.State.Cur, PausedOn: d.State.PausedSince, ResumedOn: today, ItemsOpen: d.State.OpenOnCur, How: how}}
 }
 
-// syncDayTx brings the stored day of the given paths up to date inside the transaction that changed progress,
-// logging the waits that ended on the way. Safe to repeat.
 func syncDayTx(ctx context.Context, tx dayQuerier, userID string, pathIDs []string) error {
 	if len(pathIDs) == 0 {
 		return nil
@@ -317,7 +281,6 @@ func syncDayTx(ctx context.Context, tx dayQuerier, userID string, pathIDs []stri
 	return nil
 }
 
-// syncDayTags syncs every dated path of userID that holds one of topicTags.
 func syncDayTags(ctx context.Context, tx dayQuerier, userID string, topicTags []string) error {
 	if len(topicTags) == 0 {
 		return nil
@@ -337,8 +300,6 @@ func syncDayTags(ctx context.Context, tx dayQuerier, userID string, topicTags []
 	return syncDayTx(ctx, tx, userID, ids)
 }
 
-// moveOnTx leaves the paused day for the next one starting today; the open items stay visible as carried over.
-// ErrNotPaused when the path is not waiting on a day.
 func moveOnTx(ctx context.Context, tx dayQuerier, userID, pathID string, now time.Time) error {
 	days, err := loadDays(ctx, tx, "", userID, []string{pathID}, now, true)
 	if err != nil {
@@ -358,9 +319,6 @@ func moveOnTx(ctx context.Context, tx dayQuerier, userID, pathID string, now tim
 	return saveCursor(ctx, tx, userID, pathID, d.State.Cur+1, today)
 }
 
-// restartTx puts the path back on its first day, logging the wait it abandons. startedOn ("YYYY-MM-DD") also
-// moves the start date and day one begins then; empty keeps the start date and day one begins today (or the
-// start date when that is still ahead). ErrNotFound when userID does not track the path.
 func restartTx(ctx context.Context, tx dayQuerier, userID, pathID string, now time.Time, startedOn string) error {
 	days, err := loadDays(ctx, tx, "", userID, []string{pathID}, now, true)
 	if err != nil {
@@ -387,7 +345,6 @@ func restartTx(ctx context.Context, tx dayQuerier, userID, pathID string, now ti
 	return nil
 }
 
-// AdvancePath moves userID off the day their path is paused on and returns the refreshed plan.
 func (r *Repo) AdvancePath(ctx context.Context, orgID, userID, pathID string) (DayPlan, error) {
 	now, err := userNow(ctx, r.pool, userID)
 	if err != nil {
@@ -414,13 +371,11 @@ func (r *Repo) AdvancePath(ctx context.Context, orgID, userID, pathID string) (D
 	return plans[0], nil
 }
 
-// PauseSummary is the history of waits a user has had on a path.
 type PauseSummary struct {
 	Count     int `json:"count"`
 	TotalDays int `json:"total_days"`
 }
 
-// fillDay sets the caller's start date, day position and pause history on s; untracked leaves them unset.
 func (r *Repo) fillDay(ctx context.Context, s *Path, userID string) error {
 	s.StartedOn = nil
 	now, err := userNow(ctx, r.pool, userID)

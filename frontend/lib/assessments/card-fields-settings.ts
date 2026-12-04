@@ -1,8 +1,3 @@
-// Which metadata fields show on each question card in the assessment builder
-// (questions-panel.tsx) — a per-admin display preference, so it persists in
-// localStorage rather than the URL or the backend. Same module-level store
-// shape as lib/labs/editor-settings.ts / lib/assessments/header-stats-settings.ts.
-
 export type CardFieldKey = "type" | "difficulty" | "points" | "tags" | "prompt";
 
 export const CARD_FIELD_LABELS: Record<CardFieldKey, string> = {
@@ -48,7 +43,6 @@ export function toggleCardField(key: CardFieldKey, value: boolean): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
   } catch {
-    // Storage full/blocked — setting still applies for this session.
   }
   for (const listener of listeners) listener();
 }

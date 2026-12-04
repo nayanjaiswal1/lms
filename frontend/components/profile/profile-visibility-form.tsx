@@ -2,8 +2,6 @@ import type { Profile } from '@/lib/profile/types'
 import { Button } from '@nayanjaiswal1/kit/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { updatePrivacyAction } from '@/app/(app)/settings/profile/actions'
-// Public-profile visibility toggles. Lives on Settings → Privacy alongside
-// data export and account deletion.
 export function ProfileVisibilityForm({ profile }: { profile: Profile }) {
   const TOGGLES: { name: string; label: string; description: string; checked: boolean }[] = [
     {

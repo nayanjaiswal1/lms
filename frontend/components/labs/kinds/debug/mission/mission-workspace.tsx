@@ -30,12 +30,6 @@ interface MissionClockState {
   expiresAt: string
 }
 
-/**
- * Workspace of the "debug" lab kind for orgs on the new UI: a briefing the
- * student starts (the server-side clock runs from Start), a slim mission bar,
- * the IDE / live preview full width and a dense rail. The clock state lives
- * here, above the reset remount, so a reset never re-shows the briefing.
- */
 export function MissionWorkspace(props: LabKindWorkspaceProps) {
   const [clock, setClock] = useState<MissionClockState>({
     started: Boolean(props.session.mission_started_at),
@@ -57,7 +51,6 @@ function MissionWorkspaceBody(props: MissionWorkspaceBodyProps) {
   const [isStarting, startStarting] = useTransition()
   const finish = useFinishLab(session.id, expireAuth)
 
-  // Ship and the deadline both do the same thing: a final Check, then end the session.
   async function submitFinal() {
     await check.check()
     finish.finish()

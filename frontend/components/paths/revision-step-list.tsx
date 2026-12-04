@@ -6,13 +6,9 @@ import { formatRevisionDate, toDateInput, type RevisionState, type RevisionStep 
 interface RevisionStepListProps {
   state: RevisionState;
   disabled: boolean;
-  /** The days a revision's date may take: a done one between its neighbours, the next due date anywhere. */
   rangeFor: (step: RevisionStep) => { min?: string; max?: string };
-  /** The next milestone was clicked: that revision was done today. */
   onMarkDone: () => void;
-  /** The latest done milestone was clicked: take that revision back. */
   onUndo: () => void;
-  /** A date was picked for a done step (its revision date) or the next step (its due date), as `YYYY-MM-DD`. */
   onPickDate: (step: RevisionStep, date: string) => void;
 }
 
@@ -34,7 +30,6 @@ function toneOf(step: RevisionStep, state: RevisionState): Tone {
   return state.phase === "overdue" ? "overdue" : state.phase === "due" ? "due" : "next";
 }
 
-/** The one alert of the panel: the next revision is due today or late. */
 function alertFor(state: RevisionState): { text: string; tone: "due" | "overdue" } | null {
   const next = state.steps.find((s) => s.state === "next");
   if (!next) return null;
@@ -43,7 +38,6 @@ function alertFor(state: RevisionState): { text: string; tone: "due" | "overdue"
   return null;
 }
 
-/** The scheduled revisions of a problem as one timeline of numbered milestones; dates are what you read and edit. */
 export function RevisionStepList({ state, disabled, rangeFor, onMarkDone, onUndo, onPickDate }: RevisionStepListProps) {
   const alert = disabled ? null : alertFor(state);
 
@@ -65,7 +59,6 @@ export function RevisionStepList({ state, disabled, rangeFor, onMarkDone, onUndo
       <ol className={cn("flex items-start", disabled && "opacity-50")}>
         {state.steps.map((step, i) => {
           const tone = toneOf(step, state);
-          // the next milestone marks itself done; the latest done one takes itself back; the rest are plain
           const act = !disabled && (step.state === "next" || (step.state === "done" && step.no === state.done));
           const circle = cn("relative z-raised flex h-7 w-7 items-center justify-center rounded-full border text-xs font-semibold", MILESTONE[tone]);
           const dateClass = cn("text-xs tabular-nums", tone === "overdue" ? "font-medium text-destructive" : step.state === "upcoming" ? "text-muted-foreground" : "text-foreground");
@@ -78,7 +71,6 @@ export function RevisionStepList({ state, disabled, rangeFor, onMarkDone, onUndo
                   className={cn(
                     circle,
                     "group cursor-pointer transition-colors focus-visible:ring-offset-0",
-                    // hover previews the result: the next box fills softly with a check; a done box hollows out with an undo arrow
                     step.state === "next" ? "hover:bg-primary/15" : "hover:border-destructive hover:bg-background hover:text-destructive",
                   )}
                   title={step.state === "next" ? "Mark as done" : "Undo"}

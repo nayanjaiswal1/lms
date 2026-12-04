@@ -31,7 +31,6 @@ func (f *fakeLLM) CountTokens(context.Context, ai.CompletionRequest) (int, error
 
 const roadmapJSON = `{"phases":[{"name":"P1","milestones":[{"name":"M1","modules":[{"name":"Mod","items":[{"title":"Learn Go","item_type":"custom"}]}]}]}]}`
 
-// seedGeneratingRoadmap inserts a roadmap in "generating" owned by a new user, scoped to a new org.
 func seedGeneratingRoadmap(t *testing.T, pool *pgxpool.Pool) (roadmapID, orgID string) {
 	t.Helper()
 	ctx := context.Background()
@@ -62,14 +61,12 @@ func roadmapStatus(t *testing.T, pool *pgxpool.Pool, id string) (status, genErr 
 	return status, genErr
 }
 
-// Every failure path marks the roadmap failed and returns a permanent error, so the paid AI call is
-// never retried and the row never stays in "generating".
 func TestRoadmapGenerateFailurePaths(t *testing.T) {
 	cases := []struct {
 		name    string
 		llm     *fakeLLM
 		orgMiss bool
-		trigger bool // make the tree write fail
+		trigger bool
 		wantAI  int
 	}{
 		{name: "org mismatch", llm: &fakeLLM{content: roadmapJSON}, orgMiss: true, wantAI: 0},
@@ -106,7 +103,6 @@ func TestRoadmapGenerateFailurePaths(t *testing.T) {
 	}
 }
 
-// The dead-letter hook rescues a roadmap whose job died, and ignores other llm.task jobs.
 func TestRoadmapDeadHook(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -126,7 +122,6 @@ func TestRoadmapDeadHook(t *testing.T) {
 	require.NotEmpty(t, genErr)
 }
 
-// A late dead hook for an old run must not fail the roadmap while a newer generation job is still live.
 func TestRoadmapDeadHookSkipsWhenNewerJobLive(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

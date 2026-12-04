@@ -5,7 +5,6 @@ import type { ConceptDetail } from "@/lib/server/concepts";
 
 const TREND_BADGE = { worsening: "badge-warning", improving: "badge-success", stable: "badge-muted" } as const;
 
-/** What the learner's other work says about the concept: due revisions, mistakes, and attempts per Claude client. */
 export function ConceptRail({ detail }: { detail: ConceptDetail }) {
   return (
     <aside className="flex min-w-0 flex-col gap-4">

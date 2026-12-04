@@ -10,8 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestCanAccessLab_RequiresEnrollmentForCourseLabs guards the audit finding
-// that lab read/start ignored enrollment for course-placed labs.
 func TestCanAccessLab_RequiresEnrollmentForCourseLabs(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -29,12 +27,10 @@ func TestCanAccessLab_RequiresEnrollmentForCourseLabs(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, ok, "unenrolled student must not open a course-placed lab")
 
-	// A lab opened without a module is not open to everyone either.
 	ok, err = repo.CanAccessLab(ctx, studentID, orgID, lab, nil)
 	require.NoError(t, err)
 	require.False(t, ok, "unenrolled student must not open a standalone lab directly")
 
-	// Course-scoped lab requires enrollment too.
 	lab.Scope, lab.CourseID = ScopeCourse, &courseID
 	ok, err = repo.CanAccessLab(ctx, studentID, orgID, lab, nil)
 	require.NoError(t, err)
@@ -46,7 +42,6 @@ func TestCanAccessLab_RequiresEnrollmentForCourseLabs(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, ok)
 
-	// Enrollment in the course placing the lab also opens it without a module.
 	lab.Scope, lab.CourseID = ScopeStandalone, nil
 	ok, err = repo.CanAccessLab(ctx, studentID, orgID, lab, nil)
 	require.NoError(t, err)

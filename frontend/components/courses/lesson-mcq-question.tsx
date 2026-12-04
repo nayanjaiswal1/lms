@@ -16,10 +16,6 @@ interface LessonMcqQuestionProps {
 
 type Outcome = { kind: "idle" } | { kind: "correct"; explanation?: string } | { kind: "incorrect" };
 
-// The mcq-typed sibling of LessonSqlCheckQuestion inside an embedded
-// knowledge check. Grading happens server-side (RecordCheckAttempt compares
-// the selection against the module's stored answer key) — this component
-// never sees or trusts a correctness claim from anywhere but the response.
 export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuestionProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });

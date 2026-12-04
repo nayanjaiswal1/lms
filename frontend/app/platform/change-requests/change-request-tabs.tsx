@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 
 import ROUTES from "@/lib/routes";
 
-// Equal-width tabs so the sliding pill (translateX(i * 100%)) lines up with the active one.
 const TAB_WIDTH = { width: "6.5rem" } as const;
 
 const TABS = [
@@ -13,7 +12,6 @@ const TABS = [
   { label: "History", href: ROUTES.PLATFORM_CHANGE_REQUESTS_HISTORY },
 ];
 
-/** Pending / History switcher; lives in the layout so the pill slides between the two routes. */
 export function ChangeRequestTabs() {
   const pathname = usePathname();
   const active = pathname.startsWith(ROUTES.PLATFORM_CHANGE_REQUESTS_HISTORY) ? 1 : 0;

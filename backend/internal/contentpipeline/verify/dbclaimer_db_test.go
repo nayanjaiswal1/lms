@@ -35,7 +35,6 @@ func (e *claimEnv) org(t *testing.T, slug string) string {
 	return id
 }
 
-// release inserts a draft release of a fresh course of org and returns its id.
 func (e *claimEnv) release(t *testing.T, org string) string {
 	e.n++
 	var course, rel string
@@ -70,7 +69,6 @@ func TestDBClaimerDedupeBacklogAndTenantCap(t *testing.T) {
 	_, err = e.enqueue(t, b, e.release(t, b))
 	require.NoError(t, err, "another tenant is unaffected")
 
-	// Tenant cap: A has two queued jobs but only one may run; B's job is served next.
 	first, err := e.c.Claim(ctx, 1)
 	require.NoError(t, err)
 	require.NotNil(t, first)

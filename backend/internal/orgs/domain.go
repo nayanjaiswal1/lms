@@ -16,10 +16,8 @@ import (
 )
 
 const (
-	// DNSVerificationLabel is prepended to the domain to form the TXT record
-	// name an org must publish: _mindforge-verification.<domain>.
 	DNSVerificationLabel = "_mindforge-verification"
-	// DNSVerificationValuePrefix precedes the token in the TXT record value.
+
 	DNSVerificationValuePrefix = "mindforge-verification="
 
 	verificationMethodDNS = "dns_txt"
@@ -27,10 +25,9 @@ const (
 	pgUniqueViolation     = "23505"
 )
 
-// DomainService manages org email domain entries.
 type DomainService struct {
 	pool *pgxpool.Pool
-	// lookupTXT resolves TXT records; a field so tests can stub DNS.
+
 	lookupTXT func(ctx context.Context, name string) ([]string, error)
 }
 
@@ -38,8 +35,6 @@ func NewDomainService(pool *pgxpool.Pool) *DomainService {
 	return &DomainService{pool: pool, lookupTXT: net.DefaultResolver.LookupTXT}
 }
 
-// dnsProvesOwnership reports whether the domain publishes this org's token at
-// _mindforge-verification.<domain>.
 func (s *DomainService) dnsProvesOwnership(ctx context.Context, domain, token string) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, dnsLookupTimeout)
 	defer cancel()
@@ -60,8 +55,6 @@ func (s *DomainService) dnsProvesOwnership(ctx context.Context, domain, token st
 	return false, nil
 }
 
-// validateAddDomain is the boundary check shared by the direct add and the
-// change-request path, so a request is never queued for an input Add rejects.
 func validateAddDomain(req AddDomainRequest) error {
 	if req.Domain == "" {
 		return fmt.Errorf("invalid_domain")
@@ -75,8 +68,6 @@ func validateAddDomain(req AddDomainRequest) error {
 	return nil
 }
 
-// Add creates a new domain entry with a verification token.
-// Rejects domains in the public email domain blocklist.
 func (s *DomainService) Add(ctx context.Context, db dbx, orgID, actorUserID string, req AddDomainRequest) (*Domain, error) {
 	if err := validateAddDomain(req); err != nil {
 		return nil, err
@@ -113,7 +104,6 @@ func (s *DomainService) Add(ctx context.Context, db dbx, orgID, actorUserID stri
 	return &d, nil
 }
 
-// List returns all domain entries configured for orgID, most recently added first.
 func (s *DomainService) List(ctx context.Context, orgID string) ([]Domain, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT id, org_id, domain, verified, verification_method, verification_token, verified_at, auto_join_enabled, created_at
@@ -142,9 +132,6 @@ func (s *DomainService) List(ctx context.Context, orgID string) ([]Domain, error
 	return domains, nil
 }
 
-// Verify marks a domain as verified once its DNS TXT record carries the org's
-// verification token. The token is never accepted from the caller: it is
-// returned by Add, so echoing it back would prove nothing.
 func (s *DomainService) Verify(ctx context.Context, orgID, domainID string) (*Domain, error) {
 	var d Domain
 	err := s.pool.QueryRow(ctx,
@@ -163,7 +150,7 @@ func (s *DomainService) Verify(ctx context.Context, orgID, domainID string) (*Do
 	}
 
 	if d.Verified {
-		return &d, nil // idempotent
+		return &d, nil
 	}
 	proven, err := s.dnsProvesOwnership(ctx, d.Domain, d.VerificationToken)
 	if err != nil {
@@ -202,7 +189,6 @@ func (s *DomainService) Verify(ctx context.Context, orgID, domainID string) (*Do
 	return &d, nil
 }
 
-// SetAutoJoin enables or disables auto-join on a verified domain.
 func (s *DomainService) SetAutoJoin(ctx context.Context, db dbx, orgID, domainID string, enabled bool) (*Domain, error) {
 	var d Domain
 	err := db.QueryRow(ctx,
@@ -216,7 +202,6 @@ func (s *DomainService) SetAutoJoin(ctx context.Context, db dbx, orgID, domainID
 		&d.VerificationToken, &d.VerifiedAt, &d.AutoJoinEnabled, &d.CreatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		// Either the domain doesn't exist or it's not verified.
 		return nil, fmt.Errorf("domain_not_verified_or_not_found")
 	}
 	if err != nil {
@@ -225,7 +210,6 @@ func (s *DomainService) SetAutoJoin(ctx context.Context, db dbx, orgID, domainID
 	return &d, nil
 }
 
-// Remove deletes a domain entry.
 func (s *DomainService) Remove(ctx context.Context, db dbx, orgID, domainID string) error {
 	tag, err := db.Exec(ctx,
 		`DELETE FROM org_domains WHERE id = $1 AND org_id = $2`,

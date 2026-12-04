@@ -6,9 +6,6 @@ interface EvaluationCardProps {
   evaluation: FullEvaluation;
 }
 
-// EvaluationCard renders the AI evaluation for a completed subjective attempt.
-// It shows the overall readiness score, 7-dimension breakdown, and per-question
-// qualitative feedback. This is a Server Component — no interactivity needed.
 export function EvaluationCard({ evaluation }: EvaluationCardProps) {
   const { overall, per_question } = evaluation;
 

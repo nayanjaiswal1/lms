@@ -14,10 +14,6 @@ interface AssignActionProps {
   assessmentId: string;
 }
 
-// Rendered directly by layout.tsx. Group selection lives in the "selected"
-// URL param (shared with groups-panel.tsx's checkboxes) rather than local
-// state, since this button and the checkbox grid are separate components
-// with no other way to share selection without portaling into the header.
 export function AssignAction({ assessmentId }: AssignActionProps) {
   const segment = useSelectedLayoutSegment();
   const [selected] = useQueryState("selected", selectedGroupsParam);

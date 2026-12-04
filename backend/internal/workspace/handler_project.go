@@ -7,8 +7,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// projectCtxOr500 fetches the ProjectCtx RequireProjectRole should have set,
-// or writes a 500 if it's missing (a route wired without the middleware).
 func projectCtxOr500(w http.ResponseWriter, r *http.Request) (*ProjectCtx, bool) {
 	pc, ok := GetProjectCtx(r.Context())
 	if !ok {

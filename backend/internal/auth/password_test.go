@@ -2,8 +2,6 @@ package auth
 
 import "testing"
 
-// A locked account must be refused, and the message must not distinguish a
-// suspension from a self-deactivation.
 func TestAccountLockedMessage(t *testing.T) {
 	if msg := accountLockedMessage(StatusActive); msg != "" {
 		t.Fatalf("active account must not be locked, got %q", msg)

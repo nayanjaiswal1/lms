@@ -1,12 +1,3 @@
-// Package emaillog is the delivery log for outbound email: one email_log row per
-// email.send job, written before the send and moved forward by the sender and by
-// the provider's delivery webhooks, plus the suppression list the sender checks
-// first (hard bounces, spam complaints, manual blocks).
-//
-// Status only ever moves forward (queued < sent < delivered < bounced <
-// complained), so a late or replayed webhook can never turn a bounce back into
-// "delivered". Provider events are deduplicated on email_events(provider,
-// event_id), so a redelivered webhook is a no-op.
 package emaillog
 
 import (
@@ -20,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Status values of email_log.status.
 const (
 	StatusQueued     = "queued"
 	StatusSent       = "sent"
@@ -31,14 +21,12 @@ const (
 	StatusSuppressed = "suppressed"
 )
 
-// Category values of email_log.category.
 const (
 	CategoryTransactional = "transactional"
 	CategoryMarketing     = "marketing"
 	CategoryBroadcast     = "broadcast"
 )
 
-// Suppression reasons of email_suppressions.reason.
 const (
 	ReasonHardBounce = "hard_bounce"
 	ReasonComplaint  = "complaint"
@@ -46,33 +34,24 @@ const (
 	ReasonUnsub      = "unsubscribe"
 )
 
-// softBounceLimit is how many soft bounces inside softBounceWindowDays suppress
-// an address as if it had hard-bounced.
 const (
 	softBounceLimit      = 3
 	softBounceWindowDays = 30
-	// uncorrelatedWindowDays bounds the by-address fallback used when a webhook
-	// carries no message id we recognise (SMTP sends and the auth emails, whose
-	// transports do not hand one back).
+
 	uncorrelatedWindowDays = 14
 )
 
-// statusRank orders statuses so a transition is only applied when it moves
-// forward. failed and suppressed are worker outcomes and never target of a webhook.
 const statusRank = `CASE status WHEN 'queued' THEN 0 WHEN 'failed' THEN 1 WHEN 'suppressed' THEN 1
 	WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 WHEN 'bounced' THEN 3 WHEN 'complained' THEN 4 END`
 
 var rankOf = map[string]int{StatusQueued: 0, StatusSent: 1, StatusDelivered: 2, StatusBounced: 3, StatusComplained: 4}
 
-// Log reads and writes the delivery log.
 type Log struct {
 	pool *pgxpool.Pool
 }
 
-// New returns a Log over pool.
 func New(pool *pgxpool.Pool) *Log { return &Log{pool: pool} }
 
-// Entry identifies the email.send job being logged.
 type Entry struct {
 	JobID       string
 	OrgID       *string
@@ -82,11 +61,8 @@ type Entry struct {
 	Subject     string
 }
 
-// Normalize lower-cases and trims an address the way every lookup does.
 func Normalize(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
 
-// Begin writes the queued row for a job, or reuses it when the job is retried:
-// a failed row goes back to queued; a row already sent/delivered is left alone.
 func (l *Log) Begin(ctx context.Context, e Entry) (string, error) {
 	var id string
 	err := l.pool.QueryRow(ctx,
@@ -104,9 +80,6 @@ func (l *Log) Begin(ctx context.Context, e Entry) (string, error) {
 	return id, nil
 }
 
-// SuppressionReason reports why mail to the address must not be sent, "" when
-// it may be. A tenant suppression and a global one both count. An unsubscribe
-// only blocks marketing and broadcast mail: a password reset still goes out.
 func (l *Log) SuppressionReason(ctx context.Context, orgID *string, to, category string) (string, error) {
 	var reason string
 	err := l.pool.QueryRow(ctx,
@@ -124,7 +97,6 @@ func (l *Log) SuppressionReason(ctx context.Context, orgID *string, to, category
 	return reason, nil
 }
 
-// MarkSent records the provider's acceptance of the message.
 func (l *Log) MarkSent(ctx context.Context, id, provider, messageID string) error {
 	_, err := l.pool.Exec(ctx,
 		`UPDATE email_log SET status = 'sent', provider = $2, provider_message_id = NULLIF($3, ''),
@@ -136,8 +108,6 @@ func (l *Log) MarkSent(ctx context.Context, id, provider, messageID string) erro
 	return nil
 }
 
-// MarkFailed records a failed attempt. The job may retry, which moves the row
-// back through queued.
 func (l *Log) MarkFailed(ctx context.Context, id, errMsg string) error {
 	_, err := l.pool.Exec(ctx,
 		`UPDATE email_log SET status = 'failed', error = $2, updated_at = now()
@@ -148,7 +118,6 @@ func (l *Log) MarkFailed(ctx context.Context, id, errMsg string) error {
 	return nil
 }
 
-// MarkSuppressed records that the send was skipped because of a suppression.
 func (l *Log) MarkSuppressed(ctx context.Context, id, reason string) error {
 	_, err := l.pool.Exec(ctx,
 		`UPDATE email_log SET status = 'suppressed', error = $2, updated_at = now()
@@ -166,17 +135,15 @@ func truncate(s string, n int) string {
 	return s[:n]
 }
 
-// Event is one normalized provider webhook event.
 type Event struct {
 	Provider  string
 	EventID   string
-	Type      string // EventDelivered | EventHardBounce | EventSoftBounce | EventComplaint
+	Type      string
 	Email     string
 	MessageID string
 	Reason    string
 }
 
-// Normalized event types.
 const (
 	EventDelivered  = "delivered"
 	EventHardBounce = "hard_bounce"
@@ -184,17 +151,12 @@ const (
 	EventComplaint  = "complaint"
 )
 
-// Outcome of applying one event.
 type Outcome struct {
 	Duplicate  bool
-	Advanced   bool // the log row moved forward
-	Suppressed bool // a suppression was written
+	Advanced   bool
+	Suppressed bool
 }
 
-// ApplyEvent records a provider event once and applies its effect: the log row
-// moves forward if (and only if) the new status outranks the current one, and a
-// hard bounce, complaint or third soft bounce suppresses the address globally.
-// All of it commits in one transaction, so a replay never half-applies.
 func (l *Log) ApplyEvent(ctx context.Context, ev Event) (Outcome, error) {
 	var out Outcome
 	email := Normalize(ev.Email)
@@ -274,8 +236,6 @@ func (l *Log) ApplyEvent(ctx context.Context, ev Event) (Outcome, error) {
 	return out, nil
 }
 
-// findLog resolves the log row an event is about: by the provider's message id,
-// else the newest sent/delivered row to that address.
 func findLog(ctx context.Context, tx pgx.Tx, provider, messageID, email string) (*string, error) {
 	var id string
 	var err error

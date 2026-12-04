@@ -20,15 +20,6 @@ type Outcome =
   | { kind: "correct" }
   | { kind: "incorrect"; reason?: string };
 
-// The sql-typed sibling of LessonMcqQuestion inside an embedded knowledge
-// check. Grading is client-side sql.js (gradeQuery, same as the standalone
-// lesson-sql-challenge.tsx) — ponytail: there is no server-side SQL executor
-// in this codebase (backend/internal/assessment/executor.go has no "sql"
-// entry either), so this stays client-graded; add a server SQL sandbox if
-// that trust level ever needs tightening. Unlike lesson-sql-challenge.tsx
-// this does NOT complete the module itself — it records the attempt and
-// marks the question passed in the shared gate, leaving ModuleCompleteButton
-// to gate on all questions in the check being passed.
 export function LessonSqlCheckQuestion({
   index,
   moduleId,

@@ -16,24 +16,21 @@ import (
 )
 
 const (
-	// alertPct is the share of the monthly budget that raises the early warning.
 	alertPct = 80
-	// TypeBudget is the notification type of a budget alert.
+
 	TypeBudget = "ops.ai_budget"
-	// budgetLink is where a recipient can see and change the budget.
+
 	budgetLink     = "/platform/ai-usage/orgs"
 	recordTimeout  = 5 * time.Second
 	microsPerUSD   = 1_000_000
-	maxBudgetMicro = 1_000_000 * microsPerUSD // $1M a month: beyond this a typo, not a budget
+	maxBudgetMicro = 1_000_000 * microsPerUSD
 )
 
-// Alerter is the slice of opsalert.Service the recorder uses.
 type Alerter interface {
 	NotifyPlatformAdmins(ctx context.Context, alert opsalert.Alert) error
 	NotifyOrgAdmins(ctx context.Context, orgID string, alert opsalert.Alert) error
 }
 
-// Recorder is the ai.UsageSink backed by Postgres.
 type Recorder struct {
 	pool   *pgxpool.Pool
 	prices Prices
@@ -42,25 +39,17 @@ type Recorder struct {
 
 var _ ai.UsageSink = (*Recorder)(nil)
 
-// NewRecorder prices calls with prices and raises budget alerts through alerts
-// (nil disables alerting).
 func NewRecorder(pool *pgxpool.Pool, prices Prices, alerts Alerter) *Recorder {
 	return &Recorder{pool: pool, prices: prices, alerts: alerts}
 }
 
-// SetAlerts wires budget alerting once the notification service exists. Call it
-// before the server starts serving; it is not safe to call concurrently with Record.
 func (r *Recorder) SetAlerts(a Alerter) { r.alerts = a }
 
-// monthStart is the first day of the current UTC month.
 func monthStart(now time.Time) time.Time {
 	n := now.UTC()
 	return time.Date(n.Year(), n.Month(), 1, 0, 0, 0, 0, time.UTC)
 }
 
-// CheckBudget returns ai.ErrBudgetExceeded once orgID's spend this month has
-// reached its budget. An org without a budget is never limited. Concurrent calls
-// that start before the last one is recorded can overshoot by their own cost.
 func (r *Recorder) CheckBudget(ctx context.Context, orgID string) error {
 	var budget, spent int64
 	err := r.pool.QueryRow(ctx,
@@ -80,8 +69,6 @@ func (r *Recorder) CheckBudget(ctx context.Context, orgID string) error {
 	return nil
 }
 
-// Record stores ev (raw row, daily rollup and the org's month spend) in one
-// transaction. Failures are logged: metering never fails the AI call.
 func (r *Recorder) Record(ctx context.Context, ev ai.UsageEvent) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
 	defer cancel()
@@ -99,7 +86,6 @@ func (r *Recorder) Record(ctx context.Context, ev ai.UsageEvent) {
 	}
 }
 
-// crossing says which budget threshold a call pushed the org past.
 type crossing struct {
 	pct          int
 	spent, limit int64
@@ -126,7 +112,7 @@ func (r *Recorder) write(ctx context.Context, ev ai.UsageEvent, cost int64) (*cr
 	}
 	latency := int(ev.Latency.Milliseconds())
 	if calls == 0 {
-		latency = 0 // a rejected call never reached the provider
+		latency = 0
 	}
 	now := time.Now().UTC()
 
@@ -176,7 +162,7 @@ func (r *Recorder) write(ctx context.Context, ev ai.UsageEvent, cost int64) (*cr
 			return nil
 		}
 		prev := spent - cost
-		for _, pct := range []int{100, alertPct} { // highest first: one alert per call
+		for _, pct := range []int{100, alertPct} {
 			if prev*100 < *limit*int64(pct) && spent*100 >= *limit*int64(pct) {
 				out = &crossing{pct: pct, spent: spent, limit: *limit, month: month}
 				break
@@ -192,8 +178,6 @@ func (r *Recorder) write(ctx context.Context, ev ai.UsageEvent, cost int64) (*cr
 
 func usd(micros int64) string { return fmt.Sprintf("$%.2f", float64(micros)/microsPerUSD) }
 
-// alert tells the org's admins and platform staff the budget threshold was
-// crossed. The dedupe key makes a repeat within the same month a no-op.
 func (r *Recorder) alert(ctx context.Context, orgID string, c crossing) {
 	if r.alerts == nil {
 		return
@@ -212,7 +196,7 @@ func (r *Recorder) alert(ctx context.Context, orgID string, c crossing) {
 	if err := r.alerts.NotifyPlatformAdmins(ctx, a); err != nil {
 		slog.ErrorContext(ctx, "aiusage: platform budget alert failed", "org_id", orgID, "error", err)
 	}
-	a.LinkURL = "" // org admins cannot open the platform console
+	a.LinkURL = ""
 	if err := r.alerts.NotifyOrgAdmins(ctx, orgID, a); err != nil {
 		slog.ErrorContext(ctx, "aiusage: org budget alert failed", "org_id", orgID, "error", err)
 	}

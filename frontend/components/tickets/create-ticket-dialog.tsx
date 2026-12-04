@@ -27,9 +27,6 @@ const CreateTicketSchema = z.object({
 });
 type CreateTicketFormData = z.infer<typeof CreateTicketSchema>;
 
-// Category and priority are deliberately not asked here — a staff member
-// triages those after reading the ticket (see TicketPropertiesSelect), not
-// the reporter guessing from a dropdown before anyone's looked at it.
 export function CreateTicketDialog() {
   const [open, setOpen] = useQueryState("new-ticket", parseAsBoolean.withDefault(false));
   const [, setTicket] = useQueryState("ticket");

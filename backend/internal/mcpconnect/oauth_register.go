@@ -10,13 +10,6 @@ import (
 	"github.com/nayanjaiswal1/kit/authtoken"
 )
 
-// HandleRegister handles POST /oauth/register — Dynamic Client Registration
-// (RFC 7591). Claude/ChatGPT call this once, automatically, the first time a
-// user adds the connector URL; no admin approval step, matching how every
-// public MCP server handles first contact. Registered clients are public
-// (token_endpoint_auth_method "none") — PKCE at the token endpoint is what
-// authenticates the client, not a secret, since a distributed app like Claude
-// Desktop cannot keep one safely.
 func (rt *Router) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		ClientName   string   `json:"client_name"`
@@ -69,10 +62,6 @@ const (
 	defaultClientName    = "MCP Client"
 )
 
-// validRedirectURI accepts https URLs and http only for loopback hosts (native
-// clients such as mcp-remote listen on localhost). Other schemes (javascript:,
-// data:, file:) and fragments are rejected: the consent flow redirects the
-// browser to this URI carrying an authorization code.
 func validRedirectURI(raw string) bool {
 	if len(raw) > maxRedirectURILen {
 		return false
@@ -91,8 +80,6 @@ func validRedirectURI(raw string) bool {
 	return false
 }
 
-// cleanClientName bounds and sanitizes the attacker-chosen display name shown
-// on the consent screen: control characters are dropped and length is capped.
 func cleanClientName(name string) string {
 	clean := strings.TrimSpace(strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) {
@@ -109,8 +96,6 @@ func cleanClientName(name string) string {
 	return clean
 }
 
-// redirectHost is the host the authorization code will be sent to, shown on
-// the consent screen so a look-alike client name cannot hide a hostile redirect.
 func redirectHost(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil {

@@ -1,9 +1,3 @@
-// Package assignments lets an org assign a course or learning path to groups
-// or people with an optional due date, and tracks who has finished. Assigning
-// enrols (courses) or subscribes (paths) the recipients in the same
-// transaction; members who join the group later inherit it through
-// groups.EnrollInGroupCourses. Reminder and overdue notifications run from the
-// jobs system (see Reminders).
 package assignments
 
 import (
@@ -21,15 +15,13 @@ import (
 )
 
 var (
-	// ErrNotFound is an assignment, content or assignee that is not in the caller's org.
 	ErrNotFound = errors.New("assignments: not found")
-	// ErrInvalid is a request the API rejects; the message is safe to show.
+
 	ErrInvalid = errors.New("assignments: invalid")
-	// ErrNotServable is a course that learners cannot open yet (no verified release).
+
 	ErrNotServable = errors.New("assignments: course is not published")
 )
 
-// Content and assignee kinds.
 const (
 	ContentCourse = "course"
 	ContentPath   = "path"
@@ -37,26 +29,20 @@ const (
 	AssigneeGroup = groups.AssigneeGroup
 )
 
-// Limits.
 const (
-	// MaxAssignees is how many people or groups one request may assign to.
 	MaxAssignees = 100
-	// DefaultRemindDays is the reminder lead time when none is given.
+
 	DefaultRemindDays = 3
-	// MaxRemindDays is the longest reminder lead time.
+
 	MaxRemindDays = 30
-	// myLimit caps the learner's own list.
-	// ponytail: no paging; a learner with more than 100 open assignments sees the 100 most urgent.
+
 	myLimit = 100
 )
 
-// Service reads and writes assignments.
 type Service struct{ pool *pgxpool.Pool }
 
-// NewService builds the service.
 func NewService(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 
-// CreateInput is one assign request.
 type CreateInput struct {
 	ContentType      string
 	ContentID        string
@@ -66,7 +52,6 @@ type CreateInput struct {
 	RemindDaysBefore *int
 }
 
-// Assignment is one row of the admin list, with its recipients' progress.
 type Assignment struct {
 	ID               string     `json:"id"`
 	ContentType      string     `json:"content_type"`
@@ -85,13 +70,11 @@ type Assignment struct {
 	Overdue          int        `json:"overdue"`
 }
 
-// Option is an id and label for a picker.
 type Option struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
 }
 
-// Options feeds the assign form's pickers.
 type Options struct {
 	Groups  []Option `json:"groups"`
 	Members []Option `json:"members"`
@@ -99,8 +82,6 @@ type Options struct {
 	Paths   []Option `json:"paths"`
 }
 
-// pickerMax caps each picker.
-// ponytail: one unpaged list per picker; past 500 entries switch it to a searchable, paged endpoint.
 const pickerMax = 500
 
 func validateInput(in CreateInput, now time.Time) error {
@@ -126,9 +107,6 @@ func validateSchedule(due *time.Time, remind *int, now time.Time) error {
 	return nil
 }
 
-// Create assigns the content to every assignee and enrols or subscribes the
-// recipients, all in one transaction. Assigning again updates the due date and
-// reminder. It returns the ids of the assignments, in assignee order.
 func (s *Service) Create(ctx context.Context, orgID, actorID string, in CreateInput) ([]string, error) {
 	if err := validateInput(in, time.Now()); err != nil {
 		return nil, err
@@ -171,8 +149,6 @@ func (s *Service) Create(ctx context.Context, orgID, actorID string, in CreateIn
 	return ids, nil
 }
 
-// checkContent verifies the course or path belongs to the org (a path may also
-// be a system path) and, for a course, that learners can open it.
 func (s *Service) checkContent(ctx context.Context, tx pgx.Tx, orgID, kind, id string) error {
 	var ok bool
 	var q string
@@ -219,7 +195,6 @@ func checkAssignee(ctx context.Context, tx pgx.Tx, orgID, kind, id string) error
 	return nil
 }
 
-// enrol enrols or subscribes the recipients of one assignee now.
 func enrol(ctx context.Context, tx pgx.Tx, in CreateInput, assignee, actorID string) error {
 	switch {
 	case in.ContentType == ContentCourse && in.AssigneeType == AssigneeGroup:
@@ -247,8 +222,6 @@ func enrol(ctx context.Context, tx pgx.Tx, in CreateInput, assignee, actorID str
 	return nil
 }
 
-// Update changes an assignment's due date and reminder. A nil due clears it. A
-// due date that is not the stored one must be in the future.
 func (s *Service) Update(ctx context.Context, orgID, id string, due *time.Time, remind int) error {
 	if err := validateSchedule(nil, &remind, time.Now()); err != nil {
 		return err
@@ -279,8 +252,6 @@ func (s *Service) Update(ctx context.Context, orgID, id string, due *time.Time, 
 	})
 }
 
-// Delete removes an assignment. Recipients stay enrolled with their progress;
-// only the requirement and its due date go away.
 func (s *Service) Delete(ctx context.Context, orgID, id string) error {
 	tag, err := s.pool.Exec(ctx,
 		`DELETE FROM content_assignments WHERE id = $1 AND org_id = $2 AND content_type IN ('course', 'path')`, id, orgID)
@@ -308,13 +279,10 @@ func (s *Service) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return nil
 }
 
-// List returns one keyset page of the org's course and path assignments, newest
-// first, each with its recipients' progress.
 func (s *Service) List(ctx context.Context, orgID string, p pagination.Params) (pagination.Page[Assignment], error) {
 	return s.listWhere(ctx, orgID, "", p)
 }
 
-// listWhere is List, narrowed to one assignment when id is not empty.
 func (s *Service) listWhere(ctx context.Context, orgID, id string, p pagination.Params) (pagination.Page[Assignment], error) {
 	page, err := pagination.Query(ctx, s.pool, p, pagination.Keyset[Assignment]{
 		Select: `SELECT ca.id::text, ca.content_type, ca.content_id::text,
@@ -346,7 +314,6 @@ func (s *Service) listWhere(ctx context.Context, orgID, id string, p pagination.
 	return page, nil
 }
 
-// fillCounts adds the recipients' progress totals to the listed assignments.
 func (s *Service) fillCounts(ctx context.Context, orgID string, items []Assignment) error {
 	if len(items) == 0 {
 		return nil
@@ -380,7 +347,6 @@ func (s *Service) fillCounts(ctx context.Context, orgID string, items []Assignme
 	return rows.Err()
 }
 
-// Options lists the org's groups, active members, courses and paths for the assign form.
 func (s *Service) Options(ctx context.Context, orgID string) (Options, error) {
 	o := Options{Groups: []Option{}, Members: []Option{}, Courses: []Option{}, Paths: []Option{}}
 	for _, q := range []struct {

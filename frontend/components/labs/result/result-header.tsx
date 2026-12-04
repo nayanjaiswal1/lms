@@ -10,7 +10,6 @@ const END_REASON_MESSAGES: Record<string, string> = {
   idle_timeout: "Closed automatically after 15 minutes of inactivity.",
 }
 
-/** Verdict wording per lab kind; kinds without an entry use the generic pair. */
 const VERDICTS: Partial<Record<LabType, { pass: string; fail: string }>> = {
   debug: { pass: "Fixed", fail: "Not fixed yet" },
 }
@@ -28,7 +27,6 @@ interface ResultHeaderProps {
   didPass: boolean
 }
 
-/** Score ring, one-sentence verdict and the session facts. */
 export function ResultHeader({
   title,
   labType,

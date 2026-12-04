@@ -1,5 +1,3 @@
-// Package backuprun reads the backup_runs log written by the backup and
-// restore-drill scripts (docs/backup-dr.md).
 package backuprun
 
 import (
@@ -10,14 +8,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Kinds recorded in backup_runs.kind.
 const (
 	KindBackup = "backup"
 	KindDrill  = "drill"
 )
 
-// LastSuccess returns when the newest successful run of kind finished, or nil
-// when none has ever been recorded.
 func LastSuccess(ctx context.Context, pool *pgxpool.Pool, kind string) (*time.Time, error) {
 	var t *time.Time
 	if err := pool.QueryRow(ctx,

@@ -6,7 +6,6 @@ import type { Page } from "@/lib/pagination";
 import type { PublicCandidate } from "@/lib/server/public";
 import { useInfinitePage, type LoadMorePage } from "@/lib/use-infinite-page";
 
-/** Hiring candidates, newest first; further pages load as the reader scrolls. */
 export function CandidatesTable({ page, loadMore }: { page: Page<PublicCandidate>; loadMore: LoadMorePage<PublicCandidate> }) {
   const { items: candidates, hasMore, loading, fetchNext } = useInfinitePage(page, loadMore);
   if (candidates.length === 0) {

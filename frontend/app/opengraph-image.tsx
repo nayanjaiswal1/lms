@@ -2,13 +2,10 @@ import { ImageResponse } from "next/og";
 
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
-// The card shown when any page of the site is shared (WhatsApp, LinkedIn, Facebook, Slack, X). Pages inherit it;
-// 1200x630 is the size every one of those scrapers renders without cropping.
 export const alt = `${SITE_NAME} — courses, labs and interview practice`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// Mirrors the light-mode tokens in globals.css (--background, --primary) and public/logo-mark.svg's flask gradient.
 const INK = "#231D1A";
 const PAPER = "#FAFAF7";
 const FLASK_TOP = "#F59E0B";

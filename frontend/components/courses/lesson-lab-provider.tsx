@@ -36,15 +36,6 @@ interface LessonLabProviderProps {
   children: ReactNode
 }
 
-// Mirrors ModuleLabClient's start/end flow (same actions, same
-// router.refresh()-driven provisioning->running transition) but exposes
-// state via context instead of owning the render, since the lesson body
-// needs to render a hero *and* scattered per-task cards around it.
-//
-// verifyBridge is *not* a second useLabVerify instance — LabWorkspaceContent
-// (rendered by LessonLabHero) owns the one true instance and reports it up
-// here via onVerifyStateChange, so the terminal's own Check button and the
-// inline task cards always agree.
 export function LessonLabProvider({ lab, initialSession, children }: LessonLabProviderProps) {
   const router = useRouter()
   const { session: activeSession, track, clear, registerCurrentPageLab, unregisterCurrentPageLab } = useLabProvisioning()
@@ -52,11 +43,6 @@ export function LessonLabProvider({ lab, initialSession, children }: LessonLabPr
   const [isEnding, startEnding] = useTransition()
   const [verifyBridge, setVerifyBridge] = useState<LabVerifyBridge | null>(null)
 
-  // Tells LabProvisioningWatcher "this page's own inline UI covers lab.id" —
-  // otherwise it can't distinguish that from "I'm on some *other* course
-  // learn page that happens to embed a different lab," and would wrongly
-  // suppress its toast for a session provisioning elsewhere. See that
-  // component's isInlineHosted for the read side.
   useEffect(() => {
     registerCurrentPageLab(lab.id)
     return () => unregisterCurrentPageLab(lab.id)

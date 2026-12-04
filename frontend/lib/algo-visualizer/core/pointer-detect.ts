@@ -1,11 +1,8 @@
-
 export const DEFAULT_POINTER_NAMES = [
   "i", "j", "k", "left", "right", "low", "high", "mid", "lo", "hi",
   "idx", "index", "pos", "start", "end",
 ];
 
-// Stable across the 8 habit-color tokens already defined in globals.css —
-// reused here instead of inventing new pointer-only colors.
 export const POINTER_COLORS = [
   "habit-blue", "habit-orange", "habit-aqua", "habit-yellow",
   "habit-magenta", "habit-green", "habit-violet", "habit-red",

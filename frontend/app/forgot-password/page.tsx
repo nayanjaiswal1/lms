@@ -10,7 +10,6 @@ export const metadata: Metadata = {
   description: "Reset your MindForge account password.",
 };
 
-// The captcha setting is read from the live backend; the image build has none to prerender against.
 export const dynamic = "force-dynamic";
 
 export default async function ForgotPasswordPage() {

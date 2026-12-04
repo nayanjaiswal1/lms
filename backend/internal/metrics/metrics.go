@@ -1,8 +1,3 @@
-// Package metrics exposes Prometheus counters/histograms for HTTP requests
-// and background jobs. Scraped over the docker-compose network only — see
-// docker-compose.prod.yml's prometheus service and Caddyfile, which never
-// proxies anything but /api/* to the backend, so /metrics is unreachable
-// from outside the network without extra config.
 package metrics
 
 import (
@@ -42,9 +37,6 @@ var (
 	}, []string{"handler"})
 )
 
-// Middleware records request count and latency for every request, labeled
-// by chi's matched route pattern (e.g. "/api/courses/{courseID}") rather
-// than the raw path, so per-user IDs in the URL don't blow up cardinality.
 func Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -70,24 +62,18 @@ func (r *statusRecorder) WriteHeader(status int) {
 	r.ResponseWriter.WriteHeader(status)
 }
 
-// Flush keeps streaming responses (SSE) working: embedding the ResponseWriter
-// interface alone hides the underlying writer's http.Flusher.
 func (r *statusRecorder) Flush() {
 	if f, ok := r.ResponseWriter.(http.Flusher); ok {
 		f.Flush()
 	}
 }
 
-// Unwrap lets http.ResponseController reach the real writer (Hijack, deadlines).
 func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
 
-// Handler serves the Prometheus exposition format for scraping.
 func Handler() http.Handler {
 	return promhttp.Handler()
 }
 
-// RecordJobRun records one finished job's outcome and duration — called from
-// internal/jobs' worker pool alongside its existing structured completion log.
 func RecordJobRun(handler, status string, duration time.Duration) {
 	jobRunsTotal.WithLabelValues(handler, status).Inc()
 	jobDurationSeconds.WithLabelValues(handler).Observe(duration.Seconds())
@@ -116,21 +102,16 @@ var (
 	})
 )
 
-// KnowledgeRepeat counts a recorded question that was asked before.
 func KnowledgeRepeat(sameLevel bool) {
 	knowledgeRepeatTotal.WithLabelValues(strconv.FormatBool(sameLevel)).Inc()
 }
 
-// VetRepeatWarn counts one planned question flagged as a repeat.
 func VetRepeatWarn() { vetRepeatWarnTotal.Inc() }
 
-// KnowledgeRecorded counts one ledger row written by source.
 func KnowledgeRecorded(source string) { knowledgeRecordTotal.WithLabelValues(source).Inc() }
 
-// ContextTokens observes the size of one session-plan response.
 func ContextTokens(n int) { contextTokens.Observe(float64(n)) }
 
-// stuckRatioTTL bounds how often a scrape may run the ratio query.
 const stuckRatioTTL = time.Minute
 
 var (
@@ -144,9 +125,6 @@ var (
 	}, stuckResolvedRatio)
 )
 
-// stuckResolvedRatio reads the ratio from the knowledge cache, at most once a
-// minute; a scrape never fails on it, it keeps the last value.
-// ponytail: whole-table count per minute; keep a counter pair if the table outgrows that.
 func stuckResolvedRatio() float64 {
 	stuckRatioMu.Lock()
 	defer stuckRatioMu.Unlock()

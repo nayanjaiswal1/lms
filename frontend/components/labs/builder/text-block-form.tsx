@@ -22,7 +22,6 @@ import ROUTES from "@/lib/routes";
 
 interface TextBlockFormProps {
   kind: TextBlockKind;
-  /** Set when editing: saving appends a new immutable version of this block. */
   existing?: { blockId: string; manifest: BlockManifest };
 }
 

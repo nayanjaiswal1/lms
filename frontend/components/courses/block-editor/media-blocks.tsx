@@ -10,8 +10,6 @@ import { cn } from "@/lib/utils";
 import { extractYouTubeId, youtubeEmbedUrl } from "@/components/courses/block-editor/youtube-utils";
 import type { ImageBlock, YouTubeBlock, VideoBlock } from "@/lib/courses/draft-types";
 
-// ─── Shared: upload-or-url tabs ───────────────────────────────────────────────
-
 interface AssetInputProps {
   url: string;
   accept: string;
@@ -67,8 +65,6 @@ function AssetInput({ url, accept, label, onUrl, onFile }: AssetInputProps) {
   );
 }
 
-// ─── Image block ──────────────────────────────────────────────────────────────
-
 interface ImageProps {
   block: ImageBlock;
   onChange: (b: ImageBlock) => void;
@@ -119,8 +115,6 @@ export function ImageBlockEditor({ block, onChange, onFile }: ImageProps) {
   );
 }
 
-// ─── YouTube block ────────────────────────────────────────────────────────────
-
 interface YouTubeProps {
   block: YouTubeBlock;
   onChange: (b: YouTubeBlock) => void;
@@ -167,8 +161,6 @@ export function YouTubeBlockEditor({ block, onChange }: YouTubeProps) {
     </div>
   );
 }
-
-// ─── Uploaded video block ─────────────────────────────────────────────────────
 
 interface VideoProps {
   block: VideoBlock;

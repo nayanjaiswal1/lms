@@ -10,10 +10,8 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// maxReviewCommentRunes bounds the optional written review.
 const maxReviewCommentRunes = 2000
 
-// validateReview checks a submitted rating and optional comment, returning field errors (nil when valid).
 func validateReview(rating int, comment string) map[string]string {
 	errs := map[string]string{}
 	if rating < 1 || rating > 5 {
@@ -28,9 +26,6 @@ func validateReview(rating int, comment string) map[string]string {
 	return errs
 }
 
-// SubmitReview creates or updates the authenticated student's star rating
-// for a course. Only enrolled students may rate — this keeps the aggregate
-// shown on course cards tied to verified course access.
 func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -71,8 +66,6 @@ func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, rev)
 }
 
-// GetMyReview returns the authenticated user's existing rating for a course,
-// so the client can pre-select their star choice. 404 if they haven't rated yet.
 func (h *Handler) GetMyReview(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

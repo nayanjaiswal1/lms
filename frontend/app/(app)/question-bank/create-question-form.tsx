@@ -33,7 +33,6 @@ import { createQuestionAction, createCategoryAction } from "@/app/(app)/question
 
 const numeric = z.string().refine((v) => v !== "" && !Number.isNaN(Number(v)), "Enter a number.");
 
-// Sentinel for "no category" — Radix Select items can't carry an empty string value.
 const NO_CATEGORY = "none";
 
 const Schema = z.object({
@@ -197,10 +196,6 @@ export function CreateQuestionForm({ categories, onCreated }: CreateQuestionForm
 
 type FormType = ReturnType<typeof useForm<FormData>>;
 
-// CategoryField lets an author group this question under a folder-style
-// category, with an inline "New category" affordance so grouping never
-// requires leaving the form. New categories appear because createCategoryAction's revalidatePath
-// re-renders the server-rendered category list this form is passed.
 function CategoryField({ form, categories }: { form: FormType; categories: Category[] }) {
   const [adding, setAdding] = React.useState(false);
   const [name, setName] = React.useState("");

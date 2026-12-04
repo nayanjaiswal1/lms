@@ -18,8 +18,6 @@ import type { FocusCategory, FocusNote } from "@/lib/server/focus-wall";
 import { cn } from "@/lib/utils";
 import styles from "./focus-wall.module.css";
 
-// Folder-tab color per built-in category, full screen only — every custom
-// category takes the base kraft tone from .tab itself.
 const CATEGORY_TAB_CLASS: Record<string, string> = {
   personal: styles.tabPersonal,
   study: styles.tabStudy,
@@ -43,11 +41,6 @@ interface CategoryTabsProps {
   onRemoveCategory: (category: FocusCategory) => Promise<void>;
 }
 
-// Chrome-tab-style management: a single pencil at the end of the row toggles
-// edit mode, which reveals a delete "x" on every custom tab (built-ins have
-// no backing row to delete). Deleting a category that still has notes in it
-// never silently drops them — it asks whether to move them elsewhere or
-// delete them along with the category.
 export function CategoryTabs({
   categories,
   notes,

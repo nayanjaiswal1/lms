@@ -10,12 +10,10 @@ export type IndexView = "cards" | "sheet";
 
 interface IndexViewToggleProps {
   view: IndexView;
-  /** The layout saved on the account (null = never chosen): picking it again sends nothing. */
   saved: PathPreferences["index_view"];
 }
 
 export function IndexViewToggle({ view, saved }: IndexViewToggleProps) {
-  // always explicit: a bare URL means "however I last left it"
   const options: SegmentedOption<IndexView>[] = [
     { value: "cards", label: "Card view", icon: LayoutGrid, href: `${ROUTES.PATHS}?layout=cards` },
     { value: "sheet", label: "Sheet view", icon: Table2, href: `${ROUTES.PATHS}?layout=sheet` },

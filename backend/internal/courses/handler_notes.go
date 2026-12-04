@@ -9,15 +9,8 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// maxLessonNoteLength bounds a student's personal note the same way
-// maxReflectionLength bounds the reflection box — long enough for real notes,
-// short enough to keep storage bounded.
 const maxLessonNoteLength = 20000
 
-// SaveLessonNote handles PUT /api/modules/{moduleID}/notes
-// Creates or updates the authenticated student's personal note overlay for a
-// module. This is always source="manual" — the AI-written path is the
-// save_my_lesson_note MCP tool, which calls Service.SaveLessonNote directly.
 func (h *Handler) SaveLessonNote(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -46,10 +39,6 @@ func (h *Handler) SaveLessonNote(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, note)
 }
 
-// GetMyLessonNote handles GET /api/modules/{moduleID}/notes/me
-// Returns the authenticated student's existing note for a module, if any —
-// used to prefill the notes panel so revisiting a lesson shows what was
-// already written instead of a blank box.
 func (h *Handler) GetMyLessonNote(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

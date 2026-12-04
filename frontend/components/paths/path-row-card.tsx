@@ -14,16 +14,11 @@ import type { LearningPath } from "@/lib/server/paths";
 
 interface PathRowCardProps {
   path: LearningPath;
-  /** Items done: shows `done/total` and `% complete`; omit for a viewer with no progress (public, undiscovered). */
   solvedCount?: number;
-  /** Call to action, bottom right (button); the card itself links to the path. */
   children?: ReactNode;
-  /** Overflow menu, top right. */
   menu?: ReactNode;
 }
 
-// The one path card, for members and anonymous visitors: cover tile left, stats + CTA right,
-// chips along the bottom. The title link is stretched over the whole card.
 export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardProps) {
   const generated = isGenerated(path);
   const unit = generated ? "modules" : "questions";

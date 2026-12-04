@@ -27,7 +27,7 @@ func TestAdvance(t *testing.T) {
 		wantPauses  int
 		wantPaused  bool
 		wantFinish  bool
-		wantPauseOn int // days in the single pause row, when wantPauses == 1
+		wantPauseOn int
 	}{
 		{name: "on schedule", since: "2026-03-01", today: "2026-03-01",
 			days: dayStats{Last: 1, By: map[int]dayStat{0: open}}, wantSince: "2026-03-01"},

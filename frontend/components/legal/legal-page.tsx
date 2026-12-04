@@ -5,11 +5,9 @@ import { LEGAL_PAGES_LAST_UPDATED } from "@/lib/legal-constants";
 interface LegalPageProps {
   title: string;
   children: ReactNode;
-  /** Replaces the "Last updated" line, e.g. a one-line summary on a page that is not a policy. */
   description?: string;
 }
 
-/** Shared shell for the standalone public legal pages. */
 export function LegalPage({ title, children, description }: LegalPageProps) {
   return (
     // eslint-disable-next-line no-restricted-syntax -- standalone public page outside the (app) shell, no .app-content ancestor to supply vertical padding

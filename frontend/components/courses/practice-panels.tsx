@@ -10,14 +10,11 @@ interface PracticePanelsProps {
   output: React.ReactNode;
 }
 
-// Panels sit apart on the page background, so the drag handles stay invisible until hovered.
 const HANDLE = { horizontal: "w-2 bg-transparent", vertical: "h-2 bg-transparent" };
 
-/** Description beside the editor, with the console below it or in a third column; stacked on small screens. */
 export function PracticePanels({ isDesktop, arrangement, view, side, editor, output }: PracticePanelsProps) {
   const { layout, refs, onResize } = view;
   const sizes = PRACTICE_SIZES[arrangement];
-  // Only the orientation changes between layouts, so the editor stays mounted and keeps its undo history.
   const work = arrangement === "leet" ? "horizontal" : "vertical";
   if (!isDesktop) {
     return (

@@ -33,7 +33,6 @@ function groupByModule(permissions: Permission[]): Record<string, Permission[]> 
 }
 
 export default async function PermissionsPage() {
-  // Server-side permission check — never pass notFound() as a JSX prop.
   const myPerms = await getMyPermissions()
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ROLES) &&
       !myPerms.includes(PERMISSIONS.ADMIN.MANAGE_PERMISSIONS)) {

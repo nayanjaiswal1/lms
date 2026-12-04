@@ -5,7 +5,6 @@ import { getConcepts, getNotebookPrefs } from "@/lib/server/concepts";
 import { requireAccess } from "@/lib/server/features";
 import { requireAnyPermission } from "@/lib/server/permissions";
 
-/** Sidebar of every concept beside the page; stacks on a phone. */
 export default async function SubjectsLayout({ children }: { children: React.ReactNode }) {
   await requireAnyPermission([...ACCESS.PRACTICE]);
   await requireAccess(FEATURES.KNOWLEDGE_MEMORY);

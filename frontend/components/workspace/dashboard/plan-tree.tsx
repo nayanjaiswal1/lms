@@ -14,8 +14,6 @@ interface PlanTreeProps {
   nodes: PlanTreeNodeType[];
 }
 
-/** contract-phase4.md 04 §5: "plan tree (expand/collapse)" — epic -> feature
- * -> task/bug/subtask, each node showing roll-up progress and its owner. */
 export function PlanTree({ workspaceId, nodes }: PlanTreeProps) {
   if (nodes.length === 0) {
     return (

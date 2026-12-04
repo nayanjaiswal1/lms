@@ -15,16 +15,11 @@ import (
 
 const opsDigestWindow = 24 * time.Hour
 
-// OpsDigestHandler implements jobs.Handler for HandlerOpsDigest: a daily
-// summary of dead jobs, failed runs and queue depth. Super admins get the
-// platform-wide numbers, each org's owners/admins get their org's own. Scopes
-// with all-zero numbers are skipped.
 type OpsDigestHandler struct {
 	pool  *pgxpool.Pool
 	alert *opsalert.Service
 }
 
-// NewOpsDigestHandler constructs an OpsDigestHandler.
 func NewOpsDigestHandler(pool *pgxpool.Pool, alert *opsalert.Service) *OpsDigestHandler {
 	return &OpsDigestHandler{pool: pool, alert: alert}
 }
@@ -59,7 +54,6 @@ func (s opsDigestStats) body() string {
 		dead, byHandler, s.failedRuns, s.queueDepth)
 }
 
-// Handle sends the platform digest, then one digest per org with job activity.
 func (h *OpsDigestHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	day := time.Now().UTC().Format("2006-01-02")
 
@@ -117,7 +111,6 @@ func digestAlert(scope, day string, st opsDigestStats) opsalert.Alert {
 	}
 }
 
-// stats gathers the 24h numbers; orgID nil means platform-wide.
 func (h *OpsDigestHandler) stats(ctx context.Context, orgID *string) (opsDigestStats, error) {
 	st := opsDigestStats{deadByHandler: map[string]int{}}
 	secs := opsDigestWindow.Seconds()

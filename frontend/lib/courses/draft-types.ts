@@ -1,5 +1,3 @@
-// ─── Block types ─────────────────────────────────────────────────────────────
-
 export type HeadingLevel   = "h2" | "h3";
 export type CalloutVariant = "info" | "warning" | "tip" | "danger";
 
@@ -19,11 +17,9 @@ export type ContentBlock =
   | YouTubeBlock   | VideoBlock   | PdfBlock    | DownloadBlock
   | DividerBlock   | CalloutBlock;
 
-// ─── Draft structures ─────────────────────────────────────────────────────────
-
 export interface DraftModule {
   localId:           string;
-  id?:               string; // present when editing an existing module
+  id?:               string;
   title:             string;
   type:              string;
   estimated_minutes: number;
@@ -33,7 +29,7 @@ export interface DraftModule {
 
 export interface DraftSection {
   localId: string;
-  id?:     string; // present when editing an existing section
+  id?:     string;
   title:   string;
   modules: DraftModule[];
 }
@@ -54,8 +50,6 @@ export interface CourseDraft {
   sections: DraftSection[];
   status:   "draft" | "published";
 }
-
-// ─── Factories ────────────────────────────────────────────────────────────────
 
 const uid = () => crypto.randomUUID();
 
@@ -89,19 +83,12 @@ export const EMPTY_DRAFT: CourseDraft = {
   status: "draft",
 };
 
-// ─── Load an existing course into a draft (edit mode) ─────────────────────────
-
-// Modules created via the block-based wizard store `content_body` as a JSON
-// array of blocks. Modules created via the plain-text ModuleEditor store raw
-// text instead — fall back to a single paragraph block so that content is
-// never silently dropped when opened in the wizard.
 export function parseBlocks(contentBody: string | null): ContentBlock[] {
   if (!contentBody) return [];
   try {
     const parsed: unknown = JSON.parse(contentBody);
     if (Array.isArray(parsed)) return parsed as ContentBlock[];
   } catch {
-    // not JSON — fall through to plain-text handling
   }
   return [{ id: uid(), type: "paragraph", text: contentBody }];
 }

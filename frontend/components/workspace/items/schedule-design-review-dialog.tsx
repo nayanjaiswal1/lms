@@ -22,7 +22,6 @@ import { FormInputField } from "@/components/ui/form-input-field";
 import { scheduleDesignReviewAction } from "@/lib/workspace/phase3-actions";
 import type { Member } from "@/lib/workspace/types";
 
-// datetime-local <-> ISO — same convention as checkpoint-dialog.tsx.
 function localInputToIso(value: string): string {
   return new Date(value).toISOString();
 }
@@ -38,8 +37,6 @@ interface ScheduleDesignReviewDialogProps {
   itemId: string;
   itemTitle: string;
   members: Member[];
-  /** Current doc reviewers — pre-checked as attendees (contract-phase3.md
-   * "design review … with reviewers as attendees"), still adjustable. */
   reviewerIds: string[];
 }
 

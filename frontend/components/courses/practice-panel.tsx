@@ -3,7 +3,6 @@ interface PracticePanelProps {
   children: React.ReactNode;
 }
 
-/** One rounded card of the workspace, with LeetCode's slim header strip. */
 export function PracticePanel({ header, children }: PracticePanelProps) {
   return (
     <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-card">

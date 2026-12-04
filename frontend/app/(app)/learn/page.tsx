@@ -6,12 +6,6 @@ import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata: Metadata = { title: "Learn" };
 
-// One aggregator call backs every Learn hub card (see
-// backend/internal/learnhub) instead of 9 separate full-list fetches across
-// 9 domains. A viewer without access to a feature still gets a whole-hub
-// fallback (all cards show their empty state) rather than a broken page —
-// same "never fail the whole hub" intent as before, just one failure surface
-// instead of nine independent ones.
 async function getHubStats(): Promise<Record<string, string>> {
   const stats = await getLearnHubStats().catch(
     (): HubStats => ({

@@ -23,13 +23,10 @@ interface TransitionReasonDialogProps {
   to: ItemStatus | null;
   pending: boolean;
   workspaceId: string;
-  /** Exclude this item itself from the blocker picker. */
   excludeItemId?: string;
   onConfirm: (reason: string, blockerItemId?: string) => void;
 }
 
-/** Collects the reason (blocked/wont_do/reopened) and, for `blocked`, the
- * blocking item — statemachine.go requires both before the transition call. */
 export function TransitionReasonDialog({ open, onOpenChange, to, pending, workspaceId, excludeItemId, onConfirm }: TransitionReasonDialogProps) {
   const [reason, setReason] = useState("");
   const [blocker, setBlocker] = useState<WorkItem | null>(null);

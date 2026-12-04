@@ -6,7 +6,6 @@ interface ResultMissedPointsProps {
   completions: Map<string, TaskCompletion>
 }
 
-/** Checks that did not pass (optional ones included), with what each one asks for. */
 export function ResultMissedPoints({ tasks, completions }: ResultMissedPointsProps) {
   const missed = tasks.filter((t) => t.points > 0 && completions.get(t.task_id)?.status !== "passed")
   if (missed.length === 0) return null

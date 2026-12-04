@@ -2,12 +2,6 @@ package gitlab
 
 import "testing"
 
-// TestPlanToTier covers the GET /license plan-string -> tier mapping
-// DetectTier uses to distinguish Premium from Ultimate once an installation
-// token proves admin-scoped enough to read /license. Only the HTTP call
-// itself (blocking/unblocking on admin scope) is untested here — that part
-// is exercised indirectly by every DetectTier caller falling back to
-// TierPremium whenever /license errors, which callers already rely on.
 func TestPlanToTier(t *testing.T) {
 	cases := []struct {
 		plan     string

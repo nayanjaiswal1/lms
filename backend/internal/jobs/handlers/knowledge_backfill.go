@@ -14,17 +14,11 @@ import (
 )
 
 const (
-	// KnowledgeBackfillIdemKey makes the one-time enqueue at startup a no-op once it has run.
 	KnowledgeBackfillIdemKey = "knowledge.backfill.v1"
 
 	knowledgeBackfillBatch = 1000
 )
 
-// KnowledgeBackfillHandler replays the existing mistake log into the knowledge
-// ledger as misses. Every attempt carries the same idempotency key the live
-// mistake path uses (knowledge.IdemMistake + annotation id), so a retry, a crash,
-// a second run or a mistake already noted live adds nothing, and the mistakes
-// list can link each backfilled row to its point.
 type KnowledgeBackfillHandler struct {
 	pool *pgxpool.Pool
 	svc  *knowledge.Service
@@ -63,7 +57,6 @@ func (h *KnowledgeBackfillHandler) Handle(ctx context.Context, _ jobs.Job) error
 	}
 }
 
-// nextBatch reads the next page of mistake annotations after cursor (keyset on id).
 func (h *KnowledgeBackfillHandler) nextBatch(ctx context.Context, cursor string) ([]backfillRow, error) {
 	rows, err := h.pool.Query(ctx, `
 		SELECT id::text, user_id::text, COALESCE(org_id::text, ''),
@@ -91,7 +84,7 @@ func (h *KnowledgeBackfillHandler) nextBatch(ctx context.Context, cursor string)
 func (h *KnowledgeBackfillHandler) record(ctx context.Context, b backfillRow) error {
 	concept, label := knowledge.MistakePoint(b.concept, b.category, b.subTopic, b.text)
 	if label == "" {
-		return nil // nothing to name the point after
+		return nil
 	}
 	_, err := h.svc.Record(ctx, knowledge.RecordInput{
 		UserID:     b.userID,

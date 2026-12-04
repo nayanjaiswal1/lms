@@ -18,10 +18,10 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/platformaudit/auditassert"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 type crFixture struct {
@@ -68,7 +68,6 @@ func newCRFixture(t *testing.T) *crFixture {
 	f.staff = seed("cr-staff", "platform_admin", "")
 	f.bob = seed("cr-staff2", "platform_admin", "")
 
-	// Unreachable Redis: the permission cache misses and every check reads the database.
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	perms := authz.NewService(authz.NewRepo(pool), authz.NewCache(rdb))
 	f.h = NewHandler(&config.Config{}, pool, nil, nil, nil, nil)
@@ -99,7 +98,7 @@ func (f *crFixture) request(t *testing.T, kind string, payload any) *ChangeReque
 func (f *crFixture) ssoEnabled() bool {
 	var on bool
 	err := f.pool.QueryRow(context.Background(), `SELECT sso_enabled FROM org_auth_config WHERE org_id = $1`, f.orgID).Scan(&on)
-	return err == nil && on // no row yet means never applied
+	return err == nil && on
 }
 
 func TestChangeRequest_StateMachine(t *testing.T) {
@@ -107,7 +106,6 @@ func TestChangeRequest_StateMachine(t *testing.T) {
 	ctx := context.Background()
 	on := true
 
-	// Duplicate pending request of the same kind and target is refused.
 	cr := f.request(t, kindAuthConfig, authConfigPayload{SSOEnabled: &on})
 	if _, err := f.h.createChangeRequest(ctx, f.orgID, f.owner, kindAuthConfig, authConfigPayload{SSOEnabled: &on}); !errors.Is(err, ErrDuplicatePending) {
 		t.Fatalf("duplicate pending: err=%v, want ErrDuplicatePending", err)
@@ -116,13 +114,10 @@ func TestChangeRequest_StateMachine(t *testing.T) {
 		t.Fatal("change applied before approval")
 	}
 
-	// The requester cannot approve their own request.
 	if _, err := f.h.decideChangeRequest(ctx, cr.ID, f.owner, true, ""); !errors.Is(err, ErrSelfDecision) {
 		t.Fatalf("self approval: err=%v, want ErrSelfDecision", err)
 	}
 
-	// Approve applies once and records the decider; a second approval is refused
-	// and must not re-apply (flip the setting back first to prove it).
 	got, err := f.h.decideChangeRequest(ctx, cr.ID, f.staff, true, "ok")
 	if err != nil {
 		t.Fatalf("approve: %v", err)
@@ -140,12 +135,11 @@ func TestChangeRequest_StateMachine(t *testing.T) {
 		t.Fatal("second approval re-applied the change")
 	}
 
-	// Reject leaves the org untouched.
 	rej := f.request(t, kindAIConnector, aiConnectorPayload{Enabled: false})
 	if got, err = f.h.decideChangeRequest(ctx, rej.ID, f.staff, false, "not now"); err != nil || got.Status != crRejected || got.DecisionNote == nil || *got.DecisionNote != "not now" {
 		t.Fatalf("reject: %+v err=%v", got, err)
 	}
-	// Both decisions are in the platform audit log (the refused ones are not).
+
 	wantAudit := []string{"org_change_request.approved org_change_request:" + cr.ID, "org_change_request.rejected org_change_request:" + rej.ID}
 	if got := auditassert.Rows(t, f.pool, f.staff); !slices.Equal(got, wantAudit) {
 		t.Fatalf("platform audit = %v, want %v", got, wantAudit)
@@ -155,7 +149,6 @@ func TestChangeRequest_StateMachine(t *testing.T) {
 		t.Fatalf("rejected request touched org settings: rows=%d err=%v", settings, err)
 	}
 
-	// Cancel frees the slot for a new identical request; cancelling twice is refused.
 	c := f.request(t, kindAIConnector, aiConnectorPayload{Enabled: true})
 	if got, err = f.h.cancelChangeRequest(ctx, f.orgID, c.ID, f.owner); err != nil || got.Status != crCancelled {
 		t.Fatalf("cancel: %+v err=%v", got, err)
@@ -165,7 +158,6 @@ func TestChangeRequest_StateMachine(t *testing.T) {
 	}
 	f.request(t, kindAIConnector, aiConnectorPayload{Enabled: true})
 
-	// An approval whose precondition fails rolls back and stays pending.
 	const ghost = "00000000-0000-0000-0000-00000000dead"
 	bad := f.request(t, kindDomainRemove, domainRemovePayload{Target: ghost})
 	if _, err := f.h.decideChangeRequest(ctx, bad.ID, f.staff, true, ""); !errors.Is(err, ErrNotFound) {
@@ -202,7 +194,6 @@ func TestGatedRoute_OwnerQueuesStaffApplies(t *testing.T) {
 		t.Fatalf("duplicate PATCH: %d, want 409", rec.Code)
 	}
 
-	// The platform owner who also owns the org applies immediately.
 	if _, err := f.pool.Exec(context.Background(), `UPDATE users SET platform_role = 'super_admin' WHERE id = $1`, f.owner); err != nil {
 		t.Fatal(err)
 	}

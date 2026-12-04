@@ -13,26 +13,16 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// CalendarReminderHandler implements jobs.Handler for HandlerCalendarReminder
-// jobs. On each tick it finds calendar_events (real and, for recurring
-// masters, expanded occurrences) starting within the next
-// CALENDAR_REMINDER_LEAD_MINUTES, and enqueues a reminder email.send job per
-// attendee — same pattern as MentorEscalationHandler: a periodic
-// sweep, deduplicated via idempotency_key, with no per-event scheduling call
-// required (see calendar.Service.CreateEvent's doc comment).
 type CalendarReminderHandler struct {
 	pool *pgxpool.Pool
 	cfg  *config.Config
 	repo *calendar.Repo
 }
 
-// NewCalendarReminderHandler constructs a CalendarReminderHandler.
 func NewCalendarReminderHandler(pool *pgxpool.Pool, cfg *config.Config) *CalendarReminderHandler {
 	return &CalendarReminderHandler{pool: pool, cfg: cfg, repo: calendar.NewRepo(pool)}
 }
 
-// Handle scans for events starting within the configured reminder lead time
-// and enqueues one deduplicated notification email per attendee.
 func (h *CalendarReminderHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	now := time.Now().UTC()
 	leadMinutes := h.cfg.CalendarReminderLeadMinutes
@@ -76,9 +66,6 @@ func (h *CalendarReminderHandler) Handle(ctx context.Context, _ jobs.Job) error 
 	return nil
 }
 
-// remindOccurrence enqueues one deduplicated email.send job per attendee of
-// occ. The idempotency key includes the occurrence's own start time so a
-// recurring event's distinct occurrences each get their own reminder.
 func (h *CalendarReminderHandler) remindOccurrence(ctx context.Context, occ calendar.Event) (int, error) {
 	attendees, err := h.repo.GetAttendees(ctx, occ.ID)
 	if err != nil {

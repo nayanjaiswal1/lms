@@ -11,8 +11,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// PermModerate gates moderation (resolve/pin/promote, FAQ management) and
-// lets its holders read and delete every message in the org's groups.
 const PermModerate = "messaging.moderate"
 
 const (
@@ -27,9 +25,6 @@ type Handler struct {
 	groups  *groups.Service
 }
 
-// authorizeGroup lets the caller into a group's message board when they are a
-// member or mentor (incl. ancestor mentors) or hold messaging.moderate. A group
-// outside the caller's org is a 404 for everyone, moderators included.
 func (h *Handler) authorizeGroup(w http.ResponseWriter, r *http.Request, claims *auth.Claims, groupID string) bool {
 	level, err := h.groups.Access(r.Context(), claims, groupID)
 	if err != nil {
@@ -53,8 +48,6 @@ func (h *Handler) authorizeGroup(w http.ResponseWriter, r *http.Request, claims 
 	return moderate
 }
 
-// canModerate reports whether the caller holds messaging.moderate, writing
-// the 500 itself when the lookup fails.
 func (h *Handler) canModerate(w http.ResponseWriter, r *http.Request, claims *auth.Claims) (moderate, ok bool) {
 	moderate, err := h.perms.HasPermission(r.Context(), claims.UserID, claims.OrgID, PermModerate)
 	if err != nil {
@@ -147,8 +140,7 @@ func (h *Handler) DeleteMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	msgID := chi.URLParam(r, "msgID")
-	// Live permission set, not the JWT's org_role claim: a demoted moderator's
-	// stale token must not keep "delete any message" until it expires.
+
 	moderate, ok := h.canModerate(w, r, claims)
 	if !ok {
 		return

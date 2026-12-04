@@ -15,7 +15,6 @@ export function RewardResultNotifier({ result }: RewardResultNotifierProps) {
     if (fired.current || !result) return;
     if (!result.xp_gained && !result.new_level && !result.new_achievements?.length) return;
     fired.current = true;
-    // Slight delay so the page renders first.
     const t = setTimeout(() => showRewardToasts(result), 600);
     return () => clearTimeout(t);
   }, [result]);

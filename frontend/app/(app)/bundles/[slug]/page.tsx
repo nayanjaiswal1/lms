@@ -28,8 +28,6 @@ export default async function BundlePage({ params }: Props) {
   const { slug } = await params;
   const [permissions, currency] = await Promise.all([getMyPermissions(), getPaymentsCurrency()]);
   const canManage = permissions.includes(PERMISSIONS.COURSES.CREATE);
-  // Draft bundles 404 on the student endpoint; instructors preview them
-  // through the managed one instead.
   const bundle =
     (await getBundleBySlug(slug).catch(nullIfMissing)) ??
     (canManage ? await getManagedBundleBySlug(slug).catch(nullIfMissing) : null);

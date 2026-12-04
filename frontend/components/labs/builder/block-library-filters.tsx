@@ -5,7 +5,6 @@ import { useQueryStates } from "nuqs";
 import { FilterSelect } from "@/components/labs/filter-select";
 import { BLOCK_KIND_OPTIONS, BLOCK_STACK_OPTIONS, BLOCKS_ALL, blockLibraryParsers } from "@/lib/labs/builder/library-params";
 
-/** Kind / stack filters for the block library, stored in the URL (the server re-fetches). */
 export function BlockLibraryFilters() {
   const [, startTransition] = useTransition();
   const [filters, setFilters] = useQueryStates(blockLibraryParsers, { shallow: false, startTransition });

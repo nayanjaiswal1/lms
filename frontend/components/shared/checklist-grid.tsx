@@ -4,9 +4,6 @@ import { BookOpen, ClipboardCheck, Dumbbell, Users, FileText, ShieldCheck, Layer
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
-// Permission module → icon. Falls back to Layers for any module not in this
-// fixed catalogue (see docs/rbac.md § Permission Catalogue). Exported so
-// role-table.tsx can show the same per-module icon on its permission badges.
 const MODULE_ICONS: Record<string, LucideIcon> = {
   courses: BookOpen,
   assessments: ClipboardCheck,
@@ -90,12 +87,6 @@ function OptionList({
   );
 }
 
-// Flat list when no option carries a `group`. Grouped, module-sectioned
-// layout with a per-group "select all" when they do (e.g. permission grid
-// in admin/rbac/roles/[id]/page.tsx). This is the full-page editing grid —
-// the compact dropdown case (manage-roles-dialog.tsx) uses
-// MultiSelectDropdown (components/shared/multi-select-dropdown.tsx), a
-// cmdk-backed combobox, instead of this component.
 export function ChecklistGrid({ options, selected, onChange, disabled }: ChecklistGridProps) {
   const isGrouped = options.some((o) => o.group !== undefined);
 

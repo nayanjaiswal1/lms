@@ -90,7 +90,7 @@ func TestRender_Idempotent(t *testing.T) {
 	docs := sampleDocs()
 	out1, err := Render(docs, canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
-	out2, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{}) // fresh structs, same content
+	out2, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 	require.Equal(t, out1, out2, "Render must be byte-identical across runs on identical input")
 	require.Contains(t, out1, canonical.ID("test/section/lab", "lab"), "lab ID must come from canonical.ID")
@@ -105,7 +105,7 @@ func TestRender_NeverLeaksSolutionScript(t *testing.T) {
 func TestRender_MutableTablesUseOnConflict(t *testing.T) {
 	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
-	// Each INSERT statement (text up to the next INSERT INTO) must carry its own ON CONFLICT.
+
 	stmts := map[string]string{}
 	for _, seg := range strings.Split(out, "INSERT INTO ")[1:] {
 		table := strings.Fields(seg)[0]
@@ -147,7 +147,7 @@ func TestRender_CourseMetaDefaultsWhenEmpty(t *testing.T) {
 	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 	require.Contains(t, out, "'intermediate'")
-	require.Contains(t, out, "true") // is_free defaults true
+	require.Contains(t, out, "true")
 }
 
 func TestParseKnowledgeCheck_MergesMultipleBlocks(t *testing.T) {
@@ -218,9 +218,6 @@ func TestRender_HybridLessonWithAttachedLab(t *testing.T) {
 	require.Contains(t, out, fmt.Sprintf("UPDATE lab_definitions\nSET is_published = true, published_version_id = %s", sqlString(canonical.ID(lesson.IDKey, "version"))))
 }
 
-// Tasks/questions removed from a document must be pruned on reseed, and
-// surviving tasks parked off their positions before the upsert, or a new task
-// landing on an old task's position violates UNIQUE(lab_id, position).
 func TestRender_PrunesRemovedTasksAndQuestions(t *testing.T) {
 	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
@@ -238,9 +235,6 @@ func TestRender_PrunesRemovedTasksAndQuestions(t *testing.T) {
 	require.Contains(t, out, "ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type")
 }
 
-// A section's group_title comes from the first document seen for that
-// section (same first-wins rule already used for section_title), and is
-// NULL when no document sets section_group.
 func TestRender_SectionGroupTitle(t *testing.T) {
 	docs := sampleDocs()
 	docs[0].Lesson.SectionGroup = "Backend"
@@ -259,12 +253,6 @@ func TestRender_SectionGroupTitleNullWhenUnset(t *testing.T) {
 	require.Contains(t, out, fmt.Sprintf("VALUES (%s, %s, 'Section', 1, NULL)", sqlString(sectionID), sqlString(canonical.ID("test-course", "course"))))
 }
 
-// A section/module removed from the canonical markdown (merged lesson,
-// deleted quiz, etc.) must actually disappear from course_sections/
-// course_modules on reseed instead of lingering forever, and existing rows
-// must be parked off their positions before the per-course upserts run so a
-// new row landing on a stale row's position doesn't violate
-// UNIQUE(course_id/section_id, position).
 func TestRender_PrunesRemovedSectionsAndModules(t *testing.T) {
 	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
@@ -293,11 +281,6 @@ func TestRender_PrunesRemovedSectionsAndModules(t *testing.T) {
 	require.True(t, strings.Index(out, pruneModules) > sectionInsert, "pruning must run after this course's sections/modules are emitted")
 }
 
-// section_group must agree across every document in the same (course,
-// section) — Render (like it already does for section_title) only takes the
-// first value it sees and silently ignores the rest, so a mismatch has to be
-// caught before rendering or an author's typo would silently detach a section
-// from its intended group.
 func TestValidateSectionGroups_MismatchErrors(t *testing.T) {
 	doc := func(key, group string) *canonical.Document {
 		return &canonical.Document{Kind: canonical.KindLesson, Lesson: &canonical.Lesson{
@@ -311,9 +294,6 @@ func TestValidateSectionGroups_MismatchErrors(t *testing.T) {
 	require.Contains(t, err.Error(), `"Backend"`)
 }
 
-// A type='lab' module must carry lab_id in the same INSERT: baseline's
-// lab_module_has_lab CHECK ((type='lab') = (lab_id IS NOT NULL)) is not
-// deferrable, so a lab row without lab_id aborts the whole fixture.
 func TestRender_LabModuleSatisfiesLabModuleHasLab(t *testing.T) {
 	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
@@ -323,9 +303,6 @@ func TestRender_LabModuleSatisfiesLabModuleHasLab(t *testing.T) {
 	require.NotRegexp(t, `'lab', \d+, \d+\)\n`, out, "lab module row without lab_id violates lab_module_has_lab")
 }
 
-// A fixture must be one transaction: course_modules.lab_id is DEFERRABLE
-// INITIALLY DEFERRED and its module row precedes the lab_definitions row, so
-// autocommit runners (plain `psql < file`) would fail the FK at the first module.
 func TestRender_WrappedInSingleTransaction(t *testing.T) {
 	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
@@ -346,8 +323,6 @@ func TestRender_VerifyTimeoutSeconds(t *testing.T) {
 	require.Contains(t, out, `"verify_timeout_seconds":90`)
 }
 
-// Bundle content is untrusted: a body holding the closing delimiter must stay
-// inside its literal instead of ending it and running the rest as SQL.
 func TestDollarQuote_ContentCannotCloseLiteral(t *testing.T) {
 	for _, c := range []string{"plain", "a $md$ b; DROP TABLE users; --", "ends with $md", "$md$"} {
 		q := dollarQuote("md", c)
@@ -358,8 +333,6 @@ func TestDollarQuote_ContentCannotCloseLiteral(t *testing.T) {
 	require.Equal(t, "$md$plain$md$", dollarQuote("md", "plain"))
 }
 
-// A tenant import must derive every id from (namespace, key), attribute rows
-// to the tenant, and emit neither the dev-student enrollment nor pruning.
 func TestRender_TenantNamespaceAdditive(t *testing.T) {
 	base, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
@@ -373,15 +346,12 @@ func TestRender_TenantNamespaceAdditive(t *testing.T) {
 	for _, banned := range []string{"BEGIN;", "COMMIT;", "INSERT INTO enrollments"} {
 		require.NotContains(t, out, banned)
 	}
-	// The only delete is a removed quiz question nobody has answered yet.
+
 	require.Equal(t, 1, strings.Count(out, "DELETE FROM"))
 	require.Contains(t, out, "NOT EXISTS (SELECT 1 FROM attempt_answers")
 	require.Contains(t, base, canonical.ID("test/section/lesson", "module"), "empty namespace keeps first-party ids")
 }
 
-// sqlLineStarts walks rendered SQL the way Postgres lexes it (single
-// quotes, dollar quotes, -- comments) and returns the first line of every
-// token run that starts a line outside a literal or comment.
 func sqlLineStarts(sql string) []string {
 	var starts []string
 	i := 0
@@ -443,10 +413,6 @@ func sqlLineStarts(sql string) []string {
 	return starts
 }
 
-// A bundle value must never break out of its literal or comment: with a
-// payload (line breaks, NUL, quotes, a dollar-quote closer) in every free-text
-// field, each line that Postgres would see as code still starts with an
-// expected statement keyword.
 func TestRender_HostileValuesNeverEscapeLiterals(t *testing.T) {
 	const evil = "x\nUPDATE users SET name='pwned'; --\r\n\x00$md$; DROP TABLE orgs; --"
 	docs := sampleDocs()

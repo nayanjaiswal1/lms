@@ -39,8 +39,6 @@ export interface LabUsageResponse {
   by_student: StudentLabUsageRow[];
 }
 
-// getLabUsage requires admin.manage_org; callers gate before calling.
-// studentLimit omitted uses the backend default.
 export function getLabUsage(days: number, studentLimit?: number): Promise<LabUsageResponse> {
   const params = new URLSearchParams({ days: String(days) });
   if (studentLimit) params.set("student_limit", String(studentLimit));

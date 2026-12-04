@@ -17,16 +17,10 @@ import { useFinishLab } from "@/hooks/use-finish-lab"
 
 interface DebugFinishBarProps {
   sessionId: string
-  /** All required tasks passed — Finish only appears enabled then. */
   enabled: boolean
   onAuthExpired: () => void
 }
 
-/**
- * Finish ends the session as completed (POST /end), tears the sandbox down
- * and unlocks the debrief. The course module was already credited when the
- * required tasks passed.
- */
 export function DebugFinishBar({ sessionId, enabled, onAuthExpired }: DebugFinishBarProps) {
   const { isFinishing, finish } = useFinishLab(sessionId, onAuthExpired)
 

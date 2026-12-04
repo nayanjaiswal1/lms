@@ -21,8 +21,6 @@ interface DashboardHealthBadgeProps {
   health: HealthReport;
 }
 
-/** Click reveals why (contract-phase4.md 04 §5: "header with health badge
- * (click → reasons)"). */
 export function DashboardHealthBadge({ health }: DashboardHealthBadgeProps) {
   return (
     <Popover>

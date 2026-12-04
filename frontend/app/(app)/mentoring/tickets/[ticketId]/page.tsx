@@ -27,12 +27,6 @@ export async function generateMetadata({ params }: Props) {
   return { title: "Ticket detail", alternates: { canonical: `/mentoring/tickets/${ticketId}` } };
 }
 
-// One event, one ordering rule — the single timeline the lifecycle view
-// renders, merged from change-requests/reports instead of two separately-
-// sorted lists on the page. There's no durable assignment-history record in
-// the schema (assigned_to is overwritten in place, no timestamp kept), so
-// "currently assigned to" is shown as a standalone fact near the status
-// badge instead of a fabricated timeline entry.
 interface LifecycleEvent {
   at: string;
   label: string;

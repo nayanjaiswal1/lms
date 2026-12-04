@@ -20,17 +20,12 @@ import (
 )
 
 const (
-	// idemPendingStatus marks a claimed key whose request is still running.
 	idemPendingStatus = 0
-	// idemPendingTimeout is how long a pending claim blocks retries before it
-	// is treated as abandoned (process died mid-request) and can be reclaimed.
+
 	idemPendingTimeout = 5 * time.Minute
 	idemMaxKeyLen      = 255
 )
 
-// responseCapture wraps http.ResponseWriter to capture status + body while
-// still writing through to the underlying writer so the client receives the
-// response normally.
 type responseCapture struct {
 	http.ResponseWriter
 	status int
@@ -47,22 +42,6 @@ func (rc *responseCapture) Write(b []byte) (int, error) {
 	return rc.ResponseWriter.Write(b)
 }
 
-// Idempotency returns middleware that runs a request carrying an
-// Idempotency-Key header at most once per (key, endpoint, user).
-//
-// Behaviour:
-//   - GET, DELETE, HEAD, OPTIONS, requests without a key, and unauthenticated
-//     requests (no user to scope the key to) pass through unchanged.
-//   - The key is claimed atomically before the handler runs, so a concurrent
-//     duplicate (double-click) gets 409 instead of a second execution.
-//   - A 2xx response is stored and replayed for later duplicates with
-//     Idempotency-Replayed: true; any other outcome releases the claim so a
-//     retry re-executes.
-//   - Reusing a key with a different body is 422.
-//   - Storage errors are logged and the request runs normally: idempotency
-//     storage never fails a request on its own.
-//
-// Rows are purged by the retention.purge cron.
 func Idempotency(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -107,7 +86,7 @@ func Idempotency(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 
 			rc := &responseCapture{ResponseWriter: w, status: http.StatusOK}
 			next.ServeHTTP(rc, r)
-			// The client may have gone away; the claim must still be settled.
+
 			if err := rec.settle(context.WithoutCancel(r.Context()), id, rc); err != nil {
 				slog.ErrorContext(r.Context(), "idempotency: settle", "endpoint", rec.endpoint, "error", err)
 			}
@@ -120,8 +99,6 @@ type idemRecord struct {
 	key, endpoint, userID, hash string
 }
 
-// claim inserts a pending row, or takes over an abandoned pending one. It
-// returns the row id, or "" when another request owns the key.
 func (rec idemRecord) claim(ctx context.Context) (string, error) {
 	var id string
 	err := rec.pool.QueryRow(ctx,
@@ -143,8 +120,6 @@ func (rec idemRecord) claim(ctx context.Context) (string, error) {
 	return id, nil
 }
 
-// answerDuplicate replays the stored response, or rejects a mismatched body
-// or a still-running original.
 func (rec idemRecord) answerDuplicate(w http.ResponseWriter, r *http.Request) {
 	var status int
 	var body, hash string
@@ -153,7 +128,6 @@ func (rec idemRecord) answerDuplicate(w http.ResponseWriter, r *http.Request) {
 		 WHERE idem_key = $1 AND endpoint = $2 AND user_id = $3`,
 		rec.key, rec.endpoint, rec.userID,
 	).Scan(&status, &body, &hash); err != nil {
-		// The original settled with a failure between our claim and this read.
 		slog.WarnContext(r.Context(), "idempotency: duplicate lookup", "endpoint", rec.endpoint, "error", err)
 		httputil.WriteError(w, http.StatusConflict, "This request was already submitted. Please retry.")
 		return
@@ -174,8 +148,6 @@ func (rec idemRecord) answerDuplicate(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// settle stores a successful response for replay, or releases the claim so a
-// retry runs again.
 func (rec idemRecord) settle(ctx context.Context, id string, rc *responseCapture) error {
 	if rc.status >= 200 && rc.status < 300 {
 		if _, err := rec.pool.Exec(ctx,

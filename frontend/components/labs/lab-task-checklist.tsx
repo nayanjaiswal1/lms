@@ -16,26 +16,12 @@ interface LabTaskChecklistProps {
   isVerifying: boolean
   onTaskSelect: (taskId: string) => void
   onCheck: (taskId: string) => void
-  /** Bound the list in a ScrollArea filling its parent (default — for use
-   *  inside a fixed-height box). Pass false to render as plain flow content
-   *  that scrolls with the page instead (the course notes embed). */
   scrollable?: boolean
-  /**
-   * AI hint button per pending task (docs/labs.md "AI Integration" § Hint
-   * System). Omit to render the checklist with no hint affordance at all —
-   * kept optional so existing callers (e.g. the course notes embed) are
-   * unaffected until they opt in.
-   */
   onHint?: (taskId: string) => void
-  /** hints_used per task_id — drives the "Hint (n/max)" label and disables
-   *  the button once a task's hints are exhausted. Required when onHint is
-   *  provided. */
   hintsUsedByTask?: Record<string, number>
   maxHints?: number
 }
 
-// Google Cloud Skills Boost style checklist: every task is visible at once
-// with its own "Check my progress" action.
 export function LabTaskChecklist({
   tasks,
   completions,

@@ -1,8 +1,3 @@
-// Mirrors backend/internal/notifications/models.go exactly — verified
-// directly against that file rather than guessed. Generic, cross-feature
-// domain (bell icon in the app shell), so these types live outside
-// lib/projects/ even though GitLab's checkpoint flows are its first caller.
-
 type NotificationPriority = "low" | "normal" | "high";
 
 export interface Notification {
@@ -22,12 +17,10 @@ export interface Notification {
   created_at: string;
 }
 
-// GET /api/notifications
 export interface ListView {
   notifications: Notification[];
 }
 
-// GET /api/notifications/unread-count
 export interface UnreadCountView {
   unread_count: number;
 }

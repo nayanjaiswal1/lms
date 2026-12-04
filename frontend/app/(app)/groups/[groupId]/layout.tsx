@@ -25,8 +25,6 @@ export async function generateMetadata({ params }: Props) {
   return { title: group ? group.name : "Group" };
 }
 
-// Root-to-leaf chain built from the flat list, which carries the viewer's
-// ancestors even when they hold no access to them.
 function parentChain(all: Group[], leaf: Group): GroupTrailItem[] {
   const byId = new Map(all.map((g) => [g.id, g]));
   const chain: GroupTrailItem[] = [];

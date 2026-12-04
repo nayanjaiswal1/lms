@@ -7,8 +7,6 @@ import { cn } from "@/lib/utils";
 
 export type SceneTone = "light" | "ink";
 
-// ink is always dark: its text column re-points the tokens with the `dark` class, so
-// text-foreground / text-primary / text-ai resolve to their dark-theme values on the dark panel.
 const TONE: Record<SceneTone, { panel: string; text: string; body: string; eyebrow: string; chip: string; caption: string }> = {
   light: {
     panel: "border border-border bg-card",
@@ -36,9 +34,7 @@ interface LandingSceneProps {
   bullets: readonly string[];
   link?: { label: string; href: string };
   tone: SceneTone;
-  // AI content uses the cyan accent instead of amber.
   ai?: boolean;
-  // Visual on the left, text on the right (from lg up). Phones always stack the visual under the text.
   reverse?: boolean;
   children: ReactNode;
 }

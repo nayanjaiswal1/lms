@@ -17,12 +17,9 @@ interface LearnerDashboardProps {
   userId: string;
   scope?: string;
   scopeId?: string;
-  /** Viewer persona: courses only, no practice/standing/review widgets. */
   coursesOnly?: boolean;
 }
 
-// Action-first learner home: one "Up next" step (deadlines first) with the week so far, then
-// what's due and everything in progress on the left; reviews, standing and discovery on the right.
 export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnly = false }: LearnerDashboardProps) {
   return (
     <main className="page-container">
@@ -39,7 +36,6 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
           <LearnerUpNext coursesOnly={coursesOnly} />
         </Suspense>
 
-        {/* Courses-only viewers have no aside, so the main column takes the full width. */}
         <div className={cn("grid grid-cols-1 gap-8", !coursesOnly && "lg:grid-cols-3")}>
           <div className={cn("flex min-w-0 flex-col gap-8", !coursesOnly && "lg:col-span-2")}>
             {!coursesOnly && (
@@ -63,7 +59,6 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
               <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
                 <LearnerReviews />
               </Suspense>
-              {/* Your standing: XP, level and leaderboard rank, scoped by group or group. */}
               <Suspense fallback={<Skeleton className="h-72 rounded-xl" />}>
                 <StandingSection scope={scope} scopeId={scopeId} userId={userId} />
               </Suspense>

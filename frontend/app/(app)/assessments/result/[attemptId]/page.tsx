@@ -35,7 +35,6 @@ export default async function ResultPage({ params }: PageProps) {
   const passed = attempt.passed === true;
   const pct = attempt.percentage !== null ? Math.round(attempt.percentage) : 0;
 
-  // Fetch evaluation when the attempt is fully evaluated — shows AI feedback.
   let evaluation = null;
   if (attempt.status === "evaluated") {
     evaluation = await getEvaluation(attemptId).catch(() => null);

@@ -9,7 +9,6 @@ import { FEATURE_META, type Feature } from "@/lib/features";
 import type { PlanLimit } from "@/lib/server/entitlements";
 import { updatePlanLimitAction } from "./limits-actions";
 
-// Quota keys are not FEATURES.* gates, so FEATURE_META has no entry for them.
 const QUOTA_LABELS: Record<string, string> = {
   lab_sessions_concurrent: "Concurrent lab sessions",
   lab_hours: "Lab hours per month",
@@ -17,7 +16,6 @@ const QUOTA_LABELS: Record<string, string> = {
   storage_bytes: "Course file storage",
 };
 
-// Keys stored in bytes are edited in MB.
 const BYTES_PER_MB = 1024 * 1024;
 const MB_KEYS = new Set(["storage_bytes"]);
 

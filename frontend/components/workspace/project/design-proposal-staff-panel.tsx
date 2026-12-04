@@ -14,9 +14,6 @@ interface DesignProposalStaffPanelProps {
   teamsById: Record<string, { name: string }>;
 }
 
-// Staff view of every team's proposals against one design/architecture
-// review checkpoint — grouped by team, ranked by vote count within each
-// (ListAllDesignProposals already orders that way server-side).
 export function DesignProposalStaffPanel({ proposals, teamsById }: DesignProposalStaffPanelProps) {
   const [pendingId, setPendingId] = React.useState<string | null>(null);
 

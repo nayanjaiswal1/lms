@@ -10,10 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 )
 
-// An avatar body larger than the cap must be refused before the service (nil
-// here, so any write would panic) is reached.
-//
-// The MaxBytesReader failure must surface as 413 "Avatar must be under 5 MB.".
 func TestHandleUploadAvatarRejectsOversizedBody(t *testing.T) {
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)

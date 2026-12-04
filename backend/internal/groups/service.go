@@ -14,21 +14,17 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// URLParamGroup is the chi URL parameter every group-scoped route uses.
 const URLParamGroup = "groupID"
 
-// Service answers "who may touch this group" and owns the group queries.
 type Service struct {
 	pool  *pgxpool.Pool
 	perms *authz.Service
 }
 
-// NewService builds the group service from the shared pool and the authz service.
 func NewService(pool *pgxpool.Pool, perms *authz.Service) *Service {
 	return &Service{pool: pool, perms: perms}
 }
 
-// IsManager reports whether the caller holds groups.manage in their org.
 func (s *Service) IsManager(ctx context.Context, claims *auth.Claims) (bool, error) {
 	ok, err := s.perms.HasPermission(ctx, claims.UserID, claims.OrgID, PermManage)
 	if err != nil {
@@ -37,9 +33,6 @@ func (s *Service) IsManager(ctx context.Context, claims *auth.Claims) (bool, err
 	return ok, nil
 }
 
-// Access returns the caller's level on a group: manager (holds groups.manage),
-// mentor (mentors the group or any ancestor), member (direct member) or none.
-// A group outside the caller's org is ErrNotFound, never a level.
 func (s *Service) Access(ctx context.Context, claims *auth.Claims, groupID string) (Level, error) {
 	var exists bool
 	var rank int
@@ -66,9 +59,6 @@ func (s *Service) Access(ctx context.Context, claims *auth.Claims, groupID strin
 	return Level(rank), nil
 }
 
-// MentoredIDs scopes a results/roster query to the caller. scoped is false for
-// managers (see everything); otherwise ids lists every group they mentor plus
-// all descendants.
 func (s *Service) MentoredIDs(ctx context.Context, claims *auth.Claims) (ids []string, scoped bool, err error) {
 	manager, err := s.IsManager(ctx, claims)
 	if err != nil || manager {
@@ -92,14 +82,11 @@ func (s *Service) MentoredIDs(ctx context.Context, claims *auth.Claims) (ids []s
 
 type levelKey struct{}
 
-// LevelFromContext returns the level RequireAccess resolved for this request.
 func LevelFromContext(ctx context.Context) Level {
 	l, _ := ctx.Value(levelKey{}).(Level)
 	return l
 }
 
-// RequireAccess guards a route carrying the {groupID} URL parameter: the
-// caller needs at least min on that group. Unknown or foreign-org groups are 404.
 func (s *Service) RequireAccess(min Level) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -124,14 +111,11 @@ func (s *Service) RequireAccess(min Level) func(http.Handler) http.Handler {
 	}
 }
 
-// isBadUUID reports a malformed {groupID}: Postgres rejects the cast (22P02),
-// which is a client error, not a server fault.
 func isBadUUID(err error) bool {
 	var pgErr interface{ SQLState() string }
 	return errors.As(err, &pgErr) && pgErr.SQLState() == "22P02"
 }
 
-// tx runs fn in a transaction.
 func (s *Service) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {

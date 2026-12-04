@@ -8,7 +8,6 @@ export async function saveRevisionContentAction(courseID: string, content: JSONC
   return apiAction("PUT", `/api/courses/${courseID}/revision-content`, { content });
 }
 
-// Images and PDFs go through the generic course upload endpoint (courses.edit).
 export async function uploadRevisionFileAction(formData: FormData): Promise<ActionResult<{ url: string; storage_key: string }>> {
   return apiUpload<{ url: string; storage_key: string }>("/api/upload", formData);
 }

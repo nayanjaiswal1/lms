@@ -7,15 +7,11 @@ interface LeaderboardTableProps {
   entries: LeaderboardEntry[];
   myUserID?: string;
   myRank?: number;
-  /** Progress (0-100) toward the next level — shown inline under your own row instead of a separate widget. */
   myProgressPct?: number;
-  /** Shown inline under your own row instead of a separate widget. */
   myAchievements?: UserAchievement[];
 }
 
 function RankCell({ rank }: { rank: number }) {
-  // Top-3 share the primary tint — rank stays a real number (not an emoji)
-  // so it reads consistently across platforms and screen readers.
   if (rank >= 1 && rank <= 3) {
     return (
       <span

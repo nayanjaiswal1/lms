@@ -1,5 +1,3 @@
-// Command mf is the content-bundle CLI (folder format of
-// internal/contentpipeline/bundle).
 package main
 
 import (

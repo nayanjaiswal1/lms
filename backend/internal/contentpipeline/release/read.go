@@ -14,17 +14,12 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 )
 
-// ReadArchive unpacks a bundle tar.gz produced by Build into its folder tree.
-// The archive is untrusted: only regular files are accepted, sizes are bounded
-// while reading (a gzip bomb never expands past the tree caps), every file is
-// checked against manifest.json's sha256/size, no file may be missing from or
-// absent in the manifest, and the tree passes bundle.CheckTree.
 func ReadArchive(raw []byte) (bundle.Tree, error) {
 	gz, err := gzip.NewReader(bytes.NewReader(raw))
 	if err != nil {
 		return nil, fmt.Errorf("release.ReadArchive: gzip: %w", err)
 	}
-	defer func() { _ = gz.Close() }() // read-only stream; nothing to flush
+	defer func() { _ = gz.Close() }()
 	tr := tar.NewReader(gz)
 	t := bundle.Tree{}
 	var manifest []byte

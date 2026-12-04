@@ -53,7 +53,6 @@ export function TrackOrCombinePanel({ startablePaths, userPaths, itemsByPathId }
   const [state, formAction, pending] = useActionState<State | null, FormData>(async (_prev, fd) => {
     const pathIds = fd.getAll("path_ids") as string[];
     const name = (fd.get("name") as string)?.trim() ?? "";
-    // Combining only paths already tracked adds nothing new to work on.
     const addsNew = pathIds.length === 0 || pathIds.some((id) => !trackedIds.has(id));
     const newTitle = name || allPaths.find((s) => s.id === pathIds[0])?.name || "this path";
     if (addsNew && !(await focus.confirm(newTitle, "Start"))) return null;

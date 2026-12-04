@@ -15,21 +15,14 @@ import (
 	"github.com/mindforge/backend/internal/session"
 )
 
-// AdminRepo handles RBAC administration queries: permissions, roles, and
-// user-role assignments.
 type AdminRepo struct {
 	pool *pgxpool.Pool
 }
 
-// NewAdminRepo constructs an AdminRepo backed by the given connection pool.
 func NewAdminRepo(pool *pgxpool.Pool) *AdminRepo {
 	return &AdminRepo{pool: pool}
 }
 
-// ─── Permission queries ───────────────────────────────────────────────────────
-
-// ListPermissions returns a filtered, paginated list of permissions and the
-// total count of matching rows.
 func (r *AdminRepo) ListPermissions(ctx context.Context, params ListPermissionsParams) ([]Permission, int, error) {
 	args := []interface{}{}
 	where := "WHERE 1=1"
@@ -77,8 +70,6 @@ func (r *AdminRepo) ListPermissions(ctx context.Context, params ListPermissionsP
 	return perms, total, nil
 }
 
-// GetPermissionsByIDs fetches permissions whose IDs are in the given slice.
-// Returns an error if any ID is not a valid UUID string.
 func (r *AdminRepo) GetPermissionsByIDs(ctx context.Context, ids []string) ([]Permission, error) {
 	for _, id := range ids {
 		if !isValidUUID(id) {
@@ -104,12 +95,8 @@ func (r *AdminRepo) GetPermissionsByIDs(ctx context.Context, ids []string) ([]Pe
 	return perms, nil
 }
 
-// ─── Role queries ─────────────────────────────────────────────────────────────
-
-// ListRoles returns a filtered, paginated list of roles visible to the given
-// org (own org's roles + all system roles) plus the total matching count.
 func (r *AdminRepo) ListRoles(ctx context.Context, params ListRolesParams) ([]Role, int, error) {
-	args := []interface{}{params.OrgID} // $1
+	args := []interface{}{params.OrgID}
 	where := "WHERE (org_id = $1 OR is_system = true)"
 
 	if params.Search != "" {
@@ -154,7 +141,6 @@ func (r *AdminRepo) ListRoles(ctx context.Context, params ListRolesParams) ([]Ro
 	return roles, total, nil
 }
 
-// GetRole fetches a single role by ID. Returns nil, nil when not found.
 func (r *AdminRepo) GetRole(ctx context.Context, id string) (*Role, error) {
 	const q = `
 		SELECT id, org_id, name, description, is_system, is_editable, is_active, created_at, updated_at
@@ -172,7 +158,6 @@ func (r *AdminRepo) GetRole(ctx context.Context, id string) (*Role, error) {
 	return role, nil
 }
 
-// CreateRole inserts a new org-scoped role and returns it.
 func (r *AdminRepo) CreateRole(ctx context.Context, orgID, name, description string) (*Role, error) {
 	const q = `
 		INSERT INTO roles (id, org_id, name, description, is_system, is_editable, is_active, created_at, updated_at)
@@ -190,8 +175,6 @@ func (r *AdminRepo) CreateRole(ctx context.Context, orgID, name, description str
 	return role, nil
 }
 
-// UpdateRole modifies the mutable fields of a non-system, editable role.
-// It uses SELECT FOR UPDATE inside a transaction to prevent races.
 func (r *AdminRepo) UpdateRole(ctx context.Context, id string, req UpdateRoleRequest) (*Role, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -215,7 +198,6 @@ func (r *AdminRepo) UpdateRole(ctx context.Context, id string, req UpdateRoleReq
 		return nil, fmt.Errorf("admin: update role: role is not editable")
 	}
 
-	// Build SET clause for only non-nil fields.
 	setClauses := []string{"updated_at = now()"}
 	args := []interface{}{}
 
@@ -245,7 +227,6 @@ func (r *AdminRepo) UpdateRole(ctx context.Context, id string, req UpdateRoleReq
 	return role, nil
 }
 
-// DisableRole sets is_active=false on an org-owned, non-system, editable role.
 func (r *AdminRepo) DisableRole(ctx context.Context, id, orgID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -285,7 +266,6 @@ func (r *AdminRepo) DisableRole(ctx context.Context, id, orgID string) error {
 	return nil
 }
 
-// EnableRole sets is_active=true on an org-owned, non-system, editable role.
 func (r *AdminRepo) EnableRole(ctx context.Context, id, orgID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -325,7 +305,6 @@ func (r *AdminRepo) EnableRole(ctx context.Context, id, orgID string) error {
 	return nil
 }
 
-// GetRolePermissions returns all active permissions attached to roleID.
 func (r *AdminRepo) GetRolePermissions(ctx context.Context, roleID string) ([]Permission, error) {
 	const q = `
 		SELECT p.id, p.code, p.name, p.description, p.module, p.is_active, p.created_at, p.updated_at
@@ -347,9 +326,6 @@ func (r *AdminRepo) GetRolePermissions(ctx context.Context, roleID string) ([]Pe
 	return perms, nil
 }
 
-// SetRolePermissions replaces the full permission set for a role inside a
-// single transaction. The role must be non-system, editable, and belong to
-// orgID.
 func (r *AdminRepo) SetRolePermissions(ctx context.Context, roleID, orgID string, permissionIDs []string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -396,13 +372,8 @@ func (r *AdminRepo) SetRolePermissions(ctx context.Context, roleID, orgID string
 	return nil
 }
 
-// ─── User queries ─────────────────────────────────────────────────────────────
-
-// ListUsers returns a filtered, paginated list of the org's members (from
-// org_members joined with users), each annotated with how many RBAC roles
-// they currently hold within the org, plus the total matching count.
 func (r *AdminRepo) ListUsers(ctx context.Context, params ListUsersParams) ([]UserSummary, int, error) {
-	args := []interface{}{params.OrgID} // $1
+	args := []interface{}{params.OrgID}
 	where := "WHERE m.org_id = $1 AND m.status <> 'removed'"
 
 	if params.Search != "" {
@@ -460,9 +431,6 @@ func (r *AdminRepo) ListUsers(ctx context.Context, params ListUsersParams) ([]Us
 	return users, total, nil
 }
 
-// GetUser returns a single tenant member by user ID, in the same shape as
-// ListUsers, for the user detail page. Returns pgx.ErrNoRows if the user
-// isn't a member of orgID.
 func (r *AdminRepo) GetUser(ctx context.Context, userID, orgID string) (*UserSummary, error) {
 	const q = `
 		SELECT u.id, m.id, u.name, u.email, u.avatar_url, m.role, m.created_at, m.status, u.status,
@@ -488,9 +456,6 @@ func (r *AdminRepo) GetUser(ctx context.Context, userID, orgID string) (*UserSum
 	return &u, nil
 }
 
-// ─── User-role queries ────────────────────────────────────────────────────────
-
-// GetUserRoles returns all active roles held by userID within orgID.
 func (r *AdminRepo) GetUserRoles(ctx context.Context, userID, orgID string) ([]Role, error) {
 	const q = `
 		SELECT r.id, r.org_id, r.name, r.description, r.is_system, r.is_editable, r.is_active, r.created_at, r.updated_at
@@ -511,19 +476,10 @@ func (r *AdminRepo) GetUserRoles(ctx context.Context, userID, orgID string) ([]R
 	return roles, nil
 }
 
-// rowQuerier is the subset of *pgxpool.Pool and pgx.Tx that
-// requireOrgMembership needs, so the same check can run inside or outside an
-// existing transaction.
 type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// requireOrgMembership returns a "not found"-style error unless userID is an
-// active member of orgID. Every admin write that scopes a mutation to a
-// tenant (assigning a role, granting a permission override, locking an
-// account) must call this before writing — otherwise a tenant admin could
-// target any platform user by ID, not just members of their own org, since
-// the underlying UPDATE/INSERT has no org-membership join of its own.
 func requireOrgMembership(ctx context.Context, q rowQuerier, userID, orgID string) error {
 	var isMember bool
 	if err := q.QueryRow(ctx,
@@ -538,18 +494,11 @@ func requireOrgMembership(ctx context.Context, q rowQuerier, userID, orgID strin
 	return nil
 }
 
-// AssignRole grants roleID to userID within orgID. The role must be a
-// system role or belong to orgID. Duplicate assignments are silently ignored.
-//
-// userID must already be an active member of orgID: without this check a
-// tenant admin could write a user_roles row — scoped to their own org — for
-// any platform user, including one who has never belonged to that org.
 func (r *AdminRepo) AssignRole(ctx context.Context, userID, roleID, orgID string) error {
 	if err := requireOrgMembership(ctx, r.pool, userID, orgID); err != nil {
 		return fmt.Errorf("admin: assign role: %w", err)
 	}
 
-	// Verify the role is accessible to this org.
 	var isSystem bool
 	var roleOrgID pgtype.UUID
 	if err := r.pool.QueryRow(ctx,
@@ -580,8 +529,6 @@ func (r *AdminRepo) AssignRole(ctx context.Context, userID, roleID, orgID string
 	return nil
 }
 
-// RevokeRole removes roleID from userID within orgID. Returns a descriptive
-// error when the assignment does not exist.
 func (r *AdminRepo) RevokeRole(ctx context.Context, userID, roleID, orgID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM user_roles WHERE user_id = $1 AND role_id = $2 AND org_id = $3`,
@@ -596,7 +543,6 @@ func (r *AdminRepo) RevokeRole(ctx context.Context, userID, roleID, orgID string
 	return nil
 }
 
-// AnyOwnerOnly reports whether any of codes is flagged permissions.owner_only.
 func (r *AdminRepo) AnyOwnerOnly(ctx context.Context, codes []string) (bool, error) {
 	var found bool
 	if err := r.pool.QueryRow(ctx,
@@ -607,8 +553,6 @@ func (r *AdminRepo) AnyOwnerOnly(ctx context.Context, codes []string) (bool, err
 	return found, nil
 }
 
-// CountOtherOwnersWithRole counts active owners of orgID, other than
-// excludeUserID, who hold roleID.
 func (r *AdminRepo) CountOtherOwnersWithRole(ctx context.Context, orgID, roleID, excludeUserID string) (int, error) {
 	var n int
 	err := r.pool.QueryRow(ctx,
@@ -624,10 +568,6 @@ func (r *AdminRepo) CountOtherOwnersWithRole(ctx context.Context, orgID, roleID,
 	return n, nil
 }
 
-// ─── User-permission-override queries ──────────────────────────────────────────
-
-// GetUserPermissionOverrides returns permissions granted directly to userID
-// within orgID, bypassing roles.
 func (r *AdminRepo) GetUserPermissionOverrides(ctx context.Context, userID, orgID string) ([]Permission, error) {
 	const q = `
 		SELECT p.id, p.code, p.name, p.description, p.module, p.is_active, p.created_at, p.updated_at
@@ -649,10 +589,6 @@ func (r *AdminRepo) GetUserPermissionOverrides(ctx context.Context, userID, orgI
 	return perms, nil
 }
 
-// GrantUserPermission grants permissionID directly to userID within orgID,
-// bypassing roles. Duplicate grants are silently ignored.
-//
-// userID must already be an active member of orgID — see requireOrgMembership.
 func (r *AdminRepo) GrantUserPermission(ctx context.Context, userID, orgID, permissionID, grantedBy string) error {
 	if err := requireOrgMembership(ctx, r.pool, userID, orgID); err != nil {
 		return fmt.Errorf("admin: grant user permission: %w", err)
@@ -682,8 +618,6 @@ func (r *AdminRepo) GrantUserPermission(ctx context.Context, userID, orgID, perm
 	return nil
 }
 
-// RevokeUserPermission removes a direct permission grant from userID within
-// orgID. Returns a descriptive error when the grant does not exist.
 func (r *AdminRepo) RevokeUserPermission(ctx context.Context, userID, orgID, permissionID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM user_permission_overrides WHERE user_id = $1 AND org_id = $2 AND permission_id = $3`,
@@ -697,8 +631,6 @@ func (r *AdminRepo) RevokeUserPermission(ctx context.Context, userID, orgID, per
 	}
 	return nil
 }
-
-// ─── scan helpers ─────────────────────────────────────────────────────────────
 
 func scanPermissions(rows pgx.Rows) ([]Permission, error) {
 	var perms []Permission
@@ -739,7 +671,6 @@ func scanRoles(rows pgx.Rows) ([]Role, error) {
 	return roles, nil
 }
 
-// scanRole scans a single role from a pgx.Row (QueryRow result).
 func scanRole(row pgx.Row) (*Role, error) {
 	var role Role
 	var orgID pgtype.UUID
@@ -757,7 +688,6 @@ func scanRole(row pgx.Row) (*Role, error) {
 	return &role, nil
 }
 
-// scanRoleColumns scans a role from a row in a multi-row result set.
 func scanRoleColumns(rows pgx.Rows) (*Role, error) {
 	var role Role
 	var orgID pgtype.UUID
@@ -775,24 +705,6 @@ func scanRoleColumns(rows pgx.Rows) (*Role, error) {
 	return &role, nil
 }
 
-// ─── Account status ───────────────────────────────────────────────────────────
-
-// SetUserStatus locks or restores a platform account, returning the status it
-// held before the change.
-//
-// The session_version bump is what makes a lock take effect immediately: every
-// access token the user holds asserts the old version, so RequireAuth rejects
-// them on their next request rather than at token expiry. Sign-in and refresh
-// read status directly and refuse a locked account, so no new token can be
-// minted either. Both writes are one statement so an account can never be left
-// locked with live sessions.
-//
-// reason is stored only for a lock; restoring to active clears it.
-//
-// orgID must be the caller's tenant, and userID must already be an active
-// member of it — see requireOrgMembership. Without this, a tenant admin
-// could suspend or restore any platform account by ID, including one that
-// has never belonged to their org.
 func (r *AdminRepo) SetUserStatus(ctx context.Context, userID, orgID, status, reason string) (string, error) {
 	return r.setUserStatus(ctx, userID, status, reason, func(tx pgx.Tx) error {
 		if err := requireOrgMembership(ctx, tx, userID, orgID); err != nil {
@@ -802,20 +714,12 @@ func (r *AdminRepo) SetUserStatus(ctx context.Context, userID, orgID, status, re
 	}, nil)
 }
 
-// SetAccountStatus is SetUserStatus for platform staff: no org membership is
-// required. onChange, when set, runs inside the same transaction after the
-// status was written and its sessions were revoked, with the previous status,
-// so the caller can write its audit row atomically; an error rolls everything
-// back. It runs even when the status did not change.
 func (r *AdminRepo) SetAccountStatus(ctx context.Context, userID, status, reason string, onChange func(tx pgx.Tx, previous string) error) (string, error) {
 	return r.setUserStatus(ctx, userID, status, reason, nil, onChange)
 }
 
-// ErrOutranked is returned when a tenant admin tries to act on a member who is
-// at or above their own org role.
 var ErrOutranked = errors.New("forbidden: you cannot manage a member at or above your own role")
 
-// IsSuperAdmin reports whether userID is a platform super_admin.
 func (r *AdminRepo) IsSuperAdmin(ctx context.Context, userID string) (bool, error) {
 	var ok bool
 	err := r.pool.QueryRow(ctx,
@@ -827,12 +731,6 @@ func (r *AdminRepo) IsSuperAdmin(ctx context.Context, userID string) (bool, erro
 	return ok, nil
 }
 
-// SetMemberStatus suspends or restores userID's membership of orgID only: the
-// account itself, and every other org the user belongs to, are untouched. A
-// tenant admin may act only on members strictly below their own org role. The
-// user's session_version is bumped on a real change so live tokens re-check
-// membership on their next request. Returns the previous membership status
-// ("active" or "suspended").
 func (r *AdminRepo) SetMemberStatus(ctx context.Context, actorID, userID, orgID, status string) (string, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -876,10 +774,6 @@ func (r *AdminRepo) SetMemberStatus(ctx context.Context, actorID, userID, orgID,
 	return previous, nil
 }
 
-// setUserStatus holds the shared read-then-write transaction for
-// SetUserStatus. guard, when non-nil, runs inside
-// the transaction before the status is read/written and can abort the
-// whole operation by returning an error.
 func (r *AdminRepo) setUserStatus(ctx context.Context, userID, status, reason string, guard func(pgx.Tx) error, onChange func(pgx.Tx, string) error) (previous string, err error) {
 	if status == "active" {
 		reason = ""
@@ -889,11 +783,6 @@ func (r *AdminRepo) setUserStatus(ctx context.Context, userID, status, reason st
 		reasonArg = &reason
 	}
 
-	// Read-then-write inside one transaction, rather than a single statement that
-	// leans on PostgreSQL's rule that SET right-hand sides see pre-update values.
-	// The one-liner works, but "did session_version go up?" then depends on
-	// evaluation-order trivia; here it is answerable by reading the code. The
-	// SELECT ... FOR UPDATE serialises two admins acting on the same account.
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return "", fmt.Errorf("admin: set user status: begin tx: %w", err)
@@ -915,8 +804,6 @@ func (r *AdminRepo) setUserStatus(ctx context.Context, userID, status, reason st
 		return "", fmt.Errorf("admin: set user status: lookup: %w", err)
 	}
 
-	// session_version only moves on a real change, so re-applying the status a
-	// user already has does not sign them out for nothing.
 	bump := 0
 	if previous != status {
 		bump = 1
@@ -935,8 +822,6 @@ func (r *AdminRepo) setUserStatus(ctx context.Context, userID, status, reason st
 		return "", fmt.Errorf("admin: set user status: update: %w", err)
 	}
 
-	// Suspending must end refresh tokens too, otherwise restoring the account
-	// would revive sessions from before the suspension.
 	if previous != status {
 		if err = session.RevokeAllTokens(ctx, tx, userID); err != nil {
 			return "", fmt.Errorf("admin: set user status: revoke refresh tokens: %w", err)

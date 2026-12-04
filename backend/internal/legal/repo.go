@@ -15,9 +15,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// RecordAcceptance inserts a new consent row. Append-only — a re-acceptance
-// of the same doc_type/version is a new row, never an update, so the table
-// stays a complete audit trail.
 func (r *Repo) RecordAcceptance(ctx context.Context, userID, docType, version string, ip *string) (Acceptance, error) {
 	var a Acceptance
 	err := r.pool.QueryRow(ctx,
@@ -32,8 +29,6 @@ func (r *Repo) RecordAcceptance(ctx context.Context, userID, docType, version st
 	return a, nil
 }
 
-// LatestVersions returns, per doc_type, the version userID most recently
-// accepted — absent from the map if they never have.
 func (r *Repo) LatestVersions(ctx context.Context, userID string) (map[string]string, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT DISTINCT ON (doc_type) doc_type, version FROM legal_acceptances
@@ -58,4 +53,3 @@ func (r *Repo) LatestVersions(ctx context.Context, userID string) (map[string]st
 	}
 	return latest, nil
 }
-

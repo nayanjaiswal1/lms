@@ -17,18 +17,14 @@ import (
 	"github.com/mindforge/backend/internal/db"
 )
 
-// Repo is the data-access layer for the profile domain.
-// All methods are scoped to the calling user — no org filtering needed here.
 type Repo struct {
 	pool *pgxpool.Pool
 }
 
-// NewRepo constructs a Repo over the shared connection pool.
 func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// tx runs fn inside a transaction, rolling back on error and committing on success.
 func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -44,9 +40,6 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return nil
 }
 
-// GetLockedFields returns the union of locked_fields set by bulk-import
-// admins across every group_member_details row for userID. A student who
-// belongs to multiple groups gets the most restrictive combination.
 func (r *Repo) GetLockedFields(ctx context.Context, userID string) ([]string, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT DISTINCT unnest(locked_fields) FROM group_member_details WHERE user_id = $1`,
@@ -66,12 +59,6 @@ func (r *Repo) GetLockedFields(ctx context.Context, userID string) ([]string, er
 	return out, rows.Err()
 }
 
-// ─── GetProfile ───────────────────────────────────────────────────────────────
-
-// GetProfile returns the full profile for userID by LEFT JOINing users and
-// user_profiles. When no user_profiles row exists the profile columns are nil /
-// zero-value. Skills, social links, and stats are NOT populated here; the
-// service loads them in separate calls and sets them on the returned struct.
 func (r *Repo) GetProfile(ctx context.Context, userID string) (*Profile, error) {
 	const q = `
 		SELECT
@@ -132,9 +119,6 @@ func (r *Repo) GetProfile(ctx context.Context, userID string) (*Profile, error) 
 	return &prof, nil
 }
 
-// ─── GetSkills ────────────────────────────────────────────────────────────────
-
-// skillJSON mirrors one element of user_profiles.skills (jsonb array).
 type skillJSON struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`
@@ -142,9 +126,6 @@ type skillJSON struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// GetSkills returns all skills for userID (from user_profiles.skills),
-// ordered by skill name ASC. Returns an empty slice when the user has no
-// profile row or an empty skills array.
 func (r *Repo) GetSkills(ctx context.Context, userID string) ([]Skill, error) {
 	const q = `SELECT skills FROM user_profiles WHERE user_id = $1`
 
@@ -168,11 +149,6 @@ func (r *Repo) GetSkills(ctx context.Context, userID string) ([]Skill, error) {
 	return skills, nil
 }
 
-// ─── GetSocialLinks ───────────────────────────────────────────────────────────
-
-// GetSocialLinks returns social links for userID from user_profiles. Returns
-// nil (not ErrNotFound) when no profile row exists, or when it exists but no
-// link has ever been set, so the caller can treat it as "links not yet set".
 func (r *Repo) GetSocialLinks(ctx context.Context, userID string) (*SocialLinks, error) {
 	const q = `
 		SELECT linkedin_url, github_url, portfolio_url, updated_at
@@ -195,11 +171,6 @@ func (r *Repo) GetSocialLinks(ctx context.Context, userID string) (*SocialLinks,
 	return &sl, nil
 }
 
-// ─── GetStats ─────────────────────────────────────────────────────────────────
-
-// GetStats returns aggregated stats for userID. Enrollment/completion/streak
-// counters come from user_stats (zero when no row exists); every other count is
-// derived from its source table so it can never drift.
 func (r *Repo) GetStats(ctx context.Context, userID string) (*Stats, error) {
 	var s Stats
 
@@ -211,7 +182,6 @@ func (r *Repo) GetStats(ctx context.Context, userID string) (*Stats, error) {
 		return nil, fmt.Errorf("profile: get stats: %w", err)
 	}
 
-	// Completed roadmaps are the user's roadmap paths whose status was derived as completed.
 	err = r.pool.QueryRow(ctx, `
 		SELECT
 			(SELECT COUNT(*) FROM assessment_attempts WHERE user_id = $1 AND status = 'evaluated'),
@@ -227,9 +197,6 @@ func (r *Repo) GetStats(ctx context.Context, userID string) (*Stats, error) {
 	return &s, nil
 }
 
-// ─── UpsertProfile ────────────────────────────────────────────────────────────
-
-// decodeLearning reads the stored learning prefs; an empty object yields the defaults.
 func decodeLearning(raw []byte) (knowledge.Prefs, error) {
 	var p knowledge.Prefs
 	if len(raw) > 0 {
@@ -240,11 +207,6 @@ func decodeLearning(raw []byte) (knowledge.Prefs, error) {
 	return p.WithDefaults(), nil
 }
 
-// UpsertProfile upserts user_profiles for userID and optionally updates
-// users.name. The tx parameter is non-nil when the call is part of a larger
-// transaction (e.g. when social links are also being written). Only non-nil
-// pointer fields are applied; existing values are preserved via COALESCE.
-// Returns ErrConflict when display_name or profile_slug is taken.
 func (r *Repo) UpsertProfile(ctx context.Context, tx pgx.Tx, userID string, input UpdateProfileInput) error {
 	var notifRaw []byte
 	if input.Notifications != nil {
@@ -361,8 +323,6 @@ func (r *Repo) UpsertProfile(ctx context.Context, tx pgx.Tx, userID string, inpu
 	return nil
 }
 
-// UpsertProfileSlug sets profile_slug for userID.
-// Returns ErrConflict when the slug is taken by another user.
 func (r *Repo) UpsertProfileSlug(ctx context.Context, userID, slug string) error {
 	const q = `
 		INSERT INTO user_profiles (user_id, profile_slug, updated_at)
@@ -380,9 +340,6 @@ func (r *Repo) UpsertProfileSlug(ctx context.Context, userID, slug string) error
 	return nil
 }
 
-// ─── UpdateAvatar / DeleteAvatar ─────────────────────────────────────────────
-
-// UpdateAvatar sets users.avatar_url for userID.
 func (r *Repo) UpdateAvatar(ctx context.Context, userID, avatarURL string) error {
 	const q = `UPDATE users SET avatar_url = $1, updated_at = now() WHERE id = $2`
 	_, err := r.pool.Exec(ctx, q, avatarURL, userID)
@@ -392,9 +349,6 @@ func (r *Repo) UpdateAvatar(ctx context.Context, userID, avatarURL string) error
 	return nil
 }
 
-// DeleteAvatar reads the current avatar_url, sets it to NULL, and returns the
-// old URL so the caller can delete the storage object. Returns ("", nil) when
-// no avatar was set.
 func (r *Repo) DeleteAvatar(ctx context.Context, userID string) (string, error) {
 	var oldURL *string
 	const selectQ = `SELECT avatar_url FROM users WHERE id = $1`
@@ -416,12 +370,6 @@ func (r *Repo) DeleteAvatar(ctx context.Context, userID string) (string, error) 
 	return *oldURL, nil
 }
 
-// ─── Skills ───────────────────────────────────────────────────────────────────
-
-// AddSkill appends a new skill into user_profiles.skills for userID,
-// creating the profile row if none exists yet.
-// Returns ErrConflict when a skill with the same name (case-insensitive)
-// already exists.
 func (r *Repo) AddSkill(ctx context.Context, userID string, input AddSkillInput) (*Skill, error) {
 	existing, err := r.GetSkills(ctx, userID)
 	if err != nil {
@@ -451,8 +399,6 @@ func (r *Repo) AddSkill(ctx context.Context, userID string, input AddSkillInput)
 	return &s, nil
 }
 
-// RemoveSkill deletes a skill by id from user_profiles.skills, scoped to
-// userID. Returns ErrNotFound when the skill does not exist.
 func (r *Repo) RemoveSkill(ctx context.Context, userID, skillID string) error {
 	const q = `
 		UPDATE user_profiles SET
@@ -476,11 +422,6 @@ func (r *Repo) RemoveSkill(ctx context.Context, userID, skillID string) error {
 	return nil
 }
 
-// ─── Social Links ─────────────────────────────────────────────────────────────
-
-// UpsertSocialLinks upserts all three social link columns for userID.
-// All three columns are always written (caller passes nil for unset fields).
-// The tx parameter is non-nil when operating inside a larger transaction.
 func (r *Repo) UpsertSocialLinks(ctx context.Context, tx pgx.Tx, userID string, linkedin, github, portfolio *string) error {
 	const q = `
 		INSERT INTO user_profiles (user_id, linkedin_url, github_url, portfolio_url, updated_at)
@@ -503,10 +444,6 @@ func (r *Repo) UpsertSocialLinks(ctx context.Context, tx pgx.Tx, userID string, 
 	return nil
 }
 
-// ─── GetBySlug / SlugExists ───────────────────────────────────────────────────
-
-// GetBySlug returns the full profile for the given profile_slug.
-// Returns ErrNotFound when the slug does not exist.
 func (r *Repo) GetBySlug(ctx context.Context, slug string) (*Profile, error) {
 	const q = `
 		SELECT
@@ -563,7 +500,6 @@ func (r *Repo) GetBySlug(ctx context.Context, slug string) (*Profile, error) {
 	return &prof, nil
 }
 
-// SlugExists returns true when the given slug is already taken by any user.
 func (r *Repo) SlugExists(ctx context.Context, slug string) (bool, error) {
 	const q = `SELECT EXISTS(SELECT 1 FROM user_profiles WHERE profile_slug = $1)`
 	var exists bool
@@ -573,10 +509,6 @@ func (r *Repo) SlugExists(ctx context.Context, slug string) (bool, error) {
 	return exists, nil
 }
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
-// nilOrSlice dereferences p if non-nil so pgx sees a []string instead of a
-// *[]string nil pointer (which it would encode as an empty array, not NULL).
 func nilOrSlice(p *[]string) interface{} {
 	if p == nil {
 		return nil
@@ -584,8 +516,6 @@ func nilOrSlice(p *[]string) interface{} {
 	return *p
 }
 
-// nilOrBytes returns nil when the byte slice is empty so that COALESCE in the
-// upsert preserves the existing JSONB value instead of overwriting with NULL.
 func nilOrBytes(b []byte) interface{} {
 	if len(b) == 0 {
 		return nil
@@ -593,8 +523,6 @@ func nilOrBytes(b []byte) interface{} {
 	return b
 }
 
-// getOldAvatarURL returns the current avatar_url for userID without modifying it.
-// Returns ("", nil) when the user has no avatar set.
 func (r *Repo) getOldAvatarURL(ctx context.Context, userID string) (string, error) {
 	var avatarURL *string
 	const q = `SELECT avatar_url FROM users WHERE id = $1`
@@ -610,8 +538,6 @@ func (r *Repo) getOldAvatarURL(ctx context.Context, userID string) (string, erro
 	return *avatarURL, nil
 }
 
-// txUpdateWithLinks runs UpsertProfile and UpsertSocialLinks inside a single
-// transaction and, if a slug was generated, sets it afterwards.
 func (r *Repo) txUpdateWithLinks(ctx context.Context, userID string, input UpdateProfileInput, slug string) error {
 	return r.tx(ctx, func(tx pgx.Tx) error {
 		if err := r.UpsertProfile(ctx, tx, userID, input); err != nil {
@@ -623,9 +549,6 @@ func (r *Repo) txUpdateWithLinks(ctx context.Context, userID string, input Updat
 			}
 		}
 		if slug != "" {
-			// Slug upsert happens outside the tx for simplicity (no foreign-key coupling).
-			// The profile row already exists after UpsertProfile above, so this
-			// update-only path is safe.
 			const slugQ = `
 				UPDATE user_profiles SET profile_slug = $1, updated_at = now()
 				WHERE user_id = $2`
@@ -640,7 +563,6 @@ func (r *Repo) txUpdateWithLinks(ctx context.Context, userID string, input Updat
 	})
 }
 
-// IsActiveOrgMember reports whether userID is an active member of orgID.
 func (r *Repo) IsActiveOrgMember(ctx context.Context, orgID, userID string) (bool, error) {
 	var ok bool
 	err := r.pool.QueryRow(ctx,

@@ -8,8 +8,6 @@ import { DashboardEmptyState } from "./empty-state";
 
 const QUEUE_LIMIT = 10;
 
-// "Awaiting review" list shared by the teach and mentor dashboards.
-// Caller gates on assessments.view_results; the count lives in the KPI row.
 export async function GradingQueue() {
   const queue = await getGradingQueue(QUEUE_LIMIT).catch(() => null);
   if (!queue) return null;

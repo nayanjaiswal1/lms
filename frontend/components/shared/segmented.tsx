@@ -8,7 +8,6 @@ export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
   icon?: LucideIcon;
-  /** Link item (navigation); omit for a button item. */
   href?: string;
 }
 
@@ -16,18 +15,14 @@ interface SegmentedProps<T extends string> {
   options: readonly SegmentedOption<T>[];
   value: T;
   ariaLabel: string;
-  /** Called on every item click (links too, e.g. to queue a save); picking the active item included. */
   onChange?: (value: T) => void;
-  /** Show the label next to the icon; default is icon-only (label becomes the aria-label/title). */
   showLabels?: boolean;
-  /** Equal item width (CSS length) so the sliding pill lines up; default is the 2rem icon cell, or LABEL_WIDTH with labels. */
   itemWidth?: string;
   className?: string;
 }
 
 const LABEL_WIDTH = "6.5rem";
 
-/** The one view/kind/mode switcher: `.segmented` with a pill that slides to the active item. */
 export function Segmented<T extends string>({ options, value, ariaLabel, onChange, showLabels, itemWidth, className }: SegmentedProps<T>) {
   const activeIndex = Math.max(options.findIndex((o) => o.value === value), 0);
   const width = itemWidth ?? (showLabels ? LABEL_WIDTH : undefined);
@@ -43,7 +38,6 @@ export function Segmented<T extends string>({ options, value, ariaLabel, onChang
           "aria-pressed": o.value === value,
           className: cn("segmented-item", showLabels && "shrink-0 gap-1.5 whitespace-nowrap px-3 text-sm font-medium"),
           style: size,
-          // undefined (not a closure) when unset, so server components can render this without passing a handler to a client prop
           onClick: onChange && (() => onChange(o.value)),
           title: showLabels ? undefined : o.label,
         };

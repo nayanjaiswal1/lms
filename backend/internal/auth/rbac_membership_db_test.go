@@ -52,7 +52,7 @@ func membershipOrg(t *testing.T, pool *pgxpool.Pool, slug string) string {
 func TestRegister_AssignsMemberRole(t *testing.T) {
 	pool := testdb.New(t)
 	orgID := membershipOrg(t, pool, "register-rbac")
-	// Unreachable Redis: the limiter falls back to its in-memory window.
+
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 50 * time.Millisecond})
 	t.Cleanup(func() { _ = rdb.Close() })
 	h := &Handler{

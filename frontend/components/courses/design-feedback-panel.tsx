@@ -12,9 +12,6 @@ interface DesignFeedbackPanelProps {
   initialFeedback?: string;
 }
 
-// "Get feedback" action — critiques the current attempt's canvas content
-// against the question's guidance. Re-running replaces the stored feedback,
-// matching the reference product's re-gradable "Get feedback" button.
 export function DesignFeedbackPanel({ moduleId, attemptId, initialFeedback }: DesignFeedbackPanelProps) {
   const [feedback, setFeedback] = useState(initialFeedback ?? null);
   const [isPending, startTransition] = useTransition();

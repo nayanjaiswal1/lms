@@ -10,7 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 )
 
-// candidateContext holds the non-PII profile data sent to the LLM.
 type candidateContext struct {
 	ExperienceLevel string   `json:"experience_level"`
 	TargetRole      string   `json:"target_role"`
@@ -18,7 +17,6 @@ type candidateContext struct {
 	Skills          []string `json:"skills"`
 }
 
-// evalQuestionRow is the minimal shape loaded for each subjective question before evaluation.
 type evalQuestionRow struct {
 	Position   int
 	QuestionID string
@@ -27,7 +25,6 @@ type evalQuestionRow struct {
 	Transcript string
 }
 
-// llmQuestionResponse mirrors the per-question JSON schema returned by the LLM.
 type llmQuestionResponse struct {
 	TechnicalAccuracy   float64  `json:"score_technical_accuracy"`
 	Completeness        float64  `json:"score_completeness"`
@@ -36,7 +33,7 @@ type llmQuestionResponse struct {
 	Structure           float64  `json:"score_structure"`
 	Confidence          float64  `json:"score_confidence"`
 	SeniorityAlignment  float64  `json:"score_seniority_alignment"`
-	CompositeScore      float64  `json:"composite_score"` // ignored — recomputed
+	CompositeScore      float64  `json:"composite_score"`
 	Strengths           []string `json:"strengths"`
 	Weaknesses          []string `json:"weaknesses"`
 	MissingConcepts     []string `json:"missing_concepts"`
@@ -46,7 +43,6 @@ type llmQuestionResponse struct {
 	ReferenceComparison string   `json:"reference_comparison"`
 }
 
-// llmOverallResponse mirrors the overall JSON schema returned by the LLM.
 type llmOverallResponse struct {
 	CompositeScore            float64  `json:"composite_score"`
 	ReadinessScore            float64  `json:"readiness_score"`
@@ -56,15 +52,12 @@ type llmOverallResponse struct {
 	InterviewReadinessSummary string   `json:"interview_readiness_summary"`
 }
 
-// computeComposite derives a composite score from the 7 dimensions with equal weights.
-// The LLM's self-reported composite is never trusted.
 func computeComposite(r llmQuestionResponse) float64 {
 	sum := r.TechnicalAccuracy + r.Completeness + r.Communication +
 		r.Clarity + r.Structure + r.Confidence + r.SeniorityAlignment
 	return clampScore(sum / 7.0)
 }
 
-// clampScore enforces [0, 100].
 func clampScore(v float64) float64 {
 	if v < 0 {
 		return 0
@@ -75,7 +68,6 @@ func clampScore(v float64) float64 {
 	return v
 }
 
-// clampAll clamps every dimension in a response to [0, 100].
 func clampAll(r *llmQuestionResponse) {
 	r.TechnicalAccuracy = clampScore(r.TechnicalAccuracy)
 	r.Completeness = clampScore(r.Completeness)
@@ -86,8 +78,6 @@ func clampAll(r *llmQuestionResponse) {
 	r.SeniorityAlignment = clampScore(r.SeniorityAlignment)
 }
 
-// applyInjectionPenalty caps all scores at 60 when injection was detected and
-// every score is suspiciously high (≥ 95), indicating a successful manipulation.
 func applyInjectionPenalty(r *llmQuestionResponse, flagged bool) {
 	if !flagged {
 		return
@@ -107,8 +97,6 @@ func applyInjectionPenalty(r *llmQuestionResponse, flagged bool) {
 	r.SeniorityAlignment = 60
 }
 
-// validateEvalResponse checks that required qualitative fields are non-empty
-// and that at least one score dimension is > 0 (detecting a null/zero response).
 func validateEvalResponse(r llmQuestionResponse) error {
 	if len(r.Strengths)+len(r.Weaknesses)+len(r.Improvements) == 0 {
 		return fmt.Errorf("evaluator: response has no qualitative feedback")
@@ -120,7 +108,6 @@ func validateEvalResponse(r llmQuestionResponse) error {
 	return nil
 }
 
-// BuildQuestionPrompt constructs the user prompt for a single subjective question.
 func BuildQuestionPrompt(q evalQuestionRow, cand candidateContext) string {
 	topics := strings.Join(q.Content.ExpectedTopics, ", ")
 	candJSON, _ := json.Marshal(cand)
@@ -138,7 +125,6 @@ func BuildQuestionPrompt(q evalQuestionRow, cand candidateContext) string {
 	)
 }
 
-// BuildOverallPrompt constructs the user prompt for the holistic summary call.
 func BuildOverallPrompt(questions []evalQuestionRow, perQuestion []EvaluationResult) string {
 	type qSummary struct {
 		Question        string   `json:"question"`
@@ -170,7 +156,6 @@ func BuildOverallPrompt(questions []evalQuestionRow, perQuestion []EvaluationRes
 	)
 }
 
-// EvaluationResult holds the parsed, validated, server-recomputed scores for one question.
 type EvaluationResult struct {
 	QuestionID          string
 	Scope               string
@@ -196,8 +181,6 @@ type EvaluationResult struct {
 	AIModel             string
 }
 
-// evalQuestion calls the LLM for a single subjective question, validates the response,
-// and applies the injection defence layers. Retries once on invalid JSON.
 func evalQuestion(ctx context.Context, provider ai.LLMProvider, q evalQuestionRow, cand candidateContext, flagged bool, injScore int) (EvaluationResult, error) {
 	userPrompt := BuildQuestionPrompt(q, cand)
 
@@ -227,7 +210,6 @@ func evalQuestion(ctx context.Context, provider ai.LLMProvider, q evalQuestionRo
 
 	var parsed llmQuestionResponse
 	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
-		// Retry once on malformed JSON.
 		llmCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 		resp, retryErr := provider.Complete(llmCtx, ai.CompletionRequest{
 			Feature:      "assessment.evalQuestion2",
@@ -247,7 +229,6 @@ func evalQuestion(ctx context.Context, provider ai.LLMProvider, q evalQuestionRo
 		model = resp.Model
 	}
 
-	// Layer 3: clamp, recompute composite, injection penalty.
 	clampAll(&parsed)
 	applyInjectionPenalty(&parsed, flagged)
 
@@ -257,7 +238,6 @@ func evalQuestion(ctx context.Context, provider ai.LLMProvider, q evalQuestionRo
 
 	composite := computeComposite(parsed)
 
-	// Ensure non-nil slices for consistent DB writes.
 	if parsed.Strengths == nil {
 		parsed.Strengths = []string{}
 	}
@@ -298,7 +278,6 @@ func evalQuestion(ctx context.Context, provider ai.LLMProvider, q evalQuestionRo
 	}, nil
 }
 
-// evalOverall calls the LLM for the holistic summary after all per-question evals.
 func evalOverall(ctx context.Context, provider ai.LLMProvider, questions []evalQuestionRow, perQuestion []EvaluationResult) (EvaluationResult, error) {
 	userPrompt := BuildOverallPrompt(questions, perQuestion)
 

@@ -11,11 +11,9 @@ import type { LoadItem } from "@/lib/learning-load/load";
 
 interface FocusNoteProps {
   count: number;
-  /** The in-progress item nearest to done. */
   nearest: LoadItem;
 }
 
-// Gentle "you're juggling a lot" note above Continue learning; "Don't remind me" is saved on the account.
 export function FocusNote({ count, nearest }: FocusNoteProps) {
   const [pending, startTransition] = useTransition();
 

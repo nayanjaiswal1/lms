@@ -19,7 +19,6 @@ interface PathNoteBlockProps {
   isActive: boolean;
   isMounted: boolean;
   editable: boolean;
-  /** The notes-only view: the problem's details as a header band above the note, in a card of their own. */
   header?: ReactNode;
 }
 
@@ -55,10 +54,6 @@ export function PathNoteBlock({ item, isActive, isMounted, editable, header }: P
           topicTag={item.topic_tag}
         />
       ) : (
-        // Matches the eventual real height for the common empty case so
-        // lazy-mounting the editor doesn't reflow content out from under an
-        // in-progress scroll — a skeleton taller than its real content shrinks
-        // on mount and shifts every block below it.
         <div className={cn("skeleton w-full rounded-md", isEmpty && !editable ? "h-4" : "h-16")} />
       )}
     </section>

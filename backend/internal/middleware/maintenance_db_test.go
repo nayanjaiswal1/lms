@@ -17,9 +17,6 @@ import (
 	"github.com/nayanjaiswal1/kit/redistest"
 )
 
-// TestMaintenance: with the switch on, writes get a 503 carrying the staff
-// message, reads and the exempt paths pass, and platform staff may still write;
-// with it off nothing is blocked.
 func TestMaintenance(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -73,7 +70,7 @@ func TestMaintenance(t *testing.T) {
 			t.Errorf("POST %s: %d, want 200 (exempt)", p, code)
 		}
 	}
-	// Only signing in is exempt under /api/auth: account changes pause like any write.
+
 	if code, _ := send(http.MethodPost, "/api/auth/register", "", 0); code != http.StatusServiceUnavailable {
 		t.Errorf("POST /api/auth/register: %d, want 503", code)
 	}

@@ -8,10 +8,6 @@ import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata: Metadata = { title: "Library" };
 
-// Standalone browse/preview/try page for the course library (labs, quizzes,
-// notes) — see docs/courses.md "Course library ('Add from library')". Same
-// instructor gate the course editor uses: placing content is an authoring
-// action.
 export default async function LibraryPage() {
   const [myPerms, initialPage] = await Promise.all([getMyPermissions(), getLibraryItems()]);
   if (!myPerms.includes(PERMISSIONS.COURSES.EDIT)) {

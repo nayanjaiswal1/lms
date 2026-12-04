@@ -25,8 +25,6 @@ export async function enableRoleAction(roleId: string): Promise<ActionResult> {
   return result;
 }
 
-// No bulk endpoint exists on the backend, so these fan out over the existing
-// single-role endpoints — same permission checks, just N requests instead of one.
 export async function bulkDisableRolesAction(roleIds: string[]): Promise<ActionResult<{ failed: number }>> {
   const results = await Promise.all(
     roleIds.map((roleId) => apiAction("DELETE", `/api/admin/rbac/roles/${roleId}`)),

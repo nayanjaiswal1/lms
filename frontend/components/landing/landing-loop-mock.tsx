@@ -2,8 +2,6 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 
-// Illustrative learning loop: a track draws once, lighting each step as the stroke passes it.
-// Node order follows the stroke direction (clockwise from the top-left).
 const NODES = [
   { x: 130, y: 40, labelY: 22, delay: 0.25 },
   { x: 510, y: 40, labelY: 22, delay: 0.95 },

@@ -13,7 +13,6 @@ interface BundleCoursePickerProps {
   courses: PickableCourse[];
 }
 
-// Ordered course list for a bundle: pick to add, arrows to reorder, X to remove.
 export function BundleCoursePicker({ value, onChange, courses }: BundleCoursePickerProps) {
   const [toAdd, setToAdd] = useState("");
   const byID = new Map(courses.map((c) => [c.id, c]));

@@ -36,10 +36,6 @@ export async function deleteJournalEntryAction(id: string): Promise<ActionResult
   return result;
 }
 
-// Destructive: otherId's content is appended onto keepId and otherId is
-// deleted, atomically (backend transaction). The caller holds the response's
-// `removed` entry (plus keepId's pre-merge content) to offer Ctrl+Z undo via
-// undoJournalMergeAction.
 export async function mergeJournalEntriesAction(
   keepId: string,
   otherId: string,
@@ -51,10 +47,6 @@ export async function mergeJournalEntriesAction(
   return result;
 }
 
-// Reverses one merge: restores keepId's content to what it was before the
-// merge, then recreates the removed entry (a new row/id — only its fields
-// need to come back, not its original identity). Single-level undo, scoped
-// to the most recent merge only.
 export async function undoJournalMergeAction(
   keepId: string,
   keepContentBeforeMerge: string,
@@ -78,9 +70,6 @@ export async function undoJournalMergeAction(
   return { ok: true };
 }
 
-// Suggestion only — never writes to the database. The caller reviews the
-// suggested category/subcategory/title and creates the entry itself via
-// createJournalEntryAction, using the pasted text as content verbatim.
 export async function structureJournalEntryAction(text: string): Promise<ActionResult<StructureJournalEntryResult>> {
   return apiAction<StructureJournalEntryResult>("POST", "/api/entries/structure", { text });
 }

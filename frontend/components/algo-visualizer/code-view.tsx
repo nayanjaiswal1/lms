@@ -25,7 +25,6 @@ interface CodeViewProps {
   language: LanguageId;
   onChange: (code: string) => void;
   toolbar?: ReactNode;
-  /** While true (a finished run, code unedited) comment blocks fold into accordion rows. */
   foldComments?: boolean;
 }
 
@@ -43,7 +42,6 @@ const TOKEN_CLASS: Record<TokenClass, string> = {
   plain: "text-foreground",
 };
 
-// Highlighted rows are the visible code; a transparent textarea laid exactly over them takes the typing.
 export function CodeView({
   code,
   toolbar,
@@ -60,7 +58,6 @@ export function CodeView({
   const folded = foldComments && !editing;
   const blocks = folded ? commentBlocks(lines, language) : [];
 
-  // A new run folds everything again. Adjusted during render, so no frame shows the stale state.
   const [wasFolding, setWasFolding] = useState(foldComments);
   if (wasFolding !== foldComments) {
     setWasFolding(foldComments);
@@ -74,7 +71,6 @@ export function CodeView({
     activeRef.current?.scrollIntoView({ block: "nearest" });
   }, [currentLine]);
 
-  // Editor shortcuts (Tab / Shift+Tab / Enter / Ctrl+/) stay inside the block instead of moving focus.
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     const field = e.currentTarget;
     const next = applyEditKey(

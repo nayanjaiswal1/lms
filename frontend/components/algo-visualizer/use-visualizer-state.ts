@@ -27,9 +27,6 @@ type Action =
 
 const DEFAULT_SPEED_MS = 600;
 
-// Monaco's real input target isn't consistently e.target across browsers/CDP-driven
-// input, so this checks tag/contentEditable AND walks up for the editor's own
-// container rather than trusting a single element reference.
 function isEditableTarget(node: EventTarget | null): boolean {
   if (!(node instanceof HTMLElement)) return false;
   if (node.tagName === "INPUT" || node.tagName === "TEXTAREA" || node.isContentEditable) return true;
@@ -76,8 +73,6 @@ function reducer(state: VisualizerState, action: Action): VisualizerState {
   }
 }
 
-// Playback and keyboard shortcuts are inherently browser-API concerns, not
-// data fetching, so useEffect here doesn't trip the fetch-in-useEffect lint rule.
 export function useVisualizerState(getInitial: () => TraceResult) {
   const [state, dispatch] = useReducer(reducer, undefined, (): VisualizerState => ({
     ...getInitial(),

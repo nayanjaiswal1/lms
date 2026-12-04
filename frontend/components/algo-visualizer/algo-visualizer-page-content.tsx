@@ -71,7 +71,6 @@ export function AlgoVisualizerPageContent() {
     visualizer.load(runTrace(next.code, next.language));
   }
 
-  // Edited code has no trace yet: Play runs it first, then starts playing.
   function runAndPlay() {
     load({
       ...source,

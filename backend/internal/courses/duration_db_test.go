@@ -7,7 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// Titles and schedules that already state a timeline become duration_days; a duration someone set is kept.
 func TestApplyCourseDurations(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -47,7 +46,7 @@ func TestApplyCourseDurations(t *testing.T) {
 		"c-sched": {"Docker Essentials", 14},
 		"c-kept":  {"Linux Basics", 20},
 		"c-none":  {"Plain Course", 0},
-		// a bundle course keeps its authored title (it is the release content) and still gets its duration
+
 		"c-bundle": {"45-Day Bundle Bootcamp", 45},
 	} {
 		var title string

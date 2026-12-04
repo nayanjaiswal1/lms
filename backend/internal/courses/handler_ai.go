@@ -11,10 +11,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// GenerateOutline calls the AI provider to produce a course outline JSON.
-// Returns the outline to the instructor for review; no DB rows are created.
-// The async job that persists the same outline (jobs/handlers) shares
-// ai.GenerateOutline, so the preview and the job cannot drift.
 func (h *Handler) GenerateOutline(w http.ResponseWriter, r *http.Request) {
 	_, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -51,9 +47,6 @@ func (h *Handler) GenerateOutline(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, outline)
 }
 
-// writeOutlineError maps outline generation failures onto the HTTP contract the
-// preview UI relies on. The domain sentinels are checked first so a bad input
-// or a malformed model reply never gets reported as an upstream outage.
 func writeOutlineError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ai.ErrOutlineTopicRequired):
@@ -67,7 +60,7 @@ func writeOutlineError(w http.ResponseWriter, err error) {
 	case strings.Contains(err.Error(), "api error"):
 		httputil.WriteError(w, http.StatusBadGateway, "AI service returned an error. Please try again.")
 	default:
-		// Network or unknown upstream failure.
+
 		httputil.WriteError(w, http.StatusBadGateway, "AI service is unavailable. Please try again.")
 	}
 }

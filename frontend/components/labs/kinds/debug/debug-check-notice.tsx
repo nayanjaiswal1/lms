@@ -9,7 +9,6 @@ interface DebugCheckNoticeProps {
   onRetry: () => void
 }
 
-/** Strip under the toolbar when the last Check could not run. */
 export function DebugCheckNotice({ problem, message, onRetry }: DebugCheckNoticeProps) {
   if (!problem) return null
 

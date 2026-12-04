@@ -5,7 +5,6 @@ import type { VisitLists } from "@/lib/finder/visits";
 
 const LOAD_ERROR = "Could not load your visits";
 
-/** Counts of page opens since the last report, sent as one request (backend: one transaction). */
 export async function recordVisitsAction(visits: { path: string; count: number }[]): Promise<ActionResult> {
   return apiAction("POST", "/api/me/page-visits", { visits });
 }

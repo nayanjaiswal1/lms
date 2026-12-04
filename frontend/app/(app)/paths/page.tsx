@@ -12,14 +12,12 @@ export const metadata: Metadata = { title: "Paths" };
 
 type SearchParams = Promise<{ layout?: string; discover?: string; buddyToken?: string }>;
 
-// One address for everyone: signed out sees the public catalogue.
 export default async function PathsPage({ searchParams }: { searchParams: SearchParams }) {
   return <ViewerSwitch anonymous={<Anonymous searchParams={searchParams} />} member={<Member searchParams={searchParams} />} />;
 }
 
 async function Anonymous({ searchParams }: { searchParams: SearchParams }) {
   const { buddyToken } = await searchParams;
-  // a join link needs an account: show who invited them, then offer to log in and come back to it
   const peek = buddyToken ? await peekBuddyLinkAction(buddyToken) : null;
   return (
     <>
@@ -31,7 +29,6 @@ async function Anonymous({ searchParams }: { searchParams: SearchParams }) {
 
 async function Member({ searchParams }: { searchParams: SearchParams }) {
   const { layout, discover, buddyToken } = await searchParams;
-  // a shared join link lands here: confirm in a dialog, nothing is sent until the visitor joins
   const preview = buddyToken ? await previewBuddyLinkAction(buddyToken) : null;
   return (
     <>

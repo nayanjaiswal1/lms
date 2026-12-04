@@ -14,8 +14,6 @@ interface PublishActionProps {
   attachedCount: number;
 }
 
-// Rendered directly by layout.tsx (not portaled) so it stays in the
-// server-rendered header on first paint — no client-only mount guard needed.
 export function PublishAction({ assessmentId, isDraft, attachedCount }: PublishActionProps) {
   const segment = useSelectedLayoutSegment();
   const [busy, setBusy] = React.useState(false);

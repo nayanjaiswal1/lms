@@ -11,17 +11,6 @@ interface PasskeyAutofillProps {
   next?: string;
 }
 
-// Conditional UI (WebAuthn "autofill-assisted" passkeys): the browser lists
-// matching passkeys directly inside the email field's own autofill dropdown
-// the moment the user focuses it — no separate button, matching the flow at
-// accounts.google.com. Requires the email input to carry
-// autoComplete="email webauthn" (see login-form.tsx).
-//
-// This is a documented exception to the no-useEffect rule: starting an
-// abortable navigator.credentials.get({mediation: "conditional"}) call once
-// on mount, with cleanup on unmount, is exactly the "subscribe to an external
-// system" case useEffect exists for — there is no server-component, use(), or
-// URL-state equivalent for an imperative, cancelable browser credential API.
 export function PasskeyAutofill({ next }: PasskeyAutofillProps) {
   const router = useRouter();
 
@@ -56,11 +45,7 @@ export function PasskeyAutofill({ next }: PasskeyAutofillProps) {
       }
       router.push(result.redirectTo ?? ROUTES.DASHBOARD);
     })().catch((err: unknown) => {
-      // AbortError fires on unmount/navigation (or a second conditional
-      // request superseding this one) — expected, not a failure to report.
       if (err instanceof Error && err.name === "AbortError") return;
-      // SecurityError: this address is not the configured passkey domain. The user did not ask
-      // for this sign-in, so leave a diagnostic and let them sign in another way.
       if (err instanceof Error && err.name === "SecurityError") {
         console.warn("[passkey] autofill unavailable on this address:", err);
         return;

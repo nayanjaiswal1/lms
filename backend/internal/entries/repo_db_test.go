@@ -11,8 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// seedUser inserts the minimum users row entries.user_id's
-// FK requires.
 func seedUser(t *testing.T, ctx context.Context, pool *pgxpool.Pool, email string) string {
 	t.Helper()
 	var userID string
@@ -24,11 +22,6 @@ func seedUser(t *testing.T, ctx context.Context, pool *pgxpool.Pool, email strin
 	return userID
 }
 
-// TestMergeEntries exercises Repo.MergeEntries against a real database: the
-// kept entry's content gains the merged-away entry's content, the
-// merged-away row is actually deleted, and the returned "removed" snapshot
-// still carries its original (pre-merge) content — the exact data the
-// frontend's Ctrl+Z undo relies on to recreate it.
 func TestMergeEntries(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -72,9 +65,6 @@ func TestMergeEntries(t *testing.T) {
 	}
 }
 
-// TestMergeEntriesCrossUserRejected ensures a caller can't merge in another
-// user's entry by ID — both rows are looked up scoped to userID, so this
-// should behave like the entry never existed.
 func TestMergeEntriesCrossUserRejected(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -100,14 +90,11 @@ func TestMergeEntriesCrossUserRejected(t *testing.T) {
 		t.Errorf("expected ErrNotFound merging another user's entry, got %v", err)
 	}
 
-	// The victim's entry must survive untouched.
 	if _, err := repo.GetEntry(ctx, ownerID, victim.ID); err != nil {
 		t.Errorf("expected victim entry to still exist, GetEntry returned %v", err)
 	}
 }
 
-// The same journal text on the same day is one entry; creating it again returns
-// the stored one, and an edit that would collide with another entry is refused.
 func TestCreateEntryIdempotentAndEditCollision(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

@@ -10,8 +10,6 @@ interface SectionTabsProps {
   onJump: (startIndex: number) => void;
 }
 
-// Mobile/tablet equivalent of <SectionSidebar> — a horizontal scrollable tab
-// row instead of a squished sidebar (never collapse a sidebar on mobile).
 export function SectionTabs({ sections, currentType, onJump }: SectionTabsProps) {
   if (sections.length < 2) return null;
 

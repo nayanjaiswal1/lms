@@ -7,16 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/generator"
 )
 
-// A lesson's ```knowledge-check block is authored with its answer key
-// (`correct`) and per-question `explanation`. Neither may reach a learner
-// before they answer: mcq grading is server-side (RecordCheckAttempt), and the
-// explanation is returned with a correct attempt. Learner-facing reads rebuild
-// every block from the allowlist views below instead of stripping known keys,
-// so a field added to the authoring format stays server-side by default.
-//
-// ponytail: sql questions are graded in the browser (no server SQL executor),
-// so their starter/solution/explanation must ship; revisit when one exists.
-
 type knowledgeCheckBlockSource struct {
 	Questions []struct {
 		ID      string `json:"id"`
@@ -47,9 +37,6 @@ type knowledgeCheckQuestionView struct {
 	Explanation string                     `json:"explanation,omitempty"`
 }
 
-// RedactKnowledgeChecks rebuilds every knowledge-check block of a lesson body
-// from the learner-safe allowlist. A block that cannot be parsed is dropped:
-// failing closed beats shipping an unreviewed answer key.
 func RedactKnowledgeChecks(body string) string {
 	return generator.KnowledgeCheckBlockPattern.ReplaceAllStringFunc(body, func(block string) string {
 		m := generator.KnowledgeCheckBlockPattern.FindStringSubmatch(block)
@@ -76,8 +63,6 @@ func RedactKnowledgeChecks(body string) string {
 	})
 }
 
-// knowledgeCheckExplanation returns the authored explanation of one question,
-// or "" when the body has none.
 func knowledgeCheckExplanation(body, questionID string) string {
 	for _, m := range generator.KnowledgeCheckBlockPattern.FindAllStringSubmatch(body, -1) {
 		var src knowledgeCheckBlockSource
@@ -93,7 +78,6 @@ func knowledgeCheckExplanation(body, questionID string) string {
 	return ""
 }
 
-// redactModuleForLearner applies RedactKnowledgeChecks to a module's body.
 func redactModuleForLearner(m *CourseModule) {
 	if m.ContentBody != nil {
 		redacted := RedactKnowledgeChecks(*m.ContentBody)
@@ -101,16 +85,12 @@ func redactModuleForLearner(m *CourseModule) {
 	}
 }
 
-// redactTranslationsForLearner is redactModuleForLearner for translations.
 func redactTranslationsForLearner(ts []ModuleTranslation) {
 	for i := range ts {
 		ts[i].ContentBody = RedactKnowledgeChecks(ts[i].ContentBody)
 	}
 }
 
-// MarshalJSON is the wire allowlist of a module's knowledge-check entry: the
-// id and type only, never the answer key. Storage and grading keep using the
-// full struct through storedKnowledgeCheck.
 func (q KnowledgeCheckQuestion) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		ID   string `json:"id"`
@@ -118,6 +98,4 @@ func (q KnowledgeCheckQuestion) MarshalJSON() ([]byte, error) {
 	}{q.ID, q.Type})
 }
 
-// storedKnowledgeCheck has KnowledgeCheckQuestion's fields without its
-// MarshalJSON, for the persisted question version that grading reads back.
 type storedKnowledgeCheck KnowledgeCheckQuestion

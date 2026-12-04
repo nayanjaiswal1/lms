@@ -14,8 +14,6 @@ interface DesignChatPanelProps {
   initialMessages: DesignChatMessage[];
 }
 
-// "Ask clarifying questions" tab — a chat thread grounded in the question's
-// guidance, scoped per student per question (persists across attempts).
 export function DesignChatPanel({ moduleId, initialMessages }: DesignChatPanelProps) {
   const [messages, setMessages] = useState(initialMessages);
   const [draft, setDraft] = useState("");

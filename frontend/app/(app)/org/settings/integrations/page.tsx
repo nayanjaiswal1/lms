@@ -14,11 +14,6 @@ export const metadata: Metadata = {
   title: "Integrations — Organisation Settings",
 };
 
-
-// GET /api/gitlab/org-config 404s (ErrNotFound) for an org that's never set
-// a policy — normalized to the column's own default here rather than
-// throwing to error.tsx, matching org/settings/page.tsx's fetchOrg
-// try/catch pattern.
 async function fetchGitlabOrgConfig(): Promise<GitlabOrgConfig> {
   try {
     return await apiGet<GitlabOrgConfig>("/api/gitlab/org-config");

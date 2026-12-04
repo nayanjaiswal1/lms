@@ -1,8 +1,5 @@
-// Package skillgap reports, per skill, how far a learner's demonstrated level
-// (from graded quiz/coding answers) is from the target level for a goal.
 package skillgap
 
-// Level is 1 (beginner) to 4 (expert); the same scale as skill_targets.target_level.
 type Level int
 
 const (
@@ -16,11 +13,8 @@ var levelNames = map[Level]string{Beginner: "beginner", Intermediate: "intermedi
 
 func (l Level) String() string { return levelNames[l] }
 
-// MinEvidence is the graded-answer count below which a level is not trusted.
 const MinEvidence = 5
 
-// LevelFromPct converts a 0-100 correctness percentage to a Level
-// (>=85 expert, >=70 advanced, >=50 intermediate, else beginner).
 func LevelFromPct(pct float64) Level {
 	switch {
 	case pct >= 85:
@@ -34,14 +28,12 @@ func LevelFromPct(pct float64) Level {
 	}
 }
 
-// Confidence labels how much evidence backs a current level.
 const (
-	ConfidenceNone = "none" // no graded answers for the skill
-	ConfidenceLow  = "low"  // fewer than MinEvidence answers; treated as beginner
+	ConfidenceNone = "none"
+	ConfidenceLow  = "low"
 	ConfidenceOK   = "ok"
 )
 
-// Assess returns the current level and confidence for correct/total graded answers.
 func Assess(correct, total int) (Level, string) {
 	switch {
 	case total == 0:

@@ -1,13 +1,3 @@
-// Package release builds the immutable, content-addressed artifact of one
-// course folder: a manifest (every file with sha256 + size, entity summary),
-// a bundle digest over the canonical manifest bytes, and a deterministic
-// tar.gz archive. Same folder => identical digest and archive bytes.
-//
-// The digest is the sha256 of the canonical manifest bytes, NOT of the tgz:
-// tar/gzip output is deterministic for one toolchain but its bytes are not
-// content-addressed. A consumer verifies a received archive by unpacking it and
-// checking every file's sha256/size against the manifest, and the manifest
-// bytes against the digest.
 package release
 
 import (
@@ -28,48 +18,36 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/generator"
 )
 
-// SchemaVersion is the manifest/bundle layout version.
 const SchemaVersion = bundle.SchemaVersion
 
-// File is one manifest file entry.
 type File struct {
 	Path   string `json:"path"`
 	SHA256 string `json:"sha256"`
 	Size   int    `json:"size"`
 }
 
-// Entity is one stable-key entity of the course with the id the generator
-// emits for it (same canonical.ID derivation). Kinds: course, section, module,
-// lab, task, question. A task's stable_key is "<lab key>#<task key>", a
-// question's "<quiz key>#<question key>"; a section's is "<course>/<section>".
 type Entity struct {
 	Kind      string `json:"kind"`
 	StableKey string `json:"stable_key"`
 	ID        string `json:"id"`
 }
 
-// LabBlock is a platform lab block version pinned by a recipe.
 type LabBlock struct {
-	Block string `json:"block"` // "key@version"
-	ID    string `json:"id"`    // canonical.LabBlockVersionID
+	Block string `json:"block"`
+	ID    string `json:"id"`
 }
 
-// Lab is the runtime a lab declares. Image is the lab.yaml environment, a
-// tag; ImageDigest stays empty until a digest is recorded in the model (none
-// is today, see Manifest.UnpinnedImages).
 type Lab struct {
 	StableKey   string `json:"stable_key"`
-	Runtime     string `json:"runtime"` // lab_type
+	Runtime     string `json:"runtime"`
 	Image       string `json:"image,omitempty"`
 	ImageDigest string `json:"image_digest,omitempty"`
 }
 
-// Manifest describes a bundle. Its canonical JSON bytes define the digest.
 type Manifest struct {
 	SchemaVersion    int    `json:"schema_version"`
 	GeneratorVersion string `json:"generator_version"`
-	// IDNamespace is empty in a built bundle (first-party ids). The ingest
-	// service records the tenant namespace it rendered with in the stored copy.
+
 	IDNamespace string            `json:"id_namespace,omitempty"`
 	Course      string            `json:"course"`
 	Files       []File            `json:"files"`
@@ -77,21 +55,17 @@ type Manifest struct {
 	Aliases     []canonical.Alias `json:"aliases"`
 	LabBlocks   []LabBlock        `json:"lab_blocks"`
 	Labs        []Lab             `json:"labs"`
-	// UnpinnedImages lists lab images referenced by tag only: the model holds
-	// no digest, so none is invented.
+
 	UnpinnedImages []string `json:"unpinned_images"`
 }
 
-// Bundle is the result of Build.
 type Bundle struct {
 	Manifest      Manifest
-	ManifestBytes []byte // canonical JSON the digest is computed over
-	Digest        string // "sha256:<hex>"
-	Archive       []byte // deterministic tar.gz
+	ManifestBytes []byte
+	Digest        string
+	Archive       []byte
 }
 
-// Build validates the folder (it must convert to the canonical model and
-// render through the generator) and packs it. Any validation error fails the build.
 func Build(t bundle.Tree) (Bundle, error) {
 	c, err := bundle.ToCanonical(t)
 	if err != nil {
@@ -123,10 +97,7 @@ func Build(t bundle.Tree) (Bundle, error) {
 	if err := checkI18n(c); err != nil {
 		return Bundle{}, fmt.Errorf("release.Build: %w", err)
 	}
-	// Canonical-form check: fields that never reach SQL (solution_script,
-	// source, ordering, comments) would otherwise change the digest without
-	// changing the rendered rows. Re-serialising the parsed model must give
-	// back exactly the submitted bytes.
+
 	if err := checkCanonicalForm(c, t); err != nil {
 		return Bundle{}, fmt.Errorf("release.Build: %w", err)
 	}
@@ -158,7 +129,6 @@ func Build(t bundle.Tree) (Bundle, error) {
 	return Bundle{Manifest: m, ManifestBytes: mb, Digest: "sha256:" + hex.EncodeToString(sum[:]), Archive: arch}, nil
 }
 
-// localeRe mirrors module_translations_locale_check.
 var localeRe = regexp.MustCompile(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$`)
 
 func checkI18n(c bundle.Course) error {
@@ -300,15 +270,13 @@ func manifestFor(c bundle.Course) (Manifest, error) {
 	return m, nil
 }
 
-// archive packs manifest.json first, then files in sorted order, with zeroed
-// metadata and a fixed gzip header.
 func archive(t bundle.Tree, paths []string, manifest []byte) ([]byte, error) {
 	var buf bytes.Buffer
 	gz, err := gzip.NewWriterLevel(&buf, gzip.BestCompression)
 	if err != nil {
 		return nil, fmt.Errorf("release.Build: gzip: %w", err)
 	}
-	gz.Header = gzip.Header{OS: 255} // zero ModTime, no name
+	gz.Header = gzip.Header{OS: 255}
 	tw := tar.NewWriter(gz)
 	add := func(name string, b []byte) error {
 		h := &tar.Header{Name: name, Mode: 0o644, Size: int64(len(b)), Typeflag: tar.TypeReg, Format: tar.FormatPAX}
@@ -335,8 +303,6 @@ func archive(t bundle.Tree, paths []string, manifest []byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// WithNamespace returns a copy of m recording ns, with every entity id
-// re-derived under it (same derivation as manifestFor and the generator).
 func (m Manifest) WithNamespace(ns string) Manifest {
 	out := m
 	out.IDNamespace = ns

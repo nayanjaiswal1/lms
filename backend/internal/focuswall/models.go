@@ -2,8 +2,6 @@ package focuswall
 
 import "time"
 
-// Color and Category are constrained sets matching the DB CHECK constraints —
-// validated in the service layer so a bad value 422s before it reaches Postgres.
 type Color string
 
 const (
@@ -39,7 +37,6 @@ func isBuiltInCategory(c Category) bool {
 	return builtInCategories[c]
 }
 
-// FocusCategory is a user-defined category beyond the three built-ins.
 type FocusCategory struct {
 	ID        string    `json:"id"`
 	UserID    string    `json:"user_id"`
@@ -51,7 +48,6 @@ type CreateCategoryRequest struct {
 	Name string `json:"name"`
 }
 
-// Note is one sticky note on a user's personal Focus Wall.
 type Note struct {
 	ID        string    `json:"id"`
 	UserID    string    `json:"user_id"`
@@ -65,8 +61,6 @@ type Note struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// ─── Request / Response ───────────────────────────────────────────────────────
-
 type CreateRequest struct {
 	Text      string   `json:"text"`
 	Color     Color    `json:"color"`
@@ -76,9 +70,6 @@ type CreateRequest struct {
 	Rotation  float64  `json:"rotation"`
 }
 
-// UpdateRequest patches a note. Every field is a pointer so "omitted" (no
-// change) is distinguishable from a zero value — dragging a note only sends
-// PositionX/PositionY, editing text only sends Text.
 type UpdateRequest struct {
 	Text      *string   `json:"text,omitempty"`
 	Color     *Color    `json:"color,omitempty"`

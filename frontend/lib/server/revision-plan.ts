@@ -25,9 +25,6 @@ export interface RevisionPlan {
   updated_at: string;
 }
 
-// Null means the learner hasn't requested a plan for this course yet — not
-// an error. The generate button (see components/revision-plan) is the only
-// way a row starts existing.
 export async function getRevisionPlan(courseID: string): Promise<RevisionPlan | null> {
   const data = await apiGet<{ plan: RevisionPlan | null }>(`/api/courses/${courseID}/revision-plan/me`);
   return data.plan;

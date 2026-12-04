@@ -10,18 +10,15 @@ interface CatalogGroup {
   id: string
   label: string
   description: string
-  /** Catalog categories that belong to this group, in display order. */
   categories: string[]
 }
 
-/** Per-kind catalog extras: filter options and the learning-path grouping. */
 export interface LabKindCatalogConfig {
   label: string
   stacks: CatalogOption[]
   groups: CatalogGroup[]
 }
 
-// Lab kinds that appear in the catalog. A new kind adds one entry here.
 export const LAB_KIND_CATALOG: Partial<Record<LabType, LabKindCatalogConfig>> = {
   debug: DEBUG_CATALOG,
 }
@@ -45,7 +42,6 @@ interface GroupedCatalog {
   entries: LabCatalogEntry[]
 }
 
-/** Buckets entries by their kind's learning-path groups; unknown categories land in "Other". */
 export function groupCatalog(entries: LabCatalogEntry[]): GroupedCatalog[] {
   const buckets = new Map<string, GroupedCatalog>()
   for (const entry of entries) {

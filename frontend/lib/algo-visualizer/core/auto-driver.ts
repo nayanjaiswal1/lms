@@ -24,7 +24,6 @@ interface Target {
 
 const randInt = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1));
 
-// Split on commas that are not inside brackets/parens.
 function splitParams(raw: string): string[] {
   const out: string[] = [];
   let depth = 0;
@@ -41,7 +40,6 @@ function splitParams(raw: string): string[] {
   return out;
 }
 
-// Required parameters only (no default), minus self/cls.
 function parseParams(raw: string): Param[] {
   return splitParams(raw)
     .map((p) => p.trim())
@@ -93,7 +91,6 @@ function findJsTarget(code: string): Target | null {
   return m ? { className: null, name: m[1], params: parseParams(m[2]), ctorParams: [], returnsNone: false } : null;
 }
 
-// A run needs something that calls the code: any top-level statement with a call counts.
 function hasDriver(code: string, language: LanguageId): boolean {
   return code.split("\n").some((row) => {
     if (!row || /^\s/.test(row) || SKIP_PREFIX[language].test(row)) return false;
@@ -102,8 +99,6 @@ function hasDriver(code: string, language: LanguageId): boolean {
   });
 }
 
-// Custom code with no call would run to nothing: append a driver that builds the class and calls the
-// first method (or function) with random arguments chosen from its type hints / parameter names.
 export function withDriver(code: string, language: LanguageId): string {
   if (!code.trim() || hasDriver(code, language)) return code;
   const target = language === "python" ? findPythonTarget(code) : findJsTarget(code);

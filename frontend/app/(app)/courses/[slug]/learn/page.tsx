@@ -8,8 +8,6 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
-// Pick a module an anonymous visitor can actually read to land on, falling back to
-// the first module of any type when a public course happens to have none.
 export default async function CourseLearnIndexPage({ params }: Props) {
   const { slug } = await params;
 

@@ -120,8 +120,6 @@ function FirstSteps() {
   );
 }
 
-// The page's one loud element: the single next thing to do (deadlines first), two queued after
-// it, and the week so far.
 export async function LearnerUpNext({ coursesOnly }: { coursesOnly: boolean }) {
   const [enrollments, tracks, dueCards, upcoming, week, today] = await Promise.all([
     loadEnrollments(),

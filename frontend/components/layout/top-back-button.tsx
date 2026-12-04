@@ -7,7 +7,6 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useBreadcrumbTrail } from "@/lib/use-breadcrumb-trail";
 import ROUTES from "@/lib/routes";
 
-/** Back for the top-bar layout: always the parent page of this app (never the browser history, which could leave the site). Hidden on the dashboard. */
 export function TopBackButton() {
   const pathname = usePathname();
   const trail = useBreadcrumbTrail(pathname);

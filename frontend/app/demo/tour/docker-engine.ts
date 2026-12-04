@@ -120,7 +120,6 @@ export function runDockerCommand(state: DockerState, line: string): CommandResul
   }
 }
 
-// One predicate per task id, evaluated against the current container state.
 export function dockerTasksPassed(state: DockerState): Set<string> {
   const passed = new Set<string>();
   const web = state.containers.find((c) => c.name === "web" && c.running && c.image.split(":")[0] === "nginx");

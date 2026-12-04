@@ -12,7 +12,6 @@ import (
 	"github.com/mindforge/backend/internal/courses"
 )
 
-// seedCheckoutCoupon inserts an org-wide coupon of the given percent discount.
 func seedCheckoutCoupon(t *testing.T, pool *pgxpool.Pool, orgID string, percent int) (id, code string) {
 	t.Helper()
 	code = fmt.Sprintf("CHECKOUTTEST%d", time.Now().UnixNano())
@@ -27,13 +26,6 @@ func seedCheckoutCoupon(t *testing.T, pool *pgxpool.Pool, orgID string, percent 
 	return id, code
 }
 
-// TestStartCheckout_CouponHeldByOpenCheckout proves the same one-per-customer
-// coupon cannot back two simultaneous discounted checkouts on two different
-// courses. coupon_redemptions is only written at webhook confirmation, so
-// without ux_purchases_coupon_user_open (009_coupon_hold_guard.sql)
-// both checkouts would be created — and both would be charged the discounted
-// price, since confirmPurchase deliberately enrolls even when the redemption
-// loses its race.
 func TestStartCheckout_CouponHeldByOpenCheckout(t *testing.T) {
 	pool := testPool(t)
 	svc := webhookTestService(pool)
@@ -58,9 +50,6 @@ func TestStartCheckout_CouponHeldByOpenCheckout(t *testing.T) {
 	}
 }
 
-// TestStartCheckout_ZeroTotalCompletesImmediately proves a 100%-off coupon
-// enrolls the student without any gateway round-trip — the branch that
-// records its own payment_events row, whose payload column is jsonb NOT NULL.
 func TestStartCheckout_ZeroTotalCompletesImmediately(t *testing.T) {
 	pool := testPool(t)
 	svc := webhookTestService(pool)

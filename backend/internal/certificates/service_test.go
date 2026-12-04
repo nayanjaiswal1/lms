@@ -6,9 +6,6 @@ import (
 	"github.com/mindforge/backend/internal/assessment"
 )
 
-// TestToStudentQuestions_StripsGradingFields guards the one thing this
-// function must never regress on: leaking an answer key or grading secret to
-// the client that will take the test.
 func TestToStudentQuestions_StripsGradingFields(t *testing.T) {
 	qs := []Question{
 		{

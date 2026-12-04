@@ -9,8 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// Replicas booting beside the pre-upgrade migrate Job all call RunMigrations: they must serialise on the
-// advisory lock, none may fail, and the lock must be free again afterwards.
 func TestRunMigrationsConcurrentRunnersReleaseLock(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)

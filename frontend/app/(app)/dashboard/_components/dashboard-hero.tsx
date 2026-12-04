@@ -2,15 +2,11 @@ import type { ReactNode } from "react";
 
 interface DashboardHeroProps {
   firstName: string;
-  /** Persona-specific one-liner under the greeting. */
   subtitle: string;
-  /** Persona label chip, e.g. "Teach". */
   roleLabel: string;
-  /** Right-hand quick actions. */
   children?: ReactNode;
 }
 
-// Single greeting banner for every role dashboard, so tone and spacing can't drift.
 export function DashboardHero({ firstName, subtitle, roleLabel, children }: DashboardHeroProps) {
   return (
     <header className="mb-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">

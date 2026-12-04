@@ -59,8 +59,6 @@ func (f *fixture) call(outcome string, tokens int) {
 	})
 }
 
-// One cost is counted once across the raw row, the daily rollup and the month spend;
-// quota and budget rejections count as hits, not calls or cost.
 func TestRecordRollsUp(t *testing.T) {
 	f := newFixture(t)
 	f.call(ai.OutcomeOK, 1000)
@@ -88,7 +86,6 @@ func TestRecordRollsUp(t *testing.T) {
 	}
 }
 
-// The budget blocks once spent, alerts once at 80% and once at 100%, and clearing it lifts the block.
 func TestBudgetEnforcedAndAlerted(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -103,15 +100,15 @@ func TestBudgetEnforcedAndAlerted(t *testing.T) {
 	if len(f.alerts.titles) != 0 {
 		t.Fatalf("alerted below 80%%: %v", f.alerts.titles)
 	}
-	f.call(ai.OutcomeOK, 100) // 800 = 80%
-	f.call(ai.OutcomeOK, 50)  // 850: still the same threshold, no second alert
+	f.call(ai.OutcomeOK, 100)
+	f.call(ai.OutcomeOK, 50)
 	if got := strings.Join(f.alerts.titles, "|"); got != "platform:AI budget 80% used|org:AI budget 80% used" {
 		t.Fatalf("80%% alerts = %q", got)
 	}
 	if err := f.rec.CheckBudget(ctx, f.org); err != nil {
 		t.Fatalf("under budget: %v", err)
 	}
-	f.call(ai.OutcomeOK, 200) // 1050 >= 1000
+	f.call(ai.OutcomeOK, 200)
 	if err := f.rec.CheckBudget(ctx, f.org); !errors.Is(err, ai.ErrBudgetExceeded) {
 		t.Fatalf("over budget: %v", err)
 	}

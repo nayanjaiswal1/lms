@@ -16,8 +16,6 @@ interface ItemDangerActionsProps {
   item: ItemDetail;
 }
 
-/** Delete only when can_delete (todo, single create event, creator/manager+);
- * everything else falls back to Archive (contract-phase2.md "Delete"/"Archive"). */
 export function ItemDangerActions({ workspaceId, item }: ItemDangerActionsProps) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);

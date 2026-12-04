@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { cumulativeDays, dayDiff, revisionState, type RevisionSource } from "@/lib/paths/revision";
 
-const NOW = new Date(2026, 2, 10, 15, 0, 0); // 10 Mar 2026, local
+const NOW = new Date(2026, 2, 10, 15, 0, 0);
 const iso = (offset: number, hour = 9) => new Date(2026, 2, 10 + offset, hour).toISOString();
 const STEPS = [1, 3, 5, 7];
 
@@ -19,7 +19,6 @@ describe("revisionState", () => {
     const s = revisionState(item({}), STEPS, NOW);
     expect(s).toMatchObject({ phase: "due", done: 0, total: 4, daysUntil: 0, label: "0/4 · due today" });
     expect(s.steps.map((x) => x.state)).toEqual(["next", "upcoming", "upcoming", "upcoming"]);
-    // each projected step is its length after the previous milestone: due day 0, then +3, +5, +7
     expect(s.steps.slice(1).map((x) => dayDiff(x.date, NOW))).toEqual([3, 8, 15]);
   });
 

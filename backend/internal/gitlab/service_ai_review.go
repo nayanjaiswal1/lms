@@ -11,37 +11,22 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// Job handler key — plain string literal, same reasoning as every other job
-// constant in this package (internal/jobs/handlers imports gitlab, so gitlab
-// cannot import handlers back). MUST stay in sync with
-// handlers.HandlerGitlabAIReviewMR in internal/jobs/handlers/constants.go.
 const jobAIReviewMR = "gitlab.ai_review_mr"
 
 const aiReviewMRTimeoutMS = 60000
 
-// aiReviewMaxPromptTokens bounds the review prompt (system + MR + diffs) in
-// the model's own tokens, counted by the provider — large MRs get a truncated
-// review rather than an unbounded prompt/cost.
 const aiReviewMaxPromptTokens = 8000
 
 const (
-	// aiReviewCharsPerToken seeds the diff budget before the first count.
 	aiReviewCharsPerToken = 4
-	// aiReviewMinCharsPerToken is the conservative ratio used when the
-	// provider can't count (ai.ErrTokenCountUnsupported): code rarely packs denser.
+
 	aiReviewMinCharsPerToken = 2
-	// aiReviewFitAttempts bounds the count-and-shrink rounds; proportional
-	// shrinking lands under budget in one or two.
+
 	aiReviewFitAttempts = 3
 )
 
-// aiReviewMaxFiles bounds how many changed files are considered at all —
-// same reasoning as aiReviewMaxPromptTokens.
 const aiReviewMaxFiles = 20
 
-// enqueueAIReview enqueues gitlab.ai_review_mr for one MR row — called once,
-// off the MR's first "opened" webhook (service_webhook.go's
-// ingestMergeRequestEvent), never re-enqueued once AIReviewedAt is set.
 func (s *Service) enqueueAIReview(ctx context.Context, orgID, mrRowID string) error {
 	timeout := aiReviewMRTimeoutMS
 	if _, err := jobs.Enqueue(ctx, s.pool, s.jobsRegistry, jobs.EnqueueParams{
@@ -53,11 +38,6 @@ func (s *Service) enqueueAIReview(ctx context.Context, orgID, mrRowID string) er
 	return nil
 }
 
-// ReviewMergeRequest is the ai_review_mr job's body: fetches the MR's diff,
-// asks the AI for feedback, and posts it as a plain GitLab MR note — review
-// only, never a commit or a merge. No-ops (not an error) if the MR was
-// already reviewed (redelivery-safe) or the AI provider isn't configured for
-// this deployment.
 func (s *Service) ReviewMergeRequest(ctx context.Context, mrRowID string) error {
 	if s.aiProvider == nil || !s.aiProvider.Available() {
 		return nil
@@ -76,7 +56,7 @@ func (s *Service) ReviewMergeRequest(ctx context.Context, mrRowID string) error 
 		return fmt.Errorf("gitlab: ai review: get team: %w", err)
 	}
 	if team.GitlabProjectID == nil {
-		return nil // team's fork isn't provisioned — nothing to fetch/comment on
+		return nil
 	}
 
 	client, err := s.clientForTeam(ctx, mr.OrgID, team.AssignmentID)
@@ -114,10 +94,6 @@ func (s *Service) ReviewMergeRequest(ctx context.Context, mrRowID string) error 
 	return s.repo.MarkMergeRequestAIReviewed(ctx, mr.ID)
 }
 
-// fitReviewPrompt builds the largest review prompt that fits
-// aiReviewMaxPromptTokens: it counts a candidate with the provider and
-// shrinks the diff budget in proportion until the count fits. A provider
-// that can't count gets the conservative aiReviewMinCharsPerToken budget.
 func fitReviewPrompt(ctx context.Context, provider ai.LLMProvider, mr *GitlabMergeRequest, changes []MRChange) (string, error) {
 	maxDiffChars := aiReviewMaxPromptTokens * aiReviewCharsPerToken
 	for range aiReviewFitAttempts {
@@ -135,16 +111,12 @@ func fitReviewPrompt(ctx context.Context, provider ai.LLMProvider, mr *GitlabMer
 		if tokens <= aiReviewMaxPromptTokens {
 			return prompt, nil
 		}
-		// 5% headroom so the next candidate lands under, not on, the budget.
+
 		maxDiffChars = maxDiffChars * aiReviewMaxPromptTokens * 95 / (tokens * 100)
 	}
 	return buildReviewPrompt(mr, changes, maxDiffChars), nil
 }
 
-// buildReviewPrompt renders the MR title/description plus up to
-// aiReviewMaxFiles changed files' diffs, truncated to maxDiffChars total
-// (at a rune boundary) — deleted files are skipped (nothing to review),
-// everything else is included in changed order until either cap is hit.
 func buildReviewPrompt(mr *GitlabMergeRequest, changes []MRChange, maxDiffChars int) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "MR title: %s\n", mr.Title)

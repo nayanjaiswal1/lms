@@ -19,11 +19,9 @@ type createCheckpointRequest struct {
 	Weight         *int       `json:"weight"`
 	RequiresMR     *bool      `json:"requires_mr"`
 	RequiresCIPass *bool      `json:"requires_ci_pass"`
-	// Kind defaults to CheckpointKindMilestone (matches migration 022's own
-	// column default) when omitted or empty.
+
 	Kind string `json:"kind"`
-	// AllowLate defaults to true and LatePenaltyPercent to 0 (no policy) when
-	// omitted; an explicit 0 stays 0.
+
 	AllowLate          *bool `json:"allow_late"`
 	LatePenaltyPercent *int  `json:"late_penalty_percent"`
 }
@@ -32,7 +30,6 @@ const latePenaltyMsg = "Late penalty must be between 0 and 100."
 
 func validLatePenalty(p int) bool { return p >= 0 && p <= 100 }
 
-// CreateCheckpoint handles POST /api/group-projects/{projectID}/checkpoints.
 func (h *Handler) CreateCheckpoint(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -93,7 +90,6 @@ func (h *Handler) CreateCheckpoint(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, cp)
 }
 
-// ListCheckpoints handles GET /api/group-projects/{projectID}/checkpoints.
 func (h *Handler) ListCheckpoints(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -107,7 +103,6 @@ func (h *Handler) ListCheckpoints(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, list)
 }
 
-// UpdateCheckpoint handles PATCH /api/group-projects/checkpoints/{checkpointID}.
 func (h *Handler) UpdateCheckpoint(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -133,7 +128,6 @@ func (h *Handler) UpdateCheckpoint(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, cp)
 }
 
-// DeleteCheckpoint handles DELETE /api/group-projects/checkpoints/{checkpointID}.
 func (h *Handler) DeleteCheckpoint(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -146,7 +140,6 @@ func (h *Handler) DeleteCheckpoint(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListSubmissions handles GET /api/group-projects/checkpoints/{checkpointID}/submissions.
 func (h *Handler) ListSubmissions(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -160,7 +153,6 @@ func (h *Handler) ListSubmissions(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, list)
 }
 
-// GradeSubmission handles PATCH /api/group-projects/checkpoints/{checkpointID}/submissions/{teamID}/grade.
 func (h *Handler) GradeSubmission(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -178,9 +170,6 @@ func (h *Handler) GradeSubmission(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, updated)
 }
 
-// MergeSubmission handles POST /api/group-projects/checkpoints/{checkpointID}/submissions/{teamID}/merge
-// — calls Service.TryMergeCheckpoint, the merge gate that never merges below
-// the assignment's required_approvals.
 func (h *Handler) MergeSubmission(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -198,8 +187,6 @@ type commentRequest struct {
 	Body string `json:"body"`
 }
 
-// CommentOnSubmission handles POST /api/group-projects/checkpoints/{checkpointID}/submissions/{teamID}/comment
-// — posts a staff comment directly onto the team's bound merge request.
 func (h *Handler) CommentOnSubmission(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

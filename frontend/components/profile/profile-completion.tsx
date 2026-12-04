@@ -37,8 +37,6 @@ export function ProfileCompletion({ score, breakdown }: Props) {
     )
   }
 
-  // Native <details>: the checklist stays one tap away without pushing the
-  // forms below the fold on mobile.
   return (
     <details className="card-base group p-0">
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">

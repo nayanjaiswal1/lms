@@ -36,9 +36,6 @@ export async function askQuestionAction(groupId: string, body: string): Promise<
   });
 }
 
-// Thin server-action wrapper: client components cannot call "server-only"
-// read helpers directly, so this bridges the client-side debounced search
-// in ask-question.tsx to lib/server/messaging.ts's getSimilarFAQs.
 export async function getSimilarFAQsAction(
   courseId: string,
   q: string,

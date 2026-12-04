@@ -6,7 +6,6 @@ type BrandLoaderSize = "sm" | "md" | "lg";
 
 interface BrandLoaderProps {
   size?: BrandLoaderSize;
-  /** Visible caption under the mark, e.g. "Loading your path…". */
   label?: string;
   className?: string;
 }
@@ -17,11 +16,6 @@ const SIZE_CLASS: Record<BrandLoaderSize, { wrap: string; icon: string }> = {
   lg: { wrap: "flex flex-col gap-6 min-h-dvh", icon: "h-14 w-14" },
 };
 
-/**
- * Generic branded loading indicator. CSS-only; fades in after 300 ms
- * (.brand-loader in globals.css) so fast loads never flash it, and is static
- * under prefers-reduced-motion. Server-component safe.
- */
 export function BrandLoader({ size = "md", label, className }: BrandLoaderProps) {
   const { wrap, icon } = SIZE_CLASS[size];
   return (

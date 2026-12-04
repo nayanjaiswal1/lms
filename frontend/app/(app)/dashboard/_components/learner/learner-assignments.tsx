@@ -5,7 +5,6 @@ import { getMyAssignments } from "@/lib/orgs/server";
 import ROUTES from "@/lib/routes";
 import { DashboardSectionHeader } from "../section-header";
 
-// What the org has assigned and the learner has not finished, soonest due first. Renders nothing when empty.
 export async function LearnerAssignments() {
   const items = await getMyAssignments().catch(() => []);
   if (items.length === 0) return null;

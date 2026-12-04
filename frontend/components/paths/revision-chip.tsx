@@ -18,7 +18,6 @@ const PHASE_CLASS: Record<RevisionPhase, string> = {
   complete: "text-primary",
 };
 
-/** The list-view revision control: progress and next due date; opens the full revision panel. */
 export function RevisionChip({ item }: { item: PathItem }) {
   const { intervals } = useRevisionSchedule();
   const today = useToday();

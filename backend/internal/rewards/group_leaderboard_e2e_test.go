@@ -18,9 +18,6 @@ func testRedis(t *testing.T) *redis.Client {
 	return redistest.New(t)
 }
 
-// groupLBFixture seeds Class 10 -> Section A / Section B, one student per
-// section (userA 150 XP, userB 200 XP), a student of Class 10 itself
-// (userC 40 XP), and a mentor of Section A (never counted).
 type groupLBFixture struct {
 	classID, sectionAID, sectionBID string
 	userAID, userBID, userCID       string
@@ -93,10 +90,6 @@ func seedGroupLBFixture(t *testing.T, pool *pgxpool.Pool) groupLBFixture {
 	}
 }
 
-// TestGroupLeaderboard_SubtreeMemberTotal verifies the "group" scope sums the
-// student members of the whole subtree: the Class board includes both
-// sections' students and its own, a Section board only its own, and mentors
-// never appear.
 func TestGroupLeaderboard_SubtreeMemberTotal(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool, nil)
@@ -133,9 +126,6 @@ func TestGroupLeaderboard_SubtreeMemberTotal(t *testing.T) {
 	}
 }
 
-// TestGroupUserRank_ComputesFromDBWhenRedisCold verifies GetUserRank falls
-// back to a live Postgres computation for "group" scope, since no XP-award
-// path ZIncrBy's a group's Redis key.
 func TestGroupUserRank_ComputesFromDBWhenRedisCold(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool, testRedis(t))

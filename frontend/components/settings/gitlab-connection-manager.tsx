@@ -22,11 +22,6 @@ interface GitlabConnectionManagerProps {
 }
 
 export function GitlabConnectionManager({ connection, installationConnected }: GitlabConnectionManagerProps) {
-  // Full page navigation to the OAuth-redirect route (like
-  // social-login-buttons.tsx's Google/GitHub buttons) — a raw <a>, not
-  // next/link. Same-origin /api/... so it rides next.config.ts's rewrites()
-  // proxy to the backend instead of a cross-site NEXT_PUBLIC_API_URL fetch
-  // (SameSite=Lax would drop the auth cookie cross-site).
 
   async function handleDisconnect() {
     const result = await disconnectGitlabAction();

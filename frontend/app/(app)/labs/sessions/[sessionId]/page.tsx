@@ -64,7 +64,6 @@ export default async function LabSessionPage({ params }: PageProps) {
     )
   }
 
-  // The kind block is keyed by lab_type in the response (only kind labs have one).
   const kindBlock = sessionResponse[lab.lab_type as keyof LabKindBlocks]
 
   return (

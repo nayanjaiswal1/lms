@@ -1,12 +1,6 @@
 import initSqlJs, { type Database, type QueryExecResult, type SqlJsStatic, type SqlValue } from "sql.js";
 import { PLACEHOLDER_DOMAIN } from "@/lib/constants";
 
-// Original sample dataset for the SQL Mastery course's in-browser "Try it
-// Yourself" boxes — a small library domain. Chosen because it naturally
-// covers every topic in the course on one schema: multi-table joins,
-// aggregation, NULL handling (an open loan has no return_date), dates, a
-// self-join (members.referred_by), and a "never happened" subquery (a book
-// with zero loans).
 const SEED_SQL = `
 CREATE TABLE genres (
   id   INTEGER PRIMARY KEY,
@@ -114,19 +108,13 @@ INSERT INTO loans (id, book_id, member_id, loan_date, return_date) VALUES
 
 let sqlJsPromise: Promise<SqlJsStatic> | null = null;
 
-// Lazily loads the sql.js WASM engine once per page session (module-level
-// cache, shared by every LessonSqlRunner instance) — no useEffect needed
-// since this is only ever invoked from an event handler.
 function loadSqlJs(): Promise<SqlJsStatic> {
   if (!sqlJsPromise) {
-    // true is sql.js's own default; its types require it to be spelled out.
     sqlJsPromise = initSqlJs({ locateFile: () => "/sql-wasm.wasm", useOldExtensionFunctions: true });
   }
   return sqlJsPromise;
 }
 
-// Each try-it box gets its own fresh, isolated database so edits in one
-// box (INSERT/UPDATE/DELETE) never leak into another box on the same page.
 export async function createSeededDatabase(): Promise<Database> {
   const SQL = await loadSqlJs();
   const db = new SQL.Database();
@@ -144,13 +132,6 @@ interface GradeResult {
   reason?: string;
 }
 
-// Grades a practice exercise: runs the student's query and the lesson
-// author's solution query against two independent, freshly-seeded databases
-// and compares their output. Compares cell values only (not column aliases),
-// so `SELECT title AS t` still matches a solution written as `SELECT title`.
-// Row order matters only if the solution query itself contains ORDER BY —
-// otherwise both result sets are sorted before comparing, since two queries
-// that are logically equivalent may return rows in a different order.
 export async function gradeQuery(studentQuery: string, solutionQuery: string): Promise<GradeResult> {
   const [studentDb, solutionDb] = await Promise.all([createSeededDatabase(), createSeededDatabase()]);
   try {

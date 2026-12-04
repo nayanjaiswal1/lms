@@ -7,7 +7,6 @@ import (
 )
 
 func TestRetentionSteps(t *testing.T) {
-	// auth_events purge must opt in to the append-only trigger bypass.
 	if s := findRetentionStep(t, &config.Config{RetentionAuthEventsDays: 5}, "auth_events"); !s.allowAuthEventsDelete {
 		t.Fatal("auth_events purge must opt in to the append-only trigger bypass")
 	}

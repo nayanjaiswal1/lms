@@ -15,7 +15,6 @@ import { loadMorePlatformPurchasesAction } from "./actions";
 
 interface PurchasesTableProps {
   page: Page<PlatformPurchase>;
-  /** The filter query string, so later pages match the first. */
   query: string;
 }
 

@@ -19,12 +19,6 @@ const InstallSchema = z
     name: z.string().min(1, "A name is required."),
     authKind: z.enum(["pat", "oauth"]),
     baseUrl: z.string().min(1, "GitLab instance URL is required.").url(`Enter a valid URL, e.g. https://gitlab.${PLACEHOLDER_DOMAIN}`),
-    // Plain (non-optional) strings, not `.optional().default("")` — that pair
-    // makes z.infer's input type differ from its output type (input optional,
-    // output required), which zodResolver's Resolver<TFieldValues> can't
-    // reconcile with useForm<InstallFormData>. defaultValues below already
-    // supplies "" for each, and superRefine enforces which ones are truly
-    // required per authKind.
     personalAccessToken: z.string(),
     oauthClientId: z.string(),
     oauthClientSecret: z.string(),

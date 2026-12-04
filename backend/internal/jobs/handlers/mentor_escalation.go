@@ -13,57 +13,38 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// mentorEscalationStep maps an escalation level to the minimum age (in days)
-// an 'open' (still unclaimed) mentor ticket must reach before that level's
-// notifications fire.
 type mentorEscalationStep struct {
 	Level int
 	Days  int
 }
 
 var mentorEscalationSteps = []mentorEscalationStep{
-	{Level: 1, Days: 1}, // 1 day open  -> org mentors notified
-	{Level: 2, Days: 3}, // 3 days open -> staff holding mentoring.assign_tickets notified
-	{Level: 3, Days: 7}, // 7 days open -> staff notified again, urgently
+	{Level: 1, Days: 1},
+	{Level: 2, Days: 3},
+	{Level: 3, Days: 7},
 }
 
-// staleMentorTicket is one 'open' ticket that has crossed an escalation
-// threshold. Deliberately carries no student contact info — escalation
-// emails are an internal staff/mentor signal only, never sent to the
-// student who filed the ticket.
 type staleMentorTicket struct {
 	ID          string
 	OrgID       string
 	CourseTitle string
 }
 
-// contact is an email recipient resolved for an org.
 type contact struct {
 	ID    string
 	Email string
 	Name  string
 }
 
-// MentorEscalationHandler implements jobs.Handler for HandlerMentorEscalate
-// jobs. On each tick it finds 'open' mentor_tickets that have just crossed a
-// 1/3/7-day age threshold and enqueues escalation notification emails via
-// the existing email.send job, then bumps the ticket's escalation_level so
-// the same threshold is never processed twice.
 type MentorEscalationHandler struct {
 	pool *pgxpool.Pool
 	cfg  *config.Config
 }
 
-// NewMentorEscalationHandler constructs a MentorEscalationHandler.
 func NewMentorEscalationHandler(pool *pgxpool.Pool, cfg *config.Config) *MentorEscalationHandler {
 	return &MentorEscalationHandler{pool: pool, cfg: cfg}
 }
 
-// Handle processes every escalation step in ascending order so a ticket that
-// has been open long enough for multiple thresholds still receives each
-// level's notification on successive ticks (escalation_level only ever
-// advances by one step per tick, since a fresh row starts at 0 and this loop
-// only ever bumps it to the lowest still-unmet level it finds).
 func (h *MentorEscalationHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	total := 0
 	for _, step := range mentorEscalationSteps {
@@ -79,10 +60,6 @@ func (h *MentorEscalationHandler) Handle(ctx context.Context, _ jobs.Job) error 
 	return nil
 }
 
-// escalateStep finds tickets crossing this step's threshold, enqueues the
-// notification emails, and marks each ticket as having reached this level.
-// Recipient lists are cached per org so a run with many stale tickets in the
-// same org only resolves mentors/staff once.
 func (h *MentorEscalationHandler) escalateStep(ctx context.Context, step mentorEscalationStep) (int, error) {
 	rows, err := h.pool.Query(ctx,
 		`SELECT conv.id, conv.org_id, co.title
@@ -153,18 +130,11 @@ func (h *MentorEscalationHandler) escalateStep(ctx context.Context, step mentorE
 	return escalated, nil
 }
 
-// Permission codes whose holders receive escalations. Mirrors
-// mentoring.PermissionClaimTickets / PermissionAssignTickets
-// (backend/internal/mentoring/handler.go) as literals rather than importing
-// the mentoring package for two constants.
 const (
 	mentoringClaimTicketsPermission  = "mentoring.claim_tickets"
 	mentoringAssignTicketsPermission = "mentoring.assign_tickets"
 )
 
-// permissionContacts returns the emailable holders of code in orgID, resolved
-// through authz's effective_permissions view (roles, overrides, active
-// membership), caching the result in cache for the remainder of this run.
 func (h *MentorEscalationHandler) permissionContacts(ctx context.Context, orgID, code string, cache map[string][]contact) ([]contact, error) {
 	if c, ok := cache[orgID]; ok {
 		return c, nil
@@ -187,12 +157,10 @@ func (h *MentorEscalationHandler) permissionContacts(ctx context.Context, orgID,
 	return contacts, nil
 }
 
-// orgMentors returns every mentoring.claim_tickets holder in orgID.
 func (h *MentorEscalationHandler) orgMentors(ctx context.Context, orgID string, cache map[string][]contact) ([]contact, error) {
 	return h.permissionContacts(ctx, orgID, mentoringClaimTicketsPermission, cache)
 }
 
-// orgAssignStaff returns every mentoring.assign_tickets holder in orgID.
 func (h *MentorEscalationHandler) orgAssignStaff(ctx context.Context, orgID string, cache map[string][]contact) ([]contact, error) {
 	return h.permissionContacts(ctx, orgID, mentoringAssignTicketsPermission, cache)
 }
@@ -212,8 +180,6 @@ func scanContacts(rows pgx.Rows) ([]contact, error) {
 	return contacts, nil
 }
 
-// enqueueEmail inserts an email.send notification job, deduplicated by
-// idempKey so re-running an escalation step is always safe.
 func (h *MentorEscalationHandler) enqueueEmail(ctx context.Context, idempKey, to, toName, subject, body string) error {
 	payload, err := json.Marshal(map[string]any{
 		"type":    "notification",

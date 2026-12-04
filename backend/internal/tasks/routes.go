@@ -7,15 +7,12 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 )
 
-// PermUse gates the whole task surface (What Now?, Plan Day, board, diary checklist).
 const PermUse = "content.tasks"
 
 func New(pool *pgxpool.Pool) *Handler {
 	return NewHandler(pool)
 }
 
-// RegisterRoutes mounts the task endpoints under /api/tasks, gated on
-// content.tasks. The caller applies RequireAuth + RequireCSRF first.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, PermUse)).Group(func(r chi.Router) {
 		r.Get("/api/tasks/now", h.GetNow)
@@ -33,8 +30,6 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Patch("/api/tasks/{id}", h.PatchTask)
 		r.Put("/api/tasks/me/energy", h.PutEnergy)
 
-		// Linked Task Board — flat/matrix view over the same tasks data,
-		// plus links (task -> task/note/project) and reusable templates.
 		r.Get("/api/tasks/board", h.GetBoard)
 		r.Post("/api/tasks/{id}/links", h.CreateLink)
 		r.Delete("/api/tasks/links/{linkID}", h.DeleteLink)

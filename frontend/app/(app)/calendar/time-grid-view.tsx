@@ -66,14 +66,9 @@ export function TimeGridView({
   onCreateSubmit,
   onCreateCancel,
 }: TimeGridViewProps) {
-  // Transient DOM bookkeeping for the in-progress resize gesture — a ref, not
-  // state, since only the *commit* needs a re-render (via onResizeMove →
-  // parent reducer for the live preview height).
   const resizeOrigin = React.useRef<{ clientY: number; originEndMinutes: number; day: Date } | null>(null);
   const now = useNow();
 
-  // Callback ref (not an effect): on mount, scroll so the hour before "now"
-  // sits at the top instead of opening on midnight.
   const scrollToNow = React.useCallback((el: HTMLDivElement | null) => {
     if (el) el.scrollTop = Math.max(0, (minutesSinceMidnight(new Date()) / 60 - 1) * PX_PER_HOUR);
   }, []);
@@ -253,8 +248,6 @@ export function TimeGridView({
           })}
 
           {nowInRange && now && (
-            // The "ember line": a faint rule across every day plus a live time
-            // pill in the gutter, so the current moment reads at a glance.
             <div
               aria-hidden
               className="pointer-events-none absolute inset-x-0 z-raised -translate-y-1/2"

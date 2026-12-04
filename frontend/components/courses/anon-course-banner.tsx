@@ -6,10 +6,6 @@ interface AnonCourseBannerProps {
   nextPath: string;
 }
 
-// Sits above the lesson content on every anonymously-viewed public course
-// page (docs/anonymous.md) — the one place that tells the visitor their
-// completions/notes/reflections are browser-local, and gives them a way out
-// (sign in) that carries them back to the exact lesson they were on.
 export function AnonCourseBanner({ nextPath }: AnonCourseBannerProps) {
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-accent px-4 py-2.5 text-sm text-foreground">

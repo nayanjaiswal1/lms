@@ -9,16 +9,12 @@ import { splitDays, toDays, type DurationUnit } from "@/lib/paths/duration";
 
 interface DurationFieldProps {
   id: string;
-  /** Current duration in days (null/undefined = none). */
   initialDays?: number | null;
   disabled?: boolean;
-  /** Called with the duration in days (0 = none) on every change. */
   onChange?: (days: number) => void;
-  /** Also submits the days as a form field of this name (for forms read through FormData). */
   name?: string;
 }
 
-/** A number and a unit; the path stores days. Leave the number empty for an open-ended path. */
 export function DurationField({ id, initialDays, disabled, onChange, name }: DurationFieldProps) {
   const [{ value, unit }, setDraft] = useState(() => splitDays(initialDays));
   const days = toDays(value, unit);

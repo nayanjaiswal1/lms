@@ -8,30 +8,10 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// Job handler key for this file's job — see service_provision.go's own
-// jobProvisionTeam doc comment for why these are plain string literals
-// rather than a shared constants import. MUST stay in sync with
-// handlers.HandlerGitlabOriginalityScan in
-// internal/jobs/handlers/constants.go.
 const jobOriginalityScan = "gitlab.originality_scan"
 
-// originalityScanTimeoutMS is generous — downloading every team's (+ the
-// template's) repository archive and running the pairwise shingle/Jaccard
-// comparison can run long for an assignment with many teams. Raised from
-// 300000 (300s) to 900000 (900s) alongside originality.go's
-// maxOriginalityFileBytes (512KB -> 2MB) and maxOriginalityFilesPerProject
-// (300 -> 600): both the pairwise file-compare count (files^2) and the
-// per-file shingle-set size scale with those caps, so the worst-case
-// comparison cost can grow well beyond the 4x a naive "doubled both caps"
-// estimate suggests — 900s covers that with headroom. There is no
-// job-queue-level ceiling on TimeoutMS (internal/jobs/worker.go applies it
-// directly as the job's context deadline), so raising this is safe.
 const originalityScanTimeoutMS = 900000
 
-// RequestOriginalityScan creates a pending report row for assignmentID and
-// enqueues the gitlab.originality_scan job to actually run it — the same
-// synchronous-request/async-run shape every other long-running GitLab
-// operation in this package uses (ProvisionTeam, handoff).
 func (s *Service) RequestOriginalityScan(ctx context.Context, orgID, assignmentID, requestedBy string) (*ProjectOriginalityReport, error) {
 	if _, err := s.repo.GetAssignment(ctx, orgID, assignmentID); err != nil {
 		return nil, fmt.Errorf("gitlab: request originality scan: %w", err)
@@ -50,8 +30,6 @@ func (s *Service) RequestOriginalityScan(ctx context.Context, orgID, assignmentI
 	return report, nil
 }
 
-// ListOriginalityReports lists every scan run for an assignment (newest
-// first), each with its own matches inlined — GET .../originality.
 func (s *Service) ListOriginalityReports(ctx context.Context, orgID, assignmentID string) ([]OriginalityReportView, error) {
 	if _, err := s.repo.GetAssignment(ctx, orgID, assignmentID); err != nil {
 		return nil, fmt.Errorf("gitlab.ListOriginalityReports: %w", err)
@@ -71,14 +49,10 @@ func (s *Service) ListOriginalityReports(ctx context.Context, orgID, assignmentI
 	return out, nil
 }
 
-// originalitySource is one project's extracted source, pre-shingled once per
-// file — either a real team (TeamID set) or the assignment's template
-// project (TeamID nil, matching project_originality_matches.team_b_id's own
-// nullable-means-template convention).
 type originalitySource struct {
 	TeamID   *string
 	Files    map[string]string
-	Shingles map[string]map[string]struct{} // file path -> shingle set
+	Shingles map[string]map[string]struct{}
 }
 
 func buildOriginalitySource(teamID *string, files map[string]string) originalitySource {
@@ -89,14 +63,6 @@ func buildOriginalitySource(teamID *string, files map[string]string) originality
 	return originalitySource{TeamID: teamID, Files: files, Shingles: shingles}
 }
 
-// RunOriginalityScan is the gitlab.originality_scan job body: downloads
-// every ready team's repository archive (plus the template's, if the
-// assignment has one resolved) via Client.DownloadArchive, extracts source
-// files via ExtractSourceFiles, and pairwise-compares every distinct pair
-// (team vs team, and team vs template) via Shingles/JaccardSimilarity,
-// persisting matches at or above originalityMatchThreshold. Idempotent to
-// re-run: it deletes this report's own prior matches first, so a retried job
-// (e.g. after a transient download failure mid-run) never doubles up rows.
 func (s *Service) RunOriginalityScan(ctx context.Context, reportID string) error {
 	report, err := s.repo.GetOriginalityReportByID(ctx, reportID)
 	if err != nil {
@@ -150,7 +116,7 @@ func (s *Service) runOriginalityScanSteps(ctx context.Context, report *ProjectOr
 	teamsScanned := 0
 	for _, team := range teams {
 		if team.GitlabProjectID == nil {
-			continue // unprovisioned team — nothing to download yet
+			continue
 		}
 		files, err := s.downloadAndExtract(ctx, client, *team.GitlabProjectID)
 		if err != nil {
@@ -167,10 +133,7 @@ func (s *Service) runOriginalityScanSteps(ctx context.Context, report *ProjectOr
 	for i := 0; i < len(sources); i++ {
 		for j := i + 1; j < len(sources); j++ {
 			a, b := sources[i], sources[j]
-			// team_a_id must be non-null (migration 023's NOT NULL) —
-			// whichever side of the pair is a real team goes there; when
-			// both are real teams the assignment is arbitrary, since the
-			// comparison itself is symmetric.
+
 			teamAID, teamBID := a.TeamID, b.TeamID
 			if teamAID == nil {
 				teamAID, teamBID = b.TeamID, a.TeamID
@@ -196,10 +159,6 @@ func (s *Service) downloadAndExtract(ctx context.Context, client *Client, projec
 	return files, nil
 }
 
-// compareOriginalitySourcePair runs every fileA x fileB comparison between
-// two projects' pre-shingled source and persists any match at or above
-// originalityMatchThreshold. O(|filesA| * |filesB|) — bounded on each side by
-// ExtractSourceFiles' own maxOriginalityFilesPerProject cap.
 func (s *Service) compareOriginalitySourcePair(ctx context.Context, reportID, teamAID string, teamBID *string, a, b originalitySource) error {
 	for pathA, setA := range a.Shingles {
 		for pathB, setB := range b.Shingles {
@@ -221,9 +180,6 @@ func (s *Service) compareOriginalitySourcePair(ctx context.Context, reportID, te
 	return nil
 }
 
-// sampleSnippet keeps a short preview of a matched file for the instructor
-// report UI — not the whole file (some run hundreds of lines), just enough
-// to recognize it at a glance.
 func sampleSnippet(content string) string {
 	const maxLen = 400
 	if len(content) <= maxLen {

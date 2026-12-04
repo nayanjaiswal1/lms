@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 
-// Generalizes the select-all/indeterminate/toggle-one logic already
-// duplicated in invite-table.tsx and add-people-panel.tsx.
 export function useRowSelection(selectableIds: string[]) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
 

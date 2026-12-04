@@ -8,8 +8,6 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// A key is percent-encoded once by the client and decoded once here: "%" and
-// "/" inside a key must survive.
 func TestConceptKeyDecodesOnce(t *testing.T) {
 	for path, want := range map[string]string{
 		"/c/100%25%20coverage":      "100% coverage",

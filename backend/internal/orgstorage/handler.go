@@ -14,21 +14,18 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Standing is one limited key's used/limit. A nil Limit means unlimited.
 type Standing struct {
 	Key   string `json:"key"`
 	Used  int64  `json:"used"`
 	Limit *int64 `json:"limit"`
 }
 
-// Usage is the org's plan and where it stands against each limit.
 type Usage struct {
 	TierID   string     `json:"tier_id"`
 	TierName string     `json:"tier_name"`
 	Usage    []Standing `json:"usage"`
 }
 
-// Usage reports orgID's standing for every enforced limit key.
 func (l *Ledger) Usage(ctx context.Context, orgID string) (Usage, error) {
 	tierID, tierName, err := l.ent.OrgTierInfo(ctx, orgID)
 	if err != nil {
@@ -51,8 +48,6 @@ func (l *Ledger) Usage(ctx context.Context, orgID string) (Usage, error) {
 	return Usage{TierID: tierID, TierName: tierName, Usage: []Standing{s}}, nil
 }
 
-// WriteLimitError answers 413 with the stable code and the key and standing, so
-// a client can name what ran out. It reports whether err was a limit error.
 func WriteLimitError(w http.ResponseWriter, err error) bool {
 	var le *LimitError
 	if !errors.As(err, &le) {
@@ -64,7 +59,6 @@ func WriteLimitError(w http.ResponseWriter, err error) bool {
 	return true
 }
 
-// RegisterRoutes mounts GET /api/org/usage for org admins.
 func RegisterRoutes(r chi.Router, l *Ledger, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, "admin.manage_org")).Get("/api/org/usage", func(w http.ResponseWriter, req *http.Request) {
 		claims, ok := auth.RequireClaims(w, req)

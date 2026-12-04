@@ -57,7 +57,6 @@ export async function removeAssessmentQuestionAction(assessmentId: string, aqId:
   return result;
 }
 
-/** Publishing is the "published" status transition (may land on scheduled). */
 export async function publishAssessmentAction(assessmentId: string): Promise<ActionResult> {
   return setAssessmentStatusAction(assessmentId, "published");
 }

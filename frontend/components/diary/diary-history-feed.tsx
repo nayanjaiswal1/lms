@@ -23,14 +23,9 @@ function formatLongDate(date: string): string {
 
 interface OpenEntry {
   date: string;
-  content: string | null; // null while the full entry is loading
+  content: string | null;
 }
 
-// Date-wise entry feed, one-line preview each. Clicking a date expands it in
-// place to the full entry text (fetched on demand — the history list only
-// ever carries a truncated preview, see backend previewOf) instead of
-// navigating to the editable /diary/{date} page, so browsing old entries
-// can't accidentally put one into edit mode.
 export function DiaryHistoryFeed({ entries }: DiaryHistoryFeedProps) {
   const [open, setOpen] = useState<OpenEntry | null>(null);
 

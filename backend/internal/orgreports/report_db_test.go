@@ -9,15 +9,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 type fixture struct {
 	svc                 *Service
 	org, otherOrg       string
-	l1, l2              string // l1 is enrolled and active; l2 is neither
+	l1, l2              string
 	group, otherGroup   string
 	course, otherCourse string
 }
@@ -59,7 +59,7 @@ func seed(t *testing.T) (*fixture, context.Context) {
 	id(&m2, `INSERT INTO course_modules (course_id, section_id, title, type, position) VALUES ($1, $2, 'two', 'notes', 1) RETURNING id`, f.course, section)
 	exec(`INSERT INTO enrollments (user_id, course_id) VALUES ($1, $2)`, f.l1, f.course)
 	exec(`INSERT INTO module_progress (user_id, module_id, course_id, status, completed_at) VALUES ($1, $2, $3, 'completed', now())`, f.l1, m1, f.course)
-	// A foreign-org learner enrolled in a foreign course must never appear.
+
 	exec(`INSERT INTO enrollments (user_id, course_id) VALUES ($1, $2)`, foreign, f.otherCourse)
 
 	id(&f.group, `INSERT INTO groups (org_id, name, slug, created_by) VALUES ($1, 'Cohort', 'cohort', $2) RETURNING id`, f.org, admin)
@@ -109,7 +109,6 @@ func TestLearners_ScopeFiltersAndPaging(t *testing.T) {
 		}
 	}
 
-	// The date range keeps only learners with activity inside it.
 	today := time.Now().UTC().Truncate(24 * time.Hour)
 	if got, _ := f.svc.Learners(ctx, f.org, Filter{From: &today, To: &today}, p); len(got.Items) != 1 || got.Items[0].UserID != f.l1 {
 		t.Fatalf("range with activity: %v", ids(got.Items))
@@ -122,7 +121,6 @@ func TestLearners_ScopeFiltersAndPaging(t *testing.T) {
 		t.Fatalf("inverted range: %v", err)
 	}
 
-	// Keyset paging visits every learner once.
 	seen := map[string]bool{}
 	p = pagination.Params{Limit: 1}
 	for pages := 0; pages < 5; pages++ {

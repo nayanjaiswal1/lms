@@ -113,7 +113,7 @@ func TestSync_LabelChangeSwapsMappedRoleAndKeepsExtras(t *testing.T) {
 	if err := sysrole.Sync(ctx, pool, orgID, userID, "learner", ""); err != nil {
 		t.Fatalf("sync learner: %v", err)
 	}
-	// Idempotent.
+
 	if err := sysrole.Sync(ctx, pool, orgID, userID, "learner", ""); err != nil {
 		t.Fatalf("sync learner again: %v", err)
 	}
@@ -140,7 +140,7 @@ func TestSync_OwnerAddsOrgOwnerOnTopOfTenantAdmin(t *testing.T) {
 		t.Fatalf("sync owner: %v", err)
 	}
 	assertRoles(t, pool, orgID, userID, "org_owner", "tenant_admin")
-	// Demotion drops org_owner (and with it admin.manage_security) but keeps tenant_admin.
+
 	if err := sysrole.Sync(ctx, pool, orgID, userID, "admin", "owner"); err != nil {
 		t.Fatalf("sync owner->admin: %v", err)
 	}

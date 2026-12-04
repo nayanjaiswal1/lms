@@ -26,7 +26,6 @@ const statusSchema = z.strictObject({ id, at: z.string().datetime({ offset: true
 
 const sectionsPath = (concept: string) => `/api/concepts/${encodeURIComponent(concept)}/sections`;
 
-/** Applies a debounced batch of edits, deletes and a new order in one request (one transaction on the server). */
 export async function editSectionsAction(concept: string, batch: z.input<typeof batchSchema>): Promise<Result> {
   const parsed = batchSchema.safeParse(batch);
   if (!parsed.success) return { ok: false, error: "Those changes are not valid." };
@@ -36,7 +35,6 @@ export async function editSectionsAction(concept: string, batch: z.input<typeof 
   return { ok: true };
 }
 
-/** Adds one block to the concept's page. */
 export async function addSectionAction(concept: string, section: z.input<typeof sectionSchema>): Promise<Result> {
   const parsed = sectionSchema.safeParse(section);
   if (!parsed.success) return { ok: false, error: "Give the block a title and some text." };
@@ -46,7 +44,6 @@ export async function addSectionAction(concept: string, section: z.input<typeof 
   return { ok: true };
 }
 
-/** Saves the learner's view and grouping on the account. */
 export async function saveNotebookPrefsAction(prefs: z.input<typeof prefsSchema>): Promise<Result> {
   const parsed = prefsSchema.safeParse(prefs);
   if (!parsed.success) return { ok: false, error: "Those settings are not valid." };
@@ -55,11 +52,6 @@ export async function saveNotebookPrefsAction(prefs: z.input<typeof prefsSchema>
   return { ok: true };
 }
 
-/**
- * Sets the outcome of one calendar event. scope=single with the occurrence start makes a recurring series
- * detach that one occurrence (a series itself rejects an outcome); a plain event ignores both. Returns the
- * id the event has now, since a detached occurrence is a new row.
- */
 export async function setEventStatusAction(input: z.input<typeof statusSchema>): Promise<Result & { id?: string }> {
   const parsed = statusSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "That status is not valid." };

@@ -8,23 +8,19 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// HTTPHandler serves the platform-admin alert-rule routes.
 type HTTPHandler struct {
 	pool *pgxpool.Pool
 	svc  *Service
 }
 
-// NewHTTPHandler builds the handler.
 func NewHTTPHandler(pool *pgxpool.Pool, svc *Service) *HTTPHandler {
 	return &HTTPHandler{pool: pool, svc: svc}
 }
 
-// RegisterRoutes mounts /api/admin/ops-alert-rules. The parent router must
-// already have RequireAuth and RequireCSRF applied.
 func (h *HTTPHandler) RegisterRoutes(r chi.Router) {
 	r.Route("/api/admin/ops-alert-rules", func(r chi.Router) {
 		r.Use(apimiddleware.RequirePlatformRole(h.pool, apimiddleware.PlatformRoleSuperAdmin))

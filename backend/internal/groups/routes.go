@@ -6,20 +6,8 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 )
 
-// groupPath is the URL prefix of every group-scoped route. Routes are
-// registered with their full flat path (never r.Route/Mount on this prefix) so
-// modules in other packages can add their own /api/groups/{groupID}/… routes
-// to the same router without chi's duplicate-mount panic.
 const groupPath = "/api/groups/{" + URLParamGroup + "}"
 
-// Mount registers the core group API. The group tree is core structure, so the
-// caller must not put it behind a feature flag. Modules (courses, chat,
-// sessions, projects) mount their own routes under /api/groups/{groupID}/… and
-// guard them with Service.RequireAccess.
-//
-//   - groups.manage: create, edit, move, archive, image, mentors, roles
-//   - mentor or above on the group: roster add/remove
-//   - member or above: read the group and its roster
 func (h *Handler) Mount(r chi.Router, authzSvc *authz.Service) {
 	manage := authz.RequirePermission(authzSvc, PermManage)
 	member := h.svc.RequireAccess(LevelMember)

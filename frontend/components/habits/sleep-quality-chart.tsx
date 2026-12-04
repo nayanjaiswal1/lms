@@ -17,8 +17,6 @@ interface SleepQualityCardProps {
   metadata: MetadataByKey;
 }
 
-// Real data only — driven by the user's "sleep"-type habit's stored
-// slept_at/woke_up entries (see habit-entry-form.tsx), never sample numbers.
 export function SleepQualityCard({ habits, month, metadata }: SleepQualityCardProps) {
   const habit = habits.find((h) => h.type === "sleep");
   if (!habit) {

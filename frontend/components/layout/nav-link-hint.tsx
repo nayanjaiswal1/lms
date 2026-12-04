@@ -8,14 +8,6 @@ interface Props {
   className?: string;
 }
 
-// Must render as a child of <Link> — useLinkStatus reads pending state from
-// the nearest ancestor Link's context. Next.js's own useLinkStatus guidance
-// favors a subtle, fixed-size, always-mounted hint (opacity-only, never
-// conditionally rendered) over a spinner — a spinner reads as "something is
-// wrong," a calm pulse reads as "hang on." Delayed 100ms so a fast,
-// already-prefetched navigation — the common case — never flashes it at all;
-// only a genuinely slow transition earns the pulse. Ease-out on the way out
-// (immediate, feels fast), ease-in-out for the breathing loop itself.
 export function NavLinkHint({ className }: Props) {
   const { pending } = useLinkStatus();
   return (

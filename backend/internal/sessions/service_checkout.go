@@ -11,9 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/payments"
 )
 
-// CheckoutSession is what the frontend needs to open a gateway checkout for
-// a credit pack. Mirrors courses.CheckoutSession field-for-field so the
-// existing checkout UI can consume either without a second code path.
 type CheckoutSession struct {
 	PurchaseID   string            `json:"purchase_id"`
 	Provider     string            `json:"provider"`
@@ -24,11 +21,6 @@ type CheckoutSession struct {
 	Currency     string            `json:"currency"`
 }
 
-// StartPackCheckout opens a pending session_pack_purchases row and asks the
-// gateway to start a checkout. It never credits the ledger itself — only a
-// webhook-confirmed ConfirmPackPurchase does, since a real gateway confirms
-// asynchronously. This is the same split mentoring.StartCheckout uses for
-// course purchases, for the same reason.
 func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, providerName string) (CheckoutSession, error) {
 	cfg, err := s.repo.GetConfig(ctx, orgID)
 	if err != nil {
@@ -60,9 +52,6 @@ func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, 
 		return CheckoutSession{}, err
 	}
 
-	// A free pack (an org handing out credits through the same catalogue UI
-	// rather than the admin grant screen) has nothing to charge and no
-	// gateway that would accept a zero-amount checkout — credit it now.
 	if pack.PriceCents == 0 {
 		if _, err := s.repo.CompletePurchase(ctx, purchase.ID, ""); err != nil {
 			return CheckoutSession{}, err
@@ -77,10 +66,7 @@ func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, 
 		PurchaseID: purchase.ID,
 		OrgID:      orgID,
 		UserID:     userID,
-		// CourseID/CourseTitle are the provider's generic description and
-		// metadata slots (see stripe.go/razorpay.go — neither treats them as
-		// a foreign key), so a pack rides them as its own identity rather
-		// than needing a parallel set of fields on CheckoutParams.
+
 		CourseID:    pack.ID,
 		CourseTitle: pack.Name,
 		AmountCents: pack.PriceCents,
@@ -106,21 +92,10 @@ func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, 
 	}, nil
 }
 
-// permanentErr marks a confirmation failure retrying cannot fix; the webhook
-// owner (mentoring) acks it instead of asking the gateway to redeliver.
 type permanentErr struct{ error }
 
 func (permanentErr) Permanent() bool { return true }
 
-// ConfirmPackPurchase implements mentoring.PackConfirmer — the pack half of
-// payment-webhook handling. The mentoring package owns the single webhook
-// endpoint (one gateway, one URL) and calls this when a delivery's
-// provider_ref matches no course purchase. matched=false means the delivery
-// is not a credit pack either, and the caller writes it off.
-//
-// The amount/currency cross-check mirrors the one mentoring performs: a valid
-// signature proves the delivery is authentically from the gateway, not that
-// it is about the amount we asked the gateway to charge.
 func (s *Service) ConfirmPackPurchase(ctx context.Context, providerName, providerRef, paymentRef string, amountCents int, currency string, succeeded bool) (bool, error) {
 	purchase, err := s.repo.GetPurchaseByProviderRef(ctx, providerName, providerRef)
 	if err != nil {
@@ -146,15 +121,11 @@ func (s *Service) ConfirmPackPurchase(ctx context.Context, providerName, provide
 		return true, err
 	}
 	if !transitioned {
-		// A redelivery of an event we already credited. Normal, not an error.
 		slog.Info("sessions: pack purchase already completed, webhook ignored", "purchase_id", purchase.ID)
 	}
 	return true, nil
 }
 
-// ReversePackPurchase implements mentoring.PackConfirmer for refund/dispute
-// events: a full reversal claws the pack's unspent credits back. A partial
-// refund (0 < amountCents < price) is left alone; 0 means a dispute (full).
 func (s *Service) ReversePackPurchase(ctx context.Context, providerName, paymentRef string, amountCents int) (bool, error) {
 	purchase, err := s.repo.GetPurchaseByPaymentRef(ctx, providerName, paymentRef)
 	if err != nil {
@@ -181,9 +152,6 @@ func (s *Service) reverse(ctx context.Context, p PackPurchase) error {
 	return nil
 }
 
-// RefundPack is the admin refund of a completed credit pack: persist the
-// 'refunding' intent, call the gateway, then reverse the credits. Retryable:
-// a 'refunding' purchase (crash or gateway error mid-way) can be re-run.
 func (s *Service) RefundPack(ctx context.Context, orgID, purchaseID string) error {
 	p, err := s.repo.GetOrgPurchase(ctx, orgID, purchaseID)
 	if err != nil {
@@ -218,9 +186,6 @@ func (s *Service) ListPacks(ctx context.Context, orgID string, activeOnly bool) 
 	return s.repo.ListPacks(ctx, orgID, activeOnly)
 }
 
-// SavePack creates or updates a credit pack. Currency is always the
-// deployment's PAYMENTS_CURRENCY — an org cannot price one pack in a
-// currency the rest of the checkout stack does not use.
 func (s *Service) SavePack(ctx context.Context, p CreditPack, actorID string) (CreditPack, error) {
 	if l := len(p.Name); l < 1 || l > 120 {
 		return CreditPack{}, fmt.Errorf("%w: name must be between 1 and 120 characters", ErrInvalid)

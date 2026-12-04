@@ -12,8 +12,6 @@ interface ModuleLabRequiredToggleProps {
   initialRequired: boolean;
 }
 
-/** Per-placement Required toggle for a lab module row — course_modules.lab_is_required
- * (migration 044), not the lab's own legacy default. */
 export function ModuleLabRequiredToggle({ moduleId, initialRequired }: ModuleLabRequiredToggleProps) {
   const router = useRouter();
   const [required, setRequired] = useState(initialRequired);

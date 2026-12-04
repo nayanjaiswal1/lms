@@ -23,8 +23,6 @@ func seedRoadmapUser(t *testing.T, ctx context.Context, repo *Repo, name string)
 	return id
 }
 
-// seedRoadmap creates an active roadmap of three items (two in phase P1/M1, one in P2/M2) through the same
-// generate-persist path the job uses: CreateRoadmap shell -> ReplaceTree.
 func seedRoadmap(t *testing.T, ctx context.Context, repo *Repo, userID string) Path {
 	t.Helper()
 	weeks := 4
@@ -91,11 +89,10 @@ func TestRoadmapGeneratePersist(t *testing.T) {
 		t.Fatal("creator must own the roadmap")
 	}
 
-	// A retry after the roadmap finished must not overwrite it.
 	if applied, err := repo.ReplaceTree(ctx, rm.ID, roadmapTree{Items: []itemDraft{{Title: "z"}}}); err != nil || applied {
 		t.Fatalf("second ReplaceTree: applied=%v err=%v", applied, err)
 	}
-	// Regenerate: 404 for a stranger, ok for the owner, 409 while generating; failure is recorded.
+
 	if _, err := repo.SetGenerating(ctx, rm.ID, uuid.NewString()); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("stranger regenerate: %v", err)
 	}
@@ -133,7 +130,7 @@ func TestRoadmapCompletionDerivation(t *testing.T) {
 	if got := status(); got != StatusActive {
 		t.Fatalf("one of three done: %s", got)
 	}
-	// the bulk endpoint (what the UI sends) completes the roadmap...
+
 	done := "done"
 	_, err := repo.BulkProgress(ctx, user, rm.ID, []ProgressUpdate{
 		{TopicTag: items[1].TopicTag, Ops: []ProgressOp{{Type: OpStatus, Status: &done}}},
@@ -145,12 +142,12 @@ func TestRoadmapCompletionDerivation(t *testing.T) {
 	if got := status(); got != StatusCompleted {
 		t.Fatalf("all done: %s", got)
 	}
-	// ...and un-doing one reopens it.
+
 	setStatus(t, ctx, repo, user, rm.ID, items[2].TopicTag, "todo")
 	if got := status(); got != StatusActive {
 		t.Fatalf("after undo: %s", got)
 	}
-	// deleting the only open item completes it again, and the owner flips the roadmap to 'defined'.
+
 	if err := repo.DeleteItem(ctx, rm.ID, items[2].ID); err != nil {
 		t.Fatalf("DeleteItem: %v", err)
 	}
@@ -158,7 +155,7 @@ func TestRoadmapCompletionDerivation(t *testing.T) {
 	if s.Status != StatusCompleted || *s.Mode != ModeDefined || s.ItemCount != 2 {
 		t.Fatalf("after delete = %+v", s)
 	}
-	// an archived roadmap is left alone, and reactivating a fully done one re-derives completed.
+
 	archived := StatusArchived
 	if _, err := repo.UpdatePath(ctx, rm.ID, UpdatePathRequest{Status: &archived}); err != nil {
 		t.Fatalf("archive: %v", err)
@@ -168,7 +165,7 @@ func TestRoadmapCompletionDerivation(t *testing.T) {
 	if err != nil || back.Status != StatusCompleted {
 		t.Fatalf("reactivate = %+v, %v", back, err)
 	}
-	// progress is per-item: the stats count shows in the list.
+
 	list, err := repo.ListUserPaths(ctx, user)
 	if err != nil || len(list) != 1 || list[0].Role != "owner" || list[0].SolvedCount != 2 || list[0].ItemCount != 2 {
 		t.Fatalf("list = %+v, %v", list, err)
@@ -185,7 +182,6 @@ func TestRoadmapPublicReadAndFork(t *testing.T) {
 	items, _ := repo.ListItemsWithProgress(ctx, rm.ID, owner)
 	setStatus(t, ctx, repo, owner, rm.ID, items[0].TopicTag, "done")
 
-	// Private: invisible to everyone else, not in Discover, not forkable.
 	if ok, _ := repo.UserHasAccess(ctx, other, rm.ID); ok {
 		t.Fatal("private roadmap readable by a stranger")
 	}
@@ -246,7 +242,6 @@ func TestRoadmapPublicReadAndFork(t *testing.T) {
 		t.Fatalf("fork lost group_meta: %+v", got.GroupMeta)
 	}
 
-	// The owner's soft delete hides it everywhere.
 	if err := repo.DeletePath(ctx, rm.ID); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
@@ -291,14 +286,14 @@ func TestRoadmapKindGuards(t *testing.T) {
 	if _, err := repo.Replan(ctx, plain.ID, user, time.Now()); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("replan a path: %v", err)
 	}
-	// a generating roadmap can't be archived
+
 	if _, err := repo.SetGenerating(ctx, rm.ID, user); err != nil {
 		t.Fatalf("SetGenerating: %v", err)
 	}
 	if _, err := repo.UpdatePath(ctx, rm.ID, UpdatePathRequest{Status: &archived}); !errors.Is(err, ErrNotReady) {
 		t.Fatalf("archive while generating: %v", err)
 	}
-	// a hand-made path is soft-deleted too
+
 	if err := repo.DeletePath(ctx, plain.ID); err != nil {
 		t.Fatalf("delete path: %v", err)
 	}
@@ -312,7 +307,7 @@ func TestRoadmapReplan(t *testing.T) {
 	ctx := context.Background()
 	repo := NewRepo(pool)
 	user := seedRoadmapUser(t, ctx, repo, "replan")
-	rm := seedRoadmap(t, ctx, repo, user) // 4 weeks; a=120min, b=240min, c=60min (default)
+	rm := seedRoadmap(t, ctx, repo, user)
 	items, _ := repo.ListItemsWithProgress(ctx, rm.ID, user)
 	setStatus(t, ctx, repo, user, rm.ID, items[0].TopicTag, "done")
 
@@ -322,7 +317,7 @@ func TestRoadmapReplan(t *testing.T) {
 	if _, err := repo.Replan(ctx, rm.ID, user, time.Now()); !errors.Is(err, ErrNotBehind) {
 		t.Fatalf("fresh roadmap: %v", err)
 	}
-	// 2.5 weeks in (of 4) with 1 of 3 items done is behind.
+
 	if _, err := pool.Exec(ctx, `UPDATE paths SET generated_at = now() - interval '420 hours' WHERE id = $1`, rm.ID); err != nil {
 		t.Fatalf("age: %v", err)
 	}
@@ -330,7 +325,7 @@ func TestRoadmapReplan(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Replan: %v", err)
 	}
-	// 2.5 weeks elapsed (ceil 3), 120 min done -> 120/wk pace floor; 300 min left -> 3 weeks: 6 in total, split 2:1 by remaining minutes.
+
 	if got.TimeframeWeeks == nil || *got.TimeframeWeeks != 6 {
 		t.Fatalf("timeframe: %v", got.TimeframeWeeks)
 	}
@@ -346,7 +341,6 @@ func TestRoadmapReplan(t *testing.T) {
 	}
 }
 
-// The AI names a path only while it still has the placeholder made from the goal; a title the owner typed stays.
 func TestReplaceTreeNamesPath(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

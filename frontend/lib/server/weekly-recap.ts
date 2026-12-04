@@ -25,7 +25,7 @@ interface RecapPath {
 export interface WeeklyRecap {
   week: string;
   prev_week: string;
-  next_week: string; // empty for the running week
+  next_week: string;
   start: string;
   end: string;
   stats: RecapStat[];

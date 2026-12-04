@@ -1,10 +1,3 @@
-// ─────────────────────────────────────────────
-// Pure date math for the calendar grid — native Date only, no date library.
-// All functions operate in the browser's local time zone; events arrive from
-// the API as UTC ISO strings and `new Date(iso)` + local getters/setters
-// already convert correctly, so no manual timezone conversion is needed.
-// ─────────────────────────────────────────────
-
 import type { CalendarView } from "@/lib/calendar/types";
 
 const MINUTES_PER_SLOT = 15;
@@ -38,7 +31,6 @@ function addMonths(date: Date, months: number): Date {
   return d;
 }
 
-// Weeks start on Sunday.
 function startOfWeek(date: Date): Date {
   return addDays(startOfDay(date), -date.getDay());
 }
@@ -48,8 +40,6 @@ function startOfMonth(date: Date): Date {
   return startOfDay(d);
 }
 
-/** 42-day (6-week) grid for the month view, including the leading/trailing
- * days borrowed from adjacent months so every week row is complete. */
 export function getMonthGridDays(anchor: Date): Date[] {
   const gridStart = startOfWeek(startOfMonth(anchor));
   return Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
@@ -60,9 +50,6 @@ export function getWeekDays(anchor: Date): Date[] {
   return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 }
 
-/** The [from, to) UTC range to request from the API for a given view. Month
- * requests the full 6-week grid so borrowed adjacent-month days render too;
- * agenda requests a rolling 30-day window. */
 export function rangeForView(view: CalendarView, anchor: Date): { from: Date; to: Date } {
   switch (view) {
     case "day":
@@ -91,9 +78,6 @@ export function formatRangeLabel(view: CalendarView, anchor: Date): string {
       const end = days[6];
       const sameMonth = start.getMonth() === end.getMonth();
       const startLabel = start.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-      // {day, year} with no month is an ambiguous combination — Chrome's Intl
-      // formatter falls back to a verbose "(day: 11)" rendering for it — so
-      // the same-month case is built from primitives instead of Intl.
       const endLabel = sameMonth
         ? `${end.getDate()}, ${end.getFullYear()}`
         : end.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -129,19 +113,16 @@ export function minutesSinceMidnight(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();
 }
 
-/** Builds a local Date at `dayStart`'s calendar day, at `minutes` past midnight. */
 export function dateAtMinutes(dayStart: Date, minutes: number): Date {
   const d = startOfDay(dayStart);
   d.setMinutes(minutes);
   return d;
 }
 
-/** "HH:mm" for an <input type="time"> value. */
 export function toTimeInputValue(date: Date): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-/** base's calendar day at an "HH:mm" time-of-day. */
 export function withTimeOfDay(base: Date, timeValue: string): Date {
   const [hours, minutes] = timeValue.split(":").map(Number);
   const next = new Date(base);

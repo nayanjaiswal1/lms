@@ -9,34 +9,25 @@ import (
 	"time"
 )
 
-// ─── Hint context: terminal history, lab-kind ground truth, leak filter ─────
-
 const (
-	// TerminalHistoryKeyPrefix is the Redis list labproxy's terminal relay
-	// writes recent PTY output chunks to (newest first), keyed by session id.
-	// Must match cmd/labproxy/termhistory.go.
 	TerminalHistoryKeyPrefix = "lab:term:"
-	// terminalTailBytes is how much cleaned terminal history feeds a prompt.
+
 	terminalTailBytes = 4 * 1024
-	// HintIdempotencyTTL is how long a client Idempotency-Key's result is
-	// replayed, so a double-submit can never burn two hint levels.
+
 	HintIdempotencyTTL = 10 * time.Minute
-	// minLeakLineLen ignores trivial added lines ("}", "return") when
-	// checking AI output against the reference fix.
+
 	minLeakLineLen = 12
 )
 
 var ansiRe = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07|\r`)
 
-// terminalTail returns the last ~4 KB of the session's terminal output,
-// ANSI-stripped. "" when none/unavailable. Untrusted student content.
 func (s *Service) terminalTail(ctx context.Context, sessionID string) string {
 	chunks, err := s.rdb.LRange(ctx, TerminalHistoryKeyPrefix+sessionID, 0, -1).Result()
 	if err != nil || len(chunks) == 0 {
 		return ""
 	}
 	var b strings.Builder
-	for i := len(chunks) - 1; i >= 0; i-- { // list is newest-first
+	for i := len(chunks) - 1; i >= 0; i-- {
 		b.WriteString(chunks[i])
 	}
 	clean := ansiRe.ReplaceAllString(b.String(), "")
@@ -46,23 +37,18 @@ func (s *Service) terminalTail(ctx context.Context, sessionID string) string {
 	return strings.TrimSpace(clean)
 }
 
-// hintExtra is the extra context/guards a hint generation carries.
 type hintExtra struct {
-	// Context is appended to the user prompt (already delimited/labeled).
 	Context string
-	// LeakLines are normalized reference-fix lines the output must not
-	// reproduce; empty disables the filter.
+
 	LeakLines []string
-	// Fallback replaces output that still leaks after one regeneration.
+
 	Fallback string
 }
 
-// normalizeLine lowercases and collapses whitespace for leak comparison.
 func normalizeLine(s string) string {
 	return strings.ToLower(strings.Join(strings.Fields(s), " "))
 }
 
-// addedLines extracts normalized, non-trivial lines a unified diff adds.
 func addedLines(diff string) []string {
 	var out []string
 	for _, l := range strings.Split(diff, "\n") {
@@ -76,7 +62,6 @@ func addedLines(diff string) []string {
 	return out
 }
 
-// leaksFix reports whether output contains any of the reference-fix lines.
 func leaksFix(output string, fixLines []string) bool {
 	if len(fixLines) == 0 {
 		return false
@@ -90,12 +75,6 @@ func leaksFix(output string, fixLines []string) bool {
 	return false
 }
 
-// buildHintExtra assembles the extra prompt context for a hint. For every lab
-// it includes the terminal-history tail (untrusted). For a lab kind it adds
-// the ground-truth root cause, authored ladder, the student's git diff vs
-// baseline (≤ 8 KB) and the last grader output, plus the leak filter inputs.
-// staticHint is non-empty when the level is served from the authored ladder
-// with no AI call (level 1 of a lab kind).
 func (s *Service) buildHintExtra(ctx context.Context, session *LabSession, lab *LabDefinition, level int) (extra hintExtra, staticHint string) {
 	var b strings.Builder
 	if kind, ok := kindFor(lab); ok {

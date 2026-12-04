@@ -21,9 +21,6 @@ interface CommentsPanelProps {
   initialPage: Page<WorkspaceComment>;
 }
 
-/** Flat, unthreaded comment list shared by item detail's Discussion tab and
- * the requirement question thread (contract-phase3.md — both subject types
- * ride the same widened `comments` table, viewer read / member write). */
 export function CommentsPanel({ workspaceId, subjectType, subjectId, initialPage }: CommentsPanelProps) {
   const { atLeast } = useProjectRole();
   const [text, setText] = useState("");

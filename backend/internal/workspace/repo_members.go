@@ -9,8 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ─── members ────────────────────────────────────────────────────────────────
-
 const memberColumns = `pm.project_id, pm.user_id, u.name, u.email, u.avatar_url, pm.role, pm.status,
 	pm.added_by, pm.joined_at, pm.left_at,
 	COALESCE(array_agg(DISTINCT tm.track_id) FILTER (WHERE tm.track_id IS NOT NULL), '{}') AS track_ids,
@@ -32,7 +30,6 @@ func scanMember(row pgx.Row) (*Member, error) {
 	return &m, nil
 }
 
-// ListMembers returns every non-removed member of a project.
 func (r *Repo) ListMembers(ctx context.Context, db DBTX, projectID string) ([]Member, error) {
 	rows, err := db.Query(ctx,
 		`SELECT `+memberColumns+`
@@ -59,7 +56,6 @@ func (r *Repo) ListMembers(ctx context.Context, db DBTX, projectID string) ([]Me
 	return out, rows.Err()
 }
 
-// GetMember returns one project's member row for userID, including left/removed.
 func (r *Repo) GetMember(ctx context.Context, db DBTX, projectID, userID string) (*Member, error) {
 	return scanMember(db.QueryRow(ctx,
 		`SELECT `+memberColumns+`
@@ -71,9 +67,6 @@ func (r *Repo) GetMember(ctx context.Context, db DBTX, projectID, userID string)
 		projectID, userID))
 }
 
-// ListManagerUserIDs returns the active owner+manager user ids on a project —
-// the standard recipient set for a manager-escalation notification (brief/doc
-// review reminders, S1 bug triage, last-reviewer-removed).
 func (r *Repo) ListManagerUserIDs(ctx context.Context, db DBTX, projectID string) ([]string, error) {
 	rows, err := db.Query(ctx,
 		`SELECT user_id FROM project_members WHERE project_id = $1 AND status = 'active' AND role IN ('owner','manager')`,
@@ -93,8 +86,6 @@ func (r *Repo) ListManagerUserIDs(ctx context.Context, db DBTX, projectID string
 	return out, rows.Err()
 }
 
-// IsActiveOrgMember reports whether userID is an active member of orgID —
-// AddMember and interest-accept both require this before adding someone.
 func (r *Repo) IsActiveOrgMember(ctx context.Context, db DBTX, orgID, userID string) (bool, error) {
 	var active bool
 	err := db.QueryRow(ctx,
@@ -107,9 +98,6 @@ func (r *Repo) IsActiveOrgMember(ctx context.Context, db DBTX, orgID, userID str
 	return active, nil
 }
 
-// FindActiveOrgMemberByEmail resolves email to an active org member's user
-// id — ReviewInterest's accept path uses this to decide direct-add vs.
-// invite-issue without ever telling the caller which branch it took (02 §4.4).
 func (r *Repo) FindActiveOrgMemberByEmail(ctx context.Context, db DBTX, orgID, email string) (string, bool, error) {
 	var userID string
 	err := db.QueryRow(ctx,
@@ -126,9 +114,6 @@ func (r *Repo) FindActiveOrgMemberByEmail(ctx context.Context, db DBTX, orgID, e
 	return userID, true, nil
 }
 
-// UpsertMember inserts a member row, or re-activates a left/removed row as
-// status (never touching an already active/invited row — ON CONFLICT DO
-// NOTHING lets the caller detect "already on this project" itself).
 func (r *Repo) UpsertMember(ctx context.Context, db DBTX, projectID, userID, role, status string, addedBy *string) error {
 	tag, err := db.Exec(ctx,
 		`INSERT INTO project_members (project_id, user_id, role, status, added_by)
@@ -147,7 +132,6 @@ func (r *Repo) UpsertMember(ctx context.Context, db DBTX, projectID, userID, rol
 	return nil
 }
 
-// UpdateMemberRole changes an active member's role.
 func (r *Repo) UpdateMemberRole(ctx context.Context, db DBTX, projectID, userID, role string) error {
 	tag, err := db.Exec(ctx,
 		`UPDATE project_members SET role = $3, updated_at = now()
@@ -163,9 +147,6 @@ func (r *Repo) UpdateMemberRole(ctx context.Context, db DBTX, projectID, userID,
 	return nil
 }
 
-// SetMemberStatus moves a member to left/removed, stamping left_at, in the
-// caller's transaction — leave/remove also deletes track memberships (a
-// separate call, see DeleteTrackMembersOfUser) in the same tx.
 func (r *Repo) SetMemberStatus(ctx context.Context, tx pgx.Tx, projectID, userID, status string) error {
 	tag, err := tx.Exec(ctx,
 		`UPDATE project_members SET status = $3, left_at = now(), updated_at = now()
@@ -181,8 +162,6 @@ func (r *Repo) SetMemberStatus(ctx context.Context, tx pgx.Tx, projectID, userID
 	return nil
 }
 
-// RespondToInvite accepts (status active) or declines (status left, since the
-// invite never became real membership) a pending invited row.
 func (r *Repo) RespondToInvite(ctx context.Context, db DBTX, projectID, userID string, accept bool) error {
 	status := MemberActive
 	if !accept {
@@ -202,13 +181,6 @@ func (r *Repo) RespondToInvite(ctx context.Context, db DBTX, projectID, userID s
 	return nil
 }
 
-// SwapOwner transfers ownership in one statement pair: whoever currently
-// holds role='owner' (there is exactly one, by the partial unique index)
-// becomes a manager, and the target (an active manager) becomes owner. Both
-// rows are touched inside the caller's transaction, which must already hold
-// the project's lock. Looking the current owner up by role, rather than
-// trusting a caller-supplied id, keeps this correct even when the caller is
-// an overseer acting as owner without actually holding the row.
 func (r *Repo) SwapOwner(ctx context.Context, tx pgx.Tx, projectID, newOwnerID string) error {
 	if _, err := tx.Exec(ctx,
 		`UPDATE project_members SET role = 'manager', updated_at = now() WHERE project_id = $1 AND role = 'owner'`,
@@ -230,9 +202,6 @@ func (r *Repo) SwapOwner(ctx context.Context, tx pgx.Tx, projectID, newOwnerID s
 	return nil
 }
 
-// CountSeatMembers counts active/invited manager+member rows — the
-// membership half of the seat definition (SeatsUsed adds pending-accepted
-// interests on top).
 func (r *Repo) CountSeatMembers(ctx context.Context, db DBTX, projectID string) (int, error) {
 	var n int
 	err := db.QueryRow(ctx,
@@ -246,9 +215,6 @@ func (r *Repo) CountSeatMembers(ctx context.Context, db DBTX, projectID string) 
 	return n, nil
 }
 
-// CountActiveManagersAndMembers counts active-only (not invited) manager+
-// member rows — SetProjectStatus's recruiting->active precondition
-// ("active manager/member count >= team_size_min").
 func (r *Repo) CountActiveManagersAndMembers(ctx context.Context, db DBTX, projectID string) (int, error) {
 	var n int
 	err := db.QueryRow(ctx,
@@ -260,8 +226,6 @@ func (r *Repo) CountActiveManagersAndMembers(ctx context.Context, db DBTX, proje
 	}
 	return n, nil
 }
-
-// ─── tracks ─────────────────────────────────────────────────────────────────
 
 func scanTrack(row pgx.Row) (*Track, error) {
 	var t Track
@@ -278,7 +242,6 @@ func scanTrack(row pgx.Row) (*Track, error) {
 
 const trackColumns = `t.id, t.project_id, t.name, t.lead_user_id, lu.name, t.created_at`
 
-// ListTracks returns every track in a project with its members attached.
 func (r *Repo) ListTracks(ctx context.Context, db DBTX, projectID string) ([]Track, error) {
 	rows, err := db.Query(ctx,
 		`SELECT `+trackColumns+`
@@ -328,7 +291,6 @@ func (r *Repo) ListTracks(ctx context.Context, db DBTX, projectID string) ([]Tra
 	return out, memberRows.Err()
 }
 
-// GetTrack returns one track (with members) scoped to its project.
 func (r *Repo) GetTrack(ctx context.Context, db DBTX, projectID, trackID string) (*Track, error) {
 	t, err := scanTrack(db.QueryRow(ctx,
 		`SELECT `+trackColumns+` FROM project_tracks t LEFT JOIN users lu ON lu.id = t.lead_user_id
@@ -355,8 +317,6 @@ func (r *Repo) GetTrack(ctx context.Context, db DBTX, projectID, trackID string)
 	return t, rows.Err()
 }
 
-// TrackNameTaken reports whether name (case-insensitive) is already used by
-// another track in the project.
 func (r *Repo) TrackNameTaken(ctx context.Context, db DBTX, projectID, name, excludeTrackID string) (bool, error) {
 	var taken bool
 	err := db.QueryRow(ctx,
@@ -380,7 +340,6 @@ func (r *Repo) InsertTrack(ctx context.Context, db DBTX, projectID, name string,
 	return r.GetTrack(ctx, db, projectID, id)
 }
 
-// UpdateTrack applies a partial patch.
 func (r *Repo) UpdateTrack(ctx context.Context, db DBTX, projectID, trackID string, name *string, leadUserID *string, clearLead bool) (*Track, error) {
 	tag, err := db.Exec(ctx,
 		`UPDATE project_tracks SET
@@ -399,10 +358,6 @@ func (r *Repo) UpdateTrack(ctx context.Context, db DBTX, projectID, trackID stri
 	return r.GetTrack(ctx, db, projectID, trackID)
 }
 
-// DeleteTrack removes a track (project_track_members cascades; work_items in
-// Phase 2+ hold the track via a non-cascading FK, so a track in use there
-// will fail with a foreign-key error surfaced as a 500 until Phase 2 adds its
-// own "track in use" check).
 func (r *Repo) DeleteTrack(ctx context.Context, db DBTX, projectID, trackID string) error {
 	tag, err := db.Exec(ctx, `DELETE FROM project_tracks WHERE id = $1 AND project_id = $2`, trackID, projectID)
 	if err != nil {
@@ -414,8 +369,6 @@ func (r *Repo) DeleteTrack(ctx context.Context, db DBTX, projectID, trackID stri
 	return nil
 }
 
-// UpsertTrackMember adds userID to a track at status (pending for self-join,
-// approved for a manager/lead add), re-approving a previously-left pick.
 func (r *Repo) UpsertTrackMember(ctx context.Context, db DBTX, trackID, projectID, userID, status string, approvedBy *string) error {
 	if _, err := db.Exec(ctx,
 		`INSERT INTO project_track_members (track_id, project_id, user_id, status, approved_by)
@@ -428,7 +381,6 @@ func (r *Repo) UpsertTrackMember(ctx context.Context, db DBTX, trackID, projectI
 	return nil
 }
 
-// ApproveTrackMember flips a pending pick to approved.
 func (r *Repo) ApproveTrackMember(ctx context.Context, db DBTX, trackID, userID, approvedBy string) error {
 	tag, err := db.Exec(ctx,
 		`UPDATE project_track_members SET status = 'approved', approved_by = $3 WHERE track_id = $1 AND user_id = $2`,
@@ -454,8 +406,6 @@ func (r *Repo) DeleteTrackMember(ctx context.Context, db DBTX, trackID, userID s
 	return nil
 }
 
-// DeleteTrackMembersOfUser removes every track membership a leaving/removed
-// user holds in a project, in the caller's transaction.
 func (r *Repo) DeleteTrackMembersOfUser(ctx context.Context, tx pgx.Tx, projectID, userID string) error {
 	if _, err := tx.Exec(ctx,
 		`DELETE FROM project_track_members WHERE project_id = $1 AND user_id = $2`,
@@ -466,10 +416,6 @@ func (r *Repo) DeleteTrackMembersOfUser(ctx context.Context, tx pgx.Tx, projectI
 	return nil
 }
 
-// ClearTrackLeadIfUser nulls lead_user_id on every track userID currently
-// leads (RemoveMember's cascade, contract-phase4.md 4c: "track becomes
-// leaderless — new assignments blocked until a lead is set") and returns
-// which track ids were cleared, in the caller's transaction.
 func (r *Repo) ClearTrackLeadIfUser(ctx context.Context, tx pgx.Tx, projectID, userID string) ([]string, error) {
 	rows, err := tx.Query(ctx,
 		`UPDATE project_tracks SET lead_user_id = NULL, updated_at = now()
@@ -490,21 +436,12 @@ func (r *Repo) ClearTrackLeadIfUser(ctx context.Context, tx pgx.Tx, projectID, u
 	return out, rows.Err()
 }
 
-// ListApprovedTrackMemberIDs returns the approved members of one track — the
-// dashboard's own track-lead visibility scope (D15: "track lead: project
-// totals + own track rows/people").
-// AssigneeCandidate is one SuggestAssignees candidate — an active member's
-// name, self-reported skills (from user_profiles.skills), and current
-// owned-in-progress WIP.
 type AssigneeCandidate struct {
 	Person PersonRef
 	Skills []string
 	WIP    int
 }
 
-// ListAssigneeCandidates returns every active member of projectID with their
-// profile skills and live WIP — SuggestAssignees' own candidate pool
-// (contract-phase5.md 5c; D20 — the caller never caches this).
 func (r *Repo) ListAssigneeCandidates(ctx context.Context, db DBTX, projectID string) ([]AssigneeCandidate, error) {
 	rows, err := db.Query(ctx,
 		`SELECT pm.user_id, u.name, COALESCE(up.skills, '[]'::jsonb),
@@ -563,7 +500,6 @@ func (r *Repo) ListApprovedTrackMemberIDs(ctx context.Context, db DBTX, trackID 
 	return out, rows.Err()
 }
 
-// IsTrackLead reports whether userID leads trackID.
 func (r *Repo) IsTrackLead(ctx context.Context, db DBTX, projectID, trackID, userID string) (bool, error) {
 	var lead bool
 	err := db.QueryRow(ctx,
@@ -576,8 +512,6 @@ func (r *Repo) IsTrackLead(ctx context.Context, db DBTX, projectID, trackID, use
 	return lead, nil
 }
 
-// IsAnyTrackLead reports whether userID leads any track in the project —
-// GetProject's LedTrackIDs, and IsTrackLeadOfProject-style checks.
 func (r *Repo) ListLedTrackIDs(ctx context.Context, db DBTX, projectID, userID string) ([]string, error) {
 	rows, err := db.Query(ctx, `SELECT id FROM project_tracks WHERE project_id = $1 AND lead_user_id = $2`, projectID, userID)
 	if err != nil {
@@ -595,7 +529,6 @@ func (r *Repo) ListLedTrackIDs(ctx context.Context, db DBTX, projectID, userID s
 	return out, rows.Err()
 }
 
-// ListMyTrackIDs returns the tracks userID is an approved member of.
 func (r *Repo) ListMyTrackIDs(ctx context.Context, db DBTX, projectID, userID string) ([]string, error) {
 	rows, err := db.Query(ctx,
 		`SELECT track_id FROM project_track_members WHERE project_id = $1 AND user_id = $2 AND status = 'approved'`,

@@ -15,9 +15,6 @@ export interface EditKey {
   mod: boolean;
 }
 
-// Code-editor shortcuts for the textarea: Tab / Shift+Tab (indent / outdent the selected lines),
-// Enter (keep indentation, deepen after an opener), Ctrl/Cmd+/ (toggle line comments).
-// Returns the new state, or null when the key is not an editor shortcut.
 export function applyEditKey(k: EditKey, s: EditState, language: LanguageId): EditState | null {
   const indent = INDENT[language];
   const lineStart = s.value.lastIndexOf("\n", s.start - 1) + 1;

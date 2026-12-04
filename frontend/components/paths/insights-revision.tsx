@@ -9,7 +9,6 @@ const BUCKETS: { key: RevisionBucket; label: string; fill: string }[] = [
   { key: "skipped", label: "No revision needed", fill: "bg-muted-foreground/30" },
 ];
 
-/** Where the solved problems stand in the revision schedule: one segmented bar, then the counts. */
 export function InsightRevision({ buckets }: { buckets: Insights["buckets"] }) {
   const shown = BUCKETS.filter((b) => buckets[b.key] > 0);
   const total = shown.reduce((sum, b) => sum + buckets[b.key], 0);

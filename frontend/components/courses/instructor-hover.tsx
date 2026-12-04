@@ -11,8 +11,6 @@ interface InstructorHoverProps {
   instructor?: InstructorPreview;
 }
 
-// Author name on a course card with a hover/focus preview. Sits above the
-// card's full-area link overlay (relative z-raised) so hovering reaches it.
 export function InstructorHover({ name, instructor }: InstructorHoverProps) {
   const label = <span className="truncate">By {name}</span>;
   if (!instructor) return label;

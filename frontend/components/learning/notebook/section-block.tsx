@@ -31,7 +31,6 @@ interface SectionBlockProps {
 
 const kindLabel = (kind: string) => SECTION_KINDS.find((k) => k.value === kind)?.label ?? kind;
 
-/** One block of the concept page: read as text, or edited in place. */
 export function SectionBlock({ section, view, first, last, onField, onMove, onDelete }: SectionBlockProps) {
   if (view === "read") {
     return (
@@ -44,7 +43,6 @@ export function SectionBlock({ section, view, first, last, onField, onMove, onDe
       </article>
     );
   }
-  // The server needs both title and text, so an emptied box is not sent.
   const text = (field: "title" | "body", value: string) => {
     if (value.trim()) onField(field, value.trim());
   };

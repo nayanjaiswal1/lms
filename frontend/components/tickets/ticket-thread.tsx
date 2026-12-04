@@ -12,9 +12,6 @@ interface TicketThreadProps {
   currentUserId?: string;
 }
 
-// Shared message-bubble list — the support ticket floating panel, the mentor
-// ticket chat page, and the mentor DM chat page all render the exact same
-// bubble shape; this is the one implementation all three use.
 export function TicketThread({ messages, currentUserId }: TicketThreadProps) {
   if (messages.length === 0) {
     return <p className="text-sm text-muted-foreground">No messages yet.</p>;

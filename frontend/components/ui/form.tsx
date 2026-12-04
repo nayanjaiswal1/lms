@@ -14,10 +14,6 @@ import {
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { cn } from "@/lib/utils";
 
-// Thin react-hook-form ↔ shadcn binding. FormField wires a field to RHF's
-// Controller and exposes id + error wiring (aria-describedby, aria-invalid)
-// to its children via context, so FormLabel/FormControl/FormMessage need no props.
-
 const Form = FormProvider;
 
 interface FormFieldContextValue<

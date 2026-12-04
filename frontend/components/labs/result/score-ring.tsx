@@ -6,7 +6,6 @@ interface ScoreRingProps {
 const RADIUS = 42
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
-/** Circular score meter; the number in the middle carries the meaning, the arc is a visual echo. */
 export function ScoreRing({ score, maxScore }: ScoreRingProps) {
   const fraction = maxScore > 0 ? Math.min(1, Math.max(0, score / maxScore)) : 0
 

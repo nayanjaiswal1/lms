@@ -8,10 +8,8 @@ import { tidyCode } from "@/lib/courses/tidy-code";
 import type { PracticeProblem } from "@/lib/courses/practice-types";
 import type { usePracticeDrafts } from "@/lib/courses/use-practice-drafts";
 
-// The editor ships a real formatter for these.
 const BUILT_IN_FORMATTER = new Set(["javascript", "typescript"]);
 
-/** The editor toolbar's code actions. Each change it makes can be undone with Ctrl+Z. */
 export function usePracticeCodeActions(drafts: ReturnType<typeof usePracticeDrafts>, problem: PracticeProblem, tabSize: number) {
   const editor = useRef<CodeEditorInstance | null>(null);
   const onReady = (instance: CodeEditorInstance) => {

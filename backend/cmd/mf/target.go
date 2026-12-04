@@ -16,7 +16,6 @@ import (
 	"github.com/mindforge/backend/internal/storage"
 )
 
-// target is the database and blob storage a DB-touching subcommand works on.
 type target struct {
 	ctx  context.Context
 	pool *pgxpool.Pool
@@ -25,10 +24,6 @@ type target struct {
 
 func (t *target) close() { t.pool.Close() }
 
-// openTarget connects to DATABASE_URL and the MINIO_* blob storage and prints
-// them before any write, so a wrong environment is caught here. write (the
-// command will upload blobs) ensures the bucket; confirmed says --yes or a
-// rehearsal was given: without it openTarget refuses, after printing the target.
 func openTarget(write, confirmed bool) (*target, error) {
 	_ = godotenv.Load()
 	cfg := config.LoadMinioOnly()
@@ -60,7 +55,6 @@ func openTarget(write, confirmed bool) (*target, error) {
 	return &target{ctx: ctx, pool: pool, svc: contentrelease.New(pool, store)}, nil
 }
 
-// describeDB names a Postgres URL's host and database, never its credentials.
 func describeDB(dbURL string) string {
 	u, err := url.Parse(dbURL)
 	if err != nil || u.Host == "" {

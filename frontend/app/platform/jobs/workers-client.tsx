@@ -23,12 +23,10 @@ export function WorkersClient({ initialData }: Props) {
   const [data, setData] = useState<WorkerHealthResponse>(initialData);
 
    
-  // justification: auto-refresh worker health every 15s for live monitoring
   useEffect(() => {
     const id = setInterval(async () => {
       const data = await apiFetch<WorkerHealthResponse>("/admin/jobs/workers");
       if (data) setData(data);
-      // null (network error or non-OK) — keep showing stale data
     }, 15_000);
     return () => clearInterval(id);
   }, []);
@@ -43,13 +41,7 @@ export function WorkersClient({ initialData }: Props) {
         </span>
       </div>
       <p className="mb-4 text-sm text-muted-foreground">Live view of all job worker instances. Updates every 15 seconds.</p>
-      {/* table-responsive belongs on the table alone (border/rounded box +
-          horizontal scroll) — it was wrapping the summary line below too,
-          so that text sat flush inside the table's own border with no
-          padding of its own instead of living outside it as a caption. */}
       <ResponsiveTable>
-        {/* Auto layout: Instance ID takes all leftover width (w-full + max-w-0 on
-            its cells lets it truncate); other columns size to their content. */}
         <table className="w-full text-sm">
           <thead>
             <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">

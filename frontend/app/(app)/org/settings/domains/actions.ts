@@ -27,7 +27,6 @@ export async function addDomainAction(formData: FormData): Promise<GatedState> {
   return toGatedState(result, "Failed to add domain.");
 }
 
-// Verification stays immediate: it only checks DNS, it does not change policy.
 export async function verifyDomainAction(
   prev: DomainActionState,
   formData: FormData,

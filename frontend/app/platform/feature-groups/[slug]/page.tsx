@@ -64,7 +64,6 @@ export default async function FeatureGroupPage({
             ))}
           </ul>
         )}
-        {/* ponytail: shows at most MEMBER_PAGE.max people; page by next_cursor if a group outgrows that. */}
         <LoadMoreButton
           defaultLimit={MEMBER_PAGE.limit}
           hasMore={Boolean(members.next_cursor)}

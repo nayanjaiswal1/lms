@@ -8,8 +8,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ProvisionGitlab is POST …/gitlab/provision (owner, StatusesPlanning,
-// gitlab_enabled — contract-phase4.md D8).
 func (h *Handler) ProvisionGitlab(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -30,7 +28,6 @@ func (h *Handler) ProvisionGitlab(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, project)
 }
 
-// GetItemGitlabLinks is GET …/items/{itemID}/gitlab (viewer).
 func (h *Handler) GetItemGitlabLinks(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

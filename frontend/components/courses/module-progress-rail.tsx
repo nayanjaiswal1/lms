@@ -2,10 +2,6 @@ interface ModuleProgressRailProps {
   children?: React.ReactNode;
 }
 
-// Right rail at xl+ (sticky, beside the article). Below xl it stacks under
-// the article at the article's width, so its actions (Launch Lab, My notes,
-// compiler) stay reachable; callers hide xl-only children (TOC, progress)
-// themselves.
 export function ModuleProgressRail({ children }: ModuleProgressRailProps) {
   if (!children) return null;
 

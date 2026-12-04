@@ -14,9 +14,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// A table is one file in the export. Every query takes the org id as $1 and
-// returns only text columns (timestamps as UTC), so a row is written as-is.
-// Credentials, session tokens and password hashes are never selected.
 type table struct {
 	file  string
 	jsonl bool
@@ -70,7 +67,6 @@ var exportTables = []table{
 		ORDER BY qv.question_id, qv.version, qv.id`},
 }
 
-// Manifest lists what an export holds.
 type Manifest struct {
 	OrgID       string         `json:"org_id"`
 	GeneratedAt time.Time      `json:"generated_at"`
@@ -81,8 +77,6 @@ type Manifest struct {
 const manifestNote = "Timestamps are UTC. CSV cells that begin with = + - @ are prefixed with an apostrophe. " +
 	"Content files are JSON Lines: one record per line. Password hashes and session secrets are never exported."
 
-// Build writes orgID's export as a zip to w, reading every table inside one
-// repeatable-read snapshot so the files agree with each other.
 func Build(ctx context.Context, db txBeginner, orgID string, w io.Writer) (Manifest, error) {
 	tx, err := db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
@@ -117,7 +111,6 @@ func Build(ctx context.Context, db txBeginner, orgID string, w io.Writer) (Manif
 	return m, nil
 }
 
-// writeTable streams one query into the zip and returns its row count.
 func writeTable(ctx context.Context, tx pgx.Tx, zw *zip.Writer, t table, orgID string) (int, error) {
 	rows, err := tx.Query(ctx, t.query, orgID)
 	if err != nil {
@@ -182,7 +175,6 @@ func writeTable(ctx context.Context, tx pgx.Tx, zw *zip.Writer, t table, orgID s
 	return n, nil
 }
 
-// txBeginner is the part of *pgxpool.Pool the builder needs.
 type txBeginner interface {
 	BeginTx(ctx context.Context, opts pgx.TxOptions) (pgx.Tx, error)
 }

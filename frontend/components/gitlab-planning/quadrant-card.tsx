@@ -16,7 +16,6 @@ export function QuadrantCard({ quadrant, selectedTaskId }: QuadrantCardProps) {
       className={cn(
         "flex flex-col justify-between card-base bg-linear-to-b from-(--t-50)/40 to-(--t-50)/40 p-3 shadow-card sm:p-4 sm:shadow-card",
         top ? "sm:min-h-52" : "sm:min-h-44",
-        // Mobile puts "Do it Now" first, like the Stitch touch layout.
         quadrant.key === "do_now" && "max-sm:order-first",
       )}
       data-tone={quadrant.tone}

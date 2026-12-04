@@ -15,9 +15,6 @@ const (
 	maxVerifyStderr = 2000
 )
 
-// labPiston is a minimal Piston API client for code-lab task verification.
-// It submits the combined student code + verification harness as a single file
-// and treats exit 0 as passed, non-zero as failed.
 type labPiston struct {
 	baseURL string
 	client  *http.Client
@@ -62,8 +59,6 @@ type pistonLabResponse struct {
 	Run pistonLabRun `json:"run"`
 }
 
-// Execute runs the combined student code + verification harness against Piston.
-// Returns passed=true when Piston exits 0.
 func (p *labPiston) Execute(ctx context.Context, language, combined string) (passed bool, stdout, stderr string, err error) {
 	if !p.available() {
 		return false, "", "", ErrExecutorUnavailable

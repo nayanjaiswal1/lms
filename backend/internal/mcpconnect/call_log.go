@@ -11,9 +11,8 @@ import (
 )
 
 const (
-	// repeatWindow is how long an identical user+tool+args call counts as a repeat.
 	repeatWindow = 10 * time.Minute
-	// argsHashLen is the hex length kept of the sha256: enough to compare calls, too short to brute-force content.
+
 	argsHashLen = 12
 
 	callCodeOK         = "ok"
@@ -24,9 +23,6 @@ const (
 	callCodeToolError  = "tool_error"
 )
 
-// argsHash is a short sha256 of the arguments in canonical form. json.Marshal
-// writes map keys sorted at every depth, so equal arguments hash equally
-// regardless of the client's key order. Only the hash is ever logged.
 func argsHash(args map[string]any) string {
 	b, err := json.Marshal(args)
 	if err != nil {
@@ -36,7 +32,6 @@ func argsHash(args map[string]any) string {
 	return hex.EncodeToString(sum[:])[:argsHashLen]
 }
 
-// callCode maps a tool error to a stable, content-free code for log queries.
 func callCode(err error) string {
 	switch {
 	case err == nil:
@@ -53,10 +48,6 @@ func callCode(err error) string {
 	return callCodeToolError
 }
 
-// isRepeat reports whether this user already made the identical call within
-// repeatWindow. Uses the shared Redis-backed limiter (one slot per window), so
-// it holds across replicas; a nil limiter reports false.
-// ponytail: a repeat is not recorded, so the window anchors on the first call, not the latest.
 func (rt *Router) isRepeat(ctx context.Context, userID, tool, hash string) bool {
 	if rt.limiter == nil {
 		return false
@@ -65,7 +56,6 @@ func (rt *Router) isRepeat(ctx context.Context, userID, tool, hash string) bool 
 	return !allowed
 }
 
-// logCall emits the one structured line per tools/call: no arguments, no results, no tokens.
 func (rt *Router) logCall(ctx context.Context, id mcpIdentity, tool, hash string, start time.Time, err error) {
 	level, status := slog.LevelInfo, "ok"
 	if err != nil {

@@ -10,14 +10,12 @@ export interface PracticeHistory {
   error: string | null;
 }
 
-/** Submission history, fetched when the learner opens it (never on page load). */
 export function usePracticeHistory() {
   const [history, setHistory] = useState<PracticeHistory>({ problemId: "", items: null, error: null });
   const latest = useRef("");
 
   const load = async (problemId: string) => {
     latest.current = problemId;
-    // keep the list on screen while the same problem refreshes
     setHistory((prev) => (prev.problemId === problemId ? { ...prev, error: null } : { problemId, items: null, error: null }));
     const res = await listPracticeSubmissionsAction(problemId).catch(() => null);
     if (latest.current !== problemId) return;

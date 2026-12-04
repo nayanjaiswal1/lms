@@ -1,12 +1,8 @@
 package labs
 
-// Wire contract between AgentClient (API server) and the lab agent
-// (internal/labagent). Deliberately carries no Docker flags: the agent derives
-// every security-relevant option itself, so a compromised API server can only
-// ask for "start allowed image X".
 const (
 	AgentPathContainers = "/v1/containers"
-	// A single container is addressed as AgentPathContainers + "/{id}" + suffix.
+
 	AgentSuffixExec        = "/exec"
 	AgentSuffixExecCapture = "/exec-capture"
 	AgentSuffixRunning     = "/running"
@@ -15,20 +11,17 @@ const (
 	AgentSuffixStats       = "/stats"
 )
 
-// Container start kinds; they select the name prefix on the agent.
 const (
 	AgentKindLab        = "lab"
 	AgentKindWarm       = "warm"
 	AgentKindValidation = "validation"
 )
 
-// Exec modes.
 const (
 	AgentExecUser  = "user"
 	AgentExecSetup = "setup"
 )
 
-// Bounds the agent enforces on every request.
 const (
 	AgentMaxExecTimeoutSec = 600
 	AgentMaxCaptureBytes   = 64 * 1024 * 1024
@@ -59,7 +52,6 @@ type AgentExecCaptureRequest struct {
 	MaxBytes int    `json:"max_bytes"`
 }
 
-// AgentExecResponse carries raw bytes so binary output (tar bundles) survives JSON.
 type AgentExecResponse struct {
 	Stdout   []byte `json:"stdout"`
 	Stderr   []byte `json:"stderr"`

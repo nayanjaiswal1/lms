@@ -12,7 +12,6 @@ import type { JournalEntry } from "@/lib/server/entries";
 
 interface JournalTopicsTreeProps {
   entries: JournalEntry[];
-  /** Closes the mobile drawer after an entry is selected. */
   onNavigate?: () => void;
 }
 
@@ -36,10 +35,6 @@ function groupByCategory(entries: JournalEntry[]): CategoryGroup[] {
   return order.map((category) => ({ category, entries: byCategory.get(category) ?? [] }));
 }
 
-// The Journal's course-page-style tree: category = section, entry = module.
-// Mirrors components/courses/course-sidebar.tsx's shape (collapsible
-// sections, search, row-per-item) — no completion/progress here, since a
-// journal entry has no "done" state to track.
 export function JournalTopicsTree({ entries, onNavigate }: JournalTopicsTreeProps) {
   const [selected, setSelected] = useQueryState("entry", { defaultValue: "", shallow: false });
   const [query, setQuery] = useState("");

@@ -37,7 +37,7 @@ func TestOriginAllowed(t *testing.T) {
 
 func TestConnLimiter(t *testing.T) {
 	rdb := redistest.New(t)
-	// Two limiters model two replicas sharing one cap.
+
 	a, b := newConnLimiter(rdb), newConnLimiter(rdb)
 	user := fmt.Sprintf("test-%d", time.Now().UnixNano())
 	ctx := context.Background()

@@ -26,10 +26,6 @@ interface HabitCustomizeDialogProps {
   onSave: (icon: string, tags: string[]) => Promise<boolean>;
 }
 
-// Icon + tags editor — the only place either attribute is changed, reached
-// from the grid row's Actions menu. Color keeps its own always-visible
-// picker (Wheel view); these two are edited less often so a dialog fits
-// better than another persistent on-row control.
 export function HabitCustomizeDialog({ habit, open, onOpenChange, onSave }: HabitCustomizeDialogProps) {
   const form = useForm<FormData>({
     resolver: zodResolver(Schema),

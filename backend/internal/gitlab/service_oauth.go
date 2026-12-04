@@ -14,12 +14,6 @@ import (
 
 const oauthStateTTL = 10 * time.Minute
 
-// CreateInstallationPAT validates a Personal Access Token and adds it to the
-// org's installation pool as a new named entry — completes synchronously, no
-// redirect round trip. oauthClientID/oauthClientSecret are optional even
-// under a PAT install: setting them lets members personally connect via
-// OAuth even though this installation itself authenticated with a plain
-// token.
 func (s *Service) CreateInstallationPAT(ctx context.Context, orgID, createdBy, name, baseURL, pat, oauthClientID, oauthClientSecret string) (*GitlabInstallation, error) {
 	user, tier, accessTokenEnc, clientIDPtr, secretEnc, err := s.verifyAndEncryptPAT(ctx, baseURL, pat, oauthClientID, oauthClientSecret)
 	if err != nil {
@@ -28,8 +22,6 @@ func (s *Service) CreateInstallationPAT(ctx context.Context, orgID, createdBy, n
 	return s.repo.CreateInstallationPAT(ctx, orgID, name, baseURL, tier, user.ID, user.Username, accessTokenEnc, clientIDPtr, secretEnc, createdBy)
 }
 
-// UpdateInstallationPAT re-verifies a Personal Access Token and replaces an
-// existing pool entry's credentials in-place.
 func (s *Service) UpdateInstallationPAT(ctx context.Context, orgID, id, baseURL, pat, oauthClientID, oauthClientSecret string) (*GitlabInstallation, error) {
 	user, tier, accessTokenEnc, clientIDPtr, secretEnc, err := s.verifyAndEncryptPAT(ctx, baseURL, pat, oauthClientID, oauthClientSecret)
 	if err != nil {
@@ -47,8 +39,6 @@ func (s *Service) verifyAndEncryptPAT(ctx context.Context, baseURL, pat, oauthCl
 	var tierErr error
 	tier, tierErr = client.DetectTier(ctx)
 	if tierErr != nil {
-		// Tier detection failing is not fatal to installing — default to free
-		// and let a later re-verify refine it.
 		tier = TierFree
 	}
 
@@ -69,25 +59,10 @@ func (s *Service) verifyAndEncryptPAT(ctx context.Context, baseURL, pat, oauthCl
 	return user, tier, accessTokenEnc, clientIDPtr, secretEnc, nil
 }
 
-// StartInstallOAuth begins the installation-purpose OAuth+PKCE flow: an org
-// admin registers a GitLab OAuth Application themselves (client_id, and a
-// secret if it's a confidential app) and this call stores that plus a fresh
-// PKCE pair in gitlab_oauth_states, returning the URL to redirect the
-// admin's browser to. GET /api/gitlab/callback (purpose=installation)
-// completes it. installationID nil creates a new pool entry named name;
-// non-nil reconnects that existing entry (name is ignored — reconnecting
-// never renames).
 func (s *Service) StartInstallOAuth(ctx context.Context, orgID, userID string, installationID *string, name, baseURL, oauthClientID, oauthClientSecret string) (authorizeURL string, err error) {
 	return s.startOAuthFlow(ctx, orgID, userID, OAuthPurposeInstallation, &name, installationID, baseURL, oauthClientID, oauthClientSecret, InstallationOAuthScopes)
 }
 
-// StartConnect begins a member's personal OAuth+PKCE connection flow,
-// reusing the OAuth Application already registered on the org's default
-// installation — see Service.userClientFor's own doc comment for why
-// personal connections don't carry their own installation selection.
-// Returns ErrNoOAuthApp if that installation has none configured, or
-// ErrNotFound if there's no default installation at all yet — either way
-// the caller surfaces "ask your admin to connect GitLab first."
 func (s *Service) StartConnect(ctx context.Context, orgID, userID string) (authorizeURL string, err error) {
 	inst, err := s.repo.GetDefaultInstallation(ctx, orgID)
 	if err != nil {
@@ -144,11 +119,6 @@ func (s *Service) startOAuthFlow(ctx context.Context, orgID, userID, purpose str
 	return AuthorizeURL(baseURL, oauthClientID, s.callbackURL(), state, challenge, scopes), nil
 }
 
-// CompleteCallback finishes whichever flow `state` belongs to: exchanges the
-// authorization code for tokens against the flow's own stored base_url and
-// OAuth Application credentials, verifies the resulting identity, and
-// persists the installation or connection row accordingly. Returns the
-// purpose so the HTTP handler knows which frontend page to redirect back to.
 func (s *Service) CompleteCallback(ctx context.Context, sessionUserID, state, code string) (purpose string, err error) {
 	st, err := s.repo.GetOAuthState(ctx, state)
 	if err != nil {
@@ -252,12 +222,6 @@ func randomState() (string, error) {
 	return hex.EncodeToString(buf), nil
 }
 
-// RefreshExpiringTokens refreshes OAuth-kind installation and connection
-// tokens expiring within `window` — called by the gitlab.token_refresh cron
-// job. A refresh failure (e.g. invalid_grant because the token was revoked
-// on GitLab's side) flags the row status='expired' rather than retrying
-// forever; the org admin / member sees "reconnect" the next time they load
-// the settings page's status view.
 func (s *Service) RefreshExpiringTokens(ctx context.Context, window time.Duration) error {
 	before := time.Now().Add(window)
 	httpClient := netguard.NewHTTPClient(15 * time.Second)

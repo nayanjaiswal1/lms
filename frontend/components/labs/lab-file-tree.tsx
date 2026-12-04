@@ -38,20 +38,11 @@ interface LabFileTreeProps {
   onDelete: (path: string) => void;
 }
 
-// Inline create/rename input state, consolidated into one object so this
-// component stays within the 2-useState-per-component budget. `parent` is
-// the folder the entry lives (or will be created) in, empty string for root.
 type Draft =
   | { mode: "new-file" | "new-folder"; parent: string; value: string }
   | { mode: "rename"; path: string; parent: string; value: string }
   | null;
 
-// All remaining explorer UI state in one object (second of the two allowed
-// useStates). VS Code semantics: `focusedPath` is the row keyboard focus /
-// selection rests on, `focusedDir` is where the header New File/Folder
-// buttons target (last clicked folder or the parent of the last opened
-// file), `dropDir` is the folder currently highlighted as a drop target,
-// and `confirmDelete` drives the single root-level delete dialog.
 interface TreeUI {
   expanded: Set<string>;
   focusedDir: string;
@@ -65,8 +56,6 @@ function parentOf(path: string): string {
   return lastSlash === -1 ? "" : path.slice(0, lastSlash);
 }
 
-// The visible rows in render order — what ArrowUp/ArrowDown walk over,
-// exactly like VS Code's list-backed tree.
 function flattenVisible(
   nodes: FileTreeNode[],
   expanded: Set<string>,
@@ -81,10 +70,6 @@ function flattenVisible(
   return out;
 }
 
-// Autofocus the draft input and, for renames, pre-select the basename
-// (everything before the last dot) so typing replaces the name but keeps
-// the extension — VS Code's rename behavior. Guarded by a data attribute
-// because ref callbacks re-run on every render.
 function focusDraftInput(el: HTMLInputElement | null) {
   if (!el || el.dataset.autofocused) return;
   el.dataset.autofocused = "1";
@@ -159,8 +144,6 @@ export function LabFileTree({
     else if (draft.mode === "rename") {
       const from = draft.path;
       onRename(from, fullPath);
-      // Keep expansion/focus pointing at the renamed folder (and anything
-      // under it) so the tree doesn't collapse after a rename.
       setUi((prev) => {
         const remap = (p: string) =>
           p === from ? fullPath : p.startsWith(`${from}/`) ? fullPath + p.slice(from.length) : p;
@@ -175,9 +158,6 @@ export function LabFileTree({
     setDraft(null);
   }
 
-  // Moves a dragged file/folder into targetDir by reusing the rename/move
-  // endpoint — the backend's `mv` already relocates directories with all
-  // their contents in one call.
   function handleDrop(e: React.DragEvent, targetDir: string) {
     e.preventDefault();
     setUi((prev) => (prev.dropDir === null ? prev : { ...prev, dropDir: null }));
@@ -193,9 +173,6 @@ export function LabFileTree({
     setUi((prev) => (prev.dropDir === dir ? prev : { ...prev, dropDir: dir }));
   }
 
-  // Single keydown handler on the tree container (VS Code's list keyboard
-  // model): arrows move a focus cursor over the visible rows, Left/Right
-  // collapse/expand, Enter/Space activates, F2 renames, Delete deletes.
   function onTreeKeyDown(e: React.KeyboardEvent) {
     if (draft || isBusy) return;
     const rows = flattenVisible(tree, ui.expanded);
@@ -271,9 +248,6 @@ export function LabFileTree({
     }
   }
 
-  // Vertical indent guides, one per ancestor level, matching VS Code's
-  // tree guides. 14px per level (10px guide column + 4px flex gap), so no
-  // unbounded inline padding style is needed anymore.
   function renderGuides(depth: number) {
     return Array.from({ length: depth }, (_, i) => (
       <span aria-hidden className="w-2.5 shrink-0 self-stretch border-l border-border/60" key={i} />
@@ -283,7 +257,6 @@ export function LabFileTree({
   function renderDraftRow(depth: number) {
     if (!draft) return null;
     const isFolder = draft.mode === "new-folder";
-    // Live icon preview: the icon tracks the typed extension, like VS Code.
     const Icon = getFileIcon(draft.value || "file", isFolder ? "dir" : "file");
     return (
       <div className="flex items-center gap-1 py-0.5 pl-2 pr-2">
@@ -296,8 +269,6 @@ export function LabFileTree({
           ref={focusDraftInput}
           value={draft.value}
           onBlur={(e) => {
-            // Escape/Enter mark the input done before this fires; without
-            // the guard a commit would run twice (or after a cancel).
             if (e.currentTarget.dataset.done !== "1") submitDraft();
           }}
           onChange={(e) => setDraft((prev) => (prev ? { ...prev, value: e.target.value } : prev))}
@@ -320,8 +291,6 @@ export function LabFileTree({
     const isDir = node.type === "dir";
     const isOpenDir = isDir && ui.expanded.has(node.path);
     const Icon = getFileIcon(node.name, node.type, isOpenDir);
-    // Dropping onto a file targets its parent folder (VS Code behavior)
-    // instead of falling through to the root drop zone.
     const dropTargetDir = isDir ? node.path : parentOf(node.path);
     const isSelected = !isDir && selectedPath === node.path;
     const isFocused = ui.focusedPath === node.path;
@@ -339,8 +308,6 @@ export function LabFileTree({
         aria-expanded={isDir ? isOpenDir : undefined}
         aria-selected={isFocused || isSelected}
         className={cn(
-          // Compact flat rows like VS Code's explorer; desktop-only surface,
-          // so no 44px touch-target enforcement.
           "group flex items-center gap-1 py-0.5 pl-2 pr-2 text-sm cursor-pointer select-none",
           isSelected ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted/70",
           isFocused && !isSelected && "bg-muted",
@@ -365,14 +332,11 @@ export function LabFileTree({
           e.dataTransfer.effectAllowed = "move";
         }}
         onDrop={(e) => {
-          // Stop the drop from also bubbling to the tree's root drop zone —
-          // otherwise a single drop fires a second, now-stale move attempt.
           e.stopPropagation();
           handleDrop(e, dropTargetDir);
         }}
       >
         {renderGuides(depth)}
-        {/* Chevron slot: rotating chevron for folders, spacer for files so names align like VS Code. */}
         {isDir ? (
           <ChevronRight
             aria-hidden
@@ -478,7 +442,6 @@ export function LabFileTree({
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => handleDrop(e, "")}
       >
-        {/* Clicking empty space below the rows re-targets New File/Folder at the root, like VS Code. */}
         <div
           className={cn(
             "flex h-full flex-col p-1 outline-none",
@@ -490,8 +453,6 @@ export function LabFileTree({
             if (e.target === e.currentTarget) setUi((prev) => ({ ...prev, focusedDir: "" }));
           }}
           onDragEnter={(e) => {
-            // Row drag-enters stop propagation, so reaching here means the
-            // drag is over empty space — target the root.
             if (e.target === e.currentTarget) setDropDir("");
           }}
           onDragLeave={(e) => {
@@ -511,8 +472,6 @@ export function LabFileTree({
         </div>
       </ScrollArea>
 
-      {/* One shared confirm dialog (driven by ui.confirmDelete) instead of a
-          dialog per row, so the Delete key and the context menu share it. */}
       <AlertDialog
         open={ui.confirmDelete !== null}
         onOpenChange={(open) => {

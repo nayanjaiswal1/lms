@@ -17,17 +17,14 @@ export interface PracticeRun {
   result: RunResult | null;
   verdict: PracticeVerdict | null;
   error: string | null;
-  /** The result of an earlier run of exactly this code, shown without running it again. */
   cached: boolean;
 }
 
 const IDLE: PracticeRun = { problemId: "", kind: "run", tab: "testcase", running: false, result: null, verdict: null, error: null, cached: false };
 const FAILED = "Could not run your code. Try again.";
-// Longer than the code engine's own 30s limit, so it only fires when a reply is lost on the way back.
 const REPLY_DEADLINE_MS = 45_000;
 const NO_REPLY = "No reply after 45 seconds. Check Submissions before submitting again, and reload the page if this keeps happening.";
 
-/** The action's reply, or an error result once the deadline passes, so Run and Submit never stay disabled. */
 function withDeadline<T>(reply: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<ActionResult<T>>((resolve) => {
@@ -36,14 +33,12 @@ function withDeadline<T>(reply: Promise<ActionResult<T>>): Promise<ActionResult<
   return Promise.race([reply, deadline]).finally(() => clearTimeout(timer));
 }
 
-/** Run (sample cases) and Submit (every case) state, plus the problems solved this visit. */
 export function usePracticeRun(onSubmitted: (problemId: string) => void) {
   const router = useRouter();
   const cacheRef = useRef<RunCache | null>(null);
   const [run, setRun] = useState<PracticeRun>(IDLE);
   const [solved, setSolved] = useState<ReadonlySet<string>>(new Set());
 
-  /** The console state of one problem; another problem's result never shows under it. */
   const runFor = (problemId: string): PracticeRun => (run.problemId === problemId ? run : { ...IDLE, problemId });
 
   const setTab = (problemId: string, tab: PracticeRun["tab"]) => setRun({ ...runFor(problemId), tab });

@@ -9,26 +9,12 @@ import type { LabPort } from "@/lib/labs"
 
 interface LabPreviewPaneProps {
   sessionId: string
-  /** Container port the app listens on — shown as context in the toolbar. */
   previewPort: number
-  /**
-   * Detected listening ports (sandbox workspaces). When present, the toolbar
-   * renders a port picker and previewPort is treated as the active selection
-   * routed explicitly through labproxy's /preview/{token}/{port}/ path.
-   */
   ports?: LabPort[]
   onSelectPort?: (port: number) => void
 }
 
-/**
- * CodeSandbox-style live preview of the application running inside the lab
- * container, served through labproxy's authenticated /preview proxy. The
- * app's own dev server hot-reloads on file save; the Refresh button re-mints
- * the short-lived token and reloads the frame.
- */
 export function LabPreviewPane({ sessionId, previewPort, ports, onSelectPort }: LabPreviewPaneProps) {
-  // Explicit port routing only for sandbox (picker) mode — single-port labs
-  // keep the original /preview/{token}/ URL resolved from the lab definition.
   const { previewUrl, refresh, hasError } = useLabPreview(
     sessionId,
     ports ? previewPort : undefined,
@@ -89,7 +75,6 @@ export function LabPreviewPane({ sessionId, previewPort, ports, onSelectPort }: 
               size="sm"
               variant="ghost"
             >
-              {/* External labproxy origin — next/link is for internal routes. */}
               <a href={previewUrl} rel="noreferrer" target="_blank">
                 <ExternalLink aria-hidden className="h-3.5 w-3.5" />
               </a>

@@ -16,24 +16,10 @@ import (
 	"github.com/mindforge/backend/internal/storage"
 )
 
-// infraChecks are grader checks that mean "the app never got far enough to be
-// graded"; an expected failure must come from a real probe/test, not from these.
 var infraChecks = map[string]bool{"setup": true, "application starts": true, "integrity": true}
 
-// Verification runs take a validation-pod lease (capacity.go). Runs that
-// cannot get one stay pending, the completed runs are saved in the report, and
-// the verify job defers itself (deferBuild) to finish them later.
-
-// errRunBusy means a run could not get a sandbox: this replica's clean-room
-// slots are full (labs.ErrGradeBusy) or the cluster had no room for the Pod
-// (labs.ErrUnschedulable). The run is deferred like a full semaphore.
 var errRunBusy = errors.New("labbuild: clean-room capacity busy")
 
-// RunVerify is the lab.recipe_verify job body: run the kind's verification
-// matrix for every variant through the clean-room grader, fill the ticket's
-// captured placeholders from the broken run, and mark the build verified or
-// failed. A grading infrastructure error is returned (the job retries); a
-// failed expectation is a normal, reported outcome.
 func (s *Service) RunVerify(ctx context.Context, buildID string) error {
 	b, err := s.repo.GetBuild(ctx, buildID)
 	if errors.Is(err, ErrBuildNotFound) {
@@ -83,8 +69,6 @@ func (s *Service) RunVerify(ctx context.Context, buildID string) error {
 		return fmt.Errorf("labbuild.Service.RunVerify: %w", infraErr)
 	}
 	if deferred {
-		// Some runs could not get a slot: come back later (same job row) with
-		// the finished runs kept, or give up once the build deadline passed.
 		return s.deferBuild(ctx, b, rep, errNoCapacity)
 	}
 
@@ -98,10 +82,9 @@ func (s *Service) RunVerify(ctx context.Context, buildID string) error {
 	return nil
 }
 
-// variantBundles are a variant's downloaded artifacts.
 type variantBundles struct {
 	view     *labkinds.VariantView
-	overlays map[string][]byte // "fix-1.tgz", "cheat-0-0.tgz"
+	overlays map[string][]byte
 }
 
 func (s *Service) downloadVerified(ctx context.Context, key, wantSHA string) ([]byte, error) {
@@ -144,7 +127,6 @@ func (s *Service) loadVariantBundles(ctx context.Context, v VariantRow) (*varian
 	}, nil
 }
 
-// overlaysFromVerifyTar unpacks a verify.tar.gz into overlay file -> tar.
 func overlaysFromVerifyTar(raw []byte) (map[string][]byte, error) {
 	files, err := readTar(raw)
 	if err != nil {
@@ -157,12 +139,10 @@ func overlaysFromVerifyTar(raw []byte) (map[string][]byte, error) {
 	return overlays, nil
 }
 
-// overlayFile maps a labkinds overlay selector to its file in the verify bundle.
 func overlayFile(sel string) string {
 	return strings.ReplaceAll(sel, ":", "-") + ".tgz"
 }
 
-// verifyVariant runs the kind's matrix for one variant.
 func (s *Service) verifyVariant(ctx context.Context, b *Build, kind labkinds.Kind, v VariantRow, prior *VariantReport) (*VariantReport, error) {
 	bundles, err := s.loadVariantBundles(ctx, v)
 	if err != nil {
@@ -177,7 +157,6 @@ func (s *Service) verifyVariant(ctx context.Context, b *Build, kind labkinds.Kin
 	captureNames := p.Captures
 	box := newCaptureBox(captureNames)
 
-	// Runs finished in an earlier attempt of this job are kept, not redone.
 	done := map[string]RunReport{}
 	if prior != nil {
 		for _, r := range prior.Runs {
@@ -273,7 +252,6 @@ func (s *Service) verifyVariant(ctx context.Context, b *Build, kind labkinds.Kin
 	return vr, nil
 }
 
-// priorVariantReports reads the per-variant results saved by an earlier attempt.
 func priorVariantReports(raw json.RawMessage) map[string]*VariantReport {
 	out := map[string]*VariantReport{}
 	var rep Report
@@ -286,8 +264,6 @@ func priorVariantReports(raw json.RawMessage) map[string]*VariantReport {
 	return out
 }
 
-// fillCaptures substitutes the captured text into the brief and the workspace's
-// TICKET.md and re-uploads the workspace bundle.
 func (s *Service) fillCaptures(ctx context.Context, b *Build, v VariantRow, bundles *variantBundles, box *captureBox) error {
 	brief, ws, err := finalizeBrief(v.BriefMD, bundles.view.WorkspaceBundle, box)
 	if err != nil {
@@ -300,9 +276,6 @@ func (s *Service) fillCaptures(ctx context.Context, b *Build, v VariantRow, bund
 	return s.repo.UpdateVariantBrief(ctx, b.ID, v.Key, key, sha, brief)
 }
 
-// finalizeBrief substitutes the captured broken-run output into a variant's
-// brief and its workspace's TICKET.md. Shared by the verify job and the offline
-// path. A placeholder that was not captured is a content error.
 func finalizeBrief(brief string, workspace []byte, box *captureBox) (string, []byte, error) {
 	box.mu.Lock()
 	got, errs := box.got, append([]string(nil), box.errs...)
@@ -318,11 +291,8 @@ func finalizeBrief(brief string, workspace []byte, box *captureBox) (string, []b
 	return filled, ws, nil
 }
 
-// gradeFunc grades modes in a clean room: labs.Service.GradeModesInCleanRoom
-// in the jobs, an uncapped labs.GradeModesInSandbox offline.
 type gradeFunc func(ctx context.Context, target labs.GradeTarget, v *labkinds.VariantView, editableTar []byte, modes []string, seed string) (map[string]*labs.GradeResult, error)
 
-// executeRun grades one matrix run (all its seeds) and evaluates its expectations.
 func executeRun(ctx context.Context, rt labs.ContainerRuntime, grade gradeFunc, buildID, orgID string, kind labkinds.Kind, bundles *variantBundles, run labkinds.VerifyRun, box *captureBox) (RunReport, error) {
 	rr := RunReport{Name: run.Name, Description: run.Description, Overlay: run.Overlay, Passed: true}
 	var overlay []byte
@@ -376,8 +346,6 @@ func executeRun(ctx context.Context, rt labs.ContainerRuntime, grade gradeFunc, 
 	return rr, nil
 }
 
-// evaluate checks a run's expectations against its results and fills
-// Expectations / Failures / Passed.
 func evaluate(rr *RunReport, kind labkinds.Kind, run labkinds.VerifyRun) {
 	modeOf := map[string]string{}
 	optional := map[string]bool{}
@@ -453,8 +421,6 @@ func evaluate(rr *RunReport, kind labkinds.Kind, run labkinds.VerifyRun) {
 
 func (r *RunReport) addExpectation(s string) { r.Expectations = append(r.Expectations, s) }
 
-// hasRealFailure reports whether a mode has at least one failed check that is
-// not an infrastructure check, optionally restricted to checks `match` accepts.
 func hasRealFailure(m ModeResult, match func(string) bool) bool {
 	for _, c := range m.Checks {
 		if !c.Passed && !infraChecks[c.Name] && (match == nil || match(c.Name)) {

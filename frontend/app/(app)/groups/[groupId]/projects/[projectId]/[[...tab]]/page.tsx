@@ -20,7 +20,6 @@ export default async function ProjectPage({ params }: PageProps) {
   const activeTab: AssignmentTab = isAssignmentTab(segments[0]) ? segments[0] : "teams";
 
   const project = await getProjectOr404(projectId);
-  // A project lives under exactly one URL: its own group, or the group-less space.
   if (project.group_id !== groupId) redirect(ROUTES.projectTab(project.group_id, project.id, activeTab));
 
   return <ProjectDetail activeTab={activeTab} project={project} />;

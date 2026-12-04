@@ -2,7 +2,6 @@ import { BUDDY_COPY } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { BuddyProgress as BuddyProgressData } from "@/lib/server/paths";
 
-/** Everything about one buddy on this path: name, totals, today, next up, recent items, the last 14 days, and notes only when they chose to share. */
 export function BuddyDetail({ progress }: { progress: BuddyProgressData }) {
   const percent = progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
   return (

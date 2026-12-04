@@ -40,7 +40,6 @@ export interface AssignmentOptions {
   paths: AssignmentOption[];
 }
 
-/** One open assignment on the learner's own dashboard. */
 export interface MyAssignment {
   assignment_id: string;
   content_type: "course" | "path";
@@ -60,17 +59,14 @@ export const STATE_LABEL: Record<AssignmentState, string> = {
   completed: "Completed",
 };
 
-/** "3 Dec 2026", or "No due date". */
 export function formatDue(due: string | null): string {
   return due ? new Date(due).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "No due date";
 }
 
-/** End of the picked calendar day in the browser's timezone, as an ISO instant; null when empty. */
 export function dueFromDateInput(day: string): string | null {
   return day ? new Date(`${day}T23:59:00`).toISOString() : null;
 }
 
-/** The yyyy-mm-dd of a stored due instant in the browser's timezone, for a date input. */
 export function dateInputFromDue(due: string | null): string {
   if (!due) return "";
   const d = new Date(due);

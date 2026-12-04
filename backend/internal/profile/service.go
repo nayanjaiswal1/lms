@@ -9,7 +9,7 @@ import (
 	"image/color"
 	"image/draw"
 	"image/jpeg"
-	_ "image/png" // register PNG decoder
+	_ "image/png"
 	"io"
 	"log/slog"
 	"net/http"
@@ -28,7 +28,7 @@ import (
 )
 
 const (
-	maxAvatarBytes   = 5 << 20 // 5 MB
+	maxAvatarBytes   = 5 << 20
 	avatarOutputSize = 256
 	avatarKeyPrefix  = "avatars"
 )
@@ -38,7 +38,6 @@ var (
 	slugMultiHyphen = regexp.MustCompile(`-{2,}`)
 )
 
-// Service implements the profile domain business logic.
 type Service struct {
 	repo      *Repo
 	storage   storage.StorageClient
@@ -47,18 +46,10 @@ type Service struct {
 	ai        ai.LLMProvider
 }
 
-// NewService constructs a Service. certsRepo backs the public profile's
-// certificate list — read-only here, same shared-repo pattern as
-// systemdesign.NewService's coursesRepo dependency. aiProvider backs resume
-// import; the router passes the quota-wrapped provider.
 func NewService(repo *Repo, store storage.StorageClient, cfg *config.Config, certsRepo *certificates.Repo, aiProvider ai.LLMProvider) *Service {
 	return &Service{repo: repo, storage: store, cfg: cfg, certsRepo: certsRepo, ai: aiProvider}
 }
 
-// ─── GetMyProfile ─────────────────────────────────────────────────────────────
-
-// GetMyProfile returns the full private profile for userID, including skills,
-// social links, stats, and a computed completion score.
 func (s *Service) GetMyProfile(ctx context.Context, userID string) (*Profile, error) {
 	prof, err := s.repo.GetProfile(ctx, userID)
 	if err != nil {
@@ -87,23 +78,12 @@ func (s *Service) GetMyProfile(ctx context.Context, userID string) (*Profile, er
 	return prof, nil
 }
 
-// ─── last page ────────────────────────────────────────────────────────────────
-
-// ErrInvalidLastPage is returned for a path that is not a same-origin app path.
 var ErrInvalidLastPage = errors.New("profile: last page must be a relative path of at most 512 characters")
 
-// validLastPage accepts only a same-site absolute path — no scheme-relative
-// "//host", no backslashes or line breaks, at most 512 bytes. Mirrors the
-// user_profiles_last_page_check DB constraint.
 func validLastPage(path string) bool {
 	return strings.HasPrefix(path, "/") && !strings.HasPrefix(path, "//") && len(path) <= 512 && !strings.ContainsAny(path, "\\\r\n")
 }
 
-// ─── UpdateProfile ────────────────────────────────────────────────────────────
-
-// UpdateProfile validates input, writes the profile (and optionally social
-// links) inside a transaction when social link fields are present, then returns
-// the refreshed profile.
 func (s *Service) UpdateProfile(ctx context.Context, userID string, input UpdateProfileInput) (*Profile, error) {
 	if err := validateProfileInput(input); err != nil {
 		return nil, err
@@ -123,7 +103,6 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, input Update
 
 	hasSocialLinks := input.LinkedIn != nil || input.GitHub != nil || input.Portfolio != nil
 
-	// When display_name is being set, derive and persist the slug first.
 	var slug string
 	if input.DisplayName != nil && *input.DisplayName != "" {
 		var err error
@@ -134,7 +113,6 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, input Update
 	}
 
 	if hasSocialLinks {
-		// Write profile + social links atomically inside a transaction.
 		if err := s.repo.txUpdateWithLinks(ctx, userID, input, slug); err != nil {
 			return nil, err
 		}
@@ -152,16 +130,11 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, input Update
 	return s.GetMyProfile(ctx, userID)
 }
 
-// ─── UploadAvatar ─────────────────────────────────────────────────────────────
-
-// UploadAvatar reads, validates, resizes, and uploads an avatar image.
-// Replaces any existing avatar in storage. Returns the new public URL.
 func (s *Service) UploadAvatar(ctx context.Context, userID string, r io.Reader, size int64) (string, error) {
 	if size > maxAvatarBytes {
 		return "", fmt.Errorf("profile: avatar must be under 5 MB")
 	}
 
-	// Read into memory (bounded by maxAvatarBytes + 1 to catch oversized uploads).
 	limited := io.LimitReader(r, maxAvatarBytes+1)
 	data, err := io.ReadAll(limited)
 	if err != nil {
@@ -171,17 +144,13 @@ func (s *Service) UploadAvatar(ctx context.Context, userID string, r io.Reader, 
 		return "", fmt.Errorf("profile: avatar must be under 5 MB")
 	}
 
-	// Detect MIME type from the first 512 bytes.
 	detected := http.DetectContentType(data[:min(512, len(data))])
 	if detected != "image/jpeg" && detected != "image/png" && detected != "image/webp" {
 		return "", fmt.Errorf("profile: only JPEG, PNG, and WebP avatars are supported")
 	}
 
-	// Generate a unique key.
 	rndHex := authtoken.RandomHex(16)
 
-	// WebP images cannot be decoded by the standard library — upload the validated
-	// bytes as-is without resizing. JPEG and PNG are normalised to a square JPEG.
 	var uploadData []byte
 	var uploadMime string
 	var ext string
@@ -190,18 +159,14 @@ func (s *Service) UploadAvatar(ctx context.Context, userID string, r io.Reader, 
 		uploadMime = "image/webp"
 		ext = ".webp"
 	} else {
-		// Decode the image.
 		img, _, err := image.Decode(bytes.NewReader(data))
 		if err != nil {
 			return "", fmt.Errorf("profile: decode avatar image: %w", err)
 		}
 
-		// Center-crop to a square first so non-square photos aren't stretched,
-		// then resize to avatarOutputSize x avatarOutputSize.
 		squared := cropToSquare(img)
 		resized := resizeNearest(squared, avatarOutputSize, avatarOutputSize)
 
-		// Encode as JPEG at quality 85.
 		var buf bytes.Buffer
 		if err := jpeg.Encode(&buf, resized, &jpeg.Options{Quality: 85}); err != nil {
 			return "", fmt.Errorf("profile: encode avatar jpeg: %w", err)
@@ -211,7 +176,6 @@ func (s *Service) UploadAvatar(ctx context.Context, userID string, r io.Reader, 
 		ext = ".jpg"
 	}
 
-	// Delete old avatar from storage (fire-and-forget if it fails — old object stays).
 	oldURL, err := s.repo.getOldAvatarURL(ctx, userID)
 	if err != nil {
 		return "", fmt.Errorf("profile: read old avatar url: %w", err)
@@ -219,22 +183,18 @@ func (s *Service) UploadAvatar(ctx context.Context, userID string, r io.Reader, 
 
 	key := fmt.Sprintf("%s/%s/%s%s", avatarKeyPrefix, userID, rndHex, ext)
 
-	// Upload to storage.
 	publicURL, err := s.storage.Upload(ctx, key, uploadMime, bytes.NewReader(uploadData), int64(len(uploadData)))
 	if err != nil {
 		return "", fmt.Errorf("profile: upload avatar: %w", err)
 	}
 
-	// Persist new URL.
 	if err := s.repo.UpdateAvatar(ctx, userID, publicURL); err != nil {
-		// Best-effort delete the just-uploaded object to avoid orphans.
 		if delErr := s.storage.Delete(ctx, key); delErr != nil {
 			slog.Error("profile: delete orphaned avatar", "error", delErr, "key", key)
 		}
 		return "", fmt.Errorf("profile: save avatar url: %w", err)
 	}
 
-	// Remove old object from storage after the DB is updated.
 	if oldURL != "" {
 		oldKey := extractMinioKey(oldURL)
 		if oldKey != "" {
@@ -247,9 +207,6 @@ func (s *Service) UploadAvatar(ctx context.Context, userID string, r io.Reader, 
 	return publicURL, nil
 }
 
-// ─── DeleteAvatar ─────────────────────────────────────────────────────────────
-
-// DeleteAvatar removes the user's avatar from both storage and the DB.
 func (s *Service) DeleteAvatar(ctx context.Context, userID string) error {
 	oldURL, err := s.repo.DeleteAvatar(ctx, userID)
 	if err != nil {
@@ -268,9 +225,6 @@ func (s *Service) DeleteAvatar(ctx context.Context, userID string) error {
 	return nil
 }
 
-// ─── Skills ───────────────────────────────────────────────────────────────────
-
-// AddSkill validates and adds a skill to the user's profile.
 func (s *Service) AddSkill(ctx context.Context, userID string, input AddSkillInput) (*Skill, error) {
 	input.SkillName = strings.TrimSpace(input.SkillName)
 	if input.SkillName == "" {
@@ -293,7 +247,6 @@ func (s *Service) AddSkill(ctx context.Context, userID string, input AddSkillInp
 	return skill, nil
 }
 
-// RemoveSkill deletes a skill by ID from the user's profile.
 func (s *Service) RemoveSkill(ctx context.Context, userID, skillID string) error {
 	if err := s.repo.RemoveSkill(ctx, userID, skillID); err != nil {
 		return fmt.Errorf("profile: remove skill: %w", err)
@@ -301,12 +254,6 @@ func (s *Service) RemoveSkill(ctx context.Context, userID, skillID string) error
 	return nil
 }
 
-// ─── GetMyOverview ────────────────────────────────────────────────────────────
-
-// GetMyOverview assembles the LeetCode-style profile overview payload:
-// solved-by-difficulty breakdown, a trailing-365-day submission activity
-// calendar, and recent activity. ActiveDays, MaxStreak, and TotalSubmissions
-// are derived in Go from the calendar rather than in SQL.
 func (s *Service) GetMyOverview(ctx context.Context, orgID, userID string) (*ProfileOverview, error) {
 	breakdown, attempting, err := s.repo.GetDifficultyBreakdown(ctx, orgID, userID)
 	if err != nil {
@@ -348,8 +295,6 @@ func (s *Service) GetMyOverview(ctx context.Context, orgID, userID string) (*Pro
 	}, nil
 }
 
-// calendarStreak computes active-day count, longest consecutive-day streak,
-// and total submission count from an ascending-by-date calendar slice.
 func calendarStreak(calendar []CalendarDay) (activeDays, maxStreak, totalSubmissions int) {
 	activeDays = len(calendar)
 
@@ -376,10 +321,6 @@ func calendarStreak(calendar []CalendarDay) (activeDays, maxStreak, totalSubmiss
 	return activeDays, maxStreak, totalSubmissions
 }
 
-// ─── Public profile ───────────────────────────────────────────────────────────
-
-// GetPublicProfile returns the public-facing profile for the given slug.
-// Returns ErrNotFound when public_enabled is false (hides existence).
 func (s *Service) GetPublicProfile(ctx context.Context, slug string) (*PublicProfile, error) {
 	prof, err := s.repo.GetBySlug(ctx, slug)
 	if err != nil {
@@ -414,16 +355,12 @@ func (s *Service) GetPublicProfile(ctx context.Context, slug string) (*PublicPro
 		pub.Stats = stats
 	}
 
-	// Social links are always public contact info when present.
 	socialLinks, err := s.repo.GetSocialLinks(ctx, prof.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("profile: get public social links: %w", err)
 	}
 	pub.SocialLinks = socialLinks
 
-	// Certificates are always shown when present — each one is already
-	// independently public via its own cert_uuid verification link, so
-	// listing them here leaks nothing a privacy flag would meaningfully gate.
 	certs, err := s.certsRepo.ListMyCertificates(ctx, prof.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("profile: get public certificates: %w", err)
@@ -439,12 +376,6 @@ func (s *Service) GetPublicProfile(ctx context.Context, slug string) (*PublicPro
 	return pub, nil
 }
 
-// ─── GetUserProfile ───────────────────────────────────────────────────────────
-
-// GetUserProfile returns the full profile for targetUserID. The requester must
-// be the target themselves or hold admin.manage_members
-// (canViewMembers, resolved by the handler) in orgID — the requester's org —
-// with the target an active member of it.
 func (s *Service) GetUserProfile(ctx context.Context, requesterUserID string, canViewMembers bool, orgID, targetUserID string) (*Profile, error) {
 	if requesterUserID == targetUserID {
 		return s.GetMyProfile(ctx, targetUserID)
@@ -457,22 +388,12 @@ func (s *Service) GetUserProfile(ctx context.Context, requesterUserID string, ca
 		if member {
 			return s.GetMyProfile(ctx, targetUserID)
 		}
-		// Same answer as a missing user so org admins cannot probe other tenants.
+
 		return nil, ErrNotFound
 	}
 	return nil, ErrForbidden
 }
 
-// ─── computeCompletion ────────────────────────────────────────────────────────
-
-// computeCompletion scores the profile 0–100 based on filled-in sections.
-//
-//   - Avatar:          10 pts
-//   - Bio:             10 pts
-//   - Skills ≥ 1:      10 pts;  Skills ≥ 3: +15 pts (25 total)
-//   - LearningGoal:    25 pts
-//   - TopicsInterest:  20 pts
-//   - SocialLinks:     10 pts
 func computeCompletion(p *Profile) int {
 	var score int
 
@@ -505,10 +426,6 @@ func computeCompletion(p *Profile) int {
 	return score
 }
 
-// ─── generateSlug ─────────────────────────────────────────────────────────────
-
-// generateSlug derives a unique URL-safe slug from displayName.
-// Tries slug, slug-2, ..., slug-10 before appending a random suffix.
 func (s *Service) generateSlug(ctx context.Context, displayName string) (string, error) {
 	base := strings.ToLower(displayName)
 	base = strings.ReplaceAll(base, " ", "-")
@@ -521,7 +438,6 @@ func (s *Service) generateSlug(ctx context.Context, displayName string) (string,
 		return "user-" + rnd, nil
 	}
 
-	// Try the base slug first.
 	taken, err := s.repo.SlugExists(ctx, base)
 	if err != nil {
 		return "", fmt.Errorf("profile: check slug: %w", err)
@@ -530,7 +446,6 @@ func (s *Service) generateSlug(ctx context.Context, displayName string) (string,
 		return base, nil
 	}
 
-	// Try base-2 through base-10.
 	for i := 2; i <= 10; i++ {
 		candidate := fmt.Sprintf("%s-%d", base, i)
 		taken, err := s.repo.SlugExists(ctx, candidate)
@@ -542,21 +457,16 @@ func (s *Service) generateSlug(ctx context.Context, displayName string) (string,
 		}
 	}
 
-	// All collide — append random suffix.
 	rnd := authtoken.RandomHex(4)
 	return base + "-" + rnd, nil
 }
 
-// ─── extractMinioKey ─────────────────────────────────────────────────────────
-
-// extractMinioKey derives the object key from a public MinIO URL.
-// e.g. "http://minio:9000/mindforge/avatars/abc.jpg" → "avatars/abc.jpg"
 func extractMinioKey(rawURL string) string {
 	u, err := url.Parse(rawURL)
 	if err != nil {
 		return ""
 	}
-	// Path is /<bucket>/<key>; strip the leading "/" and the bucket segment.
+
 	parts := strings.SplitN(strings.TrimPrefix(u.Path, "/"), "/", 2)
 	if len(parts) < 2 {
 		return ""
@@ -564,11 +474,6 @@ func extractMinioKey(rawURL string) string {
 	return parts[1]
 }
 
-// ─── cropToSquare ────────────────────────────────────────────────────────────
-
-// cropToSquare returns the largest centered square crop of src. Cropping
-// (instead of stretching) preserves the subject's proportions when the
-// source image isn't already square.
 func cropToSquare(src image.Image) image.Image {
 	b := src.Bounds()
 	w, h := b.Dx(), b.Dy()
@@ -589,17 +494,12 @@ func cropToSquare(src image.Image) image.Image {
 	return dst
 }
 
-// ─── resizeNearest ───────────────────────────────────────────────────────────
-
-// resizeNearest scales src to dstW×dstH using nearest-neighbor interpolation.
-// Uses only the standard library image/draw package.
 func resizeNearest(src image.Image, dstW, dstH int) image.Image {
 	srcBounds := src.Bounds()
 	srcW := srcBounds.Max.X - srcBounds.Min.X
 	srcH := srcBounds.Max.Y - srcBounds.Min.Y
 
 	if srcW == dstW && srcH == dstH {
-		// No resize needed — draw into an RGBA to normalise the format.
 		dst := image.NewRGBA(image.Rect(0, 0, dstW, dstH))
 		draw.Draw(dst, dst.Bounds(), src, srcBounds.Min, draw.Src)
 		return dst
@@ -621,8 +521,6 @@ func resizeNearest(src image.Image, dstW, dstH int) image.Image {
 	}
 	return dst
 }
-
-// ─── validateProfileInput ────────────────────────────────────────────────────
 
 func validateProfileInput(input UpdateProfileInput) error {
 	if input.LastPage != nil && !validLastPage(*input.LastPage) {
@@ -681,5 +579,3 @@ func validateHTTPSURL(raw string) error {
 	}
 	return nil
 }
-
-// ─── helpers ─────────────────────────────────────────────────────────────────

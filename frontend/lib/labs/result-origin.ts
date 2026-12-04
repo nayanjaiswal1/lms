@@ -7,14 +7,9 @@ import { apiGet } from "@/lib/server/api"
 
 export interface ResultOrigin {
   href: string
-  /** Where "back" goes, e.g. "Kubernetes Basics". */
   label: string
 }
 
-/**
- * Where a finished lab session sends the learner back to: the course lesson
- * that launched it, else the labs catalog for authors, else the dashboard.
- */
 export async function getResultOrigin(moduleId: string | null | undefined): Promise<ResultOrigin> {
   if (moduleId) {
     const { module } = await apiGet<{ module: { course_id: string } }>(`/api/modules/${moduleId}`)

@@ -10,16 +10,8 @@ import {
   type ActivityEventInput,
 } from "@/lib/labs/kinds/debug-mission"
 
-// Bounds the retry queue when the endpoint keeps refusing (session ended, offline).
 const MAX_QUEUED_EVENTS = 200
 
-/**
- * Reports what the browser can see of the attempt to the activity endpoint:
- * time spent in another tab and pastes into this page. File opens and large
- * inserts inside the IDE (a cross-origin frame) are captured in the sandbox
- * and stored when the session closes (backend activity_capture.go).
- * Batched; flushed on an interval and whenever the tab is hidden.
- */
 export function useMissionActivity(sessionId: string, enabled: boolean) {
   useEffect(() => {
     if (!enabled) return

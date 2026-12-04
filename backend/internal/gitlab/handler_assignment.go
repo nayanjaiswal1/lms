@@ -20,10 +20,7 @@ type createAssignmentRequest struct {
 	Description         *string `json:"description"`
 	TemplateProjectID   *int64  `json:"template_project_id"`
 	TemplateProjectPath *string `json:"template_project_path"`
-	// InstallationID pins this assignment to one of the org's GitLab pool
-	// entries instead of following the org default — rejected by the service
-	// (ErrOverrideNotAllowed, surfaced as 403) unless the org's
-	// gitlab_org_config.allow_project_override is true.
+
 	InstallationID       *string    `json:"installation_id"`
 	Visibility           string     `json:"visibility"`
 	RequiredApprovals    *int       `json:"required_approvals"`
@@ -33,9 +30,6 @@ type createAssignmentRequest struct {
 	DueAt                *time.Time `json:"due_at"`
 }
 
-// CreateAssignment handles POST /api/groups/{groupID}/projects. The route's
-// RequireAccess(LevelMentor) guard has already proven the group is in the
-// caller's org and that they mentor it (or manage groups).
 func (h *Handler) CreateAssignment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -109,8 +103,6 @@ func (h *Handler) CreateAssignment(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, assignment)
 }
 
-// ListAssignments handles GET /api/group-projects?group_id=... — the org-wide
-// list narrowed to what the caller may see (see Service.ListAssignments).
 func (h *Handler) ListAssignments(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -128,9 +120,6 @@ func (h *Handler) ListAssignments(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, assignments)
 }
 
-// ListGroupAssignments handles GET /api/groups/{groupID}/projects — the
-// projects of the group and its subtree. The route's RequireAccess guard has
-// already checked the caller's access to the group.
 func (h *Handler) ListGroupAssignments(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -145,7 +134,6 @@ func (h *Handler) ListGroupAssignments(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, assignments)
 }
 
-// GetAssignment handles GET /api/group-projects/{projectID}.
 func (h *Handler) GetAssignment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -159,7 +147,6 @@ func (h *Handler) GetAssignment(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, assignment)
 }
 
-// UpdateAssignment handles PATCH /api/group-projects/{projectID}.
 func (h *Handler) UpdateAssignment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -186,12 +173,6 @@ type setAssignmentInstallationRequest struct {
 	InstallationID *string `json:"installation_id"`
 }
 
-// SetAssignmentInstallation handles PUT /api/group-projects/{projectID}/installation —
-// pins (installation_id set) or clears (installation_id omitted/null,
-// reverting to the org default) which GitLab pool entry this assignment's
-// teams provision against. A dedicated action rather than a field on the
-// generic PATCH above — see ProjectAssignment.InstallationID's own doc
-// comment for why.
 func (h *Handler) SetAssignmentInstallation(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -209,9 +190,6 @@ func (h *Handler) SetAssignmentInstallation(w http.ResponseWriter, r *http.Reque
 	httputil.WriteJSON(w, http.StatusOK, assignment)
 }
 
-// DeleteAssignment handles DELETE /api/group-projects/{projectID}.
-// Only draft assignments can be deleted this way — see Repo.DeleteAssignment's
-// own doc comment for why a published one returns 409 instead.
 func (h *Handler) DeleteAssignment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -224,9 +202,6 @@ func (h *Handler) DeleteAssignment(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// PublishAssignment handles POST /api/group-projects/{projectID}/publish
-// — transitions draft -> active and kicks off real GitLab provisioning for
-// every team already created under it.
 func (h *Handler) PublishAssignment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -240,9 +215,6 @@ func (h *Handler) PublishAssignment(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, assignment)
 }
 
-// TemplateSync handles POST /api/group-projects/{projectID}/template-sync
-// — instructor-triggered (Batch 6), opens a cross-fork merge request from
-// the template's default branch into every ready team's fork.
 func (h *Handler) TemplateSync(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

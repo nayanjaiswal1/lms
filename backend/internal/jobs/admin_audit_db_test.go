@@ -16,8 +16,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Every platform-admin job mutation writes its audit row in the same
-// transaction; a refused one (wrong state, unknown job) writes none.
 func TestAdminJobMutationsAreAudited(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -55,10 +53,10 @@ func TestAdminJobMutationsAreAudited(t *testing.T) {
 		}
 	}
 
-	do(http.MethodPost, "/jobs/"+dead+"/cancel", "", http.StatusConflict)        // not cancellable
-	do(http.MethodPost, "/jobs/"+queued+"/cancel", "", http.StatusOK)            // audited
-	do(http.MethodPost, "/jobs/"+queued+"/force-retry", "", http.StatusConflict) // cancelled: not retryable
-	do(http.MethodPost, "/jobs/"+dead+"/force-retry", "", http.StatusOK)         // audited
+	do(http.MethodPost, "/jobs/"+dead+"/cancel", "", http.StatusConflict)
+	do(http.MethodPost, "/jobs/"+queued+"/cancel", "", http.StatusOK)
+	do(http.MethodPost, "/jobs/"+queued+"/force-retry", "", http.StatusConflict)
+	do(http.MethodPost, "/jobs/"+dead+"/force-retry", "", http.StatusOK)
 	do(http.MethodPatch, "/orgs/"+orgID+"/job-quotas", `{"max_concurrent":2,"max_queued":10,"priority_floor":5}`, http.StatusOK)
 	do(http.MethodPost, "/orgs/"+orgID+"/jobs/pause-all", "", http.StatusOK)
 

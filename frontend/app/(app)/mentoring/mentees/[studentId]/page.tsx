@@ -14,7 +14,6 @@ interface MenteeProgressPageProps {
   params: Promise<{ studentId: string }>;
 }
 
-/** What a mentor opens before a session, to see where this mentee stands. */
 export default async function MenteeProgressPage({ params }: MenteeProgressPageProps) {
   const { studentId } = await params;
   const progress = await getMenteeProgress(studentId);

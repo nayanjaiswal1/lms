@@ -21,7 +21,6 @@ import { deleteOrgAction, restoreOrgAction, suspendOrgAction } from "./actions";
 import { TransferOwnership } from "./transfer-ownership";
 
 export const metadata: Metadata = { title: "Organization — Platform Console" };
-// Reads the owner's live view of an org; nothing to prerender.
 export const dynamic = "force-dynamic";
 
 function when(iso: string | null): string {

@@ -12,9 +12,6 @@ import (
 	"github.com/mindforge/backend/internal/paths"
 )
 
-// Path items are edited in bulk only: one call carries every item of a plan, and the whole batch lands or none of it does.
-
-// pathItemFields are the item properties add_path_items and update_path_items share.
 func pathItemFields() map[string]any {
 	return map[string]any{
 		"title":             map[string]any{"type": "string", "description": "1 to 200 characters."},
@@ -30,7 +27,6 @@ func pathItemFields() map[string]any {
 	}
 }
 
-// batchSchema builds a tool schema whose key argument is an array of 1..MaxBatchItems entries.
 func batchSchema(key string, entry map[string]any) map[string]any {
 	return map[string]any{
 		"type": "object",
@@ -42,8 +38,6 @@ func batchSchema(key string, entry map[string]any) map[string]any {
 	}
 }
 
-// argBatch decodes args[key] into 1..MaxBatchItems entries; an unknown field is an error, so a misspelt
-// property is reported instead of silently dropped.
 func argBatch[T any](args map[string]any, key string) ([]T, error) {
 	raw, ok := args[key]
 	if !ok {
@@ -65,7 +59,6 @@ func argBatch[T any](args map[string]any, key string) ([]T, error) {
 	return out, nil
 }
 
-// batchErrors turns per-entry field errors into one message naming the entry (1-based) and field.
 func batchErrors(key string, i int, fields map[string]string) error {
 	names := make([]string, 0, len(fields))
 	for f := range fields {
@@ -79,13 +72,11 @@ func batchErrors(key string, i int, fields map[string]string) error {
 	return fmt.Errorf("invalid %s[%d]: %s", key, i+1, strings.Join(msgs, "; "))
 }
 
-// pathItemsResult is what add_path_items and update_path_items return.
 type pathItemsResult struct {
 	Items    []mcpPathItem `json:"items"`
 	Warnings []string      `json:"warnings"`
 }
 
-// itemsByID returns the path's items (with the caller's progress) keyed by id.
 func itemsByID(ctx context.Context, rt *Router, pathID, userID string) ([]paths.PathItem, map[string]paths.PathItem, error) {
 	items, err := rt.pathsRepo.ListItemsWithProgress(ctx, pathID, userID)
 	if err != nil {
@@ -98,7 +89,6 @@ func itemsByID(ctx context.Context, rt *Router, pathID, userID string) ([]paths.
 	return items, byID, nil
 }
 
-// pickItems returns the items with the given ids, in that order; an id the path lacks is an error.
 func pickItems(byID map[string]paths.PathItem, pathID string, ids []string) ([]paths.PathItem, error) {
 	out := make([]paths.PathItem, 0, len(ids))
 	for _, id := range ids {
@@ -111,7 +101,6 @@ func pickItems(byID map[string]paths.PathItem, pathID string, ids []string) ([]p
 	return out, nil
 }
 
-// beforeItems snapshots the items a batch will change, for the Revert closure; it also rejects a non-owner and an unknown id up front.
 func beforeItems(ids func(args map[string]any) ([]string, error)) func(context.Context, *Router, mcpIdentity, map[string]any) (any, error) {
 	return func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 		pathID, err := argString(args, "path_id")
@@ -156,7 +145,6 @@ func deleteItemIDs(args map[string]any) ([]string, error) {
 	return ids, nil
 }
 
-// decodeAfterState re-encodes a logged result back into dst, like decodeBeforeState.
 func decodeAfterState(entry ActionLogEntry, dst any) error {
 	if entry.AfterState == nil {
 		return fmt.Errorf("mcpconnect: revert %s: no result recorded", entry.ToolName)
@@ -171,7 +159,6 @@ func decodeAfterState(entry ActionLogEntry, dst any) error {
 	return nil
 }
 
-// revertPathID reads the logged path_id and checks the caller still owns that path.
 func revertPathID(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) (string, error) {
 	pathID, ok := entryArgString(entry, "path_id")
 	if !ok {
@@ -183,7 +170,6 @@ func revertPathID(ctx context.Context, rt *Router, id mcpIdentity, entry ActionL
 	return pathID, nil
 }
 
-// allowDuplicateArg lets add_path_items write items that duplicate existing content.
 const allowDuplicateArg = "allow_duplicate"
 
 var addPathItemsTool = mcpTool{
@@ -220,7 +206,7 @@ var addPathItemsTool = mcpTool{
 		if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
 			return nil, err
 		}
-		// Checked before the insert, so a refused batch writes nothing.
+
 		titles, bodies := make([]string, len(reqs)), make([]string, len(reqs))
 		for i, req := range reqs {
 			titles[i] = req.Title
@@ -264,7 +250,6 @@ var addPathItemsTool = mcpTool{
 	},
 }
 
-// undatedWarning says so when the path plans by day but some just-added items have no day_offset.
 func undatedWarning(all, added []paths.PathItem) []string {
 	planned := false
 	for _, it := range all {
@@ -327,7 +312,7 @@ var updatePathItemsTool = mcpTool{
 		if _, err := rt.pathsRepo.UpdateItems(ctx, pathID, ups); err != nil {
 			return nil, err
 		}
-		// Re-read with the caller's progress: the UPDATE returns the row without it, and a status of "" would read as a reset.
+
 		_, byID, err := itemsByID(ctx, rt, pathID, id.UserID)
 		if err != nil {
 			return nil, err
@@ -358,7 +343,7 @@ var updatePathItemsTool = mcpTool{
 			if b.Description != nil {
 				desc = *b.Description
 			}
-			// ponytail: item_type has no clear operation, so an item that had none keeps the one the update gave it.
+
 			ups[i] = paths.ItemUpdate{ItemID: b.ID, UpdateItemRequest: paths.UpdateItemRequest{
 				Title: &b.Title, Category: b.Category, Difficulty: b.Difficulty, Description: &desc, ItemType: b.ItemType, GroupPath: &b.GroupPath,
 				ExternalURL:      paths.Patch[string]{Set: true, Value: b.ExternalURL},
@@ -388,9 +373,7 @@ var deletePathItemsTool = mcpTool{
 	},
 	TargetType:  "path_item",
 	BeforeState: beforeItems(deleteItemIDs),
-	// Re-adds the items under their original topic_tag, so solve progress and notes (keyed by topic_tag, not item id)
-	// attach to them again. They land at the end of the path with new ids. Progress keyed by an item's own id
-	// (items authored in the app) is deleted with the item and is not restored.
+
 	Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 		pathID, err := revertPathID(ctx, rt, id, entry)
 		if err != nil {

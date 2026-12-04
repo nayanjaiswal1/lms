@@ -14,55 +14,20 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// ─── Warm pool planner ───────────────────────────────────────────────────────
-//
-// Demand-driven sizing of the pre-warmed sandbox pool, one pool per IMAGE.
-// Every tick (cron, 1 min) the planner:
-//
-//  1. retires stale rows (image left the catalog, ended sessions, stuck warming)
-//  2. gathers live demand signals in a handful of aggregate queries
-//  3. computes a per-image target from Little's Law against the image's own
-//     MEASURED warm-start latency
-//  4. applies the global container cap
-//  5. records every decision — target, previous target, the exact input
-//     snapshot, and a human-readable reason — in lab_warm_pool_decisions,
-//     so /admin/labs/warm-pools can show what was decided, based on what,
-//     at what time
-//  6. converges reality: starts missing containers (bounded per tick),
-//     trims excess ready ones
-//
-// Scale-up is deliberately slower than scale-down: an idle warm container
-// costs RAM every minute, while a cold start costs one student one warmup
-// window, once.
-
 const (
-	// warmPoolActiveWindow defines "someone is on the platform right now".
 	warmPoolActiveWindow = 15 * time.Minute
-	// warmPoolStartsWindow is the recent-demand lookback, and the denominator
-	// of the measured arrival rate.
+
 	warmPoolStartsWindow = 60 * time.Minute
-	// warmPoolScheduleHorizon is how far ahead batch/module schedules count.
+
 	warmPoolScheduleHorizon = 60 * time.Minute
-	// warmPoolStuckAfter retires warming rows that never became ready.
+
 	warmPoolStuckAfter = 10 * time.Minute
-	// warmPoolHeartbeat forces a decision row even when the target is
-	// unchanged, so the admin page always shows a recent "why" for any image
-	// with active or wanted pool state. An image that is stably idle (target 0,
-	// previous target 0 — nothing warm, nothing wanted) skips even this
-	// heartbeat: see recordDecision's idle-skip.
+
 	warmPoolHeartbeat = 15 * time.Minute
-	// warmPoolDecisionRetention bounds the audit log.
+
 	warmPoolDecisionRetention = 14 * 24 * time.Hour
 )
 
-// startBudget bounds how many warm containers a single reconciler run may
-// provision, so a fleet-wide deficit ramps up gradually instead of
-// saturating the host in one tick. Proportional to the global cap rather
-// than a flat constant: a small deployment (globalMax=20) still gets the
-// same 3/tick as before, but a large one (globalMax=500) gets ~50/tick
-// instead of the same 3 — convergence time no longer scales linearly with
-// catalog size. Floor of 3 keeps a tiny/unset deployment from being left
-// with 0 budget.
 func startBudget(globalMax int) int {
 	b := globalMax / 10
 	if b < 3 {
@@ -71,22 +36,12 @@ func startBudget(globalMax int) int {
 	return b
 }
 
-// WarmPoolOverride is an operator's manual override for one image's pool,
-// parsed from LABS_WARM_POOL_OVERRIDES. Absent = mode "auto" with the default
-// ceiling, which is the intended steady state — the overrides exist for
-// incidents ("stop warming this image now") and for load tests, not for
-// routine tuning, because the auto policy sizes from measured demand and
-// measured warmup and has nothing a human would hand-tune better.
 type WarmPoolOverride struct {
-	// Mode is WarmPoolModeAuto, WarmPoolModeFixed, or WarmPoolModeOff.
 	Mode string
-	// Size is the pinned pool size when Mode is "fixed"; it is also the
-	// ceiling for "auto" when non-zero, replacing WarmPoolDefaultMaxSize.
+
 	Size int
 }
 
-// WarmPoolPlanner owns the reconcile tick. Constructed once in main.go and
-// shared by the cron job handler.
 type WarmPoolPlanner struct {
 	repo      *Repo
 	runtime   ContainerRuntime
@@ -94,9 +49,6 @@ type WarmPoolPlanner struct {
 	overrides map[string]WarmPoolOverride
 }
 
-// NewWarmPoolPlanner returns a planner. globalMax caps total warm containers
-// across all images (LABS_WARM_POOL_GLOBAL_MAX); overrides is the parsed
-// LABS_WARM_POOL_OVERRIDES map (may be nil).
 func NewWarmPoolPlanner(pool *pgxpool.Pool, runtime ContainerRuntime, globalMax int, overrides map[string]WarmPoolOverride) *WarmPoolPlanner {
 	if overrides == nil {
 		overrides = map[string]WarmPoolOverride{}
@@ -104,8 +56,6 @@ func NewWarmPoolPlanner(pool *pgxpool.Pool, runtime ContainerRuntime, globalMax 
 	return &WarmPoolPlanner{repo: NewRepo(pool), runtime: runtime, globalMax: globalMax, overrides: overrides}
 }
 
-// warmPoolInputs is the exact signal snapshot a decision was computed from;
-// persisted as lab_warm_pool_decisions.inputs.
 type warmPoolInputs struct {
 	PlatformActive15m  int     `json:"platform_active_15m"`
 	EnrolledActive     int     `json:"enrolled_active"`
@@ -128,8 +78,6 @@ type warmPoolPlan struct {
 	reason string
 }
 
-// Tick runs one reconcile pass. Errors on individual images are logged and
-// skipped so one bad image cannot stall the whole pool.
 func (p *WarmPoolPlanner) Tick(ctx context.Context) error {
 	if err := p.retireStale(ctx); err != nil {
 		slog.Error("labs.WarmPoolPlanner: retire stale", "error", err)
@@ -142,10 +90,7 @@ func (p *WarmPoolPlanner) Tick(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("labs.WarmPoolPlanner.Tick: %w", err)
 	}
-	// Any image whose ImageProfile.SkipPreWarm is true is never pre-warmed —
-	// e.g. today's nested-Docker (Docker-in-Docker) labs: an idle elevated
-	// container sitting unclaimed is pure risk with no student waiting on it.
-	// These sessions always cold-start via Service.StartSession instead.
+
 	images := make([]WarmPoolImage, 0, len(allImages))
 	for _, img := range allImages {
 		if p.runtime.Classify(img.Image).SkipPreWarm {
@@ -213,11 +158,6 @@ func (p *WarmPoolPlanner) Tick(ctx context.Context) error {
 	return nil
 }
 
-// effectiveWarmupSeconds is the image's measured warm-start latency, falling
-// back to WarmPoolDefaultWarmupSeconds until the pool has actually started one.
-// The fallback is deliberately on the high side: over-estimating warmup warms
-// one container too many, under-estimating hands a student the cold start the
-// pool exists to prevent.
 func effectiveWarmupSeconds(img WarmPoolImage) float64 {
 	if img.WarmupSamples == 0 || img.WarmupSeconds <= 0 {
 		return WarmPoolDefaultWarmupSeconds
@@ -239,27 +179,6 @@ func effectiveMaxSize(o WarmPoolOverride) int {
 	return WarmPoolDefaultMaxSize
 }
 
-// computeWarmTarget is the sizing policy: Little's Law against the image's own
-// measured warm-start latency.
-//
-//	N = λ × W × safety
-//	λ = arrivals per second (measured, or predicted from the same hour last month)
-//	W = seconds this image takes to become ready (measured)
-//
-// λ×W is the expected number of students who will ask for this image during one
-// warmup window — precisely the number of containers that need to already exist
-// for nobody to wait. The safety factor covers arrival burstiness (real traffic
-// is not Poisson-smooth; a class of students clicks together).
-//
-// The predecessor policy was `ceil(starts_60m / 2)` with no W term at all,
-// which sized a 2-second image and a 30-second image identically. That is
-// backwards twice over: it over-warmed cheap images (holding RAM to save
-// nobody anything) and under-warmed expensive ones (the only case where a warm
-// pool pays for itself). WarmPoolMinExpectedArrivals is the other half of that
-// fix — below it, warming is not worth the RAM, and the pool correctly holds
-// nothing at all for a fast image with light traffic.
-//
-// Every branch states its reasoning — this string is what admins see, verbatim.
 func computeWarmTarget(override WarmPoolOverride, in warmPoolInputs) (int, string) {
 	clamp := func(v int) int {
 		if v < 0 {
@@ -279,13 +198,10 @@ func computeWarmTarget(override WarmPoolOverride, in warmPoolInputs) (int, strin
 		return t, fmt.Sprintf("mode=fixed: operator pinned pool at %d (LABS_WARM_POOL_OVERRIDES)", t)
 	}
 
-	// mode=auto
 	if in.PlatformActive15m == 0 {
 		return 0, "auto: 0 users active on the platform in the last 15m → scale to zero"
 	}
 
-	// Arrival rate per second. History is a prediction of the hour ahead, so it
-	// competes with (rather than adds to) the measured trailing hour.
 	lambdaNow := float64(in.RecentStarts60m) / warmPoolStartsWindow.Seconds()
 	lambdaHist := in.HistExpectedStarts / warmPoolStartsWindow.Seconds()
 	lambda, source := lambdaNow, fmt.Sprintf("%d starts in last 60m", in.RecentStarts60m)
@@ -302,12 +218,9 @@ func computeWarmTarget(override WarmPoolOverride, in warmPoolInputs) (int, strin
 			source, in.WarmupSeconds, WarmPoolSafetyFactor, expected, target)
 	}
 
-	// A scheduled cohort is a known, dated spike rather than a rate — it sets a
-	// floor directly, without going through the arrival-rate model.
 	if fromSched := min(in.ScheduledStarts60m, in.MaxSize); fromSched > target {
 		target = fromSched
-		// Report the real cohort size, not the clamped one — an operator
-		// reading "40 students due, pool 5" knows to raise the ceiling.
+
 		dominant = fmt.Sprintf("schedule: %d students due within 60m", in.ScheduledStarts60m)
 	}
 
@@ -317,8 +230,6 @@ func computeWarmTarget(override WarmPoolOverride, in warmPoolInputs) (int, strin
 			source, in.WarmupSeconds, expected, WarmPoolMinExpectedArrivals)
 	}
 
-	// History alone (nobody enrolled-active, nothing scheduled, no recent
-	// starts) warms at most one sandbox — a cheap hedge, not a fleet.
 	if in.RecentStarts60m == 0 && in.ScheduledStarts60m == 0 && in.EnrolledActive == 0 && target > 1 {
 		return 1, fmt.Sprintf("auto: only history predicts demand (~%.1f starts) but no enrolled user is active → hedge with 1", in.HistExpectedStarts)
 	}
@@ -331,9 +242,6 @@ func computeWarmTarget(override WarmPoolOverride, in warmPoolInputs) (int, strin
 	return t, reason
 }
 
-// warmPoolCapHeap is a max-heap (by current target) of indices into a shared
-// plans slice — lets applyGlobalCap always trim the single largest pool
-// without rescanning the whole list on every decrement.
 type warmPoolCapHeap struct {
 	idx   []int
 	plans []warmPoolPlan
@@ -341,7 +249,7 @@ type warmPoolCapHeap struct {
 
 func (h warmPoolCapHeap) Len() int { return len(h.idx) }
 func (h warmPoolCapHeap) Less(a, b int) bool {
-	return h.plans[h.idx[a]].target > h.plans[h.idx[b]].target // max-heap: largest target first
+	return h.plans[h.idx[a]].target > h.plans[h.idx[b]].target
 }
 func (h warmPoolCapHeap) Swap(a, b int) { h.idx[a], h.idx[b] = h.idx[b], h.idx[a] }
 func (h *warmPoolCapHeap) Push(x any)   { h.idx = append(h.idx, x.(int)) }
@@ -353,11 +261,6 @@ func (h *warmPoolCapHeap) Pop() any {
 	return v
 }
 
-// applyGlobalCap trims targets so their sum never exceeds the global
-// container budget. Largest pools shrink first (they hurt least per unit),
-// and every trimmed plan's reason records the cap. Uses a max-heap so each
-// of the (sum - globalMax) single-container trims is an O(log images) pop +
-// push instead of an O(images) rescan of the whole plan list.
 func applyGlobalCap(plans []warmPoolPlan, globalMax int) {
 	sum := 0
 	for _, pl := range plans {
@@ -386,11 +289,6 @@ func applyGlobalCap(plans []warmPoolPlan, globalMax int) {
 	}
 }
 
-// skipDecisionWrite reports whether recordDecision should skip writing an
-// audit row: either the target is unchanged and still within the heartbeat
-// window, or the image is in a stable idle state (target 0, previous target
-// 0 — nothing warm, nothing wanted, nothing changed) regardless of how long
-// it has been since the last row.
 func skipDecisionWrite(target, prevTarget int, hasPrev bool, prevDecidedAt time.Time) bool {
 	if hasPrev && prevTarget == target && time.Since(prevDecidedAt) < warmPoolHeartbeat {
 		return true
@@ -424,11 +322,6 @@ func (p *WarmPoolPlanner) recordDecision(ctx context.Context, pl *warmPoolPlan, 
 	}
 }
 
-// scaleUpOrder returns the indices of plans that still need scale-up (have <
-// target), sorted by demand deficit (target - have) descending — largest
-// gap first — so converge's shared per-tick budget goes to the images with
-// the strongest demand signal instead of whichever image happens to come
-// first in plans' arbitrary DB order.
 func scaleUpOrder(plans []warmPoolPlan) []int {
 	deficit := func(i int) int {
 		return plans[i].target - (plans[i].img.Ready + plans[i].img.Warming)
@@ -443,10 +336,6 @@ func scaleUpOrder(plans []warmPoolPlan) []int {
 	return idx
 }
 
-// converge starts missing containers (bounded per tick) and trims excess.
-// Scale-down runs first for every image unconditionally (no budget contention,
-// order doesn't matter); scale-up then spends the shared per-tick budget on
-// images in descending order of demand deficit (target - have).
 func (p *WarmPoolPlanner) converge(ctx context.Context, plans []warmPoolPlan) {
 	budget := startBudget(p.globalMax)
 	var wg sync.WaitGroup
@@ -462,11 +351,6 @@ func (p *WarmPoolPlanner) converge(ctx context.Context, plans []warmPoolPlan) {
 			continue
 		}
 		for _, e := range excess {
-			// Atomic delete-if-still-ready: a container listed here a moment
-			// ago may have been claimed by a student's StartSession in the
-			// meantime. deleted=false means exactly that happened — the
-			// container now belongs to a live session and must not be
-			// killed (see DeleteReadyWarmContainer's own doc comment).
 			containerID, deleted, err := p.repo.DeleteReadyWarmContainer(ctx, e.ID)
 			if err != nil {
 				slog.Error("labs.WarmPoolPlanner: delete excess row", "warm_id", e.ID, "error", err)
@@ -504,18 +388,6 @@ func (p *WarmPoolPlanner) converge(ctx context.Context, plans []warmPoolPlan) {
 	wg.Wait()
 }
 
-// startWarmContainer provisions one pool sandbox end to end: start it, wait for
-// the image's own readiness probe, record how long that took, and publish the
-// row as claimable. On any failure the row is removed so the next tick retries
-// from a clean state.
-//
-// It runs on context.Background() with its own ProvisionTimeoutSeconds budget
-// rather than the tick's ctx: a container slow to boot can legitimately take
-// the same budget an ordinary cold-started session gets, while the reconciler
-// job's scheduler-level timeout defends against a different failure mode (the
-// job hanging) and is set well below it. Inheriting the tick's deadline would
-// abort every warm start for any image slow enough to need the full cold-start
-// budget — exactly the images a warm pool exists for.
 func (p *WarmPoolPlanner) startWarmContainer(warmID, image string) {
 	ctx, cancel := context.WithTimeout(context.Background(), ProvisionTimeoutSeconds*time.Second)
 	defer cancel()
@@ -541,9 +413,6 @@ func (p *WarmPoolPlanner) startWarmContainer(warmID, image string) {
 		return
 	}
 
-	// Measure the whole start-to-ready span, not just the probe wait — that is
-	// what a student cold-starting this image actually pays, and therefore the
-	// W that belongs in Little's Law.
 	if err := p.repo.RecordWarmupSample(context.Background(), image, time.Since(started).Seconds()); err != nil {
 		slog.Error("labs.WarmPoolPlanner: record warmup sample", "image", image, "error", err)
 	}
@@ -555,7 +424,6 @@ func (p *WarmPoolPlanner) startWarmContainer(warmID, image string) {
 	}
 }
 
-// retireStale kills/deletes rows that no longer serve any purpose.
 func (p *WarmPoolPlanner) retireStale(ctx context.Context) error {
 	stale, err := p.repo.ListStaleWarmContainers(ctx, warmPoolStuckAfter)
 	if err != nil {

@@ -15,8 +15,6 @@ import { TagInput } from "@/components/ui/tag-input";
 import { createWorkspaceAction } from "@/lib/workspace/actions";
 import ROUTES from "@/lib/routes";
 
-// datetime-local works in local time with no timezone suffix; the API
-// exchanges UTC ISO strings — same conversion as create-requirement-form.tsx.
 function localInputToIso(value: string): string | null {
   return value ? new Date(value).toISOString() : null;
 }
@@ -41,9 +39,6 @@ const Schema = z
   });
 type FormData = z.infer<typeof Schema>;
 
-// Server default = first letters of the title, upper, padded to 2–6 — mirrors
-// service_project.go's own fallback so the placeholder previews what an empty
-// field will resolve to, without duplicating validation client-side.
 function suggestKeyPrefix(title: string): string {
   const letters = title.replace(/[^a-zA-Z]/g, "").toUpperCase();
   return letters.slice(0, 6).padEnd(2, "X");

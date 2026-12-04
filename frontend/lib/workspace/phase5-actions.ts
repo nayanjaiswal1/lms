@@ -23,8 +23,6 @@ import type {
   WeeklySummary,
 } from "@/lib/workspace/types";
 
-// ── Releases ─────────────────────────────────────────────────────────────────
-
 export async function createReleaseAction(workspaceId: string, input: CreateReleaseInput): Promise<ActionResult<Release>> {
   const result = await apiAction<Release>("POST", `/api/workspaces/${workspaceId}/releases`, input);
   if (result.ok) revalidatePath(ROUTES.workspaceReleases(workspaceId));
@@ -50,9 +48,6 @@ export async function getReleaseNotesAction(
   return apiAction<ReleaseNotes>("GET", `/api/workspaces/${workspaceId}/releases/${releaseId}/notes${qs}`);
 }
 
-
-// ── Sprints ──────────────────────────────────────────────────────────────────
-
 export async function createSprintAction(workspaceId: string, input: CreateSprintInput): Promise<ActionResult<Sprint>> {
   const result = await apiAction<Sprint>("POST", `/api/workspaces/${workspaceId}/sprints`, input);
   if (result.ok) revalidatePath(ROUTES.workspaceSprints(workspaceId));
@@ -75,9 +70,6 @@ export async function closeSprintAction(
   return result;
 }
 
-
-// ── Completion: feedback, member report, certificates, showcase ─────────────
-
 export async function submitPeerFeedbackAction(workspaceId: string, input: PeerFeedbackInput): Promise<ActionResult> {
   const result = await apiAction("POST", `/api/workspaces/${workspaceId}/feedback`, input);
   if (result.ok) revalidatePath(ROUTES.workspaceFeedback(workspaceId));
@@ -98,8 +90,6 @@ export async function setShowcaseOptInAction(workspaceId: string, optIn: boolean
   if (result.ok) revalidatePath(ROUTES.workspaceFeedback(workspaceId));
   return result;
 }
-
-// ── AI suggestions (contract-phase5.md 5c) — suggest-only, never auto-applied ─
 
 export async function suggestEpicsAction(workspaceId: string, idempotencyKey: string): Promise<ActionResult<ItemSuggestions>> {
   return apiAction<ItemSuggestions>("POST", `/api/workspaces/${workspaceId}/ai/epics`, undefined, idempotencyHeader(idempotencyKey));
@@ -130,11 +120,6 @@ export async function getWeeklySummaryAction(
   return apiAction<WeeklySummary>("POST", `/api/workspaces/${workspaceId}/ai/weekly-summary${qs}`, undefined, idempotencyHeader(idempotencyKey));
 }
 
-// ── CSV export (contract-phase5.md 5d) ───────────────────────────────────────
-// apiAction/apiGet assume a JSON {data} envelope; the export endpoint streams
-// plain text/csv, so this does its own minimal fetch reusing baseURL()/
-// authHeaders() (the same building blocks, not a raw hand-built Cookie
-// header) rather than forcing a non-JSON response through the JSON helpers.
 export async function exportWorkspaceCSVAction(workspaceId: string, kind: ExportKind): Promise<ActionResult<string>> {
   const url = tryBaseURL();
   if (!url) return { error: "Service unavailable." };

@@ -8,10 +8,6 @@ interface MyCheckpointListProps {
   checkpoints: MyCheckpointRow[];
 }
 
-// Read-only student view of a team's checkpoints — no actions, since
-// merging/grading/commenting stay staff-only (checkpoint-submissions.tsx /
-// submission-row.tsx). Reuses that same file's badge/status maps from
-// lib/constants.ts rather than redefining them here.
 export function MyCheckpointList({ checkpoints }: MyCheckpointListProps) {
   if (checkpoints.length === 0) {
     return (

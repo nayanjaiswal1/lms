@@ -8,8 +8,6 @@ interface StarRatingProps {
 
 const STAR_SIZE = { sm: "h-3.5 w-3.5", md: "h-4 w-4" } as const;
 
-// Decorative five-star row — callers always print the numeric rating next to
-// it, so screen readers get the number rather than five unlabeled icons.
 export function StarRating({ value, size = "md" }: StarRatingProps) {
   const rounded = Math.round(value);
   return (

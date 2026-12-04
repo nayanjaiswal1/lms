@@ -14,8 +14,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Neither public endpoint may hand a candidate their score or verdict when the
-// test hides results, including on a repeated submit.
 func TestPublicResultsHonourShowResults(t *testing.T) {
 	for name, show := range map[string]bool{"shown": true, "hidden": false} {
 		t.Run(name, func(t *testing.T) {

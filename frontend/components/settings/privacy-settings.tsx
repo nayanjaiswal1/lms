@@ -72,7 +72,6 @@ export function PrivacySettings() {
       return;
     }
     const result = await deleteMyAccountAction(stepUp);
-    // A successful call redirects server-side and never returns here.
     if (result?.error) {
       setState((s) => ({ ...s, pending: false }));
       toast.error(result.error);

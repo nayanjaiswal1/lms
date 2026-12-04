@@ -91,8 +91,6 @@ export async function getPostDetail(id: string): Promise<PostDetail> {
   return apiGet<PostDetail>(`/api/interview-exp/posts/${encodeURIComponent(id)}`);
 }
 
-// ─── FAQ ──────────────────────────────────────────────────────────────────────
-
 export type FaqStatus = "todo" | "done" | "revisit";
 
 export interface FaqItem {

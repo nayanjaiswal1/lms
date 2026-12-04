@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/knowledge"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 type Handler struct {
@@ -25,8 +25,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// HandleList handles GET /api/mistakes?category=&context_tag=&path_id=&topic_tag=&from=&to=
-// (from/to are RFC3339 timestamps).
 func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -70,7 +68,6 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"entries": entries})
 }
 
-// HandleCreate handles POST /api/mistakes.
 func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -112,7 +109,6 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, entry)
 }
 
-// HandleSummary handles GET /api/mistakes/summary.
 func (h *Handler) HandleSummary(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

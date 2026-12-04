@@ -14,9 +14,7 @@ import { cn } from "@/lib/utils";
 interface CandidateCardProps {
   recipe: RecipeRef;
   candidate: Candidate;
-  /** Selected blocks this one replaces when added (single-per-kind steps). */
   replaces: string[];
-  /** The selected faults of the recipe (fault step only): enables chain and pool controls. */
   faults?: FaultPeer[];
 }
 

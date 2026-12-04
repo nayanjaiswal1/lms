@@ -11,9 +11,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// WeakSpot is one recurring kind of mistake, however many times and wherever
-// (path, lesson, free chat) it was logged. Grouping is by category identity
-// (categoryKeySQL), so the learner sees one row, not one per phrasing.
 type WeakSpot struct {
 	Key           string    `json:"key"`
 	Category      string    `json:"category"`
@@ -28,7 +25,6 @@ type WeakSpot struct {
 	CorrectedText string    `json:"corrected_text"`
 }
 
-// WeakSpotFilter narrows Repo.WeakSpots. Statuses empty means all.
 type WeakSpotFilter struct {
 	Statuses []string
 	Subject  *string
@@ -36,7 +32,6 @@ type WeakSpotFilter struct {
 	Offset   int
 }
 
-// Group views, matching the page tabs.
 var weakSpotViews = map[string][]string{
 	"open":      {StatusNew, StatusRecurring},
 	"improving": {StatusImproving},
@@ -48,10 +43,6 @@ const (
 	MaxWeakSpotLimit     = 100
 )
 
-// WeakSpots groups the user's mistakes by category identity. A group is
-// resolved only when every entry is; otherwise its status is the newest
-// unresolved entry's, so one mastered card never hides a live problem.
-// It returns up to Limit+1 rows; the extra one is the caller's has-more signal.
 func (r *Repo) WeakSpots(ctx context.Context, userID string, f WeakSpotFilter) ([]WeakSpot, error) {
 	limit := f.Limit
 	if limit <= 0 || limit > MaxWeakSpotLimit {
@@ -98,7 +89,6 @@ func (r *Repo) WeakSpots(ctx context.Context, userID string, f WeakSpotFilter) (
 	return out, rows.Err()
 }
 
-// HandleWeakSpots handles GET /api/mistakes/weak-spots?view=open|improving|resolved&subject=&limit=&offset=.
 func (h *Handler) HandleWeakSpots(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

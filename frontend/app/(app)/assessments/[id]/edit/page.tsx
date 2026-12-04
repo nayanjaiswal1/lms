@@ -8,9 +8,6 @@ interface PageProps {
   searchParams: Promise<{ test_q?: string; bank_q?: string; type?: string; difficulty?: string; tag?: string }>;
 }
 
-// Every filter/search param is forwarded straight to the API — the backend
-// (not this page or the client component) owns filtering, search, and
-// ordering for both the attached-questions and question-bank queries.
 function sharedFilterParams(sp: Awaited<PageProps["searchParams"]>): string {
   const parts: string[] = [];
   if (sp.type && sp.type !== "all") parts.push(`type=${encodeURIComponent(sp.type)}`);

@@ -14,8 +14,6 @@ interface ModuleLabAttachProps {
   options: { label: string; value: string }[];
 }
 
-/** Picks the lab a notes lesson launches — via a `[[lab]]` marker in its body,
- * or the right-rail Launch Lab card when the body has no marker. */
 export function ModuleLabAttach({ moduleId, currentLabId, options }: ModuleLabAttachProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();

@@ -10,8 +10,6 @@ import { formatMentorHeadline } from "@/lib/mentoring/format";
 import type { MentorProfile } from "@/lib/server/mentoring";
 import ROUTES from "@/lib/routes";
 
-// lucide-react dropped brand marks — inline SVGs, same pattern as
-// components/auth/social-login-buttons.tsx's GithubIcon.
 function LinkedInIcon() {
   return (
     <svg aria-hidden className="h-5 w-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -34,11 +32,6 @@ interface Props {
   assignedCourse?: { slug: string; title: string };
   canReport: boolean;
   ticketId?: string;
-  // The booking control, injected by the page rather than imported here.
-  // Session booking lives in the `sessions` feature, and a feature-component
-  // may not import another feature's components (eslint-plugin-boundaries) —
-  // taking it as a slot keeps the primary "Book a session" CTA in the hero
-  // where it belongs without opening a cross-feature edge for one button.
   bookingAction?: React.ReactNode;
 }
 
@@ -54,9 +47,6 @@ function initials(name: string): string {
 const SOCIAL_LINK =
   "touch-target rounded-md text-muted-foreground transition-colors duration-fast ease-smooth hover:bg-accent hover:text-primary";
 
-// The portrait sits on an offset amber plate — the profile's one signature
-// flourish. A square crop (not the shared circular ProfileAvatar) because the
-// hero needs a larger, editorial portrait treatment than anywhere else.
 export function MentorHero({
   mentor,
   isYourMentor,

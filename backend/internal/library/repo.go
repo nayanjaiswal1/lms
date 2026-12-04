@@ -10,10 +10,6 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// Repo executes the library domain's own query: the unified search over
-// lab_definitions, assessments, and notes-type course_modules. Every other
-// operation (Attach's eligibility checks and insert) reuses courses/labs/
-// assessment's own repos directly — see Service.
 type Repo struct{ pool *pgxpool.Pool }
 
 func NewRepo(pool *pgxpool.Pool) *Repo { return &Repo{pool: pool} }
@@ -21,11 +17,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo { return &Repo{pool: pool} }
 const defaultListLimit = 30
 const maxListLimit = 100
 
-// List returns a cursor-paginated page of library items visible to orgID —
-// its own published labs plus platform-shared ones, its own published
-// quizzes, and its own notes lessons. No new table: this queries
-// lab_definitions, assessments, and course_modules directly (docs/debug-labs.md
-// L4).
 func (r *Repo) List(ctx context.Context, orgID string, f ListFilter) (ItemPage, error) {
 	limit := f.Limit
 	if limit <= 0 || limit > maxListLimit {

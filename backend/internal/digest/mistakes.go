@@ -25,10 +25,6 @@ const (
 	maxFixRunes      = 200
 )
 
-// groupMistakes turns the 30-day mistake timeline (newest first, as
-// mistakes.Repo.List returns it) into at most maxMistakePatterns patterns:
-// resolved entries are ignored, a category is kept when it has an entry today
-// or is recurring, and the most frequent come first.
 func groupMistakes(entries []mistakes.Entry, trends map[string]string, todayStart time.Time) []MistakePattern {
 	byCat := map[string]*MistakePattern{}
 	recurring := map[string]bool{}
@@ -73,8 +69,6 @@ func groupMistakes(entries []mistakes.Entry, trends map[string]string, todayStar
 	return out
 }
 
-// gatherMistakes fetches the student's recurring mistake patterns and attaches
-// the lesson slug and flashcard of each pattern's newest example.
 func (r *Repo) gatherMistakes(ctx context.Context, userID string, now time.Time, loc *time.Location) ([]MistakePattern, error) {
 	from := now.Add(-mistakeWindow)
 	entries, err := r.mistakes.List(ctx, userID, mistakes.ListFilter{From: &from, Limit: mistakeListLimit})
@@ -99,8 +93,6 @@ func (r *Repo) gatherMistakes(ctx context.Context, userID string, now time.Time,
 	return patterns, nil
 }
 
-// attachMistakeLinks sets CardID (a flashcard made from one of the pattern's
-// examples) and CourseSlug (the course of its module) in one query.
 func (r *Repo) attachMistakeLinks(ctx context.Context, userID string, patterns []MistakePattern) error {
 	var ids []string
 	for _, p := range patterns {
@@ -149,10 +141,6 @@ func (r *Repo) attachMistakeLinks(ctx context.Context, userID string, patterns [
 	return nil
 }
 
-// ParseAISections parses the AI's JSON reply and grounds it in the gathered
-// patterns: mistake_fix survives only for a supplied category, and text is
-// trimmed to the length the email layout expects. An error means the reply
-// was unusable and the caller should use the deterministic fallback.
 func ParseAISections(content string, patterns []MistakePattern) (AISections, error) {
 	content = strings.TrimSpace(content)
 	content = strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(content, "```json"), "```"), "```")
@@ -184,7 +172,6 @@ func groundSections(s AISections, patterns []MistakePattern) AISections {
 	return out
 }
 
-// truncateRunes trims s and cuts it to max runes, ending in an ellipsis.
 func truncateRunes(s string, max int) string {
 	s = strings.TrimSpace(s)
 	if utf8.RuneCountInString(s) <= max {

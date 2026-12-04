@@ -1,5 +1,3 @@
-// Package platformoverview serves the /platform home page: one read-only
-// rollup of what is waiting for platform staff and how the platform is doing.
 package platformoverview
 
 import (
@@ -14,11 +12,10 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/backuprun"
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Queues counts the items waiting for a staff decision, across every org.
 type Queues struct {
 	OpenTickets    int64 `json:"open_tickets"`
 	OpenReports    int64 `json:"open_content_reports"`
@@ -26,7 +23,6 @@ type Queues struct {
 	ChangeRequests int64 `json:"pending_change_requests"`
 }
 
-// Growth is signups and active users over the trailing 7 and 30 days.
 type Growth struct {
 	Signups7d      int64 `json:"signups_7d"`
 	Signups30d     int64 `json:"signups_30d"`
@@ -35,22 +31,18 @@ type Growth struct {
 	ActiveOrgs     int64 `json:"active_orgs"`
 }
 
-// Ops is the owner-only operations health block (jobs and backups are owner pages).
 type Ops struct {
 	FailedJobs24h      int64      `json:"failed_jobs_24h"`
 	LastBackupAt       *time.Time `json:"last_backup_at"`
 	LastRestoreDrillAt *time.Time `json:"last_restore_drill_at"`
 }
 
-// Overview is the GET /api/admin/platform/overview payload. Ops is null for
-// platform staff who are not the owner.
 type Overview struct {
 	Queues Queues `json:"queues"`
 	Growth Growth `json:"growth"`
 	Ops    *Ops   `json:"ops"`
 }
 
-// Load reads the rollup; includeOps adds the owner-only block.
 func Load(ctx context.Context, pool *pgxpool.Pool, includeOps bool) (*Overview, error) {
 	o := &Overview{}
 	if err := pool.QueryRow(ctx, `
@@ -92,13 +84,10 @@ func Load(ctx context.Context, pool *pgxpool.Pool, includeOps bool) (*Overview, 
 	return o, nil
 }
 
-// Router serves the overview endpoint.
 type Router struct{ pool *pgxpool.Pool }
 
 func New(pool *pgxpool.Pool) *Router { return &Router{pool: pool} }
 
-// RegisterPlatformRoutes mounts the endpoint for platform staff; the ops block
-// is included only for the owner. Caller must already be inside an authenticated group.
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.With(apimiddleware.RequirePlatformStaff(rt.pool)).Get("/api/admin/platform/overview", rt.get)
 }

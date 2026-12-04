@@ -19,22 +19,15 @@ const sameValues = (a: object, b: object) =>
   (Object.keys(a) as (keyof typeof a)[]).every((k) => a[k] === b[k])
 
 interface AppearanceDialogProps {
-  /** The appearance saved on the account. */
   saved: UiPreferences
   onSaved: (saved: UiPreferences) => void
 }
 
-/**
- * Customise appearance in a dialog, the way an editor's settings do: every
- * change shows live behind and inside the dialog, Save keeps it, Cancel (or
- * closing) puts the saved look back, Reset returns the choices to the defaults.
- */
 export function AppearanceDialog({ saved, onSaved }: AppearanceDialogProps) {
   const { theme, setTheme } = useTheme()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<AppearanceDraft>({ ...saved, theme: DEFAULT_THEME })
   const [pending, startSaving] = useTransition()
-  // The theme as it was when the dialog opened; it is saved on this device, not the account.
   const [openedTheme, setOpenedTheme] = useState(DEFAULT_THEME)
 
   const savedDraft: AppearanceDraft = { ...saved, theme: openedTheme }
@@ -62,7 +55,7 @@ export function AppearanceDialog({ saved, onSaved }: AppearanceDialogProps) {
       setOpenedTheme(current.theme)
       setDraft(current)
     } else if (!pending) {
-      show(savedDraft, draft) // closed without saving: put the saved look back
+      show(savedDraft, draft)
     }
     setOpen(next)
   }

@@ -20,9 +20,6 @@ interface DiaryViewSwitchProps {
   views: DiaryView[];
 }
 
-// Lives in diary/layout.tsx, so it stays mounted across /diary <-> /diary/journal
-// and the pill slides. The choice is saved before navigating: /diary opens the
-// saved view, so going back to the diary must not race a stale "journal".
 export function DiaryViewSwitch({ views }: DiaryViewSwitchProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -36,7 +33,6 @@ export function DiaryViewSwitch({ views }: DiaryViewSwitchProps) {
     setPending(view);
     startTransition(async () => {
       const result = await saveDiaryViewAction(view);
-      // Remembering the view is a convenience; switching still happens without it.
       if (!result.ok) toast.error(`Couldn't remember this view: ${result.error ?? "try again later."}`);
       router.push(OPTIONS[view].href);
     });

@@ -16,7 +16,6 @@ interface Placed extends CallNode {
   y: number;
 }
 
-// Leaves take consecutive columns, a parent sits centred over its children, depth sets the row.
 function layout(nodes: CallNode[]): Placed[] {
   const kids = new Map<number | null, CallNode[]>();
   for (const n of nodes)

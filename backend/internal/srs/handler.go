@@ -18,7 +18,6 @@ func NewHandler(pool *pgxpool.Pool) *Handler {
 	return &Handler{repo: NewRepo(pool)}
 }
 
-// SetReviewHook installs the post-review callback (see Repo.OnReview).
 func (h *Handler) SetReviewHook(f func(ctx context.Context, userID, cardID string, quality int)) {
 	h.repo.OnReview = f
 }
@@ -27,17 +26,12 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound: {Status: http.StatusNotFound, Message: "Not found."},
 }
 
-// writeDomainError maps domain errors to HTTP responses.
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// GetDueCards handles GET /api/srs/due.
-// Returns every card due today or earlier, weakest first.
 func (h *Handler) GetDueCards(w http.ResponseWriter, r *http.Request) {
 	h.writeCards(w, r, h.repo.GetDueCards)
 }
 
-// GetStrugglingCards handles GET /api/srs/struggling.
-// Returns up to 5 cards the student keeps failing, most failed first.
 func (h *Handler) GetStrugglingCards(w http.ResponseWriter, r *http.Request) {
 	h.writeCards(w, r, h.repo.GetStrugglingCards)
 }
@@ -55,9 +49,6 @@ func (h *Handler) writeCards(w http.ResponseWriter, r *http.Request, load func(c
 	httputil.WriteJSON(w, http.StatusOK, DueCardsResponse{Cards: cards, Total: len(cards)})
 }
 
-// ReviewCard handles POST /api/srs/review.
-// Accepts a ReviewRequest, runs the SM-2 algorithm, persists the new schedule,
-// and returns the updated ReviewResult.
 func (h *Handler) ReviewCard(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -96,8 +87,6 @@ func (h *Handler) ReviewCard(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, result)
 }
 
-// CreateCard handles POST /api/srs/cards.
-// Allows a student to create a card manually.
 func (h *Handler) CreateCard(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -129,5 +118,3 @@ func (h *Handler) CreateCard(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusCreated, card)
 }
-
-// decodeJSON decodes r.Body into dst. Writes 400 and returns false on error.

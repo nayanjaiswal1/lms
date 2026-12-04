@@ -27,7 +27,6 @@ import {
 import { FEATURES } from "@/lib/features";
 import ROUTES from "@/lib/routes";
 
-/** Loads the browser's linked accounts when a user menu opens (no request on pages that never open it). */
 export function useDeviceAccounts() {
   const [list, setList] = useState<DeviceAccountList | null>(null);
   const [, startLoad] = useTransition();
@@ -56,12 +55,10 @@ interface AccountSwitcherProps {
   onChanged: () => void;
 }
 
-/** Account list + per-account switch/remove items for the user dropdowns. Hidden when the org turned multi-account off. */
 export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
   const { pending, switchTo } = useAccountActions(onChanged);
 
   const others = list?.accounts.filter((a) => !a.current) ?? [];
-  // nothing to switch to: no section at all (add / sign out stay in the bottom row)
   if (list && others.length === 0) return null;
 
   return (
@@ -94,7 +91,6 @@ export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
   );
 }
 
-/** Bottom row of both user menus: add an account (when multi-account is on) next to sign out of the current one. */
 export function AccountActionsRow({ list, onNavigate }: { list: DeviceAccountList | null; onNavigate?: () => void }) {
   const { pending, signOutCurrent, signOutAll } = useAccountActions(() => {});
   const multiAccount = useIsOrgFeatureEnabled(FEATURES.MULTI_ACCOUNT);

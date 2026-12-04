@@ -25,8 +25,6 @@ interface GroupInvitationPageProps {
   searchParams: Promise<{ token?: string }>;
 }
 
-/** Landing page for group-import invite emails (/invitations/accept?token=…).
- *  Not public: signed-out visitors go through /login?next=… and return here. */
 export default async function GroupInvitationPage({ searchParams }: GroupInvitationPageProps) {
   const { token } = await searchParams;
   const preview = token

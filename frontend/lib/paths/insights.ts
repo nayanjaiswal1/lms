@@ -16,24 +16,16 @@ export interface Insights {
   total: number;
   solved: number;
   notes: number;
-  /** Revisions logged across all problems. */
   revisions: number;
-  /** Solved problems by where their revision stands. */
   buckets: Record<RevisionBucket, number>;
   byDifficulty: Tally[];
-  /** Largest topics first. */
   byTopic: Tally[];
-  /** Problems solved plus revisions done, by local day (`YYYY-MM-DD`). */
   activity: Map<string, number>;
-  /** The first problem (in path order) not solved yet, or null when all are. */
   nextUp: PathItem | null;
-  /** Problems whose revision can be logged now, most overdue first. */
   toRevise: RevisionDue[];
-  /** Total solved at the end of each day, from the first solve (at most `SERIES_DAYS` back) to today. */
   series: { date: string; total: number }[];
 }
 
-/** A solved problem whose revision can be logged now; `daysUntil` is negative once overdue. */
 export interface RevisionDue {
   item: PathItem;
   daysUntil: number;
@@ -58,7 +50,6 @@ function tally(items: PathItem[], keyOf: (item: PathItem) => string | null, labe
   return [...rows.values()];
 }
 
-/** Every number and series the insights view draws, computed from the path's problems (as the page shows them) and its revision schedule. */
 export function buildInsights(items: PathItem[], intervals: number[], now: Date): Insights {
   const buckets: Record<RevisionBucket, number> = { overdue: 0, due: 0, upcoming: 0, complete: 0, skipped: 0 };
   const activity = new Map<string, number>();
@@ -96,7 +87,6 @@ export function buildInsights(items: PathItem[], intervals: number[], now: Date)
     const earliest = new Date(now.getTime() - (SERIES_DAYS - 1) * DAY_MS);
     let day = new Date(Math.max(new Date(`${first}T12:00:00`).getTime(), new Date(toDateInput(earliest) + "T12:00:00").getTime()));
     let total = 0;
-    // problems solved before the window start the line already counted
     for (const [d, n] of solveDays) if (d < toDateInput(day)) total += n;
     const last = toDateInput(now);
     for (let guard = 0; guard <= SERIES_DAYS + 1; guard++) {

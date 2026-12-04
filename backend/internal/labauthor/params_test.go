@@ -6,10 +6,6 @@ import (
 	"github.com/mindforge/backend/internal/labblock"
 )
 
-// Regression (2026-09-30): check blocks configure grader probes with
-// structured params, but the schema validator rejected array/object
-// properties as "not a scalar type". Both the schema and concrete values
-// must be accepted.
 func TestCheckBlockParams_ArrayAndObjectPropertiesAccepted(t *testing.T) {
 	m := &labblock.Manifest{
 		Kind: "check", ID: "probe.http",

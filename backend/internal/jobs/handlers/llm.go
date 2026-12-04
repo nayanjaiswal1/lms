@@ -18,27 +18,18 @@ import (
 	"github.com/mindforge/backend/internal/revisionplan"
 )
 
-// annotationCardAIKey is the learning_annotations.meta flag set once the
-// annotation's card has been rewritten by the AI.
 const annotationCardAIKey = "card_ai"
 
-// roadmapPersistTimeout bounds catalog matching plus the tree write after the AI call returns.
 const roadmapPersistTimeout = 60 * time.Second
 
-// failureWriteTimeout bounds the write that records a failed generation.
 const failureWriteTimeout = 10 * time.Second
 
-// A throttled provider is retried every llmThrottleDelay (or its Retry-After,
-// capped at llmMaxThrottleDelay) without spending retries. llmThrottleRuns
-// delays cover at least a day, long enough to outlive a daily quota.
 const (
 	llmThrottleDelay    = 15 * time.Minute
 	llmMaxThrottleDelay = 20 * time.Minute
 	llmThrottleRuns     = 96
 )
 
-// deferThrottled is only for tasks that leave their row untouched on failure; a
-// task that has already marked its row failed must not run again later.
 func deferThrottled(err error) error {
 	var apiErr *ai.APIError
 	if errors.As(err, &apiErr) && apiErr.Throttled() {
@@ -48,30 +39,24 @@ func deferThrottled(err error) error {
 	return err
 }
 
-// markGenerationFailed records a failed generation on a context detached from the job's. After an AI
-// timeout the job context has usually hit its own deadline, and a MarkFailed on it would fail too and
-// leave the row stuck in "generating".
 func markGenerationFailed(ctx context.Context, mark func(context.Context, string, string) error, id, reason string) error {
 	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), failureWriteTimeout)
 	defer cancel()
 	return mark(wctx, id, reason)
 }
 
-// LLMPayload is the JSON payload for llm.task jobs.
 type LLMPayload struct {
-	Task     string         `json:"task"`      // course_outline | interview_review
-	EntityID string         `json:"entity_id"` // course_id or practice_session_id
+	Task     string         `json:"task"`
+	EntityID string         `json:"entity_id"`
 	Params   map[string]any `json:"params"`
 }
 
-// LLMHandler implements jobs.Handler for HandlerLLM jobs.
 type LLMHandler struct {
 	pool *pgxpool.Pool
 	ai   ai.LLMProvider
 	cfg  *config.Config
 }
 
-// NewLLMHandler constructs an LLMHandler with all dependencies injected.
 func NewLLMHandler(pool *pgxpool.Pool, aiProvider ai.LLMProvider, cfg *config.Config) *LLMHandler {
 	return &LLMHandler{
 		pool: pool,
@@ -80,12 +65,6 @@ func NewLLMHandler(pool *pgxpool.Pool, aiProvider ai.LLMProvider, cfg *config.Co
 	}
 }
 
-// requireOrgScope is the tenant-isolation guard every job in this file must run
-// against the row it just loaded. A job scoped to an org only ever processes
-// entities belonging to that org; nil/empty job.OrgID means the job is
-// platform-wide and is not scoped. A nil (or empty) entity org can never match
-// a scoped job, so a future handler that forgets its own nil-check still gets
-// the safe answer by calling this instead of hand-rolling the comparison.
 func requireOrgScope(job jobs.Job, entityOrgID *string, task, entity string) error {
 	if job.OrgID == nil || *job.OrgID == "" {
 		return nil
@@ -96,7 +75,6 @@ func requireOrgScope(job jobs.Job, entityOrgID *string, task, entity string) err
 	return nil
 }
 
-// Handle dispatches an LLM job to the appropriate task handler.
 func (h *LLMHandler) Handle(ctx context.Context, job jobs.Job) error {
 	var p LLMPayload
 	if err := json.Unmarshal(job.Payload, &p); err != nil {
@@ -125,10 +103,7 @@ func (h *LLMHandler) Handle(ctx context.Context, job jobs.Job) error {
 	}
 }
 
-// handleCourseOutline generates and stores an AI course outline for a course that
-// has only its default "Introduction" section and no modules yet.
 func (h *LLMHandler) handleCourseOutline(ctx context.Context, job jobs.Job, p LLMPayload) error {
-	// Fetch the course to verify it exists and retrieve org_id for tenant isolation.
 	var courseOrgID, courseTitle, courseDifficulty string
 	var courseDescription *string
 	err := h.pool.QueryRow(ctx,
@@ -141,13 +116,10 @@ func (h *LLMHandler) handleCourseOutline(ctx context.Context, job jobs.Job, p LL
 		return fmt.Errorf("handlers.llm: course_outline: fetch course %s: %w", p.EntityID, err)
 	}
 
-	// Tenant isolation: if the job is scoped to an org, verify the course belongs to it.
 	if err := requireOrgScope(job, &courseOrgID, "course_outline", fmt.Sprintf("course %s", p.EntityID)); err != nil {
 		return err
 	}
 
-	// Idempotency: skip if the course already has at least one module generated.
-	// A freshly created course has exactly one section ("Introduction") and no modules.
 	var moduleCount int
 	if err := h.pool.QueryRow(ctx,
 		`SELECT COUNT(*) FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL`, p.EntityID,
@@ -164,9 +136,6 @@ func (h *LLMHandler) handleCourseOutline(ctx context.Context, job jobs.Job, p LL
 		return fmt.Errorf("handlers.llm: course_outline: AI provider not available")
 	}
 
-	// Resolve generation parameters from job payload overrides or course
-	// defaults. The clamps and fallbacks live in ai.OutlineParams.Normalize so
-	// this job and the instructor's sync preview cannot disagree.
 	level := courseDifficulty
 	if v, ok := p.Params["level"].(string); ok && v != "" {
 		level = v
@@ -206,15 +175,12 @@ func (h *LLMHandler) handleCourseOutline(ctx context.Context, job jobs.Job, p LL
 		return fmt.Errorf("handlers.llm: course_outline: AI returned no sections (course %s)", p.EntityID)
 	}
 
-	// Persist the outline inside a transaction.
 	tx, err := h.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("handlers.llm: course_outline: begin tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// Remove the auto-created "Introduction" section so we can replace it with the
-	// AI-generated structure.
 	if _, err := tx.Exec(ctx,
 		`DELETE FROM course_sections WHERE course_id = $1`, p.EntityID,
 	); err != nil {
@@ -256,7 +222,6 @@ func (h *LLMHandler) handleCourseOutline(ctx context.Context, job jobs.Job, p LL
 		}
 	}
 
-	// Update the course updated_at so the frontend knows generation is complete.
 	if _, err := tx.Exec(ctx,
 		`UPDATE courses SET updated_at = now() WHERE id = $1`, p.EntityID,
 	); err != nil {
@@ -274,13 +239,7 @@ func (h *LLMHandler) handleCourseOutline(ctx context.Context, job jobs.Job, p LL
 	return nil
 }
 
-// handleInterviewReview generates and stores AI feedback for a practice session item.
-// EntityID is the practice_session_id. The position of the item to review is taken
-// from p.Params["position"] (float64 from JSON). If not provided, the first
-// unanswered-but-answered item without feedback is processed.
 func (h *LLMHandler) handleInterviewReview(ctx context.Context, job jobs.Job, p LLMPayload) error {
-	// Fetch the session (an assessment_attempts row, see practice.Repo.CreateSession)
-	// to verify ownership and org_id for tenant isolation.
 	var sessionOrgID *string
 	err := h.pool.QueryRow(ctx,
 		`SELECT org_id FROM assessment_attempts WHERE id = $1`, p.EntityID,
@@ -292,14 +251,10 @@ func (h *LLMHandler) handleInterviewReview(ctx context.Context, job jobs.Job, p 
 		return fmt.Errorf("handlers.llm: interview_review: fetch session %s: %w", p.EntityID, err)
 	}
 
-	// Tenant isolation.
 	if err := requireOrgScope(job, sessionOrgID, "interview_review", fmt.Sprintf("session %s", p.EntityID)); err != nil {
 		return err
 	}
 
-	// Determine which item to review.
-	// Params["position"] optionally pins a specific item; otherwise pick the first
-	// pending item (answered but no feedback).
 	var itemID, questionText, userAnswer string
 	if posRaw, ok := p.Params["position"]; ok {
 		pos := int(posRaw.(float64))
@@ -325,7 +280,6 @@ func (h *LLMHandler) handleInterviewReview(ctx context.Context, job jobs.Job, p 
 	}
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			// Idempotency: feedback already stored or no answered item pending review.
 			slog.InfoContext(ctx, "handlers.llm: interview_review: no pending items, skipping",
 				"session_id", p.EntityID)
 			return nil
@@ -358,20 +312,17 @@ func (h *LLMHandler) handleInterviewReview(ctx context.Context, job jobs.Job, p 
 		return fmt.Errorf("handlers.llm: interview_review: AI call (item %s): %w", itemID, err)
 	}
 
-	// Validate JSON is parseable before storing.
 	var feedbackCheck map[string]any
 	if err := json.Unmarshal([]byte(resp.Content), &feedbackCheck); err != nil {
 		return fmt.Errorf("handlers.llm: interview_review: parse AI response (item %s): %w", itemID, err)
 	}
 
-	// Inject the model name into the stored JSON.
 	feedbackCheck["model"] = resp.Model
 	feedbackRaw, err := json.Marshal(feedbackCheck)
 	if err != nil {
 		return fmt.Errorf("handlers.llm: interview_review: re-marshal feedback (item %s): %w", itemID, err)
 	}
 
-	// Store feedback — only if feedback_at is still NULL (guard against concurrent runs).
 	tag, err := h.pool.Exec(ctx,
 		`UPDATE attempt_answers
 		 SET ai_feedback = $1, evaluated_at = now()
@@ -382,7 +333,6 @@ func (h *LLMHandler) handleInterviewReview(ctx context.Context, job jobs.Job, p 
 		return fmt.Errorf("handlers.llm: interview_review: save feedback (item %s): %w", itemID, err)
 	}
 	if tag.RowsAffected() == 0 {
-		// Another worker already stored feedback — idempotent success.
 		slog.InfoContext(ctx, "handlers.llm: interview_review: feedback already stored by concurrent worker",
 			"item_id", itemID)
 		return nil
@@ -395,12 +345,6 @@ func (h *LLMHandler) handleInterviewReview(ctx context.Context, job jobs.Job, p 
 	return nil
 }
 
-// handleRoadmapGenerate generates and stores an AI personalized learning
-// roadmap (phases -> milestones -> modules, stored as grouped path items) for
-// the roadmap path at EntityID. The AI is called once: a roadmap that is no
-// longer 'generating' (finished by an earlier attempt, archived, deleted) is
-// skipped, and ReplaceTree only applies while the status is still 'generating',
-// so a job retry can never overwrite a finished roadmap.
 func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p LLMPayload) error {
 	repo := paths.NewRepo(h.pool)
 
@@ -419,8 +363,6 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 		return nil
 	}
 
-	// fail records the failure on the roadmap and returns a non-retryable error: every attempt past this
-	// point either paid for an AI call or can never succeed, and the user retries via Regenerate.
 	fail := func(reason string, cause error) error {
 		if markErr := markGenerationFailed(ctx, repo.MarkFailed, rm.ID, reason); markErr != nil {
 			return fmt.Errorf("handlers.llm: roadmap_generate: mark failed (roadmap %s): %w", p.EntityID, markErr)
@@ -428,7 +370,6 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 		return jobs.Permanent(fmt.Errorf("handlers.llm: roadmap_generate (roadmap %s): %w", p.EntityID, cause))
 	}
 
-	// Tenant isolation: if the job is scoped to an org, verify the roadmap belongs to it.
 	if err := requireOrgScope(job, rm.OrgID, "roadmap_generate", fmt.Sprintf("roadmap %s", p.EntityID)); err != nil {
 		return fail("Could not start generation. Please try regenerating.", err)
 	}
@@ -458,7 +399,6 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 		return fail(reason, err)
 	}
 
-	// Matching and the tree write get their own budget: the AI call may have used up most of the job's.
 	wctx, wcancel := context.WithTimeout(context.WithoutCancel(ctx), roadmapPersistTimeout)
 	defer wcancel()
 
@@ -486,13 +426,6 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 	return nil
 }
 
-// handleRevisionPlanGenerate generates and stores an AI revision plan (ranked
-// weak topics) for the revision_plans row at EntityID, reading the target
-// user's actual per-course performance signals (lesson reflections +
-// knowledge-check accuracy) as the only input the model is given to reason
-// from. Idempotent like handleRoadmapGenerate: ReplaceTopics
-// deletes-then-reinserts, so a job retry or a user-triggered regenerate is
-// safe to re-run.
 func (h *LLMHandler) handleRevisionPlanGenerate(ctx context.Context, job jobs.Job, p LLMPayload) error {
 	repo := revisionplan.NewRepo(h.pool)
 
@@ -506,7 +439,6 @@ func (h *LLMHandler) handleRevisionPlanGenerate(ctx context.Context, job jobs.Jo
 		return fmt.Errorf("handlers.llm: revision_plan_generate: fetch plan %s: %w", p.EntityID, err)
 	}
 
-	// Tenant isolation: if the job is scoped to an org, verify the plan belongs to it.
 	if err := requireOrgScope(job, &plan.OrgID, "revision_plan_generate", fmt.Sprintf("plan %s", p.EntityID)); err != nil {
 		return err
 	}
@@ -568,15 +500,6 @@ func (h *LLMHandler) handleRevisionPlanGenerate(ctx context.Context, job jobs.Jo
 	return nil
 }
 
-// handleAnnotationCardGenerate rewrites the naive templated front/back on the
-// SRS card auto-created for a mistake or highlight annotation into an
-// AI-authored flashcard. EntityID is the annotation's learning_annotations id;
-// the card is looked up by annotation_id rather than passed in the payload, so
-// a stale/replayed job always targets whatever card currently exists. The
-// prompt is chosen by annotation_type. One AI call per annotation: the
-// annotation's meta.card_ai flag is checked first and set in the same
-// transaction as the card rewrite. The templated card already works on its
-// own, so an unavailable AI provider is a no-op skip, not a failure.
 func (h *LLMHandler) handleAnnotationCardGenerate(ctx context.Context, p LLMPayload) error {
 	var annotationType, text string
 	var meta map[string]any
@@ -681,9 +604,6 @@ func (h *LLMHandler) handleAnnotationCardGenerate(ctx context.Context, p LLMPayl
 	return nil
 }
 
-// buildRoadmapPrompt turns a roadmap's stored inputs into the user prompt for
-// ai.RoadmapSystemPrompt. All free-text fields are sanitized the same way as
-// every other user-supplied AI input in this file (ai.SanitizeTopic).
 func buildRoadmapPrompt(rm paths.Path) string {
 	var b strings.Builder
 	if rm.GoalDescription != nil {
@@ -704,10 +624,6 @@ func buildRoadmapPrompt(rm paths.Path) string {
 	return b.String()
 }
 
-// NewRoadmapDeadHook builds the dead-letter hook for HandlerLLM jobs. HandlerLLM is shared by several
-// tasks, so it acts only on roadmap_generate: a job that dies (timeout, crash, retries exhausted) before
-// reporting back must not leave the roadmap spinning in "generating". A dead job whose roadmap has since
-// been regenerated (a newer job is live) is ignored, so a late hook never fails the newer run.
 func NewRoadmapDeadHook(pool *pgxpool.Pool) jobs.DeadLetterHook {
 	repo := paths.NewRepo(pool)
 	return func(ctx context.Context, job jobs.Job) {

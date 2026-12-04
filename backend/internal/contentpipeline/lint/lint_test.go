@@ -30,7 +30,7 @@ func TestCheck(t *testing.T) {
 		name   string
 		tree   bundle.Tree
 		tenant bool
-		want   string // comma-joined rules, "" = clean
+		want   string
 	}{
 		{"clean lesson with code-fenced and inline-coded tags", bundle.Tree{lesson: []byte("# Hi\n" + fence + "![x](img/a.png)")}, false, ""},
 		{"script tag", bundle.Tree{lesson: []byte("<script>alert(1)</script>")}, false, "html-tag"},

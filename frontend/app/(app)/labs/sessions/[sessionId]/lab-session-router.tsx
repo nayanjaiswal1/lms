@@ -5,7 +5,6 @@ import { LabReadinessWait } from "@/components/labs/lab-readiness-wait"
 
 interface LabSessionRouterProps {
   sessionId: string
-  /** Set for orgs on the mission debug UI: the lab title shown on the build screen. */
   missionTitle?: string
 }
 

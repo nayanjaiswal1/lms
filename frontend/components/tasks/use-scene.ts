@@ -1,8 +1,5 @@
 "use client";
 
-// Scene = the room's lighting. Dawn / day / evening follow the clock;
-// focus overrides everything while a task is running.
-
 import { useEffect, useState } from "react";
 
 export type Scene = "dawn" | "day" | "evening" | "focus";

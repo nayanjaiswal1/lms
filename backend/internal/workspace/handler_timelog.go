@@ -8,7 +8,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ListTimeLogs is GET …/time-logs?item=&user=&cursor= (viewer).
 func (h *Handler) ListTimeLogs(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -24,7 +23,6 @@ func (h *Handler) ListTimeLogs(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// LogTime is POST …/items/{itemID}/time-logs (member, StatusesWork).
 func (h *Handler) LogTime(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -42,7 +40,6 @@ func (h *Handler) LogTime(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, log)
 }
 
-// UpdateTimeLog is PATCH …/time-logs/{logID} (member, StatusesWork).
 func (h *Handler) UpdateTimeLog(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -60,7 +57,6 @@ func (h *Handler) UpdateTimeLog(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, log)
 }
 
-// DeleteTimeLog is DELETE …/time-logs/{logID} (member, StatusesWork).
 func (h *Handler) DeleteTimeLog(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

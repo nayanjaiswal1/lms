@@ -15,8 +15,6 @@ const (
 	aiHangSlack    = 3 * time.Second
 )
 
-// redirectTransport sends every request to target, so the Anthropic provider
-// (whose URL is a package constant) can be pointed at an httptest server.
 type redirectTransport struct{ target *url.URL }
 
 func (rt redirectTransport) RoundTrip(r *http.Request) (*http.Response, error) {

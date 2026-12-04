@@ -18,9 +18,6 @@ interface StickyNoteProps {
 
 const LEAVE_DURATION_MS = 350;
 
-// Decorative background icon per category — matches the mockup's science-flask
-// mark on study notes. Faint and pointer-events-none, purely tactile flourish.
-// Custom (user-created) categories fall back to a generic tag icon below.
 const CATEGORY_ICON: Record<string, LucideIcon> = {
   study: FlaskConical,
   personal: Heart,
@@ -29,8 +26,6 @@ const CATEGORY_ICON: Record<string, LucideIcon> = {
 
 const ICON_CORNER_CLASS = ["bottom-3 right-3", "bottom-3 left-3", "top-9 right-3", "top-9 left-3"];
 
-// Card "material" per note color — kept as static literal classes (not
-// string-templated) so Tailwind/CSS-modules can see them at build time.
 const CARD_CLASS: Record<string, string> = {
   yellow: styles.cardYellow,
   blue: styles.cardBlue,
@@ -38,8 +33,6 @@ const CARD_CLASS: Record<string, string> = {
   green: styles.cardGreen,
 };
 
-// Deterministic per-note "randomness" (stable across re-renders) for the
-// background icon's corner + tilt, derived from the note's own id.
 function hashCode(s: string): number {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
@@ -72,9 +65,6 @@ export function StickyNote({ note, zoom, onMove, onDelete, onSaveDraft }: Sticky
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
     const drag = dragRef.current;
     if (!drag || !elRef.current) return;
-    // Divide by zoom: the note sits inside a scaled wrapper, so a screen-pixel
-    // pointer delta maps to a larger/smaller delta in the note's own (unscaled)
-    // position_x/position_y coordinate space.
     elRef.current.style.left = `${drag.startX + (e.clientX - drag.startClientX) / zoom}px`;
     elRef.current.style.top = `${drag.startY + (e.clientY - drag.startClientY) / zoom}px`;
   }

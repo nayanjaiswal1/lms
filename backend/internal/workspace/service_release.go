@@ -13,15 +13,10 @@ import (
 	"github.com/mindforge/backend/internal/db"
 )
 
-// service_release.go — Phase 5 (contract-phase5.md 5a): release CRUD and the
-// planned→frozen→released lifecycle.
-
-// ListReleases is GET …/releases (viewer, no status gate).
 func (s *Service) ListReleases(ctx context.Context, pc *ProjectCtx) ([]Release, error) {
 	return s.repo.ListReleases(ctx, s.pool, pc.ProjectID)
 }
 
-// CreateRelease is POST …/releases (manager+, StatusesPlanning).
 func (s *Service) CreateRelease(ctx context.Context, pc *ProjectCtx, req CreateReleaseRequest) (*Release, error) {
 	version := strings.TrimSpace(req.Version)
 	if len(version) < 1 || len(version) > ReleaseVersionMaxLen {
@@ -54,9 +49,6 @@ func (s *Service) CreateRelease(ctx context.Context, pc *ProjectCtx, req CreateR
 	return s.repo.GetRelease(ctx, s.pool, pc.ProjectID, rel.ID)
 }
 
-// UpdateRelease is PATCH …/releases/{releaseID} (manager+, StatusesPlanning):
-// version/target_at edits and the planned→frozen→released lifecycle, all
-// under the release row's own FOR UPDATE lock.
 func (s *Service) UpdateRelease(ctx context.Context, pc *ProjectCtx, releaseID string, req UpdateReleaseRequest) (*Release, error) {
 	err := s.repo.InTx(ctx, func(tx pgx.Tx) error {
 		current, err := s.repo.LockRelease(ctx, tx, pc.ProjectID, releaseID)
@@ -133,10 +125,6 @@ func (s *Service) UpdateRelease(ctx context.Context, pc *ProjectCtx, releaseID s
 	return s.repo.GetRelease(ctx, s.pool, pc.ProjectID, releaseID)
 }
 
-// SetItemRelease is PUT …/items/{itemID}/release (route min member; the
-// service applies the same editor rule UpdateWorkItem uses — creator, any
-// assignee, manager+, or the item's track lead). A frozen target release only
-// accepts bugs (hotfix pattern); any other type gets ErrReleaseFrozen.
 func (s *Service) SetItemRelease(ctx context.Context, pc *ProjectCtx, itemID string, req SetItemReleaseRequest) (*WorkItem, error) {
 	current, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, itemID)
 	if err != nil {
@@ -146,10 +134,7 @@ func (s *Service) SetItemRelease(ctx context.Context, pc *ProjectCtx, itemID str
 	if err != nil {
 		return nil, err
 	}
-	// contract-phase5.md's route table: route min is member, but a feature's
-	// release is manager+/track-lead only (release planning is a leadership
-	// call); any other item type follows the ordinary editor rule
-	// (UpdateWorkItem's own creator/assignee/manager+/track-lead check).
+
 	if current.Type == ItemTypeFeature {
 		if !RoleAtLeast(pc.Role, RoleManager) {
 			lead := false
@@ -213,18 +198,12 @@ func (s *Service) SetItemRelease(ctx context.Context, pc *ProjectCtx, itemID str
 	return updated, nil
 }
 
-// releaseNotesCacheKind is workspace_ai_cache's kind for GetReleaseNotes'
-// polished text — cached forever per release (a released version's shipped
-// set never changes), matching the "AI called once" convention.
 const releaseNotesCacheKind = "release_notes"
 
 type releaseNotesCached struct {
 	Notes string `json:"notes"`
 }
 
-// GetReleaseNotes is GET …/releases/{releaseID}/notes?polish= (viewer;
-// polish requires manager+). Items come from release_snapshots once
-// released, or live from work_items before that.
 func (s *Service) GetReleaseNotes(ctx context.Context, pc *ProjectCtx, releaseID string, polish bool) (*ReleaseNotes, error) {
 	release, err := s.repo.GetRelease(ctx, s.pool, pc.ProjectID, releaseID)
 	if err != nil {

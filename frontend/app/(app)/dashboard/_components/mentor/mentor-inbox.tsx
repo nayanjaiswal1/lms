@@ -36,7 +36,6 @@ function InboxRow({ title, detail, since, action }: InboxRowProps) {
   );
 }
 
-// Everything a student is waiting on a reply for, oldest first: own tickets, unclaimed tickets, group questions.
 export async function MentorInbox({ scope }: { scope: MentorScope }) {
   const [tickets, groups, pulse] = await Promise.all([
     loadMentorTickets(scope.userId, scope.canTickets),
@@ -45,7 +44,6 @@ export async function MentorInbox({ scope }: { scope: MentorScope }) {
   ]);
   if (!tickets && !scope.canListGroups) return null;
 
-  // Tickets carry only requester ids; the group rosters already loaded for the pulse name most of them.
   const names = new Map(pulse.flatMap(({ analytics }) => analytics.roster.map((m) => [m.user_id, m.name] as const)));
   const who = (id: string) => names.get(id) ?? "A student";
   const questions = groups.filter((b) => b.unresolved_count > 0);

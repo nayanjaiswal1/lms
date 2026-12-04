@@ -7,20 +7,12 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 )
 
-// PermUse is the permission code gating the entries API (learning journal and
-// diary) and its MCP tools.
 const PermUse = "content.entries"
 
-// New builds the fully-wired entries handler.
 func New(pool *pgxpool.Pool, provider ai.LLMProvider) *Handler {
 	return NewHandler(pool, provider)
 }
 
-// RegisterRoutes mounts the entries API onto the given router, gated on
-// content.entries, enforced server-side regardless of what the frontend
-// nav/UI already checks. The caller is responsible for applying
-// RequireAuth + RequireCSRF before this. Static segments (categories,
-// structure, diary) take priority over {id} in chi.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, PermUse)).Group(func(r chi.Router) {
 		r.Get("/api/entries", h.ListEntries)

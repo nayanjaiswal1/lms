@@ -1,7 +1,3 @@
-// Package timeline builds the learner's compact daily feed: calendar events
-// (interviews, deadlines, study blocks), due revision cards and recent concept
-// activity, merged by time and capped to a token budget so an AI client can read
-// it in one call. It owns no table; every source is read user-scoped.
 package timeline
 
 import (
@@ -17,10 +13,8 @@ import (
 	"github.com/mindforge/backend/internal/knowledge"
 )
 
-// ErrInvalid marks a bad request parameter (kind, from/to).
 var ErrInvalid = errors.New("timeline: invalid request")
 
-// Item types in the feed.
 const (
 	TypeEvent    = "event"
 	TypeRevision = "revision"
@@ -28,19 +22,16 @@ const (
 	TypeAttempt  = "attempt"
 )
 
-// typePriority orders what the token cap keeps first (lower is kept first).
 var typePriority = map[string]int{TypeEvent: 0, TypeRevision: 1, TypeSection: 2, TypeAttempt: 3}
 
 const (
-	// MaxTokens is the token budget of one feed, the same cap as a session plan.
 	MaxTokens = knowledge.MaxContextTokens
-	// maxPerSource bounds each SQL source before the token cap applies.
+
 	maxPerSource  = 50
 	defaultBefore = 7 * 24 * time.Hour
 	defaultAfter  = 14 * 24 * time.Hour
 )
 
-// Item is one line of the feed. Kind/Status/Company/Round are set on events only.
 type Item struct {
 	At      time.Time `json:"at"`
 	Type    string    `json:"type"`
@@ -53,29 +44,23 @@ type Item struct {
 	Detail  string    `json:"detail,omitempty"`
 }
 
-// Feed is the response: items by time ascending, Truncated when the cap dropped some.
 type Feed struct {
 	Items     []Item `json:"items"`
 	Truncated bool   `json:"truncated"`
 }
 
-// Service reads the timeline sources.
 type Service struct {
 	pool *pgxpool.Pool
 	cal  *calendar.Service
 	know *knowledge.Service
 }
 
-// New wires the timeline over the shared calendar service; know gates the
-// notebook sources (sections, attempts) behind the knowledge feature.
 func New(pool *pgxpool.Pool, cal *calendar.Service, know *knowledge.Service) *Service {
 	return &Service{pool: pool, cal: cal, know: know}
 }
 
 type loader func(ctx context.Context, userID string, from, to time.Time) ([]Item, error)
 
-// Get returns the feed for [from, to] (zero values default to the last 7 and next
-// 14 days). A non-empty kind keeps only calendar events of that kind.
 func (s *Service) Get(ctx context.Context, orgID, userID string, from, to time.Time, kind string) (Feed, error) {
 	if kind != "" && !calendar.IsValidKind(kind) {
 		return Feed{}, fmt.Errorf("%w: kind must be one of interview, deadline, study, other", ErrInvalid)
@@ -102,7 +87,6 @@ func (s *Service) Get(ctx context.Context, orgID, userID string, from, to time.T
 		}
 	}
 	if kind == "" {
-		// ponytail: path-item revisions (paths.Repo.DueRevisions) are not merged; only card revisions from srs_items.
 		loaders := []loader{s.revisions}
 		on, err := s.know.Enabled(ctx, userID)
 		if err != nil {
@@ -133,8 +117,6 @@ func eventItem(e calendar.Event) Item {
 	return it
 }
 
-// Merge keeps the items nearest to now within maxTokens (events first, then
-// revisions, sections, attempts) and returns them by time ascending, never nil.
 func Merge(items []Item, now time.Time, maxTokens int) Feed {
 	ranked := append([]Item(nil), items...)
 	sort.SliceStable(ranked, func(i, j int) bool {
@@ -147,7 +129,7 @@ func Merge(items []Item, now time.Time, maxTokens int) Feed {
 	kept := make([]Item, 0, len(ranked))
 	used := knowledge.EstimateTokens(Feed{Items: []Item{}})
 	for _, it := range ranked {
-		cost := knowledge.EstimateTokens(it) + 1 // the separating comma
+		cost := knowledge.EstimateTokens(it) + 1
 		if used+cost > maxTokens {
 			break
 		}
@@ -165,9 +147,6 @@ func absDur(d time.Duration) time.Duration {
 	return d
 }
 
-// revisions lists the user's cards due by `to`, newest-due first so the cap keeps
-// the cards due in or just before the window; an overdue card shows at the window
-// start. srs_items has no suspended/archived flag, so there is nothing to exclude.
 func (s *Service) revisions(ctx context.Context, userID string, from, to time.Time) ([]Item, error) {
 	return s.query(ctx, "due revisions",
 		`SELECT id, front, source_type, GREATEST(due_at, $2::timestamptz) FROM srs_items
@@ -176,7 +155,6 @@ func (s *Service) revisions(ctx context.Context, userID string, from, to time.Ti
 		func(it *Item) []any { return []any{&it.ID, &it.Title, &it.Detail, &it.At} })
 }
 
-// sections lists the notebook sections the user's AI saved in the window.
 func (s *Service) sections(ctx context.Context, userID string, from, to time.Time) ([]Item, error) {
 	return s.query(ctx, "sections",
 		`SELECT id, title, kind, concept_key, created_at FROM concept_sections
@@ -185,7 +163,6 @@ func (s *Service) sections(ctx context.Context, userID string, from, to time.Tim
 		func(it *Item) []any { return []any{&it.ID, &it.Title, &it.Kind, &it.Detail, &it.At} })
 }
 
-// attempts lists the user's live concept attempts (voided ones are retractions) in the window.
 func (s *Service) attempts(ctx context.Context, userID string, from, to time.Time) ([]Item, error) {
 	return s.query(ctx, "attempts",
 		`SELECT id, concept_key, outcome, point_key, occurred_at FROM concept_attempts
@@ -194,7 +171,6 @@ func (s *Service) attempts(ctx context.Context, userID string, from, to time.Tim
 		func(it *Item) []any { return []any{&it.ID, &it.Title, &it.Status, &it.Detail, &it.At} })
 }
 
-// query runs one source query ($1 user, $2 from, $3 to, $4 limit) and scans each row into an Item.
 func (s *Service) query(ctx context.Context, what, sql, typ, userID string, from, to time.Time, dest func(*Item) []any) ([]Item, error) {
 	rows, err := s.pool.Query(ctx, sql, userID, from, to, maxPerSource)
 	if err != nil {

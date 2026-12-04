@@ -11,7 +11,6 @@ import { getPlatformOverview } from "@/lib/server/platform-overview";
 export const metadata: Metadata = { title: "Platform overview" };
 
 const count = (n: number) => n.toLocaleString("en-IN");
-// the backend fields are explicitly paise
 const rupees = (paise: number) => formatMoney(paise, "INR", "en-IN");
 
 function ago(iso: string | null): string {
@@ -22,7 +21,6 @@ function ago(iso: string | null): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
-// The layout already guards the console (requirePlatformStaff); the API re-checks the role.
 export default async function PlatformOverviewPage() {
   const [o, labs] = await Promise.all([getPlatformOverview(), getLabEconomics()]);
   const { queues: q, growth: g, ops } = o;

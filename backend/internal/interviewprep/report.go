@@ -12,19 +12,10 @@ import (
 	"github.com/mindforge/backend/internal/srs"
 )
 
-// ErrRoundsIncomplete is returned when GetReport is called before both rounds
-// have been completed — there is nothing to aggregate yet.
 var ErrRoundsIncomplete = fmt.Errorf("interviewprep: rounds not yet completed")
 
-// ErrNoReportForQuickPlan is returned for quick plans, which never generate a
-// report — that's the defining cost difference from targeted plans (targeted
-// always pays for one summarization call regardless of round count; quick
-// never does).
 var ErrNoReportForQuickPlan = fmt.Errorf("interviewprep: quick plans do not generate a report")
 
-// GetReport returns the plan's aggregate readiness report, generating it (once)
-// the first time both rounds are completed, and returning the cached copy on
-// every call after — mirrors the "AI called once" rule used by revision plans.
 func (s *Service) GetReport(ctx context.Context, planID, userID string) (Report, error) {
 	plan, err := s.repo.GetPlan(ctx, planID, userID)
 	if err != nil {
@@ -40,9 +31,6 @@ func (s *Service) GetReport(ctx context.Context, planID, userID string) (Report,
 		return Report{}, fmt.Errorf("interviewprep: AI provider not available")
 	}
 
-	// primary is the conceptual (technical) or behavioral (non-technical) round —
-	// always present, always order_index 0. secondary is the coding round, only
-	// present for technical plans; non-technical plans are single-round.
 	var primary, secondary *Round
 	for i := range plan.Rounds {
 		switch plan.Rounds[i].RoundType {
@@ -56,10 +44,6 @@ func (s *Service) GetReport(ctx context.Context, planID, userID string) (Report,
 		return Report{}, ErrRoundsIncomplete
 	}
 
-	// The primary round has no explicit "submit round" step of its own — it is
-	// complete once every generated question has been answered in its linked
-	// practice session (matching how the practice UI itself treats a session as
-	// done: all items answered, regardless of whether AI feedback finished).
 	if primary.PracticeSessionID == nil {
 		return Report{}, fmt.Errorf("interviewprep: primary round has no linked practice session")
 	}
@@ -109,7 +93,6 @@ func (s *Service) GetReport(ctx context.Context, planID, userID string) (Report,
 		return Report{}, fmt.Errorf("interviewprep.GetReport: %w", err)
 	}
 	if !saved {
-		// Lost the race to a concurrent request — return whatever it wrote.
 		refetched, err := s.repo.GetPlan(ctx, planID, userID)
 		if err != nil {
 			return Report{}, fmt.Errorf("interviewprep.GetReport: %w", err)
@@ -121,11 +104,6 @@ func (s *Service) GetReport(ctx context.Context, planID, userID string) (Report,
 	return report, nil
 }
 
-// scoreConceptualItems computes the average score percentage from a practice
-// session's per-item AI feedback, the skill tags implied by the round (the
-// session's technology field, split back into skills), and whether every
-// question has been answered yet. Pure function — no I/O — so it and
-// createRevisionCards can both operate on one already-fetched session.
 func scoreConceptualItems(items []practice.PracticeItem, technology string) (pct float64, skills []string, done bool) {
 	done = len(items) > 0
 	var total, scored float64
@@ -152,12 +130,6 @@ func scoreConceptualItems(items []practice.PracticeItem, technology string) (pct
 	return pct, skills, done
 }
 
-// createRevisionCards turns the weak spots from this plan into SRS flashcards
-// so the student can drill exactly what they got wrong via the existing
-// spaced-repetition review queue (/review) instead of a bespoke revision UI.
-// Conceptual items score below 70%; coding items that were attempted and
-// failed. Best-effort: a card-creation failure is logged, not fatal — the
-// report itself must still be returned even if revision-card seeding fails.
 func (s *Service) createRevisionCards(ctx context.Context, userID string, conceptualItems []practice.PracticeItem, codingItems []CodingItem) int {
 	created := 0
 	for _, item := range conceptualItems {
@@ -201,9 +173,6 @@ func (s *Service) createRevisionCards(ctx context.Context, userID string, concep
 	return created
 }
 
-// splitSkills merges coding-item-level pass/fail with the conceptual round's
-// whole-session skill list (conceptual items carry no per-item skill tag, only
-// the practice session's joined "technology" field) into deduped strong/weak sets.
 func splitSkills(codingItems []CodingItem, conceptualPct float64, conceptualSkills []string) (strong, weak []string) {
 	seen := map[string]bool{}
 	add := func(skill string, isWeak bool) {

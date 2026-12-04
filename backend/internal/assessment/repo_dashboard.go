@@ -6,15 +6,6 @@ import (
 	"math"
 )
 
-// ─────────────────────────────────────────────
-// Teacher dashboard analytics — class health, roster (via GetGroupProgress),
-// chapter mastery heatmap, weakest/strongest chapter ranking, an estimated
-// blockers breakdown, and a progress-vs-engagement scatter. All scoped to a
-// group's assigned courses (content_assignments) so numbers only reflect what this
-// class is actually working through.
-// ─────────────────────────────────────────────
-
-// ClassHealth summarises a group's roster into the three engagement buckets.
 type ClassHealth struct {
 	TotalStudents   int     `json:"total_students"`
 	OnTrackPct      float64 `json:"on_track_pct"`
@@ -22,8 +13,6 @@ type ClassHealth struct {
 	NotEngagedPct   float64 `json:"not_engaged_pct"`
 }
 
-// computeClassHealth buckets an already-fetched roster — no separate query,
-// it reuses the same Status field GetGroupProgress already computes per row.
 func computeClassHealth(roster []MemberProgress) ClassHealth {
 	total := len(roster)
 	if total == 0 {
@@ -55,7 +44,6 @@ func pct(n, total int) float64 {
 	return math.Round(float64(n)/float64(total)*1000) / 10
 }
 
-// Chapter mastery status — driven entirely by average hint usage.
 const (
 	MasteryMastered         = "mastered"
 	MasteryNeedsPractice    = "needs_practice"
@@ -76,7 +64,6 @@ func masteryStatus(avgHints *float64) string {
 	}
 }
 
-// ChapterMasteryCell is one (student, chapter) cell in the heatmap grid.
 type ChapterMasteryCell struct {
 	UserID       string   `json:"user_id"`
 	UserName     string   `json:"user_name"`
@@ -86,9 +73,6 @@ type ChapterMasteryCell struct {
 	Status       string   `json:"status"`
 }
 
-// ChapterMastery returns one row per (student, chapter) pair across every
-// section of every course assigned to the group, so the frontend can render
-// a dense grid without reshaping a sparse list itself.
 func (r *Repo) ChapterMastery(ctx context.Context, orgID, groupID string) ([]ChapterMasteryCell, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT u.id, u.name, sec.id, sec.title, AVG(ltc.hints_used)
@@ -123,8 +107,6 @@ func (r *Repo) ChapterMastery(ctx context.Context, orgID, groupID string) ([]Cha
 	return out, rows.Err()
 }
 
-// ChapterHintStat ranks one chapter by class-wide average hint usage —
-// the weakest/strongest chapter bar chart.
 type ChapterHintStat struct {
 	SectionID    string  `json:"section_id"`
 	SectionTitle string  `json:"section_title"`
@@ -132,8 +114,6 @@ type ChapterHintStat struct {
 	StudentCount int     `json:"student_count"`
 }
 
-// ChapterHintRanking returns every chapter in the group's assigned courses,
-// ordered weakest (highest avg hints) first.
 func (r *Repo) ChapterHintRanking(ctx context.Context, orgID, groupID string) ([]ChapterHintStat, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT sec.id, sec.title, COALESCE(AVG(ltc.hints_used), 0), COUNT(DISTINCT ls.user_id)
@@ -163,24 +143,16 @@ func (r *Repo) ChapterHintRanking(ctx context.Context, orgID, groupID string) ([
 	return out, rows.Err()
 }
 
-// BlockerBucket is one bucket of the blockers breakdown.
 type BlockerBucket struct {
 	Category string `json:"category"`
 	Count    int    `json:"count"`
 }
 
-// BlockersBreakdown approximates *why* students are stuck from hint-request
-// escalation level (1/2/3+), since the app captures no direct signal for the
-// reason behind a hint request. Estimated is always true — the frontend must
-// disclose this is an approximation, not a real classification.
 type BlockersBreakdown struct {
 	Buckets   []BlockerBucket `json:"buckets"`
 	Estimated bool            `json:"estimated"`
 }
 
-// BlockersBreakdown counts hint interactions by escalation level for the
-// group's students: level 1 → Question Understanding, 2 → Concept
-// Application, 3+ → Calculation Errors.
 func (r *Repo) BlockersBreakdown(ctx context.Context, orgID, groupID string) (BlockersBreakdown, error) {
 	var l1, l2, l3 int
 	err := r.pool.QueryRow(ctx,
@@ -207,8 +179,6 @@ func (r *Repo) BlockersBreakdown(ctx context.Context, orgID, groupID string) (Bl
 	}, nil
 }
 
-// EngagementPoint is one student's plot on the progress-vs-engagement
-// scatter (days active × problems solved).
 type EngagementPoint struct {
 	UserID         string `json:"user_id"`
 	UserName       string `json:"user_name"`
@@ -216,10 +186,6 @@ type EngagementPoint struct {
 	ProblemsSolved int    `json:"problems_solved"`
 }
 
-// EngagementScatter returns one point per student: how many distinct days
-// they showed activity (any xp_event on this group) against how many
-// problems they've solved (passed lab tasks in the group's courses + passed
-// assessment attempts, mirroring GetGroupProgress's tests_passed scoping).
 func (r *Repo) EngagementScatter(ctx context.Context, orgID, groupID string) ([]EngagementPoint, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT u.id, u.name,
@@ -262,8 +228,6 @@ func (r *Repo) EngagementScatter(ctx context.Context, orgID, groupID string) ([]
 	return out, rows.Err()
 }
 
-// GroupAnalytics is the single composite payload behind the group's
-// Progress and Analytics tabs — one fetch instead of five.
 type GroupAnalytics struct {
 	Health             ClassHealth          `json:"health"`
 	Roster             []MemberProgress     `json:"roster"`
@@ -273,7 +237,6 @@ type GroupAnalytics struct {
 	Engagement         []EngagementPoint    `json:"engagement"`
 }
 
-// GroupAnalytics assembles the full teacher-dashboard payload for one group.
 func (r *Repo) GroupAnalytics(ctx context.Context, orgID, groupID string) (GroupAnalytics, error) {
 	roster, err := r.GetGroupProgress(ctx, orgID, groupID)
 	if err != nil {

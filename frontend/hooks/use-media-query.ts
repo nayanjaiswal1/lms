@@ -2,7 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 
-/** Live `window.matchMedia(query).matches`; false during SSR. */
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (listener) => {

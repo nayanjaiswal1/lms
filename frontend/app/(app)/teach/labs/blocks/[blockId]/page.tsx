@@ -17,7 +17,6 @@ interface BlockPageProps {
   params: Promise<{ blockId: string }>;
 }
 
-/** One block: its versions (newest first), changelogs, usage and yank status. */
 export default async function BlockPage({ params }: BlockPageProps) {
   await requireLabAuthor();
   const { blockId } = await params;

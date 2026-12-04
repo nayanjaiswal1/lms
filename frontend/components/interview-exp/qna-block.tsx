@@ -7,8 +7,6 @@ interface QnaBlockProps {
   qna: QnaWithComments;
 }
 
-// Server component — composes client leaves (VoteButtons, CommentNode,
-// AddCommentForm) but holds no state of its own.
 export function QnaBlock({ qna }: QnaBlockProps) {
   return (
     <div className="card-base flex gap-3 p-4">

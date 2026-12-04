@@ -14,8 +14,6 @@ import (
 	"github.com/mindforge/backend/internal/db"
 )
 
-// ─── gitlab_installations ─────────────────────────────────────────────────
-
 const installationColumns = `
 	id, org_id, name, is_default, base_url, tier, gitlab_user_id, gitlab_username,
 	access_token_enc, access_token_expires_at, refresh_token_enc, auth_kind,
@@ -41,8 +39,6 @@ func scanInstallation(row pgx.Row) (*GitlabInstallation, error) {
 	return &inst, nil
 }
 
-// GetInstallationByID returns one installation, scoped by both id and org_id
-// so a request can never resolve another org's row even with a guessed ID.
 func (r *Repo) GetInstallationByID(ctx context.Context, orgID, id string) (*GitlabInstallation, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT `+installationColumns+` FROM gitlab_installations WHERE id = $1 AND org_id = $2`,
@@ -51,9 +47,6 @@ func (r *Repo) GetInstallationByID(ctx context.Context, orgID, id string) (*Gitl
 	return scanInstallation(row)
 }
 
-// GetDefaultInstallation returns the org's current default installation, or
-// ErrNotFound if the org has never connected one — callers treat that as
-// "GitLab not configured for this org" rather than a logged error.
 func (r *Repo) GetDefaultInstallation(ctx context.Context, orgID string) (*GitlabInstallation, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT `+installationColumns+` FROM gitlab_installations WHERE org_id = $1 AND is_default`,
@@ -62,8 +55,6 @@ func (r *Repo) GetDefaultInstallation(ctx context.Context, orgID string) (*Gitla
 	return scanInstallation(row)
 }
 
-// ListInstallations returns every installation in the org's pool, default
-// first — the settings page's list view.
 func (r *Repo) ListInstallations(ctx context.Context, orgID string) ([]GitlabInstallation, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+installationColumns+` FROM gitlab_installations WHERE org_id = $1 ORDER BY is_default DESC, created_at`,
@@ -85,11 +76,6 @@ func (r *Repo) ListInstallations(ctx context.Context, orgID string) ([]GitlabIns
 	return out, rows.Err()
 }
 
-// CreateInstallationPAT adds a new named installation to the org's pool
-// using a verified Personal Access Token — completes synchronously, no
-// pending state. Becomes the org's default automatically when it's the
-// org's first installation (the partial unique index requires exactly one
-// default per org that has any installations at all).
 func (r *Repo) CreateInstallationPAT(ctx context.Context, orgID, name, baseURL, tier string, gitlabUserID int64, gitlabUsername string, accessTokenEnc []byte, oauthClientID *string, oauthClientSecretEnc []byte, createdBy string) (*GitlabInstallation, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO gitlab_installations
@@ -110,9 +96,6 @@ func (r *Repo) CreateInstallationPAT(ctx context.Context, orgID, name, baseURL, 
 	return inst, nil
 }
 
-// UpdateInstallationPAT replaces an existing installation's credentials
-// in-place with a freshly verified Personal Access Token — name and
-// is_default are untouched (renaming/re-defaulting are their own actions).
 func (r *Repo) UpdateInstallationPAT(ctx context.Context, orgID, id, baseURL, tier string, gitlabUserID int64, gitlabUsername string, accessTokenEnc []byte, oauthClientID *string, oauthClientSecretEnc []byte) (*GitlabInstallation, error) {
 	row := r.pool.QueryRow(ctx,
 		`UPDATE gitlab_installations SET
@@ -127,11 +110,6 @@ func (r *Repo) UpdateInstallationPAT(ctx context.Context, orgID, id, baseURL, ti
 	return scanInstallation(row)
 }
 
-// FinalizeInstallationOAuthCreate completes an installation-purpose OAuth
-// callback that's creating a brand-new pool entry: deletes the consumed
-// oauth_state row and inserts the installation with its new service-account
-// tokens, in one transaction so a mid-failure never leaves a consumable
-// state row behind.
 func (r *Repo) FinalizeInstallationOAuthCreate(ctx context.Context, state string, orgID, name, baseURL, tier string, gitlabUserID int64, gitlabUsername string, accessTokenEnc []byte, accessTokenExpiresAt time.Time, refreshTokenEnc []byte, oauthClientID *string, oauthClientSecretEnc []byte, createdBy string) (*GitlabInstallation, error) {
 	var inst *GitlabInstallation
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -160,10 +138,6 @@ func (r *Repo) FinalizeInstallationOAuthCreate(ctx context.Context, state string
 	return inst, nil
 }
 
-// FinalizeInstallationOAuthUpdate completes an installation-purpose OAuth
-// callback that's reconnecting an existing pool entry (name/is_default
-// untouched), in the same consume-state-then-write transaction shape as the
-// create path above.
 func (r *Repo) FinalizeInstallationOAuthUpdate(ctx context.Context, state string, orgID, id, baseURL, tier string, gitlabUserID int64, gitlabUsername string, accessTokenEnc []byte, accessTokenExpiresAt time.Time, refreshTokenEnc []byte, oauthClientID *string, oauthClientSecretEnc []byte) (*GitlabInstallation, error) {
 	var inst *GitlabInstallation
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -192,8 +166,6 @@ func (r *Repo) FinalizeInstallationOAuthUpdate(ctx context.Context, state string
 	return inst, nil
 }
 
-// consumeOAuthState deletes the state row a callback is completing —
-// returns ErrNotFound if it's already been consumed (double-submit/replay).
 func consumeOAuthState(ctx context.Context, tx pgx.Tx, state string) error {
 	tag, err := tx.Exec(ctx, `DELETE FROM auth_tokens WHERE purpose = 'gitlab_oauth_state' AND token_hash = $1`, authtoken.Hash(state))
 	if err != nil {
@@ -205,9 +177,6 @@ func consumeOAuthState(ctx context.Context, tx pgx.Tx, state string) error {
 	return nil
 }
 
-// SetDefaultInstallation atomically moves the org's default flag onto id —
-// clears the current default, then sets the new one, in one transaction so
-// no window ever has zero or two defaults for the org.
 func (r *Repo) SetDefaultInstallation(ctx context.Context, orgID, id string) error {
 	return r.tx(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx,
@@ -230,8 +199,6 @@ func (r *Repo) SetDefaultInstallation(ctx context.Context, orgID, id string) err
 	})
 }
 
-// UpdateInstallationVerification records the result of a re-verify call
-// (POST /api/gitlab/installations/{id}/verify or the token-refresh job).
 func (r *Repo) UpdateInstallationVerification(ctx context.Context, id string, ok bool, lastError *string) error {
 	status := InstallationStatusActive
 	if !ok {
@@ -249,8 +216,6 @@ func (r *Repo) UpdateInstallationVerification(ctx context.Context, id string, ok
 	return nil
 }
 
-// UpdateInstallationTokens persists a refreshed OAuth access/refresh token
-// pair for the installation (called by the token-refresh job).
 func (r *Repo) UpdateInstallationTokens(ctx context.Context, id string, accessTokenEnc []byte, expiresAt time.Time, refreshTokenEnc []byte) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE gitlab_installations
@@ -265,8 +230,6 @@ func (r *Repo) UpdateInstallationTokens(ctx context.Context, id string, accessTo
 	return nil
 }
 
-// MarkInstallationExpired flags an installation whose OAuth refresh failed
-// (e.g. invalid_grant — the admin revoked access on the GitLab side).
 func (r *Repo) MarkInstallationExpired(ctx context.Context, id string, lastError string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE gitlab_installations SET status = 'expired', last_error = $2, updated_at = now() WHERE id = $1`,
@@ -278,10 +241,6 @@ func (r *Repo) MarkInstallationExpired(ctx context.Context, id string, lastError
 	return nil
 }
 
-// ListExpiringOAuthInstallations returns OAuth-kind, active installations
-// whose access token expires before `before` — used by the token-refresh job.
-// PAT-kind installations are never returned: PATs have no refresh_token to
-// exchange, and access_token_expires_at stays NULL for them.
 func (r *Repo) ListExpiringOAuthInstallations(ctx context.Context, before time.Time) ([]GitlabInstallation, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+installationColumns+`
@@ -306,11 +265,6 @@ func (r *Repo) ListExpiringOAuthInstallations(ctx context.Context, before time.T
 	return out, rows.Err()
 }
 
-// SetInstallationWebhookSecret persists a newly generated webhook secret the
-// first time a team's provisioning flow needs one to register a project
-// hook (see Service.ensureWebhookSecret) — installations created before
-// Batch 3 have no secret on file yet, so this is generated lazily rather
-// than only at connect time.
 func (r *Repo) SetInstallationWebhookSecret(ctx context.Context, id string, webhookSecretEnc []byte) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE gitlab_installations SET webhook_secret_enc = $2, updated_at = now() WHERE id = $1`,
@@ -322,11 +276,6 @@ func (r *Repo) SetInstallationWebhookSecret(ctx context.Context, id string, webh
 	return nil
 }
 
-// SetInstallationWebhookMode flips webhook_mode to 'webhook' once a project
-// hook has actually been registered successfully — installations otherwise
-// default to 'poll' (migration 023's column default) until this fires, so
-// gitlab.poll_sync's self-healing sweep only ever treats an installation as
-// poll-only before its first successful hook registration, not forever after.
 func (r *Repo) SetInstallationWebhookMode(ctx context.Context, id, mode string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE gitlab_installations SET webhook_mode = $2, updated_at = now() WHERE id = $1`,
@@ -338,15 +287,6 @@ func (r *Repo) SetInstallationWebhookMode(ctx context.Context, id, mode string) 
 	return nil
 }
 
-// DeleteInstallationByID hard-deletes one pool installation. Returns
-// ErrCannotDeleteDefault if it's the org's current default and other
-// installations still exist — the admin must set a different one as default
-// first (SetDefaultInstallation) rather than leaving the org's "default"
-// concept dangling. Deleting an org's *only* installation is fine: it
-// returns the org to "GitLab not configured", the same ErrNotFound state
-// every installation-dependent code path already treats as expected.
-// project_assignments.installation_id's ON DELETE RESTRICT (migration 024)
-// separately blocks deleting one still pinned to a live assignment.
 func (r *Repo) DeleteInstallationByID(ctx context.Context, orgID, id string) error {
 	return r.tx(ctx, func(tx pgx.Tx) error {
 		var isDefault bool
@@ -376,8 +316,6 @@ func (r *Repo) DeleteInstallationByID(ctx context.Context, orgID, id string) err
 	})
 }
 
-// ─── gitlab_connections ────────────────────────────────────────────────────
-
 const connectionColumns = `
 	id, org_id, user_id, gitlab_user_id, gitlab_username, gitlab_email, avatar_url,
 	access_token_enc, access_token_expires_at, refresh_token_enc, scopes, status,
@@ -399,8 +337,6 @@ func scanConnection(row pgx.Row) (*GitlabConnection, error) {
 	return &c, nil
 }
 
-// GetConnection returns a user's own GitLab connection, or ErrNotFound if
-// they haven't connected one.
 func (r *Repo) GetConnection(ctx context.Context, orgID, userID string) (*GitlabConnection, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT `+connectionColumns+` FROM gitlab_connections WHERE org_id = $1 AND user_id = $2`,
@@ -409,9 +345,6 @@ func (r *Repo) GetConnection(ctx context.Context, orgID, userID string) (*Gitlab
 	return scanConnection(row)
 }
 
-// FinalizeConnectionOAuth completes a connection-purpose OAuth callback:
-// deletes the consumed oauth_state row and upserts the member's connection,
-// in one transaction.
 func (r *Repo) FinalizeConnectionOAuth(ctx context.Context, state, orgID, userID string, gitlabUserID int64, gitlabUsername string, gitlabEmail, avatarURL *string, accessTokenEnc []byte, accessTokenExpiresAt time.Time, refreshTokenEnc []byte, scopes []string) (*GitlabConnection, error) {
 	var conn *GitlabConnection
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -454,8 +387,6 @@ func (r *Repo) FinalizeConnectionOAuth(ctx context.Context, state, orgID, userID
 	return conn, nil
 }
 
-// UpdateConnectionTokens persists a refreshed OAuth access/refresh token pair
-// for a member's connection (called by the token-refresh job).
 func (r *Repo) UpdateConnectionTokens(ctx context.Context, orgID, userID string, accessTokenEnc []byte, expiresAt time.Time, refreshTokenEnc []byte) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE gitlab_connections
@@ -470,8 +401,6 @@ func (r *Repo) UpdateConnectionTokens(ctx context.Context, orgID, userID string,
 	return nil
 }
 
-// MarkConnectionExpired flags a connection whose OAuth refresh failed (e.g.
-// the member revoked access on the GitLab side).
 func (r *Repo) MarkConnectionExpired(ctx context.Context, orgID, userID string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE gitlab_connections SET status = 'expired', updated_at = now() WHERE org_id = $1 AND user_id = $2`,
@@ -483,8 +412,6 @@ func (r *Repo) MarkConnectionExpired(ctx context.Context, orgID, userID string) 
 	return nil
 }
 
-// ListExpiringConnections returns active connections whose access token
-// expires before `before` — used by the token-refresh job.
 func (r *Repo) ListExpiringConnections(ctx context.Context, before time.Time) ([]GitlabConnection, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+connectionColumns+`
@@ -508,7 +435,6 @@ func (r *Repo) ListExpiringConnections(ctx context.Context, before time.Time) ([
 	return out, rows.Err()
 }
 
-// DeleteConnection hard-deletes a member's own connection row (disconnect).
 func (r *Repo) DeleteConnection(ctx context.Context, orgID, userID string) error {
 	tag, err := r.pool.Exec(ctx, `DELETE FROM gitlab_connections WHERE org_id = $1 AND user_id = $2`, orgID, userID)
 	if err != nil {
@@ -520,10 +446,6 @@ func (r *Repo) DeleteConnection(ctx context.Context, orgID, userID string) error
 	return nil
 }
 
-// ─── gitlab_oauth_states ───────────────────────────────────────────────────
-
-// InsertOAuthState persists a new PKCE flow's server-side state ahead of
-// redirecting the browser to GitLab's /oauth/authorize.
 func (r *Repo) InsertOAuthState(ctx context.Context, st GitlabOAuthState) error {
 	payloadJSON, err := json.Marshal(map[string]interface{}{
 		"code_verifier":           st.CodeVerifier,
@@ -551,9 +473,6 @@ func (r *Repo) InsertOAuthState(ctx context.Context, st GitlabOAuthState) error 
 	return nil
 }
 
-// GetOAuthState looks up a pending flow's state without consuming it — used
-// by the callback handler to decide how to complete the flow before the
-// finalize step deletes the row as part of its own transaction.
 func (r *Repo) GetOAuthState(ctx context.Context, state string) (*GitlabOAuthState, error) {
 	var st GitlabOAuthState
 	var payloadRaw []byte
@@ -569,7 +488,6 @@ func (r *Repo) GetOAuthState(ctx context.Context, state string) (*GitlabOAuthSta
 		return nil, fmt.Errorf("gitlab: get oauth state: %w", err)
 	}
 
-	// Unmarshal payload
 	type oauthStatePayload struct {
 		CodeVerifier         string  `json:"code_verifier"`
 		BaseURL              *string `json:"base_url"`
@@ -595,19 +513,12 @@ func (r *Repo) GetOAuthState(ctx context.Context, state string) (*GitlabOAuthSta
 	st.Purpose = payload.Purpose
 
 	if st.ExpiresAt.Before(time.Now()) {
-		// Best-effort cleanup; the row's own TTL sweep (if any is added later)
-		// is not required for correctness — expired states never validate.
 		_, _ = r.pool.Exec(ctx, `DELETE FROM auth_tokens WHERE purpose = 'gitlab_oauth_state' AND token_hash = $1`, authtoken.Hash(state))
 		return nil, ErrStateExpired
 	}
 	return &st, nil
 }
 
-// ─── gitlab_org_config ─────────────────────────────────────────────────────
-
-// GetOrgConfig returns the org's GitLab policy by reading org_settings.gitlab jsonb.
-// Returns ErrNotFound if no org_settings row exists; otherwise defaults to
-// AllowProjectOverride: true when the gitlab jsonb is empty or the key is missing.
 func (r *Repo) GetOrgConfig(ctx context.Context, orgID string) (*GitlabOrgConfig, error) {
 	var raw []byte
 	var updatedAt time.Time
@@ -625,13 +536,13 @@ func (r *Repo) GetOrgConfig(ctx context.Context, orgID string) (*GitlabOrgConfig
 	var cfg GitlabOrgConfig
 	cfg.OrgID = orgID
 	cfg.UpdatedAt = updatedAt
-	cfg.AllowProjectOverride = true // Default when key is missing
+	cfg.AllowProjectOverride = true
 
 	type gitlabJSON struct {
 		AllowProjectOverride *bool `json:"allow_project_override"`
 	}
 	var parsed gitlabJSON
-	if len(raw) > 2 { // Skip empty {}
+	if len(raw) > 2 {
 		if err := json.Unmarshal(raw, &parsed); err != nil {
 			return nil, fmt.Errorf("gitlab: unmarshal gitlab config: %w", err)
 		}
@@ -643,7 +554,6 @@ func (r *Repo) GetOrgConfig(ctx context.Context, orgID string) (*GitlabOrgConfig
 	return &cfg, nil
 }
 
-// UpsertOrgConfig sets the org's allow_project_override policy in org_settings.gitlab jsonb.
 func (r *Repo) UpsertOrgConfig(ctx context.Context, orgID string, allowOverride bool) (*GitlabOrgConfig, error) {
 	gitlabJSON, err := json.Marshal(map[string]interface{}{
 		"allow_project_override": allowOverride,

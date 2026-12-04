@@ -11,8 +11,6 @@ interface BundleGridProps {
   canManage: boolean;
 }
 
-// Bundles strip on /courses. Instructors see drafts too so they can find
-// what they're still building; renders nothing when there are no bundles.
 export function BundleGridSkeleton() {
   return (
     <div className="mb-8">

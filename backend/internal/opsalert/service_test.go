@@ -137,7 +137,7 @@ func TestStormEmitsOneStormAlertInsteadOfPerJob(t *testing.T) {
 		svc.OnJobDead(context.Background(), deadJob("some.handler", &org))
 	}
 	require.Equal(t, 1, count(t, pool, `notifications WHERE type = $1`, opsalert.TypeJobStorm))
-	// Only deaths before the threshold was crossed may have produced per-job alerts.
+
 	require.LessOrEqual(t, count(t, pool, `notifications WHERE type = $1`, opsalert.TypeJobDead), 3)
 	var title string
 	require.NoError(t, pool.QueryRow(context.Background(),

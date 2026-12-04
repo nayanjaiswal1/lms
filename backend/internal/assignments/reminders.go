@@ -11,9 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/notifications"
 )
 
-// Notification types and dedupe-key prefixes. One reminder and one overdue
-// notice exist per (assignment, learner); the dedupe key makes a re-run, a
-// retried job or two overlapping runs send nothing twice.
 const (
 	NotifTypeDue     = "assignment_due"
 	NotifTypeOverdue = "assignment_overdue"
@@ -21,21 +18,16 @@ const (
 	dueKeyFmt     = "assignment-due:%s"
 	overdueKeyFmt = "assignment-overdue:%s"
 
-	// reminderBatch is how many notices one query hands out; every notified row
-	// drops out of the next query, so the loop ends when none are left.
 	reminderBatch = 500
-	// overdueWindow stops a first run from flooding learners with notices for
-	// deadlines that passed long ago.
+
 	overdueWindow = 14 * 24 * time.Hour
 )
 
-// Reminders sends the "due soon" and "overdue" notifications from the jobs system.
 type Reminders struct {
 	pool  *pgxpool.Pool
 	notif *notifications.Service
 }
 
-// NewReminders builds the reminder sender.
 func NewReminders(pool *pgxpool.Pool, notif *notifications.Service) *Reminders {
 	return &Reminders{pool: pool, notif: notif}
 }
@@ -45,9 +37,6 @@ type notice struct {
 	dueAt                                                 time.Time
 }
 
-// Run sends every notice that is owed at now and returns how many it sent.
-// It is idempotent: a learner who has finished, was already told, or whose
-// assignment is not yet in its reminder window gets nothing.
 func (s *Reminders) Run(ctx context.Context, now time.Time) (int, error) {
 	total := 0
 	for _, kind := range []string{NotifTypeDue, NotifTypeOverdue} {
@@ -85,7 +74,6 @@ func (s *Reminders) sendKind(ctx context.Context, kind string, now time.Time) (i
 	}
 }
 
-// pending returns up to reminderBatch learners who still owe a notice for pred.
 func (s *Reminders) pending(ctx context.Context, pred, keyFmt string, now time.Time) ([]notice, error) {
 	rows, err := s.pool.Query(ctx,
 		`WITH RECURSIVE `+recipientsCTE(pred)+`

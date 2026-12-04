@@ -42,9 +42,6 @@ func (r *Repo) Create(ctx context.Context, userID string, req CreateRequest) (No
 	return n, nil
 }
 
-// Update patches a user-owned note. COALESCE only falls back to the existing
-// column value on a true SQL NULL, so each field is independently optional.
-// Returns ErrNotFound when the note does not exist or belongs to another user.
 func (r *Repo) Update(ctx context.Context, noteID, userID string, req UpdateRequest) (Note, error) {
 	var n Note
 	err := r.pool.QueryRow(ctx,
@@ -72,8 +69,6 @@ func (r *Repo) Update(ctx context.Context, noteID, userID string, req UpdateRequ
 	return n, nil
 }
 
-// Delete removes a user-owned note. Returns ErrNotFound when the note does
-// not exist or belongs to another user.
 func (r *Repo) Delete(ctx context.Context, noteID, userID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM focus_wall_notes WHERE id = $1 AND user_id = $2`, noteID, userID)
@@ -86,11 +81,6 @@ func (r *Repo) Delete(ctx context.Context, noteID, userID string) error {
 	return nil
 }
 
-// ListByUser returns all of a user's notes, oldest first — stable ordering
-// so notes don't visually reshuffle on every reload.
-// maxNotesPerUser caps the canvas query — the wall renders every note at
-// once (no pagination UI fits a spatial board), so this is a safety net
-// against a runaway scan, not a page size.
 const maxNotesPerUser = 2000
 
 func (r *Repo) ListByUser(ctx context.Context, userID string) ([]Note, error) {
@@ -116,7 +106,6 @@ func (r *Repo) ListByUser(ctx context.Context, userID string) ([]Note, error) {
 	return out, rows.Err()
 }
 
-// ListCategories returns the user's custom categories, oldest first.
 func (r *Repo) ListCategories(ctx context.Context, userID string) ([]FocusCategory, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, user_id, name, created_at FROM focus_wall_categories
@@ -139,8 +128,6 @@ func (r *Repo) ListCategories(ctx context.Context, userID string) ([]FocusCatego
 	return categories, rows.Err()
 }
 
-// CreateCategory inserts a custom category; the per-user case-insensitive
-// unique index maps to ErrCategoryDuplicate.
 func (r *Repo) CreateCategory(ctx context.Context, userID, name string) (FocusCategory, error) {
 	var c FocusCategory
 	err := r.pool.QueryRow(ctx,
@@ -157,7 +144,6 @@ func (r *Repo) CreateCategory(ctx context.Context, userID, name string) (FocusCa
 	return c, nil
 }
 
-// DeleteCategory removes a category owned by userID.
 func (r *Repo) DeleteCategory(ctx context.Context, userID, categoryID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM focus_wall_categories WHERE id = $1 AND user_id = $2`,

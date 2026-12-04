@@ -29,24 +29,12 @@ interface AnonLessonPageProps {
   activeLocale: string | null;
 }
 
-// Module types docs/anonymous.md scopes anonymous reading to — everything
-// else (video/pdf/assessment/lab) needs a signed URL or a session tied to a
-// real user, so it prompts sign-in instead.
 const READABLE_TYPES = new Set(["notes", "system_design"]);
 
-// Anonymous rendering of the course-learn page (docs/anonymous.md) — the
-// unauthenticated branch of app/(app)/courses/[slug]/learn/[moduleId]/page.tsx.
-// Reuses every purely-presentational piece of the authenticated page
-// (sidebar rail/drawer, progress bar/rail, TOC, nav footer) driven by a
-// ModuleProgress[] array computed from localStorage instead of the server —
-// only the interactive leaves (complete button, notes) have
-// anonymous counterparts, since those are the ones that write somewhere.
 export function AnonLessonPage({ course, currentModuleId, translations, activeLocale }: AnonLessonPageProps) {
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState<Record<string, string>>({});
 
-  // localStorage only exists client-side — hydrate once after mount rather
-  // than during render, so server and first client render match.
   useEffect(() => {
     void Promise.resolve().then(() => {
       const stored = getAnonProgress(course.id);

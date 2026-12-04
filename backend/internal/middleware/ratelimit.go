@@ -14,17 +14,6 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// RateLimit returns a middleware that enforces a sliding-window request limit
-// per client IP per URL path.
-//
-// The window itself lives in internal/ratelimit so auth handlers can apply a
-// second, account-scoped limit on the same request without an import cycle.
-// The IP limit alone is not sufficient for credential-stuffing defence: every
-// browser-facing auth call reaches this service from the Next.js server, so a
-// great many users share one source address (see RealIP and
-// auth.Handler.limitByAccount).
-//
-// A Retry-After header is always included on 429 responses.
 func RateLimit(rdb *redis.Client, max int, window time.Duration) func(http.Handler) http.Handler {
 	limiter := ratelimit.New(rdb)
 
@@ -40,10 +29,6 @@ func RateLimit(rdb *redis.Client, max int, window time.Duration) func(http.Handl
 	}
 }
 
-// PathLimit is one per-IP limit applied to every request whose path starts
-// with Prefix. Requests sharing a Bucket share one budget per client IP, so a
-// scanner cannot dodge the limit by varying the path (attempt tokens, short
-// codes).
 type PathLimit struct {
 	Prefix string
 	Bucket string
@@ -51,10 +36,6 @@ type PathLimit struct {
 	Window time.Duration
 }
 
-// RateLimitPaths enforces the first PathLimit whose Prefix matches the
-// request, per client IP. Requests matching no rule pass through untouched.
-// Used for the unauthenticated surface (public tests, OAuth, MCP, certificate
-// lookup), which sits outside every authenticated group.
 func RateLimitPaths(rdb *redis.Client, rules []PathLimit) func(http.Handler) http.Handler {
 	limiter := ratelimit.New(rdb)
 
@@ -76,8 +57,6 @@ func RateLimitPaths(rdb *redis.Client, rules []PathLimit) func(http.Handler) htt
 	}
 }
 
-// RateLimitUser enforces a per-user request budget on an authenticated group.
-// It must run after RequireAuth.
 func RateLimitUser(rdb *redis.Client, max int, window time.Duration) func(http.Handler) http.Handler {
 	limiter := ratelimit.New(rdb)
 

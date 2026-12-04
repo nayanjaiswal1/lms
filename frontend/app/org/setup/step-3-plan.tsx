@@ -14,8 +14,6 @@ import { FormInputField } from "@/components/ui/form-input-field";
 import ROUTES from "@/lib/routes";
 import type { Org } from "@/lib/orgs/types";
 
-// ─── Schema ───────────────────────────────────────────────────────────────────
-
 const schema = z.object({
   seat_limit: z
     .string()

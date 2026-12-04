@@ -13,25 +13,20 @@ import { pathRowId } from "@/lib/paths/row-id";
 import type { PathItem } from "@/lib/server/paths";
 import { cn } from "@/lib/utils";
 
-// a small circle; the button's ::after grows its tap area to 44px without growing what is drawn
 const TICK = "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border";
 
 interface CourseModuleRowProps {
   item: PathItem;
   module: TrackerModule;
   href: string;
-  /** The course order keeps this module closed until the earlier ones are done. */
   locked: boolean;
-  /** Set on the next lesson to open: the label of the button that opens it. */
   cta?: string;
 }
 
-/** One module in the overview: a tick (or the reason there is none), its type, and a link into the lesson. */
 export function CourseModuleRow({ item: serverItem, module, href, locked, cta }: CourseModuleRowProps) {
   const queue = useProgressQueue();
   const item = useOptimisticItem(serverItem);
   const done = item.status === "done";
-  // coming back from a lesson: mark the module you left from
   const isLastOpened = useLastOpenedId(serverItem.path_id) === serverItem.id;
   const remember = () => setLastOpened(serverItem.path_id, serverItem.id);
   const canTick = module.tickable && !locked;

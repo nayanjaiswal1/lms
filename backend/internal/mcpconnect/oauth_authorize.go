@@ -19,11 +19,6 @@ import (
 
 var errUnknownRedirect = errors.New("mcpconnect: redirect_uri not registered for this client")
 
-// resolveAuthRequest validates client_id + redirect_uri together (never
-// redirect to a URI we haven't confirmed the client registered — that would
-// be an open redirect) and parses+validates the requested scope string.
-// Shared by the details, approve, and deny handlers so all three agree on
-// what "valid request" means.
 func (rt *Router) resolveAuthRequest(ctx context.Context, clientID, redirectURI, scopeParam string) (Client, []string, error) {
 	client, err := rt.repo.GetClient(ctx, clientID)
 	if err != nil {
@@ -56,13 +51,6 @@ func (rt *Router) resolveAuthRequest(ctx context.Context, clientID, redirectURI,
 	return client, scopes, nil
 }
 
-// HandleAuthorize handles GET /oauth/authorize — the browser lands here via a
-// top-level redirect from the external client. This handler only validates
-// that the request is well-formed and the redirect_uri is one the client
-// actually registered, then hands off to our own frontend's consent page,
-// which enforces login (via existing middleware on /settings/*) and renders
-// the approve/deny UI. We deliberately never render HTML from the Go backend —
-// the design system lives entirely in the Next.js frontend.
 func (rt *Router) HandleAuthorize(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 
@@ -81,8 +69,6 @@ func (rt *Router) HandleAuthorize(w http.ResponseWriter, r *http.Request) {
 
 	_, _, err := rt.resolveAuthRequest(r.Context(), q.Get("client_id"), q.Get("redirect_uri"), q.Get("scope"))
 	if err != nil {
-		// client_id/redirect_uri are unverified at this point — respond directly
-		// rather than redirecting anywhere, since we cannot yet trust redirect_uri.
 		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "Unknown client or unregistered redirect_uri.")
 		return
 	}
@@ -91,9 +77,6 @@ func (rt *Router) HandleAuthorize(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, dest, http.StatusFound)
 }
 
-// HandleAuthorizeDetails handles GET /oauth/authorize/details — called by our
-// own consent page (authenticated, same-origin fetch) to render the client
-// name and a human-readable scope list before the user approves.
 func (rt *Router) HandleAuthorizeDetails(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -109,8 +92,7 @@ func (rt *Router) HandleAuthorizeDetails(w http.ResponseWriter, r *http.Request)
 	for _, s := range scopes {
 		descriptions = append(descriptions, ScopeDescriptions[s])
 	}
-	// Scopes the user has not already granted this client; the consent page
-	// must make the user explicitly re-confirm these.
+
 	existing, err := rt.repo.ActiveConnectionScopes(r.Context(), claims.UserID, client.ClientID)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Something went wrong.")
@@ -137,15 +119,12 @@ type authorizeDecisionRequest struct {
 	Scope         string `json:"scope"`
 	State         string `json:"state"`
 	CodeChallenge string `json:"code_challenge"`
-	// GrantedScopes is the subset of Scope the user left enabled on the
-	// consent page (per-scope opt-out). Omitted means every requested scope.
+
 	GrantedScopes []string `json:"granted_scopes"`
-	// ConfirmNewScopes must be true when a re-approval adds scopes the
-	// existing connection does not hold.
+
 	ConfirmNewScopes bool `json:"confirm_new_scopes"`
 }
 
-// addedScopes returns the entries of requested absent from existing.
 func addedScopes(requested, existing []string) []string {
 	have := make(map[string]bool, len(existing))
 	for _, s := range existing {
@@ -160,9 +139,6 @@ func addedScopes(requested, existing []string) []string {
 	return added
 }
 
-// grantedSubset narrows requested to the user's selection. A nil selection
-// keeps everything; a selection naming a scope outside requested, or empty,
-// is rejected.
 func grantedSubset(requested, selected []string) ([]string, error) {
 	if selected == nil {
 		return requested, nil
@@ -176,10 +152,6 @@ func grantedSubset(requested, selected []string) ([]string, error) {
 	return selected, nil
 }
 
-// HandleAuthorizeApprove handles POST /oauth/authorize/approve — the user
-// clicked Approve on our consent page. Mints a single-use authorization code
-// and returns the URL the frontend should navigate the browser to next
-// (the external client's own redirect_uri, carrying the code).
 func (rt *Router) HandleAuthorizeApprove(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -256,11 +228,6 @@ func (rt *Router) HandleAuthorizeApprove(w http.ResponseWriter, r *http.Request)
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"redirect_url": redirectURL})
 }
 
-// appendRedirectParams merges params into rawURL's query string. redirectURI
-// values only ever reach here after resolveAuthRequest has confirmed they
-// exactly match one of the client's registered (and registration-time
-// URL-parsed) redirect_uris, so a parse failure here would indicate a bug
-// rather than user input — still handled explicitly rather than assumed away.
 func appendRedirectParams(rawURL string, params map[string]string) (string, error) {
 	dest, err := url.Parse(rawURL)
 	if err != nil {
@@ -274,9 +241,6 @@ func appendRedirectParams(rawURL string, params map[string]string) (string, erro
 	return dest.String(), nil
 }
 
-// HandleAuthorizeDeny handles POST /oauth/authorize/deny — the user clicked
-// Deny; returns the redirect_url carrying the standard access_denied error
-// instead of a code, so the external client's own UI shows the rejection.
 func (rt *Router) HandleAuthorizeDeny(w http.ResponseWriter, r *http.Request) {
 	if _, ok := auth.RequireClaims(w, r); !ok {
 		return

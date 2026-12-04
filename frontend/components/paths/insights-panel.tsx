@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 interface InsightsPanelProps {
   title: string;
-  /** One line that states what the chart shows, so the answer is readable without the chart. */
   caption: string;
   children: ReactNode;
 }

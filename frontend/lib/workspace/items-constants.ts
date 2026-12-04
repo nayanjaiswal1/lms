@@ -1,7 +1,3 @@
-// Presentation maps for work items — colocated with lib/workspace/roles.ts's
-// existing STATUS_LABEL/VARIANT pattern, kept in this feature's own lib file
-// (items-server.ts/items-actions.ts) rather than roles.ts since that file is
-// lead-owned territory for the Phase 1 project-level types.
 import {
   Bug,
   Bookmark,
@@ -57,11 +53,7 @@ export const ITEM_STATUS_VARIANT: Record<ItemStatus, Variant> = {
   wont_do: "outline",
 };
 
-
-// Board columns exclude epic/feature (roll-up only, no direct board card) and
-// wont_do (closed, lives in the list/filter view instead of taking board space).
 export const BOARD_STATUSES: ItemStatus[] = ["todo", "in_progress", "in_review", "testing", "done", "blocked", "reopened"];
-
 
 export const ITEM_PRIORITY_VARIANT: Record<ItemPriority, Variant> = {
   low: "outline",
@@ -70,7 +62,6 @@ export const ITEM_PRIORITY_VARIANT: Record<ItemPriority, Variant> = {
   urgent: "destructive",
 };
 
-
 export const BUG_SEVERITY_VARIANT: Record<BugSeverity, Variant> = {
   S1: "destructive",
   S2: "destructive",
@@ -78,7 +69,6 @@ export const BUG_SEVERITY_VARIANT: Record<BugSeverity, Variant> = {
   S4: "outline",
 };
 
-// Phase 3 — feature doc-review gate (contract-phase3.md's DocStatusMachine).
 export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   draft: "Draft",
   in_review: "In review",
@@ -86,11 +76,6 @@ export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   approved: "Approved",
 };
 
-
-// Derived from statemachine.go HierarchyRules (ITEM_CHILD_TYPES in types.ts):
-// which parent *type(s)* a given item type may attach to, and whether a
-// parent is mandatory. Root-level creation (no parent) is allowed only where
-// ITEM_CHILD_TYPES[""] lists the type (epic, bug).
 export const PARENT_TYPE_OPTIONS: Record<ItemType, ItemType[]> = {
   epic: [],
   feature: ["epic"],
@@ -107,7 +92,4 @@ export const PARENT_REQUIRED: Record<ItemType, boolean> = {
   subtask: true,
 };
 
-// Transitions the UI must collect a reason for before calling the backend
-// (statemachine.go rules — see contract-phase2.md "Transition"); blocked also
-// needs a blocker item.
 export const TRANSITION_NEEDS_REASON = new Set<ItemStatus>(["blocked", "wont_do", "reopened"]);

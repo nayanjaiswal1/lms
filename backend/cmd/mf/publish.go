@@ -40,7 +40,7 @@ func runPublish(args []string) error {
 		}
 		slugs = []string{*course}
 	}
-	// Read every bundle and attestation before the first DB write.
+
 	var servedImages map[string]string
 	if *served != "" {
 		var err error
@@ -62,7 +62,7 @@ func runPublish(args []string) error {
 				path = filepath.Join(path, slug+".json")
 			}
 			res, err := readVerifyResult(path)
-			// With --all a course may have no result (it is a no-op when unchanged and refused otherwise).
+
 			if err != nil && !(*all && errors.Is(err, os.ErrNotExist)) {
 				return err
 			}

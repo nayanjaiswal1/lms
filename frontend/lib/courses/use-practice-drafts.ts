@@ -3,16 +3,13 @@
 import { useState } from "react";
 import type { PracticeProblem } from "@/lib/courses/practice-types";
 
-// ponytail: unsubmitted code lives only in this browser's localStorage, keyed by
-// user; the account keeps submitted code. Move drafts to the backend if learners
-// need them across devices.
 const draftKey = (userId: string, problemId: string, language: string) => `mf:practice:${userId}:${problemId}:${language}`;
 
 function readDraft(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
   } catch {
-    return null; // server render, or storage blocked
+    return null;
   }
 }
 
@@ -20,11 +17,9 @@ function writeDraft(key: string, code: string) {
   try {
     window.localStorage.setItem(key, code);
   } catch {
-    // storage full or blocked: the draft still lives in state
   }
 }
 
-/** The editor's language and code per problem: draft, then last submission, then starter code. */
 export function usePracticeDrafts(userId: string) {
   const [languages, setLanguages] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});

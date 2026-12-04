@@ -1,7 +1,3 @@
-// Package orgreports answers org admins' "how are my learners doing" questions:
-// a filterable, keyset-paged learner progress table, the same rows as a
-// streamed CSV, and a per-course completion funnel. Every query is scoped to
-// the caller's org; group and course filters from another org are not found.
 package orgreports
 
 import (
@@ -21,22 +17,14 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// ErrNotFound is a group or course that does not exist in the caller's org.
 var ErrNotFound = errors.New("orgreports: not found")
 
-// ErrBadFilter is a filter value the API rejects (bad range).
 var ErrBadFilter = errors.New("orgreports: bad filter")
 
-// exportBatch is how many rows one keyset page of the CSV export reads.
 const exportBatch = 500
 
-// filterListMax caps the group and course pickers.
-// ponytail: one unpaged list per picker; past 500 groups or courses per org
-// switch the picker to a searchable, paged endpoint.
 const filterListMax = 500
 
-// Filter narrows the learner table. Zero values mean "no filter". Group
-// includes its sub-groups. From and To are inclusive calendar days.
 type Filter struct {
 	GroupID  string
 	CourseID string
@@ -44,10 +32,6 @@ type Filter struct {
 	To       *time.Time
 }
 
-// Row is one learner. Percent complete covers the enrolled courses in scope
-// (all of the org's, or the filtered course). Assessment figures cover
-// attempts in the date range; the platform records no per-lesson reading time,
-// so assessment time is the only time measure.
 type Row struct {
 	UserID            string     `json:"user_id"`
 	Name              string     `json:"name"`
@@ -61,14 +45,12 @@ type Row struct {
 	joinedAt          time.Time
 }
 
-// FunnelModule is how many enrolled learners finished one module.
 type FunnelModule struct {
 	ModuleID  string `json:"module_id"`
 	Title     string `json:"title"`
 	Completed int    `json:"completed"`
 }
 
-// Funnel is one course's completion funnel across the org's active learners.
 type Funnel struct {
 	CourseID  string         `json:"course_id"`
 	Title     string         `json:"title"`
@@ -78,25 +60,20 @@ type Funnel struct {
 	Modules   []FunnelModule `json:"modules"`
 }
 
-// Option is an id and label for a filter picker.
 type Option struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
 }
 
-// Options feeds the group and course pickers.
 type Options struct {
 	Groups  []Option `json:"groups"`
 	Courses []Option `json:"courses"`
 }
 
-// Service reads the reports.
 type Service struct{ pool *pgxpool.Pool }
 
-// NewService builds the reports service.
 func NewService(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 
-// args collects positional query arguments and returns each one's placeholder.
 type args []any
 
 func (a *args) add(v any) string {
@@ -104,7 +81,6 @@ func (a *args) add(v any) string {
 	return "$" + strconv.Itoa(len(*a))
 }
 
-// validate checks the filter's range and that its group and course belong to orgID.
 func (s *Service) validate(ctx context.Context, orgID string, f Filter) error {
 	if f.From != nil && f.To != nil && f.To.Before(*f.From) {
 		return fmt.Errorf("%w: to is before from", ErrBadFilter)
@@ -133,7 +109,6 @@ func (s *Service) inOrg(ctx context.Context, q, id, orgID string) error {
 	return nil
 }
 
-// Learners returns one keyset page of the learner table, newest member first.
 func (s *Service) Learners(ctx context.Context, orgID string, f Filter, p pagination.Params) (pagination.Page[Row], error) {
 	if err := s.validate(ctx, orgID, f); err != nil {
 		return pagination.Page[Row]{}, err
@@ -153,10 +128,8 @@ func (s *Service) Learners(ctx context.Context, orgID string, f Filter, p pagina
 	return page, nil
 }
 
-// dayEnd is the exclusive upper bound that makes To an inclusive day.
 func dayEnd(t time.Time) time.Time { return t.AddDate(0, 0, 1) }
 
-// learnerSQL builds the learner SELECT (ending in a WHERE, for pagination.Query).
 func learnerSQL(orgID string, f Filter) (string, []any) {
 	var a args
 	org := a.add(orgID)
@@ -263,13 +236,9 @@ func scanRow(rows pgx.Rows) (Row, error) {
 	return r, nil
 }
 
-// csvHeader is the column order of the export, matching the table.
 var csvHeader = []string{"Name", "Email", "Groups", "Enrolled courses", "Percent complete",
 	"Last active", "Best assessment score (%)", "Assessment time (minutes)"}
 
-// ExportCSV streams the learner table as CSV, one keyset page at a time so
-// memory stays flat for any org size. Validation happens before the first byte;
-// an error after that point can only truncate the stream.
 func (s *Service) ExportCSV(ctx context.Context, orgID string, f Filter, w io.Writer) error {
 	if err := s.validate(ctx, orgID, f); err != nil {
 		return err
@@ -326,7 +295,6 @@ func csvRecord(r Row) []string {
 	}
 }
 
-// Funnel is courseID's completion funnel over the org's active learners.
 func (s *Service) Funnel(ctx context.Context, orgID, courseID string) (Funnel, error) {
 	f := Funnel{CourseID: courseID, Modules: []FunnelModule{}}
 	err := s.pool.QueryRow(ctx, `
@@ -376,7 +344,6 @@ func (s *Service) Funnel(ctx context.Context, orgID, courseID string) (Funnel, e
 	return f, nil
 }
 
-// Options lists the org's groups and courses for the filter pickers.
 func (s *Service) Options(ctx context.Context, orgID string) (Options, error) {
 	o := Options{Groups: []Option{}, Courses: []Option{}}
 	for _, q := range []struct {

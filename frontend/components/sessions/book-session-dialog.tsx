@@ -39,22 +39,13 @@ const BookSchema = z.object({
 type BookFormData = z.infer<typeof BookSchema>;
 
 interface BookSessionDialogProps {
-  /** The mentor being booked. Omit only in group mode, where `mentors` lets
-   * the scheduler choose which mentor runs the session. */
   mentorId?: string;
   mentorName?: string;
   requireCredits: boolean;
   balance: number;
   defaultDurationMinutes: number;
-  /** Set when a mentor is booking a session with a mentee — omit when a
-   * student is booking a session with a mentor for themselves. */
   studentId?: string;
-  /** Set to schedule for a whole group instead of one student. Group
-   * sessions are permission-gated server-side and cost no credits, so the
-   * credit gate below is skipped for them. */
   groupId?: string;
-  /** Mentor choices, group mode only — the scheduler is an admin/instructor
-   * who is not necessarily the mentor running the session. */
   mentors?: { value: string; label: string }[];
   triggerLabel?: string;
   className?: string;
@@ -79,9 +70,6 @@ export function BookSessionDialog({
 }: BookSessionDialogProps) {
   const router = useRouter();
 
-  // Budget: exactly the 2 useState calls this component gets. `open` is the
-  // dialog's own visibility; `pick` bundles the chosen mentor and slot, which
-  // always change together (switching mentor invalidates the slot).
   const [open, setOpen] = React.useState(false);
   const [pick, setPick] = React.useState<Selection>({
     mentorId: mentorId ?? mentors?.[0]?.value ?? "",
@@ -110,10 +98,6 @@ export function BookSessionDialog({
 
     if (!result.ok) {
       const message = result.error ?? "Could not book the session.";
-      // The backend has no machine-readable error code on this action result
-      // (see ActionResult in lib/server/api.ts), so the insufficient-credits
-      // case is told apart by its wording — see backend/internal/sessions/
-      // handler.go's ErrInsufficientCredits message ("...session credits...").
       if (/credit/i.test(message)) {
         toast.error(message, {
           action: { label: "Buy credits", onClick: () => router.push(ROUTES.SESSION_CREDITS) },
@@ -131,8 +115,6 @@ export function BookSessionDialog({
     setOpen(false);
   }
 
-  // Group sessions are scheduled by staff and charge no student credits, so
-  // the buy-credits gate applies to 1:1 booking only.
   if (!groupId && requireCredits && balance <= 0) {
     return (
       <Button asChild className={className} size="default">

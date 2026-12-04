@@ -14,9 +14,6 @@ function listQuery(filter: LibraryListFilter): string {
   return qs ? `?${qs}` : "";
 }
 
-// Read through a server action (not apiGet in a server component) because
-// the picker dialog searches interactively — same pattern
-// lib/workspace/items-actions.ts's searchWorkItemsAction uses.
 export async function listLibraryItemsAction(filter: LibraryListFilter): Promise<ActionResult<LibraryItemPage>> {
   return apiAction<LibraryItemPage>("GET", `/api/library${listQuery(filter)}`);
 }
@@ -28,11 +25,6 @@ export async function previewLibraryItemAction(kind: LibraryKind, id: string): P
 export async function tryLibraryItemAction(kind: LibraryKind, id: string): Promise<ActionResult<LabSession>> {
   return apiAction<LabSession>("POST", `/api/library/${kind}/${id}/try`);
 }
-
-// ── "Add to course…" course/section pickers for the standalone /library page ──
-// Fetched via server actions (not lib/courses/* — a cross-feature import the
-// boundaries lint would flag) straight against the same backend endpoints
-// the courses feature itself calls.
 
 export interface CoursePickerOption { id: string; title: string; slug: string }
 export interface SectionPickerOption { id: string; title: string }

@@ -9,8 +9,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// maxBundleCourses caps one bundle's course list — a bundle is a curated
-// path, not a catalog dump, and the cap keeps the enroll-in-all insert small.
 const maxBundleCourses = 50
 
 type bundleReq struct {
@@ -20,7 +18,6 @@ type bundleReq struct {
 	Status      string  `json:"status"`
 }
 
-// validate checks a create/update body and defaults an empty status to draft.
 func (req *bundleReq) validate() map[string]string {
 	fields := map[string]string{}
 	if len(req.Title) < titleMinLen || len(req.Title) > titleMaxLen {
@@ -37,8 +34,6 @@ func (req *bundleReq) validate() map[string]string {
 	}
 	return fields
 }
-
-// ─── Instructor ───────────────────────────────────────────────────────────────
 
 func (h *Handler) CreateBundle(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -100,7 +95,6 @@ func (h *Handler) DeleteBundle(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// SetBundleCourses replaces the bundle's ordered course list in one call.
 func (h *Handler) SetBundleCourses(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -140,12 +134,6 @@ func (h *Handler) SetBundleCourses(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, d)
 }
 
-// ListManagedBundles lists every bundle in the org, drafts included.
-// ─── All authenticated users ─────────────────────────────────────────────────
-
-// includeDrafts reads ?include_drafts=true — the editor's view, drafts and
-// unpublished courses included — which only courses.edit holders may ask for.
-// Reports false after writing 403 when the caller may not.
 func (h *Handler) includeDrafts(w http.ResponseWriter, r *http.Request, claims *auth.Claims) (drafts, ok bool) {
 	if r.URL.Query().Get("include_drafts") != "true" {
 		return false, true
@@ -162,7 +150,6 @@ func (h *Handler) includeDrafts(w http.ResponseWriter, r *http.Request, claims *
 	return true, true
 }
 
-// ListBundles handles GET /api/bundles[?include_drafts=true].
 func (h *Handler) ListBundles(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -180,7 +167,6 @@ func (h *Handler) ListBundles(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"bundles": bundles})
 }
 
-// GetBundleBySlug handles GET /api/bundles/by-slug/{slug}[?include_drafts=true].
 func (h *Handler) GetBundleBySlug(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

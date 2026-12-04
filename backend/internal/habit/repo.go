@@ -18,8 +18,6 @@ type Repo struct {
 	pool *pgxpool.Pool
 }
 
-// DBTX is the query surface shared by the pool and an in-flight transaction,
-// so the *Tx repo variants run the same SQL inside a caller's transaction.
 type DBTX interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
@@ -29,18 +27,11 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// Create inserts a habit, appending it after the user's existing habits and
-// assigning it the next slot in the fixed color palette (rotating by how
-// many habits the user already has) so a freshly added habit never lands on
-// the same color as the one before it.
 func (r *Repo) Create(ctx context.Context, userID string, req CreateRequest) (Habit, error) {
 	return r.CreateTx(ctx, r.pool, userID, req)
 }
 
-// CreateTx is Create inside the caller's transaction.
 func (r *Repo) CreateTx(ctx context.Context, db DBTX, userID string, req CreateRequest) (Habit, error) {
-	// Weekdays defaults to a non-nil empty slice so pgx encodes it as '{}'
-	// rather than NULL against the NOT NULL column.
 	weekdays := req.Weekdays
 	if weekdays == nil {
 		weekdays = []int32{}
@@ -82,13 +73,10 @@ func (r *Repo) CreateTx(ctx context.Context, db DBTX, userID string, req CreateR
 	return h, nil
 }
 
-// Get returns a user-owned habit. Returns ErrNotFound if it doesn't exist or
-// belongs to another user.
 func (r *Repo) Get(ctx context.Context, habitID, userID string) (Habit, error) {
 	return r.GetTx(ctx, r.pool, habitID, userID)
 }
 
-// GetTx is Get inside the caller's transaction.
 func (r *Repo) GetTx(ctx context.Context, db DBTX, habitID, userID string) (Habit, error) {
 	var h Habit
 	var customFieldsRaw []byte
@@ -108,11 +96,6 @@ func (r *Repo) GetTx(ctx context.Context, db DBTX, habitID, userID string) (Habi
 	return h, nil
 }
 
-// Update applies whichever fields of req are non-nil to a user-owned habit —
-// each field its own single-column UPDATE, scoped to this one row, so
-// changing a habit's color/icon/tags today never touches any other habit's
-// row or any completions row (past months stay exactly as they were).
-// Returns ErrNotFound if the habit doesn't exist or belongs to another user.
 func (r *Repo) Update(ctx context.Context, habitID, userID string, req UpdateRequest) error {
 	ok, err := r.owned(ctx, habitID, userID)
 	if err != nil {
@@ -143,8 +126,6 @@ func (r *Repo) Update(ctx context.Context, habitID, userID string, req UpdateReq
 	return nil
 }
 
-// Delete removes a user-owned habit and its completions in one transaction.
-// Returns ErrNotFound when the habit does not exist or belongs to another user.
 func (r *Repo) Delete(ctx context.Context, habitID, userID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -170,8 +151,6 @@ func (r *Repo) Delete(ctx context.Context, habitID, userID string) error {
 	return nil
 }
 
-// ListForRange returns userID's habits, ordered for display, and every
-// completion of theirs whose occurred_on falls within [rangeStart, rangeEnd].
 func (r *Repo) ListForRange(ctx context.Context, userID string, rangeStart, rangeEnd time.Time) ([]Habit, []Completion, error) {
 	hrows, err := r.pool.Query(ctx,
 		`SELECT id, user_id, name, cadence, sort_order, color, target_count, weekdays, type, custom_fields, icon, tags, created_at
@@ -226,7 +205,6 @@ func (r *Repo) ListForRange(ctx context.Context, userID string, rangeStart, rang
 	return habits, completions, crows.Err()
 }
 
-// owned reports whether habitID exists and belongs to userID.
 func (r *Repo) owned(ctx context.Context, habitID, userID string) (bool, error) {
 	return r.ownedTx(ctx, r.pool, habitID, userID)
 }
@@ -243,17 +221,10 @@ func (r *Repo) ownedTx(ctx context.Context, db DBTX, habitID, userID string) (bo
 	return exists, nil
 }
 
-// SetCompletion adds one check-in to periodStart for a user-owned habit.
-// Idempotent past the habit's target_count — an "any N times a week" habit
-// caps its count there instead of growing unbounded, and a target_count-1
-// habit (daily/monthly/specific-weekday weekly) behaves exactly as a plain
-// presence check always did. Returns ErrNotFound if the habit doesn't exist
-// or belongs to another user.
 func (r *Repo) SetCompletion(ctx context.Context, habitID, userID string, periodStart time.Time) error {
 	return r.SetCompletionTx(ctx, r.pool, habitID, userID, periodStart)
 }
 
-// SetCompletionTx is SetCompletion inside the caller's transaction.
 func (r *Repo) SetCompletionTx(ctx context.Context, db DBTX, habitID, userID string, periodStart time.Time) error {
 	ok, err := r.ownedTx(ctx, db, habitID, userID)
 	if err != nil {
@@ -275,8 +246,6 @@ func (r *Repo) SetCompletionTx(ctx context.Context, db DBTX, habitID, userID str
 	return nil
 }
 
-// GetCompletion returns periodStart's completion of a user-owned habit; ErrNotFound when the
-// period is unmarked or the habit isn't userID's.
 func (r *Repo) GetCompletion(ctx context.Context, habitID, userID string, periodStart time.Time) (Completion, error) {
 	c := Completion{HabitID: habitID, PeriodStart: periodStart.Format("2006-01-02")}
 	var metadataRaw []byte
@@ -297,8 +266,6 @@ func (r *Repo) GetCompletion(ctx context.Context, habitID, userID string, period
 	return c, nil
 }
 
-// RestoreCompletion puts periodStart back to a GetCompletion snapshot: before nil deletes the
-// row, otherwise its count and metadata are written back. ErrNotFound if the habit isn't userID's.
 func (r *Repo) RestoreCompletion(ctx context.Context, habitID, userID string, periodStart time.Time, before *Completion) error {
 	if before == nil {
 		return r.ClearCompletion(ctx, habitID, userID, periodStart)
@@ -330,9 +297,6 @@ func (r *Repo) RestoreCompletion(ctx context.Context, habitID, userID string, pe
 	return nil
 }
 
-// ClearCompletion unmarks periodStart for a user-owned habit. Idempotent —
-// clearing an already-unmarked period is a no-op. Returns ErrNotFound if the
-// habit doesn't exist or belongs to another user.
 func (r *Repo) ClearCompletion(ctx context.Context, habitID, userID string, periodStart time.Time) error {
 	ok, err := r.owned(ctx, habitID, userID)
 	if err != nil {
@@ -351,17 +315,10 @@ func (r *Repo) ClearCompletion(ctx context.Context, habitID, userID string, peri
 	return nil
 }
 
-// UpsertCompletionMetadata saves periodStart's structured entry for a
-// user-owned habit. If the period has no completion row yet, one is created
-// with count=1 — saving an entry (e.g. today's workout) also checks the
-// habit off for that day, same as clicking its grid cell would. Returns
-// ErrNotFound if the habit doesn't exist or belongs to another user.
 func (r *Repo) UpsertCompletionMetadata(ctx context.Context, habitID, userID string, periodStart time.Time, metadata map[string]any) error {
 	return r.UpsertCompletionMetadataTx(ctx, r.pool, habitID, userID, periodStart, metadata)
 }
 
-// UpsertCompletionMetadataTx is UpsertCompletionMetadata inside the caller's
-// transaction.
 func (r *Repo) UpsertCompletionMetadataTx(ctx context.Context, db DBTX, habitID, userID string, periodStart time.Time, metadata map[string]any) error {
 	ok, err := r.ownedTx(ctx, db, habitID, userID)
 	if err != nil {

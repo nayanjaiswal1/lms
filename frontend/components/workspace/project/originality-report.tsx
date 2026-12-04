@@ -15,20 +15,12 @@ import { ResponsiveTable } from "@/components/ui/responsive-table";
 
 const POLL_INTERVAL_MS = 10_000;
 
-// Auto-refreshes the page while the latest scan is still pending/running —
-// same setInterval(() => router.refresh()) shape as RefreshPoller
-// (components/assessments/eval-poller.tsx), this codebase's established
-// convention for "async job in progress, poll for completion" on a
-// server-rendered page. Kept as a private helper here (not its own file)
-// since it's a one-line wrapper only OriginalityReport ever mounts — mirrors
-// team-card.tsx's own private RenameTeamDialog helper.
 function ScanPoller({ status }: { status: string }) {
   const router = useRouter();
 
   React.useEffect(() => {
     if (status !== "pending" && status !== "running") return;
     const id = setInterval(() => {
-      // Each tick re-renders the whole RSC tree; skip it while the tab is hidden.
       if (document.visibilityState === "visible") router.refresh();
     }, POLL_INTERVAL_MS);
     return () => clearInterval(id);

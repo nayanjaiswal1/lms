@@ -6,16 +6,6 @@ import (
 	"fmt"
 )
 
-// Batch 4: contribution tracking & dashboards. Every query here reads
-// directly off the Batch 3 activity-mirror tables (gitlab_commits,
-// gitlab_merge_requests, gitlab_pipelines, gitlab_issues) — no rollup table,
-// per kind-herding-cookie.md §0.6's explicit ponytail deferral.
-
-// GetTeamContributions returns every member of teamID with their aggregated
-// commit count/additions/deletions, LEFT JOINed against gitlab_commits so a
-// member with zero commits still appears as a zero-row rather than being
-// absent — that absence-vs-zero distinction is what lets IsFreeRider be
-// computed as a plain CommitCount == 0 check below, with no separate query.
 func (r *Repo) GetTeamContributions(ctx context.Context, teamID string) ([]ContributionRow, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT m.user_id, u.name, u.email,
@@ -54,10 +44,6 @@ func (r *Repo) GetTeamContributions(ctx context.Context, teamID string) ([]Contr
 	return out, rows.Err()
 }
 
-// GetAssignmentLeaderboard ranks every student across every team under
-// assignmentID by total commit count — the same LEFT JOIN shape as
-// GetTeamContributions, widened from one team to every team on the
-// assignment via gitlab_commits joined through project_teams.
 func (r *Repo) GetAssignmentLeaderboard(ctx context.Context, assignmentID string) ([]LeaderboardRow, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT m.user_id, u.name, u.email, t.id, t.name,
@@ -99,13 +85,6 @@ func (r *Repo) GetAssignmentLeaderboard(ctx context.Context, assignmentID string
 	return out, rows.Err()
 }
 
-// GetAssignmentBurndown returns every checkpoint under assignmentID with its
-// issue open/closed tally, via gitlab_issues.checkpoint_id — the exact join
-// migration 023's idx_gitlab_issues_burndown was built for. Correctly
-// returns an empty slice today: project_checkpoints has no rows until
-// Batch 5 ships checkpoint CRUD, and gitlab_issues.checkpoint_id is only
-// ever set by that same later batch's milestone->checkpoint mapping. Not a
-// stub — the query is right, there's nothing to match yet.
 func (r *Repo) GetAssignmentBurndown(ctx context.Context, assignmentID string) ([]BurndownCheckpoint, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT pc.id, pc.title, pc.position, pc.due_at,
@@ -135,12 +114,6 @@ func (r *Repo) GetAssignmentBurndown(ctx context.Context, assignmentID string) (
 	return out, rows.Err()
 }
 
-// GetAssignmentDashboard returns every team under assignmentID with its
-// rolled-up commit/MR/latest-pipeline/free-rider summary — the
-// assignment-wide counterpart to Batch 3's per-team, unaggregated
-// TeamActivityView. free_rider_count reuses the same "zero commits on this
-// team" signal as ContributionRow.IsFreeRider, counted via NOT EXISTS
-// rather than re-running GetTeamContributions per team.
 func (r *Repo) GetAssignmentDashboard(ctx context.Context, assignmentID string) ([]TeamDashboardSummary, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT t.id, t.name,
@@ -192,12 +165,6 @@ func (r *Repo) GetAssignmentDashboard(ctx context.Context, assignmentID string) 
 	return out, rows.Err()
 }
 
-// GetTeamMembersByAssignment returns every team member under assignmentID,
-// grouped by team_id — one query for the whole assignment (via the
-// denormalized project_team_members.assignment_id column, the same one the
-// UNIQUE(assignment_id, user_id) constraint relies on) instead of the
-// per-team ListTeamMembers round trip the assignment detail page used to
-// make once per team (Promise.all(teams.map(getProjectTeamMembers))).
 func (r *Repo) GetTeamMembersByAssignment(ctx context.Context, assignmentID string) (map[string][]ProjectTeamMember, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT m.team_id, m.user_id, m.assignment_id, m.role, m.gitlab_access_level,
@@ -229,16 +196,6 @@ func (r *Repo) GetTeamMembersByAssignment(ctx context.Context, assignmentID stri
 	return out, rows.Err()
 }
 
-// GetTeamActivityByAssignment returns every team's recent-activity feed
-// (same shape GetTeamActivity/TeamActivityView returns per-team) under
-// assignmentID in one query — a LATERAL json_agg per team for its most
-// recent commits/merge requests (capped at teamActivityLimit, the same cap
-// service_roster.go's GetTeamActivity uses) plus its latest pipeline,
-// instead of the per-team activity round trip the assignment detail page
-// used to make once per team (Promise.all(teams.map(getTeamActivity))).
-// row_to_json's column aliases match TeamActivityCommit/TeamActivityMergeRequest's
-// own json tags exactly, so each aggregated array unmarshals straight into
-// them below with no field-by-field mapping.
 func (r *Repo) GetTeamActivityByAssignment(ctx context.Context, assignmentID string) (map[string]TeamActivityView, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT t.id,
@@ -302,14 +259,6 @@ func (r *Repo) GetTeamActivityByAssignment(ctx context.Context, assignmentID str
 	return out, rows.Err()
 }
 
-// ─── student-facing "my projects" (row-scoped) ─────────────────────────────
-
-// GetMyProject returns teamID only if userID actually belongs to it — the
-// join against project_team_members (not just project_teams.org_id) is the
-// row-scoping itself, so a student can never fetch a teammate-only or
-// another team's row by guessing its ID. Returns ErrNotFound (via scanTeam)
-// otherwise, identical to a team that doesn't exist at all from the
-// caller's point of view.
 func (r *Repo) GetMyProject(ctx context.Context, orgID, userID, teamID string) (*ProjectTeam, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT t.id, t.org_id, t.assignment_id, t.name, t.slug, t.gitlab_project_id, t.gitlab_project_path,

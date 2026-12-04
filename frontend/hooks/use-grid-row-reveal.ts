@@ -9,9 +9,6 @@ export interface RevealRequest {
   n: number
 }
 
-// The grid's rows live in a shadow DOM, so getElementById can't reach them: take finder jumps (and #path-row-<id> on load)
-// for items this view holds, run `onFocus` (highlight) and return a request the grid table scrolls to.
-// The group's accordion opens itself through useRevealRow.
 export function useGridRowReveal(items: PathItem[], onFocus: (itemId: string) => void): RevealRequest | null {
   const [reveal, setReveal] = useState<RevealRequest | null>(null)
   const latest = useRef({ items, onFocus })

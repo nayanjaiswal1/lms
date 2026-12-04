@@ -15,7 +15,6 @@ interface Props {
   params: Promise<{ path?: string[] }>;
 }
 
-// /demo/tour = dashboard; /demo/tour/<tab>; /demo/tour/courses/<course>; /demo/tour/labs/<kind>
 export default async function DemoTourPage({ params }: Props) {
   const { path: segments = [] } = await params;
   const [tab, selection, ...extra] = segments;
@@ -27,8 +26,6 @@ export default async function DemoTourPage({ params }: Props) {
 
   const labKind: DemoLabKind = DEMO_LAB_KINDS.find((k) => k.id === (tab === "labs" ? selection : undefined))?.id ?? "debug";
 
-  // proxy.ts puts the per-request CSP on the request; the preview iframe's
-  // inline script needs that nonce because srcdoc frames inherit the policy.
   const csp = (await headers()).get("content-security-policy") ?? "";
   const nonce = /'nonce-([^']+)'/.exec(csp)?.[1] ?? "";
 

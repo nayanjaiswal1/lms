@@ -17,7 +17,6 @@ func TestValidateIcons(t *testing.T) {
 	}
 }
 
-// Icons persist on the path and in group_meta; "" clears; unrelated group_meta fields survive.
 func TestUpdatePathIcons(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -53,7 +52,6 @@ func TestUpdatePathIcons(t *testing.T) {
 	}
 }
 
-// Every icon the backfill picks must be one the allow-list (and so the frontend) knows.
 func TestBackfillIconsAreAllowed(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -87,7 +85,6 @@ func TestBackfillIconsAreAllowed(t *testing.T) {
 	}
 }
 
-// A duration written into a title moves to duration_days; titles that merely contain a number are left alone.
 func TestApplyPathDurations(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

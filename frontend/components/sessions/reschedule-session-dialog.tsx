@@ -19,16 +19,10 @@ import { SlotPicker } from "./slot-picker";
 
 interface RescheduleSessionDialogProps {
   sessionId: string;
-  /** Whose availability the new time is picked from — unchanged by a move. */
   mentorId: string;
   minNoticeHours: number;
 }
 
-/**
- * Moves a scheduled session to another open slot. The backend allows this for
- * the mentor or the student on the session, only while it is still scheduled,
- * and it carries the calendar event across to the new time.
- */
 export function RescheduleSessionDialog({
   sessionId,
   mentorId,

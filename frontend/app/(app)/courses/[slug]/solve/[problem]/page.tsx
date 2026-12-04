@@ -24,9 +24,6 @@ export async function generateMetadata({ params, searchParams }: Props) {
   return { title: title ?? prettify(problem) };
 }
 
-// LeetCode-style solve page for a problem linked from lesson content:
-// problem panel on the left, editor + run on the right. The statement
-// itself lives on LeetCode — this page hosts the coding, not the prose.
 export default async function ProblemSolvePage({ params, searchParams }: Props) {
   const [{ slug, problem }, { title, module: moduleId }] = await Promise.all([params, searchParams]);
 

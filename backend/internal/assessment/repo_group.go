@@ -17,23 +17,17 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// Subtree-aware SQL fragments shared by the group progress / analytics /
-// dashboard queries. All take the group id as $1 and are composed from the
-// groups package CTEs (the one definition of "this group and its subtree").
 var (
-	// groupStudentIDsSQL: text user ids of the students in $1's subtree.
 	groupStudentIDsSQL = "(" + groups.SubtreeStudentsSQL + ")"
-	// groupSubtreeIDsSQL: ids of $1 and every descendant.
+
 	groupSubtreeIDsSQL = "(WITH RECURSIVE " + groups.SubtreeCTE("sub", "$1") + " SELECT id FROM sub)"
-	// groupAncestorIDsSQL: ids of $1 and every ancestor — the groups whose
-	// course assignments apply to $1.
+
 	groupAncestorIDsSQL = "(WITH RECURSIVE " + groups.AncestorsCTE("up", "$1") + " SELECT id FROM up)"
-	// groupCourseIDsSQL: ids of the courses assigned to $1 or an ancestor.
+
 	groupCourseIDsSQL = `(SELECT ca.content_id FROM content_assignments ca
 		WHERE ca.content_type = 'course' AND ca.assignee_type = 'group' AND ca.assignee_id IN ` + groupAncestorIDsSQL + `)`
 )
 
-// groupInOrgSQL guards a query to a group of the caller's org ($1 group, $2 org).
 const groupInOrgSQL = `EXISTS (SELECT 1 FROM groups g WHERE g.id = $1 AND g.org_id = $2)`
 
 var (
@@ -63,20 +57,12 @@ type GroupInvitation struct {
 	ImportJobID *string    `json:"import_job_id"`
 }
 
-// Engagement status thresholds — a student's completion ratio
-// (courses_completed / courses_enrolled) buckets them for the class health
-// widgets and the roster status badge. Zero attempts is always not_engaged
-// regardless of ratio (an enrolled-but-untouched student isn't "on track").
 const (
-	StatusOnTrack      = "on_track"      // completion > 70%
-	StatusNeedsSupport = "needs_support" // completion 40-70%
-	StatusNotEngaged   = "not_engaged"   // completion < 40%, or zero attempts
+	StatusOnTrack      = "on_track"
+	StatusNeedsSupport = "needs_support"
+	StatusNotEngaged   = "not_engaged"
 )
 
-// MemberStatus classifies a student's progress ratio into the three health
-// buckets. attempts counts any signal of activity (tests passed, hints used,
-// or courses touched) — a student with zero attempts is not_engaged even if
-// their (0/0) ratio would otherwise be undefined.
 func MemberStatus(coursesEnrolled, coursesCompleted, testsPassed int, avgHints float64) string {
 	hasActivity := coursesEnrolled > 0 || testsPassed > 0 || avgHints > 0
 	if !hasActivity {
@@ -138,8 +124,6 @@ func hashToken(raw string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// AssignGroupCourse assigns a course to a group and, in the same transaction,
-// enrolls every student of the group's subtree in it.
 func (r *Repo) AssignGroupCourse(ctx context.Context, orgID, groupID, courseID, assignedBy string) error {
 	return r.tx(ctx, func(tx pgx.Tx) error {
 		var ok bool
@@ -204,15 +188,10 @@ func (r *Repo) ListGroupCourses(ctx context.Context, orgID, groupID string) ([]G
 
 const invitationTTL = 7 * 24 * time.Hour
 
-// jobID is the group_import job that triggered these invitations, if any —
-// nil for invitations created synchronously outside a job (e.g. BulkInvite).
-// It lets the invite history UI group invitations sent together into one unit.
 func (r *Repo) CreateGroupInvitations(ctx context.Context, orgID, groupID, invitedBy string, emails []string, jobID *string) ([]InvitationToken, error) {
 	expiresAt := time.Now().Add(invitationTTL)
 	out := make([]InvitationToken, 0, len(emails))
 
-	// Pre-generate all tokens before opening the transaction so crypto work
-	// doesn't hold a DB connection longer than necessary.
 	type pendingInvitation struct {
 		email string
 		raw   string
@@ -228,7 +207,6 @@ func (r *Repo) CreateGroupInvitations(ctx context.Context, orgID, groupID, invit
 		out = append(out, InvitationToken{Email: email, Token: raw})
 	}
 
-	// Collect parallel slices for unnest — one DB round-trip for all rows.
 	emails2 := make([]string, len(pending))
 	hashes := make([]string, len(pending))
 	for i, p := range pending {
@@ -260,7 +238,6 @@ func (r *Repo) CreateGroupInvitations(ctx context.Context, orgID, groupID, invit
 	return out, nil
 }
 
-// ListGroupInvitations returns one page of a group's invitations, newest first.
 func (r *Repo) ListGroupInvitations(ctx context.Context, orgID, groupID string, p pagination.Params) (pagination.Page[GroupInvitation], error) {
 	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[GroupInvitation]{
 		Select: `SELECT bi.id, bi.email, bi.invited_at, bi.expires_at, bi.accepted_at, bi.declined_at, bi.resent_at, bi.import_job_id
@@ -385,8 +362,7 @@ func (r *Repo) AcceptInvitation(ctx context.Context, rawToken, userID, userEmail
 			 RETURNING true`, orgID, userID).Scan(&newMember); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("assessment: add org member: %w", err)
 		}
-		// Only a new membership gets the mapped role; an existing one keeps
-		// whatever label and roles it already has.
+
 		if newMember {
 			if err := sysrole.Sync(ctx, tx, orgID, userID, middleware.RoleLearner, ""); err != nil {
 				return fmt.Errorf("assessment: add org member: %w", err)
@@ -397,9 +373,7 @@ func (r *Repo) AcceptInvitation(ctx context.Context, rawToken, userID, userEmail
 			 ON CONFLICT (group_id, user_id) DO NOTHING`, groupID, userID, groups.RoleStudent); err != nil {
 			return fmt.Errorf("assessment: add group member: %w", err)
 		}
-		// Enroll the new student in the courses already assigned to the group
-		// or an ancestor; a course assigned earlier would otherwise never reach
-		// someone who accepts afterwards.
+
 		if err := groups.EnrollInGroupCourses(ctx, tx, groupID, []string{userID}); err != nil {
 			return err
 		}
@@ -437,11 +411,6 @@ func (r *Repo) DeclineInvitation(ctx context.Context, rawToken string) error {
 	return nil
 }
 
-// GetGroupProgress returns the roster (students of the group's subtree) with
-// each student's course/test progress plus hint usage, XP, and last-active
-// timestamp scoped to this group — the data behind the Progress tab roster
-// table and the class health widgets (both derived from Status, computed here
-// in Go).
 func (r *Repo) GetGroupProgress(ctx context.Context, orgID, groupID string) ([]MemberProgress, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT u.id, u.name, u.email,

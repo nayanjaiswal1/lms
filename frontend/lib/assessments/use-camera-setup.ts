@@ -34,7 +34,6 @@ export function useCameraSetup(requireCamera: boolean): UseCameraSetup {
     stream: null,
   });
 
-  // Stable ref so the unmount cleanup always stops the latest stream
   const streamRef = React.useRef<MediaStream | null>(null);
 
   React.useEffect(() => {
@@ -47,8 +46,6 @@ export function useCameraSetup(requireCamera: boolean): UseCameraSetup {
     };
   }, []);
 
-  // Check permission state on mount so "Blocked" is shown immediately without
-  // requiring the user to click the button first. Skipped when camera is not required.
   React.useEffect(() => {
     if (!requireCamera || !navigator?.permissions) return;
     Promise.all([
@@ -58,7 +55,6 @@ export function useCameraSetup(requireCamera: boolean): UseCameraSetup {
       if (cam.state === "denied" || mic.state === "denied") {
         setState((prev) => ({ ...prev, camera: "denied", microphone: "denied" }));
       } else if (cam.state === "granted" && mic.state === "granted") {
-        // Permissions already granted — get the stream without user needing to click
         void navigator.mediaDevices
           .getUserMedia({ video: true, audio: true })
           .then((stream) => {

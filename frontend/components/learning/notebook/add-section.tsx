@@ -23,7 +23,6 @@ type FormData = z.infer<typeof Schema>;
 const DEFAULTS: FormData = { kind: SECTION_KINDS[0].value, title: "", body: "" };
 const KIND_OPTIONS = SECTION_KINDS.map((k) => ({ value: k.value, label: k.label }));
 
-/** Adds one block to the concept; a block that repeats an existing one is refused by the server. */
 export function AddSection({ concept }: { concept: string }) {
   const form = useForm<FormData>({ resolver: zodResolver(Schema), defaultValues: DEFAULTS });
   async function onSubmit(data: FormData) {

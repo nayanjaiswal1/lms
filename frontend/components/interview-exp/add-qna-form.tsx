@@ -16,8 +16,6 @@ const QnaSchema = z.object({
 
 type QnaFormData = z.infer<typeof QnaSchema>;
 
-// A discriminated union so the branch below is exhaustively typed — no
-// non-null assertion needed to pick which action to call.
 type QnaTarget = { type: "post"; id: string } | { type: "entry"; id: string };
 
 interface AddQnaFormProps {

@@ -9,9 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// sessionColumns is the shared SELECT list + joins every session read uses,
-// so the display names attached to a session are identical whether it came
-// from a list, a detail fetch, or a mentee rollup.
 const sessionColumns = `
 	s.id, s.org_id, s.mentor_id, s.student_id, s.group_id, s.title, s.agenda,
 	s.starts_at, s.ends_at, s.status, s.booked_by, s.meeting_url, s.calendar_event_id,
@@ -24,11 +21,6 @@ const sessionJoins = `
 	LEFT JOIN users su ON su.id = s.student_id
 	LEFT JOIN groups g ON g.id = s.group_id`
 
-// visibilityPredicate is the one definition of "may this user see this
-// session": they are the mentor, the student, or a member of the group it was
-// scheduled for. Every read path interpolates this same string, so a group
-// member can never be visible to a list query but invisible to the detail
-// query it links to. $2 is the caller's user id.
 const visibilityPredicate = `(
 	s.mentor_id = $2
 	OR s.student_id = $2
@@ -45,9 +37,6 @@ func scanSession(row pgx.Row) (Session, error) {
 	return s, err
 }
 
-// CreateSessionTx inserts the booking. An exclusion-constraint violation is
-// translated to ErrSlotTaken: the caller read a free slot, someone else
-// booked it first, and the DB — not this code — is what noticed.
 func (r *Repo) CreateSessionTx(ctx context.Context, tx pgx.Tx, s Session) (Session, error) {
 	err := tx.QueryRow(ctx,
 		`INSERT INTO mentor_sessions
@@ -66,8 +55,6 @@ func (r *Repo) CreateSessionTx(ctx context.Context, tx pgx.Tx, s Session) (Sessi
 	return s, nil
 }
 
-// SetCalendarEventIDTx links the booking to the calendar_events row it
-// projects onto.
 func (r *Repo) SetCalendarEventIDTx(ctx context.Context, tx pgx.Tx, sessionID, eventID string) error {
 	if _, err := tx.Exec(ctx,
 		`UPDATE mentor_sessions SET calendar_event_id = $2, updated_at = now() WHERE id = $1`,
@@ -78,10 +65,6 @@ func (r *Repo) SetCalendarEventIDTx(ctx context.Context, tx pgx.Tx, sessionID, e
 	return nil
 }
 
-// GetSession returns one session if callerID may see it (see
-// visibilityPredicate). A session in another org, or one the caller has no
-// part in, is reported as ErrNotFound rather than ErrForbidden — its
-// existence is not something a stranger gets to learn.
 func (r *Repo) GetSession(ctx context.Context, orgID, sessionID, callerID string) (Session, error) {
 	s, err := scanSession(r.pool.QueryRow(ctx,
 		`SELECT`+sessionColumns+sessionJoins+`
@@ -97,9 +80,6 @@ func (r *Repo) GetSession(ctx context.Context, orgID, sessionID, callerID string
 	return s, nil
 }
 
-// getSessionUnscoped reads a session by id within an org with no visibility
-// filter. Only for internal checks that then apply their own authorization
-// (e.g. Cancel, which must tell "not yours" apart from "doesn't exist").
 func (r *Repo) getSessionUnscoped(ctx context.Context, tx pgx.Tx, orgID, sessionID string) (Session, error) {
 	s, err := scanSession(tx.QueryRow(ctx,
 		`SELECT`+sessionColumns+sessionJoins+`
@@ -116,16 +96,12 @@ func (r *Repo) getSessionUnscoped(ctx context.Context, tx pgx.Tx, orgID, session
 	return s, nil
 }
 
-// ListScope values accepted by ListSessions.
 const (
 	ScopeUpcoming = "upcoming"
 	ScopePast     = "past"
 	ScopeAll      = "all"
 )
 
-// ListSessions returns every session callerID takes part in, newest-first for
-// past scopes and soonest-first for upcoming — the order each view actually
-// reads in.
 func (r *Repo) ListSessions(ctx context.Context, orgID, callerID, scope string, limit int) ([]Session, error) {
 	where := ``
 	order := `ORDER BY s.starts_at DESC`
@@ -159,9 +135,6 @@ func (r *Repo) ListSessions(ctx context.Context, orgID, callerID, scope string, 
 	return out, rows.Err()
 }
 
-// CountUpcomingForStudent backs the max_upcoming_per_student limit. Counted
-// inside the booking transaction (hence the tx parameter) so two concurrent
-// bookings cannot both see count = limit-1 and both succeed.
 func (r *Repo) CountUpcomingForStudent(ctx context.Context, tx pgx.Tx, orgID, studentID string) (int, error) {
 	var n int
 	err := tx.QueryRow(ctx,
@@ -175,10 +148,6 @@ func (r *Repo) CountUpcomingForStudent(ctx context.Context, tx pgx.Tx, orgID, st
 	return n, nil
 }
 
-// CancelSessionTx flips a scheduled session to cancelled. The status guard in
-// the WHERE makes a double-cancel a no-op (transitioned=false) rather than
-// an error — and, critically, stops a retried cancel from issuing a second
-// refund.
 func (r *Repo) CancelSessionTx(ctx context.Context, tx pgx.Tx, sessionID, cancelledBy string, reason *string) (bool, error) {
 	tag, err := tx.Exec(ctx,
 		`UPDATE mentor_sessions
@@ -193,9 +162,6 @@ func (r *Repo) CancelSessionTx(ctx context.Context, tx pgx.Tx, sessionID, cancel
 	return tag.RowsAffected() > 0, nil
 }
 
-// SetOutcome marks a scheduled session completed or no_show. Only a session
-// that is still 'scheduled' can transition, so an outcome cannot be flipped
-// back and forth after the fact.
 func (r *Repo) SetOutcome(ctx context.Context, orgID, sessionID, status string) (Session, error) {
 	var id string
 	err := r.pool.QueryRow(ctx,
@@ -220,8 +186,6 @@ func (r *Repo) SetOutcome(ctx context.Context, orgID, sessionID, status string) 
 	return s, nil
 }
 
-// Reschedule moves a scheduled session. The same exclusion constraint that
-// guards booking guards this, so moving onto a busy slot is ErrSlotTaken.
 func (r *Repo) Reschedule(ctx context.Context, orgID, sessionID string, startsAt, endsAt time.Time) (Session, error) {
 	var id string
 	err := r.pool.QueryRow(ctx,
@@ -249,11 +213,6 @@ func (r *Repo) Reschedule(ctx context.Context, orgID, sessionID string, startsAt
 	return s, nil
 }
 
-// ─── feedback ──────────────────────────────────────────────────────────────
-
-// UpsertFeedback writes one author's rating for a session, replacing their
-// previous one rather than stacking a second (see the unique index). The
-// feedback row carries the session's org (feedback.org_id is NOT NULL).
 func (r *Repo) UpsertFeedback(ctx context.Context, f Feedback) (Feedback, error) {
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO feedback (org_id, subject_type, subject_id, user_id, kind, rating, comment)
@@ -269,7 +228,6 @@ func (r *Repo) UpsertFeedback(ctx context.Context, f Feedback) (Feedback, error)
 	return f, nil
 }
 
-// ListFeedback returns both sides' feedback for a session.
 func (r *Repo) ListFeedback(ctx context.Context, sessionID string) ([]Feedback, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT f.id, f.subject_id, f.user_id, f.rating, f.comment,
@@ -294,7 +252,7 @@ func (r *Repo) ListFeedback(ctx context.Context, sessionID string) ([]Feedback, 
 			&f.Comment, &f.AuthorName, &f.CreatedAt, &f.UpdatedAt, &mentorID, &studentID); err != nil {
 			return nil, fmt.Errorf("sessions: scan feedback: %w", err)
 		}
-		// Derive author_role based on whether they are the mentor or student
+
 		if mentorID != nil && f.AuthorID == *mentorID {
 			f.AuthorRole = RoleMentor
 		} else if studentID != nil && f.AuthorID == *studentID {
@@ -304,8 +262,6 @@ func (r *Repo) ListFeedback(ctx context.Context, sessionID string) ([]Feedback, 
 	}
 	return out, rows.Err()
 }
-
-// ─── mentor notes ──────────────────────────────────────────────────────────
 
 func (r *Repo) UpsertNotes(ctx context.Context, n Notes) (Notes, error) {
 	err := r.pool.QueryRow(ctx,
@@ -321,9 +277,6 @@ func (r *Repo) UpsertNotes(ctx context.Context, n Notes) (Notes, error) {
 	return n, nil
 }
 
-// GetNotes returns a session's notes. includePrivate is false for a student
-// reading their own session — the row is filtered in SQL rather than fetched
-// and then dropped in Go, so private notes never leave the database.
 func (r *Repo) GetNotes(ctx context.Context, sessionID string, includePrivate bool) (*Notes, error) {
 	var n Notes
 	err := r.pool.QueryRow(ctx,
@@ -341,17 +294,9 @@ func (r *Repo) GetNotes(ctx context.Context, sessionID string, includePrivate bo
 	return &n, nil
 }
 
-// ─── mentee progress ───────────────────────────────────────────────────────
-
-// MenteeProgress returns everything one mentor should see about one mentee
-// before their next session: the full shared session history plus the
-// aggregate over it.
 func (r *Repo) MenteeProgress(ctx context.Context, orgID, mentorID, studentID string) (MenteeProgress, error) {
 	p := MenteeProgress{StudentID: studentID}
 
-	// The average rating is a scalar subquery rather than a third JOIN: joining
-	// feedback here fans out one row per rating, so a session
-	// rated by BOTH parties would be counted twice in every count below.
 	err := r.pool.QueryRow(ctx,
 		`SELECT u.name,
 		        count(s.id),
@@ -400,8 +345,6 @@ func (r *Repo) MenteeProgress(ctx context.Context, orgID, mentorID, studentID st
 		}
 		p.Sessions = append(p.Sessions, s)
 		if s.Status == StatusScheduled && s.EndsAt.After(time.Now()) {
-			// Rows arrive newest-first, so the last scheduled one seen is the
-			// soonest — which is the "next session" a mentor is preparing for.
 			next := s
 			p.UpcomingSession = &next
 		}
@@ -409,8 +352,6 @@ func (r *Repo) MenteeProgress(ctx context.Context, orgID, mentorID, studentID st
 	return p, rows.Err()
 }
 
-// ListGroupMemberIDs returns every member of a group — the attendee list a
-// whole-group session is projected onto everyone's calendar with.
 func (r *Repo) ListGroupMemberIDs(ctx context.Context, orgID, groupID string) ([]string, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT gm.user_id
@@ -435,9 +376,6 @@ func (r *Repo) ListGroupMemberIDs(ctx context.Context, orgID, groupID string) ([
 	return out, rows.Err()
 }
 
-// IsMentorInOrg reports whether userID holds the mentor role in orgID —
-// checked before a session can be booked against them, so a student cannot
-// book "sessions" with an arbitrary classmate.
 func (r *Repo) IsMentorInOrg(ctx context.Context, orgID, userID string) (bool, error) {
 	var exists bool
 	err := r.pool.QueryRow(ctx,
@@ -453,12 +391,6 @@ func (r *Repo) IsMentorInOrg(ctx context.Context, orgID, userID string) (bool, e
 	return exists, nil
 }
 
-// HasMentoredStudent reports whether mentorID has an existing session record
-// with studentID in orgID — the same (org_id, mentor_id, student_id) scoping
-// the mentee session list itself uses. Being *a* mentor in the org is not
-// enough to authorize MenteeProgress; the caller must be *this* student's
-// mentor, or the endpoint discloses any user's name/session stats to any
-// mentor in the org.
 func (r *Repo) HasMentoredStudent(ctx context.Context, orgID, mentorID, studentID string) (bool, error) {
 	var exists bool
 	err := r.pool.QueryRow(ctx,
@@ -474,8 +406,6 @@ func (r *Repo) HasMentoredStudent(ctx context.Context, orgID, mentorID, studentI
 	return exists, nil
 }
 
-// IsOrgMember reports whether userID belongs to orgID — the guard that keeps
-// a mentor from booking a session against someone outside their tenant.
 func (r *Repo) IsOrgMember(ctx context.Context, orgID, userID string) (bool, error) {
 	var exists bool
 	err := r.pool.QueryRow(ctx,

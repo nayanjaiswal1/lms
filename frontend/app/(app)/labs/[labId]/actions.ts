@@ -58,8 +58,6 @@ export async function verifyLabTaskAction(
   )
 }
 
-// idempotencyKey is derived per (session, task, next level) by the caller so a
-// double-click / retry replays the same result instead of burning two levels.
 export async function requestLabHintAction(
   sessionId: string,
   taskId: string,
@@ -91,8 +89,6 @@ export async function submitLabAction(
   return apiAction<LabSubmitResult>("POST", `/api/labs/sessions/${sessionId}/submit`)
 }
 
-// Reads INCIDENT.md from the student's workspace server-side and scores it
-// against the lab's rubric (429 after 3 reviews, 503 when the AI is down).
 export async function reviewLabWriteupAction(
   sessionId: string,
 ): Promise<ActionResult<WriteupReviewResult>> {
@@ -102,7 +98,6 @@ export async function reviewLabWriteupAction(
   )
 }
 
-// Mission mode: starts the clock (the session keeps its full budget, counted from now).
 export async function startMissionAction(
   sessionId: string,
 ): Promise<ActionResult<{ session: LabSession }>> {

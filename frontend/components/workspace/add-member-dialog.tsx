@@ -30,7 +30,6 @@ type FormData = z.infer<typeof Schema>;
 
 interface AddMemberDialogProps {
   workspaceId: string;
-  /** Only the owner may grant the manager role (see 02-auth-security.md §3). */
   canGrantManager: boolean;
 }
 

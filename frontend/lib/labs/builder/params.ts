@@ -1,9 +1,5 @@
 import type { BlockManifest, ParamSchema } from "@/lib/labs/builder/types";
 
-// Block params are a small JSON Schema subset (labauthor/params.go). The
-// wizard edits each property as a string field; "" means "not set" (the
-// block's default, or a variant axis when the property is randomizable).
-
 export type ParamField =
   | { name: string; schema: ParamSchema; control: "number" | "text" | "markdown" | "json" }
   | { name: string; schema: ParamSchema; control: "choice"; choices: string[] };
@@ -31,7 +27,6 @@ export function isRandomizable(schema: ParamSchema): boolean {
   return schema.randomize !== undefined;
 }
 
-/** The values a randomizable parameter varies over. */
 export function axisValues(schema: ParamSchema): (string | number | boolean)[] {
   const r = schema.randomize;
   if (!r) return [];
@@ -43,7 +38,6 @@ export function axisValues(schema: ParamSchema): (string | number | boolean)[] {
   return out;
 }
 
-/** Stored value -> form string. */
 export function toFieldString(field: ParamField, value: unknown): string {
   if (value === undefined || value === null) return "";
   if (field.control === "json") return JSON.stringify(value, null, 2);
@@ -52,7 +46,6 @@ export function toFieldString(field: ParamField, value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
-/** Form string -> stored value (undefined clears it). Throws on invalid input. */
 export function fromFieldString(field: ParamField, raw: string): unknown {
   const s = raw.trim();
   if (s === "") return undefined;

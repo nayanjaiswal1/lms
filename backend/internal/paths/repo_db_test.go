@@ -8,8 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// TestPathVisibility pins TEN-17: a non-system path is subscribable and
-// previewable only by users sharing an active org with its creator.
 func TestPathVisibility(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

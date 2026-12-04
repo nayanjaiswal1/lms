@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/platformaudit/auditassert"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 func TestSupportActions(t *testing.T) {
@@ -43,7 +43,6 @@ func TestSupportActions(t *testing.T) {
 		return v
 	}
 
-	// Self and other owners are off limits for every action.
 	for name, err := range map[string]error{
 		"self suspend":  svc.SetStatus(ctx, owner, owner, "suspended", ""),
 		"owner suspend": svc.SetStatus(ctx, owner, otherOwner, "suspended", ""),
@@ -61,7 +60,6 @@ func TestSupportActions(t *testing.T) {
 		t.Errorf("bad status: err=%v", err)
 	}
 
-	// Suspend ends sessions (version bump + refresh tokens), restore is audited; a repeat is a no-op.
 	if _, err := pool.Exec(ctx,
 		`INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id) VALUES ($1, 'pu-hash', now() + interval '1 day', gen_random_uuid())`, learner); err != nil {
 		t.Fatal(err)
@@ -83,7 +81,6 @@ func TestSupportActions(t *testing.T) {
 		t.Fatalf("restore: %v", err)
 	}
 
-	// MFA reset needs MFA, removes recovery codes with it, and leaves passkeys.
 	if err := svc.ResetMFA(ctx, owner, learner); !errors.Is(err, ErrNoMFA) {
 		t.Errorf("reset without mfa: err=%v", err)
 	}
@@ -115,7 +112,6 @@ func TestSupportActions(t *testing.T) {
 		t.Errorf("remove twice: err=%v", err)
 	}
 
-	// Verification is queued once as a job + token, only for unverified accounts.
 	if err := svc.ResendVerification(ctx, owner, learner); err != nil {
 		t.Fatalf("resend: %v", err)
 	}
@@ -170,7 +166,6 @@ func TestListErased(t *testing.T) {
 	}
 }
 
-// Staff who are not the owner must not reach any of the support endpoints.
 func TestRoutesAreOwnerOnly(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

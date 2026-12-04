@@ -10,8 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// failOnce inserts a queued job with maxRetries, claims it, fails it with
-// jobErr, and returns the resulting status, retry_count and seconds until run_at.
 func failOnce(t *testing.T, maxRetries int, jobErr error) (status string, retryCount int, runInSecs float64) {
 	t.Helper()
 	ctx := context.Background()
@@ -42,8 +40,6 @@ func TestFailPlainErrorAtLastRetryGoesDead(t *testing.T) {
 }
 
 func TestFailRetryAfterDefersWithoutConsumingRetry(t *testing.T) {
-	// max_retries=1 would kill a plain error; RetryAfter must requeue instead,
-	// with the requested (much longer than 2s exponential) delay.
 	status, retryCount, runIn := failOnce(t, 1, jobs.RetryAfter(errors.New("throttled"), 10*time.Minute))
 	if status != "queued" {
 		t.Fatalf("status = %s, want queued", status)

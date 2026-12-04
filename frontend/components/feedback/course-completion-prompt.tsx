@@ -18,11 +18,6 @@ interface CourseCompletionPromptProps {
   courseId: string;
 }
 
-// Course completion reuses the existing ReviewForm (writes course_reviews,
-// which already feeds the catalog/detail rating aggregate) rather than the
-// generic FeedbackPrompt star widget. This wrapper adds the one-time Skip
-// affordance and mirrors the chosen rating into the feedback table so
-// getMyFeedback('course', courseId) stops returning null after either path.
 export function CourseCompletionPrompt({ courseId }: CourseCompletionPromptProps) {
   const [open, setOpen] = useState(true);
   const [isSkipping, startSkipTransition] = useTransition();

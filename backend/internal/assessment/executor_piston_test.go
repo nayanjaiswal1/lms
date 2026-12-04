@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// The bodies are what Piston returns: a timeout and a crash both fail without a clean exit,
-// and only its status field tells them apart.
 func TestPistonStatusMapping(t *testing.T) {
 	cases := map[string]struct{ run, want string }{
 		"timeout": {`{"signal":"SIGKILL","code":null,"status":"TO"}`, "tle"},

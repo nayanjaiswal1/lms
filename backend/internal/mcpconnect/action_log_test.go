@@ -5,13 +5,6 @@ import (
 	"testing"
 )
 
-// DB test infra now exists via internal/testdb (see repo_db_test.go
-// in this package) — this file predates it and stays pure-Go on purpose,
-// covering the one non-DB branch worth a check: isRevertible must never let
-// a matched-existing result (a tool call resolving to a pre-existing row
-// instead of a new one) come back as revertible, since Revert would
-// otherwise delete/soft-delete a row the call didn't create.
-
 type fakeMatchedResult struct{ matched bool }
 
 func (r fakeMatchedResult) IsMatchedExisting() bool { return r.matched }
@@ -40,8 +33,6 @@ func TestIsRevertible(t *testing.T) {
 	}
 }
 
-// A caller-supplied event_id/module_id arg must not redirect the revert target
-// of a create tool; update tools still take the target from their args.
 func TestExtractTargetID_CreateToolsUseResultID(t *testing.T) {
 	const victimID = "11111111-1111-1111-1111-111111111111"
 	result := map[string]any{"id": "real-id"}
@@ -57,8 +48,6 @@ func TestExtractTargetID_CreateToolsUseResultID(t *testing.T) {
 	}
 }
 
-// target_id is a uuid column: a topic_tag slug must not become the target, or
-// the whole audit-log insert fails.
 func TestExtractTargetID_SkipsNonUUIDArgs(t *testing.T) {
 	if got := extractTargetID("log_mistake", map[string]any{"topic_tag": "min-stack"}, map[string]any{}); got != "" {
 		t.Fatalf("target = %q, want empty", got)

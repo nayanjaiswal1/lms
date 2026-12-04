@@ -1,18 +1,5 @@
-// ─────────────────────────────────────────────
-// App-wide constants & option lists.
-// Never define these inside a component.
-// Import the *_OPTIONS arrays as `options` props.
-// ─────────────────────────────────────────────
-
 import ROUTES from "@/lib/routes";
 
-
-// Sidebar/mobile-nav logo click destination and post-login/app-open landing, user-configurable in Settings >
-// Profile > Preferences. Mirrors backend/internal/profile/models.go's
-// ValidDefaultLandingPages and the user_profiles_default_landing_page_check
-// DB constraint — keep all three in sync. Restricted to routes with no
-// feature/permission gate (lib/nav.ts's ALL_NAV_ITEMS) so the chosen page is
-// always reachable regardless of the user's org features or RBAC permissions.
 export const DEFAULT_LANDING_PAGE_OPTIONS = [
   { label: "Dashboard",    value: ROUTES.DASHBOARD },
   { label: "Learn",        value: ROUTES.LEARN },
@@ -20,21 +7,12 @@ export const DEFAULT_LANDING_PAGE_OPTIONS = [
   { label: "Last page I visited", value: ROUTES.LAST_VISITED },
 ] as const;
 
-// Cookie the proxy keeps current with the last app page viewed; read by the
-// ROUTES.LAST_VISITED route handler.
 export const LAST_PAGE_COOKIE = "last_page";
-/** Request header the proxy sets on signed-out /paths pages so the layout renders the public shell. */
 export const GUEST_SHELL_HEADER = "x-mf-guest-shell";
-// Public entry pages that bounce a signed-in user straight to their landing page. They must never be remembered as
-// the "last page": /last-visited would send the user there and the page would send them back, looping forever.
 export const SIGNED_IN_REDIRECT_PATHS: ReadonlySet<string> = new Set([ROUTES.HOME, ROUTES.ORG_LANDING, ROUTES.LOGIN, ROUTES.REGISTER]);
-// Epoch-ms of the last DB sync of that page; throttles the cross-device write.
 export const LAST_PAGE_SYNC_COOKIE = "last_page_sync";
 export const LAST_PAGE_SYNC_INTERVAL_MS = 60_000;
 
-// ─────────────────────────────────────────────
-
-// Floating running-lab pill shown outside the lab's own page (components/labs/active-labs-bar.tsx).
 export const ACTIVE_LAB_PILL_COPY = {
   RESUME_LABEL: "Resume lab",
   STOP_LABEL:   "Stop lab",
@@ -43,7 +21,6 @@ export const ACTIVE_LAB_PILL_COPY = {
   COLLAPSE_LABEL: "Collapse lab controls",
 };
 
-// Closing card of My Courses (components/courses/browse-more-card.tsx).
 export const BROWSE_MORE_COPY = {
   CTA: "Browse all courses",
   title: (n: number) => (n === 1 ? "1 more course waiting" : `${n} more courses waiting`),
@@ -51,10 +28,7 @@ export const BROWSE_MORE_COPY = {
     [hours > 0 && `${hours}h of content`, free > 0 && `${free} free`].filter(Boolean).join(" · ") || "Pick your next course",
 };
 
-// Learner archive / unenroll copy (components/courses/course-actions-menu.tsx, archived list).
-/** Hover time before an enrolled course card opens its enlarged popover. */
 export const COURSE_CARD_HOVER_DELAY_MS = 500
-/** Grace period after the pointer leaves, so a slip off the edge does not snap the popover shut. */
 export const COURSE_CARD_LEAVE_DELAY_MS = 200
 
 export const COURSE_ENROLLMENT_COPY = {
@@ -69,7 +43,6 @@ export const COURSE_ENROLLMENT_COPY = {
   COMPLETED_LABEL:    "Completed",
   instructorLabel:    (name: string) => `with ${name}`,
   progressLabel:      (done: number, total: number) => `${done} of ${total} lessons`,
-  // Shown in the card's hover panel for a course that has no description of its own.
   basicDescription:   (difficulty: string, tags: string[]) =>
     tags.length > 0 ? `A ${difficulty} course covering ${tags.slice(0, 3).join(", ")}.` : `A ${difficulty} self-paced course.`,
   PAID_HINT:          "Paid courses can't be unenrolled. Archive it instead.",
@@ -122,7 +95,6 @@ const DIFFICULTY = {
   HARD:   "hard",
 } as const;
 
-/** Units a path's duration can be entered in; days per unit is in lib/paths/duration.ts. */
 export const DURATION_UNIT_OPTIONS = [
   { label: "Days",   value: "days" },
   { label: "Weeks",  value: "weeks" },
@@ -135,8 +107,6 @@ export const DIFFICULTY_OPTIONS = [
   { label: "Hard",   value: DIFFICULTY.HARD },
 ] as const;
 
-// ─────────────────────────────────────────────
-
 const ORG_MEMBER_STATUS = {
   ACTIVE:    "active",
   SUSPENDED: "suspended",
@@ -146,12 +116,6 @@ export const ORG_MEMBER_STATUS_OPTIONS = [
   { label: "Active",    value: ORG_MEMBER_STATUS.ACTIVE },
   { label: "Suspended", value: ORG_MEMBER_STATUS.SUSPENDED },
 ] as const;
-
-// ─────────────────────────────────────────────
-
-
-
-// ─────────────────────────────────────────────
 
 const CODE_LANGUAGE = {
   PYTHON:     "python",
@@ -173,28 +137,6 @@ export const CODE_LANGUAGE_OPTIONS = [
   { label: "Rust",       value: CODE_LANGUAGE.RUST },
 ] as const;
 
-// ─────────────────────────────────────────────
-
-
-
-// ─────────────────────────────────────────────
-
-
-
-// ─────────────────────────────────────────────
-
-
-
-// ─────────────────────────────────────────────
-
-
-
-// ─────────────────────────────────────────────
-
-
-
-// ─────────────────────────────────────────────
-
 const USER_ROLE = {
   STUDENT:    "student",
   INSTRUCTOR: "instructor",
@@ -207,10 +149,6 @@ export const ORG_ROLE_OPTIONS = [
   { label: "Instructor", value: USER_ROLE.INSTRUCTOR },
   { label: "Mentor",     value: USER_ROLE.MENTOR },
 ] as const;
-
-// ─────────────────────────────────────────────
-// Assessment & Evaluation domain (mirrors backend enums)
-// ─────────────────────────────────────────────
 
 export const QUESTION_TYPE = {
   MCQ:    "mcq",
@@ -236,12 +174,6 @@ export const ASSESSMENT_DIFFICULTY_OPTIONS = [
   { label: "Expert",       value: ASSESSMENT_DIFFICULTY.EXPERT },
 ] as const;
 
-// ─────────────────────────────────────────────
-
-// Mirrors whats_new_entries_icon_check (backend/db/migrations/032_whats_new.sql)
-// and AllowedIcons (backend/internal/whatsnew/models.go) — the fixed icon set
-// WHATS_NEW_ICON_MAP (lib/whats-new.ts) can render, so an admin can't pick an
-// icon the sidebar panel doesn't ship.
 export const WHATS_NEW_ICON = {
   SPARKLES:        "sparkles",
   BOOK_OPEN_CHECK: "book-open-check",
@@ -282,11 +214,6 @@ export const ASSESSMENT_STATUS_OPTIONS = [
   { label: "Archived",  value: ASSESSMENT_STATUS.ARCHIVED },
 ] as const;
 
-// Subset of statuses the backend accepts on the generic manual status-move
-// endpoint (POST /api/assessments/{id}/status — see the `allowed` map in
-// handler_assessment.go SetAssessmentStatus). "published" and "scheduled"
-// are deliberately excluded — those only happen via the dedicated /publish
-// flow, never a manual status move.
 export const ASSESSMENT_MANUAL_STATUS_OPTIONS = [
   { label: "Draft",     value: ASSESSMENT_STATUS.DRAFT,     description: "Unpublish — reopen for editing, hidden from students." },
   { label: "Active",    value: ASSESSMENT_STATUS.ACTIVE,    description: "Open and available for students to attempt." },
@@ -305,10 +232,6 @@ export const ASSESSMENT_PARENT_TYPE = {
 } as const;
 export type AssessmentParentType = (typeof ASSESSMENT_PARENT_TYPE)[keyof typeof ASSESSMENT_PARENT_TYPE];
 
-
-
-// ─────────────────────────────────────────────
-
 const EXPERIENCE_LEVEL = {
   BEGINNER:     "beginner",
   INTERMEDIATE: "intermediate",
@@ -320,8 +243,6 @@ export const EXPERIENCE_LEVEL_OPTIONS = [
   { label: "Intermediate", value: EXPERIENCE_LEVEL.INTERMEDIATE },
   { label: "Advanced",     value: EXPERIENCE_LEVEL.ADVANCED },
 ] as const;
-
-// ─────────────────────────────────────────────
 
 const SKILL_LEVEL = {
   BEGINNER:     "beginner",
@@ -335,7 +256,6 @@ export const SKILL_LEVEL_OPTIONS = [
   { label: "Advanced",     value: SKILL_LEVEL.ADVANCED },
 ] as const;
 
-/** Server limits on the roadmap generate request (backend paths.GenerateRequest); the form mirrors them. */
 export const ROADMAP_LIMITS = {
   GOAL_MAX: 2000,
   ROLE_MAX: 200,
@@ -343,8 +263,6 @@ export const ROADMAP_LIMITS = {
   FOCUS_AREA_MAX: 100,
   WEEKS_MAX: 104,
 } as const;
-
-// ─────────────────────────────────────────────
 
 const LEARNING_STYLE = {
   VIDEO:    "video",
@@ -359,8 +277,6 @@ export const LEARNING_STYLE_OPTIONS = [
   { label: "Hands-On", value: LEARNING_STYLE.HANDS_ON },
   { label: "Mixed",    value: LEARNING_STYLE.MIXED },
 ] as const;
-
-// ─────────────────────────────────────────────
 
 const LEARNING_GOAL = {
   GET_FIRST_JOB:    "get_first_job",
@@ -379,8 +295,6 @@ export const LEARNING_GOAL_OPTIONS = [
   { label: "Crack Interviews",    value: LEARNING_GOAL.CRACK_INTERVIEWS },
   { label: "Upskill My Team",     value: LEARNING_GOAL.UPSKILL_TEAM },
 ] as const;
-
-// ─────────────────────────────────────────────
 
 const LEARNING_DOMAIN = {
   BACKEND:          "backend",
@@ -406,12 +320,6 @@ export const LEARNING_DOMAIN_OPTIONS = [
   { label: "System Design",    value: LEARNING_DOMAIN.SYSTEM_DESIGN },
 ] as const;
 
-// ─────────────────────────────────────────────
-
-// ─────────────────────────────────────────────
-// Course content module types (Phase 5)
-// ─────────────────────────────────────────────
-
 const MODULE_CONTENT_TYPE = {
   VIDEO:      "video",
   PDF:        "pdf",
@@ -426,8 +334,6 @@ export const MODULE_CONTENT_TYPE_OPTIONS = [
   { label: "Assessment", value: MODULE_CONTENT_TYPE.ASSESSMENT },
 ] as const;
 
-// ─────────────────────────────────────────────
-
 const COURSE_DIFFICULTY = {
   BEGINNER:     "beginner",
   INTERMEDIATE: "intermediate",
@@ -439,10 +345,6 @@ export const COURSE_DIFFICULTY_OPTIONS = [
   { label: "Intermediate", value: COURSE_DIFFICULTY.INTERMEDIATE },
   { label: "Advanced",     value: COURSE_DIFFICULTY.ADVANCED },
 ] as const;
-
-// ─────────────────────────────────────────────
-// Practice / AI Interview Prep (Phase 8)
-// ─────────────────────────────────────────────
 
 export const PRACTICE_CATEGORY_OPTIONS = [
   { label: "Technical",  value: "technical" },
@@ -463,13 +365,6 @@ export const PRACTICE_QUESTION_COUNT_OPTIONS = [
   { label: "15 questions", value: 15 },
   { label: "20 questions", value: 20 },
 ] as const;
-
-
-// ─────────────────────────────────────────────
-
-// ─────────────────────────────────────────────
-// Mentoring — tickets, reports, ratings
-// ─────────────────────────────────────────────
 
 export const MENTOR_REPORT_REASON = {
   UNRESPONSIVE:            "unresponsive",
@@ -504,18 +399,11 @@ export type MentorReportStatus = (typeof MENTOR_REPORT_STATUS)[keyof typeof MENT
 export type MentorChangeRequestStatus =
   (typeof MENTOR_CHANGE_REQUEST_STATUS)[keyof typeof MENTOR_CHANGE_REQUEST_STATUS];
 
-// ─────────────────────────────────────────────
-
-// Reported by the backend's warm-pool reconciler, never selected by a user:
-// pool sizing is automatic, with `fixed`/`off` reachable only through the
-// operator's LABS_WARM_POOL_OVERRIDES. No options list here for that reason.
 export const WARM_POOL_MODE = {
   AUTO:  "auto",
   FIXED: "fixed",
   OFF:   "off",
 } as const;
-
-// ─────────────────────────────────────────────
 
 export const ORG_TYPE = {
   SCHOOL:     "school",
@@ -534,8 +422,6 @@ export const ORG_TYPE_OPTIONS = [
   { label: "Company / Corporate", value: ORG_TYPE.CORPORATE },
 ] as const;
 
-// ─────────────────────────────────────────────
-
 export const SUGGESTED_SKILLS = [
   "Python", "JavaScript", "TypeScript", "Go", "Java", "Rust", "C++",
   "React", "Next.js", "Vue", "Angular", "Node.js",
@@ -547,9 +433,6 @@ export const SUGGESTED_SKILLS = [
   "TensorFlow", "PyTorch", "Pandas",
 ] as const;
 
-// ─────────────────────────────────────────────
-
-// Copy for the one-time recap-email prompt shown after a first enrollment (components/layout/recap-opt-in-dialog.tsx).
 export const RECAP_PROMPT_COPY = {
   title: "Stay on track with email recaps?",
   description: "Choose which summaries to get. You can change this anytime in Settings.",
@@ -560,21 +443,15 @@ export const RECAP_PROMPT_COPY = {
   error: "Could not save your choices. Please try again.",
 } as const;
 
-// Path revision schedule: an ordered list of step lengths in days (after the solve, then after
-// each revision). Mirrors backend/internal/paths/schedule.go — keep both in sync.
 export const REVISION_MAX_STEPS = 10;
 export const REVISION_MAX_DAYS = 365;
 export const DEFAULT_REVISION_INTERVALS: readonly number[] = [1, 3, 5, 7];
-/** Ready-made schedules offered in the path's revision settings; the first is the default. */
 export const REVISION_PRESETS: readonly { label: string; days: readonly number[] }[] = [
   { label: "Standard", days: DEFAULT_REVISION_INTERVALS },
   { label: "Relaxed", days: [2, 7, 21, 60] },
   { label: "Intensive", days: [1, 2, 4, 7, 14] },
 ];
 
-// ─────────────────────────────────────────────
-// Spaced revision (/review): card source chips (srs_cards.source_type), the
-// session-length estimate and the highlight-to-queue confirmation.
 export const SRS_SOURCE_LABEL: Record<string, string> = {
   quiz:      "Quiz",
   mistake:   "Mistake",
@@ -587,11 +464,6 @@ export const SRS_SOURCE_FALLBACK_LABEL = "Card";
 export const SRS_MINUTES_PER_CARD = 0.5;
 export const HIGHLIGHT_ADDED_TO_QUEUE_TOAST = "Added to your revision queue";
 
-// ─────────────────────────────────────────────
-// GitLab project assignments & teams (Batch 2 — mirrors backend/internal/
-// gitlab/models.go's constants; keep both in sync).
-// ─────────────────────────────────────────────
-
 const PROJECT_VISIBILITY = {
   PRIVATE:  "private",
   INTERNAL: "internal",
@@ -602,7 +474,6 @@ export const PROJECT_VISIBILITY_OPTIONS = [
   { label: "Internal", value: PROJECT_VISIBILITY.INTERNAL },
 ] as const;
 
-/** ProjectTeam.provision_status value that allows a re-provision. */
 export const PROVISION_FAILED = "failed";
 
 export const PROVISION_STATUS_LABEL: Record<string, string> = {
@@ -612,9 +483,6 @@ export const PROVISION_STATUS_LABEL: Record<string, string> = {
   failed:       "Failed",
 };
 
-// Badge variant per ProjectTeam.provision_status — shared by every surface
-// that renders a team's provisioning state (project workspace list)
-// so the color mapping only needs to be right in one place.
 export const PROVISION_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   pending:      "outline",
   provisioning: "secondary",
@@ -622,8 +490,6 @@ export const PROVISION_VARIANT: Record<string, "default" | "secondary" | "destru
   failed:       "destructive",
 };
 
-// project_checkpoints.kind label + select-field options (Batch 7 / Phase B) —
-// mirrors backend/internal/gitlab/models.go's CheckpointKind* constants.
 export const CHECKPOINT_KIND_LABEL: Record<string, string> = {
   requirement_doc:      "Requirement doc",
   design_review:        "Design review",
@@ -640,10 +506,6 @@ export const CHECKPOINT_KIND_OPTIONS = [
   { label: "MR review",            value: "mr_review" },
 ] as const;
 
-// project_team_checkpoints.status / ci_status label + badge-variant maps —
-// mirrors backend/internal/gitlab/models.go's Batch 5 constants. Shared by
-// checkpoint-submissions.tsx (staff) and any student-facing surface so the
-// color/label mapping stays in one place.
 export const CHECKPOINT_STATUS_LABEL: Record<string, string> = {
   open:      "Open",
   submitted: "Submitted",
@@ -678,11 +540,6 @@ export const CI_STATUS_VARIANT: Record<string, "default" | "secondary" | "destru
   canceled: "outline",
 };
 
-// Batch 6: originality report status + capstone handoff label/variant maps —
-// mirrors backend/internal/gitlab/models.go's OriginalityStatus*/HandoffStatus*
-// constants. Both lifecycles share the same four states, but stay separate
-// maps since they describe unrelated jobs (a table shared by coincidence
-// would drift the moment one gains a state the other doesn't).
 export const ORIGINALITY_STATUS_LABEL: Record<string, string> = {
   pending:  "Pending",
   running:  "Running",
@@ -697,9 +554,6 @@ export const ORIGINALITY_STATUS_VARIANT: Record<string, "default" | "secondary" 
   failed:   "destructive",
 };
 
-// Fork pre-selected for multi-member teams, transfer for solo teams (per
-// kind-herding-cookie.md §0.5) — TeamHandoffDialog picks the default, this is
-// just the option list/labels.
 export const HANDOFF_MODE_OPTIONS = [
   { label: "Fork — new project, team keeps its current repo", value: "fork" },
   { label: "Transfer — moves the team's project itself",      value: "transfer" },
@@ -719,12 +573,6 @@ export const HANDOFF_STATUS_VARIANT: Record<string, "default" | "secondary" | "d
   failed:   "destructive",
 };
 
-// ─────────────────────────────────────────────
-// Mentor session booking — weekday labels (0 = Sunday … 6 = Saturday,
-// matching Go's time.Weekday and AvailabilityRule.weekday) + the slot-length
-// choices offered on both the weekly editor and one-off overrides.
-// ─────────────────────────────────────────────
-
 export const WEEKDAY_OPTIONS = [
   { label: "Sunday",    value: 0 },
   { label: "Monday",    value: 1 },
@@ -741,12 +589,6 @@ export const SESSION_SLOT_LENGTH_OPTIONS = [
   { label: "45 minutes", value: "45" },
   { label: "60 minutes", value: "60" },
 ] as const;
-
-// ─────────────────────────────────────────────
-// Focus Wall — sticky-note color + category (mirrors backend/internal/
-// focuswall/models.go's Color/Category constants and the focus_wall_notes
-// CHECK constraints; keep all three in sync).
-// ─────────────────────────────────────────────
 
 const NOTE_COLOR = {
   YELLOW: "yellow",
@@ -776,11 +618,6 @@ export const NOTE_CATEGORY_FILTER_OPTIONS = [
   { label: "Urgent",   value: NOTE_CATEGORY.URGENT },
 ] as const;
 
-// Habit tracker's per-habit color. Fixed 8-hue categorical set (not free-form
-// hex) so every combination stays CVD-safe — see the `--habit-*` tokens and
-// `bg-habit-*`/`fill-habit-*` utilities in globals.css. Order matches the
-// backend's ColorPalette (habit/models.go), which is also the default
-// rotation a new habit is assigned.
 const HABIT_COLOR = {
   BLUE:    "blue",
   ORANGE:  "orange",
@@ -804,19 +641,12 @@ export const HABIT_COLOR_OPTIONS = [
   { label: "Red",     value: HABIT_COLOR.RED },
 ] as const;
 
-// ─────────────────────────────────────────────
-// Tickets — shared support + mentorship ticket lifecycle
-// (backend/internal/tickets; kind=support|mentorship)
-// ─────────────────────────────────────────────
-
 export const TICKET_KIND = {
   SUPPORT: "support",
   MENTORSHIP: "mentorship",
 } as const;
 export type TicketKind = (typeof TICKET_KIND)[keyof typeof TICKET_KIND];
 
-// Union of both kinds' status vocabularies — in_progress/resolved are
-// support-only, assigned is mentorship-only (mirrors tickets.IsValidStatus).
 const TICKET_STATUS = {
   OPEN:        "open",
   IN_PROGRESS: "in_progress",
@@ -833,8 +663,6 @@ export const SUPPORT_STATUS_OPTIONS = [
   { label: "Closed",      value: TICKET_STATUS.CLOSED },
 ] as const;
 
-
-// Category/priority — support tickets only.
 const TICKET_CATEGORY = {
   TECHNICAL:      "technical",
   BILLING:        "billing",
@@ -865,15 +693,11 @@ export const TICKET_PRIORITY_OPTIONS = [
   { label: "High",   value: TICKET_PRIORITY.HIGH },
 ] as const;
 
-// Org domain verification: the TXT record an org publishes at
-// `${DNS_VERIFICATION_LABEL}.<domain>`. Mirrors backend orgs.DNSVerificationLabel.
 export const DNS_VERIFICATION_LABEL = "_mindforge-verification";
 export const DNS_VERIFICATION_VALUE_PREFIX = "mindforge-verification=";
 
-// Domain used for sample addresses and URLs in form placeholders and hints.
 export const PLACEHOLDER_DOMAIN = "mindforge.test";
 
-// Instructor & org analytics. Defaults mirror the backend query defaults.
 export const ANALYTICS_DEFAULT_DAYS = 30;
 export const ANALYTICS_TREND_DAY_OPTIONS = [
   { label: "Last 7 days",   value: 7 },
@@ -910,9 +734,6 @@ export const ANALYTICS_LESSONS_DEFAULT_LIMIT = 100;
 export const ANALYTICS_LESSONS_PAGE_STEP = 50;
 export const ORG_COURSES_DEFAULT_LIMIT = 20;
 
-// Workspace a debug lab renders, picked per organization (Org settings > Labs).
-// Mirrors labs.DebugUIOld/DebugUINew in backend/internal/labs/mission.go; the
-// backend resolves it per session (GET /sessions/:id -> lab_ui) and defaults to old.
 export const DEBUG_UI_MODE = {
   OLD: "old",
   NEW: "new",
@@ -925,7 +746,6 @@ export const DEBUG_UI_OPTIONS = [
   { label: "Mission — timed briefing, rail and activity tracking", value: DEBUG_UI_MODE.NEW },
 ] as const;
 
-// Notification preference labels (Settings > Profile > Preferences).
 export const LANGUAGE_OPTIONS = [
   { label: "English",    value: "en" },
   { label: "हिन्दी (Hindi)", value: "hi" },
@@ -941,11 +761,6 @@ export const NOTIFICATION_LABELS = {
   dailyRecapDescription: "Every evening: a recall question, what you learned, your recurring mistake and tomorrow's plan.",
 } as const;
 
-// ─────────────────────────────────────────────
-// Interface preferences (Settings → Appearance); mirror user_profiles.ui_* columns
-// ─────────────────────────────────────────────
-
-/** Named accents and ready-made colours; a custom #rrggbb is also allowed (see lib/ui-accent.ts). */
 export const UI_ACCENT_OPTIONS = [
   { label: "Ink",    value: "ink" },
   { label: "Amber",  value: "amber" },
@@ -992,16 +807,13 @@ export const UI_MOTION_OPTIONS = [
   { label: "Full",          value: "full" },
 ] as const;
 
-/** Interface text size in px (the root font size; every rem scales with it). */
 export const UI_FONT_SIZE_MIN = 12;
 export const UI_FONT_SIZE_MAX = 20;
-/** Text size presets: the old "compact" and "comfortable" densities. */
 export const UI_FONT_SIZE_PRESETS = [
   { label: "Compact",     value: 14 },
   { label: "Comfortable", value: 16 },
 ] as const;
 
-/** "ink", "amber" or a custom lowercase #rrggbb. */
 type UiAccent = string;
 type UiNav = (typeof UI_NAV_OPTIONS)[number]["value"];
 export type UiFont = (typeof UI_FONT_OPTIONS)[number]["value"];
@@ -1029,24 +841,17 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   nav: "top",
 };
 
-/**
- * Courses, roadmaps and practice lists a learner can have in progress before starting another
- * asks "add one more?". Not a cap: the learner can always continue. Tune from completion data.
- */
 export const FOCUS_IN_PROGRESS_LIMIT = 3;
 
-// Path item planning (day / cue / minutes). Mirrors the backend limits in backend/internal/paths; the server is authoritative.
 export const PATH_ITEM_LIMITS = {
   titleMax: 200,
   cueMax: 200,
   categoryMax: 100,
   descriptionMax: 2000,
-  /** Largest day_offset; the UI shows offset + 1 as "Day N". */
   dayOffsetMax: 1095,
   minutesMax: 1440,
 } as const;
 
-/** What a path item is; the API's item_type values. */
 export const PATH_ITEM_TYPE_OPTIONS = [
   { label: "Course", value: "course" },
   { label: "Lab", value: "lab" },
@@ -1056,7 +861,6 @@ export const PATH_ITEM_TYPE_OPTIONS = [
   { label: "Quiz", value: "quiz" },
 ] as const;
 
-/** A problem done on another sheet but not confirmed on this one: shown unticked, one click confirms it here. */
 export const PATH_SOLVED_ELSEWHERE = {
   badge: "Solved in another sheet",
   action: "Mark done here",
@@ -1111,7 +915,6 @@ export const PATH_PLAN_COPY = {
   cancel: "Cancel",
 } as const;
 
-/** Soft limits of the day-by-day plan: they warn, they never block. */
 export const LEARNING_LIMITS = {
   dayMinutesSoft: 60,
   activityWindowDays: 14,
@@ -1198,7 +1001,6 @@ export const BUDDY_COPY = {
   tokenInvalid: "That invite link is no longer valid.",
 } as const;
 
-/** Brand loader copy. The 300 ms show-delay lives in globals.css (.brand-loader). */
 export const BRAND_LOADER_COPY = {
   srLabel: "Loading",
 } as const;

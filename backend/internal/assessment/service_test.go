@@ -7,7 +7,7 @@ import (
 )
 
 func TestBreachedHardCap(t *testing.T) {
-	def := DefaultProctoring() // MaxTabSwitches=3, MaxFocusLoss=5
+	def := DefaultProctoring()
 	tests := []struct {
 		name  string
 		p     ProctoringConfig

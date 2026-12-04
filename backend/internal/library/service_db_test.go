@@ -15,8 +15,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// libraryFixture is the minimum org/user/course/section rows every Attach
-// test needs, plus one published, org-visible lab ready to place.
 type libraryFixture struct {
 	orgID, userID, courseID, sectionID, labID string
 }
@@ -56,7 +54,6 @@ func seedLibraryFixture(t *testing.T, ctx context.Context, pool *pgxpool.Pool) l
 	return f
 }
 
-// allowImages is an imagePolicy that allows every image except those listed.
 type allowImages struct{ denied []string }
 
 func (p allowImages) CheckImageAllowed(_ context.Context, _, image string) error {
@@ -72,10 +69,6 @@ func newTestService(pool *pgxpool.Pool) *Service {
 	return svc
 }
 
-// TestAttach_InsertsLabModuleAndShiftsPositions is the regression check for
-// docs/debug-labs.md L3 steps 4-5: attaching at an existing position shifts
-// every module at or after it down by one, and the new module lands at
-// exactly the requested position with lab_id/lab_is_required set.
 func TestAttach_InsertsLabModuleAndShiftsPositions(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -83,7 +76,7 @@ func TestAttach_InsertsLabModuleAndShiftsPositions(t *testing.T) {
 	svc := newTestService(pool)
 
 	coursesRepo := courses.NewRepo(pool)
-	// Two pre-existing modules at position 0 and 1.
+
 	first, err := coursesRepo.CreateModule(ctx, courses.CourseModule{
 		CourseID: f.courseID, SectionID: f.sectionID, Title: "First", Type: courses.ModuleTypeVideo,
 	})
@@ -110,7 +103,6 @@ func TestAttach_InsertsLabModuleAndShiftsPositions(t *testing.T) {
 	require.Equal(t, f.labID, *inserted.LabID)
 	require.True(t, inserted.LabIsRequired)
 
-	// "Second" must have shifted from 1 to 2; "First" stays at 0.
 	reloadedFirst, err := coursesRepo.GetModule(ctx, f.orgID, first.ID)
 	require.NoError(t, err)
 	require.Equal(t, 0, reloadedFirst.Position)
@@ -119,8 +111,6 @@ func TestAttach_InsertsLabModuleAndShiftsPositions(t *testing.T) {
 	require.Equal(t, 2, reloadedSecond.Position)
 }
 
-// TestAttach_AppendsWhenPositionOmitted covers the nil-Position "append at
-// end" default the frontend picker always uses in Phase A.
 func TestAttach_AppendsWhenPositionOmitted(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -140,10 +130,6 @@ func TestAttach_AppendsWhenPositionOmitted(t *testing.T) {
 	require.Equal(t, 1, inserted.Position)
 }
 
-// TestAttach_CrossOrgSectionRejected confirms an actor from another org
-// can't attach into a section it doesn't own — LockSectionForOrg's org-scoped
-// query is the "actor can edit this course" check (docs/debug-labs.md L3
-// step 2).
 func TestAttach_CrossOrgSectionRejected(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -161,9 +147,6 @@ func TestAttach_CrossOrgSectionRejected(t *testing.T) {
 	require.ErrorIs(t, err, courses.ErrNotFound)
 }
 
-// TestAttach_CrossOrgLabRejected confirms a lab owned by another org (and not
-// library_visibility='platform') cannot be attached even into a section the
-// actor genuinely owns.
 func TestAttach_CrossOrgLabRejected(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -189,8 +172,6 @@ func TestAttach_CrossOrgLabRejected(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// Placing a lab whose image the org's allowlist refuses fails at placement,
-// not at a student's first launch.
 func TestAttach_RejectsLabImageTheOrgDisallows(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

@@ -10,61 +10,31 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/tickets"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 var (
 	ErrNotFound = errors.New("mentoring: not found")
 
-	// ErrForbidden is returned when a caller acts on a ticket/request that
-	// isn't theirs (e.g. requesting a mentor change on someone else's ticket).
 	ErrForbidden = errors.New("mentoring: forbidden")
 
-	// ErrTicketAlreadyClaimed is returned by ClaimTicket/AssignTicket when the
-	// target ticket no longer exists or is no longer 'open' — the handler
-	// maps this to HTTP 409.
 	ErrTicketAlreadyClaimed = errors.New("mentoring: ticket already claimed")
 
-	// ErrChangeRequestPending is returned by CreateChangeRequest on a
-	// UNIQUE (ticket_id) WHERE status='pending' violation — the handler maps
-	// this to HTTP 409.
 	ErrChangeRequestPending = &conflictErr{msg: "mentoring: a change request is already pending for this ticket"}
 
-	// ErrAlreadyPurchased is returned by CreatePurchase on a UNIQUE
-	// (user_id, course_id) violation. It implements IsConflict() so callers
-	// in other packages (e.g. courses) can detect it via a locally-defined
-	// interface without importing this package's concrete error value —
-	// see courses.Handler.Purchase.
 	ErrAlreadyPurchased = &conflictErr{msg: "mentoring: course already purchased"}
 
-	// ErrAlreadyHasMentor is returned by RequestMentor when the student
-	// already has an open or assigned ticket in this org — the handler maps
-	// this to HTTP 409.
 	ErrAlreadyHasMentor = &conflictErr{msg: "mentoring: you already have an active mentor request"}
 
-	// ErrCouponHeld is returned by CreatePurchase on a
-	// ux_course_purchases_coupon_user_open violation: this student already has
-	// an open (pending or completed) purchase using this coupon, so a second
-	// discounted checkout must not be opened. StartCheckout translates it to
-	// coupons.ErrAlreadyUsed, which is what the API surfaces.
 	ErrCouponHeld = errors.New("mentoring: coupon already held by an open purchase")
 )
 
-// conflictErr is a sentinel error type that signals "this is a conflict, not
-// a server fault" to callers that only know about a narrow local interface
-// (IsConflict() bool), not this package's concrete types.
 type conflictErr struct{ msg string }
 
 func (e *conflictErr) Error() string    { return e.msg }
 func (e *conflictErr) IsConflict() bool { return true }
 
-// clientErr mirrors conflictErr for "the client can fix this by sending
-// something different" errors (bad state, missing precondition) — see
-// Service.Refund. Kept distinct from ErrInvalid (a plain sentinel checked
-// via errors.Is within this package) because courses.Handler needs to
-// detect it through a local interface without importing mentoring's
-// concrete error value.
 type clientErr struct{ msg string }
 
 func (e *clientErr) Error() string       { return e.msg }
@@ -78,8 +48,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// tx runs fn inside a transaction, committing on success and rolling back on
-// any error fn returns. Mirrors courses.Repo's tx helper.
 func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -95,8 +63,6 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return nil
 }
 
-// rowScanner is satisfied by both pgx.Row (QueryRow) and pgx.Rows (Query),
-// letting scan helpers work with either.
 type rowScanner interface {
 	Scan(dest ...any) error
 }
@@ -111,27 +77,14 @@ func scanPurchase(row rowScanner) (Purchase, error) {
 	return p, err
 }
 
-// CreatePurchase inserts a new 'pending' purchases row — the record
-// checkout-start creates before ever contacting the gateway, so a charge can
-// never exist without a row to confirm/fail it against. ProviderRef must
-// already be a unique placeholder (see mentoring.newPendingProviderRef); the
-// real gateway reference overwrites it once CreateCheckout returns (see
-// SetProviderRef).
 func (r *Repo) CreatePurchase(ctx context.Context, p Purchase) (Purchase, error) {
 	return createPurchase(ctx, r.pool, p)
 }
 
-// CreatePurchaseTx is CreatePurchase run inside an in-flight transaction —
-// used when the insert must happen while StartCheckout still holds the
-// coupon row lock from LockCouponRedeemedCount, so the redemption-cap check
-// and the hold it protects can't race with a concurrent checkout for the
-// same coupon.
 func (r *Repo) CreatePurchaseTx(ctx context.Context, tx pgx.Tx, p Purchase) (Purchase, error) {
 	return createPurchase(ctx, tx, p)
 }
 
-// dbtx is satisfied by both *pgxpool.Pool and pgx.Tx, letting a query run
-// either standalone or inside an in-flight transaction without a second copy.
 type dbtx interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
@@ -145,10 +98,6 @@ func createPurchase(ctx context.Context, db dbtx, p Purchase) (Purchase, error) 
 		p.OrgID, p.UserID, p.CourseID, p.AmountCents, p.DiscountCents, p.Currency, p.Provider, p.ProviderRef, p.CouponID, p.Status, "course",
 	))
 	if err != nil {
-		// ux_course_purchases_coupon_user_open (009_coupon_hold_guard.sql) is
-		// what actually makes "one open checkout per user per coupon" atomic —
-		// a check-then-insert here would still let two concurrent requests
-		// both open a discounted checkout with a one-per-customer coupon.
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.ConstraintName == "ux_course_purchases_coupon_user_open" {
 			return Purchase{}, ErrCouponHeld
@@ -158,11 +107,6 @@ func createPurchase(ctx context.Context, db dbtx, p Purchase) (Purchase, error) 
 	return created, nil
 }
 
-// LockCouponRedeemedCount locks the coupon row FOR UPDATE and returns its
-// current redeemed_count. Must run inside the same transaction as the
-// CreatePurchaseTx call it protects — the lock only closes the concurrent-
-// redemption race while held through both the check and the insert; reading
-// it standalone would just narrow the window, not close it.
 func (r *Repo) LockCouponRedeemedCount(ctx context.Context, tx pgx.Tx, couponID string) (int, error) {
 	var n int
 	if err := tx.QueryRow(ctx, `SELECT redeemed_count FROM coupons WHERE id = $1 FOR UPDATE`, couponID).Scan(&n); err != nil {
@@ -171,18 +115,8 @@ func (r *Repo) LockCouponRedeemedCount(ctx context.Context, tx pgx.Tx, couponID 
 	return n, nil
 }
 
-// purchaseHoldWindow is how long a 'pending' course_purchases row is treated
-// as a live checkout — both for reusing it on a retry (GetLivePendingPurchase)
-// and for how long it holds a coupon against its per-user/redemption caps
-// (ExpireStaleCouponHolds, CountLiveCouponHolds). After this it is an
-// abandoned checkout that must never keep blocking a new one.
 const purchaseHoldWindow = "30 minutes"
 
-// ExpireStaleCouponHolds fails userID's abandoned coupon-backed checkouts so
-// ux_course_purchases_coupon_user_open stops treating them as a live hold —
-// without this, walking away from a coupon checkout would lock that student
-// out of the coupon until the gateway got around to expiring the session
-// (24h on Stripe, never on Razorpay).
 func (r *Repo) ExpireStaleCouponHolds(ctx context.Context, userID, couponID string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE purchases SET status = $3, updated_at = now()
@@ -195,18 +129,10 @@ func (r *Repo) ExpireStaleCouponHolds(ctx context.Context, userID, couponID stri
 	return nil
 }
 
-// CountLiveCouponHolds counts the still-live checkouts holding couponID but
-// not yet confirmed — added to coupons.redeemed_count, this is what a
-// max_redemptions check at checkout-start must compare against, so a capped
-// coupon can't be handed to far more paying students than it allows just
-// because none of their webhooks have landed yet.
 func (r *Repo) CountLiveCouponHolds(ctx context.Context, couponID string) (int, error) {
 	return countLiveCouponHolds(ctx, r.pool, couponID)
 }
 
-// CountLiveCouponHoldsTx is CountLiveCouponHolds run inside the same
-// transaction as LockCouponRedeemedCount/CreatePurchaseTx — see
-// LockCouponRedeemedCount's doc comment.
 func (r *Repo) CountLiveCouponHoldsTx(ctx context.Context, tx pgx.Tx, couponID string) (int, error) {
 	return countLiveCouponHolds(ctx, tx, couponID)
 }
@@ -225,10 +151,6 @@ func countLiveCouponHolds(ctx context.Context, db dbtx, couponID string) (int, e
 	return n, nil
 }
 
-// GetLivePendingPurchase returns a still-fresh (younger than 30 minutes)
-// pending purchase for userID+courseID+provider+coupon, if one exists — used
-// to make double-click/retry on StartCheckout reuse the same gateway
-// session instead of creating a second one. Returns ErrNotFound if none.
 func (r *Repo) GetLivePendingPurchase(ctx context.Context, userID, courseID, provider string, couponID *string) (Purchase, error) {
 	p, err := scanPurchase(r.pool.QueryRow(ctx,
 		`SELECT `+purchaseColumns+` FROM purchases
@@ -247,8 +169,6 @@ func (r *Repo) GetLivePendingPurchase(ctx context.Context, userID, courseID, pro
 	return p, nil
 }
 
-// SetProviderRef overwrites a pending purchase's placeholder provider_ref
-// with the gateway's real session/order id, once CreateCheckout returns it.
 func (r *Repo) SetProviderRef(ctx context.Context, id, providerRef string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE purchases SET provider_ref = $2, updated_at = now() WHERE id = $1`, id, providerRef)
@@ -258,10 +178,6 @@ func (r *Repo) SetProviderRef(ctx context.Context, id, providerRef string) error
 	return nil
 }
 
-// GetPurchaseByProviderRef looks up the purchase a webhook event's
-// ProviderRef confirms or fails — the gateway has no notion of our purchase
-// id until CreateCheckout hands it the session/order id, so this is the only
-// lookup key a webhook can use.
 func (r *Repo) GetPurchaseByProviderRef(ctx context.Context, provider, providerRef string) (Purchase, error) {
 	p, err := scanPurchase(r.pool.QueryRow(ctx,
 		`SELECT `+purchaseColumns+` FROM purchases WHERE provider = $1 AND provider_ref = $2 AND product_type = 'course'`,
@@ -276,20 +192,7 @@ func (r *Repo) GetPurchaseByProviderRef(ctx context.Context, provider, providerR
 	return p, nil
 }
 
-// MarkPurchaseCompletedTx transitions a purchase from 'pending' to
-// 'completed' within tx. Zero rows updated means the purchase was already
-// completed by an earlier webhook delivery (or isn't pending for some other
-// reason) — the caller treats that as a safe no-op, since this guarded
-// transition (not payment_events dedup alone) is the real idempotency
-// backstop against a duplicated webhook. A unique violation on
-// ux_course_purchases_completed means the user somehow completed two
-// separate purchases for the same course concurrently — surfaced to the
-// caller to log loudly rather than silently picking one.
 func (r *Repo) MarkPurchaseCompletedTx(ctx context.Context, tx pgx.Tx, id, paymentRef string) (Purchase, bool, error) {
-	// 'failed' completes too: Razorpay lets the buyer retry on the same order, so a
-	// verified success can follow payment.failed. If a newer checkout now holds
-	// this purchase's coupon, drop the link: ux_course_purchases_coupon_user_open
-	// must never reject a payment already taken (the price paid stays recorded).
 	p, err := scanPurchase(tx.QueryRow(ctx,
 		`UPDATE purchases
 		 SET status = $2, payment_ref = $3, purchased_at = now(), updated_at = now(),
@@ -316,10 +219,6 @@ func (r *Repo) MarkPurchaseCompletedTx(ctx context.Context, tx pgx.Tx, id, payme
 	return p, true, nil
 }
 
-// MarkPurchaseFailed transitions a purchase from 'pending' to 'failed' — a
-// no-op if it's already left 'pending' (e.g. a failure event delivered after
-// a success event already completed it, which must never downgrade a
-// completed purchase).
 func (r *Repo) MarkPurchaseFailed(ctx context.Context, id string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE purchases SET status = $2, updated_at = now() WHERE id = $1 AND status = $3`,
@@ -330,9 +229,6 @@ func (r *Repo) MarkPurchaseFailed(ctx context.Context, id string) error {
 	return nil
 }
 
-// GetPurchase returns a single purchase by id, scoped to orgID — used by the
-// student-facing receipt page and the staff-facing refund action, both of
-// which need one specific purchase rather than "the latest for this course".
 func (r *Repo) GetPurchase(ctx context.Context, orgID, id string) (Purchase, error) {
 	p, err := scanPurchase(r.pool.QueryRow(ctx,
 		`SELECT `+purchaseColumns+` FROM purchases WHERE id = $1 AND org_id = $2`,
@@ -347,11 +243,6 @@ func (r *Repo) GetPurchase(ctx context.Context, orgID, id string) (Purchase, err
 	return p, nil
 }
 
-// MarkPurchaseRefundedTx transitions a purchase from 'completed' to
-// 'refunded' within tx. Zero rows updated means it wasn't 'completed'
-// (already refunded, or never completed) — the caller must not have already
-// called the gateway's refund API in that case, so this is checked before
-// the gateway call, not just guarded here (see Service.Refund).
 func (r *Repo) MarkPurchaseRefundedTx(ctx context.Context, tx pgx.Tx, id string) (Purchase, bool, error) {
 	p, err := scanPurchase(tx.QueryRow(ctx,
 		`UPDATE purchases SET status = $2, refunded_at = COALESCE(refunded_at, now()), updated_at = now()
@@ -368,11 +259,6 @@ func (r *Repo) MarkPurchaseRefundedTx(ctx context.Context, tx pgx.Tx, id string)
 	return p, true, nil
 }
 
-// MarkPurchaseRefunding persists the intent to refund before the gateway call
-// (completed or already refunding -> refunding), so a crash between the
-// gateway call and the DB write leaves a visible 'refunding' row to resolve
-// instead of a refunded charge on a still-'completed' purchase. Returns false
-// when the purchase is in neither state.
 func (r *Repo) MarkPurchaseRefunding(ctx context.Context, id string) (bool, error) {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE purchases SET status = $2, updated_at = now() WHERE id = $1 AND status IN ($3, $2)`,
@@ -383,12 +269,6 @@ func (r *Repo) MarkPurchaseRefunding(ctx context.Context, id string) (bool, erro
 	return tag.RowsAffected() == 1, nil
 }
 
-// InsertPaymentEvent records a webhook delivery for audit and replay
-// protection. UNIQUE(provider, event_id) keys the row; shouldProcess is false
-// only when that event was already fully processed (processed_at set). A
-// redelivery of an event whose earlier attempt failed (row exists, still
-// unprocessed) returns shouldProcess=true so the gateway's retry actually
-// re-runs the work instead of being swallowed as a duplicate.
 func (r *Repo) InsertPaymentEvent(ctx context.Context, provider, eventID, eventType, providerRef string, purchaseID *string, payload []byte) (id string, shouldProcess bool, err error) {
 	var processed bool
 	err = r.pool.QueryRow(ctx,
@@ -404,8 +284,6 @@ func (r *Repo) InsertPaymentEvent(ctx context.Context, provider, eventID, eventT
 	return id, !processed, nil
 }
 
-// MarkPaymentEventProcessedTx marks a payment_events row processed within
-// tx, atomically with the purchase-state transition it caused.
 func (r *Repo) MarkPaymentEventProcessedTx(ctx context.Context, tx pgx.Tx, eventRowID, purchaseID string) error {
 	_, err := tx.Exec(ctx,
 		`UPDATE payment_events SET processed_at = now(), purchase_id = $2 WHERE id = $1`, eventRowID, purchaseID)
@@ -415,11 +293,6 @@ func (r *Repo) MarkPaymentEventProcessedTx(ctx context.Context, tx pgx.Tx, event
 	return nil
 }
 
-// MarkPaymentEventError records why a payment_events row couldn't be applied
-// (no matching purchase, amount mismatch) without failing the webhook
-// request — the delivery is still acked 200 so the gateway doesn't retry a
-// condition retrying will never fix; the error is left for an operator to
-// investigate.
 func (r *Repo) MarkPaymentEventError(ctx context.Context, eventRowID, msg string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE payment_events SET processed_at = now(), error = $2 WHERE id = $1`, eventRowID, msg)
@@ -429,9 +302,6 @@ func (r *Repo) MarkPaymentEventError(ctx context.Context, eventRowID, msg string
 	return nil
 }
 
-// RecordPaymentEventFailure stores why processing failed but leaves
-// processed_at NULL, so the gateway's redelivery (or the reconciliation
-// sweep's alert) still sees the event as outstanding.
 func (r *Repo) RecordPaymentEventFailure(ctx context.Context, eventRowID, msg string) error {
 	_, err := r.pool.Exec(ctx, `UPDATE payment_events SET error = $2 WHERE id = $1`, eventRowID, msg)
 	if err != nil {
@@ -440,8 +310,6 @@ func (r *Repo) RecordPaymentEventFailure(ctx context.Context, eventRowID, msg st
 	return nil
 }
 
-// GetPurchaseByPaymentRef finds the course purchase a charge/payment id
-// (refund handle) belongs to — how refund and dispute events are matched.
 func (r *Repo) GetPurchaseByPaymentRef(ctx context.Context, provider, paymentRef string) (Purchase, error) {
 	p, err := scanPurchase(r.pool.QueryRow(ctx,
 		`SELECT `+purchaseColumns+` FROM purchases WHERE provider = $1 AND payment_ref = $2 AND product_type = 'course'`,
@@ -456,8 +324,6 @@ func (r *Repo) GetPurchaseByPaymentRef(ctx context.Context, provider, paymentRef
 	return p, nil
 }
 
-// StalePendingPurchase and StuckPaymentEvent are what the reconciliation
-// sweep reports on.
 type StalePendingPurchase struct {
 	ID, Provider, ProviderRef string
 	PurchasedAt               time.Time
@@ -468,8 +334,6 @@ type StuckPaymentEvent struct {
 	ReceivedAt                       time.Time
 }
 
-// ListStalePendingPurchases returns purchases still pending after olderThan
-// (course and pack products both live in purchases).
 func (r *Repo) ListStalePendingPurchases(ctx context.Context, olderThan time.Duration) ([]StalePendingPurchase, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, provider, provider_ref, purchased_at FROM purchases
@@ -490,8 +354,6 @@ func (r *Repo) ListStalePendingPurchases(ctx context.Context, olderThan time.Dur
 	return out, rows.Err()
 }
 
-// ListStuckPaymentEvents returns events received more than olderThan ago that
-// never reached processed_at — a failed confirm no redelivery fixed.
 func (r *Repo) ListStuckPaymentEvents(ctx context.Context, olderThan time.Duration) ([]StuckPaymentEvent, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, provider, event_id, event_type, error, received_at FROM payment_events
@@ -512,10 +374,6 @@ func (r *Repo) ListStuckPaymentEvents(ctx context.Context, olderThan time.Durati
 	return out, rows.Err()
 }
 
-// MarkPaymentEventProcessed marks a payment_events row processed with no
-// purchase to associate it with — used for events that authenticated fine
-// but had nothing to act on (StatusIgnored, or a failure event whose
-// purchase was already handled).
 func (r *Repo) MarkPaymentEventProcessed(ctx context.Context, eventRowID string) error {
 	_, err := r.pool.Exec(ctx, `UPDATE payment_events SET processed_at = now() WHERE id = $1`, eventRowID)
 	if err != nil {
@@ -524,10 +382,6 @@ func (r *Repo) MarkPaymentEventProcessed(ctx context.Context, eventRowID string)
 	return nil
 }
 
-// GetLatestPurchase returns the most recent purchase attempt (any status)
-// for userID+courseID, scoped to orgID — the row the frontend's checkout
-// return page polls via PurchaseStatus. Returns ErrNotFound if the student
-// has never attempted to purchase this course.
 func (r *Repo) GetLatestPurchase(ctx context.Context, orgID, userID, courseID string) (Purchase, error) {
 	p, err := scanPurchase(r.pool.QueryRow(ctx,
 		`SELECT `+purchaseColumns+` FROM purchases
@@ -544,13 +398,6 @@ func (r *Repo) GetLatestPurchase(ctx context.Context, orgID, userID, courseID st
 	return p, nil
 }
 
-// HasActiveMentor reports whether studentID already has an open or assigned
-// mentor ticket in orgID — used to dedupe ticket creation on repeat purchases.
-// HasActiveMentor reports whether studentID has an open or assigned
-// mentorship ticket in orgID — the dedup check RequestMentor and
-// confirmPurchase use before opening a new one. Deliberately kind='mentorship'
-// only: a ticket-independent DM (kind='direct') is not a mentor assignment
-// and must not suppress ticket creation.
 func (r *Repo) HasActiveMentor(ctx context.Context, tx pgx.Tx, orgID, studentID string) (bool, error) {
 	var exists bool
 	err := tx.QueryRow(ctx,
@@ -565,12 +412,6 @@ func (r *Repo) HasActiveMentor(ctx context.Context, tx pgx.Tx, orgID, studentID 
 	return exists, nil
 }
 
-// HasBeenMentoredBy reports whether mentorID is or was the assigned mentor
-// on one of studentID's mentorship tickets. Deliberately kind='mentorship'
-// only: a ticket-independent DM (kind='direct') is not a mentorship and must
-// not count for rating/report/certificate eligibility. Note:
-// mentor_ticket_assignments history was dropped in an earlier schema
-// refactor; this can only detect the current assignment, not past ones.
 func (r *Repo) HasBeenMentoredBy(ctx context.Context, orgID, studentID, mentorID string) (bool, error) {
 	var exists bool
 	err := r.pool.QueryRow(ctx,
@@ -585,9 +426,6 @@ func (r *Repo) HasBeenMentoredBy(ctx context.Context, orgID, studentID, mentorID
 	return exists, nil
 }
 
-// HasCompletedPurchase reports whether userID has a completed purchase on
-// record for courseID — the "has this learner paid" check certificates'
-// threshold-based auto-issue uses for non-free courses.
 func (r *Repo) HasCompletedPurchase(ctx context.Context, userID, courseID string) (bool, error) {
 	var exists bool
 	err := r.pool.QueryRow(ctx,
@@ -602,13 +440,6 @@ func (r *Repo) HasCompletedPurchase(ctx context.Context, userID, courseID string
 	return exists, nil
 }
 
-// CreateTicket opens a new 'open' mentorship conversation within tx.
-// ClaimTicket lets mentorID self-assign an open mentorship ticket within
-// orgID. Returns ErrTicketAlreadyClaimed if the ticket doesn't exist in this
-// org or is no longer open — the same error for "not found" and "not open"
-// avoids leaking whether a ticket exists in another org (mirrors the RBAC
-// "identical 404" no-leak convention). Deliberately kind='mentorship' only:
-// a ticket-independent DM (kind='direct') must never be claimable.
 func (r *Repo) ClaimTicket(ctx context.Context, orgID, ticketID, mentorID string) (tickets.Ticket, error) {
 	var t tickets.Ticket
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -637,11 +468,6 @@ func (r *Repo) ClaimTicket(ctx context.Context, orgID, ticketID, mentorID string
 	return t, nil
 }
 
-// AssignTicket lets a staff member (assignedBy) hand-assign mentorID to an
-// open mentorship ticket within orgID. Returns ErrTicketAlreadyClaimed if the
-// ticket doesn't exist in this org or is no longer open.
-// Note: assignedBy info is not persisted (the schema has no assigned_by
-// column on conversations).
 func (r *Repo) AssignTicket(ctx context.Context, orgID, ticketID, mentorID, assignedBy string) (tickets.Ticket, error) {
 	var t tickets.Ticket
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -670,9 +496,6 @@ func (r *Repo) AssignTicket(ctx context.Context, orgID, ticketID, mentorID, assi
 	return t, nil
 }
 
-// IsMentor reports whether userID holds the 'mentor' org role in orgID —
-// used to validate the target of AssignTicket before hand-assigning a
-// ticket to them.
 func (r *Repo) IsMentor(ctx context.Context, orgID, userID string) (bool, error) {
 	var exists bool
 	err := r.pool.QueryRow(ctx,
@@ -685,9 +508,6 @@ func (r *Repo) IsMentor(ctx context.Context, orgID, userID string) (bool, error)
 	return exists, nil
 }
 
-// CloseTicket closes a mentorship ticket within orgID that isn't already
-// closed. Deliberately kind='mentorship' only: a ticket-independent DM must
-// never be closeable through this path.
 func (r *Repo) CloseTicket(ctx context.Context, orgID, ticketID string) (tickets.Ticket, error) {
 	row := r.pool.QueryRow(ctx,
 		`UPDATE conversations
@@ -705,11 +525,6 @@ func (r *Repo) CloseTicket(ctx context.Context, orgID, ticketID string) (tickets
 	return t, nil
 }
 
-// ListMentorDirectory returns every mentor-role org member with their live
-// assigned-mentee count (conversations with kind='mentorship', status='assigned')
-// and aggregated rating (feedback, subject_type='mentor').
-// Note: Skills are now stored in user_profiles.skills (jsonb); empty list returned here,
-// callers should fetch skills separately if needed.
 func (r *Repo) ListMentorDirectory(ctx context.Context, orgID string) ([]MentorDirectoryEntry, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT u.id, u.name, u.email, u.avatar_url, u.created_at,
@@ -753,10 +568,6 @@ func (r *Repo) ListMentorDirectory(ctx context.Context, orgID string) ([]MentorD
 	return out, rows.Err()
 }
 
-// GetMentorProfile returns the single-mentor superset of ListMentorDirectory
-// shown on a mentor's profile page. Deliberately four small queries instead
-// of one large CTE — each is independently easy to read/verify, and this
-// only runs once per profile-page view (not once per row in a list).
 func (r *Repo) GetMentorProfile(ctx context.Context, orgID, mentorID string) (MentorProfile, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT u.id, u.name, u.email, u.avatar_url, u.created_at,
@@ -794,7 +605,7 @@ func (r *Repo) GetMentorProfile(ctx context.Context, orgID, mentorID string) (Me
 		}
 		return MentorProfile{}, fmt.Errorf("mentoring: get mentor profile: %w", err)
 	}
-	m.Skills = []string{} // Skills are in jsonb now; empty list for backward compat
+	m.Skills = []string{}
 
 	respErr := r.pool.QueryRow(ctx,
 		`WITH thread AS (
@@ -857,9 +668,6 @@ func (r *Repo) GetMentorProfile(ctx context.Context, orgID, mentorID string) (Me
 	return m, nil
 }
 
-// SetMentorVerified toggles the verified-expert badge on mentorID's profile,
-// upserting user_profiles since a mentor may not have completed onboarding
-// (and so may not have a row there yet).
 func (r *Repo) SetMentorVerified(ctx context.Context, mentorID string, verified bool, verifiedBy string) error {
 	_, err := r.pool.Exec(ctx,
 		`INSERT INTO user_profiles (user_id, mentor_verified, mentor_verified_at, mentor_verified_by)
@@ -882,12 +690,10 @@ func scanReport(row rowScanner) (Report, error) {
 	var rep Report
 	err := row.Scan(&rep.ID, &rep.OrgID, &rep.MentorID, &rep.ReporterID, &rep.Reason,
 		&rep.Description, &rep.Status, &rep.ResolvedBy, &rep.ResolutionNote, &rep.ResolvedAt, &rep.CreatedAt)
-	// Note: TicketID is not available in new schema (content_reports doesn't track it)
+
 	return rep, err
 }
 
-// CreateReport files a new mentor complaint report with status 'pending'.
-// Maps to content_reports with content_type='mentor', content_id=mentor_id.
 func (r *Repo) CreateReport(ctx context.Context, rep Report) (Report, error) {
 	rep.Status = ReportStatusOpen
 	row := r.pool.QueryRow(ctx,
@@ -902,7 +708,6 @@ func (r *Repo) CreateReport(ctx context.Context, rep Report) (Report, error) {
 	return created, nil
 }
 
-// ListReports returns mentor reports for orgID, optionally filtered by status.
 func (r *Repo) ListReports(ctx context.Context, orgID string, status *string) ([]Report, error) {
 	args := []any{orgID}
 	where := "WHERE org_id = $1 AND content_type = 'mentor'"
@@ -926,8 +731,6 @@ func (r *Repo) ListReports(ctx context.Context, orgID string, status *string) ([
 	return out, rows.Err()
 }
 
-// ResolveReport marks a mentor report within orgID resolved or dismissed. status
-// must be ReportStatusResolved or ReportStatusDismissed (validated by the service).
 func (r *Repo) ResolveReport(ctx context.Context, orgID, reportID, resolvedBy, status, note string) (Report, error) {
 	row := r.pool.QueryRow(ctx,
 		`UPDATE content_reports
@@ -945,10 +748,6 @@ func (r *Repo) ResolveReport(ctx context.Context, orgID, reportID, resolvedBy, s
 	return rep, nil
 }
 
-// ListReportsByTicket returns every complaint report filed about the mentor
-// of the given ticketID, most recent first. Note: mentor_reports.ticket_id
-// was dropped in the schema refactor; this now looks up the mentor from the
-// conversation and returns all reports about that mentor.
 func (r *Repo) ListReportsByTicket(ctx context.Context, ticketID string) ([]Report, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT cr.id, cr.org_id, cr.content_id, cr.reporter_id, cr.reason, cr.description, cr.status,
@@ -980,14 +779,11 @@ func scanMentorConversation(row rowScanner) (MentorConversation, error) {
 	err := row.Scan(&c.ID, &c.OrgID, &c.StudentID, &c.MentorID, &createdAt1, &createdAt2)
 	if err == nil {
 		c.CreatedAt = createdAt1
-		c.UpdatedAt = createdAt2 // Use second created_at as UpdatedAt (conversations doesn't track it separately)
+		c.UpdatedAt = createdAt2
 	}
 	return c, err
 }
 
-// GetOrCreateConversation returns the existing DM thread between studentID
-// and mentorID within orgID, creating it if it doesn't exist yet.
-// Maps to conversations with kind='direct', using requester_id and counterpart_id.
 func (r *Repo) GetOrCreateConversation(ctx context.Context, orgID, studentID, mentorID string) (MentorConversation, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO conversations (org_id, kind, requester_id, counterpart_id, status)
@@ -1002,7 +798,6 @@ func (r *Repo) GetOrCreateConversation(ctx context.Context, orgID, studentID, me
 	return c, nil
 }
 
-// GetConversation returns a single direct conversation by ID, scoped to orgID.
 func (r *Repo) GetConversation(ctx context.Context, orgID, conversationID string) (MentorConversation, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT `+mentorConversationColumns+` FROM conversations WHERE id = $1 AND org_id = $2 AND kind = 'direct'`,
@@ -1017,8 +812,6 @@ func (r *Repo) GetConversation(ctx context.Context, orgID, conversationID string
 	return c, nil
 }
 
-// ListMyConversations returns a page of the direct conversations userID is a
-// party to (as either requester or counterpart) within orgID, newest first.
 func (r *Repo) ListMyConversations(ctx context.Context, orgID, userID string, p pagination.Params) (pagination.Page[MentorConversation], error) {
 	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[MentorConversation]{
 		Select: `SELECT ` + mentorConversationColumns + ` FROM conversations
@@ -1043,8 +836,6 @@ func scanDirectMessage(row rowScanner) (DirectMessage, error) {
 	return m, err
 }
 
-// CreateDirectMessage posts a new message on conversationID's DM thread (messages.thread_type='mentor_conversation').
-// Note: conversations doesn't have an updated_at column, so we don't bump it.
 func (r *Repo) CreateDirectMessage(ctx context.Context, orgID, conversationID, senderID, body string) (DirectMessage, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO messages (org_id, thread_type, thread_id, sender_id, body)
@@ -1058,8 +849,6 @@ func (r *Repo) CreateDirectMessage(ctx context.Context, orgID, conversationID, s
 	return m, nil
 }
 
-// ListDirectMessages returns a page of conversationID's thread, newest first;
-// the caller reads older messages by following the cursor.
 func (r *Repo) ListDirectMessages(ctx context.Context, orgID, conversationID string, p pagination.Params) (pagination.Page[DirectMessage], error) {
 	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[DirectMessage]{
 		Select: `SELECT ` + directMessageColumns + ` FROM messages
@@ -1086,10 +875,6 @@ func scanChangeRequest(row rowScanner) (ChangeRequest, error) {
 	return cr, err
 }
 
-// CreateChangeRequest files a new pending mentor-change request for a ticket.
-// Maps to change_requests with kind='mentor_reassignment', storing reason in requested_change jsonb.
-// Returns ErrChangeRequestPending if one is already pending for this subject
-// (database constraint on kind/subject_type/subject_id/status).
 func (r *Repo) CreateChangeRequest(ctx context.Context, cr ChangeRequest) (ChangeRequest, error) {
 	cr.Status = ChangeRequestStatusPending
 	requestedChange, _ := json.Marshal(map[string]string{"reason": cr.Reason})
@@ -1110,8 +895,6 @@ func (r *Repo) CreateChangeRequest(ctx context.Context, cr ChangeRequest) (Chang
 	return created, nil
 }
 
-// ListChangeRequests returns mentor reassignment change requests for orgID,
-// optionally filtered by status.
 func (r *Repo) ListChangeRequests(ctx context.Context, orgID string, status *string, p pagination.Params) (pagination.Page[ChangeRequest], error) {
 	query := `SELECT id, org_id, subject_id, requester_id, requested_change->>'reason' as reason, status,
 		        reviewed_by, review_note, reviewed_at, created_at
@@ -1135,9 +918,6 @@ func (r *Repo) ListChangeRequests(ctx context.Context, orgID string, status *str
 	return page, nil
 }
 
-// ListChangeRequestsByTicket returns every change request ever filed for
-// ticketID, most recent first — used by GetTicketDetail to assemble a
-// ticket's full lifecycle.
 func (r *Repo) ListChangeRequestsByTicket(ctx context.Context, ticketID string) ([]ChangeRequest, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, org_id, subject_id, requester_id, requested_change->>'reason' as reason, status,
@@ -1160,7 +940,6 @@ func (r *Repo) ListChangeRequestsByTicket(ctx context.Context, ticketID string) 
 	return out, rows.Err()
 }
 
-// GetChangeRequest returns a single mentor reassignment request scoped to orgID.
 func (r *Repo) GetChangeRequest(ctx context.Context, orgID, requestID string) (ChangeRequest, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT id, org_id, subject_id, requester_id, requested_change->>'reason' as reason, status,
@@ -1177,8 +956,6 @@ func (r *Repo) GetChangeRequest(ctx context.Context, orgID, requestID string) (C
 	return cr, nil
 }
 
-// DenyChangeRequest marks a pending mentor reassignment request denied within orgID.
-// Returns ErrNotFound if the request doesn't exist in this org or is no longer pending.
 func (r *Repo) DenyChangeRequest(ctx context.Context, orgID, requestID, reviewedBy, note string) (ChangeRequest, error) {
 	row := r.pool.QueryRow(ctx,
 		`UPDATE change_requests
@@ -1197,9 +974,6 @@ func (r *Repo) DenyChangeRequest(ctx context.Context, orgID, requestID, reviewed
 	return cr, nil
 }
 
-// ApproveChangeRequest marks a pending mentor reassignment request approved and reopens its
-// ticket (status back to 'open', mentor cleared, escalation_level reset to 0)
-// atomically within orgID.
 func (r *Repo) ApproveChangeRequest(ctx context.Context, orgID, requestID, reviewedBy, note string) (ChangeRequest, tickets.Ticket, error) {
 	var cr ChangeRequest
 	var t tickets.Ticket
@@ -1238,16 +1012,11 @@ func (r *Repo) ApproveChangeRequest(ctx context.Context, orgID, requestID, revie
 	return cr, t, nil
 }
 
-// StoredPaymentEvent is the part of a payment_events row a replay needs.
 type StoredPaymentEvent struct {
 	Provider, EventID string
 	Payload           []byte
 }
 
-// ClaimPaymentEventForReplay reopens an event that is unprocessed or finished
-// with an error (clearing both so the replay's own outcome is what remains)
-// and returns its stored body. ErrNotReplayable when the event does not exist
-// or was already applied cleanly — the guarded UPDATE makes that check atomic.
 func (r *Repo) ClaimPaymentEventForReplay(ctx context.Context, eventRowID string) (StoredPaymentEvent, error) {
 	var e StoredPaymentEvent
 	err := r.pool.QueryRow(ctx,
@@ -1264,7 +1033,6 @@ func (r *Repo) ClaimPaymentEventForReplay(ctx context.Context, eventRowID string
 	return e, nil
 }
 
-// PaymentEventOutcome is the error an event was left with, empty if it applied.
 func (r *Repo) PaymentEventOutcome(ctx context.Context, eventRowID string) (string, error) {
 	var msg *string
 	if err := r.pool.QueryRow(ctx, `SELECT error FROM payment_events WHERE id = $1`, eventRowID).Scan(&msg); err != nil {

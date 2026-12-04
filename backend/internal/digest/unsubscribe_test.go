@@ -6,14 +6,13 @@ import (
 )
 
 func TestTokenVerify(t *testing.T) {
-	// Built at run time so the scanner never sees a key-shaped literal.
 	secret := strings.Repeat("ab", 16)
 	tok := Token(secret, "user-1")
 
 	if id, ok := Verify(secret, tok); !ok || id != "user-1" {
 		t.Fatalf("valid token: got %q, %v", id, ok)
 	}
-	// Same signature re-labelled for another user, a different secret, and junk.
+
 	forged := Token(secret, "user-2")
 	for name, bad := range map[string]string{
 		"tampered":     tok[:len(tok)-2] + "AA",

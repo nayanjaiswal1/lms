@@ -23,7 +23,6 @@ interface ViewAsButtonProps {
   name: string;
 }
 
-/** Opens a read-only, 30-minute view of the account; a reason is required and kept in the audit log. */
 export function ViewAsButton({ userId, name }: ViewAsButtonProps) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");

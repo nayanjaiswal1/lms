@@ -1,4 +1,3 @@
-/** Mirrors backend features.Group / features.GroupMember. */
 export interface FeatureGroup {
   slug: string;
   name: string;
@@ -9,7 +8,6 @@ export interface FeatureGroup {
 
 export interface FeatureGroupList {
   items: FeatureGroup[];
-  /** Keys enforced on pages, API and MCP, so a group can restrict them. */
   available_features: string[];
 }
 

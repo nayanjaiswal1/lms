@@ -1,6 +1,3 @@
-// Package baseline extracts every row that the generator seeds (id + content
-// hash of its VALUES tuple) from rendered SQL. It is the single implementation
-// behind the frozen content/baseline-ids.json oracle read by `mf drift` and the parity tests.
 package baseline
 
 import (
@@ -14,8 +11,6 @@ import (
 	"strings"
 )
 
-// generatedTables are the tables whose rows carry a canonical.ID primary key
-// as their first column. Any other INSERT (fixture noise, seed rows) is ignored.
 var generatedTables = map[string]bool{
 	"courses":                true,
 	"course_sections":        true,
@@ -39,7 +34,6 @@ var (
 	dollarTagRe = regexp.MustCompile(`^\$[A-Za-z_]*\$`)
 )
 
-// Row is one seeded row: its id and the sha256 of its VALUES tuple.
 type Row struct {
 	Course string `json:"course"`
 	Entity string `json:"entity"`
@@ -47,10 +41,6 @@ type Row struct {
 	SHA256 string `json:"sha256"`
 }
 
-// skipToken returns the index just past the string literal, dollar-quoted
-// body, quoted identifier or line comment starting at i, or -1 when src[i]
-// starts none of them. Unterminated tokens run to end of input; the tuple
-// parser then reports them.
 func skipToken(src string, i int) int {
 	switch c := src[i]; {
 	case c == '\'':
@@ -88,7 +78,6 @@ func skipToken(src string, i int) int {
 	return -1
 }
 
-// skipSpace advances past whitespace and line comments.
 func skipSpace(src string, i int) int {
 	for i < len(src) {
 		if src[i] == ' ' || src[i] == '\t' || src[i] == '\n' || src[i] == '\r' {
@@ -104,8 +93,6 @@ func skipSpace(src string, i int) int {
 	return i
 }
 
-// splitStatements splits src on top-level semicolons (outside literals and
-// parentheses), returning each statement's text.
 func splitStatements(src string) []string {
 	var stmts []string
 	depth, start := 0, 0
@@ -130,7 +117,6 @@ func splitStatements(src string) []string {
 	return stmts
 }
 
-// matchParen returns the index of the ')' closing the '(' at i.
 func matchParen(s string, i int) (int, error) {
 	depth := 0
 	for j := i; j < len(s); {
@@ -152,7 +138,6 @@ func matchParen(s string, i int) (int, error) {
 	return 0, fmt.Errorf("unclosed '(' at offset %d", i)
 }
 
-// quotedLiteral decodes the '...' literal starting at i and returns its value.
 func quotedLiteral(s string, i int) (string, error) {
 	if i >= len(s) || s[i] != '\'' {
 		return "", fmt.Errorf("expected quoted literal at offset %d", i)
@@ -164,8 +149,6 @@ func quotedLiteral(s string, i int) (string, error) {
 	return strings.ReplaceAll(s[i+1:end-1], "''", "'"), nil
 }
 
-// Tuple is one VALUES tuple of an INSERT: its table, column list, the raw SQL
-// of each value (parallel to Columns) and the whole tuple text.
 type Tuple struct {
 	Table   string
 	Columns []string
@@ -174,8 +157,6 @@ type Tuple struct {
 	Raw     string
 }
 
-// ExtractRows returns one row per VALUES tuple of every generated-table INSERT
-// in one fixture file.
 func ExtractRows(course, src string) ([]Row, error) {
 	var rows []Row
 	err := eachTuple(course, src, func(table string) bool { return generatedTables[table] }, true,
@@ -187,10 +168,6 @@ func ExtractRows(course, src string) ([]Row, error) {
 	return rows, err
 }
 
-// ExtractTuples returns every VALUES tuple of every INSERT in src whose first
-// column is "id" (any table, not just the generated ones), with its columns and
-// per-column values split out, so a caller can compare a rendered row to the
-// database column by column.
 func ExtractTuples(course, src string) ([]Tuple, error) {
 	var out []Tuple
 	err := eachTuple(course, src, func(string) bool { return true }, false,
@@ -208,7 +185,6 @@ func ExtractTuples(course, src string) ([]Tuple, error) {
 	return out, err
 }
 
-// splitValues splits "(a, 'b,c', f(1,2))" into its top-level values.
 func splitValues(tuple string) ([]string, error) {
 	if len(tuple) < 2 || tuple[0] != '(' || tuple[len(tuple)-1] != ')' {
 		return nil, fmt.Errorf("malformed tuple")
@@ -236,12 +212,10 @@ func splitValues(tuple string) ([]string, error) {
 	return append(vals, strings.TrimSpace(body[start:])), nil
 }
 
-// eachTuple walks every INSERT of src. strict makes a first column other than
-// "id" an error (the baseline contract); otherwise such inserts are skipped.
 func eachTuple(course, src string, want func(table string) bool, strict bool, fn func(table string, cols []string, tuple, id string) error) error {
 	for _, raw := range splitStatements(src) {
 		stmt := strings.TrimSpace(raw)
-		// Leading comment lines belong to the statement that follows them.
+
 		for strings.HasPrefix(stmt, "--") {
 			if k := strings.IndexByte(stmt, '\n'); k >= 0 {
 				stmt = strings.TrimSpace(stmt[k+1:])
@@ -295,7 +269,6 @@ func eachTuple(course, src string, want func(table string) bool, strict bool, fn
 	return nil
 }
 
-// Sort orders rows by (course, entity, id, hash).
 func Sort(rows []Row) {
 	sort.Slice(rows, func(i, j int) bool {
 		a, b := rows[i], rows[j]
@@ -312,7 +285,6 @@ func Sort(rows []Row) {
 	})
 }
 
-// CourseCount returns how many distinct courses a baseline-ids.json covers.
 func CourseCount(jsonPath string) (int, error) {
 	raw, err := os.ReadFile(jsonPath)
 	if err != nil {

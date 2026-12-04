@@ -9,12 +9,6 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// service_comments.go — question-thread and item-thread comments
-// (contract-phase3.md: "Question comment threads reuse the existing comments
-// table"). Both subjects are viewer-read / member-write with no extra role
-// check beyond the route gate (StatusesDiscuss), so one shared implementation
-// serves both subject types.
-
 func (s *Service) listComments(ctx context.Context, subjectType, subjectID, cursor string, limit int) (Page[Comment], error) {
 	limit = clampLimit(limit)
 	cursorAt, cursorID, err := pagination.DecodeCursor(cursor, "workspace_comments")
@@ -42,8 +36,6 @@ func (s *Service) createComment(ctx context.Context, subjectType, subjectID, aut
 	return s.repo.InsertComment(ctx, s.pool, subjectType, subjectID, authorID, content, req.ParentID)
 }
 
-// ListQuestionComments/CreateQuestionComment are GET/POST
-// …/questions/{questionID}/comments.
 func (s *Service) ListQuestionComments(ctx context.Context, pc *ProjectCtx, questionID, cursor string, limit int) (Page[Comment], error) {
 	if _, err := s.repo.GetQuestion(ctx, s.pool, pc.ProjectID, questionID); err != nil {
 		return Page[Comment]{}, err
@@ -58,7 +50,6 @@ func (s *Service) CreateQuestionComment(ctx context.Context, pc *ProjectCtx, que
 	return s.createComment(ctx, "requirement_question", questionID, pc.UserID, req)
 }
 
-// ListItemComments/CreateItemComment are GET/POST …/items/{itemID}/comments.
 func (s *Service) ListItemComments(ctx context.Context, pc *ProjectCtx, itemRef, cursor string, limit int) (Page[Comment], error) {
 	item, err := s.resolveItemRef(ctx, s.pool, pc.ProjectID, itemRef)
 	if err != nil {

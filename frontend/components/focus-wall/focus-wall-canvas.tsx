@@ -19,23 +19,12 @@ const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 1.5;
 const ZOOM_STEP = 0.1;
 
-// The corkboard's scrollable size is derived from where notes actually are,
-// floored at these minimums (comfortably narrower/shorter than a typical
-// desktop content area) so a wall with only a couple of notes near the top
-// shows no scrollbar at all — a fixed oversized canvas would otherwise force
-// one even when there's nothing to scroll to. Grows to fit once notes get
-// dragged further out, still paired with the scroll spacer below so native
-// scrolling reaches zoomed-in content (a bare `transform: scale` alone
-// doesn't grow the scrollable area).
 const CANVAS_MIN_WIDTH = 1000;
 const CANVAS_MIN_HEIGHT = 800;
 const CANVAS_MARGIN = 200;
-const NOTE_WIDTH = 256; // w-64
-const NOTE_MIN_HEIGHT = 160; // min-h-40
+const NOTE_WIDTH = 256;
+const NOTE_MIN_HEIGHT = 160;
 
-// The master pin the red thread radiates from — a fixed spot near the
-// board's top-left corner, in the same unscaled coordinate space as
-// note.position_x/y.
 const ANCHOR_X = 36;
 const ANCHOR_Y = 36;
 
@@ -47,8 +36,6 @@ interface FocusWallCanvasProps {
 export function FocusWallCanvas({ initialNotes, initialCategories }: FocusWallCanvasProps) {
   const [notes, setNotes] = useState(initialNotes);
   const [zoom, setZoom] = useState(1);
-  // Categories are now an open set (built-ins + whatever the user has
-  // created), so the URL filter is a plain string, not a fixed literal union.
   const [category, setCategory] = useQueryState("category", parseAsString.withDefault(NOTE_CATEGORY.ALL));
   const { categories, addCategory, removeCategory } = useFocusCategories(initialCategories);
   const wallRef = useRef<HTMLDivElement>(null);
@@ -74,8 +61,6 @@ export function FocusWallCanvas({ initialNotes, initialCategories }: FocusWallCa
   const visible = category === NOTE_CATEGORY.ALL ? notes : notes.filter((n) => n.category === category);
   const urgentVisible = visible.filter((n) => n.category === NOTE_CATEGORY.URGENT);
 
-  // Sized off all notes (not just the filtered-visible ones) so switching
-  // category filters never changes the canvas size or scroll position.
   const canvasWidth = Math.max(
     CANVAS_MIN_WIDTH,
     ...notes.map((n) => n.position_x + NOTE_WIDTH + CANVAS_MARGIN),
@@ -123,9 +108,6 @@ export function FocusWallCanvas({ initialNotes, initialCategories }: FocusWallCa
   }
 
   async function handleMove(id: string, x: number, y: number) {
-    // Keep the note's top-left non-negative — the canvas grows to fit
-    // wherever it's dropped (see canvasWidth/canvasHeight above), so there's
-    // no upper bound to clamp against.
     const clampedX = Math.max(x, 0);
     const clampedY = Math.max(y, 0);
     setNotes((prev) =>
@@ -153,10 +135,6 @@ export function FocusWallCanvas({ initialNotes, initialCategories }: FocusWallCa
 
   return (
     <div className={cn(styles.wall, "relative h-full w-full")} ref={wallRef}>
-      {/* Title — plain in the windowed view; becomes a stamped case-file
-          wordmark once full screen (see .wordmark in the CSS module). Needs
-          a fade backing in both states since the board sits edge-to-edge
-          underneath it in the windowed view (see .headerBacking). */}
       <div
         className={cn(
           "pointer-events-none absolute inset-x-0 top-0 z-sticky flex items-start justify-between gap-4 p-4 sm:p-6",
@@ -174,8 +152,6 @@ export function FocusWallCanvas({ initialNotes, initialCategories }: FocusWallCa
         </div>
       </div>
 
-      {/* Category filter — a plain pill group in the windowed view; becomes
-          folder tabs hanging off the board's top edge full screen. */}
       <div className="absolute inset-x-0 top-16 z-sticky flex justify-center px-4 sm:top-20">
         <CategoryTabs
           activeCategory={category}
@@ -189,9 +165,6 @@ export function FocusWallCanvas({ initialNotes, initialCategories }: FocusWallCa
         />
       </div>
 
-      {/* Frame + corkboard — edge-to-edge in the windowed view (.frame is
-          inset:0 by default), gains a picture-frame margin + wood/cork
-          texture full screen only (see .frame/.board in the CSS module). */}
       <div className={styles.frame}>
         <span aria-hidden className={cn(styles.screw, "left-2 top-2")} />
         <span aria-hidden className={cn(styles.screw, "right-2 top-2")} />
@@ -208,10 +181,6 @@ export function FocusWallCanvas({ initialNotes, initialCategories }: FocusWallCa
           </div>
         ) : (
           <div className={cn(styles.board, "h-full w-full overflow-auto")}>
-            {/* Spacer sized to the zoomed canvas so the scroll container's
-                scrollWidth/scrollHeight cover the scaled content — a bare
-                `transform: scale` on the inner canvas alone doesn't grow the
-                ancestor's scrollable area, leaving zoomed-in content unreachable. */}
             {/* eslint-disable-next-line no-restricted-syntax -- scroll spacer must track the live canvas size and zoom level */}
             <div style={{ width: canvasWidth * zoom, height: canvasHeight * zoom }}>
               <div
@@ -221,12 +190,6 @@ export function FocusWallCanvas({ initialNotes, initialCategories }: FocusWallCa
               >
                 {urgentVisible.length > 0 && (
                   <div className={styles.thread}>
-                    {/* Red thread from the master pin to every urgent note,
-                        full screen only — redrawn from live position_x/y on
-                        every render, so it tracks a drag once dropped. It
-                        doesn't follow the note mid-drag (that's an
-                        imperative style mutation, not state) — acceptable
-                        for a decorative flourish. */}
                     <svg
                       aria-hidden
                       className="pointer-events-none absolute inset-0 overflow-visible"

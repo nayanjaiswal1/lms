@@ -6,8 +6,6 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/drift"
 )
 
-// The committed bundles must reproduce every id and row hash of the baseline
-// that the legacy seed produced (M8 nightly drift check, offline).
 func TestBundlesMatchBaseline(t *testing.T) {
 	n, err := drift.CheckDir("../../../../content/bundles", "../../../../content/baseline-ids.json")
 	if err != nil {

@@ -25,9 +25,7 @@ interface Props {
   memberId: string;
   name: string;
   email: string;
-  /** Org-membership status — scoped to this organization. */
   status: string;
-  /** Platform account status — governs whether they can sign in at all. */
   accountStatus: string;
   orgId: string;
   canManageFeatures: boolean;
@@ -35,8 +33,6 @@ interface Props {
 
 type ConfirmAction = "reset" | "toggle" | "remove" | "lock";
 
-// Rendered only through UserRowControls, which already checked manage_members
-// and that the caller outranks this member.
 export function UserActionsMenu({ userId, memberId, name, email, status, accountStatus, orgId, canManageFeatures }: Props) {
   const [, setManageRolesId] = useQueryState("manageRoles");
   const [, setManageFeaturesId] = useQueryState("manageFeatures");

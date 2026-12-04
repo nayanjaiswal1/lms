@@ -95,12 +95,6 @@ func seedTestCoupon(t *testing.T, pool *pgxpool.Pool, orgID string, maxRedemptio
 	return couponID
 }
 
-// TestConsumeTx_ConcurrentRedemptionRespectsMaxRedemptions proves the guarded
-// UPDATE ... WHERE redeemed_count < max_redemptions RETURNING closes the
-// TOCTOU race a naive "SELECT to check, then INSERT" would have: firing N
-// concurrent ConsumeTx calls (different users, so UNIQUE(coupon_id,user_id)
-// isn't what's being tested) against a coupon capped at 1 redemption must
-// yield exactly one success no matter how many goroutines race for it.
 func TestConsumeTx_ConcurrentRedemptionRespectsMaxRedemptions(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -172,9 +166,6 @@ func TestConsumeTx_ConcurrentRedemptionRespectsMaxRedemptions(t *testing.T) {
 	}
 }
 
-// TestConsumeTx_SameUserTwiceIsRejected proves UNIQUE(coupon_id, user_id)
-// stops a second redemption by the same user even when max_redemptions
-// would otherwise allow it.
 func TestConsumeTx_SameUserTwiceIsRejected(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -183,7 +174,7 @@ func TestConsumeTx_SameUserTwiceIsRejected(t *testing.T) {
 	orgID := seedTestOrg(t, pool)
 	userID := seedTestUser(t, pool)
 	courseID := seedTestCourse(t, pool, orgID, userID)
-	couponID := seedTestCoupon(t, pool, orgID, nil) // unlimited redemptions
+	couponID := seedTestCoupon(t, pool, orgID, nil)
 
 	purchase1 := seedTestPurchase(t, pool, orgID, userID, courseID)
 	tx1, err := pool.Begin(ctx)
@@ -197,8 +188,6 @@ func TestConsumeTx_SameUserTwiceIsRejected(t *testing.T) {
 		t.Fatalf("commit tx1: %v", err)
 	}
 
-	// A second completed course purchase for the same course would hit
-	// idx_purchases_user_course_completed, so the retry uses another course.
 	courseID2 := seedTestCourse(t, pool, orgID, userID)
 	purchase2 := seedTestPurchase(t, pool, orgID, userID, courseID2)
 	tx2, err := pool.Begin(ctx)
@@ -215,9 +204,6 @@ func TestConsumeTx_SameUserTwiceIsRejected(t *testing.T) {
 	}
 }
 
-// TestValidate_CourseScope proves a coupon restricted to specific courses
-// (coupon_courses has rows) is rejected for any course not in that set, and
-// that an org-wide coupon (no coupon_courses rows) is valid for any of them.
 func TestValidate_CourseScope(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -254,10 +240,6 @@ func TestValidate_CourseScope(t *testing.T) {
 	}
 }
 
-// TestCreate_RejectsCrossOrgCourseID proves an org cannot scope its coupon to
-// another org's course_id — coupon_courses.course_id only has a bare FK to
-// courses(id), with no org column of its own, so this has to be enforced at
-// the repo boundary rather than left to the database to silently allow.
 func TestCreate_RejectsCrossOrgCourseID(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -284,8 +266,6 @@ func TestCreate_RejectsCrossOrgCourseID(t *testing.T) {
 		t.Fatalf("expected no coupon_courses row to have been written, got %d", courseCount)
 	}
 
-	// The whole Create call must roll back on the invalid course scope — no
-	// orphaned coupon row left behind either.
 	var couponCount int
 	if scanErr := pool.QueryRow(ctx, `SELECT COUNT(*) FROM coupons WHERE org_id = $1`, orgA).Scan(&couponCount); scanErr != nil {
 		t.Fatalf("count coupons: %v", scanErr)

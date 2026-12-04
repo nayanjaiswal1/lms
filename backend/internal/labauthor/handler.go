@@ -8,8 +8,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/labblock"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 const (
@@ -19,10 +19,8 @@ const (
 	maxYankReason   = 500
 )
 
-// Handler serves the lab-authoring API (docs/debug-labs.md Part 2 §B5).
 type Handler struct{ svc *Service }
 
-// NewHandler returns a Handler over svc.
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
 func decodeBody(w http.ResponseWriter, r *http.Request, dst any) bool {
@@ -35,8 +33,6 @@ func decodeBody(w http.ResponseWriter, r *http.Request, dst any) bool {
 	return true
 }
 
-// pathID reads a UUID path parameter; a malformed one is a plain 404 (it can
-// never match a row) rather than a database error.
 func pathID(w http.ResponseWriter, r *http.Request, name string) (string, bool) {
 	id := chi.URLParam(r, name)
 	if _, err := uuid.Parse(id); err != nil {
@@ -46,8 +42,6 @@ func pathID(w http.ResponseWriter, r *http.Request, name string) (string, bool) 
 	return id, true
 }
 
-// writeErr maps domain errors to the envelope. A rejected recipe carries its
-// issues in `data`; when every issue is a yanked block the code is block_yanked.
 func writeErr(w http.ResponseWriter, err error) {
 	var inv *InvalidRecipeError
 	if errors.As(err, &inv) {
@@ -64,13 +58,8 @@ func writeErr(w http.ResponseWriter, err error) {
 	httputil.WriteDomainError(w, err, errSpecs, "Something went wrong.")
 }
 
-// WriteError maps a lab-authoring domain error (including a rejected recipe)
-// to the API error envelope. Exported so the build pipeline's handlers report
-// authoring errors identically.
 func WriteError(w http.ResponseWriter, err error) { writeErr(w, err) }
 
-// invalidMessage is the envelope message of a rejected recipe or block: the
-// first error issue, so a form that shows only the message still says why.
 func invalidMessage(a *Analysis) string {
 	for _, i := range a.Issues {
 		if i.Severity == labblock.SeverityError {
@@ -92,9 +81,6 @@ func allCode(issues []labblock.Issue, code string) bool {
 	return true
 }
 
-// ─── blocks ─────────────────────────────────────────────────────────────────
-
-// HandleListBlocks: GET /api/instructor/lab-authoring/blocks?kind=&stack=&category=
 func (h *Handler) HandleListBlocks(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -112,7 +98,6 @@ func (h *Handler) HandleListBlocks(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, blocks)
 }
 
-// HandleGetBlock: GET /api/instructor/lab-authoring/blocks/{id}
 func (h *Handler) HandleGetBlock(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -130,8 +115,6 @@ func (h *Handler) HandleGetBlock(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, d)
 }
 
-// HandleCreateBlock: POST /api/instructor/lab-authoring/blocks — an org-owned
-// text block (ticket/hints/rubric/preset); body is the block manifest.
 func (h *Handler) HandleCreateBlock(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -149,8 +132,6 @@ func (h *Handler) HandleCreateBlock(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, map[string]string{"block_id": blockID, "version_id": versionID})
 }
 
-// HandleUpdateBlock: PUT /api/instructor/lab-authoring/blocks/{id} — appends a
-// new immutable version (blocks are never edited in place).
 func (h *Handler) HandleUpdateBlock(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -172,7 +153,6 @@ func (h *Handler) HandleUpdateBlock(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"block_id": id, "version_id": versionID})
 }
 
-// HandleDeleteBlock: DELETE /api/instructor/lab-authoring/blocks/{id}
 func (h *Handler) HandleDeleteBlock(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -189,9 +169,6 @@ func (h *Handler) HandleDeleteBlock(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// HandleYankVersion: POST /api/admin/lab-authoring/blocks/{versionID}/yank
-// (platform super_admin). Blocks new builds from the version; never touches
-// live labs, and lists the ones built from it.
 func (h *Handler) HandleYankVersion(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -219,9 +196,6 @@ func (h *Handler) HandleYankVersion(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"affected_labs": labs})
 }
 
-// HandleAffectedLabs: GET /api/admin/lab-authoring/blocks/{versionID}/affected-labs
-// (platform super_admin) — the published labs built from a version, so the
-// yank dialog can show its blast radius before it is confirmed.
 func (h *Handler) HandleAffectedLabs(w http.ResponseWriter, r *http.Request) {
 	if _, ok := auth.RequireClaims(w, r); !ok {
 		return
@@ -238,9 +212,6 @@ func (h *Handler) HandleAffectedLabs(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"affected_labs": labs})
 }
 
-// ─── recipes ────────────────────────────────────────────────────────────────
-
-// HandleListRecipes: GET /api/instructor/lab-authoring/recipes
 func (h *Handler) HandleListRecipes(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -255,7 +226,6 @@ func (h *Handler) HandleListRecipes(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, rs)
 }
 
-// HandleCreateRecipe: POST /api/instructor/lab-authoring/recipes
 func (h *Handler) HandleCreateRecipe(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -273,8 +243,6 @@ func (h *Handler) HandleCreateRecipe(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, rc)
 }
 
-// HandleGetRecipe: GET /api/instructor/lab-authoring/recipes/{id} — the recipe,
-// its pinned blocks, and "update available" info.
 func (h *Handler) HandleGetRecipe(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -292,7 +260,6 @@ func (h *Handler) HandleGetRecipe(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, view)
 }
 
-// HandleUpdateRecipe: PUT /api/instructor/lab-authoring/recipes/{id}
 func (h *Handler) HandleUpdateRecipe(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -314,7 +281,6 @@ func (h *Handler) HandleUpdateRecipe(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, rc)
 }
 
-// HandleDeleteRecipe: DELETE /api/instructor/lab-authoring/recipes/{id}
 func (h *Handler) HandleDeleteRecipe(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -331,9 +297,6 @@ func (h *Handler) HandleDeleteRecipe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// HandleRecipeAnalysis: GET /api/instructor/lab-authoring/recipes/{id}/analysis
-// — the validator's verdict on the saved recipe. Always 200; an invalid
-// composition is a normal result with issues, not an HTTP error.
 func (h *Handler) HandleRecipeAnalysis(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -351,8 +314,6 @@ func (h *Handler) HandleRecipeAnalysis(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, a)
 }
 
-// HandleRecipeCandidates: GET /api/instructor/lab-authoring/recipes/{id}/candidates?kind=fault
-// — the blocks of one kind the builder wizard can add, with compatibility.
 func (h *Handler) HandleRecipeCandidates(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -370,8 +331,6 @@ func (h *Handler) HandleRecipeCandidates(w http.ResponseWriter, r *http.Request)
 	httputil.WriteJSON(w, http.StatusOK, cs)
 }
 
-// HandleTicketDraft: POST /api/instructor/lab-authoring/recipes/{id}/ticket-draft
-// {"persona": "..."} — AI-drafted ticket, cached per (recipe hash, persona).
 func (h *Handler) HandleTicketDraft(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

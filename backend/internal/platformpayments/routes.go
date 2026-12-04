@@ -7,8 +7,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
@@ -30,7 +30,6 @@ var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	ErrNotReplayable: {Status: http.StatusConflict, Message: "That event was already applied, so there is nothing to replay."},
 }, "Something went wrong.")
 
-// Router mounts the owner-only payments endpoints.
 type Router struct {
 	pool *pgxpool.Pool
 	svc  *Service
@@ -38,9 +37,6 @@ type Router struct {
 
 func NewRouter(pool *pgxpool.Pool, svc *Service) *Router { return &Router{pool: pool, svc: svc} }
 
-// RegisterPlatformRoutes mounts the endpoints. Caller must already be inside an
-// authenticated group (RequireAuth + RequireCSRF). Super-admin only: refunds
-// move money and replays re-run webhook side effects.
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/platform/payments", func(r chi.Router) {
 		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))

@@ -20,10 +20,6 @@ interface Props {
 
 const STORAGE_KEY = "mf-sidebar-collapsed";
 
-// Collapsed is a persisted layout preference read from localStorage as an
-// external store (useSyncExternalStore) rather than state + a mount effect, so
-// SSR and the first client render match (no hydration mismatch), cross-tab
-// storage events stay in sync, and the render never carries impure logic.
 const collapseListeners = new Set<() => void>();
 
 function notifyCollapseListeners() {
@@ -81,7 +77,6 @@ export function Sidebar({ user }: Props) {
         {user && <SidebarUserMenu collapsed={collapsed} user={user} />}
       </aside>
 
-      {/* Edge-mounted toggle — straddles the sidebar/content border, à la Linear/Notion/VS Code */}
       <Button aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         className={cn(
           "absolute top-9 -right-3 z-raised flex-center h-6 w-6 rounded-full",

@@ -26,7 +26,6 @@ interface NotebookSidebarProps {
   saved: NotebookPrefs;
 }
 
-/** Every concept, grouped by subject or status, with a search box; the open concept is marked. */
 export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   const { group, change } = useNotebookPrefs(saved);

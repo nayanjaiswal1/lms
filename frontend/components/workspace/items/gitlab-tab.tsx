@@ -22,8 +22,6 @@ function PipelineBadge({ status }: { status: string | null }) {
 function SizeBadge({ additions, deletions }: { additions: number | null; deletions: number | null }) {
   if (additions === null && deletions === null) return null;
   const total = (additions ?? 0) + (deletions ?? 0);
-  // Mirrors backend MRSizeFlagLines (400) — a large MR gets flagged the same
-  // way the dashboard's Quality.LargeMRs count does.
   const large = total > 400;
   return (
     <span className={cn("text-xs", large ? "text-warning-foreground" : "text-muted-foreground")}>

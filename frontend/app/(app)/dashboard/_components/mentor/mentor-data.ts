@@ -11,23 +11,15 @@ import { getMyAvailability, listSessions } from "@/lib/server/sessions";
 import { getTicketQueue } from "@/lib/server/tickets";
 import { TICKET_KIND } from "@/lib/constants";
 
-// Every mentor-dashboard section reads through these request-scoped loaders, so the
-// briefing row and the sections below it share one fetch per resource. Args are
-// primitives because React cache() keys on argument identity.
-
 const ANALYTICS_GROUP_LIMIT = 6;
-// The briefing needs only the total; the list itself comes from GradingQueue.
 const GRADING_LIMIT = 1;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** What the viewer may see, resolved once from permission codes in MentorDashboard. */
 export interface MentorScope {
   userId: string;
   canTickets: boolean;
   canGrade: boolean;
-  /** assessments.view_results: group progress and analytics. */
   canResults: boolean;
-  /** May call /api/groups (view_results or mentoring.manage_batches). */
   canListGroups: boolean;
 }
 
@@ -50,7 +42,6 @@ export interface AtRiskStudent extends MemberProgress {
   reason: string;
 }
 
-/** /api/groups carries unresolved_count; mentors without a list permission fall back to /api/my/groups. */
 export const loadMentorGroups = cache(async (canList: boolean): Promise<MentorGroup[]> => {
   const groups = canList
     ? await getGroups().catch(() => [])
@@ -83,7 +74,6 @@ export const loadMentorSessions = cache(async (userId: string) => {
   const mine = (s: { mentor_id: string }) => s.mentor_id === userId;
   return {
     upcoming: upcoming.filter(mine),
-    // A scheduled session whose end has passed still needs completed / no-show.
     needsOutcome: past.filter((s) => mine(s) && s.status === "scheduled"),
     hasAvailability: availability ? availability.rules.some((r) => r.active) : true,
   };
@@ -108,7 +98,6 @@ function daysSince(iso: string): number {
   return Math.floor((Date.now() - new Date(iso).getTime()) / DAY_MS);
 }
 
-// Mirrors the backend buckets (assessment.MemberStatus): no activity at all, or a course completion ratio.
 function riskReason(m: MemberProgress): string {
   if (m.courses_enrolled === 0 && m.tests_passed === 0 && m.avg_hints === 0) return "Hasn't started anything yet";
   const completed = `${m.courses_completed} of ${m.courses_enrolled} courses done`;
@@ -117,7 +106,6 @@ function riskReason(m: MemberProgress): string {
   return idle >= 7 ? `${completed}, idle ${idle} days` : completed;
 }
 
-/** Students not on track across the mentor's groups, least engaged and longest idle first. */
 export function atRiskStudents(pulse: GroupPulse[]): AtRiskStudent[] {
   const seen = new Set<string>();
   const rows: AtRiskStudent[] = [];

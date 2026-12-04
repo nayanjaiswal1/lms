@@ -9,11 +9,10 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/srs"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Handler serves the recap page's data.
 type Handler struct {
 	svc *Service
 }
@@ -22,14 +21,10 @@ func New(pool *pgxpool.Pool) *Handler {
 	return &Handler{svc: NewService(pool)}
 }
 
-// RegisterRoutes mounts GET /api/me/weekly-recap, gated on the same code as
-// the Revision area the recap sends learners back to (content.srs).
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, srs.PermUse)).Get("/api/me/weekly-recap", h.Get)
 }
 
-// Get handles GET /api/me/weekly-recap?week=2026-W41 (default: the running
-// week) - the caller's own week only, scoped to their active org.
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

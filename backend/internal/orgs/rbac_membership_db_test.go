@@ -64,7 +64,6 @@ func memberRowID(t *testing.T, pool *pgxpool.Pool, orgID, userID string) string 
 	return id
 }
 
-// createJoinToken inserts an invite for email/role and returns its raw token.
 func createJoinToken(t *testing.T, pool *pgxpool.Pool, orgID, inviterID, email, role string) string {
 	t.Helper()
 	var id string
@@ -95,7 +94,6 @@ func TestMembershipRBAC_CreateJoinUpdateRemove(t *testing.T) {
 	}
 	assertRBACRoles(t, pool, org.ID, owner, "org_owner", "tenant_admin")
 
-	// Invite acceptance by a new member grants the invite's mapped role.
 	invites := NewInviteService(pool, nil)
 	learner := rbacSeedUser(t, pool, "rbac-learner")
 	if _, err := invites.Join(ctx, JoinOrgRequest{Token: createJoinToken(t, pool, org.ID, owner, "rbac-learner@"+testdomain.Domain, RoleLearner)}, learner); err != nil {
@@ -103,8 +101,6 @@ func TestMembershipRBAC_CreateJoinUpdateRemove(t *testing.T) {
 	}
 	assertRBACRoles(t, pool, org.ID, learner, "member")
 
-	// A removed admin re-activated through a learner invite takes the
-	// invite's label, so tenant_admin is swapped for member.
 	suspended := rbacSeedUser(t, pool, "rbac-suspended")
 	if _, err := pool.Exec(ctx,
 		`INSERT INTO org_members (org_id, user_id, role, status) VALUES ($1, $2, 'admin', 'removed')`, org.ID, suspended,
@@ -122,7 +118,6 @@ func TestMembershipRBAC_CreateJoinUpdateRemove(t *testing.T) {
 	}
 	assertRBACRoles(t, pool, org.ID, suspended, "member")
 
-	// Label change swaps the mapped role and keeps roles added via RBAC.
 	if _, err := pool.Exec(ctx,
 		`INSERT INTO user_roles (user_id, role_id, org_id) SELECT $1, id, $2 FROM roles WHERE name = 'viewer' AND is_system`,
 		learner, org.ID,
@@ -137,7 +132,6 @@ func TestMembershipRBAC_CreateJoinUpdateRemove(t *testing.T) {
 	}
 	assertRBACRoles(t, pool, org.ID, learner, "instructor", "viewer")
 
-	// owner -> admin keeps tenant_admin (needs a second owner for the last-owner guard).
 	second := rbacSeedUser(t, pool, "rbac-owner2")
 	if _, err := pool.Exec(ctx,
 		`INSERT INTO org_members (org_id, user_id, role, status) VALUES ($1, $2, 'owner', 'active')`, org.ID, second,
@@ -150,15 +144,12 @@ func TestMembershipRBAC_CreateJoinUpdateRemove(t *testing.T) {
 	}
 	assertRBACRoles(t, pool, org.ID, owner, "tenant_admin")
 
-	// Removal clears every role in the org.
 	if err := members.Remove(ctx, org.ID, second, RoleOwner, learnerRow); err != nil {
 		t.Fatalf("remove: %v", err)
 	}
 	assertRBACRoles(t, pool, org.ID, learner)
 }
 
-// An invite cannot reactivate a suspended member, be redeemed by another
-// account, or outlive its inviter's authority.
 func TestInviteJoin_Hardening(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

@@ -10,7 +10,6 @@ interface CourseExtrasProps {
   docsSlug: string | null;
 }
 
-/** Everything an enrolled learner uses around the lessons: certificate or final test and the course docs. */
 export function CourseExtras({ slug, certificateUuid, hasFinalTest, docsSlug }: CourseExtrasProps) {
   return (
     <section aria-label="Course extras" className="grid-responsive-2 mt-8">

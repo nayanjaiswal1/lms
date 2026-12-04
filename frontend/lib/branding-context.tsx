@@ -2,14 +2,6 @@
 
 import { createContext, useContext } from "react";
 
-// ─────────────────────────────────────────────
-// Provider — placed once in app/layout.tsx next to TerminologyProvider.
-// Root layout (server) resolves the current org's name/logo override and
-// passes it here as props; BrandMark (and anything else showing the
-// product's identity) reads it through useBranding instead of hardcoding
-// "MindForge".
-// ─────────────────────────────────────────────
-
 export interface Branding {
   name: string;
   logoUrl: string | null;
@@ -30,7 +22,6 @@ export function BrandingProvider({ name, logoUrl, children }: BrandingProviderPr
   return <BrandingContext.Provider value={value}>{children}</BrandingContext.Provider>;
 }
 
-/** Org-overridden product name/logo, falling back to the MindForge defaults. */
 export function useBranding(): Branding {
   return useContext(BrandingContext);
 }

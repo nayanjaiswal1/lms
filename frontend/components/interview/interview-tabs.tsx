@@ -14,11 +14,9 @@ const TABS = [
 const ITEM_WIDTH = "8rem";
 
 interface InterviewTabsProps {
-  /** Tabs the learner may open; with fewer than two there is nothing to switch. */
   allowed: ReadonlyArray<(typeof TABS)[number]["key"]>;
 }
 
-// One Interview hub over two routes: mock-interview plans and shared experiences.
 export function InterviewTabs({ allowed }: InterviewTabsProps) {
   const pathname = usePathname();
   const tabs = TABS.filter((t) => allowed.includes(t.key));

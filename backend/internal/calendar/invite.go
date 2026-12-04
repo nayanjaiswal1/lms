@@ -13,17 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// inviteTokenTTL mirrors orgs.InviteService's 7-day org-invite window
-// (backend/internal/orgs/invite.go) — no reason for a calendar event invite
-// to expire on a different schedule.
 const inviteTokenTTL = 7 * 24 * time.Hour
 
-// generateRawToken and hashToken duplicate orgs.generateRawToken /
-// hashInviteToken (backend/internal/orgs/invite.go) at the statement level:
-// 32 random bytes, hex-encoded, sha256'd. Six lines of stdlib glue isn't
-// worth exporting from another package and taking a cross-package dependency
-// for — every domain package in this codebase that hashes a token
-// (orgs, here) keeps its own copy rather than sharing a "tokens" package.
 func generateRawToken() (string, error) {
 	buf := make([]byte, 32)
 	if _, err := rand.Read(buf); err != nil {
@@ -37,10 +28,6 @@ func hashToken(payload string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// newFeedToken mints a fresh personal-feed token payload ("userID:orgID:rawHex")
-// and its hash. Embedding userID/orgID in the hashed payload (rather than
-// looking them up purely by hash) costs nothing and matches the
-// invite_id:rawHex shape orgs invites use.
 func newFeedToken(userID, orgID string) (rawToken, hash string, err error) {
 	raw, err := generateRawToken()
 	if err != nil {
@@ -50,13 +37,6 @@ func newFeedToken(userID, orgID string) (rawToken, hash string, err error) {
 	return payload, hashToken(payload), nil
 }
 
-// InviteExternal issues a bare-email invite to eventID. Only an existing
-// owner/editor attendee or a calendar.events.manage holder may invite others
-// (same gate as any other mutation on the event — an invite changes who can
-// see/edit it, so it IS a mutation). The one-time token (id:rawHex) is emailed
-// to the invited address and never returned to the inviter; only its hash is
-// stored. If the email cannot be sent the invite is removed and the error
-// returned, so no orphaned pending invite remains.
 func (s *Service) InviteExternal(ctx context.Context, orgID, eventID, callerID, email, role string) (EventInvite, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if email == "" {
@@ -66,9 +46,6 @@ func (s *Service) InviteExternal(ctx context.Context, orgID, eventID, callerID, 
 		return EventInvite{}, fmt.Errorf("%w: role must be editor or viewer", ErrInvalid)
 	}
 
-	// Confirms eventID actually belongs to orgID before anything else — the
-	// same order UpdateEvent/DeleteEvent use (org-scoped existence check
-	// before the mutate-permission check).
 	event, err := s.repo.GetByID(ctx, orgID, eventID)
 	if err != nil {
 		return EventInvite{}, fmt.Errorf("calendar.InviteExternal: %w", err)
@@ -82,9 +59,6 @@ func (s *Service) InviteExternal(ctx context.Context, orgID, eventID, callerID, 
 		return EventInvite{}, ErrForbidden
 	}
 
-	// Inserted with a placeholder hash first (mirrors orgs.InviteService.Create)
-	// so the invite's own generated ID can be folded into the real token
-	// payload before it's hashed.
 	created, err := s.repo.CreateInvite(ctx, EventInvite{
 		EventID:   eventID,
 		Email:     email,
@@ -117,14 +91,6 @@ func (s *Service) InviteExternal(ctx context.Context, orgID, eventID, callerID, 
 	return created, nil
 }
 
-// AcceptInvite validates rawToken ("inviteID:rawHex") and adds the calling
-// user as an attendee of the invite's event with the invite's role. The caller
-// must be signed in with a verified email equal to the invited address: the
-// token alone is not proof of identity, no account is created here, and no org
-// membership is granted. The attendee insert and token consumption happen in
-// one transaction, and the token can be consumed only once. An invitee from
-// outside the event's org then sees it through GetEvent/ListRange as an
-// external attendee.
 func (s *Service) AcceptInvite(ctx context.Context, userID, rawToken string) (Event, error) {
 	parts := strings.SplitN(rawToken, ":", 2)
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
@@ -137,7 +103,7 @@ func (s *Service) AcceptInvite(ctx context.Context, userID, rawToken string) (Ev
 	if err != nil {
 		return Event{}, fmt.Errorf("calendar.AcceptInvite: %w", err)
 	}
-	inv.ID = inviteID // bound by the hash match above
+	inv.ID = inviteID
 	if inv.AcceptedAt != nil {
 		return Event{}, fmt.Errorf("%w: invite already accepted", ErrInvalid)
 	}

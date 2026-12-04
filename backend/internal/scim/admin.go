@@ -11,21 +11,17 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Permission is held by org owners only (see migration 011).
 const Permission = "admin.manage_security"
 
-// AdminHandler lets an org owner manage the org's SCIM token from the app.
 type AdminHandler struct {
 	tokens *Tokens
 	url    string
 }
 
-// NewAdminHandler builds it. baseURL is the public SCIM root shown to the owner.
 func NewAdminHandler(tokens *Tokens, baseURL string) *AdminHandler {
 	return &AdminHandler{tokens: tokens, url: baseURL}
 }
 
-// RegisterRoutes mounts the owner routes under /api/org/scim.
 func (h *AdminHandler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.Route("/api/org/scim", func(r chi.Router) {
 		r.Use(authz.RequirePermission(authzSvc, Permission))
@@ -38,7 +34,7 @@ func (h *AdminHandler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 type tokenResponse struct {
 	BaseURL string     `json:"base_url"`
 	Token   *TokenInfo `json:"token"`
-	// Secret is the plaintext token, present only in the response that created it.
+
 	Secret string `json:"secret,omitempty"`
 }
 
@@ -56,7 +52,6 @@ func (h *AdminHandler) get(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, tokenResponse{BaseURL: h.url, Token: info})
 }
 
-// issue creates the org's token, rotating (revoking) any existing one.
 func (h *AdminHandler) issue(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

@@ -6,10 +6,7 @@ import (
 	"github.com/mindforge/backend/internal/middleware"
 )
 
-// RegisterRoutes mounts the courses API onto the given router.
-// Caller has already applied RequireAuth + RequireCSRF middleware.
 func (h *Handler) RegisterRoutes(r chi.Router) {
-	// ─── Course/section/module authoring ──────────────────────────────────────
 	create := authz.RequirePermission(h.authzSvc, PermissionCreate)
 	r.With(create).Post("/api/courses", h.CreateCourse)
 	r.With(create).Post("/api/courses/{courseID}/fork", h.ForkCourse)
@@ -39,7 +36,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 
 		r.Post("/api/upload", h.UploadAsset)
 		r.Post("/api/upload/course-asset", h.GetUploadURL)
-		// A draft outline for review — no rows are created.
+
 		r.With(middleware.Idempotency(h.repo.Pool())).Post("/api/course-outlines", h.GenerateOutline)
 
 		r.Post("/api/bundles", h.CreateBundle)
@@ -48,21 +45,14 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Put("/api/bundles/{bundleID}/courses", h.SetBundleCourses)
 	})
 
-	// ─── Authors + mentors: progress overview ─────────────────────────────────
 	r.With(authz.RequireAnyPermission(h.authzSvc, PermissionEdit, "mentoring.view_students")).
 		Get("/api/courses/{courseID}/progress", h.GetAllProgress)
 
-	// ─── Permission-gated: issue a refund ─────────────────────────────────────
-	// payments.manage_refunds, not an org role — admin-triggered only, never
-	// self-serve (see mentoring.Service.Refund).
 	r.Group(func(r chi.Router) {
 		r.Use(authz.RequirePermission(h.authzSvc, PermissionManageRefunds))
 		r.Post("/api/courses/{courseID}/purchases/{purchaseID}/refund", h.RefundPurchase)
 	})
 
-	// ─── Permission-gated: instructor & org analytics ─────────────────────────
-	// courses.view_analytics, rate-limited per user — the queries aggregate a
-	// whole course's enrollment.
 	r.Group(func(r chi.Router) {
 		r.Use(authz.RequirePermission(h.authzSvc, PermissionViewAnalytics))
 		r.Use(h.userRateLimit("analytics", h.cfg.AnalyticsRateLimitMax, h.cfg.AnalyticsRateLimitWindow))
@@ -73,7 +63,6 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Get("/api/analytics/enrollment-trend", h.OrgEnrollmentTrend)
 	})
 
-	// ─── All authenticated users: browse, enroll, learn ──────────────────────
 	r.Get("/api/courses", h.ListCourses)
 	r.Get("/api/courses/next-topic", h.GetNextTopic)
 	r.Get("/api/courses/by-slug/{slug}", h.GetCourseBySlug)
@@ -105,8 +94,6 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.Post("/api/courses/{courseID}/anon-progress/migrate", h.MigrateAnonProgress)
 }
 
-// RegisterPublicRoutes mounts routes that require no authentication. The
-// handler only returns published courses explicitly opted in via is_public.
 func (h *Handler) RegisterPublicRoutes(r chi.Router) {
 	r.Get("/api/public/courses", h.ListPublicCourses)
 	r.Get("/api/public/courses/{slug}/tree", h.GetPublicCourseTree)

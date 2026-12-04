@@ -69,7 +69,6 @@ export interface WikiPageVersionSummary {
   saved_at: string;
 }
 
-
 export interface WikiComment {
   id: string;
   page_id: string;
@@ -112,21 +111,14 @@ export async function getWikiSpace(spaceSlug: string): Promise<WikiSpaceWithTree
   return apiGet<WikiSpaceWithTree>(`/api/wiki/spaces/${spaceSlug}`);
 }
 
-
 export async function getWikiPage(pageId: string): Promise<WikiPageDetail> {
   return apiGet<WikiPageDetail>(`/api/wiki/pages/${pageId}`);
 }
-
-
 
 export async function getWikiTemplates(): Promise<WikiTemplate[]> {
   return apiGet<WikiTemplate[]>("/api/wiki/templates");
 }
 
-
-/** Resolves a `[...path]` URL segment chain (page slugs from the space root)
- * against an already-fetched tree to the target page ID — avoids a dedicated
- * "resolve by path" backend endpoint. Returns null if the path doesn't match. */
 export function resolvePageIdFromPath(tree: WikiPageTreeNode[], path: string[]): string | null {
   let nodes = tree;
   let matched: WikiPageTreeNode | null = null;

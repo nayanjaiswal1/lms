@@ -65,8 +65,6 @@ async function ContinueLearning({
   );
 }
 
-// Filter bar with the tag menu built from the catalog; renders without tags
-// until the catalog loads.
 async function CatalogFilters({
   basePath,
   filters,
@@ -108,8 +106,6 @@ async function CourseGrid({
   const enrolledMap = new Map(enrolled.map((e) => [e.course_id, e]));
   const ownedIds = new Set(ownCourses.map((c) => c.id));
 
-  // Own drafts don't appear in the published catalog `courses` already covers
-  // — append any owned course not already listed there.
   const merged = filterAndSortCourses(
     [
       ...courses,
@@ -201,7 +197,6 @@ export async function CatalogPage({
   searchParams: Promise<Record<string, string | undefined>>;
   basePath: string;
   title?: string;
-  /** Continue-learning row; off on the browse page, whose job is the catalog only. */
   discovery?: boolean;
 }) {
   const filters = parseCourseFilters(await searchParams);

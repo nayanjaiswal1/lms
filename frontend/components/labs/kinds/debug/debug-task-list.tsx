@@ -13,12 +13,10 @@ interface DebugTaskListProps {
   failures: Record<string, CheckFailure[]>
   hintsUsedByTask: Record<string, number>
   maxHints: number
-  /** Mission rail: no progress header, tighter rows. */
   dense?: boolean
   onHint: (taskId: string) => void
 }
 
-/** Compact checks list: one flat row per task, failures from the last Check inline. */
 export function DebugTaskList({
   tasks,
   completions,

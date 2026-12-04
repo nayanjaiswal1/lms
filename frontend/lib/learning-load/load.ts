@@ -3,9 +3,6 @@ import ROUTES from "@/lib/routes";
 import type { Enrollment } from "@/lib/server/courses";
 import type { UserPathSummary } from "@/lib/server/paths";
 
-// What counts as "in progress" for the too-many-at-once reminder. Shared by the enroll/follow
-// dialog (via getLearningLoadAction) and the dashboard note, so both count the same things.
-
 export type LoadItemKind = "course" | "path";
 
 export interface LoadItem {
@@ -14,14 +11,11 @@ export interface LoadItem {
   title: string;
   href: string;
   pct: number;
-  /** Owned paths archive (and reactivate later); subscribed paths untrack. Both keep progress. Courses can't pause. */
   pause: "archive" | "untrack" | null;
 }
 
 export interface LearningLoad {
-  /** Nearest to done first. */
   items: LoadItem[];
-  /** False once the learner chose "Don't show this again" (ui_prefs.focus_nudge = "off"). */
   remind: boolean;
 }
 
@@ -43,12 +37,10 @@ export function buildLoadItems(enrollments: Enrollment[], tracked: UserPathSumma
   return [...courses, ...paths].sort((a, b) => b.pct - a.pct);
 }
 
-/** Starting one more would go past the limit. */
 export function wouldOverload(load: LearningLoad): boolean {
   return load.remind && load.items.length >= FOCUS_IN_PROGRESS_LIMIT;
 }
 
-/** Already past the limit (dashboard note). */
 export function isOverloaded(load: LearningLoad): boolean {
   return load.remind && load.items.length > FOCUS_IN_PROGRESS_LIMIT;
 }
