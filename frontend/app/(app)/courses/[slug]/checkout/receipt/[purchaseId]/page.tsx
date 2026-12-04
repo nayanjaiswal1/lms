@@ -5,7 +5,7 @@ import { getCourses, getEnrollments, findCourseBySlug } from "@/lib/server/cours
 import { getReceipt } from "@/lib/server/mentoring";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
-import { formatMoney } from "@/lib/money";
+import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import { RefundPurchaseButton } from "./refund-purchase-button";
 import { PrintReceiptButton } from "./print-receipt-button";
 

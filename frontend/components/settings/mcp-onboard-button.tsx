@@ -3,7 +3,7 @@
 import { toast } from "sonner";
 import { ClaudeIcon, CodexIcon, CursorIcon, OpenAIIcon } from "@/components/shared/ai-tool-icons";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
 import { useBranding } from "@/lib/branding-context";
 import { buildSetupPrompt } from "@/lib/settings/mcp-setup-prompt";
 import { cn } from "@/lib/utils";

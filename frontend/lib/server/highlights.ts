@@ -1,5 +1,5 @@
 import { apiGet, apiGetPage } from "@/lib/server/api"
-import { fetchAllPages, type Page } from "@/lib/pagination"
+import { fetchAllPages, type Page } from "@nayanjaiswal1/kit/lib/pagination"
 
 export type HighlightSourceType = "wiki_page" | "lesson" | "problem"
 

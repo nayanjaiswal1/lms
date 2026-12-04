@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Reveal } from "@/components/landing/landing-motion";
 import { cn } from "@/lib/utils";

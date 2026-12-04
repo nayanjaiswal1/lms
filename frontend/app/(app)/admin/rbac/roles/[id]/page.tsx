@@ -2,15 +2,16 @@
 
 import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton"
-import { ChecklistGrid } from "@/components/shared/checklist-grid"
+import { ChecklistGrid } from "@nayanjaiswal1/kit/ui/checklist-grid"
 import { Breadcrumb } from "@/components/shared/breadcrumb"
 import { toast } from "sonner"
 import { useHasPermission } from "@/lib/auth/permissions"
 import { PERMISSIONS } from "@/lib/auth/permission-codes"
 import { apiFetch } from "@/lib/client/api"
+import { getModuleIcon } from "@/lib/permission-modules"
 import ROUTES from "@/lib/routes"
 import { RoleInfoForm } from "./role-info-form"
 
@@ -140,6 +141,7 @@ export default function RoleDetailPage() {
           disabled={isReadOnly}
           options={allPerms.map((p) => ({ id: p.id, label: p.name, sublabel: p.description || undefined, group: p.module }))}
           selected={assigned}
+          groupIcon={getModuleIcon}
           onChange={setAssignedIfEditable}
         />
       </div>

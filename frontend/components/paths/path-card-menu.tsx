@@ -14,14 +14,14 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import ROUTES from "@/lib/routes";
 import { EditPathDialog } from "@/components/paths/edit-path-dialog";
 import { deletePathAction, unsubscribePathAction } from "@/lib/paths/actions";

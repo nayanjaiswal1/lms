@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Database, History } from "lucide-react";
-import { SectionHeader } from "@/components/shared/section-header";
+import { SectionHeader } from "@nayanjaiswal1/kit/ui/section-header";
 import { getOrgDataExports, getOrgRetention } from "@/lib/orgs/server";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { getMyPermissions } from "@/lib/server/permissions";

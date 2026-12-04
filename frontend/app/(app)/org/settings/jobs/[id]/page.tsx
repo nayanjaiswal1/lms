@@ -10,7 +10,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { getCurrentOrgId } from "@/lib/server/claims";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 export const metadata: Metadata = { title: "Job Detail — Organisation Settings" };
 

@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, ExternalLink } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getAssessment, getReviewQueue } from "@/lib/assessments/server";
 import ROUTES from "@/lib/routes";
 import type { ReviewQueueItem } from "@/lib/assessments/types";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import { PageHeader } from "@/components/shared/page-header";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Flagged Attempts — Review Queue" };
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import type { ErasedAccount } from "@/lib/platform-users";
 import ROUTES from "@/lib/routes";
 import { apiGetPage } from "@/lib/server/api";

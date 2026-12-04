@@ -3,9 +3,9 @@
 import { parseAsString, useQueryState } from "nuqs";
 import { ExternalLink, GitCommitHorizontal } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@nayanjaiswal1/kit/ui/sheet";
 import type { TeamActivityView } from "@/lib/workspace/project-types";
 
 const MR_STATE_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {

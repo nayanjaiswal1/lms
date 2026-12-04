@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { EnrollmentTrendChart } from "@/components/courses/analytics/enrollment-trend-chart";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { LoadMoreButton } from "@/components/shared/load-more-button";
-import { Badge } from "@/components/ui/badge";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import {
   ANALYTICS_DEFAULT_DAYS,
@@ -18,7 +18,7 @@ import ROUTES from "@/lib/routes";
 import { getOrgCourseSummaries, getOrgEnrollmentTrend } from "@/lib/server/course-analytics";
 import { requireAccess } from "@/lib/server/features";
 import { getMyPermissions } from "@/lib/server/permissions";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Course analytics" };
 

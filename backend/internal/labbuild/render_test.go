@@ -10,9 +10,11 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/mindforge/backend/internal/labbundle"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 type memStore struct {
@@ -94,17 +96,17 @@ func TestVariantRowFrom_MatchesJobPath(t *testing.T) {
 	require.Equal(t, art.Row, *row)
 
 	require.Equal(t, []int{}, row.AppPorts)
-	require.Equal(t, storage.BundleKey(row.WorkspaceSHA), row.WorkspaceKey)
-	require.Equal(t, storage.BundleKey(row.GraderSHA), row.GraderKey)
+	require.Equal(t, labbundle.Key(row.WorkspaceSHA), row.WorkspaceKey)
+	require.Equal(t, labbundle.Key(row.GraderSHA), row.GraderKey)
 	var p map[string]any
 	require.NoError(t, json.Unmarshal(row.Payload, &p))
 	vfSHA := sha256Hex(a.Files["verify.tar.gz"])
 	require.Equal(t, vfSHA, p["verify_bundle_sha256"])
-	require.Equal(t, storage.BundleKey(vfSHA), p["verify_bundle_key"])
+	require.Equal(t, labbundle.Key(vfSHA), p["verify_bundle_key"])
 	require.Equal(t, map[string]any{"cheat-0-0": "--- a\n+++ b\n"}, p["cheat_diffs"])
 	require.Equal(t, []any{"trace"}, p["captures"])
 	require.Equal(t, "rounding", p["root_cause_md"])
-	for _, k := range []string{row.WorkspaceKey, row.GraderKey, storage.BundleKey(vfSHA)} {
+	for _, k := range []string{row.WorkspaceKey, row.GraderKey, labbundle.Key(vfSHA)} {
 		_, err := store.Download(context.Background(), k)
 		require.NoError(t, err, "bundle %s uploaded", k)
 	}
@@ -131,7 +133,7 @@ func TestFinalizeBrief_FillsTicketAndRow(t *testing.T) {
 	require.Equal(t, brief, art.Row.BriefMD)
 	require.Equal(t, sha256Hex(ws), art.Row.WorkspaceSHA)
 	require.NotEqual(t, before, art.Row.WorkspaceSHA)
-	require.Equal(t, storage.BundleKey(art.Row.WorkspaceSHA), art.Row.WorkspaceKey)
+	require.Equal(t, labbundle.Key(art.Row.WorkspaceSHA), art.Row.WorkspaceKey)
 	require.True(t, bytes.Equal(ws, art.Workspace))
 
 	_, _, err = finalizeBrief(art.Row.BriefMD+"{{captured.log}}", art.Workspace, box)

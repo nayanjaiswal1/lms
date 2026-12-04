@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiGet, apiGetPage, apiPost } from "@/lib/server/api";
-import { fetchAllPages, type Page } from "@/lib/pagination";
+import { fetchAllPages, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { PublicCandidate } from "@/lib/server/public";
 import type {
   AssignedAssessment,

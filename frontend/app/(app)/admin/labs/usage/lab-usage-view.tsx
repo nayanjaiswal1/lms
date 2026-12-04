@@ -1,10 +1,10 @@
 import Link from "next/link"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { UserLink } from "@/components/shared/user-link"
 import ROUTES from "@/lib/routes"
 import type { LabUsageResponse } from "@/lib/server/lab-usage"
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import { PageHeader } from "@/components/shared/page-header";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 function formatHoursMinutes(totalSeconds: number): string {
   const totalMinutes = Math.round(totalSeconds / 60)

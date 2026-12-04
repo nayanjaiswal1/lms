@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import {
   Dialog,
@@ -15,7 +15,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@nayanjaiswal1/kit/ui/dialog";
 import { FOCUS_IN_PROGRESS_LIMIT } from "@/lib/constants";
 import { setFocusRemindersAction } from "@/lib/learning-load/actions";
 import type { LoadItem, LoadItemKind } from "@/lib/learning-load/load";

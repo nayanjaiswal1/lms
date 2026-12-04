@@ -1,4 +1,4 @@
-import { ProgressRing } from "@/components/shared/progress-ring";
+import { ProgressRing } from "@nayanjaiswal1/kit/ui/progress-ring";
 
 interface ProgressMeterProps {
   done: number;

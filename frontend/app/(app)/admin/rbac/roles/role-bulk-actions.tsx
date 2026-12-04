@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { BulkActionsBar, type BulkAction } from "@/components/shared/bulk-actions-bar";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { BulkActionsBar, type BulkAction } from "@nayanjaiswal1/kit/ui/bulk-actions-bar";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { bulkDisableRolesAction, bulkEnableRolesAction } from "@/app/(app)/admin/rbac/roles/actions";
 
 interface Props {

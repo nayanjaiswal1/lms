@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { OFFSET_PAGE_SIZE, offsetPage } from "@/lib/pagination";
+import { OFFSET_PAGE_SIZE, offsetPage } from "@nayanjaiswal1/kit/lib/pagination";
 import { loadMoreAssessmentsAction } from "./actions";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ClipboardCheck, Clock, Loader2, Plus, Target, Trophy } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { getMyAssessments, getMyAnalytics, getAssessments, getOrgAnalytics } from "@/lib/assessments/server";
 import { getGroups } from "@/lib/server/groups";
@@ -14,7 +14,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { AssessmentList } from "@/app/(app)/assessments/assessment-list";
 import ROUTES from "@/lib/routes";
 import type { AssignedAssessment } from "@/lib/assessments/types";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export async function generateMetadata(): Promise<Metadata> {
   const canManage = await canManageAssessments();

@@ -110,7 +110,7 @@ Entry: WP1–WP5 done. Run a pilot batch of about 10 learners for two weeks with
 Full design, safety rules and risk handling are in Appendix B; do not deviate from them. Steps:
 1. Schema review (`opus`): `lab_environments` table, `lab_sessions.environment_id` nullable, `course_modules.lab_continues BOOLEAN NOT NULL DEFAULT false`. Additive migration with `.down.sql`.
 2. `labs.Service.StartSession`: attach path (live environment for same user, image digest and profile → unpause, overlay `setup_script`, create session) and restore path (snapshot into a warm container); advisory lock on the environment; one active session per environment; fall through to today's path when `continues` is false.
-3. Snapshot to object storage using `backend/internal/storage` (`minio.go`, `bundle.go`): workspace only, zstd, 200 MB cap, `lossy` flag and visible notice when over cap.
+3. Snapshot to object storage using kit `storage` and `backend/internal/labbundle`: workspace only, zstd, 200 MB cap, `lossy` flag and visible notice when over cap.
 4. Idle jobs in `backend/internal/jobs/handlers/labs.go`: replace "kill after paused 120 min" with "snapshot then kill" for environments; new job `lab.purge_snapshots` (daily, 30 days after last use); metering through the existing `meter_usage` events.
 5. Verify path: inject `DAY_START_EPOCH` from `lab_sessions.started_at` (server-side, never stored in the container); copy script in, run, remove in the same exec; fail verify if removal fails.
 6. Canonical Markdown: add `continues` to the lab frontmatter; generator writes `lab_continues`; WP4 lint enforces the day-directory rule.

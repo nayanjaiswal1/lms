@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { MentorConversation } from "@/lib/server/mentoring";
 import { truncateId, formatDateTime } from "@/lib/tickets/format";
 import { useInfinitePage } from "@/lib/use-infinite-page";

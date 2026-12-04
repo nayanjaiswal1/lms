@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import {
   Dialog,
@@ -12,7 +12,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@nayanjaiswal1/kit/ui/dialog";
 import { recordAttendanceAction } from "@/lib/workspace/phase3-actions";
 import type { Meeting, Member } from "@/lib/workspace/types";
 

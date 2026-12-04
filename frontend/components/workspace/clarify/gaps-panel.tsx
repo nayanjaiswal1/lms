@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { requirementGapsAction } from "@/lib/workspace/phase3-actions";
-import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key";
 
 interface GapsPanelProps {
   workspaceId: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { useSaveSpec, type RecipeRef } from "@/components/labs/builder/use-save-spec";
 import { CHAIN_MODE_OPTIONS, FAULT_POOL_OPTIONS } from "@/lib/labs/builder/options";
 import { refOf, withChain, withPool } from "@/lib/labs/builder/spec";

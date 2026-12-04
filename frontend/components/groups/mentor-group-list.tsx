@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import type { Group } from "@/lib/server/groups";
 import { GroupAvatar } from "@/components/groups/group-avatar";
 import ROUTES from "@/lib/routes";

@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import type { NavGroup } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 

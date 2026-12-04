@@ -6,7 +6,7 @@ import { SecurityPolicyForm } from "@/app/(app)/org/settings/authentication/secu
 import { OrgChangeRequests } from "@/components/change-requests/org-change-requests";
 import { ScimCard } from "@/app/(app)/org/settings/authentication/scim-card";
 import { AuthConfigForm } from "@/app/(app)/org/settings/authentication/auth-config-form";
-import { SectionHeader } from "@/components/shared/section-header";
+import { SectionHeader } from "@nayanjaiswal1/kit/ui/section-header";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";

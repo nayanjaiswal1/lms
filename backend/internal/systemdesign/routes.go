@@ -3,9 +3,10 @@ package systemdesign
 import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const PermUse = "content.system_design"
@@ -15,7 +16,7 @@ type Router struct {
 	Service *Service
 }
 
-func New(pool *pgxpool.Pool, coursesRepo *courses.Repo, provider ai.LLMProvider) *Router {
+func New(pool *pgxpool.Pool, coursesRepo *courses.Repo, provider llm.LLMProvider) *Router {
 	repo := NewRepo(pool)
 	service := NewService(repo, coursesRepo, provider)
 	return &Router{handler: newHandler(service), Service: service}

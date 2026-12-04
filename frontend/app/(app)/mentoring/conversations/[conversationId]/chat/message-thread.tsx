@@ -1,8 +1,8 @@
 "use client";
 
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { TicketThread } from "@/components/tickets/ticket-thread";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { DirectMessage } from "@/lib/server/mentoring";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import { loadOlderMessagesAction } from "../../actions";

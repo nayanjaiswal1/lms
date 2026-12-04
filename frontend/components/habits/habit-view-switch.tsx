@@ -3,7 +3,7 @@
 import { LayoutGrid, PieChart } from "lucide-react";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { VIEWS } from "@/components/habits/habit-board";
-import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
+import { Segmented, type SegmentedOption } from "@nayanjaiswal1/kit/ui/segmented";
 
 const OPTIONS: SegmentedOption<(typeof VIEWS)[number]>[] = [
   { value: "wheel", label: "Wheel view", icon: PieChart },

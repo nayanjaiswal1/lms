@@ -21,10 +21,10 @@ import (
 
 	"github.com/nayanjaiswal1/kit/authtoken"
 
-	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/certificates"
 	"github.com/mindforge/backend/internal/config"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/llm"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 const (
@@ -43,10 +43,10 @@ type Service struct {
 	storage   storage.StorageClient
 	cfg       *config.Config
 	certsRepo *certificates.Repo
-	ai        ai.LLMProvider
+	ai        llm.LLMProvider
 }
 
-func NewService(repo *Repo, store storage.StorageClient, cfg *config.Config, certsRepo *certificates.Repo, aiProvider ai.LLMProvider) *Service {
+func NewService(repo *Repo, store storage.StorageClient, cfg *config.Config, certsRepo *certificates.Repo, aiProvider llm.LLMProvider) *Service {
 	return &Service{repo: repo, storage: store, cfg: cfg, certsRepo: certsRepo, ai: aiProvider}
 }
 

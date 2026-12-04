@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { ProgressRing } from "@/components/shared/progress-ring";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { ProgressRing } from "@nayanjaiswal1/kit/ui/progress-ring";
 import ROUTES from "@/lib/routes";
 import { formatDuration } from "@/lib/paths/duration";
 import { percentOf } from "@/lib/paths/guest-progress";

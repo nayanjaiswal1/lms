@@ -4,7 +4,7 @@ import { LibraryBrowser } from "@/components/library/library-browser";
 import { getLibraryItems } from "@/lib/library/server";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Library" };
 

@@ -4,7 +4,7 @@ import type { AeIssue, AeMTone, AeStatusIcon } from "@/lib/server/gitlab-plannin
 import { cn } from "@/lib/utils";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 const STATUS_ICON: Record<AeStatusIcon, { icon: typeof Zap; tone: AeMTone }> = {
   critical: { icon: CircleAlert, tone: "error" },
   in_progress: { icon: LoaderCircle, tone: "secondary" },

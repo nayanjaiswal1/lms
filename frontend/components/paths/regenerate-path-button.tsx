@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key";
 import { regeneratePathAction } from "@/lib/paths/actions";
 
 export function RegeneratePathButton({ pathId, label }: { pathId: string; label: string }) {

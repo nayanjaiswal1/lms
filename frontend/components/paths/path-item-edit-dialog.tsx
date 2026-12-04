@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
 import { ItemField, ItemSelect, PlanFields } from "@/components/paths/path-item-fields";
 import { DIFFICULTY_OPTIONS, PATH_ITEM_LIMITS, PATH_ITEM_TYPE_OPTIONS, PATH_PLAN_COPY } from "@/lib/constants";
 import { updatePathItemAction } from "@/lib/paths/actions";

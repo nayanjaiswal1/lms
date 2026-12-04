@@ -1,9 +1,9 @@
 "use client";
 
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import { Badge } from "@/components/ui/badge";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import type { Page } from "@/lib/pagination";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { eventState, type PlatformPaymentEvent } from "@/lib/platform-payments";
 import { formatDateTime } from "@/lib/tickets/format";
 import { useInfinitePage } from "@/lib/use-infinite-page";

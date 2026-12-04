@@ -1,7 +1,7 @@
 import { Sparkles, AlertCircle, ListChecks } from "lucide-react";
 import type { RevisionPlan } from "@/lib/server/revision-plan";
 import { GenerateRevisionPlanButton } from "@/components/revision-plan/generate-revision-plan-button";
-import { IconMessage } from "@/components/shared/icon-message";
+import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message";
 
 interface RevisionPlanCardProps {
   courseId: string;

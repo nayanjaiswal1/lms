@@ -2,7 +2,7 @@
 
 import { AlignLeft, Bookmark, Braces, Maximize2, Minimize2, RotateCcw } from "lucide-react";
 import { PracticeIconButton } from "@/components/courses/practice-icon-button";
-import { useFullscreen } from "@/hooks/use-fullscreen";
+import { useFullscreen } from "@nayanjaiswal1/kit/hooks/use-fullscreen";
 
 interface PracticeEditorToolsProps {
   bookmarked: boolean;

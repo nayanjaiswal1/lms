@@ -1,11 +1,11 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { ApplyInterestPanel } from "@/components/workspace/apply-interest-panel";
 import { loadMoreDiscoverWorkspacesAction } from "@/lib/workspace/discover-actions";
 import type { DiscoverWorkspace } from "@/lib/workspace/discover-types";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 
 interface DiscoverListProps {

@@ -8,7 +8,7 @@ import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
-} from "@/components/ui/resizable"
+} from "@nayanjaiswal1/kit/ui/resizable"
 import { cn } from "@/lib/utils"
 
 interface DebugShellProps {

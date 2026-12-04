@@ -2,8 +2,8 @@
 
 import { useTransition } from "react";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TagInput } from "@/components/ui/tag-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
+import { TagInput } from "@nayanjaiswal1/kit/ui/tag-input";
 import { patchBoardTaskAction, type BoardTask } from "@/lib/server/tasks";
 
 const CATEGORIES = ["buy", "health", "learn", "research", "stuck", "other"] as const;

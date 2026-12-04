@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import type { Page } from "@/lib/pagination";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { Ticket } from "@/lib/server/tickets";
 import { loadMoreSupportQueueAction } from "@/lib/tickets/actions";
 import { TICKET_STATUS_VARIANT, TICKET_PRIORITY_VARIANT, categoryLabel, formatDate } from "@/lib/tickets/format";

@@ -1,8 +1,8 @@
 "use client"
 
 import { Button } from "@nayanjaiswal1/kit/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Slider } from "@/components/ui/slider"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select"
+import { Slider } from "@nayanjaiswal1/kit/ui/slider"
 import { SettingsSection } from "@/components/profile/settings-section"
 import { PrefRow } from "@/components/preferences/pref-row"
 import { DEFAULT_LANDING_PAGE_OPTIONS, LANGUAGE_OPTIONS } from "@/lib/constants"

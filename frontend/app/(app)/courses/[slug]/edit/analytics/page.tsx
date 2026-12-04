@@ -28,7 +28,7 @@ import { FunnelChart } from "@/components/courses/analytics/funnel-chart";
 import { HardestQuestionsTable } from "@/components/courses/analytics/hardest-questions-table";
 import { LessonDropoffTable } from "@/components/courses/analytics/lesson-dropoff-table";
 import { StatTile } from "@/components/courses/analytics/stat-tile";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 interface Props {
   params: Promise<{ slug: string }>;

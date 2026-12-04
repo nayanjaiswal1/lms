@@ -4,7 +4,7 @@ import { ClipboardList } from "lucide-react";
 import { getOfflineTest } from "@/lib/server/groups";
 import { EditableScoreCell } from "@/app/(app)/groups/[groupId]/tests/[testId]/editable-score-cell";
 import { TestDetailBreadcrumb } from "@/app/(app)/groups/[groupId]/tests/[testId]/test-detail-breadcrumb";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 interface Props {
   params: Promise<{ groupId: string; testId: string }>;

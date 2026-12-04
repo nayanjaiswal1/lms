@@ -8,8 +8,8 @@ import { Loader2 } from "lucide-react";
 import { resetPasswordAction, type ResetPasswordState } from "@/app/reset-password/actions";
 import { AuthFormError } from "@/components/auth/auth-form-error";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/lib/validation/auth";
 
 const INITIAL_STATE: ResetPasswordState = {};

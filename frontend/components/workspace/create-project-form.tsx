@@ -7,11 +7,11 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { FormTextareaField } from "@/components/ui/form-textarea-field";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { TagInput } from "@/components/ui/tag-input";
+import { TagInput } from "@nayanjaiswal1/kit/ui/tag-input";
 import { createWorkspaceAction } from "@/lib/workspace/actions";
 import ROUTES from "@/lib/routes";
 

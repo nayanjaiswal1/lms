@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { ChevronDown, Layers, Lock } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ModuleTypeIcon } from "@/components/courses/module-type-icon";
 import { CourseCover } from "@/components/courses/course-cover";
 import { CourseIncludes } from "@/components/courses/course-details";
@@ -9,7 +9,7 @@ import { CourseHeader } from "@/components/courses/course-header";
 import { FAQPanel } from "@/components/shared/faq-panel";
 import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
 import { groupSections } from "@/lib/courses/section-groups";
-import { formatMoney } from "@/lib/money";
+import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
 import type { CourseFAQ } from "@/lib/server/messaging";
 import ROUTES from "@/lib/routes";

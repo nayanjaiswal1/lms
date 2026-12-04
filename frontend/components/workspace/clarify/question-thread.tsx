@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
-import { Badge } from "@/components/ui/badge";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { AnswerForm } from "@/components/workspace/clarify/answer-form";
 import { QuestionComposer } from "@/components/workspace/clarify/question-composer";

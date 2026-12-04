@@ -5,18 +5,19 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/courses"
 	ent "github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/practice"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/llm"
+	"github.com/nayanjaiswal1/kit/storage"
 	"github.com/redis/go-redis/v9"
 )
 
-func New(pool *pgxpool.Pool, rdb *redis.Client, jwtSecret, jwtIssuer, pistonURL string, pistonTimeout time.Duration, snippetDailyLimit, freePoolMax int, coursesSvc *courses.Service, container ContainerRuntime, repoPreparer RepoPreparer, notifSvc *notifications.Service, entitlementsSvc *ent.Service, aiProvider ai.LLMProvider, bundleStore storage.PrivateStore, gradeTimeout time.Duration) *Handler {
+func New(pool *pgxpool.Pool, rdb *redis.Client, jwtSecret, jwtIssuer, pistonURL string, pistonTimeout time.Duration, snippetDailyLimit, freePoolMax int, coursesSvc *courses.Service, container ContainerRuntime, repoPreparer RepoPreparer, notifSvc *notifications.Service, entitlementsSvc *ent.Service, aiProvider llm.LLMProvider, bundleStore storage.PrivateStore, gradeTimeout time.Duration) *Handler {
 	repo := NewRepo(pool)
 	piston := newLabPiston(pistonURL, pistonTimeout)
 	service := NewService(repo, container, rdb, pool, piston, coursesSvc, repoPreparer, notifSvc, entitlementsSvc, jwtSecret, aiProvider, bundleStore)

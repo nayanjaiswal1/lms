@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/ai"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const interestRankDelimiter = "@@@APPLICANT_DATA@@@"
@@ -66,7 +67,7 @@ func (s *Service) RankInterest(ctx context.Context, pc *ProjectCtx, interestID s
 		b.WriteString(s.applicantProfileSignal(ctx, *interest.UserID))
 	}
 
-	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(ctx, llm.CompletionRequest{
 		Feature:      "workspace.RankInterest",
 		SystemPrompt: ai.WorkspaceInterestRankSystemPrompt,
 		UserPrompt:   b.String(),

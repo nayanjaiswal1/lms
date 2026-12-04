@@ -1,5 +1,5 @@
 import { TriangleAlert } from "lucide-react"
-import { IconMessage } from "@/components/shared/icon-message"
+import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message"
 import type { MissionPhase } from "@/hooks/use-mission-clock"
 
 interface MissionBannerProps {

@@ -6,7 +6,7 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/session"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 type Router struct {

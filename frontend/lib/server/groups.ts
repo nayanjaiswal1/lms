@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { apiGet, apiGetPage } from "@/lib/server/api";
-import { type Page } from "@/lib/pagination";
+import { type Page } from "@nayanjaiswal1/kit/lib/pagination";
 
 export type GroupAccess = "manager" | "mentor" | "member" | "none";
 

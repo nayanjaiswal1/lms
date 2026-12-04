@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { apiAction, apiActionEntriesPage, type ActionResult } from "@/lib/server/api";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import ROUTES from "@/lib/routes";
 import type { McpActionLogEntry } from "@/components/settings/mcp-action-log";
 

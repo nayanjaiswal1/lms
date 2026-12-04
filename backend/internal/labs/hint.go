@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mindforge/backend/internal/ai"
+	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -224,8 +224,8 @@ func (s *Service) generateHint(ctx context.Context, task *TaskSnapshot, level, a
 	if extra.Context != "" {
 		userPrompt += "\n" + extra.Context
 	}
-	complete := func() (ai.CompletionResponse, error) {
-		return s.aiProvider.Complete(ctx, ai.CompletionRequest{
+	complete := func() (llm.CompletionResponse, error) {
+		return s.aiProvider.Complete(ctx, llm.CompletionRequest{
 			Feature:      "labs.generateHint",
 			SystemPrompt: hintSystemPrompt,
 			UserPrompt:   userPrompt,

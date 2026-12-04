@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { funnelPercent } from "@/lib/orgs/reports";

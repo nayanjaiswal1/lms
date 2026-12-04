@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ReprovisionTeamButton } from "@/components/workspace/project/reprovision-team-button";
 import { PROVISION_FAILED, PROVISION_STATUS_LABEL, PROVISION_VARIANT } from "@/lib/constants";
 import type { ProjectSummary } from "@/lib/workspace/types";

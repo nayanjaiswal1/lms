@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import type { Page } from "@/lib/pagination";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import { toast } from "sonner";
 import { Undo2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   AlertDialog,
@@ -17,8 +17,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
 import { loadMoreMcpActionsAction, revertMcpActionAction } from "@/app/(app)/settings/integrations/activity/actions";
 
 export interface McpActionLogEntry {

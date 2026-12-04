@@ -1,9 +1,9 @@
 "use client"
 
 import { CheckCircle2, Lightbulb, Loader2 } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
-import { ScrollArea } from "@/components/ui/scroll-area"
+import { ScrollArea } from "@nayanjaiswal1/kit/ui/scroll-area"
 import { cn } from "@/lib/utils"
 import type { LabTask, TaskCompletion } from "@/lib/labs"
 

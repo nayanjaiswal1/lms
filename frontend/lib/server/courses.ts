@@ -2,7 +2,7 @@ import "server-only";
 
 import { apiAction, apiGet, apiGetPublic, apiPost } from "@/lib/server/api";
 import type { BundleRef } from "@/lib/server/bundles";
-import { fetchAllPages } from "@/lib/pagination";
+import { fetchAllPages } from "@nayanjaiswal1/kit/lib/pagination";
 
 export interface InstructorPreview {
   avatar_url: string | null;

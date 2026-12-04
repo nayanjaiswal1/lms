@@ -6,7 +6,7 @@ import { Loader2, Building2, ChevronRight } from "lucide-react";
 
 import { selectOrgAction, type SelectOrgState } from "@/app/org-select/actions";
 import { AuthFormError } from "@/components/auth/auth-form-error";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { isOrgBlocked, orgStatusLabel } from "@/lib/platform-orgs";
 import { cn } from "@/lib/utils";
 

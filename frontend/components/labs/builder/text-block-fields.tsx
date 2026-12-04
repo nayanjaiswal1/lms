@@ -1,9 +1,9 @@
 "use client";
 
 import type { Control } from "react-hook-form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { FormSelectField } from "@/components/ui/form-select-field";
-import { FormTextareaField } from "@/components/ui/form-textarea-field";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
+import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { HINT_LEVELS, TICKET_SEVERITY_OPTIONS } from "@/lib/labs/builder/options";
 import type { TextBlockValues } from "@/lib/labs/builder/text-blocks";
 import type { TextBlockKind } from "@/lib/labs/builder/types";

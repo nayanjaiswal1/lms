@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ACCESS } from "@/lib/auth/permission-codes";
 import { FEATURES } from "@/lib/features";
 import ROUTES from "@/lib/routes";
-import { Segmented } from "@/components/shared/segmented";
+import { Segmented } from "@nayanjaiswal1/kit/ui/segmented";
 import { fetchMyProfile } from "@/lib/profile/server";
 import { requireAccess } from "@/lib/server/features";
 import { getKnowledgeClusters, getKnowledgePoints, POINTS_PAGE_SIZE, type KnowledgeCluster } from "@/lib/server/knowledge";

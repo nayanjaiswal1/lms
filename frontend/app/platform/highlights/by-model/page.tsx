@@ -1,6 +1,6 @@
 import { getHighlightAnalytics } from "@/lib/server/highlights";
 import { HighlightsTabs } from "@/components/platform/highlights-tabs";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata = { title: "Highlights by Model — Platform Console" };
 

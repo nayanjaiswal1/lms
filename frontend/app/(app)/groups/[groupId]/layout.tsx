@@ -1,6 +1,6 @@
 import { nullIfMissing } from "@/lib/server/api";
 import { notFound, redirect } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { GroupAvatar } from "@/components/groups/group-avatar";
 import { GroupBreadcrumb, type GroupTrailItem } from "@/app/(app)/groups/[groupId]/group-breadcrumb";
 import { GroupNameProvider } from "@/app/(app)/groups/[groupId]/group-name-context";

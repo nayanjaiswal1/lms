@@ -9,11 +9,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
-	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 type fakeLLM struct {
@@ -23,11 +23,11 @@ type fakeLLM struct {
 }
 
 func (f *fakeLLM) Available() bool { return true }
-func (f *fakeLLM) Complete(context.Context, ai.CompletionRequest) (ai.CompletionResponse, error) {
+func (f *fakeLLM) Complete(context.Context, llm.CompletionRequest) (llm.CompletionResponse, error) {
 	f.calls++
-	return ai.CompletionResponse{Content: f.content, Model: "fake"}, f.err
+	return llm.CompletionResponse{Content: f.content, Model: "fake"}, f.err
 }
-func (f *fakeLLM) CountTokens(context.Context, ai.CompletionRequest) (int, error) { return 0, nil }
+func (f *fakeLLM) CountTokens(context.Context, llm.CompletionRequest) (int, error) { return 0, nil }
 
 const roadmapJSON = `{"phases":[{"name":"P1","milestones":[{"name":"M1","modules":[{"name":"Mod","items":[{"title":"Learn Go","item_type":"custom"}]}]}]}]}`
 

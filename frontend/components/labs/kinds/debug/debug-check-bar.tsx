@@ -3,7 +3,7 @@
 import type { ComponentProps } from "react"
 import { Loader2, ShieldCheck, TimerReset } from "lucide-react"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
-import { useCountdown } from "@/hooks/use-countdown"
+import { useCountdown } from "@nayanjaiswal1/kit/hooks/use-countdown"
 
 interface DebugCheckBarProps {
   variant?: ComponentProps<typeof Button>["variant"]

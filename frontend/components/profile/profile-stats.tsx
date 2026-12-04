@@ -8,7 +8,7 @@ import {
   Flame,
   Map,
 } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { SettingsSection } from "@/components/profile/settings-section"
 import { cn } from "@/lib/utils"
 import type { Stats } from "@/lib/profile/types"

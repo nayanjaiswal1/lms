@@ -5,8 +5,8 @@ import { toast } from "sonner";
 import { Clock, Pencil, Trash2 } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { LogTimeDialog } from "@/components/workspace/items/log-time-dialog";
 import { deleteTimeLogAction } from "@/lib/workspace/phase4-actions";
 import type { Page, TimeLog } from "@/lib/workspace/types";

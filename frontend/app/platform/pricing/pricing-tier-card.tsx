@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import type { PlanLimit } from "@/lib/server/entitlements";
 import type { PricingTier } from "@/lib/server/pricing";
 import { EditPlanLimitsDialog } from "./edit-plan-limits-dialog";

@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { formatTimeLabel } from "@/app/(app)/calendar/calendar-math";
 import { CALENDAR_LAYER_OPTIONS, CALENDAR_PRIORITY_OPTIONS } from "@/lib/calendar/types";
 import type { CalendarEvent, CalendarLayer } from "@/lib/calendar/types";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 export function primaryLayerFor(event: CalendarEvent, currentUserId: string): CalendarLayer {

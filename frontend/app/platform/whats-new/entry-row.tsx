@@ -13,8 +13,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { WhatsNewEntry } from "@/lib/whats-new";
 import { deleteWhatsNewEntryAction } from "./actions";

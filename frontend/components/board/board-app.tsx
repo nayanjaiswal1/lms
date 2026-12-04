@@ -3,7 +3,7 @@
 import { useState, useTransition, type KeyboardEvent } from "react";
 
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@nayanjaiswal1/kit/ui/tabs";
 import { captureBoardTaskAction, type BoardTask, type TaskTemplate } from "@/lib/server/tasks";
 import type { DiaryEntryPreview } from "@/lib/server/entries";
 import type { Project } from "@/lib/server/projects";

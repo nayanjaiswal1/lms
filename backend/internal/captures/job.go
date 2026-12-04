@@ -16,7 +16,8 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/privacy"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/llm"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 type JobPayload struct {
@@ -28,11 +29,11 @@ type Processor struct {
 	repo    *Repo
 	journal *entries.Repo
 	storage storage.StorageClient
-	ai      ai.LLMProvider
+	ai      llm.LLMProvider
 	cfg     *config.Config
 }
 
-func NewProcessor(pool *pgxpool.Pool, storageClient storage.StorageClient, aiProvider ai.LLMProvider, cfg *config.Config) *Processor {
+func NewProcessor(pool *pgxpool.Pool, storageClient storage.StorageClient, aiProvider llm.LLMProvider, cfg *config.Config) *Processor {
 	return &Processor{
 		repo:    NewRepo(pool),
 		journal: entries.NewRepo(pool),
@@ -97,7 +98,7 @@ func (pr *Processor) Process(ctx context.Context, captureID, userID string) erro
 	llmCtx, cancel := context.WithTimeout(ctx, pr.cfg.LLMTimeout)
 	defer cancel()
 
-	resp, err := pr.ai.Complete(llmCtx, ai.CompletionRequest{
+	resp, err := pr.ai.Complete(llmCtx, llm.CompletionRequest{
 		Feature:      "captures.Process",
 		SystemPrompt: ai.CaptureStructureSystemPrompt,
 		UserPrompt:   buildCaptureUserPrompt(extractedText, categories),
@@ -149,7 +150,7 @@ func (pr *Processor) Process(ctx context.Context, captureID, userID string) erro
 	return nil
 }
 
-func (pr *Processor) extract(ctx context.Context, cp Capture) (string, *ai.ImageInput, error) {
+func (pr *Processor) extract(ctx context.Context, cp Capture) (string, *llm.ImageInput, error) {
 	switch cp.Type {
 	case TypeImage:
 		if cp.StorageKey == nil {
@@ -163,7 +164,7 @@ func (pr *Processor) extract(ctx context.Context, cp Capture) (string, *ai.Image
 		if !strings.HasPrefix(mediaType, "image/") {
 			return "", nil, fmt.Errorf("captures: stored object is not an image (%s)", mediaType)
 		}
-		return "", &ai.ImageInput{Base64: base64.StdEncoding.EncodeToString(data), MediaType: mediaType}, nil
+		return "", &llm.ImageInput{Base64: base64.StdEncoding.EncodeToString(data), MediaType: mediaType}, nil
 
 	case TypePDF:
 		if cp.StorageKey == nil {

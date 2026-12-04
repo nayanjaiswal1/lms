@@ -3,7 +3,7 @@ import { LayoutGrid } from "lucide-react";
 
 import { DiscoverList } from "@/components/workspace/discover-list";
 import { listDiscoverWorkspaces } from "@/lib/workspace/discover-server";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Discover projects",

@@ -9,7 +9,7 @@ import { getPublicPricingTiers } from "@/lib/server/pricing";
 import ROUTES from "@/lib/routes";
 import type { AdminOrgSummary } from "@/lib/orgs/types";
 import type { FeatureGroupList } from "@/lib/feature-groups";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 interface PageProps {
   params: Promise<{ id: string }>;

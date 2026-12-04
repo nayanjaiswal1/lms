@@ -11,6 +11,7 @@ import (
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const jobWorkspaceAIWeeklySummaryProject = "workspace.ai_weekly_summary_project"
@@ -34,7 +35,7 @@ func (s *Service) suggestItems(ctx context.Context, pc *ProjectCtx, kind, cacheK
 		return nil, &RateLimitError{RetryAfter: retryAfter}
 	}
 
-	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(ctx, llm.CompletionRequest{
 		Feature:      "workspace.suggestItems",
 		SystemPrompt: systemPrompt, UserPrompt: userPrompt, MaxTokens: 900, Temperature: 0.3, JSONMode: true,
 	})
@@ -191,7 +192,7 @@ func (s *Service) SuggestAssignees(ctx context.Context, pc *ProjectCtx, itemID s
 		fmt.Fprintf(&b, "- Name: %s, Skills: %s, Current WIP: %d\n", delimited(first), delimited(strings.Join(c.Skills, ", ")), c.WIP)
 	}
 
-	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(ctx, llm.CompletionRequest{
 		Feature:      "workspace.SuggestAssignees",
 		SystemPrompt: ai.WorkspaceAssigneeSuggestSystemPrompt, UserPrompt: b.String(), MaxTokens: 500, Temperature: 0.2, JSONMode: true,
 	})
@@ -266,7 +267,7 @@ func (s *Service) ExplainLate(ctx context.Context, pc *ProjectCtx, featureID str
 		fmt.Fprintf(&b, "- %s: %s%s\n", e.Kind, delimited(valueOrEmpty(e.ToValue)), optionalReason(reason))
 	}
 
-	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(ctx, llm.CompletionRequest{
 		Feature:      "workspace.ExplainLate",
 		SystemPrompt: ai.WorkspaceExplainLateSystemPrompt, UserPrompt: b.String(), MaxTokens: 400, Temperature: 0.3, JSONMode: true,
 	})
@@ -340,7 +341,7 @@ func (s *Service) ChangeImpact(ctx context.Context, pc *ProjectCtx, featureID st
 		fmt.Fprintf(&b, "- [%s/%s] %s (%s)\n", l.Kind, l.Direction, delimited(l.Other.Title), l.Other.Type)
 	}
 
-	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(ctx, llm.CompletionRequest{
 		Feature:      "workspace.ChangeImpact",
 		SystemPrompt: ai.WorkspaceChangeImpactSystemPrompt, UserPrompt: b.String(), MaxTokens: 500, Temperature: 0.3, JSONMode: true,
 	})
@@ -439,7 +440,7 @@ func (s *Service) computeWeeklySummary(ctx context.Context, projectID, orgID str
 	writeAttention("Overdue", overdue)
 	writeAttention("Spec reviews waiting", staleReviews)
 
-	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(ctx, llm.CompletionRequest{
 		Feature:      "workspace.computeWeeklySummary",
 		SystemPrompt: ai.WorkspaceWeeklySummarySystemPrompt, UserPrompt: b.String(), MaxTokens: 700, Temperature: 0.3, JSONMode: true,
 	})

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ListTree } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@nayanjaiswal1/kit/ui/sheet";
 import { CourseSidebar } from "@/components/courses/course-sidebar";
 import type { CourseTree, ModuleProgress } from "@/lib/server/courses";
 

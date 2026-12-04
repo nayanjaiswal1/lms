@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Command,
@@ -12,9 +12,9 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@/components/ui/command";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+} from "@nayanjaiswal1/kit/ui/command";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
+import { Tabs, TabsList, TabsTrigger } from "@nayanjaiswal1/kit/ui/tabs";
 import { createLinkAction, deleteLinkAction, type BoardTask, type LinkTargetType } from "@/lib/server/tasks";
 import type { DiaryEntryPreview } from "@/lib/server/entries";
 import type { Project } from "@/lib/server/projects";

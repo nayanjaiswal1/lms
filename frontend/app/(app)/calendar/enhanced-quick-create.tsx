@@ -8,7 +8,7 @@ import { TimeBlockPresets } from "@/app/(app)/calendar/time-block-presets";
 import { SegmentedControl } from "@/app/(app)/calendar/segmented-control";
 import { toTimeInputValue, withTimeOfDay } from "@/app/(app)/calendar/calendar-math";
 import { Clock, AlertCircle, CheckCircle2, Zap } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { CALENDAR_PRIORITY_OPTIONS } from "@/lib/calendar/types";
 import type { CalendarEventPriority } from "@/lib/calendar/types";
 

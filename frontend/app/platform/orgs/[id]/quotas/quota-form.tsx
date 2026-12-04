@@ -10,7 +10,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/select";
 import { updateQuotaAction } from "@/app/platform/orgs/[id]/quotas/actions";
 import type { OrgJobStats } from "@/lib/jobs/types";
 import type { ActionResult } from "@/lib/server/api";

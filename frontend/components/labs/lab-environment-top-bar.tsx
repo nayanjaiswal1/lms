@@ -2,7 +2,7 @@
 
 import { LogOut, Trophy, Columns2, Rows2 } from "lucide-react"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { LabResetButton } from "@/components/labs/lab-reset-button"
 import { LabTimer } from "@/components/labs/lab-timer"
 

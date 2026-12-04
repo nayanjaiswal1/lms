@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { isCurrentUserPlatformOwner } from "@/lib/server/auth";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { getAccessRequestNotify, getPendingAccessRequests, getSignupMode } from "@/lib/server/signup";
 import { AccessSettingsPanel } from "./access-settings";
 import { RequestList } from "./request-list";

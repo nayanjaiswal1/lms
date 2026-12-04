@@ -11,11 +11,11 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@nayanjaiswal1/kit/ui/dialog";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { cn } from "@/lib/utils";
 import {

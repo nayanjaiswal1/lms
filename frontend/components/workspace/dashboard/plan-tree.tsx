@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import ROUTES from "@/lib/routes";
 import type { PlanTreeNode as PlanTreeNodeType } from "@/lib/workspace/types";
 

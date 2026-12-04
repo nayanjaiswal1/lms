@@ -10,7 +10,7 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { AccessGate } from "@/components/shared/access-gate";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";

@@ -9,7 +9,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/select";
 import { ORG_MEMBER_STATUS_OPTIONS } from "@/lib/constants";
 import type { RoleOption } from "@/app/(app)/users/user-table";
 

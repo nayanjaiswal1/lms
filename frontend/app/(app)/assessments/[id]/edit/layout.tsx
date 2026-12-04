@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { AssessmentBreadcrumb } from "@/app/(app)/assessments/[id]/edit/assessment-breadcrumb";
 import { AssessmentTabsNav } from "@/app/(app)/assessments/[id]/edit/assessment-tabs-nav";
 import { PublishAction } from "@/app/(app)/assessments/[id]/edit/publish-action";
@@ -10,7 +10,7 @@ import { AssignAction } from "@/app/(app)/assessments/[id]/edit/assign-action";
 import { StatusAction } from "@/app/(app)/assessments/[id]/edit/status-action";
 import { HeaderStats } from "@/app/(app)/assessments/[id]/edit/header-stats";
 import { getAssessment } from "@/lib/assessments/server";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Edit Assessment",

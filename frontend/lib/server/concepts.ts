@@ -2,7 +2,7 @@ import "server-only";
 
 import { notFound } from "next/navigation";
 import { apiAction, apiGet } from "@/lib/server/api";
-import { fetchAllPages, type Page } from "@/lib/pagination";
+import { fetchAllPages, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { fetchMyProfile } from "@/lib/profile/server";
 import { NOTEBOOK_DEFAULTS, NOTEBOOK_GROUPS, NOTEBOOK_VIEWS, type NotebookPrefs } from "@/lib/learning/notebook";
 import type { PointStatus } from "@/lib/server/knowledge";

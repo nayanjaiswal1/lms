@@ -10,7 +10,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { patchBoardTaskAction, type BoardTask } from "@/lib/server/tasks";
 import { cn } from "@/lib/utils";
 

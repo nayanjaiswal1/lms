@@ -25,46 +25,14 @@ yank is terminal; yanked releases cannot be newly referenced
 
 ### `const migrationLockID`
 
-migrationLockID is the Postgres advisory-lock key serialising RunMigrations ("MFMIGRAT" in hex).
-
-### `func MigrationsHash`
-
-= 5568222966414721364, repeated in migrate_lock_db_test.go
-
-MigrationsHash returns a hex digest of every embedded migration's path and
-contents, so callers can key caches (e.g. test templates) on the schema.
-
-fs.WalkDir visits files in lexical order, so the digest is stable.
+The advisory-lock key serialising migrations ("MFMIGRAT" in hex, 5568222966414721364, repeated in
+migrate_lock_db_test.go). Keep it: a release with a different key would not wait for one still migrating.
 
 ### `func RunMigrations`
 
-RunMigrations creates the schema_migrations tracking table if it does not
-exist, then applies every *.sql file in db/migrations/ that has not yet been
-recorded, in alphabetical order. Down migrations (*down.sql) are skipped.
-
-One runner at a time: the pre-upgrade migrate Job and replicas booting together would otherwise race
-on the same pending file. The session lock lives on this connection and is released with it.
-
-### `func divergedMigrations`
-
-divergedMigrations returns applied versions this release does not ship but that sort at or
-below its newest migration: the database was built from a different chain (for example the
-pre-baseline 002_backfill_roadmap_ids against today's 002_leetcode_...), so "already applied"
-no longer means what the file names say. Versions above the newest known one are fine: they come
-from a newer release and an older binary may still run against them after a rollback.
-
-### `func checkChainMatches`
-
-checkChainMatches fails startup when the database was built from a different migration chain.
-
-### `func applyMigration`
-
-applyMigration runs one migration and its schema_migrations row in one transaction.
-
-A backfill or index build may legitimately outlast the app's statement timeout.
-
-DDL waiting for a table lock queues every later query on that table behind
-it. Give up and fail the deploy instead of stalling the live app.
+kit `db.Migrate` over `db/migrations` with the `schema_migrations` table. Ordering, the advisory lock, timeouts
+and the migration-chain check are described in kit `docs/platform.md`. The pre-upgrade migrate Job and replicas
+booting together all go through it.
 
 ## migrate_groups_db_test.go
 

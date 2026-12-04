@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getProjects, requireProjectsAccess } from "@/lib/workspace/project-server";
 import { ProjectsOverview } from "@/components/workspace/project/projects-overview";
 import { GroupsAreaSwitch } from "@/components/groups/groups-area-switch";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {

@@ -5,7 +5,7 @@ import { fetchPlatformStats } from "@/lib/jobs/admin-server";
 import { QuotaForm } from "@/app/platform/orgs/[id]/quotas/quota-form";
 import ROUTES from "@/lib/routes";
 import type { OrgJobStats } from "@/lib/jobs/types";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 interface PageProps {
   params: Promise<{ id: string }>;

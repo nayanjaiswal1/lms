@@ -5,7 +5,7 @@ import { AgendaDayGroup } from "@/app/(app)/calendar/agenda-day-group";
 import { EventBlock, layerMetaFor, primaryLayerFor } from "@/app/(app)/calendar/event-block";
 import { EnhancedQuickCreate } from "@/app/(app)/calendar/enhanced-quick-create";
 import { useNow } from "@/app/(app)/calendar/use-now";
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Popover, PopoverAnchor, PopoverContent } from "@nayanjaiswal1/kit/ui/popover";
 import type { CalendarEvent, CalendarEventPriority } from "@/lib/calendar/types";
 import { cn } from "@/lib/utils";
 

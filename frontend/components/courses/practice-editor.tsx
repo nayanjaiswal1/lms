@@ -1,6 +1,6 @@
 import { Code2 } from "lucide-react";
-import { CodeEditor, type CodeEditorInstance } from "@/components/shared/code-editor";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CodeEditor, type CodeEditorInstance } from "@nayanjaiswal1/kit/ui/code-editor";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { PracticePanel } from "@/components/courses/practice-panel";
 import { PRACTICE_LANGUAGE_LABEL } from "@/lib/courses/practice-types";
 import type { PracticeSettings } from "@/lib/courses/practice-settings";

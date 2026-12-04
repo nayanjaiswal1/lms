@@ -11,7 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+} from "@nayanjaiswal1/kit/ui/alert-dialog"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { useFinishLab } from "@/hooks/use-finish-lab"
 

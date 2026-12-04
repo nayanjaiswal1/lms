@@ -3,7 +3,7 @@ import { Target } from "lucide-react";
 
 import { LearningMain } from "./_components/learning-main";
 import { RouteTabs } from "@/components/layout/route-tabs";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { FEATURES } from "@/lib/features";
 import ROUTES from "@/lib/routes";

@@ -1,4 +1,4 @@
-import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Badge, type BadgeProps } from "@nayanjaiswal1/kit/ui/badge";
 import type { SessionStatus } from "@/lib/server/sessions";
 
 const STATUS_VARIANT: Record<SessionStatus, BadgeProps["variant"]> = {

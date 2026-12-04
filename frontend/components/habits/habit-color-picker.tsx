@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@nayanjaiswal1/kit/ui/popover";
 import { HABIT_COLOR_OPTIONS, type HabitColorValue } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 

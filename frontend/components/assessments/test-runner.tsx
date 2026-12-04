@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ProctorBanner } from "@/components/assessments/proctor-banner";
 import { formatCountdown } from "@/components/assessments/format-countdown";
 import { ProctorPreflight } from "@/components/assessments/proctor-preflight";

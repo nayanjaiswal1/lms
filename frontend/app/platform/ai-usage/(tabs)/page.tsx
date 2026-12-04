@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { AI_USAGE_DEFAULT_DAYS, AI_USAGE_RANGE_OPTIONS, formatCount, formatUsd, type AiUsageReport } from "@/lib/platform-ai-usage";
 import { apiGet } from "@/lib/server/api";
 import { requirePlatformStaff } from "@/lib/server/auth";

@@ -6,7 +6,7 @@ import { Sparkles } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { getWeeklySummaryAction } from "@/lib/workspace/phase5-actions";
-import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key";
 import type { WeeklySummary } from "@/lib/workspace/types";
 
 function Section({ title, items }: { title: string; items: string[] }) {

@@ -10,9 +10,10 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/metrics"
+	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -242,7 +243,7 @@ func (p *WorkerPool) logJobDone(job Job, finalStatus Status, durationMS int) {
 		"org_id", job.OrgID,
 		"duration_ms", durationMS,
 	)
-	metrics.RecordJobRun(job.Handler, string(finalStatus), time.Duration(durationMS)*time.Millisecond)
+	metrics.App.RecordJobRun(job.Handler, string(finalStatus), time.Duration(durationMS)*time.Millisecond)
 }
 
 func runHandler(ctx context.Context, handler Handler, job Job) (err error) {
@@ -253,7 +254,7 @@ func runHandler(ctx context.Context, handler Handler, job Job) (err error) {
 		}
 	}()
 	if job.OrgID != nil {
-		ctx = ai.WithOrg(ctx, *job.OrgID)
+		ctx = llm.WithOrg(ctx, *job.OrgID)
 	}
 	return handler.Handle(ctx, job)
 }

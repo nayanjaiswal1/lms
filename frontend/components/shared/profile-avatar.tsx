@@ -5,7 +5,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Camera } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAvatarUpload } from "@/lib/use-avatar-upload";
-import { AvatarCropDialog } from "@/components/shared/avatar-crop-dialog";
+import { AvatarCropDialog } from "@nayanjaiswal1/kit/ui/avatar-crop-dialog";
 
 interface Props {
   avatarUrl: string | null;

@@ -6,7 +6,7 @@ import { TEXT_BLOCK_KINDS } from "@/lib/labs/builder/options";
 import { requireBlockManager, requireLabAuthor } from "@/lib/labs/builder/server";
 import { isTextKind } from "@/lib/labs/builder/text-blocks";
 import ROUTES from "@/lib/routes";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "New block" };
 

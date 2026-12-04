@@ -8,7 +8,7 @@ import { JournalTopicsView } from "@/components/journal/journal-topics-view";
 import { JournalToolbar } from "@/components/journal/journal-toolbar";
 import { JournalViewTabs } from "@/components/journal/journal-view-tabs";
 import { LoadMoreButton } from "@/components/shared/load-more-button";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { requireAnyPermission } from "@/lib/server/permissions";
 

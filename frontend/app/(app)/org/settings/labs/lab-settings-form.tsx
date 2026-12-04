@@ -5,8 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormSelectField } from "@/components/ui/form-select-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
 import { DEBUG_UI_MODE, DEBUG_UI_OPTIONS } from "@/lib/constants";
 import { saveLabSettingsAction, type LabSettings } from "@/app/(app)/org/settings/labs/actions";
 

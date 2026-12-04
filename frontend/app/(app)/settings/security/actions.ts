@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { apiAction, type ActionResult } from "@/lib/server/api";
-import type { WebAuthnCreationOptions } from "@/lib/webauthn";
+import type { WebAuthnCreationOptions } from "@nayanjaiswal1/kit/lib/webauthn";
 import ROUTES from "@/lib/routes";
 import { changePasswordSchema } from "@/lib/validation/auth";
 

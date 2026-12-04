@@ -4,17 +4,17 @@ import { Fragment, useState } from "react";
 import Link from "next/link";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { Lock, UserCog, Eye, GraduationCap, Handshake, Crown, type LucideIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
-import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import { getModuleIcon } from "@/components/shared/checklist-grid";
-import { useRowSelection } from "@/hooks/use-row-selection";
+import { Collapsible, CollapsibleContent } from "@nayanjaiswal1/kit/ui/collapsible";
+import { getModuleIcon } from "@/lib/permission-modules";
+import { useRowSelection } from "@nayanjaiswal1/kit/hooks/use-row-selection";
 import { apiFetch } from "@/lib/client/api";
 import { RoleActionsMenu } from "./role-actions-menu";
 import { RoleBulkActions } from "./role-bulk-actions";
 import { ROLE_TYPE_FILTERS, ROLE_STATUS_FILTERS } from "./role-filters";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 const SYSTEM_ROLE_ICONS: Record<string, LucideIcon> = {
   viewer: Eye,

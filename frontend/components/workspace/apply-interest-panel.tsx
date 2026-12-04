@@ -7,10 +7,10 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { FormTextareaField } from "@/components/ui/form-textarea-field";
-import { TagInput } from "@/components/ui/tag-input";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
+import { TagInput } from "@nayanjaiswal1/kit/ui/tag-input";
 import { WithdrawInterestButton } from "@/components/workspace/withdraw-interest-button";
 import { registerWorkspaceInterestAction } from "@/lib/workspace/discover-actions";
 

@@ -8,12 +8,13 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/rewards"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 type EvalPayload struct {
@@ -22,14 +23,14 @@ type EvalPayload struct {
 
 type EvalHandler struct {
 	repo       *assessment.Repo
-	ai         ai.LLMProvider
+	ai         llm.LLMProvider
 	cfg        *config.Config
 	pool       *pgxpool.Pool
 	rewardsSvc *rewards.Service
 	coursesSvc *courses.Service
 }
 
-func NewEvalHandler(repo *assessment.Repo, aiProvider ai.LLMProvider, cfg *config.Config, pool *pgxpool.Pool, rewardsSvc *rewards.Service, coursesSvc *courses.Service) *EvalHandler {
+func NewEvalHandler(repo *assessment.Repo, aiProvider llm.LLMProvider, cfg *config.Config, pool *pgxpool.Pool, rewardsSvc *rewards.Service, coursesSvc *courses.Service) *EvalHandler {
 	return &EvalHandler{
 		repo:       repo,
 		ai:         aiProvider,

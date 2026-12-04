@@ -108,13 +108,6 @@ Extra detail under the row, e.g. the before/after state.
 
 One timeline row of an audit log; shared by the org and platform audit pages.
 
-## avatar-crop-dialog.tsx
-
-### `const src = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])`
-
-Object URLs for a locally-picked file are cheap and released on unload;
-no cleanup effect needed since `file` only ever changes via a fresh pick.
-
 ## back-guard.tsx
 
 ### `export function BackGuard() {`
@@ -186,84 +179,6 @@ doesn't show where the page sits (e.g. groups/[groupId]/tests/[testId]).
 The build this page was served from, e.g. v0.2.0-dev.57+75cebb14. Baked in at image build time
 (NEXT_PUBLIC_APP_VERSION); absent in local dev, where there is no build to name.
 
-## bulk-actions-bar.tsx
-
-### `export function BulkActionsBar({ count, actions, onClear }: BulkActionsBarProps) {`
-
-Generalizes the selection summary bar already duplicated (with drifted
-markup) in invite-table.tsx and add-people-panel.tsx.
-
-## checklist-grid.tsx
-
-### `const MODULE_ICONS: Record<string, LucideIcon> = {`
-
-Permission module → icon. Falls back to Layers for any module not in this
-fixed catalogue (see docs/rbac.md § Permission Catalogue). Exported so
-role-table.tsx can show the same per-module icon on its permission badges.
-
-### `export function ChecklistGrid({ options, selected, onChange, disabled }: ChecklistGridP...`
-
-Flat list when no option carries a `group`. Grouped, module-sectioned
-layout with a per-group "select all" when they do (e.g. permission grid
-in admin/rbac/roles/[id]/page.tsx). This is the full-page editing grid —
-the compact dropdown case (manage-roles-dialog.tsx) uses
-MultiSelectDropdown (components/shared/multi-select-dropdown.tsx), a
-cmdk-backed combobox, instead of this component.
-
-## code-editor.tsx
-
-### `const { default: monacoReact, loader } = await import("@monaco-editor/react")`
-
-Configure the loader instance re-exported by @monaco-editor/react —
-importing @monaco-editor/loader separately can resolve to a second
-module instance under pnpm, leaving the react package's own loader on
-its default CDN paths (which then 404/503s offline).
-
-### `const defineMocha: BeforeMount = (monaco) => {`
-
-Catppuccin Mocha on the --code-bg surface (#1E1E2E).
-
-### `forceDark?: boolean`
-
-Always use the dark Catppuccin theme (lesson code blocks sit on a dark surface in both themes).
-
-### `class EditorErrorBoundary extends React.Component<`
-
-Catches dynamic import failures and render errors from MonacoEditor.
-Falls back to a plain <Textarea> so the user can still write code.
-
-### `const { resolvedTheme } = useTheme()`
-
-Monaco is client-only (ssr: false), so resolvedTheme is always settled
-by the time the editor paints — no light/dark flash.
-
-### `const [nearViewport, setNearViewport] = useState(false)`
-
-Monaco is ~1 MB: fetch it only once the editor is about to scroll into view, not on page load.
-
-### `scrollbar: { alwaysConsumeMouseWheel: false },`
-
-Monaco captures the wheel event even once its own content is
-fully scrolled, so the page never receives it — this lets
-scroll hand off to the page at the editor's scroll boundary.
-
-### `lineNumbersMinChars: 3,`
-
-Monaco's defaults leave a wide empty gutter: room for 5-digit numbers and an icon column nothing here uses.
-
-### `fixedOverflowWidgets: true,`
-
-Suggest/hover widgets render inside the editor's own DOM by
-default, so any ancestor with overflow-hidden (e.g. the
-rounded-lg panel this sits in) clips them to invisible. This
-makes Monaco attach them to <body> with fixed positioning instead.
-
-## confirm-dialog.tsx
-
-### `export function ConfirmDialog({`
-
-Shared confirmation gate for critical/destructive actions across the app.
-
 ## duration-chip.tsx
 
 ### `export function DurationChip({ days, className }: { days: number | null | undefined; cl...`
@@ -284,42 +199,6 @@ reset() alone re-renders with the cached failed payload; refresh refetches the s
 
 Leaving a failed page: forget it so "last visited" doesn't land back on it.
 
-## expandable-text.tsx
-
-### `export function ExpandableText({ text, className }: { text: string; className?: string ...`
-
-A paragraph cut to 3 lines with Show more / Show less. The button appears only when the text really is cut.
-
-### `ref={(el) => {`
-
-measured while cut: the clamp hides the overflow, so scrollHeight is larger only when text is hidden
-
-## filter-chip-class.ts
-
-### `export function filterChipClass(active: boolean) {`
-
-One look for every filter chip (dropdown or toggle): idle, hover, open, focus and active are all defined here.
-Kept out of filter-chip.tsx (a client module) so server components can call it too.
-
-## filter-chip.tsx
-
-### `filtered: boolean;`
-
-True when a non-default option is selected; highlights the chip.
-
-### `showValue?: boolean;`
-
-Spell out the chosen value in the chip; defaults to `filtered`.
-
-### `onSelect?: (label: string) => void;`
-
-Called with the label of the option the user picked, e.g. to remember the choice.
-
-### `export function FilterChip({ label, options, filtered, showValue = filtered, onSelect }...`
-
-Dropdown-style chip: shows "Label: Value" and opens a menu of link options,
-so filter state stays in the URL (server-rendered results, shareable links).
-
 ## focus-check-dialog.tsx
 
 ### `paused: string[];`
@@ -336,39 +215,6 @@ pause per item; the learner can always go ahead. Progress is kept by both pause 
 ### `export function GoBackButton() {`
 
 Back to the previous page of this app; from an external entry it goes home (see `useBackInApp`).
-
-## icon-message.tsx
-
-### `variant?: "card" | "strip" | "plain";`
-
-"card"/"strip" bring their own border+background; "plain" is bare (icon+text alignment only) for embedding inside an already-styled container (e.g. `ai-surface`, `card-base`) via `className`.
-
-### `iconClassName?: string;`
-
-One-off icon color/size override (e.g. a tone-less accent) — merged over the tone's default.
-
-### `action?: React.ReactNode;`
-
-Optional trailing action (e.g. a dismiss button) — rendered shrink-0 at the end of the row.
-
-### `export function IconMessage({`
-
-Icon pinned to the first line via items-start + mt-0.5 — items-center
-re-centers the icon against the whole block once the message wraps.
-Root is a div (not p) so multi-line/block children (e.g. a title +
-description pair) don't produce invalid nested-block HTML.
-
-## infinite-sentinel.tsx
-
-### `label?: string;`
-
-Button text; defaults to "Load more".
-
-### `export function InfiniteSentinel({ hasMore, loading, onVisible, label = "Load more" }: ...`
-
-Placed under a list fed by useInfinitePage(): loads the next page when it
- scrolls into view, and doubles as a "Load more" button (keyboard, no
- IntersectionObserver). Renders nothing once the last page is in.
 
 ## last-opened-item.tsx
 
@@ -427,12 +273,6 @@ MCQQuestion renders single- or multi-select questions. Prompts containing
 fenced code blocks or inline backticks are rendered via PromptRenderer so
 code-snippet MCQs display styled code instead of raw backtick text.
 
-## meta-chip.tsx
-
-### `export function MetaChip({ icon: Icon, className, children }: MetaChipProps) {`
-
-A quiet outlined chip under a page title (duration, level, tags): readable size, even padding.
-
 ## mfa-enrollment.tsx
 
 ### `onComplete: (redirectTo?: string) => void;`
@@ -449,48 +289,6 @@ authentication (challenge cookie vs. session).
 ### `useEffect(() => {`
 
 Rendered in the browser so the secret never leaves this page.
-
-## mfa-recovery-codes.tsx
-
-### `export function MfaRecoveryCodes({ codes, continueLabel, onContinue }: MfaRecoveryCodes...`
-
-One-time display of freshly issued recovery codes. They are stored hashed,
-so this is the only moment they can be copied.
-
-## multi-select-dropdown.tsx
-
-### `export function MultiSelectDropdown({`
-
-cmdk-backed combobox (the shadcn-ecosystem standard for a searchable
-multi-select) instead of a hand-rolled filter/list: `Command` supplies
-keyboard nav and filtering. The search input itself is the Popover's
-anchor (always visible, styled as a normal field) rather than a button
-that reveals a second search box on click — Command's context still
-covers both, so search/filtering stays wired even though the input and
-the results list sit in different parts of the DOM (list is portaled).
-Selected items render as removable chips in their own row below.
-`selected` is the caller's actual saved state (assigned roles, granted
-permissions) — toggling calls back immediately, no separate submit step.
-
-### `if (anchorRef.current?.contains(e.target as Node)) e.preventDefault();`
-
-The trigger *is* the search input (no separate button), so the
-click that focuses it and opens this content is itself seen as
-an "outside" pointerdown once the content mounts — without this
-guard the popover opens and immediately closes on that same click.
-
-### `<RemoveScroll allowPinchZoom>`
-
-Radix Dialog locks page scroll via react-remove-scroll, whose shard
-list only covers the dialog's own content ref — this list is
-portaled to document.body as a sibling, so it's invisible to that
-shard check and every wheel/touch event on it gets preventDefault'd
-as "outside" traffic (see docs/frontend-gotchas.md). Wrapping in our
-own RemoveScroll instance pushes it onto react-remove-scroll's lock
-stack, making *this* list the active lock while open so it scrolls
-normally — without opting into Popover's `modal` mode, which would
-focus-trap and aria-hide everything outside PopoverContent,
-including our search input (it lives in the anchor, not the content).
 
 ## nav-hub-grid.tsx
 
@@ -551,50 +349,6 @@ kind-herding-cookie.md §0.6's deliberate polling-over-SSE/WebSocket call.
 Best-effort: the click's real job is to follow link_url below — a
 failed mark-read isn't worth blocking navigation or a toast for.
 
-## page-header-skeleton.tsx
-
-### `descriptionWidth?: string | null;`
-
-Pass null when the real page has no description.
-
-### `children?: ReactNode;`
-
-Right-hand action placeholders.
-
-### `export function PageHeaderSkeleton({ titleWidth = "w-48", descriptionWidth = "w-72", ch...`
-
-Loading twin of PageHeader: same .page-header row and gap-1 title block, so heights match.
-
-## page-header.tsx
-
-### `description?: React.ReactNode;`
-
-A string renders as the standard muted subtitle; pass an element for custom markup.
-
-### `icon?: React.ReactNode;`
-
-Leading icon shown beside the title.
-
-### `badge?: React.ReactNode;`
-
-Badge/status chip shown beside the title.
-
-### `meta?: React.ReactNode;`
-
-Extra rows under the description (stats, tags, progress).
-
-### `alignStart?: boolean;`
-
-Top-align the right-hand actions with the title block instead of centering.
-
-### `children?: React.ReactNode;`
-
-Right-hand actions (buttons, menus, counts).
-
-### `export function PageHeader({ title, description, icon, badge, meta, alignStart, childre...`
-
-The single page-title row — keeps heading size and spacing identical on every page.
-
 ## permission-name-list.tsx
 
 ### `export function PermissionNameList({ codes, catalog }: Props) {`
@@ -642,72 +396,11 @@ it never grants access itself, only a webhook-confirmed purchase-status
 poll does (see the checkout return page), the same way a Stripe redirect
 doesn't grant access on its own either.
 
-## refresh-poller.tsx
-
-### `active: boolean;`
-
-Poll only while true (e.g. while a job is still in flight).
-
-### `export function RefreshPoller({ active, intervalMs = 5_000 }: RefreshPollerProps) {`
-
-Re-renders the server component tree on an interval while `active`, so a
-server-fetched page picks up background progress (evaluations, captures,
-lab builds). A timer side-effect, not data fetching, so useEffect is the
-correct tool (no server-component alternative for browser-side intervals).
-Renders nothing visible.
-
-### `if (document.visibilityState === "visible") router.refresh();`
-
-Each tick re-renders the whole RSC tree; skip it while the tab is hidden.
-
 ## report-content-button.tsx
 
 ### `asMenuItem?: boolean;`
 
 Renders as a DropdownMenuItem instead of a standalone Button — for use inside LessonMoreMenu.
-
-## segmented.tsx
-
-### `href?: string;`
-
-Link item (navigation); omit for a button item.
-
-### `onChange?: (value: T) => void;`
-
-Called on every item click (links too, e.g. to queue a save); picking the active item included.
-
-### `showLabels?: boolean;`
-
-Show the label next to the icon; default is icon-only (label becomes the aria-label/title).
-
-### `itemWidth?: string;`
-
-Equal item width (CSS length) so the sliding pill lines up; default is the 2rem icon cell, or LABEL_WIDTH with labels.
-
-### `export function Segmented<T extends string>({ options, value, ariaLabel, onChange, show...`
-
-The one view/kind/mode switcher: `.segmented` with a pill that slides to the active item.
-
-### `onClick: onChange && (() => onChange(o.value)),`
-
-undefined (not a closure) when unset, so server components can render this without passing a handler to a client prop
-
-## star-rating.tsx
-
-### `export function StarRating({ value, size = "md" }: StarRatingProps) {`
-
-Decorative five-star row — callers always print the numeric rating next to
-it, so screen readers get the number rather than five unlabeled icons.
-
-## status-illustrations.tsx
-
-### `export function NotFoundIllustration({ className }: IllustrationProps) {`
-
-A trail that stops short of a pin with a question mark: the page we were looking for isn't there.
-
-### `export function ErrorIllustration({ className }: IllustrationProps) {`
-
-A warning triangle struck by sparks: something broke on our side.
 
 ## status-page.tsx
 

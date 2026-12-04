@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getAdminPricingTiers } from "@/lib/server/pricing";
 import { getAdminPlanLimits, type PlanLimit } from "@/lib/server/entitlements";
 import { PricingTierCard } from "./pricing-tier-card";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Pricing" };
 

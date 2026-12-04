@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { InviteSendForm } from "./invite-send-form";
 import { InviteTable } from "./invite-table";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import type { Page } from "@/lib/pagination";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import {
   batchInviteAction,

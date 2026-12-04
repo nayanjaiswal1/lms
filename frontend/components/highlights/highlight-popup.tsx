@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { BookmarkPlus, BookmarkCheck, Sparkles, X, Loader2, FileText } from "lucide-react"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea"
-import { useClickOutside } from "@/hooks/use-click-outside"
+import { useClickOutside } from "@nayanjaiswal1/kit/hooks/use-click-outside"
 
 interface Anchor {
   top: number

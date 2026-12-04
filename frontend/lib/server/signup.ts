@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiGet, apiGetPage, apiGetPublic } from "@/lib/server/api";
-import { type Page } from "@/lib/pagination";
+import { type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { AccessRequest, SignupMode } from "@/lib/access-requests";
 
 export async function getSignupMode(): Promise<SignupMode> {

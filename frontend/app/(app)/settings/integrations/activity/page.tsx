@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { apiGet } from "@/lib/server/api";
 import { McpActionLog, type McpActionLogEntry } from "@/components/settings/mcp-action-log";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
-import { entriesToPage } from "@/lib/pagination";
+import { entriesToPage } from "@nayanjaiswal1/kit/lib/pagination";
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {

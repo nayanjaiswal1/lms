@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/opsalert"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const (
@@ -37,7 +37,7 @@ type Recorder struct {
 	alerts Alerter
 }
 
-var _ ai.UsageSink = (*Recorder)(nil)
+var _ llm.UsageSink = (*Recorder)(nil)
 
 func NewRecorder(pool *pgxpool.Pool, prices Prices, alerts Alerter) *Recorder {
 	return &Recorder{pool: pool, prices: prices, alerts: alerts}
@@ -64,16 +64,16 @@ func (r *Recorder) CheckBudget(ctx context.Context, orgID string) error {
 		return fmt.Errorf("aiusage: check budget: %w", err)
 	}
 	if spent >= budget {
-		return ai.ErrBudgetExceeded
+		return llm.ErrBudgetExceeded
 	}
 	return nil
 }
 
-func (r *Recorder) Record(ctx context.Context, ev ai.UsageEvent) {
+func (r *Recorder) Record(ctx context.Context, ev llm.UsageEvent) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
 	defer cancel()
 	cost := int64(0)
-	if ev.Outcome == ai.OutcomeOK {
+	if ev.Outcome == llm.OutcomeOK {
 		cost = r.prices.CostMicros(ev.Model, ev.InputTokens, ev.OutputTokens)
 	}
 	crossed, err := r.write(ctx, ev, cost)
@@ -92,7 +92,7 @@ type crossing struct {
 	month        time.Time
 }
 
-func (r *Recorder) write(ctx context.Context, ev ai.UsageEvent, cost int64) (*crossing, error) {
+func (r *Recorder) write(ctx context.Context, ev llm.UsageEvent, cost int64) (*crossing, error) {
 	var org *string
 	if ev.OrgID != "" {
 		org = &ev.OrgID
@@ -103,11 +103,11 @@ func (r *Recorder) write(ctx context.Context, ev ai.UsageEvent, cost int64) (*cr
 	}
 	failures, quota, budget, calls := 0, 0, 0, 1
 	switch ev.Outcome {
-	case ai.OutcomeError:
+	case llm.OutcomeError:
 		failures = 1
-	case ai.OutcomeQuota:
+	case llm.OutcomeQuota:
 		quota, calls = 1, 0
-	case ai.OutcomeBudget:
+	case llm.OutcomeBudget:
 		budget, calls = 1, 0
 	}
 	latency := int(ev.Latency.Milliseconds())
@@ -141,7 +141,7 @@ func (r *Recorder) write(ctx context.Context, ev ai.UsageEvent, cost int64) (*cr
 			ev.InputTokens, ev.OutputTokens, cost, latency); err != nil {
 			return fmt.Errorf("upsert daily: %w", err)
 		}
-		if org == nil || ev.Outcome != ai.OutcomeOK {
+		if org == nil || ev.Outcome != llm.OutcomeOK {
 			return nil
 		}
 		var spent int64

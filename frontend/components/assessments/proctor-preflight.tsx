@@ -19,7 +19,7 @@ import {
 import { useDevToolsDetector } from "@/lib/assessments/use-devtools-detector";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { cn } from "@/lib/utils";
 import { CameraVideo } from "@/components/assessments/camera-video";

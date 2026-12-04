@@ -3,17 +3,19 @@ package gitlab
 import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
+	"net/http"
+
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
+	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/secrets"
-	"net/http"
 )
 
-func New(pool *pgxpool.Pool, cfg *config.Config, vault *secrets.Vault, jobsRegistry *jobs.Registry, notifSvc *notifications.Service, aiProvider ai.LLMProvider, groupsSvc *groups.Service) *Handler {
+func New(pool *pgxpool.Pool, cfg *config.Config, vault *secrets.Vault, jobsRegistry *jobs.Registry, notifSvc *notifications.Service, aiProvider llm.LLMProvider, groupsSvc *groups.Service) *Handler {
 	service := NewService(pool, cfg, vault, jobsRegistry, notifSvc, aiProvider)
 	service.groups = groupsSvc
 	return NewHandler(service)

@@ -8,10 +8,10 @@ import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { FormCheckboxField } from "@/components/ui/form-checkbox-field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormCheckboxField } from "@nayanjaiswal1/kit/ui/form-checkbox-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import type { MemberProgress, TestTemplate } from "@/lib/server/groups";
 import type { Terminology } from "@/lib/terminology";
 import { createTestTemplateAction, enterOfflineTestScoresAction } from "@/app/(app)/groups/actions";

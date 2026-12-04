@@ -12,7 +12,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { acceptInterestAction } from "@/lib/workspace/actions";
 import type { Interest } from "@/lib/workspace/types";

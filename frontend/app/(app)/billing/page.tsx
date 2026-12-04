@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Check, Lock, Sparkles } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { IconMessage } from "@/components/shared/icon-message";
+import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message";
 import { getFeatureConfig } from "@/lib/server/features";
 import { getMyUsage } from "@/lib/server/entitlements";
 import { getPublicPricingTiers } from "@/lib/server/pricing";
 import { FEATURE_META, type Feature, type LockedFeatureInfo } from "@/lib/features";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Billing & Plans",

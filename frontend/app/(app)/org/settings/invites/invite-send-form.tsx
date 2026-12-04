@@ -12,14 +12,14 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form";
+} from "@nayanjaiswal1/kit/ui/form";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/select";
 import { ORG_ROLE_OPTIONS, PLACEHOLDER_DOMAIN } from "@/lib/constants";
 
 const Schema = z.object({

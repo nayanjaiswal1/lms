@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Clock } from "lucide-react";
-import { ProgressRing } from "@/components/shared/progress-ring";
+import { ProgressRing } from "@nayanjaiswal1/kit/ui/progress-ring";
 import { formatMinutes } from "@/lib/courses/tracker";
 
 interface CourseProgressProps {

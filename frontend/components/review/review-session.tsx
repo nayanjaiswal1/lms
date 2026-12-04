@@ -5,10 +5,10 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Brain, RotateCcw, ArrowLeft } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import { submitReviewAction, type ReviewAttempt } from "@/app/(app)/learning/revision/actions";
 import { ProblemsDue } from "@/components/review/problems-due";
 import { StrugglingList } from "@/components/review/struggling-list";

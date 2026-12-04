@@ -3,9 +3,10 @@ package practice
 import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/knowledge"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 type Router struct {
@@ -13,7 +14,7 @@ type Router struct {
 	Service *Service
 }
 
-func New(pool *pgxpool.Pool, provider ai.LLMProvider, know *knowledge.Service) *Router {
+func New(pool *pgxpool.Pool, provider llm.LLMProvider, know *knowledge.Service) *Router {
 	repo := NewRepo(pool)
 	service := NewService(repo, provider, know)
 	return &Router{handler: &Handler{service: service, repo: repo}, Service: service}

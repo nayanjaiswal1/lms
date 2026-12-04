@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
 import { getPostDetail } from "@/lib/server/interview-exp";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { QnaBlock } from "@/components/interview-exp/qna-block";
 import { AddQnaForm } from "@/components/interview-exp/add-qna-form";
 import { AddEntryForm } from "@/components/interview-exp/add-entry-form";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import ROUTES from "@/lib/routes";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 interface InterviewExpDetailPageProps {
   params: Promise<{ id: string }>;

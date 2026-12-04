@@ -5,7 +5,7 @@ import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Upload, Link as LinkIcon, Lock } from "lucide-react";
-import { IconMessage } from "@/components/shared/icon-message";
+import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message";
 import { cn } from "@/lib/utils";
 import { extractYouTubeId, youtubeEmbedUrl } from "@/components/courses/block-editor/youtube-utils";
 import type { ImageBlock, YouTubeBlock, VideoBlock } from "@/lib/courses/draft-types";

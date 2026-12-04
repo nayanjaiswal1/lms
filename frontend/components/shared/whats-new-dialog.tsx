@@ -11,7 +11,7 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@nayanjaiswal1/kit/ui/dialog";
 import { apiFetch } from "@/lib/client/api";
 import { WHATS_NEW_ICON_MAP, type WhatsNewEntry } from "@/lib/whats-new";
 import { cn } from "@/lib/utils";

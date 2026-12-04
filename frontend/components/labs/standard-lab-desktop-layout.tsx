@@ -7,7 +7,7 @@ import {
   ResizablePanelGroup,
   ResizablePanel,
   ResizableHandle,
-} from "@/components/ui/resizable"
+} from "@nayanjaiswal1/kit/ui/resizable"
 import { LabTaskPanel } from "@/components/labs/lab-task-panel"
 import { LabTaskChecklist } from "@/components/labs/lab-task-checklist"
 import { LabConsoleWorkspace } from "@/components/labs/lab-console-workspace"

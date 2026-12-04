@@ -7,9 +7,9 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormSelectField } from "@/components/ui/form-select-field";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { transferOwnerAction } from "@/lib/workspace/actions";
 import type { Member } from "@/lib/workspace/types";
 

@@ -5,11 +5,18 @@ Generic code shared with the other products (shiplog, the next one) lives in the
 
 | Side | Import | Pinned in |
 | --- | --- | --- |
-| Go | `github.com/nayanjaiswal1/kit/{httputil,middleware,authtoken,totp,pwpolicy,captcha,ratelimit,netguard,mailer,textsim,redistest,secrets,pagination,db,envconf,mcp}` | `backend/go.mod` |
-| Web | `@nayanjaiswal1/kit/{ui/*,lib/utils,api/*,auth/*,theme/*}` | `frontend/package.json` (`git+ssh://...#vX.Y.Z`) |
+| Go | `github.com/nayanjaiswal1/kit/{httputil,middleware,authtoken,totp,pwpolicy,captcha,ratelimit,netguard,mailer,textsim,redistest,secrets,pagination,db,db/dbtest,envconf,mcp,llm,metrics,storage}` | `backend/go.mod` |
+| Web | `@nayanjaiswal1/kit/{ui/*,hooks/*,lib/*,api/*,auth/*,theme/*,styles/components.css}` | `frontend/package.json` (`git+ssh://...#vX.Y.Z`) |
 
 The frontend compiles kit's TypeScript source: `transpilePackages` in `next.config.ts`, and an `@source` line in
-`app/globals.css` so Tailwind sees kit's classes.
+`app/globals.css` so Tailwind sees kit's classes. `app/globals.css` also imports
+`@nayanjaiswal1/kit/styles/components.css` (page header, cards, segmented switch, empty state, table cards, the
+z-index scale). Don't redefine those classes here; change them in kit. The Monaco `vs` assets stay in
+`public/monaco-vs`, which kit's `CodeEditor` loads.
+
+What stays in MindForge: the prompts and course outline (`internal/ai`), product metrics (`internal/metrics`), the
+lab bundle key scheme (`internal/labbundle`), the migrations, and the thin wrappers that attach MindForge's metrics
+and migrations to kit (`internal/db.Connect`, `db.RunMigrations`, `testdb.New`).
 
 ## Changing shared code
 

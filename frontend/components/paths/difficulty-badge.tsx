@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { cn } from "@/lib/utils";
 
 const DIFFICULTY_CLASS: Record<string, string> = {

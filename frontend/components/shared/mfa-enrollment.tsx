@@ -7,10 +7,10 @@ import { Loader2 } from "lucide-react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 
-import { MfaRecoveryCodes } from "@/components/shared/mfa-recovery-codes";
+import { MfaRecoveryCodes } from "@nayanjaiswal1/kit/ui/mfa-recovery-codes";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import type { ActionResult } from "@/lib/server/api";
 import { mfaCodeSchema, type MfaCodeInput } from "@/lib/validation/auth";
 

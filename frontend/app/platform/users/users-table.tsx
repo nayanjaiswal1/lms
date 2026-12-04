@@ -3,10 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { TierSelector } from "@/components/shared/tier-selector";
 import ROUTES from "@/lib/routes";
 import type { PricingTier } from "@/lib/server/pricing";

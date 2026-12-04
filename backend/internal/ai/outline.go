@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const (
@@ -32,7 +34,7 @@ type OutlineParams struct {
 }
 
 func (p OutlineParams) Normalize() (OutlineParams, error) {
-	p.Topic = SanitizeTopic(p.Topic, MaxOutlineTopicChars)
+	p.Topic = llm.SanitizeTopic(p.Topic, MaxOutlineTopicChars)
 	if p.Topic == "" {
 		return OutlineParams{}, ErrOutlineTopicRequired
 	}
@@ -71,13 +73,13 @@ func OutlineUserPrompt(p OutlineParams) string {
 	return fmt.Sprintf("Topic: %s\nDifficulty: %s\nNumber of modules: %d", p.Topic, p.Level, p.ModuleCount)
 }
 
-func GenerateOutline(ctx context.Context, provider LLMProvider, p OutlineParams) (CourseOutline, string, error) {
+func GenerateOutline(ctx context.Context, provider llm.LLMProvider, p OutlineParams) (CourseOutline, string, error) {
 	normalized, err := p.Normalize()
 	if err != nil {
 		return CourseOutline{}, "", fmt.Errorf("ai.GenerateOutline: %w", err)
 	}
 
-	resp, err := provider.Complete(ctx, CompletionRequest{
+	resp, err := provider.Complete(ctx, llm.CompletionRequest{
 		SystemPrompt: CourseOutlineSystemPrompt,
 		UserPrompt:   OutlineUserPrompt(normalized),
 		MaxTokens:    outlineMaxTokens,

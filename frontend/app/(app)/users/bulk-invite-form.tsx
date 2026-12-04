@@ -11,7 +11,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/select";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import type { OrgRole } from "@/lib/orgs/types";
 import { bulkCreateInvitesAction } from "@/app/(app)/users/actions";

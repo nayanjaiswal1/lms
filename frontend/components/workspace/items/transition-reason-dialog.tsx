@@ -11,7 +11,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { ItemSearchPicker } from "@/components/workspace/items/item-search-picker";
 import { ITEM_STATUS_LABEL } from "@/lib/workspace/items-constants";

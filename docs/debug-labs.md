@@ -47,7 +47,7 @@ For `lab_kind='debug'` the variant `payload` is `{root_cause_md, fix_diff, rubri
 | Preview proxy | subdomain-per-port, WS pass-through | heartbeat on preview traffic; IDE connection-token cookie injection; silent cookie refresh | — |
 | Grading | `SubmitAll` → `finalizeTaskPass`, scoring, completion, unlock | `VerifyTask` → `verifyDebugTask` branch; per-type timeout/cooldown | `/opt/mindforge/grade.sh`; grader bundle via stdin |
 | Authoring | `kind: lab`, coursegen, deterministic IDs, publish/snapshot | `LabSpec.Debug`; `_scenario/` asset dir; bundle builder | `scripts/test-debug-labs.py` harness |
-| AI | `internal/ai`, `lab_ai_interactions` cache | interaction type `rootcause_review` | hint endpoint (generic, all labs) |
+| AI | kit `llm` + `internal/ai` prompts, `lab_ai_interactions` cache | interaction type `rootcause_review` | hint endpoint (generic, all labs) |
 | Frontend | readiness wait, timer, preview pane, checklist, sandbox tests panel | `lab-workspace-content.tsx` debug branch | `DebugWorkspace`, IDE frame, ticket panel, hint drawer, debrief, catalog |
 
 ## 2. Sandbox / IDE environment

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Users, Link, Copy } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { selectedGroupsParam } from "@/app/(app)/assessments/[id]/edit/selected-groups-param";
 import { cn } from "@/lib/utils";

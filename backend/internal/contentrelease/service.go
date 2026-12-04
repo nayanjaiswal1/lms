@@ -23,7 +23,7 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/lint"
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 	"github.com/mindforge/backend/internal/labimages"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 const MaxArchiveBytes = 16 << 20

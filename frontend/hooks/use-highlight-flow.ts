@@ -8,7 +8,7 @@ import {
   explainHighlightAction,
   toggleRevisionAction,
 } from "@/app/(app)/learning/highlights/actions"
-import { useIdempotencyKey } from "@/hooks/use-idempotency-key"
+import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key"
 import { HIGHLIGHT_ADDED_TO_QUEUE_TOAST } from "@/lib/constants"
 import { isMeaningfulSelection } from "@/lib/highlights/stop-words"
 import type { Highlight, ExplainResponse, HighlightSourceType } from "@/lib/server/highlights"

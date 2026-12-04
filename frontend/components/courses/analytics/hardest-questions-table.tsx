@@ -1,5 +1,5 @@
 import { LoadMoreButton } from "@/components/shared/load-more-button";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { ANALYTICS_MAX_LIMIT, ANALYTICS_PAGE_STEP, ANALYTICS_QUESTIONS_DEFAULT_LIMIT } from "@/lib/constants";
 import type { HardestQuestions } from "@/lib/server/course-analytics";
 

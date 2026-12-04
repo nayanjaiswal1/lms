@@ -7,9 +7,9 @@ import { startMfaStep } from "@/lib/server/mfa-challenge";
 import { apiAction, type ActionResult, baseURL } from "@/lib/server/api";
 import { captchaHeaders } from "@/lib/server/captcha";
 import { authFetchWithCookies } from "@/lib/server/auth-fetch";
-import type { WebAuthnRequestOptions } from "@/lib/webauthn";
+import type { WebAuthnRequestOptions } from "@nayanjaiswal1/kit/lib/webauthn";
 import { safeNextPath } from "@/lib/utils";
-import { formString } from "@/lib/form-data";
+import { formString } from "@nayanjaiswal1/kit/lib/form-data";
 
 export interface LoginState {
   error?: string;

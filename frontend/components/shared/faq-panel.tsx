@@ -1,5 +1,5 @@
 import { HelpCircle } from "lucide-react";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@nayanjaiswal1/kit/ui/accordion";
 import type { CourseFAQ } from "@/lib/server/messaging";
 
 interface FAQPanelProps {

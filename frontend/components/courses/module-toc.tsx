@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useActiveAnchor } from "@/hooks/use-active-anchor";
+import { useActiveAnchor } from "@nayanjaiswal1/kit/hooks/use-active-anchor";
 import type { TocEntry } from "@/lib/courses/markdown";
 import { cn } from "@/lib/utils";
 

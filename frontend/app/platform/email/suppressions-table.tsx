@@ -1,9 +1,9 @@
 "use client";
 
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { ReasonActionButton } from "@/components/platform/reason-action-button";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import type { Page } from "@/lib/pagination";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { suppressionReasonLabel, type EmailSuppression } from "@/lib/platform-email";
 import { formatDateTime } from "@/lib/tickets/format";
 import { useInfinitePage } from "@/lib/use-infinite-page";

@@ -6,11 +6,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { FormSwitchField } from "@/components/ui/form-switch-field";
-import { FormTextareaField } from "@/components/ui/form-textarea-field";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormSwitchField } from "@nayanjaiswal1/kit/ui/form-switch-field";
+import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import type { OrgSecurityPolicy } from "@/lib/orgs/types";
 import {
   saveSecurityPolicyAction,

@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { apiGet } from "@/lib/server/api"
 import { getMyPermissions } from "@/lib/server/permissions"
 import { PERMISSIONS } from "@/lib/auth/permission-codes"
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import { PageHeader } from "@/components/shared/page-header";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 interface Permission {
   id: string

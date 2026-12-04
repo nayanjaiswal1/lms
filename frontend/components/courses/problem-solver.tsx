@@ -8,7 +8,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/select";
 import { RUNNABLE_LANGUAGES } from "@/lib/courses/runnable-languages";
 
 const LANGUAGE_OPTIONS = Object.entries(RUNNABLE_LANGUAGES)

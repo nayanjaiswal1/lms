@@ -4,7 +4,7 @@ import * as React from "react";
 import { useTransition } from "react";
 import { RotateCw } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { apiFetch } from "@/lib/client/api";

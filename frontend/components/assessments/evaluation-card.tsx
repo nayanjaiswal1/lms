@@ -1,5 +1,5 @@
 import { CheckCircle2, AlertTriangle, Lightbulb, TrendingUp } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import type { FullEvaluation, EvaluationRow } from "@/lib/assessments/types";
 
 interface EvaluationCardProps {

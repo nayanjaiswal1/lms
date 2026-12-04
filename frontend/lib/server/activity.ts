@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiGet } from "@/lib/server/api";
-import { entriesToPage, type Page } from "@/lib/pagination";
+import { entriesToPage, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 
 export type ActivityKind =
   | "module_completed"

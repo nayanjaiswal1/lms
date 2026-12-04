@@ -3,20 +3,6 @@
 Design notes moved out of code comments. Keyed by file and the line of code each note sat above.
 Update the entry when you change the code it describes.
 
-## use-active-anchor.ts
-
-### `const READING_BAND = "-96px 0px -60% 0px";`
-
-Headings count as "reached" once they cross the band between the sticky header and 40% down the viewport.
-
-### `const next = ids.findLast((id) => inBand.has(id)) ?? active;`
-
-the last id in page order inside the band (the furthest one the reader has reached); none inside keeps the previous one
-
-### `export function useActiveAnchor(ids: string[]): string | null {`
-
-The id (of `ids`) of the element the reader is currently at, for highlighting a table of contents.
-
 ## use-back-in-app.ts
 
 ### `export function useBackInApp() {`
@@ -28,21 +14,6 @@ Handler for a "Go back" button that never leaves the platform: previous page if 
 ### `export function useCardFieldsSettings(): {`
 
 Live view of the persisted question-card field visibility; every consumer re-renders on change.
-
-## use-click-outside.ts
-
-### `export function useClickOutside<T extends HTMLElement>(onOutsideClick: () => void) {`
-
-Detects a pointerdown outside the returned ref's element — no server-component
-or hook-library equivalent exists for a global click listener. onOutsideClick is
-read through a ref (matching useKeyboardShortcut's pattern) so the listener
-doesn't get torn down and re-attached on every render.
-
-## use-countdown.ts
-
-### `export function useCountdown(untilMs: number): number {`
-
-Whole seconds left until `untilMs` (epoch ms); 0 when elapsed or unset. Re-renders once a second.
 
 ## use-debug-check.ts
 
@@ -107,17 +78,6 @@ success (debrief), an expired one still lands on its result page.
 
 Live view of the persisted lab IDE settings; every consumer re-renders on change.
 
-## use-editor-value-sync.ts
-
-### `export function useEditorValueSync(value: string, onChange?: (value: string) => void) {`
-
-Keeps Monaco uncontrolled while still following outside changes to `value`.
-Replaces @monaco-editor/react's `value` prop, which overwrites fast typing with a stale render.
-
-### `editor.pushUndoStop()`
-
-An undoable edit, so Ctrl+Z brings back what a reset or a loaded submission replaced.
-
 ## use-finish-lab.ts
 
 ### `export function useFinishLab(sessionId: string, onAuthExpired: () => void) {`
@@ -125,19 +85,6 @@ An undoable edit, so Ctrl+Z brings back what a reset or a loaded submission repl
 Ends the session as completed (POST /end), which tears the sandbox down and
 unlocks the debrief, then opens the result page. An already-ended session
 counts as success.
-
-## use-fullscreen.ts
-
-### `export function useFullscreen(ref?: RefObject<HTMLElement | null>) {`
-
-Isolated so callers never need a useEffect or another useState — the Fullscreen API's fullscreenchange event (fired on Esc, F11,
-etc.) has no server-component/use()/URL-state equivalent, so a small
-subscribing hook is the escape hatch for this one browser-only concern.
-Full screen for `ref`'s element, or for the whole page when no ref is given.
-
-### `void request?.catch(() => undefined);`
-
-Refused or unsupported (some phones): the page simply stays as it is.
 
 ## use-gated-form.ts
 
@@ -219,29 +166,6 @@ status is unreadable across the labproxy/preview origins (no CORS headers);
 only network failures are caught. After mounting, the IDE sometimes comes up
 blank on first load and a reload fixes it, so a missing load event reloads
 with exponential backoff, then hands over to a manual button.
-
-## use-idempotency-key.ts
-
-### `export function useIdempotencyKey(): <T>(request: (key: string) => Promise<T>) => Promi...`
-
-Runs a request under one Idempotency-Key per user intent: calls that overlap
-(a fast double click, a retried server action) share the key, so the backend
-runs the POST once; the key is dropped when the call settles, so the next
-deliberate click gets a fresh one.
-
-## use-keyboard-shortcut.ts
-
-### `export function useKeyboardShortcut(`
-
-Intercepts a key combo anywhere in the window — no server-component or
-hook-library equivalent exists for a global keydown listener. matches/
-onTrigger are read through refs (matching useLabTimer's onExpiredRef
-pattern) so the listener doesn't get torn down and re-attached on every
-render.
-
-### `capture = false,`
-
-Take the key before the focused widget (e.g. a code editor) can act on it.
 
 ## use-lab-files.ts
 
@@ -524,12 +448,6 @@ Memoized: passed into effect dependency arrays by consumers (e.g. the
 course-notes lab bridge) — a fresh identity every render would fire
 those effects on every render regardless of real state changes.
 
-## use-media-query.ts
-
-### `export function useMediaQuery(query: string): boolean {`
-
-Live `window.matchMedia(query).matches`; false during SSR.
-
 ## use-mission-activity.ts
 
 ### `const MAX_QUEUED_EVENTS = 200`
@@ -586,13 +504,6 @@ Not grouped (a flat list): the row is simply on the page, or this view has none.
 ### `requestAnimationFrame(() => {`
 
 The group's rows mount on the next paint; a second pass settles rows that size themselves as they render.
-
-## use-row-selection.ts
-
-### `export function useRowSelection(selectableIds: string[]) {`
-
-Generalizes the select-all/indeterminate/toggle-one logic already
-duplicated in invite-table.tsx and add-people-panel.tsx.
 
 ## use-writeup-review.ts
 

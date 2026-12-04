@@ -1,4 +1,4 @@
-import { TURNSTILE_ORIGIN } from "@/lib/captcha"
+import { TURNSTILE_ORIGIN } from "@nayanjaiswal1/kit/lib/captcha"
 import { LAB_PROXY_WS_URL } from "@/lib/labs/preview-url"
 
 const RAZORPAY_ORIGINS = "https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com"

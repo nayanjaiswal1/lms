@@ -1,5 +1,5 @@
 import { apiAction, type ActionResult } from "@/lib/server/api";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { Job } from "@/lib/jobs/types";
 
 export const JOBS_PAGE_SIZE = 50;

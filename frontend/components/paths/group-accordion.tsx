@@ -2,7 +2,7 @@
 
 import { Fragment, useState, type ReactNode } from "react";
 import { useRevealRow } from "@/hooks/use-reveal-row";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@nayanjaiswal1/kit/ui/accordion";
 import { useGroupExpandSignal } from "@/components/paths/group-expand-context";
 import { GroupCount } from "@/components/paths/group-count";
 import type { PathItem } from "@/lib/server/paths";

@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import type { Quality } from "@/lib/workspace/types";
 
 const SEVERITY_BADGE: Record<string, string> = {

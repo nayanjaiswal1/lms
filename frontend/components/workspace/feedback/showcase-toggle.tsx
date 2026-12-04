@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import { setShowcaseOptInAction } from "@/lib/workspace/phase5-actions";
 
 interface ShowcaseToggleProps {

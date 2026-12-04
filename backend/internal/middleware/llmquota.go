@@ -3,8 +3,8 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 func LLMQuotaContext(next http.Handler) http.Handler {
@@ -14,14 +14,14 @@ func LLMQuotaContext(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		ctx, trip := ai.WithQuotaUser(ai.WithOrg(r.Context(), claims.OrgID), claims.UserID)
+		ctx, trip := llm.WithQuotaUser(llm.WithOrg(r.Context(), claims.OrgID), claims.UserID)
 		next.ServeHTTP(&quotaWriter{ResponseWriter: w, trip: trip}, r.WithContext(ctx))
 	})
 }
 
 type quotaWriter struct {
 	http.ResponseWriter
-	trip *ai.QuotaTrip
+	trip *llm.QuotaTrip
 }
 
 func (q *quotaWriter) WriteHeader(code int) {

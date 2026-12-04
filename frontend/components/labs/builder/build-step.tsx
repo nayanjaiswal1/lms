@@ -1,7 +1,7 @@
 import { BuildReport } from "@/components/labs/builder/build-report";
 import { BuildStatusBadge } from "@/components/labs/builder/build-status-badge";
 import { StartBuildButton } from "@/components/labs/builder/start-build-button";
-import { RefreshPoller } from "@/components/shared/refresh-poller";
+import { RefreshPoller } from "@nayanjaiswal1/kit/ui/refresh-poller";
 import { isBuildInFlight } from "@/lib/labs/builder/build";
 import { getBuild } from "@/lib/labs/builder/server";
 import type { RecipeAnalysis, Recipe } from "@/lib/labs/builder/types";

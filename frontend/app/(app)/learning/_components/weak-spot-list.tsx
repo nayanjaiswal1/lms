@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CircleCheck } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import ROUTES from "@/lib/routes";
 import { getWeakSpots, WEAK_SPOT_PAGE_SIZE, type WeakSpot, type WeakSpotView } from "@/lib/server/mistakes";
 import { cn } from "@/lib/utils";

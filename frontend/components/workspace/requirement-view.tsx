@@ -6,10 +6,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormTextareaField } from "@/components/ui/form-textarea-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { updateRequirementAction } from "@/lib/workspace/actions";
 import { BRIEF_STATUS_LABEL } from "@/lib/workspace/roles";
 import type { RequirementView as RequirementViewData } from "@/lib/workspace/types";

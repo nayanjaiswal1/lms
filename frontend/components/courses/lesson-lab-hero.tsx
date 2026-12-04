@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { Terminal, Clock, CheckSquare, Loader2 } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { LabReadinessInline } from "@/components/labs/lab-readiness-inline"
 import { useLessonLab } from "@/components/courses/lesson-lab-provider"

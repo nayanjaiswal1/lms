@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mindforge/backend/internal/db"
+	"github.com/nayanjaiswal1/kit/db"
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/session"
 )

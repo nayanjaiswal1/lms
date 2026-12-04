@@ -1,7 +1,7 @@
 import { NewPlanForm } from "@/components/interview-prep/new-plan-form";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import ROUTES from "@/lib/routes";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata = { title: "New Interview Prep Plan" };
 

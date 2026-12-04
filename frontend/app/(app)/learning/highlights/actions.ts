@@ -1,7 +1,7 @@
 "use server"
 
 import { apiAction, apiActionPage, idempotencyHeader } from "@/lib/server/api"
-import type { Page } from "@/lib/pagination"
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination"
 import type { ActionResult } from "@/lib/server/api"
 import type { Highlight, ExplainResponse, HighlightSourceType } from "@/lib/server/highlights"
 

@@ -2,7 +2,7 @@ import "server-only";
 
 import type { Member, OrgDataExport, OrgRetention } from "@/lib/orgs/types";
 import type { OrgUsage } from "@/lib/orgs/usage";
-import { fetchAllPages, type Page } from "@/lib/pagination";
+import { fetchAllPages, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type {
   Assignment,
   AssignmentOptions,

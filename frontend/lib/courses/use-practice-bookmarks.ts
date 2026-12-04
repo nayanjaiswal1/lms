@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { DebouncedSaver } from "@/lib/debounced-saver";
+import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import { savePracticeBookmarksAction } from "@/lib/courses/practice-actions";
 import type { PracticeProblem } from "@/lib/courses/practice-types";
 

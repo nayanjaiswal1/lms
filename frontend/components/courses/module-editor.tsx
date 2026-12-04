@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { MODULE_CONTENT_TYPE_OPTIONS } from "@/lib/constants";
 import { createModuleAction } from "@/lib/courses/actions";

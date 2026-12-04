@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { CalendarDays, Clock, GraduationCap, Library, Star } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { ExpandableText } from "@/components/shared/expandable-text";
-import { MetaChip } from "@/components/shared/meta-chip";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { ExpandableText } from "@nayanjaiswal1/kit/ui/expandable-text";
+import { MetaChip } from "@nayanjaiswal1/kit/ui/meta-chip";
 import { formatDuration as formatDays } from "@/lib/paths/duration";
 import { formatMinutes } from "@/lib/courses/tracker";
-import { formatMoney } from "@/lib/money";
+import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
 

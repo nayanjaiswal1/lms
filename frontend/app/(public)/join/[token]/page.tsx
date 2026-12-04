@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { PublicInterestForm } from "@/components/workspace/public-interest-form";
 import { getPublicWorkspace } from "@/lib/workspace/server";
 import type { PublicClosedReason } from "@/lib/workspace/types";

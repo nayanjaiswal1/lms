@@ -4,10 +4,10 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useEffect, useState, useTransition } from "react";
 import { useQueryState } from "nuqs";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import { FEATURE_META, type Feature } from "@/lib/features";
 import { apiFetch } from "@/lib/client/api";
 

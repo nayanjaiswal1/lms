@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { cancelJobAction, loadMoreOrgJobsAction, retryJobAction } from "@/app/(app)/org/settings/jobs/[id]/actions";
 import type { Job, JobStatus, JobPriority } from "@/lib/jobs/types";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import { cn } from "@/lib/utils";
 

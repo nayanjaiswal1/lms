@@ -11,7 +11,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { useProgressQueue } from "@/components/paths/progress-sync-context";
 import { resetPathProgressAction } from "@/lib/paths/actions";
 import { downloadExport } from "@/lib/paths/progress-export";

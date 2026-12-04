@@ -9,7 +9,7 @@ import { saveStep2Action, type SaveStepState } from "@/app/org/setup/actions";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import ROUTES from "@/lib/routes";
 import type { OrgAuthConfig } from "@/lib/orgs/types";
 

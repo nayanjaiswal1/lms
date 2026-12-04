@@ -9,8 +9,8 @@ import Link from "next/link";
 
 import { saveStep3Action, type SaveStepState } from "@/app/org/setup/actions";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import ROUTES from "@/lib/routes";
 import type { Org } from "@/lib/orgs/types";
 

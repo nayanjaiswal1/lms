@@ -7,13 +7,13 @@ import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { FormSelectField } from "@/components/ui/form-select-field";
-import { FormTextareaField } from "@/components/ui/form-textarea-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
+import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { useSaveSpec, type RecipeRef } from "@/components/labs/builder/use-save-spec";
 import { createTextBlockAction, draftTicketAction } from "@/lib/labs/builder/actions";
-import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key";
 import { TICKET_PERSONA_OPTIONS } from "@/lib/labs/builder/options";
 import { withBlock } from "@/lib/labs/builder/spec";
 

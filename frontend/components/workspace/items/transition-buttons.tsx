@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Lock } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
 import { ConflictDialog } from "@/components/workspace/items/conflict-dialog";
 import { TransitionReasonDialog } from "@/components/workspace/items/transition-reason-dialog";
 import { useProjectRole } from "@/components/workspace/project-role-provider";

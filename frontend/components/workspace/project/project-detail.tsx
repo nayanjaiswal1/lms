@@ -23,9 +23,9 @@ import { AssignmentLeaderboard } from "@/components/workspace/project/assignment
 import { AssignmentBurndown } from "@/components/workspace/project/assignment-burndown";
 import { OwnershipTable } from "@/components/workspace/gitlab/ownership-table";
 import { AssignmentTabs, type AssignmentTab } from "@/components/workspace/project/assignment-tabs";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import type { ProjectAssignment } from "@/lib/workspace/project-types";
 
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {

@@ -14,11 +14,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { FormSelectField } from "@/components/ui/form-select-field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/dialog";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { WEEKDAY_OPTIONS } from "@/lib/constants";
 import { CUSTOM_FIELD_KIND_OPTIONS, HABIT_TYPE_OPTIONS, slugifyFieldKey } from "@/lib/habits/type-schemas";
 import type { CustomField, HabitCadence, HabitType } from "@/lib/server/habits";

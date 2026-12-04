@@ -1,4 +1,4 @@
-import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
+import { PageHeaderSkeleton } from "@nayanjaiswal1/kit/ui/page-header-skeleton";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function PlatformOrgsLoading() {

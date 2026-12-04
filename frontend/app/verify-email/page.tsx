@@ -4,7 +4,7 @@ import { MailOpen } from "lucide-react";
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { VerifyEmailForm } from "@/app/verify-email/verify-form";
 import { VerifyEmailAutoSubmit } from "@/app/verify-email/auto-submit";
-import { IconMessage } from "@/components/shared/icon-message";
+import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message";
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {

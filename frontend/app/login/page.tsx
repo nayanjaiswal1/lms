@@ -5,7 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { LoginForm } from "@/components/auth/login-form";
-import { IconMessage } from "@/components/shared/icon-message";
+import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message";
 import { ACCOUNT_COPY } from "@/lib/accounts";
 import { pageMeta } from "@/lib/seo";
 import ROUTES from "@/lib/routes";

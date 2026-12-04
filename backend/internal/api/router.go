@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 
+	kitmetrics "github.com/nayanjaiswal1/kit/metrics"
+
 	"github.com/mindforge/backend/internal/accessrequests"
 	"github.com/nayanjaiswal1/kit/captcha"
 
@@ -15,7 +17,7 @@ import (
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/activity"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/aiusage"
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/assignments"
@@ -92,7 +94,6 @@ import (
 	"github.com/mindforge/backend/internal/sitestatus"
 	"github.com/mindforge/backend/internal/skillgap"
 	"github.com/mindforge/backend/internal/srs"
-	"github.com/mindforge/backend/internal/storage"
 	"github.com/mindforge/backend/internal/systemdesign"
 	"github.com/mindforge/backend/internal/tasks"
 	"github.com/mindforge/backend/internal/tickets"
@@ -103,13 +104,15 @@ import (
 	"github.com/mindforge/backend/internal/wiki"
 	"github.com/mindforge/backend/internal/workspace"
 	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/llm"
 	kitmw "github.com/nayanjaiswal1/kit/middleware"
 	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/nayanjaiswal1/kit/secrets"
+	"github.com/nayanjaiswal1/kit/storage"
 	"github.com/redis/go-redis/v9"
 )
 
-func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider ai.LLMProvider, embedder ai.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore, contentVerifier *contentrelease.Verifier) http.Handler {
+func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider llm.LLMProvider, embedder llm.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore, contentVerifier *contentrelease.Verifier) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(kitmw.RequestID)
@@ -126,7 +129,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	r.Use(chimiddleware.Logger)
 
 	r.Use(corsMiddleware(cfg))
-	r.Use(metrics.Middleware)
+	r.Use(metrics.App.Middleware)
 
 	r.Use(apimiddleware.Maintenance(cfg, cache, pool))
 
@@ -165,7 +168,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	r.Get("/api/public/captcha", captcha.SiteKeyHandler(cfg.TurnstileSiteKey))
 
-	r.Handle("/metrics", kitmw.RequireBearer(cfg.MetricsToken, cfg.IsLocalDev(), metrics.Handler()))
+	r.Handle("/metrics", kitmw.RequireBearer(cfg.MetricsToken, cfg.IsLocalDev(), kitmetrics.Handler()))
 
 	secretsVault, err := secrets.New(cfg.EncryptionKey, cfg.EncryptionKeyPrevious)
 	if err != nil {

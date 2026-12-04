@@ -1,5 +1,5 @@
 import { RouteTabs } from "@/components/layout/route-tabs";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import ROUTES from "@/lib/routes";
 
 export default function PlatformEmailLayout({ children }: { children: React.ReactNode }) {

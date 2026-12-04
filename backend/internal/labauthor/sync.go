@@ -14,9 +14,11 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/mindforge/backend/internal/labbundle"
+
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 	"github.com/mindforge/backend/internal/labblock"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 const ManifestFileName = "block.yaml"
@@ -179,7 +181,7 @@ func LoadBlockTree(root string) ([]*LoadedBlock, error) {
 		if payload != nil {
 			sum := sha256.Sum256(payload)
 			lb.PayloadSHA = hex.EncodeToString(sum[:])
-			lb.PayloadKey = storage.BundleKey(lb.PayloadSHA)
+			lb.PayloadKey = labbundle.Key(lb.PayloadSHA)
 		}
 		blocks = append(blocks, lb)
 	}
@@ -214,7 +216,7 @@ func UploadPayloads(ctx context.Context, store storage.PrivateStore, blocks []*L
 		if b.Payload == nil {
 			continue
 		}
-		key, sha, err := storage.PutBundle(ctx, store, b.Payload)
+		key, sha, err := labbundle.Put(ctx, store, b.Payload)
 		if err != nil {
 			return fmt.Errorf("labauthor.UploadPayloads: %s: %w", b.Manifest.ID, err)
 		}

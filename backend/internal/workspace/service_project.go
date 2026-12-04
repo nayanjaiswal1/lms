@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mindforge/backend/internal/courses"
-	"github.com/mindforge/backend/internal/db"
+	"github.com/nayanjaiswal1/kit/db"
 	"github.com/mindforge/backend/internal/wiki"
 	"github.com/nayanjaiswal1/kit/pagination"
 )

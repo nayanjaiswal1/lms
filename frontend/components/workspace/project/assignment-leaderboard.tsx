@@ -1,9 +1,9 @@
 import { Trophy } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { UserLink } from "@/components/shared/user-link";
 import type { LeaderboardRow } from "@/lib/workspace/project-types";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 interface AssignmentLeaderboardProps {
   leaderboard: LeaderboardRow[];

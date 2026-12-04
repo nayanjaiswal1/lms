@@ -6,8 +6,8 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormSelectField } from "@/components/ui/form-select-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
 import { WEEKDAY_OPTIONS } from "@/lib/constants";
 import { saveAvailabilityAction, type AvailabilityRule } from "@/lib/server/sessions";
 import { AvailabilityDayRow } from "./availability-day-row";

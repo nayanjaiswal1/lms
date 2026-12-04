@@ -1,5 +1,5 @@
 import { BookOpen } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import type { Enrollment } from "@/app/(app)/users/[id]/types";
 
 function EnrollmentCard({ enrollment }: { enrollment: Enrollment }) {

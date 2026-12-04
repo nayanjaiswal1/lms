@@ -18,7 +18,7 @@ The full reference lives in [README.md](../README.md)'s "Environment Variables" 
 
 ```env
 # LLM
-LLM_PROVIDER=anthropic               # anthropic | gemini | noop — see internal/ai/
+LLM_PROVIDER=anthropic               # anthropic | gemini | noop — see kit llm
 LLM_API_KEY=
 LLM_MODEL_SMART=                     # revision plans, course outlines, roadmaps
 LLM_MODEL_CHEAP=                     # quizzes, flashcards, error hints

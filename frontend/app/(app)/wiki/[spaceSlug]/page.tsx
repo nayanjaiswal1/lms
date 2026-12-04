@@ -11,7 +11,7 @@ import { WikiSidebarTree } from "@/components/wiki/wiki-sidebar-tree";
 import { WikiSearch } from "@/components/wiki/wiki-search";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import ROUTES from "@/lib/routes";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 interface Props {
   params: Promise<{ spaceSlug: string }>;

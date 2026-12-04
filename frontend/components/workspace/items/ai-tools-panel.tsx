@@ -7,7 +7,7 @@ import { Sparkles } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CreateItemDialog } from "@/components/workspace/items/create-item-dialog";
 import { changeImpactAction, explainLateAction, suggestTaskBreakdownAction } from "@/lib/workspace/phase5-actions";
-import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key";
 import type { ItemDetail, SuggestedItem, Track } from "@/lib/workspace/types";
 
 type AIResult =

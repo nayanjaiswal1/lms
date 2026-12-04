@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { formatDateTime } from "@/lib/tickets/format";
 
 interface LifecycleRecordCardProps {

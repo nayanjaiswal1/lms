@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@nayanjaiswal1/kit/ui/popover";
 import { RevisionPanel } from "@/components/paths/revision-panel";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
 import type { PathItem } from "@/lib/server/paths";

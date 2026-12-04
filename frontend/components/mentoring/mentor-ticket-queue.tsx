@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Ticket as TicketIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { Can } from "@/components/auth/can";
@@ -17,7 +17,7 @@ import { getCurrentUser } from "@/lib/server/auth";
 import { TICKET_STATUS_VARIANT, ESCALATION_LABEL, truncateId, formatDate } from "@/lib/tickets/format";
 import { TICKET_KIND } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 async function TicketQueueContent() {
   const [tickets, mentors, currentUser] = await Promise.all([

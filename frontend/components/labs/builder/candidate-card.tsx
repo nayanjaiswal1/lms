@@ -1,7 +1,7 @@
 "use client";
 
 import { Ban, Lightbulb } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { FaultLinks, type FaultPeer } from "@/components/labs/builder/fault-links";
 import { ParamEditor } from "@/components/labs/builder/param-editor";

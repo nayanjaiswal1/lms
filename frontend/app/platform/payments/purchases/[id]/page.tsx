@@ -3,10 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ReasonActionButton } from "@/components/platform/reason-action-button";
-import { PageHeader } from "@/components/shared/page-header";
-import { Badge } from "@/components/ui/badge";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import { formatMoney } from "@/lib/money";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import {
   eventState,
   isRefundable,

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { TrendingUp, TrendingDown, Minus, BarChart2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { getSkillTrends } from "@/lib/assessments/server";
 import type { SkillTrend } from "@/lib/assessments/types";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Skill Trends" };
 

@@ -2,7 +2,7 @@
 
 import { apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { Invite } from "./invite-manager";
 
 interface BatchCreateResult {

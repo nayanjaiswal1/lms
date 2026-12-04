@@ -2,82 +2,17 @@ package metrics
 
 import (
 	"context"
-	"net/http"
 	"strconv"
 	"sync"
 	"time"
 
-	"github.com/go-chi/chi/v5"
+	kitmetrics "github.com/nayanjaiswal1/kit/metrics"
+
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-var (
-	httpRequestsTotal = promauto.NewCounterVec(prometheus.CounterOpts{
-		Name: "mindforge_http_requests_total",
-		Help: "Total HTTP requests, by method, route pattern, and status code.",
-	}, []string{"method", "route", "status"})
-
-	httpRequestDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{
-		Name:    "mindforge_http_request_duration_seconds",
-		Help:    "HTTP request duration in seconds, by method and route pattern.",
-		Buckets: prometheus.DefBuckets,
-	}, []string{"method", "route"})
-
-	jobRunsTotal = promauto.NewCounterVec(prometheus.CounterOpts{
-		Name: "mindforge_job_runs_total",
-		Help: "Total background job runs, by handler and final status.",
-	}, []string{"handler", "status"})
-
-	jobDurationSeconds = promauto.NewHistogramVec(prometheus.HistogramOpts{
-		Name:    "mindforge_job_duration_seconds",
-		Help:    "Background job execution duration in seconds, by handler.",
-		Buckets: []float64{.1, .5, 1, 2, 5, 10, 30, 60, 120, 300},
-	}, []string{"handler"})
-)
-
-func Middleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		start := time.Now()
-		ww := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
-		next.ServeHTTP(ww, r)
-
-		route := chi.RouteContext(r.Context()).RoutePattern()
-		if route == "" {
-			route = "unmatched"
-		}
-		httpRequestDuration.WithLabelValues(r.Method, route).Observe(time.Since(start).Seconds())
-		httpRequestsTotal.WithLabelValues(r.Method, route, strconv.Itoa(ww.status)).Inc()
-	})
-}
-
-type statusRecorder struct {
-	http.ResponseWriter
-	status int
-}
-
-func (r *statusRecorder) WriteHeader(status int) {
-	r.status = status
-	r.ResponseWriter.WriteHeader(status)
-}
-
-func (r *statusRecorder) Flush() {
-	if f, ok := r.ResponseWriter.(http.Flusher); ok {
-		f.Flush()
-	}
-}
-
-func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
-
-func Handler() http.Handler {
-	return promhttp.Handler()
-}
-
-func RecordJobRun(handler, status string, duration time.Duration) {
-	jobRunsTotal.WithLabelValues(handler, status).Inc()
-	jobDurationSeconds.WithLabelValues(handler).Observe(duration.Seconds())
-}
+var App = kitmetrics.New("mindforge", prometheus.DefaultRegisterer)
 
 var (
 	knowledgeRepeatTotal = promauto.NewCounterVec(prometheus.CounterOpts{
@@ -128,7 +63,7 @@ var (
 func stuckResolvedRatio() float64 {
 	stuckRatioMu.Lock()
 	defer stuckRatioMu.Unlock()
-	pool := currentPool.Load()
+	pool := App.Pool()
 	if pool == nil || time.Since(stuckRatioAt) < stuckRatioTTL {
 		return stuckRatioLast
 	}

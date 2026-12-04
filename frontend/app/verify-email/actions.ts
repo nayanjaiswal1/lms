@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import ROUTES from "@/lib/routes";
 import { baseURL } from "@/lib/server/api";
 import { authFetchWithCookies } from "@/lib/server/auth-fetch";
-import { formString } from "@/lib/form-data";
+import { formString } from "@nayanjaiswal1/kit/lib/form-data";
 
 export interface VerifyEmailState {
   error?: string;

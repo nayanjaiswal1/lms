@@ -15,7 +15,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/select";
 import ROUTES from "@/lib/routes";
 import type { OrgRole } from "@/lib/orgs/types";
 

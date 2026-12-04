@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@nayanjaiswal1/kit/ui/tabs"
 import { DebugDiffView } from "@/components/labs/kinds/debug/debug-diff-view"
 import { parseUnifiedDiff, type DiffFile } from "@/lib/labs/kinds/diff"
 import { cn } from "@/lib/utils"

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { NavHubGrid } from "@/components/shared/nav-hub-grid";
 import ROUTES from "@/lib/routes";
 import { getLearnHubStats, type HubStats } from "@/lib/server/learn-hub";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Learn" };
 

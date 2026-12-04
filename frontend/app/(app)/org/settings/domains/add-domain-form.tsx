@@ -10,7 +10,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/select";
 import { addDomainAction } from "@/app/(app)/org/settings/domains/actions";
 import { useGatedForm } from "@/hooks/use-gated-form";
 

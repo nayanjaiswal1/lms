@@ -1,8 +1,8 @@
 "use client";
 
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import type { AccessRequest } from "@/lib/access-requests";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import { loadMoreAccessRequestsAction } from "./actions";
 import { RequestRow } from "./request-row";
