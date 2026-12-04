@@ -16,7 +16,7 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/nayanjaiswal1/kit/pagination"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
 // Permission gates every admin route.

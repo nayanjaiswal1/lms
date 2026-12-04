@@ -10,13 +10,15 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mindforge/backend/internal/authevents"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // Multi-account (account switcher). A browser holds one active session in the
@@ -57,7 +59,7 @@ func requestDeviceHash(r *http.Request) string {
 	if err != nil || c.Value == "" {
 		return ""
 	}
-	return HashToken(c.Value)
+	return authtoken.Hash(c.Value)
 }
 
 // ensureDevice returns the request's device hash, issuing a new device_id
@@ -66,10 +68,7 @@ func (h *Handler) ensureDevice(w http.ResponseWriter, r *http.Request) (string, 
 	if hash := requestDeviceHash(r); hash != "" {
 		return hash, nil
 	}
-	raw, err := randomHex(32)
-	if err != nil {
-		return "", fmt.Errorf("device id: %w", err)
-	}
+	raw := authtoken.RandomHex(32)
 	http.SetCookie(w, &http.Cookie{
 		Name:     deviceCookie,
 		Value:    raw,
@@ -79,7 +78,7 @@ func (h *Handler) ensureDevice(w http.ResponseWriter, r *http.Request) (string, 
 		SameSite: http.SameSiteLaxMode,
 		Secure:   h.cfg.IsProd(),
 	})
-	return HashToken(raw), nil
+	return authtoken.Hash(raw), nil
 }
 
 func (h *Handler) clearDeviceCookie(w http.ResponseWriter) {
@@ -149,7 +148,7 @@ func (h *Handler) linkAccountToDevice(w http.ResponseWriter, r *http.Request, us
 		if qerr := h.pool.QueryRow(ctx,
 			`SELECT user_id::text, family_id::text FROM refresh_tokens
 			 WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()`,
-			HashToken(c.Value),
+			authtoken.Hash(c.Value),
 		).Scan(&prevUser, &prevFamily); qerr == nil && prevUser != userID {
 			if _, lerr := h.linkDevice(ctx, deviceHash, prevUser, prevFamily); lerr != nil {
 				slog.Error("auth: link account: adopt previous", "error", lerr)
@@ -334,12 +333,7 @@ func (h *Handler) HandleAccountSwitch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rawRefresh, refreshHash, err := CreateRefreshToken()
-	if err != nil {
-		slog.Error("auth: account switch refresh token", "error", err)
-		httputil.WriteError(w, http.StatusInternalServerError, "Could not switch account.")
-		return
-	}
+	rawRefresh, refreshHash := authtoken.New()
 	live, err := h.rotateIntoFamily(r.Context(), familyID, target.String(), refreshHash)
 	if err != nil {
 		slog.Error("auth: account switch mint", "error", err)

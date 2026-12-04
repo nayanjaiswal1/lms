@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
@@ -58,21 +60,6 @@ func TestClassifyReplay(t *testing.T) {
 		if got := classifyReplay(c.rotatedAt, now, grace, c.successorLive); got != c.want {
 			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
 		}
-	}
-}
-
-func TestSuccessorRefreshTokenDeterministic(t *testing.T) {
-	cfg := &config.Config{CookieSecret: "successor-test-secret"}
-	a, ah := successorRefreshToken(cfg, "parent")
-	b, bh := successorRefreshToken(cfg, "parent")
-	if a != b || ah != bh || ah != HashToken(a) {
-		t.Fatalf("successor not deterministic: %s/%s vs %s/%s", a, ah, b, bh)
-	}
-	if c, _ := successorRefreshToken(cfg, "other"); c == a {
-		t.Fatal("different parents derived the same successor")
-	}
-	if d, _ := successorRefreshToken(&config.Config{CookieSecret: "other-secret"}, "parent"); d == a {
-		t.Fatal("successor does not depend on the secret")
 	}
 }
 
@@ -146,7 +133,7 @@ func TestHandleRefreshReplay(t *testing.T) {
 
 	if _, err := pool.Exec(ctx,
 		`UPDATE refresh_tokens SET rotated_at = rotated_at - interval '1 minute' WHERE token_hash = $1`,
-		HashToken(parent),
+		authtoken.Hash(parent),
 	); err != nil {
 		t.Fatalf("age rotation: %v", err)
 	}

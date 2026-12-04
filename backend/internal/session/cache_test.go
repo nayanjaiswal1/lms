@@ -8,11 +8,11 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/mindforge/backend/internal/testdb"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 )
 
 // newRedis starts a throwaway Redis container for one test.
-func newRedis(t *testing.T) *redis.Client { return testredis.New(t) }
+func newRedis(t *testing.T) *redis.Client { return redistest.New(t) }
 
 // Regression (2026-09-25): CheckSession pipelines the JTI-blocklist and
 // session-version lookups into one Redis round trip. The pipelined replies

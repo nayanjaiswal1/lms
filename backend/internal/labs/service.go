@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 	"log/slog"
 	"net/http"
 	"slices"

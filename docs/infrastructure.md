@@ -292,24 +292,12 @@ Re-run whenever you add or change a Go model that the frontend needs. Generated 
 
 ---
 
-## Load Test SSRF Denylist
+## Outbound SSRF guard
 
-All URLs submitted to `POST /api/load-tests` are validated server-side:
-
-1. Parse URL — reject any scheme that is not `http` or `https`
-2. Resolve hostname to all IP addresses
-3. Reject if any resolved IP falls in:
-   - `127.0.0.0/8` (loopback)
-   - `10.0.0.0/8` (RFC 1918)
-   - `172.16.0.0/12` (RFC 1918)
-   - `192.168.0.0/16` (RFC 1918)
-   - `169.254.0.0/16` (link-local / cloud metadata — AWS, GCP, Azure, DigitalOcean)
-   - `::1` (IPv6 loopback)
-   - `fc00::/7` (IPv6 ULA)
-   - `fe80::/10` (IPv6 link-local)
-   - `0.0.0.0`
-4. Pin the HTTP client to the validated IP (no re-resolution on connect)
-5. Disable or re-validate on every redirect — redirecting to internal addresses is a bypass vector
+Every outbound call to a URL a user or admin supplied (link captures, self-hosted GitLab, LeetCode, CAPTCHA
+verify) goes through kit's `netguard.NewHTTPClient`: http/https only, each resolved IP checked against the
+denylist and then dialled directly (no re-resolution), redirects capped, https→http refused, every hop
+re-checked. The denied ranges and the reasons are in kit's `docs/platform.md#netguard`.
 
 ---
 
@@ -320,7 +308,7 @@ Structured logging is `log/slog` throughout (no separate setup — every package
 Metrics are Prometheus (`internal/metrics`):
 
 - `GET /metrics` on the backend — request counters/latency histograms (by method + chi route pattern, not raw path, so per-user IDs don't blow up cardinality) and job counters/latency histograms (by handler + final status), fed from `internal/jobs`' worker pool.
-- Protected by `METRICS_TOKEN`: Prometheus must send it as `Authorization: Bearer <token>`. With the token unset, `/metrics` is open outside production and answers `404` in production, so a missing secret can never expose it. Not proxied by Caddy (only `/api/*` is — see `Caddyfile`).
+- Protected by `METRICS_TOKEN`: Prometheus must send it as `Authorization: Bearer <token>`. With the token unset, `/metrics` is open only in local development and answers `404` everywhere else (kit `middleware.RequireBearer`), so a missing secret can never expose it. Not proxied by Caddy (only `/api/*` is — see `Caddyfile`).
 - `prometheus.yml` + the `prometheus` service in `docker-compose.dev.yml`/`docker-compose.prod.yml` scrape it on a 15s interval. No published port by default (same pattern as `adminer`) — use `docker compose port prometheus 9090` for a temporary local tunnel.
 
 Dashboards are Grafana (`grafana` service in both compose files), provisioned automatically from `grafana/provisioning/` (Prometheus datasource) and `grafana/dashboards/mindforge-overview.json` (request rate/latency/5xx, job run rate by handler+status, job duration p95) — no manual setup needed after `compose up`. Also no published port; tunnel the same way as Prometheus. Dev login is `admin`/`admin`; prod reads the password from `GRAFANA_ADMIN_PASSWORD` (see `ENV_VARS.md`).

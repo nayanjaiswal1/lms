@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/net/html"
 
-	"github.com/mindforge/backend/internal/netguard"
+	"github.com/nayanjaiswal1/kit/netguard"
 )
 
 // pdftotextTimeout bounds a single pdftotext invocation — a pathological PDF

@@ -1,14 +1,13 @@
 package mcpconnect
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
 	"unicode"
+
+	"github.com/nayanjaiswal1/kit/authtoken"
 )
 
 // HandleRegister handles POST /oauth/register — Dynamic Client Registration
@@ -44,11 +43,7 @@ func (rt *Router) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	clientID, err := randomHex(16)
-	if err != nil {
-		writeOAuthError(w, http.StatusInternalServerError, "server_error", "Failed to register client.")
-		return
-	}
+	clientID := authtoken.RandomHex(16)
 
 	client, err := rt.repo.RegisterClient(r.Context(), clientID, req.ClientName, req.RedirectURIs)
 	if err != nil {
@@ -122,12 +117,4 @@ func redirectHost(raw string) string {
 		return ""
 	}
 	return u.Host
-}
-
-func randomHex(n int) (string, error) {
-	buf := make([]byte, n)
-	if _, err := rand.Read(buf); err != nil {
-		return "", fmt.Errorf("mcpconnect.randomHex: %w", err)
-	}
-	return hex.EncodeToString(buf), nil
 }

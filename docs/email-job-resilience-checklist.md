@@ -15,7 +15,7 @@ Re-verify line numbers if this file is read much later.
 - **Sender**: single `mailer.Sender` implementation, `SMTPSender`, plus an
   exported `mailer.SendRaw` for callers (auth, invite) that build their own
   message — both go through one shared, context-bounded SMTP transaction
-  (`backend/internal/mailer/smtp.go`). No provider abstraction, no bulk API
+  (kit `mailer/smtp.go`). No provider abstraction, no bulk API
   — still a deliberate choice per the package doc, not an oversight.
 - **Retry**: generic job-queue retry in `jobs.Fail`
   (`backend/internal/jobs/store.go`) — exponential backoff (`2^retryCount *

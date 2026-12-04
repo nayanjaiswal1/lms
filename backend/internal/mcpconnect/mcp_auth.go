@@ -3,13 +3,13 @@ package mcpconnect
 import (
 	"context"
 	"errors"
-	"github.com/mindforge/backend/internal/ai"
-	"github.com/mindforge/backend/internal/ratelimit"
 	"net/http"
 	"strconv"
 	"strings"
 
-	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/ai"
+	"github.com/nayanjaiswal1/kit/authtoken"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
 type contextKey int
@@ -51,7 +51,7 @@ func (rt *Router) requireMCPAuth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		conn, err := rt.repo.GetConnectionByAccessHash(r.Context(), auth.HashToken(token))
+		conn, err := rt.repo.GetConnectionByAccessHash(r.Context(), authtoken.Hash(token))
 		if err != nil {
 			if errors.Is(err, ErrInvalidGrant) {
 				rt.setChallenge(w)

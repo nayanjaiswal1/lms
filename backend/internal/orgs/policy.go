@@ -7,11 +7,13 @@ import (
 	"net/http"
 	"time"
 
+	kitmw "github.com/nayanjaiswal1/kit/middleware"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/orgpolicy"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // Org security policies (required MFA, session limits, IP allowlist). Unlike
@@ -42,7 +44,7 @@ type authPolicyRequest struct {
 }
 
 func (h *Handler) policyView(r *http.Request, orgID string, p orgpolicy.Policy) (authPolicyView, error) {
-	v := authPolicyView{Policy: p, YourIP: apimiddleware.ClientIP(r)}
+	v := authPolicyView{Policy: p, YourIP: kitmw.ClientIP(r)}
 	if d, ok := p.MFADeadline(); ok {
 		v.MFADeadline = &d
 	}
@@ -93,7 +95,7 @@ func (h *Handler) handlePutAuthPolicy(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErrorCode(w, http.StatusUnprocessableEntity, "invalid_policy", err.Error())
 		return
 	}
-	ip := apimiddleware.ClientIP(r)
+	ip := kitmw.ClientIP(r)
 	if !next.IPAllowed(ip) && !req.ConfirmLockout {
 		httputil.WriteErrorCodeWithData(w, http.StatusConflict, codeIPLockout,
 			"Your current IP address is not in this allowlist. Saving it would lock you out.",

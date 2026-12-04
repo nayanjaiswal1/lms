@@ -14,7 +14,7 @@ import (
 	"github.com/mindforge/backend/internal/labkinds"
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/testdb"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 )
 
 // fakeRuntime counts validation sandbox starts. Any other runtime call panics
@@ -32,7 +32,7 @@ func (f *fakeRuntime) StartValidation(context.Context, string, string) (string, 
 func newTestService(t *testing.T, pool *pgxpool.Pool, cfg Config) (*Service, *fakeRuntime) {
 	t.Helper()
 	rt := &fakeRuntime{}
-	return New(pool, testredis.New(t), rt, nil, nil, nil, nil, nil, cfg), rt
+	return New(pool, redistest.New(t), rt, nil, nil, nil, nil, nil, cfg), rt
 }
 
 // fillPodSlots holds every global validation-pod slot until the test ends.

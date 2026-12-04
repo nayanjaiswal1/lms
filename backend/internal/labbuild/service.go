@@ -17,7 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/labkinds"
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/library"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/mindforge/backend/internal/storage"
 	"github.com/redis/go-redis/v9"
 )

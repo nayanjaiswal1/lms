@@ -28,8 +28,8 @@ group-project assignments and team provisioning. `/projects*` redirects to `/wor
 | Feature docs with versions + comments | Wiki pages (`wiki_page_versions`, comments) — one wiki space per project |
 | Duplicate detection | `pg_trgm similarity()` convention from `wiki/repo.go` |
 | Meetings | Calendar events with attendees (`docs/calendar-sync.md`) |
-| Rate limiting | `internal/ratelimit` (Redis sliding window) |
-| Notifications / email | `internal/notifications`, `internal/mailer` |
+| Rate limiting | kit `ratelimit` (Redis sliding window) |
+| Notifications / email | `internal/notifications`, kit `mailer` |
 | File ownership / contribution rollups | `gitlab/repo_dashboard.go` |
 
 `planningdata/*.json` fixtures behind `/api/gitlab/planning/*` are **replaced** by real

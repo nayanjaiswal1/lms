@@ -5,7 +5,7 @@ Generic code shared with the other products (shiplog, the next one) lives in the
 
 | Side | Import | Pinned in |
 | --- | --- | --- |
-| Go | `github.com/nayanjaiswal1/kit/{httputil,middleware,secrets,pagination,db,envconf,auth,oauth,mcp}` | `backend/go.mod` |
+| Go | `github.com/nayanjaiswal1/kit/{httputil,middleware,authtoken,totp,pwpolicy,captcha,ratelimit,netguard,mailer,textsim,redistest,secrets,pagination,db,envconf,mcp}` | `backend/go.mod` |
 | Web | `@nayanjaiswal1/kit/{ui/*,lib/utils,api/*,auth/*,theme/*}` | `frontend/package.json` (`git+ssh://...#vX.Y.Z`) |
 
 The frontend compiles kit's TypeScript source: `transpilePackages` in `next.config.ts`, and an `@source` line in
@@ -19,6 +19,12 @@ The frontend compiles kit's TypeScript source: `transpilePackages` in `next.conf
    `frontend/package.json` and `bun install`.
 
 MindForge-only code (anything naming courses, orgs, permissions, MindForge tables or env vars) stays in this repo.
+Config is passed in, never read by kit: for example `cfg.PasswordPolicy()` → `pwpolicy.Validate`,
+`cfg.Captcha()` → `captcha.Require`, `cfg.TrustedProxyCIDRs` → `middleware.RealIP`.
+MindForge still owns its rich session layer in `internal/auth` (claims, accounts, MFA, WebAuthn); it builds
+on kit's `authtoken`, `totp` and `pwpolicy` primitives rather than on `kit/auth`.
+
+Why each kit package works the way it does (and its security notes) is in kit's `docs/packages.md`.
 
 ## Access (kit is private)
 

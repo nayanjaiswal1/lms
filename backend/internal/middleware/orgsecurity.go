@@ -6,11 +6,13 @@ import (
 	"strings"
 	"time"
 
+	kitmw "github.com/nayanjaiswal1/kit/middleware"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/orgpolicy"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // orgSecurityExempt are the paths a user blocked by their org's policy still
@@ -67,7 +69,7 @@ func RequireOrgSecurity(store *orgpolicy.Store, cache *session.Cache, pool *pgxp
 				next.ServeHTTP(w, r)
 				return
 			}
-			code, err := orgpolicy.CheckAccess(ctx, pool, p, claims.UserID, ClientIP(r), time.Now())
+			code, err := orgpolicy.CheckAccess(ctx, pool, p, claims.UserID, kitmw.ClientIP(r), time.Now())
 			if err != nil {
 				slog.ErrorContext(ctx, "RequireOrgSecurity: check access", "user_id", claims.UserID, "err", err)
 				httputil.WriteError(w, http.StatusInternalServerError, "Failed to verify organization security policy.")

@@ -12,6 +12,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+	"github.com/nayanjaiswal1/kit/pwpolicy"
+
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -19,10 +22,10 @@ import (
 	"github.com/mindforge/backend/internal/authevents"
 	"github.com/mindforge/backend/internal/authz/sysrole"
 	"github.com/mindforge/backend/internal/config"
-	"github.com/nayanjaiswal1/kit/httputil"
-	"github.com/mindforge/backend/internal/ratelimit"
-	"github.com/nayanjaiswal1/kit/secrets"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/ratelimit"
+	"github.com/nayanjaiswal1/kit/secrets"
 	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -160,7 +163,7 @@ func (h *Handler) limitByAccount(w http.ResponseWriter, r *http.Request, action,
 		return false
 	}
 	// Hashed so the key does not put a plaintext email address into Redis.
-	key := "rl:acct:" + action + ":" + HashToken(account)
+	key := "rl:acct:" + action + ":" + authtoken.Hash(account)
 	allowed, retryAfter := h.limiter.Allow(r.Context(), key, h.cfg.AuthRateLimitMax, h.cfg.AuthRateLimitWindow)
 	if allowed {
 		return false
@@ -196,11 +199,11 @@ func remoteHost(r *http.Request) string {
 
 // loginFailKey is the Redis counter of failed logins for one (email, IP).
 func loginFailKey(email, ip string) string {
-	return "rl:loginfail:" + HashToken(email+"|"+ip)
+	return "rl:loginfail:" + authtoken.Hash(email+"|"+ip)
 }
 
 func loginEmailFailKey(email string) string {
-	return "rl:loginfail:email:" + HashToken(email)
+	return "rl:loginfail:email:" + authtoken.Hash(email)
 }
 
 // loginBackoff returns how long login for (email, ip) is locked, or zero.
@@ -210,7 +213,7 @@ func (h *Handler) loginBackoff(ctx context.Context, email, ip string) time.Durat
 	if err != nil && !errors.Is(err, redis.Nil) {
 		// Redis is down: the limiter keeps a per-replica in-process window, so
 		// throttling degrades instead of switching off.
-		_, wait := h.limiter.Allow(ctx, "rl:loginfallback:"+HashToken(email+"|"+ip), h.cfg.AuthRateLimitMax, h.cfg.AuthRateLimitWindow)
+		_, wait := h.limiter.Allow(ctx, "rl:loginfallback:"+authtoken.Hash(email+"|"+ip), h.cfg.AuthRateLimitMax, h.cfg.AuthRateLimitWindow)
 		return wait
 	}
 	if err != nil || n < h.cfg.AuthRateLimitMax {
@@ -415,7 +418,7 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	// Runs after the length/format checks so an obviously-invalid request never
 	// reaches the breach lookup, and after the rate limit so the endpoint cannot
 	// be used to drive traffic at a third party.
-	if rej := ValidatePassword(r.Context(), h.cfg, req.Password, req.Email, req.Name); rej != nil {
+	if rej := pwpolicy.Validate(r.Context(), h.cfg.PasswordPolicy(), req.Password, req.Email, req.Name); rej != nil {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
 			"password": rej.Reason,
 		})
@@ -441,7 +444,7 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		// Hour-bucketed key: repeated attempts within the hour send one notice
 		// (no mail-bombing the account holder), later attempts notify again.
 		if err := h.enqueueAuthEmail(r.Context(), emailTypeDuplicateRegistration, req.Email, "",
-			"dup_reg:"+HashToken(req.Email)+":"+time.Now().UTC().Format("2006010215")); err != nil {
+			"dup_reg:"+authtoken.Hash(req.Email)+":"+time.Now().UTC().Format("2006010215")); err != nil {
 			slog.Error("auth: register notify existing account", "error", err)
 		}
 		httputil.WriteJSON(w, http.StatusCreated, map[string]string{
@@ -705,7 +708,7 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tokenHash := HashToken(cookie.Value)
+	tokenHash := authtoken.Hash(cookie.Value)
 
 	// Claim the token and rotate it in a single statement. Splitting this into a
 	// SELECT that checks rotated_at/revoked_at followed by a later UPDATE let two
@@ -721,7 +724,7 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 	// to issue the new token rolls the rotation back, rather than burning the
 	// user's only refresh token; a concurrent caller blocks on the row lock and
 	// then matches zero rows, which is exactly the intended outcome.
-	rawRefresh, refreshHash := successorRefreshToken(h.cfg, cookie.Value)
+	rawRefresh, refreshHash := authtoken.Successor(h.cfg.CookieSecret, cookie.Value)
 
 	// Rotate the old token, insert its replacement, and load the user + org
 	// role in a single round trip instead of six (BEGIN, UPDATE, INSERT,
@@ -865,12 +868,7 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	csrfToken, err := CreateCSRFToken(h.cfg)
-	if err != nil {
-		slog.Error("auth: refresh generate csrf token", "error", err)
-		httputil.WriteError(w, http.StatusInternalServerError, "Refresh failed.")
-		return
-	}
+	csrfToken := authtoken.NewCSRF(h.cfg.CookieSecret)
 
 	SetAccessCookie(w, h.cfg, newAccessToken)
 	setRefreshCookie(w, h.cfg, rawRefresh)
@@ -890,7 +888,7 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie("refresh_token"); err == nil {
-		if err := h.endSessionOfToken(r.Context(), HashToken(cookie.Value)); err != nil {
+		if err := h.endSessionOfToken(r.Context(), authtoken.Hash(cookie.Value)); err != nil {
 			// Cookies stay so the client can retry; clearing them would orphan a live refresh token.
 			slog.Error("auth: logout revoke session", "error", err)
 			httputil.WriteError(w, http.StatusServiceUnavailable, "Could not sign out. Please try again.")
@@ -1005,7 +1003,7 @@ func (h *Handler) verifyEmailByCode(w http.ResponseWriter, r *http.Request, emai
 }
 
 func (h *Handler) verifyEmailByToken(w http.ResponseWriter, r *http.Request, token string) {
-	tokenHash := HashToken(token)
+	tokenHash := authtoken.Hash(token)
 
 	var evID, userID string
 	err := h.pool.QueryRow(r.Context(),
@@ -1158,12 +1156,7 @@ func (h *Handler) HandleForgotPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rawToken, tokenHash, err := CreateRefreshToken()
-	if err != nil {
-		slog.Error("auth: forgot-password generate token", "error", err)
-		httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
-		return
-	}
+	rawToken, tokenHash := authtoken.New()
 
 	expires := time.Now().Add(h.cfg.PasswordResetTTL)
 	if _, err := h.pool.Exec(r.Context(),
@@ -1213,7 +1206,7 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tokenHash := HashToken(req.Token)
+	tokenHash := authtoken.Hash(req.Token)
 
 	var userID, userEmail, userName, userStatus string
 	err := h.pool.QueryRow(r.Context(),
@@ -1235,7 +1228,7 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The same policy registration applies — a reset must not be a way around it.
-	if rej := ValidatePassword(r.Context(), h.cfg, req.NewPassword, userEmail, userName); rej != nil {
+	if rej := pwpolicy.Validate(r.Context(), h.cfg.PasswordPolicy(), req.NewPassword, userEmail, userName); rej != nil {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
 			"new_password": rej.Reason,
 		})
@@ -1382,16 +1375,12 @@ func (h *Handler) HandleMe(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) HandleCSRFToken(w http.ResponseWriter, r *http.Request) {
 	// Reuse the existing cookie only if it carries a valid signature — never echo
 	// back an unsigned or attacker-injected value, which would defeat the guard.
-	if cookie, err := r.Cookie("csrf_token"); err == nil && ValidCSRFToken(h.cfg, cookie.Value) {
+	if cookie, err := r.Cookie("csrf_token"); err == nil && authtoken.ValidCSRF(h.cfg.CookieSecret, cookie.Value) {
 		httputil.WriteJSON(w, http.StatusOK, map[string]string{"csrf_token": cookie.Value})
 		return
 	}
 
-	token, err := CreateCSRFToken(h.cfg)
-	if err != nil {
-		httputil.WriteError(w, http.StatusInternalServerError, "Failed to generate CSRF token.")
-		return
-	}
+	token := authtoken.NewCSRF(h.cfg.CookieSecret)
 
 	setCSRFCookie(w, h.cfg, token)
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"csrf_token": token})
@@ -1483,11 +1472,7 @@ func (h *Handler) mintSession(w http.ResponseWriter, r *http.Request, sub sessio
 		return sessionBody{}, false
 	}
 
-	rawRefresh, refreshHash, err := CreateRefreshToken()
-	if err != nil {
-		slog.Error("auth: "+op+" create refresh token", "error", err)
-		return fail()
-	}
+	rawRefresh, refreshHash := authtoken.New()
 
 	// The canonical form, as family_id::text returns it: it becomes the access
 	// token's sid.
@@ -1578,10 +1563,7 @@ func (h *Handler) setSessionCookies(w http.ResponseWriter, ctx context.Context, 
 	if err != nil {
 		return fmt.Errorf("create access token: %w", err)
 	}
-	csrfToken, err := CreateCSRFToken(h.cfg)
-	if err != nil {
-		return fmt.Errorf("create csrf token: %w", err)
-	}
+	csrfToken := authtoken.NewCSRF(h.cfg.CookieSecret)
 	SetAccessCookie(w, h.cfg, accessToken)
 	setRefreshCookie(w, h.cfg, rawRefresh)
 	setCSRFCookie(w, h.cfg, csrfToken)

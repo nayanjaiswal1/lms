@@ -15,7 +15,7 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/paths"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
 // Every call that reaches LeetCode (link, sync, import) shares one per-user budget.

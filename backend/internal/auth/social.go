@@ -10,10 +10,12 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/mindforge/backend/internal/authz/sysrole"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/platformsettings"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/github"
 	"golang.org/x/oauth2/google"
@@ -93,20 +95,12 @@ func (h *Handler) HandleOAuthRedirect(provider string) http.HandlerFunc {
 			return
 		}
 
-		state, err := randomHex(16)
-		if err != nil {
-			httputil.WriteError(w, http.StatusInternalServerError, "Failed to initiate login.")
-			return
-		}
+		state := authtoken.RandomHex(16)
 
 		// The cookie name carries the provider so a state minted by one
 		// provider's redirect cannot satisfy another provider's callback.
 		h.setOAuthCookie(w, oauthStateCookie(provider), state, 300)
-		nonce, err := randomHex(16)
-		if err != nil {
-			httputil.WriteError(w, http.StatusInternalServerError, "Failed to initiate login.")
-			return
-		}
+		nonce := authtoken.RandomHex(16)
 		h.setOAuthCookie(w, oauthNonceCookie, nonce, 300)
 		if r.URL.Query().Get("age_declared") == "1" {
 			h.setOAuthCookie(w, oauthAgeCookie(provider), "1", 300)
@@ -196,16 +190,11 @@ func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 			return
 		}
 
-		exchangeToken, err := randomHex(32)
-		if err != nil {
-			slog.Error("auth: oauth callback exchange token", "error", err)
-			errRedirect("server_error")
-			return
-		}
+		exchangeToken := authtoken.RandomHex(32)
 
 		payload, err := json.Marshal(map[string]any{
 			"onboarding_completed": onboardingCompleted,
-			"nonce_hash":           HashToken(nonceCookie.Value),
+			"nonce_hash":           authtoken.Hash(nonceCookie.Value),
 		})
 		if err != nil {
 			slog.Error("auth: oauth callback marshal payload", "error", err)
@@ -215,7 +204,7 @@ func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 		if _, err := h.pool.Exec(r.Context(),
 			`INSERT INTO auth_tokens (purpose, token_hash, user_id, payload, expires_at)
 			 VALUES ('oauth_exchange', $1, $2, $3, $4)`,
-			HashToken(exchangeToken), userID, payload,
+			authtoken.Hash(exchangeToken), userID, payload,
 			time.Now().Add(2*time.Minute),
 		); err != nil {
 			slog.Error("auth: oauth callback insert exchange", "error", err)
@@ -254,7 +243,7 @@ func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 		`UPDATE auth_tokens SET consumed_at = now()
 		 WHERE purpose = 'oauth_exchange' AND token_hash = $1 AND consumed_at IS NULL AND expires_at > now()
 		 RETURNING user_id, payload`,
-		HashToken(req.Token),
+		authtoken.Hash(req.Token),
 	).Scan(&userID, &payload)
 	if err != nil {
 		httputil.WriteError(w, http.StatusUnauthorized, "Invalid or expired exchange token.")
@@ -269,7 +258,7 @@ func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusInternalServerError, "Exchange failed.")
 		return
 	}
-	if subtle.ConstantTimeCompare([]byte(payloadFields.NonceHash), []byte(HashToken(req.Nonce))) != 1 {
+	if subtle.ConstantTimeCompare([]byte(payloadFields.NonceHash), []byte(authtoken.Hash(req.Nonce))) != 1 {
 		httputil.WriteError(w, http.StatusUnauthorized, "Invalid or expired exchange token.")
 		return
 	}

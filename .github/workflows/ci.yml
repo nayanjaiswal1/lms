@@ -81,7 +81,7 @@ jobs:
       - name: deadcode
         working-directory: .
         run: bash scripts/check-deadcode.sh
-      # The runner's Docker daemon backs internal/testdb (Postgres) and internal/testredis. One package per CPU
+      # The runner's Docker daemon backs internal/testdb (Postgres) and kit/redistest. One package per CPU
       # starts a container each at once and times out the daemon, so bound how many packages run together.
       - run: go test -timeout 20m -p "${GO_TEST_PKG_PARALLEL}" -coverprofile=coverage.out ./...
         env:

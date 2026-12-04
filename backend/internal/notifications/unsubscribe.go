@@ -1,6 +1,6 @@
 package notifications
 
-import "github.com/mindforge/backend/internal/mailer"
+import "github.com/nayanjaiswal1/kit/mailer"
 
 // Message headers making an email one-click unsubscribable (RFC 8058).
 const (

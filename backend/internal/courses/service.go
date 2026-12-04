@@ -2,8 +2,6 @@ package courses
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +10,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/nayanjaiswal1/kit/authtoken"
 
 	"golang.org/x/sync/errgroup"
 
@@ -460,7 +460,7 @@ func (s *Service) PresignedUploadURL(ctx context.Context, orgID, courseID, modul
 		return "", nil, "", err
 	}
 	ext := mimeExtension(mimeType)
-	key := "orgs/" + orgID + "/courses/" + courseID + "/modules/" + moduleID + "/" + randomHex(8) + ext
+	key := "orgs/" + orgID + "/courses/" + courseID + "/modules/" + moduleID + "/" + authtoken.RandomHex(8) + ext
 	if err := s.reserve(ctx, orgID, key, sizeBytes); err != nil {
 		return "", nil, "", err
 	}
@@ -478,7 +478,7 @@ func (s *Service) UploadAsset(ctx context.Context, orgID, contentType string, si
 	if ext == "" {
 		return "", "", ErrUnsupportedMime
 	}
-	key := "orgs/" + orgID + "/uploads/" + randomHex(16) + ext
+	key := "orgs/" + orgID + "/uploads/" + authtoken.RandomHex(16) + ext
 	if err := s.reserve(ctx, orgID, key, size); err != nil {
 		return "", "", err
 	}
@@ -540,12 +540,6 @@ func mimeExtension(mimeType string) string {
 	return ""
 }
 
-func randomHex(n int) string {
-	buf := make([]byte, n)
-	rand.Read(buf)
-	return hex.EncodeToString(buf)
-}
-
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
 
 // Slugify produces a URL-safe slug with a random suffix to avoid collisions.
@@ -558,5 +552,5 @@ func Slugify(s string) string {
 	if len(base) > 60 {
 		base = base[:60]
 	}
-	return base + "-" + randomHex(4)
+	return base + "-" + authtoken.RandomHex(4)
 }

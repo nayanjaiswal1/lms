@@ -11,7 +11,7 @@ import (
 
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/mindforge/backend/internal/mailer"
+	"github.com/nayanjaiswal1/kit/mailer"
 	"github.com/mindforge/backend/internal/orgs"
 )
 

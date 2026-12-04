@@ -18,7 +18,7 @@ import (
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/orgstorage"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/mindforge/backend/internal/validate"
 )
 

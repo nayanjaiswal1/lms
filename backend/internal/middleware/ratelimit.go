@@ -2,14 +2,15 @@ package middleware
 
 import (
 	"fmt"
-	"net"
 	"net/http"
 	"strings"
 	"time"
 
+	kitmw "github.com/nayanjaiswal1/kit/middleware"
+
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/nayanjaiswal1/kit/httputil"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -29,7 +30,7 @@ func RateLimit(rdb *redis.Client, max int, window time.Duration) func(http.Handl
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			key := "rl:" + r.URL.Path + ":" + clientIP(r)
+			key := "rl:" + r.URL.Path + ":" + kitmw.ClientIP(r)
 			if allowed, retryAfter := limiter.Allow(r.Context(), key, max, window); !allowed {
 				writeTooMany(w, retryAfter)
 				return
@@ -63,7 +64,7 @@ func RateLimitPaths(rdb *redis.Client, rules []PathLimit) func(http.Handler) htt
 				if !strings.HasPrefix(r.URL.Path, rule.Prefix) {
 					continue
 				}
-				key := "rl:" + rule.Bucket + ":" + clientIP(r)
+				key := "rl:" + rule.Bucket + ":" + kitmw.ClientIP(r)
 				if allowed, retryAfter := limiter.Allow(r.Context(), key, rule.Max, rule.Window); !allowed {
 					writeTooMany(w, retryAfter)
 					return
@@ -100,16 +101,3 @@ func writeTooMany(w http.ResponseWriter, retryAfter time.Duration) {
 	w.Header().Set("Retry-After", fmt.Sprintf("%d", ratelimit.RetryAfterSeconds(retryAfter)))
 	httputil.WriteError(w, http.StatusTooManyRequests, "Too many requests. Please try again later.")
 }
-
-// clientIP extracts the client IP from r.RemoteAddr, stripping the port.
-// RealIP has already replaced RemoteAddr with the forwarded client address when
-// the request arrived through a trusted proxy.
-func clientIP(r *http.Request) string {
-	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-		return host
-	}
-	return strings.Trim(r.RemoteAddr, "[]")
-}
-
-// ClientIP is the caller's address as the per-IP limiters see it (see clientIP).
-func ClientIP(r *http.Request) string { return clientIP(r) }

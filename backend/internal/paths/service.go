@@ -1,10 +1,10 @@
 package paths
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"regexp"
 	"strings"
+
+	"github.com/nayanjaiswal1/kit/authtoken"
 )
 
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
@@ -23,7 +23,7 @@ func Slugify(s string) string {
 	if len(base) > 60 {
 		base = base[:60]
 	}
-	return base + "-" + randomHex(4)
+	return base + "-" + authtoken.RandomHex(4)
 }
 
 var leetcodeSlugRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?leetcode\.com/problems/([a-z0-9-]+)`)
@@ -42,16 +42,4 @@ func TopicTag(title string, externalURL *string) string {
 		tag = strings.Trim(tag[:80], "-")
 	}
 	return tag
-}
-
-func randomHex(n int) string {
-	buf := make([]byte, n)
-	if _, err := rand.Read(buf); err != nil {
-		// crypto/rand.Read only fails if the OS entropy source is
-		// unavailable, which would already be a fatal environment problem
-		// elsewhere in the process; a fixed fallback keeps slug generation
-		// from panicking in that scenario.
-		return "0000"
-	}
-	return hex.EncodeToString(buf)
 }

@@ -2,12 +2,14 @@ package api
 
 import (
 	"errors"
-	"github.com/mindforge/backend/internal/accessrequests"
 	"log/slog"
 	"net/http"
 	"os"
 	"slices"
 	"strings"
+
+	"github.com/mindforge/backend/internal/accessrequests"
+	"github.com/nayanjaiswal1/kit/captcha"
 
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
@@ -39,7 +41,6 @@ import (
 	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/highlights"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/impersonation"
 	"github.com/mindforge/backend/internal/impersonation/impersonationapi"
 	"github.com/mindforge/backend/internal/interviewexp"
@@ -58,15 +59,14 @@ import (
 	"github.com/mindforge/backend/internal/messaging"
 	"github.com/mindforge/backend/internal/metrics"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
-	kitmw "github.com/nayanjaiswal1/kit/middleware"
 	"github.com/mindforge/backend/internal/mistakes"
 	"github.com/mindforge/backend/internal/moderation"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/onboarding"
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/orgdata"
-	"github.com/mindforge/backend/internal/orgreports"
 	"github.com/mindforge/backend/internal/orgpolicy"
+	"github.com/mindforge/backend/internal/orgreports"
 	"github.com/mindforge/backend/internal/orgs"
 	"github.com/mindforge/backend/internal/orgstorage"
 	"github.com/mindforge/backend/internal/pagevisits"
@@ -84,11 +84,9 @@ import (
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/profile"
 	"github.com/mindforge/backend/internal/project"
-	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/revisionplan"
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/scim"
-	"github.com/nayanjaiswal1/kit/secrets"
 	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/sessions"
 	"github.com/mindforge/backend/internal/sitestatus"
@@ -104,6 +102,10 @@ import (
 	"github.com/mindforge/backend/internal/whatsnew"
 	"github.com/mindforge/backend/internal/wiki"
 	"github.com/mindforge/backend/internal/workspace"
+	"github.com/nayanjaiswal1/kit/httputil"
+	kitmw "github.com/nayanjaiswal1/kit/middleware"
+	"github.com/nayanjaiswal1/kit/ratelimit"
+	"github.com/nayanjaiswal1/kit/secrets"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -113,13 +115,14 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	// ─── Global middleware ────────────────────────────────────────────────────
 	// First, so the Recoverer and access log lines carry the request id too.
-	r.Use(apimiddleware.RequestID)
+	r.Use(kitmw.RequestID)
 	r.Use(chimiddleware.Recoverer)
-	// Not chimiddleware.RealIP: that one believes X-Forwarded-For from any
-	// caller, which lets a client directly reaching this service forge a fresh
-	// rate-limit bucket per request. Ours honours forwarding headers only from
-	// TRUSTED_PROXY_CIDRS.
-	r.Use(apimiddleware.RealIP(cfg))
+	realIP, err := kitmw.RealIP(cfg.TrustedProxyCIDRs)
+	if err != nil {
+		slog.Error("router: TRUSTED_PROXY_CIDRS", "error", err)
+		os.Exit(1)
+	}
+	r.Use(realIP)
 	r.Use(apimiddleware.RedactRequestURI)
 	httputil.SetMaxJSONBody(cfg.MaxBodyBytes)
 	r.Use(kitmw.SecureHeaders, kitmw.MaxBody(cfg.MaxBodyBytes))
@@ -180,14 +183,14 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	})
 
 	// Public: the auth pages read it at request time (the site key is visible to browsers anyway).
-	r.Get("/api/public/captcha", apimiddleware.CaptchaConfig(cfg))
+	r.Get("/api/public/captcha", captcha.SiteKeyHandler(cfg.TurnstileSiteKey))
 
 	// ─── Metrics ──────────────────────────────────────────────────────────────
 	// Self-hosted, Caddy only proxies /api/*, so this is reachable only inside
 	// the docker network. On hosts that serve the container directly (Render)
 	// it is public, so it needs a bearer token (METRICS_TOKEN) and stays
 	// closed in production without one.
-	r.Handle("/metrics", apimiddleware.RequireMetricsToken(cfg, metrics.Handler()))
+	r.Handle("/metrics", kitmw.RequireBearer(cfg.MetricsToken, cfg.IsLocalDev(), metrics.Handler()))
 
 	// ─── Handlers ─────────────────────────────────────────────────────────────
 	// Secrets vault — created once and shared by auth (MFA secrets), gitlab
@@ -399,9 +402,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		r.Use(apimiddleware.RateLimit(rdb, cfg.AuthRateLimitMax, cfg.AuthRateLimitWindow))
 		r.Use(kitmw.RequireJSON, kitmw.MaxBody(cfg.AuthMaxBodyBytes))
 
-		captcha := apimiddleware.RequireCaptcha(cfg)
-		r.With(captcha).Post("/register", authHandler.HandleRegister)
-		r.With(captcha).Post("/login", authHandler.HandleLogin)
+		captchaGate := captcha.Require(cfg.Captcha())
+		r.With(captchaGate).Post("/register", authHandler.HandleRegister)
+		r.With(captchaGate).Post("/login", authHandler.HandleLogin)
 		r.Post("/mfa/verify", authHandler.HandleMFAVerify)
 		r.Post("/mfa/enroll/begin", authHandler.HandleMFAEnrollBegin)
 		r.Post("/mfa/enroll/finish", authHandler.HandleMFAEnrollFinish)
@@ -413,13 +416,13 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// the whole defence resting on a single cookie attribute; the CSRF token
 		// makes it explicit. They stay outside the RequireAuth group because
 		// both must work with an access token that has already expired.
-		csrf := apimiddleware.RequireCSRF(cfg)
+		csrf := kitmw.RequireCSRF(cfg.CookieSecret)
 		r.With(csrf).Post("/refresh", authHandler.HandleRefresh)
 		r.With(csrf).Post("/logout", authHandler.HandleLogout)
 
 		r.Post("/verify-email", authHandler.HandleVerifyEmail)
 		r.Post("/resend-verification", authHandler.HandleResendVerification)
-		r.With(captcha).Post("/forgot-password", authHandler.HandleForgotPassword)
+		r.With(captchaGate).Post("/forgot-password", authHandler.HandleForgotPassword)
 		r.Post("/reset-password", authHandler.HandleResetPassword)
 
 		// CSRF token endpoint — issues a token for unauthenticated page loads
@@ -525,7 +528,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		r.Use(requireAuth)
 		r.Use(apimiddleware.RequireActiveOrg(pool))
 		r.Use(apimiddleware.RequireOrgSecurity(orgPolicy, cache, pool))
-		r.Use(apimiddleware.RequireCSRF(cfg))
+		r.Use(kitmw.RequireCSRF(cfg.CookieSecret))
 		r.Use(apimiddleware.RateLimitUser(rdb, cfg.UserRateLimitMax, cfg.UserRateLimitWindow))
 		r.Use(apimiddleware.LLMQuotaContext)
 

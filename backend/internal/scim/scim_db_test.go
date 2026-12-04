@@ -11,9 +11,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/mindforge/backend/internal/testdb"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 )
 
 type org struct{ id, owner, token string }
@@ -32,7 +32,7 @@ func seed(t *testing.T) *world {
 	w := &world{pool: pool, tokens: NewTokens(pool)}
 	svc := NewService(pool, nil, nil, "https://x.test/scim/v2")
 	r := chi.NewRouter()
-	NewHandler(svc, w.tokens, ratelimit.New(testredis.New(t))).RegisterRoutes(r)
+	NewHandler(svc, w.tokens, ratelimit.New(redistest.New(t))).RegisterRoutes(r)
 	w.srv = r
 
 	mk := func(slug string) org {

@@ -5,16 +5,18 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/nayanjaiswal1/kit/captcha"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/config"
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
-	kitmw "github.com/nayanjaiswal1/kit/middleware"
 	"github.com/mindforge/backend/internal/platformsettings"
+	"github.com/nayanjaiswal1/kit/httputil"
+	kitmw "github.com/nayanjaiswal1/kit/middleware"
 )
 
 const maxReasonLen = 1000
@@ -39,7 +41,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config) *Router {
 // per-IP public rate limit, captcha guards it like /register, and the small
 // auth body cap applies because the caller is anonymous.
 func (rt *Router) RegisterPublicRoutes(r chi.Router) {
-	r.With(kitmw.MaxBody(rt.cfg.AuthMaxBodyBytes), apimiddleware.RequireCaptcha(rt.cfg)).Post("/api/public/access-requests", rt.submit)
+	r.With(kitmw.MaxBody(rt.cfg.AuthMaxBodyBytes), captcha.Require(rt.cfg.Captcha())).Post("/api/public/access-requests", rt.submit)
 	r.Get("/api/public/signup-mode", rt.getSignupMode)
 }
 

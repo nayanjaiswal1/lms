@@ -3,17 +3,19 @@ package auth
 import (
 	"context"
 	"errors"
-	"github.com/mindforge/backend/internal/testdomain"
 	"testing"
 	"time"
+
+	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/totp"
 
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/mindforge/backend/internal/config"
-	"github.com/mindforge/backend/internal/ratelimit"
-	"github.com/nayanjaiswal1/kit/secrets"
 	"github.com/mindforge/backend/internal/testdb"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/ratelimit"
+	"github.com/nayanjaiswal1/kit/redistest"
+	"github.com/nayanjaiswal1/kit/secrets"
 )
 
 func newMFAHandler(t *testing.T) (*Handler, string) {
@@ -30,7 +32,7 @@ func newMFAHandler(t *testing.T) (*Handler, string) {
 		t.Fatalf("seed user: %v", err)
 	}
 	// Real Redis: the lockout counter fails closed when Redis is unreachable.
-	rdb := testredis.New(t)
+	rdb := redistest.New(t)
 	return &Handler{pool: pool, vault: vault, cfg: &config.Config{MFAFailMax: 10}, rdb: rdb, limiter: ratelimit.New(rdb)}, userID
 }
 
@@ -46,8 +48,8 @@ func enrol(t *testing.T, h *Handler, userID string) (secret []byte, recovery []s
 	if secret, err = base32NoPad.DecodeString(b32); err != nil {
 		t.Fatalf("decode secret: %v", err)
 	}
-	cur := time.Now().Unix() / totpPeriod
-	if recovery, err = h.confirmMFA(ctx, userID, totpCode(secret, cur-1)); err != nil {
+	cur := time.Now().Unix() / totp.Period
+	if recovery, err = h.confirmMFA(ctx, userID, totp.Code(secret, cur-1)); err != nil {
 		t.Fatalf("confirmMFA: %v", err)
 	}
 	return secret, recovery
@@ -71,8 +73,8 @@ func TestMFAEnrolAndVerify(t *testing.T) {
 		t.Fatalf("setup when enabled: want errMFAAlreadyEnabled, got %v", err)
 	}
 
-	cur := time.Now().Unix() / totpPeriod
-	code := totpCode(secret, cur+1)
+	cur := time.Now().Unix() / totp.Period
+	code := totp.Code(secret, cur+1)
 	if rec, err := h.checkSecondFactor(ctx, userID, code); err != nil || rec {
 		t.Fatalf("valid totp: recovery=%v err=%v", rec, err)
 	}
@@ -96,7 +98,7 @@ func TestRegenerateRecoveryCodes(t *testing.T) {
 		t.Fatalf("wrong totp: want errMFABadCode, got %v", err)
 	}
 
-	fresh, err := h.regenerateRecoveryCodes(ctx, userID, totpCode(secret, time.Now().Unix()/totpPeriod+1))
+	fresh, err := h.regenerateRecoveryCodes(ctx, userID, totp.Code(secret, time.Now().Unix()/totp.Period+1))
 	if err != nil {
 		t.Fatalf("regenerate: %v", err)
 	}

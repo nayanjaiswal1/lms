@@ -4,25 +4,27 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
-	"github.com/mindforge/backend/internal/contentrelease"
 	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/mindforge/backend/internal/contentrelease"
+	kitmw "github.com/nayanjaiswal1/kit/middleware"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/mindforge/backend/internal/orgpolicy"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/mindforge/backend/internal/orgpolicy"
+	"github.com/mindforge/backend/internal/session"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/nayanjaiswal1/kit/secrets"
-	"github.com/mindforge/backend/internal/session"
 )
 
 const permManageMembers = "admin.manage_members"
@@ -293,7 +295,7 @@ func (h *Handler) handleSwitch(w http.ResponseWriter, r *http.Request) {
 	// The target org's IP allowlist and MFA requirement apply before anyone
 	// moves into it; otherwise the first request there would be refused.
 	if claims.ViewAs == nil && h.policy != nil {
-		code, err := h.policy.CheckAccess(r.Context(), summary.ID, claims.UserID, apimiddleware.ClientIP(r), time.Now())
+		code, err := h.policy.CheckAccess(r.Context(), summary.ID, claims.UserID, kitmw.ClientIP(r), time.Now())
 		if err != nil {
 			httputil.WriteError(w, http.StatusInternalServerError, "Failed to switch organization.")
 			return

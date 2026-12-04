@@ -11,9 +11,9 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/mindforge/backend/internal/testdomain"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 )
 
 func seedChallenge(t *testing.T, h *Handler, userID, token string) {
@@ -33,7 +33,7 @@ func verifyReq(token, code string) *http.Request {
 // outstanding challenges, however many fresh ones the attacker mints.
 func TestMFAAccountFailureCeiling(t *testing.T) {
 	h, userID := newMFAHandler(t)
-	h.rdb = testredis.New(t)
+	h.rdb = redistest.New(t)
 	h.limiter = ratelimit.New(h.rdb)
 	h.cfg.MFAFailMax = 4
 	enrol(t, h, userID)
@@ -61,7 +61,7 @@ func TestMFAAccountFailureCeiling(t *testing.T) {
 // Three wrong codes burn the challenge even though the account is not locked.
 func TestMFAChallengeDeletedAfterBadCodes(t *testing.T) {
 	h, userID := newMFAHandler(t)
-	h.rdb = testredis.New(t)
+	h.rdb = redistest.New(t)
 	h.limiter = ratelimit.New(h.rdb)
 	enrol(t, h, userID)
 	seedChallenge(t, h, userID, "tok")
@@ -102,7 +102,7 @@ func TestSetupEndpointsRequireStepUp(t *testing.T) {
 // and demands user verification.
 func TestWebAuthnLoginBeginDoesNotLeakAccounts(t *testing.T) {
 	h, _ := newMFAHandler(t)
-	h.rdb = testredis.New(t)
+	h.rdb = redistest.New(t)
 	h.wa, _ = webauthn.New(&webauthn.Config{RPID: "localhost", RPDisplayName: "t", RPOrigins: []string{"http://localhost"}})
 
 	for _, email := range []string{"mfa-user@" + testdomain.Domain, "nobody@example.com"} {

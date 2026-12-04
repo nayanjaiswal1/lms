@@ -12,7 +12,7 @@ import (
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/tasks"
-	"github.com/mindforge/backend/internal/textsim"
+	"github.com/nayanjaiswal1/kit/textsim"
 )
 
 // Service holds the diary domain's AI-backed behavior: the on-demand Fix

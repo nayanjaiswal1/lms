@@ -14,7 +14,7 @@ import (
 	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 )
 
 // TestRequireOrgSecurity: each policy is enforced against the org the token is
@@ -23,7 +23,7 @@ import (
 func TestRequireOrgSecurity(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
-	rdb := testredis.New(t)
+	rdb := redistest.New(t)
 	cache := session.NewCache(rdb, pool)
 	store := orgpolicy.NewStore(pool, rdb)
 	mw := RequireOrgSecurity(store, cache, pool)

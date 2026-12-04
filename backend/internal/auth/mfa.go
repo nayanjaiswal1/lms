@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"encoding/base32"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,11 +11,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+	"github.com/nayanjaiswal1/kit/totp"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/authevents"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/orgpolicy"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -51,7 +55,15 @@ type mfaChallenge struct {
 	Enroll     bool   `json:"enroll"`
 }
 
-func challengeKey(token string) string { return "mfa:ch:" + HashToken(token) }
+const mfaIssuer = "MindForge"
+
+var base32NoPad = base32.StdEncoding.WithPadding(base32.NoPadding)
+
+func legacyRecoveryCodeHash(code string) string {
+	return authtoken.Hash(totp.NormalizeRecoveryCode(code))
+}
+
+func challengeKey(token string) string { return "mfa:ch:" + authtoken.Hash(token) }
 
 // isPrivileged reports whether MFA is mandatory for the account: a platform
 // super_admin or platform_admin, or a holder of admin.manage_org or admin.manage_roles in any
@@ -108,12 +120,10 @@ func (h *Handler) mfaGate(w http.ResponseWriter, r *http.Request, userID, method
 		return false
 	}
 
-	token, err := randomHex(32)
+	token := authtoken.RandomHex(32)
+	payload, err := json.Marshal(mfaChallenge{UserID: userID, Method: method, Onboarding: onboarding, Enroll: !enabled})
 	if err == nil {
-		var payload []byte
-		if payload, err = json.Marshal(mfaChallenge{UserID: userID, Method: method, Onboarding: onboarding, Enroll: !enabled}); err == nil {
-			err = h.rdb.Set(r.Context(), challengeKey(token), payload, mfaChallengeTTL).Err()
-		}
+		err = h.rdb.Set(r.Context(), challengeKey(token), payload, mfaChallengeTTL).Err()
 	}
 	if err != nil {
 		slog.Error("auth: mfa create challenge", "error", err)
@@ -176,7 +186,7 @@ func (h *Handler) recordMFAFailure(ctx context.Context, userID string) {
 // failChallenge counts a wrong code against one challenge and spends it after
 // mfaChallengeFailMax, so a stolen first factor cannot be used to guess codes.
 func (h *Handler) failChallenge(ctx context.Context, token string) {
-	key := "mfa:chfail:" + HashToken(token)
+	key := "mfa:chfail:" + authtoken.Hash(token)
 	n, err := h.rdb.Incr(ctx, key).Result()
 	if err != nil {
 		slog.WarnContext(ctx, "auth: record challenge failure", "err", err)
@@ -213,10 +223,7 @@ func (h *Handler) mfaLimited(w http.ResponseWriter, r *http.Request, userID stri
 // beginMFASetup stores a fresh pending secret (replacing any earlier pending
 // one) and returns it with its provisioning URI.
 func (h *Handler) beginMFASetup(ctx context.Context, userID, email string) (secret, uri string, err error) {
-	raw, err := newTOTPSecret()
-	if err != nil {
-		return "", "", fmt.Errorf("auth.beginMFASetup: %w", err)
-	}
+	raw := totp.NewSecret()
 	enc, err := h.vault.Encrypt(raw)
 	if err != nil {
 		return "", "", fmt.Errorf("encrypt totp secret: %w", err)
@@ -231,7 +238,7 @@ func (h *Handler) beginMFASetup(ctx context.Context, userID, email string) (secr
 	if tag.RowsAffected() == 0 {
 		return "", "", errMFAAlreadyEnabled
 	}
-	return base32NoPad.EncodeToString(raw), totpURI(raw, email), nil
+	return base32NoPad.EncodeToString(raw), totp.URI(mfaIssuer, raw, email), nil
 }
 
 // confirmMFA activates the pending secret when code is valid and issues a fresh
@@ -257,15 +264,12 @@ func (h *Handler) confirmMFA(ctx context.Context, userID, code string) ([]string
 	if err != nil {
 		return nil, fmt.Errorf("decrypt totp secret: %w", err)
 	}
-	step, ok := verifyTOTP(secret, code, time.Now(), last)
+	step, ok := totp.Verify(secret, code, time.Now(), last)
 	if !ok {
 		h.recordMFAFailure(ctx, userID)
 		return nil, errMFABadCode
 	}
-	plain, hashes, err := newRecoveryCodes(h.cfg.CookieSecret, userID)
-	if err != nil {
-		return nil, fmt.Errorf("auth.confirmMFA: %w", err)
-	}
+	plain, hashes := totp.NewRecoveryCodes(h.cfg.CookieSecret, userID)
 	if _, err := tx.Exec(ctx,
 		`UPDATE user_mfa SET enabled_at = now(), last_step = $2 WHERE user_id = $1`, userID, step); err != nil {
 		return nil, fmt.Errorf("enable mfa: %w", err)
@@ -294,16 +298,13 @@ func insertRecoveryCodes(ctx context.Context, tx pgx.Tx, userID string, hashes [
 // A recovery code is deliberately not accepted: a leaked code must not be able
 // to mint its own replacements.
 func (h *Handler) regenerateRecoveryCodes(ctx context.Context, userID, code string) ([]string, error) {
-	if !looksLikeTOTP(code) {
+	if !totp.LooksLikeCode(code) {
 		return nil, errMFABadCode
 	}
 	if _, err := h.checkSecondFactor(ctx, userID, code); err != nil {
 		return nil, fmt.Errorf("auth.regenerateRecoveryCodes: %w", err)
 	}
-	plain, hashes, err := newRecoveryCodes(h.cfg.CookieSecret, userID)
-	if err != nil {
-		return nil, fmt.Errorf("auth.regenerateRecoveryCodes: %w", err)
-	}
+	plain, hashes := totp.NewRecoveryCodes(h.cfg.CookieSecret, userID)
 	tx, err := h.pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("begin: %w", err)
@@ -332,11 +333,11 @@ func (h *Handler) checkSecondFactor(ctx context.Context, userID, code string) (r
 }
 
 func (h *Handler) verifySecondFactor(ctx context.Context, userID, code string) (recovery bool, err error) {
-	if !looksLikeTOTP(code) {
+	if !totp.LooksLikeCode(code) {
 		tag, err := h.pool.Exec(ctx,
 			`UPDATE user_mfa_recovery_codes SET used_at = now()
 			 WHERE user_id = $1 AND code_hash = ANY($2) AND used_at IS NULL`,
-			userID, []string{hashRecoveryCode(h.cfg.CookieSecret, userID, code), legacyRecoveryCodeHash(code)})
+			userID, []string{totp.HashRecoveryCode(h.cfg.CookieSecret, userID, code), legacyRecoveryCodeHash(code)})
 		if err != nil {
 			return true, fmt.Errorf("spend recovery code: %w", err)
 		}
@@ -359,7 +360,7 @@ func (h *Handler) verifySecondFactor(ctx context.Context, userID, code string) (
 	if err != nil {
 		return false, fmt.Errorf("decrypt totp secret: %w", err)
 	}
-	step, ok := verifyTOTP(secret, code, time.Now(), last)
+	step, ok := totp.Verify(secret, code, time.Now(), last)
 	if !ok {
 		return false, errMFABadCode
 	}

@@ -7,7 +7,7 @@ import (
 
 	"github.com/mindforge/backend/internal/config"
 	"github.com/nayanjaiswal1/kit/httputil"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
 // Handler exposes the workspace domain over HTTP. It owns the Service; every
