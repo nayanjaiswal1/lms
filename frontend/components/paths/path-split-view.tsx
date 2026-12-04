@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@nayanjaiswal1/kit/ui/resizable";
 import { PathTable } from "@/components/paths/path-table";
 import type { GroupBy } from "@/lib/paths/group-items";
 import { pathRowId } from "@/lib/paths/row-id";

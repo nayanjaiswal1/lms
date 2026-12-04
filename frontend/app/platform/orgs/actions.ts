@@ -1,7 +1,7 @@
 "use server";
 
 import { apiActionPage, type ActionResult } from "@/lib/server/api";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { PlatformOrgSummary } from "@/lib/platform-orgs";
 
 export async function loadMorePlatformOrgsAction(

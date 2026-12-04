@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
+import { Separator } from "@nayanjaiswal1/kit/ui/separator"
 import { LabLauncher } from "@/components/labs/lab-launcher"
 import { apiGet } from "@/lib/server/api"
 import type { Lab } from "@/lib/labs"

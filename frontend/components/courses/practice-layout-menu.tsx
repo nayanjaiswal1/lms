@@ -1,7 +1,7 @@
 import { LayoutGrid } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Switch } from "@/components/ui/switch";
+import { Popover, PopoverContent, PopoverTrigger } from "@nayanjaiswal1/kit/ui/popover";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import { PracticeSettingRow } from "@/components/courses/practice-setting-row";
 import { cn } from "@/lib/utils";
 import type { PracticeArrangement } from "@/lib/courses/use-practice-layout";

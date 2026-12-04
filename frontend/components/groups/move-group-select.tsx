@@ -2,7 +2,7 @@
 
 import { toast } from "sonner";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { moveGroupAction } from "@/app/(app)/groups/actions";
 import { cn } from "@/lib/utils";
 import type { GroupOption } from "@/lib/server/groups";

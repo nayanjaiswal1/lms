@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@nayanjaiswal1/kit/ui/dialog";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { REJECT_NOTE_MAX, summarizeChangeRequest, type ChangeRequest } from "@/lib/change-requests";

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Monitor } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   AlertDialog,
@@ -14,7 +14,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { revokeSessionAction } from "@/app/(app)/settings/security/actions";
 import { formatOptionalDate } from "@/components/settings/format-optional-date";
 

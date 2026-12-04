@@ -12,8 +12,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { JournalMarkdown } from "@/components/journal/journal-markdown";
 import ROUTES from "@/lib/routes";
 import { journalTagSwatchClass } from "@/lib/journal/tag-color";

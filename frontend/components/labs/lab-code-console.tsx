@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react"
-import { ScrollArea } from "@/components/ui/scroll-area"
+import { ScrollArea } from "@nayanjaiswal1/kit/ui/scroll-area"
 import { cn } from "@/lib/utils"
 import type { LabRunResult } from "@/hooks/use-lab-verify"
 

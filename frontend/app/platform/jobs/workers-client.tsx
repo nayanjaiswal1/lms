@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import type { WorkerHealthResponse } from "@/lib/jobs/admin-server";
 import { apiFetch } from "@/lib/client/api";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 interface Props {
   initialData: WorkerHealthResponse;

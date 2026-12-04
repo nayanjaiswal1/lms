@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { TriageDialog } from "@/components/workspace/bugs/triage-dialog";
 import { useProjectRole } from "@/components/workspace/project-role-provider";
 import type { Member, WorkItem } from "@/lib/workspace/types";

@@ -3,7 +3,7 @@
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 import { useState, useEffect, useRef } from "react"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog"
 import { Input } from "@nayanjaiswal1/kit/ui/input"
 import { getFileIcon } from "@/lib/labs/file-icon"
 import { cn } from "@/lib/utils"

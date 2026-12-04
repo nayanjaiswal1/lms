@@ -10,7 +10,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@nayanjaiswal1/kit/ui/dropdown-menu"
 import { closeTicketAction, verifyMentorAction } from "@/lib/mentoring/actions"
 import { useHasPermission } from "@/lib/auth/permissions"
 import { PERMISSIONS } from "@/lib/auth/permission-codes"

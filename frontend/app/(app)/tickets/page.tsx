@@ -5,7 +5,7 @@ import { LifeBuoy, MessageCircleQuestion } from "lucide-react";
 
 import { MentorTicketQueue } from "@/components/mentoring/mentor-ticket-queue";
 import { SupportQueue } from "@/components/tickets/support-queue";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { cn } from "@/lib/utils";

@@ -6,7 +6,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { PATH_PLAN_COPY } from "@/lib/constants";
-import { DebouncedSaver } from "@/lib/debounced-saver";
+import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import { remindPathAction } from "@/lib/paths/actions";
 
 interface RemindTimeControlProps {

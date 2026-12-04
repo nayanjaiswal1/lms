@@ -7,8 +7,8 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { addGroupMemberAction } from "../actions";
 
 const addMemberSchema = z.object({ email: z.string().trim().email("Enter the person's email address.") });

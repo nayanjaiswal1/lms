@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { MessageCircle, Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import { MessageMentorButton } from "@/components/mentoring/message-mentor-button";
-import { StarRating } from "@/components/shared/star-rating";
+import { StarRating } from "@nayanjaiswal1/kit/ui/star-rating";
 import type { MentorDirectoryEntry } from "@/lib/server/mentoring";
 import { formatMentorHeadline } from "@/lib/mentoring/format";
 import { cn } from "@/lib/utils";

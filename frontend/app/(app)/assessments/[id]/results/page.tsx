@@ -10,7 +10,7 @@ import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getAssessment, getAssessmentAnalytics, getAssessmentAttempts, getAssessmentCandidates } from "@/lib/assessments/server";
 import ROUTES from "@/lib/routes";
 import type { PublicCandidate } from "@/lib/server/public";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 
 export const metadata: Metadata = {
   title: "Assessment Results",

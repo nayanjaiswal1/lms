@@ -9,8 +9,8 @@ import { Person } from "@/components/paths/buddy-person";
 import { WavingBuddy } from "@/components/paths/waving-buddy";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
+import { Popover, PopoverContent, PopoverTrigger } from "@nayanjaiswal1/kit/ui/popover";
 import { BUDDY_COPY } from "@/lib/constants";
 import type { BuddyLink, PathBuddy } from "@/lib/server/paths";
 

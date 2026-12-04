@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiGet } from "@/lib/server/api";
-import { fetchAllPages, type Page } from "@/lib/pagination";
+import { fetchAllPages, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { ChangeRequest, ChangeRequestStatus } from "@/lib/change-requests";
 import type { PlatformRole } from "@/lib/platform";
 

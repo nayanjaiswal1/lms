@@ -1,18 +1,18 @@
 "use client";
 
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage, type LoadMorePage } from "@/lib/use-infinite-page";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import Link from "next/link";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { BarChart3, Briefcase, GraduationCap } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@nayanjaiswal1/kit/ui/accordion";
 import { AssessmentCardMenu } from "@/app/(app)/assessments/assessment-card-menu";
 import { ASSESSMENT_PARENT_TYPE, ASSESSMENT_STATUS_OPTIONS } from "@/lib/constants";
 import type { Assessment } from "@/lib/assessments/types";

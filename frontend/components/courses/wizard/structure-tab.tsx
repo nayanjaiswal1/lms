@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import {
   ChevronUp, ChevronDown, Trash2, Plus, ChevronRight, GripVertical,
 } from "lucide-react";

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { TICKET_CATEGORY_OPTIONS, TICKET_PRIORITY_OPTIONS } from "@/lib/constants";
 import type { TicketCategory, TicketPriority } from "@/lib/constants";
 import { updateSupportTicketPropertiesAction } from "@/lib/tickets/actions";

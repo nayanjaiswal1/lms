@@ -5,9 +5,9 @@ import { Copy, Loader2, Play, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 import { runSnippetAction } from "@/app/(app)/courses/actions";
 import type { SnippetResult } from "@/app/(app)/courses/actions";
-import { CodeEditor } from "@/components/shared/code-editor";
+import { CodeEditor } from "@nayanjaiswal1/kit/ui/code-editor";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { isRunCombo, useKeyboardShortcut } from "@/hooks/use-keyboard-shortcut";
+import { isRunCombo, useKeyboardShortcut } from "@nayanjaiswal1/kit/hooks/use-keyboard-shortcut";
 import { RUNNABLE_LANGUAGES } from "@/lib/courses/runnable-languages";
 import { cn } from "@/lib/utils";
 

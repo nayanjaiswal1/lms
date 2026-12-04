@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import { PageHeader } from "@/components/shared/page-header";
-import type { Page } from "@/lib/pagination";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { ORG_SEARCH_MAX, type PlatformOrgSummary } from "@/lib/platform-orgs";
 import { apiGet } from "@/lib/server/api";
 import { requirePlatformOwner } from "@/lib/server/auth";

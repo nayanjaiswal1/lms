@@ -7,12 +7,12 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { FormSelectField } from "@/components/ui/form-select-field";
-import { FormSwitchField } from "@/components/ui/form-switch-field";
-import { FormTextareaField } from "@/components/ui/form-textarea-field";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@nayanjaiswal1/kit/ui/dialog";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
+import { FormSwitchField } from "@nayanjaiswal1/kit/ui/form-switch-field";
+import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { WHATS_NEW_ICON_OPTIONS } from "@/lib/constants";
 import type { WhatsNewEntry } from "@/lib/whats-new";
 import { createWhatsNewEntryAction, updateWhatsNewEntryAction } from "./actions";

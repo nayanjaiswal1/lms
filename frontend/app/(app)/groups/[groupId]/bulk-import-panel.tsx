@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { parseAsBoolean, parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
 import { UploadStep } from "@/app/(app)/groups/[groupId]/import/upload-step";
 import { ReviewStep } from "@/app/(app)/groups/[groupId]/import/review-step";
 import { ImportProgressPanel } from "@/app/(app)/groups/[groupId]/import/import-progress-panel";

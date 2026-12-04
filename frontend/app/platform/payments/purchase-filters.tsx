@@ -3,7 +3,7 @@
 import { parseAsString, useQueryState } from "nuqs";
 
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { PAYMENT_PROVIDER_OPTIONS, PAYMENT_SEARCH_MAX, PURCHASE_STATUS_OPTIONS } from "@/lib/platform-payments";
 
 const ANY = "any";

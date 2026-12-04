@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Lock } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { LessonCodeRunner } from "@/components/courses/lesson-code-runner";
 import { LessonStaticCodeBlock } from "@/components/courses/lesson-static-code-block";
 import type { CodeVariant } from "@/lib/courses/markdown";

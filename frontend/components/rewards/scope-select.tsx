@@ -2,7 +2,7 @@
 
 import { useRouter, usePathname } from "next/navigation";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import type { LeaderboardScope } from "@/components/rewards/scope-tabs";
 
 interface ScopeOption {

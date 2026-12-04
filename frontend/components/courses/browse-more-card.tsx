@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import type { Course } from "@/lib/server/courses";
 import { BROWSE_MORE_COPY as COPY } from "@/lib/constants";
 import { cn } from "@/lib/utils";

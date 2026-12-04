@@ -9,7 +9,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { AccountManageDialog } from "@/components/layout/account-manage-dialog";
 import RouteLoading from "@/app/loading";
 import { staleAccountSnapshot, subscribeAccountSync, switchingSnapshot } from "@/lib/client/account-sync";

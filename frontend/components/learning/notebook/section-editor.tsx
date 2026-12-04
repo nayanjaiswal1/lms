@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Segmented } from "@/components/shared/segmented";
-import { DebouncedSaver } from "@/lib/debounced-saver";
+import { Segmented } from "@nayanjaiswal1/kit/ui/segmented";
+import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import {
   applyChanges,
   bump,

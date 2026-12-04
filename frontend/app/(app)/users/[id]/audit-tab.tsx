@@ -1,7 +1,7 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { UserLink } from "@/components/shared/user-link";
 import type { AuditEntry, SecurityEvent } from "@/app/(app)/users/[id]/types";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 const ACTION_BADGE: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   "role.create": "default",

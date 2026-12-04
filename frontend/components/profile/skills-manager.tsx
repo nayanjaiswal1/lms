@@ -11,7 +11,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@nayanjaiswal1/kit/ui/select"
 import { SettingsSection } from "@/components/profile/settings-section"
 import { cn } from "@/lib/utils"
 import { SUGGESTED_SKILLS } from "@/lib/constants"

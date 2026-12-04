@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { FocusCheckDialog } from "@/components/shared/focus-check-dialog";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";

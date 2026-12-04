@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@nayanjaiswal1/kit/ui/hover-card";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import ROUTES from "@/lib/routes";
 import type { InstructorPreview } from "@/lib/server/courses";

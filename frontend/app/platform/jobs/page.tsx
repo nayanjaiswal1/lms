@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requirePlatformOwner } from "@/lib/server/auth";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { fetchAdminJobs, fetchPlatformStats, fetchWorkerHealth } from "@/lib/jobs/admin-server";
 import { WorkersClient } from "@/app/platform/jobs/workers-client";
@@ -8,7 +8,7 @@ import { OrgStatsTable } from "@/app/platform/jobs/org-stats-table";
 import { JobsTable } from "@/app/platform/jobs/jobs-table";
 import { JOBS_PAGE_SIZE, jobsToPage } from "@/lib/jobs/jobs-page";
 import ROUTES from "@/lib/routes";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 interface PageProps {
   searchParams: Promise<{

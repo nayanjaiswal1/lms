@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { NotebookPen, PenLine } from "lucide-react";
 import { toast } from "sonner";
 
-import { Segmented } from "@/components/shared/segmented";
+import { Segmented } from "@nayanjaiswal1/kit/ui/segmented";
 import { saveDiaryViewAction } from "@/app/(app)/diary/actions";
 import type { DiaryView } from "@/lib/diary/views";
 import ROUTES from "@/lib/routes";

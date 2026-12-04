@@ -10,9 +10,9 @@ import {
 } from "@/lib/server/paths";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { NewGeneratedPathForm } from "@/components/paths/new-generated-path-form";
-import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
+import { Segmented, type SegmentedOption } from "@nayanjaiswal1/kit/ui/segmented";
 import { TrackOrCombinePanel } from "@/components/paths/track-or-combine-panel";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { isGenerated } from "@/lib/paths/generated";
 
 async function NewPathPanel() {

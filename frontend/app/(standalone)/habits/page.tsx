@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 import { AccessGate } from "@/components/shared/access-gate";
 import { FEATURES } from "@/lib/features";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata = { title: "Habit Tracker" };
 

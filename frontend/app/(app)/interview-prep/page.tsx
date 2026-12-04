@@ -2,14 +2,14 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Briefcase, Plus } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { listPrepPlans } from "@/lib/server/interview-prep";
 import ROUTES from "@/lib/routes";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { InterviewHubTabs } from "@/components/interview/interview-hub-tabs";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata = { title: "Interview Prep" };
 

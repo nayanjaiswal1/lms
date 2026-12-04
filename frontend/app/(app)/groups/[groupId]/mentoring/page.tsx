@@ -3,7 +3,7 @@ import { getBookingConfig, listSessions } from "@/lib/server/sessions";
 import { getMentors } from "@/lib/server/mentoring";
 import { BookSessionDialog } from "@/components/sessions/book-session-dialog";
 import { SessionCard } from "@/components/sessions/session-card";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 
 interface Props {
   params: Promise<{ groupId: string }>;

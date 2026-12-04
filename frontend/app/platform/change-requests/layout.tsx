@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { ChangeRequestTabs } from "./change-request-tabs";
 
 export default function ChangeRequestsLayout({ children }: { children: React.ReactNode }) {

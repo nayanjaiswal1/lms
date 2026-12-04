@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import type { Standup } from "@/lib/workspace/types";
 import ROUTES from "@/lib/routes";
 

@@ -6,8 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormSwitchField } from "@/components/ui/form-switch-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormSwitchField } from "@nayanjaiswal1/kit/ui/form-switch-field";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +15,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@nayanjaiswal1/kit/ui/dialog";
 import { setRecapAction } from "@/lib/recap/actions";
 import { NOTIFICATION_LABELS, RECAP_PROMPT_COPY } from "@/lib/constants";
 

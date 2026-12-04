@@ -2,10 +2,10 @@
 
 import type { Control } from "react-hook-form";
 
-import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
+import { FormControl, FormField, FormItem, FormMessage } from "@nayanjaiswal1/kit/ui/form";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import { SESSION_SLOT_LENGTH_OPTIONS } from "@/lib/constants";
 import type { AvailabilityFormData } from "./weekly-availability-editor";
 

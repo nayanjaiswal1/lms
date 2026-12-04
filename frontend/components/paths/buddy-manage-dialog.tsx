@@ -11,14 +11,14 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { Person } from "@/components/paths/buddy-person";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import { BUDDY_COPY } from "@/lib/constants";
-import { DebouncedSaver } from "@/lib/debounced-saver";
+import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import { updateBuddyAction } from "@/lib/paths/actions";
 import type { BuddyAction, PathBuddy } from "@/lib/server/paths";
 

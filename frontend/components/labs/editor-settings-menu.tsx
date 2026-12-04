@@ -11,7 +11,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuCheckboxItem,
-} from "@/components/ui/dropdown-menu"
+} from "@nayanjaiswal1/kit/ui/dropdown-menu"
 import { useEditorSettings } from "@/hooks/use-editor-settings"
 import { EDITOR_FONT_SIZES, EDITOR_TAB_SIZES } from "@/lib/labs/editor-settings"
 

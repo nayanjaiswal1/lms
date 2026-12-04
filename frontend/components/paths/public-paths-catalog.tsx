@@ -4,7 +4,7 @@ import { Compass } from "lucide-react";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { PathCtaLink } from "@/components/paths/path-cta-link";
 import { PathRowCard } from "@/components/paths/path-row-card";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { listPublicListsAnon, listDiscoverPathsAnon } from "@/lib/server/paths-public";
 import ROUTES from "@/lib/routes";
 

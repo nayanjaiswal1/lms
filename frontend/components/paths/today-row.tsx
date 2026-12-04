@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { AutosaveField } from "@/components/paths/autosave-field";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { LEARNING_COPY } from "@/lib/constants";
 import { updateProgressNotesAction } from "@/lib/paths/actions";
 import { noteDoc } from "@/lib/paths/learning";

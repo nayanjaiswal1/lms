@@ -12,7 +12,7 @@ import {
   AlertDialogFooter,
   AlertDialogCancel,
   AlertDialogAction,
-} from "@/components/ui/alert-dialog"
+} from "@nayanjaiswal1/kit/ui/alert-dialog"
 import { LabEnvironmentTopBar } from "@/components/labs/lab-environment-top-bar"
 import { usesMissionWorkspace } from "@/components/labs/kinds/workspace-registry"
 import {

@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { CheckpointDialog } from "@/components/workspace/project/checkpoint-dialog";
 import { DeleteCheckpointButton } from "@/components/workspace/project/delete-checkpoint-button";
 import { CheckpointSubmissions } from "@/components/workspace/project/checkpoint-submissions";

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { resetPasswordSchema, AUTH_COPY } from "@/lib/validation/auth";
 import { apiAction } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
-import { formString } from "@/lib/form-data";
+import { formString } from "@nayanjaiswal1/kit/lib/form-data";
 
 export interface ResetPasswordState {
   error?: string;

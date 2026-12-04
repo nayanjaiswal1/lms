@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { ArrowRight, UserCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { TICKET_KIND } from "@/lib/constants";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import ROUTES from "@/lib/routes";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";

@@ -1,4 +1,4 @@
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import { PracticeNumberSelect } from "@/components/courses/practice-number-select";
 import { PracticeSettingRow } from "@/components/courses/practice-setting-row";
 import type { PracticeSettingsSectionProps } from "@/components/courses/practice-settings-dialog";

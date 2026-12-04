@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { filterCaptures, getCaptures } from "@/lib/server/captures";
 import { CaptureUploadForm } from "@/components/captures/capture-upload-form";
 import { CaptureList } from "@/components/captures/capture-list";
-import { RefreshPoller } from "@/components/shared/refresh-poller";
-import { PageHeader } from "@/components/shared/page-header";
+import { RefreshPoller } from "@nayanjaiswal1/kit/ui/refresh-poller";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Captures" };
 

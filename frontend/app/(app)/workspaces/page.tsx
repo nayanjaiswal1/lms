@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Compass, PlusCircle } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { InvitationList } from "@/components/workspace/invitation-list";
 import { WithdrawInterestButton } from "@/components/workspace/withdraw-interest-button";
 import { listMyWorkspaceInterests } from "@/lib/workspace/discover-server";
@@ -13,7 +13,7 @@ import { listMyWorkspaceInvitations, listWorkspaces } from "@/lib/workspace/serv
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { PROJECT_STATUS_LABEL, PROJECT_STATUS_VARIANT, PROJECT_ROLE_LABEL } from "@/lib/workspace/roles";
 import ROUTES from "@/lib/routes";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Workspaces",

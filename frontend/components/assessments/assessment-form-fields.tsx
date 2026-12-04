@@ -1,7 +1,7 @@
 "use client";
 
 import { Controller, type Control } from "react-hook-form";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import type { AssessmentConfigFormData } from "@/lib/assessments/config-schema";
 
 export function ToggleRow({

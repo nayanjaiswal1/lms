@@ -5,10 +5,10 @@ import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
 import { CreateItemDialog } from "@/components/workspace/items/create-item-dialog";
 import { suggestEpicsAction } from "@/lib/workspace/phase5-actions";
-import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key";
 import type { SuggestedItem, Track } from "@/lib/workspace/types";
 
 interface SuggestEpicsButtonProps {

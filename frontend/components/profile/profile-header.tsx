@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { ExternalLink } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { ProfileAvatar } from "@/components/shared/profile-avatar"
 import ROUTES from "@/lib/routes"
 import type { Profile } from "@/lib/profile/types"

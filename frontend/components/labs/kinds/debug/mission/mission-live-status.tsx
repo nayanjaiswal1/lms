@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { MissionCard } from "@/components/labs/kinds/debug/mission/mission-card"
 import { cn } from "@/lib/utils"
 import type { TaskCompletion } from "@/lib/labs"

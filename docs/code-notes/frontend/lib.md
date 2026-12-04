@@ -43,16 +43,6 @@ product's identity) reads it through useBranding instead of hardcoding
 
 Org-overridden product name/logo, falling back to the MindForge defaults.
 
-## captcha.ts
-
-### `export const CAPTCHA_FORM_FIELD = "captchaToken";`
-
-FormData key the client forms use to hand the Turnstile token to server actions.
-
-### `export const CAPTCHA_TOKEN_HEADER = "X-Captcha-Token";`
-
-Backend request headers (see kit captcha.TokenHeader / BypassHeader).
-
 ## change-requests.ts
 
 ### `export interface ChangeRequest {`
@@ -477,79 +467,6 @@ Worker required by Monaco Editor
 
 YouTube block embeds (course content + wizard preview) — youtube-nocookie only
 
-## currency-context.tsx
-
-### `const CurrencyContext = createContext<string>("INR");`
-
-─────────────────────────────────────────────
-Provider — placed once in app/layout.tsx next to TerminologyProvider.
-Root layout (server) resolves the deployment's PAYMENTS_CURRENCY and passes
-it here, so no client component has to fetch it or assume a symbol.
-─────────────────────────────────────────────
-Matches the backend's PAYMENTS_CURRENCY default; only reached by a client
-component rendered outside the root layout's provider.
-
-### `export function useCurrency(): string {`
-
-The ISO-4217 code every *_cents amount from the API is denominated in.
-
-### `export function useMoney(): (minorUnits: number) => string {`
-
-Formats a minor-unit amount in the deployment's currency — `money(1999)`.
-
-## debounced-saver.test.ts
-
-### `release();`
-
-typed while the first request is out
-
-## debounced-saver.ts
-
-### `export type SendChanges<T> = (changes: Partial<T>) => Promise<{ ok: boolean; error?: st...`
-
-Sends one merged set of changes; resolves with whether the server saved them.
-
-### `delayMs?: number;`
-
-Quiet time after the last change before it is sent.
-
-### `maxWaitMs?: number;`
-
-The longest the first change waits, however busy the user keeps it.
-
-### `onError?: (message: string, failed: Partial<T>) => void;`
-
-A send was rejected; the saver forgets what it believed was saved. `failed` is what that request held.
-
-### `export class DebouncedSaver<T extends object> {`
-
-Saves a settings-like record with the fewest requests: changes made in quick succession are merged (the last
-value of each field wins) and sent once after a quiet moment, a field that already holds the value is not
-sent at all, and only one request is in flight at a time. Fields not in a change are left as they were on
-the server, so it suits a partial `PUT`.
-
-### `queue(changes: Partial<T>, saved: Partial<T> = {}): void {`
-
-Queues `changes`. `saved` is what the server is known to hold (e.g. from the page load): a field equal to
-it, or to what this saver last sent, is dropped, and a change back to that value cancels a queued one.
-
-### `flush(): Promise<void> {`
-
-Sends what is queued now; resolves when it and any request already on its way are settled.
-
-### `flushWhenHidden(): () => void {`
-
-Flushes whenever the page is hidden (tab switch, close, navigating away), since a hidden page may not get
-another chance to send what is waiting. Returns the unsubscribe, so it fits a `useEffect`. Browser only.
-
-### `this.sent = {};`
-
-Not saved: the server's value is unknown again, so the next change is sent whatever it is.
-
-### `this.options.onError?.(result.error ?? "Couldn't save your changes.", changes);`
-
-Changes queued while it was in flight are separate edits: they still go out.
-
 ## design-library.ts
 
 ### `const SHAPES: { name: string; color: string }[] = [`
@@ -574,26 +491,6 @@ with the habit tracker when rendered side-by-side.
 Mirrors backend/internal/systemdesign/models.go Scene — round-tripped
 verbatim through the API, so the element/appState types come straight
 from Excalidraw rather than being redeclared here.
-
-## editor-echo.ts
-
-### `export class EditorEcho {`
-
-Tells the editor's own typing, coming back through React, apart from a change made elsewhere
-(reset, loaded submission). The first can arrive a keystroke late; writing it into the editor
-would undo the newer keystrokes and throw the cursor to the end of the file.
-
-### `typed(value: string): void {`
-
-The editor produced this value.
-
-### `isExternal(value: string): boolean {`
-
-Whether the editor must be overwritten with a value the parent just passed in.
-
-### `this.pending = at === -1 ? [] : this.pending.slice(at + 1);`
-
-React may skip renders, so everything typed before the echoed value is settled too.
 
 ## feature-context.tsx
 
@@ -939,36 +836,6 @@ Data processing agreement requests from organizations go here.
 
 General help with accounts, courses and billing. Read on the server at render time.
 
-## money.ts
-
-### `function minorUnitFactor(fmt: Intl.NumberFormat): number {`
-
-Money formatting. Every amount the API returns is in the currency's *minor
-unit* (cents for USD, paise for INR, yen for JPY) — the `_cents` suffix on
-the API fields is historical, not a claim that a hundredth always exists.
-Which is why nothing here divides by 100: JPY and KRW have no minor unit at
-all, and dividing ¥1000 by 100 would price a course at ¥10. Intl already
-knows each currency's exponent, so the divisor is derived from it.
-Minor units per major unit for a currency — 100 for USD, 1 for JPY.
-
-### `export function formatMoney(minorUnits: number, currency: string, locale?: string): str...`
-
-Formats a minor-unit amount in the given ISO-4217 currency, localized to the
-viewer. `currency` comes from the server (see lib/server/payments.ts) — never
-hardcode a symbol at a call site, since the deployment's currency is a
-PAYMENTS_CURRENCY setting, not a constant.
-
-### `export function toMinorUnits(majorUnits: number, currency: string, locale?: string): nu...`
-
-Converts a major-unit amount an admin typed (₹499, not 49900) into the
-minor-unit integer the API stores — the input-side inverse of formatMoney.
-Never hand-roll `* 100`: JPY/KRW have no minor unit, so the exponent must
-come from Intl the same way formatMoney derives it.
-
-### `export function toMajorUnits(minorUnits: number, currency: string, locale?: string): nu...`
-
-The inverse convenience — pre-fills an edit form with the major-unit value.
-
 ## nav.test.ts
 
 ### `const ROLES = {`
@@ -1164,40 +1031,6 @@ owners (MANAGE_SECURITY) see them.
 ### `export const ORG_SETTINGS_ACCESS: readonly string[] = [`
 
 Any-of set the layout guard uses: holding none means no entry is visible.
-
-## pagination.ts
-
-### `export interface Page<T> {`
-
-The API list envelope: GET ...?limit=&cursor= → { items, next_cursor }.
- next_cursor is absent on the last page (backend internal/pagination).
-
-### `export function entriesToPage<T>(envelope: { entries?: T[] | null; next_cursor?: string...`
-
-Some list endpoints (activity, MCP action log) name the array `entries`
- instead of `items`; this puts them in the standard Page shape.
-
-### `export const OFFSET_PAGE_SIZE = 100;`
-
-Page size of the limit/offset lists below.
-
-### `export function offsetPage<T>(items: T[], offset = 0): Page<T> {`
-
-Puts one limit/offset response into the Page shape; the cursor is the next offset.
-
-### `const MAX_PAGE_LIMIT = 200;`
-
-Backend pagination.MaxLimit — the largest page one request can ask for.
-
-### `export function withCursor(path: string, cursor?: string): string {`
-
-Appends ?cursor= (and keeps any existing query) when a cursor is given.
-
-### `export async function fetchAllPages<T>(get: (path: string) => Promise<Page<T>>, path: s...`
-
-Reads every page of a small, bounded collection (a lesson's highlights, an
- org's FAQ list) that the UI renders whole. Unbounded user-generated feeds
- scroll through the UI with useInfinitePage() instead.
 
 ## platform-ai-usage.ts
 
@@ -1749,18 +1582,6 @@ Owns the select → crop → upload flow for a single avatar input.
 Trail derived from the URL: Home / Segment / … / Current. Labels come from
 the sidebar nav where a segment is a nav destination, else the humanized slug.
 
-## use-image-crop.ts
-
-### `export function useImageCrop(viewportSize: number) {`
-
-Drives a pan/zoom square-crop preview. Pan is kept in a ref (not state) and
-applied to the image directly via the DOM so dragging stays at pointer
-frame rate instead of re-rendering React on every pointermove.
-
-### `async function getCroppedBlob(): Promise<Blob | null> {`
-
-Renders the current crop selection onto an OUTPUT_SIZE square JPEG blob.
-
 ## use-infinite-page.ts
 
 ### `export type LoadMorePage<T> = (cursor: string) => Promise<ActionResult<Page<T>>>;`
@@ -1801,50 +1622,6 @@ Longest reason the backend accepts for a "view as user" session (impersonation.R
 ### `export interface ViewAsHistoryEntry {`
 
 One past support view of the signed-in account, newest first.
-
-## webauthn.ts
-
-### `function base64urlToBuffer(value: string): ArrayBuffer {`
-
-Passkey (WebAuthn) ceremony helpers. The browser's native
-navigator.credentials API works directly with ArrayBuffers, but the Go
-backend (go-webauthn) sends/expects base64url strings for every binary
-field. These functions bridge the two — no third-party WebAuthn library
-needed, the platform API already covers it.
-The shapes below mirror go-webauthn's protocol.CredentialCreation /
-protocol.CredentialAssertion JSON exactly: the actual options always sit
-under a nested "publicKey" key (that's the wire format the WebAuthn spec
-itself defines for navigator.credentials.create/get), not flattened.
-
-### `export function prepareCreationOptions(`
-
-── Registration (navigator.credentials.create) ──────────────────────────────
-
-### `publicKey: {`
-
-Note: CredentialCreationOptions has no "mediation" field — that only
-applies to retrieval (.get()), not creation. go-webauthn still sends
-one on the creation response; it's intentionally unused here.
-Cast bridges go-webauthn's plain-string enums (residentKey,
-userVerification, attestation, transports) to the DOM lib's literal-union
-types — same spec strings, no runtime risk, just a JSON-vs-buffer shape gap.
-
-### `export function prepareRequestOptions(`
-
-── Login (navigator.credentials.get) ─────────────────────────────────────────
-
-### `publicKey: {`
-
-See cast note in prepareCreationOptions above.
-
-### `export interface WebAuthnCreationOptions {`
-
-── Shapes matching the JSON go-webauthn sends (base64url strings, not buffers) ─
-Mirrors protocol.CredentialCreation: { publicKey: {...}, mediation? }
-
-### `export interface WebAuthnRequestOptions {`
-
-Mirrors protocol.CredentialAssertion: { publicKey: {...}, mediation? }
 
 ## whats-new.ts
 

@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CourseCard } from "@/components/courses/course-card";
 import { UnarchiveButton } from "@/components/courses/unarchive-button";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { COURSE_ENROLLMENT_COPY as COPY } from "@/lib/constants";
 import { getEnrollments } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";

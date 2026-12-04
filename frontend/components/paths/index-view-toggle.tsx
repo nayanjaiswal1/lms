@@ -4,7 +4,7 @@ import { LayoutGrid, Table2 } from "lucide-react";
 import ROUTES from "@/lib/routes";
 import { pathPreferencesSaver } from "@/lib/paths/preferences-saver";
 import type { PathPreferences } from "@/lib/server/paths";
-import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
+import { Segmented, type SegmentedOption } from "@nayanjaiswal1/kit/ui/segmented";
 
 export type IndexView = "cards" | "sheet";
 

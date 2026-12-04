@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { OFFSET_PAGE_SIZE, offsetPage } from "@/lib/pagination";
+import { OFFSET_PAGE_SIZE, offsetPage } from "@nayanjaiswal1/kit/lib/pagination";
 import { loadMoreQuestionsAction } from "./actions";
 import { FileQuestion } from "lucide-react";
 
 import { getCategories, getQuestions, getQuestionUsage } from "@/lib/assessments/server";
 import { QuestionBankPanel } from "@/app/(app)/question-bank/question-bank-panel";
 import { QuestionList } from "@/app/(app)/question-bank/question-list";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Question Bank",

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { Flag, Loader2 } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem } from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -16,11 +16,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from "@/components/ui/dialog";
-import { Form } from "@/components/ui/form";
-import { FormSelectField } from "@/components/ui/form-select-field";
+} from "@nayanjaiswal1/kit/ui/dialog";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@nayanjaiswal1/kit/ui/form";
 import { CONTENT_REPORT_REASON_OPTIONS } from "@/lib/constants";
 import { reportContentAction } from "@/app/actions/report-content-action";
 

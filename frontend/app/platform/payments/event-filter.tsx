@@ -2,7 +2,7 @@
 
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { EVENT_FILTER_OPTIONS } from "@/lib/platform-payments";
 
 const VALUES = EVENT_FILTER_OPTIONS.map((o) => o.value);

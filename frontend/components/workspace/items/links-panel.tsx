@@ -9,7 +9,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Link2, X } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Dialog,
@@ -18,9 +18,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Form, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { FormSelectField } from "@/components/ui/form-select-field";
+} from "@nayanjaiswal1/kit/ui/dialog";
+import { Form, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
 import { ItemSearchPicker } from "@/components/workspace/items/item-search-picker";
 import { createLinkAction, deleteLinkAction } from "@/lib/workspace/items-actions";
 import type { ItemDetail, LinkKind, WorkItem } from "@/lib/workspace/types";

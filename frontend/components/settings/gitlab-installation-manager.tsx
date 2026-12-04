@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { GitlabInstallationCard, type GitlabInstallationStatus } from "@/components/settings/gitlab-installation-card";
 import { GitlabInstallationForm } from "@/components/settings/gitlab-installation-form";
 import { setGitlabOrgConfigAction } from "@/app/(app)/settings/integrations/actions";

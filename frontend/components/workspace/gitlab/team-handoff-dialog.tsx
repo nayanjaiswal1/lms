@@ -8,12 +8,12 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowRightLeft, ExternalLink } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { RadioGroup, RadioGroupItem } from "@nayanjaiswal1/kit/ui/radio-group";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@nayanjaiswal1/kit/ui/dialog";
 import { requestWorkspaceHandoffAction } from "@/lib/workspace/gitlab-actions";
 import { HANDOFF_MODE_OPTIONS, HANDOFF_STATUS_LABEL, HANDOFF_STATUS_VARIANT } from "@/lib/constants";
 import type { ProjectHandoff } from "@/lib/workspace/project-types";

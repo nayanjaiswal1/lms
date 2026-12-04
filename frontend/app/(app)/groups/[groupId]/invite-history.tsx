@@ -1,10 +1,10 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { listGroupInvitationsAction } from "@/app/(app)/groups/actions";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { GroupInvitation } from "@/lib/server/groups";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import { InviteRowActions } from "@/app/(app)/groups/[groupId]/invite-row-actions";

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Gauge } from "lucide-react";
 
-import { SectionHeader } from "@/components/shared/section-header";
+import { SectionHeader } from "@nayanjaiswal1/kit/ui/section-header";
 import { getOrgUsage } from "@/lib/orgs/server";
 import { usagePercent, USAGE_LABELS } from "@/lib/orgs/usage";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";

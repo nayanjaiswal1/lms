@@ -12,7 +12,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { apiFetch } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
 import type { ListView, Notification, UnreadCountView } from "@/lib/notifications/types";

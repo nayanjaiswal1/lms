@@ -3,7 +3,7 @@
 import { useReducer } from "react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { analyzePreviewAction } from "@/app/(app)/diary/actions";
 import { HIGHLIGHT_KIND_LABEL } from "@/lib/diary/highlight-labels";

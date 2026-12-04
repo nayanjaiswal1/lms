@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { PlatformPaymentEvent, PlatformPurchase, RefundResult, ReplayResult } from "@/lib/platform-payments";
 import ROUTES from "@/lib/routes";
 import { apiAction, apiActionPage, type ActionResult } from "@/lib/server/api";

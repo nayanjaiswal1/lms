@@ -8,9 +8,9 @@ import { Ban } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Form } from "@/components/ui/form";
-import { FormTextareaField } from "@/components/ui/form-textarea-field";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { getAffectedLabsAction, yankVersionAction } from "@/lib/labs/builder/actions";
 import type { AffectedLab } from "@/lib/labs/builder/types";
 

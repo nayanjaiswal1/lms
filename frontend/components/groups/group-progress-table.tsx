@@ -4,14 +4,14 @@ import { useMemo } from "react";
 import { Users } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { UserLink } from "@/components/shared/user-link";
 import type { MemberProgress } from "@/lib/server/groups";
 import { MEMBER_STATUS_BADGE } from "@/components/groups/member-status";
 import type { Terminology } from "@/lib/terminology";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 interface GroupProgressTableProps {
   progress: MemberProgress[];

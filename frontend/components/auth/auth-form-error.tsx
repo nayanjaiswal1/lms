@@ -1,5 +1,5 @@
 import { AlertCircle } from "lucide-react";
-import { IconMessage } from "@/components/shared/icon-message";
+import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message";
 
 interface AuthFormErrorProps {
   message?: string;

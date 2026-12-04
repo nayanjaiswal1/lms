@@ -1,5 +1,5 @@
 import { Hourglass, Timer } from "lucide-react";
-import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
+import { Segmented, type SegmentedOption } from "@nayanjaiswal1/kit/ui/segmented";
 import { PracticeNumberSelect } from "@/components/courses/practice-number-select";
 import { PracticeSettingRow } from "@/components/courses/practice-setting-row";
 import type { PracticeSettingsSectionProps } from "@/components/courses/practice-settings-dialog";

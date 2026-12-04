@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { hasDate } from "@/lib/learning/notebook";
 import { formatDate } from "@/lib/tickets/format";
 import type { ConceptDetail } from "@/lib/server/concepts";

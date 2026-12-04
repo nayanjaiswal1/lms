@@ -9,10 +9,10 @@ import { Loader2, MailCheck } from "lucide-react";
 import { forgotPasswordAction, type ForgotPasswordState } from "@/app/forgot-password/actions";
 import { AuthFormError } from "@/components/auth/auth-form-error";
 import { TurnstileWidget, takeCaptchaToken } from "@/components/auth/turnstile-widget";
-import { CAPTCHA_FORM_FIELD } from "@/lib/captcha";
+import { CAPTCHA_FORM_FIELD } from "@nayanjaiswal1/kit/lib/captcha";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { forgotPasswordSchema, type ForgotPasswordInput, AUTH_COPY } from "@/lib/validation/auth";
 
 const INITIAL_STATE: ForgotPasswordState = {};

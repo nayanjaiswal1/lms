@@ -1,5 +1,5 @@
 import { Quote } from "lucide-react";
-import { StarRating } from "@/components/shared/star-rating";
+import { StarRating } from "@nayanjaiswal1/kit/ui/star-rating";
 import type { PublicReview } from "@/lib/server/feedback";
 import { formatDate } from "@/lib/tickets/format";
 

@@ -2,8 +2,8 @@
 
 import { ActivityRow } from "@/components/activity/activity-row";
 import { loadMoreActivityAction } from "@/components/activity/actions";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import type { Page } from "@/lib/pagination";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import type { ActivityEntry } from "@/lib/server/activity";
 

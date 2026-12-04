@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Library } from "lucide-react";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { getBundles, getManagedBundles } from "@/lib/server/bundles";
 import ROUTES from "@/lib/routes";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";

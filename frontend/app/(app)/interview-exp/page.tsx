@@ -7,10 +7,10 @@ import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { listPosts } from "@/lib/server/interview-exp";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { PostFilters } from "@/components/interview-exp/post-filters";
 import { InterviewHubTabs } from "@/components/interview/interview-hub-tabs";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Interview Experiences" };
 

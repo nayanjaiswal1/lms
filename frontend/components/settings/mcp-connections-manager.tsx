@@ -5,14 +5,14 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Bot, MoreVertical, History } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +22,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { revokeMcpConnectionsAction } from "@/app/(app)/settings/integrations/actions";
 import { formatOptionalDate } from "@/components/settings/format-optional-date";
 import { McpOnboardButton } from "@/components/settings/mcp-onboard-button";

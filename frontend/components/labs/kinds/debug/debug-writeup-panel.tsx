@@ -3,7 +3,7 @@
 import { AlertCircle, FileText, Loader2 } from "lucide-react"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { DebugWriteupReviewCard } from "@/components/labs/kinds/debug/debug-writeup-review-card"
-import { IconMessage } from "@/components/shared/icon-message"
+import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message"
 import { DEBUG_WRITEUP_FILE, type WriteupReviewResult } from "@/lib/labs/kinds/debug"
 
 interface DebugWriteupPanelProps {

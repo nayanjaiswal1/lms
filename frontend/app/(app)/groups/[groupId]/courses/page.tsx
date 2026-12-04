@@ -4,7 +4,7 @@ import { getGroupCourses } from "@/lib/server/groups";
 import { getCourses } from "@/lib/server/courses";
 import { AssignCoursePanel } from "@/components/groups/assign-course-panel";
 import { UnassignCourseButton } from "@/components/groups/unassign-course-button";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import ROUTES from "@/lib/routes";
 
 interface Props {

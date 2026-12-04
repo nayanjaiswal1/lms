@@ -1,6 +1,6 @@
 "use client"
 
-import { Switch } from "@/components/ui/switch"
+import { Switch } from "@nayanjaiswal1/kit/ui/switch"
 import { AccessGate } from "@/components/shared/access-gate"
 import { SettingsSection } from "@/components/profile/settings-section"
 import { PrefRow } from "@/components/preferences/pref-row"

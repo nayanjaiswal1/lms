@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { createPrepPlanAction } from "@/lib/interview-prep/actions";
-import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key";
 import ROUTES from "@/lib/routes";
 
 interface PracticeAgainButtonProps {

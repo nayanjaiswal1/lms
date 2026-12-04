@@ -4,7 +4,7 @@ import * as React from "react";
 import { Pencil } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@nayanjaiswal1/kit/ui/dialog";
 import { GroupAvatar } from "@/components/groups/group-avatar";
 import { GroupForm } from "@/components/groups/group-form";
 import type { Group } from "@/lib/server/groups";

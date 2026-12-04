@@ -4,22 +4,22 @@ import * as React from "react";
 import { toast } from "sonner";
 import { MoreVertical, Pencil, Trash2 } from "lucide-react";
 
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@nayanjaiswal1/kit/ui/sheet";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Checkbox } from "@/components/ui/checkbox";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { formatTimeLabel } from "@/app/(app)/calendar/calendar-math";
 import { layerMetaFor, primaryLayerFor } from "@/app/(app)/calendar/event-block";
 import { EditEventForm } from "@/app/(app)/calendar/edit-event-form";
 import { EventAttendees, RSVP_BADGE } from "@/app/(app)/calendar/event-attendees";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useMediaQuery } from "@nayanjaiswal1/kit/hooks/use-media-query";
 import {
   cancelEventAction,
   rsvpAction,

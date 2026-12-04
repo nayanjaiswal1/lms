@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import ROUTES from "@/lib/routes";
-import { entriesToPage, withCursor, type Page } from "@/lib/pagination";
+import { entriesToPage, withCursor, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { forwardSetCookies } from "@/lib/server/set-cookie";
 
 export interface ActionResult<T = undefined> {

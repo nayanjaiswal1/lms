@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ShieldAlert, ShieldCheck, Info, AlertTriangle } from "lucide-react";
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getAttemptProctoringLog } from "@/lib/assessments/server";
 import type { ProctoringEvent } from "@/lib/assessments/server";

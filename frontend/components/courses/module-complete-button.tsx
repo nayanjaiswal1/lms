@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Check, CheckCircle2, Lock } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
 import { useOptimisticItem, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { useModuleGate } from "@/components/courses/module-gate-provider";
 import { useHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings";

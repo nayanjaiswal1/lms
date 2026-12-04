@@ -5,8 +5,8 @@ import { FEATURES } from "@/lib/features";
 import { getBookingConfig, getCredits, listPacks, type LedgerReason } from "@/lib/server/sessions";
 import { CreditPackCard } from "@/components/sessions/credit-pack-card";
 import { cn } from "@/lib/utils";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import { PageHeader } from "@/components/shared/page-header";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Session Credits",

@@ -8,7 +8,7 @@ import { asString, getField, resolveLoginDestination } from "@/lib/server/login-
 import { clearMfaChallenge, readMfaChallenge } from "@/lib/server/mfa-challenge";
 import ROUTES from "@/lib/routes";
 import { safeNextPath } from "@/lib/utils";
-import { formString } from "@/lib/form-data";
+import { formString } from "@nayanjaiswal1/kit/lib/form-data";
 
 export interface MfaVerifyState {
   error?: string;

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "@nayanjaiswal1/kit/styles/components.css";
 @source "../node_modules/@nayanjaiswal1/kit/web";
 
 /* ─────────────────────────────────────────────
@@ -114,30 +115,6 @@
 
   /* ── Path page panes: the problem list, the notes and the contents box share one height ── */
   --path-pane-h: max(420px, calc(100dvh - 12rem));
-
-  /* ── Z-index layers — use z-modal, z-toast, etc. in components ───── */
-  /* z-dropdown sits above z-modal: Select/DropdownMenu/ContextMenu/Tooltip
-     are Radix popper content portaled to document.body as a sibling of
-     DialogContent, not a DOM descendant — CSS stacking context nesting
-     doesn't apply, only the numeric z-index does. They must always
-     out-rank a modal, since any of them can be triggered from inside one
-     (e.g. the "Assign role" Select in manage-roles-dialog.tsx).
-
-     MUST be namespaced `--z-index-*`, not `--z-*` — Tailwind v4 only
-     generates `z-<name>` utilities (e.g. `z-modal`) from theme keys under
-     the `--z-index-*` namespace. `--z-modal: 400` alone compiles as an
-     inert CSS custom property: every `z-modal`/`z-raised`/etc. class in
-     the app silently resolved to `z-index: auto`, so `fixed` overlays
-     (Sheet/Dialog) lost stacking order to any sibling that happened to
-     have a real explicit z-index (e.g. a `position: sticky` rail) —
-     verified via computed style: `z-modal` → `auto`, `z-10` (Tailwind
-     built-in) → `10`. */
-  --z-index-raised:   10;
-  --z-index-sticky:   200;
-  --z-index-overlay:  300;
-  --z-index-modal:    400;
-  --z-index-dropdown: 450;
-  --z-index-toast:    500;
 
   /* ── Layout metrics — reuse instead of re-deriving in components ─── */
   --header-height: 3.5rem;
@@ -550,17 +527,9 @@ html.dark[data-accent="amber"] {
   .app-content .page-container-sm { @apply px-0 mx-0; }
   /* .app-content already pads the top; header's own py-6 stacked on it (~56px under the TopBar) */
   .app-content .page-header { @apply pt-0; }
-  .page-header       { @apply flex items-center justify-between py-6 gap-4 flex-wrap; }
-  .page-title        { @apply text-xl sm:text-2xl font-semibold tracking-tight; }
-  .page-description  { @apply text-sm text-muted-foreground; }
   .section-title     { @apply text-base font-semibold tracking-tight; }
-  .subsection-title  { @apply text-sm  font-semibold; }
 
   /* ── Cards ─────────────────────────────────────────────────────── */
-  .card-base {
-    @apply bg-card rounded-xl border border-border p-5 cursor-default;
-    box-shadow: var(--shadow-card);
-  }
   .card-raised {
     @apply bg-card rounded-xl border border-border p-5;
     box-shadow: var(--shadow-raised);
@@ -570,20 +539,6 @@ html.dark[data-accent="amber"] {
   .live-preview-card {
     @apply rounded-xl border border-border bg-gradient-to-br from-primary/5 via-card to-card p-6;
     box-shadow: var(--shadow-raised);
-  }
-  /* Hover lift — 2D implied depth, no scale, no glow */
-  .card-interactive {
-    @apply bg-card rounded-xl border border-border p-5 cursor-pointer;
-    box-shadow: var(--shadow-card);
-    transition: transform var(--duration-fast) var(--ease-smooth),
-                box-shadow var(--duration-fast) var(--ease-smooth);
-  }
-  .card-interactive:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-raised);
-  }
-  .card-interactive:active {
-    transform: translateY(0);
   }
 
   /* ── AI surface ─────────────────────────────────────────────────── */
@@ -640,41 +595,18 @@ html.dark[data-accent="amber"] {
     pointer-events: none;
   }
 
-  /* ── Segmented switch: icon-only 2rem items, one pill slides to the active one.
-     Set `--i` (active index) on `.segmented-pill`; the pill stays mounted across navigation, so it animates. ── */
-  .segmented      { @apply relative inline-flex items-center rounded-full border border-border p-0.5; }
-  .segmented-pill {
-    @apply absolute left-0.5 top-0.5 h-8 w-8 rounded-full bg-foreground/10;
-    transform: translateX(calc(var(--i, 0) * 100%));
-    transition: transform var(--duration-normal) var(--ease-smooth);
-  }
-  .segmented-item {
-    @apply relative inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground;
-    transition: color var(--duration-fast);
-  }
-  .segmented-item:hover,
-  .segmented-item[aria-pressed="true"],
-  .segmented-item[aria-current="page"] { @apply text-foreground; }
   .progress-fill-ai      { @apply bg-ai; }
 
   /* ── Grids ──────────────────────────────────────────────────────── */
   .card-grid   { @apply grid gap-5 sm:grid-cols-2 lg:grid-cols-3; }
   .card-grid-2 { @apply grid gap-5 sm:grid-cols-2; }
   .card-grid-4 { @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-4; }
-  /* Masonry-style: packs cards by available height, not just width — a short
-     card doesn't leave a gap under it waiting for the tallest card in its row. */
-  .grid-auto {
-    columns: 320px;
-    column-gap: 1rem;
-  }
 
   /* ── Flex helpers ───────────────────────────────────────────────── */
   .flex-center  { @apply flex items-center justify-center; }
-  .flex-between { @apply flex items-center justify-between; }
   .flex-col-gap { @apply flex flex-col gap-4; }
 
   /* ── Forms ──────────────────────────────────────────────────────── */
-  .form-stack { @apply flex flex-col gap-4; }
   .form-row   { @apply grid gap-4 sm:grid-cols-2; }
 
   /* ── Sidebar layout ─────────────────────────────────────────────── */
@@ -740,10 +672,6 @@ html.dark[data-accent="amber"] {
   .prose-content .callout-danger  { @apply border-destructive/40 bg-destructive/10 text-foreground; }
   .prose-content .callout-danger::before  { content: "!"; @apply bg-destructive/20 text-destructive; }
 
-  /* ── Empty state ────────────────────────────────────────────────── */
-  .empty-state      { @apply flex flex-col items-center justify-center py-16 text-center gap-4 text-muted-foreground; }
-  .empty-state-icon { @apply h-12 w-12 opacity-35; }
-
   /* ── Divider with label ─────────────────────────────────────────── */
   .divider-label {
     @apply flex items-center gap-3 text-xs text-muted-foreground uppercase tracking-widest
@@ -757,11 +685,6 @@ html.dark[data-accent="amber"] {
            bg-muted border border-border rounded-sm px-1.5 py-1
            text-muted-foreground leading-none;
     box-shadow: 0 1px 0 hsl(var(--border));
-  }
-
-  /* ── Skeleton placeholder ───────────────────────────────────────── */
-  .skeleton {
-    @apply bg-muted rounded-md animate-pulse;
   }
 
   /* ── Theme toggle icons ─────────────────────────────────────────── */
@@ -943,16 +866,8 @@ html.dark[data-accent="amber"] {
   }
 
   /* ── Touch targets — WCAG 2.5.5 minimum 44×44px ────────────────── */
-  /* Apply to any interactive element that is visually smaller than 44px */
-  .touch-target { @apply min-h-11 min-w-11 flex items-center justify-center; }
   /* Dense desktop chrome (toolbars, tab rows): 44px on touch, compact on lg+. */
   .touch-target-dense { @apply min-h-11 min-w-11 flex items-center justify-center lg:min-h-0 lg:min-w-0; }
-
-  /* ── Responsive table — horizontal scroll on narrow screens ──────── */
-  .table-responsive {
-    @apply w-full overflow-x-auto rounded-lg border border-border;
-  }
-  .table-responsive table { @apply min-w-[600px]; }
 
   /* ── Stack helpers — column on mobile, row on wider screens ──────── */
   .stack-sm { @apply flex flex-col sm:flex-row gap-3; }
@@ -968,17 +883,6 @@ html.dark[data-accent="amber"] {
   .grid-responsive-4  { @apply grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4; }
   /* stats row — 2×2 on mobile, 4-across on sm+ */
   .grid-stats         { @apply grid grid-cols-2 gap-3 sm:grid-cols-4; }
-
-  /* ── Full-screen modal on mobile, centred on sm+ ────────────────── */
-  /* Apply to shadcn DialogContent or Sheet */
-  /* sm:h-auto alone never triggers overflow-y-auto on the content inside —
-     "auto" height means the modal just grows past the viewport with nothing
-     to scroll against. sm:max-h-[85dvh] gives it a real ceiling so a caller
-     pairing `.modal-responsive overflow-y-auto` on <DialogContent> (see
-     components/ui/dialog.tsx usages) actually scrolls once content exceeds it. */
-  .modal-responsive {
-    @apply w-full h-dvh rounded-none sm:h-auto sm:max-h-[85dvh] sm:max-w-lg sm:rounded-2xl;
-  }
 
   /* ─────────────────────────────────────────────
      AUTH PAGES — login, register, forgot/reset password
@@ -1013,85 +917,6 @@ html.dark[data-accent="amber"] {
     @apply flex items-start gap-2 rounded-md border border-destructive/25
            bg-destructive/10 px-3 py-2.5 text-sm text-destructive;
   }
-}
-
-/* ─────────────────────────────────────────────
-   TABLE → CARDS below sm (<ResponsiveTable>).
-   Deliberately unlayered: it must beat the per-cell
-   Tailwind utilities (px-*, text-right, whitespace-nowrap,
-   hidden sm:table-cell, w-*) the tables already carry.
-   Cell labels come from data-label, set by the component.
-   ───────────────────────────────────────────── */
-
-@media (width < 40rem) {
-  .table-cards {
-    overflow: visible;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    padding: 0;
-  }
-  .table-cards table { display: block; min-width: 0; width: 100%; table-layout: auto; }
-  .table-cards thead {
-    position: absolute; width: 1px; height: 1px; overflow: hidden;
-    clip: rect(0 0 0 0); white-space: nowrap;
-  }
-  .table-cards tbody { display: flex; flex-direction: column; gap: 1rem; }
-  .table-cards tbody > * + * { border-top-width: 0; } /* cancel divide-y; each card has its own border */
-  /* Each record must read as its own card at a glance: the hairline --border alone
-     disappears against the page background, so use the raised card shadow too. */
-  .table-cards tr {
-    display: block;
-    white-space: normal;
-    border: 1px solid hsl(var(--border));
-    border-radius: var(--radius-lg);
-    background: hsl(var(--card));
-    box-shadow: var(--shadow-raised);
-    padding: 0 1rem 0.5rem;
-    overflow: hidden;
-  }
-  .table-cards td {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    width: auto;
-    padding: 0.375rem 0;
-    border: 0;
-    text-align: right;
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-  /* First cell = card title (usually the name/title column): muted header strip,
-     no label, left-aligned, divider underneath. */
-  .table-cards tr > td:first-child {
-    justify-content: flex-start;
-    margin: 0 -1rem 0.375rem;
-    padding: 0.625rem 1rem;
-    background: hsl(var(--muted));
-    border-bottom: 1px solid hsl(var(--border));
-    text-align: left;
-    font-weight: 600;
-  }
-  .table-cards tr > td:first-child::before { content: none; }
-  /* Full-width rows (empty states, detail rows) aren't records — no title strip. */
-  .table-cards tr > td:first-child:only-child { background: transparent; border-bottom: 0; font-weight: inherit; }
-  .table-cards td[data-label]::before {
-    content: attr(data-label);
-    flex-shrink: 0;
-    max-width: 45%;
-    text-align: left;
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: hsl(var(--muted-foreground));
-  }
-  .table-cards td[data-label=""]::before,
-  .table-cards td:not([data-label])::before { content: none; }
-  .table-cards td:not([data-label]),
-  .table-cards td[data-label=""] { justify-content: flex-end; }
-  .table-cards td:empty { display: none; }
-  .table-cards td:not([data-label])[colspan] { justify-content: center; text-align: center; }
 }
 
 /* ─────────────────────────────────────────────

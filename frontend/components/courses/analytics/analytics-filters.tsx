@@ -1,7 +1,7 @@
 "use client";
 
 import { parseAsInteger, useQueryStates } from "nuqs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import {
   ANALYTICS_DEFAULT_DAYS,
   ANALYTICS_TREND_DAY_OPTIONS,

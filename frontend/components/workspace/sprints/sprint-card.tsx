@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CloseSprintDialog } from "@/components/workspace/sprints/close-sprint-dialog";
 import { startSprintAction } from "@/lib/workspace/phase5-actions";

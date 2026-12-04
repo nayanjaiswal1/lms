@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiGetPage } from "@/lib/server/api";
-import { type Page } from "@/lib/pagination";
+import { type Page } from "@nayanjaiswal1/kit/lib/pagination";
 
 export interface Coupon {
   id: string;

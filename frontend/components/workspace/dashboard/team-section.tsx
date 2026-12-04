@@ -1,4 +1,4 @@
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PROJECT_ROLE_LABEL } from "@/lib/workspace/roles";
 import type { PersonMetrics, TrackMetrics } from "@/lib/workspace/types";
 

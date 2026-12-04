@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { FilterChip, type FilterOption } from "@/components/shared/filter-chip";
+import { FilterChip, type FilterOption } from "@nayanjaiswal1/kit/ui/filter-chip";
 import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
 
 export const COURSE_STATUS_VALUES = ["all", "todo", "done"] as const;

@@ -15,7 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { deleteTextBlockAction } from "@/lib/labs/builder/actions";
 import ROUTES from "@/lib/routes";
 

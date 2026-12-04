@@ -3,7 +3,7 @@
 import { forgotPasswordSchema, AUTH_COPY } from "@/lib/validation/auth";
 import { captchaHeaders } from "@/lib/server/captcha";
 import { apiAction } from "@/lib/server/api";
-import { formString } from "@/lib/form-data";
+import { formString } from "@nayanjaiswal1/kit/lib/form-data";
 
 export interface ForgotPasswordState {
   sent?: boolean;

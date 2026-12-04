@@ -3,11 +3,11 @@
 import { Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { cn } from "@/lib/utils";
 import { createDiaryGoalAction, deleteDiaryGoalAction, toggleDiaryGoalAction } from "@/app/(app)/diary/actions";
 import type { DiaryGoal } from "@/lib/server/entries";

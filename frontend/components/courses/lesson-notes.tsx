@@ -8,7 +8,7 @@ import { saveLessonNoteAction } from "@/lib/courses/actions";
 import { LessonFloatingPanel } from "@/components/shared/lesson-floating-panel";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 interface LessonNotesProps {

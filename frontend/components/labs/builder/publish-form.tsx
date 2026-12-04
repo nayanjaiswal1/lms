@@ -8,9 +8,9 @@ import { Rocket } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormSelectField } from "@/components/ui/form-select-field";
-import { FormSwitchField } from "@/components/ui/form-switch-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
+import { FormSwitchField } from "@nayanjaiswal1/kit/ui/form-switch-field";
 import { publishBuildAction } from "@/lib/labs/builder/actions";
 import ROUTES from "@/lib/routes";
 

@@ -2,15 +2,15 @@
 
 import { Lightbulb, Loader2, Sparkles, TriangleAlert } from "lucide-react"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetDescription,
-} from "@/components/ui/sheet"
-import { ScrollArea } from "@/components/ui/scroll-area"
+} from "@nayanjaiswal1/kit/ui/sheet"
+import { ScrollArea } from "@nayanjaiswal1/kit/ui/scroll-area"
 import { cn } from "@/lib/utils"
 import type { LabTask } from "@/lib/labs"
 import type { RevealedHint } from "@/hooks/use-lab-hint"

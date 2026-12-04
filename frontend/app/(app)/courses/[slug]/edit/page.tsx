@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Plus, Users, Wrench } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { getAllStudentProgress, getAttachableLabOptions, getCourseTree, getInstructorCourseBySlug, type StudentProgressRow } from "@/lib/server/courses";
 import { getWikiSpaces } from "@/lib/server/wiki";
@@ -16,7 +16,7 @@ import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 interface Props {
   params: Promise<{ slug: string }>;

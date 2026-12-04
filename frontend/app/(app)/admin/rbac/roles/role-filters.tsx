@@ -7,7 +7,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/select";
 
 export const ROLE_TYPE_FILTERS = ["all", "system", "custom"] as const;
 const ROLE_TYPE_FILTER_LABEL: Record<(typeof ROLE_TYPE_FILTERS)[number], string> = {

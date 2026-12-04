@@ -1,12 +1,12 @@
 "use client";
 
 import { Settings2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Can } from "@/components/auth/can";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { RoleSelect } from "@/components/groups/role-select";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@nayanjaiswal1/kit/ui/dialog";
 import { RemoveMemberButton } from "@/app/(app)/groups/[groupId]/remove-member-button";
 import { RemoveMentorButton } from "@/components/groups/remove-mentor-button";
 import type { Person } from "@/app/(app)/groups/[groupId]/people-list";

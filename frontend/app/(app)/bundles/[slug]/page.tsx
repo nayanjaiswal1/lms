@@ -3,7 +3,7 @@ import Link from "next/link";
 import { formatDuration as formatDays } from "@/lib/paths/duration";
 import { notFound } from "next/navigation";
 import { BookOpen, CheckCircle2, Library, Pencil } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { CourseProgressBar } from "@/components/courses/course-progress-bar";
@@ -11,7 +11,7 @@ import { BundleEnrollButton } from "@/components/bundles/bundle-enroll-button";
 import { getBundleBySlug, getManagedBundleBySlug } from "@/lib/server/bundles";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { getPaymentsCurrency } from "@/lib/server/payments";
-import { formatMoney } from "@/lib/money";
+import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 

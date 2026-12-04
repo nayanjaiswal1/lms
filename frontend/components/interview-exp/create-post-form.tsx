@@ -6,9 +6,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { TagInput } from "@/components/ui/tag-input";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { TagInput } from "@nayanjaiswal1/kit/ui/tag-input";
 import { createPostAction } from "@/lib/interview-exp/actions";
 import ROUTES from "@/lib/routes";
 

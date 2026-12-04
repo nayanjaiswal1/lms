@@ -2,10 +2,10 @@
 
 import Link from "next/link"
 import { BookmarkCheck, ExternalLink, FileX, Sparkles } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel"
-import type { Page } from "@/lib/pagination"
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel"
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination"
 import type { Highlight } from "@/lib/server/highlights"
 import { useInfinitePage } from "@/lib/use-infinite-page"
 import { loadMoreHighlightsAction } from "./actions"

@@ -7,16 +7,16 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { FormSwitchField } from "@/components/ui/form-switch-field";
-import { useCurrency } from "@/lib/currency-context";
-import { formatMoney, toMajorUnits, toMinorUnits } from "@/lib/money";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormSwitchField } from "@nayanjaiswal1/kit/ui/form-switch-field";
+import { useCurrency } from "@nayanjaiswal1/kit/ui/currency-context";
+import { formatMoney, toMajorUnits, toMinorUnits } from "@nayanjaiswal1/kit/lib/money";
 import { saveCreditPackAction, type CreditPack } from "@/lib/server/sessions";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 const Schema = z.object({
   name: z.string().min(1, "Name is required.").max(120),

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { EMAIL_SEARCH_MAX, type PlatformEmail } from "@/lib/platform-email";
 import { apiGet } from "@/lib/server/api";
 import { requirePlatformStaff } from "@/lib/server/auth";

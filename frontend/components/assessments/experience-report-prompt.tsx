@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { RadioGroup, RadioGroupItem } from "@nayanjaiswal1/kit/ui/radio-group";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import {
   Dialog,
@@ -13,7 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@nayanjaiswal1/kit/ui/dialog";
 import { submitExperienceReportAction } from "@/lib/assessments/actions";
 import type { ExperienceValue } from "@/lib/server/feedback";
 

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { apiAction, apiActionPage, type ActionResult } from "@/lib/server/api";
 import { TICKET_KIND, type TicketCategory, type TicketPriority, type TicketStatus } from "@/lib/constants";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { queuePath, type Ticket, type TicketMessage } from "@/lib/server/tickets";
 import { supportStatus } from "@/lib/tickets/format";
 import ROUTES from "@/lib/routes";

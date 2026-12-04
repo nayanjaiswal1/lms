@@ -1,4 +1,4 @@
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@nayanjaiswal1/kit/ui/resizable";
 import { EDITOR_COLLAPSED_PX, PRACTICE_SIZES, type PracticeArrangement, type usePracticeLayout } from "@/lib/courses/use-practice-layout";
 
 interface PracticePanelsProps {

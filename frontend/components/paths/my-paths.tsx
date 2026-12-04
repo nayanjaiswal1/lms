@@ -14,7 +14,7 @@ import { PathCtaLink } from "@/components/paths/path-cta-link";
 import { PathRowCard } from "@/components/paths/path-row-card";
 import { PathsSheet } from "@/components/paths/paths-sheet";
 import { DismissibleNotice } from "@/components/paths/dismissible-notice";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { isGenerated } from "@/lib/paths/generated";
 
 const DISCOVER_PREVIEW = 4;

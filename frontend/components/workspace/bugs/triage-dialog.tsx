@@ -13,11 +13,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Form } from "@/components/ui/form";
-import { FormCheckboxField } from "@/components/ui/form-checkbox-field";
-import { FormSelectField } from "@/components/ui/form-select-field";
-import { FormTextareaField } from "@/components/ui/form-textarea-field";
+} from "@nayanjaiswal1/kit/ui/dialog";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormCheckboxField } from "@nayanjaiswal1/kit/ui/form-checkbox-field";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
+import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { ItemSearchPicker } from "@/components/workspace/items/item-search-picker";
 import { triageBugAction } from "@/lib/workspace/phase3-actions";
 import type { BugSeverity, Member, TriageDecision, WorkItem } from "@/lib/workspace/types";

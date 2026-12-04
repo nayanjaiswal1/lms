@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BadgeCheck } from "lucide-react";
-import { SectionHeader } from "@/components/shared/section-header";
+import { SectionHeader } from "@nayanjaiswal1/kit/ui/section-header";
 import { ApprovalModeForm } from "@/app/(app)/org/settings/content-approval/approval-mode-form";
 import { PendingApprovals } from "@/app/(app)/org/settings/content-approval/pending-approvals";
 import { apiGet, apiGetPage } from "@/lib/server/api";

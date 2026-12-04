@@ -12,7 +12,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@nayanjaiswal1/kit/ui/dialog";
 import { submitFeedbackAction } from "@/lib/feedback/actions";
 import type { FeedbackSubjectType } from "@/lib/server/feedback";
 

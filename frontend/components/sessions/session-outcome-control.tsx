@@ -13,7 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { setSessionOutcomeAction, type SessionStatus } from "@/lib/server/sessions";
 
 interface SessionOutcomeControlProps {

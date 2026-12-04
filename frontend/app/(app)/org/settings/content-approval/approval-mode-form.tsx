@@ -5,8 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormSelectField } from "@/components/ui/form-select-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
 import { CONTENT_APPROVAL, CONTENT_APPROVAL_OPTIONS, type ContentApprovalMode } from "@/lib/content-approval";
 import { saveContentApprovalAction } from "@/app/(app)/org/settings/content-approval/actions";
 

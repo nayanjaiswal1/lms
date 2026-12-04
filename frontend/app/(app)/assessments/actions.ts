@@ -1,7 +1,7 @@
 "use server";
 
 import type { Assessment } from "@/lib/assessments/types";
-import { OFFSET_PAGE_SIZE, offsetPage, type Page } from "@/lib/pagination";
+import { OFFSET_PAGE_SIZE, offsetPage, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { revalidatePath } from "next/cache";
 import { apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { DNS_VERIFICATION_LABEL, DNS_VERIFICATION_VALUE_PREFIX } from "@/lib/constants";
 import type { Domain } from "@/lib/orgs/types";

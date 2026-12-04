@@ -4,10 +4,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { CreateOnboardingStepDialog } from "@/components/workspace/create-onboarding-step-dialog";
 import { deleteOnboardingStepAction, setOnboardingStepDoneAction } from "@/lib/workspace/actions";
 import type { OnboardingStep } from "@/lib/workspace/types";

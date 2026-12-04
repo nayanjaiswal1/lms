@@ -5,7 +5,7 @@ import { ArrowUpRight, Clock } from "lucide-react";
 
 import { Reveal } from "@/components/landing/landing-motion";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { formatMoney } from "@/lib/money";
+import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import type { Course } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
 

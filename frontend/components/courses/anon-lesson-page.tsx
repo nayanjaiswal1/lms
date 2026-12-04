@@ -19,7 +19,7 @@ import { AnonModuleNotes } from "@/components/courses/anon-module-notes";
 import { AnonModuleCompleteButton } from "@/components/courses/anon-module-complete-button";
 import { AnonLessonNotes } from "@/components/courses/anon-lesson-notes";
 import { AnonCourseBanner } from "@/components/courses/anon-course-banner";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import ROUTES from "@/lib/routes";
 
 interface AnonLessonPageProps {

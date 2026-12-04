@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Activity, Clock, Gauge, Hourglass, IndianRupee, ShieldAlert, Sparkles, Timer, Users } from "lucide-react";
 
-import { PageHeader } from "@/components/shared/page-header";
-import { StatCard } from "@/components/shared/stat-card";
-import { formatMoney } from "@/lib/money";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
+import { StatCard } from "@nayanjaiswal1/kit/ui/stat-card";
+import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import { getLabEconomics } from "@/lib/server/lab-economics";
 
 export const metadata: Metadata = { title: "Lab economics" };

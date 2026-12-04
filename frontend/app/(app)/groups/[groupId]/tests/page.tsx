@@ -5,7 +5,7 @@ import { listOfflineTests } from "@/lib/server/groups";
 import { getCurrentOrgType } from "@/lib/orgs/server";
 import { resolveTerminology } from "@/lib/terminology";
 import ROUTES from "@/lib/routes";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 interface Props {
   params: Promise<{ groupId: string }>;

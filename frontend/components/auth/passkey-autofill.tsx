@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { loginPasskeyBeginAction, loginPasskeyFinishAction } from "@/app/login/actions";
-import { prepareRequestOptions, serializeAssertedCredential } from "@/lib/webauthn";
+import { prepareRequestOptions, serializeAssertedCredential } from "@nayanjaiswal1/kit/lib/webauthn";
 import ROUTES from "@/lib/routes";
 
 interface PasskeyAutofillProps {

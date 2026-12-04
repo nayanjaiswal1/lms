@@ -1,6 +1,6 @@
 import { ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { cn } from "@/lib/utils";
 import type { GitlabLink } from "@/lib/workspace/types";
 

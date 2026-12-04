@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ItemCard } from "@/components/workspace/items/item-card";
 import { ITEM_STATUS_LABEL, ITEM_STATUS_VARIANT } from "@/lib/workspace/items-constants";
 import type { ItemStatus, WorkItem } from "@/lib/workspace/types";

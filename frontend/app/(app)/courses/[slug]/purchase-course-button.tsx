@@ -7,7 +7,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { startCheckoutAction, previewCouponAction } from "@/lib/mentoring/actions";
 import type { CouponPreview } from "@/lib/server/mentoring";
-import { useMoney } from "@/lib/currency-context";
+import { useMoney } from "@nayanjaiswal1/kit/ui/currency-context";
 import ROUTES from "@/lib/routes";
 import { RazorpayScript, openRazorpayCheckout } from "@/components/shared/razorpay-checkout";
 import { FocusCheckDialog } from "@/components/shared/focus-check-dialog";

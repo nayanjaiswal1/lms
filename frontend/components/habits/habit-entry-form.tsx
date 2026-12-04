@@ -4,10 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
 import { useForm, type Control } from "react-hook-form";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { FormSliderField } from "@/components/ui/form-slider-field";
-import { FormTextareaField } from "@/components/ui/form-textarea-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormSliderField } from "@nayanjaiswal1/kit/ui/form-slider-field";
+import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { fieldsForHabit, HABIT_TYPE_ICON, schemaForFields, type FieldDef } from "@/lib/habits/type-schemas";
 import type { Habit } from "@/lib/server/habits";
 

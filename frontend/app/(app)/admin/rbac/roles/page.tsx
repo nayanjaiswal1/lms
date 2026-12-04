@@ -5,7 +5,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes"
 import { CreateRoleDialog } from "./create-role-dialog"
 import { RoleFilters } from "./role-filters"
 import { RoleTable, type Role } from "./role-table"
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 async function fetchRoles(): Promise<{ roles: Role[]; total: number }> {
   try {

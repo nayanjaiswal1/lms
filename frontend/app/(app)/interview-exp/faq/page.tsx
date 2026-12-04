@@ -6,7 +6,7 @@ import { FaqFilters } from "@/components/interview-exp/faq-filters";
 import { FaqRow } from "@/components/interview-exp/faq-row";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import ROUTES from "@/lib/routes";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Frequently Asked Questions" };
 

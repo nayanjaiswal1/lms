@@ -2,7 +2,7 @@
 
 import { dateAtMinutes, isSameDay, startOfDay } from "@/app/(app)/calendar/calendar-math";
 import { EnhancedQuickCreate } from "@/app/(app)/calendar/enhanced-quick-create";
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Popover, PopoverAnchor, PopoverContent } from "@nayanjaiswal1/kit/ui/popover";
 import type { CalendarEventPriority } from "@/lib/calendar/types";
 import { cn } from "@/lib/utils";
 

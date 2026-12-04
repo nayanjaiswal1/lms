@@ -4,11 +4,11 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import { formatLastActive } from "@/lib/mentoring/format";
 import { shortId, type PendingApproval } from "@/lib/content-approval";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import {
   approveReleaseAction,
   loadMorePendingAction,

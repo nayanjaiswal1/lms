@@ -5,8 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Switch } from "@/components/ui/switch";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { saveSessionNotesAction, type SessionNotes } from "@/lib/server/sessions";
 

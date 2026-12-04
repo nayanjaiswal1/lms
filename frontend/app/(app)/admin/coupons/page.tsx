@@ -5,7 +5,7 @@ import { getCoupons } from "@/lib/server/coupons";
 import { getCourses } from "@/lib/server/courses";
 import { CreateCouponDialog } from "./create-coupon-dialog";
 import { CouponTable } from "./coupon-table";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export default async function CouponsPage() {
   const myPerms = await getMyPermissions();

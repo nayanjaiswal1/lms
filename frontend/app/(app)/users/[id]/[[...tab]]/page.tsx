@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { Breadcrumb } from "@/components/shared/breadcrumb"
 import { getMyPermissions } from "@/lib/server/permissions"
 import { apiGet } from "@/lib/server/api"

@@ -7,15 +7,15 @@ import { parseAsBoolean, parseAsStringEnum, useQueryState } from "nuqs";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@nayanjaiswal1/kit/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { addGroupMembersAction, importValidateAction, confirmImportAction } from "@/app/(app)/groups/actions";
 import { addGroupMentorAction } from "@/lib/groups/actions";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { GroupInvitation, OrgMemberSummary } from "@/lib/server/groups";
 import { InviteHistory } from "@/app/(app)/groups/[groupId]/invite-history";
-import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key";
 
 type Role = "member" | "mentor";
 type View = "people" | "history";

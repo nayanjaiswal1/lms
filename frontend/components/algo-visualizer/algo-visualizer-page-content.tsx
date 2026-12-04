@@ -7,7 +7,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/select";
 import { narrateStep } from "@/lib/algo-visualizer/core/narrate";
 import { DEFAULT_POINTER_NAMES } from "@/lib/algo-visualizer/core/pointer-detect";
 import type { LanguageId } from "@/lib/algo-visualizer/core/types";

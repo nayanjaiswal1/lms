@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { toast } from "sonner";
-import type { CodeEditorInstance } from "@/components/shared/code-editor";
+import type { CodeEditorInstance } from "@nayanjaiswal1/kit/ui/code-editor";
 import { listPracticeSubmissionsAction } from "@/lib/courses/practice-actions";
 import { tidyCode } from "@/lib/courses/tidy-code";
 import type { PracticeProblem } from "@/lib/courses/practice-types";

@@ -4,7 +4,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "@nayanjaiswal1/kit/ui/tooltip";
 import type {
   PointerInfo,
   POINTER_COLORS,

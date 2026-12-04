@@ -1,4 +1,4 @@
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import type { PeerFeedbackRow } from "@/lib/workspace/types";
 
 export function AllFeedbackTable({ rows }: { rows: PeerFeedbackRow[] }) {

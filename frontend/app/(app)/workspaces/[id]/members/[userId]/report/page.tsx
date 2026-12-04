@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { IssueCertificateDialog } from "@/components/workspace/reports/issue-certificate-dialog";
 import { getMemberReport } from "@/lib/workspace/phase5-server";
 import { getWorkspace } from "@/lib/workspace/server";

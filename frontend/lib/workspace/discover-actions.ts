@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { apiAction, apiActionPage } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { DiscoverWorkspace } from "@/lib/workspace/discover-types";
 import ROUTES from "@/lib/routes";
 

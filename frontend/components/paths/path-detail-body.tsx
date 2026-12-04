@@ -28,7 +28,7 @@ import { RevisionSettings } from "@/components/paths/revision-settings";
 import { StartDateControl } from "@/components/paths/start-date-control";
 import { TodayStrip } from "@/components/paths/today-strip";
 import { RoadmapGraph } from "@/components/paths/roadmap-graph";
-import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
+import { Segmented, type SegmentedOption } from "@nayanjaiswal1/kit/ui/segmented";
 import { GuestStore } from "@/lib/paths/guest-progress";
 import { isGenerated } from "@/lib/paths/generated";
 import { DAY_GROUP, groupItems, groupOptions, hasDay, phaseGroups, type GroupBy } from "@/lib/paths/group-items";

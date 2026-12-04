@@ -3,8 +3,8 @@
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import { FEATURE_META, type Feature } from "@/lib/features";
 import { setOrgFeatureFlagAction, clearOrgFeatureFlagAction } from "@/app/platform/features/[id]/actions";
 

@@ -16,8 +16,8 @@ import { RegeneratePathButton } from "@/components/paths/regenerate-path-button"
 import { TrackPathButton } from "@/components/paths/track-path-button";
 import { UseWithAi } from "@/components/paths/use-with-ai";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
-import { ExpandableText } from "@/components/shared/expandable-text";
-import { MetaChip } from "@/components/shared/meta-chip";
+import { ExpandableText } from "@nayanjaiswal1/kit/ui/expandable-text";
+import { MetaChip } from "@nayanjaiswal1/kit/ui/meta-chip";
 import { formatDuration } from "@/lib/paths/duration";
 import { isGenerated } from "@/lib/paths/generated";
 import ROUTES from "@/lib/routes";

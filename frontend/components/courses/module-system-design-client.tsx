@@ -11,7 +11,7 @@ import type { Segment } from "@/lib/courses/markdown";
 import type { DesignAttempt, DesignAttemptSummary, DesignChatMessage } from "@/lib/design";
 import { getDesignAttemptAction } from "@/lib/design-actions";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@nayanjaiswal1/kit/ui/resizable";
 import { DesignAttemptSelector } from "@/components/courses/design-attempt-selector";
 import { DesignCanvas } from "@/components/courses/design-canvas";
 import { DesignChatPanel } from "@/components/courses/design-chat-panel";

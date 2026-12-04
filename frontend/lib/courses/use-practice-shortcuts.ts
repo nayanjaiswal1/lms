@@ -1,6 +1,6 @@
 "use client";
 
-import { useKeyboardShortcut } from "@/hooks/use-keyboard-shortcut";
+import { useKeyboardShortcut } from "@nayanjaiswal1/kit/hooks/use-keyboard-shortcut";
 import { findPracticeShortcut, type PracticeShortcutId } from "@/lib/courses/practice-shortcuts";
 
 const matches = (e: KeyboardEvent) =>

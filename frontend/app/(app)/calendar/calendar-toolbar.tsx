@@ -7,8 +7,8 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
 import { SegmentedControl } from "@/app/(app)/calendar/segmented-control";
 import { CALENDAR_LAYER_OPTIONS, CALENDAR_VIEW_OPTIONS } from "@/lib/calendar/types";
 import type { CalendarLayer, CalendarView } from "@/lib/calendar/types";

@@ -5,11 +5,11 @@ import { toast } from "sonner";
 import { Copy } from "lucide-react";
 import { parseAsStringEnum, useQueryState } from "nuqs";
 
-import { Badge } from "@/components/ui/badge";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { Tabs, TabsList, TabsTrigger } from "@nayanjaiswal1/kit/ui/tabs";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { AcceptInterestDialog } from "@/components/workspace/accept-interest-dialog";
 import { rejectInterestAction } from "@/lib/workspace/actions";
 import { apiFetchLoader, useInfinitePage } from "@/lib/use-infinite-page";
