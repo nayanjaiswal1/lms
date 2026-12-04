@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { funnelPercent } from "@/lib/orgs/reports";
 import { getCourseFunnel } from "@/lib/orgs/server";

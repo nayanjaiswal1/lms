@@ -3,7 +3,7 @@
 import * as React from "react";
 import { CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { getImportJobStatusAction, type ImportJobStatus } from "@/app/(app)/groups/actions";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 

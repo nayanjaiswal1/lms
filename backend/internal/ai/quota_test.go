@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/redis/go-redis/v9"
 )
 

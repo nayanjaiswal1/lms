@@ -14,8 +14,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { VIEW_AS_REASON_MAX } from "@/lib/view-as";
 
 interface ViewAsButtonProps {

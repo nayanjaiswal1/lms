@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Globe, MessagesSquare, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { MentorProfileActions } from "@/components/mentoring/mentor-profile-actions";
 import { MessageMentorButton } from "@/components/mentoring/message-mentor-button";
 import { ShareProfileButton } from "@/components/mentoring/share-profile-button";

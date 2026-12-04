@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/totp"
+
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -47,7 +49,7 @@ func TestVerifyStepUp(t *testing.T) {
 	if got := check("s3cret-pass", ""); got != http.StatusForbidden {
 		t.Fatalf("mfa without code: got %d, want 403", got)
 	}
-	code := totpCode(secret, time.Now().Unix()/totpPeriod+1)
+	code := totp.Code(secret, time.Now().Unix()/totp.Period+1)
 	if got := check("s3cret-pass", code); got != http.StatusOK {
 		t.Fatalf("password + code: got %d, want pass", got)
 	}

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useQueryState } from "nuqs";
 import { MoreVertical } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,

@@ -17,8 +17,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/groups"
-	"github.com/mindforge/backend/internal/httputil"
-	"github.com/mindforge/backend/internal/pagination"
+	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 // ErrNotFound is a group or course that does not exist in the caller's org.

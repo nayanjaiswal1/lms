@@ -2,10 +2,10 @@
 
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import {
   Dialog,
   DialogContent,

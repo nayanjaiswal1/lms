@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/mindforge/backend/internal/config"
-	"github.com/mindforge/backend/internal/pagination"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 // ErrInvalid signals a request that failed validation before reaching the

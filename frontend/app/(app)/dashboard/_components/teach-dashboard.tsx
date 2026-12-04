@@ -3,8 +3,8 @@ import { ArrowRight, BookOpen, ClipboardList, GraduationCap, HelpCircle, Percent
 import { Suspense } from "react";
 
 import { EnrollmentTrendChart } from "@/components/courses/analytics/enrollment-trend-chart";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { getGradingQueue, getOrgAnalytics } from "@/lib/assessments/server";

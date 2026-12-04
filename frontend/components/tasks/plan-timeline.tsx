@@ -7,8 +7,8 @@
 // move, pointer events for resize.
 
 import * as React from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { PlanBlock } from "@/components/tasks/plan-block";
 import { TASK_DRAG_MIME, TASK_SOURCE_MIME } from "@/components/tasks/plan-backlog";
 import {

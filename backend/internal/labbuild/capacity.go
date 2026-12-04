@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
 // Validation sandboxes (a render, one verify run, a runtime probe: one Pod

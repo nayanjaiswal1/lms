@@ -11,7 +11,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 
 interface FormInputFieldProps<TValues extends FieldValues>

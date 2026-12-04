@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Library } from "lucide-react";
 import { LibraryPickerDialog } from "@/components/library/library-picker-dialog";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface SectionLibraryMenuProps {
   sectionId: string;
 }

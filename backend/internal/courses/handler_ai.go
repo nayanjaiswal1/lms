@@ -8,7 +8,7 @@ import (
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // GenerateOutline calls the AI provider to produce a course outline JSON.

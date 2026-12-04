@@ -5,7 +5,7 @@
 // the mindforge app shell; only Focus escapes it (fixed overlay).
 
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { tasksApi } from "@/lib/tasks/client";
 import type { Energy, NowResponse, Task } from "@/lib/tasks/types";
 import { useScene, sceneGreeting } from "@/components/tasks/use-scene";

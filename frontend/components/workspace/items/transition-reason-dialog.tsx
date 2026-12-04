@@ -12,7 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { ItemSearchPicker } from "@/components/workspace/items/item-search-picker";
 import { ITEM_STATUS_LABEL } from "@/lib/workspace/items-constants";
 import type { ItemStatus, WorkItem } from "@/lib/workspace/types";

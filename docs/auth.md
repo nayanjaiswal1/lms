@@ -2,6 +2,8 @@
 
 Everything about authentication and session management: design, API endpoints, database schema, environment variables, and security rules.
 
+The generic primitives (tokens, CSRF, TOTP, password policy, CAPTCHA, rate limiting, trusted-proxy IP) live in kit; their design notes are in kit's `docs/auth.md` and `docs/http.md`. This file covers how MindForge uses them.
+
 ---
 
 ## Cookie Model
@@ -92,7 +94,7 @@ Unverified users can log in but are held on a "/verify-email" holding page. They
 
 ### CAPTCHA (Cloudflare Turnstile)
 
-`/api/auth/register`, `/login` and `/forgot-password` sit behind `middleware.RequireCaptcha`: the browser widget's token is sent as `X-Captcha-Token` and verified against Turnstile siteverify (SSRF-guarded client, 5s timeout, remote IP included). Missing/rejected token -> 400; verifier unreachable -> 503 (fails closed). The backend alone decides whether the CAPTCHA is on: `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` both set, and not `CAPTCHA_DISABLED=true`. The frontend asks `GET /api/public/captcha` and renders the widget only when it gets a site key (empty = off), so the widget and the token check cannot disagree. Both keys are mandatory when `ENV` is not `development` unless `CAPTCHA_DISABLED=true`; in dev a missing key turns it off. The same gate covers `POST /api/public/access-requests`. The Next.js server's own calls (demo login, admin password reset) send `X-Captcha-Bypass` = `CAPTCHA_BYPASS_SECRET`. MFA verify is not gated: it requires a prior password success and is already rate limited.
+`/api/auth/register`, `/login` and `/forgot-password` sit behind kit's `captcha.Require` (wired with `cfg.Captcha()`; mechanism in kit `docs/auth.md#captcha`): the browser widget's token is sent as `X-Captcha-Token` and verified against Turnstile siteverify (SSRF-guarded client, 5s timeout, remote IP included). Missing/rejected token -> 400; verifier unreachable -> 503 (fails closed). The backend alone decides whether the CAPTCHA is on: `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` both set, and not `CAPTCHA_DISABLED=true`. The frontend asks `GET /api/public/captcha` and renders the widget only when it gets a site key (empty = off), so the widget and the token check cannot disagree. Both keys are mandatory when `ENV` is not `development` unless `CAPTCHA_DISABLED=true`; in dev a missing key turns it off. The same gate covers `POST /api/public/access-requests`. The Next.js server's own calls (demo login, admin password reset) send `X-Captcha-Bypass` = `CAPTCHA_BYPASS_SECRET`. MFA verify is not gated: it requires a prior password success and is already rate limited.
 
 ### Password Reset
 
@@ -182,7 +184,7 @@ Authenticated (session) endpoints: `GET /api/auth/mfa` (status), `POST /api/auth
 
 - Setup UI renders the `uri` as a QR code client-side (`qrcode` package, data URL); the secret is never sent to a third party.
 - Recovery-code regeneration requires a current TOTP code (a recovery code is not accepted), shares the per-account `rl:mfa:<user>` limit (5 per 5 min) with every other code-checking MFA endpoint, deletes all old codes (used or not) and inserts the new set in one transaction, emits `mfa_recovery_regenerated` (failed attempts emit `mfa_failed`) and sends a security notice email. Codes are stored hashed and shown once.
-- TOTP codes are single-use (`last_step` replay guard).
+- TOTP codes are single-use (`last_step` replay guard; kit `totp.Verify`).
 - DB tests: `internal/auth/mfa_db_test.go` (enrol/verify/replay, recovery regen, change-password transaction).
 
 ### Org Auth Config
@@ -384,7 +386,7 @@ WEBAUTHN_RP_DISPLAY_NAME=MindForge      # optional, defaults to "MindForge"
 - OAuth state param: CSRF token stored in `httpOnly + SameSite=Lax + Secure` cookie; verified with constant-time compare on callback.
 - OAuth email linking: only when provider asserts `email_verified=true`. GitHub: use `GET /user/emails` primary+verified field. Never use the top-level `/user` email field.
 - Session cap: counted by distinct `family_id` (not individual rows). Limit = `users.max_sessions` (override, 1-100), else the `login_sessions` row in `plan_limits` for the user's individual tier (`users.tier_id`, also for org members), else 2. At sign-in, in one transaction holding the user row lock, the families refreshed longest ago are revoked until the new one fits; the login itself is never blocked. When a sign-in evicts anything, it records one `session_evicted` auth event and queues one `session_evicted` security email to the account owner (nothing is sent otherwise; a failure to queue is logged and does not fail the sign-in). A lowered limit applies from the next sign-in. Edit plan values at `/platform/pricing` → Limits, overrides at `/platform/users` (audited in `platform_audit_logs`).
-- Refresh rotation grace: accept a "rotated" token up to `REFRESH_REUSE_GRACE` (30s) after it was rotated. The successor is derived as `HMAC-SHA256(COOKIE_SECRET, parent)`, so an in-grace replay re-emits the exact successor already issued (idempotent — racing responses all set the same cookie); if that successor is no longer live the replay gets 401 without revoking. Reuse outside the window → revoke entire family.
+- Refresh rotation grace: accept a "rotated" token up to `REFRESH_REUSE_GRACE` (30s) after it was rotated. The successor is derived as `HMAC-SHA256(COOKIE_SECRET, parent)` (kit `authtoken.Successor`), so an in-grace replay re-emits the exact successor already issued (idempotent — racing responses all set the same cookie); if that successor is no longer live the replay gets 401 without revoking. Reuse outside the window → revoke entire family.
 - Next proxy (`frontend/proxy.ts`) must append the backend's Set-Cookie headers *after* any `response.cookies.set()` — `NextResponse.cookies.set()` rebuilds the Set-Cookie list and drops headers appended earlier (this lost rotated refresh tokens and caused the E2E logout, F8/C8).
 - Impossible travel (`>1000km in 2h` between refresh IPs): send email alert + require step-up auth on next sensitive action. Do NOT auto-revoke the family (high false-positive rate with VPNs/mobile).
 - `switch-org` [planned (not built)]: if target org has `require_sso=true`, only accept sessions where `auth_method` in JWT is `"saml"` or `"oidc"`.

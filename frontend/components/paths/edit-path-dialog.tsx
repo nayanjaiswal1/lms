@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { ItemSelect } from "@/components/paths/path-item-fields";
 import { SKILL_LEVEL_OPTIONS } from "@/lib/constants";
 import { DurationField } from "@/components/paths/duration-field";

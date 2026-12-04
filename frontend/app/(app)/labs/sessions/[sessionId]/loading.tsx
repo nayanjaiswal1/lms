@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 // LabEnvironment is a full-viewport workspace (terminal/editor/instructions
 // panes), not a list/form page — a single full-height block is the honest

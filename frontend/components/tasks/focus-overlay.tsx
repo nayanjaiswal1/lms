@@ -4,8 +4,8 @@
 // one task, a soft timer, and three honest exits (Done / Pause / Stuck).
 
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { tasksApi } from "@/lib/tasks/client";
 import type { BreakdownProposal, StuckReason, Task } from "@/lib/tasks/types";
 

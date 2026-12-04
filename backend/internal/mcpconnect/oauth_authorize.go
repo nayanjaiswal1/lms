@@ -10,9 +10,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 var errUnknownRedirect = errors.New("mcpconnect: redirect_uri not registered for this client")
@@ -225,11 +227,7 @@ func (rt *Router) HandleAuthorizeApprove(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	code, err := randomHex(32)
-	if err != nil {
-		httputil.WriteError(w, http.StatusInternalServerError, "Failed to approve connection.")
-		return
-	}
+	code := authtoken.RandomHex(32)
 
 	if err := rt.repo.InsertAuthCode(r.Context(), AuthCode{
 		Code:          code,

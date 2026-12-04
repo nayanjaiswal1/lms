@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import type { WikiTemplate } from "@/lib/server/wiki";
 import { createPageAction } from "@/lib/wiki/actions";
 import { WikiTemplatePicker } from "@/components/wiki/wiki-template-picker";

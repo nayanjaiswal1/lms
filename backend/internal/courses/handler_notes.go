@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // maxLessonNoteLength bounds a student's personal note the same way

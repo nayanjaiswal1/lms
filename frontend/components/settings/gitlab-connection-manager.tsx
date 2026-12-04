@@ -2,7 +2,7 @@
 
 import { toast } from "sonner";
 import { GitBranch } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { disconnectGitlabAction } from "@/app/(app)/settings/integrations/actions";
 import { formatOptionalDate } from "@/components/settings/format-optional-date";

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Brain } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ReviewSession } from "@/components/review/review-session";
 import { ProblemsDue } from "@/components/review/problems-due";
 import { StrugglingList } from "@/components/review/struggling-list";

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { ChecklistOption } from "@/components/shared/checklist-grid";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import type { Page } from "@/lib/pagination";

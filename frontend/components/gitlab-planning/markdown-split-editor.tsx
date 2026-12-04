@@ -6,8 +6,8 @@ import remarkGfm from "remark-gfm";
 import { ArrowLeftRight, Bold, Code, Columns2, Heading, Italic, Link2, ListChecks, RefreshCw, Table } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 type Mode = "write" | "split" | "preview";
 
 const MODES: { key: Mode; label: string }[] = [

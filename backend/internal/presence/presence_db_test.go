@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/testdb"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 )
 
 // fakeKind has one public subject, "pub" (id s1); every other ref is not public.
@@ -30,7 +30,7 @@ func (fakeKind) UserProgress(context.Context, string) (UserProgress, error) {
 
 func newTestService(t *testing.T) *Service {
 	t.Helper()
-	svc := New(testdb.New(t), testredis.New(t), "test-secret-test-secret-test-secret-00")
+	svc := New(testdb.New(t), redistest.New(t), "test-secret-test-secret-test-secret-00")
 	svc.Register("thing", fakeKind{})
 	return svc
 }

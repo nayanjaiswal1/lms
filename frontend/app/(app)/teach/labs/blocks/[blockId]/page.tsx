@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { BackLink } from "@/components/labs/builder/back-link";
 import { TextBlockDeleteButton } from "@/components/labs/builder/text-block-delete-button";
 import { YankVersionButton } from "@/components/labs/builder/yank-version-button";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { canManageBlocks, getBlock, isPlatformAdmin, requireLabAuthor } from "@/lib/labs/builder/server";
 import { isTextKind } from "@/lib/labs/builder/text-blocks";
 import ROUTES from "@/lib/routes";

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { PathRowCard } from "@/components/paths/path-row-card";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import ROUTES from "@/lib/routes";
 import { DEMO_DISCOVER_PATHS, DEMO_PATHS } from "@/app/demo/tour/mock-data";
 

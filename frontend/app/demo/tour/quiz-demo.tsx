@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { DEMO_QUIZ } from "@/app/demo/tour/mock-data";
 import { cn } from "@/lib/utils";
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { Loader2 } from "lucide-react"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton"
 import { MissionBuildScreen } from "@/components/labs/mission-build-screen"
 import { useLabReadiness } from "@/lib/labs/use-lab-readiness"
 

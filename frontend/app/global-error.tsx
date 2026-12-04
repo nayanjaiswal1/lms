@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { reportClientError } from "@/lib/client/report-error";
 // global-error catches errors thrown in the ROOT layout itself — the one case
 // app/error.tsx cannot handle, because it lives inside that layout. It must

@@ -14,10 +14,10 @@ import (
 	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/mistakes"
 	"github.com/mindforge/backend/internal/paths"
-	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/timeline"
 	"github.com/mindforge/backend/internal/wiki"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
 // Router wires the mcpconnect domain — OAuth 2.1+PKCE for external MCP

@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/testdomain"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/ratelimit"
+	"github.com/nayanjaiswal1/kit/redistest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -36,7 +36,7 @@ func TestOriginAllowed(t *testing.T) {
 }
 
 func TestConnLimiter(t *testing.T) {
-	rdb := testredis.New(t)
+	rdb := redistest.New(t)
 	// Two limiters model two replicas sharing one cap.
 	a, b := newConnLimiter(rdb), newConnLimiter(rdb)
 	user := fmt.Sprintf("test-%d", time.Now().UnixNano())

@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
-	"github.com/mindforge/backend/internal/pagination"
+	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 // ─── Public hiring assessment handlers (no auth required) ────────────────────

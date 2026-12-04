@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Briefcase, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { listPrepPlans } from "@/lib/server/interview-prep";
 import ROUTES from "@/lib/routes";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";

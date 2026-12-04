@@ -3,7 +3,7 @@
 import * as React from "react";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CameraPip } from "@/components/assessments/camera-pip";
 import { isAnswered, type AnswerValue } from "@/lib/assessments/use-answers";
 import { cn } from "@/lib/utils";

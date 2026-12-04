@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react"
 import { useTheme } from "next-themes"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton"
 
 interface MermaidDiagramProps {
   chart: string

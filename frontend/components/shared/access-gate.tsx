@@ -4,7 +4,7 @@ import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useIsOrgFeatureEnabled, useIsEntitled, useLockedInfo } from "@/lib/feature-context";
 import { FEATURE_META, type Feature } from "@/lib/features";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";

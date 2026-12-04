@@ -1,11 +1,11 @@
 "use client"
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 import { useEffect, useRef } from "react"
 import dynamic from "next/dynamic"
 import { MonitorOff, AlertCircle, X } from "lucide-react"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton"
 import { SessionExpiredOverlay } from "@/components/labs/session-expired-overlay"
 import { IconMessage } from "@/components/shared/icon-message"
 import { LabTaskPanel } from "@/components/labs/lab-task-panel"

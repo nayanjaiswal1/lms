@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { NAV_PILL, NAV_PILL_IDLE, NAV_PILL_SELECTED } from "@/components/layout/nav-pill";
 import { TopNavMenuContent } from "@/components/layout/top-nav-menu";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { NavGroup } from "@/lib/nav";
 import { cn } from "@/lib/utils";

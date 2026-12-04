@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
 )
@@ -28,8 +30,8 @@ func TestSocialExchangeRequiresBrowserNonce(t *testing.T) {
 	if _, err := pool.Exec(ctx,
 		`INSERT INTO auth_tokens (purpose, token_hash, user_id, payload, expires_at)
 		 VALUES ('oauth_exchange', $1, $2, $3::jsonb, $4)`,
-		HashToken("tok"), userID,
-		`{"onboarding_completed":true,"nonce_hash":"`+HashToken("right")+`"}`,
+		authtoken.Hash("tok"), userID,
+		`{"onboarding_completed":true,"nonce_hash":"`+authtoken.Hash("right")+`"}`,
 		time.Now().Add(time.Minute),
 	); err != nil {
 		t.Fatalf("seed exchange token: %v", err)

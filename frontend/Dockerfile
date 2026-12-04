@@ -8,11 +8,18 @@ COPY --from=oven/bun:1.3.14-alpine /usr/local/bin/bun /usr/local/bin/bun
 
 WORKDIR /app
 
+# git + ssh: @nayanjaiswal1/kit is a git dependency on a private repo (see backend/Dockerfile).
+RUN apk add --no-cache git openssh-client
+
 COPY package.json bun.lock ./
 
 # Cache mount keeps bun's package cache across builds/retries, so a flaky
 # registry connection doesn't re-download every package from scratch.
-RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache     bun install --frozen-lockfile
+RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
+    --mount=type=secret,id=kit_deploy_key,required=true \
+    echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > /tmp/github_known_hosts && \
+    GIT_SSH_COMMAND="ssh -i /run/secrets/kit_deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=/tmp/github_known_hosts" \
+    bun install --frozen-lockfile
 
 # ─── Stage 2: Build ──────────────────────────────────────────────────────────
 FROM node:26-alpine AS builder

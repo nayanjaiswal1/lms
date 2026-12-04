@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { AuditLogEntry } from "@/components/shared/audit-log-entry";
 import { UserLink } from "@/components/shared/user-link";
 import { getAuditLogs } from "@/lib/orgs/server";

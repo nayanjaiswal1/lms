@@ -14,8 +14,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
-	"github.com/mindforge/backend/internal/pagination"
+	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 // ActionLogEntry is one row of mcp_action_log — a single MCP tool call and,

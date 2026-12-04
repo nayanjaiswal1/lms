@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import type { FunnelCounts } from "@/lib/server/course-analytics";
 
 const FunnelChartInner = dynamic(() => import("@/components/courses/analytics/funnel-chart-inner"), {

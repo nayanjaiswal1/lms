@@ -2,8 +2,6 @@ package groups
 
 import (
 	"bytes"
-	"crypto/rand"
-	"encoding/hex"
 	"fmt"
 	"image"
 	"image/color"
@@ -15,8 +13,10 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 const (
@@ -68,11 +68,7 @@ func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rndHex, err := randomHex(16)
-	if err != nil {
-		httputil.WriteError(w, http.StatusInternalServerError, "Failed to process image.")
-		return
-	}
+	rndHex := authtoken.RandomHex(16)
 
 	var uploadData []byte
 	var uploadMime, ext string
@@ -207,12 +203,4 @@ func resizeNearest(src image.Image, dstW, dstH int) image.Image {
 		}
 	}
 	return dst
-}
-
-func randomHex(n int) (string, error) {
-	buf := make([]byte, n)
-	if _, err := rand.Read(buf); err != nil {
-		return "", fmt.Errorf("groups.randomHex: %w", err)
-	}
-	return hex.EncodeToString(buf), nil
 }

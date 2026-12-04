@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { GitFork } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { PATH_PLAN_COPY } from "@/lib/constants";
 import { forkPathAction } from "@/lib/paths/actions";
 import ROUTES from "@/lib/routes";

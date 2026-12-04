@@ -1,6 +1,6 @@
 import { AlertCircle } from "lucide-react"
 import { IconMessage } from "@/components/shared/icon-message"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import type { CheckProblem } from "@/hooks/use-debug-check"
 
 interface DebugCheckNoticeProps {

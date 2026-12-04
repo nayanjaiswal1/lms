@@ -22,9 +22,9 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/contentrelease"
-	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/testdomain"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/ratelimit"
+	"github.com/nayanjaiswal1/kit/redistest"
 )
 
 type httpEnv struct {
@@ -40,7 +40,7 @@ func setupHTTP(t *testing.T) httpEnv {
 	addUser := func(name, org, label string, roles ...string) string {
 		return e.addOrgUser(t, name, org, label, roles...)
 	}
-	h := httpEnv{env: e, rdb: testredis.New(t)}
+	h := httpEnv{env: e, rdb: redistest.New(t)}
 	h.admin = addUser("cr-admin", e.orgA, "admin", "tenant_admin")
 	h.member = addUser("cr-member", e.orgA, "learner", "member")
 	h.otherAdmin = addUser("cr-other", e.orgB, "admin", "tenant_admin")

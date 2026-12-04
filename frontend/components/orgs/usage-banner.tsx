@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@nayanjaiswal1/kit/ui/button";
 import ROUTES from "@/lib/routes";
 import { nearLimit, usagePercent, USAGE_LABELS, type OrgUsage } from "@/lib/orgs/usage";
 

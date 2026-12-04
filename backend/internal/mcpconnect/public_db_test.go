@@ -12,7 +12,7 @@ import (
 
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/testdb"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 )
 
 func callPublic(t *testing.T, p *PublicRouter, method string, params any) map[string]any {
@@ -55,7 +55,7 @@ func TestPublicMCPExposesOnlyPublicSubjects(t *testing.T) {
 			}
 		}
 	}
-	p := NewPublic(paths.NewPresenceService(pool, testredis.New(t), "test-secret-test-secret-test-secret-00"), testredis.New(t))
+	p := NewPublic(paths.NewPresenceService(pool, redistest.New(t), "test-secret-test-secret-test-secret-00"), redistest.New(t))
 
 	res := callPublic(t, p, "tools/list", nil)["result"].(map[string]any)["tools"].([]any)
 	var names []string

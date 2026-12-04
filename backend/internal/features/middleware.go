@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // resolveFunc is Service.Resolve's shape, so the gate can be tested without a DB.

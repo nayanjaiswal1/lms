@@ -8,13 +8,15 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mindforge/backend/internal/authevents"
-	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // sessionResponse is one signed-in device. ID is the refresh-token family_id:
@@ -38,7 +40,7 @@ func (h *Handler) currentFamilyID(r *http.Request) string {
 	var familyID string
 	if err := h.pool.QueryRow(r.Context(),
 		`SELECT family_id::text FROM refresh_tokens WHERE token_hash = $1`,
-		HashToken(cookie.Value),
+		authtoken.Hash(cookie.Value),
 	).Scan(&familyID); err != nil {
 		return ""
 	}

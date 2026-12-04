@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { JSONContent } from "@tiptap/react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 // TipTap is a heavy client-only dependency — dynamically imported per
 // frontend/CLAUDE.md's "Heavy Dependencies" rule (same treatment as Monaco).

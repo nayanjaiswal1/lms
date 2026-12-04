@@ -6,7 +6,7 @@ import type { AeChangeLogEntry, AeTaskDetail } from "@/lib/server/gitlab-plannin
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 /** URL segment for a task section: /gitlab/planning/task/<slug>. */
 export function tabSlug(label: string): string {
   return label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

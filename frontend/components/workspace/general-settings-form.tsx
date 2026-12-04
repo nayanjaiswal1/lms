@@ -5,11 +5,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { FormInputField } from "@/components/ui/form-input-field";
 import { FormSwitchField } from "@/components/ui/form-switch-field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { TagInput } from "@/components/ui/tag-input";
 import { updateWorkspaceAction } from "@/lib/workspace/actions";
 import type { ProjectDetail } from "@/lib/workspace/types";

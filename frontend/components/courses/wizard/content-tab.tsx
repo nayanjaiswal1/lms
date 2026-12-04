@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { BlockEditor } from "@/components/courses/block-editor";
 import type { DraftSection, DraftModule, ContentBlock } from "@/lib/courses/draft-types";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface ContentTabProps {
   sections:        DraftSection[];
   activeModuleId:  string | null;

@@ -10,12 +10,12 @@ import (
 
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 )
 
 func TestTouchThenFlush(t *testing.T) {
 	pool := testdb.New(t)
-	rdb := testredis.New(t)
+	rdb := redistest.New(t)
 	ctx := context.Background()
 
 	var orgID, userID, labID, versionID, sessionID string

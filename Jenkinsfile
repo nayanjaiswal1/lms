@@ -100,6 +100,8 @@ pipeline {
   options { disableConcurrentBuilds(); timeout(time: 480, unit: 'MINUTES'); timestamps(); buildDiscarder(logRotator(numToKeepStr: '20')) }
   triggers { pollSCM('H/2 * * * *') } // LAN-only host: no GitHub webhook can reach it
   environment {
+    // Read-only deploy key for the private shared kit (go, bun, docker builds); scripts/kit-env.sh picks it up.
+    KIT_DEPLOY_KEY_FILE = credentials('kit-deploy-key')
     KUBECONFIG = "${JENKINS_HOME}/.kube/config"
     LAB_VERIFY_CACHE = "${JENKINS_HOME}/mindforge-lab-verify-cache" // the built-in agent's copy of the verified lab artifacts
     // The image ids the last fully passed 'Bundle verify' ran on (kept outside ~/.cache): the only lab images pushed and attested.
@@ -237,7 +239,7 @@ pipeline {
             stage('Test') {
               when { expression { env.RUN_BACKEND_TEST == 'true' } } // unchanged since the last green build: already proven
               agent { label env.CHECK_NODE } // the 16-core laptop; internal/testdb needs that agent's Docker daemon
-              steps { sh 'export PATH="$(bash scripts/ensure-go.sh):$PATH" && cd backend && go vet ./... && go test -timeout 20m ./... && go test -count=1 ./internal/contentpipeline/drift' }
+              steps { sh 'bash scripts/ci-backend-test.sh' }
             }
             stage('Image') {
               when { expression { isLocal() } }

@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Maximize2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import ROUTES from "@/lib/routes"
 
 interface KindEmbedNoticeProps {

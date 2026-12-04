@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { PracticeProblemList } from "@/components/courses/practice-problem-list";
 import type { PracticeProblem } from "@/lib/courses/practice-types";
 

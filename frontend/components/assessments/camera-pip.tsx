@@ -6,7 +6,7 @@ import { Camera, ChevronDown, ChevronUp, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CameraVideo } from "@/components/assessments/camera-video";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface CameraPipProps {
   stream: MediaStream | null;
   phoneConnected: boolean;

@@ -8,7 +8,7 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { requestAccessAction } from "@/app/register/request-access-actions";
 import { AuthFormError } from "@/components/auth/auth-form-error";
 import { TurnstileWidget, takeCaptchaToken } from "@/components/auth/turnstile-widget";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form } from "@/components/ui/form";
 import { FormInputField } from "@/components/ui/form-input-field";
 import { FormTextareaField } from "@/components/ui/form-textarea-field";

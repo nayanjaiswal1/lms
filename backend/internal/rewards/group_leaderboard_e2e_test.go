@@ -9,13 +9,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 	"github.com/redis/go-redis/v9"
 )
 
 func testRedis(t *testing.T) *redis.Client {
 	t.Helper()
-	return testredis.New(t)
+	return redistest.New(t)
 }
 
 // groupLBFixture seeds Class 10 -> Section A / Section B, one student per

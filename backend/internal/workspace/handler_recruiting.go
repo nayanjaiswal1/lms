@@ -4,30 +4,19 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"net"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
+	kitmw "github.com/nayanjaiswal1/kit/middleware"
+
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 )
-
-// clientIP extracts the client IP from r.RemoteAddr, stripping the port —
-// the same shape as middleware.clientIP (unexported there). RealIP has
-// already replaced RemoteAddr with the forwarded client address when the
-// request arrived through a trusted proxy, so this is the real client IP,
-// never an attacker-chosen header value.
-func clientIP(r *http.Request) string {
-	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-		return host
-	}
-	return strings.Trim(r.RemoteAddr, "[]")
-}
 
 // hashEmail is the rate-limit key for InterestPerEmailDay — never the raw
 // address (02 §4.3).
@@ -61,7 +50,7 @@ func publicHeaders(w http.ResponseWriter) {
 // other not-shown case, at the same rate limit, so a scanner can't
 // distinguish "token never existed" from "token exists but isn't public".
 func (h *Handler) GetPublicProject(w http.ResponseWriter, r *http.Request) {
-	if h.rateLimited(w, r, "rl:pw:view:ip:"+clientIP(r), h.cfg.Workspace.PublicViewPerIPMinute, time.Minute) {
+	if h.rateLimited(w, r, "rl:pw:view:ip:"+kitmw.ClientIP(r), h.cfg.Workspace.PublicViewPerIPMinute, time.Minute) {
 		return
 	}
 	publicHeaders(w)
@@ -88,7 +77,7 @@ func (h *Handler) SubmitInterest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	token := chi.URLParam(r, "shareToken")
-	if h.rateLimited(w, r, "rl:pw:int:ip:"+clientIP(r), h.cfg.Workspace.InterestPerIPHour, time.Hour) {
+	if h.rateLimited(w, r, "rl:pw:int:ip:"+kitmw.ClientIP(r), h.cfg.Workspace.InterestPerIPHour, time.Hour) {
 		return
 	}
 	if req.Email != "" && h.rateLimited(w, r, "rl:pw:int:email:"+hashEmail(req.Email), h.cfg.Workspace.InterestPerEmailDay, 24*time.Hour) {

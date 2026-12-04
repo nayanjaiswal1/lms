@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ProblemSolver } from "@/components/courses/problem-solver";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { findCourseBySlug, getCourses, getEnrollments } from "@/lib/server/courses";

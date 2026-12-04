@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FileCode2, FileText, Files, Play, RotateCcw } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CodeEditor } from "@/components/shared/code-editor";
 import { LabTaskPanel } from "@/app/demo/tour/lab-shell";
 import { LivePreview } from "@/app/demo/tour/live-preview";

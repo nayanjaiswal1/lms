@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { ActionItemDialog } from "@/components/workspace/meetings/action-item-dialog";
 import { AttendanceDialog } from "@/components/workspace/meetings/attendance-dialog";

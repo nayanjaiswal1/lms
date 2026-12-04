@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { CalendarCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { acceptCalendarInviteAction } from "@/lib/server/calendar";
 import ROUTES from "@/lib/routes";
 import type { ActionResult } from "@/lib/server/api";

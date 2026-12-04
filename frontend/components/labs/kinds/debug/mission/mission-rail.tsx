@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { ChevronDown } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { DebugTaskList } from "@/components/labs/kinds/debug/debug-task-list"
 import { DebugWriteupPanel } from "@/components/labs/kinds/debug/debug-writeup-panel"

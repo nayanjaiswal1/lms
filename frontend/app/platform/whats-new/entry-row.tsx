@@ -15,7 +15,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { WhatsNewEntry } from "@/lib/whats-new";
 import { deleteWhatsNewEntryAction } from "./actions";
 import { EntryFormDialog } from "./entry-form-dialog";

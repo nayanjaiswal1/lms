@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Moon } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { latestMetadataEntry, latestSleepTimes, sleepSeriesForMonth, type MetadataByKey } from "@/lib/habits/summaries";
 import type { Habit } from "@/lib/server/habits";
 

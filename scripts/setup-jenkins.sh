@@ -5,7 +5,7 @@
 # which builds + deploys MindForge to k3s. Idempotent; run on any machine to
 # make it a deploy host.
 #
-# Usage: sudo SECRETS_FILE=/path/to/secrets.env [GIT_TOKEN=ghp_...] \
+# Usage: sudo SECRETS_FILE=/path/to/secrets.env KIT_DEPLOY_KEY_FILE=/path/to/kit_deploy_key [GIT_TOKEN=ghp_...] \
 #          [REPO_URL=...] [BRANCH=master] bash scripts/setup-jenkins.sh
 #   SECRETS_FILE  Filled-in copy of k8s/secrets.dev.env. Imported
 #                 into Jenkins as the "mindforge-secrets-env" credential.
@@ -13,6 +13,8 @@
 #                 "ci-failure" tracking issue, so give it Issues: read/write too.
 #   GHCR_TOKEN    GitHub PAT with write:packages; imported as the "ghcr-token"
 #                 credential the Jenkinsfile logs in to ghcr.io with.
+#   KIT_DEPLOY_KEY_FILE  Read-only deploy key for the private shared kit; imported as the
+#                 "kit-deploy-key" SSH credential (docs/shared-kit.md). Required: builds need it.
 # Writes the generated admin password to /var/lib/jenkins/admin-password.txt.
 # ══════════════════════════════════════════════════════════════════════════════
 set -euo pipefail
@@ -22,7 +24,9 @@ BRANCH="${BRANCH:-master}"
 SECRETS_FILE="${SECRETS_FILE:-}"
 GIT_TOKEN="${GIT_TOKEN:-}"
 GHCR_TOKEN="${GHCR_TOKEN:-}"
-PLUGINS="workflow-aggregator git credentials-binding plain-credentials timestamper"
+KIT_DEPLOY_KEY_FILE="${KIT_DEPLOY_KEY_FILE:-}"
+[[ -r "$KIT_DEPLOY_KEY_FILE" ]] || { echo "KIT_DEPLOY_KEY_FILE must point at the kit deploy key (docs/shared-kit.md)" >&2; exit 1; }
+PLUGINS="workflow-aggregator git credentials-binding plain-credentials ssh-credentials timestamper"
 JENKINS_HOME=/var/lib/jenkins
 PM_VERSION=2.13.2
 PM_SHA256=98cdd261c64a4f51fbbf161287be77c9dbd0acb0c58b1916fdbc9dce03b47f9c   # matches the .sha256 asset on the release
@@ -66,6 +70,7 @@ install -o jenkins -g jenkins -m 600 "$SECRETS_FILE" "$JENKINS_HOME/secrets.env.
 chown jenkins:jenkins "$ADMIN_PW_FILE"; chmod 600 "$ADMIN_PW_FILE"
 echo "$GIT_TOKEN" > "$JENKINS_HOME/git-token.import"; chown jenkins:jenkins "$JENKINS_HOME/git-token.import"; chmod 600 "$JENKINS_HOME/git-token.import"
 echo "$GHCR_TOKEN" > "$JENKINS_HOME/ghcr-token.import"; chown jenkins:jenkins "$JENKINS_HOME/ghcr-token.import"; chmod 600 "$JENKINS_HOME/ghcr-token.import"
+install -o jenkins -g jenkins -m 600 "$KIT_DEPLOY_KEY_FILE" "$JENKINS_HOME/kit-deploy-key.import"
 
 cat > "$JENKINS_HOME/init.groovy.d/mindforge.groovy" <<GROOVY
 import jenkins.model.*
@@ -74,6 +79,7 @@ import com.cloudbees.plugins.credentials.*
 import com.cloudbees.plugins.credentials.domains.Domain
 import com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl
 import org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl
+import com.cloudbees.jenkins.plugins.sshcredentials.impl.BasicSSHUserPrivateKey
 import org.jenkinsci.plugins.workflow.job.WorkflowJob
 import org.jenkinsci.plugins.workflow.cps.CpsScmFlowDefinition
 import hudson.plugins.git.*
@@ -116,6 +122,15 @@ if (j.getItem('mindforge') == null) {
   job.save()
   job.scheduleBuild2(0)
 }
+def kitKey = new File(home, 'kit-deploy-key.import')
+if (kitKey.exists() && kitKey.text.trim()) {
+  if (CredentialsProvider.lookupCredentials(BasicSSHUserPrivateKey, j, null, null).every { it.id != 'kit-deploy-key' }) {
+    store.addCredentials(Domain.global(), new BasicSSHUserPrivateKey(CredentialsScope.GLOBAL, 'kit-deploy-key', 'git',
+      new BasicSSHUserPrivateKey.DirectEntryPrivateKeySource(kitKey.text), null, 'kit read-only deploy key'))
+  }
+  kitKey.delete()
+}
+
 j.save()
 GROOVY
 chown jenkins:jenkins "$JENKINS_HOME/init.groovy.d/mindforge.groovy"

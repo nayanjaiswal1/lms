@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -13,8 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { DuplicateCheckPanel } from "@/components/workspace/items/duplicate-check-panel";
 import { convertActionItemAction } from "@/lib/workspace/phase3-actions";
 import type { Meeting, SimilarItem } from "@/lib/workspace/types";

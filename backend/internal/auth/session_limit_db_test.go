@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/google/uuid"
 
 	"github.com/mindforge/backend/internal/authevents"
@@ -20,11 +22,8 @@ func TestSessionLimit(t *testing.T) {
 	user := seedAccount(t, pool, "session-limit")
 
 	signIn := func() error {
-		_, hash, err := CreateRefreshToken()
-		if err != nil {
-			return err
-		}
-		_, err = h.createSessionFamily(ctx, newSession{
+		_, hash := authtoken.New()
+		_, err := h.createSessionFamily(ctx, newSession{
 			UserID: user, TokenHash: hash, FamilyID: uuid.NewString(), ExpiresAt: time.Now().Add(time.Hour),
 		})
 		return err

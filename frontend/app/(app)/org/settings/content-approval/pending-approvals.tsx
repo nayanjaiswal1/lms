@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import { formatLastActive } from "@/lib/mentoring/format";

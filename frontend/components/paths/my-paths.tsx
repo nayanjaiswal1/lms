@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ListChecks } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { PathCardMenu } from "@/components/paths/path-card-menu";
 import { LEARNING_COPY } from "@/lib/constants";
 import ROUTES from "@/lib/routes";

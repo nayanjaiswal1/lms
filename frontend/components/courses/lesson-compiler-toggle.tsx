@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Code2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { LabFixedConsole } from "@/components/labs/lab-fixed-console"
 import { LessonCodeRunner } from "@/components/courses/lesson-code-runner"
 import { RUNNABLE_LANGUAGES } from "@/lib/courses/runnable-languages"

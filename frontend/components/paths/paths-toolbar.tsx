@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import ROUTES from "@/lib/routes";
 
 // "Create path" covers hand-made and AI-generated paths: /paths/new has the Create manually | Generate with AI toggle.

@@ -13,7 +13,7 @@ import (
 	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 )
 
 // TestRequireAuthViewAs: while a live view_as session is on the request the
@@ -24,7 +24,7 @@ func TestRequireAuthViewAs(t *testing.T) {
 	ctx := context.Background()
 	cfg := &config.Config{JWTSecret: "view-as-test-secret-view-as-test-secret", AccessTokenTTL: time.Hour}
 	store := impersonation.NewStore(pool, "erased")
-	mw := RequireAuth(cfg, session.NewCache(testredis.New(t), pool), pool, store)
+	mw := RequireAuth(cfg, session.NewCache(redistest.New(t), pool), pool, store)
 
 	seed := func(name, role string) (id string, version int) {
 		if err := pool.QueryRow(ctx,

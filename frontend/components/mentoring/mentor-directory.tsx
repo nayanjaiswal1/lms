@@ -2,7 +2,7 @@
 
 import { parseAsString, useQueryState } from "nuqs";
 import { SearchX } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { MentorDirectoryCard } from "@/components/mentoring/mentor-directory-card";
 import type { MentorDirectoryEntry } from "@/lib/server/mentoring";
 import { cn } from "@/lib/utils";

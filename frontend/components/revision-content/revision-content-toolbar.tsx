@@ -3,7 +3,7 @@
 import type { Editor } from "@tiptap/react";
 import { Bold, FileText, Heading2, Heading3, ImageIcon, Italic, List, ListOrdered, Quote, Redo2, TableIcon, Undo2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { uploadRevisionFileAction } from "@/lib/revision-content/actions";
 import { cn } from "@/lib/utils";

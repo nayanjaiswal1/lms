@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { requirementGapsAction } from "@/lib/workspace/phase3-actions";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 

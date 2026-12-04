@@ -10,7 +10,7 @@ import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { BarChart3, Briefcase, GraduationCap } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { AssessmentCardMenu } from "@/app/(app)/assessments/assessment-card-menu";

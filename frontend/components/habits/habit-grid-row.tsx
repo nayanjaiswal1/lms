@@ -6,7 +6,7 @@ import { CADENCE_ICON, cellsForHabit, type WheelCell } from "@/components/habits
 import { HabitCustomizeDialog } from "@/components/habits/habit-customize-dialog";
 import { HabitIcon } from "@/components/habits/habit-icon";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { HABIT_TYPE_ICON, hasEntryForm } from "@/lib/habits/type-schemas";
 import type { Habit } from "@/lib/server/habits";

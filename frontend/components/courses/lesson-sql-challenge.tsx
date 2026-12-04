@@ -8,7 +8,7 @@ import { updateProgressAction } from "@/lib/courses/actions";
 import { formatSqlCell } from "@/components/courses/format-sql-cell";
 import { showRewardToasts } from "@/components/shared/reward-toast";
 import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 interface LessonSqlChallengeProps {
   moduleId: string;

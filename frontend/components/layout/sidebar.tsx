@@ -13,7 +13,7 @@ import { homeHref, isCourseLearnRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface Props {
   user: AuthUser | null;
 }

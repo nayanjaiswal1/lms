@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, CalendarRange, Sun, X } from "lucide-react";
 import { polarToCartesian, ringArcPath, wedgePath } from "@/components/habits/wedge-path";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { HabitColorValue } from "@/lib/constants";
 import { dateAt, daysInMonth, firstOfMonth, weekDayRange, weekdayOfDay, weekStarts } from "@/lib/habits/dates";
 import type { Habit } from "@/lib/server/habits";

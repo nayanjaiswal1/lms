@@ -3,7 +3,7 @@
 import type { Control } from "react-hook-form";
 
 import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { SESSION_SLOT_LENGTH_OPTIONS } from "@/lib/constants";

@@ -1,5 +1,5 @@
 import { InterfacePreview } from "@/components/preferences/interface-preview"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import type { UiPreferences } from "@/lib/constants"
 
 interface AppearanceSampleProps {

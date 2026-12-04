@@ -9,7 +9,7 @@ import { InsightLine } from "@/components/paths/insights-line";
 import { InsightRevision } from "@/components/paths/insights-revision";
 import { InsightsPanel } from "@/components/paths/insights-panel";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { buildInsights } from "@/lib/paths/insights";
 import { useToday } from "@/lib/paths/use-today";
 import type { PathItem } from "@/lib/server/paths";

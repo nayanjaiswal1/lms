@@ -27,7 +27,7 @@ extract (internal/captures/extract.go):
   pdf   → pdftotext (poppler-utils, shelled out, already in the backend image)
           text past 5 MB is dropped (maxExtractBytes; same helper serves resume import)
   link  → fetched through the same SSRF-guarded transport internal/gitlab uses for
-          admin-configured URLs (internal/netguard.GuardedTransport), then a minimal
+          admin-configured URLs (kit netguard.GuardedTransport), then a minimal
           dependency-free HTML text/title walk (golang.org/x/net/html)
   html  → already extracted at creation time (same HTML walk, just run synchronously
           since there's no network fetch involved) — this stage is a no-op

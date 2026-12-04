@@ -10,7 +10,7 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/orgpolicy"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 )
 
 func (f *crFixture) doFrom(t *testing.T, ip, userID, method, path, body string) *httptest.ResponseRecorder {
@@ -93,7 +93,7 @@ func TestAuthPolicy_SaveRules(t *testing.T) {
 // one whose policy refuses them, and stays in the org they were in.
 func TestSwitchOrg_AppliesTargetPolicy(t *testing.T) {
 	f := newCRFixture(t)
-	f.h.policy = orgpolicy.NewStore(f.pool, testredis.New(t))
+	f.h.policy = orgpolicy.NewStore(f.pool, redistest.New(t))
 	ctx := context.Background()
 
 	var strict string

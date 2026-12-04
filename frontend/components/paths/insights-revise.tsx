@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useProgressQueue } from "@/components/paths/progress-sync-context";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { RevisionDue } from "@/lib/paths/insights";
 import { cn } from "@/lib/utils";
 

@@ -22,6 +22,7 @@ Frontend rules: [frontend/CLAUDE.md](frontend/CLAUDE.md) (tokens, `lib/server/ap
 10. Tests only for logic that can break (rules, date/schedule math, state machines, DB invariants, authz). Grep for existing coverage first; one test per behaviour; no trivial, duplicate or markup-snapshot tests
 11. User-driven writes (toggles, checkboxes, settings) are debounced and batched into one request with optimistic UI, never one request per click; the batch is one transaction (rule 6)
 12. A user's preferences (view, grouping, anything to remember) live on their account (backend), not only in `localStorage`; precedence URL → saved → default
+13. Generic code (HTTP helpers, middleware, crypto, pagination, auth/session, UI primitives) lives in the shared kit, not here: fix or add it there, release, bump ([docs/shared-kit.md](docs/shared-kit.md))
 
 ## Production-ready from day one
 

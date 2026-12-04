@@ -6,7 +6,7 @@ import { useQueryState } from "nuqs";
 import { toast } from "sonner";
 import { Users } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { assignAssessmentAction } from "@/app/(app)/assessments/actions";
 import { selectedGroupsParam } from "@/app/(app)/assessments/[id]/edit/selected-groups-param";
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { TierSelector } from "@/components/shared/tier-selector";
 import ROUTES from "@/lib/routes";

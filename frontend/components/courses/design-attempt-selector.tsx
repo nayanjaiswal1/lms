@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
 import { createDesignAttemptAction } from "@/lib/design-actions";
 import type { DesignAttemptSummary } from "@/lib/design";

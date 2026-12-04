@@ -12,6 +12,7 @@
 # re-verifying; it is pushed back only after it changed.
 # Env: LAB_DEBUG_LAYERS (required), LAB_STATE_REGISTRY, LAB_CACHE_DIR (default ~/.cache/mindforge-lab-verify), LAB_VERIFY_PARALLEL, GIT_COMMIT, BUILD_NUMBER (Jenkins), NODE_NAME, BUILD_AGENT.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/kit-env.sh"
 
 command -v docker >/dev/null || { echo "Lab artifacts: 'docker' is not installed on agent ${NODE_NAME:-?} (BUILD_AGENT=${BUILD_AGENT:-?}); install it or set BUILD_AGENT=built-in" >&2; exit 1; }
 docker info >/dev/null 2>&1 || { echo "Lab artifacts: the docker daemon is not reachable by the jenkins user on ${NODE_NAME:-?}" >&2; exit 1; }

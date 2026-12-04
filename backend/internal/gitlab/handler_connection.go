@@ -12,8 +12,8 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
-	"github.com/mindforge/backend/internal/netguard"
+	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/netguard"
 )
 
 // installationRequest is POST/PATCH /api/gitlab/installations(/{id})'s body.

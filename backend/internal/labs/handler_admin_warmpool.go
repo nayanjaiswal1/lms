@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // warmPoolMatrixRow is one image's row in the admin warm-pool metrics matrix:

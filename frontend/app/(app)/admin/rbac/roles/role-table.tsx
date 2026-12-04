@@ -6,7 +6,7 @@ import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { Lock, UserCog, Eye, GraduationCap, Handshake, Crown, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { getModuleIcon } from "@/components/shared/checklist-grid";
 import { useRowSelection } from "@/hooks/use-row-selection";

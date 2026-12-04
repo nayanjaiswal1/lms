@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { DashboardHero } from "./dashboard-hero";

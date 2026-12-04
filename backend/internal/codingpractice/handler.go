@@ -16,9 +16,9 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/courses"
-	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/practice"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
 const (

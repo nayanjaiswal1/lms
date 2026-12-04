@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { LearnerUpNextSkeleton } from "./_components/learner/learner-up-next";
 import { ListSkeleton } from "./_components/stat-tiles";
 

@@ -11,7 +11,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 
 interface FormTextareaFieldProps<TValues extends FieldValues>
   extends Omit<ComponentProps<typeof Textarea>, "name"> {

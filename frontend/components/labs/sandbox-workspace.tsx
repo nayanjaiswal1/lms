@@ -2,7 +2,7 @@
 
 import { useReducer } from "react"
 import { Loader2, MonitorOff, Play, Send } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { IconMessage } from "@/components/shared/icon-message"
 import {
   ResizablePanelGroup,

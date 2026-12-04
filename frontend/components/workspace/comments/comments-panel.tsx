@@ -4,8 +4,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { useProjectRole } from "@/components/workspace/project-role-provider";
 import { apiFetchLoader, useInfinitePage } from "@/lib/use-infinite-page";
 import { createItemCommentAction, createQuestionCommentAction } from "@/lib/workspace/phase3-actions";

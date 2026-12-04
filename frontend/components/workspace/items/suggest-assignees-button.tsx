@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { suggestAssigneesAction } from "@/lib/workspace/phase5-actions";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";

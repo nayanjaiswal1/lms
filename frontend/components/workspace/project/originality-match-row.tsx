@@ -1,7 +1,7 @@
 import { Code } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
 import type { ProjectOriginalityMatch } from "@/lib/workspace/project-types";
 

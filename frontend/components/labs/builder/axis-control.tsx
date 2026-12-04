@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSaveSpec, type RecipeRef } from "@/components/labs/builder/use-save-spec";
 import { withParam } from "@/lib/labs/builder/spec";

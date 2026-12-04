@@ -1,6 +1,6 @@
 import { Code2, Globe, Link2 } from "lucide-react"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Input } from "@nayanjaiswal1/kit/ui/input"
+import { Label } from "@nayanjaiswal1/kit/ui/label"
 import { SettingsSection } from "@/components/profile/settings-section"
 import { FormSaveFooter } from "@/components/profile/form-save-footer"
 import type { SocialLinks } from "@/lib/profile/types"

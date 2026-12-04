@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -109,7 +111,7 @@ func TestRevokeDuringRefresh(t *testing.T) {
 			h.HandleRefresh(httptest.NewRecorder(), req)
 		},
 		"remove account from browser": func(user, family, _ string) {
-			if _, err := h.linkDevice(ctx, HashToken(device+family), user, family); err != nil {
+			if _, err := h.linkDevice(ctx, authtoken.Hash(device+family), user, family); err != nil {
 				t.Error(err)
 				return
 			}
@@ -127,7 +129,7 @@ func TestRevokeDuringRefresh(t *testing.T) {
 			if _, err := pool.Exec(ctx,
 				`INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id, rotated_at, revoked_at)
 				 VALUES ($1, $2, now() + interval '1 day', $3, now() - interval '1 hour', now() - interval '1 hour')`,
-				user, HashToken("stolen-"+family), family); err != nil {
+				user, authtoken.Hash("stolen-"+family), family); err != nil {
 				t.Fatal(err)
 			}
 			runWhileBlocked(t, pool, family, inFlightRefresh, func() { revoke(user, family, raw) })
@@ -144,7 +146,7 @@ func TestAccountSwitchDuringRevoke(t *testing.T) {
 	h, pool := accountsHandler(t)
 	user := seedAccount(t, pool, "switch-race")
 	family, _ := seedSession(t, pool, user, "laptop")
-	if _, err := h.linkDevice(context.Background(), HashToken("switch-device"), user, family); err != nil {
+	if _, err := h.linkDevice(context.Background(), authtoken.Hash("switch-device"), user, family); err != nil {
 		t.Fatal(err)
 	}
 	var code int

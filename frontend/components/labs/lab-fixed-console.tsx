@@ -22,7 +22,7 @@ import {
   TerminalSquare,
   X,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { LabSessionPill } from "@/components/labs/lab-session-pill"
 import { dockOffset, removeDock, setDock, subscribeDocks } from "@/lib/labs/dock-stack"
 import { cn } from "@/lib/utils"

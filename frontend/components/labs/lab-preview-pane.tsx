@@ -1,8 +1,8 @@
 "use client"
 
 import { RefreshCw, ExternalLink, AlertCircle } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton"
 import { useLabPreview } from "@/hooks/use-lab-preview"
 import { cn } from "@/lib/utils"
 import type { LabPort } from "@/lib/labs"

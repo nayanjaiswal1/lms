@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FileText, FlaskConical, HelpCircle, PlayCircle, type LucideIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import ROUTES from "@/lib/routes";
 import { getPublicCourses, getPublicCourseTree } from "@/lib/server/courses";
 import { cn } from "@/lib/utils";

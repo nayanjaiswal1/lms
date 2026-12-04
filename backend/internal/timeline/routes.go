@@ -9,7 +9,7 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/calendar"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{

@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form } from "@/components/ui/form";
 import { FormSelectField } from "@/components/ui/form-select-field";
 import { CONTENT_APPROVAL, CONTENT_APPROVAL_OPTIONS, type ContentApprovalMode } from "@/lib/content-approval";

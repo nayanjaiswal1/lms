@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { RazorpayScript, openRazorpayCheckout } from "@/components/shared/razorpay-checkout";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { formatMoney } from "@/lib/money";
 import { buyCreditPackAction, type CreditPack } from "@/lib/server/sessions";
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowDown, ChevronDown, Download, ListChecks, ListFilter, Plus, Rss, ArrowUpDown, RefreshCw, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { AeIssuesPage } from "@/lib/server/gitlab-planning";
 import ROUTES from "@/lib/routes";

@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { PracticeSettingRow } from "@/components/courses/practice-setting-row";
 import type { PracticeSettingsSectionProps } from "@/components/courses/practice-settings-dialog";
 import { cn } from "@/lib/utils";

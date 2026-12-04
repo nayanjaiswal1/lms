@@ -10,7 +10,7 @@ import (
 
 	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/notifications"
-	"github.com/mindforge/backend/internal/pagination"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 func (e env) setApproval(t *testing.T, org, mode string) {

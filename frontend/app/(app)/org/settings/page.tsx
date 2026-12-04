@@ -3,7 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { Building2, Users, Globe, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { Org } from "@/lib/orgs/types";
 import { OrgTypeCard } from "@/app/(app)/org/settings/org-type-card";
 import { OrgBrandingCard } from "@/app/(app)/org/settings/org-branding-card";

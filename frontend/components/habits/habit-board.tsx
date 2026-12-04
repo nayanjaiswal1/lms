@@ -21,7 +21,7 @@ import { HabitGrid } from "@/components/habits/habit-grid";
 import { HabitPrintExport } from "@/components/habits/habit-print-export";
 import { ReadingProgressCard } from "@/components/habits/reading-progress-card";
 import { SleepQualityCard } from "@/components/habits/sleep-quality-chart";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { HabitColorValue } from "@/lib/constants";
 import type { MetadataByKey } from "@/lib/habits/summaries";
 import { addCount } from "@/lib/habits/counts";

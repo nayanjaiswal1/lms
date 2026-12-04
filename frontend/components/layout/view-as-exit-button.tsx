@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { endViewAsAction } from "@/app/actions/view-as-actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 /** Ends the view and goes back to the user's support page. */
 export function ViewAsExitButton({ userId }: { userId: string }) {
