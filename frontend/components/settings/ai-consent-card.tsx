@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import { setAiConsentAction } from "@/app/(app)/settings/privacy/actions";
 
 interface AiConsentCardProps {

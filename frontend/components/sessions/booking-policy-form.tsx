@@ -6,9 +6,9 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { FormSwitchField } from "@/components/ui/form-switch-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormSwitchField } from "@nayanjaiswal1/kit/ui/form-switch-field";
 import { updateBookingConfigAction, type BookingConfig } from "@/lib/server/sessions";
 
 const Schema = z.object({

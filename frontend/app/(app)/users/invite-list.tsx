@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { Invite } from "@/lib/orgs/types";
 import { revokeInviteAction, type MemberActionState } from "@/app/(app)/users/actions";

@@ -12,11 +12,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mindforge/backend/internal/labbundle"
+
 	"github.com/mindforge/backend/internal/labauthor"
 	"github.com/mindforge/backend/internal/labblock"
 	"github.com/mindforge/backend/internal/labkinds"
 	"github.com/mindforge/backend/internal/labs"
-	"github.com/mindforge/backend/internal/storage"
 )
 
 type contentError struct {
@@ -316,7 +317,7 @@ func (s *Service) storeVariant(ctx context.Context, b *Build, a renderedVariant)
 		return nil, fmt.Errorf("labbuild.storeVariant: %w", err)
 	}
 	for _, data := range [][]byte{art.Workspace, art.Grader, art.Verify} {
-		if _, _, err := storage.PutBundle(ctx, s.store, data); err != nil {
+		if _, _, err := labbundle.Put(ctx, s.store, data); err != nil {
 			return nil, fmt.Errorf("labbuild.storeVariant: %w", err)
 		}
 	}
@@ -342,7 +343,7 @@ func variantRowFrom(buildID string, a renderedVariant) (*VariantArtifact, error)
 	if payload == nil {
 		payload = map[string]any{}
 	}
-	payload["verify_bundle_key"], payload["verify_bundle_sha256"] = storage.BundleKey(vfSHA), vfSHA
+	payload["verify_bundle_key"], payload["verify_bundle_sha256"] = labbundle.Key(vfSHA), vfSHA
 	payload["captures"] = m.Captures
 	diffs := map[string]string{}
 	for _, c := range m.Cheats {
@@ -358,7 +359,7 @@ func variantRowFrom(buildID string, a renderedVariant) (*VariantArtifact, error)
 	}
 	grSHA := sha256Hex(art.Grader)
 	art.Row = VariantRow{
-		BuildID: buildID, Key: a.Key, GraderKey: storage.BundleKey(grSHA), GraderSHA: grSHA,
+		BuildID: buildID, Key: a.Key, GraderKey: labbundle.Key(grSHA), GraderSHA: grSHA,
 		ProtectedManifest: m.ProtectedManifest, AppPorts: m.AppPorts, Payload: rawPayload,
 	}
 	art.setBrief(m.BriefMD, art.Workspace)
@@ -368,7 +369,7 @@ func variantRowFrom(buildID string, a renderedVariant) (*VariantArtifact, error)
 func (a *VariantArtifact) setBrief(brief string, workspace []byte) {
 	sha := sha256Hex(workspace)
 	a.Workspace = workspace
-	a.Row.BriefMD, a.Row.WorkspaceKey, a.Row.WorkspaceSHA = brief, storage.BundleKey(sha), sha
+	a.Row.BriefMD, a.Row.WorkspaceKey, a.Row.WorkspaceSHA = brief, labbundle.Key(sha), sha
 }
 
 func sha256Hex(b []byte) string {

@@ -5,14 +5,14 @@ import { ChartNoAxesColumn, Download, RotateCcw, Settings2, Upload } from "lucid
 import { useQueryState } from "nuqs";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { RevisionScheduleForm } from "@/components/paths/revision-schedule-form";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
 import { ResetProgressDialog } from "@/components/paths/reset-progress-dialog";

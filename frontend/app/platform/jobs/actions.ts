@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { adminJobsPath, forceRetryJob, pauseAllOrgJobs, cancelAdminJob, type AdminJobsFilter } from "@/lib/jobs/admin-server";
 import { apiActionJobsPage, JOBS_PAGE_SIZE } from "@/lib/jobs/jobs-page";
 import type { Job } from "@/lib/jobs/types";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import ROUTES from "@/lib/routes";
 import type { ActionResult } from "@/lib/server/api";
 

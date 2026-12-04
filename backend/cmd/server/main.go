@@ -12,7 +12,7 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/mindforge/backend/db"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/aiusage"
 	"github.com/mindforge/backend/internal/api"
 	"github.com/mindforge/backend/internal/assessment"
@@ -37,11 +37,12 @@ import (
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/session"
-	"github.com/mindforge/backend/internal/storage"
 	"github.com/mindforge/backend/internal/workspace"
+	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/mailer"
 	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/nayanjaiswal1/kit/secrets"
+	"github.com/nayanjaiswal1/kit/storage"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -89,7 +90,7 @@ func main() {
 		fatal("invalid REDIS_URL", err)
 	}
 	rdb := redis.NewClient(redisOpts)
-	rdb.AddHook(metrics.RedisHook{})
+	rdb.AddHook(metrics.App.RedisHook())
 	if err := rdb.Ping(ctx).Err(); err != nil {
 		fatal("failed to connect to redis", err)
 	}
@@ -98,7 +99,7 @@ func main() {
 
 	cache := session.NewCache(rdb, pool)
 
-	storageClient, err := storage.NewMinioClient(cfg)
+	storageClient, err := storage.NewMinioClient(cfg.Storage())
 	if err != nil {
 		fatal("minio: init failed", err)
 	}
@@ -107,7 +108,7 @@ func main() {
 	}
 	slog.Info("minio storage ready")
 
-	privateStore, err := storage.NewPrivateMinioClient(cfg)
+	privateStore, err := storage.NewPrivateMinioClient(cfg.Storage())
 	if err != nil {
 		fatal("minio: private client init failed", err)
 	}
@@ -122,11 +123,11 @@ func main() {
 	}
 	aiUsage := aiusage.NewRecorder(pool, aiPrices, nil)
 
-	aiProvider := ai.LLMProvider(ai.NewUsageProvider(ai.NewQuotaProvider(
-		ai.NewProvider(cfg.LLMProvider, cfg.LLMAPIKey, cfg.LLMModel, cfg.LLMBaseURL),
+	aiProvider := llm.LLMProvider(llm.NewUsageProvider(llm.NewQuotaProvider(
+		llm.NewProvider(cfg.LLMProvider, cfg.LLMAPIKey, cfg.LLMModel, cfg.LLMBaseURL),
 		ratelimit.New(rdb), cfg.LLMUserMaxPerHour, cfg.LLMUserMaxPerDay), aiUsage, cfg.LLMProvider, cfg.LLMModel))
 	slog.Info("ai provider configured", "provider", cfg.LLMProvider, "available", aiProvider.Available())
-	embedder := ai.NewEmbedder(cfg.EmbedBaseURL, cfg.EmbedAPIKey, cfg.EmbedModel, cfg.EmbedDims)
+	embedder := llm.NewEmbedder(cfg.EmbedBaseURL, cfg.EmbedAPIKey, cfg.EmbedModel, cfg.EmbedDims)
 	slog.Info("embedder configured", "enabled", embedder != nil, "model", cfg.EmbedModel)
 
 	labsImageProfiles, err := labs.ResolveImageProfiles(cfg.LabsImageProfiles, cfg.LabsNestedDockerRuntime, cfg.LabsNestedDockerRuntimeClass)

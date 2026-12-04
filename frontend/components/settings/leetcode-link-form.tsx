@@ -6,8 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { linkLeetcodeAction } from "@/app/(app)/settings/integrations/actions";
 import { leetcodeLinkSchema, syncSummary, type LeetcodeLinkInput } from "@/lib/validation/leetcode";
 

@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import type { BuildStatus } from "@/lib/labs/builder/types";
 
 const STATUS_UI: Record<BuildStatus, { label: string; className: string }> = {

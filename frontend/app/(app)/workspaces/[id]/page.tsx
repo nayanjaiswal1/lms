@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ShowcaseStatsCard } from "@/components/workspace/gitlab/showcase-stats-card";
 import { ProjectStatusMenu } from "@/components/workspace/project-status-menu";
 import { getWorkspace } from "@/lib/workspace/server";
 import { BRIEF_STATUS_LABEL } from "@/lib/workspace/roles";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 interface PageProps {
   params: Promise<{ id: string }>;

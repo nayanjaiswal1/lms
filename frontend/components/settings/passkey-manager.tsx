@@ -10,7 +10,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,14 +20,14 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@nayanjaiswal1/kit/ui/dialog";
 import {
   registerPasskeyBeginAction,
   registerPasskeyFinishAction,
@@ -38,7 +38,7 @@ import {
   passkeysSupported,
   prepareCreationOptions,
   serializeCreatedCredential,
-} from "@/lib/webauthn";
+} from "@nayanjaiswal1/kit/lib/webauthn";
 import { formatOptionalDate } from "@/components/settings/format-optional-date";
 
 export interface PasskeyCredential {

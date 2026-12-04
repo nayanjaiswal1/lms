@@ -1,4 +1,4 @@
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import { PracticeSettingRow } from "@/components/courses/practice-setting-row";
 import type { PracticeSettingsSectionProps } from "@/components/courses/practice-settings-dialog";
 import { PRACTICE_EDITOR_SHORTCUTS, PRACTICE_SHORTCUTS, type PracticeShortcut } from "@/lib/courses/practice-shortcuts";

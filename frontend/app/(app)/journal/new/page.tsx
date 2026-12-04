@@ -4,7 +4,7 @@ import ROUTES from "@/lib/routes";
 import { getJournalCategories } from "@/lib/server/entries";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { JournalEntryForm } from "@/components/journal/journal-entry-form";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Add Learning" };
 

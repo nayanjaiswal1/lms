@@ -12,11 +12,11 @@ import { AuthFormError } from "@/components/auth/auth-form-error";
 import { SocialLoginButtons } from "@/components/auth/social-login-buttons";
 import { PasskeyAutofill } from "@/components/auth/passkey-autofill";
 import { TurnstileWidget, takeCaptchaToken } from "@/components/auth/turnstile-widget";
-import { CAPTCHA_FORM_FIELD } from "@/lib/captcha";
+import { CAPTCHA_FORM_FIELD } from "@nayanjaiswal1/kit/lib/captcha";
 import { AUTH_COPY, loginSchema, type LoginInput } from "@/lib/validation/auth";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import ROUTES from "@/lib/routes";
 
 const INITIAL_STATE: LoginState = {};

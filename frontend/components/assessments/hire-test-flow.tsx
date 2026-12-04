@@ -8,8 +8,8 @@ import { toast } from "sonner";
 import { CheckCircle, XCircle } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { startPublicAttemptAction, submitPublicAttemptAction } from "@/lib/public/actions";
 import type { PublicTestInfo, PublicQuestion, PublicSubmitResult } from "@/lib/server/public";
 

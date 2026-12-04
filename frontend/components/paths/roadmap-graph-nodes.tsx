@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Check, ExternalLink } from "lucide-react";
 import { ModuleIcon, resourceHref } from "@/components/paths/module-meta";
 import { useProgressQueue } from "@/components/paths/progress-sync-context";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { cn } from "@/lib/utils";
 import type { MilestoneBox, ModuleBox, PhaseBox } from "@/lib/paths/roadmap-graph-layout";
 

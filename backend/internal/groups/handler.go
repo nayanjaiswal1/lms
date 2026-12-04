@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/storage"
 	"github.com/mindforge/backend/internal/validate"
 	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 type Handler struct {

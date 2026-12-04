@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 import type { Invite } from "./invite-manager";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 const STATUS_TABS = [
   { label: "Pending",  value: "pending" },

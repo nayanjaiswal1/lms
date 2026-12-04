@@ -2,17 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import type { ChecklistOption } from "@/components/shared/checklist-grid";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import type { Page } from "@/lib/pagination";
+import type { ChecklistOption } from "@nayanjaiswal1/kit/ui/checklist-grid";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { Coupon } from "@/lib/server/coupons";
 import { useInfinitePage } from "@/lib/use-infinite-page";
-import { useMoney } from "@/lib/currency-context";
+import { useMoney } from "@nayanjaiswal1/kit/ui/currency-context";
 import { deactivateCouponAction, loadMoreCouponsAction } from "./actions";
 import { EditCouponDialog } from "./edit-coupon-dialog";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 function formatDiscount(
   c: Coupon,

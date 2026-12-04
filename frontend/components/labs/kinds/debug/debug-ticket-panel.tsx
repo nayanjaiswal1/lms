@@ -1,5 +1,5 @@
 import { Ticket } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { LabMarkdown } from "@/components/labs/kinds/debug/lab-markdown"
 import { RESTART_COMMAND, RESTART_NOTE, parseTicketMeta } from "@/lib/labs/kinds/debug-ticket"
 

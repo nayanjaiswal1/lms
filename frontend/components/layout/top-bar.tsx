@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, Loader2, Search, X } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Command, CommandEmpty, CommandItem, CommandList } from "@/components/ui/command";
+import { Command, CommandEmpty, CommandItem, CommandList } from "@nayanjaiswal1/kit/ui/command";
 import { useAllVisibleNavItems } from "@/lib/nav";
 import { isCourseLearnRoute } from "@/lib/routes";
 import { useBreadcrumbTrail } from "@/lib/use-breadcrumb-trail";

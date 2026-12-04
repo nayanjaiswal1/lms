@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { Award, ExternalLink, Globe, Link2, Copy, Check } from "lucide-react"
 import Link from "next/link"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { ProfileAvatar } from "@/components/shared/profile-avatar"
 import { cn } from "@/lib/utils"

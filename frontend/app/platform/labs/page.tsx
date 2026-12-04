@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FlaskConical } from "lucide-react";
-import { SectionHeader } from "@/components/shared/section-header";
+import { SectionHeader } from "@nayanjaiswal1/kit/ui/section-header";
 import { isPlatformAdmin } from "@/lib/labs/builder/server";
 import { ImportLabsetButton } from "./import-labset-button";
 

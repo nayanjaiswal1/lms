@@ -15,16 +15,16 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/rewards"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/llm"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 type Service struct {
 	repo       *Repo
 	store      storage.StorageClient
-	ai         ai.LLMProvider
+	ai         llm.LLMProvider
 	cfg        *config.Config
 	rewardsSvc *rewards.Service
 	quota      AssetQuota
@@ -35,7 +35,7 @@ type AssetQuota interface {
 	Discard(ctx context.Context, orgID, key string) error
 }
 
-func NewService(repo *Repo, store storage.StorageClient, aiProvider ai.LLMProvider, cfg *config.Config, rewardsSvc *rewards.Service, quota AssetQuota) *Service {
+func NewService(repo *Repo, store storage.StorageClient, aiProvider llm.LLMProvider, cfg *config.Config, rewardsSvc *rewards.Service, quota AssetQuota) *Service {
 	return &Service{repo: repo, store: store, ai: aiProvider, cfg: cfg, rewardsSvc: rewardsSvc, quota: quota}
 }
 

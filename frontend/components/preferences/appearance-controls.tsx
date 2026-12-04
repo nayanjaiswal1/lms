@@ -4,8 +4,8 @@ import { Check } from "lucide-react"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Input } from "@nayanjaiswal1/kit/ui/input"
 import { Label } from "@nayanjaiswal1/kit/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Slider } from "@/components/ui/slider"
+import { RadioGroup, RadioGroupItem } from "@nayanjaiswal1/kit/ui/radio-group"
+import { Slider } from "@nayanjaiswal1/kit/ui/slider"
 import { isCustomAccent } from "@/lib/ui-accent"
 import {
   UI_ACCENT_OPTIONS,

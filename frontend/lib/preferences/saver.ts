@@ -1,5 +1,5 @@
 import { toast } from "sonner"
-import { DebouncedSaver } from "@/lib/debounced-saver"
+import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver"
 import { savePreferencesAction } from "@/app/(app)/settings/preferences/actions"
 import { trackSave } from "@/lib/preferences/save-status"
 import type { PreferenceValues } from "@/lib/preferences/types"

@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { InviteForm } from "@/app/(app)/calendar/invite-form";
 import type { Attendee, EventInvite, RsvpStatus } from "@/lib/calendar/types";
 

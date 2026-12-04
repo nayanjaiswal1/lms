@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { ExternalLink, ShieldAlert } from "lucide-react";
 import { parseAsBoolean, parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
@@ -15,13 +15,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+} from "@nayanjaiswal1/kit/ui/select";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import type { AttemptRow } from "@/lib/assessments/types";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage, type LoadMorePage } from "@/lib/use-infinite-page";
 import ROUTES from "@/lib/routes";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 const RESULT_VALUES = ["all", "passed", "failed"] as const;
 type ResultFilter = (typeof RESULT_VALUES)[number];

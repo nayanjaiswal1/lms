@@ -8,7 +8,7 @@ import { getMyTicketsPage, getTicket } from "@/lib/server/tickets";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getMyPermissions } from "@/lib/server/permissions";
 import ROUTES from "@/lib/routes";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Help & Support",

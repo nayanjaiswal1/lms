@@ -1,8 +1,8 @@
 "use client";
 
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import type { Page } from "@/lib/pagination";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { PublicCandidate } from "@/lib/server/public";
 import { useInfinitePage, type LoadMorePage } from "@/lib/use-infinite-page";
 

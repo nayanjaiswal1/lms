@@ -8,14 +8,14 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MultiSelectDropdown } from "@/components/shared/multi-select-dropdown";
-import type { ChecklistOption } from "@/components/shared/checklist-grid";
-import { useCurrency, useMoney } from "@/lib/currency-context";
-import { toMinorUnits } from "@/lib/money";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@nayanjaiswal1/kit/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
+import { MultiSelectDropdown } from "@nayanjaiswal1/kit/ui/multi-select-dropdown";
+import type { ChecklistOption } from "@nayanjaiswal1/kit/ui/checklist-grid";
+import { useCurrency, useMoney } from "@nayanjaiswal1/kit/ui/currency-context";
+import { toMinorUnits } from "@nayanjaiswal1/kit/lib/money";
 import { createCouponAction } from "./actions";
 
 const Schema = z.object({

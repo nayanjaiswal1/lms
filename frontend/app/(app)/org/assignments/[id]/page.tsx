@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { formatDue, STATE_LABEL } from "@/lib/orgs/assignments";
 import { getAssignment, getAssignmentRecipients } from "@/lib/orgs/server";

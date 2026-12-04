@@ -10,7 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@nayanjaiswal1/kit/ui/dialog";
 import { ReviewForm } from "@/components/courses/review-form";
 import { submitFeedbackAction } from "@/lib/feedback/actions";
 

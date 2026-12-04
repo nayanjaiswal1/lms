@@ -4,7 +4,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useState, useTransition } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { patchBoardTaskAction, type BoardTask } from "@/lib/server/tasks";
 import type { DiaryEntryPreview } from "@/lib/server/entries";
 import type { Project } from "@/lib/server/projects";

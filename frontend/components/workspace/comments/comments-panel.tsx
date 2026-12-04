@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { useProjectRole } from "@/components/workspace/project-role-provider";

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import type { PickableCourse } from "@/lib/server/bundles";
 
 interface BundleCoursePickerProps {

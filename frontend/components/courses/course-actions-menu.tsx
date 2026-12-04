@@ -14,7 +14,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,7 +22,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { archiveCourseAction, unenrollCourseAction } from "@/app/(app)/courses/actions";
 import { COURSE_ENROLLMENT_COPY as COPY } from "@/lib/constants";
 import ROUTES from "@/lib/routes";

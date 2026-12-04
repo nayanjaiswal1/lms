@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { LifeBuoy } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { LessonFloatingPanel } from "@/components/shared/lesson-floating-panel";
 import { TicketComposer } from "@/components/tickets/ticket-composer";
 import { TicketThread } from "@/components/tickets/ticket-thread";

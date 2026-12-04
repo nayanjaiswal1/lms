@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { NavHubGrid } from "@/components/shared/nav-hub-grid";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Instructor" };
 

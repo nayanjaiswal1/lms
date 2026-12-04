@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Circle, PencilLine } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@nayanjaiswal1/kit/ui/tabs";
 import { formatValue } from "@/lib/algo-visualizer/core/format";
 import type { Sample } from "@/lib/algo-visualizer/samples";
 import { cn } from "@/lib/utils";

@@ -2,7 +2,7 @@
 
 import { RefreshCw } from "lucide-react"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
-import { ScrollArea } from "@/components/ui/scroll-area"
+import { ScrollArea } from "@nayanjaiswal1/kit/ui/scroll-area"
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton"
 import type { LabResourcesData } from "@/lib/labs/files"
 

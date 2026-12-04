@@ -11,8 +11,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import {
   removeUserAction,
   resetUserPasswordAction,

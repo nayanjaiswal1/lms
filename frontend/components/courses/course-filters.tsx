@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { FilterChip } from "@/components/shared/filter-chip";
-import { filterChipClass } from "@/components/shared/filter-chip-class";
+import { FilterChip } from "@nayanjaiswal1/kit/ui/filter-chip";
+import { filterChipClass } from "@nayanjaiswal1/kit/lib/filter-chip-class";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { toMajorUnits } from "@/lib/money";
+import { Popover, PopoverContent, PopoverTrigger } from "@nayanjaiswal1/kit/ui/popover";
+import { toMajorUnits } from "@nayanjaiswal1/kit/lib/money";
 import type { Course } from "@/lib/server/courses";
 
 const DIFFICULTIES = ["beginner", "intermediate", "advanced", "expert"] as const;

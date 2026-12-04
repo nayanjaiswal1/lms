@@ -8,11 +8,13 @@ import (
 	"log/slog"
 	"sort"
 
+	"github.com/mindforge/backend/internal/labbundle"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 	"github.com/mindforge/backend/internal/labauthor"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 var (
@@ -114,7 +116,7 @@ func (s *Service) ImportLabset(ctx context.Context, dir string, opt ImportOption
 		if err != nil {
 			return nil, fmt.Errorf("labbuild.ImportLabset: %w", err)
 		}
-		if _, _, err := storage.PutBundle(ctx, s.store, data); err != nil {
+		if _, _, err := labbundle.Put(ctx, s.store, data); err != nil {
 			return nil, fmt.Errorf("labbuild.ImportLabset: %w", err)
 		}
 	}
@@ -201,7 +203,7 @@ func (s *Service) planImport(ctx context.Context, m *Labset, orgID string, in La
 	}
 	for _, v := range in.Variants {
 		var vf VerifyBundle
-		if err := json.Unmarshal(v.Payload, &vf); err != nil || vf.SHA != v.VerifySHA || vf.Key != storage.BundleKey(v.VerifySHA) {
+		if err := json.Unmarshal(v.Payload, &vf); err != nil || vf.SHA != v.VerifySHA || vf.Key != labbundle.Key(v.VerifySHA) {
 			return nil, fmt.Errorf("%w: variant %s payload does not name its verify bundle", ErrLabsetCorrupt, v.Key)
 		}
 		for _, sha := range []string{v.WorkspaceSHA, v.GraderSHA, v.VerifySHA} {
@@ -214,8 +216,8 @@ func (s *Service) planImport(ctx context.Context, m *Labset, orgID string, in La
 			ports = []int{}
 		}
 		p.rows = append(p.rows, VariantRow{Key: v.Key,
-			WorkspaceKey: storage.BundleKey(v.WorkspaceSHA), WorkspaceSHA: v.WorkspaceSHA,
-			GraderKey: storage.BundleKey(v.GraderSHA), GraderSHA: v.GraderSHA,
+			WorkspaceKey: labbundle.Key(v.WorkspaceSHA), WorkspaceSHA: v.WorkspaceSHA,
+			GraderKey: labbundle.Key(v.GraderSHA), GraderSHA: v.GraderSHA,
 			BriefMD: v.BriefMD, ProtectedManifest: v.ProtectedManifest, AppPorts: ports, Payload: v.Payload})
 	}
 	if len(p.rows) == 0 {
@@ -229,7 +231,7 @@ func (s *Service) planImport(ctx context.Context, m *Labset, orgID string, in La
 		return nil, fmt.Errorf("labbuild.planImport: %w", err)
 	}
 	for id, ref := range refs {
-		if ref.Key != storage.BundleKey(ref.SHA) {
+		if ref.Key != labbundle.Key(ref.SHA) {
 			return nil, fmt.Errorf("labbuild.planImport: block version %s payload key %q is not content-addressed", id, ref.Key)
 		}
 		if err := need(ref.SHA); err != nil {

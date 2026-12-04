@@ -5,15 +5,15 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { ChevronDown, Lock } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
 import { TransitionReasonDialog } from "@/components/workspace/items/transition-reason-dialog";
 import { transitionItemAction } from "@/lib/workspace/items-actions";
 import { ITEM_STATUS_LABEL, ITEM_STATUS_VARIANT, ITEM_TYPE_ICON, ITEM_PRIORITY_VARIANT, BUG_SEVERITY_VARIANT, TRANSITION_NEEDS_REASON } from "@/lib/workspace/items-constants";

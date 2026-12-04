@@ -18,8 +18,8 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/srs"
-	"github.com/mindforge/backend/internal/storage"
 	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 const (

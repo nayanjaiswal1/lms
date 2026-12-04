@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import { formatMoney } from "@/lib/money";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import { REVENUE_GRANULARITY_OPTIONS, REVENUE_RANGE_OPTIONS, type RevenueReport } from "@/lib/platform-payments";
 import { apiGet } from "@/lib/server/api";
 import { requirePlatformOwner } from "@/lib/server/auth";

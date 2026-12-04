@@ -1,5 +1,5 @@
 import { CalendarClock, CheckCircle2, Star, UserX, XCircle } from "lucide-react";
-import { StatCard } from "@/components/shared/stat-card";
+import { StatCard } from "@nayanjaiswal1/kit/ui/stat-card";
 import { SessionCard } from "@/components/sessions/session-card";
 import { getMenteeProgress } from "@/lib/server/sessions";
 

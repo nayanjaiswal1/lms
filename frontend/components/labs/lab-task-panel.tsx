@@ -2,8 +2,8 @@
 
 import { CheckCircle2, Lightbulb, SkipForward } from "lucide-react"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { ScrollArea } from "@/components/ui/scroll-area"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
+import { ScrollArea } from "@nayanjaiswal1/kit/ui/scroll-area"
 import { cn } from "@/lib/utils"
 import type { LabTask, TaskCompletion, TaskStatus } from "@/lib/labs"
 

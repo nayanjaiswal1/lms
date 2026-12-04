@@ -3,7 +3,7 @@
 import { toast } from "sonner";
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import {
   verifyGitlabInstallationAction,
   setDefaultGitlabInstallationAction,

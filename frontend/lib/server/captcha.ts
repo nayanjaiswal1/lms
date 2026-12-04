@@ -1,7 +1,7 @@
 import "server-only";
 
-import { CAPTCHA_BYPASS_HEADER, CAPTCHA_FORM_FIELD, CAPTCHA_TOKEN_HEADER } from "@/lib/captcha";
-import { formString } from "@/lib/form-data";
+import { CAPTCHA_BYPASS_HEADER, CAPTCHA_FORM_FIELD, CAPTCHA_TOKEN_HEADER } from "@nayanjaiswal1/kit/lib/captcha";
+import { formString } from "@nayanjaiswal1/kit/lib/form-data";
 import { apiGetPublic, clientIpHeaders } from "@/lib/server/api";
 
 export async function getCaptchaSiteKey(): Promise<string> {

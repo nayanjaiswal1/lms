@@ -7,7 +7,7 @@ import { getGroupImportReport, getGroupInvitations } from "@/lib/server/groups";
 import type { GroupInvitation, ImportMemberRow, ImportReport } from "@/lib/server/groups";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { fetchJob } from "@/lib/jobs/server";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import ROUTES from "@/lib/routes";
 
 interface CreateGroupInput {

@@ -9,10 +9,10 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/select";
 import { QUESTION_TYPE_OPTIONS, CODE_LANGUAGE_OPTIONS } from "@/lib/constants";
 import { upsertFinalTestAction } from "@/lib/courses/actions";
 import type { CertificateRule, FinalTestConfig } from "@/lib/server/courses";

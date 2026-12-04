@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { RazorpayScript, openRazorpayCheckout } from "@/components/shared/razorpay-checkout";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { formatMoney } from "@/lib/money";
+import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import { buyCreditPackAction, type CreditPack } from "@/lib/server/sessions";
 
 interface CreditPackCardProps {

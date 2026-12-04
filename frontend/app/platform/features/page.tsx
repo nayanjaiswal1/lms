@@ -3,10 +3,10 @@ import Link from "next/link";
 import ROUTES from "@/lib/routes";
 import { apiGet } from "@/lib/server/api";
 import { OrgFeatureTable } from "@/app/platform/features/org-feature-table";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { AdminOrgSummary } from "@/lib/orgs/types";
 import { OrgSearch } from "./org-search";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Features — Platform Console",

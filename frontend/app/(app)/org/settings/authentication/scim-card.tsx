@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import type { ScimConfig } from "@/lib/orgs/types";
 import {
   issueScimTokenAction,

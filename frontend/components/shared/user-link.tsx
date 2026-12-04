@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@nayanjaiswal1/kit/ui/hover-card";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import { useHasAnyPermission } from "@/lib/auth/permissions";

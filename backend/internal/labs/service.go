@@ -15,7 +15,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/mindforge/backend/internal/courses"
 	ent "github.com/mindforge/backend/internal/entitlements"
@@ -24,8 +24,9 @@ import (
 	"github.com/mindforge/backend/internal/labkinds"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/pricing"
-	"github.com/mindforge/backend/internal/storage"
 	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/llm"
+	"github.com/nayanjaiswal1/kit/storage"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -62,14 +63,14 @@ type Service struct {
 
 	freePoolMax int
 
-	aiProvider ai.LLMProvider
+	aiProvider llm.LLMProvider
 
 	bundleStore storage.PrivateStore
 
 	gradeTimeout time.Duration
 }
 
-func NewService(repo *Repo, container ContainerRuntime, rdb *redis.Client, pool *pgxpool.Pool, piston *labPiston, coursesSvc *courses.Service, repoPreparer RepoPreparer, notifSvc *notifications.Service, entitlementsSvc *ent.Service, jwtSecret string, aiProvider ai.LLMProvider, bundleStore storage.PrivateStore) *Service {
+func NewService(repo *Repo, container ContainerRuntime, rdb *redis.Client, pool *pgxpool.Pool, piston *labPiston, coursesSvc *courses.Service, repoPreparer RepoPreparer, notifSvc *notifications.Service, entitlementsSvc *ent.Service, jwtSecret string, aiProvider llm.LLMProvider, bundleStore storage.PrivateStore) *Service {
 	return &Service{repo: repo, container: container, closer: NewSandboxCloser(repo, container), rdb: rdb, pool: pool, piston: piston, coursesSvc: coursesSvc, repoPreparer: repoPreparer, notifications: notifSvc, entitlements: entitlementsSvc, labJWTSecret: jwtSecret, snippetLimiter: ratelimit.New(rdb), snippetDailyLimit: DefaultSnippetDailyLimit, aiProvider: aiProvider, bundleStore: bundleStore}
 }
 

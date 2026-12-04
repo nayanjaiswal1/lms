@@ -1,6 +1,6 @@
 import { GitCommitHorizontal } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import type { ContributionRow } from "@/lib/workspace/project-types";
 
 interface ContributionBreakdownProps {

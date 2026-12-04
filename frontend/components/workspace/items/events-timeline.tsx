@@ -1,7 +1,7 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { apiFetchLoader, useInfinitePage } from "@/lib/use-infinite-page";
 import type { ItemEvent, Page } from "@/lib/workspace/types";
 

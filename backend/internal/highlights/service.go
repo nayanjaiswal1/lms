@@ -11,6 +11,7 @@ import (
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
@@ -26,11 +27,11 @@ const maxNoteLength = 1000
 
 type Service struct {
 	repo         *Repo
-	provider     ai.LLMProvider
+	provider     llm.LLMProvider
 	jobsRegistry *jobs.Registry
 }
 
-func NewService(repo *Repo, provider ai.LLMProvider, jobsRegistry *jobs.Registry) *Service {
+func NewService(repo *Repo, provider llm.LLMProvider, jobsRegistry *jobs.Registry) *Service {
 	return &Service{repo: repo, provider: provider, jobsRegistry: jobsRegistry}
 }
 
@@ -93,7 +94,7 @@ func (s *Service) Explain(ctx context.Context, userID string, req ExplainRequest
 
 	userPrompt := buildExplainUserPrompt(req)
 
-	resp, err := s.provider.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.provider.Complete(ctx, llm.CompletionRequest{
 		Feature:      "highlights.Explain",
 		SystemPrompt: ai.HighlightExplainSystemPrompt,
 		UserPrompt:   userPrompt,
@@ -164,7 +165,7 @@ func computeHash(text, sourceType, sourceID string) string {
 func buildExplainUserPrompt(req ExplainRequest) string {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "Context: this text appears in a %s.\n", sourceLabel(req.SourceType))
-	fmt.Fprintf(&sb, "\nHighlighted text:\n%s", ai.SanitizeTopic(req.SelectedText, 2000))
+	fmt.Fprintf(&sb, "\nHighlighted text:\n%s", llm.SanitizeTopic(req.SelectedText, 2000))
 	return sb.String()
 }
 

@@ -4,10 +4,10 @@ import * as React from "react";
 import { toast } from "sonner";
 import { UserCheck, UserMinus, X } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { CreateTrackDialog } from "@/components/workspace/create-track-dialog";
 import {
   approveTrackMemberAction,

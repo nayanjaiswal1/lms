@@ -1,5 +1,5 @@
 import { ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { PermissionNameList } from "@/components/shared/permission-name-list";
 import type { PermissionMeta, RoleFull } from "@/app/(app)/users/[id]/types";
 

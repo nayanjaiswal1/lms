@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mindforge/backend/internal/ai"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const testMaxDiffChars = 16000
@@ -53,14 +53,14 @@ func TestBuildReviewPromptTruncatesLargeDiff(t *testing.T) {
 }
 
 type countingProvider struct {
-	ai.NoopProvider
+	llm.NoopProvider
 	charsPerToken int
 	unsupported   bool
 }
 
-func (p countingProvider) CountTokens(_ context.Context, req ai.CompletionRequest) (int, error) {
+func (p countingProvider) CountTokens(_ context.Context, req llm.CompletionRequest) (int, error) {
 	if p.unsupported {
-		return 0, ai.ErrTokenCountUnsupported
+		return 0, llm.ErrTokenCountUnsupported
 	}
 	return len(req.UserPrompt) / p.charsPerToken, nil
 }
@@ -75,7 +75,7 @@ func TestFitReviewPromptShrinksToTokenBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n, _ := dense.CountTokens(ctx, ai.CompletionRequest{UserPrompt: got})
+	n, _ := dense.CountTokens(ctx, llm.CompletionRequest{UserPrompt: got})
 	if n > aiReviewMaxPromptTokens || n < aiReviewMaxPromptTokens*8/10 {
 		t.Errorf("fitted prompt is %d tokens, want just under the %d budget", n, aiReviewMaxPromptTokens)
 	}

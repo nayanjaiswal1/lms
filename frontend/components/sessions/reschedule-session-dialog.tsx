@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@nayanjaiswal1/kit/ui/dialog";
 import { rescheduleSessionAction, type Slot } from "@/lib/server/sessions";
 import { SlotPicker } from "./slot-picker";
 

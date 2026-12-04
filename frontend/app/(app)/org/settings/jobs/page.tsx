@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { fetchOrgJobs, fetchOrgJobStats } from "@/lib/jobs/server";
 import { OrgJobsTable } from "@/app/(app)/org/settings/jobs/org-jobs-table";
 import { JOBS_PAGE_SIZE, jobsToPage } from "@/lib/jobs/jobs-page";

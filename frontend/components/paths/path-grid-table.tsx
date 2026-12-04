@@ -7,7 +7,7 @@ import type { Avatar, CellChangeDetail, CellClickDetail, NotionTable, RowClickDe
 import type { JSONContent } from "@tiptap/react";
 import { PathNoteEditor } from "@/components/paths/path-note-editor";
 import { useRowNotes } from "@/components/paths/use-row-notes";
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Popover, PopoverAnchor, PopoverContent } from "@nayanjaiswal1/kit/ui/popover";
 import { useBuddyMarks } from "@/components/paths/buddy-marks-context";
 import { useOptimisticItems, usePathCaps, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { RevisionPanel } from "@/components/paths/revision-panel";

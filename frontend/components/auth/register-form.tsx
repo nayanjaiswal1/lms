@@ -14,11 +14,11 @@ import {
   TurnstileWidget,
   takeCaptchaToken,
 } from "@/components/auth/turnstile-widget";
-import { CAPTCHA_FORM_FIELD } from "@/lib/captcha";
+import { CAPTCHA_FORM_FIELD } from "@nayanjaiswal1/kit/lib/captcha";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { FormCheckboxField } from "@/components/ui/form-checkbox-field";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormCheckboxField } from "@nayanjaiswal1/kit/ui/form-checkbox-field";
 import ROUTES from "@/lib/routes";
 import { registerSchema, type RegisterInput } from "@/lib/validation/auth";
 

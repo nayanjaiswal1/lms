@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiAction, apiGet, apiGetPage } from "@/lib/server/api";
-import { fetchAllPages, type Page } from "@/lib/pagination";
+import { fetchAllPages, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { MentorChangeRequestStatus, MentorReportReason, MentorReportStatus } from "@/lib/constants";
 import type { Ticket } from "@/lib/server/tickets";
 

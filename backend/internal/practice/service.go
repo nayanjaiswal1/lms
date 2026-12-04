@@ -12,6 +12,7 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/privacy"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const (
@@ -26,11 +27,11 @@ var difficulties = []string{"beginner", "intermediate", "advanced", "expert"}
 
 type Service struct {
 	repo     *Repo
-	provider ai.LLMProvider
+	provider llm.LLMProvider
 	know     *knowledge.Service
 }
 
-func NewService(repo *Repo, provider ai.LLMProvider, know *knowledge.Service) *Service {
+func NewService(repo *Repo, provider llm.LLMProvider, know *knowledge.Service) *Service {
 	return &Service{repo: repo, provider: provider, know: know}
 }
 
@@ -167,14 +168,14 @@ func (s *Service) pickQuestions(ctx context.Context, userID, technology, difficu
 
 func (s *Service) generateQuestionsFromLLM(ctx context.Context, technology, difficulty, category string, count int) (questions []Question, model string, err error) {
 	userPrompt := fmt.Sprintf("Technology: %s\nDifficulty: %s\nNumber of questions: %d",
-		ai.SanitizeTopic(technology, 100), difficulty, count)
+		llm.SanitizeTopic(technology, 100), difficulty, count)
 
 	systemPrompt := ai.InterviewQuestionSystemPrompt
 	if category == CategoryBehavioral {
 		systemPrompt = ai.BehavioralQuestionSystemPrompt
 	}
 
-	resp, err := s.provider.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.provider.Complete(ctx, llm.CompletionRequest{
 		Feature:      "practice.generateQuestionsFromLLM",
 		SystemPrompt: systemPrompt,
 		UserPrompt:   userPrompt,
@@ -303,14 +304,14 @@ func limitPoints(labels []string) []string {
 
 func (s *Service) reviewAnswer(ctx context.Context, question, answer, category string) (AIFeedback, error) {
 	userPrompt := fmt.Sprintf("Question: %s\n\nCandidate's answer: %s",
-		question, ai.SanitizeAnswer(answer))
+		question, llm.SanitizeAnswer(answer))
 
 	systemPrompt := ai.InterviewReviewSystemPrompt
 	if category == CategoryBehavioral {
 		systemPrompt = ai.BehavioralReviewSystemPrompt
 	}
 
-	resp, err := s.provider.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.provider.Complete(ctx, llm.CompletionRequest{
 		Feature:      "practice.reviewAnswer",
 		SystemPrompt: systemPrompt,
 		UserPrompt:   userPrompt,

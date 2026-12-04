@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { CreateItemDialog } from "@/components/workspace/items/create-item-dialog";
 import { useProjectRole } from "@/components/workspace/project-role-provider";
 import { ITEM_STATUS_LABEL, ITEM_STATUS_VARIANT, ITEM_TYPE_LABEL } from "@/lib/workspace/items-constants";

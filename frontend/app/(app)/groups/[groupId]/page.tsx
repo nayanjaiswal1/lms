@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Users } from "lucide-react";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { getGroupInvitations, type GroupInvitation, getGroupRoster, getOrgMembersAll } from "@/lib/server/groups";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { getCourses } from "@/lib/server/courses";

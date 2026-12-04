@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import { Badge } from "@/components/ui/badge";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import type { Page } from "@/lib/pagination";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { orgStatusLabel, orgStatusVariant, type PlatformOrgSummary } from "@/lib/platform-orgs";
 import ROUTES from "@/lib/routes";
 import { formatDate } from "@/lib/tickets/format";

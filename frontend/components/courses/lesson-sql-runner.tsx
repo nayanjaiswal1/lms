@@ -5,7 +5,7 @@ import { Loader2, Play, RotateCcw } from "lucide-react";
 import type { Database, SqlValue } from "sql.js";
 import { createSeededDatabase } from "@/lib/courses/sql-playground";
 import { formatSqlCell } from "@/components/courses/format-sql-cell";
-import { CodeEditor } from "@/components/shared/code-editor";
+import { CodeEditor } from "@nayanjaiswal1/kit/ui/code-editor";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 interface LessonSqlRunnerProps {

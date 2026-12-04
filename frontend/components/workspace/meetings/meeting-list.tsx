@@ -3,10 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import { Badge } from "@/components/ui/badge";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { ActionItemDialog } from "@/components/workspace/meetings/action-item-dialog";
 import { AttendanceDialog } from "@/components/workspace/meetings/attendance-dialog";
 import { useProjectRole } from "@/components/workspace/project-role-provider";

@@ -10,6 +10,7 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/srs"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 var ErrRoundsIncomplete = fmt.Errorf("interviewprep: rounds not yet completed")
@@ -209,7 +210,7 @@ func (s *Service) summarizeReport(ctx context.Context, plan Plan, readiness, con
 	llmCtx, cancel := context.WithTimeout(ctx, s.cfg.LLMTimeout)
 	defer cancel()
 
-	resp, err := s.ai.Complete(llmCtx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(llmCtx, llm.CompletionRequest{
 		Feature:      "interviewprep.summarizeReport",
 		SystemPrompt: ai.PrepReportSystemPrompt,
 		UserPrompt:   userPrompt,

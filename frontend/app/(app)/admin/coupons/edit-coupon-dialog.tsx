@@ -8,14 +8,14 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormItem, FormLabel } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
-import { MultiSelectDropdown } from "@/components/shared/multi-select-dropdown";
-import type { ChecklistOption } from "@/components/shared/checklist-grid";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@nayanjaiswal1/kit/ui/dialog";
+import { Form, FormItem, FormLabel } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { MultiSelectDropdown } from "@nayanjaiswal1/kit/ui/multi-select-dropdown";
+import type { ChecklistOption } from "@nayanjaiswal1/kit/ui/checklist-grid";
 import type { Coupon } from "@/lib/server/coupons";
-import { useCurrency, useMoney } from "@/lib/currency-context";
-import { toMajorUnits, toMinorUnits } from "@/lib/money";
+import { useCurrency, useMoney } from "@nayanjaiswal1/kit/ui/currency-context";
+import { toMajorUnits, toMinorUnits } from "@nayanjaiswal1/kit/lib/money";
 import { updateCouponAction } from "./actions";
 
 const Schema = z.object({

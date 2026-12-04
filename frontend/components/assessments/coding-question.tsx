@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import styles from "./coding-question.module.css";
 import { PromptRenderer } from "@/components/shared/prompt-renderer";
 import { CodingConsole } from "@/components/assessments/coding-console";
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@nayanjaiswal1/kit/ui/resizable";
 import { runCodeAction } from "@/app/(app)/assessments/[id]/take/actions";
 import { SESSION_SUPERSEDED_MESSAGE } from "@/lib/assessments/types";
 import type { RunResult, StudentCodingContent } from "@/lib/assessments/types";

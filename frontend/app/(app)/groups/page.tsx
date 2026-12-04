@@ -12,12 +12,12 @@ import { canOpenProjects } from "@/lib/groups/group-tabs";
 import { GroupTree } from "@/components/groups/group-tree";
 import { CreateGroupPanel } from "@/components/groups/create-group-panel";
 import { GroupsAreaSwitch } from "@/components/groups/groups-area-switch";
-import { StatCard } from "@/components/shared/stat-card";
+import { StatCard } from "@nayanjaiswal1/kit/ui/stat-card";
 import { MentorGroupList } from "@/components/groups/mentor-group-list";
 import { getMyPermissions, requireAnyPermission } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = resolveTerminology(await getCurrentOrgType());

@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { parseAsString, useQueryState } from "nuqs";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 
 interface CoursePickerProps {
   options: { label: string; value: string }[];

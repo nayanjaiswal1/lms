@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Globe, MessagesSquare, ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { MentorProfileActions } from "@/components/mentoring/mentor-profile-actions";
 import { MessageMentorButton } from "@/components/mentoring/message-mentor-button";
 import { ShareProfileButton } from "@/components/mentoring/share-profile-button";
-import { StarRating } from "@/components/shared/star-rating";
+import { StarRating } from "@nayanjaiswal1/kit/ui/star-rating";
 import { formatMentorHeadline } from "@/lib/mentoring/format";
 import type { MentorProfile } from "@/lib/server/mentoring";
 import ROUTES from "@/lib/routes";

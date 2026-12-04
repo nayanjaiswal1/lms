@@ -2,10 +2,10 @@
 
 import { DifficultyBadge } from "@/components/paths/difficulty-badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { cn } from "@/lib/utils";
 import type { PreviewRow } from "@/lib/paths/use-path-builder";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 interface PathPreviewTableProps {
   rows: PreviewRow[];

@@ -1,7 +1,7 @@
 import { LoadMoreButton } from "@/components/shared/load-more-button";
 import { UserLink } from "@/components/shared/user-link";
-import { Badge } from "@/components/ui/badge";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import {
   ANALYTICS_MAX_LIMIT,
   ANALYTICS_PAGE_STEP,

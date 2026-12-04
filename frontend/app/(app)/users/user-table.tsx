@@ -1,17 +1,17 @@
 "use client";
 
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { UserLink } from "@/components/shared/user-link";
-import { useRowSelection } from "@/hooks/use-row-selection";
+import { useRowSelection } from "@nayanjaiswal1/kit/hooks/use-row-selection";
 import type { OrgRole } from "@/lib/orgs/types";
 import { UserRowControls } from "@/app/(app)/users/user-row-controls";
 import { RoleBadges } from "@/app/(app)/users/role-badges";
 import { RoleLegend } from "@/app/(app)/users/role-legend";
 import { UserBulkActions } from "@/app/(app)/users/user-bulk-actions";
 import { STATUS_FILTERS } from "@/app/(app)/users/user-filters";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 export interface UserSummary {
   id: string;

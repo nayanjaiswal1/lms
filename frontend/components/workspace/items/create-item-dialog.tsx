@@ -17,10 +17,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { FormSelectField } from "@/components/ui/form-select-field";
-import { FormTextareaField } from "@/components/ui/form-textarea-field";
+} from "@nayanjaiswal1/kit/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
+import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { DuplicateCheckPanel } from "@/components/workspace/items/duplicate-check-panel";
 import { ItemSearchPicker } from "@/components/workspace/items/item-search-picker";

@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { loadMoreFeatureOrgsAction } from "@/app/platform/features/actions";
 import ROUTES from "@/lib/routes";
 import type { AdminOrgSummary } from "@/lib/orgs/types";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 
 function statusVariant(status: string): "default" | "secondary" | "destructive" | "outline" {

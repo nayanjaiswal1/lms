@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { setEventStatusAction } from "@/app/(app)/learning/subjects/actions";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DebouncedSaver } from "@/lib/debounced-saver";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
+import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import { isEventStatus, STATUS_LABEL, statusChoices, type EventStatus as Status } from "@/lib/learning/timeline";
 
 interface EventStatusProps {

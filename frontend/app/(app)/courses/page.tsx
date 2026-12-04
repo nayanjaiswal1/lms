@@ -8,7 +8,7 @@ import { BrowseMoreCard } from "@/components/courses/browse-more-card";
 import { CourseCard } from "@/components/courses/course-card";
 import { GuestCatalog } from "@/components/courses/guest-catalog";
 import { ViewerSwitch } from "@/components/shared/viewer-switch";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { getCourses, getEnrollments } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getMyPermissions } from "@/lib/server/permissions";

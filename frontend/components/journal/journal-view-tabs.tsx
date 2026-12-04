@@ -2,7 +2,7 @@
 
 import { useQueryState } from "nuqs";
 import { LayoutGrid, ListTodo } from "lucide-react";
-import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
+import { Segmented, type SegmentedOption } from "@nayanjaiswal1/kit/ui/segmented";
 
 type JournalView = "timeline" | "topics";
 

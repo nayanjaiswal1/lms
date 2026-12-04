@@ -7,7 +7,7 @@ import ROUTES from "@/lib/routes";
 import { baseURL } from "@/lib/server/api";
 import { captchaHeaders } from "@/lib/server/captcha";
 import { authFetchWithCookies } from "@/lib/server/auth-fetch";
-import { formString } from "@/lib/form-data";
+import { formString } from "@nayanjaiswal1/kit/lib/form-data";
 
 export interface RegisterState {
   error?: string;

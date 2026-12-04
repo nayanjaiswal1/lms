@@ -1,5 +1,5 @@
 import { Clock, Lightbulb } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { displayLabTitle } from "@/components/labs/result/display-title"
 import { formatDuration } from "@/components/labs/result/format-duration"
 import { ScoreRing } from "@/components/labs/result/score-ring"

@@ -4,9 +4,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import type { SignupMode } from "@/lib/access-requests";
-import { DebouncedSaver } from "@/lib/debounced-saver";
+import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import { saveAccessSettingsAction } from "./actions";
 
 interface AccessSettings {

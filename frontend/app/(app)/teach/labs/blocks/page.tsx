@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { createLoader, type SearchParams } from "nuqs/server";
 import { Blocks, Plus } from "lucide-react";
 import { BackLink } from "@/components/labs/builder/back-link";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { BlockLibraryFilters } from "@/components/labs/builder/block-library-filters";
 import { BLOCKS_ALL, blockLibraryParsers } from "@/lib/labs/builder/library-params";
@@ -11,7 +11,7 @@ import { canManageBlocks, getBlocks, requireLabAuthor } from "@/lib/labs/builder
 import ROUTES from "@/lib/routes";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Block library" };
 

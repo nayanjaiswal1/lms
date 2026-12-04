@@ -3,13 +3,14 @@ package entries
 import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/authz"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const PermUse = "content.entries"
 
-func New(pool *pgxpool.Pool, provider ai.LLMProvider) *Handler {
+func New(pool *pgxpool.Pool, provider llm.LLMProvider) *Handler {
 	return NewHandler(pool, provider)
 }
 

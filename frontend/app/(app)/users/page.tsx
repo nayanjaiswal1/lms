@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation"
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { getMyPermissions } from "@/lib/server/permissions"
 import { apiGet } from "@/lib/server/api"
 import { getAllOrgMembers, getOrgInvites } from "@/lib/orgs/server";
@@ -13,7 +13,7 @@ import { UserTable, type MergedUser, type RoleOption, type UserSummary } from "@
 import { AddPeoplePanel } from "@/app/(app)/users/add-people-panel";
 import { InviteList } from "@/app/(app)/users/invite-list";
 import { getCurrentOrgId } from "@/lib/server/claims";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 const USERS_PAGE_SIZE = 100
 

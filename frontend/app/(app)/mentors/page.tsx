@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Inbox, MessageCircle, UserCheck, UserPlus } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import { MentorDirectory } from "@/components/mentoring/mentor-directory";
@@ -12,7 +12,7 @@ import { getEnrollments } from "@/lib/server/courses";
 import { getMyGroups } from "@/lib/server/groups";
 import { TICKET_KIND } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata = { title: "Mentors" };
 

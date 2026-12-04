@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 
-import { TURNSTILE_SCRIPT_URL } from "@/lib/captcha";
+import { TURNSTILE_SCRIPT_URL } from "@nayanjaiswal1/kit/lib/captcha";
 
 declare global {
   interface Window {

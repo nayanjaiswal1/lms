@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import ROUTES from "@/lib/routes";
 import { apiAction, apiActionPage, type ActionResult } from "@/lib/server/api";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { AccessRequest, SignupMode } from "@/lib/access-requests";
 
 export async function loadMoreAccessRequestsAction(cursor: string): Promise<ActionResult<Page<AccessRequest>>> {

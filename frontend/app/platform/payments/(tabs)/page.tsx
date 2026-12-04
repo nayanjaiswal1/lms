@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { PAYMENT_SEARCH_MAX, type PlatformPurchase } from "@/lib/platform-payments";
 import { apiGet } from "@/lib/server/api";
 import { requirePlatformOwner } from "@/lib/server/auth";

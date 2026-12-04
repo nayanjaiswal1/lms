@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { ItemSelect } from "@/components/paths/path-item-fields";
 import { SKILL_LEVEL_OPTIONS } from "@/lib/constants";
 import { DurationField } from "@/components/paths/duration-field";
-import { formString } from "@/lib/form-data";
+import { formString } from "@nayanjaiswal1/kit/lib/form-data";
 import { updatePathAction } from "@/lib/paths/actions";
 import type { LearningPath } from "@/lib/server/paths";
 

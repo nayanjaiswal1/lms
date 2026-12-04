@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { LoadMoreButton } from "@/components/shared/load-more-button";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { MEMBER_PAGE, type FeatureGroupList, type FeatureGroupMember } from "@/lib/feature-groups";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import ROUTES from "@/lib/routes";
 import { apiGet } from "@/lib/server/api";
 import { AddMemberForm } from "./add-member-form";

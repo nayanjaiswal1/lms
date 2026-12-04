@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { summarizeChangeRequest, type ChangeRequest, type ChangeRequestStatus } from "@/lib/change-requests";
 import { formatLastActive } from "@/lib/mentoring/format";
 

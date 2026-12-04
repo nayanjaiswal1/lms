@@ -16,8 +16,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Slider } from "@/components/ui/slider";
+} from "@nayanjaiswal1/kit/ui/select";
+import { Slider } from "@nayanjaiswal1/kit/ui/slider";
 
 const SPEED_OPTIONS = [
   { label: "0.5x", ms: 1200 },

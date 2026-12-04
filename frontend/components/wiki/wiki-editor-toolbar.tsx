@@ -7,9 +7,9 @@ import {
   List, ListOrdered, ListChecks, Quote, TableIcon, ImageIcon, LinkIcon, Minus, Undo2, Redo2,
 } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@nayanjaiswal1/kit/ui/popover";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@nayanjaiswal1/kit/ui/separator";
 import { cn } from "@/lib/utils";
 import { apiFetch } from "@/lib/client/api";
 import { uploadWikiImageAction } from "@/lib/wiki/actions";

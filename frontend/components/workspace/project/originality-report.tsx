@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { ScanSearch } from "lucide-react";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { OriginalityMatchRow } from "@/components/workspace/project/originality-match-row";
 import { runProjectOriginalityScanAction } from "@/lib/workspace/project-actions";
 import { ORIGINALITY_STATUS_LABEL, ORIGINALITY_STATUS_VARIANT } from "@/lib/constants";
 import type { OriginalityReportView } from "@/lib/workspace/project-types";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 const POLL_INTERVAL_MS = 10_000;
 

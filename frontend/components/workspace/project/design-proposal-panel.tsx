@@ -7,10 +7,10 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Check, ExternalLink, ThumbsUp, Trash2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { FormInputField } from "@/components/ui/form-input-field";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import {
   deleteWorkspaceProposalAction,

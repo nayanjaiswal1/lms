@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { DebouncedSaver } from "@/lib/debounced-saver";
+import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import { savePathPreferencesAction } from "@/lib/paths/actions";
 import type { PathPreferences } from "@/lib/server/paths";
 

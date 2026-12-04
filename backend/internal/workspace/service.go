@@ -5,7 +5,6 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/certificates"
 	"github.com/mindforge/backend/internal/config"
@@ -14,6 +13,7 @@ import (
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/orgs"
 	"github.com/mindforge/backend/internal/profile"
+	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
@@ -23,7 +23,7 @@ type Deps struct {
 	Perms   PermissionChecker
 	Invites *orgs.InviteService
 	Notif   *notifications.Service
-	AI      ai.LLMProvider
+	AI      llm.LLMProvider
 	Jobs    *jobs.Registry
 	Limiter *ratelimit.Limiter
 
@@ -45,7 +45,7 @@ type Service struct {
 	perms    PermissionChecker
 	invites  *orgs.InviteService
 	notif    *notifications.Service
-	ai       ai.LLMProvider
+	ai       llm.LLMProvider
 	jobs     *jobs.Registry
 	limiter  *ratelimit.Limiter
 	profile  *profile.Repo

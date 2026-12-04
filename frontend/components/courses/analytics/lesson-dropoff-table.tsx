@@ -1,5 +1,5 @@
 import { LoadMoreButton } from "@/components/shared/load-more-button";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { ANALYTICS_LESSONS_DEFAULT_LIMIT, ANALYTICS_LESSONS_PAGE_STEP, ANALYTICS_MAX_LIMIT } from "@/lib/constants";
 import type { LessonStat } from "@/lib/server/course-analytics";
 

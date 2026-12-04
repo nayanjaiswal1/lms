@@ -1,7 +1,7 @@
 import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
 import { requirePlatformOwner } from "@/lib/server/auth";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { fetchAdminJobDetail } from "@/lib/jobs/admin-server";
@@ -11,8 +11,8 @@ import {
 } from "@/app/platform/jobs/actions";
 import ROUTES from "@/lib/routes";
 import type { JobStatus, JobRun } from "@/lib/jobs/types";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
-import { PageHeader } from "@/components/shared/page-header";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 const STATUS_VARIANT: Record<
   JobStatus,

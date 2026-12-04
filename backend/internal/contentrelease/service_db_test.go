@@ -20,8 +20,8 @@ import (
 	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/labs"
-	"github.com/mindforge/backend/internal/storage"
 	"github.com/mindforge/backend/internal/testdb"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 type memStore struct {

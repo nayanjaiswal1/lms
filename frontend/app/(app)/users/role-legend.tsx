@@ -2,7 +2,7 @@
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Info } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
 import { ROLE_ICONS } from "@/app/(app)/users/role-badges";
 
 export function RoleLegend() {

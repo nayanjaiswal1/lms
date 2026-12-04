@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, ChevronDown, Info, XCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { UpdateList } from "@/components/labs/builder/update-list";
 import type { RecipeRef } from "@/components/labs/builder/use-save-spec";
 import { cn } from "@/lib/utils";

@@ -1,7 +1,7 @@
 "use client"
 
 import { CheckCircle2, XCircle, AlertCircle } from "lucide-react"
-import { IconMessage } from "@/components/shared/icon-message"
+import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message"
 import type { LabRunResult, LabSubmitResult, LabTask } from "@/lib/labs"
 
 interface SandboxTestsPanelProps {

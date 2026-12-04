@@ -11,8 +11,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { NOTE_CATEGORY_FILTER_OPTIONS } from "@/lib/constants";
 import type { FocusCategory, FocusNote } from "@/lib/server/focus-wall";
 import { cn } from "@/lib/utils";

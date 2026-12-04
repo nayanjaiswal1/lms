@@ -9,15 +9,15 @@ import {
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuCheckboxItem,
-} from "@/components/ui/dropdown-menu";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { addAssessmentQuestionAction, removeAssessmentQuestionAction } from "@/app/(app)/assessments/actions";
 import { useCardFieldsSettings } from "@/hooks/use-card-fields-settings";
 import { CARD_FIELD_LABELS, type CardFieldKey } from "@/lib/assessments/card-fields-settings";

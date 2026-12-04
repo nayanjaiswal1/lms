@@ -6,7 +6,7 @@ import { ArrowUpRight, FileText, Loader2, Lock } from "lucide-react";
 
 import { acceptLegalDocsAction, type AcceptLegalState } from "@/app/legal/accept/actions";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import ROUTES from "@/lib/routes";
 
 const INITIAL_STATE: AcceptLegalState = {};

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/client/api";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { ActionResult } from "@/lib/server/api";
 
 export type LoadMorePage<T> = (cursor: string) => Promise<ActionResult<Page<T>>>;

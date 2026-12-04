@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/ai"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 type candidateContext struct {
@@ -181,14 +182,14 @@ type EvaluationResult struct {
 	AIModel             string
 }
 
-func evalQuestion(ctx context.Context, provider ai.LLMProvider, q evalQuestionRow, cand candidateContext, flagged bool, injScore int) (EvaluationResult, error) {
+func evalQuestion(ctx context.Context, provider llm.LLMProvider, q evalQuestionRow, cand candidateContext, flagged bool, injScore int) (EvaluationResult, error) {
 	userPrompt := BuildQuestionPrompt(q, cand)
 
 	var raw string
 	var model string
 	for attempt := 0; attempt <= 1; attempt++ {
 		llmCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		resp, err := provider.Complete(llmCtx, ai.CompletionRequest{
+		resp, err := provider.Complete(llmCtx, llm.CompletionRequest{
 			Feature:      "assessment.evalQuestion",
 			SystemPrompt: ai.SubjectiveEvalSystemPrompt,
 			UserPrompt:   userPrompt,
@@ -211,7 +212,7 @@ func evalQuestion(ctx context.Context, provider ai.LLMProvider, q evalQuestionRo
 	var parsed llmQuestionResponse
 	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
 		llmCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		resp, retryErr := provider.Complete(llmCtx, ai.CompletionRequest{
+		resp, retryErr := provider.Complete(llmCtx, llm.CompletionRequest{
 			Feature:      "assessment.evalQuestion2",
 			SystemPrompt: ai.SubjectiveEvalSystemPrompt,
 			UserPrompt:   userPrompt,
@@ -278,11 +279,11 @@ func evalQuestion(ctx context.Context, provider ai.LLMProvider, q evalQuestionRo
 	}, nil
 }
 
-func evalOverall(ctx context.Context, provider ai.LLMProvider, questions []evalQuestionRow, perQuestion []EvaluationResult) (EvaluationResult, error) {
+func evalOverall(ctx context.Context, provider llm.LLMProvider, questions []evalQuestionRow, perQuestion []EvaluationResult) (EvaluationResult, error) {
 	userPrompt := BuildOverallPrompt(questions, perQuestion)
 
 	llmCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	resp, err := provider.Complete(llmCtx, ai.CompletionRequest{
+	resp, err := provider.Complete(llmCtx, llm.CompletionRequest{
 		Feature:      "assessment.evalOverall",
 		SystemPrompt: ai.SubjectiveOverallEvalSystemPrompt,
 		UserPrompt:   userPrompt,

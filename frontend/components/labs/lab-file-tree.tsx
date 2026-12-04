@@ -4,14 +4,14 @@ import { useState } from "react";
 import { ChevronRight, ChevronsDownUp, FilePlus, FolderPlus, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea } from "@nayanjaiswal1/kit/ui/scroll-area";
 import {
   ContextMenu,
   ContextMenuTrigger,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
-} from "@/components/ui/context-menu";
+} from "@nayanjaiswal1/kit/ui/context-menu";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -21,7 +21,7 @@ import {
   AlertDialogFooter,
   AlertDialogCancel,
   AlertDialogAction,
-} from "@/components/ui/alert-dialog";
+} from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { buildFileTree, LAB_FILE_DRAG_MIME } from "@/lib/labs/files";
 import { getFileIcon } from "@/lib/labs/file-icon";

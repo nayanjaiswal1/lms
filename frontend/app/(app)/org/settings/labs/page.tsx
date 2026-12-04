@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FlaskConical } from "lucide-react";
-import { SectionHeader } from "@/components/shared/section-header";
+import { SectionHeader } from "@nayanjaiswal1/kit/ui/section-header";
 import { LabSettingsForm } from "@/app/(app)/org/settings/labs/lab-settings-form";
 import type { LabSettings } from "@/app/(app)/org/settings/labs/actions";
 import { apiGet } from "@/lib/server/api";

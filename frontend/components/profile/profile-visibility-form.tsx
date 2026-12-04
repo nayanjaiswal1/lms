@@ -1,6 +1,6 @@
 import type { Profile } from '@/lib/profile/types'
 import { Button } from '@nayanjaiswal1/kit/ui/button'
-import { Switch } from '@/components/ui/switch'
+import { Switch } from '@nayanjaiswal1/kit/ui/switch'
 import { updatePrivacyAction } from '@/app/(app)/settings/profile/actions'
 export function ProfileVisibilityForm({ profile }: { profile: Profile }) {
   const TOGGLES: { name: string; label: string; description: string; checked: boolean }[] = [

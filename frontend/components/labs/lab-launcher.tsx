@@ -1,6 +1,6 @@
 "use client"
 
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { LabStartButton } from "@/components/labs/lab-start-button"
 import { LAB_TYPE_ICONS, LAB_TYPE_LABELS } from "@/lib/labs/lab-type-ui"
 import type { Lab } from "@/lib/labs"

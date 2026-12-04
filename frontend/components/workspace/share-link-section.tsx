@@ -6,7 +6,7 @@ import { Copy, RefreshCw } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { rotateShareTokenAction } from "@/lib/workspace/actions";
 
 interface ShareLinkSectionProps {

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { UserPlus, X } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Dialog,
@@ -17,9 +17,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Form } from "@/components/ui/form";
-import { FormSelectField } from "@/components/ui/form-select-field";
+} from "@nayanjaiswal1/kit/ui/dialog";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
 import { useProjectRole } from "@/components/workspace/project-role-provider";
 import { setAssigneesAction } from "@/lib/workspace/items-actions";
 import { SuggestAssigneesButton } from "@/components/workspace/items/suggest-assignees-button";

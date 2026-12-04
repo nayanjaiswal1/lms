@@ -10,7 +10,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@nayanjaiswal1/kit/ui/select";
 import type { OrgAuthConfig } from "@/lib/orgs/types";
 import { saveAuthConfigAction } from "@/app/(app)/org/settings/authentication/actions";
 import { useGatedForm } from "@/hooks/use-gated-form";

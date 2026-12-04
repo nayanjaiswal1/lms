@@ -3,7 +3,7 @@
 import { parseAsString, useQueryStates } from "nuqs";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { auditActionLabel } from "@/components/shared/audit-log-entry";
 
 const ALL = "all";

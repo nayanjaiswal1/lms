@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiGet, apiGetPage } from "@/lib/server/api";
-import { fetchAllPages, type Page } from "@/lib/pagination";
+import { fetchAllPages, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { TicketKind, TicketCategory, TicketPriority, TicketStatus } from "@/lib/constants";
 
 export interface Ticket {

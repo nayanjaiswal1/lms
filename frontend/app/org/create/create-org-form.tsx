@@ -8,9 +8,9 @@ import { Loader2 } from "lucide-react";
 
 import { createOrgAction, type CreateOrgState } from "@/app/org/create/actions";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@/components/ui/form";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { FormInputField } from "@/components/ui/form-input-field";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import {
   FormControl,
   FormDescription,
@@ -18,7 +18,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form";
+} from "@nayanjaiswal1/kit/ui/form";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;

@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@nayanjaiswal1/kit/ui/popover";
 import { suggestAssigneesAction } from "@/lib/workspace/phase5-actions";
-import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key";
 import type { AssigneeSuggestion } from "@/lib/workspace/types";
 
 interface SuggestAssigneesButtonProps {

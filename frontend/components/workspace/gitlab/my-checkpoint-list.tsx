@@ -1,6 +1,6 @@
 import { CalendarClock, ExternalLink, ListChecks } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { CHECKPOINT_STATUS_LABEL, CHECKPOINT_STATUS_VARIANT, CI_STATUS_LABEL, CI_STATUS_VARIANT } from "@/lib/constants";
 import type { MyCheckpointRow } from "@/lib/workspace/project-types";
 

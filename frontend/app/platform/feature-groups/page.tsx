@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { FEATURE_META, type Feature } from "@/lib/features";
 import type { FeatureGroupList } from "@/lib/feature-groups";
 import ROUTES from "@/lib/routes";

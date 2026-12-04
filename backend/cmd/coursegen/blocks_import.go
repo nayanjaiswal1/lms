@@ -17,7 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	dbconn "github.com/mindforge/backend/internal/db"
 	"github.com/mindforge/backend/internal/labbuild"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 const (
@@ -49,7 +49,7 @@ func runBlocksImport(args []string, stdin io.Reader) error {
 		return fmt.Errorf("blocks import: %w", err)
 	}
 	defer pool.Close()
-	store, err := storage.NewPrivateMinioClient(config.LoadMinioOnly())
+	store, err := storage.NewPrivateMinioClient(config.LoadMinioOnly().Storage())
 	if err != nil {
 		return fmt.Errorf("blocks import: private store: %w", err)
 	}
@@ -144,7 +144,7 @@ func runBlocksPublishLabset(args []string, stdin io.Reader) error {
 	_ = godotenv.Load()
 	ctx, cancel := context.WithTimeout(context.Background(), importTimeout)
 	defer cancel()
-	store, err := storage.NewPrivateMinioClient(config.LoadMinioOnly())
+	store, err := storage.NewPrivateMinioClient(config.LoadMinioOnly().Storage())
 	if err != nil {
 		return fmt.Errorf("blocks publish-labset: private store: %w", err)
 	}

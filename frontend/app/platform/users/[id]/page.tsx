@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 
-import { PageHeader } from "@/components/shared/page-header";
-import { Badge } from "@/components/ui/badge";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import type { PlatformUserDetail } from "@/lib/platform-users";
 import ROUTES from "@/lib/routes";
 import { apiGet, nullIfMissing } from "@/lib/server/api";

@@ -24,7 +24,7 @@ import { getHighlightsForSource } from "@/lib/server/highlights";
 import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
 import { computeCompletion } from "@/lib/courses/progress";
 import { withoutBodies } from "@/lib/courses/slim-tree";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { CourseCompletionPrompt } from "@/components/feedback/course-completion-prompt";
 import { CourseSidebarRail } from "@/components/courses/course-sidebar-rail";
 import { CourseSidebarDrawer } from "@/components/courses/course-sidebar-drawer";

@@ -3,18 +3,19 @@ package profile
 import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/certificates"
 	"github.com/mindforge/backend/internal/config"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/llm"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 type ProfileHandler struct {
 	handler *Handler
 }
 
-func New(pool *pgxpool.Pool, cfg *config.Config, store storage.StorageClient, certsRepo *certificates.Repo, aiProvider ai.LLMProvider) *ProfileHandler {
+func New(pool *pgxpool.Pool, cfg *config.Config, store storage.StorageClient, certsRepo *certificates.Repo, aiProvider llm.LLMProvider) *ProfileHandler {
 	repo := NewRepo(pool)
 	svc := NewService(repo, store, cfg, certsRepo, aiProvider)
 	h := newHandler(svc, pool)

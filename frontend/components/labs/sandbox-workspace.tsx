@@ -3,12 +3,12 @@
 import { useReducer } from "react"
 import { Loader2, MonitorOff, Play, Send } from "lucide-react"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
-import { IconMessage } from "@/components/shared/icon-message"
+import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message"
 import {
   ResizablePanelGroup,
   ResizablePanel,
   ResizableHandle,
-} from "@/components/ui/resizable"
+} from "@nayanjaiswal1/kit/ui/resizable"
 import { LabFileTree } from "@/components/labs/lab-file-tree"
 import { LabFileEditor } from "@/components/labs/lab-file-editor"
 import { LabQuickOpen } from "@/components/labs/lab-quick-open"

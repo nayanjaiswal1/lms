@@ -1,6 +1,6 @@
 import { useId } from "react"
 import { Label } from "@nayanjaiswal1/kit/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select"
 import type { CatalogOption } from "@/lib/labs/kinds/catalog"
 
 interface FilterSelectProps {

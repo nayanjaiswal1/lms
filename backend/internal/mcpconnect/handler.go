@@ -2,7 +2,7 @@ package mcpconnect
 
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/config"
@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/timeline"
 	"github.com/mindforge/backend/internal/wiki"
+	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
@@ -42,10 +43,10 @@ type Router struct {
 	perms            *authz.Service
 	features         *features.Service
 
-	embedder ai.Embedder
+	embedder llm.Embedder
 }
 
-func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, coursesSvc *courses.Service, calendarSvc *calendar.Service, mistakesRepo *mistakes.Repo, mistakesSvc *mistakes.Service, srsRepo *srs.Repo, interviewPrepSvc *interviewprep.Service, perms *authz.Service, featureSvc *features.Service, embedder ai.Embedder, know *knowledge.Service, limiter *ratelimit.Limiter) *Router {
+func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, coursesSvc *courses.Service, calendarSvc *calendar.Service, mistakesRepo *mistakes.Repo, mistakesSvc *mistakes.Service, srsRepo *srs.Repo, interviewPrepSvc *interviewprep.Service, perms *authz.Service, featureSvc *features.Service, embedder llm.Embedder, know *knowledge.Service, limiter *ratelimit.Limiter) *Router {
 	return &Router{
 		cfg: cfg, pool: pool, repo: NewRepo(pool),
 		coursesRepo: coursesRepo, coursesSvc: coursesSvc, calendarSvc: calendarSvc, timeline: timeline.New(pool, calendarSvc, know),

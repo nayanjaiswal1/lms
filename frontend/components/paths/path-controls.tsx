@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { FilterChip, type FilterOption } from "@/components/shared/filter-chip";
+import { FilterChip, type FilterOption } from "@nayanjaiswal1/kit/ui/filter-chip";
 import { SolvedFilter } from "@/components/paths/solved-filter";
 import type { SolvedRange } from "@/lib/paths/solved-filter";
 import type { GroupBy, GroupOption } from "@/lib/paths/group-items";

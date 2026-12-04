@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getAdminWhatsNewEntries } from "@/lib/server/whats-new";
 import { EntryFormDialog } from "./entry-form-dialog";
 import { EntryRow } from "./entry-row";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "What's new" };
 

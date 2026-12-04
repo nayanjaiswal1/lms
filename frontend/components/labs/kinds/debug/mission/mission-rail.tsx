@@ -2,9 +2,9 @@
 
 import { useState } from "react"
 import { ChevronDown } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
-import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
+import { Collapsible, CollapsibleContent } from "@nayanjaiswal1/kit/ui/collapsible"
 import { DebugTaskList } from "@/components/labs/kinds/debug/debug-task-list"
 import { DebugWriteupPanel } from "@/components/labs/kinds/debug/debug-writeup-panel"
 import { LabMarkdown } from "@/components/labs/kinds/debug/lab-markdown"

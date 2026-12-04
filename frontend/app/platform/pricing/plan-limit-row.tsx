@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@nayanjaiswal1/kit/ui/switch";
 import { FEATURE_META, type Feature } from "@/lib/features";
 import type { PlanLimit } from "@/lib/server/entitlements";
 import { updatePlanLimitAction } from "./limits-actions";

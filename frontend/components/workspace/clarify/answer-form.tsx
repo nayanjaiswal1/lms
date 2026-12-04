@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
 import { useProjectRole } from "@/components/workspace/project-role-provider";
 import { answerQuestionAction } from "@/lib/workspace/phase3-actions";
 import type { RequirementQuestion } from "@/lib/workspace/types";

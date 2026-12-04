@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { CircleCheck, EyeOff, Pencil, RotateCcw, Undo2 } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { DebouncedSaver } from "@/lib/debounced-saver";
+import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import type { KnowledgePoint, PointStatus } from "@/lib/server/knowledge";
 import { editKnowledgePointsAction, type PointEdit } from "./actions";
 

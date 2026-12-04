@@ -4,11 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { History, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@nayanjaiswal1/kit/ui/sheet";
 import { apiFetch } from "@/lib/client/api";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { restoreVersionAction } from "@/lib/wiki/actions";
 import type { WikiPageVersionSummary } from "@/lib/server/wiki";
 

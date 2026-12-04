@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
 import { useProjectRole } from "@/components/workspace/project-role-provider";
 import { getReleaseNotesAction } from "@/lib/workspace/phase5-actions";
 import type { ReleaseNotes } from "@/lib/workspace/types";

@@ -4,7 +4,7 @@ import { useState, useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { CodeEditor } from "@/components/shared/code-editor";
+import { CodeEditor } from "@nayanjaiswal1/kit/ui/code-editor";
 import { submitCodingItemAction } from "@/lib/interview-prep/actions";
 import type { CodingItem } from "@/lib/server/interview-prep";
 import ROUTES from "@/lib/routes";

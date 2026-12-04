@@ -7,7 +7,7 @@ import {
   hasActiveFilters,
   parseCourseFilters,
 } from "@/components/courses/course-filters";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { getPublicCourses } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 

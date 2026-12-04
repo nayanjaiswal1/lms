@@ -195,7 +195,7 @@ Registered in `jobs/handlers`, wired in `cmd/server/main.go` cron defs, sweep + 
 GitLab retries reuse the existing `gitlab.jobIngestEvent` retry/backoff and `gitlab.poll_sync`; failed links set `state='sync_pending'`. Invite→member linking happens inside `Join`'s tx (no reconcile job).
 
 ## 5. AI calls
-All via `ai.LLMProvider.Complete`, `Available()` guard, JSON mode, cache-before-call, delimited inputs (02 §6).
+All via `llm.LLMProvider.Complete`, `Available()` guard, JSON mode, cache-before-call, delimited inputs (02 §6).
 
 | # | Prompt | Input | Cache key | Cap |
 |---|---|---|---|---|

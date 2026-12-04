@@ -3,14 +3,14 @@
 import { useState } from "react"
 import { RotateCcw, Columns2, Rows2, Loader2, CheckCircle2 } from "lucide-react"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { CodeEditor } from "@/components/shared/code-editor"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select"
+import { CodeEditor } from "@nayanjaiswal1/kit/ui/code-editor"
 import { LabCodeConsole } from "@/components/labs/lab-code-console"
 import {
   ResizablePanelGroup,
   ResizablePanel,
   ResizableHandle,
-} from "@/components/ui/resizable"
+} from "@nayanjaiswal1/kit/ui/resizable"
 import type { LabCodeLanguage } from "@/lib/labs"
 import type { LabRunResult } from "@/hooks/use-lab-verify"
 

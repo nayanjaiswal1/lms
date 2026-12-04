@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { apiAction, apiActionPage, type ActionResult } from "@/lib/server/api";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import ROUTES from "@/lib/routes";
-import type { Page } from "@/lib/pagination";
+import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { ContentApprovalMode, PendingApproval } from "@/lib/content-approval";
 
 const NO_ORG = "No organisation selected.";

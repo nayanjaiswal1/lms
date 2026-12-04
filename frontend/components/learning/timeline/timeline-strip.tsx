@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { EventStatus } from "@/components/learning/timeline/event-status";
 import { isEventStatus, KIND_LABEL, STATUS_BADGE, STATUS_LABEL, statusChoices } from "@/lib/learning/timeline";
 import { fetchMyProfile } from "@/lib/profile/server";

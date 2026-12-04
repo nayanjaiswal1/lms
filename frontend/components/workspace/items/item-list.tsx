@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
-import { Badge } from "@/components/ui/badge";
-import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { apiFetchLoader, useInfinitePage } from "@/lib/use-infinite-page";
 import { ITEM_PRIORITY_VARIANT, ITEM_STATUS_LABEL, ITEM_STATUS_VARIANT, ITEM_TYPE_LABEL } from "@/lib/workspace/items-constants";
 import type { Page, WorkItem } from "@/lib/workspace/types";

@@ -12,7 +12,7 @@ import { PracticeRunButtons } from "@/components/courses/practice-run-buttons";
 import { PracticeSettingsDialog } from "@/components/courses/practice-settings-dialog";
 import { PracticeSidePanel } from "@/components/courses/practice-side-panel";
 import { PracticeTimer } from "@/components/courses/practice-timer";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useMediaQuery } from "@nayanjaiswal1/kit/hooks/use-media-query";
 import { usePracticeBookmarks } from "@/lib/courses/use-practice-bookmarks";
 import { usePracticeCodeActions } from "@/lib/courses/use-practice-code-actions";
 import { usePracticeDrafts } from "@/lib/courses/use-practice-drafts";

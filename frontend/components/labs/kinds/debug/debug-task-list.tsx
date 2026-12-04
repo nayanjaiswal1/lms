@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react"
 import { CheckCircle2, Circle, Lightbulb } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { DebugFailureList } from "@/components/labs/kinds/debug/debug-failure-list"
 import { cn } from "@/lib/utils"

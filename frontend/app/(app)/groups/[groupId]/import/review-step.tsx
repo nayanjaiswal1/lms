@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Pencil, RefreshCw, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { importValidateAction } from "@/app/(app)/groups/actions";
 import type { Course } from "@/lib/server/courses";
@@ -11,7 +11,7 @@ import type { ImportMemberRow, ImportRowStatus } from "@/lib/server/groups";
 import { ImportConfigPanel } from "@/app/(app)/groups/[groupId]/import/import-config-panel";
 import { EditRowDialog } from "@/app/(app)/groups/[groupId]/import/edit-row-dialog";
 import { toast } from "sonner";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 const STATUS_LABEL: Record<ImportRowStatus, string> = {
   new: "New",

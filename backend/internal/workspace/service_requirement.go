@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mindforge/backend/internal/ai"
+	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
@@ -180,7 +181,7 @@ func (s *Service) RequirementGaps(ctx context.Context, pc *ProjectCtx) (*Require
 		}
 	}
 
-	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(ctx, llm.CompletionRequest{
 		Feature:      "workspace.RequirementGaps",
 		SystemPrompt: ai.WorkspaceRequirementGapsSystemPrompt,
 		UserPrompt:   b.String(),

@@ -4,15 +4,15 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { ChevronDown } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+} from "@nayanjaiswal1/kit/ui/dropdown-menu";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { setWorkspaceStatusAction } from "@/lib/workspace/actions";
 import { PROJECT_STATUS_NEXT, type ProjectStatus } from "@/lib/workspace/types";
 import { PROJECT_STATUS_LABEL, PROJECT_STATUS_VARIANT } from "@/lib/workspace/roles";

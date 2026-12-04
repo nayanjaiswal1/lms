@@ -2,10 +2,10 @@
 
 import * as React from "react";
 import { CheckCircle2, RefreshCw, XCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { getImportJobStatusAction, type ImportJobStatus } from "@/app/(app)/groups/actions";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 interface ImportProgressPanelProps {
   groupId: string;

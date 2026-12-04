@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { CreateGroupPanel } from "@/components/groups/create-group-panel";
 import { EditGroupPanel } from "@/components/groups/edit-group-panel";
 import { GroupAvatar } from "@/components/groups/group-avatar";

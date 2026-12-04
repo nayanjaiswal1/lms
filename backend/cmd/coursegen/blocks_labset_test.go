@@ -14,15 +14,17 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/mindforge/backend/internal/labbundle"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 	"github.com/mindforge/backend/internal/labauthor"
 	"github.com/mindforge/backend/internal/labblock"
 	"github.com/mindforge/backend/internal/labbuild"
-	"github.com/mindforge/backend/internal/storage"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 const (
@@ -50,7 +52,7 @@ func sha(b []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func storageKey(b []byte) string { return storage.BundleKey(sha(b)) }
+func storageKey(b []byte) string { return labbundle.Key(sha(b)) }
 
 type discardStore struct{}
 

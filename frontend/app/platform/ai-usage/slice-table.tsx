@@ -1,4 +1,4 @@
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { formatCount, formatUsd, type AiUsageSlice } from "@/lib/platform-ai-usage";
 
 export function SliceTable({ label, rows }: { label: string; rows: AiUsageSlice[] }) {
