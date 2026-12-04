@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { AeIssuesPage } from "@/lib/server/gitlab-planning";
 import { cn } from "@/lib/utils";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface IssuesPaginationProps {
   pagination: AeIssuesPage["pagination"];
   shown: number;

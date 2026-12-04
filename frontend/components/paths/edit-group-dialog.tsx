@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { ItemField } from "@/components/paths/path-item-fields";
 import { PATH_ITEM_LIMITS, PATH_PLAN_COPY } from "@/lib/constants";
 import { formString } from "@/lib/form-data";

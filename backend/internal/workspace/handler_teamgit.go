@@ -6,7 +6,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mindforge/backend/internal/gitlab"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // respond writes v as 200 JSON or the mapped domain error.

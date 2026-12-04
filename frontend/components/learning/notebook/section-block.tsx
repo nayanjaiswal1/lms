@@ -12,10 +12,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { MAX_BODY, MAX_TITLE, SECTION_KINDS, type NotebookView, type SectionFields } from "@/lib/learning/notebook";
 import type { SectionView } from "@/lib/server/concepts";
 

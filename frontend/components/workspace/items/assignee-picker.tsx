@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { UserPlus, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Dialog,
   DialogContent,

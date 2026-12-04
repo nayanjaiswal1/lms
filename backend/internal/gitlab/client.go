@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mindforge/backend/internal/netguard"
+	"github.com/nayanjaiswal1/kit/netguard"
 )
 
 // Client is a GitLab REST API client. Batch 1 built the minimal surface

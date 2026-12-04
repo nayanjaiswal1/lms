@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { CONTENT_REPORT_STATUS_OPTIONS } from "@/lib/constants";
 import { resolveContentReportAction } from "@/app/(app)/admin/content-reports/actions";
 import { ResponsiveTable } from "@/components/ui/responsive-table";

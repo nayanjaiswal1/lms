@@ -1,14 +1,11 @@
 package auth
 
 import (
-	"crypto/hmac"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
+
+	"github.com/nayanjaiswal1/kit/authtoken"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/mindforge/backend/internal/config"
@@ -42,10 +39,7 @@ type ViewAs struct {
 // CreateAccessToken mints a new HS256-signed access token.
 // jti is a fresh UUID-like random hex string; exp = now + ACCESS_TOKEN_TTL.
 func CreateAccessToken(cfg *config.Config, claims Claims) (string, error) {
-	jti, err := randomHex(16)
-	if err != nil {
-		return "", fmt.Errorf("auth: generate jti: %w", err)
-	}
+	jti := authtoken.RandomHex(16)
 
 	now := time.Now()
 	claims.RegisteredClaims = jwt.RegisteredClaims{
@@ -60,38 +54,6 @@ func CreateAccessToken(cfg *config.Config, claims Claims) (string, error) {
 		return "", fmt.Errorf("auth: sign access token: %w", err)
 	}
 	return signed, nil
-}
-
-// CreateRefreshToken generates a cryptographically random refresh token.
-// raw is returned to the client via a cookie.
-// hash (SHA-256 of raw) is stored in the database.
-func CreateRefreshToken() (raw string, hash string, err error) {
-	buf := make([]byte, 32)
-	if _, err = rand.Read(buf); err != nil {
-		return "", "", fmt.Errorf("auth: generate refresh token bytes: %w", err)
-	}
-	raw = hex.EncodeToString(buf)
-	return raw, HashToken(raw), nil
-}
-
-// refreshSuccessorDomain separates the successor MAC from the CSRF MAC, which
-// is keyed by the same CookieSecret.
-const refreshSuccessorDomain = "refresh-successor:"
-
-// successorRefreshToken derives the token that replaces parent on rotation as
-// HMAC-SHA256(CookieSecret, parent). It is deterministic so that a replay of
-// parent inside the reuse grace window can re-emit the exact successor that
-// was already issued — the DB stores only hashes, so a random successor could
-// never be sent again, and a client that lost the winning response (aborted
-// navigation, a proxy that dropped its Set-Cookie) kept replaying a dead
-// parent until reuse detection revoked the family. Deriving it needs both the
-// parent token and the server secret, so it is no easier to forge than a
-// random token.
-func successorRefreshToken(cfg *config.Config, parent string) (raw, hash string) {
-	mac := hmac.New(sha256.New, []byte(cfg.CookieSecret))
-	mac.Write([]byte(refreshSuccessorDomain + parent))
-	raw = hex.EncodeToString(mac.Sum(nil))
-	return raw, HashToken(raw)
 }
 
 // ParseToken parses and validates a JWT string, pinning the algorithm to HS256.
@@ -122,46 +84,4 @@ func parseWithSecret(secret, tokenStr string) (*Claims, *jwt.Token, error) {
 	return claims, token, err
 }
 
-// HashToken returns the hex-encoded SHA-256 hash of a raw token string.
-func HashToken(raw string) string {
-	sum := sha256.Sum256([]byte(raw))
-	return hex.EncodeToString(sum[:])
-}
-
-// CreateCSRFToken returns a CSRF token of the form "<random>.<hmac>", where hmac
-// is HMAC-SHA256(CookieSecret, random). Signing lets the server reject forged or
-// injected csrf_token cookies (e.g. set by an attacker from a sibling subdomain),
-// closing the classic unsigned double-submit weakness.
-func CreateCSRFToken(cfg *config.Config) (string, error) {
-	rnd, err := randomHex(32)
-	if err != nil {
-		return "", fmt.Errorf("auth: generate csrf token: %w", err)
-	}
-	return rnd + "." + csrfSignature(cfg, rnd), nil
-}
-
-// ValidCSRFToken reports whether token is a "<random>.<hmac>" pair whose signature
-// matches CookieSecret, using a constant-time comparison.
-func ValidCSRFToken(cfg *config.Config, token string) bool {
-	rnd, sig, ok := strings.Cut(token, ".")
-	if !ok || rnd == "" || sig == "" {
-		return false
-	}
-	return hmac.Equal([]byte(sig), []byte(csrfSignature(cfg, rnd)))
-}
-
-func csrfSignature(cfg *config.Config, rnd string) string {
-	mac := hmac.New(sha256.New, []byte(cfg.CookieSecret))
-	mac.Write([]byte(rnd))
-	return hex.EncodeToString(mac.Sum(nil))
-}
-
 // ─── helpers ──────────────────────────────────────────────────────────────────
-
-func randomHex(n int) (string, error) {
-	buf := make([]byte, n)
-	if _, err := rand.Read(buf); err != nil {
-		return "", fmt.Errorf("auth.randomHex: %w", err)
-	}
-	return hex.EncodeToString(buf), nil
-}

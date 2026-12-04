@@ -25,23 +25,23 @@ import (
 	"github.com/mindforge/backend/internal/gitlab"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/jobs/handlers"
-	"github.com/mindforge/backend/internal/orgdata"
 	"github.com/mindforge/backend/internal/labauthor"
 	"github.com/mindforge/backend/internal/labbuild"
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/leetcode"
-	"github.com/mindforge/backend/internal/mailer"
 	"github.com/mindforge/backend/internal/mentoring"
 	"github.com/mindforge/backend/internal/metrics"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/opsalert"
+	"github.com/mindforge/backend/internal/orgdata"
 	"github.com/mindforge/backend/internal/paths"
-	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/rewards"
-	"github.com/mindforge/backend/internal/secrets"
 	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/storage"
 	"github.com/mindforge/backend/internal/workspace"
+	"github.com/nayanjaiswal1/kit/mailer"
+	"github.com/nayanjaiswal1/kit/ratelimit"
+	"github.com/nayanjaiswal1/kit/secrets"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -235,7 +235,7 @@ func main() {
 	// api.NewRouter's own instance since a Vault holds no state beyond its
 	// derived AES key, so constructing a second one here is safe as long as
 	// both derive from the same cfg.EncryptionKey.
-	gitlabVault, err := secrets.New(cfg)
+	gitlabVault, err := secrets.New(cfg.EncryptionKey, cfg.EncryptionKeyPrevious)
 	if err != nil {
 		fatal("gitlab: secrets vault init failed", err)
 	}

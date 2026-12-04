@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Pin, CheckCircle2, ThumbsUp, Star } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
 import { resolveMessageAction, promoteFAQAction } from "@/lib/messaging/actions";
 import { MessageCompose } from "@/components/messaging/message-compose";

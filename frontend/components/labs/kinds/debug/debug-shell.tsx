@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react"
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
 import { usePanelRef } from "react-resizable-panels"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import {
   ResizableHandle,
   ResizablePanel,

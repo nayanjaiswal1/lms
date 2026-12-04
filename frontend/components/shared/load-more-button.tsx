@@ -1,7 +1,7 @@
 "use client";
 
 import { parseAsInteger, useQueryState } from "nuqs";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 interface LoadMoreButtonProps {
   /** Only rendered when the last fetch returned a full page — a hint more rows exist. */

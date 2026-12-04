@@ -12,8 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/mindforge/backend/internal/mailer"
 	"github.com/mindforge/backend/internal/orgs"
+	"github.com/nayanjaiswal1/kit/mailer"
 )
 
 // BulkInvitePayload is the JSON payload stored in jobs.payload for invite.bulk jobs.

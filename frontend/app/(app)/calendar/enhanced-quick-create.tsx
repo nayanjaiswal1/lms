@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { TimeBlockPresets } from "@/app/(app)/calendar/time-block-presets";
 import { SegmentedControl } from "@/app/(app)/calendar/segmented-control";
 import { toTimeInputValue, withTimeOfDay } from "@/app/(app)/calendar/calendar-math";

@@ -5,10 +5,10 @@ import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,

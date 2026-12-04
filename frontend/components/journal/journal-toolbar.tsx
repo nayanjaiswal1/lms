@@ -4,8 +4,8 @@ import { useCallback, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import { GripHorizontal, Minus, Sparkles, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { JournalCategoryChips } from "@/components/journal/journal-category-chips";
 import { JournalEntryForm } from "@/components/journal/journal-entry-form";
 import { cn } from "@/lib/utils";

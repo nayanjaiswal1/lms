@@ -5,8 +5,8 @@
 // rather than discards; a failed capture keeps the text and offers a retry.
 
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { tasksApi } from "@/lib/tasks/client";
 import type { Task } from "@/lib/tasks/types";
 

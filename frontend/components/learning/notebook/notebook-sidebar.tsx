@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Segmented } from "@/components/shared/segmented";
 import { groupConcepts, NOTEBOOK_GROUPS, type NotebookPrefs } from "@/lib/learning/notebook";
 import { useNotebookPrefs } from "@/lib/learning/use-notebook-prefs";

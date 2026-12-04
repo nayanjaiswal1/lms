@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 // One scheduled task's time block on the Plan Day timeline. Presentational —
 // PlanTimeline owns the pixel math and resize/drag commit logic, mirroring
 // calendar/event-block.tsx's "time" variant.

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import type { EnrollmentPoint } from "@/lib/server/course-analytics";
 
 const EnrollmentTrendChartInner = dynamic(() => import("@/components/courses/analytics/enrollment-trend-chart-inner"), {

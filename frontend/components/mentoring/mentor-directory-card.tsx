@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MessageCircle, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import { MessageMentorButton } from "@/components/mentoring/message-mentor-button";
 import { StarRating } from "@/components/shared/star-rating";

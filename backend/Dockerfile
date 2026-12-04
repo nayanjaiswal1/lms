@@ -2,13 +2,21 @@
 # ─── Stage 1: Build ──────────────────────────────────────────────────────────
 FROM golang:1.27.4-alpine AS builder
 
-RUN apk add --no-cache ca-certificates tzdata
+RUN apk add --no-cache ca-certificates tzdata git openssh-client
 
 WORKDIR /build
 
 # Download dependencies first (layer caching — only re-runs when go.mod/go.sum change)
 COPY go.mod go.sum ./
-RUN go mod download
+# kit (github.com/nayanjaiswal1/kit) is private: go fetches it over SSH with the read-only deploy key, passed as
+# the BuildKit secret kit_deploy_key (docker build --secret id=kit_deploy_key,src=<key file>). It never lands in a layer.
+ENV GOPRIVATE=github.com/nayanjaiswal1/*
+RUN --mount=type=secret,id=kit_deploy_key,required=true \
+    echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > /tmp/github_known_hosts && \
+    GIT_SSH_COMMAND="ssh -i /run/secrets/kit_deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=/tmp/github_known_hosts" \
+    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.ssh://git@github.com/nayanjaiswal1/kit.insteadOf \
+    GIT_CONFIG_VALUE_0=https://github.com/nayanjaiswal1/kit \
+    go mod download
 
 # Copy source and compile. The build cache mount survives between builds on the same daemon (Jenkins' k3s host,
 # a laptop), so a source change recompiles only the packages it touched instead of the whole tree. Modules stay in

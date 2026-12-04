@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { tasksApi } from "@/lib/tasks/client";
 import type { PlanToday, Task, WeeklyRecap } from "@/lib/tasks/types";
 

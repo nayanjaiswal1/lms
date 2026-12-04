@@ -3,8 +3,8 @@
 import { useState } from "react"
 import { createPortal } from "react-dom"
 import { BookmarkPlus, BookmarkCheck, Sparkles, X, Loader2, FileText } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea"
 import { useClickOutside } from "@/hooks/use-click-outside"
 
 interface Anchor {

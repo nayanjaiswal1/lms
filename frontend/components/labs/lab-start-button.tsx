@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2, Terminal } from "lucide-react"
-import { Button, type ButtonProps } from "@/components/ui/button"
+import { Button, type ButtonProps } from "@nayanjaiswal1/kit/ui/button"
 import { toast } from "sonner"
 import { endLabSessionAction } from "@/app/(app)/labs/[labId]/actions"
 import { startLabSessionQueued } from "@/lib/labs/start-with-queue"

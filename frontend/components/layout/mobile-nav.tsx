@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 import type { Feature } from "@/lib/features";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface Props {
   user: AuthUser | null;
 }

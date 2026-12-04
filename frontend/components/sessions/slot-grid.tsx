@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { Slot } from "@/lib/server/sessions";
 

@@ -2,7 +2,7 @@
 
 import { parseAsStringEnum, useQueryState } from "nuqs";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ItemBoardColumn } from "@/components/workspace/items/item-board-column";
 import { useProjectRole } from "@/components/workspace/project-role-provider";
 import { BOARD_STATUSES, ITEM_STATUS_LABEL } from "@/lib/workspace/items-constants";

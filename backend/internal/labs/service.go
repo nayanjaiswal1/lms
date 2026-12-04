@@ -4,12 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/mindforge/backend/internal/ratelimit"
 	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/nayanjaiswal1/kit/ratelimit"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5"
@@ -18,13 +19,13 @@ import (
 	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/mindforge/backend/internal/courses"
 	ent "github.com/mindforge/backend/internal/entitlements"
-	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/labheartbeat"
 	"github.com/mindforge/backend/internal/labimages"
 	"github.com/mindforge/backend/internal/labkinds"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/pricing"
 	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/redis/go-redis/v9"
 )
 

@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { ArrowRightLeft, ExternalLink } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { FormInputField } from "@/components/ui/form-input-field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";

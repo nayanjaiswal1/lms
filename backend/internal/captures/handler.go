@@ -2,24 +2,24 @@ package captures
 
 import (
 	"bytes"
-	"crypto/rand"
-	"encoding/hex"
 	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
 	"strings"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/entries"
-	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 const (
@@ -176,11 +176,7 @@ func (h *Handler) createUpload(w http.ResponseWriter, r *http.Request) {
 
 	captures := make([]Capture, 0, len(validated))
 	for _, v := range validated {
-		rnd, err := randomHex(16)
-		if err != nil {
-			httputil.WriteError(w, http.StatusInternalServerError, "Failed to process upload.")
-			return
-		}
+		rnd := authtoken.RandomHex(16)
 		key := fmt.Sprintf("%s/%s/%s%s", captureKeyPrefix, claims.UserID, rnd, extensionForMIME(v.mime))
 
 		if _, err := h.storage.Upload(r.Context(), key, v.mime, bytes.NewReader(v.data), int64(len(v.data))); err != nil {
@@ -581,12 +577,4 @@ func extensionForMIME(mime string) string {
 	default:
 		return ""
 	}
-}
-
-func randomHex(n int) (string, error) {
-	buf := make([]byte, n)
-	if _, err := rand.Read(buf); err != nil {
-		return "", fmt.Errorf("captures.randomHex: %w", err)
-	}
-	return hex.EncodeToString(buf), nil
 }

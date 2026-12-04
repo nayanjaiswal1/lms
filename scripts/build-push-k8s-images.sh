@@ -14,6 +14,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "$PROJECT_ROOT"
+source scripts/kit-env.sh
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -45,11 +46,11 @@ NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED="${NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED:-false}"
 NEXT_PUBLIC_GITHUB_OAUTH_ENABLED="${NEXT_PUBLIC_GITHUB_OAUTH_ENABLED:-false}"
 
 info "Building backend ($TAG)..."
-docker build -t "${REGISTRY}/mindforge-backend:${TAG}" -f backend/Dockerfile backend
+docker build "${KIT_DOCKER_SECRET[@]}" -t "${REGISTRY}/mindforge-backend:${TAG}" -f backend/Dockerfile backend
 info "Building labproxy ($TAG)..."
-docker build -t "${REGISTRY}/mindforge-labproxy:${TAG}" -f backend/Dockerfile.labproxy backend
+docker build "${KIT_DOCKER_SECRET[@]}" -t "${REGISTRY}/mindforge-labproxy:${TAG}" -f backend/Dockerfile.labproxy backend
 info "Building frontend ($TAG)..."
-docker build -t "${REGISTRY}/mindforge-frontend:${TAG}" \
+docker build "${KIT_DOCKER_SECRET[@]}" -t "${REGISTRY}/mindforge-frontend:${TAG}" \
   --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" \
   --build-arg NEXT_PUBLIC_APP_URL="$NEXT_PUBLIC_APP_URL" \
   --build-arg NEXT_PUBLIC_MEDIA_URL="$NEXT_PUBLIC_MEDIA_URL" \

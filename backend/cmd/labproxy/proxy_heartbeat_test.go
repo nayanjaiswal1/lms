@@ -10,7 +10,7 @@ import (
 	"github.com/mindforge/backend/internal/labheartbeat"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -21,7 +21,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 
 func testRedis(t *testing.T) *redis.Client {
 	t.Helper()
-	return testredis.New(t)
+	return redistest.New(t)
 }
 
 // flushHeartbeats lands pending Redis heartbeats in Postgres, as the server's

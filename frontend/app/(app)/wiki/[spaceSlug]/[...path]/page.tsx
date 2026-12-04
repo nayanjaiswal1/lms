@@ -14,7 +14,7 @@ import { WikiSidebarDrawer } from "@/components/wiki/wiki-sidebar-drawer";
 import { WikiEditor } from "@/components/wiki/wiki-editor";
 import { WikiVersionHistory } from "@/components/wiki/wiki-version-history";
 import { WikiCommentsPanel } from "@/components/wiki/wiki-comments-panel";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Breadcrumb, type BreadcrumbItem } from "@/components/shared/breadcrumb";
 import { ReportContentButton } from "@/components/shared/report-content-button";
 import ROUTES from "@/lib/routes";

@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CourseTrackerFilters, COURSE_STATUS_VALUES } from "@/components/courses/course-tracker-filters";
 import { CourseModuleRow } from "@/components/courses/course-module-row";
 import { CourseProgress } from "@/components/courses/course-progress";

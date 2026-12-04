@@ -17,7 +17,7 @@ import (
 
 	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/mindforge/backend/internal/groups"
-	"github.com/mindforge/backend/internal/pagination"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 var (

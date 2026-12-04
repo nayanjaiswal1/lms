@@ -1,7 +1,7 @@
 import { Building2 } from "lucide-react";
 
 import { logoutAction } from "@/app/actions/logout-action";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 interface SuspendedOrgNoticeProps {
   orgName: string;

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CircleCheck, Clock, Plus, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { AeIssueStep } from "@/lib/server/gitlab-planning";
 import { cn } from "@/lib/utils";

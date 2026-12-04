@@ -2,7 +2,7 @@
 
 import { parseAsString, useQueryState } from "nuqs";
 
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PAYMENT_PROVIDER_OPTIONS, PAYMENT_SEARCH_MAX, PURCHASE_STATUS_OPTIONS } from "@/lib/platform-payments";
 

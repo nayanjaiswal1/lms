@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { BrandMark } from "@/components/shared/brand-mark";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CourseSidebar } from "@/components/courses/course-sidebar";
 import type { CourseTree, ModuleProgress } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";

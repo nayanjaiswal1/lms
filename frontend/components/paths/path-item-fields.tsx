@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { PATH_ITEM_LIMITS, PATH_PLAN_COPY } from "@/lib/constants";
 import type { FieldErrors, ItemFormValues } from "@/lib/paths/plan";
 import { cn } from "@/lib/utils";

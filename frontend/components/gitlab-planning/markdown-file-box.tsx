@@ -1,7 +1,7 @@
 import { Copy, Download, FileText, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface MarkdownFileBoxProps {
   name: string;
   markdown: string;

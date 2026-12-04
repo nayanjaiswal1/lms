@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // parseDashboardDate parses a "YYYY-MM-DD" query param, zero time on empty

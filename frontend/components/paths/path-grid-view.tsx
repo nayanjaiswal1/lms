@@ -6,7 +6,7 @@ import { GroupAccordion } from "@/components/paths/group-accordion";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
 import { useGridRowReveal } from "@/hooks/use-grid-row-reveal";
 import { setLastOpened, useClearLastOpenedOnClick } from "@/lib/paths/last-opened";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import type { GroupMeta, PathItem } from "@/lib/server/paths";
 import { redundantColumns } from "@/lib/paths/grid";
 import { groupItems, type GroupBy } from "@/lib/paths/group-items";

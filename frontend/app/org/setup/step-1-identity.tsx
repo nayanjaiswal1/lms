@@ -7,9 +7,9 @@ import { z } from "zod";
 import { ArrowRight, Loader2 } from "lucide-react";
 
 import { saveStep1Action, type SaveStepState } from "@/app/org/setup/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { FormInputField } from "@/components/ui/form-input-field";
 import {
   FormControl,
@@ -19,7 +19,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import type { Org } from "@/lib/orgs/types";
 
 // ─── Schema ───────────────────────────────────────────────────────────────────

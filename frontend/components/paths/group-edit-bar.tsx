@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Pencil } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { EditGroupDialog } from "@/components/paths/edit-group-dialog";
 import { PATH_PLAN_COPY } from "@/lib/constants";
 import type { GroupMeta, PathItem } from "@/lib/server/paths";

@@ -2,7 +2,7 @@ import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
 import { requirePlatformOwner } from "@/lib/server/auth";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { fetchAdminJobDetail } from "@/lib/jobs/admin-server";
 import {

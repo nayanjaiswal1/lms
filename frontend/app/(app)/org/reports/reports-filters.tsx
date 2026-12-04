@@ -3,8 +3,8 @@
 import { parseAsString, useQueryStates } from "nuqs";
 import { Download } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ReportOptions } from "@/lib/orgs/reports";
 import { reportQuery } from "@/lib/orgs/reports";

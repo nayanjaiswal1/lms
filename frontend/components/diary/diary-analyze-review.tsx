@@ -2,9 +2,9 @@
 
 import { useReducer } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { analyzePreviewAction } from "@/app/(app)/diary/actions";
 import { HIGHLIGHT_KIND_LABEL } from "@/lib/diary/highlight-labels";
 import type { DiaryHighlight } from "@/lib/server/entries";

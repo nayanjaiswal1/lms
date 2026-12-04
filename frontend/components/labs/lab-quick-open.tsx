@@ -1,10 +1,10 @@
 "use client"
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 import { useState, useEffect, useRef } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+import { Input } from "@nayanjaiswal1/kit/ui/input"
 import { getFileIcon } from "@/lib/labs/file-icon"
 import { cn } from "@/lib/utils"
 import type { LabFileEntry } from "@/lib/labs/files"

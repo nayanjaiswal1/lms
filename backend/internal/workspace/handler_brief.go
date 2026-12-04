@@ -3,7 +3,7 @@ package workspace
 import (
 	"net/http"
 
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 // GetBrief is GET …/brief.

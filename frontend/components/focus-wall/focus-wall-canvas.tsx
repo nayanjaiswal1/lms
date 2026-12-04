@@ -5,7 +5,7 @@ import { Crosshair, Maximize2, Minimize2, Plus, ZoomIn, ZoomOut } from "lucide-r
 import { parseAsString, useQueryState } from "nuqs";
 import { toast } from "sonner";
 import { CategoryTabs } from "@/components/focus-wall/category-tabs";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { StickyNote } from "@/components/focus-wall/sticky-note";
 import { useFocusCategories } from "@/components/focus-wall/use-focus-categories";
 import { useFullscreen } from "@/hooks/use-fullscreen";

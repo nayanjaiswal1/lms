@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 type contextKey int

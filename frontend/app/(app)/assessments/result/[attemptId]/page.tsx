@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CheckCircle2, XCircle, Clock, Hourglass } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { BrandLoader } from "@/components/shared/brand-loader";
 import { EvaluationCard } from "@/components/assessments/evaluation-card";

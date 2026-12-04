@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { TrendingDown } from "lucide-react";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import type { DayPoint } from "@/lib/workspace/types";
 
 const BurndownChartInner = dynamic(() => import("@/components/workspace/dashboard/burndown-chart-inner"), {

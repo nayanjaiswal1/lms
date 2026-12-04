@@ -37,6 +37,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Private shared kit: the build mounts the deploy key as the BuildKit secret kit_deploy_key (docs/shared-kit.md).
+      - id: kit
+        uses: nayanjaiswal1/kit/.github/actions/access@c783446abed46ca4e18f78ea793b9e448a15ba85 # main
+        with:
+          deploy-key: ${{ secrets.KIT_DEPLOY_KEY }}
       # Same layer cache as ci.yml's image-scan; pull: true so a patched base image is never masked by the cache.
       - name: Build ${{ matrix.image }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -47,6 +52,7 @@ jobs:
           pull: true
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,scope=${{ matrix.image }},mode=max
+          secret-files: kit_deploy_key=${{ steps.kit.outputs.key-file }}
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: scan/${{ matrix.image }}:nightly
@@ -82,6 +88,10 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # Private shared kit (github.com/nayanjaiswal1/kit): read-only deploy key for go/bun (docs/shared-kit.md).
+      - uses: nayanjaiswal1/kit/.github/actions/access@c783446abed46ca4e18f78ea793b9e448a15ba85 # main
+        with:
+          deploy-key: ${{ secrets.KIT_DEPLOY_KEY }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: backend/go.mod

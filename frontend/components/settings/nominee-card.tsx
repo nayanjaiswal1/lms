@@ -2,9 +2,9 @@
 
 import { useActionState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { saveNomineeAction, type Nominee, type NomineeState } from "@/app/(app)/settings/privacy/actions";
 
 const INITIAL_STATE: NomineeState = {};

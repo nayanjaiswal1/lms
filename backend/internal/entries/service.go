@@ -4,15 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/jackc/pgx/v5"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/tasks"
-	"github.com/mindforge/backend/internal/textsim"
+	"github.com/nayanjaiswal1/kit/textsim"
 )
 
 // Service holds the diary domain's AI-backed behavior: the on-demand Fix

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Check, Lock } from "lucide-react";
 import { ModuleTypeIcon } from "@/components/courses/module-type-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { STATUS_CLASS } from "@/components/paths/path-table-row";
 import { useOptimisticItem, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";

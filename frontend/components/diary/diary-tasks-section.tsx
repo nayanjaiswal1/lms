@@ -2,10 +2,10 @@
 
 import { useMemo, useState, useTransition } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { cn } from "@/lib/utils";
 import { captureBoardTaskAction, patchBoardTaskAction, type BoardTask, type TaskKind } from "@/lib/server/tasks";
 

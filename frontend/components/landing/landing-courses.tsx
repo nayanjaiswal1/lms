@@ -4,7 +4,7 @@ import { DurationChip } from "@/components/shared/duration-chip";
 import { ArrowUpRight, Clock } from "lucide-react";
 
 import { Reveal } from "@/components/landing/landing-motion";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { formatMoney } from "@/lib/money";
 import type { Course } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";

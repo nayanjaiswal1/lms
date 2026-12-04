@@ -4,7 +4,7 @@ import { getMyPermissions } from "@/lib/server/permissions"
 import { apiGet } from "@/lib/server/api"
 import { getAllOrgMembers, getOrgInvites } from "@/lib/orgs/server";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { Member, OrgRole } from "@/lib/orgs/types";
 import { PERMISSIONS } from "@/lib/auth/permission-codes"
 import ROUTES from "@/lib/routes"

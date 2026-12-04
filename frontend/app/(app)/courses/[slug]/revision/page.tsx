@@ -2,7 +2,7 @@ import { nullIfMissing } from "@/lib/server/api";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { Download, ListChecks } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CourseTabPage } from "@/components/courses/course-tab-page";
 import { RevisionContent } from "@/components/revision-content/revision-content";
 import { RevisionPlanCard } from "@/components/revision-plan/revision-plan-card";

@@ -7,9 +7,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/jackc/pgx/v5"
 
-	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/db"
 )
 
@@ -194,7 +195,7 @@ func (r *Repo) FinalizeInstallationOAuthUpdate(ctx context.Context, state string
 // consumeOAuthState deletes the state row a callback is completing —
 // returns ErrNotFound if it's already been consumed (double-submit/replay).
 func consumeOAuthState(ctx context.Context, tx pgx.Tx, state string) error {
-	tag, err := tx.Exec(ctx, `DELETE FROM auth_tokens WHERE purpose = 'gitlab_oauth_state' AND token_hash = $1`, auth.HashToken(state))
+	tag, err := tx.Exec(ctx, `DELETE FROM auth_tokens WHERE purpose = 'gitlab_oauth_state' AND token_hash = $1`, authtoken.Hash(state))
 	if err != nil {
 		return fmt.Errorf("delete consumed oauth state: %w", err)
 	}
@@ -414,7 +415,7 @@ func (r *Repo) GetConnection(ctx context.Context, orgID, userID string) (*Gitlab
 func (r *Repo) FinalizeConnectionOAuth(ctx context.Context, state, orgID, userID string, gitlabUserID int64, gitlabUsername string, gitlabEmail, avatarURL *string, accessTokenEnc []byte, accessTokenExpiresAt time.Time, refreshTokenEnc []byte, scopes []string) (*GitlabConnection, error) {
 	var conn *GitlabConnection
 	err := r.tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `DELETE FROM auth_tokens WHERE purpose = 'gitlab_oauth_state' AND token_hash = $1`, auth.HashToken(state))
+		tag, err := tx.Exec(ctx, `DELETE FROM auth_tokens WHERE purpose = 'gitlab_oauth_state' AND token_hash = $1`, authtoken.Hash(state))
 		if err != nil {
 			return fmt.Errorf("delete consumed oauth state: %w", err)
 		}
@@ -542,7 +543,7 @@ func (r *Repo) InsertOAuthState(ctx context.Context, st GitlabOAuthState) error 
 		`INSERT INTO auth_tokens
 			(purpose, token_hash, org_id, user_id, payload, expires_at)
 		 VALUES ('gitlab_oauth_state', $1, $2, $3, $4::jsonb, $5)`,
-		auth.HashToken(st.State), st.OrgID, st.UserID, string(payloadJSON), st.ExpiresAt,
+		authtoken.Hash(st.State), st.OrgID, st.UserID, string(payloadJSON), st.ExpiresAt,
 	)
 	if err != nil {
 		return fmt.Errorf("gitlab: insert oauth state: %w", err)
@@ -559,7 +560,7 @@ func (r *Repo) GetOAuthState(ctx context.Context, state string) (*GitlabOAuthSta
 	err := r.pool.QueryRow(ctx,
 		`SELECT token_hash, org_id, user_id, payload, expires_at, created_at
 		 FROM auth_tokens WHERE purpose = 'gitlab_oauth_state' AND token_hash = $1`,
-		auth.HashToken(state),
+		authtoken.Hash(state),
 	).Scan(&st.State, &st.OrgID, &st.UserID, &payloadRaw, &st.ExpiresAt, &st.CreatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -596,7 +597,7 @@ func (r *Repo) GetOAuthState(ctx context.Context, state string) (*GitlabOAuthSta
 	if st.ExpiresAt.Before(time.Now()) {
 		// Best-effort cleanup; the row's own TTL sweep (if any is added later)
 		// is not required for correctness — expired states never validate.
-		_, _ = r.pool.Exec(ctx, `DELETE FROM auth_tokens WHERE purpose = 'gitlab_oauth_state' AND token_hash = $1`, auth.HashToken(state))
+		_, _ = r.pool.Exec(ctx, `DELETE FROM auth_tokens WHERE purpose = 'gitlab_oauth_state' AND token_hash = $1`, authtoken.Hash(state))
 		return nil, ErrStateExpired
 	}
 	return &st, nil

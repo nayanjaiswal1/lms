@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { getWeeklySummaryAction } from "@/lib/workspace/phase5-actions";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 import type { WeeklySummary } from "@/lib/workspace/types";

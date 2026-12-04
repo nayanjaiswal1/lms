@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Compass } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { PathCtaLink } from "@/components/paths/path-cta-link";
 import { PathRowCard } from "@/components/paths/path-row-card";
 import { PageHeader } from "@/components/shared/page-header";

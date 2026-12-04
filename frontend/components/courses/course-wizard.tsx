@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { InfoTab }      from "@/components/courses/wizard/info-tab";

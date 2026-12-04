@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { Pencil } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { ConflictDialog } from "@/components/workspace/items/conflict-dialog";
 import { ItemDangerActions } from "@/components/workspace/items/item-danger-actions";
 import { useProjectRole } from "@/components/workspace/project-role-provider";

@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { FocusCheckDialog } from "@/components/shared/focus-check-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useFocusCheck } from "@/lib/learning-load/use-focus-check";
 import { subscribePathAction } from "@/lib/paths/actions";
 

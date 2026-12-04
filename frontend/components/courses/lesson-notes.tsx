@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { NotebookPen, Loader2, CheckCircle2 } from "lucide-react";
 import { saveLessonNoteAction } from "@/lib/courses/actions";
 import { LessonFloatingPanel } from "@/components/shared/lesson-floating-panel";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 

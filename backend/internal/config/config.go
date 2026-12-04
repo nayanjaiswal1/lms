@@ -10,6 +10,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/nayanjaiswal1/kit/captcha"
+
+	"github.com/nayanjaiswal1/kit/pwpolicy"
 )
 
 // Config holds all validated runtime configuration for the server.
@@ -838,6 +842,14 @@ func Load() *Config {
 // token echoing). Load() already whitelists ENV, so the only way to reach here
 // with an unexpected value is a new environment name added without updating
 // requireEnum — and that must not silently disable the production safeguards.
+func (c *Config) PasswordPolicy() pwpolicy.Policy {
+	return pwpolicy.Policy{BreachCheck: c.PasswordBreachCheckEnabled, BreachAPI: c.PasswordBreachAPIURL, Timeout: c.PasswordBreachTimeout, UserAgent: "MindForge-Auth"}
+}
+
+func (c *Config) Captcha() captcha.Config {
+	return captcha.Config{SecretKey: c.TurnstileSecretKey, BypassSecret: c.CaptchaBypassSecret}
+}
+
 func (c *Config) IsProd() bool {
 	return c.Env != "development"
 }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CalendarClock, ClipboardCheck, MessageCircleQuestion, UserRound, Video } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import type { MentorSession } from "@/lib/server/sessions";
 import { formatSessionTimeSpan } from "@/lib/sessions/format";
 import ROUTES from "@/lib/routes";

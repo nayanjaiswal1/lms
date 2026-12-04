@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Check, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { respondToWorkspaceInviteAction } from "@/lib/workspace/actions";
 import type { ProjectSummary } from "@/lib/workspace/types";
 

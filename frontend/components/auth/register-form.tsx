@@ -15,7 +15,7 @@ import {
   takeCaptchaToken,
 } from "@/components/auth/turnstile-widget";
 import { CAPTCHA_FORM_FIELD } from "@/lib/captcha";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form } from "@/components/ui/form";
 import { FormInputField } from "@/components/ui/form-input-field";
 import { FormCheckboxField } from "@/components/ui/form-checkbox-field";

@@ -14,7 +14,7 @@ import (
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/orgs"
 	"github.com/mindforge/backend/internal/profile"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
 // Deps are the shared instances the workspace service needs; built once in

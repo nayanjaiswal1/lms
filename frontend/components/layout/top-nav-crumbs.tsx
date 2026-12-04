@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { TopNavMenuContent } from "@/components/layout/top-nav-menu";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { siblingsOf } from "@/lib/finder/groups";
 import type { FinderGroup } from "@/lib/finder/scope-actions";

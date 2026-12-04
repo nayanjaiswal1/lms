@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { Mic, MicOff, CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 
 const MAX_CHARS = 50_000;
 

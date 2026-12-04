@@ -7,7 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mindforge/backend/internal/auth"
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/mindforge/backend/internal/authevents"
 )
 
@@ -74,7 +75,7 @@ func (rt *Router) exchangeRefreshToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hash := auth.HashToken(raw)
+	hash := authtoken.Hash(raw)
 	conn, err := rt.repo.GetConnectionByRefreshHash(r.Context(), hash)
 	if err != nil {
 		if revoked, rerr := rt.repo.RevokeOnRefreshReuse(r.Context(), hash); rerr != nil {
@@ -100,16 +101,8 @@ func (rt *Router) exchangeRefreshToken(w http.ResponseWriter, r *http.Request) {
 // creates the row); non-empty on a refresh (RotateRefreshToken updates it,
 // compare-and-set against oldRefreshHash).
 func (rt *Router) issueTokens(w http.ResponseWriter, r *http.Request, orgID, userID, clientID string, scopes []string, existingConnectionID, oldRefreshHash string) {
-	rawAccess, accessHash, err := auth.CreateRefreshToken()
-	if err != nil {
-		writeOAuthError(w, http.StatusInternalServerError, "server_error", "Token issuance failed.")
-		return
-	}
-	rawRefresh, refreshHash, err := auth.CreateRefreshToken()
-	if err != nil {
-		writeOAuthError(w, http.StatusInternalServerError, "server_error", "Token issuance failed.")
-		return
-	}
+	rawAccess, accessHash := authtoken.New()
+	rawRefresh, refreshHash := authtoken.New()
 
 	var connectionID string
 	if existingConnectionID != "" {
@@ -123,6 +116,7 @@ func (rt *Router) issueTokens(w http.ResponseWriter, r *http.Request, orgID, use
 		}
 		connectionID = existingConnectionID
 	} else {
+		var err error
 		connectionID, err = rt.repo.UpsertConnection(r.Context(), orgID, userID, clientID, scopes, refreshHash, time.Now().Add(refreshTokenTTL))
 		if err != nil {
 			writeOAuthError(w, http.StatusInternalServerError, "server_error", "Token issuance failed.")

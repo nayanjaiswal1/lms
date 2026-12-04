@@ -1,9 +1,9 @@
 "use client"
 
 import { RefreshCw } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton"
 import type { LabResourcesData } from "@/lib/labs/files"
 
 interface ResourceItem {

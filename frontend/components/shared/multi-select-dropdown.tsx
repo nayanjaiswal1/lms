@@ -10,7 +10,7 @@ import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@
 import type { ChecklistOption } from "@/components/shared/checklist-grid";
 import { cn } from "@/lib/utils";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface Props {
   options: ChecklistOption[];
   selected: Set<string>;

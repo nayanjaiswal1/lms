@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,10 +19,7 @@ import (
 
 func seedSession(t *testing.T, pool *pgxpool.Pool, userID, device string) (familyID, rawToken string) {
 	t.Helper()
-	raw, hash, err := CreateRefreshToken()
-	if err != nil {
-		t.Fatalf("CreateRefreshToken: %v", err)
-	}
+	raw, hash := authtoken.New()
 	familyID = uuid.NewString()
 	if _, err := pool.Exec(context.Background(),
 		`INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id, device_hint, ip)

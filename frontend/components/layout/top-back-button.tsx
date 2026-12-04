@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useBreadcrumbTrail } from "@/lib/use-breadcrumb-trail";
 import ROUTES from "@/lib/routes";
 

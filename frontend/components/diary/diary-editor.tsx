@@ -3,8 +3,8 @@
 import { History, NotebookPen, SpellCheck, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { cn } from "@/lib/utils";
 import { applyAnalysisAction, saveDiaryEntryAction } from "@/app/(app)/diary/actions";
 import { HIGHLIGHT_KIND_LABEL } from "@/lib/diary/highlight-labels";

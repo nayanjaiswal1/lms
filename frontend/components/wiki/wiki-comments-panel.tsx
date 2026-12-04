@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import type { WikiCommentThread } from "@/lib/server/wiki";
 import { createCommentAction, deleteCommentAction, updateCommentAction } from "@/lib/wiki/actions";
 import { WikiCommentRow, type CommentAction } from "@/components/wiki/wiki-comment-row";

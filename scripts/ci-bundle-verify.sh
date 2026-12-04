@@ -12,6 +12,7 @@
 # BUNDLE_VERIFY_CACHE=<dir> (default ~/.cache/mindforge-bundle-verify; set empty to disable): each passed lab is kept
 # per its own content + image id + runtime class + checker id (scripts/checker-id.sh), so only affected labs re-run.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/kit-env.sh"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${SCRIPT_DIR}/.."

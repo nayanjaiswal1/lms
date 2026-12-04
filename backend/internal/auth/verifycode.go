@@ -10,6 +10,8 @@ import (
 	"math/big"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/jackc/pgx/v5"
 )
 
@@ -46,7 +48,7 @@ func newVerifyCode() (string, error) {
 // from one row is useless against another and the table never stores a
 // plaintext code.
 func verifyCodeHash(tokenHash, code string) string {
-	return HashToken("verify-code:" + tokenHash + ":" + code)
+	return authtoken.Hash("verify-code:" + tokenHash + ":" + code)
 }
 
 // rowQuerier is the subset of pgxpool.Pool that checkVerifyCode needs.
@@ -59,10 +61,7 @@ type rowQuerier interface {
 // returns the raw token and code to email. Superseding keeps one live code per
 // user, which is what makes the per-row attempt cap a per-account cap.
 func issueEmailVerification(ctx context.Context, db Execer, userID string, linkTTL time.Duration) (token, code string, err error) {
-	token, tokenHash, err := CreateRefreshToken()
-	if err != nil {
-		return "", "", err
-	}
+	token, tokenHash := authtoken.New()
 	code, err = newVerifyCode()
 	if err != nil {
 		return "", "", err

@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 import { AlertTriangle, FlaskConical, Heart, Tag, X, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import type { FocusNote } from "@/lib/server/focus-wall";
 import { cn } from "@/lib/utils";
 import styles from "./focus-wall.module.css";

@@ -11,9 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { apiFetch } from "@/lib/client/api";
 import { promoteCaptureAction } from "@/app/(app)/captures/actions";
 import type { Capture, CaptureDetail } from "@/lib/server/captures";

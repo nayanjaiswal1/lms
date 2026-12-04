@@ -10,7 +10,7 @@ import { forgotPasswordAction, type ForgotPasswordState } from "@/app/forgot-pas
 import { AuthFormError } from "@/components/auth/auth-form-error";
 import { TurnstileWidget, takeCaptchaToken } from "@/components/auth/turnstile-widget";
 import { CAPTCHA_FORM_FIELD } from "@/lib/captcha";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form } from "@/components/ui/form";
 import { FormInputField } from "@/components/ui/form-input-field";
 import { forgotPasswordSchema, type ForgotPasswordInput, AUTH_COPY } from "@/lib/validation/auth";

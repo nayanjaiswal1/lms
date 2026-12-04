@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Pencil, X } from "lucide-react";
 import { AddCategoryTab } from "@/components/focus-wall/add-category-tab";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Dialog,
   DialogContent,

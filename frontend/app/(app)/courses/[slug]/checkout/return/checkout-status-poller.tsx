@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, XCircle } from "lucide-react";
 
 import { BrandLoader } from "@/components/shared/brand-loader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { purchaseStatusAction } from "@/lib/mentoring/actions";
 import ROUTES from "@/lib/routes";
 

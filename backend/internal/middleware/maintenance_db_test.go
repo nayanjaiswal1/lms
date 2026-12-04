@@ -14,7 +14,7 @@ import (
 	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
-	"github.com/mindforge/backend/internal/testredis"
+	"github.com/nayanjaiswal1/kit/redistest"
 )
 
 // TestMaintenance: with the switch on, writes get a 503 carrying the staff
@@ -24,7 +24,7 @@ func TestMaintenance(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
 	cfg := &config.Config{JWTSecret: "maintenance-test-secret-maintenance-test-secret", AccessTokenTTL: time.Hour}
-	mw := Maintenance(cfg, session.NewCache(testredis.New(t), pool), pool)
+	mw := Maintenance(cfg, session.NewCache(redistest.New(t), pool), pool)
 	h := mw(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }))
 
 	seed := func(name, role string) (id string, version int) {

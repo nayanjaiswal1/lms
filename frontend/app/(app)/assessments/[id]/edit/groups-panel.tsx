@@ -5,9 +5,9 @@ import { useQueryState } from "nuqs";
 import { toast } from "sonner";
 import { Users, Link, Copy } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { selectedGroupsParam } from "@/app/(app)/assessments/[id]/edit/selected-groups-param";
 import { cn } from "@/lib/utils";
 import type { Assessment } from "@/lib/assessments/types";

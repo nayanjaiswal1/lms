@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Pause, Play, RotateCcw, Timer } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
 import type { PracticeSettings } from "@/lib/courses/practice-settings";
 import type { PracticeClock } from "@/lib/courses/use-practice-timer";

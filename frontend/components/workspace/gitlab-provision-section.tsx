@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { ExternalLink, GitBranch } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { provisionGitlabAction } from "@/lib/workspace/phase4-actions";
 import type { GitlabInstallationOption, ProjectDetail } from "@/lib/workspace/types";

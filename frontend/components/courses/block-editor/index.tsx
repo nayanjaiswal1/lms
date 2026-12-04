@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   ChevronUp, ChevronDown, Trash2, Plus,
   Type, Heading, Image, Code2, Tv, Video, FileText, FileDown, Minus, AlertCircle,

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { GoBackButton } from "@/components/shared/go-back-button";
 import { NotFoundIllustration } from "@/components/shared/status-illustrations";
 import { StatusPage } from "@/components/shared/status-page";

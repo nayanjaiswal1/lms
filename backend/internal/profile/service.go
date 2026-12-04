@@ -3,8 +3,6 @@ package profile
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"image"
@@ -20,6 +18,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/nayanjaiswal1/kit/authtoken"
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/certificates"
@@ -178,10 +178,7 @@ func (s *Service) UploadAvatar(ctx context.Context, userID string, r io.Reader, 
 	}
 
 	// Generate a unique key.
-	rndHex, err := randomHex(16)
-	if err != nil {
-		return "", fmt.Errorf("profile: generate avatar key: %w", err)
-	}
+	rndHex := authtoken.RandomHex(16)
 
 	// WebP images cannot be decoded by the standard library — upload the validated
 	// bytes as-is without resizing. JPEG and PNG are normalised to a square JPEG.
@@ -520,10 +517,7 @@ func (s *Service) generateSlug(ctx context.Context, displayName string) (string,
 	base = strings.Trim(base, "-")
 
 	if base == "" {
-		rnd, err := randomHex(4)
-		if err != nil {
-			return "", fmt.Errorf("profile: generate random slug: %w", err)
-		}
+		rnd := authtoken.RandomHex(4)
 		return "user-" + rnd, nil
 	}
 
@@ -549,10 +543,7 @@ func (s *Service) generateSlug(ctx context.Context, displayName string) (string,
 	}
 
 	// All collide — append random suffix.
-	rnd, err := randomHex(4)
-	if err != nil {
-		return "", fmt.Errorf("profile: generate slug suffix: %w", err)
-	}
+	rnd := authtoken.RandomHex(4)
 	return base + "-" + rnd, nil
 }
 
@@ -692,11 +683,3 @@ func validateHTTPSURL(raw string) error {
 }
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
-
-func randomHex(n int) (string, error) {
-	buf := make([]byte, n)
-	if _, err := rand.Read(buf); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(buf), nil
-}

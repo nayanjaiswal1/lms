@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -23,5 +25,5 @@ func QueueVerificationEmail(ctx context.Context, q Execer, ttl time.Duration, us
 		return err
 	}
 	return enqueueEmailJob(ctx, q, "auth_verify", email,
-		map[string]any{"token": token, "code": code}, "auth_verify:"+HashToken(token))
+		map[string]any{"token": token, "code": code}, "auth_verify:"+authtoken.Hash(token))
 }

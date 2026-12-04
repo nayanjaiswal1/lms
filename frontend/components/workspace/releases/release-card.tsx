@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ReleaseNotesButton } from "@/components/workspace/releases/release-notes-dialog";
 import { updateReleaseAction } from "@/lib/workspace/phase5-actions";
 import type { Release, ReleaseStatus } from "@/lib/workspace/types";

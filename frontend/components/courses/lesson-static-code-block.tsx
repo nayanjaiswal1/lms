@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 interface LessonStaticCodeBlockProps {
   language: string;

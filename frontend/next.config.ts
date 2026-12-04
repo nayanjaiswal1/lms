@@ -60,7 +60,7 @@ const nextConfig: NextConfig = {
   // Turbopack loads it through a hashed alias it writes while compiling, which the
   // already-running Bun dev server cannot resolve (every lesson page 500s).
   // Bundling it removes the alias.
-  transpilePackages: ["postcss"],
+  transpilePackages: ["postcss", "@nayanjaiswal1/kit"],
 
   async headers() {
     return [

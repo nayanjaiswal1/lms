@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { JSONContent } from "@tiptap/react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 // TipTap is heavy and client-only, so it loads on demand like the wiki editor.
 const RevisionContentInner = dynamic(

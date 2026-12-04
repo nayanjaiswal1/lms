@@ -1,7 +1,7 @@
 "use client";
 
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { ParagraphBlock, HeadingBlock, CalloutBlock, DividerBlock, HeadingLevel, CalloutVariant } from "@/lib/courses/draft-types";

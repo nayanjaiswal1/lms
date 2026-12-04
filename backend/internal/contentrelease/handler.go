@@ -13,10 +13,10 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
-	"github.com/mindforge/backend/internal/pagination"
-	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/pagination"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
 const (

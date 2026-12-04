@@ -11,7 +11,7 @@ import {
 
 import { BrandMark } from "@/components/shared/brand-mark";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { CoursesDemo } from "@/app/demo/tour/courses-demo";

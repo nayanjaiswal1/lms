@@ -1,6 +1,6 @@
 "use client"
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 import { X } from "lucide-react"
 import { getFileIcon } from "@/lib/labs/file-icon"

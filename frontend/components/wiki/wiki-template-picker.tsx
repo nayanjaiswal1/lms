@@ -4,7 +4,7 @@ import { FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { WikiTemplate } from "@/lib/server/wiki";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface WikiTemplatePickerProps {
   templates: WikiTemplate[];
   selected: string | null;

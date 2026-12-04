@@ -47,7 +47,7 @@ const (
 )
 
 // ItemPage is a cursor-paginated page of Item — the same envelope shape as
-// backend/internal/pagination's other callers (orgs members/invites).
+// kit/pagination's other callers (orgs members/invites).
 type ItemPage struct {
 	Items      []Item `json:"items"`
 	NextCursor string `json:"next_cursor,omitempty"`

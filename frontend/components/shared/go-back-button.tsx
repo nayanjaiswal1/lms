@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useBackInApp } from "@/hooks/use-back-in-app";
 
 /** Back to the previous page of this app; from an external entry it goes home (see `useBackInApp`). */

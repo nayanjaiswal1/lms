@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/mindforge/backend/internal/textsim"
+	"github.com/nayanjaiswal1/kit/textsim"
 )
 
 // snapSimilarity is the knowledge layer's snap threshold, so a label snaps the

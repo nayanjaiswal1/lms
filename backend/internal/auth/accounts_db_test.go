@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
@@ -103,7 +105,7 @@ func TestAccountSwitch(t *testing.T) {
 
 	const device = "device-one"
 	for _, l := range []struct{ user, fam string }{{a, famA}, {b, famB}} {
-		if _, err := h.linkDevice(ctx, HashToken(device), l.user, l.fam); err != nil {
+		if _, err := h.linkDevice(ctx, authtoken.Hash(device), l.user, l.fam); err != nil {
 			t.Fatalf("link: %v", err)
 		}
 	}
@@ -175,7 +177,7 @@ func TestAccountSwitch(t *testing.T) {
 func TestLinkDeviceKeepsOneLinkPerUserAndCapsTheList(t *testing.T) {
 	h, pool := accountsHandler(t)
 	ctx := context.Background()
-	device := HashToken("cap-device")
+	device := authtoken.Hash("cap-device")
 
 	var users []string
 	for i := 0; i <= MaxDeviceAccounts; i++ {
@@ -225,7 +227,7 @@ func TestLogoutAllDropsDeviceLinks(t *testing.T) {
 	ctx := context.Background()
 	user := seedAccount(t, pool, "logout-all")
 	fam, _ := seedSession(t, pool, user, "laptop")
-	if _, err := h.linkDevice(ctx, HashToken("d"), user, fam); err != nil {
+	if _, err := h.linkDevice(ctx, authtoken.Hash("d"), user, fam); err != nil {
 		t.Fatal(err)
 	}
 	if err := revokeAllSessions(ctx, pool, user); err != nil {

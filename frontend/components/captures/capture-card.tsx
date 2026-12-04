@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { FileText, Image as ImageIcon, Link2, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CaptureStatusBadge } from "@/components/captures/capture-status-badge";
 import { CapturePromoteDialog } from "@/components/captures/capture-promote-dialog";
 import { dismissCaptureAction, retryCaptureAction } from "@/app/(app)/captures/actions";

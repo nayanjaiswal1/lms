@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FolderGit2, Plus } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { AssignmentList } from "@/components/workspace/project/assignment-list";
 import type { ProjectAssignment } from "@/lib/workspace/project-types";
 

@@ -27,6 +27,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile.labagent
+      secrets: [kit_deploy_key]
     container_name: mindforge_labagent
     restart: always
     environment:
@@ -69,6 +70,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile.labproxy
+      secrets: [kit_deploy_key]
     container_name: mindforge_labproxy
     restart: always
     environment:
@@ -95,3 +97,9 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+# Read-only deploy key for the private shared kit, passed to image builds as a BuildKit secret
+# (docs/shared-kit.md). Never baked into an image.
+secrets:
+  kit_deploy_key:
+    file: ${KIT_DEPLOY_KEY_FILE:-${HOME}/.ssh/kit_deploy_key}

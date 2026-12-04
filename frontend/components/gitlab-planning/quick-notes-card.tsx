@@ -1,7 +1,7 @@
 import { Maximize2, NotebookPen } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 export function QuickNotesCard() {
   return (
     <section aria-label="Quick notes" className="flex scroll-mt-20 flex-col card-base shadow-card" id="quick-notes">

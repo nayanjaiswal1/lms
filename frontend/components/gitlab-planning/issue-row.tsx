@@ -3,7 +3,7 @@ import { QuadrantBadge } from "@/components/gitlab-planning/quadrant-badge";
 import type { AeIssue, AeMTone, AeStatusIcon } from "@/lib/server/gitlab-planning";
 import { cn } from "@/lib/utils";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 const STATUS_ICON: Record<AeStatusIcon, { icon: typeof Zap; tone: AeMTone }> = {
   critical: { icon: CircleAlert, tone: "error" },

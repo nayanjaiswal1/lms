@@ -1,5 +1,5 @@
 import type { Profile } from '@/lib/profile/types'
-import { Button } from '@/components/ui/button'
+import { Button } from '@nayanjaiswal1/kit/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { updatePrivacyAction } from '@/app/(app)/settings/profile/actions'
 // Public-profile visibility toggles. Lives on Settings → Privacy alongside

@@ -19,6 +19,10 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # Private shared kit (github.com/nayanjaiswal1/kit): read-only deploy key for go/bun (docs/shared-kit.md).
+      - uses: nayanjaiswal1/kit/.github/actions/access@c783446abed46ca4e18f78ea793b9e448a15ba85 # main
+        with:
+          deploy-key: ${{ secrets.KIT_DEPLOY_KEY }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: backend/go.mod

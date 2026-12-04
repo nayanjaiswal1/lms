@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/config"
-	"github.com/mindforge/backend/internal/mailer"
+	"github.com/nayanjaiswal1/kit/mailer"
 )
 
 // SendVerification sends the email-verification message: a 6-digit code to

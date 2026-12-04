@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { AutosaveField } from "@/components/paths/autosave-field";
 import { useProgressQueue } from "@/components/paths/progress-sync-context";
 import { TodayRow } from "@/components/paths/today-row";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { LEARNING_COPY, LEARNING_LIMITS } from "@/lib/constants";
 import { moveOnAction, saveDailyLogAction } from "@/lib/paths/actions";
 import { activeDays, overloadedDays, plainNote } from "@/lib/paths/learning";

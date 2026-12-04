@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { formatBytes } from "@/lib/utils";
 
 interface CoverCompressionPreviewProps {

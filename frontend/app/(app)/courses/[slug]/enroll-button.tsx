@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { FocusCheckDialog } from "@/components/shared/focus-check-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { enrollAction } from "@/lib/courses/actions";
 import { useFocusCheck } from "@/lib/learning-load/use-focus-check";
 

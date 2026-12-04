@@ -3,7 +3,7 @@ import { Inbox, MessageSquare } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ClaimTicketButton } from "@/components/mentoring/claim-ticket-button";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ESCALATION_LABEL } from "@/lib/tickets/format";
 import ROUTES from "@/lib/routes";
 import { AgeChip } from "../age-chip";

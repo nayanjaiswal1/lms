@@ -1,5 +1,5 @@
 import { Bookmark, CheckCircle2, Circle, List } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { PracticeDifficulty } from "@/components/courses/practice-difficulty";
 import { cn } from "@/lib/utils";

@@ -4,7 +4,7 @@ import * as React from "react";
 import { Plus, X, BookOpen } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useQueryState } from "nuqs";
 import { assignCourseAction } from "@/lib/groups/actions";
 

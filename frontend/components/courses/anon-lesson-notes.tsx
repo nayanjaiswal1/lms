@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { NotebookPen, CheckCircle2 } from "lucide-react";
 import { setAnonNote } from "@/lib/courses/anon-progress";
 import { LessonFloatingPanel } from "@/components/shared/lesson-floating-panel";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 interface AnonLessonNotesProps {
   courseId: string;

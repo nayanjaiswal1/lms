@@ -18,9 +18,9 @@ import {
 } from "lucide-react";
 import { useDevToolsDetector } from "@/lib/assessments/use-devtools-detector";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { cn } from "@/lib/utils";
 import { CameraVideo } from "@/components/assessments/camera-video";
 import type { UseCameraSetup, PermissionStatus } from "@/lib/assessments/use-camera-setup";

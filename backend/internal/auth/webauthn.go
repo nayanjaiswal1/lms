@@ -9,12 +9,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 	"github.com/mindforge/backend/internal/authevents"
-	"github.com/mindforge/backend/internal/httputil"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 const webAuthnSessionTTL = 5 * time.Minute
@@ -114,10 +116,7 @@ func parseWebAuthnUserID(raw []byte) (string, error) {
 // stashed server-side under an opaque handle and consumed exactly once.
 
 func (h *Handler) saveWebAuthnSession(ctx context.Context, prefix string, session *webauthn.SessionData) (string, error) {
-	handle, err := randomHex(16)
-	if err != nil {
-		return "", fmt.Errorf("auth: webauthn generate session handle: %w", err)
-	}
+	handle := authtoken.RandomHex(16)
 
 	data, err := json.Marshal(session)
 	if err != nil {

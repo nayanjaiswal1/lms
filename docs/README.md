@@ -1,6 +1,7 @@
 # Docs (`docs/`, each self-contained: features, API, DB schema, rules)
 
-Core: overview (vision, roles, tenancy, phases), auth, rbac (permission codes, engine), orgs, infrastructure (file tree, env vars, AI rules, payments, SSRF denylist), entitlements (plans, seats, quotas; partial)
+Shared with other products: [shared-kit.md](shared-kit.md) (what lives in kit, how to change it, CI/Docker/Jenkins access; design notes are in kit's own `docs/`)
+Core: overview (vision, roles, tenancy, phases), auth, rbac (permission codes, engine), orgs, infrastructure (file tree, env vars, AI rules, payments, outbound SSRF guard), entitlements (plans, seats, quotas; partial)
 Learning: courses, learning (challenges, quiz, SM-2, certificates), labs, labs-audit (2026-10-08 runtime/security/capacity), paths (lists + roadmaps; deferred authoring/social work: issue #430), public-path-presence-plan (guest progress, anonymous community stats, sign-in-free MCP + exported skill), learning-journal, captures, diary, activity, analytics, anonymous, interview, interview-experiences, interview-practice, design (system design canvas), wiki
 Subject notebook (concept pages, merge-on-write sections, interview timeline): subject-notebook-plan
 Collab: session-booking, project-workspace (replaces project-marketplace, which is history only)

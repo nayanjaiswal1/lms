@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DebugDiffView } from "@/components/labs/kinds/debug/debug-diff-view"
 import { parseUnifiedDiff, type DiffFile } from "@/lib/labs/kinds/diff"

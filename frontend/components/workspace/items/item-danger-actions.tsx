@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Archive, Trash2 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { archiveWorkItemAction, deleteWorkItemAction } from "@/lib/workspace/items-actions";
 import type { ItemDetail } from "@/lib/workspace/types";

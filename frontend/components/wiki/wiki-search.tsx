@@ -8,7 +8,7 @@ import { apiFetch } from "@/lib/client/api";
 import type { WikiPageDetail, WikiSearchResult } from "@/lib/server/wiki";
 import ROUTES from "@/lib/routes";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 const DEBOUNCE_MS = 300;
 
 interface WikiSearchProps {

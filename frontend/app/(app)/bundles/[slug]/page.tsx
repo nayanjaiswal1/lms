@@ -4,7 +4,7 @@ import { formatDuration as formatDays } from "@/lib/paths/duration";
 import { notFound } from "next/navigation";
 import { BookOpen, CheckCircle2, Library, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { CourseProgressBar } from "@/components/courses/course-progress-bar";
 import { BundleEnrollButton } from "@/components/bundles/bundle-enroll-button";

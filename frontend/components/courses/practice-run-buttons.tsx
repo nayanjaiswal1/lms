@@ -1,5 +1,5 @@
 import { CloudUpload, Loader2, Play } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 interface PracticeRunButtonsProps {
   /** What is executing now; "other" is a run started on another problem. */

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Activity, Briefcase, CalendarDays, Gauge, TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { DeletePathButton } from "@/components/paths/delete-path-button";
 import { ForkPathButton } from "@/components/paths/fork-path-button";
 import { StartPathButton } from "@/components/paths/start-path-button";

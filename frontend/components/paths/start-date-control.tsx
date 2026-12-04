@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { RemindTimeControl } from "@/components/paths/remind-time-control";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { PATH_PLAN_COPY } from "@/lib/constants";
 import { DebouncedSaver } from "@/lib/debounced-saver";
 import { startPathAction } from "@/lib/paths/actions";

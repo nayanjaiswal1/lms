@@ -2,8 +2,8 @@ import Link from "next/link";
 import { BookOpen, Brain, CalendarClock, Check, ClipboardCheck, Flame, Map as MapIcon, ListChecks } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { rankNextSteps } from "@/lib/dashboard/learner-next";
 import type { NextStep, NextStepKind, WeekActivity } from "@/lib/dashboard/learner-next";
 import ROUTES from "@/lib/routes";

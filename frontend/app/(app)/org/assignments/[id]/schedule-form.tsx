@@ -5,8 +5,8 @@ import { useActionState } from "react";
 import { toast } from "sonner";
 
 import { deleteAssignmentAction, updateAssignmentAction } from "@/app/actions/assignment-actions";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { dateInputFromDue, dueFromDateInput, type Assignment } from "@/lib/orgs/assignments";
 import type { ActionResult } from "@/lib/server/api";
 

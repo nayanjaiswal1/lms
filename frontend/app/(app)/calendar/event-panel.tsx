@@ -5,8 +5,8 @@ import { toast } from "sonner";
 import { MoreVertical, Pencil, Trash2 } from "lucide-react";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,

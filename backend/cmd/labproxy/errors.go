@@ -9,7 +9,7 @@ import (
 // writeJSONError writes a {"error": message} JSON envelope with the given
 // status — the same shape the main API's httputil.WriteError produces, so
 // labproxy clients see one consistent error contract. Kept local rather than
-// importing internal/httputil because this binary is deliberately free of the
+// importing kit/httputil because this binary is deliberately free of the
 // main backend's dependency graph (see NewProxyHandler's doc comment).
 func writeJSONError(w http.ResponseWriter, status int, message string) {
 	w.Header().Set("Content-Type", "application/json")

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CloseSprintDialog } from "@/components/workspace/sprints/close-sprint-dialog";
 import { startSprintAction } from "@/lib/workspace/phase5-actions";
 import type { Sprint, SprintStatus } from "@/lib/workspace/types";

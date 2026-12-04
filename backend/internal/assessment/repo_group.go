@@ -14,7 +14,7 @@ import (
 	"github.com/mindforge/backend/internal/authz/sysrole"
 	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/middleware"
-	"github.com/mindforge/backend/internal/pagination"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 // Subtree-aware SQL fragments shared by the group progress / analytics /

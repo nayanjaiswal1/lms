@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -809,7 +811,7 @@ func (r *Repo) ForkList(ctx context.Context, sourceID, userID string) (p Path, c
 		`INSERT INTO paths (name, slug, description, category, is_system, created_by, source_path_ids, forked_from, icon, duration_days)
 		 SELECT s.name, COALESCE(NULLIF(trim(both '-' from lower(regexp_replace(left(s.name, 60), '[^a-zA-Z0-9]+', '-', 'g'))), ''), 'list') || '-' || $2::text, s.description, s.category, false, $3, ARRAY[s.id], s.id, s.icon, s.duration_days
 		   FROM paths s WHERE s.id = $1 AND s.goal_description IS NULL AND `+fmt.Sprintf(canViewSQL, 3)+`
-		 RETURNING `+pathColumns, sourceID, randomHex(4), userID))
+		 RETURNING `+pathColumns, sourceID, authtoken.RandomHex(4), userID))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Path{}, false, ErrNotFound

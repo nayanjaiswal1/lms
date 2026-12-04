@@ -3,8 +3,8 @@
 import { PLACEHOLDER_DOMAIN } from "@/lib/constants";
 import * as React from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import {
   Select,
   SelectContent,
@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import type { OrgRole } from "@/lib/orgs/types";
 import { bulkCreateInvitesAction } from "@/app/(app)/users/actions";
 

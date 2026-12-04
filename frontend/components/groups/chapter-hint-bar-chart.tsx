@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import type { ChapterHintStat } from "@/lib/server/groups";
 
 const ChapterHintBarChartInner = dynamic(() => import("@/components/groups/chapter-hint-bar-chart-inner"), {

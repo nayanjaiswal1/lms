@@ -6,10 +6,12 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/nayanjaiswal1/kit/pwpolicy"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/authevents"
-	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -75,7 +77,7 @@ func (h *Handler) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	if rej := ValidatePassword(r.Context(), h.cfg, req.NewPassword, u.Email, u.Name); rej != nil {
+	if rej := pwpolicy.Validate(r.Context(), h.cfg.PasswordPolicy(), req.NewPassword, u.Email, u.Name); rej != nil {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"new_password": rej.Reason})
 		return
 	}

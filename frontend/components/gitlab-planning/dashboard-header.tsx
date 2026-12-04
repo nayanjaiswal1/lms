@@ -1,6 +1,6 @@
 import { Bell, Plus } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface DashboardHeaderProps {
   title: string;
   subtitle: string;

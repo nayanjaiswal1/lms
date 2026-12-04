@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryState } from "nuqs";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { journalTagSwatchClass } from "@/lib/journal/tag-color";
 import { cn } from "@/lib/utils";
 import type { JournalCategoryNode } from "@/lib/server/entries";

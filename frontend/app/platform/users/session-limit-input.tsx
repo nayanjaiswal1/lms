@@ -3,7 +3,7 @@
 import { useRef, useTransition } from "react";
 import { toast } from "sonner";
 
-import { Input } from "@/components/ui/input";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { SESSION_LIMIT_MAX, SESSION_LIMIT_MIN, parseSessionLimit } from "@/lib/platform-users";
 import { setUserSessionLimitAction } from "./actions";
 

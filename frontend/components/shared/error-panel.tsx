@@ -3,7 +3,7 @@
 import { startTransition, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ErrorIllustration } from "@/components/shared/status-illustrations";
 import { StatusPage } from "@/components/shared/status-page";
 import { reportClientError } from "@/lib/client/report-error";

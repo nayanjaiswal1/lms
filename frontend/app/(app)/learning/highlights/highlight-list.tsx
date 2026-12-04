@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { BookmarkCheck, ExternalLink, FileX, Sparkles } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel"
 import type { Page } from "@/lib/pagination"
 import type { Highlight } from "@/lib/server/highlights"

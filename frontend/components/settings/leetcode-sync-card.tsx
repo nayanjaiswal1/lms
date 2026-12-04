@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Code2, Loader2, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { LeetcodeImportForm } from "@/components/settings/leetcode-import-form";
 import { LeetcodeLinkForm } from "@/components/settings/leetcode-link-form";
 import { formatOptionalDate } from "@/components/settings/format-optional-date";

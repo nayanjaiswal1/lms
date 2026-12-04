@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { parseAsBoolean, useQueryState } from "nuqs";
 import { ChevronDown, Quote } from "lucide-react";
 import { StarRating } from "@/components/shared/star-rating";

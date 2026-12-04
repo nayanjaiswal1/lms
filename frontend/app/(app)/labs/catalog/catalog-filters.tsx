@@ -2,7 +2,7 @@
 
 import { useTransition } from "react"
 import { useQueryStates } from "nuqs"
-import { Button } from "@/components/ui/button"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { FilterSelect } from "@/components/labs/filter-select"
 import { CATALOG_ALL, humanizeSlug, labCatalogParsers } from "@/lib/labs/catalog-params"
 import { CATALOG_DIFFICULTIES, LAB_KIND_CATALOG, type CatalogOption } from "@/lib/labs/kinds/catalog"

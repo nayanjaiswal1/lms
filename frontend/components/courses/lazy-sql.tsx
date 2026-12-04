@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 // The SQL widgets pull in sql.js; load it only on lessons that actually contain one.
 const loading = () => <Skeleton className="h-40 w-full" />;
