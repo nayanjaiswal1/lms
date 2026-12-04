@@ -10,7 +10,9 @@ export type ActivityKind =
   | "reflection"
   | "path_problem_solved"
   | "lab_completed"
-  | "card_reviewed";
+  | "card_reviewed"
+  | "annotation:highlight"
+  | "annotation:mistake";
 
 export interface ActivityEntry {
   key: string;
