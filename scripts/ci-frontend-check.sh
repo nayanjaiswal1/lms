@@ -3,6 +3,7 @@
 # inside a throwaway bun container. Run from the repo root on the build agent (needs Docker).
 # A host cache dir (user-owned, unlike a named volume) keeps bun's package cache between runs.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/kit-env.sh"
 
 cache="$HOME/.cache/mindforge-bun-cache"
 mkdir -p "$cache"
@@ -12,10 +13,20 @@ if [ -n "$(find "$cache" -name package.json -size 0 -print -quit)" ]; then
   echo "bun cache holds empty package.json files (interrupted install): clearing the cache and node_modules"
   rm -rf "${cache:?}"/* "$PWD/frontend/node_modules"
 fi
+# The stock bun image has no git/ssh, which the @nayanjaiswal1/kit git dependency needs: build (once, cached) a thin layer on top.
+image=mindforge-ci-bun:1.3.14
+docker image inspect "$image" >/dev/null 2>&1 || printf '%s\n' 'FROM oven/bun:1.3.14' \
+  'RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client && rm -rf /var/lib/apt/lists/*' |
+  docker build -q -t "$image" - >/dev/null
+kit=()
+if [[ -n "$KIT_KEY_FILE" ]]; then
+  kit=(-v "$KIT_KEY_FILE:/kit/key:ro" -v "$PWD/scripts/github_known_hosts:/kit/known_hosts:ro"
+    -e "GIT_SSH_COMMAND=ssh -i /kit/key -o IdentitiesOnly=yes -o UserKnownHostsFile=/kit/known_hosts")
+fi
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/frontend:/app" -v "$cache:/bun-cache" -w /app \
-  -e HOME=/tmp -e BUN_INSTALL_CACHE_DIR=/bun-cache \
-  oven/bun:1.3.14 sh -c '
+  -e HOME=/tmp -e BUN_INSTALL_CACHE_DIR=/bun-cache "${kit[@]}" \
+  "$image" sh -c '
     bun install --frozen-lockfile
     rc=0
     bun run type-check & t=$!

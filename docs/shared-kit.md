@@ -1,0 +1,34 @@
+# Shared kit
+
+Generic code shared with the other products (shiplog, the next one) lives in the private repo
+[`nayanjaiswal1/kit`](https://github.com/nayanjaiswal1/kit), not here. Fix it once there and every product gets it.
+
+| Side | Import | Pinned in |
+| --- | --- | --- |
+| Go | `github.com/nayanjaiswal1/kit/{httputil,middleware,secrets,pagination,db,envconf,auth,oauth,mcp}` | `backend/go.mod` |
+| Web | `@nayanjaiswal1/kit/{ui/*,lib/utils,api/*,auth/*,theme/*}` | `frontend/package.json` (`git+ssh://...#vX.Y.Z`) |
+
+The frontend compiles kit's TypeScript source: `transpilePackages` in `next.config.ts`, and an `@source` line in
+`app/globals.css` so Tailwind sees kit's classes.
+
+## Changing shared code
+
+1. PR in kit (Conventional Commit title, test with the fix). Merging releases a new tag through release-please.
+2. Bump here in the same session:
+   `cd backend && go get github.com/nayanjaiswal1/kit@vX.Y.Z && go mod tidy`, then `#vX.Y.Z` in
+   `frontend/package.json` and `bun install`.
+
+MindForge-only code (anything naming courses, orgs, permissions, MindForge tables or env vars) stays in this repo.
+
+## Access (kit is private)
+
+One read-only deploy key reaches kit everywhere:
+
+| Where | How |
+| --- | --- |
+| GitHub Actions | `KIT_DEPLOY_KEY` secret + `nayanjaiswal1/kit/.github/actions/access@<sha>` after checkout; image builds pass it as `secrets: kit_deploy_key=...` |
+| Dependabot | `KIT_DEPLOY_KEY` Dependabot secret |
+| Docker builds | BuildKit secret `kit_deploy_key` (`--secret id=kit_deploy_key,src=<key>`; `secrets:` in the compose files). Never baked into a layer |
+| Jenkins (ideapad) | credential `kit-deploy-key` (SSH key) → `KIT_DEPLOY_KEY_FILE`; scripts source `scripts/kit-env.sh` |
+| Dev box (`make dev-k3s`) | key at `~/.ssh/kit_deploy_key` (mode 600), picked up by `scripts/kit-env.sh` |
+| Your laptop | your normal GitHub login: `git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"` and `go env -w GOPRIVATE=github.com/nayanjaiswal1/*` |

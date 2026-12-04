@@ -18,6 +18,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "$PROJECT_ROOT"
+source scripts/kit-env.sh
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -44,17 +45,17 @@ LABELS=(--label "org.opencontainers.image.version=${APP_VERSION:-dev}" --label "
 if [[ "$TARGET" != frontend ]]; then
   IMAGES+=(mindforge-backend mindforge-labproxy)
   info "Building backend..."
-  docker build "${LABELS[@]}" -t mindforge-backend:local -f backend/Dockerfile backend/
+  docker build "${LABELS[@]}" "${KIT_DOCKER_SECRET[@]}" -t mindforge-backend:local -f backend/Dockerfile backend/
 
   info "Building labproxy..."
-  docker build "${LABELS[@]}" -t mindforge-labproxy:local -f backend/Dockerfile.labproxy backend/
+  docker build "${LABELS[@]}" "${KIT_DOCKER_SECRET[@]}" -t mindforge-labproxy:local -f backend/Dockerfile.labproxy backend/
 fi
 
 if [[ "$TARGET" != backend ]]; then
   IMAGES+=(mindforge-frontend)
 
   info "Building frontend (NEXT_PUBLIC_* baked in for https://${DOMAIN})..."
-  docker build "${LABELS[@]}" -t mindforge-frontend:local -f frontend/Dockerfile \
+  docker build "${LABELS[@]}" "${KIT_DOCKER_SECRET[@]}" -t mindforge-frontend:local -f frontend/Dockerfile \
     --build-arg NEXT_PUBLIC_APP_VERSION="${APP_VERSION:-}" \
     --build-arg NEXT_PUBLIC_API_URL="" \
     --build-arg NEXT_PUBLIC_APP_URL="https://${DOMAIN}" \
