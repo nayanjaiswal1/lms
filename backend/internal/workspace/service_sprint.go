@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/mindforge/backend/internal/db"
+	"github.com/nayanjaiswal1/kit/db"
 )
 
 func (s *Service) ListSprints(ctx context.Context, pc *ProjectCtx) ([]Sprint, error) {

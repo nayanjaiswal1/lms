@@ -10,8 +10,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/labkinds"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const (
@@ -263,7 +263,7 @@ func (s *Service) generateWriteupReview(ctx context.Context, sessionID, taskID, 
 	b.WriteString("\n<student_writeup>\n" + safe + "\n</student_writeup>\n")
 	userPrompt := b.String()
 
-	resp, err := s.aiProvider.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.aiProvider.Complete(ctx, llm.CompletionRequest{
 		Feature:      "labs.generateWriteupReview",
 		SystemPrompt: writeupSystemPrompt, UserPrompt: userPrompt, MaxTokens: 500, Temperature: 0, JSONMode: true,
 	})

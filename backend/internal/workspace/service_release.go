@@ -10,7 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mindforge/backend/internal/ai"
-	"github.com/mindforge/backend/internal/db"
+	"github.com/nayanjaiswal1/kit/db"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 func (s *Service) ListReleases(ctx context.Context, pc *ProjectCtx) ([]Release, error) {
@@ -257,7 +258,7 @@ func (s *Service) GetReleaseNotes(ctx context.Context, pc *ProjectCtx, releaseID
 		fmt.Fprintf(&b, "- [%s] %s\n", it.Item.Type, delimited(it.Item.Title))
 	}
 
-	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(ctx, llm.CompletionRequest{
 		Feature:      "workspace.GetReleaseNotes",
 		SystemPrompt: ai.WorkspaceReleaseNotesPolishSystemPrompt,
 		UserPrompt:   b.String(),

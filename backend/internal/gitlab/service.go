@@ -8,11 +8,12 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
+	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/netguard"
 	"github.com/nayanjaiswal1/kit/secrets"
 )
@@ -25,7 +26,7 @@ type Service struct {
 	jobsRegistry  *jobs.Registry
 	notifications *notifications.Service
 
-	aiProvider ai.LLMProvider
+	aiProvider llm.LLMProvider
 
 	workItemLinker WorkItemLinker
 
@@ -59,7 +60,7 @@ func (s *Service) ClientForOrg(ctx context.Context, orgID string) (*Client, erro
 	return s.clientFor(ctx, orgID, nil)
 }
 
-func NewService(pool *pgxpool.Pool, cfg *config.Config, vault *secrets.Vault, jobsRegistry *jobs.Registry, notifSvc *notifications.Service, aiProvider ai.LLMProvider) *Service {
+func NewService(pool *pgxpool.Pool, cfg *config.Config, vault *secrets.Vault, jobsRegistry *jobs.Registry, notifSvc *notifications.Service, aiProvider llm.LLMProvider) *Service {
 	return &Service{repo: NewRepo(pool), cfg: cfg, vault: vault, pool: pool, jobsRegistry: jobsRegistry, notifications: notifSvc, aiProvider: aiProvider}
 }
 

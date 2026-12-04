@@ -9,11 +9,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/platformaudit/auditassert"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 type fakeAlerts struct{ titles []string }
@@ -53,7 +53,7 @@ func newFixture(t *testing.T) *fixture {
 }
 
 func (f *fixture) call(outcome string, tokens int) {
-	f.rec.Record(context.Background(), ai.UsageEvent{
+	f.rec.Record(context.Background(), llm.UsageEvent{
 		OrgID: f.org, Provider: "p", Model: "m", Feature: "feat", Outcome: outcome,
 		InputTokens: tokens, OutputTokens: 0, Latency: 100 * time.Millisecond,
 	})
@@ -61,11 +61,11 @@ func (f *fixture) call(outcome string, tokens int) {
 
 func TestRecordRollsUp(t *testing.T) {
 	f := newFixture(t)
-	f.call(ai.OutcomeOK, 1000)
-	f.call(ai.OutcomeOK, 500)
-	f.call(ai.OutcomeError, 0)
-	f.call(ai.OutcomeQuota, 0)
-	f.call(ai.OutcomeBudget, 0)
+	f.call(llm.OutcomeOK, 1000)
+	f.call(llm.OutcomeOK, 500)
+	f.call(llm.OutcomeError, 0)
+	f.call(llm.OutcomeQuota, 0)
+	f.call(llm.OutcomeBudget, 0)
 
 	rep, err := f.svc.Overview(context.Background(), 1)
 	if err != nil {
@@ -96,20 +96,20 @@ func TestBudgetEnforcedAndAlerted(t *testing.T) {
 	if err := f.svc.SetBudget(ctx, f.actor, f.org, &ten); err != nil {
 		t.Fatal(err)
 	}
-	f.call(ai.OutcomeOK, 700)
+	f.call(llm.OutcomeOK, 700)
 	if len(f.alerts.titles) != 0 {
 		t.Fatalf("alerted below 80%%: %v", f.alerts.titles)
 	}
-	f.call(ai.OutcomeOK, 100)
-	f.call(ai.OutcomeOK, 50)
+	f.call(llm.OutcomeOK, 100)
+	f.call(llm.OutcomeOK, 50)
 	if got := strings.Join(f.alerts.titles, "|"); got != "platform:AI budget 80% used|org:AI budget 80% used" {
 		t.Fatalf("80%% alerts = %q", got)
 	}
 	if err := f.rec.CheckBudget(ctx, f.org); err != nil {
 		t.Fatalf("under budget: %v", err)
 	}
-	f.call(ai.OutcomeOK, 200)
-	if err := f.rec.CheckBudget(ctx, f.org); !errors.Is(err, ai.ErrBudgetExceeded) {
+	f.call(llm.OutcomeOK, 200)
+	if err := f.rec.CheckBudget(ctx, f.org); !errors.Is(err, llm.ErrBudgetExceeded) {
 		t.Fatalf("over budget: %v", err)
 	}
 	if len(f.alerts.titles) != 4 {

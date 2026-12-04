@@ -16,6 +16,7 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/revisionplan"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const annotationCardAIKey = "card_ai"
@@ -31,7 +32,7 @@ const (
 )
 
 func deferThrottled(err error) error {
-	var apiErr *ai.APIError
+	var apiErr *llm.APIError
 	if errors.As(err, &apiErr) && apiErr.Throttled() {
 		delay := min(max(apiErr.RetryAfter, llmThrottleDelay), llmMaxThrottleDelay)
 		return jobs.RetryAfterLimited(err, delay, llmThrottleRuns)
@@ -53,11 +54,11 @@ type LLMPayload struct {
 
 type LLMHandler struct {
 	pool *pgxpool.Pool
-	ai   ai.LLMProvider
+	ai   llm.LLMProvider
 	cfg  *config.Config
 }
 
-func NewLLMHandler(pool *pgxpool.Pool, aiProvider ai.LLMProvider, cfg *config.Config) *LLMHandler {
+func NewLLMHandler(pool *pgxpool.Pool, aiProvider llm.LLMProvider, cfg *config.Config) *LLMHandler {
 	return &LLMHandler{
 		pool: pool,
 		ai:   aiProvider,
@@ -295,9 +296,9 @@ func (h *LLMHandler) handleInterviewReview(ctx context.Context, job jobs.Job, p 
 	defer cancel()
 
 	userPrompt := fmt.Sprintf("Question: %s\n\nCandidate's answer: %s",
-		questionText, ai.SanitizeAnswer(userAnswer))
+		questionText, llm.SanitizeAnswer(userAnswer))
 
-	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
+	resp, err := h.ai.Complete(llmCtx, llm.CompletionRequest{
 		Feature:      "handlers.handleInterviewReview",
 		SystemPrompt: ai.InterviewReviewSystemPrompt,
 		UserPrompt:   userPrompt,
@@ -384,7 +385,7 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 	llmCtx, cancel := context.WithTimeout(ctx, h.cfg.LLMTimeout)
 	defer cancel()
 
-	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
+	resp, err := h.ai.Complete(llmCtx, llm.CompletionRequest{
 		Feature:      "handlers.handleRoadmapGenerate",
 		SystemPrompt: ai.RoadmapSystemPrompt,
 		UserPrompt:   buildRoadmapPrompt(rm),
@@ -462,7 +463,7 @@ func (h *LLMHandler) handleRevisionPlanGenerate(ctx context.Context, job jobs.Jo
 	llmCtx, cancel := context.WithTimeout(ctx, h.cfg.LLMTimeout)
 	defer cancel()
 
-	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
+	resp, err := h.ai.Complete(llmCtx, llm.CompletionRequest{
 		Feature:      "handlers.handleRevisionPlanGenerate",
 		SystemPrompt: ai.RevisionPlanSystemPrompt,
 		UserPrompt:   revisionplan.BuildPrompt(signals),
@@ -538,19 +539,19 @@ func (h *LLMHandler) handleAnnotationCardGenerate(ctx context.Context, p LLMPayl
 		return nil
 	}
 
-	systemPrompt, userPrompt := ai.HighlightCardSystemPrompt, "Passage: "+ai.SanitizeTopic(text, 2000)
+	systemPrompt, userPrompt := ai.HighlightCardSystemPrompt, "Passage: "+llm.SanitizeTopic(text, 2000)
 	if annotationType == "mistake" {
 		category, _ := meta["category"].(string)
 		corrected, _ := meta["corrected_text"].(string)
 		systemPrompt = ai.MistakeCardSystemPrompt
 		userPrompt = fmt.Sprintf("Category: %s\nOriginal (incorrect): %s\nCorrected: %s",
-			category, ai.SanitizeAnswer(text), ai.SanitizeAnswer(corrected))
+			category, llm.SanitizeAnswer(text), llm.SanitizeAnswer(corrected))
 	}
 
 	llmCtx, cancel := context.WithTimeout(ctx, h.cfg.LLMTimeout)
 	defer cancel()
 
-	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
+	resp, err := h.ai.Complete(llmCtx, llm.CompletionRequest{
 		Feature:      "handlers.handleAnnotationCardGenerate",
 		SystemPrompt: systemPrompt,
 		UserPrompt:   userPrompt,
@@ -607,19 +608,19 @@ func (h *LLMHandler) handleAnnotationCardGenerate(ctx context.Context, p LLMPayl
 func buildRoadmapPrompt(rm paths.Path) string {
 	var b strings.Builder
 	if rm.GoalDescription != nil {
-		fmt.Fprintf(&b, "Goal: %s\n", ai.SanitizeTopic(*rm.GoalDescription, 2000))
+		fmt.Fprintf(&b, "Goal: %s\n", llm.SanitizeTopic(*rm.GoalDescription, 2000))
 	}
 	if rm.TargetRole != nil && *rm.TargetRole != "" {
-		fmt.Fprintf(&b, "Target role: %s\n", ai.SanitizeTopic(*rm.TargetRole, 200))
+		fmt.Fprintf(&b, "Target role: %s\n", llm.SanitizeTopic(*rm.TargetRole, 200))
 	}
 	if rm.SkillLevel != nil && *rm.SkillLevel != "" {
-		fmt.Fprintf(&b, "Current skill level: %s\n", ai.SanitizeTopic(*rm.SkillLevel, 100))
+		fmt.Fprintf(&b, "Current skill level: %s\n", llm.SanitizeTopic(*rm.SkillLevel, 100))
 	}
 	if rm.TimeframeWeeks != nil && *rm.TimeframeWeeks > 0 {
 		fmt.Fprintf(&b, "Target timeframe: %d weeks (%d days)\n", *rm.TimeframeWeeks, *rm.TimeframeWeeks*7)
 	}
 	if len(rm.FocusAreas) > 0 {
-		fmt.Fprintf(&b, "Focus areas: %s\n", ai.SanitizeTopic(strings.Join(rm.FocusAreas, ", "), 500))
+		fmt.Fprintf(&b, "Focus areas: %s\n", llm.SanitizeTopic(strings.Join(rm.FocusAreas, ", "), 500))
 	}
 	return b.String()
 }

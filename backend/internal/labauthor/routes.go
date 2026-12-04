@@ -3,10 +3,11 @@ package labauthor
 import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/redis/go-redis/v9"
 )
@@ -16,7 +17,7 @@ const (
 	PermManageBlocks = "labauthor.manage_blocks"
 )
 
-func New(pool *pgxpool.Pool, rdb *redis.Client, aiProvider ai.LLMProvider, cfg *config.Config) *Handler {
+func New(pool *pgxpool.Pool, rdb *redis.Client, aiProvider llm.LLMProvider, cfg *config.Config) *Handler {
 	drafter := NewDrafter(aiProvider, ratelimit.New(rdb), cfg.LabAuthorDraftRateMax, cfg.LabAuthorDraftRateWindow)
 	return NewHandler(NewService(NewRepo(pool), drafter))
 }

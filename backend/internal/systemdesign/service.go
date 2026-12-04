@@ -8,6 +8,7 @@ import (
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 var (
@@ -27,10 +28,10 @@ const (
 type Service struct {
 	repo        *Repo
 	coursesRepo *courses.Repo
-	ai          ai.LLMProvider
+	ai          llm.LLMProvider
 }
 
-func NewService(repo *Repo, coursesRepo *courses.Repo, provider ai.LLMProvider) *Service {
+func NewService(repo *Repo, coursesRepo *courses.Repo, provider llm.LLMProvider) *Service {
 	return &Service{repo: repo, coursesRepo: coursesRepo, ai: provider}
 }
 
@@ -102,11 +103,11 @@ func (s *Service) GenerateFeedback(ctx context.Context, orgID, userID, moduleID,
 	userPrompt := fmt.Sprintf(
 		"Question: %s\n\nGuidance the candidate was given:\n%s\n\nCandidate's whiteboard content (text and labels, in the order placed):\n%s",
 		question.Title,
-		ai.SanitizeTopic(question.ContentBody, 3000),
-		ai.SanitizeTopic(sceneText, maxSceneTextForModel),
+		llm.SanitizeTopic(question.ContentBody, 3000),
+		llm.SanitizeTopic(sceneText, maxSceneTextForModel),
 	)
 
-	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(ctx, llm.CompletionRequest{
 		Feature:      "systemdesign.GenerateFeedback",
 		SystemPrompt: ai.SystemDesignFeedbackSystemPrompt,
 		UserPrompt:   userPrompt,
@@ -160,12 +161,12 @@ func (s *Service) SendChatMessage(ctx context.Context, orgID, userID, moduleID, 
 	userPrompt := fmt.Sprintf(
 		"System design question: %s\n\nGuidance given to the candidate:\n%s\n\n%s\n\nCandidate's question:\n%s",
 		question.Title,
-		ai.SanitizeTopic(question.ContentBody, 3000),
+		llm.SanitizeTopic(question.ContentBody, 3000),
 		formatChatHistory(history),
-		ai.SanitizeTopic(trimmed, maxChatMessageChars),
+		llm.SanitizeTopic(trimmed, maxChatMessageChars),
 	)
 
-	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(ctx, llm.CompletionRequest{
 		Feature:      "systemdesign.SendChatMessage",
 		SystemPrompt: ai.SystemDesignChatSystemPrompt,
 		UserPrompt:   userPrompt,

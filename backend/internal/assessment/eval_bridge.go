@@ -3,18 +3,18 @@ package assessment
 import (
 	"context"
 
-	"github.com/mindforge/backend/internal/ai"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 type EvalQuestionRow = evalQuestionRow
 
 type CandidateContext = candidateContext
 
-func EvalQuestion(ctx context.Context, provider ai.LLMProvider, q EvalQuestionRow, cand CandidateContext, flagged bool, injScore int) (EvaluationResult, error) {
+func EvalQuestion(ctx context.Context, provider llm.LLMProvider, q EvalQuestionRow, cand CandidateContext, flagged bool, injScore int) (EvaluationResult, error) {
 	return evalQuestion(ctx, provider, q, cand, flagged, injScore)
 }
 
-func EvalOverall(ctx context.Context, provider ai.LLMProvider, questions []EvalQuestionRow, perQuestion []EvaluationResult) (EvaluationResult, error) {
+func EvalOverall(ctx context.Context, provider llm.LLMProvider, questions []EvalQuestionRow, perQuestion []EvaluationResult) (EvaluationResult, error) {
 	return evalOverall(ctx, provider, questions, perQuestion)
 }
 

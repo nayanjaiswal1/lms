@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/mindforge/backend/internal/db"
+	"github.com/nayanjaiswal1/kit/db"
 	"github.com/mindforge/backend/internal/groups"
 )
 

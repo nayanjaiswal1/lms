@@ -10,7 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 const LabsetKeyPrefix = "labsets/"

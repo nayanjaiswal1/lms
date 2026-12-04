@@ -13,17 +13,18 @@ import (
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/tasks"
+	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/textsim"
 )
 
 type Service struct {
 	repo     *Repo
 	tasks    *tasks.Repo
-	provider ai.LLMProvider
+	provider llm.LLMProvider
 	habits   *habit.Service
 }
 
-func NewService(repo *Repo, tasksRepo *tasks.Repo, provider ai.LLMProvider, habits *habit.Service) *Service {
+func NewService(repo *Repo, tasksRepo *tasks.Repo, provider llm.LLMProvider, habits *habit.Service) *Service {
 	return &Service{repo: repo, tasks: tasksRepo, provider: provider, habits: habits}
 }
 
@@ -34,7 +35,7 @@ func (s *Service) FixEnglish(ctx context.Context, userID, content string) ([]Fix
 	if err := privacy.RequireAIConsent(ctx, s.repo.pool, userID); err != nil {
 		return nil, fmt.Errorf("entries.FixEnglish: %w", err)
 	}
-	resp, err := s.provider.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.provider.Complete(ctx, llm.CompletionRequest{
 		Feature:      "entries.FixEnglish",
 		SystemPrompt: ai.DiaryFixEnglishSystemPrompt,
 		UserPrompt:   content,
@@ -70,7 +71,7 @@ func (s *Service) Preview(ctx context.Context, userID, entryDate, content string
 		}
 	}
 
-	resp, err := s.provider.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.provider.Complete(ctx, llm.CompletionRequest{
 		Feature:      "entries.Preview",
 		SystemPrompt: ai.DiaryAnalyzeSystemPrompt,
 		UserPrompt:   buildAnalyzePrompt(content, habits, openTasks, withLearned, categories),

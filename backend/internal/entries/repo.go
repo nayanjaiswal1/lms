@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mindforge/backend/internal/db"
+	"github.com/nayanjaiswal1/kit/db"
 )
 
 type Repo struct {

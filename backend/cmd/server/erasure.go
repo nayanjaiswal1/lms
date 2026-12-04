@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/privacy"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -43,7 +43,7 @@ func runErasureCmd(ctx context.Context, cmd string, pool *pgxpool.Pool, cfg *con
 		if err := sc.Err(); err != nil {
 			return true, fmt.Errorf("reerase: read stdin: %w", err)
 		}
-		store, err := storage.NewMinioClient(cfg)
+		store, err := storage.NewMinioClient(cfg.Storage())
 		if err != nil {
 			return true, fmt.Errorf("reerase: storage: %w", err)
 		}

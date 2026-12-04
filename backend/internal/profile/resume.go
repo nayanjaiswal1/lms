@@ -11,11 +11,11 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const (
@@ -74,7 +74,7 @@ func (s *Service) ParseResume(ctx context.Context, pdf []byte) (ResumeExtract, e
 		text = strings.ToValidUTF8(text[:maxResumeTextChars], "")
 	}
 
-	resp, err := s.ai.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(ctx, llm.CompletionRequest{
 		Feature:      "profile.ParseResume",
 		SystemPrompt: resumeSystemPrompt,
 		UserPrompt:   "<resume>\n" + text + "\n</resume>",

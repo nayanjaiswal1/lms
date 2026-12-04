@@ -14,6 +14,7 @@ import (
 	"github.com/nayanjaiswal1/kit/captcha"
 
 	"github.com/nayanjaiswal1/kit/pwpolicy"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 type Config struct {
@@ -574,6 +575,14 @@ func (c *Config) PasswordPolicy() pwpolicy.Policy {
 
 func (c *Config) Captcha() captcha.Config {
 	return captcha.Config{SecretKey: c.TurnstileSecretKey, BypassSecret: c.CaptchaBypassSecret}
+}
+
+func (c *Config) Storage() storage.Config {
+	return storage.Config{
+		Endpoint: c.MinioEndpoint, AccessKey: c.MinioAccessKey, SecretKey: c.MinioSecretKey, UseSSL: c.MinioUseSSL,
+		PublicEndpoint: c.MinioPublicEndpoint, PublicUseSSL: c.MinioPublicUseSSL,
+		Bucket: c.MinioBucket, PrivateBucket: c.MinioPrivateBucket,
+	}
 }
 
 func (c *Config) IsProd() bool {

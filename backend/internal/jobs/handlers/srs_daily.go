@@ -14,6 +14,7 @@ import (
 	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/srs"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const (
@@ -86,11 +87,11 @@ func (h *SRSDailyFanoutHandler) Handle(ctx context.Context, _ jobs.Job) error {
 type SRSDailyUserHandler struct {
 	srs      *srs.Repo
 	activity *activity.Repo
-	ai       ai.LLMProvider
+	ai       llm.LLMProvider
 	cfg      *config.Config
 }
 
-func NewSRSDailyUserHandler(pool *pgxpool.Pool, aiProvider ai.LLMProvider, cfg *config.Config) *SRSDailyUserHandler {
+func NewSRSDailyUserHandler(pool *pgxpool.Pool, aiProvider llm.LLMProvider, cfg *config.Config) *SRSDailyUserHandler {
 	return &SRSDailyUserHandler{srs: srs.NewRepo(pool), activity: activity.NewRepo(pool), ai: aiProvider, cfg: cfg}
 }
 
@@ -130,7 +131,7 @@ func (h *SRSDailyUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 
 	llmCtx, cancel := context.WithTimeout(ctx, h.cfg.LLMTimeout)
 	defer cancel()
-	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
+	resp, err := h.ai.Complete(llmCtx, llm.CompletionRequest{
 		Feature:      "srs.daily",
 		SystemPrompt: ai.DailyCardsSystemPrompt,
 		UserPrompt:   srs.DailyPromptContext(studied, existing),
@@ -174,7 +175,7 @@ func (h *SRSDailyUserHandler) studied(ctx context.Context, p SRSDailyUserPayload
 		if e.Summary != "" {
 			line += ": " + e.Summary
 		}
-		out = append(out, ai.SanitizeAnswer(line))
+		out = append(out, llm.SanitizeAnswer(line))
 	}
 	return out, nil
 }

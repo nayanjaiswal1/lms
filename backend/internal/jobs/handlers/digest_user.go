@@ -14,6 +14,7 @@ import (
 	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/privacy"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const digestMaxTokens = 400
@@ -29,12 +30,12 @@ type DigestUserPayload struct {
 type DigestUserHandler struct {
 	pool         *pgxpool.Pool
 	digest       *digest.Repo
-	ai           ai.LLMProvider
+	ai           llm.LLMProvider
 	cfg          *config.Config
 	jobsRegistry *jobs.Registry
 }
 
-func NewDigestUserHandler(pool *pgxpool.Pool, aiProvider ai.LLMProvider, cfg *config.Config, jobsRegistry *jobs.Registry) *DigestUserHandler {
+func NewDigestUserHandler(pool *pgxpool.Pool, aiProvider llm.LLMProvider, cfg *config.Config, jobsRegistry *jobs.Registry) *DigestUserHandler {
 	return &DigestUserHandler{
 		pool: pool, digest: digest.NewRepo(pool), ai: aiProvider, cfg: cfg, jobsRegistry: jobsRegistry,
 	}
@@ -143,10 +144,10 @@ func (h *DigestUserHandler) generateNarrative(ctx context.Context, userID string
 	llmCtx, cancel := context.WithTimeout(ctx, h.cfg.LLMTimeout)
 	defer cancel()
 
-	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
+	resp, err := h.ai.Complete(llmCtx, llm.CompletionRequest{
 		Feature:      "digest.narrative",
 		SystemPrompt: ai.RevisionDigestSystemPrompt,
-		UserPrompt:   ai.SanitizeAnswer(digest.PromptContext(sources)),
+		UserPrompt:   llm.SanitizeAnswer(digest.PromptContext(sources)),
 		MaxTokens:    digestMaxTokens,
 		Temperature:  0.4,
 		JSONMode:     true,

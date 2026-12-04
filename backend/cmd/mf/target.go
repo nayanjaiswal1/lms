@@ -13,7 +13,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/contentrelease"
 	idb "github.com/mindforge/backend/internal/db"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 type target struct {
@@ -41,7 +41,7 @@ func openTarget(write, confirmed bool) (*target, error) {
 		pool.Close()
 		return nil, errors.New("refusing to write without --yes (use --dry-run to rehearse)")
 	}
-	store, err := storage.NewPrivateMinioClient(cfg)
+	store, err := storage.NewPrivateMinioClient(cfg.Storage())
 	if err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("blob storage: %w", err)

@@ -5,7 +5,7 @@ Generic code shared with the other products (shiplog, the next one) lives in the
 
 | Side | Import | Pinned in |
 | --- | --- | --- |
-| Go | `github.com/nayanjaiswal1/kit/{httputil,middleware,authtoken,totp,pwpolicy,captcha,ratelimit,netguard,mailer,textsim,redistest,secrets,pagination,db,envconf,mcp}` | `backend/go.mod` |
+| Go | `github.com/nayanjaiswal1/kit/{httputil,middleware,authtoken,totp,pwpolicy,captcha,ratelimit,netguard,mailer,textsim,redistest,secrets,pagination,db,db/dbtest,envconf,mcp,llm,metrics,storage}` | `backend/go.mod` |
 | Web | `@nayanjaiswal1/kit/{ui/*,lib/utils,api/*,auth/*,theme/*}` | `frontend/package.json` (`git+ssh://...#vX.Y.Z`) |
 
 The frontend compiles kit's TypeScript source: `transpilePackages` in `next.config.ts`, and an `@source` line in

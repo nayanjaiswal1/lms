@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 func TestDeferThrottled(t *testing.T) {
@@ -16,12 +16,12 @@ func TestDeferThrottled(t *testing.T) {
 		0:              llmThrottleDelay,
 		48 * time.Hour: llmMaxThrottleDelay,
 	} {
-		err := fmt.Errorf("wrap: %w", &ai.APIError{StatusCode: 429, RetryAfter: retryAfter})
+		err := fmt.Errorf("wrap: %w", &llm.APIError{StatusCode: 429, RetryAfter: retryAfter})
 		if !errors.As(deferThrottled(err), &deferred) || deferred.After != want || deferred.Limit != llmThrottleRuns {
 			t.Fatalf("Retry-After %s: got %+v", retryAfter, deferred)
 		}
 	}
-	for name, err := range map[string]error{"bad request": &ai.APIError{StatusCode: 400}, "other": errors.New("x")} {
+	for name, err := range map[string]error{"bad request": &llm.APIError{StatusCode: 400}, "other": errors.New("x")} {
 		if errors.As(deferThrottled(err), &deferred) {
 			t.Fatalf("%s must not be deferred", name)
 		}

@@ -9,7 +9,7 @@ import (
 
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/labauthor"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 const (
@@ -68,7 +68,7 @@ func runBlocksSync(args []string) error {
 	}
 
 	if !*noUpload && payloads > 0 {
-		store, err := storage.NewPrivateMinioClient(config.LoadMinioOnly())
+		store, err := storage.NewPrivateMinioClient(config.LoadMinioOnly().Storage())
 		if err != nil {
 			return fmt.Errorf("blocks sync: private store: %w", err)
 		}

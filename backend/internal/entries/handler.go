@@ -19,17 +19,18 @@ import (
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/tasks"
 	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 type Handler struct {
 	repo     *Repo
-	provider ai.LLMProvider
+	provider llm.LLMProvider
 	tasks    *tasks.Repo
 	service  *Service
 	habits   *habit.Service
 }
 
-func NewHandler(pool *pgxpool.Pool, provider ai.LLMProvider) *Handler {
+func NewHandler(pool *pgxpool.Pool, provider llm.LLMProvider) *Handler {
 	repo := NewRepo(pool)
 	tasksRepo := tasks.NewRepo(pool)
 	habits := habit.NewService(habit.NewRepo(pool))
@@ -358,7 +359,7 @@ func (h *Handler) StructureEntry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp, err := h.provider.Complete(r.Context(), ai.CompletionRequest{
+	resp, err := h.provider.Complete(r.Context(), llm.CompletionRequest{
 		Feature:      "entries.StructureEntry",
 		SystemPrompt: ai.JournalStructureSystemPrompt,
 		UserPrompt:   buildStructureUserPrompt(trimmed, categories),

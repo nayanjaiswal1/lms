@@ -3,16 +3,17 @@ package entries
 import (
 	"context"
 	"errors"
-	"github.com/mindforge/backend/internal/testdomain"
 	"testing"
+
+	"github.com/mindforge/backend/internal/testdomain"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/tasks"
 	"github.com/mindforge/backend/internal/testdb"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 func TestGetOrCreateDiaryDay_Idempotent(t *testing.T) {
@@ -56,7 +57,7 @@ func TestServiceApplyHighlights_HabitAndDedup(t *testing.T) {
 	}
 
 	repo := NewRepo(pool)
-	svc := NewService(repo, tasks.NewRepo(pool), &ai.NoopProvider{}, habitSvc)
+	svc := NewService(repo, tasks.NewRepo(pool), &llm.NoopProvider{}, habitSvc)
 
 	entry, err := repo.GetOrCreateDiaryDay(ctx, userID, "2026-08-11")
 	if err != nil {
@@ -121,7 +122,7 @@ func TestServicePreview_AIUnavailable(t *testing.T) {
 	ctx := context.Background()
 	userID := seedUser(t, ctx, pool, "diary-preview@"+testdomain.Domain)
 
-	svc := NewService(NewRepo(pool), tasks.NewRepo(pool), &ai.NoopProvider{}, habit.NewService(habit.NewRepo(pool)))
+	svc := NewService(NewRepo(pool), tasks.NewRepo(pool), &llm.NoopProvider{}, habit.NewService(habit.NewRepo(pool)))
 	_, err := svc.Preview(ctx, userID, "2026-08-11", "went to the gym", true)
 	if !errors.Is(err, ErrAIUnavailable) {
 		t.Fatalf("expected ErrAIUnavailable, got %v", err)
@@ -139,7 +140,7 @@ func TestServiceApply_HabitWithMetadata(t *testing.T) {
 		t.Fatalf("create sleep habit: %v", err)
 	}
 
-	svc := NewService(NewRepo(pool), tasks.NewRepo(pool), &ai.NoopProvider{}, habitSvc)
+	svc := NewService(NewRepo(pool), tasks.NewRepo(pool), &llm.NoopProvider{}, habitSvc)
 	entry, err := svc.repo.GetOrCreateDiaryDay(ctx, userID, "2026-08-11")
 	if err != nil {
 		t.Fatalf("get or create entry: %v", err)
@@ -195,7 +196,7 @@ func TestServiceApplyHighlights_GoalCreatesHabit(t *testing.T) {
 	userID := seedUser(t, ctx, pool, "diary-goal@"+testdomain.Domain)
 
 	habitSvc := habit.NewService(habit.NewRepo(pool))
-	svc := NewService(NewRepo(pool), tasks.NewRepo(pool), &ai.NoopProvider{}, habitSvc)
+	svc := NewService(NewRepo(pool), tasks.NewRepo(pool), &llm.NoopProvider{}, habitSvc)
 
 	resolved, err := applyInTx(t, svc, ctx, Entry{UserID: userID, EntryDate: "2026-08-11"}, []Highlight{
 		{Start: 0, End: 30, Text: "I want to start stretching every morning.", Kind: HighlightGoal, Title: "Stretching", Cadence: "daily"},
@@ -230,7 +231,7 @@ func TestServiceApplyHighlights_LearnedFilesJournalEntry(t *testing.T) {
 	ctx := context.Background()
 	userID := seedUser(t, ctx, pool, "diary-learned@"+testdomain.Domain)
 	journalRepo := NewRepo(pool)
-	svc := NewService(NewRepo(pool), tasks.NewRepo(pool), &ai.NoopProvider{}, habit.NewService(habit.NewRepo(pool)))
+	svc := NewService(NewRepo(pool), tasks.NewRepo(pool), &llm.NoopProvider{}, habit.NewService(habit.NewRepo(pool)))
 
 	text := "Learned that Redis SETNX gives a simple distributed lock."
 	learned := Highlight{Start: 0, End: len(text), Text: text, Kind: HighlightLearned, Category: "Backend", Subcategory: "Redis", Title: "SETNX locks"}
@@ -279,11 +280,11 @@ func TestServiceApplyHighlights_LearnedFilesJournalEntry(t *testing.T) {
 type availableProvider struct{ t *testing.T }
 
 func (availableProvider) Available() bool { return true }
-func (p availableProvider) Complete(context.Context, ai.CompletionRequest) (ai.CompletionResponse, error) {
+func (p availableProvider) Complete(context.Context, llm.CompletionRequest) (llm.CompletionResponse, error) {
 	p.t.Error("provider called without AI consent")
-	return ai.CompletionResponse{}, nil
+	return llm.CompletionResponse{}, nil
 }
-func (p availableProvider) CountTokens(context.Context, ai.CompletionRequest) (int, error) {
+func (p availableProvider) CountTokens(context.Context, llm.CompletionRequest) (int, error) {
 	p.t.Error("provider called without AI consent")
 	return 0, nil
 }

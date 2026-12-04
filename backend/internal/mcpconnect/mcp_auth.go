@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mindforge/backend/internal/ai"
 	"github.com/nayanjaiswal1/kit/authtoken"
+	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
@@ -80,7 +80,7 @@ func (rt *Router) requireMCPAuth(next http.HandlerFunc) http.HandlerFunc {
 			OrgID: conn.OrgID, UserID: conn.UserID, ConnectionID: conn.ID, Scopes: scopeSet,
 		})
 
-		ctx, _ = ai.WithQuotaUser(ai.WithOrg(ctx, conn.OrgID), conn.UserID)
+		ctx, _ = llm.WithQuotaUser(llm.WithOrg(ctx, conn.OrgID), conn.UserID)
 		next(w, r.WithContext(ctx))
 	}
 }

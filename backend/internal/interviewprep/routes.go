@@ -3,16 +3,17 @@ package interviewprep
 import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mindforge/backend/internal/ai"
+
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/practice"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
-func New(pool *pgxpool.Pool, cfg *config.Config, aiProvider ai.LLMProvider, practiceSvc *practice.Service, know *knowledge.Service) *Handler {
+func New(pool *pgxpool.Pool, cfg *config.Config, aiProvider llm.LLMProvider, practiceSvc *practice.Service, know *knowledge.Service) *Handler {
 	repo := NewRepo(pool)
 	executor := assessment.NewExecutor(cfg)
 	practiceRepo := practice.NewRepo(pool)

@@ -11,9 +11,10 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/mindforge/backend/internal/labbundle"
+
 	"github.com/mindforge/backend/internal/labkinds"
 	"github.com/mindforge/backend/internal/labs"
-	"github.com/mindforge/backend/internal/storage"
 )
 
 var infraChecks = map[string]bool{"setup": true, "application starts": true, "integrity": true}
@@ -269,7 +270,7 @@ func (s *Service) fillCaptures(ctx context.Context, b *Build, v VariantRow, bund
 	if err != nil {
 		return err
 	}
-	key, sha, err := storage.PutBundle(ctx, s.store, ws)
+	key, sha, err := labbundle.Put(ctx, s.store, ws)
 	if err != nil {
 		return fmt.Errorf("labbuild.fillCaptures: %w", err)
 	}

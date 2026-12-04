@@ -9,6 +9,7 @@ import (
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const jobAIReviewMR = "gitlab.ai_review_mr"
@@ -77,7 +78,7 @@ func (s *Service) ReviewMergeRequest(ctx context.Context, mrRowID string) error 
 		return s.repo.MarkMergeRequestAIReviewed(ctx, mr.ID)
 	}
 
-	resp, err := s.aiProvider.Complete(ctx, ai.CompletionRequest{
+	resp, err := s.aiProvider.Complete(ctx, llm.CompletionRequest{
 		Feature:      "gitlab.ReviewMergeRequest",
 		SystemPrompt: ai.MRCodeReviewSystemPrompt,
 		UserPrompt:   diffText,
@@ -94,15 +95,15 @@ func (s *Service) ReviewMergeRequest(ctx context.Context, mrRowID string) error 
 	return s.repo.MarkMergeRequestAIReviewed(ctx, mr.ID)
 }
 
-func fitReviewPrompt(ctx context.Context, provider ai.LLMProvider, mr *GitlabMergeRequest, changes []MRChange) (string, error) {
+func fitReviewPrompt(ctx context.Context, provider llm.LLMProvider, mr *GitlabMergeRequest, changes []MRChange) (string, error) {
 	maxDiffChars := aiReviewMaxPromptTokens * aiReviewCharsPerToken
 	for range aiReviewFitAttempts {
 		prompt := buildReviewPrompt(mr, changes, maxDiffChars)
 		if prompt == "" {
 			return "", nil
 		}
-		tokens, err := provider.CountTokens(ctx, ai.CompletionRequest{SystemPrompt: ai.MRCodeReviewSystemPrompt, UserPrompt: prompt})
-		if errors.Is(err, ai.ErrTokenCountUnsupported) {
+		tokens, err := provider.CountTokens(ctx, llm.CompletionRequest{SystemPrompt: ai.MRCodeReviewSystemPrompt, UserPrompt: prompt})
+		if errors.Is(err, llm.ErrTokenCountUnsupported) {
 			return buildReviewPrompt(mr, changes, aiReviewMaxPromptTokens*aiReviewMinCharsPerToken), nil
 		}
 		if err != nil {

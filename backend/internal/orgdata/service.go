@@ -13,7 +13,7 @@ import (
 
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/mindforge/backend/internal/storage"
+	"github.com/nayanjaiswal1/kit/storage"
 )
 
 const (

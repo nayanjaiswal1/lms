@@ -13,6 +13,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/practice"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 var validSeniorities = []string{"beginner", "intermediate", "advanced", "expert"}
@@ -44,7 +45,7 @@ var (
 
 type Service struct {
 	repo        *Repo
-	ai          ai.LLMProvider
+	ai          llm.LLMProvider
 	executor    assessment.CodeExecutor
 	practiceSvc *practice.Service
 
@@ -55,7 +56,7 @@ type Service struct {
 	know *knowledge.Service
 }
 
-func NewService(repo *Repo, aiProvider ai.LLMProvider, executor assessment.CodeExecutor, practiceSvc *practice.Service, practiceRepo *practice.Repo, cfg *config.Config, pool *pgxpool.Pool, know *knowledge.Service) *Service {
+func NewService(repo *Repo, aiProvider llm.LLMProvider, executor assessment.CodeExecutor, practiceSvc *practice.Service, practiceRepo *practice.Repo, cfg *config.Config, pool *pgxpool.Pool, know *knowledge.Service) *Service {
 	return &Service{
 		repo:         repo,
 		ai:           aiProvider,
@@ -253,16 +254,16 @@ func (s *Service) createTargetedPlan(ctx context.Context, userID string, orgID *
 }
 
 func (s *Service) extractProfile(ctx context.Context, jobTitle, jdText string) (extractedProfile, string, error) {
-	title := ai.SanitizeTopic(jobTitle, maxJobTitleChars)
+	title := llm.SanitizeTopic(jobTitle, maxJobTitleChars)
 	userPrompt := "Job title: " + title
-	if jd := ai.SanitizeTopic(jdText, maxJDChars); jd != "" {
+	if jd := llm.SanitizeTopic(jdText, maxJDChars); jd != "" {
 		userPrompt += "\n\nJob description:\n" + jd
 	}
 
 	llmCtx, cancel := context.WithTimeout(ctx, s.cfg.LLMTimeout)
 	defer cancel()
 
-	resp, err := s.ai.Complete(llmCtx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(llmCtx, llm.CompletionRequest{
 		Feature:      "interviewprep.extractProfile",
 		SystemPrompt: ai.JDExtractionSystemPrompt,
 		UserPrompt:   userPrompt,
@@ -308,7 +309,7 @@ func (s *Service) generateCodingItems(ctx context.Context, profile extractedProf
 	llmCtx, cancel := context.WithTimeout(ctx, s.cfg.LLMTimeout)
 	defer cancel()
 
-	resp, err := s.ai.Complete(llmCtx, ai.CompletionRequest{
+	resp, err := s.ai.Complete(llmCtx, llm.CompletionRequest{
 		Feature:      "interviewprep.generateCodingItems",
 		SystemPrompt: ai.CodingRoundSystemPrompt,
 		UserPrompt:   userPrompt,

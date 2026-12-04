@@ -9,8 +9,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/mindforge/backend/internal/labbundle"
+
 	"github.com/mindforge/backend/internal/labkinds"
-	"github.com/mindforge/backend/internal/storage"
 )
 
 func kindFor(lab *LabDefinition) (labkinds.Kind, bool) {
@@ -55,13 +56,13 @@ func WithVariantOverride(ctx context.Context, variantKey string) context.Context
 	return context.WithValue(ctx, variantOverrideKey{}, variantKey)
 }
 
-const BundleKeyPrefix = storage.BundleKeyPrefix
+const BundleKeyPrefix = labbundle.KeyPrefix
 
 func (s *Service) StoreBundle(ctx context.Context, data []byte) (key, sha string, err error) {
 	if s.bundleStore == nil {
 		return "", "", ErrBundleStoreUnavailable
 	}
-	key, sha, err = storage.PutBundle(ctx, s.bundleStore, data)
+	key, sha, err = labbundle.Put(ctx, s.bundleStore, data)
 	if err != nil {
 		return "", "", fmt.Errorf("labs.Service.StoreBundle: %w", err)
 	}
