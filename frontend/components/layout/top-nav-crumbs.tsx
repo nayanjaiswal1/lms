@@ -21,20 +21,11 @@ interface Crumb {
 interface TopNavCrumbsProps {
   crumbs: Crumb[];
   allItems: Item[];
-  /** Courses, paths and the current object's contents; the › lists them as the choices at its level. */
   scope: FinderGroup[];
-  /** A › menu is about to open: load `scope` if it is not loaded yet. */
   onMenuOpen: () => void;
-  /** Opens the search; the current (last) step is its button. */
   onSearch: () => void;
 }
 
-/**
- * The whole path to where you are (Learn › Paths › Python › Two Sum), drawn inside the finder box. A step is a link.
- * The › after a step opens a menu under it of what else sits at the next level (your other paths, the course's other
- * modules, the other pages of a section) and picking one switches there. The path stays put while a menu is open; the
- * last step (the current page) opens the search.
- */
 export function TopNavCrumbs({ crumbs, allItems, scope, onMenuOpen, onSearch }: TopNavCrumbsProps) {
   return (
     <nav aria-label="Breadcrumb" className="pointer-events-none flex min-w-0 flex-1 items-center">

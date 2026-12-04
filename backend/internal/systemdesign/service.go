@@ -20,7 +20,7 @@ var (
 
 const (
 	maxChatMessageChars  = 2000
-	maxChatHistoryTurns  = 12 // last N messages sent as context, oldest dropped first
+	maxChatHistoryTurns  = 12
 	maxSceneTextForModel = 6000
 )
 
@@ -34,10 +34,6 @@ func NewService(repo *Repo, coursesRepo *courses.Repo, provider ai.LLMProvider) 
 	return &Service{repo: repo, coursesRepo: coursesRepo, ai: provider}
 }
 
-// getQuestion loads the module and confirms it's a system_design question —
-// every entry point in this service is scoped to one, so this doubles as the
-// authorization boundary (a chat/attempt can't be created against, say, a
-// plain notes module by guessing its ID).
 func (s *Service) getQuestion(ctx context.Context, orgID, moduleID string) (Question, error) {
 	m, err := s.coursesRepo.GetModule(ctx, orgID, moduleID)
 	if err != nil {
@@ -56,8 +52,6 @@ func (s *Service) getQuestion(ctx context.Context, orgID, moduleID string) (Ques
 	return Question{ModuleID: m.ID, Title: m.Title, ContentBody: body}, nil
 }
 
-// ─── Attempts ─────────────────────────────────────────────────────────────────
-
 func (s *Service) ListAttempts(ctx context.Context, orgID, userID, moduleID string) ([]AttemptSummary, error) {
 	if _, err := s.getQuestion(ctx, orgID, moduleID); err != nil {
 		return nil, err
@@ -65,8 +59,6 @@ func (s *Service) ListAttempts(ctx context.Context, orgID, userID, moduleID stri
 	return s.repo.ListAttemptSummaries(ctx, moduleID, userID)
 }
 
-// CreateAttempt starts a fresh, blank-canvas attempt — the "+ New attempt"
-// action. Earlier attempts (and their feedback) are kept, not overwritten.
 func (s *Service) CreateAttempt(ctx context.Context, orgID, userID, moduleID string) (Attempt, error) {
 	if _, err := s.getQuestion(ctx, orgID, moduleID); err != nil {
 		return Attempt{}, err
@@ -85,26 +77,16 @@ func (s *Service) GetAttempt(ctx context.Context, orgID, userID, moduleID, attem
 	return s.repo.GetAttempt(ctx, moduleID, userID, attemptID)
 }
 
-// SaveScene is the autosave path — called on every debounced Excalidraw
-// onChange, so it stays a single UPDATE with no extra module lookup.
 func (s *Service) SaveScene(ctx context.Context, userID, moduleID, attemptID string, scene Scene) (Attempt, error) {
 	return s.repo.SaveScene(ctx, moduleID, userID, attemptID, scene)
 }
 
-// GenerateFeedback critiques the candidate's whiteboard against the question's
-// guidance. The canvas is read as text, not pixels: every Excalidraw text
-// element's content (labels, sticky notes, the written non-functional-
-// requirements answer) plus a shape-count summary, in drop order — enough
-// for the same qualitative critique a mentor skimming the board would give,
-// without needing image understanding.
 func (s *Service) GenerateFeedback(ctx context.Context, orgID, userID, moduleID, attemptID string) (FeedbackResponse, error) {
 	question, err := s.getQuestion(ctx, orgID, moduleID)
 	if err != nil {
 		return FeedbackResponse{}, err
 	}
-	// Read the attempt (and reject an empty board) before deciding whether the
-	// model is even reachable, so a request that could never have succeeded is
-	// reported for what it actually is instead of as an AI outage.
+
 	attempt, err := s.repo.GetAttempt(ctx, moduleID, userID, attemptID)
 	if err != nil {
 		return FeedbackResponse{}, err
@@ -142,8 +124,6 @@ func (s *Service) GenerateFeedback(ctx context.Context, orgID, userID, moduleID,
 	return FeedbackResponse{Feedback: resp.Content, FeedbackAt: *saved.FeedbackAt}, nil
 }
 
-// ─── Chat ─────────────────────────────────────────────────────────────────────
-
 func (s *Service) ListChat(ctx context.Context, orgID, userID, moduleID string) ([]ChatMessage, error) {
 	if _, err := s.getQuestion(ctx, orgID, moduleID); err != nil {
 		return nil, err
@@ -151,9 +131,6 @@ func (s *Service) ListChat(ctx context.Context, orgID, userID, moduleID string) 
 	return s.repo.ListChatMessages(ctx, moduleID, userID)
 }
 
-// SendChatMessage appends the student's clarifying question, answers it with
-// the question's guidance as grounding context plus recent thread history,
-// and appends the assistant's reply. Returns both messages in send order.
 func (s *Service) SendChatMessage(ctx context.Context, orgID, userID, moduleID, content string) ([]ChatMessage, error) {
 	question, err := s.getQuestion(ctx, orgID, moduleID)
 	if err != nil {
@@ -206,12 +183,6 @@ func (s *Service) SendChatMessage(ctx context.Context, orgID, userID, moduleID, 
 	return []ChatMessage{userMsg, assistantMsg}, nil
 }
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
-// extractSceneText pulls every non-empty Excalidraw text element's content,
-// in the order Excalidraw stores them (creation order), plus a one-line
-// shape-count summary so the model knows roughly how built-out the diagram
-// is even though it never sees the geometry.
 func extractSceneText(scene Scene) string {
 	var texts []string
 	shapeCounts := map[string]int{}
@@ -225,20 +196,17 @@ func extractSceneText(scene Scene) string {
 			continue
 		}
 		if boundTo, ok := el["containerId"]; ok && boundTo != nil {
-			continue // counted via its container shape below to avoid double text
+			continue
 		}
 		if text, ok := el["text"].(string); ok && strings.TrimSpace(text) != "" {
 			texts = append(texts, strings.TrimSpace(text))
 		}
 	}
-	// Container-bound labels (text typed inside a rectangle/ellipse) live on
-	// the container element itself as boundElements — fall back to scanning
-	// every element's own "text" field too, since Excalidraw sets it on
-	// container-bound labels as well as freestanding text elements.
+
 	for _, el := range scene.Elements {
 		t, _ := el["type"].(string)
 		if t == "text" {
-			continue // already handled above
+			continue
 		}
 		if text, ok := el["text"].(string); ok && strings.TrimSpace(text) != "" {
 			texts = append(texts, strings.TrimSpace(text))

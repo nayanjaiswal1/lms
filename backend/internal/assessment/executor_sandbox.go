@@ -12,52 +12,24 @@ import (
 	"time"
 )
 
-// SandboxRuntime is the subset of labs.ContainerRuntime this package needs to
-// grade a submission by actually running it. Defined locally rather than
-// importing internal/labs: neither package imports the other today, and this
-// interface is narrow enough that *labs.DockerContainerService (and the
-// Kubernetes runtime behind the same labs.ContainerRuntime interface) already
-// satisfy it structurally with no wrapper needed.
-// Grading images are plain language runtimes with no background services to
-// come up, so unlike a lab sandbox there is nothing to wait for between Start
-// and the first Exec — which is why this interface needs neither
-// labs.ContainerRuntime's readiness probe nor its setup step.
 type SandboxRuntime interface {
 	Start(ctx context.Context, sessionID string, resetCount int, image string) (containerID, containerHost string, err error)
 	Kill(ctx context.Context, containerID string) error
 	Exec(ctx context.Context, containerID, script string, timeoutSec int) (stdout, stderr string, exitCode int, err error)
 }
 
-// sandboxExecutor grades a submission by running it for real inside an
-// ephemeral Docker (or Kubernetes) container, instead of the stdio
-// Piston/Judge0 diff path. Selected per-question via CodingContent.Runtime —
-// see Service.executorFor.
 type sandboxExecutor struct {
 	rt SandboxRuntime
 }
 
-// NewSandboxExecutor wraps a container runtime as a CodeExecutor. rt may be
-// nil (e.g. no Docker/K8s available in this deploy) — Available() reports
-// false and grading falls back to "pending manual review", same as an
-// unconfigured Piston/Judge0 executor.
 func NewSandboxExecutor(rt SandboxRuntime) CodeExecutor {
 	return &sandboxExecutor{rt: rt}
 }
 
 func (e *sandboxExecutor) Available() bool { return e.rt != nil }
 
-// sandboxResultPath is the fixed path a question's VerifyCommand must write
-// its JUnit XML report to, e.g.
-// "pytest --junitxml=/tmp/mindforge-grade-result.xml -q test_app.py" or
-// "vitest run --reporter=junit --outputFile=/tmp/mindforge-grade-result.xml".
 const sandboxResultPath = "/tmp/mindforge-grade-result.xml"
 
-// Run starts a fresh container from content.SandboxImage, writes the
-// candidate's submission plus every server-only verification file into it,
-// runs VerifyCommand once, and parses the JUnit XML it produces into
-// per-test-case results. lang is accepted to satisfy the CodeExecutor
-// interface but sandbox grading is language-agnostic — the image and
-// VerifyCommand already encode the runtime.
 func (e *sandboxExecutor) Run(ctx context.Context, lang, source string, content CodingContent) (RunResult, error) {
 	if content.SandboxImage == "" || content.SubmitPath == "" || content.VerifyCommand == "" {
 		return RunResult{Status: "error"}, fmt.Errorf("assessment: sandbox question missing image/submit_path/verify_command")
@@ -72,7 +44,7 @@ func (e *sandboxExecutor) Run(ctx context.Context, lang, source string, content 
 	if timeout <= 0 {
 		timeout = 30 * time.Second
 	}
-	runCtx, cancel := RunDeadline(ctx, timeout+15*time.Second) // container start/write overhead on top of the verify budget
+	runCtx, cancel := RunDeadline(ctx, timeout+15*time.Second)
 	defer cancel()
 
 	containerID, _, err := e.rt.Start(runCtx, "grade-"+id, 0, content.SandboxImage)
@@ -80,7 +52,6 @@ func (e *sandboxExecutor) Run(ctx context.Context, lang, source string, content 
 		return RunResult{Status: "error"}, fmt.Errorf("assessment: start sandbox container: %w", err)
 	}
 	defer func() {
-		// Container teardown must not be cut short by the grading deadline.
 		killCtx, killCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer killCancel()
 		_ = e.rt.Kill(killCtx, containerID)
@@ -115,10 +86,6 @@ func (e *sandboxExecutor) Run(ctx context.Context, lang, source string, content 
 	return parseJUnit(xmlOut, content.TestCases)
 }
 
-// writeFile injects body into the container at filePath. Candidate source and
-// test fixtures can contain arbitrary shell metacharacters, quotes, and
-// backticks, so the content is base64-encoded on the Go side and decoded
-// inside the container rather than interpolated into a shell heredoc.
 func (e *sandboxExecutor) writeFile(ctx context.Context, containerID, filePath, body string) error {
 	dir := path.Dir(filePath)
 	encoded := base64.StdEncoding.EncodeToString([]byte(body))
@@ -134,9 +101,6 @@ func (e *sandboxExecutor) writeFile(ctx context.Context, containerID, filePath, 
 	return nil
 }
 
-// shellQuote wraps s in single quotes for safe use inside a `bash -c` script,
-// escaping any single quotes in s itself. Mirrors the escaping already done in
-// labs.DockerContainerService.Exec/Start for setup scripts.
 func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
@@ -149,12 +113,9 @@ func randSessionSuffix() (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
-// ─── JUnit XML parsing ────────────────────────────────────────────────────────
-
 type junitTestsuites struct {
 	Suites []junitTestsuite `xml:"testsuite"`
-	// A bare <testsuite> root (no wrapping <testsuites>) is also valid JUnit —
-	// unmarshaled into the same struct via junitTestcases below when Suites is empty.
+
 	junitTestcases
 }
 
@@ -180,12 +141,6 @@ type junitEvent struct {
 	Text    string `xml:",chardata"`
 }
 
-// parseJUnit maps a JUnit XML report (as emitted by `pytest --junitxml` or
-// `vitest run --reporter=junit`) into a RunResult, matching each <testcase
-// name="..."> to the TestCase whose ID equals that name so Hidden/Weight carry
-// over. Test cases present in expected but missing from the report (e.g. a
-// crash before pytest could collect them) are recorded as failed rather than
-// silently dropped, so a candidate can't score points by crashing the harness.
 func parseJUnit(xmlBody string, expected []TestCase) (RunResult, error) {
 	var doc junitTestsuites
 	if err := xml.Unmarshal([]byte(xmlBody), &doc); err != nil {

@@ -48,7 +48,6 @@ func (m *memStore) Download(_ context.Context, key string) ([]byte, error) {
 func (m *memStore) Delete(context.Context, string) error                          { return nil }
 func (m *memStore) List(context.Context, string) ([]storage.PrivateObject, error) { return nil, nil }
 
-// archive builds a bundle of lessons (stable key -> body) with optional aliases.
 func archive(t *testing.T, lessons map[string]string, aliases ...canonical.Alias) release.Bundle {
 	t.Helper()
 	c := bundle.Course{Meta: canonical.CourseMeta{SchemaVersion: 1, Slug: "demo", Title: "Demo", Aliases: aliases}}
@@ -90,7 +89,7 @@ func setup(t *testing.T) env {
 		require.NoError(t, pool.QueryRow(ctx, `INSERT INTO organizations (name, slug) VALUES ($1, $1) RETURNING id`, p.slug).Scan(p.dst))
 	}
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('cr@mindforge.test', 'u') RETURNING id`).Scan(&e.user))
-	// The approval gate has its own tests (approval_db_test.go); every other test runs with it off.
+
 	e.setApproval(t, e.orgA, contentrelease.ApprovalOff)
 	e.setApproval(t, e.orgB, contentrelease.ApprovalOff)
 	return e
@@ -108,7 +107,6 @@ func (e env) verifyRel(t *testing.T, org string, r contentrelease.Release) {
 	require.NoError(t, e.svc.MarkVerified(context.Background(), org, r.ID, &verify.Result{Digest: r.Digest, Tenant: true}))
 }
 
-// ingestLive ingests, verifies (track-latest activates) and returns the release.
 func (e env) ingestLive(t *testing.T, org string, b release.Bundle) contentrelease.Release {
 	t.Helper()
 	r := e.ingest(t, org, b).Release
@@ -155,7 +153,7 @@ func TestIngestLeavesLiveRowsAloneAndActivateIsIdempotent(t *testing.T) {
 	require.Empty(t, e.activeRelease(t, course))
 
 	require.ErrorIs(t, e.svc.Activate(ctx, e.orgA, first.Release.ID), contentrelease.ErrNotVerified, "draft cannot be activated")
-	e.verifyRel(t, e.orgA, first.Release) // track latest -> activates
+	e.verifyRel(t, e.orgA, first.Release)
 	require.Equal(t, first.Release.ID, e.activeRelease(t, course))
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT status FROM courses WHERE id=$1`, course).Scan(&status))
 	require.Equal(t, "published", status)
@@ -167,7 +165,6 @@ func TestIngestLeavesLiveRowsAloneAndActivateIsIdempotent(t *testing.T) {
 	require.Equal(t, first.Release.ID, again.Release.ID)
 	require.Equal(t, before, e.tableHash(t, affected...), "re-import + second Activate change no rows")
 
-	// Ingesting a new release does not touch live rows until it is activated.
 	live := e.tableHash(t, "courses", "course_sections", "course_modules", "lab_definitions")
 	r2 := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "alpha2"})).Release
 	require.Equal(t, live, e.tableHash(t, "courses", "course_sections", "course_modules", "lab_definitions"))
@@ -192,7 +189,7 @@ func TestIngestSlugTaken(t *testing.T) {
 	_, err = e.svc.Ingest(ctx, orgC, e.user, b.Archive)
 	require.ErrorIs(t, err, contentrelease.ErrSlugTaken, "another org's public course")
 
-	e2 := setup(t) // org-b's private course never blocks or leaks
+	e2 := setup(t)
 	_, err = e2.pool.Exec(ctx, `INSERT INTO courses (org_id, creator_id, title, slug, description, status) VALUES ($1, $2, 'Priv', 'demo', 'd', 'draft')`, e2.orgB, e2.user)
 	require.NoError(t, err)
 	_, err = e2.svc.Ingest(ctx, e2.orgA, e2.user, b.Archive)
@@ -206,7 +203,7 @@ func TestTenantsDoNotSeeOrDedupeEachOther(t *testing.T) {
 	_, err := e.svc.FindByDigest(context.Background(), e.orgA, b.Digest)
 	require.ErrorIs(t, err, contentrelease.ErrNotFound)
 
-	inA := e.ingest(t, e.orgA, b) // same bytes: own course + release, not B's
+	inA := e.ingest(t, e.orgA, b)
 	require.True(t, inA.Created)
 	require.NotEqual(t, inB.Release.CourseID, inA.Release.CourseID)
 	require.NotEqual(t, inB.Release.ID, inA.Release.ID)
@@ -225,7 +222,7 @@ func TestRenameFollowsAliasAndRemovalSoftDeletes(t *testing.T) {
 		_, err := e.pool.Exec(ctx, `INSERT INTO module_progress (user_id, module_id, course_id, status) VALUES ($1,$2,$3,'completed')`, e.user, modID(k), course)
 		require.NoError(t, err)
 	}
-	// a -> a2 (alias), b removed.
+
 	v2 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a2": "alpha"}, canonical.Alias{FromKey: "demo/a", ToKey: "demo/a2"}))
 	require.Equal(t, 2, v2.Seq)
 
@@ -247,7 +244,6 @@ func TestRenameFollowsAliasAndRemovalSoftDeletes(t *testing.T) {
 	require.True(t, deleted("a"))
 	require.False(t, deleted("a2"))
 
-	// A removed module that returns is restored, not duplicated.
 	e.ingestLive(t, e.orgA, archive(t, map[string]string{"a2": "alpha", "b": "beta"}))
 	require.False(t, deleted("b"))
 }
@@ -257,7 +253,7 @@ func TestPinTrackYankLifecycle(t *testing.T) {
 	ctx := context.Background()
 	r1 := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "one"})).Release
 	r2 := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "two"})).Release
-	r3 := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "three"})).Release // stays draft
+	r3 := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "three"})).Release
 	course := r1.CourseID
 
 	require.Empty(t, e.activeRelease(t, course), "drafts are never served")
@@ -279,7 +275,6 @@ func TestPinTrackYankLifecycle(t *testing.T) {
 	require.NoError(t, e.svc.Pin(ctx, e.orgA, course, nil))
 	require.Equal(t, r2.ID, e.activeRelease(t, course), "pin NULL = back to latest verified")
 
-	// Pins apply to the owning org only; a foreign or unknown course is a plain 404.
 	require.ErrorIs(t, e.svc.Pin(ctx, e.orgB, course, &r2.ID), contentrelease.ErrNotFound)
 	require.ErrorIs(t, e.svc.Pin(ctx, e.orgB, course, nil), contentrelease.ErrNotFound)
 	var pins int
@@ -287,9 +282,6 @@ func TestPinTrackYankLifecycle(t *testing.T) {
 	require.Zero(t, pins)
 }
 
-// A pin and a verify finishing at the same time, and two verifies finishing at
-// the same time, must end in the state a serial order would give: the explicit
-// pin wins over a later verify; otherwise the highest verified seq is active.
 func TestConcurrentVerifyAndPinRespectPinAndLatest(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
@@ -308,7 +300,6 @@ func TestConcurrentVerifyAndPinRespectPinAndLatest(t *testing.T) {
 	require.NoError(t, verErr)
 	require.Equal(t, r1.ID, e.activeRelease(t, r1.CourseID), "the pin wins whichever finished last")
 
-	// Two drafts verified concurrently on a fresh course (org B).
 	b2 := e.ingest(t, e.orgB, archive(t, map[string]string{"a": "two"})).Release
 	b3 := e.ingest(t, e.orgB, archive(t, map[string]string{"a": "three"})).Release
 	for _, r := range []contentrelease.Release{b3, b2} {
@@ -334,8 +325,6 @@ func (f *flakyStore) Download(ctx context.Context, key string) ([]byte, error) {
 	return f.memStore.Download(ctx, key)
 }
 
-// A verify whose activation failed leaves the release verified but inactive;
-// verifying again (the retry the API offers) activates it.
 func TestVerifiedButNotActivatedHealsOnRetry(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
@@ -390,13 +379,11 @@ func TestConcurrentIngestOfSameBundle(t *testing.T) {
 	require.Equal(t, 1, rows)
 }
 
-// labArchive is a one-lab bundle whose task description is desc.
 func labArchive(t *testing.T, desc string) release.Bundle {
 	t.Helper()
 	return labArchiveWith(t, canonical.Task{IDKey: "t1", Title: "T", Points: 10, Description: desc, VerificationScript: "true"}, "echo hi", "")
 }
 
-// labArchiveWith is a one-lab bundle with the given task, setup and run script.
 func labArchiveWith(t *testing.T, task canonical.Task, setup, run string) release.Bundle {
 	t.Helper()
 	c := bundle.Course{Meta: canonical.CourseMeta{SchemaVersion: 1, Slug: "demo", Title: "Demo"}}
@@ -455,7 +442,6 @@ func TestLabVersionsAreImmutablePerRelease(t *testing.T) {
 	require.Equal(t, 2, v2Ver)
 	require.Equal(t, "second, changed", desc)
 
-	// Re-activating release 1 points new sessions back at its (unchanged) version.
 	require.NoError(t, e.svc.Pin(ctx, e.orgA, r1.CourseID, &r1.ID))
 	var back string
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT published_version_id FROM lab_definitions WHERE id=$1`, labID).Scan(&back))
@@ -470,7 +456,6 @@ func TestYankActiveReleaseRematerialisesOrUnpublishes(t *testing.T) {
 	course := r1.CourseID
 	require.Equal(t, r2.ID, e.activeRelease(t, course))
 
-	// A learner already enrolled keeps their enrollment through every yank.
 	var learner string
 	require.NoError(t, e.pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('learner@mindforge.test', 'l') RETURNING id`).Scan(&learner))
 	crepo := courses.NewRepo(e.pool)
@@ -489,7 +474,6 @@ func TestYankActiveReleaseRematerialisesOrUnpublishes(t *testing.T) {
 	require.Equal(t, "draft", status, "the course is unpublished")
 	require.NoError(t, e.svc.Yank(ctx, e.orgA, r1.ID, "again"), "yanking twice is a no-op")
 
-	// New entry points are closed, existing enrollments are not touched.
 	other := ""
 	require.NoError(t, e.pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('late@mindforge.test', 'l') RETURNING id`).Scan(&other))
 	_, err = crepo.CreateEnrollment(ctx, courses.Enrollment{UserID: other, CourseID: course})
@@ -498,7 +482,6 @@ func TestYankActiveReleaseRematerialisesOrUnpublishes(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, ok)
 
-	// A new verified release brings the course back.
 	r3 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha v3"}))
 	require.Equal(t, r3.ID, e.activeRelease(t, course))
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT status FROM courses WHERE id=$1`, course).Scan(&status))
@@ -507,8 +490,6 @@ func TestYankActiveReleaseRematerialisesOrUnpublishes(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// fakeIsolatedRuntime satisfies the capability checks of Verifier.Available;
-// tests using it never run a lab.
 type fakeIsolatedRuntime struct{ labs.ContainerRuntime }
 
 func (fakeIsolatedRuntime) StartIsolatedValidation(context.Context, string, string) (string, string, error) {
@@ -522,6 +503,5 @@ func TestIngestRejectsBundleFailingSecurityLint(t *testing.T) {
 	require.ErrorIs(t, err, contentrelease.ErrInvalid)
 	require.ErrorContains(t, err, "html-tag")
 
-	// The same course without the script, and with it only inside a code fence, ingests.
 	e.ingest(t, e.orgA, archive(t, map[string]string{"a": "hi\n```html\n<script>alert(1)</script>\n```"}))
 }

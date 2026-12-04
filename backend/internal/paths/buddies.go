@@ -1,37 +1,5 @@
 package paths
 
-// Study buddies: two active members of one org pair up on a plain path and see each other's progress.
-//
-// HTTP contract (all under content.paths; JSON is snake_case like every other paths DTO):
-//
-//	GET   /api/paths/today
-//	      -> TodayResponse     {"paths":[DayPlan]}  (DayPlan/PlanItem: see today.go)
-//	GET   /api/paths/{id}/buddies
-//	      -> BuddiesResponse   {"buddies":[BuddyState],"link":{"enabled":bool,"token":".."}}  (token only while enabled)
-//	PUT   /api/paths/{id}/buddies/link                body {"enabled":bool}: switches the caller's reusable join link on or off
-//	      -> LinkState         (off cancels the requests still waiting)
-//	PATCH /api/paths/{id}/buddies/{bid}               body PatchBuddyRequest {"action":"accept|decline|cancel|revoke"}
-//	                                                    or {"shares_notes":true|false}  (exactly one key; own side only)
-//	      -> BuddyState        (accept: link owner only, also subscribes the requester to the path, same transaction)
-//	POST  /api/path-buddies/preview                   body TokenRequest {"token":".."}
-//	      -> InvitePreview     {"inviter_name":"..","path_title":"..","path_slug":"..","description":"..","items":int}  (404 when invalid or not allowed for you)
-//	POST  /api/path-buddies/peek                      body TokenRequest; no login: who invited and to which path, nothing more
-//	      -> InvitePeek        {"inviter_name":"..","path_title":".."}  (404 when invalid or switched off)
-//	POST  /api/path-buddies/join                      body TokenRequest {"token":".."}
-//	      -> BuddyState        status "pending": a request the link owner accepts or declines
-//	GET   /api/paths/{id}/buddies/progress
-//	      -> BuddyProgressResponse {"buddies":[BuddyProgress]}
-//
-//	BuddyState    {"id","path_id","path_title","role":"inviter|invitee","status":"pending|accepted|declined|cancelled|revoked",
-//	               "display_name":string|null,"shares_notes":bool,"other_shares_notes":bool,"created_at","responded_at":string|null}
-//	BuddyProgress {"buddy_id","display_name","recent_done":[{"title","date"}] (<=5, newest first),"next_up":string,"done":int,"total":int,"current_day":int,"today_planned":int,"today_done":int,
-//	               "last_14_days":[{"date":"YYYY-MM-DD","done":int}] (14 entries, oldest first),
-//	               "shares_notes":bool,"notes":[{"item_title","notes"}] (always []; filled only when the buddy shares notes)}
-//
-// Privacy: there is no user search or list endpoint, and nothing is sent to an address anyone types. A user reads
-// another user's progress only through an accepted pair. Opening a link only sends a request to its owner, who
-// sees the requester's name (both are members of the same org) and decides; nothing ranks buddies.
-
 import (
 	"context"
 	"crypto/rand"
@@ -47,12 +15,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/usertz"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Buddy statuses (path_buddies.status).
 const (
 	buddyPending   = "pending"
 	buddyAccepted  = "accepted"
@@ -61,7 +28,6 @@ const (
 	buddyRevoked   = "revoked"
 )
 
-// Buddy PATCH actions.
 const (
 	actionAccept  = "accept"
 	actionDecline = "decline"
@@ -69,13 +35,11 @@ const (
 	actionRevoke  = "revoke"
 )
 
-// Roles of the caller in a pair.
 const (
 	roleInviter = "inviter"
 	roleInvitee = "invitee"
 )
 
-// Notification types and limits.
 const (
 	NotifTypeBuddyRequest  = "path_buddy_request"
 	NotifTypeBuddyAccepted = "path_buddy_accepted"
@@ -83,7 +47,7 @@ const (
 
 	buddyTokenBytes = 32
 	maxBuddyStates  = 100
-	// maxBuddiesPerPath caps accepted buddies plus waiting requests a member holds on one path.
+
 	maxBuddiesPerPath  = 10
 	maxSharedNotes     = 50
 	recentDoneLimit    = 5
@@ -92,56 +56,47 @@ const (
 )
 
 var (
-	// ErrBuddyTransition: the action is not allowed from the pair's current state or for the caller's role.
 	ErrBuddyTransition = errors.New("paths: buddy transition not allowed")
-	// ErrBuddyInvite: the invite token is unknown, used, expired or not usable by the caller; one error for all so
-	// a probe learns nothing.
+
 	ErrBuddyInvite = errors.New("paths: buddy invite invalid")
-	// ErrBuddyLimit: the member already has maxBuddiesPerPath buddies and requests on this path.
+
 	ErrBuddyLimit = errors.New("paths: buddy limit reached")
-	// ErrBuddyExists: the two users are already paired (or have an open invite) on this path.
+
 	ErrBuddyExists = errors.New("paths: buddy pair exists")
 )
 
-// LinkState is the caller's join link on a path; Token is empty while it is off.
 type LinkState struct {
 	Enabled bool   `json:"enabled"`
 	Token   string `json:"token,omitempty"`
 }
 
-// SetLinkRequest is the body of PUT /api/paths/{id}/buddies/link.
 type SetLinkRequest struct {
 	Enabled bool `json:"enabled"`
 }
 
-// PatchBuddyRequest changes a pair: either a state action or the caller's own notes-sharing consent.
 type PatchBuddyRequest struct {
 	Action      *string `json:"action"`
 	SharesNotes *bool   `json:"shares_notes"`
 }
 
-// TokenRequest is the body of the token preview/accept endpoints.
 type TokenRequest struct {
 	Token string `json:"token"`
 }
 
-// InvitePreview is all an invitee may see before accepting.
 type InvitePreview struct {
 	InviterName string `json:"inviter_name"`
 	PathTitle   string `json:"path_title"`
 	PathSlug    string `json:"path_slug"`
-	// Description is the path's own blurb ("" when none); Items counts what is on it.
+
 	Description string `json:"description"`
 	Items       int    `json:"items"`
 }
 
-// InvitePeek is the little a signed-out visitor holding a join link may see, so they can decide to sign in.
 type InvitePeek struct {
 	InviterName string `json:"inviter_name"`
 	PathTitle   string `json:"path_title"`
 }
 
-// BuddyState is one pair as the caller may see it.
 type BuddyState struct {
 	ID               string     `json:"id"`
 	PathID           string     `json:"path_id"`
@@ -155,25 +110,21 @@ type BuddyState struct {
 	RespondedAt      *time.Time `json:"responded_at"`
 }
 
-// BuddiesResponse wraps the caller's pairs on one path and their join link.
 type BuddiesResponse struct {
 	Buddies []BuddyState `json:"buddies"`
 	Link    LinkState    `json:"link"`
 }
 
-// DayCount is one cell of the last-14-days grid.
 type DayCount struct {
 	Date string `json:"date"`
 	Done int    `json:"done"`
 }
 
-// SharedNote is one item note a buddy chose to share.
 type SharedNote struct {
 	ItemTitle string `json:"item_title"`
 	Notes     string `json:"notes"`
 }
 
-// BuddyProgress is an accepted buddy's progress on the path; notes only with their consent.
 type BuddyProgress struct {
 	BuddyID      string     `json:"buddy_id"`
 	DisplayName  string     `json:"display_name"`
@@ -183,34 +134,29 @@ type BuddyProgress struct {
 	TodayPlanned int        `json:"today_planned"`
 	TodayDone    int        `json:"today_done"`
 	Last14Days   []DayCount `json:"last_14_days"`
-	// RecentDone: the buddy's latest finished items (newest first); NextUp: the first unfinished item, "" when all done.
+
 	RecentDone []DoneItem `json:"recent_done"`
 	NextUp     string     `json:"next_up"`
-	// DoneTags are the topic tags of every item the buddy finished, NextTag the first they have not (for row markers).
+
 	DoneTags    []string     `json:"done_tags"`
 	NextTag     string       `json:"next_tag"`
 	SharesNotes bool         `json:"shares_notes"`
 	Notes       []SharedNote `json:"notes"`
 }
 
-// DoneItem is one finished item of the path and the buddy's local day it was finished.
 type DoneItem struct {
 	Title string `json:"title"`
 	Date  string `json:"date"`
 }
 
-// BuddyProgressResponse wraps the caller's accepted buddies' progress.
 type BuddyProgressResponse struct {
 	Buddies []BuddyProgress `json:"buddies"`
 }
 
-// TodayResponse is GET /api/paths/today.
 type TodayResponse struct {
 	Paths []DayPlan `json:"paths"`
 }
 
-// nextStatus is the pair state machine: the status an action leads to, and whether the caller's role may take it.
-// The link owner (inviter) answers a waiting request; the requester (invitee) may withdraw it; either side may end an accepted pair.
 func nextStatus(status, action, role string) (string, bool) {
 	switch {
 	case action == actionAccept && role == roleInviter && status == buddyPending:
@@ -225,13 +171,11 @@ func nextStatus(status, action, role string) (string, bool) {
 	return "", false
 }
 
-// Buddies is the pairing store and its notifications.
 type Buddies struct {
 	pool  *pgxpool.Pool
 	notif *notifications.Service
 }
 
-// NewBuddies constructs Buddies.
 func NewBuddies(pool *pgxpool.Pool, notif *notifications.Service) *Buddies {
 	return &Buddies{pool: pool, notif: notif}
 }
@@ -244,11 +188,8 @@ func newToken() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(raw), nil
 }
 
-// displayNameSQL is the public name of user alias u (profile display name, else account name).
 const displayNameSQL = `COALESCE(NULLIF(%[1]sp.display_name, ''), %[1]su.name)`
 
-// SetLink switches the caller's join link for a path they track on or off. Switching on twice keeps the same
-// link; switching off deletes it and cancels the requests still waiting, so nobody can be let in afterwards.
 func (b *Buddies) SetLink(ctx context.Context, claimOrgID, ownerID, pathID string, enabled bool) (LinkState, error) {
 	tx, err := b.pool.Begin(ctx)
 	if err != nil {
@@ -301,7 +242,6 @@ func (b *Buddies) SetLink(ctx context.Context, claimOrgID, ownerID, pathID strin
 	return state, nil
 }
 
-// Link returns the caller's join link for a path.
 func (b *Buddies) Link(ctx context.Context, ownerID, pathID string) (LinkState, error) {
 	var token string
 	err := b.pool.QueryRow(ctx, `SELECT token FROM path_buddy_links WHERE path_id = $1 AND owner_id = $2`, pathID, ownerID).Scan(&token)
@@ -314,7 +254,6 @@ func (b *Buddies) Link(ctx context.Context, ownerID, pathID string) (LinkState, 
 	return LinkState{Enabled: true, Token: token}, nil
 }
 
-// canAccessBuddyPath reports whether userID is an active member of orgID and may view the plain path.
 func canAccessBuddyPath(ctx context.Context, q Querier, userID, orgID, pathID string) (bool, error) {
 	var ok bool
 	err := q.QueryRow(ctx,
@@ -352,7 +291,6 @@ func (r buddyRow) roleOf(userID string) string {
 	return roleInvitee
 }
 
-// Respond applies a state action or a consent change to a pair the caller belongs to, in one transaction.
 func (b *Buddies) Respond(ctx context.Context, userID, pathID, buddyID string, req PatchBuddyRequest) (BuddyState, error) {
 	tx, err := b.pool.Begin(ctx)
 	if err != nil {
@@ -436,7 +374,6 @@ func displayName(ctx context.Context, q Querier, userID string) (string, error) 
 	return name, nil
 }
 
-// acceptTx turns a pending request into an accepted pair, tracks the path for the requester (userID) and tells them, inside tx.
 func (b *Buddies) acceptTx(ctx context.Context, tx pgx.Tx, row buddyRow, userID string) error {
 	ok, err := canAccessBuddyPath(ctx, tx, userID, row.OrgID, row.PathID)
 	if err != nil {
@@ -467,11 +404,8 @@ func (b *Buddies) acceptTx(ctx context.Context, tx pgx.Tx, row buddyRow, userID 
 		fmt.Sprintf("%s accepted you as a study buddy on %s", ownerName, row.PathTitle), row.PathSlug, row.ID)
 }
 
-// linkTarget is what a join token points at.
 type linkTarget struct{ OrgID, PathID, PathTitle, PathSlug, OwnerID string }
 
-// findLink resolves a token to its path and owner; an unknown or switched-off token is ErrBuddyInvite. lock
-// ("FOR UPDATE OF up") serialises joins against the owner's buddy count.
 func findLink(ctx context.Context, q Querier, token, lock string) (linkTarget, error) {
 	var t linkTarget
 	err := q.QueryRow(ctx,
@@ -490,7 +424,6 @@ func findLink(ctx context.Context, q Querier, token, lock string) (linkTarget, e
 	return t, nil
 }
 
-// Preview returns the only things a token holder may see before asking to join; every refusal is ErrBuddyInvite.
 func (b *Buddies) Preview(ctx context.Context, userID, token string) (InvitePreview, error) {
 	t, err := findLink(ctx, b.pool, token, "")
 	if err != nil {
@@ -519,8 +452,6 @@ func (b *Buddies) Preview(ctx context.Context, userID, token string) (InvitePrev
 	return out, nil
 }
 
-// Peek names the inviter and the path behind a token for a visitor who is not signed in; an unknown or
-// switched-off token is ErrBuddyInvite. Whether they may join is checked after they sign in (Preview, Join).
 func (b *Buddies) Peek(ctx context.Context, token string) (InvitePeek, error) {
 	t, err := findLink(ctx, b.pool, token, "")
 	if err != nil {
@@ -533,8 +464,6 @@ func (b *Buddies) Peek(ctx context.Context, token string) (InvitePeek, error) {
 	return InvitePeek{InviterName: name, PathTitle: t.PathTitle}, nil
 }
 
-// Join sends a request to the link owner for userID. Nothing is shared and the path is not tracked until the
-// owner accepts; the owner is notified.
 func (b *Buddies) Join(ctx context.Context, userID, token string) (BuddyState, error) {
 	tx, err := b.pool.Begin(ctx)
 	if err != nil {
@@ -594,13 +523,10 @@ func (b *Buddies) Join(ctx context.Context, userID, token string) (BuddyState, e
 	return states[0], nil
 }
 
-// Pairs lists the caller's live pairs on a path.
 func (b *Buddies) Pairs(ctx context.Context, userID, pathID string) ([]BuddyState, error) {
 	return buddyStates(ctx, b.pool, userID, pathID, "")
 }
 
-// buddyStates reads the caller's pairs on a path (or one pair by id) as the caller may see them: the other
-// party's name is always shown (both are members of the same org).
 func buddyStates(ctx context.Context, q Querier, userID, pathID, buddyID string) ([]BuddyState, error) {
 	rows, err := q.Query(ctx,
 		`SELECT b.id::text, b.path_id::text, p.name, b.inviter_id = $1, b.status,
@@ -642,8 +568,6 @@ func buddyStates(ctx context.Context, q Querier, userID, pathID, buddyID string)
 	return out, nil
 }
 
-// Progress returns each accepted buddy's progress on the path. Only accepted pairs between two still-active
-// org members are read; notes come back only when that buddy switched sharing on.
 func (b *Buddies) Progress(ctx context.Context, userID, pathID string, now time.Time) ([]BuddyProgress, error) {
 	rows, err := b.pool.Query(ctx,
 		`SELECT b.id::text, ou.id::text, `+fmt.Sprintf(displayNameSQL, "o")+`,
@@ -698,7 +622,7 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 	if err != nil {
 		return BuddyProgress{}, err
 	}
-	cur := -1 // untracked: matches no day_offset
+	cur := -1
 	if len(days) > 0 {
 		cur = days[0].State.Cur
 		bp.CurrentDay = cur + 1
@@ -828,9 +752,6 @@ func isUniqueViolation(err error) bool {
 
 const pgUniqueViolation = "23505"
 
-// ---- HTTP ----
-
-// Today handles GET /api/paths/today: every tracked path's items due now plus carried-over ones.
 func (h *Handler) Today(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -844,7 +765,6 @@ func (h *Handler) Today(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, TodayResponse{Paths: plans})
 }
 
-// SetBuddyLink handles PUT /api/paths/{id}/buddies/link.
 func (h *Handler) SetBuddyLink(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -862,7 +782,6 @@ func (h *Handler) SetBuddyLink(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, link)
 }
 
-// ListBuddies handles GET /api/paths/{id}/buddies.
 func (h *Handler) ListBuddies(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -882,7 +801,6 @@ func (h *Handler) ListBuddies(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, BuddiesResponse{Buddies: states, Link: link})
 }
 
-// PatchBuddy handles PATCH /api/paths/{id}/buddies/{bid}.
 func (h *Handler) PatchBuddy(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -924,7 +842,6 @@ func decodeToken(w http.ResponseWriter, r *http.Request) (string, bool) {
 	return req.Token, true
 }
 
-// PreviewBuddyInvite handles POST /api/path-buddies/preview.
 func (h *Handler) PreviewBuddyInvite(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -942,7 +859,6 @@ func (h *Handler) PreviewBuddyInvite(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, res)
 }
 
-// PeekBuddyLink handles POST /api/path-buddies/peek (public).
 func (h *Handler) PeekBuddyLink(w http.ResponseWriter, r *http.Request) {
 	token, ok := decodeToken(w, r)
 	if !ok {
@@ -956,7 +872,6 @@ func (h *Handler) PeekBuddyLink(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, res)
 }
 
-// JoinBuddyLink handles POST /api/path-buddies/join.
 func (h *Handler) JoinBuddyLink(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -974,7 +889,6 @@ func (h *Handler) JoinBuddyLink(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, state)
 }
 
-// BuddyProgress handles GET /api/paths/{id}/buddies/progress.
 func (h *Handler) BuddyProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

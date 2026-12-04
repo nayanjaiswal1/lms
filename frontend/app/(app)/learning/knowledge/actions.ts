@@ -5,8 +5,8 @@ import { z } from "zod";
 import { apiAction, apiGet } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 
-const MAX_EDITS = 100; // knowledge.MaxEdits
-const MAX_REVIEW_CAP = 200; // knowledge.maxDailyReviewCap
+const MAX_EDITS = 100;
+const MAX_REVIEW_CAP = 200;
 
 const editsSchema = z
   .array(
@@ -22,7 +22,6 @@ const editsSchema = z
 
 export type PointEdit = z.infer<typeof editsSchema>[number];
 
-/** Applies a debounced batch of point edits in one request (one transaction on the server). */
 export async function editKnowledgePointsAction(edits: PointEdit[]): Promise<{ ok: boolean; error?: string }> {
   const parsed = editsSchema.safeParse(edits);
   if (!parsed.success) return { ok: false, error: "Those changes are not valid." };
@@ -32,10 +31,8 @@ export async function editKnowledgePointsAction(edits: PointEdit[]): Promise<{ o
   return { ok: true };
 }
 
-/** Saves the daily review cap on the account; the other learning preferences stay as they are. */
 export async function saveReviewCapAction(cap: number): Promise<{ ok: boolean; error?: string }> {
   if (!Number.isInteger(cap) || cap < 1 || cap > MAX_REVIEW_CAP) return { ok: false, error: `Pick a number from 1 to ${MAX_REVIEW_CAP}.` };
-  // The backend replaces the whole learning object, so send the current one with the cap changed.
   const profile = await apiGet<{ learning: Record<string, number> }>("/api/profile/me");
   const result = await apiAction("PATCH", "/api/profile/me", { learning: { ...profile.learning, daily_review_cap: cap } });
   if (!result.ok) return { ok: false, error: result.error ?? "Couldn't save your review limit." };

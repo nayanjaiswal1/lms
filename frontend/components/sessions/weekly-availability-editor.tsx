@@ -12,13 +12,11 @@ import { WEEKDAY_OPTIONS } from "@/lib/constants";
 import { saveAvailabilityAction, type AvailabilityRule } from "@/lib/server/sessions";
 import { AvailabilityDayRow } from "./availability-day-row";
 
-/** "09:30" → 570. Shared with availability-exceptions.tsx for its time-range fields. */
 export function timeToMinutes(time: string): number {
   const [h, m] = time.split(":").map(Number);
   return h * 60 + m;
 }
 
-/** 570 → "09:30". */
 export function minutesToTime(minutes: number): string {
   const h = Math.floor(minutes / 60) % 24;
   const m = minutes % 60;
@@ -67,8 +65,6 @@ const AvailabilityFormSchema = z
 
 export type AvailabilityFormData = z.infer<typeof AvailabilityFormSchema>;
 
-// Platform enumeration, not app config — rung 4 of the ladder. Falls back to
-// just the viewer's own zone on runtimes without Intl.supportedValuesOf.
 const TIMEZONE_OPTIONS = (
   typeof Intl.supportedValuesOf === "function"
     ? Intl.supportedValuesOf("timeZone")
@@ -97,7 +93,6 @@ interface WeeklyAvailabilityEditorProps {
   rules: AvailabilityRule[];
 }
 
-/** The whole week is replaced atomically on save — there is no per-row diff. */
 export function WeeklyAvailabilityEditor({ rules }: WeeklyAvailabilityEditorProps) {
   const form = useForm<AvailabilityFormData>({
     resolver: zodResolver(AvailabilityFormSchema),

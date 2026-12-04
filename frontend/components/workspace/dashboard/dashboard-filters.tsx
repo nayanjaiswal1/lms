@@ -13,12 +13,6 @@ interface DashboardFiltersProps {
   showUserFilter: boolean;
 }
 
-/** URL-driven (frontend/CLAUDE.md) — from/to/track/user all live in the query
- * string so a link into the dashboard (e.g. from a digest email) can carry a
- * specific view. Visibility of the track/user pickers themselves is server-
- * resolved (D15: track leads only see their own track, members only
- * themselves) — this component just doesn't render controls the caller
- * can't use anyway. */
 export function DashboardFilters({ tracks, members, showTrackFilter, showUserFilter }: DashboardFiltersProps) {
   const [filters, setFilters] = useQueryStates({
     from: parseAsString,

@@ -32,9 +32,6 @@ function PoolCell({ value, tone }: { value: number; tone: "success" | "warning" 
   return <span className={`font-semibold tabular-nums ${toneClass}`}>{value}</span>;
 }
 
-// An image with no measured warm start yet is sized off the platform default,
-// so the number is shown as an estimate rather than a fact until the reconciler
-// has actually timed a boot.
 function WarmupCell({ seconds, samples }: { seconds: number; samples: number }) {
   if (samples === 0) {
     return <span className="tabular-nums text-muted-foreground">{Math.round(seconds)}s <span className="text-xs">est.</span></span>;

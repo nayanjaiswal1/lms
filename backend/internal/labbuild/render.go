@@ -19,9 +19,6 @@ import (
 	"github.com/mindforge/backend/internal/storage"
 )
 
-// contentError is a build failure caused by the recipe/blocks (an author can
-// fix it): the build is marked failed and the job succeeds. Anything else is an
-// infrastructure error and is returned so the job retries.
 type contentError struct {
 	msg    string
 	issues []labblock.Issue
@@ -33,18 +30,11 @@ func contentErrf(format string, a ...any) error { return &contentError{msg: fmt.
 
 var safeNameRe = regexp.MustCompile(`[^A-Za-z0-9._-]`)
 
-// blockPayload is a block's unpacked payload and the directory name it is
-// placed under in the renderer's input.
 type blockPayload struct {
 	Dir   string
 	Files map[string][]byte
 }
 
-// RunBuild is the lab.recipe_build job body: render every variant of a queued
-// build in a validation sandbox, store the bundles, record the variants and
-// block usages in one transaction, and hand off to verification.
-// Safe to retry: status guards, content-addressed uploads and idempotent
-// inserts make a second run a no-op or a clean redo.
 func (s *Service) RunBuild(ctx context.Context, buildID string) error {
 	b, err := s.repo.GetBuild(ctx, buildID)
 	if errors.Is(err, ErrBuildNotFound) {
@@ -72,9 +62,6 @@ func (s *Service) RunBuild(ctx context.Context, buildID string) error {
 	return nil
 }
 
-// renderWithLease renders b holding a validation-pod slot. No free slot, or a
-// cluster with no room for the sandbox, defers the job (deferBuild) instead of
-// holding a worker slot while a Pod sits Pending.
 func (s *Service) renderWithLease(ctx context.Context, b *Build) error {
 	lease, err := s.acquirePod(ctx, "")
 	if err != nil {
@@ -158,7 +145,6 @@ func (s *Service) render(ctx context.Context, b *Build) error {
 	return s.repo.SaveReport(ctx, b.ID, rep)
 }
 
-// loadPayloads downloads, sha256-verifies and unpacks every block payload.
 func (s *Service) loadPayloads(ctx context.Context, blocks []*labblock.ResolvedBlock) (map[string]*blockPayload, error) {
 	ids := make([]string, 0, len(blocks))
 	for _, b := range blocks {
@@ -172,7 +158,7 @@ func (s *Service) loadPayloads(ctx context.Context, blocks []*labblock.ResolvedB
 	for i, blk := range blocks {
 		ref, ok := refs[blk.VersionID]
 		if !ok || ref.Key == "" {
-			continue // text-only block: no payload
+			continue
 		}
 		raw, err := s.store.Download(ctx, ref.Key)
 		if err != nil {
@@ -191,7 +177,6 @@ func (s *Service) loadPayloads(ctx context.Context, blocks []*labblock.ResolvedB
 	return out, nil
 }
 
-// newBlockPayload unpacks the payload of the recipe's i-th block.
 func newBlockPayload(i int, blk *labblock.ResolvedBlock, raw []byte) (*blockPayload, error) {
 	files, err := readTar(raw)
 	if err != nil {
@@ -200,7 +185,6 @@ func newBlockPayload(i int, blk *labblock.ResolvedBlock, raw []byte) (*blockPayl
 	return &blockPayload{Dir: fmt.Sprintf("%02d-%s", i, safeNameRe.ReplaceAllString(blk.Key, "_")), Files: files}, nil
 }
 
-// buildRendererInput assembles the renderer's stdin tar: spec.json + blocks/<dir>/<file>.
 func buildRendererInput(res *resolved, recipeHash string, variants []labauthor.Variant, payloads map[string]*blockPayload) ([]byte, error) {
 	dirs := map[string]string{}
 	for id, p := range payloads {
@@ -245,14 +229,11 @@ func buildRendererInput(res *resolved, recipeHash string, variants []labauthor.V
 	return packTarGz(entries)
 }
 
-// renderedVariant is one variant's collected renderer output.
 type renderedVariant struct {
 	Key   string
-	Files map[string][]byte // workspace.tar.gz, grader.tar.gz, verify.tar.gz, meta.json
+	Files map[string][]byte
 }
 
-// runRenderer renders a build's variants in a validation sandbox, metering
-// the sandbox time against the org.
 func (s *Service) runRenderer(ctx context.Context, image string, b *Build, input []byte, variants []labauthor.Variant) ([]renderedVariant, error) {
 	started := time.Now()
 	defer func() {
@@ -264,8 +245,6 @@ func (s *Service) runRenderer(ctx context.Context, image string, b *Build, input
 	return renderInSandbox(ctx, s.runtime, image, "build-"+strings.ReplaceAll(b.ID, "-", "")[:16], input, variants)
 }
 
-// renderInSandbox starts a validation sandbox, streams the input to mf-build
-// and collects each variant's output directory back as a tar.
 func renderInSandbox(ctx context.Context, rt labs.ContainerRuntime, image, sandboxID string, input []byte, variants []labauthor.Variant) ([]renderedVariant, error) {
 	containerID, _, err := rt.StartValidation(ctx, sandboxID, image)
 	if err != nil {
@@ -317,7 +296,6 @@ func renderInSandbox(ctx context.Context, rt labs.ContainerRuntime, image, sandb
 	return out, nil
 }
 
-// meta is mf-build's meta.json.
 type meta struct {
 	ProtectedManifest json.RawMessage `json:"protected_manifest"`
 	AppPorts          []int           `json:"app_ports"`
@@ -332,8 +310,6 @@ type meta struct {
 	Payload map[string]any `json:"payload"`
 }
 
-// storeVariant uploads a rendered variant's three bundles and returns its
-// lab_build_variants row.
 func (s *Service) storeVariant(ctx context.Context, b *Build, a renderedVariant) (*VariantRow, error) {
 	art, err := variantRowFrom(b.ID, a)
 	if err != nil {
@@ -347,17 +323,11 @@ func (s *Service) storeVariant(ctx context.Context, b *Build, a renderedVariant)
 	return &art.Row, nil
 }
 
-// VariantArtifact is a rendered variant: its lab_build_variants row and the
-// three bundles the row references by content address.
 type VariantArtifact struct {
 	Row                       VariantRow
 	Workspace, Grader, Verify []byte
 }
 
-// variantRowFrom checks a rendered variant's bundle budgets and shapes its
-// lab_build_variants row (bundle keys are content addresses, so they are known
-// before any upload). The one place a variant row is built: the build job
-// uploads the bundles (storeVariant), the offline path writes them to a labset.
 func variantRowFrom(buildID string, a renderedVariant) (*VariantArtifact, error) {
 	if err := a.checkBudgets(); err != nil {
 		return nil, fmt.Errorf("labbuild.variantRowFrom: %w", err)
@@ -395,8 +365,6 @@ func variantRowFrom(buildID string, a renderedVariant) (*VariantArtifact, error)
 	return art, nil
 }
 
-// setBrief sets the variant's brief and workspace bundle (the captured output
-// filled in after verification) and re-addresses the workspace key.
 func (a *VariantArtifact) setBrief(brief string, workspace []byte) {
 	sha := sha256Hex(workspace)
 	a.Workspace = workspace
@@ -408,7 +376,6 @@ func sha256Hex(b []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// checkBudgets enforces the workspace and grader bundle size limits.
 func (a renderedVariant) checkBudgets() error {
 	if n := len(a.Files["workspace.tar.gz"]); n > labauthor.MaxWorkspaceBytes {
 		return contentErrf("variant %s: workspace bundle is %d bytes (limit %d)", a.Key, n, labauthor.MaxWorkspaceBytes)

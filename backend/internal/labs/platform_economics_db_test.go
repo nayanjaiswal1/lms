@@ -19,7 +19,6 @@ func TestPlatformEconomics(t *testing.T) {
 	require.NoError(t, pool.QueryRow(ctx,
 		`SELECT published_version_id FROM lab_definitions WHERE id=$1`, labID).Scan(&versionID))
 
-	// Two overlapping 1h sessions and one later 1h session: peak 2, 3 lab-hours.
 	var sessionIDs []string
 	for _, offset := range []string{"3 hours", "2 hours 30 minutes", "1 hour"} {
 		var id string
@@ -31,8 +30,6 @@ func TestPlatformEconomics(t *testing.T) {
 	}
 	require.NoError(t, repo.RecordSessionContainerUsageBatch(ctx, sessionIDs))
 
-	// Mark the sessions as having taken 10s to start, and queue one learner:
-	// rejected 90s before their (third) session started.
 	_, err := pool.Exec(ctx, `UPDATE lab_sessions SET running_at = started_at + interval '10 seconds'`)
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx,

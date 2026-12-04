@@ -19,8 +19,6 @@ import { PdfBlockEditor }        from "@/components/courses/block-editor/file-bl
 import { DownloadBlockEditor }   from "@/components/courses/block-editor/file-blocks";
 import { CodeBlockEditor }       from "@/components/courses/block-editor/file-blocks";
 
-// ─── Block picker ─────────────────────────────────────────────────────────────
-
 const BLOCK_MENU: { type: ContentBlock["type"]; icon: React.ComponentType<{ className?: string }>; label: string }[] = [
   { type: "paragraph", icon: Type,        label: "Text"       },
   { type: "heading",   icon: Heading,     label: "Heading"    },
@@ -53,8 +51,6 @@ function BlockPicker({ onPick, onClose }: BlockPickerProps) {
     </div>
   );
 }
-
-// ─── Block renderer ───────────────────────────────────────────────────────────
 
 interface BlockItemProps {
   block:    ContentBlock;
@@ -102,8 +98,6 @@ function BlockItem({ block, index, total, onChange, onMove, onRemove, onFile }: 
   );
 }
 
-// ─── Main editor ──────────────────────────────────────────────────────────────
-
 interface BlockEditorProps {
   blocks:   ContentBlock[];
   onChange: (blocks: ContentBlock[]) => void;
@@ -132,7 +126,6 @@ export function BlockEditor({ blocks, onChange, onFile }: BlockEditorProps) {
   }
 
   function addBlock(type: ContentBlock["type"]) {
-    // Import dynamically to avoid circular dep issue — type comes from draft-types
     void import("@/lib/courses/draft-types").then(({ makeBlock }) => {
       onChange([...blocks, makeBlock(type)]);
     });

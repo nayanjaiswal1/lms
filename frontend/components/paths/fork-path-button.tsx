@@ -9,7 +9,6 @@ import { PATH_PLAN_COPY } from "@/lib/constants";
 import { forkPathAction } from "@/lib/paths/actions";
 import ROUTES from "@/lib/routes";
 
-/** Copies a path someone else owns into the viewer's own paths and opens the copy. */
 export function ForkPathButton({ pathId }: { pathId: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

@@ -1,4 +1,3 @@
-/** "1h 2m 3s" / "2m 3s" / "3s" between two ISO timestamps. */
 export function formatDuration(startedAt: string, completedAt: string): string {
   const ms = new Date(completedAt).getTime() - new Date(startedAt).getTime()
   const totalSeconds = Math.max(0, Math.floor(ms / 1000))

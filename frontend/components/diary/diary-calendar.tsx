@@ -7,12 +7,9 @@ import { compareMonths, formatMonthParam, shiftMonth, type CalendarMonth } from 
 import ROUTES from "@/lib/routes";
 
 interface DiaryCalendarProps {
-  /** Entries within `month` (the page fetches exactly that range). */
   entries: DiaryEntryPreview[];
   month: CalendarMonth;
-  /** The newest month navigation may reach (the month of today's entry). */
   latest: CalendarMonth;
-  /** The page the ?month= links stay on (/diary or /diary/<date>). */
   basePath: string;
 }
 
@@ -34,10 +31,6 @@ function buildMonthCells({ year, month }: CalendarMonth, entryDates: Set<string>
   return cells;
 }
 
-// Month calendar with entry-dot indicators — sits above the To-Do/Buy List
-// in the diary sidebar (see components/diary/diary-page-shell.tsx). A day
-// with an entry links straight to that day's editable entry; the arrows
-// step through months via ?month=.
 export function DiaryCalendar({ entries, month, latest, basePath }: DiaryCalendarProps) {
   const entryDates = new Set(entries.map((e) => e.entry_date));
   const cells = buildMonthCells(month, entryDates);

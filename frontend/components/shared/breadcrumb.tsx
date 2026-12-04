@@ -3,7 +3,6 @@ import Link from "next/link";
 export interface BreadcrumbItem {
   label: string;
   href?: string;
-  /** Small muted subtitle after the label (e.g. a group's level label). */
   hint?: string;
 }
 
@@ -11,11 +10,6 @@ interface BreadcrumbProps {
   items: BreadcrumbItem[];
 }
 
-/**
- * Trail of parent links ending in the current page (no href on the last item).
- * Use on any page nested under a list/detail parent where the sidebar alone
- * doesn't show where the page sits (e.g. groups/[groupId]/tests/[testId]).
- */
 export function Breadcrumb({ items }: BreadcrumbProps) {
   return (
     <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1 text-sm lg:hidden text-muted-foreground">

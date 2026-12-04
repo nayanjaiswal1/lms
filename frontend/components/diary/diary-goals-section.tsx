@@ -18,10 +18,6 @@ interface DiaryGoalsSectionProps {
   goals: DiaryGoal[];
 }
 
-// A goal IS a habit (see GoalStatus in internal/diary/models.go) — this
-// gives the diary page its own create/complete/remove affordances over the
-// same habit.Service endpoints the Habits page uses, so the writer never
-// has to leave the page to log a new intention or check one off.
 export function DiaryGoalsSection({ date, goals: initial }: DiaryGoalsSectionProps) {
   const [goals, setGoals] = useState(initial);
   const [, startTransition] = useTransition();
@@ -86,11 +82,6 @@ interface AddGoalRowProps {
   onAdd: (name: string, cadence: HabitCadence) => void;
 }
 
-// Deliberately minimal next to AddHabitInline's full dialog (type/custom
-// fields/weekday picker) — the diary strip only ever needs a name and a
-// cadence to plant a new goal; anything more structured (gym/sleep/reading
-// entry forms, weekday-specific weekly goals) is still a trip to the Habits
-// page, same as before this existed.
 function AddGoalRow({ onAdd }: AddGoalRowProps) {
   const [name, setName] = useState("");
   const [cadence, setCadence] = useState<HabitCadence>("daily");

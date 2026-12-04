@@ -21,7 +21,6 @@ interface PreviewLauncherProps {
   variantOptions: { label: string; value: string }[];
 }
 
-/** Starts an is_test session on a chosen variant of a verified build. */
 export function PreviewLauncher({ buildId, variantOptions }: PreviewLauncherProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

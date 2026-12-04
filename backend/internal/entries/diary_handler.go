@@ -23,8 +23,6 @@ func validateDate(w http.ResponseWriter, date string) bool {
 	return true
 }
 
-// GetDiaryToday handles GET /api/entries/diary/today — gets or creates the caller's
-// entry for the current server date.
 func (h *Handler) GetDiaryToday(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -44,7 +42,6 @@ func (h *Handler) GetDiaryToday(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, resp)
 }
 
-// GetDiaryDay handles GET /api/entries/diary/{date}.
 func (h *Handler) GetDiaryDay(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -67,11 +64,6 @@ func (h *Handler) GetDiaryDay(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, resp)
 }
 
-// withGoals joins entry with the writer's full goal structure — every habit,
-// grouped by cadence, with whether it's done for the period covering entry's
-// date — a read-only display projection (see DiaryDayResponse) reused by
-// GetToday and GetByDate so the diary page can show daily/weekly/monthly
-// goal planning without a separate trip to the habit tracker.
 func (h *Handler) withGoals(ctx context.Context, userID string, entry Entry) (DiaryDayResponse, error) {
 	day, err := time.Parse(entryDateFormat, entry.EntryDate)
 	if err != nil {
@@ -96,7 +88,6 @@ func (h *Handler) withGoals(ctx context.Context, userID string, entry Entry) (Di
 	return DiaryDayResponse{Entry: entry, Goals: goals}, nil
 }
 
-// ListDiary handles GET /api/entries/diary?from=&to=&cursor=&limit=.
 func (h *Handler) ListDiary(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -139,9 +130,6 @@ func normalizeLimit(n int) int {
 	return n
 }
 
-// UpdateDiaryDay handles PATCH /api/entries/diary/{date} — upserts the day's entry
-// content. Analysis is triggered separately by the writer via AnalyzePreview/
-// AnalyzeApply below, not automatically on every save.
 func (h *Handler) UpdateDiaryDay(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -176,12 +164,6 @@ func (h *Handler) UpdateDiaryDay(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, entry)
 }
 
-// AnalyzePreview handles POST /api/entries/diary/{date}/analyze/preview — a
-// synchronous, unpersisted habit/task detection pass over the posted
-// content (the writer's current text, which may not be saved yet — same
-// convention as FixEnglish). Nothing is written to the habit/task domains
-// here; the caller reviews the returned highlights, edits or drops any of
-// them, and POSTs the result to AnalyzeApply below.
 func (h *Handler) AnalyzePreview(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -210,11 +192,6 @@ func (h *Handler) AnalyzePreview(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, AnalyzePreviewResponse{Highlights: highlights})
 }
 
-// AnalyzeApply handles POST /api/entries/diary/{date}/analyze/apply — commits the
-// writer-reviewed highlight list from a prior AnalyzePreview: applies each
-// kept span's mutation (habit completion + any extracted metadata, task
-// completion, new task capture) and persists the resolved list on the day's
-// saved entry.
 func (h *Handler) AnalyzeApply(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -240,9 +217,6 @@ func (h *Handler) AnalyzeApply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Re-fetch rather than patching entry in place — Apply's SaveAnalysis
-	// also stamps analyzed_at/analyzed_hash in the DB, and the response
-	// should reflect exactly what's now stored.
 	updated, err := h.repo.GetDiaryDay(r.Context(), claims.UserID, date)
 	if err != nil {
 		writeDomainError(w, err)
@@ -251,9 +225,6 @@ func (h *Handler) AnalyzeApply(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, updated)
 }
 
-// FixEnglish handles POST /api/entries/diary/{date}/fix-english — a synchronous,
-// unpersisted grammar/spelling diff of the posted content. Nothing is saved
-// here; the caller PATCHes the resolved text back through UpdateContent.
 func (h *Handler) FixEnglish(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

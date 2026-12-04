@@ -13,9 +13,6 @@ export const metadata: Metadata = {
   description: "Buy session credits and review your credit history.",
 };
 
-// Human labels for the ledger's fixed reason enum — mirrors LedgerReason in
-// lib/server/sessions.ts one-to-one, so a new backend reason fails typecheck
-// here instead of silently rendering as a raw snake_case string.
 const REASON_LABEL: Record<LedgerReason, string> = {
   purchase: "Purchased",
   admin_grant: "Granted by admin",

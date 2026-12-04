@@ -8,11 +8,9 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/validate"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
-
-// ─── Assessment CRUD ─────────────────────────────────────────────────────────
 
 type assessmentRequest struct {
 	Title            string            `json:"title"`
@@ -61,7 +59,6 @@ func (req *assessmentRequest) normalise() map[string]string {
 	return fields
 }
 
-// proctoringOrDefault overlays the request's proctoring onto the safe default.
 func (req *assessmentRequest) proctoringConfig() ProctoringConfig {
 	if req.Proctoring == nil {
 		return DefaultProctoring()
@@ -77,7 +74,6 @@ func (req *assessmentRequest) proctoringConfig() ProctoringConfig {
 	return p
 }
 
-// generateShortCode returns a 10-char URL-safe alphanumeric code.
 func generateShortCode() (string, error) {
 	const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
 	buf := make([]byte, 10)
@@ -173,10 +169,7 @@ func (h *Handler) UpdateAssessment(w http.ResponseWriter, r *http.Request) {
 		EndsAt:           req.EndsAt,
 		Proctoring:       req.proctoringConfig(),
 	}
-	// An assessment moved into hiring scope after creation needs a public
-	// short_code too — CreateAssessment only generates one at creation time.
-	// The repo only applies this candidate when the row doesn't already have
-	// one (see UpdateAssessment's COALESCE), so it's a no-op otherwise.
+
 	if req.ParentType == ParentHiring {
 		code, err := generateShortCode()
 		if err != nil {
@@ -216,7 +209,6 @@ func (h *Handler) ListAssessments(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"assessments": items})
 }
 
-// GetAssessment returns the full staff view including answer keys (server side).
 func (h *Handler) GetAssessment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -281,10 +273,6 @@ type autoSelectQuestionsRequest struct {
 	Count      int      `json:"count"`
 }
 
-// AutoSelectAssessmentQuestions lets a hiring admin bulk-attach a random pool
-// of questions matching a category/difficulty/tag filter instead of adding
-// them one at a time via AddAssessmentQuestion — e.g. "3 intermediate React
-// questions" or "2 DSA questions from the Algorithms category".
 func (h *Handler) AutoSelectAssessmentQuestions(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -330,9 +318,6 @@ type statusRequest struct {
 	Status string `json:"status"`
 }
 
-// SetAssessmentStatus handles POST /api/assessments/{assessmentID}/status —
-// every lifecycle transition, publishing included (Service.SetStatus).
-// Returns the updated assessment.
 func (h *Handler) SetAssessmentStatus(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -349,8 +334,6 @@ func (h *Handler) SetAssessmentStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, a)
 }
-
-// ─── Assignments ─────────────────────────────────────────────────────────────
 
 type assignmentRequest struct {
 	AssigneeType string   `json:"assignee_type"`

@@ -6,7 +6,6 @@ interface ResultChecksProps {
   completions: Map<string, TaskCompletion>
 }
 
-/** One flat list: status icon, name, points, attempts. */
 export function ResultChecks({ tasks, completions }: ResultChecksProps) {
   return (
     <section aria-labelledby="result-checks" className="flex flex-col gap-2">

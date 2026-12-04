@@ -7,7 +7,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// AssessmentAnalytics returns aggregate performance for one assessment (staff).
 func (h *Handler) AssessmentAnalytics(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -21,7 +20,6 @@ func (h *Handler) AssessmentAnalytics(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, stats)
 }
 
-// ListAssessmentAttempts returns the staff result table for an assessment.
 func (h *Handler) ListAssessmentAttempts(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -39,8 +37,6 @@ func (h *Handler) ListAssessmentAttempts(w http.ResponseWriter, r *http.Request)
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// AttemptProctoringLog returns the full anti-cheat event log for an attempt
-// (staff review). Scoped to the caller's org via the attempt's assessment.
 func (h *Handler) AttemptProctoringLog(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -66,8 +62,7 @@ func (h *Handler) AttemptProctoringLog(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
-	// Joined in for the staff-side breadcrumb ("Assessments / {title} /
-	// Proctoring") — Attempt itself carries only assessment_id, not a title.
+
 	assessmentTitle, err := h.repo.GetAssessmentTitle(r.Context(), att.AssessmentID)
 	if err != nil {
 		writeDomainError(w, err)
@@ -78,7 +73,6 @@ func (h *Handler) AttemptProctoringLog(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// MyAnalytics returns the authenticated learner's personal performance summary.
 func (h *Handler) MyAnalytics(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -92,7 +86,6 @@ func (h *Handler) MyAnalytics(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, stats)
 }
 
-// OrgAnalytics returns the organisation-wide assessment overview (staff).
 func (h *Handler) OrgAnalytics(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

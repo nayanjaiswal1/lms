@@ -50,7 +50,7 @@ func TestMessageThreading(t *testing.T) {
 	if !strings.HasPrefix(root, "<") || !strings.HasSuffix(root, ">") {
 		t.Fatalf("rootMessageID() = %q, want angle-bracket wrapped", root)
 	}
-	// Two recipients of the same event get distinct ids.
+
 	if a, b := childMessageID(domain, "t1", "staff-1"), childMessageID(domain, "t1", "staff-2"); a == b {
 		t.Fatalf("expected distinct child ids per recipient, both = %q", a)
 	}
@@ -65,12 +65,12 @@ func TestIsValidStatus(t *testing.T) {
 		{KindSupport, StatusInProgress, true},
 		{KindSupport, StatusResolved, true},
 		{KindSupport, StatusClosed, true},
-		{KindSupport, StatusAssigned, false}, // mentorship-only status
+		{KindSupport, StatusAssigned, false},
 		{KindMentorship, StatusOpen, true},
 		{KindMentorship, StatusAssigned, true},
 		{KindMentorship, StatusClosed, true},
-		{KindMentorship, StatusInProgress, false}, // support-only status
-		{KindMentorship, StatusResolved, false},   // support-only status
+		{KindMentorship, StatusInProgress, false},
+		{KindMentorship, StatusResolved, false},
 		{"bogus", StatusOpen, false},
 	}
 	for _, c := range cases {

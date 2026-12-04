@@ -10,11 +10,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// RecipeSpec is a platform lab's recipe (the `recipe:` file a `kind: lab`
-// document points at): a composition of pinned lab blocks
-// (docs/debug-labs.md Part 2 B5 "Platform course content"). The generator
-// emits it as an unpublished lab_recipes row; CI (`coursegen blocks verify --artifact`)
-// verifies it and `coursegen blocks import` publishes it on deploy.
 type RecipeSpec struct {
 	LabKind            string        `yaml:"lab_kind"`
 	AppRange           string        `yaml:"app_range"`
@@ -23,8 +18,6 @@ type RecipeSpec struct {
 	Blocks             []RecipeBlock `yaml:"blocks"`
 }
 
-// RecipeBlock pins one block: "key@version", optionally in a pool or chained
-// after another fault, with params.
 type RecipeBlock struct {
 	Block  string          `yaml:"block"`
 	Role   string          `yaml:"role"`
@@ -33,7 +26,6 @@ type RecipeBlock struct {
 	Params map[string]any  `yaml:"params"`
 }
 
-// LoadRecipe reads and strictly parses a recipe file.
 func LoadRecipe(path string) (*RecipeSpec, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -48,8 +40,6 @@ func LoadRecipe(path string) (*RecipeSpec, error) {
 	return &r, nil
 }
 
-// validate checks the recipe's shape (block resolution against the block store
-// happens at build time, where the validator runs on the real manifests).
 func (r *RecipeSpec) validate(ctx string) []error {
 	var errs []error
 	if strings.TrimSpace(r.LabKind) == "" {
@@ -66,8 +56,6 @@ func (r *RecipeSpec) validate(ctx string) []error {
 	return errs
 }
 
-// Spec converts the recipe to the stored lab_recipes.spec, pinning each block
-// to its deterministic platform version id.
 func (r *RecipeSpec) Spec() (labblock.Spec, error) {
 	spec := labblock.Spec{AppRange: r.AppRange, Seed: r.Seed, DifficultyOverride: r.DifficultyOverride, Blocks: []labblock.BlockRef{}}
 	for _, b := range r.Blocks {

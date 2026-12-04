@@ -10,8 +10,6 @@ import { Step4Team } from "@/app/org/setup/step-4-team";
 
 export const metadata: Metadata = { title: "Organization Setup" };
 
-// ─── Progress indicator ───────────────────────────────────────────────────────
-
 const STEPS = ["Identity", "Authentication", "Plan & Limits", "Team"] as const;
 
 interface SetupProgressProps {
@@ -82,8 +80,6 @@ function SetupProgress({ currentStep }: SetupProgressProps) {
     </nav>
   );
 }
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
 
 interface OrgSetupPageProps {
   searchParams: Promise<{ step?: string }>;

@@ -20,80 +20,60 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 )
 
-// DefaultSeeds are the seeds every lab is verified under (exported to scripts
-// as MF_VERIFY_SEED).
 var DefaultSeeds = []string{"seed-1", "seed-2", "seed-3"}
 
 const (
-	// frozenTime is the clock faketime pins scripts to when the image has it.
 	frozenTime = "2024-01-01 00:00:00"
-	// stepTimeoutSec bounds one setup/solution/verification exec.
+
 	stepTimeoutSec = 300
 )
 
-// Options tunes VerifyBundle.
 type Options struct {
-	Seeds []string // default DefaultSeeds
-	// Images resolves each lab environment to the image its sandboxes start from (by id). Nil starts them by
-	// environment name (the tenant verifier, which never caches).
+	Seeds []string
+
 	Images map[string]Image
-	// LabCache keeps each passed container lab under LabKey, so editing one lab of a large bundle re-runs only
-	// that lab. Needs Images and CheckerID; ignored for tenant bundles (untrusted, and shared across tenants).
+
 	LabCache *DirCache
-	// CheckerID identifies the verifier's own source (scripts/checker-id.sh), so a pass never outlives the code
-	// that produced it.
+
 	CheckerID string
-	// Tenant verifies an untrusted tenant bundle under invariant 5: every lab
-	// must have a gradable task and be proven by a container run. Recipe labs
-	// are failures and the only permitted skip is a code lab (graded by the
-	// code executor, no container), which is recorded as Exempt. First-party
-	// bundles (Tenant false) keep recipe labs verified by coursegen blocks verify.
+
 	Tenant bool
-	// OnLab, when set, receives each lab's result as it finishes.
+
 	OnLab func(LabResult)
 }
 
-// SkipKind says which other check, if any, covers a lab the verifier did not run.
 type SkipKind string
 
 const (
-	SkipRecipe   SkipKind = "recipe"    // verified by `coursegen blocks verify`
-	SkipCode     SkipKind = "code"      // graded by the code executor
-	SkipNoGrader SkipKind = "no_grader" // covered by nothing: a first-party release refuses it
+	SkipRecipe   SkipKind = "recipe"
+	SkipCode     SkipKind = "code"
+	SkipNoGrader SkipKind = "no_grader"
 )
 
-// LabResult is one lab's outcome.
 type LabResult struct {
 	Key      string   `json:"key"`
 	Type     string   `json:"type"`
-	Skipped  string   `json:"skipped,omitempty"` // why the lab was not verified
+	Skipped  string   `json:"skipped,omitempty"`
 	SkipKind SkipKind `json:"skip_kind,omitempty"`
-	// Exempt marks a skip that a tenant release may carry (code labs only).
+
 	Exempt   bool     `json:"exempt,omitempty"`
 	Failures []string `json:"failures,omitempty"`
 
-	// How this run got the outcome (progress output only, never stored): a cache hit, or why the lab ran and for how long.
 	CacheHit bool          `json:"-"`
 	Reason   string        `json:"-"`
 	Duration time.Duration `json:"-"`
 }
 
-// Result is a bundle's verification outcome.
 type Result struct {
 	Digest string `json:"digest"`
-	// Images maps each environment the container labs ran on to the image id their sandboxes started from; a
-	// first-party release is only attested when those are the images the platform serves.
+
 	Images    map[string]string `json:"images,omitempty"`
 	CheckerID string            `json:"checker_id,omitempty"`
-	// Tenant records that the result was produced under the tenant rules
-	// (Options.Tenant); only such a result may release tenant content.
+
 	Tenant bool        `json:"tenant,omitempty"`
 	Labs   []LabResult `json:"labs"`
 }
 
-// Passed reports whether no lab failed. First-party skips are not failures but
-// are not verified either (see Skipped); in a tenant result any skip that is
-// not Exempt fails the result.
 func (r *Result) Passed() bool {
 	for _, l := range r.Labs {
 		if len(l.Failures) > 0 || (r.Tenant && l.Skipped != "" && !l.Exempt) {
@@ -103,7 +83,6 @@ func (r *Result) Passed() bool {
 	return true
 }
 
-// Skipped lists the keys of labs that were not verified.
 func (r *Result) Skipped() []string {
 	out := []string{}
 	for _, l := range r.Labs {
@@ -114,8 +93,6 @@ func (r *Result) Skipped() []string {
 	return out
 }
 
-// Load reads a bundle from a .tgz archive or a course folder and builds it
-// (validation, manifest, digest).
 func Load(path string) (release.Bundle, bundle.Tree, error) {
 	st, err := os.Stat(path)
 	if err != nil {
@@ -140,11 +117,6 @@ func Load(path string) (release.Bundle, bundle.Tree, error) {
 	return b, t, nil
 }
 
-// VerifyBundle verifies every lab of the bundle b (built from tree t) on rt.
-// The runtime must support network-less sandboxes (labs.IsolatedStarter);
-// otherwise it fails before touching anything. A lab-cache hit makes no runtime
-// call. Infrastructure errors are returned (and never cached); a lab that is
-// simply wrong is a failure in the Result.
 func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundle, t bundle.Tree, opts Options) (*Result, error) {
 	iso, ok := rt.(labs.IsolatedStarter)
 	if !ok {
@@ -194,8 +166,6 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 	return res, nil
 }
 
-// runContainerLab fills lr for one container lab, from the lab cache or by running it, and records its image in res.
-// The returned error is a cancelled run or a broken cache, never a failing lab.
 func runContainerLab(ctx context.Context, rt labs.ContainerRuntime, iso labs.IsolatedStarter, spec *canonical.LabSpec, opts Options, res *Result, lr *LabResult) error {
 	ref := spec.Environment
 	var img Image
@@ -221,7 +191,7 @@ func runContainerLab(ctx context.Context, rt labs.ContainerRuntime, iso labs.Iso
 			return fmt.Errorf("lab cache get: %w", err)
 		}
 		if hit {
-			lr.CacheHit = true // a passed lab: no failures and no skip
+			lr.CacheHit = true
 			return nil
 		}
 		lr.Reason = opts.LabCache.missReason(labKey)
@@ -233,7 +203,6 @@ func runContainerLab(ctx context.Context, rt labs.ContainerRuntime, iso labs.Iso
 		return ctx.Err()
 	}
 	if err != nil {
-		// A lab whose sandbox cannot run is a failing lab, not a reason to drop the other labs' results.
 		fails = append(fails, fmt.Sprintf("sandbox could not run: %v", err))
 	}
 	lr.Failures = fails
@@ -252,7 +221,6 @@ const (
 	setupRetryDelay = 2 * time.Second
 )
 
-// LabSpecs maps each lab's stable key to its spec.
 func LabSpecs(c bundle.Course) map[string]*canonical.LabSpec {
 	out := map[string]*canonical.LabSpec{}
 	for _, d := range c.Docs {
@@ -277,8 +245,6 @@ func hasGradableTask(l *canonical.LabSpec) bool {
 	return false
 }
 
-// verifyContainerLab runs untouched, solve and cheat for each seed in sandboxes of image and stops
-// at the first seed with failures. A non-nil error is infrastructure only.
 func verifyContainerLab(ctx context.Context, rt labs.ContainerRuntime, iso labs.IsolatedStarter, l *canonical.LabSpec, image string, seeds []string) ([]string, error) {
 	if strings.TrimSpace(l.Environment) == "" {
 		return []string{"lab has no environment image"}, nil
@@ -345,8 +311,6 @@ type sandbox struct {
 	seed string
 }
 
-// withSandbox runs fn in a fresh isolated sandbox. The untouched and solve
-// phases get the lab's setup and starter files; cheat gets an empty sandbox.
 func withSandbox(ctx context.Context, rt labs.ContainerRuntime, iso labs.IsolatedStarter, l *canonical.LabSpec, image string, starter []byte, seed, phase string, fn func(*sandbox) ([]string, error)) ([]string, error) {
 	var rnd [6]byte
 	if _, err := rand.Read(rnd[:]); err != nil {
@@ -368,8 +332,6 @@ func withSandbox(ctx context.Context, rt labs.ContainerRuntime, iso labs.Isolate
 			}
 		}
 		if strings.TrimSpace(l.SetupScript) != "" {
-			// A setup_script may be a readiness probe for an app the image's runner starts in the background
-			// (preview labs), so a non-zero exit is retried for a bounded time before it counts as a failure.
 			var stderr string
 			var code int
 			for attempt := 0; ; attempt++ {
@@ -395,9 +357,6 @@ func withSandbox(ctx context.Context, rt labs.ContainerRuntime, iso labs.Isolate
 	return fn(s)
 }
 
-// run executes a task script with the seed and (if the image ships faketime)
-// a frozen clock. exec replaces the shell when faketime exists, otherwise the
-// script runs inline under TZ=UTC.
 func (s *sandbox) run(script string) (int, string, error) {
 	wrapped := fmt.Sprintf("export MF_VERIFY_SEED=%s TZ=UTC; if command -v faketime >/dev/null 2>&1; then exec faketime %s bash -c %s; fi\n%s",
 		labs.ShellQuote(s.seed), labs.ShellQuote(frozenTime), labs.ShellQuote(script), script)
@@ -408,7 +367,6 @@ func (s *sandbox) run(script string) (int, string, error) {
 	return code, strings.TrimSpace(stderr + stdout), nil
 }
 
-// mustFail requires every verification_script to fail in this sandbox.
 func (s *sandbox) mustFail(l *canonical.LabSpec, what string) ([]string, error) {
 	var fails []string
 	for _, tk := range l.Tasks {
@@ -436,7 +394,7 @@ func (s *sandbox) solve(l *canonical.LabSpec) ([]string, error) {
 			fails = append(fails, fmt.Sprintf("task %s: no solution_script, so it cannot be proven solvable", tk.IDKey))
 			continue
 		}
-		// A student types the solution in the terminal, which opens in the lab workspace: relative paths must resolve there.
+
 		code, out, err := s.run("cd " + labs.WorkspaceDir + " 2>/dev/null\n" + tk.SolutionScript)
 		if err != nil {
 			return nil, err
@@ -445,8 +403,7 @@ func (s *sandbox) solve(l *canonical.LabSpec) ([]string, error) {
 			fails = append(fails, fmt.Sprintf("task %s: solution_script exited %d: %s", tk.IDKey, code, out))
 			continue
 		}
-		// Systems converge: a pod is Running, a dev server has reloaded, a process has started some moments after the
-		// solution returns. The check gets a bounded time to see the solved state before it counts as a failure.
+
 		for attempt := 0; ; attempt++ {
 			code, out, err = s.run(tk.VerificationScript)
 			if err != nil {

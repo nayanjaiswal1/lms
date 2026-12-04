@@ -14,7 +14,6 @@ interface GroupEditBarProps {
   groupMeta?: Record<string, GroupMeta>;
 }
 
-/** Owner's edit buttons at the top of a phase: one for the phase, one per milestone in it. */
 export function GroupEditBar({ pathId, phase, items, groupMeta }: GroupEditBarProps) {
   const [editing, setEditing] = useState<string[] | null>(null);
   const milestones = [...new Set(items.map((i) => i.group_path?.[1]).filter((m): m is string => Boolean(m)))];

@@ -40,8 +40,6 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return nil
 }
 
-// ListMessages lists a group's top-level messages. The caller's access to the
-// group is checked by the handler; the org scope is enforced here.
 func (r *Repo) ListMessages(ctx context.Context, orgID, groupID, userID string, f ListMessagesFilter) ([]GroupMessage, error) {
 	limit := f.Limit
 	if limit <= 0 || limit > 100 {
@@ -111,7 +109,6 @@ func (r *Repo) ListMessages(ctx context.Context, orgID, groupID, userID string, 
 		return msgs, nil
 	}
 
-	// Load reactions for all returned messages
 	reactionRows, err := r.pool.Query(ctx,
 		`SELECT target_id, reaction, COUNT(*) AS cnt,
 		        bool_or(user_id = $1) AS user_reacted
@@ -212,7 +209,6 @@ func (r *Repo) UpdateMessage(ctx context.Context, orgID, msgID, senderID, body s
 		&m.Body, &m.Type, &m.IsPinned, &m.IsResolved, &m.EditedAt, &m.CreatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			// Could be not found, wrong sender, or edit window closed — check which
 			var exists bool
 			_ = r.pool.QueryRow(ctx,
 				`SELECT EXISTS(SELECT 1 FROM group_messages WHERE id = $1 AND sender_id = $2 AND deleted_at IS NULL)`,

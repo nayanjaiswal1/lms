@@ -20,7 +20,6 @@ func TestValidateSSOProvider(t *testing.T) {
 	}
 }
 
-// SAML must be refused before the change gate, so nothing is stored or queued.
 func TestUpdateAuthConfig_RejectsSAML(t *testing.T) {
 	h := &Handler{}
 	req := httptest.NewRequest(http.MethodPatch, "/auth-config",

@@ -15,12 +15,6 @@ declare global {
   }
 }
 
-// Cloudflare Turnstile via explicit rendering: it injects a hidden
-// `cf-turnstile-response` input into the enclosing <form>. Implicit rendering only
-// scans when the script first loads, so a form reached by client-side navigation
-// would get no widget; onReady also fires on every later mount.
-// Renders nothing when siteKey is empty (the backend has the CAPTCHA off). Next.js stamps the
-// request's CSP nonce on <Script>, and 'strict-dynamic' trusts what it loads.
 export function TurnstileWidget({ siteKey }: { siteKey: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -46,9 +40,6 @@ export function TurnstileWidget({ siteKey }: { siteKey: string }) {
   );
 }
 
-// Reads the solved token off the submitted form, then resets the widget:
-// a Turnstile token is single-use, so every submit (even a failed one) needs
-// a fresh challenge.
 export function takeCaptchaToken(target: EventTarget | undefined): string {
   if (!(target instanceof HTMLFormElement)) return "";
   const token = new FormData(target).get("cf-turnstile-response");

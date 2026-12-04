@@ -3,11 +3,6 @@ import remarkGfm from "remark-gfm";
 
 import { cn } from "@/lib/utils";
 
-// Bare h1–h6/p/blockquote/pre/code/table are styled at full lesson-page
-// scale in app/globals.css's @layer base (frontend/CLAUDE.md: "never
-// re-style them per component"). A sticky-note-sized journal card can't use
-// those elements as-is, so every node gets its own small renderer here
-// instead of fighting the base styles with descendant-selector overrides.
 const components: Components = {
   h1: ({ children }) => <p className="mt-3 text-sm font-semibold text-foreground first:mt-0">{children}</p>,
   h2: ({ children }) => <p className="mt-3 text-sm font-semibold text-foreground first:mt-0">{children}</p>,
@@ -48,10 +43,6 @@ const components: Components = {
     </a>
   ),
   hr: () => <hr className="my-3 border-border" />,
-  // Intentionally overflow-x-auto, not .table-responsive: journal markdown tables
-  // are often narrow (2-3 cols) and .table-responsive forces a 600px minimum
-  // width, which would make them scroll needlessly on mobile. This scrolls
-  // only when a table actually overflows.
   table: ({ children }) => (
     <div className="mt-2 overflow-x-auto first:mt-0">
       <table className="w-full border-collapse text-xs">{children}</table>

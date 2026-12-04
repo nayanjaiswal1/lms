@@ -6,9 +6,6 @@ import (
 	"testing"
 )
 
-// docs/ai-connector.md's tool table must list every tool (and every action of
-// a grouped tool) with its scope, permission and logged operation name, so the
-// doc cannot silently drift from toolSpecs.
 func TestToolsDocumented(t *testing.T) {
 	doc, err := os.ReadFile("../../../docs/ai-connector.md")
 	if err != nil {

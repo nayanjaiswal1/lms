@@ -18,7 +18,6 @@ type opsNoop struct{}
 
 func (opsNoop) Handle(context.Context, jobs.Job) error { return nil }
 
-// opsEnv seeds one super admin with an org and returns the alert service.
 func opsEnv(t *testing.T) (*pgxpool.Pool, *opsalert.Service, *config.Config, string) {
 	t.Helper()
 	pool := testdb.New(t)

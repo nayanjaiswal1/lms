@@ -19,20 +19,11 @@ import (
 	"github.com/mindforge/backend/internal/storage"
 )
 
-// JobPayload is the JSON payload for captures.process jobs (see
-// internal/jobs/handlers/captures_process.go, the thin jobs.Handler that
-// unmarshals this and calls Processor.Process).
 type JobPayload struct {
 	CaptureID string `json:"capture_id"`
 	UserID    string `json:"user_id"`
 }
 
-// Processor turns a pending capture into a ready one: extract text (or
-// attach the image directly for vision), ask the AI to classify + structure
-// it, store the result. Never writes to entries or
-// srs_items itself — that only happens when the user reviews and promotes
-// (see Handler.Promote) — a capture landing in the inbox is never silently
-// turned into real data.
 type Processor struct {
 	repo    *Repo
 	journal *entries.Repo
@@ -41,7 +32,6 @@ type Processor struct {
 	cfg     *config.Config
 }
 
-// NewProcessor constructs a Processor with all dependencies injected.
 func NewProcessor(pool *pgxpool.Pool, storageClient storage.StorageClient, aiProvider ai.LLMProvider, cfg *config.Config) *Processor {
 	return &Processor{
 		repo:    NewRepo(pool),
@@ -52,9 +42,6 @@ func NewProcessor(pool *pgxpool.Pool, storageClient storage.StorageClient, aiPro
 	}
 }
 
-// Process runs the full pipeline for one capture. Idempotent: a retried job
-// (or a duplicate enqueue) that lands on an already-processing/ready/failed
-// capture is a no-op via MarkProcessing's RowsAffected guard below.
 func (pr *Processor) Process(ctx context.Context, captureID, userID string) error {
 	cp, err := pr.repo.GetCaptureByID(ctx, captureID)
 	if err != nil {
@@ -77,8 +64,6 @@ func (pr *Processor) Process(ctx context.Context, captureID, userID string) erro
 		return nil
 	}
 
-	// Consent may have been withdrawn after the capture was queued; re-check
-	// before any text or image reaches the model.
 	if err := privacy.RequireAIConsent(ctx, pr.repo.pool, userID); err != nil {
 		if !errors.Is(err, privacy.ErrAIConsentRequired) {
 			return fmt.Errorf("captures.Process: consent check (capture %s): %w", captureID, err)
@@ -94,7 +79,7 @@ func (pr *Processor) Process(ctx context.Context, captureID, userID string) erro
 		if markErr := pr.repo.MarkFailed(ctx, captureID, err.Error()); markErr != nil {
 			return fmt.Errorf("captures.Process: mark failed (capture %s): %w", captureID, markErr)
 		}
-		return nil // extraction failure is a terminal, non-retryable outcome for this capture
+		return nil
 	}
 
 	if !pr.ai.Available() {
@@ -164,10 +149,6 @@ func (pr *Processor) Process(ctx context.Context, captureID, userID string) erro
 	return nil
 }
 
-// extract turns a capture's raw source into either extracted text (pdf/link)
-// or an attached image (image) for the AI call. The returned text is always
-// non-empty for pdf/link on success; image returns "" text and a non-nil
-// *ai.ImageInput instead.
 func (pr *Processor) extract(ctx context.Context, cp Capture) (string, *ai.ImageInput, error) {
 	switch cp.Type {
 	case TypeImage:
@@ -209,8 +190,7 @@ func (pr *Processor) extract(ctx context.Context, cp Capture) (string, *ai.Image
 		return text, nil, nil
 
 	case TypeHTML:
-		// Already extracted synchronously at creation (Repo.CreateHTMLCapture)
-		// — no fetch, no re-parse needed here.
+
 		if cp.ExtractedText == nil || *cp.ExtractedText == "" {
 			return "", nil, fmt.Errorf("captures: html capture missing extracted text")
 		}
@@ -221,10 +201,6 @@ func (pr *Processor) extract(ctx context.Context, cp Capture) (string, *ai.Image
 	}
 }
 
-// buildCaptureUserPrompt mirrors journal.buildStructureUserPrompt: list the
-// user's existing category/subcategory pairs so the AI reuses one instead of
-// inventing a near-duplicate, then the extracted text (empty when an image
-// is attached instead — the prompt only needs one or the other).
 func buildCaptureUserPrompt(extractedText string, categories []entries.CategoryNode) string {
 	var sb strings.Builder
 	if len(categories) > 0 {

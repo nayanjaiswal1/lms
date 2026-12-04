@@ -15,14 +15,11 @@ interface LandingHeaderProps {
   navLinks: readonly NavLink[];
 }
 
-// Frosted bar in the Apple style: slim, translucent, anchor links centred, one primary action.
-// Phones: brand + actions on the first row, audience switch and anchor links on a scrollable second row.
 export function LandingHeader({ audience, navLinks }: LandingHeaderProps) {
   return (
     <header className="sticky top-0 z-raised border-b border-border/60 bg-background/70 backdrop-blur-xl">
       <div className="page-container grid h-14 grid-cols-[auto_1fr_auto] items-center gap-4">
         <Link aria-label="MindForge home" href={ROUTES.HOME}>
-          {/* Glyph-only below sm so the row never scrolls sideways at 360px. */}
           <BrandMark nameClassName="sr-only sm:not-sr-only" />
         </Link>
 

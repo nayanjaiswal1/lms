@@ -8,9 +8,6 @@ interface Props {
   joinedAt: string;
 }
 
-// Sidebar "Details" card — last-active is the one field here with no other
-// home on the page; grouping all three under one heading matches the mockup's split
-// between "live stats" (insights card above) and "static facts" (this one).
 export function MentorMetadataCard({ lastActiveAt, totalMentorshipHours, joinedAt }: Props) {
   const lastActiveLabel = formatLastActive(lastActiveAt);
   const hoursLabel = formatDuration(totalMentorshipHours);

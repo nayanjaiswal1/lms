@@ -85,7 +85,6 @@ function courseNext(e: Enrollment): string {
   return `Next: module ${completed + 1} of ${total}`;
 }
 
-// Everything in progress in one list: courses (most recent first), then roadmaps and practice lists.
 export async function LearnerContinue({ coursesOnly }: { coursesOnly: boolean }) {
   const [enrollments, tracks, load] = await Promise.all([loadEnrollments(), coursesOnly ? null : loadTracks(), loadLearningLoad()]);
   const courses = enrollments.filter((e) => !e.completed_at).slice(0, COURSE_LIMIT);

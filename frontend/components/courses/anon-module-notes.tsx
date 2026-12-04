@@ -10,9 +10,6 @@ interface AnonModuleNotesProps {
   isSystemDesign?: boolean;
 }
 
-// Placeholder for segment types that need a real account to be meaningful —
-// grading a knowledge check, tracking a SQL-challenge attempt, or opening a
-// lab task all write server-side progress an anonymous visitor doesn't have.
 function SignInToTry({ what }: { what: string }) {
   return (
     <div className="flex items-center gap-2 rounded-lg border border-dashed border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
@@ -22,10 +19,6 @@ function SignInToTry({ what }: { what: string }) {
   );
 }
 
-// Read-only anonymous counterpart to module-notes.tsx (docs/anonymous.md):
-// same segment rendering, but interactive segments that need a real account
-// (knowledge checks, SQL challenges, lab tasks) become a sign-in prompt
-// instead, and code blocks never get the live in-page runner.
 export function AnonModuleNotes({ segments, isSystemDesign }: AnonModuleNotesProps) {
   return (
     <article className="flex flex-col gap-4">

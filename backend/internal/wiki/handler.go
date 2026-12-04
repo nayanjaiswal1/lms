@@ -12,13 +12,11 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// maxOKFBodyBytes caps an OKF markdown PUT body — a wiki page is prose, not
-// a bulk upload; this is generous headroom over any realistic page size.
-const maxOKFBodyBytes = 5 << 20 // 5 MiB
+const maxOKFBodyBytes = 5 << 20
 
 type Handler struct {
 	service *Service
@@ -30,10 +28,6 @@ func newHandler(service *Service, pool *pgxpool.Pool) *Handler {
 	return &Handler{service: service, pool: pool}
 }
 
-// requireMember is auth.RequireClaims plus a live check that the caller is
-// still an active member of their JWT org, and their wiki Access resolved
-// from live permissions — never from the JWT's org_role claim, which
-// outlives a demotion or removal.
 func (h *Handler) requireMember(w http.ResponseWriter, r *http.Request) (*auth.Claims, Access, bool) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -50,8 +44,6 @@ func (h *Handler) requireMember(w http.ResponseWriter, r *http.Request) (*auth.C
 	}
 	return claims, acc, true
 }
-
-// ─── shared helpers ───────────────────────────────────────────────────────────
 
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:        {Status: http.StatusNotFound, Message: "Not found."},
@@ -70,8 +62,6 @@ func optionalQueryParam(r *http.Request, key string) *string {
 	}
 	return &v
 }
-
-// ─── Spaces ───────────────────────────────────────────────────────────────────
 
 func (h *Handler) ListSpaces(w http.ResponseWriter, r *http.Request) {
 	claims, acc, ok := h.requireMember(w, r)
@@ -146,8 +136,6 @@ func (h *Handler) DeleteSpace(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ─── Page tree ────────────────────────────────────────────────────────────────
-
 func (h *Handler) GetPageTree(w http.ResponseWriter, r *http.Request) {
 	claims, acc, ok := h.requireMember(w, r)
 	if !ok {
@@ -160,8 +148,6 @@ func (h *Handler) GetPageTree(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, tree)
 }
-
-// ─── Pages ────────────────────────────────────────────────────────────────────
 
 func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 	claims, acc, ok := h.requireMember(w, r)
@@ -222,8 +208,6 @@ func (h *Handler) DeletePage(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ─── Version history ─────────────────────────────────────────────────────────
-
 func (h *Handler) ListVersions(w http.ResponseWriter, r *http.Request) {
 	claims, acc, ok := h.requireMember(w, r)
 	if !ok {
@@ -276,8 +260,6 @@ func (h *Handler) RestoreVersion(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, p)
 }
-
-// ─── Comments ─────────────────────────────────────────────────────────────────
 
 func (h *Handler) ListComments(w http.ResponseWriter, r *http.Request) {
 	claims, acc, ok := h.requireMember(w, r)
@@ -338,8 +320,6 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ─── Templates ────────────────────────────────────────────────────────────────
-
 func (h *Handler) ListTemplates(w http.ResponseWriter, r *http.Request) {
 	claims, _, ok := h.requireMember(w, r)
 	if !ok {
@@ -381,8 +361,6 @@ func (h *Handler) DeleteTemplate(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
-
-// ─── OKF export/import ────────────────────────────────────────────────────────
 
 func (h *Handler) GetPageOKF(w http.ResponseWriter, r *http.Request) {
 	claims, acc, ok := h.requireMember(w, r)
@@ -452,8 +430,6 @@ func (h *Handler) GetSpaceOKF(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(buf.Bytes())
 }
-
-// ─── Search ───────────────────────────────────────────────────────────────────
 
 func (h *Handler) Search(w http.ResponseWriter, r *http.Request) {
 	claims, acc, ok := h.requireMember(w, r)

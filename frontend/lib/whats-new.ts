@@ -23,10 +23,6 @@ export interface WhatsNewEntry {
   updated_at: string;
 }
 
-// Maps a whats_new_entries.icon value (WHATS_NEW_ICON_OPTIONS, lib/constants.ts)
-// to the lucide component that renders it in whats-new-dialog.tsx. Keyed by
-// plain string, not WhatsNewIcon — the value arrives over the wire from the
-// API response, not as a narrowed literal type.
 export const WHATS_NEW_ICON_MAP: Record<string, LucideIcon | undefined> = {
   [WHATS_NEW_ICON.SPARKLES]: Sparkles,
   [WHATS_NEW_ICON.BOOK_OPEN_CHECK]: BookOpenCheck,

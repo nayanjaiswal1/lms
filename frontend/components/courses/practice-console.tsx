@@ -28,8 +28,6 @@ function resultBody(run: PracticeRun, sampleCases: PracticeConsoleProps["sampleC
   }
   if (run.error) return <p className="text-sm text-destructive" role="alert">{run.error}</p>;
   if (!run.result) return <p className="py-6 text-center text-sm text-muted-foreground">You must run your code first</p>;
-  // A submit result includes hidden cases, whose order doesn't line up with the
-  // samples, so its cases are shown without sample input.
   return (
     <>
       {run.cached && <output className="mb-3 block text-sm text-muted-foreground">Same code as an earlier run, so this is that result.</output>}

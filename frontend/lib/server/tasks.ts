@@ -5,16 +5,6 @@ import { apiGet, apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 
-// ─────────────────────────────────────────────
-// Plan Day wire-contract types — mirrors the /api/tasks/* backend contract
-// used by the Plan Day page. Declared here (not in lib/tasks/types.ts)
-// because this is a shared-lib module (lib/server/**) and the boundaries
-// lint only allows shared-lib to depend on shared-lib, never a feature-lib —
-// same reason CalendarEvent is declared directly in lib/server/calendar.ts
-// rather than imported from lib/calendar/types.ts. The /now feature's own
-// Task type in lib/tasks/types.ts is untouched and unrelated to this one.
-// ─────────────────────────────────────────────
-
 type PlanTaskStatus = "inbox" | "planned" | "active" | "paused" | "done" | "decayed";
 
 interface PlanChip {
@@ -32,7 +22,6 @@ export interface PlanTask {
   deadline?: string;
   category?: string;
   chips?: PlanChip[];
-  /** RFC3339 start time of this task's time block; absent when unscheduled. */
   scheduled_start?: string;
 }
 
@@ -67,10 +56,8 @@ export async function getPlanInboxAction(): Promise<ActionResult<PlanTask[]>> {
 }
 
 export interface SchedulePatch {
-  /** RFC3339 start time to schedule the block; null clears it (unschedule). */
   scheduled_start?: string | null;
   duration_min?: number;
-  /** Set to "planned" when promoting an inbox task straight onto the timeline. */
   status?: "planned";
 }
 
@@ -83,22 +70,11 @@ export async function scheduleTaskAction(id: string, patch: SchedulePatch): Prom
   return result;
 }
 
-
-// Reorders (and/or grows) the planned queue. taskIds must include every
-// currently-planned task's ID, not just the ones being reordered — the
-// backend demotes any planned task omitted from this array back to inbox.
 export async function reorderBacklogAction(taskIds: string[]): Promise<ActionResult<PlanToday>> {
   const result = await apiAction<PlanToday>("POST", "/api/tasks/plan/today", { task_ids: taskIds });
   if (result.ok) revalidatePath(ROUTES.PLAN);
   return result;
 }
-
-// ─────────────────────────────────────────────
-// Linked Task Board — same tasks data as PlanTask above (one source
-// of truth shared with the Diary), extended with tags/urgency/importance/
-// body/links. A distinct BoardTask type (not a PlanTask extension) so /plan's
-// type doesn't widen with fields it never uses.
-// ─────────────────────────────────────────────
 
 export type LinkTargetType = "task" | "diary_entry" | "journal_entry" | "project";
 
@@ -158,8 +134,6 @@ interface BoardTaskPatch {
   importance?: "important" | "not_important" | "";
 }
 
-// The board and the diary checklist render the same tasks, so any write
-// refreshes both.
 function revalidateTaskViews() {
   revalidatePath(ROUTES.BOARD);
   revalidatePath(ROUTES.DIARY);
@@ -171,14 +145,11 @@ export async function patchBoardTaskAction(id: string, patch: BoardTaskPatch): P
   return result;
 }
 
-/** Every open (not done/decayed) task, any kind — the diary checklist's source. */
 export async function getOpenTasks(): Promise<BoardTask[]> {
   const { tasks } = await apiGet<{ tasks: BoardTask[] }>("/api/tasks/open");
   return tasks;
 }
 
-// Quick-add: same free-text capture as /now (deadline/duration/#category
-// parsing included) — no separate create endpoint for plain board tasks.
 export async function captureBoardTaskAction(
   raw: string,
   opts: { kind?: TaskKind; tags?: string[] } = {},

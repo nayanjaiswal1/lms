@@ -11,7 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/habit"
 )
 
-// A revert runs in a later request from the logged row alone, so the call's arguments must survive it.
 func TestActionLogKeepsArgumentsForRevert(t *testing.T) {
 	f := newPermFixture(t)
 	ctx := context.Background()

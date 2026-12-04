@@ -19,7 +19,6 @@ interface FormSwitchFieldProps<TValues extends FieldValues> {
   description?: string;
 }
 
-/** A boolean toggle row — label + helper text on the left, switch on the right. */
 export function FormSwitchField<TValues extends FieldValues>({
   control,
   name,

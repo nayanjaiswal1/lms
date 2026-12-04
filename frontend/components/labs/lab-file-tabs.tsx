@@ -40,9 +40,6 @@ export function LabFileTabs({ openFiles, activePath, onSelect, onClose }: LabFil
           <div
             aria-selected={isActive}
             className={cn(
-              // Compact VS Code-style tabs: this surface is desktop-only (the
-              // workspace shows a "larger screen" notice on mobile), so no
-              // 44px touch-target enforcement here.
               "group flex max-w-48 shrink-0 items-center gap-1.5 border-r border-border px-3 py-1.5 text-xs cursor-pointer",
               isActive
                 ? "bg-background text-foreground border-t-2 border-t-primary -mt-px"
@@ -59,7 +56,6 @@ export function LabFileTabs({ openFiles, activePath, onSelect, onClose }: LabFil
                 onSelect(file.path)
               }
             }}
-            // VS Code behavior: middle-click closes the tab.
             onMouseDown={(e) => {
               if (e.button === 1) {
                 e.preventDefault()

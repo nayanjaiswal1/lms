@@ -4,9 +4,6 @@ import { cookies } from "next/headers";
 import { asString, getField } from "@/lib/server/login-destination";
 import ROUTES from "@/lib/routes";
 
-// The backend's first-factor success can answer with an MFA challenge instead
-// of a session. The token rides in a short-lived httpOnly cookie (never the
-// URL) scoped to the /login pages that complete the second step.
 const COOKIE = "mfa_challenge";
 const TTL_SECONDS = 300;
 
@@ -16,8 +13,6 @@ interface MfaChallenge {
   next?: string;
 }
 
-// Returns the second-step route when `body` is an MFA challenge response
-// (and stores the challenge), or null when it carries a normal session.
 export async function startMfaStep(body: unknown, next?: string | null): Promise<string | null> {
   const data = getField(body, "data");
   const challenge = asString(getField(data, "challenge"));

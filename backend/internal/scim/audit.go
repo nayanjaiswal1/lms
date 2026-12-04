@@ -8,15 +8,10 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// execer is satisfied by a pool and by a transaction.
 type execer interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
-// writeAudit records a SCIM action in the org's audit log (source "scim"). IdP
-// calls have no acting user, so actor is nil for them and the owner's id for
-// token management. It runs in the caller's transaction: a change that cannot
-// be recorded is not made.
 func writeAudit(ctx context.Context, db execer, orgID string, actor *string, action, targetType string, targetID *string, before, after any) error {
 	marshal := func(v any) (any, error) {
 		if v == nil {

@@ -17,11 +17,6 @@ import (
 	"github.com/mindforge/backend/internal/presence"
 )
 
-// This file is the read-only MCP endpoint that needs no sign-in: POST /mcp/public. It has no OAuth, no
-// identity and no write tools, only public subjects (internal/presence kinds), so any assistant can read a
-// public path for a guest. The authenticated /mcp is untouched. It reuses the JSON-RPC helpers of
-// mcp_server.go.
-
 const (
 	publicBodyLimit   = 32 << 10
 	publicCacheTTL    = 5 * time.Minute
@@ -30,14 +25,12 @@ const (
 	defaultPublicKind = "path"
 )
 
-// argErr is a caller mistake (bad arguments), safe to show the model; any other error is logged and hidden.
 type argErr string
 
 func (e argErr) Error() string { return string(e) }
 
 var errPublicNotFound = errors.New("not found: no public subject with that kind and ref")
 
-// PublicRouter serves /mcp/public.
 type PublicRouter struct {
 	svc *presence.Service
 	rdb *redis.Client
@@ -47,14 +40,10 @@ func NewPublic(svc *presence.Service, rdb *redis.Client) *PublicRouter {
 	return &PublicRouter{svc: svc, rdb: rdb}
 }
 
-// RegisterPublicRoutes mounts POST /mcp/public.
 func (p *PublicRouter) RegisterPublicRoutes(r chi.Router) {
-	// public: read-only tools over public subjects, deliberately without OAuth so a guest's assistant can use
-	// them; per-IP budget is the /mcp/public rate-limit rule.
 	r.Post("/mcp/public", p.handle)
 }
 
-// PublicToolNames lists the tools of /mcp/public, for the exported skill template's consistency check.
 func PublicToolNames() []string {
 	names := make([]string, 0, len(publicTools))
 	for _, t := range publicTools {
@@ -194,7 +183,6 @@ func (p *PublicRouter) detail(ctx context.Context, args map[string]any) (presenc
 	return d, err
 }
 
-// intSet reads a JSON array of whole numbers, capped at maxCompleted.
 func intSet(v any) (map[int]bool, error) {
 	out := map[int]bool{}
 	if v == nil {
@@ -279,9 +267,8 @@ func (p *PublicRouter) toolsCall(w http.ResponseWriter, r *http.Request, req rpc
 	writeRPCResult(w, req.ID, map[string]any{"content": []map[string]any{{"type": "text", "text": string(out)}}})
 }
 
-// cached runs a tool, serving a 5-minute Redis copy of an identical call. A Redis failure just means no cache.
 func (p *PublicRouter) cached(ctx context.Context, t *publicTool, args map[string]any) ([]byte, error) {
-	argJSON, _ := json.Marshal(args) // map keys marshal sorted, so equal args hash equal
+	argJSON, _ := json.Marshal(args)
 	sum := sha256.Sum256(append([]byte(t.Name+":"), argJSON...))
 	key := "mcp:public:" + hex.EncodeToString(sum[:])
 	if b, err := p.rdb.Get(ctx, key).Bytes(); err == nil {

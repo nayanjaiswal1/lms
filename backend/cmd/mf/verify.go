@@ -60,7 +60,7 @@ func runVerify(args []string) error {
 		OnLab: func(l verify.LabResult) { fmt.Printf("%-40s %s\n", l.Key, labStatus(l)) },
 	}
 	if *cacheDir != "" {
-		opts.LabCache = &verify.DirCache{Dir: *cacheDir} // a changed bundle or image re-runs only the labs it touches
+		opts.LabCache = &verify.DirCache{Dir: *cacheDir}
 		n, err := migrateLegacyCache(*opts.LabCache, b, tree, images, *checker)
 		if err != nil {
 			return err
@@ -101,7 +101,6 @@ func runVerify(args []string) error {
 
 var checkerIDRe = regexp.MustCompile(`^[0-9a-f]{16,64}$`)
 
-// writeResult saves a verify result; an empty path means the caller did not ask for one.
 func writeResult(path string, raw []byte) error {
 	if path == "" {
 		return nil
@@ -112,7 +111,6 @@ func writeResult(path string, raw []byte) error {
 	return nil
 }
 
-// labStatus is one lab's progress line: whether it came from the cache, and if it ran, for how long and why.
 func labStatus(l verify.LabResult) string {
 	if l.Skipped != "" {
 		return "SKIP " + l.Skipped

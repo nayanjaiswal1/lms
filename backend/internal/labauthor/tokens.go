@@ -16,23 +16,15 @@ func sha256Hex(b []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Capability tokens (docs/debug-labs.md §B1): "<kind>:<name>" with kind one of
-// slot, cap, data, svc, env. A data token may carry a numeric predicate
-// (data:rows>=5000); a `>=` requirement is satisfied by any provided `>=`/`=`
-// bound of the same name that is at least as large.
 var tokenKinds = map[string]bool{"slot": true, "cap": true, "data": true, "svc": true, "env": true}
 
 var predicateRe = regexp.MustCompile(`^([A-Za-z0-9_.-]+)(>=|=)(\d+)$`)
 
-// validToken reports whether s is a well-formed capability token.
 func validToken(s string) bool {
 	kind, name, ok := strings.Cut(s, ":")
 	return ok && tokenKinds[kind] && name != ""
 }
 
-// providedTokens is every token b provides: its declared provides plus the
-// ones implied by its kind section (an app's slots and services, a data
-// block's row count, a stub's process).
 func providedTokens(b *labblock.ResolvedBlock) []string {
 	m := b.Manifest
 	out := append([]string(nil), m.Provides...)
@@ -53,7 +45,6 @@ func providedTokens(b *labblock.ResolvedBlock) []string {
 	return out
 }
 
-// tokenSatisfied reports whether req is met by any token in provided.
 func tokenSatisfied(req string, provided []string) bool {
 	rk, rn, _ := strings.Cut(req, ":")
 	rm := predicateRe.FindStringSubmatch(rn)
@@ -78,9 +69,6 @@ func tokenSatisfied(req string, provided []string) bool {
 	return false
 }
 
-// checkCapabilities implements rules 2 and 5 over one concrete block set:
-// every `requires` is met by the union of the other blocks' provides, and no
-// block's `conflicts` entry matches another block's key or provided token.
 func checkCapabilities(blocks []*labblock.ResolvedBlock) []labblock.Issue {
 	var issues []labblock.Issue
 	provides := make([][]string, len(blocks))

@@ -24,24 +24,17 @@ import { cn } from "@/lib/utils";
 type Item = NavGroup["items"][number];
 
 interface TopNavFinderProps {
-  /** Listed while the box is empty: the browsable menu. */
   sections: NavGroup[];
-  /** Searched once the user types: every page they can reach. */
   allItems: Item[];
   onPath: (item: Item) => boolean;
 }
 
 interface SearchState {
   query: string;
-  /** Row moved to with the arrows; typing clears it so the first row is selected again. */
   picked: string;
-  /** Courses, paths and what is inside the current one; loaded the first time the box or a › opens. */
   scope: FinderGroup[];
-  /** Index into the levels, 0 = everything. */
   level: number;
-  /** The objects Tab stepped into, outermost first (Labs, then Django); the last one is listed. */
   trail: Inside[];
-  /** Your most recent and most opened pages; refreshed each time the box opens. */
   visits: VisitLists;
 }
 
@@ -51,21 +44,10 @@ const ROOT_LABEL = "All";
 const PAGE_SEARCH_DEBOUNCE_MS = 300;
 const FIND_DEBOUNCE_MS = 150;
 const KEY_HINT = "Ctrl K";
-const CHIP_WIDTH = "4.25rem"; // one width for every level chip, so the sliding pill fits each
+const CHIP_WIDTH = "4.25rem";
 const isFinderShortcut = (e: KeyboardEvent) =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
 
-/**
- * The top bar's one box for "where am I" and "take me there".
- *
- * - At rest it draws the whole path to where you are (Learn › Paths › Python). Click a step to go there, or the ›
- *   after it for a menu of what else is at that level; the path stays put. See `TopNavCrumbs`.
- * - Ctrl/Cmd+K, or the last step (the current page), turns the box into search and drops the list down: the object
- *   you are on, then the menu. Typing searches pages and your courses and paths (first match pre-selected, Enter
- *   opens it, arrows move). Pressing Ctrl K again steps through the levels (all, the object's lists, pages).
- * - A course, path or lab stack has a › on its row (or press Tab): it lists what is inside and a trail along the top
- *   shows the way. Click a step of the trail, or press Backspace on an empty box, to go back out.
- */
 export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -82,26 +64,23 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
   const levels = finderLevels(scope);
   usePageVisitTracker(pathname, allItems.map((i) => i.href));
   const groups = buildGroups({ sections, allItems, onPath, scope, inside, query, level, visits });
-  // cmdk does not re-select when the list changes under a controlled query, so always drive the selection.
   const selected = picked || groups[0]?.rows[0]?.href || "";
   const selectedRow = groups.flatMap((g) => g.rows).find((r) => r.href === selected);
 
-  // First press focuses the box; pressing again while it is open steps to the next level.
   useKeyboardShortcut(
     true,
-    (e) => isFinderShortcut(e) && !!inputRef.current?.offsetParent, // hidden in the sidebar layout
+    (e) => isFinderShortcut(e) && !!inputRef.current?.offsetParent,
     () => {
       if (open && !inside && levels.length > 1) setSearch((s) => ({ ...s, level: (s.level + 1) % levels.length, picked: "" }));
       else inputRef.current?.focus();
     },
   );
 
-  // Pages with their own list (courses, wiki, journal, ...) are filtered by the same text, through their URL param.
   const applyToPage = (text: string) => {
     if (!pageSearch || inside) return;
     clearTimeout(pageTimer.current);
     pageTimer.current = setTimeout(() => {
-      if (window.location.pathname !== pathname) return; // navigated away meanwhile
+      if (window.location.pathname !== pathname) return;
       const next = new URLSearchParams(window.location.search);
       if (text.trim()) next.set(pageSearch.param, text.trim());
       else next.delete(pageSearch.param);
@@ -110,7 +89,6 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
     }, PAGE_SEARCH_DEBOUNCE_MS);
   };
 
-  // No page filter of its own: find the typed text on the page itself, like Ctrl+F.
   const findOnPage = (text: string) => {
     clearTimeout(findTimer.current);
     findTimer.current = setTimeout(() => (pageSearch || inside || !text.trim() ? clearPageHighlight() : highlightInPage(text)), FIND_DEBOUNCE_MS);
@@ -135,7 +113,6 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
       loadVisits();
     }
     setOpen(next);
-    // Closing keeps what was loaded, so the crumbs' menus still have it.
     if (!next) {
       clearTimeout(findTimer.current);
       clearPageHighlight();
@@ -154,7 +131,6 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
       }),
     );
   };
-  /** Keep the first `depth` steps of the trail; 0 is back to the top. */
   const goTo = (depth: number) => setSearch((s) => ({ ...s, trail: s.trail.slice(0, depth), query: "", picked: "" }));
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -162,8 +138,6 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
       e.preventDefault();
       enter(selectedRow);
     } else if (e.key === "Tab" && open) {
-      // The level chips and trail live in a popover outside the page's tab order, so Tab/Shift+Tab step through them
-      // from the box. At either end focus moves on as usual, so keyboard users are never trapped.
       const step = e.shiftKey ? -1 : 1;
       if (inside) {
         if (e.shiftKey && trail.length > 0) {
@@ -180,13 +154,11 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
   };
 
   const openPage = (href: string) => {
-    clearTimeout(pageTimer.current); // opening a page must not filter the one we leave
+    clearTimeout(pageTimer.current);
     onOpenChange(false);
     inputRef.current?.blur();
     const [page, rowId] = href.split("#");
-    // A row of the page you are on: bring it into view (opening its group) instead of reloading the page.
     if (rowId && page === pathname) {
-      // Only the List view rows can be scrolled to; from another view (table, notes, map) switch to it.
       if (revealRow(rowId)) window.history.replaceState(null, "", href);
       else router.push(`${page}?view=list#${rowId}`);
     } else router.push(href);
@@ -208,9 +180,6 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
             <Input
               aria-keyshortcuts="Control+K"
               aria-label={placeholder}
-              // Compact for the bar; the global focus ring (2px, offset) would float away from the box, so hug it.
-              // At rest the path is drawn over the box, so the input's own text and caret are hidden; clicking any
-              // empty part of the box still reaches it and turns it into search.
               className={cn(
                 "h-11 border-border pl-10 pr-28 text-base shadow-none",
                 "focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-offset-0",
@@ -248,7 +217,6 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
         <PopoverContent
           align="start"
           className="flex max-h-(--radix-popover-content-available-height) w-96 flex-col overflow-hidden p-0 lg:w-120"
-          // The box keeps focus; clicks on it are not "outside".
           onInteractOutside={(e) => {
             if (e.target instanceof Node && anchorRef.current?.contains(e.target)) e.preventDefault();
           }}
@@ -263,7 +231,7 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
                     aria-current={depth === trail.length ? "location" : undefined}
                     className={cn("shrink-0", depth === trail.length ? "font-medium text-foreground" : "text-muted-foreground")}
                     onClick={() => goTo(depth)}
-                    onMouseDown={(e) => e.preventDefault()} // keeps focus (and the typed text) in the search box
+                    onMouseDown={(e) => e.preventDefault()}
                     size="sm"
                     type="button"
                     variant="ghost"
@@ -284,7 +252,6 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
                     aria-pressed={i === level}
                     className="segmented-item truncate px-2 text-xs"
                     key={label}
-                    // keeps focus (and the typed text) in the search box
                     onClick={() => setSearch((s) => ({ ...s, level: i, picked: "" }))}
                     onMouseDown={(e) => e.preventDefault()}
                     style={{ width: CHIP_WIDTH }}
@@ -300,7 +267,6 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
             <CommandEmpty>{inside && !inside.entries ? "Loading…" : "Nothing matches"}</CommandEmpty>
             {groups.map((group, i) => (
               <CommandGroup
-                // A rule and a bold uppercase heading mark where one group ends and the next begins.
                 className={cn(
                   "[&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide",
                   i > 0 && "mt-1 border-t border-border pt-1",
@@ -329,7 +295,7 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
                         <Button
                           aria-label={`Open ${row.label}`}
                           onClick={(e) => {
-                            e.stopPropagation(); // do not also open the row's page
+                            e.stopPropagation();
                             enter(row);
                           }}
                           onMouseDown={(e) => e.preventDefault()}

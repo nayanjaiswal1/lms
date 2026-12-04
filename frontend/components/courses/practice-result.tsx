@@ -9,12 +9,10 @@ import { PRACTICE_VERDICT_LABEL, type PracticeVerdict } from "@/lib/courses/prac
 
 interface PracticeResultProps {
   result: RunResult;
-  /** Set on a submit; a run has no verdict of its own. */
   verdict: PracticeVerdict | null;
   sampleCases: StudentCodingContent["sample_cases"];
 }
 
-/** A run's verdict, by the rule the server applies to a submit: the first failing case decides. */
 function runVerdict(result: RunResult): PracticeVerdict {
   if (result.status === "passed") return "accepted";
   if (result.status === "error") return "compile_error";
@@ -22,7 +20,6 @@ function runVerdict(result: RunResult): PracticeVerdict {
   return status && status !== "accepted" ? status : "wrong_answer";
 }
 
-/** Verdict headline, one pill per case, then the picked case's input and output. Opens on the first failure. */
 export function PracticeResult({ result, verdict, sampleCases }: PracticeResultProps) {
   const [selected, setSelected] = useState(() => Math.max(result.cases.findIndex((c) => !c.passed), 0));
   const shown = verdict ?? runVerdict(result);

@@ -22,7 +22,6 @@ interface CalendarPageProps {
 
 const VALID_VIEWS = new Set<string>(Object.values(CALENDAR_VIEW));
 
-// Outside the component so the render stays pure (react-hooks/purity).
 function parseAnchor(date?: string): Date {
   return date && !Number.isNaN(Date.parse(date)) ? new Date(date) : new Date();
 }

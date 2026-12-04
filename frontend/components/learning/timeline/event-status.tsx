@@ -9,17 +9,14 @@ import { isEventStatus, STATUS_LABEL, statusChoices, type EventStatus as Status 
 
 interface EventStatusProps {
   id: string;
-  /** Start of this occurrence (RFC 3339); picks the occurrence of a recurring series. */
   at: string;
   kind: string | undefined;
   status: Status;
 }
 
-/** Picks the outcome of one event: shown at once, sent in one debounced request, rolled back on failure. */
 export function EventStatus({ id, at, kind, status: initial }: EventStatusProps) {
   const [status, setStatus] = useState(initial);
   const [saver] = useState(() => {
-    // The server's id (a detached occurrence gets a new one) and the last status it confirmed.
     const held = { id, status: initial };
     return new DebouncedSaver<{ status: Status }>(
       async ({ status: next }) => {

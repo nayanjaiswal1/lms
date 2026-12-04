@@ -12,7 +12,6 @@ interface PracticeEditorToolsProps {
   onReset: () => void;
 }
 
-/** The icons above the code: format, bookmark, last submission, reset and full screen. */
 export function PracticeEditorTools({ bookmarked, onFormat, onToggleBookmark, onRetrieveLast, onReset }: PracticeEditorToolsProps) {
   const fullscreen = useFullscreen();
   return (

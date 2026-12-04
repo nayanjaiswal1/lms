@@ -16,14 +16,6 @@ import (
 	"github.com/nayanjaiswal1/kit/netguard"
 )
 
-// installationRequest is POST/PATCH /api/gitlab/installations(/{id})'s body.
-// auth_kind selects which fields are required: "pat" needs
-// personal_access_token; "oauth" needs oauth_client_id and starts a redirect
-// round trip instead of completing synchronously. oauth_client_id/
-// oauth_client_secret are accepted under either auth_kind — even a
-// PAT-installed entry can register an OAuth Application so members can
-// personally connect. name is required on create, ignored on update/PATCH
-// (renaming isn't part of this surface — delete and re-add instead).
 type installationRequest struct {
 	Name                string `json:"name"`
 	AuthKind            string `json:"auth_kind"`
@@ -33,22 +25,8 @@ type installationRequest struct {
 	OAuthClientSecret   string `json:"oauth_client_secret"`
 }
 
-// dnsLookupTimeout bounds validateBaseURL's resolution check — this runs
-// inline in an admin request handler, so a slow/unresponsive resolver must
-// not hang the request indefinitely.
 const dnsLookupTimeout = 5 * time.Second
 
-// validateBaseURL rejects malformed input and, for well-formed http(s) URLs,
-// resolves the hostname and rejects it if any answer lands in
-// netguard's denylist (private/loopback/link-local/metadata ranges).
-//
-// This is authenticated admin input (admin.manage_security), not an
-// unauthenticated/student-facing fetch target — but the denylist check is
-// applied anyway: a hostname that resolves safely right now can be
-// re-pointed at an internal address by the time this app actually connects
-// (DNS rebinding), and admin-trust doesn't change that TOCTOU gap. This
-// check narrows the window; client.go's DialContext closes it by
-// re-checking the IP actually being dialed at connection time.
 func validateBaseURL(ctx context.Context, raw string) bool {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Host == "" {
@@ -77,8 +55,6 @@ func validateBaseURL(ctx context.Context, raw string) bool {
 	return true
 }
 
-// InstallationsList handles GET /api/gitlab/installations — admin-only list
-// backing the settings page's connection pool section.
 func (h *Handler) InstallationsList(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -119,10 +95,6 @@ func validateInstallationRequest(ctx context.Context, req installationRequest, r
 	return fields
 }
 
-// InstallationsCreate handles POST /api/gitlab/installations — adds a new
-// named GitLab connection to the org's pool. A "pat" request completes
-// synchronously; an "oauth" request returns an authorize_url for the
-// frontend to redirect the admin's browser to next.
 func (h *Handler) InstallationsCreate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -155,9 +127,6 @@ func (h *Handler) InstallationsCreate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"authorize_url": authorizeURL, "pending": true})
 }
 
-// InstallationUpdate handles PATCH /api/gitlab/installations/{id} —
-// replaces an existing pool entry's credentials (re-verified against
-// GitLab). Name and default status are untouched — see InstallationsSetDefault.
 func (h *Handler) InstallationUpdate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -192,9 +161,6 @@ func (h *Handler) InstallationUpdate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"authorize_url": authorizeURL, "pending": true})
 }
 
-// InstallationDelete handles DELETE /api/gitlab/installations/{id} —
-// removes one connection from the org's pool. See
-// Repo.DeleteInstallationByID's own doc comment for the default/in-use guards.
 func (h *Handler) InstallationDelete(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -207,8 +173,6 @@ func (h *Handler) InstallationDelete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// InstallationVerify handles POST /api/gitlab/installations/{id}/verify —
-// re-checks that connection's stored token against GitLab and records the result.
 func (h *Handler) InstallationVerify(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -222,8 +186,6 @@ func (h *Handler) InstallationVerify(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, toInstallationView(inst))
 }
 
-// InstallationSetDefault handles POST /api/gitlab/installations/{id}/set-default —
-// moves the org's default flag onto this connection.
 func (h *Handler) InstallationSetDefault(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -237,9 +199,6 @@ func (h *Handler) InstallationSetDefault(w http.ResponseWriter, r *http.Request)
 	httputil.WriteJSON(w, http.StatusOK, toInstallationView(inst))
 }
 
-// OrgConfigGet handles GET /api/gitlab/org-config — the
-// allow_project_override policy the assignment form reads to decide whether
-// to show its GitLab-connection override field at all.
 func (h *Handler) OrgConfigGet(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -257,7 +216,6 @@ type orgConfigRequest struct {
 	AllowProjectOverride bool `json:"allow_project_override"`
 }
 
-// OrgConfigPut handles PUT /api/gitlab/org-config.
 func (h *Handler) OrgConfigPut(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -275,10 +233,6 @@ func (h *Handler) OrgConfigPut(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, cfg)
 }
 
-// Connect handles GET /api/gitlab/connect — any authenticated org member
-// starts their own OAuth+PKCE connection flow. A plain top-level redirect
-// (like auth.HandleOAuthRedirect for Google/GitHub) rather than a JSON
-// response, since the frontend link is a real page navigation, not a fetch.
 func (h *Handler) Connect(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -292,8 +246,6 @@ func (h *Handler) Connect(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, authorizeURL, http.StatusFound)
 }
 
-// Status handles GET /api/gitlab/status — any authenticated org member gets
-// the combined installation + personal-connection picture for the settings page.
 func (h *Handler) Status(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -307,8 +259,6 @@ func (h *Handler) Status(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, status)
 }
 
-// Disconnect handles POST /api/gitlab/disconnect — any authenticated org
-// member disconnects their own personal GitLab connection.
 func (h *Handler) Disconnect(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -321,11 +271,6 @@ func (h *Handler) Disconnect(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"disconnected": true})
 }
 
-// Callback handles GET /api/gitlab/callback — the GitLab instance's redirect
-// back after consent. Authenticated via the gitlab_oauth_states row matched
-// by the state param AND the session user, which must be the user who
-// started the flow (otherwise an attacker could land a victim's callback on
-// the attacker's connection). Registered with optional auth — see routes.go.
 func (h *Handler) Callback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	state := q.Get("state")

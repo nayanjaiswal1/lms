@@ -1,7 +1,3 @@
-// Shared types for the Assessment & Evaluation domain.
-// These mirror the Go backend response shapes. They are the single source of
-// truth for assessment data on the frontend.
-
 import type { AwardResult } from "@/lib/server/rewards";
 
 export interface ProctoringConfig {
@@ -42,8 +38,6 @@ export interface Assessment {
   question_count: number;
   short_code?: string | null;
   created_at: string;
-  // Resolved from the course module that actually embeds this assessment
-  // (course_modules.assessment_id) — null when it isn't used in any course.
   course_id: string | null;
   course_title: string | null;
 }
@@ -77,8 +71,6 @@ export interface Category {
   slug: string;
 }
 
-// One (question, assessment) pin — a question can be pinned into several
-// tests, so a question's usage is a list, not a single value.
 export interface QuestionUsage {
   question_id: string;
   assessment_id: string;
@@ -106,8 +98,6 @@ export interface StudentCodingContent {
 interface StudentSubjectiveContent {
   prompt: string;
 }
-
-// ─── Code execution (Run against sample cases) ────────────────────────────────
 
 interface CaseResult {
   case_id: string;
@@ -173,9 +163,6 @@ export function isSubjectiveQuestion(q: StudentQuestion): q is StudentSubjective
   return q.type === "subjective";
 }
 
-// Display labels for the take-page section navigator, which groups
-// questions by type (see TestRunner). Keyed off the closed StudentQuestion
-// union, not a server-configurable option list.
 export const QUESTION_TYPE_LABELS: Record<StudentQuestion["type"], string> = {
   mcq: "MCQ",
   coding: "Coding",
@@ -226,16 +213,8 @@ export interface AttemptPayload {
   session_token: string;
 }
 
-// Exact text the backend sends when a device's session_token no longer
-// matches the attempt's active one (see backend ErrSessionSuperseded). Every
-// mutating action can return this — callers should show a blocking "moved to
-// another device" state instead of a normal error toast. Lives here (not in
-// the "use server" actions file) because Next.js only allows async function
-// exports from server-action modules.
 export const SESSION_SUPERSEDED_MESSAGE =
   "Your session moved to another device or tab. This window is no longer active.";
-
-// ─── Evaluation types ─────────────────────────────────────────────────────────
 
 export interface EvaluationRow {
   id: string;
@@ -268,8 +247,6 @@ export interface FullEvaluation {
   per_question: EvaluationRow[];
 }
 
-// ─── Progress & skills ────────────────────────────────────────────────────────
-
 export interface SkillTrend {
   skill: string;
   latest_score: number;
@@ -286,8 +263,6 @@ export interface StudentProgress {
   avg_readiness_score: number;
   skill_trends: SkillTrend[];
 }
-
-// ─── Review queue (staff) ─────────────────────────────────────────────────────
 
 export interface ReviewQueueItem {
   attempt_id: string;
@@ -348,7 +323,6 @@ export interface AttemptRow {
   flags: number;
 }
 
-// GradingQueueItem mirrors GET /api/assessments/grading-queue items (oldest first).
 interface GradingQueueItem {
   attempt_id: string;
   assessment_id: string;

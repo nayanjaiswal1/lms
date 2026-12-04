@@ -9,12 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// repo_meetings.go — project_meetings / meeting_attendance / standup_updates
-// data layer (contract-phase3.md's Meetings/Standups section).
-
-// InsertMeeting appends the project_meetings row for a calendar event already
-// created (calendar.Service.CreateEvent runs its own transaction — see
-// service_meetings.go's own doc comment on why this isn't one shared tx).
 func (r *Repo) InsertMeeting(ctx context.Context, db DBTX, calendarEventID, projectID, kind string, itemID, notesPageID *string, createdBy string) error {
 	if _, err := db.Exec(ctx,
 		`INSERT INTO project_meetings (calendar_event_id, project_id, kind, item_id, notes_wiki_page_id, created_by)
@@ -42,7 +36,6 @@ func scanMeeting(row pgx.Row) (*Meeting, error) {
 	return &mt, nil
 }
 
-// ListMeetings cursor-paginates a project's meetings, newest-scheduled first.
 func (r *Repo) ListMeetings(ctx context.Context, db DBTX, projectID string, cursorAt time.Time, cursorID string, limit int) ([]Meeting, error) {
 	var rows pgx.Rows
 	var err error
@@ -73,8 +66,6 @@ func (r *Repo) ListMeetings(ctx context.Context, db DBTX, projectID string, curs
 	return out, rows.Err()
 }
 
-// GetMeeting scopes a single meeting to its project — the IDOR guard for
-// RecordAttendance/ConvertActionItem.
 func (r *Repo) GetMeeting(ctx context.Context, db DBTX, projectID, calendarEventID string) (*Meeting, error) {
 	return scanMeeting(db.QueryRow(ctx,
 		`SELECT `+meetingColumns+` FROM project_meetings m JOIN calendar_events e ON e.id = m.calendar_event_id
@@ -82,9 +73,6 @@ func (r *Repo) GetMeeting(ctx context.Context, db DBTX, projectID, calendarEvent
 		calendarEventID, projectID))
 }
 
-// UpsertAttendance records one attendee's status for one occurrence —
-// PRIMARY KEY (calendar_event_id, occurrence_at, user_id) makes a re-submit
-// for the same occurrence an update, not a duplicate.
 func (r *Repo) UpsertAttendance(ctx context.Context, tx pgx.Tx, calendarEventID string, occurrenceAt time.Time, userID, status, recordedBy string) error {
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO meeting_attendance (calendar_event_id, occurrence_at, user_id, status, recorded_by)
@@ -98,11 +86,6 @@ func (r *Repo) UpsertAttendance(ctx context.Context, tx pgx.Tx, calendarEventID 
 	return nil
 }
 
-// ─── Standups ─────────────────────────────────────────────────────────────────
-
-// UpsertStandup writes today's (or a given day's, but PostStandup always
-// passes the caller's current UTC date) update for one user, replacing any
-// existing row for that (project, user, day).
 func (r *Repo) UpsertStandup(ctx context.Context, db DBTX, projectID, userID, standupOn, yesterday, today string, blockers *string) (*Standup, error) {
 	row := db.QueryRow(ctx,
 		`INSERT INTO standup_updates (project_id, user_id, standup_on, yesterday, today, blockers)
@@ -121,7 +104,6 @@ func (r *Repo) UpsertStandup(ctx context.Context, db DBTX, projectID, userID, st
 	return &s, nil
 }
 
-// ListStandups returns every standup posted for one project+day.
 func (r *Repo) ListStandups(ctx context.Context, db DBTX, projectID, standupOn string) ([]Standup, error) {
 	rows, err := db.Query(ctx,
 		`SELECT s.user_id, COALESCE(u.name, 'Former member'), s.standup_on, s.yesterday, s.today, s.blockers, s.updated_at

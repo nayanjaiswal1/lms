@@ -16,24 +16,19 @@ import (
 	"github.com/mindforge/backend/internal/storage"
 )
 
-// exportKey is deterministic, so a re-run overwrites the same object instead of leaking a second one.
 func exportKey(orgID, exportID string) string {
 	return "org-exports/" + orgID + "/" + exportID + ".zip"
 }
 
-// ExportHandler builds one org export (HandlerExport).
 type ExportHandler struct {
 	pool  *pgxpool.Pool
 	store storage.PrivateStore
 }
 
-// NewExportHandler builds the handler.
 func NewExportHandler(pool *pgxpool.Pool, store storage.PrivateStore) *ExportHandler {
 	return &ExportHandler{pool: pool, store: store}
 }
 
-// Handle is idempotent: a job whose export is already ready, failed or expired
-// does nothing, and one interrupted mid-build starts over onto the same object.
 func (h *ExportHandler) Handle(ctx context.Context, job jobs.Job) error {
 	var p exportPayload
 	if err := json.Unmarshal(job.Payload, &p); err != nil || p.ExportID == "" || p.OrgID == "" {
@@ -65,8 +60,6 @@ func (h *ExportHandler) Handle(ctx context.Context, job jobs.Job) error {
 	return nil
 }
 
-// buildAndStore spools the zip to a temp file (an org's export can be large)
-// and uploads it.
 func (h *ExportHandler) buildAndStore(ctx context.Context, p exportPayload) (int64, string, error) {
 	f, err := os.CreateTemp("", "org-export-*.zip")
 	if err != nil {
@@ -91,8 +84,6 @@ func (h *ExportHandler) buildAndStore(ctx context.Context, p exportPayload) (int
 	return size, key, nil
 }
 
-// MarkFailedHook is the dead-letter hook: once retries are spent the export
-// shows as failed so the owner can ask again.
 func MarkFailedHook(pool *pgxpool.Pool) jobs.DeadLetterHook {
 	return func(ctx context.Context, job jobs.Job) {
 		var p exportPayload
@@ -111,23 +102,17 @@ func MarkFailedHook(pool *pgxpool.Pool) jobs.DeadLetterHook {
 	}
 }
 
-// retentionBatch bounds one delete so a large backlog never holds a long lock.
 const retentionBatch = 10000
 
-// HousekeepingHandler expires old exports and applies every org's retention
-// setting (HandlerHousekeeping, daily).
 type HousekeepingHandler struct {
 	pool  *pgxpool.Pool
 	store storage.PrivateStore
 }
 
-// NewHousekeepingHandler builds the handler.
 func NewHousekeepingHandler(pool *pgxpool.Pool, store storage.PrivateStore) *HousekeepingHandler {
 	return &HousekeepingHandler{pool: pool, store: store}
 }
 
-// Handle runs both sweeps; the first error is returned after both ran. Every
-// step only removes what is already past its window, so a re-run is harmless.
 func (h *HousekeepingHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	errExp := h.expireExports(ctx)
 	errRet := h.applyRetention(ctx)
@@ -158,7 +143,6 @@ func (h *HousekeepingHandler) expireExports(ctx context.Context) error {
 
 	var errs []error
 	for _, e := range due {
-		// Object first: if the update then fails, the next run deletes again (a missing key is not an error).
 		if err := h.store.Delete(ctx, e.key); err != nil {
 			errs = append(errs, fmt.Errorf("orgdata: delete export file: %w", err))
 			continue
@@ -208,9 +192,6 @@ func (h *HousekeepingHandler) applyRetention(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
-// PurgeHistory deletes orgID's activity (xp_events) and attempt-event rows
-// older than days, in batches, and returns how many rows went. Attempt results
-// (scores, pass/fail) are not history and are never touched.
 func PurgeHistory(ctx context.Context, pool *pgxpool.Pool, orgID string, days int) (int64, error) {
 	queries := []string{
 		`DELETE FROM xp_events WHERE id IN (

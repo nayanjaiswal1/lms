@@ -26,13 +26,8 @@ const INITIAL: PracticeLayout = {
   settingsOpen: false,
 };
 
-/** The editor's height once collapsed: just its header strip. */
 export const EDITOR_COLLAPSED_PX = 38;
 
-/**
- * Panel sizes in percent. "default" stacks the console under the editor; "leet" puts it in a
- * third column, so the description gives up some width. `work` is the editor/console split.
- */
 export const PRACTICE_SIZES: Record<PracticeArrangement, { columns: Record<string, number>; work: Record<string, number> }> = {
   default: { columns: { "practice-side": 45, "practice-work": 55 }, work: { "practice-editor": 60, "practice-console": 40 } },
   leet: { columns: { "practice-side": 32, "practice-work": 68 }, work: { "practice-editor": 60, "practice-console": 40 } },
@@ -40,11 +35,6 @@ export const PRACTICE_SIZES: Record<PracticeArrangement, { columns: Record<strin
 
 type Flag = "sideHidden" | "editorCollapsed" | "consoleHidden";
 
-/**
- * What is open and showing on the workspace, for this visit only. Panels are collapsed, never
- * unmounted, so the editor keeps its undo history; their sizes are the source of truth, so a
- * panel dragged shut and one closed by a button look the same.
- */
 export function usePracticeLayout() {
   const [layout, setLayout] = useState(INITIAL);
   const patch = (changes: Partial<PracticeLayout>) => setLayout((prev) => ({ ...prev, ...changes }));
@@ -59,7 +49,6 @@ export function usePracticeLayout() {
     setLayout((prev) => (prev[flag] === next ? prev : { ...prev, [flag]: next }));
   };
   const set = (panel: RefObject<PanelImperativeHandle | null>, flag: Flag, collapsed: boolean) => {
-    // The stacked small-screen layout has no panels, so the flag is set directly.
     if (!panel.current) patch({ [flag]: collapsed });
     else if (collapsed) panel.current.collapse();
     else panel.current.expand();

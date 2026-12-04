@@ -13,10 +13,6 @@ import (
 
 var linkKinds = []string{LinkBlocks, LinkRelates, LinkDuplicates}
 
-// ensureBlocksLink creates the blocker→item `blocks` link if it isn't there
-// already, cycle-checked under the project graph lock (01 §4) — shared by
-// CreateLink's own blocks path and the `blocked` transition (which must
-// create this link per contract-phase2.md).
 func (s *Service) ensureBlocksLink(ctx context.Context, tx pgx.Tx, projectID, fromID, toID, createdBy string) error {
 	if err := s.repo.LockItemGraph(ctx, tx, projectID); err != nil {
 		return err
@@ -32,15 +28,13 @@ func (s *Service) ensureBlocksLink(ctx context.Context, tx pgx.Tx, projectID, fr
 	if err != nil {
 		return err
 	}
-	// Would fromID -> toID close a loop? Equivalent to: can toID already
-	// reach fromID over existing blocks edges (01 §4's recursive-CTE rule,
-	// restated as the shared DFS statemachine.HasPath documents).
+
 	if HasPath(edges, toID, fromID) {
 		return ErrLinkCycle
 	}
 	if err := s.repo.InsertLink(ctx, tx, projectID, fromID, toID, LinkBlocks, createdBy); err != nil {
 		if db.IsUniqueViolation(err) {
-			return nil // race: another request just inserted the same edge
+			return nil
 		}
 		return fmt.Errorf("workspace: ensure blocks link: %w", err)
 	}
@@ -50,8 +44,6 @@ func (s *Service) ensureBlocksLink(ctx context.Context, tx pgx.Tx, projectID, fr
 	})
 }
 
-// CreateLink adds a blocks/relates/duplicates edge from itemID to
-// req.ToItemID (contract-phase2.md "Links").
 func (s *Service) CreateLink(ctx context.Context, pc *ProjectCtx, itemID string, req CreateLinkRequest) (*ItemLink, error) {
 	if !contains(linkKinds, req.Kind) {
 		return nil, fmt.Errorf("%w: kind must be blocks, relates, or duplicates", ErrInvalidInput)
@@ -119,9 +111,6 @@ func (s *Service) CreateLink(ctx context.Context, pc *ProjectCtx, itemID string,
 	return link, nil
 }
 
-// notifyDuplicateClosed notifies the closed item's assignees and reporter
-// after commit (contract-phase2.md "duplicates" — best-effort, never fails
-// the request that triggered it).
 func (s *Service) notifyDuplicateClosed(ctx context.Context, orgID string, item, original *WorkItem) {
 	assignees, err := s.repo.ListAssigneesByItem(ctx, s.pool, item.ID)
 	if err != nil {
@@ -154,7 +143,6 @@ func (s *Service) notifyDuplicateClosed(ctx context.Context, orgID string, item,
 	}
 }
 
-// DeleteLink removes one link edge (contract-phase2.md "Links").
 func (s *Service) DeleteLink(ctx context.Context, pc *ProjectCtx, itemID, toItemID, kind string) error {
 	if !contains(linkKinds, kind) {
 		return fmt.Errorf("%w: unknown link kind %q", ErrInvalidInput, kind)

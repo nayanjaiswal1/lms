@@ -18,7 +18,6 @@ var writeGroupError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	ErrEmailUnverified:   {Status: http.StatusConflict, Fields: map[string]string{"email": "That user has not verified their email yet."}},
 }, "Could not update feature groups.")
 
-// ListGroups returns every feature group and the keys a group can hold.
 func (h *Handler) ListGroups(w http.ResponseWriter, r *http.Request) {
 	groups, keys, err := h.service.ListGroups(r.Context())
 	if err != nil {
@@ -28,7 +27,6 @@ func (h *Handler) ListGroups(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": groups, "available_features": keys})
 }
 
-// CreateGroup adds an empty feature group.
 func (h *Handler) CreateGroup(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -49,12 +47,10 @@ func (h *Handler) CreateGroup(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// AddGroupFeature puts a feature into the group's preview.
 func (h *Handler) AddGroupFeature(w http.ResponseWriter, r *http.Request) {
 	h.setGroupFeature(w, r, true)
 }
 
-// RemoveGroupFeature takes a feature out of the group's preview.
 func (h *Handler) RemoveGroupFeature(w http.ResponseWriter, r *http.Request) {
 	h.setGroupFeature(w, r, false)
 }
@@ -71,7 +67,6 @@ func (h *Handler) setGroupFeature(w http.ResponseWriter, r *http.Request, assign
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListGroupMembers returns one page of a group's members.
 func (h *Handler) ListGroupMembers(w http.ResponseWriter, r *http.Request) {
 	p, ok := httputil.PageParams(w, r)
 	if !ok {
@@ -85,7 +80,6 @@ func (h *Handler) ListGroupMembers(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// AddGroupMember adds an existing account to a group by email.
 func (h *Handler) AddGroupMember(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -104,7 +98,6 @@ func (h *Handler) AddGroupMember(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// RemoveGroupMember takes an account out of a group.
 func (h *Handler) RemoveGroupMember(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

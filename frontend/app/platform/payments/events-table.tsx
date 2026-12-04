@@ -12,7 +12,6 @@ import { ReplayButton } from "./replay-button";
 
 interface EventsTableProps {
   page: Page<PlatformPaymentEvent>;
-  /** The filter query string, so later pages match the first. */
   query: string;
 }
 

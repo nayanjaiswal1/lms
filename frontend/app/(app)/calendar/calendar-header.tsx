@@ -10,11 +10,9 @@ const TABS = [
 
 interface CalendarHeaderProps {
   active: (typeof TABS)[number]["key"];
-  /** The Sessions tab only exists when session booking is on for the org and the user. */
   showSessions: boolean;
 }
 
-/** Title and the Calendar | My sessions tabs; each tab is its own route (/calendar, /calendar/sessions). */
 export function CalendarHeader({ active, showSessions }: CalendarHeaderProps) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">

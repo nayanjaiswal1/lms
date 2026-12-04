@@ -11,15 +11,10 @@ import (
 	"github.com/mindforge/backend/internal/db"
 )
 
-// service_sprint.go — Phase 5 (contract-phase5.md 5a): sprint CRUD, the
-// planned→active→completed lifecycle, and item sprint assignment.
-
-// ListSprints is GET …/sprints (viewer, no status gate).
 func (s *Service) ListSprints(ctx context.Context, pc *ProjectCtx) ([]Sprint, error) {
 	return s.repo.ListSprints(ctx, s.pool, pc.ProjectID)
 }
 
-// CreateSprint is POST …/sprints (manager+, StatusesWork; sprints_enabled).
 func (s *Service) CreateSprint(ctx context.Context, pc *ProjectCtx, req CreateSprintRequest) (*Sprint, error) {
 	project, err := s.repo.GetProject(ctx, s.pool, pc.OrgID, pc.ProjectID)
 	if err != nil {
@@ -72,10 +67,6 @@ func (s *Service) CreateSprint(ctx context.Context, pc *ProjectCtx, req CreateSp
 	return sprint, nil
 }
 
-// StartSprint is POST …/sprints/{sprintID}/start (manager+, StatusesWork):
-// planned→active, snapshotting commitments. Only one sprint may be active at
-// once — the uq_sprints_one_active index turns a second attempt into
-// ErrConflict.
 func (s *Service) StartSprint(ctx context.Context, pc *ProjectCtx, sprintID string) (*Sprint, error) {
 	err := s.repo.InTx(ctx, func(tx pgx.Tx) error {
 		current, err := s.repo.LockSprint(ctx, tx, pc.ProjectID, sprintID)
@@ -103,9 +94,6 @@ func (s *Service) StartSprint(ctx context.Context, pc *ProjectCtx, sprintID stri
 	return s.repo.GetSprint(ctx, s.pool, pc.ProjectID, sprintID)
 }
 
-// CloseSprint is POST …/sprints/{sprintID}/close (manager+, StatusesWork):
-// active→completed, requiring an explicit carry_over/backlog choice for any
-// item still open (ErrUnfinishedChoice) — never a silent drop (design §11).
 func (s *Service) CloseSprint(ctx context.Context, pc *ProjectCtx, sprintID string, req CloseSprintRequest) (*Sprint, error) {
 	err := s.repo.InTx(ctx, func(tx pgx.Tx) error {
 		current, err := s.repo.LockSprint(ctx, tx, pc.ProjectID, sprintID)
@@ -167,10 +155,6 @@ func (s *Service) CloseSprint(ctx context.Context, pc *ProjectCtx, sprintID stri
 	return s.repo.GetSprint(ctx, s.pool, pc.ProjectID, sprintID)
 }
 
-// SetItemSprint is PUT …/items/{itemID}/sprint (member; the same editor rule
-// UpdateWorkItem uses — creator, any assignee, manager+, or the item's track
-// lead). Moving an item into/out of an already-active sprint after it
-// started is scope churn, surfaced on the dashboard rather than blocked here.
 func (s *Service) SetItemSprint(ctx context.Context, pc *ProjectCtx, itemID string, req SetItemSprintRequest) (*WorkItem, error) {
 	current, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, itemID)
 	if err != nil {

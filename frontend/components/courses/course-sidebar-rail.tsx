@@ -14,7 +14,6 @@ interface Props {
   currentModuleId: string;
   isEnrolled: boolean;
   progress: ModuleProgress[];
-  /** Initial state only; change the element's `key` to apply a new default. */
   defaultCollapsed?: boolean;
 }
 
@@ -23,10 +22,6 @@ const MAX_WIDTH = 480;
 const DEFAULT_WIDTH = 288;
 const COLLAPSED_WIDTH = 44;
 
-// Desktop rail for the course-learn page — flush against the viewport edge
-// (replaces the product sidebar there) with its own back-to-dashboard link,
-// course module tree, a drag handle to resize, and a collapse button that
-// leaves a slim strip with the expand button.
 export function CourseSidebarRail({
   course,
   currentModuleId,

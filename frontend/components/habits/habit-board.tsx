@@ -44,13 +44,8 @@ interface HabitBoardProps {
 export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBoardProps) {
   const [view] = useQueryState("view", parseAsStringLiteral(VIEWS).withDefault("wheel"));
   const [selectedTags, setSelectedTags] = useQueryState("tags", parseAsArrayOf(parseAsString).withDefault([]));
-  // Wheel is a read-only progress display — no UI toggles this on anymore,
-  // ?edit=true still works as a manual override if ever needed.
   const [wheelEditable] = useQueryState("edit", parseAsBoolean.withDefault(false));
   const [habits, setHabits] = useState(initialHabits);
-  // Maps "habitId:period" -> check-in count for that period. 1 for a plain
-  // daily/monthly/specific-weekday completion; up to a habit's target_count
-  // for an "any N times a week" habit.
   const [counts, setCounts] = useState(
     () => new Map(initialCompletions.map((c) => [completionKey(c.habit_id, c.period_start), c.count])),
   );
@@ -107,9 +102,6 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
     return true;
   }
 
-  // done=true means the period already met its target — the next click
-  // resets it to 0. done=false means one more check-in is owed — the next
-  // click adds one, which the caller already confirmed stays under target.
   async function handleToggle(habitId: string, period: string, done: boolean) {
     const key = completionKey(habitId, period);
     const prevCount = counts.get(key) ?? 0;
@@ -120,13 +112,10 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
       : await setHabitCompletionAction(habitId, period);
     if (!result.ok) {
       toast.error(result.error ?? "Couldn't save that check-off.");
-      // Undo only this click: later clicks may already be on top of it.
       setCounts((prev) => addCount(prev, key, -delta));
     }
   }
 
-  // Saving an entry also checks the habit off for that day server-side (see
-  // UpsertCompletionMetadata) — mirrored locally so the grid cell updates too.
   async function handleSaveMetadata(habitId: string, period: string, data: Record<string, unknown>): Promise<boolean> {
     const key = completionKey(habitId, period);
     const prevMetadata = metadata.get(key);
@@ -156,9 +145,6 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
   }
 
   const grid = view === "grid";
-  // Chips are the union of every habit's own tags — no separate taxonomy to
-  // manage, so a tag stops appearing as a filter the moment no habit has it
-  // anymore. OR semantics: a habit shows if it carries any selected tag.
   const allTags = Array.from(new Set(habits.flatMap((h) => h.tags))).sort((a, b) => a.localeCompare(b));
   const visibleHabits =
     selectedTags.length === 0 ? habits : habits.filter((h) => h.tags.some((t) => selectedTags.includes(t)));

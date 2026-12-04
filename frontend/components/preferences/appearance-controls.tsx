@@ -22,7 +22,6 @@ import {
   type UiPreferences,
 } from "@/lib/constants"
 
-/** The account appearance plus the theme, which is saved on this device only. */
 export interface AppearanceDraft extends UiPreferences {
   theme: string
 }

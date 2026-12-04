@@ -46,9 +46,6 @@ func scanTier(row pgx.Row) (Tier, error) {
 	return t, nil
 }
 
-// ListByAudience returns the published tiers for one landing page, ordered
-// for direct display — the audience the public /api/public/pricing endpoint
-// always passes explicitly (there is no "both" case for a single page).
 func (r *Repo) ListByAudience(ctx context.Context, audience string) ([]Tier, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+tierColumns+` FROM pricing_tiers WHERE audience = $1 ORDER BY position`,
@@ -70,8 +67,6 @@ func (r *Repo) ListByAudience(ctx context.Context, audience string) ([]Tier, err
 	return out, rows.Err()
 }
 
-// ListAll returns every tier across both audiences, for the platform admin
-// page that edits the whole pricing table at once.
 func (r *Repo) ListAll(ctx context.Context) ([]Tier, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+tierColumns+` FROM pricing_tiers ORDER BY audience, position`,
@@ -92,9 +87,6 @@ func (r *Repo) ListAll(ctx context.Context) ([]Tier, error) {
 	return out, rows.Err()
 }
 
-// Update overwrites the editable fields of an existing tier (id, audience,
-// and position are structural — fixed by the seed migration, not editable
-// through this admin surface) and stamps who changed it.
 func (r *Repo) Update(ctx context.Context, id string, t Tier, updatedBy string) (Tier, error) {
 	featuresRaw, err := marshalFeatures(t.Features)
 	if err != nil {

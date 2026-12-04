@@ -24,18 +24,10 @@ var (
 	ErrInvalidThreshold    = errors.New("certificates: threshold must be between 1 and 100")
 )
 
-// MentorAuthChecker is the narrow capability certificates needs from the
-// mentoring package to gate manual issuance: a mentor may only award a
-// certificate to a student they have actually been assigned to, past or
-// present. Mirrors feedback.MentorshipVerifier — same shape, same reason
-// (avoids certificates -> mentoring -> courses import cycle risk).
 type MentorAuthChecker interface {
 	HasBeenMentoredBy(ctx context.Context, orgID, studentID, mentorID string) (bool, error)
 }
 
-// PurchaseChecker is the narrow capability certificates needs to gate
-// threshold-based auto-issue on paid courses: has this learner completed a
-// purchase for this course.
 type PurchaseChecker interface {
 	HasCompletedPurchase(ctx context.Context, userID, courseID string) (bool, error)
 }
@@ -51,8 +43,6 @@ type Service struct {
 func NewService(repo *Repo, coursesRepo *courses.Repo, executor assessment.CodeExecutor, mentorAuth MentorAuthChecker, purchases PurchaseChecker) *Service {
 	return &Service{repo: repo, coursesRepo: coursesRepo, executor: executor, mentorAuth: mentorAuth, purchases: purchases}
 }
-
-// ─── Instructor authoring ──────────────────────────────────────────────────────
 
 func (s *Service) UpsertFinalTest(ctx context.Context, orgID, courseID string, req UpsertFinalTestRequest) (FinalTest, error) {
 	if _, err := s.coursesRepo.GetCourse(ctx, orgID, courseID); err != nil {
@@ -81,9 +71,6 @@ func (s *Service) UpsertFinalTest(ctx context.Context, orgID, courseID string, r
 	return s.repo.UpsertFinalTest(ctx, courseID, orgID, req)
 }
 
-// GetFinalTestForEdit returns the full, unstripped FinalTest (including
-// correct answers) for the instructor authoring form — never expose this via
-// a student-facing route.
 func (s *Service) GetFinalTestForEdit(ctx context.Context, orgID, courseID string) (FinalTest, error) {
 	if _, err := s.coursesRepo.GetCourse(ctx, orgID, courseID); err != nil {
 		if errors.Is(err, courses.ErrNotFound) {
@@ -94,11 +81,6 @@ func (s *Service) GetFinalTestForEdit(ctx context.Context, orgID, courseID strin
 	return s.repo.GetFinalTestByCourse(ctx, courseID)
 }
 
-// ─── Student flow ──────────────────────────────────────────────────────────────
-
-// completionGate confirms the learner is enrolled and has completed every
-// module in the course — reuses the existing enrollment/progress tracking
-// rather than introducing a second completion signal.
 func (s *Service) completionGate(ctx context.Context, userID, courseID string) error {
 	enrolled, err := s.coursesRepo.IsEnrolled(ctx, userID, courseID)
 	if err != nil {
@@ -156,11 +138,6 @@ func (s *Service) GetFinalTestForStudent(ctx context.Context, userID, courseID s
 	return result, nil
 }
 
-// SubmitAttempt grades every question inline (MCQ synchronously, coding via
-// the injected executor — same Piston/Judge0 path assessment attempts use),
-// then issues a certificate the first time a learner passes. A learner who
-// already has a certificate for this course is not re-issued a second one on
-// a later passing attempt (IssueCertificate is idempotent per user+course).
 func (s *Service) SubmitAttempt(ctx context.Context, orgID, userID, courseID string, req SubmitAttemptRequest) (SubmitAttemptResponse, error) {
 	if err := s.completionGate(ctx, userID, courseID); err != nil {
 		return SubmitAttemptResponse{}, fmt.Errorf("certificates.SubmitAttempt: %w", err)
@@ -254,11 +231,6 @@ func (s *Service) ListMyCertificates(ctx context.Context, userID string) ([]Cert
 	return s.repo.ListMyCertificates(ctx, userID)
 }
 
-// GetMyCertificateForCourse returns the caller's own certificate for one
-// course, or nil if none has been issued yet — a normal state, not an error.
-// Scoped to (user, course) via the repo's existing GetCertificateForCourse
-// query, for callers (the course detail page) that only need to know about a
-// single course instead of ListMyCertificates' full list filtered client-side.
 func (s *Service) GetMyCertificateForCourse(ctx context.Context, userID, courseID string) (*Certificate, error) {
 	cert, err := s.repo.GetCertificateForCourse(ctx, userID, courseID)
 	if err != nil {
@@ -274,15 +246,6 @@ func (s *Service) VerifyCertificate(ctx context.Context, certUUID string) (Certi
 	return s.repo.GetByUUID(ctx, certUUID)
 }
 
-// ─── Mentor manual issuance ────────────────────────────────────────────────────
-
-// IssueByMentor lets a mentor (for their own assigned student), or an
-// unscoped caller — one holding courses.edit — (for any enrolled student),
-// directly award a
-// certificate — a deliberate human override that bypasses the final-test
-// and threshold gates entirely. Idempotent: a student who already has a
-// certificate for this course gets the existing one back rather than a
-// second row.
 func (s *Service) IssueByMentor(ctx context.Context, orgID, callerID string, unscoped bool, studentID, courseID string) (Certificate, error) {
 	if _, err := s.coursesRepo.GetCourse(ctx, orgID, courseID); err != nil {
 		if errors.Is(err, courses.ErrNotFound) {
@@ -318,14 +281,6 @@ func (s *Service) IssueByMentor(ctx context.Context, orgID, callerID string, uns
 	}
 }
 
-// ─── Project Workspace manual issuance (additive) ──────────────────────────────
-
-// IssueProjectCompletion awards a Project Workspace completion certificate —
-// the additive project-workspace sibling of IssueByMentor (contract-
-// phase5.md 5b). The caller (workspace.Service.IssueCertificate) has already
-// verified the project is completed and that the caller is its owner; this
-// only handles idempotency (a member who already has one gets it back
-// rather than a duplicate row) and the insert.
 func (s *Service) IssueProjectCompletion(ctx context.Context, userID, projectID, issuedByUserID, note string) (Certificate, error) {
 	existing, err := s.repo.GetCertificateForProject(ctx, userID, projectID)
 	switch {
@@ -342,16 +297,10 @@ func (s *Service) IssueProjectCompletion(ctx context.Context, userID, projectID,
 	}
 }
 
-// GetCertificateForProject exposes the project-completion lookup to callers
-// outside this package (internal/workspace's BuildMemberReport) that only
-// need to know whether — and under what cert_uuid — one was already issued.
 func (s *Service) GetCertificateForProject(ctx context.Context, userID, projectID string) (Certificate, error) {
 	return s.repo.GetCertificateForProject(ctx, userID, projectID)
 }
 
-// ─── Threshold-based auto-issue ────────────────────────────────────────────────
-
-// UpsertCertificateThreshold sets the certificate threshold percentage for a course.
 func (s *Service) UpsertCertificateThreshold(ctx context.Context, orgID, courseID string, thresholdPercent *int) error {
 	if _, err := s.coursesRepo.GetCourse(ctx, orgID, courseID); err != nil {
 		if errors.Is(err, courses.ErrNotFound) {
@@ -365,9 +314,6 @@ func (s *Service) UpsertCertificateThreshold(ctx context.Context, orgID, courseI
 	return s.repo.UpsertCertificateThreshold(ctx, courseID, thresholdPercent)
 }
 
-// GetCertificateThreshold returns the certificate threshold percentage for a
-// course, or nil (not an error) when the course has no threshold configured —
-// a normal state, not a fault.
 func (s *Service) GetCertificateThreshold(ctx context.Context, orgID, courseID string) (*int, error) {
 	if _, err := s.coursesRepo.GetCourse(ctx, orgID, courseID); err != nil {
 		if errors.Is(err, courses.ErrNotFound) {
@@ -385,12 +331,6 @@ func (s *Service) GetCertificateThreshold(ctx context.Context, orgID, courseID s
 	return threshold, nil
 }
 
-// CheckThresholdIssue evaluates whether userID now qualifies for this
-// course's threshold-based certificate — enrolled, progress at or above the
-// configured threshold, and (for paid courses) a completed purchase on
-// record — and issues one if so. Returns (nil, nil) whenever the learner
-// isn't eligible yet, no rule is configured, or a certificate already
-// exists; safe to call on every course-page load.
 func (s *Service) CheckThresholdIssue(ctx context.Context, orgID, userID, courseID string) (*Certificate, error) {
 	if _, err := s.repo.GetCertificateForCourse(ctx, userID, courseID); err == nil {
 		return nil, nil
@@ -443,11 +383,6 @@ func (s *Service) CheckThresholdIssue(ctx context.Context, orgID, userID, course
 	return &cert, nil
 }
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
-// toStudentQuestions strips every server-only grading field before a
-// question set is sent to the client — MCQOption.IsCorrect, hidden
-// TestCase.Stdin/Expected, and CodingContent's VerifyFiles/VerifyCommand.
 func toStudentQuestions(qs []Question) []StudentQuestion {
 	out := make([]StudentQuestion, len(qs))
 	for i, q := range qs {

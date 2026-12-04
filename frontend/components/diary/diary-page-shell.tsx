@@ -18,13 +18,6 @@ interface DiaryPageShellProps {
   calendar: { entries: DiaryEntryPreview[]; month: CalendarMonth; latest: CalendarMonth; basePath: string };
 }
 
-// Shared by /diary (today, get-or-create) and /diary/[date] (edit any past
-// day with an existing entry) — same write surface, calendar, and history
-// feed either way; only how the caller fetches `entry` differs. Layout is
-// the .diary-shell grid (diary-theme.css): calendar/goals/editor/tasks
-// stack in that order on mobile, and split into a 3-column
-// calendar+goals-rail / editor / tasks-rail layout at lg+ — see that file
-// for why Tasks moves to its own column instead of stacking under Goals.
 export function DiaryPageShell({ entry, tasks, historyEntries, calendar }: DiaryPageShellProps) {
   return (
     <div className={cn("diary-paper min-h-dvh p-4 sm:p-6 lg:p-8", journalSans.variable, diarySerif.variable)}>

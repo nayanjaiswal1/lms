@@ -57,13 +57,11 @@ func mentorSeedGroup(t *testing.T, pool *pgxpool.Pool, orgID, createdBy string, 
 	return id
 }
 
-// newMentorFixture: mentorA mentors groupA (which has childOfA below it);
-// mentorB mentors groupB.
 func newMentorFixture(t *testing.T) mentorFixture {
 	t.Helper()
 	pool := testdb.New(t)
 	ctx := context.Background()
-	// Unreachable Redis: the permission cache misses and falls through to the DB.
+
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	perms := authz.NewService(authz.NewRepo(pool), authz.NewCache(rdb))
 	f := mentorFixture{pool: pool, perms: perms, groups: groups.NewService(pool, perms)}

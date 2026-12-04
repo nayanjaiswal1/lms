@@ -14,10 +14,6 @@ const KINDS: { kind: ExportKind; label: string }[] = [
   { kind: "members", label: "Members" },
 ];
 
-/** Manager+ (contract-phase5.md 5d) — kept on the dashboard rather than the
- * owner-only Settings page, since this export is manager-gated at the API,
- * not owner-gated, and Settings never opens for a non-owner manager to reach
- * it from there. */
 export function CSVExportButtons({ workspaceId }: { workspaceId: string }) {
   const [pending, setPending] = useState<ExportKind | null>(null);
 

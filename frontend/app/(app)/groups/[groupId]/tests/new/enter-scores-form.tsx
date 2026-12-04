@@ -17,9 +17,6 @@ import type { Terminology } from "@/lib/terminology";
 import { createTestTemplateAction, enterOfflineTestScoresAction } from "@/app/(app)/groups/actions";
 import ROUTES from "@/lib/routes";
 
-// Sentinel for "create a new test" — kept distinct from "" so an empty
-// template_id form value unambiguously means "no template picked yet" while
-// this value drives the Select's own placeholder state.
 const CREATE_NEW_VALUE = "__create_new__";
 
 const Schema = z.object({
@@ -39,7 +36,6 @@ const Schema = z.object({
 type FormInput = z.input<typeof Schema>;
 type FormData = z.output<typeof Schema>;
 
-// Outside the component so the render stays pure (react-hooks/purity).
 function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
 }

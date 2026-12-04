@@ -11,8 +11,6 @@ interface StandupListProps {
   standups: Standup[];
 }
 
-/** Read-only — today's standups from everyone. BlockerKeys are resolved
- * ticket links only, no status change (models_phase3.go D12). */
 export function StandupList({ workspaceId, standups }: StandupListProps) {
   if (standups.length === 0) {
     return <p className="text-sm text-muted-foreground">No standups posted today yet.</p>;

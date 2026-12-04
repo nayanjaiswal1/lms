@@ -40,7 +40,6 @@ func testCfg() *config.Config {
 	}
 }
 
-// deadRedis is unreachable, so breaker/quota run on their in-process fallback.
 func deadRedis() *redis.Client {
 	return redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1, DialTimeout: 50 * time.Millisecond})
 }
@@ -82,7 +81,6 @@ func TestMalformedAddressIsPermanentWithoutSend(t *testing.T) {
 	}
 }
 
-// throttlingSMTP accepts connections and answers RCPT TO with 451.
 func throttlingSMTP(t *testing.T) (string, *atomic.Int32) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -139,7 +137,7 @@ func TestThrottleDefersAndBreakerOpens(t *testing.T) {
 			t.Fatal("throttle must not be permanent")
 		}
 	}
-	// Threshold (2) reached: breaker open, SMTP not contacted again.
+
 	err := h.Handle(ctx, emailJob(nil, notif("a@x.com")))
 	var ra *jobs.RetryAfterError
 	if !errors.As(err, &ra) || !strings.Contains(err.Error(), "circuit open") {
@@ -172,7 +170,7 @@ func TestOrgQuotaBlocksThenReleases(t *testing.T) {
 	if s.calls.Load() != 2 {
 		t.Fatalf("sender calls = %d, want 2", s.calls.Load())
 	}
-	// Per-org override raises the cap: the next send goes through.
+
 	if _, err := pool.Exec(ctx, `INSERT INTO org_settings (org_id, jobs) VALUES ($1, '{"email_max_per_minute": 10}')`, org); err != nil {
 		t.Fatal(err)
 	}
@@ -245,7 +243,6 @@ func TestOrgInviteEmailStatusTransitions(t *testing.T) {
 		t.Fatalf("status after send = %s, want sent", st)
 	}
 
-	// Permanent rejection => failed with the error recorded.
 	failID := seedInvite(t, pool, org, "m@x.com")
 	h := newEmailHandler(testCfg(), &fakeSender{err: jobs.Permanent(errors.New("550 mailbox unavailable"))}, pool)
 	if err := h.Handle(ctx, emailJob(&org, payload(failID, "m@x.com"))); err == nil {
@@ -255,7 +252,6 @@ func TestOrgInviteEmailStatusTransitions(t *testing.T) {
 		t.Fatalf("status = %s err=%q, want failed with error", st, e)
 	}
 
-	// Dead hook flips a still-pending invite to failed.
 	deadID := seedInvite(t, pool, org, "d@x.com")
 	pd, _ := json.Marshal(payload(deadID, "d@x.com"))
 	le := "retries exhausted"
@@ -296,8 +292,7 @@ func TestInviteBulkRecordsPerInviteResult(t *testing.T) {
 	if _, err := pool.Exec(ctx, `INSERT INTO org_members (org_id, user_id, role) VALUES ($1,$2,'owner')`, org, owner); err != nil {
 		t.Fatal(err)
 	}
-	// Dev mode: only the allowlisted address attempts real SMTP (refused port => failed);
-	// the other is suppressed (treated as delivered => sent).
+
 	cfg := &config.Config{Env: "development", FrontendURL: "http://x", EmailFrom: "f@x.com",
 		SMTPHost: "127.0.0.1", SMTPPort: "1", DevEmailAllowlist: []string{"real@x.com"}}
 	pl, _ := json.Marshal(BulkInvitePayload{OrgID: org, InviterID: owner, Role: "learner", Emails: []string{"real@x.com", "dev@x.com"}})
@@ -312,8 +307,6 @@ func TestInviteBulkRecordsPerInviteResult(t *testing.T) {
 	}
 }
 
-// A suppressed address is logged as suppressed and never reaches the transport;
-// a delivered send is logged sent with the provider's message id.
 func TestEmailSuppressionAndDeliveryLog(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

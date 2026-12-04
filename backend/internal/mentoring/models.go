@@ -1,10 +1,3 @@
-// Package mentoring owns the per-student mentor-assignment lifecycle built
-// on top of internal/tickets' shared ticket CRUD: claim/hand-assign/close,
-// escalation, change-requests, and mentor_reports (a moderation complaint
-// workflow, distinct from the star-rating stored generically in the
-// feedback package). It deliberately does not touch groups
-// (backend/internal/groups) — groups are roster containers, tickets are
-// individual 1:1 assignment records.
 package mentoring
 
 import (
@@ -13,15 +6,12 @@ import (
 	"github.com/mindforge/backend/internal/tickets"
 )
 
-// Purchase provider identifiers — mirrors the course_purchases.provider CHECK
-// constraint in backend/db/migrations/018_payments_stub.sql.
 const (
 	ProviderStub     = "stub"
 	ProviderStripe   = "stripe"
 	ProviderRazorpay = "razorpay"
 )
 
-// Purchase status values — mirrors course_purchases.status.
 const (
 	PurchaseStatusPending   = "pending"
 	PurchaseStatusCompleted = "completed"
@@ -30,15 +20,12 @@ const (
 	PurchaseStatusRefunded  = "refunded"
 )
 
-// Ticket status values — mirrors tickets.Status* for kind=mentorship.
 const (
 	TicketStatusOpen     = tickets.StatusOpen
 	TicketStatusAssigned = tickets.StatusAssigned
 	TicketStatusClosed   = tickets.StatusClosed
 )
 
-// Report reason values — mirrors mentor_reports.reason
-// (backend/db/migrations/020_mentor_reports.sql).
 const (
 	ReportReasonUnresponsive          = "unresponsive"
 	ReportReasonInappropriateBehavior = "inappropriate_behavior"
@@ -46,7 +33,6 @@ const (
 	ReportReasonOther                 = "other"
 )
 
-// Report status values — mirrors mentor_reports.status.
 const (
 	ReportStatusOpen      = "open"
 	ReportStatusReviewing = "reviewing"
@@ -61,8 +47,6 @@ var validReportReasons = map[string]struct{}{
 	ReportReasonOther:                 {},
 }
 
-// IsValidReportReason reports whether reason is one of the whitelisted
-// mentor_reports.reason CHECK values.
 func IsValidReportReason(reason string) bool {
 	_, ok := validReportReasons[reason]
 	return ok
@@ -73,19 +57,11 @@ var validReportResolutions = map[string]struct{}{
 	ReportStatusDismissed: {},
 }
 
-// IsValidReportResolution reports whether status is a valid terminal value a
-// staff member may resolve a report to.
 func IsValidReportResolution(status string) bool {
 	_, ok := validReportResolutions[status]
 	return ok
 }
 
-// Purchase is a single course purchase attempt, recorded via a
-// payments.Provider. Matches course_purchases (018_payments_stub.sql,
-// coupon/webhook columns added in 004_payments_coupons.sql). A row is
-// created 'pending' at checkout-start and only ever transitions to
-// 'completed' or 'failed' via a confirmed webhook (see
-// service_purchase.go) — it is never marked complete synchronously.
 type Purchase struct {
 	ID            string    `json:"id"`
 	OrgID         string    `json:"org_id"`
@@ -99,13 +75,11 @@ type Purchase struct {
 	PaymentRef    *string   `json:"payment_ref"`
 	CouponID      *string   `json:"coupon_id"`
 	Status        string    `json:"status"`
-	ReceiptNumber *string   `json:"receipt_number"` // stamped once, when status first transitions to 'completed' (see MarkPurchaseCompletedTx)
+	ReceiptNumber *string   `json:"receipt_number"`
 	PurchasedAt   time.Time `json:"purchased_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 }
 
-// Report is a student's complaint about a mentor. Matches mentor_reports
-// (020_mentor_reports.sql).
 type Report struct {
 	ID             string     `json:"id"`
 	OrgID          string     `json:"org_id"`
@@ -121,16 +95,12 @@ type Report struct {
 	CreatedAt      time.Time  `json:"created_at"`
 }
 
-// Change-request status values — mirrors mentor_change_requests.status
-// (024_mentor_change_requests.sql).
 const (
 	ChangeRequestStatusPending  = "pending"
 	ChangeRequestStatusApproved = "approved"
 	ChangeRequestStatusDenied   = "denied"
 )
 
-// ChangeRequest is a student's request to be reassigned a different mentor.
-// Matches mentor_change_requests (024_mentor_change_requests.sql).
 type ChangeRequest struct {
 	ID         string     `json:"id"`
 	OrgID      string     `json:"org_id"`
@@ -144,12 +114,6 @@ type ChangeRequest struct {
 	CreatedAt  time.Time  `json:"created_at"`
 }
 
-// MentorDirectoryEntry is one row of the org-wide mentor directory: a
-// mentor's live assigned-mentee count and aggregated rating pulled from the
-// generic feedback table (subject_type = 'mentor'), plus the bio/title a
-// mentor set on their own user_profiles row (org members viewing a mentor's
-// profile are trusted context, so this is shown regardless of that row's
-// public_enabled flag — public_enabled only gates the external /u/{slug} page).
 type MentorDirectoryEntry struct {
 	UserID            string    `json:"user_id"`
 	Name              string    `json:"name"`
@@ -165,30 +129,6 @@ type MentorDirectoryEntry struct {
 	JoinedAt          time.Time `json:"joined_at"`
 }
 
-// MentorProfile is the single-mentor superset of MentorDirectoryEntry shown
-// on a mentor's profile page: the same live directory fields plus the
-// verified-expert flag (a stored admin attestation, see 006_mentor_verification.sql)
-// and three additional live-computed stats. These are deliberately not added
-// to MentorDirectoryEntry/ListMentorDirectory — that query backs the mentor
-// list page and is called once per mentor shown there, so it stays cheap;
-// the extra aggregates here only run for the one mentor a profile page loads.
-//
-// AvgResponseMinutes is the mean, across this mentor's tickets, of (first
-// mentor message timestamp - first student message timestamp) for tickets
-// where both exist — a "time to first reply" proxy, not full per-message
-// response analytics. Nil if the mentor has no ticket with both a student
-// and a mentor message yet.
-//
-// TotalMentorshipHours sums ends_at-starts_at over this mentor's past,
-// non-cancelled calendar_events of type 'mentor_session'. There is no
-// "session actually happened" signal in the calendar domain (status only
-// distinguishes scheduled/cancelled), so "in the past and not cancelled" is
-// the completion proxy.
-//
-// PercentileRank is this mentor's PERCENT_RANK() among the org's mentors
-// with at least one rating or session in the current calendar month, or nil
-// if the mentor isn't part of that active set — the UI omits the ranking
-// line entirely rather than showing a meaningless 0.
 type MentorProfile struct {
 	UserID               string     `json:"user_id"`
 	Name                 string     `json:"name"`
@@ -213,8 +153,6 @@ type MentorProfile struct {
 	Portfolio            *string    `json:"portfolio"`
 }
 
-// MentorConversation is a ticket-independent 1:1 DM thread between a student
-// and a mentor. Matches mentor_conversations (007_mentor_conversations.sql).
 type MentorConversation struct {
 	ID        string    `json:"id"`
 	OrgID     string    `json:"org_id"`
@@ -224,10 +162,6 @@ type MentorConversation struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// DirectMessage is a single message on a MentorConversation's thread —
-// kind='direct' conversations are owned entirely by this package, not
-// internal/tickets, so this stays a distinct type from tickets.Message even
-// though the two are structurally identical.
 type DirectMessage struct {
 	ID             string    `json:"id"`
 	OrgID          string    `json:"org_id"`

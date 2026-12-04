@@ -25,11 +25,6 @@ interface SessionOutcomeControlProps {
 export function SessionOutcomeControl({ sessionId, status, startsAt }: SessionOutcomeControlProps) {
   const [pending, setPending] = useState<"completed" | "no_show" | null>(null);
 
-  // Defensive guard — mirrors what the parent already checks: only a
-  // scheduled session whose start time has passed can be closed out.
-  // Computed in a lazy initializer: Date.now is not pure, so it must not run
-  // during render; the session record is refetched server-side, so a lazy
-  // snapshot at mount matches the fresh data.
   const [startPassed] = useState(() => status === "scheduled" && new Date(startsAt).getTime() <= Date.now());
   if (!startPassed) return null;
 

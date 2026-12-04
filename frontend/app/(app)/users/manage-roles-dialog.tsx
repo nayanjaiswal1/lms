@@ -29,7 +29,6 @@ const ORG_ROLE_OPTIONS: { value: OrgRole; label: string }[] = [
   { value: "learner", label: "Learner" },
 ];
 
-// Follows the member's owner label, never assigned by hand (backend refuses it).
 const OWNER_SYSTEM_ROLE = "org_owner";
 
 interface Role {
@@ -61,24 +60,14 @@ interface Props {
   userName: string;
   orgId: string;
   memberId: string;
-  /** null when the caller can't see org-membership data for this row. */
   orgRole: OrgRole | null;
-  /** Org roles the caller may assign (server-computed from their own rank). */
   grantableOrgRoles: OrgRole[];
 }
 
-// Opened via the `manageRoles` URL param (set by UserActionsMenu), so only
-// one instance needs to be mounted per users table. Covers both role systems
-// in one place: the coarse org membership role (owner/admin/instructor/
-// mentor/learner) and the granular RBAC roles/permissions below it.
 export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole, grantableOrgRoles }: Props) {
   const [openId, setOpenId] = useQueryState("manageRoles");
   const open = openId === userId;
-  // PATCH /orgs/{id}/members/{id} and the RBAC role routes both need manage_members.
   const canManage = useHasPermission(PERMISSIONS.ADMIN.MANAGE_MEMBERS);
-  // Direct permission overrides skip the curation a role provides, so they
-  // need both codes — a stricter bar than plain role assignment. Mirrors the
-  // backend guard on POST/DELETE .../permission-overrides (routes.go).
   const hasManagePermissions = useHasPermission(PERMISSIONS.ADMIN.MANAGE_PERMISSIONS);
   const canManagePermissions = canManage && hasManagePermissions;
   const router = useRouter();
@@ -120,10 +109,6 @@ export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole, 
     });
   }
 
-  // `open` flips to true from outside (the row's "Manage roles" menu item sets
-  // the `manageRoles` URL param) rather than via a Radix-owned DialogTrigger,
-  // so Radix's onOpenChange never fires to kick off the load — this dialog has
-  // no trigger of its own, only a controlled `open` prop.
   useEffect(() => {
     if (open) void load();
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- load() closes over userId, which is stable for this row's dialog instance; only `open` toggling should retrigger the fetch

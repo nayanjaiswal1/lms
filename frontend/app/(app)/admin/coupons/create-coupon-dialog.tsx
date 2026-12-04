@@ -36,15 +36,9 @@ interface CreateCouponDialogProps {
   courseOptions: ChecklistOption[];
 }
 
-// Expiry is left to a direct API call for now — course scope, discount
-// value/cap, and redemption cap cover the common case; add a starts_at/
-// expires_at field pair here if a time-boxed coupon becomes a real need.
 export function CreateCouponDialog({ courseOptions }: CreateCouponDialogProps) {
   const [open, setOpen] = useQueryState("modal", parseAsBoolean.withDefault(false));
   const [courseIDs, setCourseIDs] = useState<Set<string>>(new Set());
-  // Amounts are stored in the deployment currency's smallest unit, so both the
-  // label and the worked example have to follow PAYMENTS_CURRENCY rather than
-  // assume dollars and cents.
   const currency = useCurrency();
   const money = useMoney();
   const form = useForm<FormInput, unknown, FormData>({

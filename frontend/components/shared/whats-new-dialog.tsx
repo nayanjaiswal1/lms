@@ -18,11 +18,6 @@ import { cn } from "@/lib/utils";
 
 const SEEN_KEY = "mf-whats-new-seen";
 
-// Module-level singleton, same rationale as <NotificationBell>
-// (components/shared/notification-bell.tsx): this trigger is mounted twice
-// at once (desktop sidebar + mobile header), so the fetch is shared instead
-// of duplicated. Unlike notifications there's no polling — release notes
-// don't change mid-session, so one fetch on first mount is enough.
 interface ListState {
   status: "idle" | "loading" | "loaded";
   entries: WhatsNewEntry[];
@@ -60,9 +55,6 @@ export function WhatsNewDialog() {
   const list = React.useSyncExternalStore(subscribeList, getListSnapshot, () => sharedList);
   const [selectedId, setSelectedId] = React.useState<string>();
   const latestId = list.entries[0]?.id;
-  // Derived, not stored: the dot is only shown once entries have loaded (an
-  // idle list has no latestId), and by then the render is client-only, so
-  // localStorage can be read fresh on every render.
   const hasUnseen = latestId !== undefined && localStorage.getItem(SEEN_KEY) !== latestId;
 
   function handleOpenChange(open: boolean) {

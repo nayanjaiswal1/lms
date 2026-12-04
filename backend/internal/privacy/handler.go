@@ -17,20 +17,16 @@ type Handler struct {
 	stepUp  auth.StepUp
 }
 
-// stepUpRequest is the re-verification body shared by export and deletion.
 type stepUpRequest struct {
 	Password string `json:"password"`
 	Code     string `json:"code"`
 }
 
-// verified decodes the step-up body and re-verifies the caller.
 func (h *Handler) verified(w http.ResponseWriter, r *http.Request, userID string) bool {
 	var req stepUpRequest
 	return httputil.DecodeJSON(w, r, &req) && h.stepUp(w, r, userID, req.Password, req.Code)
 }
 
-// HandleExport returns the caller's full exportable data bundle as a JSON
-// download. Body: stepUpRequest.
 func (h *Handler) HandleExport(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok || !h.verified(w, r, claims.UserID) {
@@ -46,8 +42,6 @@ func (h *Handler) HandleExport(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, data)
 }
 
-// HandleDeleteAccount anonymizes the caller's account and ends every
-// session. Body: stepUpRequest.
 func (h *Handler) HandleDeleteAccount(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok || !h.verified(w, r, claims.UserID) {
@@ -62,7 +56,6 @@ func (h *Handler) HandleDeleteAccount(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "Your account has been deleted."})
 }
 
-// HandleGetSettings returns the caller's AI consent and nominee.
 func (h *Handler) HandleGetSettings(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -77,7 +70,6 @@ func (h *Handler) HandleGetSettings(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, s)
 }
 
-// HandleSetAIConsent records or withdraws consent. Body: {"consent": bool}.
 func (h *Handler) HandleSetAIConsent(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -97,7 +89,6 @@ func (h *Handler) HandleSetAIConsent(w http.ResponseWriter, r *http.Request) {
 	h.HandleGetSettings(w, r)
 }
 
-// HandleSetNominee stores or clears the nominee. Body: {"nominee": {...}|null}.
 func (h *Handler) HandleSetNominee(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

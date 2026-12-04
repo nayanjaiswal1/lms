@@ -12,8 +12,6 @@ interface SourceGroup {
   top_text: string;
 }
 
-// entries arrive pre-sorted by serve_count DESC (backend `ORDER BY serve_count DESC`),
-// so the first entry seen per group during this scan is that group's most-served one.
 function groupBySource(entries: Awaited<ReturnType<typeof getHighlightAnalytics>>): SourceGroup[] {
   const groups = new Map<string, SourceGroup>();
   for (const entry of entries) {

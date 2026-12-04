@@ -14,9 +14,6 @@ import { deactivateCouponAction, loadMoreCouponsAction } from "./actions";
 import { EditCouponDialog } from "./edit-coupon-dialog";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 
-// money is the deployment-currency formatter from useMoney() — a coupon's
-// fixed discount_value and max_discount_cents are minor units of the same
-// currency course prices are in, not dollars.
 function formatDiscount(
   c: Coupon,
   money: (minorUnits: number) => string,

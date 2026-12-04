@@ -11,11 +11,9 @@ import { transferOrgOwnershipAction } from "./actions";
 interface TransferOwnershipProps {
   orgId: string;
   orgName: string;
-  /** Active members who are not already an owner. */
   candidates: { value: string; label: string }[];
 }
 
-/** Picks a member and makes them the org's owner; the previous owners become admins. */
 export function TransferOwnership({ orgId, orgName, candidates }: TransferOwnershipProps) {
   const [userId, setUserId] = useState("");
   const [open, setOpen] = useState(false);

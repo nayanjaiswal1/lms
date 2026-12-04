@@ -6,7 +6,6 @@ import { apiFetch } from "@/lib/client/api";
 import type { Page } from "@/lib/pagination";
 import type { ActionResult } from "@/lib/server/api";
 
-/** Fetches the page after `cursor` — a server action wrapping apiActionPage(). */
 export type LoadMorePage<T> = (cursor: string) => Promise<ActionResult<Page<T>>>;
 
 interface Loaded<T> {
@@ -15,10 +14,6 @@ interface Loaded<T> {
   cursor?: string;
 }
 
-/** Infinite scroll for a cursor-paginated list (lib/pagination.ts): `initial` is
- *  the server-rendered first page, `loadMore` fetches the rest as the sentinel
- *  (<InfiniteSentinel>) scrolls into view. A fresh `initial` (filter change,
- *  router.refresh() after a mutation) restarts the list from its first page. */
 export function useInfinitePage<T>(initial: Page<T>, loadMore: LoadMorePage<T>) {
   const [state, setState] = useState<Loaded<T>>({ base: initial, items: initial.items, cursor: initial.next_cursor });
   const [loading, startTransition] = useTransition();
@@ -43,7 +38,6 @@ export function useInfinitePage<T>(initial: Page<T>, loadMore: LoadMorePage<T>) 
     });
   }
 
-  /** Local edits (a new comment, a removed row) on top of the loaded pages. */
   function setItems(update: (items: T[]) => T[]) {
     setState((prev) => ({ ...prev, items: update(prev.items) }));
   }
@@ -51,7 +45,6 @@ export function useInfinitePage<T>(initial: Page<T>, loadMore: LoadMorePage<T>) 
   return { items: current.items, hasMore: Boolean(current.cursor), loading, fetchNext, setItems };
 }
 
-/** LoadMorePage for lists served by a client-readable GET (`apiFetch`) instead of a server action. */
 export function apiFetchLoader<T>(pathFor: (cursor: string) => string): LoadMorePage<T> {
   return async (cursor) => {
     const page = await apiFetch<Page<T>>(pathFor(cursor));

@@ -9,7 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// The public predicate admits a published list, system or user-made, and not an unpublished one; a list's items come back in order with their category as the group.
 func TestPresencePublicSystemLists(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

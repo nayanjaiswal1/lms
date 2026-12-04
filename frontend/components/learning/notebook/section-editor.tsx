@@ -32,10 +32,6 @@ interface SectionEditorProps {
   saved: NotebookPrefs;
 }
 
-/**
- * The concept page as blocks. A change shows at once; changes made within a moment go to the server as one
- * request; if it fails, only the changes in that request go back to what the server holds.
- */
 export function SectionEditor({ concept, sections, saved }: SectionEditorProps) {
   const [changes, setChanges] = useState<SectionChanges>(NO_CHANGES);
   const [epochs, setEpochs] = useState<Record<string, number>>({});
@@ -47,7 +43,6 @@ export function SectionEditor({ concept, sections, saved }: SectionEditorProps) 
           toast.error(message);
           const items = Object.values(failed as Queue);
           setChanges((c) => dropFailed(c, items));
-          // The text boxes of a block whose edit failed still hold what was typed; remount just those with the server's text.
           setEpochs((e) => bump(e, items));
         },
       }),

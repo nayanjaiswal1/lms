@@ -1,18 +1,9 @@
-// The SKILL.md a visitor can export from a public path page. It is built in the browser from this one
-// template (no endpoint, no tokens, nothing secret). Every tool the text calls is written as name(...) and
-// must exist in backend/internal/mcpconnect (`tools` for /mcp, `publicTools` for /mcp/public): the Go test
-// TestSkillTemplateToolsExist reads this file and checks it. Keep tool mentions in that form only.
-
 interface SkillInput {
   name: string;
   slug: string;
-  /** A hand-made path is tracked by subscribing; a generated one by starting (copying) it. */
   generated: boolean;
-  /** The page of the path, e.g. https://host/paths/<slug>; it shows the guest view when signed out. */
   pageUrl: string;
-  /** The sign-in-free MCP endpoint, e.g. https://host/mcp/public. */
   publicMcpUrl: string;
-  /** The authenticated MCP endpoint, e.g. https://host/mcp. */
   mcpUrl: string;
 }
 

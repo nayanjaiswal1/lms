@@ -4,9 +4,6 @@ import (
 	"testing"
 )
 
-// TestSeedRankOrdering locks in the load order SeedDev depends on: base seed
-// first, then the generated lab-block library, then anything else (which may
-// reference IDs the generated files created).
 func TestSeedRankOrdering(t *testing.T) {
 	names := []string{
 		"path_icons.sql",
@@ -27,9 +24,6 @@ func TestSeedRankOrdering(t *testing.T) {
 	}
 }
 
-// TestSeedFixturesEmbedded is a smoke check that every fixture file this
-// package expects to auto-load actually matches one of the go:embed patterns
-// — the exact class of bug this file was rewritten to make impossible.
 func TestSeedFixturesEmbedded(t *testing.T) {
 	required := []string{
 		"fixtures/dev_seed.sql",

@@ -23,11 +23,6 @@ const MODE_LABEL: Record<PrepMode, string> = {
 };
 const OTHER_MODE: Record<PrepMode, PrepMode> = { quick: "targeted", targeted: "quick" };
 
-// One field: quick vs targeted is
-// auto-classified from what the user typed (see lib/interview-prep/classify),
-// with a one-click override if the guess is wrong. Advanced options only
-// apply to quick mode — targeted mode's difficulty/skills come from AI
-// extraction on the pasted text, not a manual picker.
 export function NewPlanForm() {
   const router = useRouter();
   const withKey = useIdempotencyKey();

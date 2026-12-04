@@ -11,9 +11,6 @@ import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { updateFaqStarredAction, updateFaqStatusAction } from "@/lib/interview-exp/actions";
 import type { FaqItem, FaqStatus } from "@/lib/server/interview-exp";
 
-// Mirrors paths' status cycle exactly (components/paths/path-table-row.tsx)
-// — same 3 states, same order, same icon/color mapping — just applied to
-// interview_exp_qna instead of path_items (now path items).
 const NEXT_STATUS: Record<FaqStatus, FaqStatus> = {
   todo: "done",
   done: "revisit",

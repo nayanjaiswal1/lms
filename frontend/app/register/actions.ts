@@ -27,9 +27,6 @@ function getError(body: unknown): string | undefined {
   return typeof error === "string" && error.length > 0 ? error : undefined;
 }
 
-// The backend wraps every field-validation response in the same literal
-// "validation failed" placeholder — the real reason (e.g. a breached-password
-// rejection from ValidatePassword) lives in `fields`, keyed by backend field name.
 function getFields(body: unknown): Record<string, string> | undefined {
   if (!body || typeof body !== "object") return undefined;
   const fields = (body as Record<string, unknown>).fields;

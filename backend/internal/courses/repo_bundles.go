@@ -16,7 +16,6 @@ const (
 	BundleStatusPublished = "published"
 )
 
-// bundleColumns selects a Bundle row (aliased b) with its course count.
 const bundleColumns = `b.id, b.org_id, b.creator_id, b.title, b.slug, b.description, b.cover_url, b.status,
 	(SELECT COUNT(*) FROM course_bundle_items bi WHERE bi.bundle_id = b.id), b.created_at, b.updated_at`
 
@@ -27,8 +26,6 @@ func scanBundle(row pgx.Row) (Bundle, error) {
 	return b, err
 }
 
-// CreateBundle inserts a new bundle. A slug collision (Slugify's random
-// suffix makes this near-impossible) surfaces as ErrConflict.
 func (r *Repo) CreateBundle(ctx context.Context, b Bundle) (Bundle, error) {
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO course_bundles (org_id, creator_id, title, slug, description, cover_url, status)
@@ -45,7 +42,6 @@ func (r *Repo) CreateBundle(ctx context.Context, b Bundle) (Bundle, error) {
 	return b, nil
 }
 
-// UpdateBundle replaces a bundle's editable metadata.
 func (r *Repo) UpdateBundle(ctx context.Context, orgID string, b Bundle) (Bundle, error) {
 	updated, err := scanBundle(r.pool.QueryRow(ctx,
 		`WITH u AS (
@@ -64,8 +60,6 @@ func (r *Repo) UpdateBundle(ctx context.Context, orgID string, b Bundle) (Bundle
 	return updated, nil
 }
 
-// DeleteBundle hard-deletes a bundle. It owns no student data (enrollments
-// live on the courses), so nothing is lost beyond the grouping itself.
 func (r *Repo) DeleteBundle(ctx context.Context, orgID, bundleID string) error {
 	tag, err := r.pool.Exec(ctx, `DELETE FROM course_bundles WHERE id=$1 AND org_id=$2`, bundleID, orgID)
 	if err != nil {
@@ -77,8 +71,6 @@ func (r *Repo) DeleteBundle(ctx context.Context, orgID, bundleID string) error {
 	return nil
 }
 
-// ListBundles returns an org's bundles, newest first. publishedOnly is the
-// student browse listing; the instructor management listing passes false.
 func (r *Repo) ListBundles(ctx context.Context, orgID string, publishedOnly bool) ([]Bundle, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+bundleColumns+` FROM course_bundles b
@@ -99,10 +91,6 @@ func (r *Repo) ListBundles(ctx context.Context, orgID string, publishedOnly bool
 	return out, rows.Err()
 }
 
-// GetBundleDetail loads a bundle (by id or slug, whichever key is set) with
-// its ordered courses and userID's enrollment/progress in each. Student
-// callers pass publishedOnly=true: a draft bundle is then ErrNotFound and
-// unpublished courses inside a published bundle are hidden.
 func (r *Repo) GetBundleDetail(ctx context.Context, orgID, userID, bundleID, slug string, publishedOnly bool) (BundleDetail, error) {
 	b, err := scanBundle(r.pool.QueryRow(ctx,
 		`SELECT `+bundleColumns+` FROM course_bundles b
@@ -157,7 +145,6 @@ func (r *Repo) GetBundleDetail(ctx context.Context, orgID, userID, bundleID, slu
 	return d, nil
 }
 
-// bundlePct rounds to one decimal, matching the per-course SQL ROUND(…, 1).
 func bundlePct(completed, total int) float64 {
 	if total == 0 {
 		return 0
@@ -165,12 +152,8 @@ func bundlePct(completed, total int) float64 {
 	return math.Round(1000*float64(completed)/float64(total)) / 10
 }
 
-// SetBundleCourses replaces a bundle's course list with courseIDs in that
-// order — one call covers add, remove and reorder. Every course must belong
-// to the bundle's org; duplicates are rejected by the caller.
 func (r *Repo) SetBundleCourses(ctx context.Context, orgID, bundleID string, courseIDs []string) error {
 	return r.tx(ctx, func(tx pgx.Tx) error {
-		// Row lock serializes concurrent replacements of the same bundle's list.
 		var locked string
 		if err := tx.QueryRow(ctx,
 			`SELECT id FROM course_bundles WHERE id=$1 AND org_id=$2 FOR UPDATE`,
@@ -205,9 +188,6 @@ func (r *Repo) SetBundleCourses(ctx context.Context, orgID, bundleID string, cou
 	})
 }
 
-// EnrollInBundle enrolls userID in every published free course of a
-// published bundle in one statement (existing enrollments are left alone),
-// and reports the paid courses the student still has to buy one by one.
 func (r *Repo) EnrollInBundle(ctx context.Context, orgID, userID, bundleID string) (BundleEnrollResult, error) {
 	res := BundleEnrollResult{EnrolledCourseIDs: []string{}, RequiresPurchaseCourseIDs: []string{}}
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -268,8 +248,6 @@ func (r *Repo) EnrollInBundle(ctx context.Context, orgID, userID, bundleID strin
 	return res, nil
 }
 
-// GetBundlesForCourse returns the published bundles a course belongs to, for
-// the course page's "Part of" chip.
 func (r *Repo) GetBundlesForCourse(ctx context.Context, orgID, courseID string) ([]BundleRef, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT b.id, b.slug, b.title FROM course_bundle_items bi

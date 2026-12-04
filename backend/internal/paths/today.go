@@ -12,42 +12,36 @@ import (
 	"github.com/mindforge/backend/internal/usertz"
 )
 
-// Querier is the read surface TodayAndOverdue needs; *pgxpool.Pool and pgx.Tx both satisfy it.
 type Querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// PlanItem is one scheduled item of a tracked path as the user sees it today.
 type PlanItem struct {
 	ItemID    string `json:"item_id"`
 	TopicTag  string `json:"topic_tag"`
 	Title     string `json:"title"`
 	Cue       string `json:"cue,omitempty"`
 	Minutes   *int   `json:"estimated_minutes,omitempty"`
-	Skill     string `json:"skill,omitempty"` // free text from item metadata; never an enum
+	Skill     string `json:"skill,omitempty"`
 	DayOffset int    `json:"day_offset"`
 	Done      bool   `json:"done"`
-	Notes     string `json:"notes,omitempty"` // the user's own item notes as plain text
+	Notes     string `json:"notes,omitempty"`
 }
 
-// DayPlan is one tracked path's plan for the user's local date: the items of the day they are on (done or
-// not) and items left open on days they moved on from ("carried over"). The day only advances as items are
-// finished, so Paused is set while that day is waiting; see day.go.
 type DayPlan struct {
 	PathID      string     `json:"path_id"`
 	PathSlug    string     `json:"path_slug"`
 	PathTitle   string     `json:"path_title"`
-	Day         int        `json:"day"` // 1-based day the user is on
+	Day         int        `json:"day"`
 	LocalDate   string     `json:"local_date"`
 	Paused      bool       `json:"paused"`
-	PausedSince *string    `json:"paused_since"` // "YYYY-MM-DD", set while Paused
-	DaysBehind  int        `json:"days_behind"`  // calendar days elapsed since started_on beyond Day
+	PausedSince *string    `json:"paused_since"`
+	DaysBehind  int        `json:"days_behind"`
 	Today       []PlanItem `json:"today"`
 	CarriedOver []PlanItem `json:"carried_over"`
 }
 
-// Open counts the not-done items in today and carried-over.
 func (d DayPlan) Open() (today, carried int) {
 	for _, it := range d.Today {
 		if !it.Done {
@@ -57,10 +51,6 @@ func (d DayPlan) Open() (today, carried int) {
 	return today, len(d.CarriedOver)
 }
 
-// TodayAndOverdue is the single source for "what is due now": for every path userID tracks with a start date
-// (system paths or paths of orgID; empty orgID means any org), the items of the day they are on for the user's
-// local date plus open ones from days they moved on from. Paths with nothing to show are omitted. Reminders,
-// the digest and MCP use it.
 func TodayAndOverdue(ctx context.Context, q Querier, orgID, userID string, now time.Time) ([]DayPlan, error) {
 	loc, err := usertz.Location(ctx, q, userID)
 	if err != nil {
@@ -69,7 +59,6 @@ func TodayAndOverdue(ctx context.Context, q Querier, orgID, userID string, now t
 	return dayPlansIn(ctx, q, orgID, userID, "", now.In(loc))
 }
 
-// dayPlansIn is TodayAndOverdue for a time already in the user's timezone, optionally narrowed to one path.
 func dayPlansIn(ctx context.Context, q Querier, orgID, userID, pathID string, now time.Time) ([]DayPlan, error) {
 	var only []string
 	if pathID != "" {
@@ -118,7 +107,6 @@ func dayPlansIn(ctx context.Context, q Querier, orgID, userID, pathID string, no
 	return plans, nil
 }
 
-// planItems reads, per path, the items on its current day (curs[i] for ids[i]) and the open ones before it.
 func planItems(ctx context.Context, q Querier, userID string, ids []string, curs []int) (map[string][]PlanItem, error) {
 	out := map[string][]PlanItem{}
 	if len(ids) == 0 {
@@ -153,8 +141,6 @@ func planItems(ctx context.Context, q Querier, userID string, ids []string, curs
 	return out, nil
 }
 
-// tiptapText flattens TipTap JSON (the item notes format) to its text, one line per block; "" when empty or
-// not TipTap.
 func tiptapText(raw string) string {
 	if raw == "" || raw == "null" {
 		return ""

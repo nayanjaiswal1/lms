@@ -23,13 +23,6 @@ export function isTrackLead(trackId: string, ledTrackIds: string[]): boolean {
   return ledTrackIds.includes(trackId);
 }
 
-// ── Status/role display maps ────────────────────────────────────────────────
-// Small static presentation maps, colocated with the role helpers rather than
-// lib/constants.ts (not an owned file for this feature) — same shape as
-// APPLICATION_STATUS_LABEL/VARIANT elsewhere in the codebase.
-
-// Mirrors components/ui/badge.tsx's variant union — not imported from there
-// directly (a lib/ file can't depend on components/ui/ under the
 // eslint-plugin-boundaries layering rules).
 type Variant = "default" | "secondary" | "destructive" | "outline";
 

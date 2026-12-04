@@ -14,23 +14,17 @@ import type {
 
 const BASE = "/api/group-projects";
 
-// Project pages live under /groups/[groupId]/projects/[projectId]; actions only
-// know the project id, so every project page is revalidated.
 const refreshProject = () => revalidatePath("/groups/[groupId]/projects/[projectId]/[[...tab]]", "page");
 const refreshProjectLists = () => {
   revalidatePath(ROUTES.GROUP_PROJECTS);
   revalidatePath("/groups/[groupId]/projects", "page");
 };
 
-// ─── Projects ────────────────────────────────────────────────────────────────
-
 interface CreateProjectInput {
   title: string;
   slug: string;
   description?: string;
   template_project_path: string;
-  // Pins the project to one of the org's GitLab pool entries; omit to follow
-  // the org default.
   installation_id?: string;
   visibility: "private" | "internal";
   required_approvals: number;
@@ -79,7 +73,6 @@ export async function publishProjectAction(projectId: string): Promise<ActionRes
   return result;
 }
 
-// Creates a team workspace inside the project.
 export async function createProjectWorkspaceAction(
   projectId: string,
   input: { title: string; member_user_ids: string[] },
@@ -89,15 +82,11 @@ export async function createProjectWorkspaceAction(
   return result;
 }
 
-// ─── Teams ───────────────────────────────────────────────────────────────────
-
 export async function reprovisionProjectTeamAction(teamId: string): Promise<ActionResult> {
   const result = await apiAction("POST", `${BASE}/teams/${teamId}/reprovision`);
   if (result.ok) refreshProject();
   return result;
 }
-
-// ─── Checkpoints (staff) ─────────────────────────────────────────────────────
 
 interface CheckpointInput {
   title: string;
@@ -131,8 +120,6 @@ export async function deleteProjectCheckpointAction(checkpointId: string): Promi
   return result;
 }
 
-// ─── Submissions & peer review (staff) ──────────────────────────────────────
-
 export async function gradeProjectSubmissionAction(
   checkpointId: string,
   teamId: string,
@@ -162,24 +149,18 @@ export async function commentOnProjectSubmissionAction(
   return result;
 }
 
-// Staff-only — settles a design/architecture review checkpoint on one team's
-// winning proposal.
 export async function acceptProjectProposalAction(proposalId: string): Promise<ActionResult<ProjectDesignProposal>> {
   const result = await apiAction<ProjectDesignProposal>("POST", `${BASE}/proposals/${proposalId}/accept`);
   if (result.ok) refreshProject();
   return result;
 }
 
-// ─── Originality & template sync ────────────────────────────────────────────
-
-// Enqueues the scan and returns the created "pending" report.
 export async function runProjectOriginalityScanAction(projectId: string): Promise<ActionResult<ProjectOriginalityReport>> {
   const result = await apiAction<ProjectOriginalityReport>("POST", `${BASE}/${projectId}/originality`);
   if (result.ok) refreshProject();
   return result;
 }
 
-// Fire-and-confirm: MRs land directly on each team's GitLab project.
 export async function runProjectTemplateSyncAction(projectId: string): Promise<ActionResult> {
   return apiAction("POST", `${BASE}/${projectId}/template-sync`);
 }

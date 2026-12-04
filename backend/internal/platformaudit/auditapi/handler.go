@@ -1,6 +1,3 @@
-// Package auditapi serves the platform audit-log viewer. It is split from
-// platformaudit (the writer every package imports) because it depends on the
-// auth middleware, which would otherwise make an import cycle.
 package auditapi
 
 import (
@@ -13,16 +10,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool" //nolint:staticcheck // shared pool type
 
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// maxFilterLen bounds free-text filters so a request cannot ship a huge string to the DB.
 const maxFilterLen = 120
 
-// Router serves the platform audit-log viewer.
 type Router struct {
 	pool *pgxpool.Pool
 	repo *platformaudit.Repo
@@ -30,8 +25,6 @@ type Router struct {
 
 func New(pool *pgxpool.Pool) *Router { return &Router{pool: pool, repo: platformaudit.NewRepo(pool)} }
 
-// RegisterPlatformRoutes mounts the viewer. Owner-only: the log records staff
-// actions, so staff do not get to read (or be the only reviewers of) it.
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/audit-log", func(r chi.Router) {
 		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
@@ -70,8 +63,6 @@ func (rt *Router) actions(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"actions": actions})
 }
 
-// parseFilter validates the query at the boundary; the second result is a
-// client-facing message when a parameter is malformed.
 func parseFilter(r *http.Request) (platformaudit.Filter, string) {
 	f := platformaudit.Filter{
 		ActorID:    httputil.QueryStr(r, "actor"),
@@ -97,7 +88,7 @@ func parseFilter(r *http.Request) (platformaudit.Filter, string) {
 	if err != nil {
 		return f, "Invalid to date."
 	}
-	if to != nil { // the "to" day is inclusive for the caller
+	if to != nil {
 		end := to.AddDate(0, 0, 1)
 		f.To = &end
 	}

@@ -9,9 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// repo_timelog.go — Phase 4 (contract-phase4.md 4b) data layer for
-// work_item_time_logs.
-
 const timeLogColumns = `tl.id, tl.item_id, p.key_prefix || '-' || w.key_num, tl.user_id, COALESCE(u.name, 'Former member'),
 	tl.minutes, tl.note, tl.logged_on, tl.created_at`
 
@@ -30,10 +27,6 @@ func scanTimeLog(row pgx.Row, callerID string) (*TimeLog, error) {
 	return &t, nil
 }
 
-// ListTimeLogs cursor-paginates time logs, newest first, optionally scoped to
-// one item and/or one user. Visibility is resolved by the caller
-// (service_timelog.go) into userFilter/itemFilter before this is called.
-// Mirrors ListWorkItems' own dynamic-WHERE builder (repo_items.go).
 func (r *Repo) ListTimeLogs(ctx context.Context, db DBTX, projectID, itemFilter, userFilter, callerID string, cursorAt time.Time, cursorID string, limit int) ([]TimeLog, error) {
 	where := []string{"tl.project_id = $1"}
 	args := []any{projectID}
@@ -74,13 +67,6 @@ func (r *Repo) ListTimeLogs(ctx context.Context, db DBTX, projectID, itemFilter,
 	return out, rows.Err()
 }
 
-// LockDailyMinutes takes the per-user-per-day advisory lock (contract-
-// phase4.md: pg_advisory_xact_lock(hashtextextended('time_log:'||user||':'
-// ||day,0))) and returns the sum of minutes already logged that day, minus
-// excludeLogID's own minutes when updating an existing row. Held for the rest
-// of tx — the daily-cap check and the write it gates happen in one
-// transaction (agent-hard-rules.md: "locks cover both the check and the
-// write").
 func (r *Repo) LockDailyMinutes(ctx context.Context, tx pgx.Tx, userID, loggedOn, excludeLogID string) (int, error) {
 	lockKey := "time_log:" + userID + ":" + loggedOn
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, lockKey); err != nil {
@@ -97,8 +83,6 @@ func (r *Repo) LockDailyMinutes(ctx context.Context, tx pgx.Tx, userID, loggedOn
 	return sum, nil
 }
 
-// InsertTimeLog inserts one log row; caller already holds the daily-minutes
-// advisory lock in the same tx.
 func (r *Repo) InsertTimeLog(ctx context.Context, tx pgx.Tx, projectID, itemID, userID string, minutes int, note *string, loggedOn string) (*TimeLog, error) {
 	var id string
 	if err := tx.QueryRow(ctx,
@@ -111,8 +95,6 @@ func (r *Repo) InsertTimeLog(ctx context.Context, tx pgx.Tx, projectID, itemID, 
 	return r.GetTimeLog(ctx, tx, id, userID)
 }
 
-// GetTimeLog returns one time log row (callerID drives the returned
-// Editable flag — see scanTimeLog).
 func (r *Repo) GetTimeLog(ctx context.Context, db DBTX, id, callerID string) (*TimeLog, error) {
 	return scanTimeLog(db.QueryRow(ctx,
 		`SELECT `+timeLogColumns+`
@@ -124,9 +106,6 @@ func (r *Repo) GetTimeLog(ctx context.Context, db DBTX, id, callerID string) (*T
 		id), callerID)
 }
 
-// LockTimeLogRow locks and returns the row backing UpdateTimeLog/DeleteTimeLog
-// so its user_id/created_at (the ownership and edit-window checks) can't
-// change between the check and the write.
 func (r *Repo) LockTimeLogRow(ctx context.Context, tx pgx.Tx, projectID, id string) (userID string, minutes int, loggedOn string, createdAt time.Time, err error) {
 	var uid *string
 	var logged time.Time
@@ -146,7 +125,6 @@ func (r *Repo) LockTimeLogRow(ctx context.Context, tx pgx.Tx, projectID, id stri
 	return userID, minutes, logged.Format("2006-01-02"), createdAt, nil
 }
 
-// UpdateTimeLog applies a validated edit inside the caller's tx.
 func (r *Repo) UpdateTimeLog(ctx context.Context, tx pgx.Tx, id string, minutes int, note *string, loggedOn string) error {
 	if _, err := tx.Exec(ctx,
 		`UPDATE work_item_time_logs SET minutes = $2, note = $3, logged_on = $4::date, updated_at = now() WHERE id = $1`,

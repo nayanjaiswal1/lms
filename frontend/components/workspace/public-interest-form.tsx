@@ -25,7 +25,7 @@ const Schema = z.object({
     .max(500)
     .refine((v) => v === "" || /^https?:\/\//i.test(v), "Must start with http:// or https://."),
   message: z.string().max(2000),
-  website: z.string().max(0).optional(), // honeypot — real users never see or fill this
+  website: z.string().max(0).optional(),
 });
 type FormData = z.infer<typeof Schema>;
 
@@ -46,8 +46,6 @@ export function PublicInterestForm({ shareToken }: PublicInterestFormProps) {
       toast.error(result.error);
       return;
     }
-    // Same static message for every outcome (new/duplicate/cooldown/honeypot) —
-    // no membership or email oracle (see 02-auth-security.md §4.4).
     setSuccessMessage(result.data?.message ?? FALLBACK_MESSAGE);
   }
 
@@ -94,9 +92,6 @@ export function PublicInterestForm({ shareToken }: PublicInterestFormProps) {
           rows={5}
         />
 
-        {/* Honeypot: real users never see this field (hidden + removed from
-            tab order + aria-hidden); a naive bot filling every input trips it,
-            and the backend silently drops the submission (see D14). */}
         <FormField
           control={form.control}
           name="website"

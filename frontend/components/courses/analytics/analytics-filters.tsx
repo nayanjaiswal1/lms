@@ -34,7 +34,6 @@ function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
   );
 }
 
-/** URL-driven filters; the analytics page server component re-reads the params. */
 export function AnalyticsFilters() {
   const [f, setF] = useQueryStates(
     {

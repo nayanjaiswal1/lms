@@ -1,6 +1,3 @@
-// Package platformstaff lets the platform owner (users.platform_role =
-// 'super_admin') appoint and remove platform admins: limited staff who review
-// orgs and approve org change requests but hold no tenant content access.
 package platformstaff
 
 import (
@@ -17,9 +14,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 const (
@@ -43,7 +40,6 @@ var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	ErrEmailUnverified: {Status: http.StatusConflict, Message: "That user must verify their email before becoming a platform admin."},
 }, "Something went wrong.")
 
-// Member is one platform staff row.
 type Member struct {
 	ID           string `json:"id"`
 	Name         string `json:"name"`
@@ -57,8 +53,6 @@ type Router struct {
 
 func New(pool *pgxpool.Pool) *Router { return &Router{pool: pool} }
 
-// RegisterPlatformRoutes mounts the owner-only staff management endpoints.
-// Caller must already be inside an authenticated group (RequireAuth + RequireCSRF).
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/platform/staff", func(r chi.Router) {
 		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
@@ -85,9 +79,6 @@ func (rt *Router) list(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": staff})
 }
 
-// lookup resolves one exact (case-insensitive) email to an account, so the
-// owner can pick a person to appoint without copying a user ID. Exact match
-// only: it must not turn into a way to browse accounts.
 func (rt *Router) lookup(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.URL.Query().Get("email"))
 	if _, err := mail.ParseAddress(email); err != nil || len(email) > 254 {
@@ -138,10 +129,6 @@ func (rt *Router) setRole(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, m)
 }
 
-// SetRole moves targetID between 'user' and 'platform_admin'. The row is
-// locked, the change and its audit record commit together, and session_version
-// is bumped so live sessions drop: a demoted admin loses access at once, and a
-// promoted one signs in again and is held to mandatory MFA.
 func (rt *Router) SetRole(ctx context.Context, actorID, targetID, role string) (*Member, error) {
 	if actorID == targetID {
 		return nil, ErrSelf

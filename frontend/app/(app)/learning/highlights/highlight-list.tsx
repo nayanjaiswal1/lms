@@ -16,8 +16,6 @@ const SOURCE_LABEL: Record<string, string> = {
   problem: "Problem",
 }
 
-// Renders the context_snippet with the selected_text visually marked inside it.
-// Falls back to just the selected text when no snippet was captured.
 function ContextBlock({ highlight }: { highlight: Highlight }) {
   const snippet = highlight.context_snippet
   const selected = highlight.selected_text
@@ -30,13 +28,11 @@ function ContextBlock({ highlight }: { highlight: Highlight }) {
     )
   }
 
-  // Find the selected text within the snippet (case-insensitive).
   const lower = snippet.toLowerCase()
   const selLower = selected.toLowerCase()
   const idx = lower.indexOf(selLower)
 
   if (idx === -1) {
-    // Selected text not found in snippet — show both separately.
     return (
       <div className="flex flex-col gap-2">
         <p className="text-xs text-muted-foreground leading-relaxed">{snippet}</p>

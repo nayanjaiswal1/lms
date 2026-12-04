@@ -17,8 +17,6 @@ interface MfaRecoveryRegenerateProps {
   onDone: () => void;
 }
 
-// Issues a fresh recovery-code set (old ones stop working). The new codes are
-// shown once, here, and dropped from state when the user continues.
 export function MfaRecoveryRegenerate({ onDone }: MfaRecoveryRegenerateProps) {
   const [pending, startTransition] = useTransition();
   const [codes, setCodes] = useState<string[] | null>(null);

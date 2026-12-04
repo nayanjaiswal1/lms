@@ -1,7 +1,6 @@
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { formatCount, formatUsd, type AiUsageSlice } from "@/lib/platform-ai-usage";
 
-/** Spend grouped by one dimension (model or feature), biggest first. */
 export function SliceTable({ label, rows }: { label: string; rows: AiUsageSlice[] }) {
   return (
     <ResponsiveTable>

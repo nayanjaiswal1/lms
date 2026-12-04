@@ -6,7 +6,6 @@ interface CourseCoverProps {
   className?: string;
 }
 
-/** The course's thumbnail; nothing when the course has none. */
 export function CourseCover({ title, url, className }: CourseCoverProps) {
   if (!url) return null;
   return (

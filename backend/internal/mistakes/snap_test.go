@@ -6,7 +6,7 @@ func TestSnapCategory(t *testing.T) {
 	existing := []CategoryCount{{"grammar", 33}, {"tense", 4}, {"off-by-one", 2}}
 	for in, want := range map[string]string{
 		"Grammar":         "grammar",
-		"English grammar": "English grammar", // distinct topics are not swallowed by a one-word label
+		"English grammar": "English grammar",
 		"off by one":      "off-by-one",
 		"unit conversion": "unit conversion",
 	} {

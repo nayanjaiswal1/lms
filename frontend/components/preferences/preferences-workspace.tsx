@@ -17,11 +17,9 @@ interface PreferencesWorkspaceProps {
   timezones: readonly string[]
 }
 
-/** Holds the editable copy of the account preferences; every change shows at once and saves in the background. */
 export function PreferencesWorkspace({ saved, ui, timezones }: PreferencesWorkspaceProps) {
   const [edited, setEdited] = useState(saved)
   const failed = useSaveState() === "error"
-  // After a failed save the screen goes back to what the server holds.
   const values = failed ? { ...saved, ...confirmedPreferences() } : edited
 
   function change(changes: Partial<PreferenceValues>) {

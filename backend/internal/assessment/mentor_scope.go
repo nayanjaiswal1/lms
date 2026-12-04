@@ -10,13 +10,8 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// PermManageBatches is the course / offline-test authoring code on a group.
-// Mentor scoping itself is lifted by groups.manage (groups.Service.MentoredIDs).
 const PermManageBatches = "assessments.manage_batches"
 
-// mentorGate lets unscoped callers (group managers) through and, for a
-// mentor-scoped one, requires visible to accept the request's resource given
-// the ids of the groups they mentor (descendants included).
 func mentorGate(gs *groups.Service, deny string,
 	visible func(ctx context.Context, r *http.Request, groupIDs []string) (bool, error)) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
@@ -42,8 +37,6 @@ func mentorGate(gs *groups.Service, deny string,
 	}
 }
 
-// mentorAssessmentScope: a mentor may only open assessments assigned to a
-// group they mentor. Apply to routes carrying {assessmentID}.
 func mentorAssessmentScope(pool *pgxpool.Pool, gs *groups.Service) func(http.Handler) http.Handler {
 	return mentorGate(gs, "You can only access assessments assigned to your groups.",
 		func(ctx context.Context, r *http.Request, groupIDs []string) (bool, error) {
@@ -57,8 +50,6 @@ func mentorAssessmentScope(pool *pgxpool.Pool, gs *groups.Service) func(http.Han
 		})
 }
 
-// mentorAttemptScope: a mentor may only open attempts made by students of a
-// group they mentor. Apply to routes carrying {attemptID}.
 func mentorAttemptScope(pool *pgxpool.Pool, gs *groups.Service) func(http.Handler) http.Handler {
 	return mentorGate(gs, "You can only access attempts from your groups.",
 		func(ctx context.Context, r *http.Request, groupIDs []string) (bool, error) {

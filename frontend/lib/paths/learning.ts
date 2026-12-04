@@ -5,12 +5,10 @@ import type { PathItem } from "@/lib/server/paths";
 
 const DAY_MS = 86_400_000;
 
-/** Whole days from `from` to `to` (YYYY-MM-DD, local calendar). */
 function daysBetween(from: string, to: string): number {
   return Math.round((parseIsoDate(to).getTime() - parseIsoDate(from).getTime()) / DAY_MS);
 }
 
-/** Planned days (1-based) whose minutes add up to more than `limit`. */
 export function overloadedDays(
   items: Pick<PathItem, "day_offset" | "estimated_minutes">[],
   limit: number = LEARNING_LIMITS.dayMinutesSoft,
@@ -25,7 +23,6 @@ export function overloadedDays(
     .map(([offset, minutes]) => ({ day: offset + 1, minutes }));
 }
 
-/** How many of the last `window` days (today included) had an item done. Never a resetting streak. */
 export function activeDays(items: Pick<PathItem, "solved_at">[], today: Date, window: number = LEARNING_LIMITS.activityWindowDays): number {
   const todayIso = toIsoDate(today);
   const days = new Set<string>();
@@ -38,10 +35,6 @@ export function activeDays(items: Pick<PathItem, "solved_at">[], today: Date, wi
   return days.size;
 }
 
-/**
- * The note as one line of text, or null when it holds more than a single plain paragraph (so a one-line box
- * never overwrites a richer note written in the notes panel).
- */
 export function plainNote(notes: JSONContent | null | undefined): string | null {
   const blocks = notes?.content ?? [];
   if (blocks.length === 0) return "";

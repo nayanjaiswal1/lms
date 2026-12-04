@@ -6,15 +6,12 @@ import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { useCountdown } from "@/hooks/use-countdown"
 
 interface DebugCheckBarProps {
-  /** Button variant; the primary default when omitted. */
   variant?: ComponentProps<typeof Button>["variant"]
   isChecking: boolean
-  /** Epoch ms until which the server refuses another Check. */
   cooldownUntil: number
   onCheck: () => void
 }
 
-/** The single batch Check: grades the whole workspace in a clean room. */
 export function DebugCheckBar({ variant, isChecking, cooldownUntil, onCheck }: DebugCheckBarProps) {
   const secondsLeft = useCountdown(cooldownUntil)
   const coolingDown = secondsLeft > 0

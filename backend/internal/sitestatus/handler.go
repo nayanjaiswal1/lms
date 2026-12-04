@@ -1,5 +1,3 @@
-// Package sitestatus serves the site-wide banner and read-only maintenance
-// switch: a public read for every page, and owner-only writes from /platform.
 package sitestatus
 
 import (
@@ -12,22 +10,19 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/platformsettings"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 type Router struct{ pool *pgxpool.Pool }
 
 func New(pool *pgxpool.Pool) *Router { return &Router{pool: pool} }
 
-// RegisterPublicRoutes mounts the anonymous read every page uses.
 func (rt *Router) RegisterPublicRoutes(r chi.Router) {
 	r.Get("/api/public/site-status", rt.getPublic)
 }
 
-// RegisterPlatformRoutes mounts the owner's editor. Caller must already be
-// inside an authenticated group.
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/site-status", func(r chi.Router) {
 		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
@@ -43,7 +38,7 @@ type publicBanner struct {
 	Severity    string     `json:"severity"`
 	Dismissible bool       `json:"dismissible"`
 	EndsAt      *time.Time `json:"ends_at"`
-	// Version changes whenever the banner is saved; dismissals are keyed by it.
+
 	Version string `json:"version"`
 }
 
@@ -74,8 +69,6 @@ type adminStatus struct {
 	Maintenance platformsettings.Maintenance `json:"maintenance"`
 }
 
-// getAdmin returns the banner as saved, including one outside its window, so
-// the editor shows what is scheduled.
 func (rt *Router) getAdmin(w http.ResponseWriter, r *http.Request) {
 	st, err := platformsettings.ReadSiteStatus(r.Context(), rt.pool)
 	if err != nil {

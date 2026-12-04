@@ -10,7 +10,6 @@ import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata: Metadata = { title: "Labs" };
 
-// docs/debug-labs.md B4: the author's recipes with their latest build status.
 export default async function DebugLabBuilderPage() {
   await requireLabAuthor();
   const recipes = await getRecipes();

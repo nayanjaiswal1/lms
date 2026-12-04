@@ -5,7 +5,6 @@ import { apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 
-/** Accepts a group invitation, then lets the user pick the (possibly new) org. */
 export async function acceptGroupInvitationAction(token: string): Promise<ActionResult> {
   const result = await apiAction("POST", "/api/invitations/accept", { token });
   if (result.error) return result;

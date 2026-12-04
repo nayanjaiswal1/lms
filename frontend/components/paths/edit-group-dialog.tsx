@@ -14,13 +14,11 @@ import type { GroupMeta } from "@/lib/server/paths";
 
 interface EditGroupDialogProps {
   pathId: string;
-  /** [phase] or [phase, milestone]. */
   groupPath: string[];
   meta?: GroupMeta;
   onClose: () => void;
 }
 
-/** Owner-only editor for a phase or milestone: name, description and span. Mount it only while open. */
 export function EditGroupDialog({ pathId, groupPath, meta, onClose }: EditGroupDialogProps) {
   const isPhase = groupPath.length === 1;
   const current = groupPath[groupPath.length - 1];

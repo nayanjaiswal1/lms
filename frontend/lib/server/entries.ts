@@ -11,16 +11,9 @@ export interface DiaryHighlight {
   text: string;
   kind: HighlightKind;
   ref_id: string | null;
-  // Set only for kind "habit", when the habit has a structured entry form
-  // (gym/sleep/reading/custom) and the AI extracted values for one or more
-  // of its fields from this span — see docs/diary.md.
   metadata?: Record<string, unknown>;
-  // Set only for kind "goal": the new habit's name, and one of
-  // "daily"/"weekly"/"monthly" — the cadence of the habit ref_id resolves to
-  // once applied. Kind "learned" also sets title: the journal entry's title.
   title?: string;
   cadence?: string;
-  // Set only for kind "learned": the journal path the entry is filed under.
   category?: string;
   subcategory?: string;
 }
@@ -29,7 +22,6 @@ interface DiaryViewPrefs {
   profile: { ui_prefs: { diary_view?: string } | null };
 }
 
-/** The view /diary opens on when the URL names none: saved on the account, else "diary". */
 export async function getSavedDiaryView(): Promise<DiaryView> {
   const prefs = await apiGet<DiaryViewPrefs>("/api/user/onboarding").catch(() => null);
   return prefs?.profile.ui_prefs?.diary_view === "journal" ? "journal" : "diary";
@@ -44,8 +36,6 @@ export interface DiaryGoal {
   name: string;
   cadence: string;
   done: boolean;
-  // Completion period this `done` reflects — pass straight through to
-  // PUT/DELETE /api/habits/{id}/completions/{period} to toggle it.
   period: string;
 }
 
@@ -113,8 +103,6 @@ export interface JournalEntry {
   content: string;
   created_at: string;
   updated_at: string;
-  // "task" = a read-only projection of a completed What Now? task onto the
-  // day it was finished, not a real journal row — no edit/delete/merge.
   source: "entry" | "task";
   source_task_id?: string;
 }
@@ -124,8 +112,6 @@ export interface CreateJournalEntryResult {
   similar_entries: JournalEntry[];
 }
 
-/** Result of merging two same-day entries — `removed`'s full pre-delete
- * fields are returned so the caller can hold them for a Ctrl+Z undo. */
 export interface MergeJournalEntriesResult {
   entry: JournalEntry;
   removed: JournalEntry;
@@ -154,15 +140,11 @@ interface JournalEntriesFilter {
   limit?: number;
 }
 
-/** One entry in the caller's category -> subcategories tree. */
 export interface JournalCategoryNode {
   category: string;
   subcategories: string[];
 }
 
-/** AI's suggested category/subcategory/title, plus a cleaned-up rewrite of
- * the pasted text, for a block of pasted text — a suggestion only, reviewed
- * and editable before the caller actually creates the entry. */
 export interface StructureJournalEntryResult {
   category: string;
   subcategory: string;

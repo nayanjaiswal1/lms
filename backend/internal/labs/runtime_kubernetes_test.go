@@ -16,8 +16,6 @@ import (
 
 const testNS = "labs-test"
 
-// fakeK8s returns a runtime over a fake clientset whose created Pods get
-// status (on create, before the tracker stores them).
 func fakeK8s(grace time.Duration, status corev1.PodStatus, existing ...runtime.Object) (*KubernetesContainerService, *fake.Clientset) {
 	cs := fake.NewSimpleClientset(existing...)
 	cs.PrependReactor("create", "pods", func(a k8stesting.Action) (bool, runtime.Object, error) {
@@ -27,10 +25,6 @@ func fakeK8s(grace time.Duration, status corev1.PodStatus, existing ...runtime.O
 	return &KubernetesContainerService{clientset: cs, namespace: testNS, profiles: map[string]ImageProfile{}, unschedulableGrace: grace}, cs
 }
 
-// Regression: a validation Pod the scheduler cannot place (1-node cluster out
-// of CPU) used to be waited on until the caller's whole deadline (15 min for a
-// render), holding a worker slot. It must fail fast with ErrUnschedulable and
-// the Pod must be deleted.
 func TestStartValidationFailsFastWhenUnschedulable(t *testing.T) {
 	k, cs := fakeK8s(time.Second, corev1.PodStatus{
 		Phase: corev1.PodPending,
@@ -54,9 +48,6 @@ func TestStartValidationFailsFastWhenUnschedulable(t *testing.T) {
 	}
 }
 
-// Regression: a retry of a build whose earlier attempt left its Pod behind
-// failed every time with AlreadyExists (Pod names are fixed per build). The
-// stale Pod must be replaced.
 func TestStartValidationReplacesStalePod(t *testing.T) {
 	name := ValidationContainerNamePrefix + "build-abc"
 	stale := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNS, Labels: map[string]string{"stale": "yes"}}}
@@ -80,8 +71,6 @@ func TestStartValidationReplacesStalePod(t *testing.T) {
 	}
 }
 
-// Student/warm Pods (grace 0) keep waiting for their caller's ctx: an
-// autoscaler may need minutes to add a node for them.
 func TestStartWaitsOnUnschedulableWithoutGrace(t *testing.T) {
 	k, _ := fakeK8s(0, corev1.PodStatus{
 		Phase: corev1.PodPending,

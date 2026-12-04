@@ -14,45 +14,36 @@ import (
 	"github.com/mindforge/backend/internal/entries"
 )
 
-// Content the AI writes (path items, journal entries) is often already in the student's enrolled courses, their
-// other path items or their journal under a different surface. relatedContent finds those look-alikes across all
-// three so the writer tools can report them instead of silently duplicating.
-
 const (
 	relatedPathItem     = "path_item"
 	relatedCourseModule = "course_module"
 	relatedJournalEntry = "journal_entry"
 
-	// relatedThreshold is the pg_trgm score the journal, captures and the path matcher already trust.
 	relatedThreshold = 0.3
-	// relatedPerTitle caps the hits returned for one title.
+
 	relatedPerTitle = 3
 
 	matchDuplicate = "duplicate"
 	matchRelated   = "related"
-	// duplicateTrigram is the title similarity that, together with a related-level cosine, means the same thing.
+
 	duplicateTrigram = 0.6
-	// Embedding path bounds, see semanticRelated.
+
 	relatedCandidateCap = 2000
 	relatedEmbedBatch   = 100
 	relatedBodyChars    = 500
 )
 
-// relatedHit is one existing item that resembles a title the AI is about to write.
 type relatedHit struct {
 	Kind  string `json:"kind"`
 	ID    string `json:"id"`
 	Title string `json:"title"`
-	In    string `json:"in"` // path name, course title, or journal "category / subcategory"
-	// Score is the strongest similarity signal, 0..1: the trigram score, or the embedding cosine when higher.
+	In    string `json:"in"`
+
 	Score float64 `json:"score"`
-	// Match is matchDuplicate (the same content under other words) or matchRelated (a look-alike).
+
 	Match string `json:"match"`
 }
 
-// relatedSources returns one SELECT (kind, id, title, "in", body, ts) per source the connection may read,
-// each scoped to the caller ($1 = user id). A source is included only when the connection holds its scope,
-// so a paths-only token never learns course or journal titles; skipKind drops one source.
 func relatedSources(id mcpIdentity, skipKind string) []string {
 	var parts []string
 	if skipKind != relatedPathItem && id.hasScope(ScopePaths) {
@@ -77,11 +68,6 @@ func relatedSources(id mcpIdentity, skipKind string) []string {
 	return parts
 }
 
-// relatedContent returns, for each title, the caller's closest existing path items, enrolled-course lessons and
-// journal entries (duplicates first, then best first). bodies, when given, is parallel to titles and sharpens the
-// embedding match. excludeIDs omits rows the caller just created; skipKind and scopes gate sources as in
-// relatedSources. Trigram matching always runs; with an embedder configured the hits are refined by meaning, and
-// any embedding failure falls back to the trigram hits, so the embedder can never fail a tool.
 func relatedContent(ctx context.Context, rt *Router, id mcpIdentity, titles, bodies, excludeIDs []string, skipKind string) ([][]relatedHit, error) {
 	out := make([][]relatedHit, len(titles))
 	for i := range out {
@@ -130,16 +116,14 @@ func relatedContent(ctx context.Context, rt *Router, id mcpIdentity, titles, bod
 	return semantic, nil
 }
 
-// relatedCandidate is one of the caller's existing rows with its cached embedding.
 type relatedCandidate struct {
 	relatedHit
-	text       string    // what gets embedded: title plus the start of the body
-	hash       string    // contentHash of text now
-	storedHash string    // hash the cached vec was made from; "" when none is cached
-	vec        []float32 // nil until embedded
+	text       string
+	hash       string
+	storedHash string
+	vec        []float32
 }
 
-// embedText is the text embedded for a title and its optional body.
 func embedText(title, body string) string {
 	if r := []rune(body); len(r) > relatedBodyChars {
 		body = string(r[:relatedBodyChars])
@@ -147,13 +131,10 @@ func embedText(title, body string) string {
 	return strings.TrimSpace(title + "\n" + body)
 }
 
-// contentHash changes whenever the embedded text, the model or the requested vector size does.
 func contentHash(model string, dims int, text string) string {
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%s", model, dims, text))))
 }
 
-// staleCandidates drops cached vectors made from other content and returns the indexes (at most limit) of
-// candidates that need embedding.
 func staleCandidates(cands []relatedCandidate, limit int) []int {
 	var stale []int
 	for i := range cands {
@@ -168,13 +149,6 @@ func staleCandidates(cands []relatedCandidate, limit int) []int {
 	return stale
 }
 
-// semanticRelated re-ranks the trigram hits by embedding similarity against the caller's rows (sources is the
-// scope-gated, user-scoped UNION from relatedSources).
-//
-// ponytail: looks at the caller's newest relatedCandidateCap rows, embeds at most relatedEmbedBatch uncached ones
-// per call (a large library becomes fully semantic over a few calls; rows still uncached match by trigram only)
-// and scans cosine in Go, titles x candidates. Add a backfill job and pgvector (ANN index) when one user's
-// content outgrows that.
 func semanticRelated(ctx context.Context, rt *Router, userID, sources string, titles, bodies, excludeIDs []string, trigram [][]relatedHit) ([][]relatedHit, error) {
 	model, dims := rt.cfg.EmbedModel, rt.cfg.EmbedDims
 	rows, err := rt.pool.Query(ctx, `SELECT u.kind, u.id::text, u.title, u."in", left(u.body, `+fmt.Sprint(relatedBodyChars)+`), coalesce(ce.content_hash, ''), ce.embedding
@@ -230,7 +204,7 @@ func semanticRelated(ctx context.Context, rt *Router, userID, sources string, ti
 				SET content_hash = EXCLUDED.content_hash, embedding = EXCLUDED.embedding, updated_at = now()`,
 				cands[n].Kind, cands[n].ID, model, cands[n].hash, cands[n].vec)
 		}
-		// The vectors are already in hand, so a failed cache write only costs a re-embed next call.
+
 		if err := rt.pool.SendBatch(ctx, batch).Close(); err != nil {
 			slog.WarnContext(ctx, "mcpconnect.semanticRelated: cache embeddings failed", "error", err)
 		}
@@ -242,8 +216,6 @@ func semanticRelated(ctx context.Context, rt *Router, userID, sources string, ti
 	return out, nil
 }
 
-// classifyRelated names how an existing item relates to a new title given its trigram and cosine scores:
-// matchDuplicate, matchRelated, or "" for unrelated.
 func classifyRelated(trigram, cosine, dupThreshold, relThreshold float64) string {
 	switch {
 	case cosine >= dupThreshold, trigram >= duplicateTrigram && cosine >= relThreshold:
@@ -254,8 +226,6 @@ func classifyRelated(trigram, cosine, dupThreshold, relThreshold float64) string
 	return ""
 }
 
-// rankRelated classifies every candidate against one new title (query vector q, trigram hits trig) and returns
-// the top relatedPerTitle, duplicates first.
 func rankRelated(q []float32, cands []relatedCandidate, trig []relatedHit, dupThreshold, relThreshold float64) []relatedHit {
 	trigram := make(map[string]float64, len(trig))
 	for _, h := range trig {
@@ -274,7 +244,7 @@ func rankRelated(q []float32, cands []relatedCandidate, trig []relatedHit, dupTh
 		out = append(out, h)
 		seen[c.ID] = true
 	}
-	for _, h := range trig { // trigram hits older than the candidate cap
+	for _, h := range trig {
 		if !seen[h.ID] {
 			out = append(out, h)
 		}
@@ -288,7 +258,6 @@ func rankRelated(q []float32, cands []relatedCandidate, trig []relatedHit, dupTh
 	return out[:min(len(out), relatedPerTitle)]
 }
 
-// cosine is 0 for a missing vector or one of another size (never a match).
 func cosine(a, b []float32) float64 {
 	if len(a) == 0 || len(a) != len(b) {
 		return 0
@@ -304,13 +273,11 @@ func cosine(a, b []float32) float64 {
 	return dot / math.Sqrt(na*nb)
 }
 
-// journalCreateResult is save_journal_entry's create reply: the entry, its journal look-alikes, and look-alikes elsewhere.
 type journalCreateResult struct {
 	entries.CreateEntryResponse
 	Related []relatedHit `json:"related"`
 }
 
-// describeHits lists hits for a message to the AI.
 func describeHits(hs []relatedHit) string {
 	labels := map[string]string{relatedPathItem: "an item in their path", relatedCourseModule: "a lesson in their course", relatedJournalEntry: "their journal entry"}
 	seen := make([]string, len(hs))
@@ -320,7 +287,6 @@ func describeHits(hs []relatedHit) string {
 	return strings.Join(seen, "; ")
 }
 
-// relatedWarnings words each title's hits as one warning for the AI to relay to the student.
 func relatedWarnings(titles []string, hits [][]relatedHit) []string {
 	out := []string{}
 	for i, hs := range hits {
@@ -331,7 +297,6 @@ func relatedWarnings(titles []string, hits [][]relatedHit) []string {
 	return out
 }
 
-// duplicateError is non-nil when any entry of a batch (argument key) has a matchDuplicate hit; it names each.
 func duplicateError(key string, hits [][]relatedHit) error {
 	var errs []error
 	for i, hs := range hits {

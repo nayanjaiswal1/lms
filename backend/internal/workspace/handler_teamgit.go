@@ -9,7 +9,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// respond writes v as 200 JSON or the mapped domain error.
 func respond[T any](w http.ResponseWriter, v T, err error) {
 	if err != nil {
 		writeDomainError(w, err)
@@ -94,8 +93,6 @@ func (h *Handler) ListProposals(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// proposalAction builds a handler for a proposal-scoped gitlab call
-// returning 204 on success.
 func (h *Handler) proposalAction(call func(g *gitlab.Service, r *http.Request, orgID, userID string) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		pc, ok := projectCtxOr500(w, r)
@@ -131,7 +128,6 @@ func (h *Handler) DeleteProposal() http.HandlerFunc {
 	})
 }
 
-// GitHandoff is POST …/gitlab/handoff (owner, completed).
 func (h *Handler) GitHandoff(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

@@ -30,10 +30,6 @@ interface AttendanceDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** Manager+ attendance sheet. Meeting occurrences (recurring meetings) aren't
- * enumerated anywhere in the API, so `occurrence_at` starts at the meeting's
- * `starts_at` but stays editable — the manager picks the occurrence being
- * recorded (contract-phase3.md's upsert-per-occurrence rule). */
 export function AttendanceDialog({ workspaceId, meeting, members, open, onOpenChange }: AttendanceDialogProps) {
   const activeMembers = members.filter((m) => m.status === "active");
   const [occurrenceAt, setOccurrenceAt] = useState(() => isoToLocalInput(meeting.starts_at));

@@ -12,13 +12,10 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mindforge/backend/internal/courses"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/wiki"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// featureSpecTemplateContent seeds a new feature's spec page (contract-
-// phase3.md "Feature spec creation"): problem, scope, out of scope, API, UI,
-// test plan, risks.
 func featureSpecTemplateContent(title string) json.RawMessage {
 	headings := []string{"Problem", "Scope", "Out of Scope", "API", "UI", "Test Plan", "Risks"}
 	nodes := []map[string]any{
@@ -35,9 +32,6 @@ func featureSpecTemplateContent(title string) json.RawMessage {
 	return raw
 }
 
-// resolveItemRef parses "PREFIX-123" or a bare uuid and loads the item.
-// GetWorkItem, UpdateWorkItem, MoveWorkItem etc. all accept either form
-// (contract-phase2.md: "itemRef = uuid or key").
 func (s *Service) resolveItemRef(ctx context.Context, db DBTX, projectID, itemRef string) (*WorkItem, error) {
 	if _, err := uuid.Parse(itemRef); err == nil {
 		return s.repo.GetWorkItemByID(ctx, db, projectID, itemRef)
@@ -53,9 +47,6 @@ func (s *Service) resolveItemRef(ctx context.Context, db DBTX, projectID, itemRe
 	return s.repo.GetWorkItemByKeyNum(ctx, db, projectID, keyNum)
 }
 
-// validateItemFields checks the field-level rules shared by create and
-// update: title length, description length, priority/severity enums,
-// estimate range.
 func validateItemFields(fields map[string]string, title string, description *string, priority string, severity *string, itemType string, estimateMinutes *int) {
 	if len(title) < 1 || len(title) > ItemTitleMaxLen {
 		fields["title"] = fmt.Sprintf("Title must be 1-%d characters.", ItemTitleMaxLen)
@@ -87,10 +78,6 @@ func contains(list []string, v string) bool {
 	return false
 }
 
-// deriveAncestors computes epic_id/feature_id for a new/moved item from its
-// parent, matching 037's own CHECK constraints: an epic never carries
-// epic_id/feature_id; a feature carries epic_id (pointing at its own parent
-// epic) but never feature_id; everything else inherits both from the parent.
 func deriveAncestors(parent *WorkItem) (epicID, featureID *string) {
 	if parent == nil {
 		return nil, nil
@@ -107,10 +94,6 @@ func deriveAncestors(parent *WorkItem) (epicID, featureID *string) {
 	}
 }
 
-// CreateWorkItem validates req, checks the caller's role against the item
-// type being created, derives the hierarchy pointers and key, and inserts
-// the item plus its `create` event in one transaction (contract-phase2.md
-// "Create").
 func (s *Service) CreateWorkItem(ctx context.Context, pc *ProjectCtx, req CreateWorkItemRequest) (*CreateWorkItemResult, error) {
 	if !contains([]string{ItemTypeEpic, ItemTypeFeature, ItemTypeTask, ItemTypeBug, ItemTypeSubtask}, req.Type) {
 		return nil, fmt.Errorf("%w: unknown item type %q", ErrInvalidInput, req.Type)
@@ -209,8 +192,6 @@ func (s *Service) CreateWorkItem(ctx context.Context, pc *ProjectCtx, req Create
 			return err
 		}
 
-		// contract-phase3.md "Feature spec creation": every feature gets a
-		// doc-gated spec page in the project space, same tx as the item itself.
 		if req.Type == ItemTypeFeature {
 			spaceID, _, err := s.repo.GetProjectWikiSpace(ctx, tx, pc.ProjectID)
 			if err != nil {
@@ -245,10 +226,6 @@ func (s *Service) CreateWorkItem(ctx context.Context, pc *ProjectCtx, req Create
 	return result, nil
 }
 
-// GetWorkItem assembles the full detail view: the row, its parent/children,
-// links, and the transitions the caller may make right now versus the ones
-// that are machine-legal but currently locked (contract: "computed by the
-// same rule code the transition uses").
 func (s *Service) GetWorkItem(ctx context.Context, pc *ProjectCtx, itemRef string) (*ItemDetail, error) {
 	item, err := s.resolveItemRef(ctx, s.pool, pc.ProjectID, itemRef)
 	if err != nil {
@@ -303,15 +280,11 @@ func (s *Service) GetWorkItem(ctx context.Context, pc *ProjectCtx, itemRef strin
 	return detail, nil
 }
 
-// isOnlyCreateEvent is CanDelete's cheap preview — the authoritative check
-// happens again inside DeleteWorkItem's transaction.
 func (s *Service) isOnlyCreateEvent(ctx context.Context, itemID string) bool {
 	n, err := s.repo.CountItemEvents(ctx, s.pool, itemID)
 	return err == nil && n <= 1
 }
 
-// canEditItem mirrors Update's own editor rule: creator, any assignee,
-// manager+, or lead of the item's track.
 func (s *Service) canEditItem(ctx context.Context, db DBTX, pc *ProjectCtx, item *WorkItem) (bool, error) {
 	if RoleAtLeast(pc.Role, RoleManager) {
 		return true, nil
@@ -334,8 +307,6 @@ func (s *Service) canEditItem(ctx context.Context, db DBTX, pc *ProjectCtx, item
 	return false, nil
 }
 
-// ListWorkItems applies ItemFilter with cursor pagination and batch-loads
-// assignees for the page.
 func (s *Service) ListWorkItems(ctx context.Context, pc *ProjectCtx, f ItemFilter) (Page[WorkItem], error) {
 	limit := clampLimit(f.Limit)
 	cursorAt, cursorID, err := pagination.DecodeCursor(f.Cursor, "workspace_items")
@@ -368,10 +339,6 @@ func (s *Service) ListWorkItems(ctx context.Context, pc *ProjectCtx, f ItemFilte
 	return page, nil
 }
 
-// UpdateWorkItem applies a partial PATCH under the optimistic version lock.
-// A paused project only allows a description change (route gate is
-// StatusesDiscuss which includes paused; the description-only restriction is
-// enforced here since the gate can't express it).
 func (s *Service) UpdateWorkItem(ctx context.Context, pc *ProjectCtx, itemID string, req UpdateWorkItemRequest) (*WorkItem, error) {
 	current, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, itemID)
 	if err != nil {
@@ -527,9 +494,6 @@ func timePtrToStr(t *time.Time) *string {
 	return strPtr(t.UTC().Format(time.RFC3339))
 }
 
-// MoveWorkItem re-parents an item, recomputing epic_id/feature_id for it and
-// every descendant under the project graph lock (01 §4's canonical lock
-// order: project graph lock before the item rows).
 func (s *Service) MoveWorkItem(ctx context.Context, pc *ProjectCtx, itemID string, req MoveWorkItemRequest) (*WorkItem, error) {
 	current, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, itemID)
 	if err != nil {
@@ -609,8 +573,6 @@ func (s *Service) MoveWorkItem(ctx context.Context, pc *ProjectCtx, itemID strin
 	return updated, nil
 }
 
-// ArchiveWorkItem sets archived_at (creator or manager+, and never while it
-// still has non-archived children).
 func (s *Service) ArchiveWorkItem(ctx context.Context, pc *ProjectCtx, itemID string) error {
 	item, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, itemID)
 	if err != nil {
@@ -641,9 +603,6 @@ func (s *Service) ArchiveWorkItem(ctx context.Context, pc *ProjectCtx, itemID st
 	})
 }
 
-// DeleteWorkItem hard-deletes a `todo` item that has never left that state —
-// exactly one `create` event, by its creator or manager+ (contract: "only
-// todo items with no history"). Everything else must be archived instead.
 func (s *Service) DeleteWorkItem(ctx context.Context, pc *ProjectCtx, itemID string) error {
 	item, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, itemID)
 	if err != nil {
@@ -685,8 +644,6 @@ func (s *Service) DeleteWorkItem(ctx context.Context, pc *ProjectCtx, itemID str
 	})
 }
 
-// ListSimilarItems is the standalone duplicate-check endpoint (create-item
-// dialog's debounced search).
 func (s *Service) ListSimilarItems(ctx context.Context, pc *ProjectCtx, q string) ([]SimilarItem, error) {
 	q = strings.TrimSpace(q)
 	if len(q) < 1 || len(q) > SimilarQueryMaxLen {
@@ -707,7 +664,6 @@ func (s *Service) ListSimilarItems(ctx context.Context, pc *ProjectCtx, q string
 	return out, err
 }
 
-// ListItemEvents cursor-paginates one item's timeline.
 func (s *Service) ListItemEvents(ctx context.Context, pc *ProjectCtx, itemID, cursor string, limit int) (Page[ItemEvent], error) {
 	if _, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, itemID); err != nil {
 		return Page[ItemEvent]{}, err

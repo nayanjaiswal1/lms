@@ -3,9 +3,6 @@ export interface LabFileEntry {
   type: "file" | "dir"
 }
 
-// Drag-and-drop payload MIME type for lab file paths, namespaced so drop
-// targets (file tree, terminal) only react to drags started by the tree
-// itself — not files dragged in from the OS or other browser tabs.
 export const LAB_FILE_DRAG_MIME = "application/x-mindforge-lab-path"
 
 export interface ValidateResult {
@@ -21,10 +18,6 @@ export interface FileTreeNode {
   children?: FileTreeNode[]
 }
 
-// Turns the flat, recursive `find`-style listing the backend returns into a
-// nested tree for the VS Code-style explorer. Synthesizes any intermediate
-// directory the backend didn't list explicitly, so the tree is always
-// well-formed even if a "dir" entry is missing for some ancestor.
 export function buildFileTree(entries: LabFileEntry[]): FileTreeNode[] {
   const root: FileTreeNode[] = []
   const dirs = new Map<string, FileTreeNode>()
@@ -69,7 +62,4 @@ export function buildFileTree(entries: LabFileEntry[]): FileTreeNode[] {
   return root
 }
 
-// Raw passthrough of `kubectl get all,ns,pv,pvc,cm,secret -A -o json` — shape
-// is whatever the apiserver returns, rendered generically rather than typed
-// item-by-item.
 export type LabResourcesData = Record<string, unknown>

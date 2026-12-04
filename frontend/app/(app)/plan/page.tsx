@@ -15,9 +15,6 @@ interface PlanPageProps {
   searchParams: Promise<{ date?: string }>;
 }
 
-// Outside the component so the render stays pure (react-hooks/purity).
-// Parse ?date= as *local* midnight — bare "YYYY-MM-DD" in `new Date()` is UTC
-// midnight, which lands on the previous local day in negative UTC offsets.
 function parseAnchor(date?: string): Date {
   return date && !Number.isNaN(Date.parse(`${date}T00:00:00`))
     ? new Date(`${date}T00:00:00`)

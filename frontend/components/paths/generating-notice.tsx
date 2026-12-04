@@ -13,13 +13,10 @@ interface GeneratingNoticeProps {
   owner: boolean;
 }
 
-/** Shown while a path generates: refreshes the page with backoff, and stops (with a manual way out) after POLL_TOTAL_MS. */
 export function GeneratingNotice({ pathId, owner }: GeneratingNoticeProps) {
   const router = useRouter();
   const [timedOut, setTimedOut] = useState(false);
 
-  // The timer is the only way to re-read server data on a schedule; it is cleared on unmount, which is
-  // also what happens when the status leaves 'generating' and the page stops rendering this notice.
   useEffect(() => {
     const started = Date.now();
     let attempt = 0;

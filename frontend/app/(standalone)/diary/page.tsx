@@ -16,7 +16,6 @@ interface DiaryPageProps {
 
 export default async function DiaryPage({ searchParams }: DiaryPageProps) {
   await requireAnyPermission([PERMISSIONS.CONTENT.ENTRIES]);
-  // /diary opens the view saved on the account.
   if ((await getSavedDiaryView()) === "journal") redirect(ROUTES.JOURNAL);
 
   const [entry, taskList, history, { month }] = await Promise.all([

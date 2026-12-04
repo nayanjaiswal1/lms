@@ -11,15 +11,8 @@ import (
 	"github.com/nayanjaiswal1/kit/mailer"
 )
 
-// SendVerification sends the email-verification message: a 6-digit code to
-// type on any device, and a link for one-tap verification. code may be empty
-// for a job queued before codes existed; the email is then link-only.
-// In local dev, logs to stdout instead of using SMTP unless `to` is in
-// config.Config.DevEmailAllowlist (see Config.ShouldSendRealEmail).
 func SendVerification(cfg *config.Config, to, token, code string) error {
 	if !cfg.ShouldSendRealEmail(to) {
-		// Neither the token nor the code is ever logged: logs are routinely
-		// copied into tickets and chat, and both are credentials.
 		slog.Info("DEV EMAIL: verification email suppressed (dev)", "to", to)
 		return nil
 	}
@@ -36,13 +29,8 @@ func SendVerification(cfg *config.Config, to, token, code string) error {
 	return sendSMTP(cfg, to, code+" is your MindForge verification code", body)
 }
 
-// SendPasswordReset sends the password-reset link to the given address.
-// In local dev, logs to stdout instead of using SMTP unless `to` is in
-// config.Config.DevEmailAllowlist (see Config.ShouldSendRealEmail).
 func SendPasswordReset(cfg *config.Config, to, token string) error {
 	if !cfg.ShouldSendRealEmail(to) {
-		// The token value is never logged: logs are routinely copied into
-		// tickets and chat, and a reset token is a credential.
 		slog.Info("DEV EMAIL: password-reset email suppressed (dev)", "to", to)
 		return nil
 	}
@@ -53,10 +41,6 @@ func SendPasswordReset(cfg *config.Config, to, token string) error {
 	return sendSMTP(cfg, to, subject, body)
 }
 
-// SendCalendarInvite emails the one-time accept link for a calendar event
-// invite to the invited address. The token only ever travels by email, so
-// the inviter cannot redeem it. In local dev it logs instead of using SMTP
-// unless `to` is allow-listed (see Config.ShouldSendRealEmail).
 func SendCalendarInvite(cfg *config.Config, to, eventTitle, token string) error {
 	if !cfg.ShouldSendRealEmail(to) {
 		slog.Info("DEV EMAIL: calendar invite suppressed (dev)", "to", to)
@@ -70,11 +54,6 @@ func SendCalendarInvite(cfg *config.Config, to, eventTitle, token string) error 
 	return sendSMTP(cfg, to, subject, body)
 }
 
-// DuplicateRegistrationMessage is the email sent to an existing account holder
-// when someone attempts to register with their address. It is sent instead of
-// revealing the account's existence in the registration API response
-// (anti-enumeration). Delivered by the email.send queue
-// (handlers.EmailHandler, type duplicate_registration).
 func DuplicateRegistrationMessage(cfg *config.Config) (subject, body string) {
 	subject = "You already have a MindForge account"
 	body = "Someone just tried to create a MindForge account with this email address.\n\n" +
@@ -84,12 +63,6 @@ func DuplicateRegistrationMessage(cfg *config.Config) (subject, body string) {
 	return subject, body
 }
 
-// PasskeyCloneAlertMessage notifies the user that a passkey sign-in produced a
-// signature-counter regression — a signal (not proof) that the credential's
-// private key may exist in more than one place. The login is allowed to
-// proceed (see webauthn.go); this is advisory, mirroring the existing
-// impossible-travel posture. Delivered by the email.send queue
-// (type passkey_clone_alert).
 func PasskeyCloneAlertMessage(cfg *config.Config) (subject, body string) {
 	subject = "Unusual passkey activity on your MindForge account"
 	body = "We noticed unusual activity from a passkey on your account, which can happen if " +
@@ -99,9 +72,6 @@ func PasskeyCloneAlertMessage(cfg *config.Config) (subject, body string) {
 	return subject, body
 }
 
-// SessionEvictedMessage tells the account owner that a new sign-in went over
-// the session limit and signed out their least recently used session.
-// Delivered by the email.send queue (type session_evicted).
 func SessionEvictedMessage(cfg *config.Config) (subject, body string) {
 	subject = "A MindForge session was signed out"
 	body = "A new sign-in to your MindForge account reached your limit on signed-in sessions, " +
@@ -113,8 +83,6 @@ func SessionEvictedMessage(cfg *config.Config) (subject, body string) {
 	return subject, body
 }
 
-// SendSecurityNotice tells the account owner that a credential changed, so a
-// takeover is noticed. In development it logs instead of using SMTP.
 func SendSecurityNotice(cfg *config.Config, to, change string) error {
 	if !cfg.ShouldSendRealEmail(to) {
 		slog.Info("DEV EMAIL: Security notice", "to", to, "change", change)
@@ -128,16 +96,6 @@ func SendSecurityNotice(cfg *config.Config, to, change string) error {
 	return sendSMTP(cfg, to, subject, body)
 }
 
-// ─── internal ─────────────────────────────────────────────────────────────────
-
-// sendSMTP delivers the email via cfg.BrevoAPIKey's HTTPS API when set
-// (needed on hosts that block outbound SMTP ports, e.g. Render's free tier —
-// see mailer.BrevoAPISender), otherwise falls back to mailer.SendRaw over
-// SMTP. Either path bounds the delivery attempt to a fixed deadline and
-// classifies a permanent rejection as such (see mailer.IsPermanent) — this
-// package's callers don't carry a context of their own, so a fixed timeout is
-// applied here rather than leaving the call unbounded like the old direct
-// net/smtp.SendMail did.
 func sendSMTP(cfg *config.Config, to, subject, body string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()

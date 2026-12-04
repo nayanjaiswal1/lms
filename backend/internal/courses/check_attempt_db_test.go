@@ -9,11 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestInsertCheckAttemptKeepsHistory: the first submit creates the module's
-// knowledge-check assessment and question; every later submit (same question,
-// same student) adds another answer instead of failing on the per-attempt key;
-// a passed question is reported once; a changed lesson spec re-versions the
-// question instead of creating a second one.
 func TestInsertCheckAttemptKeepsHistory(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

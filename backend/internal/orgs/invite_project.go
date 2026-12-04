@@ -11,29 +11,12 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Project-workspace invites (docs/project-workspace-plan/02-auth-security.md
-// §4.6). An accepted interest on a workspace becomes an org invite with role
-// learner, linked back via project_interests.invite_id. The accept runs in the
-// workspace's own transaction (seat lock → invite → interest update), so the
-// invite row is written on that tx; the token is issued later by the email
-// job, so a plaintext credential never sits in a job payload.
-
-// projectInviteRole is fixed: an interest never grants more than learner.
 const projectInviteRole = RoleLearner
 
-// projectInviteTTL matches Create/Resend.
 const projectInviteTTL = 7 * 24 * time.Hour
 
-// pendingTokenHash marks an invite row whose token hasn't been issued yet.
-// No hashInviteToken output can equal it, so the row is unusable until
-// IssueProjectInviteToken runs.
 const pendingTokenHash = "pending"
 
-// CreateForProject issues (or reuses) the pending org invite for email on
-// tx. It skips CanGrantRole: the caller is authorized by the workspace's
-// RequireProjectRole(manager) gate, and the role is fixed to learner.
-// Returns ErrAlreadyMember when email already belongs to an active org
-// member — the caller adds them to the project directly instead.
 func (s *InviteService) CreateForProject(ctx context.Context, tx pgx.Tx, orgID, actorUserID, email string) (string, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if email == "" {
@@ -52,8 +35,6 @@ func (s *InviteService) CreateForProject(ctx context.Context, tx pgx.Tx, orgID, 
 		return "", ErrAlreadyMember
 	}
 
-	// One pending invite per org+email (uq_org_invite_pending): reuse it so a
-	// person accepted onto two projects gets one invite that joins both.
 	var inviteID string
 	err := tx.QueryRow(ctx,
 		`SELECT id FROM org_invites
@@ -91,9 +72,6 @@ func (s *InviteService) CreateForProject(ctx context.Context, tx pgx.Tx, orgID, 
 	return inviteID, nil
 }
 
-// IssueProjectInviteToken mints a fresh deliverable token for a pending
-// invite and resets its expiry — called by the invite-email job right before
-// sending. Any previously issued link for the invite stops working.
 func (s *InviteService) IssueProjectInviteToken(ctx context.Context, orgID, inviteID string) (*Invite, string, error) {
 	rawToken, err := generateRawToken()
 	if err != nil {
@@ -119,8 +97,6 @@ func (s *InviteService) IssueProjectInviteToken(ctx context.Context, orgID, invi
 	return &inv, deliverable, nil
 }
 
-// inviteHasProjectInterests reports whether any workspace interest points at
-// this invite.
 func inviteHasProjectInterests(ctx context.Context, tx pgx.Tx, inviteID string) (bool, error) {
 	var linked bool
 	if err := tx.QueryRow(ctx,
@@ -131,11 +107,6 @@ func inviteHasProjectInterests(ctx context.Context, tx pgx.Tx, inviteID string) 
 	return linked, nil
 }
 
-// joinLinkedProjects adds the joining user to every workspace that accepted
-// them through this invite, inside Join's transaction. Lock order matches the
-// workspace package: project row first, then member/interest rows. Projects
-// no longer recruiting/active are skipped and their titles returned so the
-// user sees "project no longer active".
 func joinLinkedProjects(ctx context.Context, tx pgx.Tx, inviteID, userID string) ([]string, error) {
 	rows, err := tx.Query(ctx,
 		`SELECT p.id, p.title, p.project_status

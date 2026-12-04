@@ -1,16 +1,9 @@
 package workspace
 
-// statemachine.go is the only place the workspace lifecycle rules live:
-// project status, brief status, feature-doc status, work-item status and the
-// item hierarchy. Services ask these tables; nothing else hard-codes an edge.
-
-// Machine is an allow-list of from→to edges.
 type Machine map[string]map[string]bool
 
-// Allowed reports whether from→to is a legal edge.
 func (m Machine) Allowed(from, to string) bool { return m[from][to] }
 
-// Next lists the legal targets from a state (unordered).
 func (m Machine) Next(from string) []string {
 	out := make([]string, 0, len(m[from]))
 	for to := range m[from] {
@@ -30,7 +23,6 @@ func newMachine(edges map[string][]string) Machine {
 	return m
 }
 
-// ProjectStatusMachine is the project lifecycle (design §4).
 var ProjectStatusMachine = newMachine(map[string][]string{
 	ProjectDraft:      {ProjectRecruiting, ProjectCancelled},
 	ProjectRecruiting: {ProjectActive, ProjectCancelled},
@@ -40,14 +32,12 @@ var ProjectStatusMachine = newMachine(map[string][]string{
 	ProjectCancelled:  {ProjectArchived},
 })
 
-// BriefStatusMachine is the vague-requirement → agreed-brief flow (design §6b).
 var BriefStatusMachine = newMachine(map[string][]string{
 	BriefRaw:        {BriefClarifying},
 	BriefClarifying: {BriefAgreed},
 	BriefAgreed:     {BriefClarifying},
 })
 
-// DocStatusMachine is the feature-spec review gate (design §8).
 var DocStatusMachine = newMachine(map[string][]string{
 	DocDraft:            {DocInReview},
 	DocInReview:         {DocApproved, DocChangesRequested},
@@ -55,8 +45,6 @@ var DocStatusMachine = newMachine(map[string][]string{
 	DocApproved:         {DocInReview},
 })
 
-// WorkItemStatusMachine covers task/bug/subtask. Epic and feature status is a
-// roll-up of children and is never transitioned by hand.
 var WorkItemStatusMachine = newMachine(map[string][]string{
 	ItemTodo:       {ItemInProgress, ItemBlocked, ItemWontDo},
 	ItemInProgress: {ItemInReview, ItemBlocked, ItemWontDo},
@@ -67,9 +55,6 @@ var WorkItemStatusMachine = newMachine(map[string][]string{
 	ItemReopened:   {ItemInProgress},
 })
 
-// HierarchyRules maps a parent type ("" = project root) to the child types it
-// may hold: epic > feature > task|bug > subtask. Because a parent is always a
-// strictly higher level, parent chains can't form cycles.
 var HierarchyRules = map[string][]string{
 	"":              {ItemTypeEpic, ItemTypeBug},
 	ItemTypeEpic:    {ItemTypeFeature, ItemTypeBug},
@@ -78,7 +63,6 @@ var HierarchyRules = map[string][]string{
 	ItemTypeBug:     {ItemTypeSubtask},
 }
 
-// ChildAllowed reports whether childType may sit under parentType ("" = root).
 func ChildAllowed(parentType, childType string) bool {
 	for _, t := range HierarchyRules[parentType] {
 		if t == childType {
@@ -88,14 +72,10 @@ func ChildAllowed(parentType, childType string) bool {
 	return false
 }
 
-// IsRollupType reports whether an item's status is computed from children.
 func IsRollupType(itemType string) bool {
 	return itemType == ItemTypeEpic || itemType == ItemTypeFeature
 }
 
-// HasPath reports whether target is reachable from start over edges — the
-// shared DFS used for blocks-link cycle checks once the graph is loaded
-// under the project graph lock.
 func HasPath(edges map[string][]string, start, target string) bool {
 	seen := map[string]bool{}
 	stack := []string{start}

@@ -21,7 +21,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// UserTier returns userID's current pricing_tiers.id.
 func (r *Repo) UserTier(ctx context.Context, userID string) (string, error) {
 	var tierID string
 	if err := r.pool.QueryRow(ctx, `SELECT tier_id FROM users WHERE id = $1`, userID).Scan(&tierID); err != nil {
@@ -30,7 +29,6 @@ func (r *Repo) UserTier(ctx context.Context, userID string) (string, error) {
 	return tierID, nil
 }
 
-// OrgTier returns orgID's current pricing_tiers.id.
 func (r *Repo) OrgTier(ctx context.Context, orgID string) (string, error) {
 	var tierID string
 	if err := r.pool.QueryRow(ctx, `SELECT tier_id FROM organizations WHERE id = $1`, orgID).Scan(&tierID); err != nil {
@@ -39,8 +37,6 @@ func (r *Repo) OrgTier(ctx context.Context, orgID string) (string, error) {
 	return tierID, nil
 }
 
-// TierName returns the pricing_tiers.name for tierID, for display (e.g. the
-// "My Plan" page's current-tier badge).
 func (r *Repo) TierName(ctx context.Context, tierID string) (string, error) {
 	var name string
 	if err := r.pool.QueryRow(ctx, `SELECT name FROM pricing_tiers WHERE id = $1`, tierID).Scan(&name); err != nil {
@@ -49,9 +45,6 @@ func (r *Repo) TierName(ctx context.Context, tierID string) (string, error) {
 	return name, nil
 }
 
-// TierAudience returns the pricing_tiers.audience for tierID, or
-// pgx.ErrNoRows if tierID doesn't exist — the caller's guard before pointing
-// a user or org at a tier of the wrong audience.
 func (r *Repo) TierAudience(ctx context.Context, tierID string) (string, error) {
 	var audience string
 	if err := r.pool.QueryRow(ctx, `SELECT audience FROM pricing_tiers WHERE id = $1`, tierID).Scan(&audience); err != nil {
@@ -60,14 +53,8 @@ func (r *Repo) TierAudience(ctx context.Context, tierID string) (string, error) 
 	return audience, nil
 }
 
-// tierTables maps an account kind to the table holding its tier_id. Values are
-// constants, never user input, so interpolating them into SQL is safe.
 var tierTables = map[string]string{accountKindUser: "users", accountKindOrg: "organizations"}
 
-// ApplyTierChanges moves every account in ids (of kind) to tierID and records
-// one account_tier_changes row per account whose tier actually changed, all in
-// one transaction. Accounts already on tierID are skipped. Any id that does not
-// exist aborts the whole call with ErrUnknownAccount. Returns the number changed.
 func (r *Repo) ApplyTierChanges(ctx context.Context, kind string, ids []string, tierID, reason, changedBy string) (int, error) {
 	table, ok := tierTables[kind]
 	if !ok {
@@ -135,7 +122,6 @@ func (r *Repo) ApplyTierChanges(ctx context.Context, kind string, ids []string, 
 	return len(changedIDs), nil
 }
 
-// TierHistory returns the latest tier changes of one account, newest first.
 func (r *Repo) TierHistory(ctx context.Context, kind, accountID string) ([]TierChange, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT c.old_tier_id, c.new_tier_id, COALESCE(ot.name, c.old_tier_id), COALESCE(nt.name, c.new_tier_id),
@@ -163,8 +149,6 @@ func (r *Repo) TierHistory(ctx context.Context, kind, accountID string) ([]TierC
 	return out, rows.Err()
 }
 
-// SearchUsers finds users whose email or name contains query (case-insensitive),
-// with the pricing tier each is on. The caller bounds query length and limit.
 func (r *Repo) SearchUsers(ctx context.Context, query string, limit int) ([]AccountUser, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT u.id::text, u.email, u.name, u.tier_id, COALESCE(t.name, u.tier_id), u.max_sessions
@@ -188,9 +172,6 @@ func (r *Repo) SearchUsers(ctx context.Context, query string, limit int) ([]Acco
 	return out, rows.Err()
 }
 
-// SetSessionLimitOverride sets (or, with nil, clears) userID's sign-in session
-// limit override and records the platform audit row in the same transaction.
-// An unchanged value writes nothing.
 func (r *Repo) SetSessionLimitOverride(ctx context.Context, userID string, limit *int, actorID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -227,11 +208,8 @@ func (r *Repo) SetSessionLimitOverride(ctx context.Context, userID string, limit
 
 var likeEscaper = strings.NewReplacer(`\`, `\`, `%`, `\%`, `_`, `\_`)
 
-// escapeLike makes LIKE wildcards in a user-typed search literal.
 func escapeLike(s string) string { return likeEscaper.Replace(s) }
 
-// GateMap returns tierID's gate-kind plan_limits rows keyed by feature_key.
-// A key with no row is absent from the map (callers treat that as enabled).
 func (r *Repo) GateMap(ctx context.Context, tierID string) (map[string]bool, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT feature_key, bool_value FROM plan_limits WHERE tier_id = $1 AND kind = 'gate'`,
@@ -256,8 +234,6 @@ func (r *Repo) GateMap(ctx context.Context, tierID string) (map[string]bool, err
 	return gates, nil
 }
 
-// QuotaLimit reads one quota-kind plan_limits row. found=false means
-// unlimited — no row restricts featureKey for this tier.
 func (r *Repo) QuotaLimit(ctx context.Context, tierID, featureKey string) (limit int, period string, found bool, err error) {
 	err = r.pool.QueryRow(ctx,
 		`SELECT numeric_value, period FROM plan_limits WHERE tier_id = $1 AND feature_key = $2 AND kind = 'quota'`,
@@ -272,8 +248,6 @@ func (r *Repo) QuotaLimit(ctx context.Context, tierID, featureKey string) (limit
 	return limit, period, true, nil
 }
 
-// FirstUnlockingTiers maps each gated feature_key in audience to the name of
-// the lowest tier that grants it. Keys no tier grants are absent.
 func (r *Repo) FirstUnlockingTiers(ctx context.Context, audience string) (map[string]string, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT DISTINCT ON (pl.feature_key) pl.feature_key, t.name FROM plan_limits pl
@@ -300,8 +274,6 @@ func (r *Repo) FirstUnlockingTiers(ctx context.Context, audience string) (map[st
 	return tiers, nil
 }
 
-// ListPlanLimits returns every plan_limits row for tierID, for the admin
-// limits editor.
 func (r *Repo) ListPlanLimits(ctx context.Context, tierID string) ([]PlanLimit, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT tier_id, feature_key, kind, bool_value, numeric_value, period, updated_at
@@ -324,9 +296,6 @@ func (r *Repo) ListPlanLimits(ctx context.Context, tierID string) ([]PlanLimit, 
 	return out, rows.Err()
 }
 
-// UpsertPlanLimit writes one gate or quota row. Validating feature_key
-// against the allowlist and kind/audience consistency is the caller's job
-// (Service.UpsertPlanLimit).
 func (r *Repo) UpsertPlanLimit(ctx context.Context, pl PlanLimit, updatedBy string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -369,8 +338,6 @@ func (r *Repo) UpsertPlanLimit(ctx context.Context, pl PlanLimit, updatedBy stri
 	return nil
 }
 
-// currentMonthBounds returns [start, end) for the calendar month now() falls
-// in, in UTC — the bucket key every lab_hours row for "this month" shares.
 func currentMonthBounds() (start, end time.Time) {
 	now := time.Now().UTC()
 	start = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
@@ -378,8 +345,6 @@ func currentMonthBounds() (start, end time.Time) {
 	return start, end
 }
 
-// GetMonthlySecondsUsed returns accountID's used_count (container-seconds)
-// for featureKey in the current calendar month, 0 if no row exists yet.
 func (r *Repo) GetMonthlySecondsUsed(ctx context.Context, accountID, featureKey string) (int64, error) {
 	start, _ := currentMonthBounds()
 	var used int64
@@ -396,12 +361,6 @@ func (r *Repo) GetMonthlySecondsUsed(ctx context.Context, accountID, featureKey 
 	return used, nil
 }
 
-// AddMonthlySeconds accrues seconds container-usage onto accountID's current
-// month bucket for featureKey, creating the row on first use. No limit check
-// here — the pre-flight read (GetMonthlySecondsUsed, called before the
-// session that produces this usage starts) is where enforcement happens; see
-// docs/entitlements.md §6's note on continuous usage accruing after the
-// fact.
 func (r *Repo) AddMonthlySeconds(ctx context.Context, accountID, featureKey string, seconds int64) error {
 	if seconds <= 0 {
 		return nil

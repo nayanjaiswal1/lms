@@ -16,7 +16,7 @@ export interface ActivityEntry {
   key: string;
   kind: ActivityKind;
   occurred_at: string;
-  day: string; // YYYY-MM-DD
+  day: string;
   title: string;
   summary?: string;
   ref_id?: string;

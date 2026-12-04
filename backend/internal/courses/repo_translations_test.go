@@ -85,7 +85,7 @@ func TestModuleTranslations(t *testing.T) {
 		if _, err := repo.ListPublicModuleTranslations(ctx, "tr-draft", draftModule); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("draft course: want ErrNotFound, got %v", err)
 		}
-		// A module id from a different course must not be readable through this slug.
+
 		if _, err := repo.ListPublicModuleTranslations(ctx, "tr-visible", privateModule); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("foreign module: want ErrNotFound, got %v", err)
 		}

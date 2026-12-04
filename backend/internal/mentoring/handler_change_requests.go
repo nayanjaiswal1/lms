@@ -7,8 +7,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// RequestMentorChange lets the authenticated student (who must be the
-// ticket's own student) ask for a different mentor. Body: {"reason": "..."}.
 func (h *Handler) RequestMentorChange(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -28,8 +26,6 @@ func (h *Handler) RequestMentorChange(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, cr)
 }
 
-// ListChangeRequests returns mentor change requests for the caller's org,
-// optionally filtered by ?status=.
 func (h *Handler) ListChangeRequests(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -47,8 +43,6 @@ func (h *Handler) ListChangeRequests(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, requests)
 }
 
-// ApproveChangeRequest approves a pending change request and reopens its
-// ticket. Body: {"note"?: "..."}.
 func (h *Handler) ApproveChangeRequest(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -68,7 +62,6 @@ func (h *Handler) ApproveChangeRequest(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"request": cr, "ticket": ticket})
 }
 
-// DenyChangeRequest denies a pending change request. Body: {"note"?: "..."}.
 func (h *Handler) DenyChangeRequest(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

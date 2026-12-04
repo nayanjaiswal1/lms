@@ -12,20 +12,12 @@ interface DebugIdeFrameProps {
   ide: ReturnType<typeof useLabIde>
   sessionId: string
   labId: string
-  /** After a manual reload the iframe uses the fresh-token URL. */
   reloaded: boolean
 }
 
-/**
- * The browser IDE (openvscode-server) served through labproxy like a preview
- * port. The iframe src is fixed after the first token mint so VS Code never
- * reloads on its own; a hidden iframe renews the origin cookie every 4 minutes.
- * The parent remounts this (key) to reload.
- */
 export function DebugIdeFrame({ ide, sessionId, labId, reloaded }: DebugIdeFrameProps) {
   const { ideUrl, refreshUrl, popOutUrl, hasError } = ide
   const { isReachable, isLoaded, reloadKey, gaveUp, onLoad, reload } = useIdeFrameLoad(ideUrl)
-  // The IDE sometimes comes up blank on first load; retries use the fresh-token URL.
   const freshSrc = reloaded || reloadKey > 0
 
   return (
@@ -49,7 +41,6 @@ export function DebugIdeFrame({ ide, sessionId, labId, reloaded }: DebugIdeFrame
                 title="Browser IDE"
                 onLoad={(e) => {
                   onLoad()
-                  // Hand keyboard focus to VS Code so Ctrl+P and friends reach it, not the page.
                   e.currentTarget.focus()
                 }}
               />
@@ -80,8 +71,6 @@ export function DebugIdeFrame({ ide, sessionId, labId, reloaded }: DebugIdeFrame
       </div>
 
       {refreshUrl && (
-        // Unsandboxed on purpose: a 204 from our own labproxy whose only job is
-        // to re-set the IDE origin's cookie via the preview-auth redirect.
         <iframe
           aria-hidden
           className="hidden"

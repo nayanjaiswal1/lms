@@ -19,7 +19,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// memStore is an in-memory storage.PrivateStore.
 type memStore struct {
 	mu      sync.Mutex
 	objects map[string][]byte
@@ -64,8 +63,6 @@ type world struct {
 	owner         string
 }
 
-// seed builds two orgs that each have a member, group, course, attempt and
-// event rows; "Other" rows must never reach org A's export.
 func seed(t *testing.T) *world {
 	t.Helper()
 	pool := testdb.New(t)
@@ -124,7 +121,6 @@ func readZip(t *testing.T, b []byte) map[string]string {
 	return out
 }
 
-// An export holds the org's rows and nothing from another org, and never a password hash.
 func TestBuildIsTenantScoped(t *testing.T) {
 	w := seed(t)
 	var buf bytes.Buffer
@@ -164,7 +160,6 @@ func runExport(t *testing.T, w *world, e Export) {
 	}
 }
 
-// Running the job twice builds and stores one file; the second run changes nothing.
 func TestExportJobIsIdempotent(t *testing.T) {
 	w := seed(t)
 	ctx := context.Background()
@@ -187,7 +182,6 @@ func TestExportJobIsIdempotent(t *testing.T) {
 	}
 }
 
-// One export at a time per org; it is audit-logged; only its own org can download, and only until it expires.
 func TestExportRequestAndDownloadRules(t *testing.T) {
 	w := seed(t)
 	ctx := context.Background()
@@ -222,7 +216,7 @@ func TestExportRequestAndDownloadRules(t *testing.T) {
 	if _, err := w.svc.Download(ctx, w.org, w.owner, e.ID); !errors.Is(err, ErrExportNotFound) {
 		t.Fatalf("expired download err = %v", err)
 	}
-	// Housekeeping then removes the file and marks the row expired; a second run is a no-op.
+
 	h := NewHousekeepingHandler(w.pool, w.store)
 	for range 2 {
 		if err := h.Handle(ctx, jobs.Job{}); err != nil {
@@ -238,7 +232,6 @@ func TestExportRequestAndDownloadRules(t *testing.T) {
 	}
 }
 
-// Retention removes only the setting org's old events, keeps attempt results, and a re-run finds nothing more.
 func TestRetentionPurgesOnlyThatOrgsOldHistory(t *testing.T) {
 	w := seed(t)
 	ctx := context.Background()

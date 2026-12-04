@@ -18,14 +18,12 @@ import { cn } from "@/lib/utils"
 
 interface LabResetButtonProps {
   resetsLeft: number
-  /** Any in-flight session action (ending or resetting) disables the button. */
   busy: boolean
   isResetting: boolean
   className?: string
   onReset: () => void
 }
 
-/** Quiet icon action that confirms before resetting the lab; hidden once no resets are left. */
 export function LabResetButton({ resetsLeft, busy, isResetting, className, onReset }: LabResetButtonProps) {
   if (resetsLeft <= 0) return null
   const plural = resetsLeft !== 1 ? "s" : ""

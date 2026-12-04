@@ -64,7 +64,7 @@ func TestReadArchive(t *testing.T) {
 	ok := reg("lessons/a.md", "hi")
 	big := entry{"big.bin", tar.TypeReg, make([]byte, bundle.MaxFileBytes)}
 	bomb := []entry{}
-	for i := 0; i <= bundle.MaxTreeBytes/bundle.MaxFileBytes; i++ { // zeros compress to almost nothing
+	for i := 0; i <= bundle.MaxTreeBytes/bundle.MaxFileBytes; i++ {
 		bomb = append(bomb, entry{"f" + string(rune('a'+i%26)) + string(rune('a'+i/26)), tar.TypeReg, big.body})
 	}
 	wrongHash := manifestFor(ok)
@@ -72,7 +72,7 @@ func TestReadArchive(t *testing.T) {
 
 	cases := map[string]struct {
 		archive []byte
-		want    string // "" = must succeed
+		want    string
 	}{
 		"valid":                {pack(t, manifestFor(ok), ok), ""},
 		"symlink entry":        {pack(t, manifestFor(ok), ok, entry{"link", tar.TypeSymlink, nil}), "only regular files"},

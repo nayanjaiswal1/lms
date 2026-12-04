@@ -12,16 +12,11 @@ import type { Lab } from "@/lib/labs"
 interface MissionBriefingProps {
   lab: Lab
   brief: string
-  /** The full time budget the clock counts down from once Start is pressed. */
   budgetSeconds: number
   isStarting: boolean
   onStart: () => void
 }
 
-/**
- * Blocking briefing shown before the clock starts. It cannot be dismissed: the
- * only way into the workspace is Start, which starts the server-side clock.
- */
 export function MissionBriefing({ lab, brief, budgetSeconds, isStarting, onStart }: MissionBriefingProps) {
   const { severity, reporter, body } = parseTicketMeta(brief)
   const required = lab.tasks.filter((t) => !t.is_optional)

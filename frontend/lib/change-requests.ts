@@ -16,7 +16,6 @@ interface PersonRef {
   name: string;
 }
 
-/** A gated org change awaiting (or past) platform review. Mirrors the backend change-request envelope. */
 export interface ChangeRequest {
   id: string;
   org_id: string;
@@ -41,17 +40,11 @@ export const GATED_MESSAGES = {
 
 type GatedOutcome = keyof typeof GATED_MESSAGES | "error";
 
-/** Result of a form action that may be routed through platform approval. */
 export interface GatedState {
   outcome?: GatedOutcome;
   error?: string;
 }
 
-/**
- * Maps a gated backend call onto what the user should see: 200 applied the
- * change, 202 queued a change request, 409 means an identical one is already
- * waiting. Anything else is a real error.
- */
 export function toGatedState(result: ActionResult<unknown>, fallbackError: string): GatedState {
   if (result.ok) {
     const pending = (result.data as { pending?: boolean } | undefined)?.pending === true;
@@ -66,7 +59,6 @@ function text(payload: Record<string, unknown>, key: string): string | null {
   return typeof v === "string" && v ? v : null;
 }
 
-/** One-line plain-English description of what the request would change. */
 export function summarizeChangeRequest(cr: Pick<ChangeRequest, "kind" | "payload">): string {
   const { kind, payload } = cr;
   const domain = text(payload, "domain");

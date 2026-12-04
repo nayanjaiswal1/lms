@@ -21,8 +21,6 @@ func seedMistake(t *testing.T, pool *pgxpool.Pool, userID, category string, days
 	}
 }
 
-// Different phrasings of one category are one weak spot, the status rolls up
-// across them, and another user's mistakes never show.
 func TestWeakSpotsGroupsPhrasingsAndIsolatesUsers(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -35,7 +33,7 @@ func TestWeakSpotsGroupsPhrasingsAndIsolatesUsers(t *testing.T) {
 			t.Fatalf("seed user: %v", err)
 		}
 	}
-	// Gaps must differ (2 days, then 1): with equal gaps the status depends on microseconds between inserts.
+
 	seedMistake(t, pool, me, "Off-by-one", 4)
 	seedMistake(t, pool, me, "off by one", 2)
 	seedMistake(t, pool, me, "OFF_BY_ONE", 1)
@@ -62,8 +60,6 @@ func TestWeakSpotsGroupsPhrasingsAndIsolatesUsers(t *testing.T) {
 	}
 }
 
-// A mistake whose knowledge point is fixed is resolved in every view; a point
-// that is still a gap leaves it open.
 func TestStatusFollowsKnowledgePoint(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

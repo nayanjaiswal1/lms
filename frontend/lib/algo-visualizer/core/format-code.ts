@@ -5,7 +5,6 @@ const OPENERS = "{[(";
 const CLOSERS = "}])";
 const TRIPLE_QUOTE = /"""|'''/g;
 
-// Brackets on a line, ignoring strings and // comments: how many closers lead it, and the net depth change.
 function braceDelta(line: string): { lead: number; net: number } {
   let lead = 0;
   let net = 0;
@@ -32,15 +31,12 @@ function braceDelta(line: string): { lead: number; net: number } {
 
 const leadingSpaces = (row: string) => row.length - row.trimStart().length;
 
-// Python keeps its structure but is rescaled to 4-space steps (2-space or 8-space input becomes 4).
-// Rows inside a triple-quoted string are string content and are left untouched.
 function rescalePython(rows: string[], verbatim: boolean[]): string[] {
   const steps = rows.filter((_, i) => !verbatim[i]).map(leadingSpaces).filter((n) => n > 0);
   const step = steps.length ? Math.min(...steps) : 4;
   return rows.map((row, i) => (verbatim[i] ? row : " ".repeat(Math.round(leadingSpaces(row) / step) * 4) + row.trimStart()));
 }
 
-// JS is re-indented by bracket depth.
 function indentJs(rows: string[]): string[] {
   let depth = 0;
   return rows.map((row) => {
@@ -52,8 +48,6 @@ function indentJs(rows: string[]): string[] {
   });
 }
 
-// How many blank rows may sit between two code rows: none right after an opener or before a closer,
-// one elsewhere, two in Python where a top-level statement follows an indented block (PEP 8).
 function allowedBlanks(language: LanguageId, prev: string, next: string): number {
   const last = prev.trimEnd().slice(-1);
   if (OPENERS.includes(last) || (language === "python" && last === ":")) return 0;
@@ -61,7 +55,6 @@ function allowedBlanks(language: LanguageId, prev: string, next: string): number
   return language === "python" && leadingSpaces(next) === 0 && leadingSpaces(prev) > 0 ? 2 : 1;
 }
 
-// Whitespace-only formatter: trims, rescales/re-indents, and removes surplus blank lines.
 export function formatCode(code: string, language: LanguageId): string {
   const kept: string[] = [];
   const verbatim: boolean[] = [];

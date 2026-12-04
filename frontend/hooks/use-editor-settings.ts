@@ -9,7 +9,6 @@ import {
 } from "@/lib/labs/editor-settings"
 import type { EditorSettings } from "@/lib/labs/editor-settings"
 
-/** Live view of the persisted lab IDE settings; every consumer re-renders on change. */
 export function useEditorSettings(): {
   settings: EditorSettings
   update: (patch: Partial<EditorSettings>) => void

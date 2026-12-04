@@ -16,7 +16,6 @@ const MODES: { key: Mode; label: string }[] = [
   { key: "preview", label: "Preview" },
 ];
 
-// [label, icon, before, after] — wraps the current selection.
 const FORMATS = [
   ["Bold (**text**)", Bold, "**", "**"],
   ["Italic (*text*)", Italic, "*", "*"],
@@ -36,7 +35,6 @@ export function MarkdownSplitEditor({ initialValue }: MarkdownSplitEditorProps) 
   const [ui, setUi] = useState<{ mode: Mode; sync: boolean }>({ mode: "split", sync: true });
   const source = useRef<HTMLTextAreaElement>(null);
   const preview = useRef<HTMLDivElement>(null);
-  // The pane we just scrolled programmatically — its echo scroll event is ignored.
   const echo = useRef<HTMLElement | null>(null);
 
   function mirror(from: HTMLElement | null, to: HTMLElement | null) {

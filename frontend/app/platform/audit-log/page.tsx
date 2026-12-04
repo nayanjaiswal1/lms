@@ -11,7 +11,6 @@ import { AuditFilters } from "./audit-filters";
 import { AuditStateDiff } from "./audit-state-diff";
 
 export const metadata: Metadata = { title: "Audit log — Platform Console" };
-// Reads the signed-in owner's live audit trail; the image build has no backend to prerender against.
 export const dynamic = "force-dynamic";
 
 type SearchParams = Partial<Record<(typeof AUDIT_FILTER_KEYS)[number] | "cursor", string>>;

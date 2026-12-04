@@ -14,10 +14,6 @@ import (
 	"github.com/mindforge/backend/internal/courses"
 )
 
-// An enrollment pins the release active at enrol time and counts that
-// release's modules: a later release adding a module never drops a finished
-// learner below 100% (certificate eligibility reads the same progress), while
-// a legacy (release_id NULL) enrollment keeps counting the live module set.
 func TestEnrollmentPinKeepsCompletionStable(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
@@ -28,7 +24,7 @@ func TestEnrollmentPinKeepsCompletionStable(t *testing.T) {
 	crepo := courses.NewRepo(e.pool)
 	_, err := crepo.CreateEnrollment(ctx, courses.Enrollment{UserID: e.user, CourseID: course})
 	require.NoError(t, err)
-	// legacy enrollment: no pin.
+
 	_, err = e.pool.Exec(ctx, `INSERT INTO enrollments (user_id, course_id) VALUES ($1,$2)`, legacy, course)
 	require.NoError(t, err)
 
@@ -60,14 +56,11 @@ func TestEnrollmentPinKeepsCompletionStable(t *testing.T) {
 	require.Equal(t, []int{2, 3}, []int{cp.Completed, cp.Total}, "unpinned enrollment counts the live module set")
 }
 
-// A bundle's i18n/<lang>/<lesson key> files are served from module_translations
-// for that language; a lesson with no translation yields an empty list (the
-// reader falls back to the default body), never an error.
 func TestActivateMaterialisesTranslationsWithFallback(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
 	b := archive(t, map[string]string{"a": "alpha", "b": "beta"})
-	// Re-pack with an i18n file for lesson a only.
+
 	tree, err := release.ReadArchive(b.Archive)
 	require.NoError(t, err)
 	tree["i18n/hi/a.md"] = []byte("अल्फा\n")
@@ -90,7 +83,6 @@ func TestActivateMaterialisesTranslationsWithFallback(t *testing.T) {
 	require.NotNil(t, none)
 }
 
-// A tenant bundle may only use platform lab images; the same lab passes for a first-party Build.
 func TestIngestRejectsNonPlatformImage(t *testing.T) {
 	e := setup(t)
 	ok := labArchive(t, "x")
@@ -104,7 +96,7 @@ func TestIngestRejectsNonPlatformImage(t *testing.T) {
 			tree[p] = bytes.ReplaceAll(b, []byte("mindforge/lab-k8s:1.31"), []byte("evil/miner:1"))
 		}
 	}
-	bad, err := release.Build(tree) // first-party Build does not enforce the allowlist
+	bad, err := release.Build(tree)
 	if err != nil {
 		t.Skipf("fixture re-pack not canonical: %v", err)
 	}

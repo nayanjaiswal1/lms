@@ -11,7 +11,6 @@ import { loadMentorSessions } from "./mentor-data";
 
 const UPCOMING_LIMIT = 4;
 
-// Sessions to close out (past, still "scheduled") first, then what's coming up.
 export async function MentorSessions({ userId }: { userId: string }) {
   const sessions = await loadMentorSessions(userId);
   if (!sessions) return null;

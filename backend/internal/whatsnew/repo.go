@@ -41,8 +41,6 @@ func scanEntries(rows pgx.Rows) ([]Entry, error) {
 	return out, rows.Err()
 }
 
-// ListPublished returns the published entries any authenticated user sees in
-// the sidebar panel, newest first.
 func (r *Repo) ListPublished(ctx context.Context) ([]Entry, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+entryColumns+` FROM whats_new_entries WHERE published ORDER BY published_at DESC LIMIT 20`,
@@ -53,8 +51,6 @@ func (r *Repo) ListPublished(ctx context.Context) ([]Entry, error) {
 	return scanEntries(rows)
 }
 
-// ListAll returns every entry (published and draft), for the platform admin
-// editor at /platform/whats-new.
 func (r *Repo) ListAll(ctx context.Context) ([]Entry, error) {
 	rows, err := r.pool.Query(ctx, `SELECT `+entryColumns+` FROM whats_new_entries ORDER BY published_at DESC`)
 	if err != nil {
@@ -63,8 +59,6 @@ func (r *Repo) ListAll(ctx context.Context) ([]Entry, error) {
 	return scanEntries(rows)
 }
 
-// Create inserts a new entry. Callers (service.go) have already validated
-// Title/Description/Icon/CTALabel/CTAHref. e.CreatedBy is the acting staff member.
 func (r *Repo) Create(ctx context.Context, e Entry) (Entry, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -100,10 +94,6 @@ func actorOf(id *string) string {
 	return *id
 }
 
-// Update overwrites every editable field of an existing entry. published_at
-// is bumped to now() whenever a draft transitions to published, so it starts
-// sorting as the newest entry the moment it goes live — never mutated
-// otherwise, so re-editing a live entry doesn't reorder the list.
 func (r *Repo) Update(ctx context.Context, id string, e Entry, actorID string) (Entry, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -142,9 +132,6 @@ func (r *Repo) Update(ctx context.Context, id string, e Entry, actorID string) (
 	return updated, nil
 }
 
-// Delete permanently removes an entry — changelog rows carry no downstream
-// references (unlike a coupon's redemptions), so unlike coupons.Deactivate
-// this is a hard delete, not a soft one. The removed row is kept in the audit entry.
 func (r *Repo) Delete(ctx context.Context, id, actorID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {

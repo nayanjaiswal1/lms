@@ -20,7 +20,6 @@ export default async function WorkspaceSettingsPage({ params }: PageProps) {
   const workspace = await getWorkspace(id);
   if (!isOwner(workspace.my_role)) return <ForbiddenSection />;
 
-  // Installations are best-effort: the picker is omitted if the list is unavailable.
   const [members, installations] = await Promise.all([
     listWorkspaceMembers(id),
     workspace.gitlab_enabled ? apiGet<GitlabInstallationOption[]>("/api/gitlab/installations").catch(() => []) : [],

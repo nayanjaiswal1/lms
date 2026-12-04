@@ -14,9 +14,6 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-// Server component: starts (or resumes) the attempt server-side so the question
-// payload — already stripped of answer keys — never round-trips through client
-// state before render. Finished attempts redirect straight to the result page.
 export default async function TakeAssessmentPage({ params }: PageProps) {
   const { id } = await params;
 

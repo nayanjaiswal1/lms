@@ -7,8 +7,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// parseDashboardDate parses a "YYYY-MM-DD" query param, zero time on empty
-// or malformed input — GetDashboard's own defaulting takes over from there.
 func parseDashboardDate(r *http.Request, key string) time.Time {
 	v := httputil.QueryStr(r, key)
 	if v == "" {
@@ -21,7 +19,6 @@ func parseDashboardDate(r *http.Request, key string) time.Time {
 	return t
 }
 
-// GetDashboard is GET …/dashboard?from=&to=&track=&user=&release= (viewer).
 func (h *Handler) GetDashboard(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

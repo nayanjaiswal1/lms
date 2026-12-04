@@ -3,14 +3,11 @@ import { cn } from "@/lib/utils"
 interface PrefRowProps {
   label: string
   description?: string
-  /** `id` of the control (or its group) this row labels. */
   labelId: string
-  /** Put the control under the text instead of beside it (wide controls such as chip lists). */
   stacked?: boolean
   children: React.ReactNode
 }
 
-/** One setting: name and one-line explanation on the left, its control on the right. */
 export function PrefRow({ label, description, labelId, stacked, children }: PrefRowProps) {
   return (
     <div

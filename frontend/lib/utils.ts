@@ -1,9 +1,5 @@
-// cn and safeNextPath live in the shared kit so every product gets the same fixes.
 export { cn, safeNextPath } from "@nayanjaiswal1/kit/lib/utils";
 
-/**
- * Human-readable file size, e.g. 542000 -> "529.3 KB".
- */
 export function formatBytes(bytes: number): string {
   if (bytes <= 0) return "0 B";
   const units = ["B", "KB", "MB", "GB"];

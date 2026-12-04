@@ -14,7 +14,6 @@ interface LeetcodeSyncCardProps {
   account: LeetcodeAccount | null;
 }
 
-/** Settings card: link a LeetCode account so problems solved there are marked done on every path. */
 export function LeetcodeSyncCard({ account }: LeetcodeSyncCardProps) {
   const [editing, setEditing] = useState(false);
   const [isPending, startTransition] = useTransition();

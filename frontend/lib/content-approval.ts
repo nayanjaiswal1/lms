@@ -6,10 +6,8 @@ export const CONTENT_APPROVAL_OPTIONS = [
   { label: "Off: imported versions go live once verified", value: CONTENT_APPROVAL.OFF },
 ] as const;
 
-/** Backend bound on an approval or rejection comment (contentrelease.MaxApprovalCommentBytes). */
 export const APPROVAL_COMMENT_MAX = 1000;
 
-/** A verified release waiting for an approver (GET /api/orgs/{id}/content/approvals/pending). */
 export interface PendingApproval {
   release: {
     id: string;
@@ -25,5 +23,4 @@ export interface PendingApproval {
   submitted_at: string;
 }
 
-/** First characters of a digest or id, enough to tell releases apart. */
 export const shortId = (value: string): string => value.replace(/^sha256:/, "").slice(0, 8);

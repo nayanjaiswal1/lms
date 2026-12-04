@@ -9,11 +9,9 @@ import ROUTES from "@/lib/routes";
 interface PublishStepProps {
   recipe: Recipe;
   analysis: RecipeAnalysis;
-  /** ?course= from the URL (the course picker's state). */
   courseParam: string | undefined;
 }
 
-/** Publish: one transaction on the backend, only for the verified build of the current composition. */
 export async function PublishStep({ recipe, analysis, courseParam }: PublishStepProps) {
   const verified = currentVerifiedBuild(recipe, analysis);
   if (!verified) {

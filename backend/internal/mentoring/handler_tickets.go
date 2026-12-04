@@ -8,9 +8,6 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// RequestMentor lets the authenticated student open a mentor ticket for a
-// course they're enrolled in, when they don't already have an active one.
-// Body: {"course_id": "..."}.
 func (h *Handler) RequestMentor(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -34,8 +31,6 @@ func (h *Handler) RequestMentor(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, ticket)
 }
 
-// ListTicketChangeRequests handles GET /api/mentor-tickets/{ticketID}/change-requests
-// (mentoring.assign_tickets) — the change requests filed against a ticket.
 func (h *Handler) ListTicketChangeRequests(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -49,8 +44,6 @@ func (h *Handler) ListTicketChangeRequests(w http.ResponseWriter, r *http.Reques
 	httputil.WriteJSON(w, http.StatusOK, pagination.Page[ChangeRequest]{Items: items})
 }
 
-// ListTicketReports handles GET /api/mentor-tickets/{ticketID}/reports
-// (mentoring.manage_reports) — the complaints filed in a ticket's context.
 func (h *Handler) ListTicketReports(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -64,7 +57,6 @@ func (h *Handler) ListTicketReports(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, pagination.Page[Report]{Items: items})
 }
 
-// ClaimTicket lets the authenticated mentor self-assign an open ticket.
 func (h *Handler) ClaimTicket(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -78,8 +70,6 @@ func (h *Handler) ClaimTicket(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, ticket)
 }
 
-// AssignTicket lets a permitted staff member hand-assign a mentor to an open
-// ticket. Body: {"mentor_id": "..."}.
 func (h *Handler) AssignTicket(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -103,10 +93,6 @@ func (h *Handler) AssignTicket(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, ticket)
 }
 
-// CloseTicket closes a ticket. Allowed for the ticket's student (ending their
-// own mentorship), the ticket's assigned mentor, or anyone holding
-// mentoring.assign_tickets — enforced here (not via middleware) since it's an
-// either/or condition rather than a single role/permission gate.
 func (h *Handler) CloseTicket(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

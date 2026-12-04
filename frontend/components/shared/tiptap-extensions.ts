@@ -14,7 +14,6 @@ import { createLowlight, common } from "lowlight";
 
 const lowlight = createLowlight(common);
 
-// The document feature set (text, tables, tasks, images, links, code) shared by every TipTap editor.
 export function buildDocumentExtensions(editable: boolean) {
   return [
     StarterKit.configure({ codeBlock: false }),

@@ -11,10 +11,6 @@ interface GapsPanelProps {
   workspaceId: string;
 }
 
-/** Manager+ only AI panel — caller (requirement/page.tsx) already gates
- * rendering by role; this component doesn't re-check since useProjectRole
- * isn't needed once the parent has decided to render it. Cached server-side
- * (workspace_ai_cache), so re-clicking "Check for gaps" is cheap. */
 export function GapsPanel({ workspaceId }: GapsPanelProps) {
   const [gaps, setGaps] = useState<string[] | null>(null);
   const [pending, startTransition] = useTransition();

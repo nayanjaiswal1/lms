@@ -10,7 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Tenant B must not read, modify, move or delete tenant A's space or page by id.
 func TestWiki_TenantIsolation(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -65,7 +64,6 @@ func TestWiki_TenantIsolation(t *testing.T) {
 		t.Fatalf("DeletePage org B: err=%v, want ErrNotFound", err)
 	}
 
-	// Org A's rows are untouched by every attempt above.
 	gotSpace, err := repo.GetSpaceByID(ctx, orgA, space.ID)
 	if err != nil || gotSpace.Name != "Secret" {
 		t.Fatalf("org A space = %+v err=%v, want name Secret", gotSpace, err)
@@ -76,7 +74,6 @@ func TestWiki_TenantIsolation(t *testing.T) {
 	}
 }
 
-// Tenant B must not list, fetch or delete tenant A's templates.
 func TestWiki_TemplateTenantIsolation(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -113,7 +110,6 @@ func TestWiki_TemplateTenantIsolation(t *testing.T) {
 	}
 }
 
-// Search only sees the spaces the caller is allowed to read.
 func TestWiki_SearchRespectsSpaceList(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)

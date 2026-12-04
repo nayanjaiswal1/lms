@@ -8,10 +8,6 @@ interface CheckpointSubmissionsProps {
   requiredApprovals: number;
 }
 
-// Per-checkpoint submission view (staff): every team's MR state, approval
-// progress, CI status, and the Merge/Grade/Comment actions — one
-// <SubmissionRow> per team, this component just supplies the team name join
-// (submissions carry team_id only, not a name) and the empty state.
 export function CheckpointSubmissions({
   checkpoint,
   submissions,

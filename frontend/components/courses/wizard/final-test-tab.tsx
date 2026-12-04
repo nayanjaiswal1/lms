@@ -22,12 +22,10 @@ interface FormQuestion {
   id: string;
   type: "mcq" | "coding";
   points: number;
-  // mcq
   prompt: string;
   multiple: boolean;
   explanation: string;
   options: { text: string; is_correct: boolean }[];
-  // coding
   languages: string[];
   test_cases: { stdin: string; expected: string; hidden: boolean; weight: number }[];
 }
@@ -85,10 +83,6 @@ interface FinalTestTabProps {
   certificateRule: CertificateRule | null;
 }
 
-// Final Test is one-per-course and saved independently of the rest of the
-// course wizard (its own PUT /api/courses/:id/final-test) — it doesn't need
-// the multi-action diff-and-save flow the sections/modules tabs use, so this
-// tab owns its own form state and its own "Save" button.
 export function FinalTestTab({ courseId, initial, certificateRule }: FinalTestTabProps) {
   const form = useForm<FormData>({ defaultValues: configToForm(initial) });
   const questions = useFieldArray({ control: form.control, name: "questions" });

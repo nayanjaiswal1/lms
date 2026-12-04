@@ -23,7 +23,6 @@ interface CatalogFiltersProps {
   count: number
 }
 
-/** Stack / category / difficulty filters in the URL (server re-fetches on change), with result count and reset. */
 export function CatalogFilters({ count }: CatalogFiltersProps) {
   const [isPending, startTransition] = useTransition()
   const [filters, setFilters] = useQueryStates(labCatalogParsers, {

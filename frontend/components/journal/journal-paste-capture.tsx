@@ -20,18 +20,9 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
-// Paste anywhere on the journal page outside a real input/textarea and AI
-// suggests a category/subcategory/title, plus a cleaned-up rewrite of the
-// text itself (structure, grammar, conciseness — same facts, no invented
-// ones). Opens as the same bottom-right floating panel "Ask your AI"/ticket
-// chat use (LessonFloatingPanel), not a modal — nothing saves until the
-// user reviews the prefilled form (still fully editable) and hits Save.
 export function JournalPasteCapture({ categories }: JournalPasteCaptureProps) {
   const { open, draft, error, isPending, structure, close } = useJournalStructure();
 
-  // Global paste listener — there's no non-effect equivalent for a
-  // document-level browser event (same reasoning as LabQuickOpen's global
-  // Ctrl+P listener).
   useEffect(() => {
     function onPaste(e: ClipboardEvent) {
       if (isEditableTarget(e.target)) return;

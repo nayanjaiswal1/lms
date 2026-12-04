@@ -11,12 +11,8 @@ import (
 	"github.com/mindforge/backend/internal/mistakes"
 )
 
-// MistakeLabelsBackfillIdemKey makes the one-time enqueue at startup a no-op once it has run.
 const MistakeLabelsBackfillIdemKey = "mistakes.labels.v2"
 
-// MistakeLabelsBackfillHandler merges each user's near-duplicate mistake
-// categories (Grammar / grammar / English grammar) into the most used one. A
-// rerun finds nothing left to merge, so it is idempotent.
 type MistakeLabelsBackfillHandler struct {
 	pool *pgxpool.Pool
 	repo *mistakes.Repo
@@ -58,9 +54,6 @@ func (h *MistakeLabelsBackfillHandler) users(ctx context.Context) ([]string, err
 	return out, nil
 }
 
-// mergeUser relabels one user's mistakes in one transaction (labels are read in
-// the same snapshot) and returns the rows changed. The first merge keeps the
-// original label in meta.category_original, so the merge can be undone.
 func (h *MistakeLabelsBackfillHandler) mergeUser(ctx context.Context, userID string) (int, error) {
 	tx, err := h.pool.Begin(ctx)
 	if err != nil {

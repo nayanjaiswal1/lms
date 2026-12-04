@@ -19,8 +19,6 @@ interface OpenFile {
   dirty: boolean;
 }
 
-// True when `path` is exactly `underPath` or nested under it — used so a
-// folder rename/delete also remaps or closes every open tab inside it.
 function isWithin(path: string, underPath: string): boolean {
   return path === underPath || path.startsWith(`${underPath}/`);
 }
@@ -29,10 +27,6 @@ function byPath(a: LabFileEntry, b: LabFileEntry): number {
   return a.path.localeCompare(b.path);
 }
 
-// Encapsulates all file-explorer/editor client state, including the
-// VS Code-style multi-tab open-files list, so LabEnvironment and its panels
-// stay under the 2-useState-per-component limit — this hook is the
-// sanctioned place for the extra state, per frontend/CLAUDE.md.
 export function useLabFiles(sessionId: string, autoLoad = false) {
   const [files, setFiles] = useState<LabFileEntry[]>([]);
   const [openFiles, setOpenFiles] = useState<OpenFile[]>([]);
@@ -41,8 +35,6 @@ export function useLabFiles(sessionId: string, autoLoad = false) {
   const [isLoading, startLoad] = useTransition();
   const [isSaving, startSave] = useTransition();
 
-  // Web labs open on the file explorer, so the tree must populate without
-  // waiting for a tab click. Runs once per session.
   const autoLoaded = useRef(false);
   useEffect(() => {
     if (!autoLoad || autoLoaded.current) return;
@@ -133,11 +125,6 @@ export function useLabFiles(sessionId: string, autoLoad = false) {
     });
   }
 
-  // create/rename/delete apply their state changes optimistically (before the
-  // server round trip) so the tree updates in one paint like VS Code instead
-  // of flashing draft → old state → new state; on failure they roll back and
-  // resync from the server via loadFiles().
-
   function createFile(path: string) {
     setFiles((prev) =>
       prev.some((f) => f.path === path)
@@ -175,8 +162,6 @@ export function useLabFiles(sessionId: string, autoLoad = false) {
   }
 
   function renameFile(from: string, to: string) {
-    // Applies a→b to every piece of path-keyed state; called again with the
-    // arguments swapped to roll back if the server rejects the rename.
     const apply = (a: string, b: string) => {
       const remap = (path: string) =>
         path === a ? b : path.startsWith(`${a}/`) ? b + path.slice(a.length) : path;

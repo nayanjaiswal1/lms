@@ -21,10 +21,6 @@ const (
 	ModeTargeted = "targeted"
 )
 
-// Plan is one self-serve interview-prep run — either a lightweight "quick"
-// practice session (technology/difficulty, one round, no report) or a full
-// "targeted" mock test derived from a job title/JD (conceptual + coding
-// rounds, aggregate readiness report).
 type Plan struct {
 	ID                 string     `json:"id"`
 	UserID             string     `json:"user_id"`
@@ -46,23 +42,18 @@ type Plan struct {
 	Rounds             []Round    `json:"rounds,omitempty"`
 }
 
-// TestCase is one input/expected-output pair for a generated coding item.
-// Hidden cases are stripped before the item is sent to the student.
 type TestCase struct {
 	Stdin    string `json:"stdin"`
 	Expected string `json:"expected"`
 	Hidden   bool   `json:"hidden"`
 }
 
-// CodingRunResult mirrors assessment.RunResult's shape closely enough for the
-// frontend to render, without importing assessment's full type for a JSON blob.
 type CodingRunResult struct {
-	Status      string `json:"status"` // passed | failed | error
+	Status      string `json:"status"`
 	TestsTotal  int    `json:"tests_total"`
 	TestsPassed int    `json:"tests_passed"`
 }
 
-// CodingItem is one AI-generated coding problem, frozen as JSON on the round row.
 type CodingItem struct {
 	ID            string           `json:"id"`
 	Prompt        string           `json:"prompt"`
@@ -75,10 +66,6 @@ type CodingItem struct {
 	Passed        *bool            `json:"passed,omitempty"`
 }
 
-// Round is one stage of a plan. Conceptual and behavioral rounds delegate to a
-// practice session (PracticeSessionID — a practice session is its
-// assessment_attempts row, see practice.Repo.CreateSession); coding rounds are
-// self-contained (items JSONB).
 type Round struct {
 	ID                string       `json:"id"`
 	PlanID            string       `json:"plan_id"`
@@ -92,7 +79,6 @@ type Round struct {
 	CompletedAt       *time.Time   `json:"completed_at"`
 }
 
-// Report is the once-generated, cached-forever aggregate readiness summary.
 type Report struct {
 	ReadinessScore     float64  `json:"readiness_score"`
 	ConceptualScorePct float64  `json:"conceptual_score_pct"`

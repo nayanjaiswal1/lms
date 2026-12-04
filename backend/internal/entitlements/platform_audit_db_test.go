@@ -10,8 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Every tier or plan-limit change a platform admin makes lands in
-// platform_audit_logs, and a no-op does not.
 func TestPlatformMutationsAreAudited(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -31,7 +29,7 @@ func TestPlatformMutationsAreAudited(t *testing.T) {
 	if err := svc.SetAccountTier(ctx, "user", user, "individual_plus", "", admin); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.SetAccountTier(ctx, "user", user, "individual_plus", "", admin); err != nil { // no-op
+	if err := svc.SetAccountTier(ctx, "user", user, "individual_plus", "", admin); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.SetAccountTier(ctx, "org", org, "org_growth", "", admin); err != nil {

@@ -3,12 +3,6 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
 
-// Wraps the whole app once so every framer-motion usage (nav-link-hint,
-// journal cards/timeline, etc.) follows the motion setting without each call
-// site opting in. It is framer-motion's equivalent of globals.css's reduced
-// motion rules, which only ever applied to CSS animations, not the JS-driven
-// `animate` prop. "system" follows the OS; Settings → Appearance can force
-// reduced or full motion through <html data-motion>, which this watches live.
 type Motion = "system" | "reduced" | "full";
 
 function subscribe(onChange: () => void) {

@@ -16,13 +16,11 @@ import (
 	"github.com/mindforge/backend/internal/db"
 )
 
-// ErrDuplicate means an edit would make a section repeat another one of its concept.
 var ErrDuplicate = errors.New("knowledge: duplicate section")
 
 const (
-	// MaxSectionOps bounds the edits, deletes and order ids of one batch.
 	MaxSectionOps = 100
-	// Bounds of the concept page's right rail.
+
 	recentAttemptLimit = 20
 	mistakeLimit       = 20
 	clientLimit        = 20
@@ -30,7 +28,6 @@ const (
 	trendWindow        = 7 * 24 * time.Hour
 )
 
-// Notebook preference values (stored in user_profiles.learning).
 const (
 	ViewEdit     = "edit"
 	ViewRead     = "read"
@@ -43,15 +40,12 @@ var (
 	notebookGroups = []string{GroupSubject, GroupStatus}
 )
 
-// Trend values of a mistake group.
 const (
 	TrendWorsening = "worsening"
 	TrendStable    = "stable"
 	TrendImproving = "improving"
 )
 
-// statusUrgency orders statuses from most to least urgent; a concept shows its
-// most urgent point's status. The same order feeds the SQL aggregate.
 var statusUrgency = []Status{StatusStuck, StatusGap, StatusLearning, StatusNew, StatusTaught, StatusFixed, StatusMastered, StatusKnown, StatusSuppressed}
 
 func statusUrgencyStrings() []string {
@@ -62,7 +56,6 @@ func statusUrgencyStrings() []string {
 	return out
 }
 
-// SubjectSummary is one subject (cluster) of the notebook index.
 type SubjectSummary struct {
 	Subject      string     `json:"subject"`
 	ConceptCount int        `json:"concept_count"`
@@ -71,7 +64,6 @@ type SubjectSummary struct {
 	LastActivity *time.Time `json:"last_activity"`
 }
 
-// ConceptSummary is one concept row of the sidebar tree.
 type ConceptSummary struct {
 	Subject      string     `json:"subject"`
 	Concept      string     `json:"concept"`
@@ -83,13 +75,11 @@ type ConceptSummary struct {
 	LastActivity *time.Time `json:"last_activity"`
 }
 
-// ConceptPage is one cursor page; NextCursor is empty on the last page.
 type ConceptPage[T any] struct {
 	Items      []T    `json:"items"`
 	NextCursor string `json:"next_cursor,omitempty"`
 }
 
-// SectionView is one stored section as the page shows it.
 type SectionView struct {
 	ID        string    `json:"id"`
 	Kind      string    `json:"kind"`
@@ -102,7 +92,6 @@ type SectionView struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// ClientStats sums the attempts one AI client (conn_id, else the source) made.
 type ClientStats struct {
 	Client   string    `json:"client"`
 	Attempts int       `json:"attempts"`
@@ -113,7 +102,6 @@ type ClientStats struct {
 	LastAt   time.Time `json:"last_at"`
 }
 
-// AttemptView is one recent live attempt.
 type AttemptView struct {
 	ID         string    `json:"id"`
 	Point      string    `json:"point"`
@@ -126,8 +114,6 @@ type AttemptView struct {
 	OccurredAt time.Time `json:"occurred_at"`
 }
 
-// MistakeGroup is the live misses of one point and error signature, with the
-// last-7-days against previous-7-days trend.
 type MistakeGroup struct {
 	Point   string    `json:"point"`
 	Label   string    `json:"label"`
@@ -138,7 +124,6 @@ type MistakeGroup struct {
 	Trend   string    `json:"trend"`
 }
 
-// ConceptDetail is everything the concept page shows.
 type ConceptDetail struct {
 	Concept  string         `json:"concept"`
 	Subject  string         `json:"subject"`
@@ -162,9 +147,6 @@ func trendOf(recent, previous int) string {
 	return TrendStable
 }
 
-// conceptsCTE builds one row per concept from points and sections (its subject is
-// the cluster of its first point, as conceptSubject picks)
-// ($1 user, $2 now, $3 status urgency order).
 const conceptsCTE = `WITH pts AS (
   SELECT (array_agg(s.cluster_key ORDER BY s.ref))[1] AS subject, s.concept_key,
          (count(*) FILTER (WHERE s.status IN ('gap','stuck')))::int AS weak,
@@ -211,7 +193,6 @@ func nonNilSlice[T any](s []T) []T {
 	return s
 }
 
-// finishPage trims the extra look-ahead row and sets the cursor of the last kept one.
 func finishPage[T any](items []T, limit int, cursorOf func(T) string) ConceptPage[T] {
 	page := ConceptPage[T]{Items: nonNilSlice(items)}
 	if len(items) > limit {
@@ -221,7 +202,6 @@ func finishPage[T any](items []T, limit int, cursorOf func(T) string) ConceptPag
 	return page
 }
 
-// Subjects lists the learner's subjects alphabetically after cursor.
 func (s *Service) Subjects(ctx context.Context, userID, cursor string, limit int) (ConceptPage[SubjectSummary], error) {
 	after, err := decodeCursor(cursor, 1)
 	if err != nil {
@@ -242,8 +222,6 @@ SELECT subject, count(*)::int, COALESCE(sum(due), 0)::int, COALESCE(sum(weak), 0
 	return finishPage(items, limit, func(x SubjectSummary) string { return encodeCursor(x.Subject) }), nil
 }
 
-// Concepts lists concepts by (subject, concept) after cursor, optionally one
-// subject and a case-insensitive search over the concept key.
 func (s *Service) Concepts(ctx context.Context, userID, subject, q, cursor string, limit int) (ConceptPage[ConceptSummary], error) {
 	after, err := decodeCursor(cursor, 2)
 	if err != nil {
@@ -272,8 +250,6 @@ SELECT subject, concept_key, status, level, sections, due, weak, last_activity
 	return finishPage(items, limit, func(x ConceptSummary) string { return encodeCursor(x.Subject, x.Concept) }), nil
 }
 
-// Concept assembles the page of one concept; ErrNotFound when the learner has
-// neither points nor sections under the key.
 func (s *Service) Concept(ctx context.Context, userID, concept string) (ConceptDetail, error) {
 	points, err := s.repo.ListPoints(ctx, userID, PointFilter{Concept: concept}, maxPageSize, 0)
 	if err != nil {
@@ -393,7 +369,6 @@ func (r *Repo) mistakeGroups(ctx context.Context, userID, concept string, now ti
 	return nonNilSlice(out), nil
 }
 
-// SectionPatch changes the set fields of one section.
 type SectionPatch struct {
 	ID    string  `json:"id"`
 	Kind  *string `json:"kind"`
@@ -401,8 +376,6 @@ type SectionPatch struct {
 	Body  *string `json:"body"`
 }
 
-// SectionsEdit is one batch of manual edits to a concept page, applied in one
-// transaction: deletes first, then edits, then the order.
 type SectionsEdit struct {
 	Edits  []SectionPatch `json:"edits"`
 	Delete []string       `json:"delete"`
@@ -443,15 +416,11 @@ func (e SectionsEdit) validate() error {
 	return nil
 }
 
-// runesBetween reports whether the trimmed text is 1..hi characters long.
 func runesBetween(s string, hi int) bool {
 	n := utf8.RuneCountInString(strings.TrimSpace(s))
 	return n >= 1 && n <= hi
 }
 
-// EditSections applies a batch of manual edits to a concept page and returns the
-// page's sections in their new order. A body identical to another section of the
-// concept (same fingerprint) fails the whole batch with ErrDuplicate, nothing saved; an id outside the concept fails it with ErrNotFound.
 func (s *Service) EditSections(ctx context.Context, userID, concept string, e SectionsEdit) ([]SectionView, error) {
 	if err := e.validate(); err != nil {
 		return nil, err
@@ -499,7 +468,6 @@ func (r *Repo) deleteSection(ctx context.Context, q querier, userID, concept, id
 	return nil
 }
 
-// DeleteSection removes one section; ErrNotFound when it is not the learner's.
 func (s *Service) DeleteSection(ctx context.Context, userID, concept, id string) error {
 	if _, err := uuid.Parse(id); err != nil {
 		return fmt.Errorf("%w: bad section id", ErrInvalid)
@@ -510,9 +478,6 @@ func (s *Service) DeleteSection(ctx context.Context, userID, concept, id string)
 	return nil
 }
 
-// patchSection updates the set fields of one section. Owner edits skip the
-// near-duplicate check inserts apply; only an exact body collision with a
-// sibling (the fingerprint unique index) is refused, as ErrDuplicate.
 func (r *Repo) patchSection(ctx context.Context, tx pgx.Tx, userID, concept string, p SectionPatch) error {
 	trim := func(s *string) *string {
 		if s == nil {
@@ -543,8 +508,6 @@ func (r *Repo) patchSection(ctx context.Context, tx pgx.Tx, userID, concept stri
 	return fmt.Errorf("patch section: %w", err)
 }
 
-// orderSections puts the listed sections first in the given order; the rest keep
-// their relative order after them. Positions are renumbered 0..n-1.
 func (r *Repo) orderSections(ctx context.Context, tx pgx.Tx, userID, concept string, ids []string) error {
 	if _, err := tx.Exec(ctx, `UPDATE concept_sections SET position = position + $3
 		WHERE user_id = $1 AND concept_key = $2 AND id <> ALL($4::uuid[])`, userID, concept, len(ids), ids); err != nil {
@@ -568,8 +531,6 @@ func (r *Repo) orderSections(ctx context.Context, tx pgx.Tx, userID, concept str
 	return nil
 }
 
-// lockConcept serializes writers of one concept's sections until commit; the
-// same lock AddSections takes.
 func lockConcept(ctx context.Context, tx pgx.Tx, userID, concept string) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
 		fmt.Sprintf("ks:%s:%d:%s", userID, len(concept), concept)); err != nil {
@@ -578,14 +539,11 @@ func lockConcept(ctx context.Context, tx pgx.Tx, userID, concept string) error {
 	return nil
 }
 
-// NotebookPrefs are the notebook page's remembered choices.
 type NotebookPrefs struct {
 	View  string `json:"view"`
 	Group string `json:"group"`
 }
 
-// SaveNotebookPrefs stores the learner's notebook view and grouping in
-// user_profiles.learning, leaving the other preferences untouched.
 func (s *Service) SaveNotebookPrefs(ctx context.Context, userID string, p NotebookPrefs) (NotebookPrefs, error) {
 	if p.View == "" || p.Group == "" {
 		return NotebookPrefs{}, fmt.Errorf("%w: view and group are required", ErrInvalid)

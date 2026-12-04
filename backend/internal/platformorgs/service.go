@@ -1,13 +1,3 @@
-// Package platformorgs is the platform owner's cross-tenant view of
-// organizations: list, detail and the lifecycle actions no single org can do
-// for itself (suspend/restore, transfer ownership, soft-delete with a grace
-// period).
-//
-// Every mutation is super_admin-only and writes its platform_audit_logs row in
-// the same transaction as the change (platformaudit.Record). Suspending or
-// deleting an org never removes data: members, courses and progress stay and
-// the org is only blocked at the request gate (middleware.RequireActiveOrg,
-// RequireOrgMember) until it is restored.
 package platformorgs
 
 import (
@@ -20,8 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 const (
@@ -30,16 +20,13 @@ const (
 	actionTransferred = "org.ownership_transferred"
 	actionDeleted     = "org.deletion_scheduled"
 
-	// DeletionGrace is how long a deleted org stays restorable.
 	DeletionGrace = 30 * 24 * time.Hour
 
-	// The detail page's member list is a support view, not an export.
 	memberLimit = 100
-	// ActiveWindow is the look-back for "active learners" in the usage summary.
+
 	activeWindow = 30 * 24 * time.Hour
 )
 
-// Org statuses this package reads and writes (mirrors orgs.Status*).
 const (
 	statusActive    = "active"
 	statusSuspended = "suspended"
@@ -54,7 +41,6 @@ var (
 	ErrOrgHeld         = errors.New("organization is suspended or pending deletion; restore it first")
 )
 
-// Service holds the dependencies of every action.
 type Service struct {
 	pool *pgxpool.Pool
 	now  func() time.Time
@@ -62,14 +48,12 @@ type Service struct {
 
 func New(pool *pgxpool.Pool) *Service { return &Service{pool: pool, now: time.Now} }
 
-// ListFilter narrows the org list. Zero values mean "any".
 type ListFilter struct {
-	Search string // name, slug or exact id
+	Search string
 	Status string
 	Tier   string
 }
 
-// Summary is one row of the org list.
 type Summary struct {
 	ID          string     `json:"id"`
 	Slug        string     `json:"slug"`
@@ -82,7 +66,6 @@ type Summary struct {
 	DeleteAfter *time.Time `json:"delete_after"`
 }
 
-// List pages orgs newest first.
 func (s *Service) List(ctx context.Context, p pagination.Params, f ListFilter) (pagination.Page[Summary], error) {
 	page, err := pagination.Query(ctx, s.pool, p, pagination.Keyset[Summary]{
 		Select: `SELECT o.id::text, o.slug, o.name, o.status, o.tier_id, COALESCE(t.name, o.tier_id),
@@ -108,7 +91,6 @@ func (s *Service) List(ctx context.Context, p pagination.Params, f ListFilter) (
 	return page, nil
 }
 
-// Detail is everything the org page shows.
 type Detail struct {
 	ID              string     `json:"id"`
 	Slug            string     `json:"slug"`
@@ -127,7 +109,6 @@ type Detail struct {
 	Members         []Member   `json:"members"`
 }
 
-// Usage is the summary block: counts only, no per-learner data.
 type Usage struct {
 	ActiveMembers  int        `json:"active_members"`
 	ActiveLearners int        `json:"active_learners_30d"`
@@ -136,7 +117,6 @@ type Usage struct {
 	LastActiveAt   *time.Time `json:"last_active_at"`
 }
 
-// Member is a read-only membership row.
 type Member struct {
 	UserID       string     `json:"user_id"`
 	Name         string     `json:"name"`
@@ -147,7 +127,6 @@ type Member struct {
 	LastActiveAt *time.Time `json:"last_active_at"`
 }
 
-// Get loads one org's detail.
 func (s *Service) Get(ctx context.Context, orgID string) (*Detail, error) {
 	d := Detail{Owners: []Member{}, Members: []Member{}}
 	err := s.pool.QueryRow(ctx,
@@ -210,7 +189,6 @@ type orgRow struct {
 	reason               *string
 }
 
-// lockOrg locks the org row for the rest of the transaction.
 func lockOrg(ctx context.Context, tx pgx.Tx, orgID string) (orgRow, error) {
 	var o orgRow
 	var before *string
@@ -228,8 +206,6 @@ func lockOrg(ctx context.Context, tx pgx.Tx, orgID string) (orgRow, error) {
 	return o, nil
 }
 
-// inTx runs fn in a transaction with the org locked; the audit row fn writes
-// commits or rolls back with the change.
 func (s *Service) inTx(ctx context.Context, orgID string, fn func(tx pgx.Tx, o orgRow) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -252,9 +228,6 @@ func (s *Service) inTx(ctx context.Context, orgID string, fn func(tx pgx.Tx, o o
 	return nil
 }
 
-// hold moves the org to status (suspended or archived), remembering what to
-// restore to. A suspended org that is then deleted keeps its original
-// restore target.
 func hold(ctx context.Context, tx pgx.Tx, orgID string, o orgRow, status, reason string, deleteAfter *time.Time) error {
 	before := o.status
 	if o.status == statusSuspended {
@@ -272,7 +245,6 @@ func hold(ctx context.Context, tx pgx.Tx, orgID string, o orgRow, status, reason
 	return nil
 }
 
-// Suspend blocks every member of the org. Re-suspending is a no-op.
 func (s *Service) Suspend(ctx context.Context, actorID, orgID, reason string) error {
 	return s.inTx(ctx, orgID, func(tx pgx.Tx, o orgRow) error {
 		switch o.status {
@@ -291,8 +263,6 @@ func (s *Service) Suspend(ctx context.Context, actorID, orgID, reason string) er
 	})
 }
 
-// Restore lifts a suspension or cancels a pending deletion, returning the org
-// to the status it had before. Restoring an active org is a no-op.
 func (s *Service) Restore(ctx context.Context, actorID, orgID string) error {
 	return s.inTx(ctx, orgID, func(tx pgx.Tx, o orgRow) error {
 		if o.status != statusSuspended && o.status != statusArchived {
@@ -315,13 +285,6 @@ func (s *Service) Restore(ctx context.Context, actorID, orgID string) error {
 	})
 }
 
-// ScheduleDeletion soft-deletes the org: it is archived (blocked, data kept)
-// and stays restorable until the returned time. Re-deleting is a no-op that
-// keeps the original deadline.
-//
-// ponytail: nothing purges the rows when the grace ends; the org stays
-// archived and restorable. Ceiling: add a sweep over idx_organizations_delete_after
-// once a data-erasure policy for tenant content exists.
 func (s *Service) ScheduleDeletion(ctx context.Context, actorID, orgID, reason string) (time.Time, error) {
 	var deleteAfter time.Time
 	err := s.inTx(ctx, orgID, func(tx pgx.Tx, o orgRow) error {
@@ -341,9 +304,6 @@ func (s *Service) ScheduleDeletion(ctx context.Context, actorID, orgID, reason s
 	return deleteAfter, err
 }
 
-// TransferOwnership makes newOwnerID the owner and demotes every other owner
-// to admin, so the org keeps exactly one owner and never zero (the last-owner
-// trigger would refuse that). The new owner must be an active member.
 func (s *Service) TransferOwnership(ctx context.Context, actorID, orgID, newOwnerID string) error {
 	return s.inTx(ctx, orgID, func(tx pgx.Tx, o orgRow) error {
 		if o.status == statusSuspended || o.status == statusArchived {
@@ -372,7 +332,7 @@ func (s *Service) TransferOwnership(ctx context.Context, actorID, orgID, newOwne
 		if role == "owner" && len(previous) == 0 {
 			return ErrAlreadyOwner
 		}
-		// Promote first so the org is never ownerless mid-transaction.
+
 		if _, err := tx.Exec(ctx,
 			`UPDATE org_members SET role = 'owner', updated_at = now() WHERE org_id = $1 AND user_id = $2`,
 			orgID, newOwnerID); err != nil {
@@ -387,7 +347,7 @@ func (s *Service) TransferOwnership(ctx context.Context, actorID, orgID, newOwne
 		if previous == nil {
 			previous = []string{}
 		}
-		// The org's own audit trail shows the change to its admins too.
+
 		beforeJSON, _ := json.Marshal(map[string]any{"owners": previous})
 		afterJSON, _ := json.Marshal(map[string]any{"owners": []string{newOwnerID}})
 		if _, err := tx.Exec(ctx,

@@ -27,16 +27,11 @@ interface EnrollResult {
 interface MfaEnrollmentProps {
   begin: () => Promise<ActionResult<TotpSetup>>;
   finish: (code: string) => Promise<ActionResult<EnrollResult>>;
-  // Called once the user has seen their recovery codes.
   onComplete: (redirectTo?: string) => void;
   startLabel: string;
   continueLabel: string;
 }
 
-// Two-step TOTP enrolment shared by the mandatory sign-in flow and the
-// Settings card: start, add the key to an authenticator, confirm a code, save
-// recovery codes. Server actions are injected so each caller supplies its own
-// authentication (challenge cookie vs. session).
 export function MfaEnrollment({
   begin,
   finish,
@@ -50,7 +45,6 @@ export function MfaEnrollment({
 
   const [qr, setQr] = useState<string | null>(null);
 
-  // Rendered in the browser so the secret never leaves this page.
   useEffect(() => {
     if (!setup) return;
     let cancelled = false;

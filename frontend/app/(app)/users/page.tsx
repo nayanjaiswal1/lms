@@ -17,10 +17,6 @@ import { PageHeader } from "@/components/shared/page-header";
 
 const USERS_PAGE_SIZE = 100
 
-// Merges the two permission-gated fetches below into one row per person —
-// `members` carries org role/invite data (MANAGE_ORG), `users` carries RBAC
-// roles/account status (VIEW_MEMBERS). Either can be empty if the caller
-// lacks that permission; the row just shows "—" / no roles for that half.
 function mergeUsers(members: Member[], users: UserSummary[]): MergedUser[] {
   const memberByUserId = new Map(members.map((m) => [m.user_id, m]))
   const seen = new Set<string>()
@@ -62,7 +58,6 @@ function mergeUsers(members: Member[], users: UserSummary[]): MergedUser[] {
   return [...fromUsers, ...fromMembersOnly]
 }
 
-
 export default async function UsersPage({
   searchParams,
 }: {
@@ -70,7 +65,6 @@ export default async function UsersPage({
 }) {
   const myPerms = await getMyPermissions()
   const canViewMembers = myPerms.includes(PERMISSIONS.ADMIN.VIEW_MEMBERS)
-  // Invites and member writes are gated on manage_members alone by the API.
   const canManageMembers = myPerms.includes(PERMISSIONS.ADMIN.MANAGE_MEMBERS)
   if (!canViewMembers && !canManageMembers) notFound()
 
@@ -103,7 +97,6 @@ export default async function UsersPage({
   const pendingCount = invitePage
     ? invitePage.invites.filter((inv) => inv.accepted_at === null && inv.revoked_at === null).length
     : 0
-  // Members the directory does not list are appended only when it lists nobody (no view_members).
   const mergedUsers = mergeUsers(members, users).slice(0, usersData ? users.length : undefined)
 
   return (
@@ -122,11 +115,6 @@ export default async function UsersPage({
 
       {(canViewMembers || canManageMembers) && (
         <div className="mt-8">
-          {/* One bordered bar instead of loose floating controls — search +
-              filters are one filtering system, so they read as one grouped
-              unit; Add people sits apart, right-aligned, since it isn't a
-              filter. The role-icon legend moved to the Roles column header
-              itself — that's where the icons needing decoding actually live. */}
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2.5">
             <UserFilters roleOptions={roles} />
             {canManageMembers && (

@@ -27,13 +27,8 @@ const TICKET_STATUS_COPY: Record<string, string> = {
   assigned: "You have an assigned mentor.",
 };
 
-// Personal mentor rows carry an amber rail so "your people" read apart from
-// the directory grid below them at a glance.
 const PERSONAL_ROW = "card-base flex flex-col gap-3 p-4 border-l-4 border-l-primary sm:flex-row sm:items-center";
 
-// A mentor only has a chat thread once they're the *assigned* mentor on one
-// of the student's tickets — group/directory listings have no ticket of
-// their own, so this is the only way to know whether "Chat" is offered.
 function ticketIdByMentor(tickets: Ticket[]): Map<string, string> {
   return new Map(
     tickets

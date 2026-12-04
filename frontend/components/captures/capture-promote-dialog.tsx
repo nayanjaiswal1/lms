@@ -42,10 +42,6 @@ function toFormState(capture: Capture): FormState {
   };
 }
 
-// Fetches the capture's live similar_entries on open (client-only interaction,
-// no Server Component equivalent for "refetch when this dialog opens") and
-// lets the reviewer edit the AI's suggestion before promoting it into the
-// journal (kind=note) or an SRS flashcard (kind=question).
 export function CapturePromoteDialog({ capture, open, onOpenChange }: CapturePromoteDialogProps) {
   const [detail, setDetail] = useState<CaptureDetail | null>(null);
   const [form, setForm] = useState<FormState>(() => toFormState(capture));

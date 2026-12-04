@@ -21,8 +21,6 @@ async function patchOnboarding(
   return { ok: true };
 }
 
-// ─── Step 1 — Identity (name, slug, description) ──────────────────────────────
-
 export async function saveStep1Action(
   _prev: SaveStepState,
   formData: FormData,
@@ -48,8 +46,6 @@ export async function saveStep1Action(
   redirect(`${ROUTES.ORG_SETUP}?step=2`);
 }
 
-// ─── Step 2 — Authentication (allowed domains, SSO) ──────────────────────────
-
 export async function saveStep2Action(
   _prev: SaveStepState,
   formData: FormData,
@@ -72,8 +68,6 @@ export async function saveStep2Action(
   if (!result.ok) return { error: result.error };
   redirect(`${ROUTES.ORG_SETUP}?step=3`);
 }
-
-// ─── Step 3 — Plan & Limits (seat limit) ─────────────────────────────────────
 
 export async function saveStep3Action(
   _prev: SaveStepState,
@@ -98,8 +92,6 @@ export async function saveStep3Action(
   redirect(`${ROUTES.ORG_SETUP}?step=4`);
 }
 
-// ─── Step 4 — Team (invite members) ──────────────────────────────────────────
-
 export async function saveStep4Action(
   _prev: SaveStepState,
   formData: FormData,
@@ -107,7 +99,6 @@ export async function saveStep4Action(
   const orgId = formString(formData, "org_id").trim();
   if (!orgId) return { error: "Organization ID is missing." };
 
-  // Collect invite rows: invite_email_0, invite_role_0, invite_email_1, …
   const invites: { email: string; role: string }[] = [];
   let i = 0;
   while (formData.has(`invite_email_${i}`)) {
@@ -117,7 +108,6 @@ export async function saveStep4Action(
     i++;
   }
 
-  // Send each invite; collect errors
   const errors: string[] = [];
   for (const invite of invites) {
     const result = await apiAction("POST", `/api/orgs/${orgId}/invites`, invite);
@@ -130,13 +120,9 @@ export async function saveStep4Action(
     return { error: `Some invites could not be sent: ${errors.join("; ")}` };
   }
 
-  // Mark onboarding step 4 complete, then go live. Activation is owner-only
-  // (admin.manage_security); the setup flow is only offered to owners.
   const result = await patchOnboarding(orgId, { step: 4 });
   if (!result.ok) return { error: result.error };
 
-  // An owner's activation is queued for platform approval (202) and an identical
-  // pending one answers 409; both land on settings, where the pending request shows.
   const activated = await apiAction("POST", `/api/orgs/${orgId}/activate`, {});
   if (!activated.ok && activated.status !== 409) {
     return { error: activated.error ?? "Could not activate the organization. Please try again." };

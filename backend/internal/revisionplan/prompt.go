@@ -18,14 +18,6 @@ type aiResponse struct {
 	Topics []aiTopic `json:"topics"`
 }
 
-// ParseTopics parses the AI's JSON response into validated Topic rows ready
-// for Repo.ReplaceTopics. A topic missing a title, reason, or recommendation
-// is dropped rather than stored half-formed; priority is clamped to the 1-5
-// range the DB enforces. validModuleIDs is the exact set of module ids given
-// to the model in the prompt (see BuildPrompt) — a claimed module_id outside
-// that set is a hallucination and is nulled out rather than trusted, since it
-// would otherwise fail the topics table's FK (or worse, silently point at an
-// unrelated module if IDs were ever reused).
 func ParseTopics(content string, validModuleIDs map[string]bool) ([]Topic, error) {
 	var parsed aiResponse
 	if err := json.Unmarshal([]byte(content), &parsed); err != nil {
@@ -69,11 +61,6 @@ func ParseTopics(content string, validModuleIDs map[string]bool) ([]Topic, error
 	return topics, nil
 }
 
-// BuildPrompt turns aggregated CourseSignals into the user prompt for
-// ai.RevisionPlanSystemPrompt. Every module_id handed to the model here is
-// echoed back into validModuleIDs by the caller (see
-// jobs/handlers/llm.go's handleRevisionPlanGenerate) so ParseTopics can
-// reject anything the model didn't actually see.
 func BuildPrompt(signals CourseSignals) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Course: %s\n\n", signals.CourseTitle)

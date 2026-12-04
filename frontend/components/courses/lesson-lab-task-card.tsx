@@ -9,10 +9,6 @@ interface LessonLabTaskCardProps {
   position: number
 }
 
-// Google Cloud Skills Boost style "Check my progress" card, placed inline at
-// a task's own point in the lesson via the [[lab-task:N]] marker. Reads the
-// same verify state LabWorkspaceContent's terminal Check button reads, via
-// LessonLabProvider's bridge — there's only one source of truth.
 export function LessonLabTaskCard({ position }: LessonLabTaskCardProps) {
   const { lab, initialSession, verifyBridge } = useLessonLab()
   const task = lab.tasks.find((t) => t.position === position)

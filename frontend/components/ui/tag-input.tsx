@@ -12,17 +12,11 @@ interface TagInputProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
-  /** Set by <FormControl>: id for the label, error state and message link. */
   id?: string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
 }
 
-// Chip-style multi-value text input: Enter or "," commits the current draft
-// as a tag, Backspace on an empty draft pops the last tag. No dedicated
-// tag-chip primitive existed in components/ui/ before this — everything else
-// here (Input, Badge) is single-value, so this composes both rather than
-// growing either one to cover a second shape.
 export function TagInput({
   value,
   onChange,

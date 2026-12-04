@@ -12,8 +12,6 @@ import { cn } from "@/lib/utils";
 import { MODULE_CONTENT_TYPE_OPTIONS } from "@/lib/constants";
 import type { DraftSection, DraftModule } from "@/lib/courses/draft-types";
 
-// ─── Module row ───────────────────────────────────────────────────────────────
-
 interface ModuleRowProps {
   module:      DraftModule;
   isActive:    boolean;
@@ -101,8 +99,6 @@ function ModuleRow({ module, isActive, onUpdate, onRemove, onSelect }: ModuleRow
   );
 }
 
-// ─── Section card ─────────────────────────────────────────────────────────────
-
 interface SectionCardProps {
   section:         DraftSection;
   index:           number;
@@ -178,8 +174,6 @@ function SectionCard({
     </div>
   );
 }
-
-// ─── Structure tab ────────────────────────────────────────────────────────────
 
 interface StructureTabProps {
   sections:          DraftSection[];

@@ -36,12 +36,6 @@ import (
 	"github.com/mindforge/backend/internal/wiki"
 )
 
-// TestRouteGuards_MatchLegacyOrgRoles runs one representative endpoint per
-// former RequireOrgRole / CallerRole mapping for every system role and checks
-// that the permission-code guard admits exactly the org_members.role labels
-// the legacy check admitted. A guard denial is any 403; anything else (the
-// handler ran: 2xx, 400, 404, 422, or a 500 from nil test dependencies) means
-// the guard let the request through.
 func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -53,9 +47,6 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 		t.Fatalf("seed org: %v", err)
 	}
 
-	// Each persona is an org_members label plus the system roles it holds.
-	// viewer and support_agent are learners whose member role an admin
-	// replaced through the RBAC admin.
 	personas := []struct {
 		name, label string
 		roles       []string
@@ -89,8 +80,6 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 		userIDs[p.name] = userID
 	}
 
-	// Unreachable Redis: the permission cache misses and every check reads
-	// the database.
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	perms := authz.NewService(authz.NewRepo(pool), authz.NewCache(rdb))
 	groupsSvc := groups.NewService(pool, perms)
@@ -122,7 +111,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 
 	rows := []struct {
 		name, method, path, body string
-		legacy                   []string // org_members labels the legacy role check admitted
+		legacy                   []string
 	}{
 		{"features member flags: admin.manage_org", http.MethodGet, org + "/user-features/" + missing, "", ownerAdmin},
 		{"org update: admin.manage_org", http.MethodPatch, org, "{}", ownerAdmin},
@@ -144,7 +133,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 		{"certificate threshold: courses.edit", http.MethodPut, "/api/courses/" + missing + "/certificate-threshold", "{", authors},
 		{"certificate issue: courses.edit|mentoring.view_students", http.MethodPost, "/api/courses/" + missing + "/certificates/issue", "{", staff},
 		{"faq create: courses.edit", http.MethodPost, "/api/courses/" + missing + "/faqs", "{", authors},
-		// Legacy: owner, admin, instructor, mentor at the route.
+
 		{"message resolve: messaging.moderate", http.MethodPost, "/api/messages/" + missing + "/resolve", "", staff},
 		{"categories: assessments.manage_questions", http.MethodGet, "/api/categories", "", authors},
 		{"group courses: assessments.manage_batches", http.MethodPost, "/api/groups/" + missing + "/courses", "{", authors},
@@ -153,12 +142,10 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 		{"assessment list: assessments.edit", http.MethodGet, "/api/assessments", "", authors},
 		{"assessment status: assessments.publish", http.MethodPost, "/api/assessments/" + missing + "/status", "{", authors},
 		{"group progress: assessments.view_results", http.MethodGet, "/api/groups/" + missing + "/progress", "", staff},
-		// Legacy route gate admitted owner and admin; the service then
-		// refused owner (it compared against "admin" only), which content.moderate fixes.
+
 		{"wiki space delete: content.moderate", http.MethodDelete, "/api/wiki/spaces/" + missing, "", ownerAdmin},
 		{"ticket claim: mentoring.claim_tickets", http.MethodPost, "/api/mentor-tickets/" + missing + "/claim", "", []string{"mentor"}},
-		// Dashboard helpers — no legacy check; expected labels follow the
-		// system role matrix for the route's code.
+
 		{"grading queue: assessments.view_results", http.MethodGet, "/api/assessments/grading-queue", "", staff},
 		{"my course summaries: courses.view_analytics", http.MethodGet, "/api/analytics/courses?mine=true", "", authors},
 		{"report counts: content.moderate", http.MethodGet, "/api/content-reports/counts", "", ownerAdmin},

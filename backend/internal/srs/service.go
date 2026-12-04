@@ -8,17 +8,6 @@ import (
 	"time"
 )
 
-// SM2 applies the SM-2 spaced-repetition algorithm and returns the new
-// scheduling values to persist on the card.
-//
-// quality must be in [0, 3]:
-//
-//	0 = Again — complete blackout; restart from scratch.
-//	1 = Hard  — incorrect but the answer was close.
-//	2 = Good  — correct with hesitation.
-//	3 = Easy  — perfect recall.
-//
-// The function never panics; out-of-range quality values are clamped to [0, 3].
 func SM2(intervalDays, repetitions int, easeFactor float64, quality int) (newInterval, newReps int, newEF float64) {
 	if quality < 0 {
 		quality = 0
@@ -29,11 +18,11 @@ func SM2(intervalDays, repetitions int, easeFactor float64, quality int) (newInt
 
 	switch quality {
 	case 0:
-		// Again: full reset, ease factor unchanged.
+
 		return 1, 0, easeFactor
 
 	case 1:
-		// Hard: reset repetition counter, penalise ease factor.
+
 		newEF = easeFactor - 0.15
 		if newEF < 1.3 {
 			newEF = 1.3
@@ -41,7 +30,7 @@ func SM2(intervalDays, repetitions int, easeFactor float64, quality int) (newInt
 		return 1, 0, newEF
 
 	case 2:
-		// Good: advance the interval, keep ease factor.
+
 		newReps = repetitions + 1
 		switch repetitions {
 		case 0:
@@ -53,8 +42,8 @@ func SM2(intervalDays, repetitions int, easeFactor float64, quality int) (newInt
 		}
 		return newInterval, newReps, easeFactor
 
-	default: // 3 = Easy
-		// Easy: advance the interval, boost ease factor.
+	default:
+
 		newReps = repetitions + 1
 		switch repetitions {
 		case 0:
@@ -69,11 +58,6 @@ func SM2(intervalDays, repetitions int, easeFactor float64, quality int) (newInt
 	}
 }
 
-// ReviewCard runs the SM-2 algorithm against a card's current scheduling
-// state, persists the result, and returns the new schedule. Shared by the
-// HTTP handler (POST /api/srs/review) and the MCP mark_revision_result tool
-// so both paths reschedule identically without one calling the other over
-// HTTP.
 func ReviewCard(ctx context.Context, repo *Repo, userID, cardID string, quality int, attempt Attempt) (ReviewResult, error) {
 	card, err := repo.GetCard(ctx, cardID, userID)
 	if err != nil {

@@ -8,7 +8,6 @@ import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 interface PlanningSidebarProps {
-  /** Server-rendered user block (streams in via Suspense). */
   user: React.ReactNode;
 }
 

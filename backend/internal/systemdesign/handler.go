@@ -17,8 +17,6 @@ func newHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
-// ─── shared helpers ───────────────────────────────────────────────────────────
-
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:       {Status: http.StatusNotFound, Message: "System design question not found."},
 	ErrNotQuestion:    {Status: http.StatusNotFound, Message: "System design question not found."},
@@ -31,9 +29,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// ─── Attempts ─────────────────────────────────────────────────────────────────
-
-// ListAttempts handles GET /api/modules/{moduleID}/design/attempts
 func (h *Handler) ListAttempts(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -48,7 +43,6 @@ func (h *Handler) ListAttempts(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, attempts)
 }
 
-// CreateAttempt handles POST /api/modules/{moduleID}/design/attempts
 func (h *Handler) CreateAttempt(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -63,7 +57,6 @@ func (h *Handler) CreateAttempt(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, attempt)
 }
 
-// GetAttempt handles GET /api/modules/{moduleID}/design/attempts/{attemptID}
 func (h *Handler) GetAttempt(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -79,7 +72,6 @@ func (h *Handler) GetAttempt(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, attempt)
 }
 
-// SaveScene handles PUT /api/modules/{moduleID}/design/attempts/{attemptID}/scene
 func (h *Handler) SaveScene(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -99,7 +91,6 @@ func (h *Handler) SaveScene(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, attempt)
 }
 
-// GenerateFeedback handles POST /api/modules/{moduleID}/design/attempts/{attemptID}/feedback
 func (h *Handler) GenerateFeedback(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -115,9 +106,6 @@ func (h *Handler) GenerateFeedback(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, resp)
 }
 
-// ─── Chat ─────────────────────────────────────────────────────────────────────
-
-// ListChat handles GET /api/modules/{moduleID}/design/chat
 func (h *Handler) ListChat(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -132,7 +120,6 @@ func (h *Handler) ListChat(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, messages)
 }
 
-// SendChatMessage handles POST /api/modules/{moduleID}/design/chat
 func (h *Handler) SendChatMessage(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

@@ -40,8 +40,6 @@ func TestLoginDelayFor(t *testing.T) {
 }
 
 func TestLoginRejectsOversizedCredentialsBeforeAnyWork(t *testing.T) {
-	// A zero Handler has no pool or Redis: reaching either would panic, so a
-	// clean 401 proves the length check runs first.
 	h := &Handler{}
 	for name, body := range map[string]string{
 		"email":    `{"email":"` + strings.Repeat("a", MaxEmailLen) + `@x.io","password":"p"}`,

@@ -45,7 +45,6 @@ export interface PromoteCaptureInput {
   merge_into_id?: string;
 }
 
-/** Case-insensitive match of `q` against what a capture shows or stores as text. */
 export function filterCaptures(captures: Capture[], q: string): Capture[] {
   const needle = q.trim().toLowerCase();
   if (!needle) return captures;

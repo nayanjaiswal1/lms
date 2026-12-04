@@ -1,25 +1,19 @@
 import type { ProgressStatus } from "@/lib/server/paths";
 
-/** The fields of a path item that describe its revision progress. */
 export interface RevisionSource {
   status: ProgressStatus;
   solved_at: string | null;
   revision_at: string | null;
-  /** Date of each revision done, oldest first. */
   reviews?: string[];
-  /** Marked "no revision needed". */
   no_revision?: boolean;
 }
 
 export type RevisionPhase = "unsolved" | "skipped" | "upcoming" | "due" | "overdue" | "complete";
 
 export interface RevisionStep {
-  /** 1-based revision number. */
   no: number;
-  /** Days this step waits after the previous milestone. */
   days: number;
   state: "done" | "next" | "upcoming";
-  /** When it was done (done), is due (next) or is projected to be due (upcoming). */
   date: Date;
 }
 
@@ -28,10 +22,8 @@ export interface RevisionState {
   done: number;
   total: number;
   nextDue: Date | null;
-  /** Calendar days until the next revision; negative when overdue. */
   daysUntil: number | null;
   steps: RevisionStep[];
-  /** Short text for a table cell or chip, e.g. `1/4 · in 3d`. */
   label: string;
 }
 
@@ -41,7 +33,6 @@ function startOfDay(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
-/** Whole calendar days from `from` to `to` (local time). */
 export function dayDiff(to: Date, from: Date): number {
   return Math.round((startOfDay(to) - startOfDay(from)) / DAY_MS);
 }
@@ -52,16 +43,11 @@ function addDays(d: Date, days: number): Date {
   return next;
 }
 
-/** `due today`, `2d overdue` or `in 3d` for a number of calendar days until a revision. */
 function relativeDue(daysUntil: number): string {
   if (daysUntil === 0) return "due today";
   return daysUntil < 0 ? `${-daysUntil}d overdue` : `in ${daysUntil}d`;
 }
 
-/**
- * Where an item stands in the path's revision schedule. The server owns the
- * next due date (`revision_at`); the steps after it are projected from it.
- */
 export function revisionState(item: RevisionSource, intervals: number[], now: Date = new Date()): RevisionState {
   const total = intervals.length;
   if (item.status === "todo" || !item.solved_at) {
@@ -104,24 +90,20 @@ export function revisionState(item: RevisionSource, intervals: number[], now: Da
   return { phase, done, total, nextDue, daysUntil, steps, label: `${done}/${total} · ${relativeDue(daysUntil)}` };
 }
 
-/** The cumulative day each step lands on if every revision is done on time, for previewing a schedule. */
 export function cumulativeDays(intervals: number[]): number[] {
   let total = 0;
   return intervals.map((d) => (total += d));
 }
 
-/** `Mar 3`: how a revision date is shown everywhere. */
 export function formatRevisionDate(d: Date): string {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-/** The `YYYY-MM-DD` value of an `<input type="date">` for a local date. */
 export function toDateInput(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** A picked `YYYY-MM-DD` as the ISO timestamp sent to the API (local noon, so the calendar day survives UTC). */
 export function fromDateInput(value: string): string {
   return new Date(`${value}T12:00:00`).toISOString();
 }

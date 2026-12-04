@@ -18,7 +18,6 @@ export default async function PlatformRevenuePage({ searchParams }: { searchPara
   const days = REVENUE_RANGE_OPTIONS.find((o) => o.value === sp.days)?.value ?? "30";
   const report = await apiGet<RevenueReport>(`/api/admin/platform/payments/revenue?by=${by}&days=${days}`);
 
-  // Totals per currency: amounts in different currencies are never added together.
   const totals = new Map<string, { gross: number; refunds: number; net: number }>();
   for (const p of report.items) {
     const t = totals.get(p.currency) ?? { gross: 0, refunds: 0, net: 0 };

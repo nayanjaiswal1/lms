@@ -8,8 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// GetDueCards ranks a card with repeated failed reviews above an equally
-// overdue clean card, excludes cards not yet due, and is not capped.
 func TestGetDueCards_RanksLapsesUncapped(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)

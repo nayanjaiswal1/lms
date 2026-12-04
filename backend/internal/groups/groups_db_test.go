@@ -21,7 +21,7 @@ type fixture struct {
 	pool *pgxpool.Pool
 	svc  *Service
 	org  string
-	// root > child > leaf, plus an unrelated sibling root.
+
 	root, child, leaf, sibling string
 	manager, rootMentor        string
 	leafMember, outsider       string
@@ -68,7 +68,7 @@ func seedOrg(t *testing.T, pool *pgxpool.Pool, slug string) string {
 func newFixture(t *testing.T) fixture {
 	t.Helper()
 	pool := testdb.New(t)
-	// Unreachable Redis: the permission cache misses and falls through to the DB.
+
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	perms := authz.NewService(authz.NewRepo(pool), authz.NewCache(rdb))
 	f := fixture{pool: pool, svc: NewService(pool, perms), org: seedOrg(t, pool, "groups-org")}
@@ -146,9 +146,6 @@ func TestMoveRejectsCyclesAndForeignParents(t *testing.T) {
 	}
 }
 
-// Two opposite moves race: A under B and B under A. Under the advisory lock the
-// second one sees the first's tree and fails, so exactly one succeeds and the
-// tree never gets a cycle.
 func TestConcurrentOppositeMovesExactlyOneSucceeds(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -244,8 +241,6 @@ func TestSetRoleDemotesMentorAndEnrolls(t *testing.T) {
 	}
 }
 
-// Group-driven enrollment must pin a bundle course to its active release (like
-// CreateEnrollment) and skip a bundle course that has no verified release.
 func TestEnrollSubtreeInCoursePinsActiveRelease(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()

@@ -27,7 +27,6 @@ interface ItemOverviewTabsProps {
   commentsPage: Page<WorkspaceComment>;
   members: Member[];
   tracks: Track[];
-  /** Only set for type === "feature" (page.tsx skips the fetch otherwise). */
   doc: DocView | null;
   gitlabEnabled: boolean;
   gitlabLinks: GitlabLink[];

@@ -20,32 +20,27 @@ import (
 )
 
 const (
-	// MaxRequestBytes is the hard cap on an import request body: the archive
-	// cap plus room for the multipart framing.
 	MaxRequestBytes = MaxArchiveBytes + 1<<20
-	// ImportSemaphoreKey is the Redis key of the cross-replica cap on ingests in flight.
+
 	ImportSemaphoreKey = "content:import:inflight"
-	// maxConcurrentImports bounds archives being parsed and stored at once
-	// across all replicas (each holds up to MaxArchiveBytes plus its expansion in memory).
+
 	maxConcurrentImports = 2
-	// importLeaseTTL bounds how long a crashed replica can hold an import slot.
+
 	importLeaseTTL = 2 * time.Minute
-	// An org may start orgImportLimit imports per orgImportWindow.
+
 	orgImportLimit  = 6
 	orgImportWindow = 10 * time.Minute
-	// uploadField is the multipart field holding the .tgz written by `mf build`.
+
 	uploadField = "file"
 )
 
-// Permission codes (migration 039).
 const (
 	PermissionImport = "content.import"
 	PermissionRead   = "content.read"
-	// PermissionApprove (migration 044) decides release approval requests.
+
 	PermissionApprove = "content.approve"
 )
 
-// Handler serves the tenant content-release API.
 type Handler struct {
 	svc      *Service
 	verifier *Verifier
@@ -69,7 +64,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrNoVerifyRuntime:      {Status: http.StatusServiceUnavailable, Code: "verify_runtime_unavailable", Message: "This server has no isolated, disk-capped sandbox runtime to verify bundles."},
 	ErrVerifyBacklog:        {Status: http.StatusTooManyRequests, Code: "verify_backlog", Message: "Too many verifications are in progress for this organization. Try again when one finishes."},
 	pagination.ErrBadCursor: {Status: http.StatusBadRequest, Message: "Invalid cursor."},
-	ErrInvalid:              {Status: http.StatusBadRequest, Code: "invalid_bundle"}, // message = the validation detail
+	ErrInvalid:              {Status: http.StatusBadRequest, Code: "invalid_bundle"},
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
@@ -82,11 +77,8 @@ func orgID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	return oc.OrgID, true
 }
 
-// gzipMagic is the first two bytes of every gzip stream (the .tgz bundle format).
 var gzipMagic = [2]byte{0x1f, 0x8b}
 
-// Import ingests an uploaded bundle as a draft release. Re-uploading a bundle
-// the org already holds returns the existing release (200).
 func (h *Handler) Import(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -164,7 +156,6 @@ func (h *Handler) Import(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, status, map[string]any{"release": res.Release, "created": res.Created})
 }
 
-// List pages the org's releases, optionally of one course (?course_id=).
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	org, ok := orgID(w, r)
 	if !ok {
@@ -190,8 +181,6 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// Verify queues the release's verification (202 with the job status; poll
-// GET .../verify). A release that is already verified answers 200 directly.
 func (h *Handler) Verify(w http.ResponseWriter, r *http.Request) {
 	org, ok := orgID(w, r)
 	if !ok {
@@ -212,8 +201,6 @@ func (h *Handler) Verify(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, status, st)
 }
 
-// VerifyStatus reports the release's latest verification job: state, and once
-// finished the per-lab result or the failure.
 func (h *Handler) VerifyStatus(w http.ResponseWriter, r *http.Request) {
 	org, ok := orgID(w, r)
 	if !ok {
@@ -227,7 +214,6 @@ func (h *Handler) VerifyStatus(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, st)
 }
 
-// Yank withdraws a release; see Service.Yank for what happens to the active one.
 func (h *Handler) Yank(w http.ResponseWriter, r *http.Request) {
 	org, ok := orgID(w, r)
 	if !ok {
@@ -246,7 +232,6 @@ func (h *Handler) Yank(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Pin makes the org serve one verified release of a course, or (null) the latest.
 func (h *Handler) Pin(w http.ResponseWriter, r *http.Request) {
 	org, ok := orgID(w, r)
 	if !ok {
@@ -276,7 +261,6 @@ func (h *Handler) Pin(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Submit asks the org's approvers to approve a verified release.
 func (h *Handler) Submit(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -293,12 +277,10 @@ func (h *Handler) Submit(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Approve approves a pending request (comment optional).
 func (h *Handler) Approve(w http.ResponseWriter, r *http.Request) {
 	h.decide(w, r, h.svc.Approve)
 }
 
-// Reject declines a pending request; the comment is required.
 func (h *Handler) Reject(w http.ResponseWriter, r *http.Request) {
 	h.decide(w, r, h.svc.Reject)
 }
@@ -325,7 +307,6 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request, do func(ctx con
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListPending pages the org's pending approval requests.
 func (h *Handler) ListPending(w http.ResponseWriter, r *http.Request) {
 	org, ok := orgID(w, r)
 	if !ok {

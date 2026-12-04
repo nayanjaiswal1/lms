@@ -21,10 +21,6 @@ interface HabitGridProps {
   onCustomize: (habitId: string, icon: string, tags: string[]) => Promise<boolean>;
 }
 
-// "1% Better" journal grid — table alternative to the daily habit wheel, same
-// data and cadence math (cellsForHabit via HabitGridRow), laid out as a
-// 30-day table. Clicking a typed habit's name opens its entry form below the
-// table for today (see docs/plan: entries are today-only for now).
 export function HabitGrid({ habits, month, counts, metadata, onDelete, onToggle, onSaveMetadata, onCustomize }: HabitGridProps) {
   const [selectedHabitId, setSelectedHabitId] = useState<string | null>(null);
   const days = daysInMonth(month);

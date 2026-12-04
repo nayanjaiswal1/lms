@@ -12,10 +12,6 @@ interface CreditPackCardProps {
   pack: CreditPack;
 }
 
-/** One pack in the store. Money formatting reuses lib/money.ts's
- * formatMoney — price_cents is minor units of pack.currency (paise for an
- * INR deployment), and formatMoney already derives the right divisor from
- * Intl instead of assuming /100. */
 export function CreditPackCard({ pack }: CreditPackCardProps) {
   const [pending, setPending] = useState(false);
   const router = useRouter();
@@ -38,8 +34,6 @@ export function CreditPackCard({ pack }: CreditPackCardProps) {
       return;
     }
     if (checkout.client_params) {
-      // Credits are granted by the webhook, not this callback — refresh so the
-      // balance shows once it lands (a second refresh covers webhook lag).
       openRazorpayCheckout(checkout.client_params, {
         onSuccess: () => {
           toast.success("Payment received. Credits appear in a moment.");

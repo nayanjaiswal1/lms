@@ -17,7 +17,6 @@ import {
   type SecurityPolicyInput,
 } from "@/app/(app)/org/settings/authentication/security-policy-actions";
 
-// Blank means "no limit"; limits mirror the backend (orgpolicy package).
 const optionalMinutes = (min: number, max: number, label: string) =>
   z
     .string()
@@ -50,7 +49,6 @@ function toInput(data: FormData, confirmLockout: boolean): SecurityPolicyInput {
 }
 
 export function SecurityPolicyForm({ orgId, policy }: SecurityPolicyFormProps) {
-  // The submitted values held while the admin confirms an allowlist that excludes their own IP.
   const [lockout, setLockout] = useState<FormData | null>(null);
   const form = useForm<FormData>({
     resolver: zodResolver(Schema),

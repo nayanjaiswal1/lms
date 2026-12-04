@@ -33,7 +33,6 @@ func TestCallCode(t *testing.T) {
 }
 
 func TestIsRepeat(t *testing.T) {
-	// Unreachable Redis makes the limiter use its in-process fallback.
 	rt := &Router{limiter: ratelimit.New(redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1}))}
 	ctx := context.Background()
 	if rt.isRepeat(ctx, "u1", "t", "h") {

@@ -34,8 +34,6 @@ func cfgLabArchive(t *testing.T, setup, run string, maxResets int) release.Bundl
 	return b
 }
 
-// A running session reads its setup/run scripts and limits from the task
-// version it pinned, so re-activating a newer release never changes them.
 func TestSessionLabConfigIsPinnedToItsVersion(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
@@ -62,7 +60,6 @@ func TestSessionLabConfigIsPinnedToItsVersion(t *testing.T) {
 	require.Equal(t, "run-one", *got.RunScript)
 	require.Equal(t, 3, got.MaxResets)
 
-	// A session started now takes release 2's version.
 	var v2 string
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT published_version_id FROM lab_definitions WHERE id=$1`, labID).Scan(&v2))
 	fresh, err := repo.WithVersionConfig(ctx, e.pool, live, v2)
@@ -91,9 +88,6 @@ func quizArchive(t *testing.T, correct map[string]string, keys ...string) releas
 	return b
 }
 
-// An attempt started on release 1 is graded against release 1 even after
-// release 2 changes the answer key; a removed question leaves the live quiz only
-// when no attempt answered it, and total_points follows the live questions.
 func TestQuizAttemptKeepsItsVersionAcrossActivation(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
@@ -107,7 +101,6 @@ func TestQuizAttemptKeepsItsVersionAcrossActivation(t *testing.T) {
 		SELECT $1, id, question_id, points, '{"selected":["a"]}' FROM assessment_questions WHERE assessment_id=$2`, attempt, asmt)
 	require.NoError(t, err)
 
-	// Release 2: q1's key flips to B, q2 is dropped, q3 is new.
 	e.ingestLive(t, e.orgA, quizArchive(t, map[string]string{"q1": "b", "q3": "a"}, "q1", "q3"))
 
 	repo := assessment.NewRepo(e.pool)
@@ -139,7 +132,6 @@ func TestQuizAttemptKeepsItsVersionAcrossActivation(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(liveKey), &c))
 	require.True(t, c.Options[1].IsCorrect, "new attempts see release 2's key")
 
-	// Release 3 drops q3 (never attempted): it leaves the quiz; total follows.
 	e.ingestLive(t, e.orgA, quizArchive(t, map[string]string{"q1": "b"}, "q1"))
 	var n int
 	var total float64
@@ -148,9 +140,6 @@ func TestQuizAttemptKeepsItsVersionAcrossActivation(t *testing.T) {
 	require.Equal(t, 10.0, total)
 }
 
-// A session insert racing a yank either sees the release verified and commits
-// before the yank, or waits on the yank and is refused: never a session on a
-// yanked release.
 func TestYankBlocksConcurrentSessionStart(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()

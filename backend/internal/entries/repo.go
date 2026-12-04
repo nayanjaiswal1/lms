@@ -19,35 +19,25 @@ type Repo struct {
 	pool *pgxpool.Pool
 }
 
-// NewRepo constructs a Repo over the shared connection pool.
 func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// ErrNotFound is returned when an entry does not exist, or belongs to a
-// different user than the one asking.
 var ErrNotFound = errors.New("entries: not found")
 
-// ErrDuplicate means an edit would make the entry identical (same day, category, title and text) to another one.
 var ErrDuplicate = errors.New("entries: duplicate entry")
 
-// journalMatchThreshold — the minimum pg_trgm similarity score trusted
-// before surfacing two entry titles as "about the same thing," mirroring
-// courses.selfContentMatchThreshold (internal/courses/repo.go).
 const journalMatchThreshold = 0.3
 
 const similarEntriesLimit = 5
 
 const entryColumns = `id, user_id, entry_type, entry_date, category, subcategory, title, content, path_id::text, ai_analysis, analyzed_hash, analyzed_at, created_at, updated_at`
 
-// dbtx is the query surface shared by the pool and an in-flight transaction.
 type dbtx interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// scanner is satisfied by both pgx.Row (QueryRow) and pgx.Rows (Query), so
-// scanEntry works for either without duplicating the Scan call shape.
 type scanner interface {
 	Scan(dest ...any) error
 }
@@ -77,8 +67,6 @@ func scanEntry(row scanner) (Entry, error) {
 	return e, nil
 }
 
-// ListEntries returns userID's entries, newest day first, optionally
-// narrowed by exact category match and/or a title/content substring search.
 func (r *Repo) ListEntries(ctx context.Context, userID string, filter ListEntriesFilter) ([]Entry, error) {
 	query := `SELECT ` + entryColumns + ` FROM entries WHERE entry_type = 'journal' AND user_id = $1`
 	args := []any{userID}
@@ -118,10 +106,6 @@ func (r *Repo) ListEntries(ctx context.Context, userID string, filter ListEntrie
 	return out, rows.Err()
 }
 
-// ListCategories returns the distinct category -> subcategories tree userID
-// has used, backing the frontend's nested filter chips. Rows come back
-// ordered by category then subcategory, so a single pass groups them without
-// a second query.
 func (r *Repo) ListCategories(ctx context.Context, userID string) ([]CategoryNode, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT DISTINCT category, subcategory FROM entries
@@ -145,9 +129,6 @@ func (r *Repo) ListCategories(ctx context.Context, userID string) ([]CategoryNod
 	return out, rows.Err()
 }
 
-// GetEntry returns one entry — ownership is baked into the WHERE clause
-// itself, since every row has exactly one owner via its own user_id column
-// (unlike paths, which needs a separate join-table ownership check).
 func (r *Repo) GetEntry(ctx context.Context, userID, id string) (Entry, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+entryColumns+` FROM entries WHERE id = $1 AND user_id = $2 AND entry_type = 'journal'`, id, userID)
 	e, err := scanEntry(row)
@@ -160,19 +141,6 @@ func (r *Repo) GetEntry(ctx context.Context, userID, id string) (Entry, error) {
 	return e, nil
 }
 
-// FindSimilarEntries returns userID's own entries whose title clears
-// journalMatchThreshold against title, closest match first — cross-category
-// on purpose, since the same topic can resurface under a differently-typed
-// tag. excludeID, if non-empty, omits that entry (its own row, right after
-// creating it). Purely informational: never merges or blocks a create,
-// since journal entries are dated log rows, not course content to fold
-// together.
-//
-// ponytail: title-only trigram match, the same mechanism courses already
-// trusts for this; upgrade to pgvector/embedding similarity over content
-// only if trigram misses too many semantically-similar-but-differently-
-// worded entries in practice. The AI connector already does that on top of this
-// query for its own writes (mcpconnect/related.go, content_embeddings).
 func (r *Repo) FindSimilarEntries(ctx context.Context, userID, title, excludeID string) ([]Entry, error) {
 	query := `SELECT ` + entryColumns + ` FROM entries
 		WHERE entry_type = 'journal' AND user_id = $1 AND similarity(title, $2) > $3`
@@ -201,20 +169,12 @@ func (r *Repo) FindSimilarEntries(ctx context.Context, userID, title, excludeID 
 	return out, rows.Err()
 }
 
-// similarPairsLimit bounds the self-join below — personal-journal scale
-// doesn't need real pagination, but an unbounded self-join deserves a floor.
 const similarPairsLimit = 500
 
-// CreateEntry inserts a new entry. req.EntryDate nil defaults to today via
-// the SQL COALESCE — the handler is responsible for turning an empty string
-// into nil before this is called.
 func (r *Repo) CreateEntry(ctx context.Context, userID string, req CreateEntryRequest) (Entry, error) {
 	return createEntry(ctx, r.pool, userID, req)
 }
 
-// CreateEntryTx is CreateEntry inside a caller-owned transaction — the
-// diary review files "learned" spans as journal entries in the same
-// transaction as its habit/task writes.
 func (r *Repo) CreateEntryTx(ctx context.Context, tx pgx.Tx, userID string, req CreateEntryRequest) (Entry, error) {
 	return createEntry(ctx, tx, userID, req)
 }
@@ -242,8 +202,7 @@ func createEntry(ctx context.Context, db dbtx, userID string, req CreateEntryReq
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return Entry{}, fmt.Errorf("entries: create entry: %w", err)
 	}
-	// No row: either the path is not the caller's (ErrNotFound) or the unique
-	// index swallowed a repeat (return the entry already stored).
+
 	existing, err := scanEntry(db.QueryRow(ctx,
 		`SELECT `+entryColumns+` FROM entries
 		  WHERE entry_type = 'journal' AND user_id = $1 AND entry_date = $2::date
@@ -258,8 +217,6 @@ func createEntry(ctx context.Context, db dbtx, userID string, req CreateEntryReq
 	return existing, nil
 }
 
-// FindPathDayEntry returns the caller's study-log entry for a path on a date (the newest if several), or
-// ErrNotFound.
 func (r *Repo) FindPathDayEntry(ctx context.Context, userID, pathID, date string) (Entry, error) {
 	e, err := scanEntry(r.pool.QueryRow(ctx,
 		`SELECT `+entryColumns+` FROM entries
@@ -274,12 +231,8 @@ func (r *Repo) FindPathDayEntry(ctx context.Context, userID, pathID, date string
 	return e, nil
 }
 
-// StudyLogCategory is the journal category of path-linked study logs; the path title is the subcategory.
 const StudyLogCategory = "Study log"
 
-// UpsertPathDayEntry writes the caller's study log for a path on a date: replaces the content (and title, when
-// given) of the day's entry, or creates it. One log per path per day. pathTitle must come from a path the
-// caller tracks.
 func (r *Repo) UpsertPathDayEntry(ctx context.Context, userID, pathID, pathTitle, date string, title *string, content string) (Entry, error) {
 	existing, err := r.FindPathDayEntry(ctx, userID, pathID, date)
 	if err == nil {
@@ -296,7 +249,6 @@ func (r *Repo) UpsertPathDayEntry(ctx context.Context, userID, pathID, pathTitle
 	})
 }
 
-// UpdateEntry applies a partial update. Nil fields are left unchanged.
 func (r *Repo) UpdateEntry(ctx context.Context, userID, id string, req UpdateEntryRequest) (Entry, error) {
 	row := r.pool.QueryRow(ctx,
 		`UPDATE entries
@@ -323,10 +275,6 @@ func (r *Repo) UpdateEntry(ctx context.Context, userID, id string, req UpdateEnt
 	return e, nil
 }
 
-// MergeEntries combines otherID's content onto keepID and deletes otherID,
-// atomically — both rows are locked first so a concurrent edit/delete can't
-// interleave. Returns the updated kept entry and the full pre-delete
-// snapshot of the removed entry (the caller holds it for a Ctrl+Z undo).
 func (r *Repo) MergeEntries(ctx context.Context, userID, keepID, otherID string) (kept Entry, removed Entry, err error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -375,7 +323,6 @@ func (r *Repo) MergeEntries(ctx context.Context, userID, keepID, otherID string)
 	return kept, removed, nil
 }
 
-// DeleteEntry permanently deletes an entry the caller owns.
 func (r *Repo) DeleteEntry(ctx context.Context, userID, id string) error {
 	tag, err := r.pool.Exec(ctx, `DELETE FROM entries WHERE id = $1 AND user_id = $2 AND entry_type = 'journal'`, id, userID)
 	if err != nil {

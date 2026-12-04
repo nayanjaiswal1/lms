@@ -1,8 +1,3 @@
-// GET /api/org-reports/export — the learner report as a CSV download. The
-// browser cannot reach the Go API with the session itself, so this forwards the
-// cookie and streams the backend's CSV through. Permission, rate limit and
-// tenant scope are all enforced by the backend; only known filters are passed.
-
 import { type NextRequest, NextResponse } from "next/server";
 import { baseURL, authHeaders } from "@/lib/server/api";
 import { reportQuery } from "@/lib/orgs/reports";

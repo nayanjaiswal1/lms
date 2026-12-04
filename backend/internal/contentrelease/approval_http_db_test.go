@@ -13,11 +13,8 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// The publish flow end to end over HTTP, with approval required.
-
 func (h httpEnv) orgPath(org, suffix string) string { return "/api/orgs/" + org + "/content" + suffix }
 
-// importRelease uploads the bundle as admin and returns the created release.
 func (h httpEnv) importRelease(t *testing.T, lessons map[string]string) contentrelease.Release {
 	t.Helper()
 	body, ct := upload(t, archive(t, lessons).Archive)
@@ -62,8 +59,6 @@ func (h httpEnv) events(t *testing.T, releaseID string) []string {
 	return out
 }
 
-// import -> verify -> submit -> approve by another admin -> pin; only then is
-// the course served to a learner.
 func TestPublishFlowOverHTTP(t *testing.T) {
 	h := setupHTTP(t)
 	ctx := context.Background()
@@ -88,9 +83,6 @@ func TestPublishFlowOverHTTP(t *testing.T) {
 	require.ElementsMatch(t, []string{"submit:", "approve:lgtm"}, h.events(t, r.ID))
 }
 
-// Pin is refused with 409 for a release that was never submitted (the UI is
-// not the gate), one still pending, and one rejected with a comment; the
-// track-latest pin does not serve it either. Every decision is audited.
 func TestUnapprovedReleaseCannotBePinnedOverHTTP(t *testing.T) {
 	h := setupHTTP(t)
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
@@ -107,8 +99,6 @@ func TestUnapprovedReleaseCannotBePinnedOverHTTP(t *testing.T) {
 	require.ElementsMatch(t, []string{"submit:", "reject:typo in a"}, h.events(t, r.ID))
 }
 
-// A re-upload with new content is a new, unapproved release: the earlier
-// approval does not carry, and the approved one keeps being served.
 func TestReuploadAfterApprovalNeedsNewApprovalOverHTTP(t *testing.T) {
 	h := setupHTTP(t)
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
@@ -126,8 +116,6 @@ func TestReuploadAfterApprovalNeedsNewApprovalOverHTTP(t *testing.T) {
 	require.Empty(t, h.pending(t, h.admin, h.orgA), "r2 was never submitted")
 }
 
-// Another org's admin cannot submit, pin, or list this org's work by id, and
-// naming this org's path as an outsider is refused outright.
 func TestApprovalFlowIsTenantScopedOverHTTP(t *testing.T) {
 	h := setupHTTP(t)
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
@@ -148,8 +136,6 @@ func TestApprovalFlowIsTenantScopedOverHTTP(t *testing.T) {
 	require.ElementsMatch(t, []string{"submit:"}, h.events(t, r.ID))
 }
 
-// content.import lets a user submit but not decide: approving needs its own
-// content.approve code.
 func TestImportPermissionDoesNotApproveOverHTTP(t *testing.T) {
 	h := setupHTTP(t)
 	ctx := context.Background()
@@ -172,8 +158,6 @@ func TestImportPermissionDoesNotApproveOverHTTP(t *testing.T) {
 	require.ElementsMatch(t, []string{"submit:"}, h.events(t, r.ID))
 }
 
-// With approval off a verified release pins freely; turning approval on later
-// blocks only releases pinned from then on, not the one already served.
 func TestApprovalSettingFlipOnlyBlocksNewPinsOverHTTP(t *testing.T) {
 	h := setupHTTP(t)
 	r1 := h.importRelease(t, map[string]string{"a": "alpha"})
@@ -189,8 +173,6 @@ func TestApprovalSettingFlipOnlyBlocksNewPinsOverHTTP(t *testing.T) {
 	require.Equal(t, r1.ID, h.activeRelease(t, r1.CourseID))
 }
 
-// Yank is never gated: it works at once on a release that was never submitted
-// and on one with a pending request, which then leaves the pending list.
 func TestYankWorksOnUnapprovedAndPendingOverHTTP(t *testing.T) {
 	h := setupHTTP(t)
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)

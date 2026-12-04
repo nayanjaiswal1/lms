@@ -15,8 +15,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Unauthenticated requests must be rejected before the service (nil here) is
-// ever consulted.
 func TestPermissionMiddlewareUnauthenticatedIs401(t *testing.T) {
 	cases := map[string]func(http.Handler) http.Handler{
 		"RequirePermission":    RequirePermission(nil, "x.read"),
@@ -35,8 +33,6 @@ func TestPermissionMiddlewareUnauthenticatedIs401(t *testing.T) {
 	}
 }
 
-// seedMember inserts userID into orgID with an org_members label and grants
-// the named system roles there.
 func seedMember(t *testing.T, pool *pgxpool.Pool, orgID, userID, label, status string, roles ...string) {
 	t.Helper()
 	ctx := context.Background()
@@ -67,16 +63,11 @@ func seedOrgAndUser(t *testing.T, pool *pgxpool.Pool, slug string) (orgID, userI
 	return orgID, userID
 }
 
-// newDBService builds a Service over pool whose Redis is unreachable, so
-// every lookup reads the database.
 func newDBService(pool *pgxpool.Pool) *Service {
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	return NewService(NewRepo(pool), NewCache(rdb))
 }
 
-// TestRequirePermission_CrossOrgCtx: when RequireOrgMember resolves an org
-// other than the JWT org (X-Org-Id), RequirePermission must find the code in
-// that org too, while RequireOrgCtxPermission checks only the resolved org.
 func TestRequirePermission_CrossOrgCtx(t *testing.T) {
 	pool := testdb.New(t)
 	svc := newDBService(pool)
@@ -121,8 +112,6 @@ func TestRequirePermission_CrossOrgCtx(t *testing.T) {
 	}
 }
 
-// The unified audit log (GET /api/admin/rbac/audit) is the only audit
-// endpoint; its gate must stay admin.view_audit_log.
 func TestRequirePermission_AuditLogGate(t *testing.T) {
 	pool := testdb.New(t)
 	svc := newDBService(pool)

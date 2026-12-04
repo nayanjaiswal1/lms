@@ -43,8 +43,6 @@ export default async function LeaderboardPage({ searchParams }: LeaderboardPageP
   const [leaderboardData, myRankData, groups] = await Promise.all([
     getLeaderboard(scope, scopeId, featureType, 50, 0),
     getMyRank(scope, scopeId, featureType),
-    // Managers get every group, others their own, so the picker simply stays
-    // empty when the list cannot be loaded.
     getGroups().catch(() => []),
   ]);
 
@@ -52,8 +50,6 @@ export default async function LeaderboardPage({ searchParams }: LeaderboardPageP
   const groupTree = buildGroupTree(groups);
   const activeGroup = scope === "group" ? groups.find((g) => g.id === scopeId) : undefined;
 
-  // Build the tab list — always show Global + Org; conditionally show Course/Feature
-  // when scope_id is present in the URL (the user navigated here from a context page)
   const tabs = [
     { scope: "global" as LeaderboardScope, label: "Global" },
     { scope: "org" as LeaderboardScope, label: "My Org" },

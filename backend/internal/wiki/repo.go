@@ -40,8 +40,6 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return nil
 }
 
-// ─── Spaces ───────────────────────────────────────────────────────────────────
-
 const spaceCols = `id, org_id, course_id, project_id, name, slug, description, icon, visibility, created_by, created_at, updated_at`
 
 func scanSpace(row pgx.Row) (Space, error) {
@@ -56,14 +54,6 @@ func scanSpace(row pgx.Row) (Space, error) {
 	return s, nil
 }
 
-// CreateProjectSpaceTx creates a project-scoped wiki space inside the
-// caller's transaction — workspace.Service.CreateProject calls this to
-// provision a project's space in the same tx as the project row itself
-// (docs/project-workspace-plan/00-decisions.md D10). A package-level
-// function rather than a Service method: workspace can't hold a wiki.Service
-// (it would need the courses.Repo dependency org-wide space creation carries,
-// which a project-scoped space never touches), and this keeps workspace's
-// only dependency on this package to one function, not the whole Service.
 func CreateProjectSpaceTx(ctx context.Context, tx pgx.Tx, orgID, projectID, name, slug, createdBy string) (Space, error) {
 	return scanSpace(tx.QueryRow(ctx,
 		`INSERT INTO wiki_spaces (org_id, project_id, name, slug, visibility, created_by)
@@ -72,12 +62,6 @@ func CreateProjectSpaceTx(ctx context.Context, tx pgx.Tx, orgID, projectID, name
 		orgID, projectID, name, slug, createdBy))
 }
 
-// CreatePageTx is CreatePage run inside the caller's own transaction —
-// workspace.Service.CreateWorkItem (feature spec pages) and CreateBriefPage
-// (docs/project-workspace-plan/contract-phase3.md) both need the page insert
-// to commit or roll back atomically with their own row writes, which
-// CreatePage's own r.tx() wrapper can't join. A package-level function for
-// the same reason CreateProjectSpaceTx above is one (see its doc comment).
 func CreatePageTx(ctx context.Context, tx pgx.Tx, spaceID, title, slug string, parentID, emoji *string, content json.RawMessage, searchText, createdBy string) (Page, error) {
 	row := tx.QueryRow(ctx,
 		`INSERT INTO wiki_pages (space_id, parent_id, title, slug, content, search_text, emoji, created_by)
@@ -98,29 +82,12 @@ func CreatePageTx(ctx context.Context, tx pgx.Tx, spaceID, title, slug string, p
 	return p, nil
 }
 
-// pageUpdateHook is late-bound by SetPageUpdateHook — see that function's doc
-// comment.
 var pageUpdateHook func(ctx context.Context, tx pgx.Tx, pageID, userID string, newVersion int) error
 
-// SetPageUpdateHook registers a callback run inside UpdatePage's own
-// transaction, after the version bump, whenever content or title actually
-// changed. workspace can't be imported here (this package is imported BY
-// workspace, for CreateProjectSpaceTx/CreatePageTx above), so
-// internal/api/router.go wires this once at startup to
-// workspaceSvc.RequestDocChange (contract-phase3.md "Change request"): a
-// feature spec page edited after its doc was approved reopens the doc gate.
-// Not test-injected — reset between tests isn't needed since no wiki test
-// exercises UpdatePage against a workspace feature page today.
 func SetPageUpdateHook(fn func(ctx context.Context, tx pgx.Tx, pageID, userID string, newVersion int) error) {
 	pageUpdateHook = fn
 }
 
-// getProjectMemberRole returns the caller's active project_members role for
-// a project-scoped wiki space's project ("" if not an active member). Raw
-// SQL against the workspace package's own table rather than an import of
-// that package — wiki can't import workspace (workspace imports wiki for
-// CreateProjectSpaceTx above), and this is the only workspace state the
-// wiki ACL needs.
 func (r *Repo) getProjectMemberRole(ctx context.Context, projectID, userID string) (string, error) {
 	var role string
 	err := r.pool.QueryRow(ctx,
@@ -196,11 +163,6 @@ func (r *Repo) DeleteSpace(ctx context.Context, orgID, id string) error {
 	return nil
 }
 
-// ─── Page tree ────────────────────────────────────────────────────────────────
-
-// GetPageTree returns every non-deleted page in a space (metadata only) as a
-// nested tree. The space is small enough (a wiki, not a filesystem) that
-// fetching flat and nesting in memory is simpler than a recursive CTE.
 func (r *Repo) GetPageTree(ctx context.Context, spaceID string) ([]PageTreeNode, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, parent_id, title, slug, emoji, order_index, status
@@ -235,9 +197,7 @@ func (r *Repo) GetPageTree(ctx context.Context, spaceID string) ([]PageTreeNode,
 		}
 		roots = append(roots, *n)
 	}
-	// Second pass: children were appended as value-copies before their own
-	// children were attached, so rebuild depth-first from byID instead of the
-	// shallow copies above.
+
 	return attachChildren(roots, byID), nil
 }
 
@@ -250,8 +210,6 @@ func attachChildren(nodes []PageTreeNode, byID map[string]*PageTreeNode) []PageT
 	}
 	return out
 }
-
-// ─── Pages ────────────────────────────────────────────────────────────────────
 
 const pageCols = `id, space_id, parent_id, title, slug, content, order_index, status, emoji, version, created_by, updated_by, created_at, updated_at, okf_metadata`
 
@@ -267,9 +225,6 @@ func scanPage(row pgx.Row) (Page, error) {
 	return p, nil
 }
 
-// CreatePage inserts the page and its v1 content_versions row in one
-// transaction (00-decisions D10), so "diff against the approved v1" always
-// has a baseline the first time a page is edited.
 func (r *Repo) CreatePage(ctx context.Context, spaceID, title, slug string, parentID, emoji *string, content json.RawMessage, searchText, createdBy string) (Page, error) {
 	var out Page
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -295,8 +250,6 @@ func (r *Repo) CreatePage(ctx context.Context, spaceID, title, slug string, pare
 	return out, err
 }
 
-// GetPage is scoped through wiki_spaces.org_id so a page ID from another org
-// (IDOR) surfaces as ErrNotFound, matching every other domain's convention.
 func (r *Repo) GetPage(ctx context.Context, orgID, id string) (Page, error) {
 	return scanPage(r.pool.QueryRow(ctx,
 		`SELECT p.id, p.space_id, p.parent_id, p.title, p.slug, p.content, p.order_index, p.status, p.emoji, p.version, p.created_by, p.updated_by, p.created_at, p.updated_at, p.okf_metadata
@@ -304,7 +257,6 @@ func (r *Repo) GetPage(ctx context.Context, orgID, id string) (Page, error) {
 		 WHERE p.id = $1 AND s.org_id = $2 AND p.deleted_at IS NULL`, id, orgID))
 }
 
-// GetBreadcrumb walks the parent_id chain from the page to the space root.
 func (r *Repo) GetBreadcrumb(ctx context.Context, pageID string) ([]BreadcrumbItem, error) {
 	rows, err := r.pool.Query(ctx,
 		`WITH RECURSIVE ancestors AS (
@@ -330,12 +282,6 @@ func (r *Repo) GetBreadcrumb(ctx context.Context, pageID string) ([]BreadcrumbIt
 	return out, rows.Err()
 }
 
-// UpdatePage applies a partial edit. When title or content actually change it
-// bumps `version` and appends the new state to wiki_page_versions in the same
-// transaction, matching docs/wiki.md ("every PATCH that changes title or
-// content appends a version row").
-// UpdatePage applies a partial update. parentSet with a nil parentID moves
-// the page to the space root. Only a title/content change bumps the version.
 func (r *Repo) UpdatePage(ctx context.Context, orgID, id string, title *string, content *json.RawMessage, searchText *string, status, emoji *string, parentSet bool, parentID *string, orderIndex *int, okfMetadata *json.RawMessage, updatedBy string) (Page, error) {
 	var out Page
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -386,8 +332,6 @@ func (r *Repo) UpdatePage(ctx context.Context, orgID, id string, title *string, 
 	return out, err
 }
 
-// IsSelfOrAncestor reports whether pageID is candidateID itself or one of
-// its ancestors, i.e. whether nesting pageID under candidateID would cycle.
 func (r *Repo) IsSelfOrAncestor(ctx context.Context, pageID, candidateID string) (bool, error) {
 	var found bool
 	err := r.pool.QueryRow(ctx,
@@ -404,8 +348,6 @@ func (r *Repo) IsSelfOrAncestor(ctx context.Context, pageID, candidateID string)
 	return found, nil
 }
 
-// DeletePage soft-deletes the page and re-parents its children to the
-// grandparent in the same transaction, so no page is ever left orphaned.
 func (r *Repo) DeletePage(ctx context.Context, orgID, id string) error {
 	return r.tx(ctx, func(tx pgx.Tx) error {
 		var grandparent *string
@@ -428,10 +370,7 @@ func (r *Repo) DeletePage(ctx context.Context, orgID, id string) error {
 	})
 }
 
-// ─── Version history ─────────────────────────────────────────────────────────
-
 func (r *Repo) ListVersions(ctx context.Context, pageID string, p pagination.Params) (pagination.Page[PageVersionSummary], error) {
-	// AfterID carries the last version number: versions rise with created_at, so (created_at, version) is a stable keyset.
 	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[PageVersionSummary]{
 		Select: `SELECT version, title, created_by, created_at FROM content_versions
 		 WHERE content_type = 'wiki_page' AND content_id = $1`,
@@ -466,8 +405,6 @@ func (r *Repo) GetVersion(ctx context.Context, pageID string, version int) (Page
 	}
 	return v, nil
 }
-
-// ─── Comments ─────────────────────────────────────────────────────────────────
 
 func (r *Repo) ListComments(ctx context.Context, pageID string) ([]CommentThread, error) {
 	rows, err := r.pool.Query(ctx,
@@ -567,8 +504,6 @@ func (r *Repo) DeleteComment(ctx context.Context, id string) error {
 	return nil
 }
 
-// ─── Templates ────────────────────────────────────────────────────────────────
-
 func (r *Repo) ListTemplates(ctx context.Context, orgID string) ([]Template, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, org_id::text, title, NULL, content, created_by, created_at
@@ -627,8 +562,6 @@ func (r *Repo) DeleteTemplate(ctx context.Context, orgID, id string) error {
 	}
 	return nil
 }
-
-// ─── Search ───────────────────────────────────────────────────────────────────
 
 func (r *Repo) Search(ctx context.Context, orgID string, spaceIDs []string, query string, spaceSlug *string) ([]SearchResult, error) {
 	rows, err := r.pool.Query(ctx,

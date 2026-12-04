@@ -8,9 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// TestPatchStatusTransitions: completing a task through PATCH stamps
-// completed_at and reports what it unblocked; patching a decayed task back to
-// inbox revives it; an unknown status is rejected.
 func TestPatchStatusTransitions(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -26,7 +23,7 @@ func TestPatchStatusTransitions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("insert next: %v", err)
 	}
-	next.DependsOn = []string{first.ID} // InsertTask leaves depends_on to UpdateTask
+	next.DependsOn = []string{first.ID}
 	if err := repo.UpdateTask(ctx, next); err != nil {
 		t.Fatalf("link dependency: %v", err)
 	}

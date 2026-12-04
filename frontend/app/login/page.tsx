@@ -22,10 +22,6 @@ interface LoginPageProps {
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
 
-  // Cookie presence is not a session: a revoked/rotated-secret token still
-  // passes the proxy's expiry check, and /dashboard bounces it back here.
-  // Only redirect when the backend actually resolves the user.
-  // ?add=1 is "add another account": a signed-in user stays to sign in as someone else.
   const adding = params.add === "1";
   const user = await getCurrentUser();
   if (!adding && user) {

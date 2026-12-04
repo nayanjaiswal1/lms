@@ -17,10 +17,6 @@ const QUADRANTS = [
   { label: "Eliminate", urgency: "not_urgent", importance: "not_important" },
 ] as const;
 
-// Urgency/importance on each task are the source of truth (set via the
-// inline dropdowns on the row, no drag-and-drop) — this view only buckets
-// them into the 2x2 grid. A task missing either axis stays out of the grid
-// entirely, shown in a separate strip below so nothing silently disappears.
 export function BoardMatrix({ tasks, diaryEntries, projects }: BoardMatrixProps) {
   const unsorted = tasks.filter((t) => !t.urgency || !t.importance);
 

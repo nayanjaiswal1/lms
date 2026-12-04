@@ -4,10 +4,6 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-// Course management reaches into the wiki feature deliberately — enabling
-// "Course Docs" creates a course-linked wiki space, per docs/wiki.md's
-// "Course-linked spaces — auto-created when instructor enables wiki for a
-// course" — see the matching boundaries/dependencies allow-list entry in
 // eslint.config.mjs.
 import { createSpaceAction } from "@/lib/wiki/actions";
 import { Button } from "@nayanjaiswal1/kit/ui/button";

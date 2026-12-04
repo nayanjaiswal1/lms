@@ -13,40 +13,31 @@ var validDifficulties = map[string]bool{
 	"beginner": true, "intermediate": true, "advanced": true, "expert": true,
 }
 
-// CourseMeta holds the course-level fields no canonical document carries —
-// there is no "course" document kind, so title/description/difficulty/tags/
-// pricing live in one course.yaml per course directory instead.
 type CourseMeta struct {
-	// SchemaVersion and Slug are set only by bundle course.yaml files; legacy
-	// canonical course.yaml files omit both.
 	SchemaVersion int      `yaml:"schema_version"`
 	Slug          string   `yaml:"slug"`
 	Title         string   `yaml:"title"`
 	Description   string   `yaml:"description"`
-	Difficulty    string   `yaml:"difficulty"` // beginner|intermediate|advanced|expert
+	Difficulty    string   `yaml:"difficulty"`
 	Tags          []string `yaml:"tags"`
-	IsFree        *bool    `yaml:"is_free"`   // pointer: nil (unset) defaults to true, distinct from an explicit false
-	IsPublic      *bool    `yaml:"is_public"` // pointer: nil (unset) defaults to false, distinct from an explicit true
+	IsFree        *bool    `yaml:"is_free"`
+	IsPublic      *bool    `yaml:"is_public"`
 	CoverURL      string   `yaml:"cover_url"`
-	// EnforceSequential locks each module until every earlier required one is complete.
+
 	EnforceSequential bool `yaml:"enforce_sequential"`
-	// Aliases record renamed stable keys (from_key is the retired key, to_key
-	// the entity that replaces it); read by release.Build, never by the generator.
+
 	Aliases []Alias `yaml:"aliases"`
 }
 
-// Alias maps a retired stable_key to the entity that replaced it.
 type Alias struct {
 	FromKey string `yaml:"from_key" json:"from_key"`
 	ToKey   string `yaml:"to_key" json:"to_key"`
 }
 
-// ParseCourseMeta strictly parses course.yaml bytes (unknown keys and invalid
-// difficulty fail).
 func ParseCourseMeta(raw []byte) (CourseMeta, error) {
 	var meta CourseMeta
 	dec := yaml.NewDecoder(bytes.NewReader(raw))
-	dec.KnownFields(true) // a mistyped key (enforce_sequental) must fail, not silently drop
+	dec.KnownFields(true)
 	if err := dec.Decode(&meta); err != nil && !errors.Is(err, io.EOF) {
 		return CourseMeta{}, fmt.Errorf("parse course.yaml: %w", err)
 	}
@@ -59,7 +50,6 @@ func ParseCourseMeta(raw []byte) (CourseMeta, error) {
 	return meta, nil
 }
 
-// checkText rejects control characters in every course-level field.
 func (m CourseMeta) checkText() error {
 	tc := textCheck{ctx: "course.yaml"}
 	tc.line("slug", m.Slug)

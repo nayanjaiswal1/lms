@@ -12,12 +12,10 @@ export interface StaffCandidate {
   platform_role: string;
 }
 
-/** Exact-email lookup of the account to appoint. Owner-only on the backend. */
 export async function lookupStaffCandidateAction(email: string): Promise<ActionResult<StaffCandidate>> {
   return apiAction<StaffCandidate>("GET", `/api/admin/platform/staff/lookup?email=${encodeURIComponent(email)}`);
 }
 
-/** Promote ("platform_admin") or demote ("user") an existing account. Owner-only on the backend. */
 export async function setPlatformStaffRoleAction(userId: string, role: "platform_admin" | "user"): Promise<ActionResult> {
   const result = await apiAction("PUT", `/api/admin/platform/staff/${encodeURIComponent(userId)}`, { role });
   if (result.ok) revalidatePath(ROUTES.PLATFORM_USERS);

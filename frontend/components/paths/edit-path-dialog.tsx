@@ -19,7 +19,6 @@ interface EditPathDialogProps {
   onClose: () => void;
 }
 
-/** Owner-only editor for a path's name, description and length. Mount it only while open. */
 export function EditPathDialog({ path, onClose }: EditPathDialogProps) {
   const [form, setForm] = useState({ name: path.name, description: path.description ?? "", durationDays: path.duration_days ?? 0, targetRole: path.target_role ?? "" });
   const [pending, setPending] = useState(false);

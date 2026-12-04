@@ -12,7 +12,6 @@ interface ItemFieldProps extends ComponentProps<typeof Input> {
   error?: string;
 }
 
-/** A labelled input with its error under it; the error is announced and tied to the input. */
 export function ItemField({ id, label, error, className, ...input }: ItemFieldProps) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1", className)}>
@@ -38,7 +37,6 @@ interface ItemSelectProps {
   disabled?: boolean;
 }
 
-/** A labelled select that submits with the form; "None" (no value) is always offered. */
 export function ItemSelect({ id, name, label, options, defaultValue, disabled }: ItemSelectProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -68,11 +66,9 @@ interface PlanFieldsProps {
   idPrefix: string;
   disabled?: boolean;
   errors?: FieldErrors;
-  /** The item's current values (edit); `day_offset` is shown 1-based. */
   defaults?: Partial<Pick<ItemFormValues, "day_offset" | "cue_text" | "estimated_minutes">>;
 }
 
-/** Day, cue and minutes: the optional planning fields of a path item. */
 export function PlanFields({ idPrefix, disabled, errors, defaults }: PlanFieldsProps) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-[6rem_1fr_6rem]">

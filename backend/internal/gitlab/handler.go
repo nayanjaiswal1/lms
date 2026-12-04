@@ -6,21 +6,14 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Handler exposes the gitlab domain over HTTP. It owns the service.
 type Handler struct {
 	service *Service
 }
 
-// NewHandler builds the gitlab HTTP handler.
 func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
-// ─── shared helpers ──────────────────────────────────────────────────────────
-
-// ctxClaims pulls the authenticated claims or writes 401 and returns false.
-
-// writeDomainError maps domain/service errors to HTTP responses.
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:              {Status: http.StatusNotFound, Message: "GitLab is not connected for your organization yet."},
 	ErrNoOAuthApp:            {Status: http.StatusConflict, Message: "Your organization's GitLab installation has no OAuth application configured yet — ask an admin to add one."},

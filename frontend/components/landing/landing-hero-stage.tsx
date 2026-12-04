@@ -24,9 +24,6 @@ interface LandingHeroStageProps {
   stage: ReactNode;
 }
 
-// Brand-tinted hero: pill link, bold H1 with the last sentence in the brand colour, two CTAs,
-// one trust line, then the product mock overlapped by a small static chip.
-// H1 and body carry no entrance animation so the LCP text paints immediately.
 export function LandingHeroStage({
   eyebrow,
   eyebrowHref,

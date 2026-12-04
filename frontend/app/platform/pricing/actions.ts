@@ -17,10 +17,6 @@ interface UpdatePricingTierInput {
   highlighted: boolean;
 }
 
-// Revalidates the admin list plus both public landing pages — apiGet already
-// fetches with cache: "no-store" so the data itself is never stale, but the
-// Next.js router cache still needs a nudge to re-render a page the visitor
-// was already sitting on.
 export async function updatePricingTierAction(
   id: string,
   input: UpdatePricingTierInput,

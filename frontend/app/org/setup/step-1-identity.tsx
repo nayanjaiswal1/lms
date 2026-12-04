@@ -22,8 +22,6 @@ import {
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import type { Org } from "@/lib/orgs/types";
 
-// ─── Schema ───────────────────────────────────────────────────────────────────
-
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 
 const schema = z.object({
@@ -51,14 +49,10 @@ function slugify(value: string): string {
 
 const INITIAL_STATE: SaveStepState = {};
 
-// ─── Props ────────────────────────────────────────────────────────────────────
-
 interface Step1IdentityProps {
   orgId: string;
   org: Org | null;
 }
-
-// ─── Component ────────────────────────────────────────────────────────────────
 
 export function Step1Identity({ orgId, org }: Step1IdentityProps) {
   const [state, formAction, isPending] = useActionState(

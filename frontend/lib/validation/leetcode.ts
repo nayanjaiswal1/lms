@@ -1,6 +1,3 @@
-// LeetCode sync — the link/import schemas (shared by the forms and the server actions, mirroring
-// backend/internal/leetcode) and the API shapes of /api/leetcode.
-
 import { z } from "zod";
 
 export const LEETCODE_PROFILE_URL = "https://leetcode.com/u/";
@@ -38,7 +35,6 @@ export interface LeetcodeSyncResult {
   account: LeetcodeAccount;
 }
 
-/** Toast copy for a finished sync. */
 export function syncSummary({ checked, marked }: LeetcodeSyncResult): string {
   if (marked === 0) return `Up to date: all ${checked} solved problems LeetCode reported are already marked.`;
   return `Marked ${marked} newly solved problem${marked === 1 ? "" : "s"} done on your sheets.`;

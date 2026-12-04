@@ -30,7 +30,6 @@ import { CALENDAR_PRIORITY_OPTIONS } from "@/lib/calendar/types";
 import type { Attendee, CalendarEvent, CalendarEventPriority, EventInvite, RsvpStatus } from "@/lib/calendar/types";
 import { cn } from "@/lib/utils";
 
-
 const PRIORITY_LABEL = Object.fromEntries(
   CALENDAR_PRIORITY_OPTIONS.map((opt) => [opt.value, opt.label]),
 ) as Record<CalendarEventPriority, string>;
@@ -42,28 +41,17 @@ const DESKTOP_QUERY = "(min-width: 640px)";
 
 interface EventPanelProps {
   event: CalendarEvent;
-  // null while the attendee-enriched detail (GET /events/{id}) is still
-  // loading — the list endpoint this event came from never includes it.
   attendees: Attendee[] | null;
-  // Same loading-null window as attendees — sent invites nobody has accepted yet.
   pendingInvites: EventInvite[] | null;
   currentUserId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAttendeeChanged: (attendee: Attendee) => void;
   onInvited: (invite: EventInvite) => void;
-  // Also used after a full edit save, not just a notes save — both just
-  // patch the changed CalendarEvent into the parent's list.
   onEventChanged: (event: CalendarEvent) => void;
-  // Fired after a cancel or an edit save that may have detached a recurring
-  // occurrence into a new event row — the parent just refetches the range
-  // rather than trying to reconcile ids itself.
   onRefetchNeeded: () => void;
 }
 
-// The parent renders this with `key={event.id}` so switching to a different
-// event fully remounts the panel — the notes draft below re-initializes from
-// props naturally via React's own reconciliation, with no useEffect needed.
 export function EventPanel({
   event,
   attendees,
@@ -133,8 +121,6 @@ export function EventPanel({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      {/* Bottom sheet on phones (thumb-reachable, page stays visible above),
-          right-hand side panel from sm up. */}
       <SheetContent
         className={cn(
           "flex w-full flex-col gap-6 overflow-y-auto",

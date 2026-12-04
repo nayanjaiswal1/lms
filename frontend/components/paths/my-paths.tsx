@@ -17,18 +17,14 @@ import { DismissibleNotice } from "@/components/paths/dismissible-notice";
 import { PageHeader } from "@/components/shared/page-header";
 import { isGenerated } from "@/lib/paths/generated";
 
-/** Discover cards shown before "See more": two rows of the two-column grid. */
 const DISCOVER_PREVIEW = 4;
 const HOW_NOTICE = "how-to-learn";
 
 interface MyPathsProps {
-  /** `?layout=` override (URL → saved → default). */
   layout?: string;
-  /** `?discover=1`: the whole Discover list instead of the preview. */
   discover?: string;
 }
 
-/** The signed-in /paths index. */
 export async function MyPaths({ layout, discover }: MyPathsProps) {
   const [userPaths, publicLists, sharedPaths, preferences] = await Promise.all([
     getUserPaths(),
@@ -36,10 +32,8 @@ export async function MyPaths({ layout, discover }: MyPathsProps) {
     getDiscoverPaths(),
     getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null, show_buddies: null, dismissed_notices: [] })),
   ]);
-  // URL → saved on the account → default
   const indexView: IndexView = layout === "cards" || layout === "sheet" ? layout : (preferences.index_view ?? "cards");
   const trackedIds = new Set(userPaths.map((s) => s.id));
-  // one "Discover" for everything not started yet: built-in lists and paths other learners shared
   const discoverPaths = [...publicLists, ...sharedPaths].filter((s) => !trackedIds.has(s.id));
 
   const showDiscover = discover === "1";

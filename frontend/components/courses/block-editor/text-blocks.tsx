@@ -6,8 +6,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import type { ParagraphBlock, HeadingBlock, CalloutBlock, DividerBlock, HeadingLevel, CalloutVariant } from "@/lib/courses/draft-types";
 
-// ─── Paragraph ───────────────────────────────────────────────────────────────
-
 interface ParagraphProps { block: ParagraphBlock; onChange: (b: ParagraphBlock) => void }
 
 export function ParagraphBlockEditor({ block, onChange }: ParagraphProps) {
@@ -20,8 +18,6 @@ export function ParagraphBlockEditor({ block, onChange }: ParagraphProps) {
     />
   );
 }
-
-// ─── Heading ─────────────────────────────────────────────────────────────────
 
 interface HeadingProps { block: HeadingBlock; onChange: (b: HeadingBlock) => void }
 
@@ -53,14 +49,10 @@ export function HeadingBlockEditor({ block, onChange }: HeadingProps) {
   );
 }
 
-// ─── Divider ─────────────────────────────────────────────────────────────────
-
  
 export function DividerBlockEditor(_: { block: DividerBlock }) {
   return <hr className="border-border" />;
 }
-
-// ─── Callout ─────────────────────────────────────────────────────────────────
 
 const CALLOUT_STYLES: Record<CalloutVariant, string> = {
   info: "callout callout-info",

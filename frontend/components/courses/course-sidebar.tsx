@@ -21,16 +21,12 @@ interface CourseSidebarProps {
   currentModuleId?: string;
   progress: ModuleProgress[];
   isEnrolled: boolean;
-  /** Closes the mobile drawer after a module link is clicked. */
   onNavigate?: () => void;
-  /** At xl+ the progress bar moves into the ModuleProgressRail; pages without that rail pass "". */
   progressClassName?: string;
 }
 
 export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, onNavigate, progressClassName = "xl:hidden" }: CourseSidebarProps) {
   const [query, setQuery] = useState("");
-  // Brings the open lesson to the middle of the list. Scrolls the list only (scrollIntoView would move the page too),
-  // and only when the list appears or the lesson changes, so it never undoes the learner's own scrolling.
   const revealCurrent = useCallback((list: HTMLDivElement | null) => {
     const row = currentModuleId ? list?.querySelector('[aria-current="page"]') : null;
     if (!list || !row) return;
@@ -52,7 +48,6 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
     const isCurrent = mod.id === currentModuleId;
     const isLocked = isModuleLocked(mod);
 
-    // Centres the icon on the first line: a section label is shorter than a title line, so it needs no nudge.
     const iconOffset = sectionTitle ? "" : "mt-0.5";
     const row = (
       <>
@@ -77,7 +72,6 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
       </>
     );
 
-    // Sequentially locked: not a link, so it can't be opened; the tooltip says why.
     if (mod.locked) {
       return (
         <>
@@ -172,7 +166,6 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
           const { completed: sectionCompleted } = computeCompletion(section.modules.map((m) => m.id), progress);
           const chapterLocked = section.modules.every((m) => m.locked);
           const containsCurrent = section.modules.some((m) => m.id === currentModuleId);
-          // A section that is one lesson of problems lists them directly: a lesson row would only repeat the header.
           const onlyLesson = section.modules.length === 1 && section.modules[0].problems ? section.modules[0] : null;
 
           return (
@@ -182,8 +175,6 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
                   {section.group_title}
                 </p>
               )}
-              {/* A one-module section is a direct link: no accordion to open first. A lesson with problems
-                  is a list of its own, so it gets the same group header as any other section. */}
               {section.modules.length === 1 && !section.modules[0].problems ? (
                 renderModule(sectionModules[0], section.title)
               ) : (

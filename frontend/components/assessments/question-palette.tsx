@@ -24,10 +24,6 @@ interface QuestionPaletteProps {
   phoneConnected: boolean;
 }
 
-// Right-side question number grid (desktop only). Collapsible to a slim
-// glimpse rail — with the new left section nav also taking width, both
-// panels should be optional rather than always eating into the question
-// column.
 export function QuestionPalette({
   questions,
   answers,
@@ -126,8 +122,6 @@ export function QuestionPalette({
         </div>
       </div>
 
-      {/* Cameras — inline in the sidebar so it never overlaps the
-          question content or the Next/Submit controls below */}
       {(proctoring.require_camera || proctoring.allow_secondary_camera) && (
         <div className="border-t border-border pt-3">
           <CameraPip phoneConnected={phoneConnected} stream={cameraStream} />

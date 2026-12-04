@@ -24,7 +24,6 @@ const BATCH_ACTIONS = [
 
 export function IssueList({ issues, compact, bulk }: IssueListProps) {
   const [selected, setSelected] = useState(() => new Set(issues.filter((i) => i.selected).map((i) => i.id)));
-  // Open drawer lives in the URL (?issue=104) so refresh/share restores it.
   const [openId, setOpenId] = useQueryState("issue", parseAsInteger.withOptions({ scroll: false }));
 
   const allSelected = issues.length > 0 && issues.every((i) => selected.has(i.id));

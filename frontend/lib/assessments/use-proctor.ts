@@ -27,14 +27,11 @@ interface ProctorState {
   tabSwitches: number;
   focusLosses: number;
   isFullscreen: boolean;
-  /** True whenever the student is outside fullscreen while require_fullscreen is on.
-   *  Drives the blocking overlay regardless of which exit action is configured. */
   isFullscreenViolation: boolean;
   devToolsOpen: boolean;
   requestFullscreen: () => void;
 }
 
-// Keys that commonly open developer tools; blocked when block_devtools is on.
 function isDevtoolsCombo(e: KeyboardEvent): boolean {
   if (e.key === "F12") return true;
   const k = e.key.toLowerCase();
@@ -43,14 +40,6 @@ function isDevtoolsCombo(e: KeyboardEvent): boolean {
   return false;
 }
 
-// useProctor wires the full anti-cheat engine for an in-progress attempt:
-// fullscreen enforcement, tab/focus tracking, copy/paste/right-click/devtools
-// blocking, a heartbeat, and a countdown. Every signal is forwarded to onEvent
-// (which persists it server-side, where the authoritative auto-submit lives).
-//
-// This hook is the one justified place that uses useEffect: attaching native
-// window/document listeners and running interval timers has no server-component
-// or hook-library equivalent.
 export function useProctor(options: ProctorOptions): ProctorState {
   const { config, enabled, durationSeconds, onEvent, onTimeUp, onAutoSubmit } = options;
 
@@ -58,12 +47,9 @@ export function useProctor(options: ProctorOptions): ProctorState {
   const [counts, setCounts] = React.useState({ violations: 0, tabSwitches: 0, focusLosses: 0 });
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const [isFullscreenViolation, setIsFullscreenViolation] = React.useState(false);
-  // pausedRef lets the setInterval callback read the latest pause state without
-  // causing the effect to re-subscribe every time the pause state changes.
   const pausedRef = React.useRef(false);
   const onAutoSubmitRef = React.useRef(onAutoSubmit ?? (() => undefined));
 
-  // Stable refs so the effect can read latest callbacks without re-subscribing.
   const onEventRef = React.useRef(onEvent);
   const onTimeUpRef = React.useRef(onTimeUp);
   React.useEffect(() => {
@@ -72,8 +58,6 @@ export function useProctor(options: ProctorOptions): ProctorState {
     onTimeUpRef.current = onTimeUp;
   }, [onAutoSubmit, onEvent, onTimeUp]);
 
-  // Guard against calling setState or invoking callbacks after unmount. The
-  // effect's cleanup sets this to false; every async path checks it first.
   const mountedRef = React.useRef(true);
   React.useEffect(() => {
     mountedRef.current = true;
@@ -123,7 +107,6 @@ export function useProctor(options: ProctorOptions): ProctorState {
         } else if (action === "pause") {
           pausedRef.current = true;
         }
-        // "continue": isFullscreenViolation=true blocks the overlay; timer keeps running
       } else if (fs) {
         setIsFullscreenViolation(false);
         pausedRef.current = false;
@@ -201,9 +184,6 @@ export function useProctor(options: ProctorOptions): ProctorState {
     };
   }, [enabled, config, emit]);
 
-  // Size-based DevTools detection — complements keyboard shortcut blocking above.
-  // Fires an event on the first detection (false → true transition) so the server
-  // can record it; does not re-fire while DevTools stays open.
   const devToolsOpen = useDevToolsDetector(enabled && config.block_devtools);
   React.useEffect(() => {
     if (!devToolsOpen || !enabled || !config.block_devtools) return;

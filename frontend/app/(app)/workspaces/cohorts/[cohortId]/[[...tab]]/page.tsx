@@ -8,8 +8,6 @@ interface PageProps {
   params: Promise<{ cohortId: string; tab?: string[] }>;
 }
 
-// Legacy /workspaces/cohorts/<id>[/<tab>] links (bookmarks, emails): forward to the
-// project's detail URL, under its group or the group-less space.
 export default async function LegacyCohortRedirect({ params }: PageProps) {
   await requireProjectsAccess();
   const { cohortId, tab: segments = [] } = await params;

@@ -14,9 +14,6 @@ func NewService(repo *Repo) *Service {
 	return &Service{repo: repo}
 }
 
-// ListByAudience validates the audience query param before hitting the DB —
-// the two landing pages always pass one explicitly, so an empty/unknown
-// value is a caller bug, not a legitimate "give me nothing" request.
 func (s *Service) ListByAudience(ctx context.Context, audience string) ([]Tier, error) {
 	if audience != AudienceIndividual && audience != AudienceOrg {
 		return nil, fmt.Errorf(`%w: audience must be "individual" or "org"`, ErrInvalid)
@@ -28,11 +25,6 @@ func (s *Service) ListAll(ctx context.Context) ([]Tier, error) {
 	return s.repo.ListAll(ctx)
 }
 
-// Update trims and validates the editable fields of a tier before writing.
-// CTAHref is required exactly when the CTA is enabled — a live button with
-// nowhere to go, or a disabled "Coming soon" button that silently links
-// somewhere, are both admin mistakes worth rejecting at the API boundary
-// rather than shipping to the public landing page.
 func (s *Service) Update(ctx context.Context, id string, t Tier, updatedBy string) (Tier, error) {
 	t.Name = strings.TrimSpace(t.Name)
 	t.Price = strings.TrimSpace(t.Price)

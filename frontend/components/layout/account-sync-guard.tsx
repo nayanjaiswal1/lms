@@ -15,10 +15,6 @@ import RouteLoading from "@/app/loading";
 import { staleAccountSnapshot, subscribeAccountSync, switchingSnapshot } from "@/lib/client/account-sync";
 import { ACCOUNT_COPY } from "@/lib/accounts";
 
-/**
- * Declares which account this page was rendered for (read by apiFetch to send
- * X-Account-Id) and blocks the page once another tab switched accounts.
- */
 export function AccountSyncGuard({ userId }: { userId: string }) {
   const stale = useSyncExternalStore(subscribeAccountSync, staleAccountSnapshot, () => null);
 
@@ -27,9 +23,7 @@ export function AccountSyncGuard({ userId }: { userId: string }) {
   return (
     <>
       <meta content={userId} name="account-id" />
-      {/* Covers the page from the click until the hard navigation replaces it, so the old account never flashes. */}
       {switchingTo !== null && (
-        // Same skeleton the next page streams in, so the handoff reads as one loading state, not a spinner then a skeleton.
         <output aria-live="polite" className="fixed inset-0 z-modal overflow-hidden bg-background">
           <span className="sr-only">{ACCOUNT_COPY.switching(switchingTo)}</span>
           <RouteLoading />

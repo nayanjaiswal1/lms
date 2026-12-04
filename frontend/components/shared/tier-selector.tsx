@@ -8,10 +8,8 @@ import type { ActionResult } from "@/lib/server/api";
 import type { PricingTier } from "@/lib/server/pricing";
 
 interface TierSelectorProps {
-  /** Selected tier id; omit for an action-only picker that shows the placeholder. */
   currentTierId?: string;
   tiers: PricingTier[];
-  /** Server action (bound to its target) that applies the chosen tier. */
   onSelect: (tierId: string) => Promise<ActionResult<unknown>>;
   successMessage?: string;
   placeholder?: string;

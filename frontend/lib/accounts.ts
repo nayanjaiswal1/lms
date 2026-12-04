@@ -1,4 +1,3 @@
-/** One signed-in account linked to this browser (GET /api/auth/accounts). */
 export interface DeviceAccount {
   id: string;
   name: string;
@@ -42,11 +41,8 @@ export const ACCOUNT_COPY = {
   addCancel: "Back to MindForge",
 } as const;
 
-/** Mirrors the backend cap (auth.MaxDeviceAccounts). */
 export const MAX_DEVICE_ACCOUNTS = 5;
 
-/** Query flag on /login and the OAuth start URLs: add an account instead of redirecting a signed-in user away. */
 export const ADD_ACCOUNT_PARAM = "add";
 
-/** Body of the backend's 409 when X-Account-Id no longer matches the session (middleware.AccountMismatchMessage). */
 export const ACCOUNT_MISMATCH_MESSAGE = "You switched accounts in another tab. Reload this page.";

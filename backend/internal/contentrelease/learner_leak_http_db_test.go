@@ -17,12 +17,8 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 )
 
-// secretSentinels are the grader/solution material of the seeded lab.
 var secretSentinels = []string{"VERIFY-SENTINEL", "HINT-SENTINEL", "EXPLAIN-SENTINEL", "SETUP-SENTINEL", "RUN-SENTINEL", "mindforge/lab-k8s"}
 
-// A learner enrolled in a tenant-imported course fetches its lab both ways:
-// the task text is served, none of the grader, hint/explanation context, setup
-// or run script, nor the image name.
 func TestLabFetchForLearnerCarriesNoGraderMaterial(t *testing.T) {
 	h := setupHTTP(t)
 	ctx := context.Background()
@@ -53,8 +49,6 @@ func TestLabFetchForLearnerCarriesNoGraderMaterial(t *testing.T) {
 	}
 }
 
-// The release endpoints an org member with content.read can reach return the
-// release row only, never bundle blob content (lessons, lab scripts, graders).
 func TestReleaseListCarriesNoBundleContent(t *testing.T) {
 	h := setupHTTP(t)
 	b := labArchiveWith(t, canonical.Task{IDKey: "t1", Title: "T", Points: 10, Description: "d",
@@ -76,7 +70,6 @@ func TestReleaseListCarriesNoBundleContent(t *testing.T) {
 	}
 	require.ElementsMatch(t, []string{"id", "course_id", "seq", "digest", "status", "created_at"}, keys)
 
-	// A member without content.read gets nothing at all.
 	rec = h.do(h.member, http.MethodGet, "/api/orgs/"+h.orgA+"/content/releases", nil, "")
 	require.Equal(t, http.StatusForbidden, rec.Code)
 	require.False(t, strings.Contains(rec.Body.String(), "SENTINEL"))

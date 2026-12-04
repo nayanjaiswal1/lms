@@ -7,7 +7,6 @@ interface BuildReportProps {
   build: BuildView;
 }
 
-/** The live verification matrix of a build, per variant, plus each variant's final ticket. */
 export function BuildReport({ build }: BuildReportProps) {
   const report = build.report;
   return (

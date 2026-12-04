@@ -14,27 +14,12 @@ import (
 	"github.com/nayanjaiswal1/kit/netguard"
 )
 
-// Client is a GitLab REST API client. Batch 1 built the minimal surface
-// needed to verify a token and read instance metadata for tier detection;
-// Batch 2 adds client_groups.go/client_projects.go/client_members.go
-// alongside this file for group/fork/branch-protection/membership work
-// rather than growing this file into one large surface, mirroring how
-// internal/assessment splits its own repo/handler files by concern.
 type Client struct {
 	baseURL string
 	token   string
 	http    *http.Client
 }
 
-// NewClient builds a Client for baseURL authorized with the given bearer
-// token (a PAT or an OAuth access token — GitLab accepts both identically).
-//
-// The transport's DialContext re-checks the IP actually being connected to
-// against netguard's denylist on every dial, not just once at config-save
-// time in validateBaseURL. That handler-time check can't fully close the
-// SSRF gap on its own: the admin-configured hostname's DNS can change
-// between validation and any later request this client makes (DNS
-// rebinding), so the real guard has to sit at the point of connection.
 func NewClient(baseURL, token string) *Client {
 	return &Client{
 		baseURL: strings.TrimRight(baseURL, "/"),
@@ -43,9 +28,6 @@ func NewClient(baseURL, token string) *Client {
 	}
 }
 
-// APIError is returned for any non-2xx GitLab API response. RetryAfter is
-// populated from the response's Retry-After header when present (GitLab sets
-// it on 429s); zero when absent or not a 429.
 type APIError struct {
 	StatusCode int
 	Message    string
@@ -56,17 +38,8 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("gitlab api: status %d: %s", e.StatusCode, e.Message)
 }
 
-// maxRetries bounds the 429 backoff-and-retry loop in do() — a small, fixed
-// cap rather than unbounded retry, since a caller (an HTTP request handler or
-// a job with its own timeout) needs do() to eventually give up and surface
-// the error rather than hang.
 const maxRetries = 3
 
-// do issues a request, retrying 429s with backoff, and decodes a JSON
-// response into out (which may be nil for endpoints with no useful body,
-// e.g. member add/remove). reqBody is the raw request body (nil for GET/
-// DELETE and any POST/PUT that only needs query-string parameters) — pass
-// it via doJSON when the caller has a Go value to encode instead.
 func (c *Client) do(ctx context.Context, method, path string, reqBody []byte, out any) error {
 	var lastErr error
 	for attempt := 0; attempt <= maxRetries; attempt++ {
@@ -129,10 +102,6 @@ func (c *Client) doOnce(ctx context.Context, method, path string, reqBody []byte
 	return resp, body, nil
 }
 
-// retryAfterDelay honors the prior response's Retry-After seconds if GitLab
-// sent one, else falls back to a short fixed backoff scaled by attempt
-// number. GitLab's own rate-limit docs recommend obeying Retry-After when
-// present rather than a fixed exponential curve.
 func retryAfterDelay(lastErr error, attempt int) time.Duration {
 	var apiErr *APIError
 	if ae, ok := lastErr.(*APIError); ok {
@@ -154,8 +123,6 @@ func parseRetryAfter(header string) time.Duration {
 	return 0
 }
 
-// GitlabUser is the subset of GET /user this package needs to verify a token
-// and record the identity it belongs to.
 type GitlabUser struct {
 	ID        int64  `json:"id"`
 	Username  string `json:"username"`
@@ -163,10 +130,6 @@ type GitlabUser struct {
 	AvatarURL string `json:"avatar_url"`
 }
 
-// VerifyUser calls GET /user — confirms the token is valid and returns the
-// GitLab identity it belongs to. Used for both installation PAT/OAuth setup
-// and per-user connect, and by the /verify and token-refresh flows to
-// re-confirm a stored token still works.
 func (c *Client) VerifyUser(ctx context.Context) (*GitlabUser, error) {
 	var u GitlabUser
 	if err := c.do(ctx, http.MethodGet, "/user", nil, &u); err != nil {
@@ -175,29 +138,15 @@ func (c *Client) VerifyUser(ctx context.Context) (*GitlabUser, error) {
 	return &u, nil
 }
 
-// InstanceMetadata is the subset of GET /metadata used for installation tier
-// detection.
 type InstanceMetadata struct {
 	Version    string `json:"version"`
 	Enterprise bool   `json:"enterprise"`
 }
 
-// GitlabLicense is the subset of GET /license (admin-only) this package uses
-// to split Premium from Ultimate. Plan is GitLab's own tier name for the
-// active license ("ultimate", "premium", or an older/unrecognized value).
 type GitlabLicense struct {
 	Plan string `json:"plan"`
 }
 
-// DetectTier calls GET /metadata and maps the response to this app's coarse
-// tier field. When the instance reports "enterprise" — GitLab's /metadata
-// can't tell Premium from Ultimate, it only proves "not Free" — DetectTier
-// then attempts an admin-scoped GET /license call to read the actual plan.
-// Most installation tokens are not admin-scoped, so a 403/404 (or any other
-// error, or an unrecognized plan value) from /license is expected, not
-// fatal: that's a capability gap (finer detection unavailable for this
-// token), not a tier-detection failure, so it falls back to the coarser
-// "premium" collapse instead of erroring out.
 func (c *Client) DetectTier(ctx context.Context) (string, error) {
 	var meta InstanceMetadata
 	if err := c.do(ctx, http.MethodGet, "/metadata", nil, &meta); err != nil {
@@ -212,11 +161,6 @@ func (c *Client) DetectTier(ctx context.Context) (string, error) {
 	return TierPremium, nil
 }
 
-// detectEnterpriseTier attempts the admin-scoped GET /license call that can
-// distinguish Premium from Ultimate. ok is false whenever the call didn't
-// yield a usable tier — missing admin scope (403), license endpoint absent
-// (404), or any other transport/API error — in which case the caller falls
-// back to the "premium" collapse.
 func (c *Client) detectEnterpriseTier(ctx context.Context) (tier string, ok bool) {
 	var lic GitlabLicense
 	if err := c.do(ctx, http.MethodGet, "/license", nil, &lic); err != nil {
@@ -225,10 +169,6 @@ func (c *Client) detectEnterpriseTier(ctx context.Context) (tier string, ok bool
 	return planToTier(lic.Plan)
 }
 
-// planToTier maps GET /license's "plan" field to this app's tier constants.
-// ok is false for a plan value this app doesn't recognize, in which case the
-// caller falls back to the "premium" collapse rather than trusting an
-// unrecognized string.
 func planToTier(plan string) (tier string, ok bool) {
 	switch strings.ToLower(strings.TrimSpace(plan)) {
 	case "ultimate":
@@ -240,9 +180,6 @@ func planToTier(plan string) (tier string, ok bool) {
 	}
 }
 
-// doJSON is do() with payload marshaled to JSON — the common case for
-// POST/PUT calls whose parameters are more naturally expressed as a Go
-// struct than a query string (e.g. CreateGroup, UpdateProject).
 func (c *Client) doJSON(ctx context.Context, method, path string, payload any, out any) error {
 	var body []byte
 	if payload != nil {

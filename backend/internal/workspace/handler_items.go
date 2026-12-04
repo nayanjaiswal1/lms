@@ -9,7 +9,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ListWorkItems is GET .../items.
 func (h *Handler) ListWorkItems(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -43,7 +42,6 @@ func (h *Handler) ListWorkItems(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// CreateWorkItem is POST .../items.
 func (h *Handler) CreateWorkItem(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -61,7 +59,6 @@ func (h *Handler) CreateWorkItem(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, result)
 }
 
-// ListSimilarItems is GET .../items/similar.
 func (h *Handler) ListSimilarItems(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -75,7 +72,6 @@ func (h *Handler) ListSimilarItems(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, items)
 }
 
-// GetWorkItem is GET .../items/{itemID} — itemID may be a uuid or "KEY-123".
 func (h *Handler) GetWorkItem(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -89,7 +85,6 @@ func (h *Handler) GetWorkItem(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, detail)
 }
 
-// UpdateWorkItem is PATCH .../items/{itemID}.
 func (h *Handler) UpdateWorkItem(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -107,7 +102,6 @@ func (h *Handler) UpdateWorkItem(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, item)
 }
 
-// MoveWorkItem is POST .../items/{itemID}/move.
 func (h *Handler) MoveWorkItem(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -125,7 +119,6 @@ func (h *Handler) MoveWorkItem(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, item)
 }
 
-// ArchiveWorkItem is POST .../items/{itemID}/archive.
 func (h *Handler) ArchiveWorkItem(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -138,7 +131,6 @@ func (h *Handler) ArchiveWorkItem(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{})
 }
 
-// DeleteWorkItem is DELETE .../items/{itemID}.
 func (h *Handler) DeleteWorkItem(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -151,7 +143,6 @@ func (h *Handler) DeleteWorkItem(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// TransitionWorkItem is POST .../items/{itemID}/transition.
 func (h *Handler) TransitionWorkItem(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -169,7 +160,6 @@ func (h *Handler) TransitionWorkItem(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, item)
 }
 
-// SetAssignees is PUT .../items/{itemID}/assignees.
 func (h *Handler) SetAssignees(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -187,7 +177,6 @@ func (h *Handler) SetAssignees(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, assignees)
 }
 
-// CreateItemLink is POST .../items/{itemID}/links.
 func (h *Handler) CreateItemLink(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -205,7 +194,6 @@ func (h *Handler) CreateItemLink(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, link)
 }
 
-// DeleteItemLink is DELETE .../items/{itemID}/links/{toItemID}/{kind}.
 func (h *Handler) DeleteItemLink(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -219,7 +207,6 @@ func (h *Handler) DeleteItemLink(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListItemEvents is GET .../items/{itemID}/events.
 func (h *Handler) ListItemEvents(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

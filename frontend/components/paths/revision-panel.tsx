@@ -19,12 +19,10 @@ interface RevisionPanelProps {
 
 const dayOf = (iso: string) => toDateInput(new Date(iso));
 
-// Outside the component so the render stays pure (react-hooks/purity).
 function todayInput(): string {
   return toDateInput(new Date());
 }
 
-/** The revision checkboxes of one problem and every action on them: check a step, pick dates, reset, no revision needed. */
 export function RevisionPanel({ item }: RevisionPanelProps) {
   const { intervals } = useRevisionSchedule();
   const queue = useProgressQueue();
@@ -35,12 +33,10 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
   const complete = state.phase === "complete";
   const reviews = item.reviews ?? [];
 
-  // Every change is queued and shown at once; the queue saves them together a moment later (and says if it can't).
   function apply(op: ProgressOp, message?: string, undoable = false) {
     queue.enqueue(item.topic_tag, op);
     setConfirmReset(false);
     if (!message) return;
-    // A mistaken "revised" check is one tap away from being undone.
     toast.success(
       message,
       undoable ? { action: { label: "Undo", onClick: () => queue.enqueue(item.topic_tag, { type: "review_undo" }) } } : undefined,
@@ -55,8 +51,6 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
     apply({ type: "review_add" }, "Revision saved.", true);
   }
 
-  // A done revision stays between its neighbours (the solve before it, the next revision or today after it);
-  // the next due date can move anywhere.
   function rangeFor(step: RevisionStep): { min?: string; max?: string } {
     if (step.state !== "done") return {};
     const before = step.no > 1 ? reviews[step.no - 2] : item.solved_at;

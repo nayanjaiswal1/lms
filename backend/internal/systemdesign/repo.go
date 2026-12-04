@@ -23,8 +23,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// ─── Attempts ─────────────────────────────────────────────────────────────────
-
 func (r *Repo) ListAttemptSummaries(ctx context.Context, moduleID, userID string) ([]AttemptSummary, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, attempt_number, feedback IS NOT NULL, created_at, updated_at
@@ -47,8 +45,6 @@ func (r *Repo) ListAttemptSummaries(ctx context.Context, moduleID, userID string
 	return out, rows.Err()
 }
 
-// NextAttemptNumber returns 1 + the highest existing attempt_number for this
-// module+user (0 if none exist yet).
 func (r *Repo) NextAttemptNumber(ctx context.Context, moduleID, userID string) (int, error) {
 	var max int
 	err := r.pool.QueryRow(ctx,
@@ -68,8 +64,6 @@ func (r *Repo) CreateAttempt(ctx context.Context, moduleID, userID string, attem
 		moduleID, userID, attemptNum))
 }
 
-// GetAttempt returns an attempt scoped to its owner — a moduleID/userID
-// mismatch (IDOR) or a missing row both surface as ErrNotFound.
 func (r *Repo) GetAttempt(ctx context.Context, moduleID, userID, attemptID string) (Attempt, error) {
 	return r.scanAttemptRow(r.pool.QueryRow(ctx,
 		`SELECT id, module_id, user_id, attempt_number, scene, feedback, feedback_at, created_at, updated_at
@@ -112,8 +106,6 @@ func (r *Repo) scanAttemptRow(row pgx.Row) (Attempt, error) {
 	}
 	return a, nil
 }
-
-// ─── Chat ─────────────────────────────────────────────────────────────────────
 
 func (r *Repo) ListChatMessages(ctx context.Context, moduleID, userID string) ([]ChatMessage, error) {
 	rows, err := r.pool.Query(ctx,

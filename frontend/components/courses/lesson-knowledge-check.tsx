@@ -11,9 +11,6 @@ interface LessonKnowledgeCheckProps {
   questions: KnowledgeCheckQuestion[];
 }
 
-// Layout-only — owns no state of its own. Each question tracks its own
-// submit/outcome locally and reports a pass up through useModuleGate(),
-// which ModuleCompleteButton reads to decide whether Mark Complete unlocks.
 export function LessonKnowledgeCheck({ moduleId, questions }: LessonKnowledgeCheckProps) {
   const hidden = useHideKnowledgeChecks();
   const { passedIds } = useModuleGate();

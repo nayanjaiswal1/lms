@@ -8,9 +8,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// imageHosts is the explicit allowlist of external image hosts. Relative
-// paths and data: images are always fine; any other external image is a
-// tracking/exfiltration channel (it leaks the reader's IP and timing).
 var imageHosts = map[string]bool{
 	"raw.githubusercontent.com":         true,
 	"user-images.githubusercontent.com": true,
@@ -19,14 +16,12 @@ var imageHosts = map[string]bool{
 }
 
 var (
-	// Raw HTML elements that execute code, load remote content or capture input.
 	reDangerousTag = regexp.MustCompile(`(?i)<\s*/?\s*(script|iframe|object|embed|style|form|link|meta|base)\b`)
-	// An svg that smuggles script or foreign HTML.
+
 	reSVGActive = regexp.MustCompile(`(?is)<\s*svg\b.*?(<\s*script|<\s*foreignobject)`)
-	// on*= handler inside an opening tag.
+
 	reEventHandler = regexp.MustCompile(`(?i)<[a-z][^<>]*[\s"'/]on[a-z]+\s*=`)
-	// javascript:/vbscript:/data:text/html as a link target, reference
-	// definition or href/src-style attribute value.
+
 	reDangerousURL = regexp.MustCompile(`(?i)(?:\]\(\s*<?|\]:\s*|\b(?:href|src|action|formaction|xlink:href)\s*=\s*["']?)\s*(?:javascript|vbscript|data:\s*text/html)`)
 
 	reMDImage  = regexp.MustCompile(`!\[[^\]]*\]\(\s*<?([^\s)>]+)`)
@@ -38,8 +33,6 @@ var (
 	reInlineCode = regexp.MustCompile("``[^\n]*?``|`[^`\n]*`")
 )
 
-// stripCode blanks fenced and inline code so tutorials may show `<script>`.
-// Line structure is kept.
 func stripCode(s string) string {
 	lines := strings.Split(s, "\n")
 	inFence := false
@@ -92,11 +85,9 @@ func checkMarkup(path, raw string) []Finding {
 	return out
 }
 
-// checkImage flags external images off the allowlist, and tracker hints on
-// allowlisted hosts. tag is the whole <img> element ("" for markdown images).
 func checkImage(path, src, tag string) []Finding {
 	if !strings.HasPrefix(src, "http://") && !strings.HasPrefix(src, "https://") && !strings.HasPrefix(src, "//") {
-		return nil // relative path or data: image
+		return nil
 	}
 	u, err := url.Parse(src)
 	if err != nil || !imageHosts[strings.ToLower(u.Hostname())] {
@@ -108,9 +99,6 @@ func checkImage(path, src, tag string) []Finding {
 	return nil
 }
 
-// checkQuiz scans only the text a student sees (prompt, explanation, option
-// text). test_cases and starter_code are machine data, never rendered, and
-// XSS tutorials legitimately put payloads there.
 func checkQuiz(path string, raw []byte) []Finding {
 	var q struct {
 		Questions []struct {

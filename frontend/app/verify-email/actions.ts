@@ -15,8 +15,6 @@ export interface ResendVerificationState {
   sent?: boolean;
 }
 
-// Verifies by the emailed link token, or by the 6-digit code plus the address
-// it was sent to. The backend accepts either; the form decides which to send.
 export async function verifyEmailAction(
   _prev: VerifyEmailState,
   formData: FormData,
@@ -62,8 +60,6 @@ export async function verifyEmailAction(
   redirect(`${ROUTES.LOGIN}?verified=1`);
 }
 
-// The backend answers 200 whether or not the address exists (no enumeration),
-// so "sent" only means the request was accepted.
 export async function resendVerificationAction(
   _prev: ResendVerificationState,
   formData: FormData,

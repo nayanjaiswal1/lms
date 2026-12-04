@@ -4,7 +4,6 @@ import ROUTES from "@/lib/routes";
 
 type GroupsArea = "groups" | "projects";
 
-// Equal-width tabs so the sliding pill (translateX(i * 100%)) lines up with the active one.
 const TAB_WIDTH = { width: "6rem" } as const;
 
 const OPTIONS: { value: GroupsArea; label: string; href: string }[] = [
@@ -14,12 +13,9 @@ const OPTIONS: { value: GroupsArea; label: string; href: string }[] = [
 
 interface GroupsAreaSwitchProps {
   area: GroupsArea;
-  /** Whether the viewer may open Projects (GitLab flag and projects.manage). */
   showProjects: boolean;
 }
 
-// Segmented switcher between the two halves of the Groups area. Renders
-// nothing when only Groups is available, since a one-option switch is noise.
 export function GroupsAreaSwitch({ area, showProjects }: GroupsAreaSwitchProps) {
   if (!showProjects) return null;
   const activeIndex = Math.max(OPTIONS.findIndex((o) => o.value === area), 0);

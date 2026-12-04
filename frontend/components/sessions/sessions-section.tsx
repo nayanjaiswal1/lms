@@ -18,7 +18,6 @@ const EMPTY = {
   past: { Icon: History, text: "No past sessions yet.", hint: "Completed and cancelled sessions show up here." },
 } as const;
 
-// Upcoming/past mentor sessions. Rendered on /calendar — callers gate on SESSION_BOOKING.
 export async function SessionsSection({ currentUserId, when }: SessionsSectionProps) {
   const [{ config, balance }, upcoming, past] = await Promise.all([
     getBookingConfig(),

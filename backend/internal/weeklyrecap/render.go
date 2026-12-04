@@ -8,11 +8,8 @@ import (
 	"github.com/mindforge/backend/internal/habit"
 )
 
-// Subject is the recap email subject.
 const Subject = "Your week on MindForge"
 
-// kindOrder fixes the display order and labels of activity kinds; kinds
-// missing from it (e.g. highlight/mistake annotations) are not shown.
 var kindOrder = []struct{ Kind, Label string }{
 	{activity.KindModuleCompleted, "Lessons completed"},
 	{activity.KindCourseCompleted, "Courses completed"},
@@ -23,10 +20,8 @@ var kindOrder = []struct{ Kind, Label string }{
 	{activity.KindReflection, "Reflections written"},
 }
 
-// keepPacePrompt closes every path block: the pace is the student's call, nothing is graded.
 const keepPacePrompt = "Keep the pace, or lighten it? Reply or change the plan in the app."
 
-// weekWindow is the number of days WeekSummary.DaysActive is counted over.
 const weekWindow = 7
 
 var cadenceUnit = map[habit.Cadence]string{
@@ -35,7 +30,6 @@ var cadenceUnit = map[habit.Cadence]string{
 	habit.CadenceMonthly: "month",
 }
 
-// Change words a count against last week's, e.g. "+3 vs last week".
 func Change(count, previous int) string {
 	switch d := count - previous; {
 	case previous == 0:
@@ -47,8 +41,6 @@ func Change(count, previous int) string {
 	}
 }
 
-// Render builds the plain-text body, matching the digest email's format.
-// pageURL is the in-app recap page the email ends with.
 func Render(r Recap, pageURL string) string {
 	var b strings.Builder
 	b.WriteString("Here is your week.\n\n")

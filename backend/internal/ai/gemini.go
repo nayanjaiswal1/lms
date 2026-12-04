@@ -38,9 +38,6 @@ func (p *GeminiProvider) Available() bool {
 	return p.apiKey != ""
 }
 
-// Content is a string for a plain text message, or []openAIContentPart when
-// an image is attached — the OpenAI-compatible vision format Gemini accepts
-// through this endpoint.
 type openAIMessage struct {
 	Role    string `json:"role"`
 	Content any    `json:"content"`
@@ -165,8 +162,6 @@ func (p *GeminiProvider) Complete(ctx context.Context, req CompletionRequest) (C
 	}, nil
 }
 
-// geminiOpenAISuffix ends Google's OpenAI-compatible base URL; the native
-// Gemini API (which has countTokens) lives at the same URL without it.
 const geminiOpenAISuffix = "/openai"
 
 type geminiCountRequest struct {
@@ -190,9 +185,6 @@ type geminiCountResponse struct {
 	} `json:"error"`
 }
 
-// CountTokens asks the native Gemini API's models/{model}:countTokens for
-// req's input size. Only Google's own endpoint has it: any other
-// OpenAI-compatible base URL returns ErrTokenCountUnsupported.
 func (p *GeminiProvider) CountTokens(ctx context.Context, req CompletionRequest) (int, error) {
 	nativeBase, ok := strings.CutSuffix(p.baseURL, geminiOpenAISuffix)
 	if !ok || !strings.HasPrefix(p.baseURL, "https://generativelanguage.googleapis.com/") {

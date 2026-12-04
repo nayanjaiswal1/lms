@@ -1,10 +1,3 @@
-// Package platformusers is the platform owner's cross-org view of one account:
-// its memberships, MFA, passkeys, plan history and sign-in trail, plus the
-// support actions that cannot be done inside any single org (global suspend,
-// MFA reset, force sign-out, resend verification).
-//
-// Every mutation is super_admin-only and writes its platform_audit_logs row in
-// the same transaction as the change (platformaudit.Record).
 package platformusers
 
 import (
@@ -32,7 +25,6 @@ const (
 	actionSessionsRevoked  = "user.sessions_revoked"
 	actionVerificationSent = "user.verification_resent"
 
-	// Lists on the detail page are bounded: it is a support view, not an export.
 	memberLimit = 100
 	eventLimit  = 20
 )
@@ -48,7 +40,6 @@ var (
 	ErrBadStatus       = errors.New("status must be active or suspended")
 )
 
-// Service holds the dependencies of every action.
 type Service struct {
 	pool            *pgxpool.Pool
 	admin           *authz.AdminRepo
@@ -57,7 +48,6 @@ type Service struct {
 	verificationTTL time.Duration
 }
 
-// New builds the service. cache may be nil (no live-session cache to flush).
 func New(pool *pgxpool.Pool, cache *session.Cache, verificationTTL time.Duration) *Service {
 	return &Service{
 		pool: pool, admin: authz.NewAdminRepo(pool), tiers: entitlements.NewRepo(pool),
@@ -65,7 +55,6 @@ func New(pool *pgxpool.Pool, cache *session.Cache, verificationTTL time.Duration
 	}
 }
 
-// Detail is everything the support page shows about one account.
 type Detail struct {
 	ID              string                    `json:"id"`
 	Email           string                    `json:"email"`
@@ -112,7 +101,6 @@ type AuthEvent struct {
 	TS    time.Time `json:"ts"`
 }
 
-// Get loads the detail of one account.
 func (s *Service) Get(ctx context.Context, userID string) (*Detail, error) {
 	d := Detail{Passkeys: []Passkey{}, Memberships: []Membership{}, AuthEvents: []AuthEvent{}}
 	err := s.pool.QueryRow(ctx,
@@ -171,8 +159,6 @@ func collect[T any](ctx context.Context, q interface {
 	return out, nil
 }
 
-// lockTarget locks the target row and refuses the actor's own account and any
-// platform owner: one owner must not be able to strip another's MFA or sessions.
 func lockTarget(ctx context.Context, tx pgx.Tx, actorID, targetID string) (role string, err error) {
 	if actorID == targetID {
 		return "", ErrSelf
@@ -190,8 +176,6 @@ func lockTarget(ctx context.Context, tx pgx.Tx, actorID, targetID string) (role 
 	return role, nil
 }
 
-// SetStatus suspends or restores the account in every org: sessions end at
-// once and no new one can start. Re-applying the current status does nothing.
 func (s *Service) SetStatus(ctx context.Context, actorID, targetID, status, reason string) error {
 	if status != "active" && status != "suspended" {
 		return ErrBadStatus
@@ -234,11 +218,9 @@ func (s *Service) SetStatus(ctx context.Context, actorID, targetID, status, reas
 	return nil
 }
 
-// ResetMFA removes the authenticator app and its recovery codes. Passkeys are
-// left in place: they are removed one by one (RemovePasskey).
 func (s *Service) ResetMFA(ctx context.Context, actorID, targetID string) error {
 	return s.inTx(ctx, actorID, targetID, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `DELETE FROM user_mfa WHERE user_id = $1`, targetID) // recovery codes cascade
+		tag, err := tx.Exec(ctx, `DELETE FROM user_mfa WHERE user_id = $1`, targetID)
 		if err != nil {
 			return fmt.Errorf("delete mfa: %w", err)
 		}
@@ -252,7 +234,6 @@ func (s *Service) ResetMFA(ctx context.Context, actorID, targetID string) error 
 	})
 }
 
-// RemovePasskey deletes one passkey of the account.
 func (s *Service) RemovePasskey(ctx context.Context, actorID, targetID, credentialID string) error {
 	return s.inTx(ctx, actorID, targetID, func(tx pgx.Tx) error {
 		var nickname string
@@ -272,7 +253,6 @@ func (s *Service) RemovePasskey(ctx context.Context, actorID, targetID, credenti
 	})
 }
 
-// RevokeSessions signs the account out everywhere.
 func (s *Service) RevokeSessions(ctx context.Context, actorID, targetID string) error {
 	err := s.inTx(ctx, actorID, targetID, func(tx pgx.Tx) error {
 		if err := session.RevokeUserSessions(ctx, tx, targetID); err != nil {
@@ -288,8 +268,6 @@ func (s *Service) RevokeSessions(ctx context.Context, actorID, targetID string) 
 	return err
 }
 
-// ResendVerification queues a fresh verification email for an unverified,
-// active account.
 func (s *Service) ResendVerification(ctx context.Context, actorID, targetID string) error {
 	return s.inTx(ctx, actorID, targetID, func(tx pgx.Tx) error {
 		var email, status string
@@ -313,8 +291,6 @@ func (s *Service) ResendVerification(ctx context.Context, actorID, targetID stri
 	})
 }
 
-// inTx runs fn in a transaction after locking the target; the audit row fn
-// writes commits or rolls back with the change.
 func (s *Service) inTx(ctx context.Context, actorID, targetID string, fn func(tx pgx.Tx) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {

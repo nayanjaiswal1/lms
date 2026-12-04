@@ -10,7 +10,6 @@ import ROUTES from "@/lib/routes";
 
 export const metadata = { title: COPY.ARCHIVED_TITLE };
 
-// Learner's archived enrollments: hidden from My Courses, still openable, each restorable.
 export default async function ArchivedCoursesPage() {
   const enrollments = await getEnrollments({ archived: true });
 

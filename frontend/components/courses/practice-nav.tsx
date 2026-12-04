@@ -4,7 +4,6 @@ import { PracticeProblemList } from "@/components/courses/practice-problem-list"
 import type { PracticeProblem } from "@/lib/courses/practice-types";
 
 interface PracticeNavProps {
-  /** The course outline button, supplied by the page. */
   menu: React.ReactNode;
   problems: PracticeProblem[];
   index: number;
@@ -13,7 +12,6 @@ interface PracticeNavProps {
   listOpen: boolean;
   onListOpenChange: (open: boolean) => void;
   onSelect: (problemId: string) => void;
-  /** The Run and Submit buttons, unless the learner keeps them under the editor. */
   center: React.ReactNode;
   tools: React.ReactNode;
 }

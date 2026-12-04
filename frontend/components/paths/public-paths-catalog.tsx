@@ -32,7 +32,6 @@ async function CatalogList() {
   );
 }
 
-/** /paths for a signed-out visitor: the public paths, free to open. */
 export function PublicPathsCatalog() {
   return (
     <main className="page-container">

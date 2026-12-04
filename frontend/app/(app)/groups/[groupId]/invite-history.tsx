@@ -43,11 +43,6 @@ function statusBadge(status: InviteStatus) {
   );
 }
 
-// groupByJob clusters invitations sent by the same batch_import job (a bulk
-// Excel import, or a single "invite new" — both run through that job) into
-// one unit. Invitations with no job on record (e.g. the legacy direct-invite
-// endpoint) each get their own single-item group. Groups sort by their most
-// recently invited member.
 function groupByJob(invitations: GroupInvitation[]): GroupInvitation[][] {
   const groups = new Map<string, GroupInvitation[]>();
   for (const inv of invitations) {

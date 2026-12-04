@@ -1,9 +1,4 @@
-// Shared AST every language front-end (languages/python, languages/javascript, …)
-// must produce. The interpreter only ever walks these node shapes, so adding a
-// new language front-end never touches core/interpreter.ts.
-
 export type Stmt =
-  // `defaults` maps a parameter name to its default expression (evaluated per call).
   | { type: "FunctionDef"; name: string; params: string[]; defaults?: Record<string, Expr>; body: Stmt[]; line: number }
   | { type: "If"; test: Expr; body: Stmt[]; orelse: Stmt[]; line: number }
   | { type: "For"; target: Expr; iter: Expr; body: Stmt[]; line: number }

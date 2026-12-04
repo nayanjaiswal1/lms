@@ -25,9 +25,6 @@ export async function forgotPasswordAction(
   }
 
   const result = await apiAction("POST", "/api/auth/forgot-password", parsed.data, captchaHeaders(formData));
-  // The backend always returns 200 with a generic message regardless of
-  // whether the email exists, to avoid leaking account existence — the only
-  // failure worth surfacing here is a genuine network/config error.
   if (!result.ok) {
     return { error: result.error ?? AUTH_COPY.unexpected };
   }

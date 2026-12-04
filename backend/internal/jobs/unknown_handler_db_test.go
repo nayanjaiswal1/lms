@@ -7,8 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// A job type this process does not know is put back (rolling deploy), however
-// old the job is, and goes dead once the allowance and retries are spent.
 func TestUnknownHandlerAllowance(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

@@ -9,9 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestRevoke guards the revocation rules: org-scoped, one-shot (409 on repeat,
-// first reason kept), visible to public verification, hidden from the
-// learner's own list.
 func TestRevoke(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)

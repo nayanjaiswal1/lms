@@ -4,7 +4,6 @@ import { savePreferencesAction } from "@/app/(app)/settings/preferences/actions"
 import { trackSave } from "@/lib/preferences/save-status"
 import type { PreferenceValues } from "@/lib/preferences/types"
 
-// What the server is known to hold after this page's own saves; used to roll the screen back when a save fails.
 let confirmed: Partial<PreferenceValues> = {}
 
 const saver = new DebouncedSaver<PreferenceValues>(
@@ -16,7 +15,6 @@ const saver = new DebouncedSaver<PreferenceValues>(
   { onError: (message) => toast.error(message) },
 )
 
-/** Queues changes: merged with others made within ~400 ms and sent as one request. Browser only. */
 export function queuePreferences(changes: Partial<PreferenceValues>, saved: Partial<PreferenceValues>): void {
   saver.queue(changes, saved)
 }

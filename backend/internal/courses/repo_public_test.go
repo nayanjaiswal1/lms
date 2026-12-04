@@ -11,9 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// seedPublicCourseFixture inserts one org/user plus a course row the caller
-// controls status/is_public on, so tests can exercise every combination of
-// the anonymous-visibility gate (docs/anonymous.md).
 func seedPublicCourseFixture(t *testing.T, ctx context.Context, pool *pgxpool.Pool, slug, status string, isPublic bool) (courseID string) {
 	t.Helper()
 
@@ -37,9 +34,6 @@ func seedPublicCourseFixture(t *testing.T, ctx context.Context, pool *pgxpool.Po
 	return courseID
 }
 
-// TestGetPublicCourseTreeBySlug exercises the anonymous course-learning
-// endpoint's access gate directly against the database — the one place a
-// mistake would leak a draft or private course to an unauthenticated visitor.
 func TestGetPublicCourseTreeBySlug(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

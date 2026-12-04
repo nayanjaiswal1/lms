@@ -19,13 +19,6 @@ import type { ListView, Notification, UnreadCountView } from "@/lib/notification
 
 const POLL_INTERVAL_MS = 60_000;
 
-// Module-level singleton: <NotificationBell> is mounted twice at once (desktop
-// sidebar + mobile header — see sidebar.tsx / mobile-nav.tsx, which are both
-// always in the DOM and only CSS-toggled per breakpoint, not conditionally
-// rendered). Without sharing state, each instance ran its own 60s poll,
-// doubling the request rate for the lifetime of every session. One shared
-// poll, ref-counted so it starts on first mount and stops when the last
-// <NotificationBell> unmounts.
 let sharedUnreadCount = 0;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 const listeners = new Set<() => void>();
@@ -39,14 +32,9 @@ function setSharedUnreadCount(count: number) {
   notifyListeners();
 }
 
-// Shared in-flight request: a StrictMode remount (unsubscribe + resubscribe)
-// or a visibilitychange landing mid-fetch would otherwise fire a duplicate.
 let inFlightPoll: Promise<void> | null = null;
 
 function pollUnreadCount(): Promise<void> {
-  // A backgrounded/minimized tab has nobody to show the badge to — skip the
-  // network call and pick it back up on the next tick (or immediately via
-  // the visibilitychange listener below) once it's visible again.
   if (document.visibilityState !== "visible") return Promise.resolve();
   inFlightPoll ??= apiFetch<UnreadCountView>("/notifications/unread-count")
     .then((res) => {
@@ -100,12 +88,6 @@ interface ListState {
   items: Notification[];
 }
 
-// Bell icon + unread badge, mounted in both the desktop sidebar and mobile
-// header (see components/layout/sidebar.tsx / mobile-nav.tsx — both always
-// in the DOM, CSS-toggled per breakpoint, not conditionally rendered) so two
-// instances exist per session. Polling itself is a module-level singleton
-// above, shared across instances via useSyncExternalStore, per
-// kind-herding-cookie.md §0.6's deliberate polling-over-SSE/WebSocket call.
 export function NotificationBell() {
   const router = useRouter();
   const unreadCount = React.useSyncExternalStore(subscribeUnreadCount, getUnreadCountSnapshot, () => 0);
@@ -127,8 +109,6 @@ export function NotificationBell() {
           item.id === n.id ? { ...item, read_at: new Date().toISOString() } : item,
         ),
       }));
-      // Best-effort: the click's real job is to follow link_url below — a
-      // failed mark-read isn't worth blocking navigation or a toast for.
       void apiFetch(`/notifications/${n.id}/read`, { method: "POST" });
     }
     if (n.link_url) router.push(n.link_url);

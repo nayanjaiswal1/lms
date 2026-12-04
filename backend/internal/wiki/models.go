@@ -5,9 +5,6 @@ import (
 	"time"
 )
 
-// Space is a topic container for a tree of pages — org-wide (CourseID and
-// ProjectID nil), scoped to one course ("Course Docs"), or scoped to one
-// Project Workspace (docs/project-workspace-plan/02-auth-security.md §7.0).
 type Space struct {
 	ID          string    `json:"id"`
 	OrgID       string    `json:"org_id"`
@@ -17,21 +14,17 @@ type Space struct {
 	Slug        string    `json:"slug"`
 	Description *string   `json:"description,omitempty"`
 	Icon        *string   `json:"icon,omitempty"`
-	Visibility  string    `json:"visibility"` // "members" | "public"
+	Visibility  string    `json:"visibility"`
 	CreatedBy   string    `json:"created_by"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
 
-// SpaceWithTree is what GET /api/wiki/spaces/:slug returns — space metadata
-// plus the full nested page tree in one round trip.
 type SpaceWithTree struct {
 	Space
 	Tree []PageTreeNode `json:"tree"`
 }
 
-// PageTreeNode is metadata-only (no content) — enough to render the sidebar
-// tree and to resolve a `[...path]` URL segment chain to a page ID.
 type PageTreeNode struct {
 	ID         string         `json:"id"`
 	ParentID   *string        `json:"parent_id,omitempty"`
@@ -43,9 +36,6 @@ type PageTreeNode struct {
 	Children   []PageTreeNode `json:"children"`
 }
 
-// Page is the full content payload. Content is kept opaque (raw TipTap JSON)
-// — this backend never inspects its shape beyond extracting plain text for
-// search_text, the same treatment systemdesign gives its Excalidraw scene.
 type Page struct {
 	ID         string          `json:"id"`
 	SpaceID    string          `json:"space_id"`
@@ -61,24 +51,16 @@ type Page struct {
 	UpdatedBy  *string         `json:"updated_by,omitempty"`
 	CreatedAt  time.Time       `json:"created_at"`
 	UpdatedAt  time.Time       `json:"updated_at"`
-	// OKFMetadata holds OKF v0.2 frontmatter fields with no native column
-	// (resource, tags, sources, verified, stale_after, type override, any
-	// producer extension key) — see okf.go.
+
 	OKFMetadata json.RawMessage `json:"okf_metadata,omitempty"`
 }
 
-// BreadcrumbItem is one ancestor in a page's path from the space root.
 type BreadcrumbItem struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
 	Slug  string `json:"slug"`
 }
 
-// PageDetail is what GET /api/wiki/pages/:id returns. Comments are embedded
-// here (rather than left to a separate GET .../comments call) so a page view
-// costs one HTTP round trip from the Next.js server to the Go API instead of
-// two — the comments list itself is still a second, cheap same-network SQL
-// query inside GetPage.
 type PageDetail struct {
 	Page
 	SpaceSlug  string           `json:"space_slug"`
@@ -87,7 +69,6 @@ type PageDetail struct {
 	Comments   []CommentThread  `json:"comments"`
 }
 
-// PageVersionSummary is one row in the version history list — no content.
 type PageVersionSummary struct {
 	Version int       `json:"version"`
 	Title   string    `json:"title"`
@@ -95,13 +76,11 @@ type PageVersionSummary struct {
 	SavedAt time.Time `json:"saved_at"`
 }
 
-// PageVersionDetail is a single version's full content, for preview/restore.
 type PageVersionDetail struct {
 	PageVersionSummary
 	Content json.RawMessage `json:"content"`
 }
 
-// Comment is one node in a page's (at most one-level-deep) comment thread.
 type Comment struct {
 	ID        string    `json:"id"`
 	PageID    string    `json:"page_id"`
@@ -113,13 +92,11 @@ type Comment struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// CommentThread groups a top-level comment with its replies.
 type CommentThread struct {
 	Comment
 	Replies []Comment `json:"replies"`
 }
 
-// Template is a reusable starter document — platform built-ins have OrgID nil.
 type Template struct {
 	ID          string          `json:"id"`
 	OrgID       *string         `json:"org_id,omitempty"`
@@ -130,7 +107,6 @@ type Template struct {
 	CreatedAt   time.Time       `json:"created_at"`
 }
 
-// SearchResult is one full-text search hit.
 type SearchResult struct {
 	PageID    string    `json:"page_id"`
 	Title     string    `json:"title"`
@@ -139,8 +115,6 @@ type SearchResult struct {
 	Excerpt   string    `json:"excerpt"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
-
-// ─── Request bodies ─────────────────────────────────────────────────────────
 
 type CreateSpaceRequest struct {
 	Name        string  `json:"name"`
@@ -171,8 +145,7 @@ type UpdatePageRequest struct {
 	Emoji      *string          `json:"emoji"`
 	OrderIndex *int             `json:"order_index"`
 	ParentID   *string          `json:"parent_id"`
-	// ClearParent moves the page to the space root (parent_id: null cannot be
-	// told apart from an omitted field). Mutually exclusive with ParentID.
+
 	ClearParent bool             `json:"clear_parent"`
 	OKFMetadata *json.RawMessage `json:"okf_metadata"`
 }

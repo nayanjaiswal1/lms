@@ -8,8 +8,6 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-// fixedImportHeaders are the recognized column headers (case-insensitive);
-// any other header becomes an other_fields key on MemberDetailRow.
 var fixedImportHeaders = map[string]bool{
 	"full name":    true,
 	"email":        true,
@@ -18,9 +16,6 @@ var fixedImportHeaders = map[string]bool{
 	"department":   true,
 }
 
-// ParseStudentExcel reads the first sheet of an uploaded roster and returns
-// one MemberDetailRow per non-blank data row. It does not validate or
-// classify rows — see Repo.ValidateAndStatusRows for that.
 func ParseStudentExcel(r io.Reader) ([]MemberDetailRow, error) {
 	f, err := excelize.OpenReader(r)
 	if err != nil {

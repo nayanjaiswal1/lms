@@ -21,20 +21,6 @@ const STATUS_LABELS: Record<string, string> = {
   paused: "Paused",
 }
 
-// Persistent surface for the user's one active lab session — the backend
-// allows only one at a time (labs.Service.StartSession). Seeded from the
-// server via LabProvisioningProvider's initialSession (getActiveLabSession),
-// so a lab left running stays resumable or endable across a page refresh or
-// a fresh login, not just something remembered in this browser tab.
-// Provisioning sessions are owned by LabProvisioningWatcher's toast instead —
-// this only renders once there's something to resume or close. Hidden while
-// the user is already on that session's own page — the lab environment there
-// has its own end/pause controls, so a duplicate floating bar is just clutter.
-// Same for a lesson embedding the lab.
-//
-// It is the same pill the lesson's docked console shows (LabSessionPill), so a
-// running lab looks and moves the same on every page; here it also names the lab
-// and offers Resume.
 export function ActiveLabsBar() {
   const { session, clear, currentPageLabId } = useLabProvisioning()
   const [isEnding, setIsEnding] = useState(false)
@@ -43,7 +29,6 @@ export function ActiveLabsBar() {
 
   if (!session || session.status === "provisioning") return null
   if (pathname === ROUTES.labSession(session.session_id) || isProctoredAssessmentRoute(pathname)) return null
-  // A lesson that embeds this lab shows its own floating pill (status, timer, End Lab), so this one would be a duplicate.
   if (session.lab_id === currentPageLabId) return null
 
   const Icon = LAB_TYPE_ICONS[session.lab_type]
@@ -62,7 +47,6 @@ export function ActiveLabsBar() {
     toast.success("Lab session ended.")
   }
 
-  // By default only the lab's icon (with a status dot) floats here; a click opens the details.
   if (!isExpanded) {
     return (
       <LabSessionPill className="above-bottom-nav flex h-12 w-12 justify-center rounded-full p-1" movable={false}>
@@ -89,7 +73,6 @@ export function ActiveLabsBar() {
   }
 
   return (
-    // Visible on every viewport here (the lesson's copy is desktop-only); above the mobile bottom-nav.
     <LabSessionPill className="above-bottom-nav flex h-auto py-3.5">
       <Button
         aria-expanded

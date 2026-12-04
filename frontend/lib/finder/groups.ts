@@ -13,18 +13,15 @@ export interface Row {
   href: string;
   icon: LucideIcon;
   current: boolean;
-  /** A course or path: Tab opens what is inside it. */
   object?: { kind: FinderObjectKind; slug: string };
 }
 
 export interface RowGroup {
   label?: string;
-  /** Which finder level the group belongs to: a scope group's label, or PAGES_LABEL. */
   level: string;
   rows: Row[];
 }
 
-/** The object Tab stepped into; `entries` is null while they load. */
 export interface Inside {
   kind: FinderObjectKind;
   slug: string;
@@ -45,7 +42,6 @@ const ENTRY_ICON: Record<FinderEntry["kind"], LucideIcon> = {
   lab: Bug,
 };
 
-// Pages whose Tab opens a list of their own (Labs > a stack > its labs).
 const PAGE_OBJECTS: Record<string, NonNullable<Row["object"]>> = {
   [ROUTES.LABS_CATALOG]: { kind: "labs", slug: "all" },
 };
@@ -59,8 +55,6 @@ const entryRow = (e: FinderEntry): Row => ({
   object: e.object,
 });
 
-// Title matches count double, so "sql" opens SQL Mastery before a course that only mentions SQL in its description.
-// Typos and skipped letters still match (see fuzzy.ts); best matches come first.
 const TITLE_WEIGHT = 2;
 const rowScore = (row: Row, q: string) =>
   Math.max(fuzzyScore(q, row.label) * TITLE_WEIGHT, row.description ? fuzzyScore(q, row.description) : 0);
@@ -71,14 +65,9 @@ const search = (rows: Row[], q: string) =>
     .sort((a, b) => b.score - a.score)
     .map((r) => r.row);
 
-/** The levels Ctrl K steps through: everything, what the page's objects add (courses, paths, this path), then the pages. */
 export const finderLevels = (scope: FinderGroup[]): string[] =>
   scope.length > 0 ? [ALL_LABEL, ...scope.map((g) => g.label), PAGES_LABEL] : [];
 
-/**
- * What the › after a breadcrumb step offers: the menu pages directly under `parent` (/paths -> /paths/new) plus
- * the courses, paths, modules and path items whose parent it is (/paths -> your paths).
- */
 export const siblingsOf = (parent: string, items: NavItem[], scope: FinderGroup[]): Pick<NavItem, "label" | "description" | "href" | "icon">[] => {
   const pages = items.filter((i) => i.href.startsWith(`${parent}/`) && !i.href.slice(parent.length + 1).includes("/"));
   const objects = scope.flatMap((g) => g.entries).filter((e) => e.parent === parent);
@@ -100,14 +89,8 @@ interface BuildArgs {
 const RECENT_LABEL = "Recent";
 const FREQUENT_LABEL = "Most visited";
 const VISIT_ROWS = 3;
-// At the All level an object (a path with hundreds of problems) shows only its first rows, so the pages below stay in view; its own level lists them all.
 const ALL_LEVEL_SCOPE_ROWS = 5;
 
-/**
- * The finder's list. Inside an object: its entries. Otherwise, at "All": the object you are on, then the pages (menu
- * sections, or every page once typing); other objects (your courses and paths) join once there is a query. Picking a
- * level shows only that level.
- */
 export function buildGroups({ sections, allItems, onPath, scope, inside, query, level, visits = NO_VISITS }: BuildArgs): RowGroup[] {
   const q = query.trim();
   const filter = (rows: Row[]) => (q ? search(rows, q) : rows);
@@ -129,7 +112,6 @@ export function buildGroups({ sections, allItems, onPath, scope, inside, query, 
   const scoped: RowGroup[] = scope
     .filter((g) => (active === ALL_LABEL ? q || g.browse : g.label === active))
     .map((g) => ({ label: g.label, level: g.label, rows: g.entries.map(entryRow) }));
-  // The menu leaves out a page that sits under another listed page (/learning/subjects under /learning); typing finds it.
   const parents = sections.flatMap((g) => g.items.map((i) => `${i.href}/`));
   const topLevel = (i: NavItem) => !parents.some((p) => i.href.startsWith(p));
   const pages: RowGroup[] =
@@ -139,7 +121,6 @@ export function buildGroups({ sections, allItems, onPath, scope, inside, query, 
         : sections.map((g) => ({ label: g.label, level: PAGES_LABEL, rows: g.items.filter(topLevel).map(navRow) }))
       : [];
 
-  // Your own history, only while the box is empty: the pages you opened last, then the ones you open most.
   const visited: RowGroup[] = [];
   if (!q && active === ALL_LABEL) {
     const byHref = new Map(allItems.map((i) => [i.href, i]));
@@ -150,7 +131,6 @@ export function buildGroups({ sections, allItems, onPath, scope, inside, query, 
         .map((h) => byHref.get(h))
         .filter((i): i is NavItem => !!i)
         .map(navRow);
-    // The page you are on is not a place to go back to.
     const here = new Set(allItems.filter(onPath).map((i) => i.href));
     const recent = pick(visits.recent, here);
     const shown = new Set([...here, ...recent.map((r) => r.href)]);
@@ -160,7 +140,6 @@ export function buildGroups({ sections, allItems, onPath, scope, inside, query, 
     );
   }
 
-  // A page listed in your history is not repeated in its menu section below.
   const inHistory = new Set(visited.flatMap((v) => v.rows.map((r) => r.href)));
   const unlisted = pages.map((p) => ({ ...p, rows: p.rows.filter((r) => !inHistory.has(r.href)) }));
 

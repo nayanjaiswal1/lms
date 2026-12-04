@@ -20,7 +20,6 @@ const MODES: { value: SignupMode; label: string }[] = [
 ];
 const ITEM_WIDTH = "6.5rem";
 
-/** Saver that remembers what the server holds, so a failed save rolls the screen back to it. */
 function createSaver(initial: AccessSettings, rollback: (settings: AccessSettings) => void) {
   let confirmed = initial;
   const saver = new DebouncedSaver<AccessSettings>(
@@ -43,7 +42,6 @@ interface AccessSettingsPanelProps {
   initial: AccessSettings;
 }
 
-/** Sign-up mode and this admin's new-request email, saved as one debounced batch with optimistic UI. */
 export function AccessSettingsPanel({ initial }: AccessSettingsPanelProps) {
   const [settings, setSettings] = useState<AccessSettings>(initial);
   const [saver] = useState(() => createSaver(initial, setSettings));

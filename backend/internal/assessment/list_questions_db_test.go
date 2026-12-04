@@ -5,9 +5,6 @@ import (
 	"testing"
 )
 
-// Questions are snapshotted through assessment_questions.version_id ->
-// question_versions; a reader on any other table silently drops every question
-// and Start attempt answers "Add at least one question first."
 func TestListAssessmentQuestions_ReadsQuestionVersions(t *testing.T) {
 	f := newMentorFixture(t)
 	ctx := context.Background()

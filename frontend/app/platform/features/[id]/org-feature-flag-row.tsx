@@ -12,14 +12,12 @@ export interface OrgFeatureFlagData {
   key: Feature;
   enabled: boolean;
   overridden: boolean;
-  /** State with no override (code default or the org's tier): what Reset returns to. */
   default: boolean;
 }
 
 interface Props {
   orgId: string;
   flag: OrgFeatureFlagData;
-  /** Held by a feature group, so only that group's members get it even when on here. */
   inPreview?: boolean;
 }
 

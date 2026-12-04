@@ -8,14 +8,11 @@ export interface StatTileData {
   label: string;
   value: string | number;
   icon?: LucideIcon;
-  /** Short secondary line under the value. */
   hint?: string;
-  /** Marks a count that needs action (warning tint). */
   attention?: boolean;
   href?: string;
 }
 
-// Shared KPI row for the role dashboards. Icon chip + label, big number, optional hint.
 export function StatTiles({ tiles }: { tiles: StatTileData[] }) {
   return (
     <div className="grid-stats">

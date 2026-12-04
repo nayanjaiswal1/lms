@@ -50,7 +50,6 @@ interface AnalyticsEntry {
   created_at: string
 }
 
-/** Every highlight the caller made on one content resource (bounded per lesson/page). */
 export async function getHighlightsForSource(
   sourceType: HighlightSourceType,
   sourceId: string,
@@ -61,7 +60,6 @@ export async function getHighlightsForSource(
   )
 }
 
-/** One page of the caller's revision-saved highlights, newest first. */
 export async function getSavedHighlights(cursor?: string): Promise<Page<Highlight>> {
   return apiGetPage<Highlight>("/api/highlights?saved_only=true", cursor)
 }

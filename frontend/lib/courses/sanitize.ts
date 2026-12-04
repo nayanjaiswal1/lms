@@ -1,12 +1,5 @@
 import sanitizeHtml from "sanitize-html";
 
-// Lesson HTML comes from author-controlled markdown (raw HTML passes through
-// marked untouched) and from block templates, then is injected with
-// dangerouslySetInnerHTML for every learner and for anonymous public courses.
-// Everything goes through this allowlist first: no script, no event handlers,
-// no javascript: URLs, and iframes only for the YouTube embed the block
-// templates emit.
-
 const YOUTUBE_EMBED_PREFIX = "https://www.youtube-nocookie.com/embed/";
 
 const OPTIONS: sanitizeHtml.IOptions = {
@@ -23,17 +16,12 @@ const OPTIONS: sanitizeHtml.IOptions = {
     th: ["align", "colspan", "rowspan"],
     td: ["align", "colspan", "rowspan"],
     code: ["class"],
-    // No id/name: author markup must not clobber page globals (window.<id>) or
-    // collide with the heading ids annotate() adds after sanitizing.
     "*": ["class"],
   },
-  // Only the classes the block templates and prose-content CSS use: an
-  // arbitrary utility class (fixed inset-0 …) could overlay the app with a fake login.
   allowedClasses: {
     "*": ["media-embed", "media-caption", "file-card", "callout", "callout-info", "callout-warning", "callout-tip", "callout-danger"],
     code: ["language-*"],
   },
-  // Every external link opens in a new tab and can never reach window.opener.
   transformTags: {
     a: (tagName, attribs) => {
       if (/^https?:\/\//i.test(attribs.href ?? "") && attribs.download === undefined) {

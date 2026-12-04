@@ -14,7 +14,6 @@ interface DebugWriteupPanelProps {
   onSubmit: () => void
 }
 
-/** Write-up step: AI reviews INCIDENT.md against the rubric (AI content = cyan surface). */
 export function DebugWriteupPanel({
   result,
   error,

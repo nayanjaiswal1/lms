@@ -11,29 +11,20 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// pgErrUndefinedTable is the PostgreSQL error code for "relation does not exist".
 const pgErrUndefinedTable = "42P01"
 
-// AnalyticsHandler implements jobs.Handler for HandlerAnalytics jobs.
 type AnalyticsHandler struct {
 	pool *pgxpool.Pool
 }
 
-// NewAnalyticsHandler constructs an AnalyticsHandler.
 func NewAnalyticsHandler(pool *pgxpool.Pool) *AnalyticsHandler {
 	return &AnalyticsHandler{pool: pool}
 }
 
-// Handle runs the periodic cleanup pass.
 func (h *AnalyticsHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	return h.runCleanup(ctx)
 }
 
-// runCleanup deletes expired rows from the auth token tables.
-// Each table runs in its own independent transaction so that a 42P01 error
-// (table does not exist) on one table does not abort the others — PostgreSQL
-// marks the whole transaction as aborted on any error, so we cannot share a
-// transaction across tables when some may be missing.
 func (h *AnalyticsHandler) runCleanup(ctx context.Context) error {
 	type cleanupStep struct {
 		table string
@@ -90,7 +81,6 @@ func (h *AnalyticsHandler) runCleanup(ctx context.Context) error {
 	return nil
 }
 
-// cleanupTable runs a single DELETE in its own transaction and returns the row count.
 func (h *AnalyticsHandler) cleanupTable(ctx context.Context, query string) (int64, error) {
 	tx, err := h.pool.Begin(ctx)
 	if err != nil {

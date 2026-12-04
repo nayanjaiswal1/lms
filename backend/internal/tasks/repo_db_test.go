@@ -12,7 +12,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// seedUser inserts the minimum users row tasks.user_id's FK requires.
 func seedUser(t *testing.T, ctx context.Context, pool *pgxpool.Pool) string {
 	t.Helper()
 	var userID string
@@ -24,13 +23,6 @@ func seedUser(t *testing.T, ctx context.Context, pool *pgxpool.Pool) string {
 	return userID
 }
 
-// TestInsertAndUpdateScheduledStart exercises InsertTask/UpdateTask/GetTask
-// and ListScheduledForDay (repo.go) against a real database. service_test.go's
-// TestApplyPatchScheduledStart only checks the in-memory merge that syncs
-// scheduledStart -> ScheduledStart; it never reaches UpdateTask's actual
-// column write or scanTask's read-back formatting, which is the code path
-// that shipped the "new calendar events landed in the backlog" bug this test
-// guards against regressing.
 func TestInsertAndUpdateScheduledStart(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -59,9 +51,7 @@ func TestInsertAndUpdateScheduledStart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetTask: %v", err)
 	}
-	// pgx scans timestamptz into the driver's local time.Location, so the
-	// offset in the RFC3339 string legitimately varies by host — compare the
-	// instant, not the literal text.
+
 	gotStart, err := time.Parse(time.RFC3339, reloaded.ScheduledStart)
 	if err != nil {
 		t.Fatalf("parse reloaded ScheduledStart %q: %v", reloaded.ScheduledStart, err)

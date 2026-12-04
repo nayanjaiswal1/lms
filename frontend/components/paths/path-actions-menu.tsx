@@ -31,11 +31,9 @@ import type { LearningPath } from "@/lib/server/paths";
 
 interface PathActionsMenuProps {
   path: LearningPath;
-  /** Built from a goal: only those can be regenerated. */
   generated: boolean;
 }
 
-/** The owner's path actions (regenerate, share, archive, delete) behind one three-dot button. */
 export function PathActionsMenu({ path, generated }: PathActionsMenuProps) {
   const { id: pathId } = path;
   const isPublic = Boolean(path.is_public);

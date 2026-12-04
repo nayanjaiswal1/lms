@@ -17,18 +17,10 @@ interface LessonNotesProps {
   className?: string;
 }
 
-// A student's personal, editable overlay on a lesson — separate from the
-// lesson content itself (always visible on the page behind this panel).
-// Closing this panel never replaces or hides the underlying lesson content,
-// only sits alongside it. The same content this panel edits can also be
-// written by the student's connected AI client via the save_lesson (note)
-// MCP tool (see mcpconnect docs).
 export function LessonNotes({ moduleId, initialContent, className }: LessonNotesProps) {
   const [content, setContent] = useState(initialContent ?? "");
   const [saved, setSaved] = useState(Boolean(initialContent));
   const [isPending, startTransition] = useTransition();
-  // Shared with HighlightProvider — only one lesson overlay (notes or
-  // highlight explain) may be open at a time.
   const [lessonPanel, setLessonPanel] = useQueryState("lessonPanel");
 
   function save() {

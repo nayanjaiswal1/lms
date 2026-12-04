@@ -20,12 +20,9 @@ export interface UserSummary {
   email: string;
   avatar_url: string | null;
   role_names: string[];
-  /** Org-membership status, scoped to this org. */
   status: string;
-  /** Platform account status — whether they can sign in at all. */
   account_status: string;
   joined_at: string;
-  /** The caller outranks this member (never themselves); see UserRowControls. */
   manageable: boolean;
 }
 
@@ -34,14 +31,12 @@ export interface RoleOption {
   name: string;
 }
 
-/** One row of the merged table: org membership (role/status) + RBAC roles, keyed by user. */
 export interface MergedUser {
   id: string;
   memberId: string;
   name: string;
   email: string;
   avatarUrl: string | null;
-  /** null when the caller can't see org-membership data (no MANAGE_ORG/VIEW_MEMBERS). */
   orgRole: OrgRole | null;
   roleNames: string[];
   status: string;
@@ -64,14 +59,8 @@ function orgRoleBadgeClass(role: string): string {
   }
 }
 
-// Search already narrows `users` server-side (see page.tsx); status/role stay
-// as client-side filters over that same result set, matching the pattern in
-// app/(app)/groups/[groupId]/people-list.tsx. The filter controls themselves live
-// in UserFilters (same toolbar row as search) — both read the same `status`/
-// `role` URL params via nuqs, which keeps every subscriber in sync.
 export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
   const [status] = useQueryState("status", parseAsStringLiteral(STATUS_FILTERS).withDefault("all"));
-  // URL param is the role NAME, not its id — see user-filters.tsx.
   const [roleName] = useQueryState("role", { defaultValue: "all" });
 
   const filtered = users.filter((u) => {
@@ -80,7 +69,6 @@ export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
     return true;
   });
 
-  // Only rows the caller may act on can be bulk-selected.
   const selection = useRowSelection(filtered.filter((u) => u.manageable).map((u) => u.id));
   const selectedMemberIds = filtered
     .filter((u) => selection.isSelected(u.id))
@@ -152,9 +140,6 @@ export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
                             user.name.charAt(0).toUpperCase()
                           )}
                         </div>
-                        {/* Quick-glance echo of the Status column's badge,
-                            same "only the exception is worth a mark" rule —
-                            skipped for active so most avatars stay plain. */}
                         {user.status !== "active" && (
                           <span
                             aria-hidden
@@ -165,19 +150,10 @@ export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
                         )}
                       </div>
                       <div className="min-w-0">
-                        {/* div, not p — globals.css sets `p { leading-7 }` for
-                            prose, which blows out the gap between two small
-                            stacked lines like this (see lab-usage-view.tsx
-                            for the same fix on the same name+email pattern). */}
                         <div className="truncate">
                           <UserLink className="font-medium text-foreground hover:underline" userId={user.id}>
                             {user.name}
                           </UserLink>
-                          {/* Status folded in here instead of its own column —
-                              active is the default for nearly every row, so
-                              showing it every time was a wall of identical
-                              badges. Only the exceptions get a mark. Literal
-                              superscript, like an exponent, not a pill badge. */}
                           {user.status !== "active" && (
                             <sup
                               className={`ml-1 font-semibold ${
@@ -196,11 +172,6 @@ export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
                     </div>
                   </td>
                   <td className="py-3 pr-6">
-                    {/* Read-only here — two distinct backend systems (org
-                        membership role vs RBAC role assignment, see
-                        actions.ts) shown as one column since both answer
-                        "what can this person do". Edited via the row's
-                        Manage roles dialog, not inline. */}
                     <div className="flex items-center gap-2 flex-wrap">
                       {user.orgRole && (
                         <Badge className={orgRoleBadgeClass(user.orgRole)} variant="outline">

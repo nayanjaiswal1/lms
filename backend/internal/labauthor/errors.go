@@ -7,8 +7,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Domain errors. Each maps to an HTTP status and a stable envelope `code`
-// (see errSpecs); clients switch on the code, never the message.
 var (
 	ErrBlockNotFound    = errors.New("labauthor: block not found")
 	ErrBlockKeyTaken    = errors.New("labauthor: block key already exists in this organization")
@@ -27,8 +25,6 @@ var (
 	ErrInvalidInput     = errors.New("labauthor: invalid input")
 )
 
-// Machine-readable codes in the API error envelope. The frontend mirrors them
-// (frontend/lib/labauthor.ts, added with the builder UI) - keep in sync.
 const (
 	CodeRecipeInvalid      = "recipe_invalid"
 	CodeBlockYanked        = "block_yanked"
@@ -66,8 +62,6 @@ var errSpecs = map[error]httputil.ErrSpec{
 	ErrInvalidInput:     {Status: http.StatusUnprocessableEntity, Code: CodeInvalidInput},
 }
 
-// InvalidRecipeError carries the validation issues that made a recipe (or a
-// save of one) unacceptable.
 type InvalidRecipeError struct{ Analysis *Analysis }
 
 func (e *InvalidRecipeError) Error() string { return "labauthor: recipe is invalid" }

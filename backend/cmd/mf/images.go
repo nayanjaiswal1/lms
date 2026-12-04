@@ -13,7 +13,6 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 )
 
-// manifestImages lists the lab images a bundle's labs run in, sorted and unique.
 func manifestImages(m release.Manifest) []string {
 	var out []string
 	for _, l := range m.Labs {
@@ -25,7 +24,6 @@ func manifestImages(m release.Manifest) []string {
 	return slices.Compact(out)
 }
 
-// runImages prints every lab image the bundles under --bundles need, so CI builds exactly what the manifests name.
 func runImages(args []string) error {
 	fs := newFlagSet("images")
 	dir := fs.String("bundles", "", "directory of bundle course folders (required)")
@@ -63,8 +61,6 @@ func listImages(w io.Writer, dir string) error {
 	return nil
 }
 
-// readImageIDs reads "<image name> <image id>" lines (the verified-images record ci-bundle-verify.sh writes);
-// blank lines and lines starting with # are ignored.
 func readImageIDs(path string) (map[string]string, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {

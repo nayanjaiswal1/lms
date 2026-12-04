@@ -43,18 +43,6 @@ const LANG_LABEL: Record<string, string> = {
   rust: "Rust",
 };
 
-// CodingQuestion uses a LeetCode-style split panel, draggable via the same
-// react-resizable-panels wrapper the labs feature already uses (see
-// lab-container-workspace.tsx / sandbox-workspace.tsx): an outer horizontal
-// group divides problem prompt from editor+console, an inner vertical group
-// divides the editor from the console. The left panel shows the problem
-// description, constraints, and sample cases; the right panel is a dark
-// monospace editor with line numbers, Tab-key indent, language tab selection,
-// a Run button, and a console (Testcase/Result tabs) below the editor. Run only
-// ever executes against non-hidden sample cases via runCodeAction — it never
-// affects grading, which happens exclusively at final Submit.
-// The editor uses a CSS module for the dark theme because Tailwind cannot express
-// hardcoded hex values in JSX class names (ESLint rule).
 export function CodingQuestion({
   content,
   value,
@@ -79,14 +67,12 @@ export function CodingQuestion({
   const lineNumRef = React.useRef<HTMLDivElement>(null);
   const pendingCursor = React.useRef<number | null>(null);
 
-  // Sync line-number gutter scroll with the editor scroll
   const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
     if (lineNumRef.current) {
       lineNumRef.current.scrollTop = e.currentTarget.scrollTop;
     }
   };
 
-  // Tab key → insert 2 spaces instead of moving focus
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key !== "Tab") return;
     e.preventDefault();
@@ -98,7 +84,6 @@ export function CodingQuestion({
     onCode(next, language);
   };
 
-  // Restore cursor position after the controlled value update following Tab press
   React.useEffect(() => {
     if (pendingCursor.current !== null && textareaRef.current) {
       const pos = pendingCursor.current;

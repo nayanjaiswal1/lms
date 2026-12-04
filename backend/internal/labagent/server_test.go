@@ -13,7 +13,6 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 )
 
-// fakeRT embeds the interface so only the calls under test are implemented.
 type fakeRT struct {
 	labs.ContainerRuntime
 	started []string

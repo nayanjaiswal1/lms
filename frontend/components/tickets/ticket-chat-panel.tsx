@@ -15,17 +15,9 @@ interface TicketChatPanelProps {
   ticket: TicketDetail | null;
   currentUserId?: string;
   canManage: boolean;
-  /** Path to return to (strips the ?ticket= param) when the panel closes. */
   basePath: string;
 }
 
-// A support ticket's thread opens as a floating chat window — the same
-// corner-panel shell used by "My notes" and "AI Explanation"
-// (LessonFloatingPanel) — not its own page/route and not a full-height side
-// drawer, so replying feels like the chatbot widgets already used elsewhere
-// in the app. Support-ticket-only: mentorship tickets use a full chat page
-// instead (app/(app)/mentoring/tickets/[ticketId]/chat) since that surface
-// also carries a breadcrumb and a session-booking CTA.
 export function TicketChatPanel({ ticket, currentUserId, canManage, basePath }: TicketChatPanelProps) {
   const router = useRouter();
   if (!ticket) return null;

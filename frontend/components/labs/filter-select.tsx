@@ -12,7 +12,6 @@ interface FilterSelectProps {
   onChange: (value: string) => void
 }
 
-/** A labelled filter select whose first entry clears the filter (`allValue`). */
 export function FilterSelect({ allValue, label, allLabel, value, options, onChange }: FilterSelectProps) {
   const shown = options.find((o) => o.value === value)?.label ?? allLabel
   const id = useId()
@@ -23,7 +22,6 @@ export function FilterSelect({ allValue, label, allLabel, value, options, onChan
       </Label>
       <Select value={value} onValueChange={onChange}>
       <SelectTrigger className="w-full sm:w-48" id={id}>
-        {/* Explicit label: the portaled items aren't mounted while closed, so the value would render blank. */}
         <SelectValue>{shown}</SelectValue>
       </SelectTrigger>
       <SelectContent>

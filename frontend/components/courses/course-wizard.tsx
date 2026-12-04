@@ -23,12 +23,10 @@ import type { CourseTree } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
 
 interface Props {
-  course?: CourseTree; // present in edit mode, absent when creating a new course
-  finalTest?: FinalTestConfig | null; // present only in edit mode
-  certificateRule?: CertificateRule | null; // present only in edit mode
+  course?: CourseTree;
+  finalTest?: FinalTestConfig | null;
+  certificateRule?: CertificateRule | null;
 }
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 async function resolveBlockFiles(
   blocks: ContentBlock[],
@@ -49,8 +47,6 @@ async function resolveBlockFiles(
   );
 }
 
-// ─── Tab bar ─────────────────────────────────────────────────────────────────
-
 const TABS: { id: WizardTab; label: string }[] = [
   { id: "info",      label: "Info"      },
   { id: "structure", label: "Structure" },
@@ -58,8 +54,6 @@ const TABS: { id: WizardTab; label: string }[] = [
   { id: "settings",  label: "Settings"  },
   { id: "final-test", label: "Final Test" },
 ];
-
-// ─── Wizard ───────────────────────────────────────────────────────────────────
 
 export function CourseWizard({ course, finalTest, certificateRule }: Props) {
   const router = useRouter();
@@ -75,7 +69,6 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
 
     startTransition(async () => {
       try {
-        // 1. Upload cover image if a new file was selected
         let coverUrl = wiz.draft.info.cover_url;
         if (wiz.coverFile.current) {
           const fd = new FormData();
@@ -159,8 +152,6 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
       if (!pubRes.ok) throw new Error(pubRes.error ?? "Failed to publish course.");
     }
 
-    // Deletions are best-effort: a module whose parent section was also
-    // removed is already gone via cascade, so a redundant delete 404s harmlessly.
     for (const sectionId of wiz.removedSectionIds.current) {
       await deleteSectionAction(sectionId);
     }
@@ -168,9 +159,6 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
       await deleteModuleAction(moduleId);
     }
 
-    // Diff against the tree the wizard was loaded with — only write what the
-    // user actually touched, instead of resending every section/module on
-    // every save.
     const originalSections = new Map(existing.sections.map((s) => [s.id, s]));
     const originalModules = new Map(existing.sections.flatMap((s) => s.modules.map((m) => [m.id, m])));
 

@@ -14,10 +14,6 @@ import (
 	"github.com/mindforge/backend/internal/leetcode"
 )
 
-// LeetcodeSyncHandler is the hourly fan-out half of the LeetCode auto-sync: one
-// leetcode.sync_user job per account not synced for 6h (leetcode.Service.StaleAccounts).
-// The idempotency key names the account's current sync state, so an account
-// whose job is still queued from an earlier hour is not enqueued twice.
 type LeetcodeSyncHandler struct {
 	pool *pgxpool.Pool
 	svc  *leetcode.Service
@@ -57,14 +53,10 @@ func (h *LeetcodeSyncHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	return nil
 }
 
-// LeetcodeSyncUserPayload is the JSON payload of leetcode.sync_user jobs.
 type LeetcodeSyncUserPayload struct {
 	UserID string `json:"user_id"`
 }
 
-// LeetcodeSyncUserHandler syncs one account. It is capped at one running job
-// (see RegisterLeetcodeSync) and holds its slot for leetcode.AutoSyncPause
-// after the request, so LeetCode sees one paced client however many are queued.
 type LeetcodeSyncUserHandler struct{ svc *leetcode.Service }
 
 func (h *LeetcodeSyncUserHandler) Handle(ctx context.Context, job jobs.Job) error {
@@ -74,7 +66,7 @@ func (h *LeetcodeSyncUserHandler) Handle(ctx context.Context, job jobs.Job) erro
 	}
 	_, err := h.svc.Sync(ctx, p.UserID)
 	if errors.Is(err, leetcode.ErrNotLinked) {
-		return nil // unlinked after it was queued
+		return nil
 	}
 	if err != nil {
 		return fmt.Errorf("handlers.leetcode_sync_user: %w", err)
@@ -86,8 +78,6 @@ func (h *LeetcodeSyncUserHandler) Handle(ctx context.Context, job jobs.Job) erro
 	return nil
 }
 
-// RegisterLeetcodeSync registers both halves of the auto-sync and caps the
-// per-account job at one running instance across every worker.
 func RegisterLeetcodeSync(reg *jobs.Registry, pool *pgxpool.Pool, svc *leetcode.Service) {
 	reg.Register(HandlerLeetcodeSync, NewLeetcodeSyncHandler(pool, svc))
 	reg.Register(HandlerLeetcodeSyncUser, &LeetcodeSyncUserHandler{svc: svc})

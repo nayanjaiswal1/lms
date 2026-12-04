@@ -18,7 +18,6 @@ func TestInjectIDETokenQueryOnlyOnWebSocket(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			// A client-supplied tkn must never survive.
 			req := httptest.NewRequest(http.MethodGet, "/?tkn=student-choice&folder=x", nil)
 			req.Header.Set("Cookie", "vscode-tkn=student-choice; other=1")
 			if tc.upgrade != "" {

@@ -10,8 +10,6 @@ interface ProjectsOverviewProps {
   newHref: string;
 }
 
-// Project cards with a "New project" action and an empty state; shared by the
-// org-wide list and the per-group list.
 export function ProjectsOverview({ projects, newHref }: ProjectsOverviewProps) {
   const newButton = (
     <Button asChild>

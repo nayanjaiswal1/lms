@@ -7,18 +7,14 @@ import (
 
 const frontmatterDelim = "---"
 
-// Document is the discriminated union of a canonical course (a bundle folder decodes into it): exactly one of
-// Lesson, Quiz, or Lab is set, matching Kind.
 type Document struct {
-	Path   string // source file path for error messages; empty for bundle documents
+	Path   string
 	Kind   Kind
-	Lesson *Lesson // set iff Kind == KindLesson
-	Quiz   *Quiz   // set iff Kind == KindQuiz
-	Lab    *Lab    // set iff Kind == KindLab
+	Lesson *Lesson
+	Quiz   *Quiz
+	Lab    *Lab
 }
 
-// Common returns the shared metadata of whichever document kind d holds (the
-// zero Common for an unknown kind).
 func (d *Document) Common() Common {
 	switch d.Kind {
 	case KindLesson:
@@ -31,10 +27,6 @@ func (d *Document) Common() Common {
 	return Common{}
 }
 
-// SplitFrontmatter finds the leading "---" delimiter pair and splits raw into
-// the YAML frontmatter between them and the markdown body after the second
-// delimiter, trimmed of at most one leading newline (a blank separator line
-// between the closing delimiter and the body is conventional but optional).
 func SplitFrontmatter(raw []byte) (frontmatter []byte, body string, err error) {
 	lines := strings.Split(string(raw), "\n")
 	if len(lines) == 0 || strings.TrimRight(lines[0], "\r") != frontmatterDelim {

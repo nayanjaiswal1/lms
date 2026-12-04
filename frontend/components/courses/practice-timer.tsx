@@ -25,7 +25,6 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const formatClock = (s: number) => `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ""}${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 
 export function PracticeTimer({ clock, mode, minutes, onToggle, onReset, onToggleOpen }: PracticeTimerProps) {
-  // Only this component re-renders as the clock ticks.
   const elapsed = useSyncExternalStore(
     everyTick,
     () => Math.floor((clock.bankedMs + (clock.startedAt === null ? 0 : Date.now() - clock.startedAt)) / 1000),

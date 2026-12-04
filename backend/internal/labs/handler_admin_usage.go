@@ -9,10 +9,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// maxUsageWindowDays / defaultUsageWindowDays / defaultUsageStudentLimit
-// bound the ?days= and ?limit= query params on HandleGetLabUsage — an org
-// admin can widen the window or the student list, but not to something that
-// turns this into an unbounded full-table scan.
 const (
 	maxUsageWindowDays       = 365
 	defaultUsageWindowDays   = 30
@@ -20,11 +16,6 @@ const (
 	maxUsageStudentLimit     = 200
 )
 
-// labUsageResponse is the payload for GET /api/admin/labs/usage: the same
-// container_seconds usage window sliced three ways — org total (+ per-lab
-// breakdown), per-course, and per-student — so an admin can answer "who or
-// what is burning compute" at whichever grain the question is actually
-// about.
 type labUsageResponse struct {
 	WindowDays int                  `json:"window_days"`
 	Org        *OrgLabUsage         `json:"org"`
@@ -32,10 +23,6 @@ type labUsageResponse struct {
 	ByStudent  []StudentLabUsageRow `json:"by_student"`
 }
 
-// HandleGetLabUsage returns org/course/student lab compute usage for the
-// caller's org over a trailing window.
-//
-//	GET /api/admin/labs/usage?days=30&student_limit=50
 func (h *Handler) HandleGetLabUsage(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

@@ -15,7 +15,7 @@ interface WikiTreeNodeProps {
   node: WikiPageTreeNode;
   siblings: WikiPageTreeNode[];
   index: number;
-  path: string[]; // ancestor slugs, not including this node
+  path: string[];
   depth: number;
   spaceSlug: string;
   canManage: boolean;
@@ -24,7 +24,6 @@ interface WikiTreeNodeProps {
   setDragOverId: (id: string | null) => void;
   onDrop: (dragId: string, parentId: string | null, orderIndex: number) => void;
   onRequestNewPage: (parentId: string) => void;
-  /** Closes the mobile drawer after a page link is clicked. */
   onNavigate?: () => void;
 }
 
@@ -94,8 +93,6 @@ export function WikiTreeNode({
         </Link>
 
         {canManage && (
-          // Always rendered, not group-hover-gated — hover has no equivalent
-          // on touch devices, which would make these controls unreachable there.
           <div className="flex shrink-0 items-center gap-0.5">
             {index > 0 && (
               <Button aria-label="Move up" className="h-5 w-5 p-0" size="icon" variant="ghost" onClick={() => void reorder("up")}>

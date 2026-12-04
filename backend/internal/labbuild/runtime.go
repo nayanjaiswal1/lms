@@ -14,32 +14,20 @@ import (
 )
 
 const (
-	// runtimeStampPath is written by the lab image's Dockerfile: a sha256 over
-	// the grader / renderer / entrypoint bundle, so it changes exactly when the
-	// code that verifies a lab changes (nobody bumps it by hand).
 	runtimeStampPath = "/opt/mindforge/RUNTIME_ID"
-	// unstampedPrefix identifies images that carry no stamp (other lab kinds):
-	// identity falls back to the image reference.
+
 	unstampedPrefix = "unstamped:"
-	// runtimeCacheTTL bounds how long a probed stamp is trusted, i.e. how long
-	// after an image rebuild a stale reuse is still possible.
+
 	runtimeCacheTTL  = 5 * time.Minute
 	runtimeKeyPrefix = "labbuild:runtime:"
-	// runtimeLastKeyPrefix keeps the last successfully probed stamp for
-	// runtimeLastTTL. It is used only when a fresh probe cannot run (no
-	// validation capacity, unschedulable, probe error), so a full cluster
-	// never stalls the pipeline on identity. A build labelled with a stamp
-	// that has since changed is caught by the next successful probe
-	// (BuildView.NeedsReverify).
+
 	runtimeLastKeyPrefix = "labbuild:runtime:last:"
 	runtimeLastTTL       = 30 * 24 * time.Hour
 	runtimeProbeSecs     = 30
-	// runtimeProbeTimeout bounds a whole probe (Pod start + read) so a
-	// caller with a short budget (an API request) is never consumed by it.
+
 	runtimeProbeTimeout = 60 * time.Second
 )
 
-// runtimeID returns the content identity of the image builds of kindName run in.
 func (s *Service) runtimeID(ctx context.Context, kindName string) (string, error) {
 	kind, ok := labkinds.Get(kindName)
 	if !ok {
@@ -71,8 +59,6 @@ func (s *Service) runtimeID(ctx context.Context, kindName string) (string, error
 	return id, nil
 }
 
-// probeRuntime reads the image's stamp in a throwaway validation sandbox,
-// holding a validation-pod slot (errNoCapacity when none is free).
 func (s *Service) probeRuntime(ctx context.Context, image string) (string, error) {
 	lease, err := s.acquirePod(ctx, "")
 	if err != nil {

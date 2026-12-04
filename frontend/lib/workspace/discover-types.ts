@@ -1,4 +1,3 @@
-// GET /api/workspaces/discover row.
 export interface DiscoverWorkspace {
   id: string;
   title: string;
@@ -11,7 +10,6 @@ export interface DiscoverWorkspace {
   created_at: string;
 }
 
-// GET /api/my/workspace-interests row.
 export interface MyInterest {
   id: string;
   workspace_id: string;

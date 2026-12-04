@@ -17,18 +17,13 @@ export async function revokeMcpConnectionsAction(ids: string[]): Promise<ActionR
   return result;
 }
 
-// ─── GitLab: personal connection (any org member) ────────────────────────────
-
 export async function disconnectGitlabAction(): Promise<ActionResult<undefined>> {
   const result = await apiAction("POST", "/api/gitlab/disconnect");
   if (result.ok) revalidatePath(ROUTES.SETTINGS_INTEGRATIONS);
   return result;
 }
 
-// ─── GitLab: org installation pool (admin-only) ───────────────────────────────
-
 interface GitlabInstallationPutResponse {
-  // Present when auth_kind="pat": the install completed synchronously.
   id?: string;
   name?: string;
   is_default?: boolean;
@@ -39,7 +34,6 @@ interface GitlabInstallationPutResponse {
   status?: string;
   gitlab_username?: string;
   has_oauth_app?: boolean;
-  // Present when auth_kind="oauth": redirect the admin's browser here next.
   authorize_url?: string;
   pending?: boolean;
 }
@@ -108,8 +102,6 @@ export async function setGitlabOrgConfigAction(allowProjectOverride: boolean): P
   return result;
 }
 
-// ─── LeetCode sync (marks solved problems done on every path) ────────────────
-
 function revalidateLeetcode() {
   revalidatePath(ROUTES.SETTINGS_INTEGRATIONS);
   revalidatePath(ROUTES.PATHS, "layout");
@@ -129,7 +121,6 @@ export async function syncLeetcodeAction(): Promise<ActionResult<LeetcodeSyncRes
   return result;
 }
 
-// The session cookie passes straight through to the backend, which uses it once; nothing here keeps it.
 export async function importLeetcodeAction(input: LeetcodeImportInput): Promise<ActionResult<LeetcodeSyncResult>> {
   const parsed = leetcodeImportSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid session." };

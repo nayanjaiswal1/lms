@@ -11,7 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/platformaudit"
 )
 
-// Rule is one ops_alert_rules row.
 type Rule struct {
 	Handler             string    `json:"handler"`
 	Severity            string    `json:"severity"`
@@ -24,7 +23,6 @@ type Rule struct {
 
 const ruleColumns = `handler, severity, dedupe_window_minutes, storm_threshold, storm_window_minutes, enabled, updated_at`
 
-// ErrInvalidRule marks a rule that failed boundary validation.
 var ErrInvalidRule = errors.New("invalid alert rule")
 
 func scanRule(row pgx.Row) (Rule, error) {
@@ -33,7 +31,6 @@ func scanRule(row pgx.Row) (Rule, error) {
 	return r, err
 }
 
-// Rule returns the handler's own rule, falling back to the '*' default row.
 func (s *Service) Rule(ctx context.Context, handler string) (Rule, error) {
 	r, err := scanRule(s.pool.QueryRow(ctx,
 		`SELECT `+ruleColumns+` FROM ops_alert_rules WHERE handler IN ($1, $2)
@@ -44,7 +41,6 @@ func (s *Service) Rule(ctx context.Context, handler string) (Rule, error) {
 	return r, nil
 }
 
-// ListRules returns all rules, default first.
 func (s *Service) ListRules(ctx context.Context) ([]Rule, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT `+ruleColumns+` FROM ops_alert_rules ORDER BY (handler <> $1), handler`, DefaultRuleHandler)
@@ -63,7 +59,6 @@ func (s *Service) ListRules(ctx context.Context) ([]Rule, error) {
 	return out, rows.Err()
 }
 
-// Validate checks a rule's bounds (mirrors the table CHECK constraints).
 func (r Rule) Validate() error {
 	switch {
 	case r.Handler == "" || len(r.Handler) > 128:
@@ -80,7 +75,6 @@ func (r Rule) Validate() error {
 	return nil
 }
 
-// UpsertRule validates and saves a rule.
 func (s *Service) UpsertRule(ctx context.Context, r Rule, actorID string) (Rule, error) {
 	if err := r.Validate(); err != nil {
 		return Rule{}, err

@@ -10,8 +10,6 @@ import (
 	"strings"
 )
 
-// issueID returns a new anonymous id: 32 random hex chars, a dot, and an HMAC tag. Only this server can mint
-// one, so a client cannot invent ids to inflate counts or overwrite another guest's row.
 func (s *Service) issueID() (string, error) {
 	raw := make([]byte, 16)
 	if _, err := rand.Read(raw); err != nil {
@@ -21,7 +19,6 @@ func (s *Service) issueID() (string, error) {
 	return id + "." + s.tag(id), nil
 }
 
-// verifyID returns the random part of a signed id, or ErrBadID.
 func (s *Service) verifyID(signed string) (string, error) {
 	id, tag, ok := strings.Cut(signed, ".")
 	if !ok || len(id) != 32 || !hmac.Equal([]byte(tag), []byte(s.tag(id))) {

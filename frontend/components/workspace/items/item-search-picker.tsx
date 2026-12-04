@@ -18,12 +18,6 @@ interface ItemSearchPickerProps {
   placeholder: string;
 }
 
-/** Plain input + inline (non-portaled) results list — deliberately not a
- * Radix Popover/Command combobox: this picker is used inside AlertDialogs,
- * and a portaled Popper would hit the Popover-in-Dialog scroll lock gotcha
- * (docs/frontend-gotchas.md) for no benefit here since there's no multi-select
- * or keyboard-nav need. Debounced search is wired straight into the input's
- * onChange (no useEffect), same pattern as components/messaging/ask-question.tsx. */
 export function ItemSearchPicker({ workspaceId, filterTypes, excludeItemId, value, onChange, placeholder }: ItemSearchPickerProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<WorkItem[]>([]);

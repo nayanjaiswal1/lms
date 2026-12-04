@@ -41,8 +41,6 @@ export default async function MentorProfilePage({ params }: Props) {
 
   if (!mentor) notFound();
 
-  // A student can be enrolled in several courses/groups at once, each with
-  // its own mentor ticket — this mentor may be assigned on one of several.
   const assignedTicket = myTickets.find(
     (t) => t.status === "assigned" && t.assigned_to === mentorId,
   );
@@ -50,14 +48,6 @@ export default async function MentorProfilePage({ params }: Props) {
     ? enrollments.find((e) => e.course_id === assignedTicket.course_id)?.course
     : undefined;
 
-  // Approximates the backend's HasBeenMentoredBy check (which the feedback
-  // service already enforces server-side) so we don't show a rating form or
-  // "Report this mentor" to someone browsing a mentor they've never had.
-  // A ticket's assigned_to is overwritten on reassignment rather than
-  // preserved (see mentoring.Repo.HasBeenMentoredBy), so this misses the rare
-  // case where a mentor was later swapped out — that edge case has no
-  // student-facing endpoint to check today, and Submit() still rejects it
-  // server-side if this approximation is ever too permissive.
   const hasMentorshipHistory = myTickets.some((t) => t.assigned_to === mentorId);
 
   return (
@@ -65,8 +55,6 @@ export default async function MentorProfilePage({ params }: Props) {
       <Breadcrumb items={[{ label: "Mentors", href: ROUTES.MENTORS }, { label: mentor.name }]} />
 
       <div className="flex flex-col gap-6">
-        {/* Hero owns every primary action (book, message, ticket chat) so
-            they're the first thing on screen at every width. */}
         <MentorHero
           assignedCourse={assignedCourse}
           bookingAction={
@@ -88,8 +76,6 @@ export default async function MentorProfilePage({ params }: Props) {
           ticketId={assignedTicket?.id}
         />
 
-        {/* Aside comes first in the DOM so stats follow the hero on mobile;
-            on lg it's placed into the right column and pinned while scrolling. */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <aside className="flex flex-col gap-6 lg:sticky lg:top-20 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:self-start">
             <MentorInsightsPanel

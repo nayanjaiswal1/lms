@@ -8,9 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// An org's own targets replace the seeded defaults for that goal only;
-// evidence is the caller's own graded answers matched on tags case-insensitively;
-// resources stay in the caller's org and skip completed courses.
 func TestReportScopingAndOverride(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -33,7 +30,6 @@ func TestReportScopingAndOverride(t *testing.T) {
 	one(&me, `INSERT INTO users (email, name) VALUES ($1, 'Me') RETURNING id`, "sg-me@"+testdomain.Domain)
 	one(&other, `INSERT INTO users (email, name) VALUES ($1, 'Other') RETURNING id`, "sg-other@"+testdomain.Domain)
 
-	// Default targets apply to an org with none; an org override replaces them.
 	if ts, err := repo.Targets(ctx, orgA, "web_development"); err != nil || len(ts) != 6 {
 		t.Fatalf("defaults: %v %v", ts, err)
 	}
@@ -48,7 +44,6 @@ func TestReportScopingAndOverride(t *testing.T) {
 		t.Fatalf("unknown goal: %v", ts)
 	}
 
-	// Evidence: 3 of 4 correct on a "Go"-tagged question for me; other user's answer ignored.
 	var asmt, q, ver, aq string
 	one(&asmt, `INSERT INTO assessments (org_id, title, slug, type, status, created_by) VALUES ($1, 'T', 't', 'coding', 'published', $2) RETURNING id`, orgA, me)
 	one(&q, `INSERT INTO questions (org_id, type, title, difficulty, tags, created_by) VALUES ($1, 'coding', 'Q', 'advanced', ARRAY['Go'], $2) RETURNING id`, orgA, me)
@@ -71,8 +66,6 @@ func TestReportScopingAndOverride(t *testing.T) {
 		t.Fatalf("evidence: %v %v", ev, err)
 	}
 
-	// Resources: the advanced "Go" problem in a published assessment is offered
-	// to orgA only; a completed course is skipped, an open one listed.
 	var open, done string
 	one(&open, `INSERT INTO courses (org_id, creator_id, title, slug, tags, status) VALUES ($1, $2, 'Open Go', 'open-go', ARRAY['GO'], 'published') RETURNING id`, orgA, me)
 	one(&done, `INSERT INTO courses (org_id, creator_id, title, slug, tags, status) VALUES ($1, $2, 'Done Go', 'done-go', ARRAY['go'], 'published') RETURNING id`, orgA, me)

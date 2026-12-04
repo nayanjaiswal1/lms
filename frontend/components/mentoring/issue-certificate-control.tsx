@@ -11,9 +11,6 @@ interface IssueCertificateControlProps {
   studentId: string;
 }
 
-// Manual override for a mentor/instructor/admin to award a student's
-// certificate directly, bypassing the final-test/threshold gates — for
-// cases the automatic paths don't cover (e.g. offline assessment).
 export function IssueCertificateControl({ courseId, studentId }: IssueCertificateControlProps) {
   const [pending, setPending] = useState(false);
 

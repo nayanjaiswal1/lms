@@ -23,13 +23,11 @@ const (
 	runtimeB       = "runtime-bbbbbbbbbbbb"
 )
 
-// importFixture is a migrated test DB with the repo's platform blocks synced
-// and one platform recipe (a real recipe file) on an unpublished lab.
 type importFixture struct {
 	pool                *pgxpool.Pool
 	store               *memStore
 	svc                 *Service
-	payloads            map[string][]byte // block version id -> payload
+	payloads            map[string][]byte
 	orgID, userID       string
 	recipeID, labID     string
 	recipeHash, labKind string
@@ -70,8 +68,6 @@ func newImportFixture(t *testing.T) *importFixture {
 	return f
 }
 
-// addPlatformRecipe inserts an unpublished lab and its platform recipe (the
-// shape the bundle publish generator emits) and returns (recipe id, lab id).
 func (f *importFixture) addPlatformRecipe(t *testing.T, idKey string) (string, string) {
 	t.Helper()
 	ctx := context.Background()
@@ -93,8 +89,6 @@ func (f *importFixture) addPlatformRecipe(t *testing.T, idKey string) (string, s
 	return recipeID, labID
 }
 
-// writeLabset writes a labset for the fixture's recipe through the same writer
-// the CLI uses. seed varies the bundle bytes so two labsets differ.
 func (f *importFixture) writeLabset(t *testing.T, runtimeID, seed string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -162,7 +156,6 @@ func TestImportLabset_PublishesAndIsIdempotent(t *testing.T) {
 	require.NotEmpty(t, category)
 	require.NotEmpty(t, difficulty)
 
-	// Every referenced object is in the store: variant bundles and block payloads.
 	var keys []string
 	rows, err := f.pool.Query(ctx, `
 		SELECT workspace_bundle_key FROM lab_build_variants WHERE build_id = $1
@@ -183,7 +176,6 @@ func TestImportLabset_PublishesAndIsIdempotent(t *testing.T) {
 		require.NoError(t, err, "object %s uploaded", k)
 	}
 
-	// Re-run: nothing new.
 	res, err = f.svc.ImportLabset(ctx, dir, ImportOptions{ExpectRuntimeID: runtimeA})
 	require.NoError(t, err)
 	require.True(t, res.Recipes[0].ReusedBuild)
@@ -236,7 +228,6 @@ func TestImportLabset_ReusesInAppVerifiedBuild(t *testing.T) {
 	require.Equal(t, inApp, build)
 }
 
-// Platform recipes have no in-app build path: CI + import only.
 func TestStartBuild_RefusesPlatformRecipe(t *testing.T) {
 	f := newImportFixture(t)
 	_, err := f.svc.StartBuild(context.Background(), f.orgID, f.userID, f.recipeID)
@@ -310,7 +301,6 @@ func TestImportLabset_Refusals(t *testing.T) {
 	})
 }
 
-// requireNothingWritten: a refused import leaves no build, no publish, no catalog row.
 func (f *importFixture) requireNothingWritten(t *testing.T) {
 	t.Helper()
 	var builds, catalog int

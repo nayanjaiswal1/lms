@@ -7,15 +7,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ─── Permissions ──────────────────────────────────────────────────────────────
-
-// HandleListPermissions returns a paginated list of all platform permissions.
-//
-// GET /api/admin/rbac/permissions?module=courses&active=true&limit=20&offset=0
 func (h *Handler) HandleListPermissions(w http.ResponseWriter, r *http.Request) {
 	params := ListPermissionsParams{
 		Module: h.queryString(r, "module"),
@@ -36,20 +31,11 @@ func (h *Handler) HandleListPermissions(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-// ─── Roles ────────────────────────────────────────────────────────────────────
-
-// roleChoice is what a view_members-only caller gets for a role: enough for
-// the Users page role filter, without descriptions or editability flags.
 type roleChoice struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 }
 
-// HandleListRoles returns roles visible to the caller's tenant (own roles +
-// all system roles). Callers holding only admin.view_members get role ids and
-// names; the full role records need manage_roles or manage_permissions.
-//
-// GET /api/admin/rbac/roles?search=admin&active=true&limit=20&offset=0
 func (h *Handler) HandleListRoles(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -93,9 +79,6 @@ func (h *Handler) HandleListRoles(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// HandleCreateRole creates a new tenant-owned role.
-//
-// POST /api/admin/rbac/roles
 func (h *Handler) HandleCreateRole(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -121,10 +104,6 @@ func (h *Handler) HandleCreateRole(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, map[string]any{"role": role})
 }
 
-// HandleGetRole returns a single role by ID, provided it is accessible to the
-// caller's tenant (system role or owned by the tenant).
-//
-// GET /api/admin/rbac/roles/{roleID}
 func (h *Handler) HandleGetRole(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -139,7 +118,6 @@ func (h *Handler) HandleGetRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if role == nil || !roleAccessible(role, claims.OrgID) {
-		// Identical 404 regardless of whether the role exists — prevents probing.
 		httputil.WriteError(w, http.StatusNotFound, "Role not found.")
 		return
 	}
@@ -147,9 +125,6 @@ func (h *Handler) HandleGetRole(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"role": role})
 }
 
-// HandleUpdateRole updates the name/description of a tenant-owned role.
-//
-// PUT /api/admin/rbac/roles/{roleID}
 func (h *Handler) HandleUpdateRole(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -179,9 +154,6 @@ func (h *Handler) HandleUpdateRole(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"role": role})
 }
 
-// HandleDisableRole soft-deletes a role by setting is_active=false.
-//
-// DELETE /api/admin/rbac/roles/{roleID}
 func (h *Handler) HandleDisableRole(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -205,9 +177,6 @@ func (h *Handler) HandleDisableRole(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// HandleEnableRole re-activates a previously disabled role.
-//
-// POST /api/admin/rbac/roles/{roleID}/enable
 func (h *Handler) HandleEnableRole(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -231,9 +200,6 @@ func (h *Handler) HandleEnableRole(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"message": "Role enabled."})
 }
 
-// HandleGetRolePermissions lists the permissions attached to a role.
-//
-// GET /api/admin/rbac/roles/{roleID}/permissions
 func (h *Handler) HandleGetRolePermissions(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -243,7 +209,6 @@ func (h *Handler) HandleGetRolePermissions(w http.ResponseWriter, r *http.Reques
 
 	roleID := chi.URLParam(r, "roleID")
 
-	// Verify accessibility before returning permission data.
 	role, err := h.adminRepo.GetRole(r.Context(), roleID)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to fetch role.")
@@ -263,9 +228,6 @@ func (h *Handler) HandleGetRolePermissions(w http.ResponseWriter, r *http.Reques
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"permissions": perms})
 }
 
-// HandleSetRolePermissions replaces the full permission set for a role.
-//
-// PUT /api/admin/rbac/roles/{roleID}/permissions
 func (h *Handler) HandleSetRolePermissions(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -295,12 +257,6 @@ func (h *Handler) HandleSetRolePermissions(w http.ResponseWriter, r *http.Reques
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"permissions": perms})
 }
 
-// ─── Users ────────────────────────────────────────────────────────────────────
-
-// HandleListUsers returns the caller's tenant members, each annotated with
-// their assigned RBAC role count.
-//
-// GET /api/admin/rbac/users?search=jane&limit=20&offset=0
 func (h *Handler) HandleListUsers(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -333,9 +289,6 @@ func (h *Handler) HandleListUsers(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// HandleGetUser returns a single tenant member for the user detail page.
-//
-// GET /api/admin/rbac/users/{userID}
 func (h *Handler) HandleGetUser(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -361,11 +314,6 @@ func (h *Handler) HandleGetUser(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, user)
 }
 
-// ─── User-role management ─────────────────────────────────────────────────────
-
-// HandleGetUserRoles lists roles held by a user within the caller's tenant.
-//
-// GET /api/admin/rbac/users/{userID}/roles
 func (h *Handler) HandleGetUserRoles(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -383,9 +331,6 @@ func (h *Handler) HandleGetUserRoles(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"roles": roles})
 }
 
-// HandleAssignRole grants a role to a user within the caller's tenant.
-//
-// POST /api/admin/rbac/users/{userID}/roles
 func (h *Handler) HandleAssignRole(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -405,9 +350,6 @@ func (h *Handler) HandleAssignRole(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.adminSvc.AssignRole(r.Context(), claims.UserID, claims.OrgID, userID, req.RoleID); err != nil {
 		if isNotFound(err) {
-			// Covers both "role not found or inactive" and "user not found
-			// in this organization" — the error text already distinguishes
-			// them for the caller.
 			httputil.WriteError(w, http.StatusNotFound, err.Error())
 			return
 		}
@@ -422,9 +364,6 @@ func (h *Handler) HandleAssignRole(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"message": "Role assigned."})
 }
 
-// HandleRevokeRole removes a role from a user within the caller's tenant.
-//
-// DELETE /api/admin/rbac/users/{userID}/roles/{roleID}
 func (h *Handler) HandleRevokeRole(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -451,10 +390,6 @@ func (h *Handler) HandleRevokeRole(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// HandleGetUserPermissions returns the effective permission codes for any user
-// within the caller's tenant. Used by the admin effective-permissions viewer.
-//
-// GET /api/admin/rbac/users/{userID}/permissions
 func (h *Handler) HandleGetUserPermissions(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -472,12 +407,6 @@ func (h *Handler) HandleGetUserPermissions(w http.ResponseWriter, r *http.Reques
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"permissions": codes})
 }
 
-// ─── User-permission-override management ──────────────────────────────────────
-
-// HandleGetUserPermissionOverrides lists permissions granted directly to a
-// user within the caller's tenant, bypassing roles.
-//
-// GET /api/admin/rbac/users/{userID}/permission-overrides
 func (h *Handler) HandleGetUserPermissionOverrides(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -495,10 +424,6 @@ func (h *Handler) HandleGetUserPermissionOverrides(w http.ResponseWriter, r *htt
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"permissions": perms})
 }
 
-// HandleGrantUserPermission grants a permission directly to a user within
-// the caller's tenant, bypassing roles.
-//
-// POST /api/admin/rbac/users/{userID}/permission-overrides
 func (h *Handler) HandleGrantUserPermission(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -518,9 +443,6 @@ func (h *Handler) HandleGrantUserPermission(w http.ResponseWriter, r *http.Reque
 
 	if err := h.adminSvc.GrantUserPermission(r.Context(), claims.UserID, claims.OrgID, userID, req.PermissionID); err != nil {
 		if isNotFound(err) {
-			// Covers both "permission not found" and "user not found in
-			// this organization" — the error text already distinguishes
-			// them for the caller.
 			httputil.WriteError(w, http.StatusNotFound, err.Error())
 			return
 		}
@@ -535,10 +457,6 @@ func (h *Handler) HandleGrantUserPermission(w http.ResponseWriter, r *http.Reque
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"message": "Permission granted."})
 }
 
-// HandleRevokeUserPermission removes a direct permission grant from a user
-// within the caller's tenant.
-//
-// DELETE /api/admin/rbac/users/{userID}/permission-overrides/{permissionID}
 func (h *Handler) HandleRevokeUserPermission(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -565,15 +483,6 @@ func (h *Handler) HandleRevokeUserPermission(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ─── Account status ───────────────────────────────────────────────────────────
-
-// HandleSetUserStatus locks or restores a platform account.
-//
-// This is the only writer of users.status, and the lock is real rather than
-// cosmetic: every sign-in path refuses a non-active account and the
-// session_version bump retires tokens already issued.
-//
-// PATCH /api/admin/rbac/users/{userID}/status
 func (h *Handler) HandleSetUserStatus(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -612,11 +521,6 @@ func (h *Handler) HandleSetUserStatus(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"message": "Account status updated."})
 }
 
-// ─── Audit log ────────────────────────────────────────────────────────────────
-
-// HandleListAudit returns a paginated audit log scoped to the caller's tenant.
-//
-// GET /api/admin/rbac/audit?entity_type=role&entity_id=xxx&subject_id=<user>&limit=20&offset=0
 func (h *Handler) HandleListAudit(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -651,10 +555,6 @@ func (h *Handler) HandleListAudit(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// HandleListUserSecurityEvents returns a member's sign-in and account-security
-// trail (logins, failures, password/MFA/passkey changes, session revocations).
-//
-// GET /api/admin/rbac/users/{userID}/security-events?limit=25
 func (h *Handler) HandleListUserSecurityEvents(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -686,10 +586,6 @@ func (h *Handler) HandleListUserSecurityEvents(w http.ResponseWriter, r *http.Re
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"events": events})
 }
 
-// ─── Internal helpers ─────────────────────────────────────────────────────────
-
-// roleAccessible returns true if a role is visible to the given org:
-// system roles are always accessible; org-owned roles only if they match.
 func roleAccessible(role *Role, orgID string) bool {
 	if role.IsSystem {
 		return true
@@ -697,7 +593,6 @@ func roleAccessible(role *Role, orgID string) bool {
 	return role.OrgID != nil && *role.OrgID == orgID
 }
 
-// isNotFound checks whether an AdminService error describes a missing entity.
 func isNotFound(err error) bool {
 	if err == nil {
 		return false
@@ -706,7 +601,6 @@ func isNotFound(err error) bool {
 	return strings.Contains(msg, "not found")
 }
 
-// isForbidden checks whether an AdminService error describes an authorization failure.
 func isForbidden(err error) bool {
 	if err == nil {
 		return false
@@ -722,7 +616,6 @@ func isForbidden(err error) bool {
 		strings.Contains(msg, "not editable")
 }
 
-// isValidationError checks whether an error is a user-input validation failure.
 func isValidationError(err error) bool {
 	if err == nil {
 		return false

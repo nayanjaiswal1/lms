@@ -8,11 +8,9 @@ import { getConcept, getNotebookPrefs } from "@/lib/server/concepts";
 import { requireAccess } from "@/lib/server/features";
 import { requireAnyPermission } from "@/lib/server/permissions";
 
-/** One concept: its notes as editable blocks, with revision, mistakes and attempts beside (below on a phone). */
 export default async function ConceptPage({ params }: { params: Promise<{ subject: string; concept: string }> }) {
   await requireAnyPermission([...ACCESS.PRACTICE]);
   await requireAccess(FEATURES.KNOWLEDGE_MEMORY);
-  // Next already decoded the segment; decoding again would corrupt a key holding "%".
   const { concept } = await params;
   const [detail, prefs] = await Promise.all([getConcept(concept), getNotebookPrefs()]);
   return (

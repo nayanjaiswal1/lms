@@ -1,6 +1,3 @@
-// Package drift is the M3 parity gate and the M8 drift check in one place:
-// every course tree is built, rendered through the generator and its row ids
-// and hashes are compared with content/baseline-ids.json.
 package drift
 
 import (
@@ -16,12 +13,8 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 )
 
-// maxListed bounds how many differing rows an error spells out.
 const maxListed = 10
 
-// Check builds every tree (keyed by course slug) and compares the rows its
-// ToCanonical -> Render path produces with the baseline rows. It returns the
-// number of rows compared; any course-count, id or hash difference is an error.
 func Check(trees map[string]bundle.Tree, want []baseline.Row) (int, error) {
 	var got []baseline.Row
 	for slug, tree := range trees {
@@ -87,7 +80,6 @@ func Check(trees map[string]bundle.Tree, want []baseline.Row) (int, error) {
 	return len(got), nil
 }
 
-// ReadBaseline loads a baseline-ids.json.
 func ReadBaseline(path string) ([]baseline.Row, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -100,7 +92,6 @@ func ReadBaseline(path string) ([]baseline.Row, error) {
 	return rows, nil
 }
 
-// ReadBundles reads every course folder directly under dir.
 func ReadBundles(dir string) (map[string]bundle.Tree, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -120,7 +111,6 @@ func ReadBundles(dir string) (map[string]bundle.Tree, error) {
 	return trees, nil
 }
 
-// CheckDir is Check over the bundle folders in bundlesDir and a baseline file.
 func CheckDir(bundlesDir, baselinePath string) (int, error) {
 	want, err := ReadBaseline(baselinePath)
 	if err != nil {

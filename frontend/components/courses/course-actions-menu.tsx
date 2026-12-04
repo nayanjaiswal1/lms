@@ -33,7 +33,6 @@ interface CourseActionsMenuProps {
   isFree: boolean;
 }
 
-/** Learner's course menu: archive/unarchive (access and progress stay) and unenroll (deletes progress, free courses only). */
 export function CourseActionsMenu({ courseId, archived, isFree }: CourseActionsMenuProps) {
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);

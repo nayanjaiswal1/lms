@@ -63,7 +63,7 @@ describe("DebouncedSaver", () => {
     );
     saver.queue({ view: "table" });
     await vi.advanceTimersByTimeAsync(400);
-    saver.queue({ group: "topic" }); // typed while the first request is out
+    saver.queue({ group: "topic" });
     release();
     await vi.advanceTimersByTimeAsync(400);
     expect(failed).toEqual([{ view: "table" }]);

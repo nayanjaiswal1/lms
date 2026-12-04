@@ -25,7 +25,6 @@ interface ConfirmDialogProps {
   pending?: boolean;
 }
 
-/** Shared confirmation gate for critical/destructive actions across the app. */
 export function ConfirmDialog({
   open,
   onOpenChange,

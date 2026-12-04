@@ -15,28 +15,18 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Handler exposes the profile domain over HTTP.
 type Handler struct {
 	service *Service
 	pool    *pgxpool.Pool
 	perms   *authz.Service
 }
 
-// newHandler constructs a Handler from a Service.
 func newHandler(svc *Service, pool *pgxpool.Pool) *Handler {
 	return &Handler{service: svc, pool: pool}
 }
 
-// permViewMemberProfile lets a caller read the full profile of any active
-// member of their org — the member-management permission, since this is the
-// private profile an org admin reviews when managing members.
 const permViewMemberProfile = "admin.manage_members"
 
-// ─── shared helpers ──────────────────────────────────────────────────────────
-
-// ─── HandleGetMyProfile ───────────────────────────────────────────────────────
-
-// HandleGetMyProfile handles GET /api/profile/me.
 func (h *Handler) HandleGetMyProfile(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -56,9 +46,6 @@ func (h *Handler) HandleGetMyProfile(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, prof)
 }
 
-// ─── HandleGetMyOverview ──────────────────────────────────────────────────────
-
-// HandleGetMyOverview handles GET /api/profile/me/overview.
 func (h *Handler) HandleGetMyOverview(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -75,9 +62,6 @@ func (h *Handler) HandleGetMyOverview(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, overview)
 }
 
-// ─── HandleUpdateProfile ──────────────────────────────────────────────────────
-
-// HandleUpdateProfile handles PATCH /api/profile/me.
 func (h *Handler) HandleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -106,9 +90,6 @@ func (h *Handler) HandleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, prof)
 }
 
-// ─── HandleUploadAvatar ───────────────────────────────────────────────────────
-
-// HandleUploadAvatar handles POST /api/profile/me/avatar.
 func (h *Handler) HandleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -146,9 +127,6 @@ func (h *Handler) HandleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"avatar_url": avatarURL})
 }
 
-// ─── HandleDeleteAvatar ───────────────────────────────────────────────────────
-
-// HandleDeleteAvatar handles DELETE /api/profile/me/avatar.
 func (h *Handler) HandleDeleteAvatar(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -163,9 +141,6 @@ func (h *Handler) HandleDeleteAvatar(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ─── HandleGetMySkills ────────────────────────────────────────────────────────
-
-// HandleGetMySkills handles GET /api/profile/me/skills.
 func (h *Handler) HandleGetMySkills(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -181,9 +156,6 @@ func (h *Handler) HandleGetMySkills(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]interface{}{"skills": skills})
 }
 
-// ─── HandleAddSkill ───────────────────────────────────────────────────────────
-
-// HandleAddSkill handles POST /api/profile/me/skills.
 func (h *Handler) HandleAddSkill(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -208,9 +180,6 @@ func (h *Handler) HandleAddSkill(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, skill)
 }
 
-// ─── HandleRemoveSkill ────────────────────────────────────────────────────────
-
-// HandleRemoveSkill handles DELETE /api/profile/me/skills/{skillID}.
 func (h *Handler) HandleRemoveSkill(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -235,11 +204,6 @@ func (h *Handler) HandleRemoveSkill(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ─── HandleGetUserProfile ─────────────────────────────────────────────────────
-
-// HandleGetUserProfile handles GET /api/profile/user/{userID}.
-// Requires authentication. Holders of admin.manage_members can view the profile
-// of an active member of their org; everyone else can only view their own.
 func (h *Handler) HandleGetUserProfile(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -256,9 +220,6 @@ func (h *Handler) HandleGetUserProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Resolved live from effective_permissions (Redis-cached, invalidated on
-	// every role change), never from the JWT: a just-demoted admin loses
-	// access immediately.
 	canViewMembers, err := h.perms.HasPermission(r.Context(), claims.UserID, claims.OrgID, permViewMemberProfile)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to load profile.")
@@ -288,10 +249,6 @@ func (h *Handler) HandleGetUserProfile(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, prof)
 }
 
-// ─── HandleGetPublicProfile ───────────────────────────────────────────────────
-
-// HandleGetPublicProfile handles GET /api/profile/public/{slug}.
-// No authentication required.
 func (h *Handler) HandleGetPublicProfile(w http.ResponseWriter, r *http.Request) {
 	slug := chi.URLParam(r, "slug")
 	if slug == "" {
@@ -311,8 +268,6 @@ func (h *Handler) HandleGetPublicProfile(w http.ResponseWriter, r *http.Request)
 
 	httputil.WriteJSON(w, http.StatusOK, prof)
 }
-
-// ─── helpers ─────────────────────────────────────────────────────────────────
 
 func containsStr(s, substr string) bool {
 	return strings.Contains(s, substr)

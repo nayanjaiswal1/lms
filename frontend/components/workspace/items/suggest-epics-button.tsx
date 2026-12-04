@@ -16,9 +16,6 @@ interface SuggestEpicsButtonProps {
   tracks: Track[];
 }
 
-/** contract-phase5.md 5c: manager+, brief agreed — a first pass at epic/
- * feature breakdown from the requirement text. Suggest-only: each "Create"
- * still goes through CreateItemDialog's normal create path. */
 export function SuggestEpicsButton({ workspaceId, tracks }: SuggestEpicsButtonProps) {
   const [items, setItems] = useState<SuggestedItem[] | null>(null);
   const [pending, startTransition] = useTransition();

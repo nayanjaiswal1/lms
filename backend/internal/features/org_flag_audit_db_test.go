@@ -13,8 +13,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// A platform admin's org flag change is audited with the old and new state;
-// clearing a flag that was never set writes nothing.
 func TestOrgFeatureFlagChangesAreAudited(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -31,7 +29,7 @@ func TestOrgFeatureFlagChangesAreAudited(t *testing.T) {
 	key := alwaysOrgEnabled[0]
 	target := orgID + "/" + key
 
-	if err := svc.ClearOrgFeatureFlag(ctx, orgID, key, admin); err != nil { // nothing to clear
+	if err := svc.ClearOrgFeatureFlag(ctx, orgID, key, admin); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.SetOrgFeatureFlag(ctx, orgID, key, false, admin); err != nil {

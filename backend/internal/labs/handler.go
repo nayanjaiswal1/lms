@@ -13,7 +13,6 @@ import (
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
-// Handler exposes the labs domain over HTTP.
 type Handler struct {
 	repo      *Repo
 	service   *Service
@@ -24,18 +23,10 @@ type Handler struct {
 	piston    *labPiston
 }
 
-// Service exposes the wired *Service so other domains can reuse it instead
-// of building a second one — library.Service's "try" endpoint reuses this to
-// call StartSession with is_test=true, the same path an instructor's own
-// "test my lab" button already goes through.
 func (h *Handler) Service() *Service { return h.service }
 
-// Repo exposes the wired *Repo so other domains needing read access to labs
-// (library.Service's Attach eligibility check, list/preview) reuse the same
-// stateless query surface instead of duplicating SQL.
 func (h *Handler) Repo() *Repo { return h.repo }
 
-// NewHandler builds the labs HTTP handler from wired dependencies.
 func NewHandler(repo *Repo, service *Service, pool *pgxpool.Pool, rdb *redis.Client, jwtSecret, jwtIssuer string, piston *labPiston) *Handler {
 	return &Handler{
 		repo:      repo,
@@ -48,9 +39,6 @@ func NewHandler(repo *Repo, service *Service, pool *pgxpool.Pool, rdb *redis.Cli
 	}
 }
 
-// ─── Shared helpers ───────────────────────────────────────────────────────────
-
-// domainErrors maps labs domain errors to HTTP responses.
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:                   {Status: http.StatusNotFound, Code: CodeNotFound, Message: "Not found."},
 	ErrForbidden:                  {Status: http.StatusForbidden, Code: CodeForbidden, Message: "Forbidden."},
@@ -92,11 +80,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong. Please try again.",
-	// finalizeTaskPass already handles the common idempotent-retry case
-	// inline (returns Passed:true with the cached attempt count); reaching
-	// here is the rarer concurrent-duplicate-pass race. Still succeeded
-	// from the caller's point of view — the task IS passed — so 200 with
-	// an explicit shape rather than an empty object the client can't use.
+
 	func(w http.ResponseWriter, err error) bool {
 		if !errors.Is(err, ErrTaskAlreadyPassed) {
 			return false
@@ -124,5 +108,3 @@ var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went 
 		return true
 	},
 )
-
-// decodeJSON deserialises the request body into dst, writing 400 on failure.

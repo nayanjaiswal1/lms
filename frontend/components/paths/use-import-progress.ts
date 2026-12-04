@@ -7,7 +7,6 @@ import { importPathProgressAction } from "@/lib/paths/actions";
 import { parseExport } from "@/lib/paths/progress-export";
 import type { PathItem } from "@/lib/server/paths";
 
-/** Returns a handler that restores a progress backup file onto this sheet (adds to current progress, never clears). */
 export function useImportProgress(pathId: string, items: PathItem[]): (file: File) => Promise<void> {
   const queue = useProgressQueue();
   return useCallback(
@@ -21,7 +20,6 @@ export function useImportProgress(pathId: string, items: PathItem[]): (file: Fil
         toast.info("Nothing in that file to restore on this sheet.");
         return;
       }
-      // changes still waiting would be saved after the import and could overwrite it
       await queue.flush();
       const result = await importPathProgressAction(pathId, parsed.updates);
       if (!result.ok) {

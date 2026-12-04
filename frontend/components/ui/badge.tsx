@@ -10,7 +10,6 @@ const badgeVariants = cva(
         default: "border-transparent bg-primary text-primary-foreground",
         secondary: "border-transparent bg-secondary text-secondary-foreground",
         destructive: "border-transparent bg-destructive text-destructive-foreground",
-        // outline = neutral chrome so callers can layer a semantic badge-* class
         outline: "text-foreground",
       },
     },

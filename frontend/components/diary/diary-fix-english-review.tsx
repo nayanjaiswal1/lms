@@ -10,8 +10,6 @@ import type { FixEnglishSegment } from "@/lib/server/entries";
 interface ReviewState {
   status: "closed" | "loading" | "ready" | "error";
   segments: FixEnglishSegment[];
-  // keyed by the del segment's index in `segments`; true = keep the "add"
-  // replacement (default), false = reject it and keep the original "del" text.
   decisions: Record<number, boolean>;
 }
 
@@ -49,8 +47,6 @@ function reviewReducer(state: ReviewState, action: ReviewAction): ReviewState {
   }
 }
 
-// Reconstructs the final text: "same" segments pass through; each del/add
-// pair resolves to "add" (accepted, the default) or "del" (rejected).
 export function resolveFixEnglishText(segments: FixEnglishSegment[], decisions: Record<number, boolean>): string {
   let out = "";
   for (let i = 0; i < segments.length; i++) {
@@ -61,14 +57,10 @@ export function resolveFixEnglishText(segments: FixEnglishSegment[], decisions: 
       const accepted = decisions[i] ?? true;
       out += accepted ? (segments[i + 1]?.text ?? "") : seg.text;
     }
-    // "add" segments are consumed by their preceding "del" — skip here.
   }
   return out;
 }
 
-// Owns the review reducer + the AI call. DiaryEditor swaps its lined-paper
-// write area for <DiaryFixEnglishReviewPanel> in place while state.status
-// !== "closed" — no modal, so the review sits exactly where the entry text was.
 export function useFixEnglishReview() {
   const [state, dispatch] = useReducer(reviewReducer, initialState);
 
@@ -116,7 +108,7 @@ export function DiaryFixEnglishReviewPanel({
         {state.status === "ready" &&
           state.segments.map((seg, i) => {
             if (seg.kind === "same") return <span key={i}>{seg.text}</span>;
-            if (seg.kind === "add") return null; // rendered alongside its preceding "del"
+            if (seg.kind === "add") return null;
             const accepted = state.decisions[i] ?? true;
             const addSeg = state.segments[i + 1];
             return (

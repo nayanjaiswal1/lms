@@ -35,8 +35,6 @@ export async function updateHabitColorAction(habitId: string, color: HabitColorV
   return apiAction<null>("PATCH", `/api/habits/${habitId}`, { color })
 }
 
-// Partial update — only the fields present in the body change; the color
-// picker still calls updateHabitColorAction above for exactly that reason.
 export async function updateHabitAppearanceAction(
   habitId: string,
   fields: { icon?: string; tags?: string[] },

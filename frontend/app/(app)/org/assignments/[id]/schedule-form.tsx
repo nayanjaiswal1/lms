@@ -10,7 +10,6 @@ import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { dateInputFromDue, dueFromDateInput, type Assignment } from "@/lib/orgs/assignments";
 import type { ActionResult } from "@/lib/server/api";
 
-/** Change the due date and reminder, or remove the assignment (recipients stay enrolled). */
 export function ScheduleForm({ assignment, backHref }: { assignment: Assignment; backHref: string }) {
   const router = useRouter();
   const [state, save, saving] = useActionState<ActionResult, FormData>(async (_prev, form) => {

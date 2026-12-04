@@ -23,10 +23,6 @@ const ROLE_STATUS_FILTER_LABEL: Record<(typeof ROLE_STATUS_FILTERS)[number], str
   disabled: "Disabled",
 };
 
-// The full role list is already fetched in one page.tsx round-trip (roles
-// are a small, bounded set, unlike users) — search/type/status all filter
-// client-side against that same list, read back out in role-table.tsx via
-// the same URL params so the two stay in sync without prop drilling.
 export function RoleFilters() {
   const [type, setType] = useQueryState("type", parseAsStringLiteral(ROLE_TYPE_FILTERS).withDefault("all"));
   const [status, setStatus] = useQueryState(

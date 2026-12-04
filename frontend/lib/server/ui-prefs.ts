@@ -32,14 +32,12 @@ interface ProfileResponse {
 const pick = <T extends { value: string }>(options: readonly T[], value: string | undefined, fallback: T["value"]): T["value"] =>
   options.find((o) => o.value === value)?.value ?? fallback;
 
-/** The signed-in user's saved appearance; defaults when signed out, never saved, or the backend is down. Every value is checked against a fixed allow-list (it is written into an inline script). */
 export async function getUiPreferences(): Promise<UiPreferences> {
   if (!(await cookies()).get("access_token")?.value) return DEFAULT_UI_PREFERENCES;
   try {
     const { profile } = await apiGet<ProfileResponse>("/api/user/onboarding");
     const p = profile.ui_prefs ?? {};
     const d = DEFAULT_UI_PREFERENCES;
-    // Accounts saved before text size existed only have the density.
     const legacySize = p.density === "comfortable" ? 16 : d.fontSize;
     const size = p.font_size ?? legacySize;
     return {

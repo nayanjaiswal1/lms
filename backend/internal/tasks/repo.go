@@ -21,8 +21,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// ErrNotFound is returned when a task does not exist or does not belong to
-// the requesting user.
 var ErrNotFound = errors.New("tasks: not found")
 
 const taskColumns = `id, user_id, title, status, duration_min,
@@ -97,7 +95,6 @@ func scanTask(row scanner) (Task, error) {
 	return t, nil
 }
 
-// GetTask returns one task by ID, verifying it belongs to userID.
 func (r *Repo) GetTask(ctx context.Context, id, userID string) (Task, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT `+taskColumns+` FROM tasks WHERE id = $1 AND user_id = $2`,
@@ -112,7 +109,6 @@ func (r *Repo) GetTask(ctx context.Context, id, userID string) (Task, error) {
 	return t, nil
 }
 
-// ListByStatuses returns every task for userID whose status is in statuses.
 func (r *Repo) ListByStatuses(ctx context.Context, userID string, statuses []TaskStatus) ([]Task, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+taskColumns+` FROM tasks WHERE user_id = $1 AND status = ANY($2)
@@ -134,15 +130,10 @@ func (r *Repo) ListByStatuses(ctx context.Context, userID string, statuses []Tas
 	return out, rows.Err()
 }
 
-// ListBoardTasks returns every task for the Linked Task Board: everything
-// except decayed (abandoned, housekeeping-only) tasks. Done tasks are
-// included — the board renders them struck through, never removes them.
 func (r *Repo) ListBoardTasks(ctx context.Context, userID string) ([]Task, error) {
 	return r.ListByStatuses(ctx, userID, []TaskStatus{StatusInbox, StatusPlanned, StatusActive, StatusPaused, StatusDone})
 }
 
-// ListPlanned returns planned tasks ordered by plan_position (nulls last,
-// then created_at) for today's plan.
 func (r *Repo) ListPlanned(ctx context.Context, userID string) ([]Task, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+taskColumns+` FROM tasks WHERE user_id = $1 AND status = 'planned'
@@ -164,8 +155,6 @@ func (r *Repo) ListPlanned(ctx context.Context, userID string) ([]Task, error) {
 	return out, rows.Err()
 }
 
-// ListScheduledForDay returns planned tasks whose scheduled_start falls in
-// [dayStart, dayEnd), ordered by scheduled_start, for the Plan Day timeline.
 func (r *Repo) ListScheduledForDay(ctx context.Context, userID string, dayStart, dayEnd time.Time) ([]Task, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+taskColumns+` FROM tasks
@@ -189,9 +178,6 @@ func (r *Repo) ListScheduledForDay(ctx context.Context, userID string, dayStart,
 	return out, rows.Err()
 }
 
-// ListPlannedUnscheduled returns planned tasks with no scheduled_start,
-// ordered by plan_position (nulls last, then created_at) — the Plan Day
-// backlog, ranked the same way the Shelf's Today list already is.
 func (r *Repo) ListPlannedUnscheduled(ctx context.Context, userID string) ([]Task, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+taskColumns+` FROM tasks
@@ -214,13 +200,6 @@ func (r *Repo) ListPlannedUnscheduled(ctx context.Context, userID string) ([]Tas
 	return out, rows.Err()
 }
 
-// ListCompletedTasks returns every 'done' task for userID, newest completion
-// first — backs the learning journal's day-timeline merge (see
-// journal.Handler.ListEntries), which projects each into a read-only entry
-// on the day it was completed.
-// maxCompletedTasksLimit caps the journal timeline's merged-in completed-task
-// feed — a long-time user accumulates years of done tasks, and the caller
-// (journal.ListEntries) has no independent limit param for this branch.
 const maxCompletedTasksLimit = 1000
 
 func (r *Repo) ListCompletedTasks(ctx context.Context, userID string) ([]Task, error) {
@@ -245,8 +224,6 @@ func (r *Repo) ListCompletedTasks(ctx context.Context, userID string) ([]Task, e
 	return out, rows.Err()
 }
 
-// ListDoneIDs returns the set of task IDs with status 'done', used to check
-// whether a task's dependencies have all been completed.
 func (r *Repo) ListDoneIDs(ctx context.Context, userID string) (map[string]bool, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id FROM tasks WHERE user_id = $1 AND status = 'done'`, userID)
@@ -266,19 +243,14 @@ func (r *Repo) ListDoneIDs(ctx context.Context, userID string) (map[string]bool,
 	return out, rows.Err()
 }
 
-// InsertTask creates a new task and returns the full row.
 func (r *Repo) InsertTask(ctx context.Context, userID string, t Task) (Task, error) {
 	return insertTask(ctx, r.pool, userID, t)
 }
 
-// InsertTaskTx is InsertTask inside the caller's transaction.
 func (r *Repo) InsertTaskTx(ctx context.Context, tx pgx.Tx, userID string, t Task) (Task, error) {
 	return insertTask(ctx, tx, userID, t)
 }
 
-// CompleteTx marks one of userID's tasks done inside the caller's
-// transaction, stamping completed_at. Returns ErrNotFound for a foreign or
-// missing id.
 func (r *Repo) CompleteTx(ctx context.Context, tx pgx.Tx, userID, id string) error {
 	tag, err := tx.Exec(ctx,
 		`UPDATE tasks SET status = 'done', completed_at = now(), touched_at = now(), pinned_until = NULL
@@ -318,14 +290,10 @@ func insertTask(ctx context.Context, db queryer, userID string, t Task) (Task, e
 	return created, nil
 }
 
-// UpdateTask writes back the full row for t (an in-memory-merged Task).
-// Callers are expected to load, mutate, then call UpdateTask — no dynamic
-// SQL builder, matching the store.ts Object.assign merge pattern.
 func (r *Repo) UpdateTask(ctx context.Context, t Task) error {
 	return updateTask(ctx, r.pool, t)
 }
 
-// UpdateTaskTx is UpdateTask scoped to an in-flight transaction.
 func (r *Repo) UpdateTaskTx(ctx context.Context, tx pgx.Tx, t Task) error {
 	return updateTask(ctx, tx, t)
 }
@@ -379,7 +347,6 @@ func updateTask(ctx context.Context, db execer, t Task) error {
 	return nil
 }
 
-// DeleteTask removes a task (used when a breakdown replaces its parent).
 func (r *Repo) DeleteTask(ctx context.Context, id, userID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM tasks WHERE id = $1 AND user_id = $2`, id, userID)
@@ -392,8 +359,6 @@ func (r *Repo) DeleteTask(ctx context.Context, id, userID string) error {
 	return nil
 }
 
-// InsertBreakdownStep inserts one chained breakdown step (used by
-// ConfirmBreakdown inside a transaction).
 func (r *Repo) InsertBreakdownStep(ctx context.Context, tx pgx.Tx, userID string, t Task) (Task, error) {
 	chipsJSON, err := json.Marshal(t.Chips)
 	if err != nil {
@@ -415,7 +380,6 @@ func (r *Repo) InsertBreakdownStep(ctx context.Context, tx pgx.Tx, userID string
 	return created, nil
 }
 
-// WithTx runs fn inside a transaction.
 func (r *Repo) WithTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -428,7 +392,6 @@ func (r *Repo) WithTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
 	return tx.Commit(ctx)
 }
 
-// DeleteTaskTx is DeleteTask scoped to an in-flight transaction.
 func (r *Repo) DeleteTaskTx(ctx context.Context, tx pgx.Tx, id, userID string) error {
 	tag, err := tx.Exec(ctx, `DELETE FROM tasks WHERE id = $1 AND user_id = $2`, id, userID)
 	if err != nil {
@@ -440,7 +403,6 @@ func (r *Repo) DeleteTaskTx(ctx context.Context, tx pgx.Tx, id, userID string) e
 	return nil
 }
 
-// SweepDecayed marks inbox/planned tasks untouched for 14+ days as decayed.
 func (r *Repo) SweepDecayed(ctx context.Context, userID string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE tasks SET status = 'decayed', decayed_at = now()
@@ -453,8 +415,6 @@ func (r *Repo) SweepDecayed(ctx context.Context, userID string) error {
 	return nil
 }
 
-// WeeklyStats counts completions/revivals/releases and throughput over the
-// last 7 days for the weekly recap and PickNow's tired-brain scoring.
 type WeeklyStats struct {
 	Completed  int
 	Revived    int
@@ -462,7 +422,6 @@ type WeeklyStats struct {
 	Throughput int
 }
 
-// GetWeeklyStats aggregates the last 7 days of task activity for userID.
 func (r *Repo) GetWeeklyStats(ctx context.Context, userID string) (WeeklyStats, error) {
 	var s WeeklyStats
 	err := r.pool.QueryRow(ctx,
@@ -480,8 +439,6 @@ func (r *Repo) GetWeeklyStats(ctx context.Context, userID string) (WeeklyStats, 
 	return s, nil
 }
 
-// GetUserState returns the user's energy state, defaulting to EnergySharp
-// when no profile row exists yet or none was ever set.
 func (r *Repo) GetUserState(ctx context.Context, userID string) (Energy, error) {
 	var energy *Energy
 	err := r.pool.QueryRow(ctx,
@@ -499,7 +456,6 @@ func (r *Repo) GetUserState(ctx context.Context, userID string) (Energy, error) 
 	return *energy, nil
 }
 
-// UpsertUserState sets the user's energy state.
 func (r *Repo) UpsertUserState(ctx context.Context, userID string, energy Energy) error {
 	_, err := r.pool.Exec(ctx,
 		`INSERT INTO user_profiles (user_id, whatnow_energy, updated_at)
@@ -511,8 +467,6 @@ func (r *Repo) UpsertUserState(ctx context.Context, userID string, energy Energy
 	}
 	return nil
 }
-
-// ─── Task Links ─────────────────────────────────────────────────────────────
 
 const taskLinkColumns = `id, source_task_id, target_type, target_id, target_label, created_at`
 
@@ -526,9 +480,6 @@ func scanTaskLink(row scanner) (TaskLink, error) {
 	return l, nil
 }
 
-// ListLinksForTasks returns every link whose source is one of taskIDs,
-// grouped by source_task_id — one batched query to avoid N+1 when rendering
-// the board list.
 func (r *Repo) ListLinksForTasks(ctx context.Context, userID string, taskIDs []string) (map[string][]TaskLink, error) {
 	out := map[string][]TaskLink{}
 	if len(taskIDs) == 0 {
@@ -554,9 +505,6 @@ func (r *Repo) ListLinksForTasks(ctx context.Context, userID string, taskIDs []s
 	return out, rows.Err()
 }
 
-// CreateLink inserts a new task link. Returns ErrNotFound if sourceTaskID
-// does not belong to userID (checked by the caller via GetTask beforehand;
-// this insert also carries a FK on source_task_id as a backstop).
 func (r *Repo) CreateLink(ctx context.Context, userID, sourceTaskID string, req TaskLinkCreateRequest) (TaskLink, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO task_links (user_id, source_task_id, target_type, target_id, target_label)
@@ -570,8 +518,6 @@ func (r *Repo) CreateLink(ctx context.Context, userID, sourceTaskID string, req 
 	return l, nil
 }
 
-// DeleteLink removes a user-owned link. Returns ErrNotFound if it does not
-// exist or belongs to another user.
 func (r *Repo) DeleteLink(ctx context.Context, linkID, userID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM task_links WHERE id = $1 AND user_id = $2`, linkID, userID)
@@ -583,8 +529,6 @@ func (r *Repo) DeleteLink(ctx context.Context, linkID, userID string) error {
 	}
 	return nil
 }
-
-// ─── Task Templates ─────────────────────────────────────────────────────────
 
 const templateColumns = `id, name, fields, created_at`
 
@@ -604,7 +548,6 @@ func scanTemplate(row scanner) (TaskTemplate, error) {
 	return tpl, nil
 }
 
-// ListTemplates returns every template owned by userID, newest first.
 func (r *Repo) ListTemplates(ctx context.Context, userID string) ([]TaskTemplate, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+templateColumns+` FROM task_templates WHERE user_id = $1 ORDER BY created_at DESC`,
@@ -625,7 +568,6 @@ func (r *Repo) ListTemplates(ctx context.Context, userID string) ([]TaskTemplate
 	return out, rows.Err()
 }
 
-// GetTemplate returns one template by ID, verifying it belongs to userID.
 func (r *Repo) GetTemplate(ctx context.Context, id, userID string) (TaskTemplate, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT `+templateColumns+` FROM task_templates WHERE id = $1 AND user_id = $2`,
@@ -640,8 +582,6 @@ func (r *Repo) GetTemplate(ctx context.Context, id, userID string) (TaskTemplate
 	return tpl, nil
 }
 
-// CreateTemplate saves a new reusable field set. Never called again by
-// instantiate — the saved row is read-only from that point on.
 func (r *Repo) CreateTemplate(ctx context.Context, userID, name string, fields []TemplateField) (TaskTemplate, error) {
 	fieldsJSON, err := json.Marshal(fields)
 	if err != nil {

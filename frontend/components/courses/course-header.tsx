@@ -13,7 +13,6 @@ import ROUTES from "@/lib/routes";
 interface CourseHeaderProps {
   course: CourseDetailForViewer;
   currency: string;
-  /** Right-aligned control beside the title (the learner's course menu). */
   actions?: ReactNode;
 }
 
@@ -23,7 +22,6 @@ const DIFFICULTY_TEXT_CLASS: Record<string, string> = {
   advanced: "text-destructive",
 };
 
-/** The course's title block, laid out like a path's: title, chips, description. The price shows only before enrolling. */
 export function CourseHeader({ course, currency, actions }: CourseHeaderProps) {
   const totalMinutes = course.sections.flatMap((s) => s.modules).reduce((sum, m) => sum + (m.estimated_minutes ?? 0), 0);
   const content = totalMinutes > 0 ? formatMinutes(totalMinutes) : course.estimated_hours ? `${course.estimated_hours}h` : "Self-paced";
@@ -32,7 +30,6 @@ export function CourseHeader({ course, currency, actions }: CourseHeaderProps) {
     <>
       <div className="flex items-start justify-between gap-2">
         <h1 className="page-title">{course.title}</h1>
-        {/* Negative margin: the menu's 44px touch target must not make the title row taller than the title. */}
         {actions && <div className="-my-2 shrink-0">{actions}</div>}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground empty:hidden">

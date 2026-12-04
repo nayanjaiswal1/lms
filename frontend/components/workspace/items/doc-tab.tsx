@@ -29,14 +29,8 @@ const REVIEW_VERDICT_VARIANT: Record<ReviewVerdict, "default" | "destructive" | 
   commented: "outline",
 };
 
-// ErrStaleDocVersion's message text (models_phase3.go) — matched to swap the
-// generic toast for a persistent "reload" banner instead.
 const STALE_MARKER = "changed since you opened it";
 
-/** Feature-only Doc tab (item-overview-tabs.tsx gates rendering by
- * item.type === "feature"). Submit / approve / request-changes / stale
- * reload / design-review scheduling all live here (contract-phase3.md's
- * Frontend Phase 3 doc-review-bar). */
 export function DocTab({ workspaceId, item, doc, members }: DocTabProps) {
   const router = useRouter();
   const { atLeast } = useProjectRole();

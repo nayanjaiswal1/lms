@@ -11,9 +11,6 @@ interface LessonFigureProps {
   caption?: string;
 }
 
-// Inline diagram card for lesson (notes) modules: bordered canvas with a
-// fullscreen toggle, caption below. Client leaf — the surrounding lesson
-// stays a server component.
 export function LessonFigure({ src, alt, caption }: LessonFigureProps) {
   const figureRef = useRef<HTMLElement>(null);
 

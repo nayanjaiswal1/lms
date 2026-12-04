@@ -38,9 +38,6 @@ func scanProject(row pgx.Row) (*Project, error) {
 	return &p, nil
 }
 
-// InsertProject inserts the workspace_projects row. p's zero-value fields
-// (ProjectStatus, BriefStatus, RequirementVersion, WipLimit, HealthThresholds)
-// take their column defaults.
 func (r *Repo) InsertProject(ctx context.Context, db DBTX, p Project) (*Project, error) {
 	skills := p.Skills
 	if skills == nil {
@@ -58,17 +55,12 @@ func (r *Repo) InsertProject(ctx context.Context, db DBTX, p Project) (*Project,
 	return scanProject(row)
 }
 
-// GetProject returns a project scoped to its org — defense in depth on top
-// of the ProjectCtx the caller already resolved.
 func (r *Repo) GetProject(ctx context.Context, db DBTX, orgID, projectID string) (*Project, error) {
 	return scanProject(db.QueryRow(ctx,
 		`SELECT `+projectColumns+` FROM workspace_projects WHERE id = $1 AND org_id = $2`,
 		projectID, orgID))
 }
 
-// GetProjectOrgID resolves a project id straight to its org id, with no org
-// already in hand to scope by — RequestDocChange's own case, called from
-// inside wiki's UpdatePage hook with only a page id (see GetFeatureByDocPage).
 func (r *Repo) GetProjectOrgID(ctx context.Context, db DBTX, projectID string) (string, error) {
 	var orgID string
 	err := db.QueryRow(ctx, `SELECT org_id FROM workspace_projects WHERE id = $1`, projectID).Scan(&orgID)
@@ -81,17 +73,11 @@ func (r *Repo) GetProjectOrgID(ctx context.Context, db DBTX, projectID string) (
 	return orgID, nil
 }
 
-// projectColumnsQualified is projectColumns qualified with "p." — needed only
-// by GetProjectByShareToken, which joins organizations and would otherwise
-// have an ambiguous "id" between the two tables.
 const projectColumnsQualified = `p.id, p.org_id, p.title, p.requirement, p.requirement_version, p.skills, p.team_size_min, p.team_size_max,
 	p.interest_deadline, p.key_prefix, p.project_status, p.brief_status, p.share_token, p.share_token_rotated_at,
 	p.accepting_interests, p.brief_wiki_page_id, p.team_id, p.assignment_id, p.gitlab_enabled, p.sprints_enabled, p.wip_limit, p.item_seq,
 	p.health_thresholds, p.activated_at, p.brief_agreed_at, p.completed_at, p.feedback_closes_at, p.created_by, p.created_at, p.updated_at`
 
-// GetProjectByShareToken resolves the public share page's project, plus its
-// org's display name. Rotating the token overwrites this row's own
-// share_token, so an old link simply stops matching (02 §4.2).
 func (r *Repo) GetProjectByShareToken(ctx context.Context, db DBTX, shareToken string) (*Project, string, error) {
 	var orgName string
 	var p Project
@@ -120,16 +106,11 @@ func (r *Repo) GetProjectByShareToken(ctx context.Context, db DBTX, shareToken s
 	return &p, orgName, nil
 }
 
-// LockProject SELECTs ... FOR UPDATE inside tx — the lock a status change or
-// seat-affecting write must hold across both its check and its write (02 §8).
 func (r *Repo) LockProject(ctx context.Context, tx pgx.Tx, projectID string) (*Project, error) {
 	return scanProject(tx.QueryRow(ctx,
 		`SELECT `+projectColumns+` FROM workspace_projects WHERE id = $1 FOR UPDATE`, projectID))
 }
 
-// KeyPrefixTaken reports whether org+prefix is already used by another
-// project. excludeProjectID, if non-empty, ignores that project's own row
-// (UpdateProject keeping its existing prefix).
 func (r *Repo) KeyPrefixTaken(ctx context.Context, db DBTX, orgID, prefix, excludeProjectID string) (bool, error) {
 	var taken bool
 	err := db.QueryRow(ctx,
@@ -142,11 +123,6 @@ func (r *Repo) KeyPrefixTaken(ctx context.Context, db DBTX, orgID, prefix, exclu
 	return taken, nil
 }
 
-// projectPatch is UpdateProject's fully-resolved set of column values —
-// service_project.go fills every field from the existing row COALESCEd with
-// the request's overrides, so this stays a plain UPDATE with no per-field
-// COALESCE branching (skills/interest_deadline can't distinguish "clear" from
-// "unset" through COALESCE alone; the service already resolved that).
 type projectPatch struct {
 	Title              string
 	Skills             []string
@@ -161,7 +137,6 @@ type projectPatch struct {
 	HealthThresholds   HealthThreshold
 }
 
-// UpdateProject applies a fully-resolved patch.
 func (r *Repo) UpdateProject(ctx context.Context, db DBTX, projectID string, p projectPatch) (*Project, error) {
 	health, err := json.Marshal(p.HealthThresholds)
 	if err != nil {
@@ -184,10 +159,6 @@ func (r *Repo) UpdateProject(ctx context.Context, db DBTX, projectID string, p p
 	return scanProject(row)
 }
 
-// UpdateProjectStatus performs `UPDATE ... WHERE project_status = from`
-// (0 rows means another request already moved it — ErrConflict) and stamps
-// the lifecycle timestamps a transition triggers. tx must already hold the
-// project row's lock (LockProject).
 func (r *Repo) UpdateProjectStatus(ctx context.Context, tx pgx.Tx, projectID, from, to string, setBriefClarifying, setActivatedAt, setCompleted bool, feedbackWindow time.Duration) (*Project, error) {
 	row := tx.QueryRow(ctx,
 		`UPDATE workspace_projects SET
@@ -208,8 +179,6 @@ func (r *Repo) UpdateProjectStatus(ctx context.Context, tx pgx.Tx, projectID, fr
 	return p, err
 }
 
-// RotateShareToken overwrites the share token unconditionally — the old link
-// 404s on its very next use (02 §4.2).
 func (r *Repo) RotateShareToken(ctx context.Context, db DBTX, projectID, newToken string) error {
 	tag, err := db.Exec(ctx,
 		`UPDATE workspace_projects SET share_token = $2, share_token_rotated_at = now(), updated_at = now() WHERE id = $1`,
@@ -224,8 +193,6 @@ func (r *Repo) RotateShareToken(ctx context.Context, db DBTX, projectID, newToke
 	return nil
 }
 
-// SetProjectWikiSpace stores the wiki_space_id/brief_wiki_page_id pointer.
-// Phase 1 only wires the space; brief_wiki_page_id stays NULL until Phase 3.
 func (r *Repo) GetProjectWikiSpace(ctx context.Context, db DBTX, projectID string) (id, slug *string, err error) {
 	err = db.QueryRow(ctx, `SELECT id, slug FROM wiki_spaces WHERE project_id = $1`, projectID).Scan(&id, &slug)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -237,9 +204,6 @@ func (r *Repo) GetProjectWikiSpace(ctx context.Context, db DBTX, projectID strin
 	return id, slug, nil
 }
 
-// ─── requirement versions ──────────────────────────────────────────────────
-
-// InsertRequirementVersion appends a requirement_versions row.
 func (r *Repo) InsertRequirementVersion(ctx context.Context, db DBTX, projectID string, version int, text, createdBy string) error {
 	var createdByArg any
 	if createdBy != "" {
@@ -254,7 +218,6 @@ func (r *Repo) InsertRequirementVersion(ctx context.Context, db DBTX, projectID 
 	return nil
 }
 
-// ListRequirementVersions returns every version, newest first.
 func (r *Repo) ListRequirementVersions(ctx context.Context, db DBTX, projectID string) ([]RequirementVersion, error) {
 	rows, err := db.Query(ctx,
 		`SELECT version, raw_requirement, created_by, created_at FROM requirement_versions
@@ -275,9 +238,6 @@ func (r *Repo) ListRequirementVersions(ctx context.Context, db DBTX, projectID s
 	return out, rows.Err()
 }
 
-// UpdateRequirementText sets the current requirement text/version and,
-// unless the brief was already agreed on a later version, reopens brief
-// review by dropping brief_status back to clarifying.
 func (r *Repo) UpdateRequirementText(ctx context.Context, db DBTX, projectID, text string, newVersion int) (*Project, error) {
 	row := db.QueryRow(ctx,
 		`UPDATE workspace_projects SET
@@ -291,8 +251,6 @@ func (r *Repo) UpdateRequirementText(ctx context.Context, db DBTX, projectID, te
 	return scanProject(row)
 }
 
-// ─── list ───────────────────────────────────────────────────────────────────
-
 const projectSummaryColumns = `p.id, p.title, p.key_prefix, p.project_status, p.brief_status,
 	COALESCE(pm.role, 'owner') AS my_role,
 	(SELECT count(*) FROM project_members m2 WHERE m2.project_id = p.id AND m2.status = 'active') AS member_count,
@@ -304,8 +262,6 @@ func scanProjectSummary(row pgx.Row) (ProjectSummary, error) {
 	return s, err
 }
 
-// ListProjects returns every project the caller is an active member of; when
-// overseer is true (projects.oversee), every project in the org instead.
 func (r *Repo) ListProjects(ctx context.Context, orgID, userID string, overseer bool, assignmentID string, cursorAt time.Time, cursorID string, limit int) ([]ProjectSummary, error) {
 	var rows pgx.Rows
 	var err error
@@ -347,8 +303,6 @@ func (r *Repo) ListProjects(ctx context.Context, orgID, userID string, overseer 
 	return out, rows.Err()
 }
 
-// ListInvitations returns every project the user has a pending (status
-// invited) project_members row on — GET /api/workspaces/invitations.
 func (r *Repo) ListInvitations(ctx context.Context, db DBTX, orgID, userID string) ([]ProjectSummary, error) {
 	rows, err := db.Query(ctx,
 		`SELECT `+projectSummaryColumns+`
@@ -374,13 +328,10 @@ func (r *Repo) ListInvitations(ctx context.Context, db DBTX, orgID, userID strin
 	return out, rows.Err()
 }
 
-// GitlabInfo is the provisioned gitlab project behind a workspace's team.
 type GitlabInfo struct {
 	WebURL, PagesURL, ProvisionStatus, ProvisionError *string
 }
 
-// GetProjectGitlab returns the project_teams gitlab fields for a workspace;
-// all nil when it has no team.
 func (r *Repo) GetProjectGitlab(ctx context.Context, db DBTX, projectID string) (GitlabInfo, error) {
 	var g GitlabInfo
 	err := db.QueryRow(ctx,

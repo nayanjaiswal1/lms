@@ -13,22 +13,18 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 )
 
-// fakeRT is a scripted sandbox runtime: no Docker. A sandbox is "prepared"
-// when it got the lab's setup/starter files, and "solved" once a
-// SOLUTION_MARK script ran in it. A VERIFY_MARK script passes when solved, or
-// (per flag) in an untouched prepared sandbox or in an empty one.
 type fakeRT struct {
-	labs.ContainerRuntime // nil: any call outside the ones below panics
-	untouchedPasses       bool
-	cheatPasses           bool
+	labs.ContainerRuntime
+	untouchedPasses bool
+	cheatPasses     bool
 
-	solutions []string // the exact solution scripts run
+	solutions []string
 
 	mu     sync.Mutex
 	next   int
 	box    map[string]*fakeBox
 	starts int
-	images []string // the image reference each sandbox was started from
+	images []string
 }
 
 type fakeBox struct{ prepared, solved bool }
@@ -107,7 +103,7 @@ func TestVerifyBundle(t *testing.T) {
 	cases := []struct {
 		name string
 		rt   *fakeRT
-		want string // substring of the failure, "" = pass
+		want string
 	}{
 		{"good lab passes", &fakeRT{}, ""},
 		{"untouched state already passes", &fakeRT{untouchedPasses: true}, "untouched starter"},
@@ -122,7 +118,7 @@ func TestVerifyBundle(t *testing.T) {
 			if !res.Passed() || len(res.Labs) != 1 {
 				t.Errorf("%s: %+v", tc.name, res)
 			}
-			// 3 seeds x (untouched, solve, cheat)
+
 			if tc.rt.starts != 9 {
 				t.Errorf("%s: %d sandboxes, want 9", tc.name, tc.rt.starts)
 			}
@@ -134,8 +130,6 @@ func TestVerifyBundle(t *testing.T) {
 	}
 }
 
-// A passed lab is cached on disk under its own image and the checker id: rebuilding another image keeps the hit,
-// while rebuilding its own image or changing the verifier runs it again. Sandboxes start from the resolved id.
 func TestVerifyBundleLabCacheKey(t *testing.T) {
 	b, tr := labBundle(t)
 	cache := &DirCache{Dir: t.TempDir()}
@@ -174,7 +168,6 @@ func TestVerifyBundleLabCacheKey(t *testing.T) {
 	}
 }
 
-// A runtime that cannot cut the network must be refused, never run with it on.
 func TestVerifyBundleRequiresIsolation(t *testing.T) {
 	b, tr := labBundle(t)
 	_, err := VerifyBundle(context.Background(), struct{ labs.ContainerRuntime }{}, b, tr, Options{})
@@ -201,7 +194,6 @@ func specBundle(t *testing.T, spec canonical.LabSpec) (release.Bundle, bundle.Tr
 	return b, tr
 }
 
-// Invariant 5: a tenant lab with nothing to grade fails; first-party skips it.
 func TestVerifyBundleTenantUngradableLabFails(t *testing.T) {
 	b, tr := specBundle(t, canonical.LabSpec{LabType: "playground", Environment: "img:1"})
 	for _, tenant := range []bool{false, true} {
@@ -218,7 +210,6 @@ func TestVerifyBundleTenantUngradableLabFails(t *testing.T) {
 	}
 }
 
-// A code lab is the only permitted tenant skip, and it is exempt.
 func TestVerifyBundleTenantCodeLabSkipIsExempt(t *testing.T) {
 	b, tr := specBundle(t, canonical.LabSpec{LabType: "code", Environment: "img:1",
 		Tasks: []canonical.Task{{IDKey: "t1", Title: "T", Description: "d", Points: 1, VerificationScript: "x"}}})
@@ -241,7 +232,6 @@ func TestResultPassedTenantRejectsNonExemptSkip(t *testing.T) {
 	}
 }
 
-// Tenant content is untrusted and verified under other rules: it never reads or writes the shared lab cache.
 func TestVerifyBundleTenantIgnoresLabCache(t *testing.T) {
 	b, tr := labBundle(t)
 	opts := Options{Images: map[string]Image{"img:1": {ID: "sha256:a1", Class: classRunc}}, LabCache: &DirCache{Dir: t.TempDir()}, CheckerID: "c"}
@@ -255,8 +245,6 @@ func TestVerifyBundleTenantIgnoresLabCache(t *testing.T) {
 	}
 }
 
-// A student types the solution in a terminal that opens in the workspace, so relative paths in solutions only
-// resolve when the verifier runs them from there.
 func TestVerifyBundleRunsSolutionsFromTheWorkspace(t *testing.T) {
 	b, tr := labBundle(t)
 	rt := &fakeRT{}

@@ -53,8 +53,6 @@ export function MentorProfileActions({ ticketId, canReport = false, mentorId, ve
     toast.success(verified ? "Verification removed." : "Mentor verified.")
   }
 
-  // Nothing to act on: no active ticket, no past mentorship to report on,
-  // and no permission to toggle verification.
   if (!ticketId && !canReport && !canVerify) return null
 
   return (

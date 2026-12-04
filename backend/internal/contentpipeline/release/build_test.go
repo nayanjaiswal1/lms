@@ -16,8 +16,6 @@ func TestBuildRejectsBadBundles(t *testing.T) {
 		tree bundle.Tree
 		want string
 	}{
-		// A lab naming a recipe that is not in the bundle must error, not
-		// reach the renderer with a nil RecipeSpec.
 		"recipe without recipe.yaml": {bundle.Tree{
 			"course.yaml":     course("c"),
 			"labs/l/lab.yaml": []byte(labHead + "recipe: recipes/x.yaml\n"),
@@ -48,7 +46,6 @@ func TestBuildRejectsNonCanonicalAndBadKeys(t *testing.T) {
 		mutate func(bundle.Tree)
 		want   string
 	}{
-		// A comment never reaches SQL but would change the digest.
 		"non-canonical course.yaml": {func(tr bundle.Tree) { tr["course.yaml"] = append(tr["course.yaml"], "# note\n"...) }, "canonical form"},
 		"i18n names no lesson": {func(tr bundle.Tree) {
 			tr["i18n/hi/engineering-playbook/nope.md"] = []byte("x")

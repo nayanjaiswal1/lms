@@ -17,16 +17,11 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// GroupImportPayload is the JSON payload stored in jobs.payload for
-// group_import.students jobs. The rows themselves live in
-// group_member_details (status='pending') so the job stays small and re-runs
-// safely if retried.
 type GroupImportPayload struct {
 	GroupID   string `json:"group_id"`
 	InvitedBy string `json:"invited_by"`
 }
 
-// GroupImportHandler implements jobs.Handler for HandlerGroupImport jobs.
 type GroupImportHandler struct {
 	pool   *pgxpool.Pool
 	cfg    *config.Config
@@ -35,7 +30,6 @@ type GroupImportHandler struct {
 }
 
 func NewGroupImportHandler(pool *pgxpool.Pool, cfg *config.Config) *GroupImportHandler {
-	// AddStudents checks no permissions, so the service needs no authz instance.
 	return &GroupImportHandler{pool: pool, cfg: cfg, repo: assessment.NewRepo(pool), groups: groups.NewService(pool, nil)}
 }
 
@@ -100,10 +94,6 @@ func (h *GroupImportHandler) Handle(ctx context.Context, job jobs.Job) error {
 	return nil
 }
 
-// processExistingMembers adds already-active org members directly to the
-// group as students and enrolls them in the courses assigned to it or an
-// ancestor, in one transaction. Failures are recorded on the affected rows
-// rather than failing the whole job.
 func (h *GroupImportHandler) processExistingMembers(ctx context.Context, orgID, groupID, invitedBy string, emails, userIDs []string) {
 	if err := h.groups.AddStudents(ctx, orgID, groupID, invitedBy, userIDs); err != nil {
 		slog.ErrorContext(ctx, "handlers.group_import: add existing members", "group_id", groupID, "error", err)
@@ -118,10 +108,6 @@ func (h *GroupImportHandler) processExistingMembers(ctx context.Context, orgID, 
 	}
 }
 
-// processInvitees creates/refreshes group invitations for emails with no
-// active org membership yet and emails the invite link. jobID tags the
-// created rows so the invite history UI can group everyone invited by this
-// job — a bulk Excel import or a single "invite new" — as one unit.
 func (h *GroupImportHandler) processInvitees(ctx context.Context, orgID, groupID, invitedBy, groupName, jobID string, emails []string, fullNames map[string]string) {
 	alreadyInvited, err := h.repo.ExistingInvitationEmails(ctx, groupID, emails)
 	if err != nil {
@@ -166,13 +152,8 @@ func (h *GroupImportHandler) processInvitees(ctx context.Context, orgID, groupID
 	}
 }
 
-// queueImportInviteEmail queues the invite for a bulk-imported student on the
-// email.send job, which has the timeouts, retries and quota. Non-fatal: the
-// invitation row exists regardless and can be resent from the group page.
 func (h *GroupImportHandler) queueImportInviteEmail(ctx context.Context, orgID, to, name, token, groupName string) {
 	if !h.cfg.IsProd() {
-		// The token value is never logged: logs are routinely copied into
-		// tickets and chat, and an invite token is a credential.
 		slog.Info("DEV EMAIL: group import invite suppressed (dev)", "group", groupName)
 		return
 	}

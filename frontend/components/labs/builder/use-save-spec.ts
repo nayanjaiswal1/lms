@@ -8,7 +8,6 @@ import type { Recipe, RecipeSpec } from "@/lib/labs/builder/types";
 
 export type RecipeRef = Pick<Recipe, "id" | "title" | "revision" | "target_placement" | "spec">;
 
-/** Saves a recipe spec and re-renders the server page (validation, candidates). */
 export function useSaveSpec(recipe: RecipeRef) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

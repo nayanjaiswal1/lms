@@ -21,9 +21,6 @@ const REASON_LABEL: Record<NextTopicReason, string> = {
   level: "Next step for your level",
 };
 
-// "What to learn next" card. initialTopic is the server-ranked first pick;
-// "Show another" walks down the ranking by passing the ids already shown, and
-// starts over once the list runs out.
 export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
   const [topic, setTopic] = useState(initialTopic);
   const [pending, startTransition] = useTransition();

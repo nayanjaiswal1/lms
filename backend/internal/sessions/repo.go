@@ -14,47 +14,26 @@ import (
 )
 
 var (
-	// ErrNotFound is returned when a row does not exist, or exists in another
-	// org (the two are indistinguishable to a caller by design).
 	ErrNotFound = errors.New("sessions: not found")
 
-	// ErrForbidden is returned when the caller may not act on a session that
-	// isn't theirs.
 	ErrForbidden = errors.New("sessions: forbidden")
 
-	// ErrInvalid signals a request that failed validation before reaching the
-	// database. The handler maps it to 422 with the message attached.
 	ErrInvalid = errors.New("sessions: invalid input")
 
-	// ErrSlotTaken is returned when the mentor_sessions_no_overlap /
-	// _student_no_overlap exclusion constraint rejects a booking — someone
-	// else took the slot between the availability read and this write. The
-	// handler maps it to 409 so the UI can refresh the grid.
 	ErrSlotTaken = errors.New("sessions: slot no longer available")
 
-	// ErrInsufficientCredits is returned when the org requires credits and
-	// the student's ledger balance is zero.
 	ErrInsufficientCredits = errors.New("sessions: insufficient session credits")
 
-	// ErrBookingDisabled is returned when the org has session booking turned
-	// off entirely.
 	ErrBookingDisabled = errors.New("sessions: booking is disabled for this organization")
 
-	// ErrTooManyUpcoming is returned when the student already holds the org's
-	// maximum number of scheduled sessions.
 	ErrTooManyUpcoming = errors.New("sessions: too many upcoming sessions")
 )
 
-// exclusionViolation reports whether err is a Postgres exclusion-constraint
-// violation (SQLSTATE 23P01) — the double-booking guard firing.  A deadlock (40P01) counts
-// too: concurrent inserts into the same range can deadlock on the exclusion
-// index and Postgres aborts the loser, i.e. someone else got the slot.
 func exclusionViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && (pgErr.Code == "23P01" || pgErr.Code == "40P01")
 }
 
-// uniqueViolation reports whether err is a Postgres unique violation (23505).
 func uniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
@@ -68,8 +47,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// tx runs fn inside a transaction, committing on success and rolling back on
-// any error. Mirrors mentoring.Repo's tx helper.
 func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -86,10 +63,6 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return nil
 }
 
-// ─── config ────────────────────────────────────────────────────────────────
-
-// GetConfig returns the org's booking policy by reading org_settings.session_booking jsonb,
-// falling back to DefaultConfig when no row exists or the jsonb is empty.
 func (r *Repo) GetConfig(ctx context.Context, orgID string) (Config, error) {
 	cfg := DefaultConfig(orgID)
 
@@ -105,9 +78,6 @@ func (r *Repo) GetConfig(ctx context.Context, orgID string) (Config, error) {
 		return Config{}, fmt.Errorf("sessions: get config: %w", err)
 	}
 
-	// Unmarshal the jsonb into the config struct. If jsonb is empty ({}),
-	// json.Unmarshal leaves all fields at their zero values, so we fall back
-	// to DefaultConfig's filled-in values via COALESCE-like logic below.
 	type sessionBookingJSON struct {
 		Enabled               *bool `json:"enabled"`
 		RequireCredits        *bool `json:"require_credits"`
@@ -119,13 +89,12 @@ func (r *Repo) GetConfig(ctx context.Context, orgID string) (Config, error) {
 	}
 
 	var parsed sessionBookingJSON
-	if len(raw) > 2 { // Skip empty {}
+	if len(raw) > 2 {
 		if err := json.Unmarshal(raw, &parsed); err != nil {
 			return Config{}, fmt.Errorf("sessions: unmarshal session booking config: %w", err)
 		}
 	}
 
-	// Apply parsed values, falling back to defaults if nil
 	if parsed.Enabled != nil {
 		cfg.Enabled = *parsed.Enabled
 	}
@@ -151,7 +120,6 @@ func (r *Repo) GetConfig(ctx context.Context, orgID string) (Config, error) {
 	return cfg, nil
 }
 
-// UpsertConfig writes the org's booking policy to org_settings.session_booking jsonb.
 func (r *Repo) UpsertConfig(ctx context.Context, c Config) (Config, error) {
 	cfgJSON, err := json.Marshal(map[string]interface{}{
 		"enabled":                  c.Enabled,
@@ -179,9 +147,6 @@ func (r *Repo) UpsertConfig(ctx context.Context, c Config) (Config, error) {
 	return c, nil
 }
 
-// ─── availability ──────────────────────────────────────────────────────────
-
-// ListRules returns a mentor's weekly availability rules, active first.
 func (r *Repo) ListRules(ctx context.Context, orgID, mentorID string) ([]AvailabilityRule, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, org_id, mentor_id, weekday, start_minute, end_minute,
@@ -208,10 +173,6 @@ func (r *Repo) ListRules(ctx context.Context, orgID, mentorID string) ([]Availab
 	return out, rows.Err()
 }
 
-// ReplaceRules swaps a mentor's entire weekly pattern in one transaction.
-// A whole-pattern replace rather than per-row CRUD: the editor UI is a weekly
-// grid the mentor saves as a unit, and diffing it client-side into
-// create/update/delete calls is three ways to leave it half-applied.
 func (r *Repo) ReplaceRules(ctx context.Context, orgID, mentorID string, rules []AvailabilityRule) ([]AvailabilityRule, error) {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx,
@@ -239,10 +200,6 @@ func (r *Repo) ReplaceRules(ctx context.Context, orgID, mentorID string, rules [
 	return r.ListRules(ctx, orgID, mentorID)
 }
 
-// ListExceptions returns a mentor's one-off overrides overlapping [from, to].
-// The date filter is deliberately loose by a day either side: on_date is a
-// local date and the caller's window is in UTC, so an exception on the
-// boundary date can still overlap the window once its zone is applied.
 func (r *Repo) ListExceptions(ctx context.Context, orgID, mentorID string, from, to time.Time) ([]AvailabilityException, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, org_id, mentor_id, to_char(on_date, 'YYYY-MM-DD'), start_minute, end_minute,
@@ -271,7 +228,6 @@ func (r *Repo) ListExceptions(ctx context.Context, orgID, mentorID string, from,
 	return out, rows.Err()
 }
 
-// CreateException inserts a one-off availability override.
 func (r *Repo) CreateException(ctx context.Context, e AvailabilityException) (AvailabilityException, error) {
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO mentor_availability_exceptions
@@ -286,8 +242,6 @@ func (r *Repo) CreateException(ctx context.Context, e AvailabilityException) (Av
 	return e, nil
 }
 
-// DeleteException removes one override, scoped to its owning mentor so a
-// mentor can never delete someone else's day off.
 func (r *Repo) DeleteException(ctx context.Context, orgID, mentorID, id string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM mentor_availability_exceptions WHERE id = $1 AND org_id = $2 AND mentor_id = $3`,
@@ -302,8 +256,6 @@ func (r *Repo) DeleteException(ctx context.Context, orgID, mentorID, id string) 
 	return nil
 }
 
-// BusyRanges returns a mentor's scheduled sessions overlapping [from, to] —
-// what marks a computed slot Taken.
 func (r *Repo) BusyRanges(ctx context.Context, orgID, mentorID string, from, to time.Time) ([]timeRange, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT starts_at, ends_at
@@ -328,13 +280,6 @@ func (r *Repo) BusyRanges(ctx context.Context, orgID, mentorID string, from, to 
 	return out, rows.Err()
 }
 
-// ─── credits ───────────────────────────────────────────────────────────────
-
-// lockUserCredits takes a transaction-scoped advisory lock on one user's
-// credit balance. The ledger has no single row to SELECT ... FOR UPDATE (a
-// balance is an aggregate over many rows), so without this two concurrent
-// bookings can both read balance=1 and both insert a -1, overdrawing the
-// student. Held until the transaction ends; no explicit unlock needed.
 func (r *Repo) lockUserCredits(ctx context.Context, tx pgx.Tx, orgID, userID string) error {
 	if _, err := tx.Exec(ctx,
 		`SELECT pg_advisory_xact_lock(hashtextextended($1 || ':' || $2, 0))`,
@@ -345,8 +290,6 @@ func (r *Repo) lockUserCredits(ctx context.Context, tx pgx.Tx, orgID, userID str
 	return nil
 }
 
-// CreditBalance returns SUM(delta) over a user's ledger — their spendable
-// session count.
 func (r *Repo) CreditBalance(ctx context.Context, orgID, userID string) (int, error) {
 	var balance int
 	err := r.pool.QueryRow(ctx,
@@ -371,9 +314,6 @@ func (r *Repo) creditBalanceTx(ctx context.Context, tx pgx.Tx, orgID, userID str
 	return balance, nil
 }
 
-// insertLedgerTx appends one ledger movement. A unique violation here is the
-// idempotency guard firing (see session_credit_ledger_booking_uq) — reported
-// as such so callers can treat a retry as a no-op rather than an error.
 func (r *Repo) insertLedgerTx(ctx context.Context, tx pgx.Tx, orgID, userID string, delta int, reason string, sessionID, purchaseID, note, createdBy *string) (bool, error) {
 	_, err := tx.Exec(ctx,
 		`INSERT INTO session_credit_ledger
@@ -390,7 +330,6 @@ func (r *Repo) insertLedgerTx(ctx context.Context, tx pgx.Tx, orgID, userID stri
 	return true, nil
 }
 
-// GrantCredits appends an admin grant (or revoke, when delta is negative).
 func (r *Repo) GrantCredits(ctx context.Context, orgID, userID string, delta int, note, actorID string) (int, error) {
 	reason := ReasonAdminGrant
 	if delta < 0 {
@@ -405,8 +344,7 @@ func (r *Repo) GrantCredits(ctx context.Context, orgID, userID string, delta int
 		if err != nil {
 			return err
 		}
-		// A revoke may not push a student negative — a negative balance would
-		// silently swallow their next legitimate purchase.
+
 		if current+delta < 0 {
 			return fmt.Errorf("%w: cannot revoke more credits than the balance of %d", ErrInvalid, current)
 		}
@@ -423,7 +361,6 @@ func (r *Repo) GrantCredits(ctx context.Context, orgID, userID string, delta int
 	return balance, err
 }
 
-// ListLedger returns a user's most recent credit movements.
 func (r *Repo) ListLedger(ctx context.Context, orgID, userID string, limit int) ([]LedgerEntry, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, delta, reason, session_id, note, created_at
@@ -449,10 +386,6 @@ func (r *Repo) ListLedger(ctx context.Context, orgID, userID string, limit int) 
 	return out, rows.Err()
 }
 
-// ─── credit packs & purchases ──────────────────────────────────────────────
-
-// ListPacks returns an org's credit packs. activeOnly is what the student-
-// facing store uses; the admin view wants archived packs too.
 func (r *Repo) ListPacks(ctx context.Context, orgID string, activeOnly bool) ([]CreditPack, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, org_id, name, description, sessions, price_cents, currency, active, created_at
@@ -478,7 +411,6 @@ func (r *Repo) ListPacks(ctx context.Context, orgID string, activeOnly bool) ([]
 	return out, rows.Err()
 }
 
-// GetPack returns one active-or-not pack, org-scoped.
 func (r *Repo) GetPack(ctx context.Context, orgID, packID string) (CreditPack, error) {
 	var p CreditPack
 	err := r.pool.QueryRow(ctx,
@@ -495,7 +427,6 @@ func (r *Repo) GetPack(ctx context.Context, orgID, packID string) (CreditPack, e
 	return p, nil
 }
 
-// UpsertPack creates a pack, or updates it when p.ID is set.
 func (r *Repo) UpsertPack(ctx context.Context, p CreditPack, actorID string) (CreditPack, error) {
 	if p.ID == "" {
 		err := r.pool.QueryRow(ctx,
@@ -527,8 +458,6 @@ func (r *Repo) UpsertPack(ctx context.Context, p CreditPack, actorID string) (Cr
 	return p, nil
 }
 
-// CreatePackPurchase opens a pending purchase row in the purchases table
-// with product_type='session_pack'.
 func (r *Repo) CreatePackPurchase(ctx context.Context, p PackPurchase) (PackPurchase, error) {
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO purchases
@@ -543,8 +472,6 @@ func (r *Repo) CreatePackPurchase(ctx context.Context, p PackPurchase) (PackPurc
 	return p, nil
 }
 
-// SetPurchaseProviderRef swaps the placeholder provider_ref for the gateway's
-// real session/order id once CreateCheckout returns it.
 func (r *Repo) SetPurchaseProviderRef(ctx context.Context, purchaseID, providerRef string) error {
 	if _, err := r.pool.Exec(ctx,
 		`UPDATE purchases SET provider_ref = $2 WHERE id = $1 AND product_type = 'session_pack'`,
@@ -555,7 +482,6 @@ func (r *Repo) SetPurchaseProviderRef(ctx context.Context, purchaseID, providerR
 	return nil
 }
 
-// GetPurchaseByProviderRef resolves a webhook delivery back to its purchase.
 func (r *Repo) GetPurchaseByProviderRef(ctx context.Context, provider, providerRef string) (PackPurchase, error) {
 	var p PackPurchase
 	err := r.pool.QueryRow(ctx,
@@ -573,7 +499,6 @@ func (r *Repo) GetPurchaseByProviderRef(ctx context.Context, provider, providerR
 	return p, nil
 }
 
-// MarkPurchaseFailed records a gateway failure.
 func (r *Repo) MarkPurchaseFailed(ctx context.Context, purchaseID string) error {
 	if _, err := r.pool.Exec(ctx,
 		`UPDATE purchases SET status = 'failed' WHERE id = $1 AND status = 'pending' AND product_type = 'session_pack'`,
@@ -584,10 +509,6 @@ func (r *Repo) MarkPurchaseFailed(ctx context.Context, purchaseID string) error 
 	return nil
 }
 
-// CompletePurchase marks a purchase completed and credits the ledger, in one
-// transaction. The guarded UPDATE (pending, or failed then retried at the
-// gateway) is the idempotency backstop: a redelivered webhook finds no such row, reports
-// transitioned=false, and never credits a second time.
 func (r *Repo) CompletePurchase(ctx context.Context, purchaseID, paymentRef string) (bool, error) {
 	var transitioned bool
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -619,11 +540,10 @@ func (r *Repo) CompletePurchase(ctx context.Context, purchaseID, paymentRef stri
 	return transitioned, err
 }
 
-// ReverseOutcome reports what ReversePurchase did.
 type ReverseOutcome struct {
-	Reversed   bool // false: already refunded, nothing to do
-	ClawedBack int  // credits removed from the ledger
-	Shortfall  int  // credits already spent, which could not be clawed back
+	Reversed   bool
+	ClawedBack int
+	Shortfall  int
 }
 
 const packPurchaseSelect = `SELECT id, org_id, user_id, pack_id, amount_cents, currency, provider, provider_ref,
@@ -643,19 +563,14 @@ func (r *Repo) getPackPurchase(ctx context.Context, where string, args ...any) (
 	return p, nil
 }
 
-// GetPurchaseByPaymentRef resolves a refund/dispute event back to its pack
-// purchase (payment_ref is the charge handle captured at confirmation).
 func (r *Repo) GetPurchaseByPaymentRef(ctx context.Context, provider, paymentRef string) (PackPurchase, error) {
 	return r.getPackPurchase(ctx, `provider = $1 AND payment_ref = $2`, provider, paymentRef)
 }
 
-// GetOrgPurchase loads one pack purchase scoped to its org.
 func (r *Repo) GetOrgPurchase(ctx context.Context, orgID, purchaseID string) (PackPurchase, error) {
 	return r.getPackPurchase(ctx, `id = $1 AND org_id = $2`, purchaseID, orgID)
 }
 
-// MarkPurchaseRefunding persists the refund intent before the gateway call
-// (completed or already refunding -> refunding). False when in neither state.
 func (r *Repo) MarkPurchaseRefunding(ctx context.Context, purchaseID string) (bool, error) {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE purchases SET status = 'refunding', updated_at = now()
@@ -667,12 +582,6 @@ func (r *Repo) MarkPurchaseRefunding(ctx context.Context, purchaseID string) (bo
 	return tag.RowsAffected() == 1, nil
 }
 
-// ReversePurchase marks a pack purchase refunded and claws its credits back
-// out of the ledger in one transaction. The clawback is capped at the user's
-// current balance - the ledger never goes negative - and whatever was already
-// spent is recorded as the shortfall (in the ledger note and in
-// purchases.granted.reversal_shortfall). The guarded UPDATE (status IN
-// completed/refunding) makes it idempotent: a redelivery reverses nothing.
 func (r *Repo) ReversePurchase(ctx context.Context, purchaseID string) (ReverseOutcome, error) {
 	var out ReverseOutcome
 	err := r.tx(ctx, func(tx pgx.Tx) error {

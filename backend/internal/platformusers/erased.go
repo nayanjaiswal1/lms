@@ -7,19 +7,15 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/privacy"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// ErasedAccount is one account that asked for deletion. Erasure runs at once
-// (privacy.AnonymizeAndDeletePII), so there is no pending window: the name and
-// email are already scrubbed and only the id and the erasure time remain.
 type ErasedAccount struct {
 	ID       string    `json:"id"`
 	ErasedAt time.Time `json:"erased_at"`
 }
 
-// ListErased pages the erased accounts, newest first.
 func (s *Service) ListErased(ctx context.Context, p pagination.Params) (pagination.Page[ErasedAccount], error) {
 	page, err := pagination.Query(ctx, s.pool, p, pagination.Keyset[ErasedAccount]{
 		Select:  `SELECT id::text, status_changed_at FROM users WHERE status_reason = $1 AND status_changed_at IS NOT NULL`,

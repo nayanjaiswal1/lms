@@ -15,10 +15,6 @@ interface AssignmentBurndownProps {
   checkpoints: BurndownCheckpoint[];
 }
 
-// GET /api/projects/assignments/{assignmentID}/burndown legitimately returns
-// an empty checkpoint list today — project_checkpoints has no rows until
-// Batch 5 ships checkpoint CRUD and milestone->checkpoint issue mapping. This
-// is that clean empty state, not a workaround for a bug.
 export function AssignmentBurndown({ checkpoints }: AssignmentBurndownProps) {
   if (checkpoints.length === 0) {
     return (

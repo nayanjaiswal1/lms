@@ -10,37 +10,28 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ErrAIConsentRequired is returned by AI-backed features that send a user's
-// own content to a third-party model provider when the user has not opted in.
 var ErrAIConsentRequired = errors.New("privacy: AI processing consent required")
 
-// ErrInvalidNominee signals a nominee payload that failed validation.
 var ErrInvalidNominee = errors.New("privacy: invalid nominee")
 
 const maxNomineeFieldLen = 200
 
-// Nominee is the person a user designates to exercise their data rights
-// (DPDP s.14).
 type Nominee struct {
 	Name         string `json:"name"`
 	Relationship string `json:"relationship"`
 	Contact      string `json:"contact"`
 }
 
-// Settings is the caller's privacy configuration.
 type Settings struct {
 	AIConsent   bool       `json:"ai_consent"`
 	AIConsentAt *time.Time `json:"ai_consent_at"`
 	Nominee     *Nominee   `json:"nominee"`
 }
 
-// rowQuerier is satisfied by *pgxpool.Pool and pgx.Tx.
 type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// HasAIConsent reports whether userID has opted in to AI processing of their
-// content. Shared by every AI path that sends user text to a provider.
 func HasAIConsent(ctx context.Context, q rowQuerier, userID string) (bool, error) {
 	var ok bool
 	if err := q.QueryRow(ctx,
@@ -52,7 +43,6 @@ func HasAIConsent(ctx context.Context, q rowQuerier, userID string) (bool, error
 	return ok, nil
 }
 
-// RequireAIConsent returns ErrAIConsentRequired unless userID has opted in.
 func RequireAIConsent(ctx context.Context, q rowQuerier, userID string) error {
 	ok, err := HasAIConsent(ctx, q, userID)
 	if err != nil {
@@ -64,8 +54,6 @@ func RequireAIConsent(ctx context.Context, q rowQuerier, userID string) error {
 	return nil
 }
 
-// GetSettings returns userID's privacy settings; a user with no row has
-// everything off/unset.
 func (r *Repo) GetSettings(ctx context.Context, userID string) (Settings, error) {
 	var s Settings
 	var name, rel, contact *string
@@ -86,7 +74,6 @@ func (r *Repo) GetSettings(ctx context.Context, userID string) (Settings, error)
 	return s, nil
 }
 
-// SetAIConsent records or withdraws userID's AI processing consent.
 func (r *Repo) SetAIConsent(ctx context.Context, userID string, consent bool) error {
 	if _, err := r.pool.Exec(ctx,
 		`INSERT INTO user_privacy_settings (user_id, ai_consent_at)
@@ -101,7 +88,6 @@ func (r *Repo) SetAIConsent(ctx context.Context, userID string, consent bool) er
 	return nil
 }
 
-// SetNominee stores userID's nominee; nil clears it.
 func (r *Repo) SetNominee(ctx context.Context, userID string, n *Nominee) error {
 	var name, rel, contact *string
 	if n != nil {
@@ -119,8 +105,6 @@ func (r *Repo) SetNominee(ctx context.Context, userID string, n *Nominee) error 
 	return nil
 }
 
-// normalizeNominee trims and validates a nominee payload. A nil or fully
-// blank payload means "clear the nominee".
 func normalizeNominee(n *Nominee) (*Nominee, error) {
 	if n == nil {
 		return nil, nil

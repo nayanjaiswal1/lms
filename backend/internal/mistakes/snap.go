@@ -8,11 +8,8 @@ import (
 	"github.com/nayanjaiswal1/kit/textsim"
 )
 
-// snapSimilarity is the knowledge layer's snap threshold, so a label snaps the
-// way a concept does.
 const snapSimilarity = 0.6
 
-// CategoryCount is one existing category label and how many mistakes carry it.
 type CategoryCount struct {
 	Label string
 	N     int
@@ -22,9 +19,6 @@ var nonAlnum = regexp.MustCompile(`[^\p{L}\p{N}]+`)
 
 func labelKey(s string) string { return nonAlnum.ReplaceAllString(strings.ToLower(s), "") }
 
-// sameCategory says two labels name one kind of mistake: equal ignoring case and
-// punctuation, or trigram-similar. A label that merely contains another's word
-// ("SQL injection" / "SQL") is a distinct topic and never merges.
 func sameCategory(a, b string) bool {
 	if ka := labelKey(a); ka != "" && ka == labelKey(b) {
 		return true
@@ -32,8 +26,6 @@ func sameCategory(a, b string) bool {
 	return textsim.Similarity(a, b) >= snapSimilarity
 }
 
-// SnapCategory returns the existing label that category collapses into (the most
-// used, then the shortest), or category itself when none matches.
 func SnapCategory(category string, existing []CategoryCount) string {
 	var best *CategoryCount
 	for i := range existing {
@@ -50,7 +42,6 @@ func SnapCategory(category string, existing []CategoryCount) string {
 	return best.Label
 }
 
-// better orders candidates: higher count, then shorter label, then alphabetical.
 func better(a, b CategoryCount) bool {
 	if a.N != b.N {
 		return a.N > b.N
@@ -61,9 +52,6 @@ func better(a, b CategoryCount) bool {
 	return a.Label < b.Label
 }
 
-// CanonicalMap clusters a user's labels and maps every label that is not its
-// cluster's canonical one to it. Labels are taken most used first, each joining
-// the first canonical it matches, so the result is stable across runs.
 func CanonicalMap(labels []CategoryCount) map[string]string {
 	sorted := slices.Clone(labels)
 	slices.SortFunc(sorted, func(a, b CategoryCount) int {

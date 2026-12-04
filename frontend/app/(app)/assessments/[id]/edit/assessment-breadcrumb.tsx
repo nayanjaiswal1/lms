@@ -15,10 +15,6 @@ const SEGMENT_LABELS: Record<string, string> = {
   settings: "Test configuration",
 };
 
-// Renders "Assessments / {title} / {tab}" above the header for the tab
-// pages this layout owns (questions/groups/settings). results/review are
-// siblings of edit/, not children — they render their own breadcrumb outside
-// this layout entirely.
 export function AssessmentBreadcrumb({ assessmentId, title }: Props) {
   const pathname = usePathname();
   const base = ROUTES.assessmentEdit(assessmentId);

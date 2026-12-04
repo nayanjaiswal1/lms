@@ -8,7 +8,6 @@ export interface FeatureShowcaseItem {
   icon: LucideIcon;
   label: string;
   description: string;
-  /** Makes the whole card a link. */
   href?: string;
 }
 
@@ -20,7 +19,6 @@ interface LandingFeaturesProps {
   visual?: ReactNode;
 }
 
-// Bento of small cards: tinted icon chip, title, one line.
 export function LandingFeatures({ title, subtitle, items, id = "features", visual }: LandingFeaturesProps) {
   return (
     <section aria-labelledby={`${id}-heading`} className="scroll-mt-16 px-4 py-10 sm:px-6 sm:py-12" id={id}>

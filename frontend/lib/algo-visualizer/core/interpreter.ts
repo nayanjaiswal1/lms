@@ -37,9 +37,9 @@ interface Frame {
   depth: number;
   id: number;
   parentId: number | null;
-  owner?: string; // class defining the running method, for super()
-  enclosing?: Frame; // lexical parent for nested defs (closure reads)
-  fns?: Map<string, { fn: FunctionDefNode; scope: Frame }>; // nested defs bound in this frame
+  owner?: string;
+  enclosing?: Frame;
+  fns?: Map<string, { fn: FunctionDefNode; scope: Frame }>;
 }
 
 interface InterpCtx {
@@ -91,7 +91,6 @@ function findMethod(cls: string, name: string, ctx: InterpCtx): { fn: FunctionDe
   return null;
 }
 
-// ponytail: defaults are evaluated per call in the caller's frame (Python evaluates once at def time)
 function* callFunction(
   fn: FunctionDefNode,
   args: PyValue[],

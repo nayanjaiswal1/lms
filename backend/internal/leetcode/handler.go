@@ -18,7 +18,6 @@ import (
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
-// Every call that reaches LeetCode (link, sync, import) shares one per-user budget.
 const (
 	rateKeyPrefix = "rl:leetcode:"
 	rateMax       = 10
@@ -43,8 +42,6 @@ func New(pool *pgxpool.Pool, rdb *redis.Client) *Handler {
 	return &Handler{svc: NewService(pool), limiter: ratelimit.New(rdb)}
 }
 
-// RegisterRoutes mounts the LeetCode sync API, gated like the path tracker it writes into. The caller
-// applies RequireAuth + RequireCSRF.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, paths.PermUse)).Group(func(r chi.Router) {
 		r.Get("/api/leetcode", h.GetAccount)
@@ -55,7 +52,6 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	})
 }
 
-// GetAccount handles GET /api/leetcode: {account: Account|null}.
 func (h *Handler) GetAccount(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -73,7 +69,6 @@ func (h *Handler) GetAccount(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"account": a})
 }
 
-// Link handles PUT /api/leetcode {username}: links the username and imports its recent solves.
 func (h *Handler) Link(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -98,7 +93,6 @@ func (h *Handler) Link(w http.ResponseWriter, r *http.Request) {
 	writeResult(w, res, err)
 }
 
-// Sync handles POST /api/leetcode/sync: imports the linked account's recent solves now.
 func (h *Handler) Sync(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok || !h.allow(w, r, claims.UserID) {
@@ -108,9 +102,6 @@ func (h *Handler) Sync(w http.ResponseWriter, r *http.Request) {
 	writeResult(w, res, err)
 }
 
-// Import handles POST /api/leetcode/import {session}: a one-shot full import with the user's
-// LEETCODE_SESSION cookie. The value is validated, sent to leetcode.com once and dropped; it is
-// never stored, logged or echoed back.
 func (h *Handler) Import(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -135,7 +126,6 @@ func (h *Handler) Import(w http.ResponseWriter, r *http.Request) {
 	writeResult(w, res, err)
 }
 
-// Unlink handles DELETE /api/leetcode: forgets the account, keeps the progress it marked.
 func (h *Handler) Unlink(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -148,7 +138,6 @@ func (h *Handler) Unlink(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// allow spends one slot of the user's LeetCode budget, answering 429 when it is used up.
 func (h *Handler) allow(w http.ResponseWriter, r *http.Request, userID string) bool {
 	ok, wait := h.limiter.Allow(r.Context(), rateKeyPrefix+userID, rateMax, rateWindow)
 	if !ok {

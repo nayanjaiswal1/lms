@@ -35,9 +35,6 @@ export function ExplanationPanel({
   const explanation = response.explanation
   if (!explanation) return null
 
-  // Captured as plain strings (not read off `explanation` inside the
-  // closure below) because TS can't carry the `if (!explanation) return
-  // null` narrowing into a nested `function` declaration.
   const { selected_text: selectedText, explanation: explanationText } = explanation
 
   async function copyPrompt() {
@@ -111,10 +108,6 @@ export function ExplanationPanel({
       title="AI Explanation"
       onClose={onClose}
     >
-      {/* Selected text + explanation — the only unbounded-length part
-          (explanation.explanation is LLM-generated), so this is the one
-          section that scrolls; header/note/footer stay put and reachable
-          instead of getting pushed off-screen by a long explanation. */}
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="px-4 pt-3">
           <p className="text-sm text-muted-foreground font-mono leading-relaxed line-clamp-2">

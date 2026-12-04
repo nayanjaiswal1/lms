@@ -18,8 +18,6 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
-// ─── GET /api/rewards/definitions ────────────────────────────────────────────
-
 func (h *Handler) ListDefinitions(w http.ResponseWriter, r *http.Request) {
 	defs, err := h.svc.ListDefinitions(r.Context())
 	if err != nil {
@@ -29,8 +27,6 @@ func (h *Handler) ListDefinitions(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=3600")
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"definitions": defs})
 }
-
-// ─── GET /api/rewards/me ─────────────────────────────────────────────────────
 
 func (h *Handler) GetMyProfile(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -44,16 +40,6 @@ func (h *Handler) GetMyProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, profile)
 }
-
-// ─── GET /api/rewards/leaderboard ────────────────────────────────────────────
-//
-// Query params:
-//
-//	scope        — global | org | group | course | feature  (default: org)
-//	scope_id     — UUID of the org/group/course (required for non-global scopes)
-//	feature_type — problems | quizzes (required when scope=feature)
-//	limit        — 1–100 (default 20)
-//	offset       — (default 0)
 
 func (h *Handler) GetLeaderboard(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -88,7 +74,6 @@ func (h *Handler) GetLeaderboard(w http.ResponseWriter, r *http.Request) {
 		entries = anonymiseGlobal(entries, claims.UserID)
 	}
 
-	// Include the caller's own rank.
 	rank, xp, err := h.svc.GetUserRank(r.Context(), key, claims.UserID)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not load leaderboard.")
@@ -103,8 +88,6 @@ func (h *Handler) GetLeaderboard(w http.ResponseWriter, r *http.Request) {
 		},
 	})
 }
-
-// ─── GET /api/rewards/leaderboard/me ─────────────────────────────────────────
 
 func (h *Handler) GetMyRank(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -128,11 +111,6 @@ func (h *Handler) GetMyRank(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rank": rank, "xp": xp, "scope": scope})
 }
 
-// ─── helpers ──────────────────────────────────────────────────────────────────
-
-// resolveLBKey builds the Redis key and rejects any scope the caller's org does
-// not own. org/feature scopes are pinned to the caller's own org; group
-// and course ids must belong to it.
 func (h *Handler) resolveLBKey(w http.ResponseWriter, r *http.Request, scope, scopeID, featureType, orgID string) (string, bool) {
 	if scope == "org" || scope == "feature" {
 		if scopeID != "" && scopeID != orgID {
@@ -164,8 +142,6 @@ func (h *Handler) resolveLBKey(w http.ResponseWriter, r *http.Request, scope, sc
 	return key, true
 }
 
-// anonymiseGlobal hides identity of everyone but the caller on the
-// platform-wide board so it cannot be used as a cross-tenant user directory.
 func anonymiseGlobal(entries []LeaderboardEntry, callerID string) []LeaderboardEntry {
 	for i := range entries {
 		if entries[i].UserID == callerID {

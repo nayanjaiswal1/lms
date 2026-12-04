@@ -8,13 +8,11 @@ export interface PracticeShortcut {
   matches: (e: KeyboardEvent) => boolean;
 }
 
-// Matched on e.code (the physical key): with Alt held, e.key is a different character on macOS.
 const mod = (code: string) => (e: KeyboardEvent) =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === code;
 const alt = (code: string, shift = false) => (e: KeyboardEvent) =>
   e.altKey && !e.ctrlKey && !e.metaKey && e.shiftKey === shift && e.code === code;
 
-/** The one list both the key handler and the settings dialog read. */
 export const PRACTICE_SHORTCUTS: readonly PracticeShortcut[] = [
   { id: "run", label: "Run code", keys: ["Ctrl / ⌘", "'"], matches: mod("Quote") },
   { id: "submit", label: "Submit code", keys: ["Ctrl / ⌘", "Enter"], matches: mod("Enter") },
@@ -28,7 +26,6 @@ export const PRACTICE_SHORTCUTS: readonly PracticeShortcut[] = [
   { id: "settings", label: "Open settings", keys: ["Alt", "Shift", "S"], matches: alt("KeyS", true) },
 ];
 
-/** Handled by the editor itself; listed so learners can find them. */
 export const PRACTICE_EDITOR_SHORTCUTS: readonly Pick<PracticeShortcut, "label" | "keys">[] = [
   { label: "Toggle line comment", keys: ["Ctrl / ⌘", "/"] },
   { label: "Find", keys: ["Ctrl / ⌘", "F"] },

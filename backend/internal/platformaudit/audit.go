@@ -1,9 +1,3 @@
-// Package platformaudit is the single writer and reader of platform_audit_logs,
-// the org-less trail of every platform staff mutation.
-//
-// Every mutation behind RequirePlatformStaff / RequirePlatformRole calls Record
-// with the same transaction as the change itself, so a change and its audit row
-// commit or roll back together.
 package platformaudit
 
 import (
@@ -14,12 +8,10 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Execer is satisfied by *pgxpool.Pool and pgx.Tx.
 type Execer interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
-// Target types: the kind of thing an entry's TargetID names.
 const (
 	TargetUser             = "user"
 	TargetOrg              = "org"
@@ -42,8 +34,6 @@ const (
 	TargetAIBudget         = "ai_budget"
 )
 
-// Entry is one audit row. Before/After are marshalled to JSON and may be nil.
-// A target-user entry sets TargetType = TargetUser and TargetID = the user id.
 type Entry struct {
 	ActorID    string
 	Action     string
@@ -53,7 +43,6 @@ type Entry struct {
 	After      any
 }
 
-// Record inserts e. Pass the open transaction of the change being audited.
 func Record(ctx context.Context, q Execer, e Entry) error {
 	if e.ActorID == "" || e.Action == "" {
 		return fmt.Errorf("platformaudit: actor and action are required")

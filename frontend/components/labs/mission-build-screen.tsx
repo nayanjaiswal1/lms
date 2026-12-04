@@ -5,9 +5,7 @@ import { Check, Loader2, ShieldCheck } from "lucide-react"
 import { MISSION_BUILD_STEPS } from "@/lib/labs/kinds/debug-mission"
 import { cn } from "@/lib/utils"
 
-// The bar tops out here until the real ready signal arrives.
 const PROGRESS_CEILING_PERCENT = 95
-// Seconds at which the estimate reaches the ceiling (a typical cold start).
 const ESTIMATE_SECONDS = 40
 
 function subscribe(listener: () => void): () => void {
@@ -19,11 +17,6 @@ interface MissionBuildScreenProps {
   title: string
 }
 
-/**
- * Full-screen "Building your mission" shown while the sandbox provisions, for
- * orgs on the new debug UI. Step and bar advance with elapsed time (an
- * estimate); the screen itself disappears on the real ready signal.
- */
 export function MissionBuildScreen({ title }: MissionBuildScreenProps) {
   const [startedAt] = useState(() => Date.now())
   const elapsed = useSyncExternalStore(

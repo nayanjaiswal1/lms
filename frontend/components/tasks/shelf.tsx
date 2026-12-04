@@ -1,9 +1,5 @@
 "use client";
 
-// The shelf — everything that isn't Now: today's plan, the inbox,
-// the amnesty pile, and the weekly recap. Opens as a slide-over so the
-// stage stays the main character.
-
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -15,7 +11,6 @@ export function Shelf({
   onChanged,
 }: {
   onClose: () => void;
-  /** anything that could change what "Now" answers */
   onChanged: () => void;
 }) {
   const [plan, setPlan] = useState<PlanToday | null>(null);

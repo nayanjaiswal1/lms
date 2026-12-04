@@ -51,7 +51,6 @@ interface AssigneePickerProps {
 export function AssigneePicker({ workspaceId, item, members, currentUserId }: AssigneePickerProps) {
   const router = useRouter();
   const { atLeast, isLeadOf } = useProjectRole();
-  // Manager+ or lead of the item's track may assign/remove anyone (contract-phase2.md "Assignees").
   const canManageAssignees = atLeast("manager") || (item.track_id !== null && isLeadOf(item.track_id));
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);

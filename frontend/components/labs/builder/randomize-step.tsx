@@ -13,7 +13,6 @@ interface RandomizeStepProps {
   analysis: RecipeAnalysis;
 }
 
-/** Variant axes: every randomizable parameter of the selected blocks (docs/debug-labs.md B6). */
 export async function RandomizeStep({ recipe, blocks, analysis }: RandomizeStepProps) {
   const details = await Promise.all(blocks.map((b) => getBlock(b.block_id)));
   const axes = blocks.flatMap((b, i) => {

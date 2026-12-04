@@ -6,8 +6,6 @@ interface CameraVideoProps extends Omit<React.VideoHTMLAttributes<HTMLVideoEleme
   stream: MediaStream | null;
 }
 
-// Attaches a MediaStream to a video element imperatively — srcObject cannot be
-// set as a JSX prop so we use a ref + effect instead.
 export function CameraVideo({ stream, ...props }: CameraVideoProps) {
   const ref = React.useRef<HTMLVideoElement | null>(null);
 

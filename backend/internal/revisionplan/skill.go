@@ -14,7 +14,6 @@ import (
 
 const skillDateLayout = "2006-01-02"
 
-// SkillCourse is the course header of a revision skill: what it is and where the learner stands.
 type SkillCourse struct {
 	Title          string
 	Slug           string
@@ -26,7 +25,6 @@ type SkillCourse struct {
 	CompletedAt    *time.Time
 }
 
-// SkillModule is one lesson with the learner's completion and knowledge-check result.
 type SkillModule struct {
 	ID            string
 	Section       string
@@ -40,7 +38,6 @@ type SkillModule struct {
 	Content       string
 }
 
-// SkillAnnotation is one thing the learner wrote or logged against a lesson: note, reflection, highlight or mistake.
 type SkillAnnotation struct {
 	Kind       string
 	ModuleID   string
@@ -51,7 +48,6 @@ type SkillAnnotation struct {
 	ResolvedAt *time.Time
 }
 
-// SkillData is everything RenderSkill turns into one markdown file.
 type SkillData struct {
 	Course      SkillCourse
 	Modules     []SkillModule
@@ -59,7 +55,6 @@ type SkillData struct {
 	Plan        []Topic
 }
 
-// SkillData loads a learner's whole picture of one course. ErrNotFound when they are not enrolled.
 func (r *Repo) SkillData(ctx context.Context, userID, courseID string) (SkillData, error) {
 	var d SkillData
 	err := r.pool.QueryRow(ctx,
@@ -144,17 +139,13 @@ func day(t *time.Time) string {
 	return t.Format(skillDateLayout)
 }
 
-// SkillFilename is the download name for a course's revision skill.
 func SkillFilename(slug string) string { return slug + "-tutor.zip" }
 
-// SkillFile is one file of the skill folder, path relative to the zip root.
 type SkillFile struct {
 	Path string
 	Body string
 }
 
-// RenderSkill lays the learner's course data out as an Agent Skill folder: a short SKILL.md with the
-// coaching instructions and reference files the assistant opens on demand.
 func RenderSkill(d SkillData, now time.Time) []SkillFile {
 	c := d.Course
 	root := c.Slug + "-tutor/"
@@ -258,7 +249,6 @@ func RenderSkill(d SkillData, now time.Time) []SkillFile {
 
 var blankRuns = regexp.MustCompile(`\n[ \t]*\n(?:[ \t]*\n)+`)
 
-// compactBody trims lesson text and squeezes blank-line runs so the file costs fewer tokens.
 func compactBody(s string) string {
 	return strings.TrimSpace(blankRuns.ReplaceAllString(strings.ReplaceAll(s, "\r\n", "\n"), "\n\n"))
 }

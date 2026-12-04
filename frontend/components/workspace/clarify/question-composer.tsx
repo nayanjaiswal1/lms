@@ -17,9 +17,6 @@ interface QuestionComposerProps {
   onViewThread: (question: RequirementQuestion) => void;
 }
 
-/** Member+ compose box for the requirement Q&A. Debounced similarity check
- * runs on every keystroke (04-frontend.md §7 "Already asked — view thread")
- * — wired into the textarea's onChange, not a useEffect watcher. */
 export function QuestionComposer({ workspaceId, onAsked, onViewThread }: QuestionComposerProps) {
   const [text, setText] = useState("");
   const [similar, setSimilar] = useState<RequirementQuestion[]>([]);

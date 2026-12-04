@@ -10,10 +10,8 @@ interface PracticeEditorProps {
   languages: string[];
   code: string;
   settings: PracticeSettings;
-  /** The Run and Submit buttons, when the learner keeps them under the editor. */
   footer: React.ReactNode;
   tools: React.ReactNode;
-  /** Maximize and collapse; absent on small screens, where the panels are stacked. */
   windowControls: React.ReactNode;
   onReady: (editor: CodeEditorInstance) => void;
   onCode: (code: string) => void;

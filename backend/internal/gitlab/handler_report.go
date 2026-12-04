@@ -9,9 +9,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// RequestOriginalityScan handles POST /api/group-projects/{projectID}/originality
-// — creates a pending scan report and enqueues gitlab.originality_scan to
-// run it.
 func (h *Handler) RequestOriginalityScan(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -25,7 +22,6 @@ func (h *Handler) RequestOriginalityScan(w http.ResponseWriter, r *http.Request)
 	httputil.WriteJSON(w, http.StatusAccepted, report)
 }
 
-// ListOriginalityReports handles GET /api/group-projects/{projectID}/originality.
 func (h *Handler) ListOriginalityReports(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -39,8 +35,6 @@ func (h *Handler) ListOriginalityReports(w http.ResponseWriter, r *http.Request)
 	httputil.WriteJSON(w, http.StatusOK, list)
 }
 
-// RequestHandoff handles POST /api/group-projects/teams/{teamID}/handoff —
-// staff-initiated capstone handoff for a team member (fork or transfer).
 func (h *Handler) RequestHandoff(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

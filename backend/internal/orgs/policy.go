@@ -16,11 +16,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Org security policies (required MFA, session limits, IP allowlist). Unlike
-// the sign-in config next to it, these are applied directly by the holder of
-// manage_security and audit-logged, not queued for platform approval: they only
-// tighten access, and the lock-out guard protects the admin who sets them.
-
 const (
 	auditPolicyUpdated = "org_security_policy.updated"
 	codeIPLockout      = "ip_lockout"
@@ -28,18 +23,17 @@ const (
 
 type authPolicyView struct {
 	orgpolicy.Policy
-	// MembersWithoutMFA is how many active members have no MFA enabled, so an
-	// admin can see what switching the requirement on will affect.
+
 	MembersWithoutMFA int `json:"members_without_mfa"`
-	// MFADeadline is when members without MFA are locked out, nil if MFA is not required.
+
 	MFADeadline *time.Time `json:"mfa_deadline"`
-	// YourIP is the address the admin is connected from, for the allowlist form.
+
 	YourIP string `json:"your_ip"`
 }
 
 type authPolicyRequest struct {
 	orgpolicy.Policy
-	// ConfirmLockout accepts an allowlist that excludes the admin's own address.
+
 	ConfirmLockout bool `json:"confirm_lockout"`
 }
 

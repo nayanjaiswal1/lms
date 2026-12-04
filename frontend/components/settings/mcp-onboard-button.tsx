@@ -12,10 +12,6 @@ interface McpOnboardButtonProps {
   className?: string;
 }
 
-// No client lets a pasted message silently add a connector: granting account
-// access stays a manual consent step. So the user pastes one line into their
-// AI coding tool, which fetches the full instructions from /agent-setup.md,
-// registers the server itself and hands the OAuth approval back to the user.
 export function McpOnboardButton({ className }: McpOnboardButtonProps) {
   const brand = useBranding();
 

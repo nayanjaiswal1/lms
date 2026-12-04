@@ -7,8 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/groups"
 )
 
-// ─── Enumerations (mirror the DB CHECK constraints) ──────────────────────────
-
 const (
 	QuestionTypeMCQ        = "mcq"
 	QuestionTypeCoding     = "coding"
@@ -44,40 +42,31 @@ const (
 	ParentHiring     = "hiring"
 )
 
-// ValidDifficulties / ValidParentTypes back validation without scattering literals.
 var (
 	ValidDifficulties = []string{"beginner", "intermediate", "advanced", "expert"}
 	ValidParentTypes  = []string{"standalone", "course", "module", "roadmap", groups.AssigneeGroup, "bootcamp", "hiring"}
 )
 
-// ─── Proctoring configuration ────────────────────────────────────────────────
-
-// Fullscreen exit action values — what happens when the student exits fullscreen
-// while RequireFullscreen is true.
 const (
-	FullscreenExitPause      = "pause"       // freeze timer; student must re-enter to resume
-	FullscreenExitContinue   = "continue"    // hide questions but timer keeps running
-	FullscreenExitAutoSubmit = "auto_submit" // immediately submit the attempt
+	FullscreenExitPause      = "pause"
+	FullscreenExitContinue   = "continue"
+	FullscreenExitAutoSubmit = "auto_submit"
 )
 
-// ProctoringConfig is the anti-cheat policy stored on each assessment.
-// Zero value is not the intended default; always build via DefaultProctoring then
-// overlay caller-supplied fields so an omitted field keeps its safe default.
 type ProctoringConfig struct {
 	RequireFullscreen     bool   `json:"require_fullscreen"`
-	FullscreenExitAction  string `json:"fullscreen_exit_action"` // pause | continue | auto_submit
+	FullscreenExitAction  string `json:"fullscreen_exit_action"`
 	BlockCopyPaste        bool   `json:"block_copy_paste"`
 	BlockRightClick       bool   `json:"block_right_click"`
 	BlockDevtools         bool   `json:"block_devtools"`
-	MaxTabSwitches        int    `json:"max_tab_switches"`         // 0 = unlimited
-	MaxFocusLoss          int    `json:"max_focus_loss"`           // 0 = unlimited
-	AutoSubmitOnViolation bool   `json:"auto_submit_on_violation"` // hard-submit when a hard cap is hit
+	MaxTabSwitches        int    `json:"max_tab_switches"`
+	MaxFocusLoss          int    `json:"max_focus_loss"`
+	AutoSubmitOnViolation bool   `json:"auto_submit_on_violation"`
 	HeartbeatSeconds      int    `json:"heartbeat_seconds"`
-	RequireCamera         bool   `json:"require_camera"`         // show camera & mic preflight step
-	AllowSecondaryCamera  bool   `json:"allow_secondary_camera"` // show secondary phone camera step
+	RequireCamera         bool   `json:"require_camera"`
+	AllowSecondaryCamera  bool   `json:"allow_secondary_camera"`
 }
 
-// DefaultProctoring returns the platform's safe default proctoring policy.
 func DefaultProctoring() ProctoringConfig {
 	return ProctoringConfig{
 		RequireFullscreen:     true,
@@ -94,17 +83,12 @@ func DefaultProctoring() ProctoringConfig {
 	}
 }
 
-// ─── Question content payloads (question_versions.content) ───────────────────
-
-// MCQOption is a single choice. IsCorrect is server-only and is stripped before
-// any student-facing serialization (see toStudentView).
 type MCQOption struct {
 	ID        string `json:"id"`
 	Text      string `json:"text"`
 	IsCorrect bool   `json:"is_correct,omitempty"`
 }
 
-// MCQContent is the gradable payload for an MCQ question version.
 type MCQContent struct {
 	Prompt      string      `json:"prompt"`
 	Multiple    bool        `json:"multiple"`
@@ -112,7 +96,6 @@ type MCQContent struct {
 	Explanation string      `json:"explanation,omitempty"`
 }
 
-// TestCase is one coding test case. Hidden cases are never sent to students.
 type TestCase struct {
 	ID       string  `json:"id"`
 	Stdin    string  `json:"stdin"`
@@ -121,17 +104,6 @@ type TestCase struct {
 	Weight   float64 `json:"weight"`
 }
 
-// CodingContent is the gradable payload for a coding question version.
-//
-// Runtime selects the grading engine: "" (or "stdio") runs the existing
-// Piston/Judge0 stdin/stdout diff path via TestCase.Stdin/Expected. "sandbox"
-// runs the submission in a real Docker container (see executor_sandbox.go) —
-// in that mode Stdin/Expected are unused and TestCase.ID must instead match a
-// JUnit <testcase name="..."> emitted by VerifyCommand, so Hidden/Weight still
-// apply per named test. SandboxImage/SubmitPath/VerifyFiles/VerifyCommand are
-// only meaningful when Runtime == "sandbox"; VerifyFiles/VerifyCommand are
-// server-only and must be stripped before sending content to students, same as
-// MCQOption.IsCorrect.
 type CodingContent struct {
 	Prompt        string            `json:"prompt"`
 	Languages     []string          `json:"languages"`
@@ -144,27 +116,18 @@ type CodingContent struct {
 	SandboxImage string            `json:"sandbox_image,omitempty"`
 	SubmitPath   string            `json:"submit_path,omitempty"`
 	VerifyFiles  map[string]string `json:"verify_files,omitempty"`
-	// VerifyCommand must write its JUnit XML report to the fixed path
-	// /tmp/mindforge-grade-result.xml, e.g.
-	// "pytest --junitxml=/tmp/mindforge-grade-result.xml -q test_app.py" or
-	// "vitest run --reporter=junit --outputFile=/tmp/mindforge-grade-result.xml".
+
 	VerifyCommand string `json:"verify_command,omitempty"`
 }
 
-// RuntimeSandbox marks a CodingContent as graded by executing real code in a
-// Docker container rather than the stdio Piston/Judge0 diff path.
 const RuntimeSandbox = "sandbox"
 
-// SubjectiveContent is the AI-graded payload for a subjective question version.
-// ReferenceAnswer and ExpectedTopics are server-only — never sent to students.
 type SubjectiveContent struct {
 	Prompt          string   `json:"prompt"`
 	ExpectedTopics  []string `json:"expected_topics"`
 	ReferenceAnswer string   `json:"reference_answer"`
 	Skills          []string `json:"skills"`
 }
-
-// ─── Domain rows ─────────────────────────────────────────────────────────────
 
 type Category struct {
 	ID       string  `json:"id"`
@@ -185,16 +148,12 @@ type Question struct {
 	Tags           []string        `json:"tags"`
 	Status         string          `json:"status"`
 	CurrentVersion int             `json:"current_version"`
-	Content        json.RawMessage `json:"content,omitempty"` // current version content (server view)
+	Content        json.RawMessage `json:"content,omitempty"`
 	CreatedBy      string          `json:"created_by"`
 	CreatedAt      time.Time       `json:"created_at"`
 	UpdatedAt      time.Time       `json:"updated_at"`
 }
 
-// QuestionUsage is one (question, assessment) pin — a question can be pinned
-// into several assessments, so a question's usage is a list, not a single
-// value. CourseID/CourseTitle carry the same course_modules back-reference as
-// Assessment.CourseID, resolved for the assessment side of the pin.
 type QuestionUsage struct {
 	QuestionID      string  `json:"question_id"`
 	AssessmentID    string  `json:"assessment_id"`
@@ -231,10 +190,7 @@ type Assessment struct {
 	PublishedAt      *time.Time       `json:"published_at"`
 	CreatedAt        time.Time        `json:"created_at"`
 	UpdatedAt        time.Time        `json:"updated_at"`
-	// CourseID/CourseTitle are resolved from course_modules.assessment_id (the
-	// actual course-embedding link — parent_type/parent_id above are just a
-	// self-reported tag and are never set when a module embeds an assessment).
-	// Nil when the assessment isn't used as any course module's content.
+
 	CourseID    *string `json:"course_id"`
 	CourseTitle *string `json:"course_title"`
 }
@@ -260,8 +216,6 @@ type Attempt struct {
 	ProctoringSummary json.RawMessage `json:"proctoring_summary,omitempty"`
 	RewardResult      json.RawMessage `json:"reward_result,omitempty"`
 	CreatedAt         time.Time       `json:"created_at"`
-	// ActiveSessionToken locks the attempt to whichever device most recently
-	// opened it (see RotateSessionToken). Never serialized — it is only ever
-	// returned once, inline in the attempt-start/resume payload.
+
 	ActiveSessionToken *string `json:"-"`
 }

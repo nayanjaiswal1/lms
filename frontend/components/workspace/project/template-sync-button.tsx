@@ -11,11 +11,6 @@ interface TemplateSyncButtonProps {
   assignmentId: string;
 }
 
-// Fire-and-confirm trigger for gitlab.template_sync — opens one cross-fork
-// merge request per team's fork in the background (see
-// service_template.go's RunTemplateSync). No live result view: the MRs land
-// directly on each team's own GitLab project, there's nothing on this page
-// to reflect back.
 export function TemplateSyncButton({ assignmentId }: TemplateSyncButtonProps) {
   const [pending, setPending] = React.useState(false);
 

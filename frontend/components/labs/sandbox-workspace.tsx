@@ -21,7 +21,6 @@ import { useLabRunSubmit } from "@/hooks/use-lab-run-submit"
 import type { Lab } from "@/lib/labs"
 
 interface SandboxUIState {
-  /** 0 = follow the first detected port. */
   selectedPort: number
   panelTab: number | "tests"
   terminalIds: number[]
@@ -63,14 +62,6 @@ interface SandboxWorkspaceProps {
   onScoreChange?: (score: number) => void
 }
 
-/**
- * CodeSandbox-style IDE for sandbox/playground labs: file tree + editor +
- * auto-detected multi-port preview on top, VS Code-style multi-terminal panel
- * below, with HackerEarth-style Run (visible sample tests) and Submit (batch
- * hidden verification) when the lab defines them. Rendered by
- * LabWorkspaceContent in place of the task-checklist layout; hosts provide
- * timer/reset/end chrome around it.
- */
 export function SandboxWorkspace({ sessionId, lab, onScoreChange }: SandboxWorkspaceProps) {
   const [ui, dispatch] = useReducer(sandboxUIReducer, {
     selectedPort: 0,
@@ -85,8 +76,6 @@ export function SandboxWorkspace({ sessionId, lab, onScoreChange }: SandboxWorks
     (result) => onScoreChange?.(result.score),
   )
 
-  // Follow detection instead of storing it: the chosen port stays active
-  // while it exists, otherwise fall back to the first detected port.
   const activePort =
     ui.selectedPort > 0 && ports.some((p) => p.port === ui.selectedPort)
       ? ui.selectedPort
@@ -163,8 +152,6 @@ export function SandboxWorkspace({ sessionId, lab, onScoreChange }: SandboxWorks
               <ResizablePanel defaultSize="65%" id="sandbox-main" minSize="30%">
                 <ResizablePanelGroup orientation="horizontal">
                   <ResizablePanel defaultSize="55%" id="sandbox-editor" minSize="30%">
-                    {/* No onValidate: manifest validation is a guided container-lab
-                        concern — sandbox labs check their work with Run/Submit. */}
                     <LabFileEditor
                       activePath={filesState.activePath}
                       isSaving={filesState.isSaving}

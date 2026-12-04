@@ -1,9 +1,7 @@
 export const ORG_REASON_MAX = 500;
 export const ORG_SEARCH_MAX = 100;
-/** Days a deleted organization stays restorable (mirrors platformorgs.DeletionGrace). */
 export const ORG_DELETION_GRACE_DAYS = 30;
 
-/** Every status an org can be filtered on, in lifecycle order. */
 export const ORG_STATUS_OPTIONS = [
   { value: "active", label: "Active" },
   { value: "onboarding", label: "Onboarding" },
@@ -22,12 +20,10 @@ export function orgStatusVariant(status: string): "default" | "secondary" | "des
   return "outline";
 }
 
-/** An org the platform has blocked: its members cannot use it. */
 export function isOrgBlocked(status: string): boolean {
   return status === "suspended" || status === "archived";
 }
 
-/** `GET /api/admin/platform/orgs` row. */
 export interface PlatformOrgSummary {
   id: string;
   slug: string;
@@ -50,7 +46,6 @@ interface PlatformOrgMember {
   last_active_at: string | null;
 }
 
-/** `GET /api/admin/platform/orgs/{id}`. */
 export interface PlatformOrgDetail {
   id: string;
   slug: string;

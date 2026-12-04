@@ -12,7 +12,6 @@ import (
 	"github.com/mindforge/backend/internal/storage"
 )
 
-// Defaults assume invocation from backend/, like the other subcommands.
 const (
 	defaultBlocksDir = "../content/lab-blocks"
 	defaultBlocksSQL = "db/fixtures/lab-blocks.generated.sql"
@@ -25,7 +24,6 @@ const blocksUsage = "usage: coursegen blocks sync [--in DIR] [--out FILE] [--dry
 	"       coursegen blocks import --expect-runtime-id ID [--partial] DIR|-\n" +
 	"       coursegen blocks publish-labset DIR|-"
 
-// runBlocks dispatches `coursegen blocks <action>`.
 func runBlocks(args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("%s", blocksUsage)
@@ -43,10 +41,6 @@ func runBlocks(args []string) error {
 	return fmt.Errorf("%s", blocksUsage)
 }
 
-// runBlocksSync validates every content/lab-blocks/**/block.yaml, uploads the
-// block payloads to the private bundle store, and writes the idempotent SQL
-// fixture (apply it with scripts/db-seed-courses.sh, which loads
-// db/fixtures/lab-blocks.generated.sql). SQL out, no direct DB writes.
 func runBlocksSync(args []string) error {
 	fs := newFlagSet("blocks sync")
 	in := fs.String("in", defaultBlocksDir, "block tree to sync")

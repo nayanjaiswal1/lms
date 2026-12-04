@@ -1,11 +1,3 @@
-// Package wiki: okf.go converts between OKF v0.2 concept documents
-// (github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf/SPEC.md)
-// and this package's Page/Space types, and builds the bundle-level index.md
-// and log.md files SPEC.md §8/§9 describe. Kept inside internal/wiki rather
-// than a standalone okf package — the markdown<->TipTap conversion at its
-// core (MarkdownToTipTap/TipTapToMarkdown) now has a second caller
-// (paths problem notes, over MCP) but stays here rather than moving to its
-// own package until a third caller makes the split worth it.
 package wiki
 
 import (
@@ -23,12 +15,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// ─── Actor convention (SPEC.md §7) ─────────────────────────────────────────
-
-// ActorForUser returns the OKF actor string for a human wiki edit.
 func ActorForUser(userID string) string { return "human:" + userID }
-
-// ─── Frontmatter (SPEC.md §4.1, §5, §10) ───────────────────────────────────
 
 type okfActor struct {
 	By string    `yaml:"by"`
@@ -49,10 +36,6 @@ type okfSource struct {
 	LastModified *time.Time `yaml:"last_modified,omitempty"`
 }
 
-// okfFrontmatter is the full OKF v0.2 concept frontmatter (SPEC.md §4.1).
-// Fields the wiki has no native column for (Resource, Tags, Sources,
-// Verified, StaleAfter, and a Type override) round-trip through
-// Page.OKFMetadata instead of a schema change per field.
 type okfFrontmatter struct {
 	Type        string            `yaml:"type"`
 	Title       string            `yaml:"title,omitempty"`
@@ -66,12 +49,6 @@ type okfFrontmatter struct {
 	StaleAfter  *time.Time        `yaml:"stale_after,omitempty"`
 }
 
-// statusToOKF maps the wiki's native status column (draft|published) to the
-// OKF lifecycle vocabulary (draft|stable|deprecated, SPEC.md §5.4).
-// "deprecated" has no native wiki status — a page is marked deprecated by
-// setting status: deprecated in okf_metadata (via the OKF write path)
-// without touching the native column, so it stays visible/editable in the
-// wiki UI exactly as SPEC.md §5.4 intends ("kept for links and history").
 func statusToOKF(nativeStatus string, meta map[string]any) string {
 	if s, ok := meta["status"].(string); ok && s != "" {
 		return s
@@ -82,15 +59,6 @@ func statusToOKF(nativeStatus string, meta map[string]any) string {
 	return "draft"
 }
 
-// StampGenerated overwrites okfMeta's `generated` field to actor/now,
-// discarding whatever the submitted document's own frontmatter declared.
-// Both write paths (the raw OKF PUT endpoint, the MCP connector) call this
-// unconditionally, so `generated` always reflects who/what actually
-// produced the *current* content (SPEC.md §5.2) — a human who copies a
-// previous get_wiki_page/GetPageOKF output, edits the body, and pastes it
-// back without touching the frontmatter must not have that edit misreport
-// itself under whatever `generated` happened to still be in the copy (an
-// earlier agent's attribution, or a stale timestamp).
 func StampGenerated(okfMeta json.RawMessage, actor string) (json.RawMessage, error) {
 	m := map[string]any{}
 	if len(okfMeta) > 0 {
@@ -113,11 +81,6 @@ func decodeOKFMetadata(raw json.RawMessage) map[string]any {
 	return m
 }
 
-// ToOKFMarkdown renders a page as a conformant OKF v0.2 concept document:
-// frontmatter block + markdown body. actor is the OKF actor (§7) recorded as
-// generated.by; resolveLink, if non-nil, rewrites an in-app wiki link href
-// into a bundle-relative path for cross-linking (§6.1) — pass nil to leave
-// hrefs as absolute app URLs (still spec-conformant, just not bundle-local).
 func ToOKFMarkdown(p Page, breadcrumb []BreadcrumbItem, actor string, resolveLink func(href string) string) (string, error) {
 	meta := decodeOKFMetadata(p.OKFMetadata)
 
@@ -153,11 +116,7 @@ func ToOKFMarkdown(p Page, breadcrumb []BreadcrumbItem, actor string, resolveLin
 			_ = json.Unmarshal(b, &fm.Verified)
 		}
 	}
-	// A page last written through UpdatePageOKF/the MCP connector carries its
-	// own producer-declared `generated` (e.g. stampAgentAttribution's
-	// mindforge-mcp/v1) — that must win over the actor default derived from
-	// updated_by, or every agent-authored edit would misreport itself as a
-	// plain human edit on the very next read.
+
 	if g, ok := meta["generated"].(map[string]any); ok {
 		if by, ok := g["by"].(string); ok && by != "" {
 			fm.Generated.By = by
@@ -192,12 +151,6 @@ func ToOKFMarkdown(p Page, breadcrumb []BreadcrumbItem, actor string, resolveLin
 	return out.String(), nil
 }
 
-// FromOKFMarkdown parses an OKF concept document back into the fields
-// UpdatePage understands: title and status map to their native wiki
-// columns; every other frontmatter key (description, resource, tags,
-// sources, verified, stale_after, a type override, and any producer
-// extension key) is preserved verbatim in okfMetadata for a lossless
-// round-trip (SPEC.md §4.1: "Consumers SHOULD preserve unknown keys").
 func FromOKFMarkdown(md string) (title string, status *string, okfMetadata json.RawMessage, content json.RawMessage, err error) {
 	fmBlock, body, ok := splitFrontmatter(md)
 	if !ok {
@@ -215,19 +168,13 @@ func FromOKFMarkdown(md string) (title string, status *string, okfMetadata json.
 	delete(raw, "title")
 
 	if s, ok := raw["status"].(string); ok {
-		// Only "draft" maps to the native draft column (hidden from
-		// non-managers, per filterPublished). Everything else — "stable",
-		// "deprecated", or an unrecognized value — stays native "published":
-		// SPEC.md §5.4 says a deprecated concept is "kept for links and
-		// history," not hidden, and an unknown status must be tolerated
-		// (§11), never used to silently un-publish a page.
 		native := "published"
 		if s == "draft" {
 			native = "draft"
 		}
 		status = &native
 		if s != "draft" && s != "stable" {
-			raw["status"] = s // deprecated (or anything else): preserved for the next read's statusToOKF override
+			raw["status"] = s
 		} else {
 			delete(raw, "status")
 		}
@@ -262,14 +209,6 @@ func splitFrontmatter(md string) (frontmatter, body string, ok bool) {
 	return frontmatter, body, true
 }
 
-// ─── TipTap/ProseMirror <-> Markdown (SPEC.md §4.2) ────────────────────────
-//
-// Covers every node and mark the wiki editor (wiki-editor-inner.tsx) can
-// produce: headings, paragraphs, bold/italic/code/strike marks, links,
-// bullet/ordered/task lists, code blocks, blockquotes, dividers, images and
-// tables, as GitHub-flavoured markdown. Underline has no markdown form and
-// round-trips as plain text.
-
 func tiptapToMarkdown(content json.RawMessage, resolveLink func(string) string) (string, error) {
 	var doc any
 	if len(content) == 0 {
@@ -283,20 +222,10 @@ func tiptapToMarkdown(content json.RawMessage, resolveLink func(string) string) 
 	return strings.TrimSpace(b.String()) + "\n", nil
 }
 
-// MarkdownToTipTap converts a markdown body into the same TipTap/ProseMirror
-// JSON document shape the wiki editor (and anything else storing rich text
-// in this shape, e.g. path problem notes) produces. Exported so callers
-// can accept plain markdown over a token-metered channel like MCP instead
-// of hand-authoring TipTap JSON node-by-node.
 func MarkdownToTipTap(body string) (json.RawMessage, error) {
 	return markdownToTiptap(body)
 }
 
-// TipTapToMarkdown converts a TipTap/ProseMirror JSON document into
-// markdown — the reverse of MarkdownToTipTap, exported for the same reason.
-// Internal wiki links are left unresolved (no resolveLink); a caller
-// outside the wiki package has no page-relative link context to resolve
-// against.
 func TipTapToMarkdown(content json.RawMessage) (string, error) {
 	return tiptapToMarkdown(content, nil)
 }
@@ -376,7 +305,7 @@ func writeNode(b *strings.Builder, node any, resolveLink func(string) string, li
 	case "table":
 		writeTable(b, children, resolveLink)
 	default:
-		// An unknown node keeps its text rather than vanishing.
+
 		writeInline(b, children, resolveLink)
 		if len(children) > 0 {
 			b.WriteString("\n\n")
@@ -384,9 +313,6 @@ func writeNode(b *strings.Builder, node any, resolveLink func(string) string, li
 	}
 }
 
-// writeTable renders a TipTap table as a GFM pipe table; its first row is the
-// header (markdown tables always have one). A cell's paragraphs join with a
-// space, and a literal | is escaped.
 func writeTable(b *strings.Builder, rows []any, resolveLink func(string) string) {
 	cellText := func(cell any) string {
 		cm, _ := cell.(map[string]any)
@@ -449,8 +375,6 @@ func writeInline(b *strings.Builder, nodes []any, resolveLink func(string) strin
 		}
 		text, _ := m["text"].(string)
 		if text == "" {
-			// A non-text inline node (e.g. an unmodeled embed) — recurse
-			// into any nested content rather than dropping it silently.
 			if children, ok := m["content"].([]any); ok {
 				writeInline(b, children, resolveLink)
 			}
@@ -504,13 +428,8 @@ func writeInline(b *strings.Builder, nodes []any, resolveLink func(string) strin
 	}
 }
 
-// gfmParser reads GitHub-flavoured markdown: tables, task lists and
-// strikethrough on top of CommonMark, matching what tiptapToMarkdown writes.
 var gfmParser = goldmark.New(goldmark.WithExtensions(extension.GFM)).Parser()
 
-// markdownToTiptap parses an OKF concept's markdown body with goldmark and
-// walks the AST into the same ProseMirror JSON shape the wiki editor
-// produces, covering the node/mark vocabulary tiptapToMarkdown emits.
 func markdownToTiptap(body string) (json.RawMessage, error) {
 	src := []byte(body)
 	root := gfmParser.Parse(text.NewReader(src))
@@ -538,9 +457,7 @@ func astToTiptap(n ast.Node, src []byte) any {
 			"content": inlineToTiptap(n, src),
 		}
 	case ast.KindParagraph, ast.KindTextBlock:
-		// TextBlock is goldmark's node for a tight list item's text (no
-		// blank line around it) — treated the same as a loose Paragraph.
-		// A paragraph holding only an image is the editor's block image.
+
 		if img, ok := n.FirstChild().(*ast.Image); ok && n.FirstChild() == n.LastChild() {
 			return inlineNodeToTiptap(img, src, nil)[0]
 		}
@@ -555,7 +472,7 @@ func astToTiptap(n ast.Node, src []byte) any {
 			var cells []any
 			for c := r.FirstChild(); c != nil; c = c.NextSibling() {
 				inline := inlineToTiptap(c, src)
-				// goldmark leaves a cell's \| escape in its text; writeTable adds it back.
+
 				for _, in := range inline {
 					if tm, ok := in.(map[string]any); ok {
 						if t, ok := tm["text"].(string); ok {
@@ -589,7 +506,7 @@ func astToTiptap(n ast.Node, src []byte) any {
 		}
 	case ast.KindList:
 		list := n.(*ast.List)
-		// A list whose first item starts with a [ ]/[x] checkbox is a task list.
+
 		task := taskCheckBox(n.FirstChild()) != nil
 		var items []any
 		for c := n.FirstChild(); c != nil; c = c.NextSibling() {
@@ -629,7 +546,6 @@ func astToTiptap(n ast.Node, src []byte) any {
 	}
 }
 
-// taskCheckBox is the [ ]/[x] box opening list item item, or nil.
 func taskCheckBox(item ast.Node) *east.TaskCheckBox {
 	if item == nil || item.FirstChild() == nil {
 		return nil
@@ -662,7 +578,7 @@ func inlineNodeToTiptap(n ast.Node, src []byte, marks []any) []any {
 		}
 		return []any{map[string]any{"type": "text", "text": text, "marks": append(marks, map[string]any{"type": "code"})}}
 	case *east.TaskCheckBox:
-		return nil // carried by the taskItem's checked attr
+		return nil
 	case *east.Strikethrough:
 		childMarks := append(append([]any{}, marks...), map[string]any{"type": "strike"})
 		var out []any
@@ -711,12 +627,6 @@ func inlineNodeToTiptap(n ast.Node, src []byte, marks []any) []any {
 	}
 }
 
-// ─── Bundle files (SPEC.md §8, §9) ─────────────────────────────────────────
-
-// okfFilename maps a page slug to its bundle filename, avoiding a collision
-// with the two reserved names SPEC.md §3.1 forbids for concept documents
-// (index.md, log.md) — a page literally slugged "index" or "log" would
-// otherwise silently overwrite the bundle's own directory listing/log.
 func okfFilename(slug string) string {
 	if slug == "index" || slug == "log" {
 		return slug + "-page.md"
@@ -724,10 +634,6 @@ func okfFilename(slug string) string {
 	return slug + ".md"
 }
 
-// BuildOKFIndex renders a space's page tree as an index.md directory
-// listing for progressive disclosure (§8). No frontmatter — only a
-// bundle-root index.md may carry okf_version, and a space here is never the
-// bundle root (the org's whole set of spaces would be).
 func BuildOKFIndex(spaceName string, tree []PageTreeNode) string {
 	var b strings.Builder
 	b.WriteString("# " + spaceName + "\n\n")
@@ -748,10 +654,6 @@ func writeIndexLevel(b *strings.Builder, nodes []PageTreeNode) {
 	}
 }
 
-// BuildOKFLog renders one dated entry per page's most recent update as a
-// space's log.md (§9). ponytail: one entry per page's current state, not
-// full multi-version history — extend to walk content_versions per page if
-// a fuller change log is needed.
 func BuildOKFLog(pages []Page) string {
 	byDate := map[string][]Page{}
 	for _, p := range pages {

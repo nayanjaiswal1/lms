@@ -8,10 +8,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// warmPoolMatrixRow is one image's row in the admin warm-pool metrics matrix:
-// current pool state and measured warm-start latency, alongside the exact
-// signal snapshot and resulting target the most recent reconciler tick
-// computed.
 type warmPoolMatrixRow struct {
 	WarmPoolImage
 	Mode      string          `json:"mode"`
@@ -21,16 +17,6 @@ type warmPoolMatrixRow struct {
 	Inputs    json.RawMessage `json:"inputs"`
 }
 
-// HandleListWarmPools returns the metrics matrix for every warm-pool-eligible
-// IMAGE on the platform (platform staff only): pool state, measured warm-start latency, and
-// the raw signal inputs + target + reasoning from the most recent reconciler
-// tick.
-//
-// Read-only by design. The pool is one shared platform resource — the same
-// mindforge/lab-k8s containers back every tenant's k8s labs — so there is no
-// per-org write that could be correct here; sizing is either automatic (the
-// normal case) or an operator's LABS_WARM_POOL_OVERRIDES. The target + reason
-// columns answer "is the platform holding sandboxes ready, and if not, why".
 func (h *Handler) HandleListWarmPools(w http.ResponseWriter, r *http.Request) {
 	images, err := h.repo.ListWarmPoolImages(r.Context())
 	if err != nil {

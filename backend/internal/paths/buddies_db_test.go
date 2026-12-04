@@ -12,8 +12,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// testNotifications builds a notifications service whose email.send job is registered, since reminders and invites
-// can also email.
 func testNotifications(pool *pgxpool.Pool) *notifications.Service {
 	reg := jobs.NewRegistry()
 	reg.Register("email.send", noopJob{})
@@ -27,10 +25,10 @@ func TestNextStatus(t *testing.T) {
 		{buddyPending, actionAccept, roleInviter, buddyAccepted},
 		{buddyPending, actionDecline, roleInviter, buddyDeclined},
 		{buddyPending, actionCancel, roleInvitee, buddyCancelled},
-		{buddyPending, actionAccept, roleInvitee, ""}, // only the link owner answers a request
+		{buddyPending, actionAccept, roleInvitee, ""},
 		{buddyAccepted, actionRevoke, roleInviter, buddyRevoked},
 		{buddyAccepted, actionRevoke, roleInvitee, buddyRevoked},
-		{buddyPending, actionCancel, roleInviter, ""}, // the owner declines, the requester withdraws
+		{buddyPending, actionCancel, roleInviter, ""},
 		{buddyPending, actionRevoke, roleInviter, ""},
 		{buddyRevoked, actionRevoke, roleInvitee, ""},
 		{buddyCancelled, actionCancel, roleInvitee, ""},
@@ -43,8 +41,6 @@ func TestNextStatus(t *testing.T) {
 	}
 }
 
-// The join link is reusable and only sends a request: nothing is readable until the owner accepts, notes only after
-// opting in, a decline or revoke ends access, and switching the link off stops new requests. A stranger reads nothing.
 func TestBuddyLinkConsentAndRevoke(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)

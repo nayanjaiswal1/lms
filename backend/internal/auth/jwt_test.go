@@ -74,7 +74,7 @@ func TestParseTokenRejectsWrongAlgorithms(t *testing.T) {
 func TestParseTokenRejectsTamperedClaims(t *testing.T) {
 	cfg := jwtCfg(time.Hour)
 	parts := strings.Split(mustToken(t, cfg), ".")
-	// Re-encode the payload with an escalated role but keep the old signature.
+
 	forged := jwt.NewWithClaims(jwt.SigningMethodHS256, Claims{UserID: "user-1", OrgRole: "owner"})
 	forgedStr, err := forged.SignedString([]byte("not-the-secret-not-the-secret-xx"))
 	if err != nil {

@@ -10,24 +10,18 @@ import (
 	"time"
 )
 
-// embedHTTPTimeout is short on purpose: embeddings only refine a duplicate check that has a trigram
-// fallback, so a slow upstream must not hold a tool call.
 const embedHTTPTimeout = 3 * time.Second
 
-// Embedder turns texts into vectors, one per text, in order.
 type Embedder interface {
 	Embed(ctx context.Context, texts []string) ([][]float32, error)
 }
 
-// openAIEmbedder calls an OpenAI-compatible POST {baseURL}/embeddings.
 type openAIEmbedder struct {
 	baseURL, apiKey, model string
 	dims                   int
 	client                 *http.Client
 }
 
-// NewEmbedder returns nil (embeddings disabled) unless both baseURL and model are set. dims > 0 asks the
-// endpoint for that vector size; 0 keeps the model's own.
 func NewEmbedder(baseURL, apiKey, model string, dims int) Embedder {
 	if baseURL == "" || model == "" {
 		return nil
@@ -52,11 +46,8 @@ type embedResponse struct {
 	} `json:"error"`
 }
 
-// embedMaxInputs is the most texts sent in one request; 100 is the smallest batch limit among the
-// OpenAI-compatible endpoints in use (Gemini's).
 const embedMaxInputs = 100
 
-// Embed returns one vector per text, sending them in requests of up to embedMaxInputs.
 func (e *openAIEmbedder) Embed(ctx context.Context, texts []string) ([][]float32, error) {
 	out := make([][]float32, 0, len(texts))
 	for len(texts) > 0 {

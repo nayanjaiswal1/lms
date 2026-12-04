@@ -26,8 +26,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// parseRange reads ?from=&to= as RFC3339, defaulting to the next 14 days —
-// the window the booking grid opens on.
 func parseRange(r *http.Request) (time.Time, time.Time, error) {
 	now := time.Now()
 	from, to := now, now.AddDate(0, 0, 14)
@@ -48,11 +46,6 @@ func parseRange(r *http.Request) (time.Time, time.Time, error) {
 	return from, to, nil
 }
 
-// ─── config ────────────────────────────────────────────────────────────────
-
-// GetConfig returns the org's booking policy plus the caller's own credit
-// balance — one round trip for everything the booking UI needs before it can
-// render a single button.
 func (h *Handler) GetConfig(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -74,8 +67,6 @@ func (h *Handler) GetConfig(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// UpdateConfig writes the org's booking policy. Route-gated by
-// PermissionManageBooking.
 func (h *Handler) UpdateConfig(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -94,9 +85,6 @@ func (h *Handler) UpdateConfig(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, cfg)
 }
 
-// ─── availability ──────────────────────────────────────────────────────────
-
-// GetMyAvailability returns the calling mentor's own weekly pattern.
 func (h *Handler) GetMyAvailability(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -110,7 +98,6 @@ func (h *Handler) GetMyAvailability(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rules": rules, "exceptions": exceptions})
 }
 
-// ReplaceMyAvailability swaps the calling mentor's whole weekly pattern.
 func (h *Handler) ReplaceMyAvailability(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -130,7 +117,6 @@ func (h *Handler) ReplaceMyAvailability(w http.ResponseWriter, r *http.Request) 
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rules": rules})
 }
 
-// AddException records a one-off block or extra opening.
 func (h *Handler) AddException(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -150,7 +136,6 @@ func (h *Handler) AddException(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, created)
 }
 
-// DeleteException removes one of the calling mentor's overrides.
 func (h *Handler) DeleteException(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -163,7 +148,6 @@ func (h *Handler) DeleteException(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// GetSlots returns a mentor's bookable grid, taken windows included.
 func (h *Handler) GetSlots(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -182,10 +166,6 @@ func (h *Handler) GetSlots(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"slots": slots})
 }
 
-// ─── sessions ──────────────────────────────────────────────────────────────
-
-// Book creates a 1:1 session. A student booking themselves may omit
-// student_id; a mentor booking a mentee must supply it.
 func (h *Handler) Book(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -204,8 +184,6 @@ func (h *Handler) Book(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.StudentID == "" && req.MentorID != claims.UserID {
-		// The caller is the student — the common case, and the one where
-		// making the client send its own id is a way to get it wrong.
 		req.StudentID = claims.UserID
 	}
 
@@ -221,9 +199,6 @@ func (h *Handler) Book(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, session)
 }
 
-// BookForGroup schedules one session for a whole group. Route-gated by
-// PermissionManageBooking plus mentor access to the group — no credits are
-// charged (see Book).
 func (h *Handler) BookForGroup(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -252,7 +227,6 @@ func (h *Handler) BookForGroup(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, session)
 }
 
-// ListSessions returns the caller's sessions for ?scope=upcoming|past|all.
 func (h *Handler) ListSessions(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -267,7 +241,6 @@ func (h *Handler) ListSessions(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"sessions": list})
 }
 
-// GetSession returns one session with its feedback and (mentor only) notes.
 func (h *Handler) GetSession(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -281,7 +254,6 @@ func (h *Handler) GetSession(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, detail)
 }
 
-// Cancel cancels a session and reports whether the credit came back.
 func (h *Handler) Cancel(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -290,7 +262,7 @@ func (h *Handler) Cancel(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Reason string `json:"reason"`
 	}
-	// A cancellation with no body is valid — the reason is optional.
+
 	if !httputil.DecodeJSONAllowEmpty(w, r, &req) {
 		return
 	}
@@ -303,7 +275,6 @@ func (h *Handler) Cancel(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, result)
 }
 
-// Reschedule moves a session to a new window.
 func (h *Handler) Reschedule(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -324,7 +295,6 @@ func (h *Handler) Reschedule(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, session)
 }
 
-// SetOutcome marks a session completed or no_show (mentor only).
 func (h *Handler) SetOutcome(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -344,7 +314,6 @@ func (h *Handler) SetOutcome(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, session)
 }
 
-// SubmitFeedback records the caller's rating of a session.
 func (h *Handler) SubmitFeedback(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -385,7 +354,6 @@ func (h *Handler) SaveNotes(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, notes)
 }
 
-// GetMenteeProgress returns one mentee's full history with the calling mentor.
 func (h *Handler) GetMenteeProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -399,9 +367,6 @@ func (h *Handler) GetMenteeProgress(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, progress)
 }
 
-// ─── credits & packs ───────────────────────────────────────────────────────
-
-// GetCredits returns the caller's balance and recent ledger movements.
 func (h *Handler) GetCredits(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -415,8 +380,6 @@ func (h *Handler) GetCredits(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, summary)
 }
 
-// ListPacks returns the packs on sale. ?all=true (admin surface) includes
-// archived ones.
 func (h *Handler) ListPacks(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -430,8 +393,6 @@ func (h *Handler) ListPacks(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"packs": packs})
 }
 
-// SavePack creates or updates a credit pack. Route-gated by
-// PermissionManageBooking.
 func (h *Handler) SavePack(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -451,7 +412,6 @@ func (h *Handler) SavePack(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, pack)
 }
 
-// BuyPack opens a gateway checkout for a credit pack.
 func (h *Handler) BuyPack(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -472,8 +432,6 @@ func (h *Handler) BuyPack(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, checkout)
 }
 
-// GrantCredits adds or removes a user's credits by admin action.
-// Route-gated by PermissionManageBooking.
 func (h *Handler) GrantCredits(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -495,8 +453,6 @@ func (h *Handler) GrantCredits(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"balance": balance})
 }
 
-// RefundPack refunds a completed credit-pack purchase and claws back its
-// unspent credits. Route-gated by payments.manage_refunds.
 func (h *Handler) RefundPack(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

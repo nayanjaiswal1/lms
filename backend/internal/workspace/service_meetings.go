@@ -13,17 +13,9 @@ import (
 
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/courses"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/wiki"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
-
-// service_meetings.go — meetings, attendance, action items and async
-// standups (contract-phase3.md "Meetings" / "Standups"). Scheduling a
-// meeting is two commits, not one: calendar.Service.CreateEvent runs its own
-// transaction (see that method's doc comment — every other domain that
-// creates a calendar event lives with the same split), so a workspace tx
-// failure after the event exists leaves an orphaned but harmless calendar
-// event rather than corrupting either side.
 
 var meetingNotesTitles = map[string]string{
 	"kickoff":         "Kickoff Notes",
@@ -34,8 +26,6 @@ var meetingNotesTitles = map[string]string{
 	"demo":            "Demo Notes",
 }
 
-// meetingNotesTemplate seeds the meeting's notes page in code (contract-
-// phase3.md: "notes wiki page per kind template (seeded in code)").
 func meetingNotesTemplate(kind string) (title string, content json.RawMessage) {
 	title = meetingNotesTitles[kind]
 	doc := map[string]any{"type": "doc", "content": []map[string]any{
@@ -50,7 +40,6 @@ func meetingNotesTemplate(kind string) (title string, content json.RawMessage) {
 	return title, raw
 }
 
-// ListMeetings cursor-paginates a project's meetings, newest-scheduled first.
 func (s *Service) ListMeetings(ctx context.Context, pc *ProjectCtx, cursor string, limit int) (Page[Meeting], error) {
 	limit = clampLimit(limit)
 	cursorAt, cursorID, err := pagination.DecodeCursor(cursor, "workspace_meetings")
@@ -70,7 +59,6 @@ func (s *Service) ListMeetings(ctx context.Context, pc *ProjectCtx, cursor strin
 	return page, nil
 }
 
-// ScheduleMeeting is manager+ scheduling any meeting kind.
 func (s *Service) ScheduleMeeting(ctx context.Context, pc *ProjectCtx, req ScheduleMeetingRequest) (*Meeting, error) {
 	if !RoleAtLeast(pc.Role, RoleManager) {
 		return nil, ErrForbidden
@@ -78,10 +66,6 @@ func (s *Service) ScheduleMeeting(ctx context.Context, pc *ProjectCtx, req Sched
 	return s.scheduleMeetingTx(ctx, pc, req)
 }
 
-// scheduleMeetingTx is the shared core behind ScheduleMeeting and
-// ScheduleDesignReview (service_doc.go) — the caller has already checked who
-// may schedule; this only validates the request and does the two-commit
-// create.
 func (s *Service) scheduleMeetingTx(ctx context.Context, pc *ProjectCtx, req ScheduleMeetingRequest) (*Meeting, error) {
 	if !contains(MeetingKinds, req.Kind) {
 		return nil, fmt.Errorf("%w: kind must be one of %s", ErrInvalidInput, strings.Join(MeetingKinds, ", "))
@@ -146,7 +130,6 @@ func (s *Service) scheduleMeetingTx(ctx context.Context, pc *ProjectCtx, req Sch
 	return s.repo.GetMeeting(ctx, s.pool, pc.ProjectID, event.ID)
 }
 
-// RecordAttendance is manager+ marking attendance for one occurrence.
 func (s *Service) RecordAttendance(ctx context.Context, pc *ProjectCtx, eventID string, req RecordAttendanceRequest) error {
 	if _, err := s.repo.GetMeeting(ctx, s.pool, pc.ProjectID, eventID); err != nil {
 		return err
@@ -177,8 +160,6 @@ func (s *Service) RecordAttendance(ctx context.Context, pc *ProjectCtx, eventID 
 	})
 }
 
-// ConvertActionItem turns a meeting action item into a ticket, dup-checked
-// against the project's open items first (contract-phase3.md).
 func (s *Service) ConvertActionItem(ctx context.Context, pc *ProjectCtx, eventID string, req ActionItemRequest) (*CreateWorkItemResult, error) {
 	if _, err := s.repo.GetMeeting(ctx, s.pool, pc.ProjectID, eventID); err != nil {
 		return nil, err
@@ -207,9 +188,6 @@ func (s *Service) ConvertActionItem(ctx context.Context, pc *ProjectCtx, eventID
 	return s.CreateWorkItem(ctx, pc, req.CreateWorkItemRequest)
 }
 
-// blockerKeyPattern matches ticket-key-shaped tokens in free text
-// (contract-phase3.md "Standups"); resolveBlockerKeys keeps only the ones
-// matching this project's own key prefix.
 var blockerKeyPattern = regexp.MustCompile(`\b([A-Z]{2,6})-(\d{1,9})\b`)
 
 func (s *Service) resolveBlockerKeys(ctx context.Context, pc *ProjectCtx, keyPrefix, text string) []ItemRef {
@@ -234,7 +212,6 @@ func (s *Service) resolveBlockerKeys(ctx context.Context, pc *ProjectCtx, keyPre
 	return out
 }
 
-// PostStandup upserts the caller's own standup for today (UTC).
 func (s *Service) PostStandup(ctx context.Context, pc *ProjectCtx, req PostStandupRequest) (*Standup, error) {
 	yesterday := strings.TrimSpace(req.Yesterday)
 	today := strings.TrimSpace(req.Today)
@@ -273,8 +250,6 @@ func (s *Service) PostStandup(ctx context.Context, pc *ProjectCtx, req PostStand
 	return standup, nil
 }
 
-// ListStandups returns every standup posted for one project+day (default
-// today, UTC).
 func (s *Service) ListStandups(ctx context.Context, pc *ProjectCtx, day string) ([]Standup, error) {
 	if day == "" {
 		day = s.now().UTC().Format("2006-01-02")

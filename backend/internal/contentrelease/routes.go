@@ -8,9 +8,6 @@ import (
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 )
 
-// RegisterRoutes mounts the content-release API. The parent router must
-// already have RequireAuth and RequireCSRF applied. Every route acts on the
-// org in the path, so access is checked against that org's permissions.
 func (h *Handler) RegisterRoutes(r chi.Router, perms *authz.Service, pool *pgxpool.Pool) {
 	r.Route("/api/orgs/{id}/content", func(r chi.Router) {
 		r.Use(apimiddleware.RequireOrgMember(pool))

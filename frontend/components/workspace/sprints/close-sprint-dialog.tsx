@@ -19,8 +19,6 @@ interface CloseSprintDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** design §11: unfinished items never silently disappear on close — the
- * manager must pick carry-over (to a still-planned sprint) or backlog. */
 export function CloseSprintDialog({ workspaceId, sprintId, nextSprints, open, onOpenChange }: CloseSprintDialogProps) {
   const router = useRouter();
   const [choice, setChoice] = useState<UnfinishedChoice>("backlog");

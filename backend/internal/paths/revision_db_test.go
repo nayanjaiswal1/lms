@@ -13,8 +13,6 @@ import (
 
 func sameDay(a *time.Time, b time.Time) bool { return a != nil && dayOf(*a).Equal(dayOf(b)) }
 
-// TestRevisionLifecycle walks one problem through the whole revision feature:
-// solve → dated revisions → bounds → completion → undo → reset → new schedule → status changes.
 func TestRevisionLifecycle(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -35,13 +33,11 @@ func TestRevisionLifecycle(t *testing.T) {
 	done := "done"
 	day := func(n int) time.Time { return time.Now().AddDate(0, 0, n) }
 
-	// no custom schedule yet: the 1, 3, 5, 7 default
 	settings, err := repo.GetPathSettings(ctx, userID, path.ID)
 	if err != nil || !reflect.DeepEqual(settings.RevisionIntervals, []int{1, 3, 5, 7}) {
 		t.Fatalf("default settings = %+v, %v", settings, err)
 	}
 
-	// solving dates the 1st revision one day out and starts with no revisions
 	item, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &done, PathID: path.ID})
 	if err != nil {
 		t.Fatalf("solve: %v", err)
@@ -50,13 +46,11 @@ func TestRevisionLifecycle(t *testing.T) {
 		t.Fatalf("after solve = %+v", item)
 	}
 
-	// 1st revision today: counted, dated, next step is +3d from that date
 	item, err = repo.RecordReview(ctx, userID, tag, path.ID, nil)
 	if err != nil || item.ReviewCount != 1 || len(item.Reviews) != 1 || !sameDay(item.RevisionAt, day(3)) {
 		t.Fatalf("1st revision = %+v, %v", item, err)
 	}
 
-	// dates must not be in the future or before the previous milestone
 	future := day(2)
 	if _, err := repo.RecordReview(ctx, userID, tag, path.ID, &future); !errors.Is(err, ErrReviewDate) {
 		t.Errorf("future revision: want ErrReviewDate, got %v", err)
@@ -72,7 +66,6 @@ func TestRevisionLifecycle(t *testing.T) {
 		t.Errorf("edit a revision that does not exist: want ErrNotFound, got %v", err)
 	}
 
-	// complete the schedule (4 steps); the last one leaves nothing due
 	for i := 2; i <= 4; i++ {
 		if item, err = repo.RecordReview(ctx, userID, tag, path.ID, nil); err != nil {
 			t.Fatalf("revision %d: %v", i, err)
@@ -85,19 +78,16 @@ func TestRevisionLifecycle(t *testing.T) {
 		t.Errorf("5th revision: want ErrScheduleComplete, got %v", err)
 	}
 
-	// undo the last revision: the 4th step (+7d) is due again, counted from revision 3
 	item, err = repo.UndoLastReview(ctx, userID, tag, path.ID)
 	if err != nil || item.ReviewCount != 3 || len(item.Reviews) != 3 || !sameDay(item.RevisionAt, item.Reviews[2].AddDate(0, 0, 7)) {
 		t.Fatalf("undo = %+v, %v", item, err)
 	}
 
-	// editing the latest revision re-dates the next step
 	back := time.Now()
 	if item, err = repo.UpdateReviewDate(ctx, userID, tag, path.ID, 3, back); err != nil || !sameDay(item.RevisionAt, back.AddDate(0, 0, 7)) {
 		t.Fatalf("edit latest date = %+v, %v", item, err)
 	}
 
-	// reset: history cleared, schedule restarts from the solve
 	item, err = repo.ResetReviews(ctx, userID, tag, path.ID)
 	if err != nil || item.ReviewCount != 0 || len(item.Reviews) != 0 || item.Status != "done" || !sameDay(item.RevisionAt, item.SolvedAt.AddDate(0, 0, 1)) {
 		t.Fatalf("reset = %+v, %v", item, err)
@@ -106,11 +96,10 @@ func TestRevisionLifecycle(t *testing.T) {
 		t.Errorf("undo with no revisions: want ErrNotFound, got %v", err)
 	}
 
-	// a new schedule re-dates the next step of solved problems in the path
 	if _, err := repo.UpsertPathSettings(ctx, userID, path.ID, []int{0}); err == nil {
 		t.Error("an invalid schedule must be rejected")
 	}
-	// only problems that appear in the path are re-dated, so put this one in it
+
 	if _, err := pool.Exec(ctx, `INSERT INTO path_items (path_id, title, topic_tag, order_index) VALUES ($1, 'Two Sum', $2, 1)`, path.ID, tag); err != nil {
 		t.Fatalf("seed item: %v", err)
 	}
@@ -128,7 +117,6 @@ func TestRevisionLifecycle(t *testing.T) {
 		t.Fatalf("2-step schedule complete = %+v, %v", item, err)
 	}
 
-	// revisit keeps the history and is due now; solving again resumes the schedule
 	revisit := "revisit"
 	item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &revisit})
 	if err != nil || len(item.Reviews) != 2 || item.RevisionAt == nil || item.RevisionAt.After(time.Now().Add(time.Minute)) {
@@ -138,7 +126,6 @@ func TestRevisionLifecycle(t *testing.T) {
 		t.Fatalf("done after revisit = %+v, %v", item, err)
 	}
 
-	// todo (an un-check) keeps the history and only drops the due date; solving again resumes it
 	todo := "todo"
 	item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &todo})
 	if err != nil || item.Status != "todo" || item.SolvedAt == nil || item.RevisionAt != nil || len(item.Reviews) != 2 {
@@ -152,8 +139,6 @@ func TestRevisionLifecycle(t *testing.T) {
 	}
 }
 
-// TestNoRevision: "no revision needed" keeps the history, removes the due date, blocks new revisions and
-// is undone by switching it off (the schedule resumes); marking the problem todo and done again keeps it.
 func TestNoRevision(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -191,7 +176,7 @@ func TestNoRevision(t *testing.T) {
 	if _, err := repo.RecordReview(ctx, userID, tag, path.ID, nil); !errors.Is(err, ErrNoRevision) {
 		t.Errorf("revising a switched-off problem: want ErrNoRevision, got %v", err)
 	}
-	// a schedule change or an undo must not bring a due date back
+
 	if _, err := repo.UpsertPathSettings(ctx, userID, path.ID, []int{2, 4}); err != nil {
 		t.Fatalf("settings: %v", err)
 	}
@@ -200,13 +185,11 @@ func TestNoRevision(t *testing.T) {
 		t.Fatalf("undo while switched off = %+v, %v", item, err)
 	}
 
-	// switching it back on resumes the schedule from the solve (no revisions left)
 	item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{NoRevision: &on, PathID: path.ID})
 	if err != nil || item.NoRevision || !sameDay(item.RevisionAt, item.SolvedAt.AddDate(0, 0, 2)) {
 		t.Fatalf("resumed = %+v, %v", item, err)
 	}
 
-	// todo keeps the flag with the rest of the history
 	if _, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{NoRevision: &off}); err != nil {
 		t.Fatalf("switch off again: %v", err)
 	}
@@ -219,8 +202,6 @@ func TestNoRevision(t *testing.T) {
 	}
 }
 
-// TestBulkProgress: a burst of changes to several problems lands in one transaction, in order, and a bad
-// change anywhere leaves nothing behind.
 func TestBulkProgress(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -242,7 +223,6 @@ func TestBulkProgress(t *testing.T) {
 	str := func(v string) *string { return &v }
 	flag := func(v bool) *bool { return &v }
 
-	// solve two problems, star one, revise the other twice then undo once, all in one request
 	items, err := repo.BulkProgress(ctx, userID, path.ID, []ProgressUpdate{
 		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("done")}, {Type: OpStarred, Starred: flag(true)}}},
 		{TopicTag: "b", Ops: []ProgressOp{
@@ -263,7 +243,6 @@ func TestBulkProgress(t *testing.T) {
 		t.Errorf("b = %+v (revise, revise, undo leaves one revision and the 3d step due)", b)
 	}
 
-	// ops apply in the order given: revisit then done resumes, done then revisit ends up revisit
 	items, err = repo.BulkProgress(ctx, userID, path.ID, []ProgressUpdate{
 		{TopicTag: "b", Ops: []ProgressOp{{Type: OpStatus, Status: str("revisit")}, {Type: OpStatus, Status: str("done")}}},
 		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("done")}, {Type: OpStatus, Status: str("revisit")}}},
@@ -272,8 +251,6 @@ func TestBulkProgress(t *testing.T) {
 		t.Fatalf("ordered ops = %+v, %v", items, err)
 	}
 
-	// all or nothing: the second problem's op is invalid (revising an unsolved problem), so the first one's
-	// change must not be saved either
 	_, err = repo.BulkProgress(ctx, userID, path.ID, []ProgressUpdate{
 		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStarred, Starred: flag(false)}}},
 		{TopicTag: "never-solved", Ops: []ProgressOp{{Type: OpReviewAdd}}},
@@ -317,7 +294,6 @@ func TestValidateBulk(t *testing.T) {
 	}
 }
 
-// TestPathPreferences: nothing saved reads as nil, saving one field keeps the other, and a user only sees their own.
 func TestPathPreferences(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -352,7 +328,7 @@ func TestPathPreferences(t *testing.T) {
 	if _, err := repo.UpsertPathPreferences(ctx, me, str("grid"), nil, nil, nil, nil); err == nil {
 		t.Error("a value outside the CHECK constraint must be rejected")
 	}
-	// A closed notice is added once, keeps the view, and never closes it for someone else.
+
 	for range 2 {
 		if p, err = repo.UpsertPathPreferences(ctx, me, nil, nil, nil, str("preview"), nil); err != nil || len(p.DismissedNotices) != 1 || *p.View != "list" {
 			t.Fatalf("dismiss notice = %+v, %v; want [preview] once, view kept", p, err)
@@ -363,8 +339,6 @@ func TestPathPreferences(t *testing.T) {
 	}
 }
 
-// TestSetSolvedAt: the solve day can be moved to an earlier day, re-dates the next revision from it, can't be in
-// the future or after the first revision, and needs a solved problem.
 func TestSetSolvedAt(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)

@@ -17,9 +17,7 @@ interface PathNoteEditorInnerProps {
   topicTag: string;
   initialContent: JSONContent;
   editable: boolean;
-  /** Sits in a card that already pads and tints it: no band of its own while editing. */
   bare?: boolean;
-  /** Called on every edit, before the debounced save, so a caller can show the latest text. */
   onChange?: (content: JSONContent) => void;
 }
 
@@ -50,8 +48,6 @@ export function PathNoteEditorInner({ topicTag, initialContent, editable, bare, 
     }, AUTOSAVE_DEBOUNCE_MS);
   }
 
-  // Leaving the note: save what is waiting, then re-read the page data once so the other views (notes-only,
-  // insights) see the new text. Autosaves themselves never refresh the page.
   async function settle() {
     if (timer.current) clearTimeout(timer.current);
     const waiting = pending.current;
@@ -63,9 +59,6 @@ export function PathNoteEditorInner({ topicTag, initialContent, editable, bare, 
     }
   }
 
-  // TipTap's useEditor keeps the editor's own editable state when options change, so the prop alone never
-  // switches it: the panel-wide edit button flips `editable` and it is applied from the ref below (commit phase), on the same editor
-  // instance (no remount, so unsaved typing survives). No update event: nothing changed in the note.
   const editor = useEditor({
     editable,
     immediatelyRender: false,

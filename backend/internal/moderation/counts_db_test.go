@@ -8,8 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// ReportCounts zero-fills every status, counts only the caller's org, and
-// reports pending + reviewing as open.
 func TestReportCounts(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

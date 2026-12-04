@@ -13,9 +13,7 @@ import ROUTES from "@/lib/routes";
 
 interface StartPathButtonProps {
   pathId: string;
-  /** Path name, for the "add one more?" check. */
   title: string;
-  /** The source path's slug and item refs in path order: lets progress ticked as a guest be imported. */
   slug?: string;
   refs?: string[];
 }
@@ -26,7 +24,6 @@ export function StartPathButton({ pathId, title, slug, refs = [] }: StartPathBut
   const router = useRouter();
   const focus = useFocusCheck();
   const [pending, setPending] = useState(false);
-  // How many items this browser ticked as a guest on the source path (0 on the server render).
   const guestCount = useSyncExternalStore(
     noSubscribe,
     () => (slug ? readGuestDone("path", slug, refs).length : 0),

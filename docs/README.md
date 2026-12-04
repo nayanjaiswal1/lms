@@ -1,5 +1,6 @@
 # Docs (`docs/`, each self-contained: features, API, DB schema, rules)
 
+Code notes (the why behind specific lines, moved out of code comments): [code-notes/README.md](code-notes/README.md)
 Shared with other products: [shared-kit.md](shared-kit.md) (what lives in kit, how to change it, CI/Docker/Jenkins access; design notes are in kit's own `docs/`)
 Core: overview (vision, roles, tenancy, phases), auth, rbac (permission codes, engine), orgs, infrastructure (file tree, env vars, AI rules, payments, outbound SSRF guard), entitlements (plans, seats, quotas; partial)
 Learning: courses, learning (challenges, quiz, SM-2, certificates), labs, labs-audit (2026-10-08 runtime/security/capacity), paths (lists + roadmaps; deferred authoring/social work: issue #430), public-path-presence-plan (guest progress, anonymous community stats, sign-in-free MCP + exported skill), learning-journal, captures, diary, activity, analytics, anonymous, interview, interview-experiences, interview-practice, design (system design canvas), wiki

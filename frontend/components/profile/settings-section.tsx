@@ -4,17 +4,11 @@ interface Props {
   id: string
   title: React.ReactNode
   description?: React.ReactNode
-  /** Right-aligned header slot (count, status chip, secondary button). */
   action?: React.ReactNode
   className?: string
   children: React.ReactNode
 }
 
-/**
- * One section card for every settings surface: heading + description on the
- * left, optional action on the right, content below. A trailing
- * <FormSaveFooter> bleeds to the card edges.
- */
 export function SettingsSection({ id, title, description, action, className, children }: Props) {
   const headingId = `${id}-heading`
   return (

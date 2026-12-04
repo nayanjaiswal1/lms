@@ -12,8 +12,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// The owner route validates before any GitLab side effect: bad shape and the
-// staff-only transfer mode are rejected as field errors.
 func TestValidateOwnerHandoff(t *testing.T) {
 	cases := []struct {
 		name, mode string
@@ -38,9 +36,6 @@ func TestValidateOwnerHandoff(t *testing.T) {
 	}
 }
 
-// An anonymous submit for an email already tied to an account must neither
-// overwrite that row nor reveal it; the account's own apply may adopt an
-// unclaimed anonymous row.
 func TestUpsertInterest_AnonymousCannotOverwriteAccountRow(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

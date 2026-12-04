@@ -26,7 +26,6 @@ interface LivePreviewPanelProps {
   pointerNames: readonly string[];
   phase: string;
   caption: string;
-  /** Rendered pinned to the bottom of the same card (playback controls). */
   footer?: ReactNode;
 }
 
@@ -54,12 +53,6 @@ export function LivePreviewPanel({
     [recursive, steps, stepIndex],
   );
 
-  // Classification looks at the whole run, so it scans every step for array
-  // names (not just the current one — a variable like "stack" doesn't exist
-  // yet in locals at step 0, so limiting the scan to the current step would
-  // permanently miss it). `steps` is a stable reference for the run's
-  // lifetime (the parent only replaces it on a new run), so this only
-  // recomputes when a new run is loaded.
   const kinds = useMemo(() => {
     const names = new Set<string>();
     for (const step of steps) {

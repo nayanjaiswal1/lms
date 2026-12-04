@@ -28,16 +28,13 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 }
 
 var (
-	// ErrNotFound is returned when a path or item does not exist, or the
-	// requesting user does not have the access needed to see or modify it.
 	ErrNotFound = errors.New("paths: not found")
-	// ErrGeneratedPath: the operation (combine) is not available for a path generated from a goal.
+
 	ErrGeneratedPath = errors.New("paths: not available for generated paths")
-	// ErrNotReady: the path is still generating or failed, so it can't be archived or reactivated.
+
 	ErrNotReady = errors.New("paths: path is not ready")
 )
 
-// pathColumnsTpl lists every paths column Path carries; {a} is the table alias prefix.
 const pathColumnsTpl = `{a}id, {a}name, {a}slug, {a}description, {a}category, {a}is_system, {a}created_by, {a}created_at, {a}updated_at,
 	COALESCE({a}source_path_ids, '{}'), {a}org_id, {a}is_public, {a}mode, {a}status, {a}goal_description,
 	{a}target_role, {a}skill_level, {a}timeframe_weeks, {a}focus_areas, {a}generation_error, {a}generated_at, {a}group_meta, {a}icon,
@@ -48,14 +45,12 @@ var (
 	pathColumnsS = strings.ReplaceAll(pathColumnsTpl, "{a}", "s.")
 )
 
-// dest is the scan target list matching pathColumnsTpl.
 func (s *Path) dest() []any {
 	return []any{&s.ID, &s.Name, &s.Slug, &s.Description, &s.Category, &s.IsSystem, &s.CreatedBy, &s.CreatedAt, &s.UpdatedAt,
 		&s.SourcePathIDs, &s.OrgID, &s.IsPublic, &s.Mode, &s.Status, &s.GoalDescription,
 		&s.TargetRole, &s.SkillLevel, &s.TimeframeWeeks, &s.FocusAreas, &s.GenerationError, &s.GeneratedAt, &s.GroupMeta, &s.Icon, &s.DurationDays}
 }
 
-// normalize makes the JSON collections non-null.
 func (s *Path) normalize() {
 	if s.FocusAreas == nil {
 		s.FocusAreas = []string{}
@@ -74,7 +69,6 @@ func scanPath(row pgx.Row) (Path, error) {
 	return s, nil
 }
 
-// itemColumnsTpl lists the path_items columns every PathItem read carries (progress joins add their own).
 const itemColumnsTpl = `{a}id, {a}path_id, {a}title, {a}topic_tag, {a}category, {a}difficulty, {a}external_url, {a}order_index, {a}created_at,
 	{a}group_path, {a}description, {a}item_type, {a}resource_type, {a}resource_id::text, {a}estimated_minutes,
 	{a}day_offset, {a}cue_text`
@@ -105,19 +99,14 @@ func scanItem(row pgx.Row) (PathItem, error) {
 	return it, nil
 }
 
-// ListPublicPaths returns every system-seeded path, ordered by name — the
-// catalogue a user can "start with".
 func (r *Repo) ListPublicPaths(ctx context.Context) ([]Path, error) {
 	return r.listSystemPaths(ctx, "s.is_system = true")
 }
 
-// ListAnonymousPaths returns the system lists anyone may open without signing in (publicPathSQL), for the
-// signed-out /paths catalogue.
 func (r *Repo) ListAnonymousPaths(ctx context.Context) ([]Path, error) {
 	return r.listSystemPaths(ctx, "s.is_system = true AND "+publicPathSQL)
 }
 
-// listSystemPaths lists system lists matching where (a predicate on alias s, constant SQL), by name.
 func (r *Repo) listSystemPaths(ctx context.Context, where string) ([]Path, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+pathColumnsS+`,
@@ -145,8 +134,6 @@ func (r *Repo) listSystemPaths(ctx context.Context, where string) ([]Path, error
 	return out, rows.Err()
 }
 
-// GetPathBySlug returns a path (or roadmap) by slug; a soft-deleted roadmap is ErrNotFound. It does
-// not check visibility — callers do.
 func (r *Repo) GetPathBySlug(ctx context.Context, slug string) (Path, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+pathColumns+` FROM paths WHERE slug = $1 AND deleted_at IS NULL`, slug)
 	s, err := scanPath(row)
@@ -159,8 +146,6 @@ func (r *Repo) GetPathBySlug(ctx context.Context, slug string) (Path, error) {
 	return s, nil
 }
 
-// GetPath returns a path by id with the caller's item and solved counts and, for an active roadmap, its
-// pace. It does not check visibility — callers do.
 func (r *Repo) GetPath(ctx context.Context, id, userID string) (Path, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+pathColumns+` FROM paths WHERE id = $1 AND deleted_at IS NULL`, id)
 	s, err := scanPath(row)
@@ -176,23 +161,16 @@ func (r *Repo) GetPath(ctx context.Context, id, userID string) (Path, error) {
 	return s, nil
 }
 
-// Per-sheet confirmation: progress is shared by every sheet listing a problem (user_problem_progress, alias upp),
-// but a sheet counts it as done only once the user confirmed it there (path_item_acks, alias pia). Solved without
-// a confirmation is "solved elsewhere". Every query reading "done" for a sheet uses these three; they need the
-// aliases si (path_items) and upp.
 const (
-	// doneOnSheetSQL is true when the problem is done and confirmed on the sheet; never NULL.
 	doneOnSheetSQL = `(COALESCE(upp.status IN ('done', 'revisit'), false) AND pia.topic_tag IS NOT NULL)`
-	// solvedElsewhereSQL is true when the problem is done but not confirmed on the sheet; never NULL.
+
 	solvedElsewhereSQL = `(COALESCE(upp.status IN ('done', 'revisit'), false) AND pia.topic_tag IS NULL)`
 )
 
-// ackJoinSQL joins userArg's (a query placeholder such as "$1") confirmation of si's problem on its own sheet as pia.
 func ackJoinSQL(userArg string) string {
 	return `LEFT JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = ` + userArg
 }
 
-// fillProgress sets ItemCount and SolvedCount (userID's done items; "" = nobody's) and the roadmap pace.
 func (r *Repo) fillProgress(ctx context.Context, s *Path, userID string) error {
 	err := r.pool.QueryRow(ctx,
 		`SELECT COUNT(si.id), COUNT(*) FILTER (WHERE upp.status = 'done' AND `+doneOnSheetSQL+`)
@@ -215,8 +193,6 @@ func (r *Repo) fillProgress(ctx context.Context, s *Path, userID string) error {
 	return nil
 }
 
-// SetStartedOn changes userID's own start date for pathID; ErrNotFound when they don't track it. Only
-// their user_paths row changes, so other members' due dates are unaffected.
 func (r *Repo) SetStartedOn(ctx context.Context, userID, pathID, date string) error {
 	now, err := userNow(ctx, r.pool, userID)
 	if err != nil {
@@ -236,7 +212,6 @@ func (r *Repo) SetStartedOn(ctx context.Context, userID, pathID, date string) er
 	return nil
 }
 
-// localToday is userID's current date in their timezone ("YYYY-MM-DD"; UTC when none is saved).
 func localToday(ctx context.Context, q usertz.Querier, userID string) (string, error) {
 	loc, err := usertz.Location(ctx, q, userID)
 	if err != nil {
@@ -245,7 +220,6 @@ func localToday(ctx context.Context, q usertz.Querier, userID string) (string, e
 	return time.Now().In(loc).Format(time.DateOnly), nil
 }
 
-// nullable turns "" into SQL NULL, for an optional user id compared against a uuid column.
 func nullable(s string) any {
 	if s == "" {
 		return nil
@@ -253,15 +227,8 @@ func nullable(s string) any {
 	return s
 }
 
-// publicPathSQL is the single "anyone may read this, signed in or not" rule for a path aliased s: opted in
-// with is_public and finished generating. Presence (stats, guest pings, public MCP), the anonymous items
-// read, Discover and canViewSQL all use it.
 const publicPathSQL = `(s.is_public AND s.status IN ('active', 'completed') AND s.deleted_at IS NULL)`
 
-// canViewSQL is the single visibility rule for a path aliased s, with the
-// viewer's user id at placeholder $%d: system paths are public; otherwise the
-// viewer must already own/subscribe, or share an active org with the path's
-// creator (org-scoped sharing), or the path is published. Everything else is treated as not found.
 const canViewSQL = `(s.deleted_at IS NULL AND (s.is_system = true
 		OR EXISTS(SELECT 1 FROM user_paths us WHERE us.user_id = $%[1]d AND us.path_id = s.id)
 		OR ` + publicPathSQL + `
@@ -269,10 +236,6 @@ const canViewSQL = `(s.deleted_at IS NULL AND (s.is_system = true
 		          WHERE a.user_id = $%[1]d AND a.status = 'active'
 		            AND b.user_id = s.created_by AND b.status = 'active')))`
 
-// GetPathPreview returns a path's shareable metadata by slug, plus whether
-// userID already has a user_paths row for it — visible regardless of
-// ownership so a recipient of a share link can see what they're about to
-// join before GetPathItems (which enforces real access) would let them in.
 func (r *Repo) GetPathPreview(ctx context.Context, userID, slug string) (PathPreview, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT `+pathColumnsS+`,
@@ -295,9 +258,6 @@ func (r *Repo) GetPathPreview(ctx context.Context, userID, slug string) (PathPre
 	return p, nil
 }
 
-// UpdatePath applies a partial update: name, description, Status (active | archived) and IsPublic
-// (ErrNotReady while the path is generating or failed). Reactivating a path whose items are all done
-// re-derives it as completed. Caller must verify ownership first. Nil fields are left unchanged.
 func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequest) (Path, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -321,13 +281,11 @@ func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequ
 		return Path{}, ErrNotReady
 	}
 
-	// "" clears the icon: NULLIF turns it back into NULL, COALESCE keeps it when the field is not sent.
 	var newMeta map[string]GroupMeta
 	if len(req.GroupIcons) > 0 {
 		newMeta = mergeGroupIcons(groupMeta, req.GroupIcons)
 	}
 
-	// An un-archived path is stored as active; syncPathStatus then derives completed from its items.
 	row := tx.QueryRow(ctx,
 		`UPDATE paths
 		 SET name        = COALESCE($2, name),
@@ -362,8 +320,6 @@ func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequ
 	return s, nil
 }
 
-// DeletePath softly deletes a path the caller owns: hidden everywhere, rows kept. The is_system guard is
-// defense-in-depth: IsOwner should already have rejected system paths, since they have no owner row.
 func (r *Repo) DeletePath(ctx context.Context, pathID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE paths SET deleted_at = now(), updated_at = now(), is_public = false
@@ -377,16 +333,12 @@ func (r *Repo) DeletePath(ctx context.Context, pathID string) error {
 	return nil
 }
 
-// PathSnapshot is a path's own row plus every path_items and user_paths row under it, as jsonb —
-// enough for RestorePath to put a deleted path back with its ids, so progress keyed by topic_tag
-// and every subscriber's revision schedule line up again.
 type PathSnapshot struct {
 	Path      json.RawMessage `json:"path"`
 	Items     json.RawMessage `json:"items"`
 	UserPaths json.RawMessage `json:"user_paths"`
 }
 
-// SnapshotPath captures pathID for a later RestorePath. ErrNotFound for a missing or deleted path.
 func (r *Repo) SnapshotPath(ctx context.Context, pathID string) (PathSnapshot, error) {
 	var s PathSnapshot
 	err := r.pool.QueryRow(ctx,
@@ -404,8 +356,6 @@ func (r *Repo) SnapshotPath(ctx context.Context, pathID string) (PathSnapshot, e
 	return s, nil
 }
 
-// RestorePath puts a SnapshotPath capture back in one transaction, replacing what DeletePath left
-// (the hidden row). user_paths rows of since-deleted users are skipped.
 func (r *Repo) RestorePath(ctx context.Context, s PathSnapshot) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -433,7 +383,6 @@ func (r *Repo) RestorePath(ctx context.Context, s PathSnapshot) error {
 	return nil
 }
 
-// IsSubscribed reports whether userID has a user_paths row (owner or subscriber) for pathID.
 func (r *Repo) IsSubscribed(ctx context.Context, userID, pathID string) (bool, error) {
 	var exists bool
 	if err := r.pool.QueryRow(ctx,
@@ -444,9 +393,6 @@ func (r *Repo) IsSubscribed(ctx context.Context, userID, pathID string) (bool, e
 	return exists, nil
 }
 
-// UserHasAccess reports whether userID ("" = anonymous) may read a path's items: the path is
-// system-seeded (public preview), the user owns/subscribes to it, or it is a
-// path published to Discover (read-only).
 func (r *Repo) UserHasAccess(ctx context.Context, userID, pathID string) (bool, error) {
 	var hasAccess bool
 	err := r.pool.QueryRow(ctx,
@@ -465,7 +411,6 @@ func (r *Repo) UserHasAccess(ctx context.Context, userID, pathID string) (bool, 
 	return hasAccess, nil
 }
 
-// IsOwner reports whether userID owns pathID (a deleted path has no owner).
 func (r *Repo) IsOwner(ctx context.Context, userID, pathID string) (bool, error) {
 	var isOwner bool
 	err := r.pool.QueryRow(ctx,
@@ -480,11 +425,6 @@ func (r *Repo) IsOwner(ctx context.Context, userID, pathID string) (bool, error)
 	return isOwner, nil
 }
 
-// ListItemsWithProgress returns every item in a path, joined with userID's
-// progress for each item's topic_tag (defaulting to "todo" if never touched;
-// userID "" = anonymous, all todo). Roadmap items carry their linked
-// resource's current title/slug; a caller who doesn't own the path only sees
-// published catalog titles.
 func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string) ([]PathItem, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+itemColumnsS+`,
@@ -547,15 +487,6 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string)
 	return out, nil
 }
 
-// NextTasks returns, across every path userID tracks, the items worth
-// surfacing in a revision digest: anything with a revision_at due within the
-// next day (the existing SM-2-like growth scheme already maintained by
-// the revision schedule in revision.go — see docs/paths.md), plus the next
-// lowest-order_index 'todo' item per path (an active roadmap counts as a path) so a student
-// always has a next concrete task even on a path with nothing due yet. No new
-// spaced-repetition math — this is a filtered read over the same join
-// ListItemsWithProgress already uses. Ordered soonest-due first, capped at
-// limit total across all paths.
 func (r *Repo) NextTasks(ctx context.Context, userID string, limit int) ([]PathItem, error) {
 	today, err := localToday(ctx, r.pool, userID)
 	if err != nil {
@@ -615,8 +546,6 @@ func (r *Repo) NextTasks(ctx context.Context, userID string, limit int) ([]PathI
 	return out, rows.Err()
 }
 
-// CreatePath inserts a new path and registers the creator as its owner in a
-// single transaction.
 func (r *Repo) CreatePath(ctx context.Context, userID, slug string, req CreatePathRequest) (Path, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -653,11 +582,6 @@ func (r *Repo) CreatePath(ctx context.Context, userID, slug string, req CreatePa
 	return s, nil
 }
 
-// CombinePaths creates a new owned path whose items are the union of every
-// source path's items, deduped by topic_tag (first occurrence — in PathIDs
-// order, then by each source's own order_index — wins). Caller must verify
-// access to every source path first. Generated paths can't be combined (ErrGeneratedPath).
-// See docs/paths.md "Combine".
 func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req CombinePathsRequest) (Path, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -769,11 +693,6 @@ func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req Combin
 	return s, nil
 }
 
-// ForkList copies a list userID can view (canViewSQL) into a new list they own: same name, description,
-// category, icon, duration and items (title, category, difficulty, url, description, minutes, day offset, cue),
-// each item under a fresh id-as-topic_tag so no progress carries over. The copy starts today in the
-// caller's timezone. created is false when the caller already had a copy (returned as is). ErrNotFound when
-// the source is not a visible hand-made list. One transaction.
 func (r *Repo) ForkList(ctx context.Context, sourceID, userID string) (p Path, created bool, err error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -781,13 +700,10 @@ func (r *Repo) ForkList(ctx context.Context, sourceID, userID string) (p Path, c
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	// Serialise this user's forks of this list so the lookup below and the insert are one step: two parallel
-	// forks cannot both miss and create two copies.
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1::text || $2::text))`, userID, sourceID); err != nil {
 		return Path{}, false, fmt.Errorf("paths: fork list: lock: %w", err)
 	}
-	// Idempotent: forking again returns the copy the caller already has, but only while the source is still
-	// visible to them, and only a fork (forked_from) counts, never a combine of the one list.
+
 	var existing string
 	err = tx.QueryRow(ctx,
 		`SELECT p.id::text FROM paths p JOIN paths s ON s.id = p.forked_from
@@ -840,8 +756,6 @@ func (r *Repo) ForkList(ctx context.Context, sourceID, userID string) (p Path, c
 	return s, true, nil
 }
 
-// AddItem inserts a new item into a path (a generated path flips to mode 'defined'). An empty topicTag makes the tag the item's own id, so the same title in two lists never
-// shares progress. Caller must verify ownership first.
 func (r *Repo) AddItem(ctx context.Context, pathID, topicTag string, req AddItemRequest) (PathItem, error) {
 	var out PathItem
 	err := r.inItemTx(ctx, "add item", pathID, func(tx pgx.Tx) error {
@@ -852,7 +766,6 @@ func (r *Repo) AddItem(ctx context.Context, pathID, topicTag string, req AddItem
 	return out, err
 }
 
-// AddItems inserts reqs at the end of the path in order, all or none (one transaction).
 func (r *Repo) AddItems(ctx context.Context, pathID string, reqs []AddItemRequest) ([]PathItem, error) {
 	out := make([]PathItem, 0, len(reqs))
 	err := r.inItemTx(ctx, "add items", pathID, func(tx pgx.Tx) error {
@@ -871,8 +784,6 @@ func (r *Repo) AddItems(ctx context.Context, pathID string, reqs []AddItemReques
 	return out, nil
 }
 
-// RestoreItems re-adds deleted items at the end of the path, in order and under their original topic_tag so tag-keyed
-// progress and notes reattach; all or none. ponytail: metadata.skill is not restored.
 func (r *Repo) RestoreItems(ctx context.Context, pathID string, items []PathItem) error {
 	return r.inItemTx(ctx, "restore items", pathID, func(tx pgx.Tx) error {
 		for _, it := range items {
@@ -889,7 +800,6 @@ func (r *Repo) RestoreItems(ctx context.Context, pathID string, items []PathItem
 	})
 }
 
-// inItemTx runs fn in a transaction that also flips the path to mode 'defined', then commits.
 func (r *Repo) inItemTx(ctx context.Context, what, pathID string, fn func(tx pgx.Tx) error) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -935,7 +845,6 @@ func addItemTx(ctx context.Context, tx pgx.Tx, pathID, topicTag string, req AddI
 	return it, nil
 }
 
-// markDefined flips a generated path to mode 'defined' once its owner edits it by hand (a no-op for a hand-made path).
 func markDefined(ctx context.Context, tx pgx.Tx, pathID string) error {
 	if _, err := tx.Exec(ctx,
 		`UPDATE paths SET mode = 'defined', updated_at = now() WHERE id = $1 AND mode = 'generated'`,
@@ -945,8 +854,6 @@ func markDefined(ctx context.Context, tx pgx.Tx, pathID string) error {
 	return nil
 }
 
-// UpdateItem applies a partial update to an item. Editing an item of a generated path
-// flips it to mode 'defined'. Caller must verify ownership first. Nil fields in req are left unchanged.
 func (r *Repo) UpdateItem(ctx context.Context, pathID, itemID string, req UpdateItemRequest) (PathItem, error) {
 	var out PathItem
 	err := r.inItemTx(ctx, "update item", pathID, func(tx pgx.Tx) error {
@@ -957,7 +864,6 @@ func (r *Repo) UpdateItem(ctx context.Context, pathID, itemID string, req Update
 	return out, err
 }
 
-// UpdateItems applies every update, all or none (one transaction); an unknown item id fails the whole batch.
 func (r *Repo) UpdateItems(ctx context.Context, pathID string, updates []ItemUpdate) ([]PathItem, error) {
 	out := make([]PathItem, 0, len(updates))
 	err := r.inItemTx(ctx, "update items", pathID, func(tx pgx.Tx) error {
@@ -1004,14 +910,10 @@ func updateItemTx(ctx context.Context, tx pgx.Tx, pathID, itemID string, req Upd
 	return it, nil
 }
 
-// DeleteItem removes an item from a path, drops its progress when the item's tag is its own, flips a generated
-// path to mode 'defined' and re-derives the path's completion. Caller must verify ownership first.
 func (r *Repo) DeleteItem(ctx context.Context, pathID, itemID string) error {
 	return r.DeleteItems(ctx, pathID, []string{itemID})
 }
 
-// DeleteItems removes every item, all or none (one transaction); an unknown item id fails the whole batch.
-// Caller must verify ownership first.
 func (r *Repo) DeleteItems(ctx context.Context, pathID string, itemIDs []string) error {
 	return r.inItemTx(ctx, "delete items", pathID, func(tx pgx.Tx) error {
 		var ownerID *string
@@ -1029,9 +931,7 @@ func (r *Repo) DeleteItems(ctx context.Context, pathID string, itemIDs []string)
 	})
 }
 
-// deleteItemTx deletes one item and returns the path owner's id.
 func deleteItemTx(ctx context.Context, tx pgx.Tx, pathID, itemID string) (*string, error) {
-	// item ids are uuids; a malformed one is simply not found (and must not reach the uuid-typed comparison)
 	if _, err := uuid.Parse(itemID); err != nil {
 		return nil, ErrNotFound
 	}
@@ -1051,10 +951,7 @@ func deleteItemTx(ctx context.Context, tx pgx.Tx, pathID, itemID string) (*strin
 	if _, err := tx.Exec(ctx, `DELETE FROM path_item_acks WHERE path_id = $1 AND topic_tag = $2`, pathID, topicTag); err != nil {
 		return nil, fmt.Errorf("paths: delete item confirmations: %w", err)
 	}
-	// A generated item's topic_tag (rm:<id>) is unique to it, and so is an item authored here (tagged by its own id). Either way the
-	// progress (and revisions, by cascade) of every user goes with it. A list item with a shared catalog tag
-	// (combined or seeded) keeps its progress, which other lists still use.
-	// The MCP delete_path_items revert re-adds the item under its old tag, so it comes back without that progress.
+
 	if ownTag || strings.HasPrefix(topicTag, roadmapTagPrefix) {
 		if _, err := tx.Exec(ctx, `DELETE FROM user_problem_progress WHERE topic_tag = $1`, topicTag); err != nil {
 			return nil, fmt.Errorf("paths: delete item progress: %w", err)
@@ -1066,7 +963,6 @@ func deleteItemTx(ctx context.Context, tx pgx.Tx, pathID, itemID string) (*strin
 	return ownerID, nil
 }
 
-// ListUserPaths returns every path the user owns or subscribes to, in the order they were added.
 func (r *Repo) ListUserPaths(ctx context.Context, userID string) ([]UserPathSummary, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+pathColumnsS+`, us.role, us.started_on::text, to_char(us.remind_time, 'HH24:MI'),
@@ -1100,15 +996,11 @@ func (r *Repo) ListUserPaths(ctx context.Context, userID string) ([]UserPathSumm
 	return out, rows.Err()
 }
 
-// subscribeSQL tracks a viewable path for $1 ($2 = path id, $3 = start date); shared with buddy accept.
 var subscribeSQL = `INSERT INTO user_paths (user_id, path_id, role, started_on)
 		 SELECT $1, s.id, 'subscriber', $3::date FROM paths s
 		 WHERE s.id = $2 AND ` + fmt.Sprintf(canViewSQL, 1) + `
 		 ON CONFLICT (user_id, path_id) DO NOTHING`
 
-// Subscribe pins a path (typically a system path) as one the user tracks.
-// Returns ErrNotFound when the path does not exist or is not visible to the
-// user (see canViewSQL), so a leaked id/slug grants nothing across orgs.
 func (r *Repo) Subscribe(ctx context.Context, userID, pathID string) error {
 	today, err := localToday(ctx, r.pool, userID)
 	if err != nil {
@@ -1130,8 +1022,6 @@ func (r *Repo) Subscribe(ctx context.Context, userID, pathID string) error {
 	return nil
 }
 
-// Unsubscribe stops tracking a path the user subscribes to (does not affect
-// paths the user owns).
 func (r *Repo) Unsubscribe(ctx context.Context, userID, pathID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM user_paths us USING paths s
@@ -1146,9 +1036,6 @@ func (r *Repo) Unsubscribe(ctx context.Context, userID, pathID string) error {
 	return nil
 }
 
-// UpsertNotes sets the free-form note for a topic_tag, independent of status —
-// autosaved from the path tracker's note editor without disturbing solved
-// state. Creates a "todo" progress row if the user has never touched status.
 func (r *Repo) UpsertNotes(ctx context.Context, userID, topicTag string, notes json.RawMessage) (PathItem, error) {
 	return upsertNotes(ctx, r.pool, userID, topicTag, notes)
 }
@@ -1168,9 +1055,6 @@ func upsertNotes(ctx context.Context, q rowQuerier, userID, topicTag string, not
 	return loadProgress(ctx, q, userID, topicTag)
 }
 
-// SetStarred sets the per-user bookmark flag for a topic_tag, independent of
-// status — same shape as UpsertNotes. Creates a "todo" progress row if the
-// user has never touched status.
 func (r *Repo) SetStarred(ctx context.Context, userID, topicTag string, starred bool) (PathItem, error) {
 	return setStarred(ctx, r.pool, userID, topicTag, starred)
 }
@@ -1190,12 +1074,10 @@ func setStarred(ctx context.Context, q rowQuerier, userID, topicTag string, star
 	return loadProgress(ctx, q, userID, topicTag)
 }
 
-// rowQuerier is satisfied by both *pgxpool.Pool and pgx.Tx.
 type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// GetPathPreferences returns the user's saved path view preferences; both fields nil when never saved.
 func (r *Repo) GetPathPreferences(ctx context.Context, userID string) (UserPathPreferences, error) {
 	var p UserPathPreferences
 	err := r.pool.QueryRow(ctx,
@@ -1210,8 +1092,6 @@ func (r *Repo) GetPathPreferences(ctx context.Context, userID string) (UserPathP
 	return p, nil
 }
 
-// UpsertPathPreferences saves the fields that are non-nil and leaves the others as they were;
-// dismissNotice, when set, is added to the closed notices.
 func (r *Repo) UpsertPathPreferences(ctx context.Context, userID string, view, groupBy, indexView, dismissNotice *string, showBuddies *bool) (UserPathPreferences, error) {
 	var p UserPathPreferences
 	err := r.pool.QueryRow(ctx,
@@ -1235,7 +1115,6 @@ func (r *Repo) UpsertPathPreferences(ctx context.Context, userID string, view, g
 	return p, nil
 }
 
-// mergeGroupIcons returns meta with each group's icon set from icons ("" clears it); other fields and groups stay.
 func mergeGroupIcons(meta map[string]GroupMeta, icons map[string]string) map[string]GroupMeta {
 	out := make(map[string]GroupMeta, len(meta)+len(icons))
 	for k, v := range meta {

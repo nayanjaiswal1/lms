@@ -2,7 +2,6 @@ import { CalendarDays } from "lucide-react";
 import { formatDuration } from "@/lib/paths/duration";
 import { cn } from "@/lib/utils";
 
-/** "12 weeks" with a calendar icon, for a course or path that runs on a timeline; draws nothing without one. */
 export function DurationChip({ days, className }: { days: number | null | undefined; className?: string }) {
   if (!days) return null;
   return (

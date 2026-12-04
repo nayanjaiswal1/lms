@@ -6,8 +6,6 @@ import { CheckCircle2, Wrench } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-// Illustrative chat with the student's own Claude/ChatGPT through the AI Connector (MCP).
-// Loops two scenarios: a question, then an action that writes into the account.
 interface Scenario {
   app: string;
   question: string;

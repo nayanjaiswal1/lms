@@ -8,15 +8,12 @@ import { useBranding } from "@/lib/branding-context";
 interface BrandMarkProps {
   className?: string;
   showName?: boolean;
-  /** Extra classes for the name text, e.g. `sr-only sm:not-sr-only` to show only the glyph on phones. */
   nameClassName?: string;
-  /** Override the flame glyph's own size — defaults to h-8 w-8. */
   iconClassName?: string;
 }
 
 const GLASS_TILT = "translate(21 25) rotate(-15) scale(0.88) translate(-24 -24)";
 const GLASS_BODY = "M20 6V17L9 37Q7 42 12 42H36Q41 42 39 37L28 17V6";
-// Language badges rising out of the neck: [x, y, size, rotation, background, text, label].
 const LANGUAGE_BADGES = [
   [20.5, 3.6, 6.2, -10, "#F7DF1E", "#231D1A", "JS"],
   [29.8, 6.8, 5.6, 12, "#3776AB", "#FFD43B", "PY"],
@@ -24,10 +21,6 @@ const LANGUAGE_BADGES = [
   [36.6, 13.6, 4.6, 18, "#CE422B", "#fff", "RS"],
 ] as const;
 
-// The MindForge mark — not a lucide icon: a lab flask tilted left (the simulator) holding
-// a `>_` prompt (code), with coding-language badges rising out of the neck (direction).
-// Same shapes as public/logo-mark.svg and the app icons. Keep them in sync if the mark
-// ever changes.
 function FlameGlyph({ className }: { className?: string }) {
   const id = useId();
   return (
@@ -76,10 +69,6 @@ function FlameGlyph({ className }: { className?: string }) {
   );
 }
 
-// The product wordmark — glyph beside the name, unboxed to match the brand
-// mark. Reused across auth pages (and anywhere the brand needs to appear) so
-// the lockup is defined once. Renders the MindForge flame + "MindForge" by
-// default, or an org's own logo/name when that org has set one (white-label).
 export function BrandMark({ className, showName = true, iconClassName, nameClassName }: BrandMarkProps) {
   const { name, logoUrl } = useBranding();
   return (

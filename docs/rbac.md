@@ -655,7 +655,7 @@ Item gating fields:
 - `requiredPermission: string | string[]` — any-of.
 - `hideForPermission: string | string[]` — hidden if the user holds ANY (Mentors, the learner directory, is hidden for `mentoring.view_tickets`, `mentoring.manage_batches`, `admin.manage_roles`, so instructors, mentors and admins don't see it).
 - `hub: () => NavGroup[]` — the Learn entry is visible only if at least one Learn-hub item is visible (derived, no copied permission list).
-- An item with neither field must carry a `// public` comment. Only Dashboard and Help & Support are public.
+- An item with neither field must carry a `publicReason` (enforced by `lib/nav.test.ts`). Only Dashboard and Help & Support are public in the main nav; Billing is public in settings.
 
 All filtering is the pure `filterNavGroups(groups, perms, terminology)`; `useVisibleNavGroups` just feeds it `usePermissions()` and `useTerminology()` (Groups -> Classes etc. is applied there). Role-by-role expectations live in `lib/nav.test.ts` (fixtures copied from `backend/internal/authz/testdata/role_matrix.golden.json`); run `vitest run` from `frontend/`.
 

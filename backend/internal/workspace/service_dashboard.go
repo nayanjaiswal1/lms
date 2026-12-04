@@ -12,18 +12,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/notifications"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// service_dashboard.go — Phase 4 (contract-phase4.md 4d): the manager
-// dashboard, its pure health evaluator, and the daily digest job. The
-// event-log metrics (cycle/stage time, doc turnaround, bug density, review
-// rounds) are read in repo_metrics.go.
-
-// GetDashboard is GET …/dashboard?from=&to=&track=&user=&release= (viewer;
-// visibility narrowed per 02 §7.2 / D15 below release= is ignored — Release
-// stays nil until Phase 5).
 func (s *Service) GetDashboard(ctx context.Context, pc *ProjectCtx, f DashboardFilter) (*Dashboard, error) {
 	project, err := s.repo.GetProject(ctx, s.pool, pc.OrgID, pc.ProjectID)
 	if err != nil {
@@ -101,7 +93,7 @@ func (s *Service) GetDashboard(ctx context.Context, pc *ProjectCtx, f DashboardF
 			return nil, err
 		}
 		d.People = people
-	default: // viewer
+	default:
 		d.People = []PersonMetrics{}
 	}
 
@@ -119,11 +111,6 @@ func (s *Service) GetDashboard(ctx context.Context, pc *ProjectCtx, f DashboardF
 	return d, nil
 }
 
-// applyReleaseSprintDashboard is Phase 5's own dashboard extension
-// (contract-phase5.md 5a): burndown over the active sprint when
-// sprints_enabled, ReleaseMetrics for the f.ReleaseID filter or the nearest
-// planned/frozen release, the forecast's target date, and scope-churn counts
-// since the sprint started / the release froze.
 func (s *Service) applyReleaseSprintDashboard(ctx context.Context, pc *ProjectCtx, project *Project, f DashboardFilter, d *Dashboard, now time.Time) error {
 	if project.SprintsEnabled {
 		active, err := s.repo.ActiveSprint(ctx, s.pool, pc.ProjectID)
@@ -200,9 +187,6 @@ func (s *Service) applyReleaseSprintDashboard(ctx context.Context, pc *ProjectCt
 		}
 		rm.ScopeAddedAfterFreeze = scopeAdded
 		if d.Delivery.SprintCommitment == nil {
-			// Only surface release-level churn on the top scope-churn card when
-			// no active sprint already claimed it above — a project can't be
-			// mid-sprint AND have this be the churn signal worth leading with.
 			d.Delivery.ScopeChurn.AddedAfterStart = scopeAdded
 		}
 	}
@@ -219,10 +203,6 @@ func (s *Service) applyReleaseSprintDashboard(ctx context.Context, pc *ProjectCt
 	return nil
 }
 
-// buildDashboard fills every role-independent section (totals, needs
-// attention, delivery, quality, plan tree, tracks) — People/Header.Health are
-// layered on by GetDashboard (role-scoped) and SendDigests (health only)
-// respectively, since neither needs the other's redaction rules.
 func (s *Service) buildDashboard(ctx context.Context, project *Project, now, from, to time.Time) (*Dashboard, error) {
 	d := &Dashboard{Header: DashboardHeader{Status: project.ProjectStatus, From: from, To: to}}
 
@@ -377,14 +357,11 @@ func (s *Service) buildDashboard(ctx context.Context, project *Project, now, fro
 		d.Tracks[i].CycleTime = percentileStat(cycleByTrack[d.Tracks[i].TrackID])
 	}
 
-	d.Release = nil   // Phase 5
-	d.AISummary = nil // Phase 5
+	d.Release = nil
+	d.AISummary = nil
 	return d, nil
 }
 
-// todaysStandupBlockers resolves every ticket key mentioned in today's
-// standup blockers, deduped — best-effort (a resolve failure just means an
-// empty list, never fails the whole dashboard read).
 func (s *Service) todaysStandupBlockers(ctx context.Context, project *Project) []ItemRef {
 	standups, err := s.repo.ListStandups(ctx, s.pool, project.ID, s.now().Format("2006-01-02"))
 	if err != nil {
@@ -408,7 +385,6 @@ func (s *Service) todaysStandupBlockers(ctx context.Context, project *Project) [
 	return out
 }
 
-// percentileStat builds a PercentileStat from a raw hours sample.
 func percentileStat(hours []float64) PercentileStat {
 	stat := PercentileStat{Count: len(hours)}
 	if len(hours) == 0 {
@@ -421,10 +397,6 @@ func percentileStat(hours []float64) PercentileStat {
 	return stat
 }
 
-// scheduleOverrunPct is the projected slip past target as a share of the
-// release's planned duration (created -> target): schedule variance, so a
-// 6-day slip on a 30-day release is 20% however close the target is. A
-// release created at or after its own target counts any slip as 100%.
 func scheduleOverrunPct(createdAt, target, projected time.Time) float64 {
 	overBy := projected.Sub(target)
 	if overBy <= 0 {
@@ -437,9 +409,6 @@ func scheduleOverrunPct(createdAt, target, projected time.Time) float64 {
 	return overBy.Hours() / planned.Hours() * 100
 }
 
-// computeForecast projects a finish date from the trailing weeks' throughput.
-// Target/OverTargetPct are set by the release metrics when a release has a
-// target date (see scheduleOverrunPct).
 func computeForecast(total, done int, throughput []WeekPoint, now time.Time) Forecast {
 	remaining := total - done
 	if remaining < 0 {
@@ -462,10 +431,6 @@ func computeForecast(total, done int, throughput []WeekPoint, now time.Time) For
 	return f
 }
 
-// buildPlanTree assembles the epic->feature->task/bug/subtask hierarchy from
-// a flat row list — every non-archived item, so a track's cross-links (a bug
-// filed directly under an epic, no feature) render as their own top-level
-// entries too.
 func buildPlanTree(rows []planTreeRow) []PlanTreeNode {
 	nodes := make(map[string]*PlanTreeNode, len(rows))
 	for _, r := range rows {
@@ -495,8 +460,6 @@ func buildPlanTree(rows []planTreeRow) []PlanTreeNode {
 	return roots
 }
 
-// fillRollupProgress recomputes a parent's ProgressPct from its (already
-// rolled-up) children's — leaves keep the 0/100 set above.
 func fillRollupProgress(n *PlanTreeNode) {
 	if len(n.Children) == 0 {
 		return
@@ -510,9 +473,6 @@ func fillRollupProgress(n *PlanTreeNode) {
 	n.AtRisk = n.Item.Status == ItemBlocked
 }
 
-// EvaluateHealth is a pure function over an already-built Dashboard —
-// contract-phase4.md 4d's thresholds table, read from the project's own
-// health_thresholds (owner-configurable, models.go's HealthThreshold).
 func (s *Service) EvaluateHealth(p *Project, d *Dashboard) HealthReport {
 	th := p.HealthThresholds
 	var reasons []string
@@ -574,10 +534,6 @@ func latestOpenCount(burndown []DayPoint) int {
 	return burndown[len(burndown)-1].Open
 }
 
-// SendDigests is the workspace.manager_digest daily 08:00 job: one digest per
-// active project per day, idempotent (INSERT ... ON CONFLICT DO NOTHING
-// first — 0 rows means it already ran today for this project). Notifies the
-// owner+managers with what changed since yesterday.
 func (s *Service) SendDigests(ctx context.Context, day time.Time) (int, error) {
 	projectIDs, err := s.repo.ListActiveProjectIDs(ctx)
 	if err != nil {
@@ -588,9 +544,6 @@ func (s *Service) SendDigests(ctx context.Context, day time.Time) (int, error) {
 	for _, projectID := range projectIDs {
 		project, err := s.repo.GetProject(ctx, s.pool, "", projectID)
 		if err != nil {
-			// GetProject is org-scoped; resolve org first when scanning across
-			// every project regardless of org (same shape as GetProjectOrgID's
-			// own cross-org lookup).
 			orgID, oerr := s.repo.GetProjectOrgID(ctx, s.pool, projectID)
 			if oerr != nil {
 				slog.ErrorContext(ctx, "workspace: send digests: resolve org", "project_id", projectID, "error", oerr)
@@ -616,7 +569,7 @@ func (s *Service) SendDigests(ctx context.Context, day time.Time) (int, error) {
 			continue
 		}
 		if !inserted {
-			continue // already sent today
+			continue
 		}
 
 		prevHealth, err := s.repo.PreviousDigestHealth(ctx, projectID, day)
@@ -632,8 +585,6 @@ func (s *Service) SendDigests(ctx context.Context, day time.Time) (int, error) {
 	return sent, nil
 }
 
-// notifyDigest composes and sends one project's daily digest to its
-// owner+managers.
 func (s *Service) notifyDigest(ctx context.Context, project *Project, d *Dashboard, health HealthReport, prevHealth string) error {
 	recipients, err := s.repo.ListManagerUserIDs(ctx, s.pool, project.ID)
 	if err != nil {
@@ -691,8 +642,6 @@ func joinLines(lines []string) string {
 	return out
 }
 
-// ExportCSV is GET …/export/{kind}.csv (manager+): items | time_logs |
-// members, streamed as text/csv straight to w.
 func (s *Service) ExportCSV(ctx context.Context, pc *ProjectCtx, kind string, w io.Writer) error {
 	cw := csv.NewWriter(w)
 	var err error

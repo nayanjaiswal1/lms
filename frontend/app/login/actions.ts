@@ -11,9 +11,6 @@ import type { WebAuthnRequestOptions } from "@/lib/webauthn";
 import { safeNextPath } from "@/lib/utils";
 import { formString } from "@/lib/form-data";
 
-// Result surfaced back to the form via useActionState.
-//   error       — top-level failure (bad credentials, rate limit, network…)
-//   fieldErrors — per-field messages (only hit if a request bypasses client validation)
 export interface LoginState {
   error?: string;
   fieldErrors?: { email?: string; password?: string };
@@ -38,7 +35,6 @@ export async function loginAction(
   _prev: LoginState,
   formData: FormData,
 ): Promise<LoginState> {
-  // 1. Validate at the boundary — same schema the client used.
   const parsed = loginSchema.safeParse({
     email: formString(formData, "email"),
     password: formString(formData, "password"),
@@ -51,8 +47,6 @@ export async function loginAction(
     };
   }
 
-  // BACKEND_URL is the private server-to-server URL (never sent to the browser).
-  // Falls back to NEXT_PUBLIC_API_URL for simple single-host setups.
   let apiUrl: string;
   try {
     apiUrl = baseURL();
@@ -61,7 +55,6 @@ export async function loginAction(
     return { error: AUTH_COPY.configMissing };
   }
 
-  // 2. Exchange credentials with the Go API.
   let response: Response;
   let body: unknown;
   try {
@@ -78,29 +71,12 @@ export async function loginAction(
     return { error: resolveError(response.status, body) };
   }
 
-  // 3. Re-emit the auth cookies the API set, then route into the app.
-  //    redirect() throws NEXT_REDIRECT, so it must run outside any try/catch.
   const next = safeNextPath(formString(formData, "next"));
-  // Accounts with MFA (and privileged roles, which must have it) get a
-  // challenge instead of a session — no cookies were minted yet.
   const mfaStep = await startMfaStep(body, next);
   if (mfaStep) redirect(mfaStep);
   const dest = await resolveLoginDestination(apiUrl, response, body, next);
   redirect(dest);
 }
-
-// ── Passkey (WebAuthn) sign-in ────────────────────────────────────────────────
-//
-// begin uses the normal authenticated-fetch helper — the endpoint is public
-// and mints no cookies. finish DOES mint cookies (same as loginAction step 2
-// above), so it needs the same raw-fetch + forwardSetCookies treatment;
-// apiAction swallows response headers and can't carry Set-Cookie through.
-//
-// Unlike loginAction, finish is invoked directly from a client component
-// (not dispatched through useActionState's form action), so it returns the
-// destination instead of calling redirect() itself — relying on a bare
-// server-action call to propagate a thrown redirect back through a manual
-// try/catch in the caller is fragile. The button navigates on success.
 
 interface WebAuthnLoginBeginResult {
   handle: string;

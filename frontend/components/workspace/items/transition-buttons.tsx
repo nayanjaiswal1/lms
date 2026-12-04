@@ -19,11 +19,6 @@ interface TransitionButtonsProps {
   item: ItemDetail;
 }
 
-/** Right rail status control — the only place items actually move on the
- * detail page (the header shows status as a read-only badge). Only
- * `legal_transitions`/`locked_transitions` from the server are trusted here;
- * the static ITEM_STATUS_NEXT map is for the board, which has no per-item
- * server-computed set to work from. */
 export function TransitionButtons({ workspaceId, item }: TransitionButtonsProps) {
   const router = useRouter();
   const { atLeast } = useProjectRole();

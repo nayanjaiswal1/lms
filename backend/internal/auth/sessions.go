@@ -19,8 +19,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// sessionResponse is one signed-in device. ID is the refresh-token family_id:
-// it is stable across rotations, which is what makes it addressable.
 type sessionResponse struct {
 	ID           string    `json:"id"`
 	DeviceHint   *string   `json:"device_hint"`
@@ -30,8 +28,6 @@ type sessionResponse struct {
 	Current      bool      `json:"current"`
 }
 
-// currentFamilyID returns the family of the request's refresh cookie, or ""
-// when the cookie is absent or unknown.
 func (h *Handler) currentFamilyID(r *http.Request) string {
 	cookie, err := r.Cookie("refresh_token")
 	if err != nil {
@@ -47,10 +43,6 @@ func (h *Handler) currentFamilyID(r *http.Request) string {
 	return familyID
 }
 
-// HandleSessionsList lists the caller's live sessions, newest activity first.
-// A family is live while its latest token is unrevoked and unexpired; each
-// rotation revokes the previous token, so that row's created_at is the last
-// refresh.
 func (h *Handler) HandleSessionsList(w http.ResponseWriter, r *http.Request) {
 	claims, ok := RequireClaims(w, r)
 	if !ok {
@@ -93,9 +85,6 @@ func (h *Handler) HandleSessionsList(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"sessions": sessions})
 }
 
-// endSession revokes one session family and drops its account-chooser entry,
-// then ends its access tokens. It reports false when the user has no live
-// session by that id. Every single-session sign-out goes through it.
 func (h *Handler) endSession(ctx context.Context, userID, familyID string) (bool, error) {
 	tx, err := h.pool.Begin(ctx)
 	if err != nil {
@@ -118,9 +107,6 @@ func (h *Handler) endSession(ctx context.Context, userID, familyID string) (bool
 	return len(revoked) > 0, nil
 }
 
-// endSessionOfToken signs out the whole session a refresh token belongs to. The
-// token may already be rotated (a stale cookie, or a refresh racing the
-// logout), so revoking only its own row could leave the session alive.
 func (h *Handler) endSessionOfToken(ctx context.Context, tokenHash string) error {
 	var userID, familyID string
 	err := h.pool.QueryRow(ctx,
@@ -136,9 +122,6 @@ func (h *Handler) endSessionOfToken(ctx context.Context, tokenHash string) error
 	return err
 }
 
-// HandleSessionRevoke signs out one device: it can no longer refresh, and its
-// access tokens are refused from the next request. Revoking the caller's own
-// session behaves like logout.
 func (h *Handler) HandleSessionRevoke(w http.ResponseWriter, r *http.Request) {
 	claims, ok := RequireClaims(w, r)
 	if !ok {
@@ -173,8 +156,6 @@ func (h *Handler) HandleSessionRevoke(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"revoked_current": isCurrent})
 }
 
-// blockCurrentAccessToken blocklists the caller's access-token JTI, the same
-// way HandleLogout does, so signing out the current device is immediate.
 func (h *Handler) blockCurrentAccessToken(r *http.Request, claims *Claims) {
 	if err := h.cache.RevokeJTI(r.Context(), claims.ID, claims.UserID, claims.ExpiresAt.Time, "session_revoked"); err != nil {
 		slog.Error("auth: session revoke blocklist jti", "error", err)

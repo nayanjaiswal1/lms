@@ -23,15 +23,11 @@ import type { JournalEntry } from "@/lib/server/entries";
 
 interface JournalEntryCardProps {
   entry: JournalEntry;
-  // Merge-select mode (see useJournalMerge) — only meaningful for
-  // source: "entry" entries. When selectable, clicking the card toggles
-  // selection instead of expanding it.
   selectable?: boolean;
   selected?: boolean;
   onToggleSelect?: () => void;
 }
 
-// Matches globals.css --duration-normal / --ease-smooth.
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
 export function JournalEntryCard({ entry, selectable, selected, onToggleSelect }: JournalEntryCardProps) {
@@ -68,8 +64,6 @@ export function JournalEntryCard({ entry, selectable, selected, onToggleSelect }
     if (!expanded) openCard();
   }
 
-  // Read-only: a completed What Now? task projected onto its finished day,
-  // not a real journal row — nothing to expand, edit, delete, or merge.
   if (isTask) {
     return (
       <div className="card-base flex w-full max-w-xs items-center gap-2 p-4">
@@ -86,12 +80,6 @@ export function JournalEntryCard({ entry, selectable, selected, onToggleSelect }
 
   return (
     <>
-      {/* Controlled (not <details>) so expanding one card can grow it to the
-          row's full width and animate — the other cards in the flex-wrap row
-          reflow around it, native <details> can't drive that. Click only
-          opens (or, in merge-select mode, toggles selection); closing is the
-          dedicated button below, not another click on the (now full of
-          markdown links/text) card body. */}
       <div
         aria-expanded={selectable ? undefined : expanded}
         aria-pressed={selectable ? selected : undefined}

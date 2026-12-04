@@ -22,16 +22,12 @@ import {
 
 const SAVE_DEBOUNCE_MS = 1500;
 
-// Keyed by entry id (unique per account and day), so drafts never leak between
-// accounts that share this browser.
 const draftKey = (entryId: string) => `diary-draft-${entryId}`;
 
 function writeDraft(entryId: string, value: string) {
   try {
     localStorage.setItem(draftKey(entryId), value);
   } catch {
-    // Storage unavailable (private mode, quota) — the debounced server save
-    // still covers persistence, this is just a local safety net.
   }
 }
 
@@ -39,13 +35,9 @@ function clearDraft(entryId: string) {
   try {
     localStorage.removeItem(draftKey(entryId));
   } catch {
-    // Nothing to clean up if storage was never written.
   }
 }
 
-// Renders content with highlight spans wrapped in <mark>. Highlights are
-// sorted and clipped defensively — the AI-produced offsets are trusted for
-// happy-path text but a stale/overlapping span must never crash the editor.
 function renderHighlighted(content: string, highlights: DiaryHighlight[]): ReactNode[] {
   const sorted = [...highlights].sort((a, b) => a.start - b.start);
   const nodes: ReactNode[] = [];
@@ -104,19 +96,12 @@ export function DiaryEditor({
   const analyzeReview = useAnalyzeReview();
   const fixEnglishReview = useFixEnglishReview();
 
-  // Crash-recovery draft only, not cross-device sync — server PATCH stays
-  // the source of truth. Must be read after mount, not during render, so
-  // SSR and the first client render match (no hydration mismatch on the
-  // highlight mirror below) — same reasoning as Sidebar's collapsed state.
   useEffect(() => {
     try {
       const draft = localStorage.getItem(draftKey(entryId));
       if (draft !== null && draft !== initialContent) setContent(draft);
     } catch {
-      // Storage unavailable — nothing to restore.
     }
-    // Only ever run once per mounted date; initialContent is this effect's
-    // baseline, not a dependency to react to.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [date, entryId]);
 
@@ -146,9 +131,6 @@ export function DiaryEditor({
     });
   }
 
-  // "Fix English": a standalone grammar/spelling diff — shows the AI's
-  // proposed corrections span-by-span (nothing saved yet) and only writes
-  // the resolved text once the writer confirms which spans to keep.
   function handleFixEnglish() {
     startReviewing(async () => {
       await fixEnglishReview.open(date, content);
@@ -164,9 +146,6 @@ export function DiaryEditor({
     fixEnglishReview.close();
   }
 
-  // "AI": the separate habit/task/goal detection pass, over whatever text is
-  // currently on the page (independent of Fix English — run either, both,
-  // or neither, in any order).
   function handleAIReview() {
     startReviewing(async () => {
       await analyzeReview.open(date, content);
@@ -175,9 +154,6 @@ export function DiaryEditor({
 
   function handleAnalyzeApply() {
     const editedHighlights = resolveAnalyzeHighlights(analyzeReview.state.items);
-    // Flush the pending debounced save first and save synchronously — Apply
-    // reads the entry's saved content for its hash bookkeeping, and the
-    // detected spans' offsets must still match what's on the server.
     if (saveTimer.current) clearTimeout(saveTimer.current);
     startApplying(async () => {
       const saveResult = await saveDiaryEntryAction(date, content);
@@ -289,7 +265,6 @@ export function DiaryEditor({
             ref={mirrorRef}
           >
             {renderHighlighted(content, highlights)}
-            {/* trailing newline padding so the last line's mirror height matches the textarea */}
             {content.endsWith("\n") ? " " : null}
           </div>
           <Textarea

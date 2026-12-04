@@ -22,8 +22,6 @@ interface MentorDirectoryCardProps {
 
 export function MentorDirectoryCard({ mentor, chatTicketId, activeSkill }: MentorDirectoryCardProps) {
   const headline = formatMentorHeadline(mentor.current_role, mentor.years_of_experience);
-  // The filtered-on skill is pulled to the front so the reason a card matched
-  // is always visible, even when it sits past the visible-chip cutoff.
   const skills = [...mentor.skills].sort(
     (a, b) => Number(b.toLowerCase() === activeSkill) - Number(a.toLowerCase() === activeSkill),
   );

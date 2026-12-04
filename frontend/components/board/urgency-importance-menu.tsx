@@ -18,9 +18,6 @@ interface UrgencyImportanceMenuProps {
   task: BoardTask;
 }
 
-// Two inline dropdowns (no drag-and-drop, per requirement 5) that set the
-// 2x2 matrix axes. Either can be cleared independently via "Not set" — a
-// task missing either axis stays list-only in the matrix tab.
 export function UrgencyImportanceMenu({ task }: UrgencyImportanceMenuProps) {
   const [, startTransition] = useTransition();
 

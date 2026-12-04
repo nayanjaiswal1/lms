@@ -10,9 +10,6 @@ import (
 
 func hexDigest(c string) string { return "sha256:" + strings.Repeat(c, 64) }
 
-// TestContentReleasesMigration proves 037 survives a down + re-up with
-// populated rows and enforces release immutability, status transitions,
-// verified-only pointers, course ownership and per-course seq.
 func TestContentReleasesMigration(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -50,7 +47,6 @@ func TestContentReleasesMigration(t *testing.T) {
 		return err
 	}
 
-	// Populated rows must survive down + re-up of the schema (tables themselves are rebuilt).
 	pre := newRelease(course, hexDigest("a"))
 	mustExec(t, pool, `INSERT INTO content_blobs (digest, size, storage_key) VALUES ($1, 1, 'k')`, hexDigest("b"))
 	mustExec(t, pool, `INSERT INTO content_blob_refs (release_id, digest) VALUES ($1, $2)`, pre, hexDigest("b"))
@@ -100,7 +96,6 @@ func TestContentReleasesMigration(t *testing.T) {
 
 	mustFail("duplicate (course_id, digest)", `INSERT INTO content_releases (course_id, digest, manifest) VALUES ($1, $2, '{}')`, course, hexDigest("1"))
 
-	// draft release cannot be referenced
 	mustFail("enrollment on draft", `INSERT INTO enrollments (user_id, course_id, release_id) VALUES ($1, $2, $3)`, user, course, r1)
 	if err := insertSession(r1); err == nil {
 		t.Fatal("lab_session on draft release must fail")
@@ -113,11 +108,9 @@ func TestContentReleasesMigration(t *testing.T) {
 	mustExec(t, pool, `UPDATE courses SET active_release_id=$2 WHERE id=$1`, course, r1)
 	mustFail("verified manifest update", `UPDATE content_releases SET manifest='{"x":1}' WHERE id=$1`, r1)
 
-	// enrollment pointing at another course's release is rejected
 	mustFail("enrollment on other course's release", `INSERT INTO enrollments (user_id, course_id, release_id) VALUES ($1, $2, $3)`, user, course, o1)
 	mustExec(t, pool, `INSERT INTO enrollments (user_id, course_id, release_id) VALUES ($1, $2, $3)`, user, course, r1)
 
-	// lab_session for a lab of another course's release is rejected; own course's works
 	if err := insertSession(o1); err == nil {
 		t.Fatal("lab_session on another course's release must fail")
 	}
@@ -126,7 +119,6 @@ func TestContentReleasesMigration(t *testing.T) {
 	}
 	mustFail("delete release referenced by lab_session", `DELETE FROM content_releases WHERE id=$1`, r1)
 
-	// yank is terminal; yanked releases cannot be newly referenced
 	mustExec(t, pool, `UPDATE content_releases SET status='yanked', yank_reason='bad' WHERE id=$1`, r1)
 	mustFail("yanked -> verified", `UPDATE content_releases SET status='verified' WHERE id=$1`, r1)
 	mustFail("enrollment on yanked", `INSERT INTO enrollments (user_id, course_id, release_id) VALUES ($1, $2, $3)`, user, course, r1)

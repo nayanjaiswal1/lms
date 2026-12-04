@@ -21,7 +21,6 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// Email types handled by EmailHandler.
 const (
 	emailTypeAuthVerify            = "auth_verify"
 	emailTypePasswordReset         = "password_reset"
@@ -33,30 +32,22 @@ const (
 	emailTypeSessionEvicted        = "session_evicted"
 )
 
-// Org invite email delivery states (org_invites.email_status).
 const (
 	inviteEmailPending = "pending"
 	inviteEmailSent    = "sent"
 	inviteEmailFailed  = "failed"
 )
 
-// Per-org send-quota windows and the ratelimit key namespace.
 const (
 	quotaMinuteWindow = time.Minute
 	quotaDayWindow    = 24 * time.Hour
 	quotaKeyPrefix    = "email:org:"
-	// minDeferral keeps a RetryAfter from rounding down to 0 seconds.
+
 	minDeferral = time.Second
-	// maxEmailErrorLen bounds org_invites.email_error.
+
 	maxEmailErrorLen = 500
 )
 
-// classifyErr wraps formatted (the error to actually return from Handle) as
-// jobs.Permanent when raw — the underlying send error before formatting —
-// was a 5xx SMTP rejection (see mailer.IsPermanent). A permanent send
-// failure (bad recipient, sender rejected) will produce the identical
-// outcome on every retry, so the job goes straight to dead instead of
-// spending its retry budget re-attempting it.
 func classifyErr(raw, formatted error) error {
 	if mailer.IsPermanent(raw) {
 		return jobs.Permanent(formatted)
@@ -64,7 +55,6 @@ func classifyErr(raw, formatted error) error {
 	return formatted
 }
 
-// truncateErr shortens s to at most n bytes for storage in a status column.
 func truncateErr(s string, n int) string {
 	if len(s) <= n {
 		return s
@@ -72,11 +62,6 @@ func truncateErr(s string, n int) string {
 	return s[:n]
 }
 
-// NewEmailDeadHook returns a DeadLetterHook for HandlerEmailSend. email.send
-// backs auth_verify/password_reset/eval_complete/notification/org_invite alike,
-// so beyond a structured, alertable log line (a dead password reset otherwise
-// leaves only last_error on the jobs row) the only resource it flips is the
-// invite behind a dead org_invite email, so the admin sees "Failed — resend".
 func NewEmailDeadHook(pool *pgxpool.Pool) jobs.DeadLetterHook {
 	return func(ctx context.Context, job jobs.Job) {
 		var p EmailPayload
@@ -97,27 +82,16 @@ func NewEmailDeadHook(pool *pgxpool.Pool) jobs.DeadLetterHook {
 	}
 }
 
-// EmailPayload is the JSON payload stored in jobs.payload for email.send jobs.
 type EmailPayload struct {
-	Type         string         `json:"type"` // one of the emailType* constants
+	Type         string         `json:"type"`
 	To           string         `json:"to"`
 	ToName       string         `json:"to_name"`
 	TemplateData map[string]any `json:"template_data"`
-	// MessageID/InReplyTo thread a "notification" email into an existing
-	// conversation (e.g. a ticket) — set by the enqueuing package (see
-	// internal/tickets), consumed only by the "notification" case below.
-	// InReplyTo doubles as References since MindForge threads are flat
-	// (every message replies to the same root, never to another reply).
+
 	MessageID string `json:"message_id,omitempty"`
 	InReplyTo string `json:"in_reply_to,omitempty"`
 }
 
-// EmailHandler implements jobs.Handler for HandlerEmailSend jobs.
-//
-// Around every send it applies, in order: recipient-shape validation, the
-// shared circuit breaker, and the per-org quota. A provider throttle reply and
-// the two guards return jobs.RetryAfter so the job waits without spending its
-// retry budget.
 type EmailHandler struct {
 	cfg     *config.Config
 	sender  mailer.Sender
@@ -125,15 +99,10 @@ type EmailHandler struct {
 	limiter *ratelimit.Limiter
 	breaker *mailer.Breaker
 	orgRepo *orgs.Repo
-	// elog is the delivery log; nil (no pool) logs nothing.
+
 	elog *emaillog.Log
 }
 
-// NewEmailHandler constructs an EmailHandler. sender is the delivery
-// transport (mailer.SMTPSender today — see internal/mailer's package doc for
-// why swapping it later is a one-line change here, not a new abstraction).
-// rdb backs the circuit breaker and the per-org quota counters; both degrade
-// to per-process state if Redis is unreachable.
 func NewEmailHandler(cfg *config.Config, sender mailer.Sender, pool *pgxpool.Pool, rdb *redis.Client) *EmailHandler {
 	h := &EmailHandler{
 		cfg:     cfg,
@@ -149,7 +118,6 @@ func NewEmailHandler(cfg *config.Config, sender mailer.Sender, pool *pgxpool.Poo
 	return h
 }
 
-// Handle validates the job, applies the breaker and quota guards, then sends.
 func (h *EmailHandler) Handle(ctx context.Context, job jobs.Job) error {
 	var p EmailPayload
 	if err := json.Unmarshal(job.Payload, &p); err != nil {
@@ -161,8 +129,7 @@ func (h *EmailHandler) Handle(ctx context.Context, job jobs.Job) error {
 	if p.To == "" {
 		return fmt.Errorf("handlers.email: payload missing to")
 	}
-	// A malformed address would only earn a 5xx at RCPT TO after a full SMTP
-	// round-trip; it can never succeed, so fail it dead before dialing.
+
 	if addr, err := mail.ParseAddress(p.To); err != nil || addr.Address != p.To {
 		bad := fmt.Errorf("handlers.email: malformed recipient address %q", p.To)
 		h.markInviteFailed(ctx, p, bad)
@@ -174,7 +141,6 @@ func (h *EmailHandler) Handle(ctx context.Context, job jobs.Job) error {
 		return err
 	}
 	if suppressed {
-		// Never sent, so scrub the single-use token like a delivered job.
 		h.scrubToken(ctx, job.ID)
 		return nil
 	}
@@ -203,9 +169,6 @@ func (h *EmailHandler) Handle(ctx context.Context, job jobs.Job) error {
 	return err
 }
 
-// emailCategory is the email_log category for a payload: a digest-style
-// notification carries List-Unsubscribe and is marketing, everything else is
-// transactional (an unsubscribe never blocks it).
 func emailCategory(p EmailPayload) string {
 	if p.Type == emailTypeNotification {
 		if hdrs, ok := p.TemplateData["headers"].(map[string]any); ok {
@@ -217,8 +180,6 @@ func emailCategory(p EmailPayload) string {
 	return emaillog.CategoryTransactional
 }
 
-// beginLog writes the queued log row and checks the suppression list, so a
-// suppressed address is logged as such and never reaches the transport.
 func (h *EmailHandler) beginLog(ctx context.Context, job jobs.Job, p EmailPayload) (logID string, suppressed bool, err error) {
 	if h.elog == nil {
 		return "", false, nil
@@ -246,8 +207,6 @@ func (h *EmailHandler) beginLog(ctx context.Context, job jobs.Job, p EmailPayloa
 	return logID, true, nil
 }
 
-// finishLog records the send outcome. A bookkeeping failure after the mail left
-// is only logged: failing the job would resend it.
 func (h *EmailHandler) finishLog(ctx context.Context, logID, msgID string, sendErr error) {
 	if h.elog == nil || logID == "" {
 		return
@@ -267,9 +226,6 @@ func (h *EmailHandler) finishLog(ctx context.Context, logID, msgID string, sendE
 	}
 }
 
-// scrubToken drops the raw single-use token from a delivered job's payload so
-// it does not sit in the jobs table for the retention period. Best effort: the
-// token is also expired and hashed at its source.
 func (h *EmailHandler) scrubToken(ctx context.Context, jobID string) {
 	if _, err := h.pool.Exec(ctx,
 		`UPDATE jobs SET payload = payload #- '{template_data,token}' WHERE id = $1`, jobID,
@@ -278,10 +234,6 @@ func (h *EmailHandler) scrubToken(ctx context.Context, jobID string) {
 	}
 }
 
-// checkOrgQuota consumes one send from the org's per-minute and per-day
-// windows. When either is exhausted it returns how long until a slot frees and
-// which window blocked. Limits are EMAIL_ORG_MAX_PER_MINUTE/DAY unless
-// org_settings.jobs overrides them.
 func (h *EmailHandler) checkOrgQuota(ctx context.Context, orgID string) (time.Duration, string) {
 	perMin, perDay := h.cfg.EmailOrgMaxPerMinute, h.cfg.EmailOrgMaxPerDay
 	if s, err := h.orgRepo.GetJobsSettings(ctx, orgID); err != nil {
@@ -294,7 +246,7 @@ func (h *EmailHandler) checkOrgQuota(ctx context.Context, orgID string) (time.Du
 			perDay = *s.EmailMaxPerDay
 		}
 	}
-	// Day first: a day-blocked send must not also burn a minute slot.
+
 	if ok, wait := h.limiter.Allow(ctx, quotaKeyPrefix+"day:"+orgID, perDay, quotaDayWindow); !ok {
 		return max(wait, minDeferral), "daily"
 	}
@@ -304,9 +256,6 @@ func (h *EmailHandler) checkOrgQuota(ctx context.Context, orgID string) (time.Du
 	return 0, ""
 }
 
-// deliver sends one validated email; its error is the raw send outcome
-// (wrapped jobs.Permanent for 5xx rejections) and the provider's message id
-// when the transport returned one.
 func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) (string, error) {
 	var msgID string
 	switch p.Type {
@@ -315,7 +264,7 @@ func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) (string, err
 		if token == "" {
 			return "", fmt.Errorf("handlers.email: auth_verify requires template_data.token")
 		}
-		// Optional: a job queued before codes existed carries only the token.
+
 		code, _ := p.TemplateData["code"].(string)
 		if err := auth.SendVerification(h.cfg, p.To, token, code); err != nil {
 			return "", classifyErr(err, fmt.Errorf("handlers.email: send verification (to=%s): %w", p.To, err))
@@ -348,8 +297,7 @@ func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) (string, err
 			return "", nil
 		}
 		headers := map[string]string{}
-		// template_data.headers: extra headers from the enqueuer (digest's
-		// List-Unsubscribe pair). Threading headers below win on conflict.
+
 		if extra, ok := p.TemplateData["headers"].(map[string]any); ok {
 			for k, v := range extra {
 				if s, ok := v.(string); ok {
@@ -408,8 +356,6 @@ func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) (string, err
 	return msgID, nil
 }
 
-// sendAccountNotice sends a fixed-text account-security email built by msg.
-// Dev gating matches every other email path (config.Config.ShouldSendRealEmail).
 func (h *EmailHandler) sendAccountNotice(ctx context.Context, p EmailPayload, devLabel string, msg func(*config.Config) (string, string)) (string, error) {
 	if !h.cfg.ShouldSendRealEmail(p.To) {
 		slog.Info("DEV EMAIL: "+devLabel, "to", p.To)
@@ -423,8 +369,6 @@ func (h *EmailHandler) sendAccountNotice(ctx context.Context, p EmailPayload, de
 	return id, nil
 }
 
-// inviteEmailContent is the org-invite email shared by the queued org_invite
-// type and invite.bulk's batched sender.
 func inviteEmailContent(cfg *config.Config, role, token string) (subject, body string) {
 	subject = "You've been invited to join an organization on MindForge"
 	link := cfg.FrontendURL + "/orgs/join?token=" + token
@@ -434,8 +378,6 @@ func inviteEmailContent(cfg *config.Config, role, token string) (subject, body s
 	return subject, body
 }
 
-// setInviteEmailStatus records an invite email's delivery result on its
-// org_invites row (email_status/email_error).
 func setInviteEmailStatus(ctx context.Context, pool *pgxpool.Pool, inviteID, status, errMsg string) {
 	if pool == nil || inviteID == "" {
 		return
@@ -452,8 +394,6 @@ func setInviteEmailStatus(ctx context.Context, pool *pgxpool.Pool, inviteID, sta
 	}
 }
 
-// markInviteFailed flags the invite behind a permanently failed org_invite
-// email so the admin sees "Failed — resend". No-op for every other type.
 func (h *EmailHandler) markInviteFailed(ctx context.Context, p EmailPayload, cause error) {
 	if p.Type != emailTypeOrgInvite {
 		return
@@ -462,9 +402,6 @@ func (h *EmailHandler) markInviteFailed(ctx context.Context, p EmailPayload, cau
 	setInviteEmailStatus(ctx, h.pool, id, inviteEmailFailed, truncateErr(cause.Error(), maxEmailErrorLen))
 }
 
-// sendEvalComplete sends the assessment-evaluation-complete notification.
-// In local dev, logs to stdout instead of using SMTP unless `to` is in
-// config.Config.DevEmailAllowlist (see Config.ShouldSendRealEmail).
 func (h *EmailHandler) sendEvalComplete(ctx context.Context, to, toName, assessmentTitle, attemptID string) (string, error) {
 	if !h.cfg.ShouldSendRealEmail(to) {
 		slog.Info("DEV EMAIL: Eval complete",

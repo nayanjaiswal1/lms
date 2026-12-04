@@ -17,10 +17,6 @@ import (
 
 const internalErrorText = "Internal error"
 
-// clientErrorText is the error text safe to hand an MCP client: tool argument,
-// scope and permission errors stay readable so the model can self-correct, while
-// database, network and timeout errors collapse to a generic message (they are
-// already logged server-side).
 func clientErrorText(err error) string {
 	var pgErr *pgconn.PgError
 	var netErr net.Error
@@ -30,19 +26,6 @@ func clientErrorText(err error) string {
 	}
 	return err.Error()
 }
-
-// This file implements just enough of MCP's Streamable HTTP transport
-// (2025-03-26 spec) for a small, fixed tool set: initialize, tools/list, and
-// tools/call over a single stateless POST /mcp endpoint. Every tool call
-// carries its own bearer token (see mcp_auth.go), so the server needs no
-// session state between requests — deliberately skipping the spec's optional
-// Mcp-Session-Id / SSE-stream machinery, which exists for servers that do
-// need cross-request state or server-initiated pushes. Hand-rolled rather
-// than pulled from an SDK: no MCP Go SDK was reachable/verifiable in this
-// environment (see the accompanying PR description), and the wire surface
-// this server actually needs — three JSON-RPC methods, no streaming — is
-// small enough that hand-rolling it is less risk than an unverified new
-// dependency.
 
 const jsonRPCVersion = "2.0"
 
@@ -73,9 +56,6 @@ const (
 	rpcInternalError  = -32603
 )
 
-// HandleMCP handles POST /mcp — every tool call an approved external client
-// makes. Wrapped by requireMCPAuth, so mcpIdentityFrom(r.Context()) is always
-// populated by the time this runs.
 func (rt *Router) HandleMCP(w http.ResponseWriter, r *http.Request) {
 	var req rpcRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -83,8 +63,6 @@ func (rt *Router) HandleMCP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// A notification (no id) gets no response body at all, per JSON-RPC 2.0 —
-	// "notifications/initialized" is the only one this server expects.
 	isNotification := len(req.ID) == 0
 
 	id, ok := mcpIdentityFrom(r.Context())
@@ -120,9 +98,6 @@ func rpcInitialize(w http.ResponseWriter, req rpcRequest) {
 	})
 }
 
-// rpcToolsList lists only the tools this caller can actually call — the
-// connection holds the tool's scope and the caller passes toolPermitted —
-// so a client never offers its model a tool that would always fail.
 func (rt *Router) rpcToolsList(w http.ResponseWriter, r *http.Request, req rpcRequest, id mcpIdentity) {
 	codes, err := rt.callerPermissions(r.Context(), id)
 	if err != nil {
@@ -139,7 +114,6 @@ func (rt *Router) rpcToolsList(w http.ResponseWriter, r *http.Request, req rpcRe
 	defs := make([]map[string]any, 0, len(toolSpecs))
 	callable := map[string]bool{}
 	for _, s := range toolSpecs {
-		// A group is offered with only the actions this caller can run.
 		var allowed []toolAction
 		for _, a := range s.actions() {
 			t, _ := findTool(a.Op)
@@ -162,7 +136,7 @@ func (rt *Router) rpcToolsList(w http.ResponseWriter, r *http.Request, req rpcRe
 		callable[s.Name] = true
 		defs = append(defs, s.definition(allowed))
 	}
-	// apply dispatches to other tools, so it is narrowed once the whole set is known.
+
 	if i := slices.IndexFunc(defs, func(d map[string]any) bool { return d["name"] == applyTool.Name }); i >= 0 {
 		if schema, ok := offeredApplySchema(callable); ok {
 			defs[i]["inputSchema"] = schema
@@ -183,10 +157,9 @@ func (rt *Router) rpcToolsCall(w http.ResponseWriter, r *http.Request, req rpcRe
 		return
 	}
 
-	// Hash before callTool: resolvePathSlugs rewrites args in place.
 	start := time.Now()
 	hash := argsHash(params.Arguments)
-	// Log the operation, not its group, so usage stays countable per action.
+
 	logged := params.Name
 	if op, err := resolveOp(params.Name, maps.Clone(params.Arguments)); err == nil {
 		logged = op.Name
@@ -194,10 +167,6 @@ func (rt *Router) rpcToolsCall(w http.ResponseWriter, r *http.Request, req rpcRe
 	resultJSON, err := rt.callTool(r.Context(), id, params.Name, params.Arguments)
 	rt.logCall(r.Context(), id, logged, hash, start, err)
 	if err != nil {
-		// Tool errors (bad args, missing scope, not enrolled) surface as a
-		// successful JSON-RPC response with isError=true, per the MCP spec —
-		// distinct from a transport-level JSON-RPC error, which would mean the
-		// request itself was malformed rather than the tool failing.
 		writeRPCResult(w, req.ID, map[string]any{
 			"content": []map[string]any{{"type": "text", "text": clientErrorText(err)}},
 			"isError": true,
@@ -223,9 +192,6 @@ func writeRPCError(w http.ResponseWriter, id json.RawMessage, code int, message 
 	writeSpecJSON(w, http.StatusOK, rpcResponse{JSONRPC: jsonRPCVersion, ID: id, Error: &rpcError{Code: code, Message: message}})
 }
 
-// advertisedSchema returns the schema shown in tools/list: path_id may be
-// replaced by path_slug (see resolvePathSlugs), and a Destructive tool gets the
-// optional confirm flag. It copies, since schemas are shared package state.
 func advertisedSchema(t mcpTool) map[string]any {
 	out := withPathSlug(t.InputSchema)
 	if !t.Destructive {
@@ -243,9 +209,6 @@ func advertisedSchema(t mcpTool) map[string]any {
 	return out
 }
 
-// withPathSlug deep-copies an object schema, and wherever it declares path_id
-// adds a path_slug alternative and drops path_id from "required" (the server
-// accepts either, and resolves the slug before the tool runs).
 func withPathSlug(schema map[string]any) map[string]any {
 	out := make(map[string]any, len(schema)+1)
 	for k, v := range schema {
@@ -278,8 +241,6 @@ func withPathSlug(schema map[string]any) map[string]any {
 	return out
 }
 
-// withoutRequired drops name from a schema's "required" list, returning nil
-// (key omitted) when nothing remains.
 func withoutRequired(req any, name string) any {
 	var kept []string
 	switch r := req.(type) {

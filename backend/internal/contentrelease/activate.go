@@ -17,11 +17,6 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 )
 
-// Activate materialises a verified release of an org-owned course into the
-// live tables: additive upsert by id, removed modules soft-deleted, renamed
-// modules' learner rows moved, courses.source='bundle' and
-// courses.active_release_id set. The DB holds one materialised release per
-// course. Activating the already-active release changes nothing.
 func (s *Service) Activate(ctx context.Context, orgID, releaseID string) error {
 	rel, err := s.get(ctx, orgID, releaseID)
 	if err != nil {
@@ -30,13 +25,8 @@ func (s *Service) Activate(ctx context.Context, orgID, releaseID string) error {
 	return s.activate(ctx, orgID, rel, nil, false)
 }
 
-// pinWrite records the org's pin in the activation transaction. release nil
-// means "track latest".
 type pinWrite struct{ release *string }
 
-// track marks the track-latest path: under the course lock the activation is
-// skipped when an explicit verified pin exists or rel is no longer the latest
-// verified release, so a slow verify can never override a pin or a newer release.
 func (s *Service) activate(ctx context.Context, orgID string, rel Release, pin *pinWrite, track bool) error {
 	if rel.Status != "verified" {
 		return fmt.Errorf("contentrelease.Activate: release is %s: %w", rel.Status, ErrNotVerified)
@@ -59,20 +49,16 @@ func (s *Service) activate(ctx context.Context, orgID string, rel Release, pin *
 	return nil
 }
 
-// activation is a release loaded, re-verified and rendered, ready to apply.
 type activation struct {
 	rel    Release
 	m      release.Manifest
 	script string
-	// i18n is the release's translated lesson bodies, materialised into
-	// module_translations (the table the learner translation endpoints read).
+
 	i18n []translation
 }
 
 type translation struct{ moduleID, locale, body string }
 
-// prepare loads the release's blobs and renders its upsert script. It does no
-// writes, so callers run it before opening a transaction when they can.
 func (s *Service) prepare(ctx context.Context, orgID string, rel Release) (activation, error) {
 	tree, m, err := s.loadBundle(ctx, orgID, rel)
 	if err != nil {
@@ -85,7 +71,6 @@ func (s *Service) prepare(ctx context.Context, orgID string, rel Release) (activ
 	return s.render(orgID, creator, rel, tree, m)
 }
 
-// courseCreator reads the creator of an existing org-owned course.
 func (s *Service) courseCreator(ctx context.Context, orgID, courseID string) (string, error) {
 	var creator string
 	if err := s.pool.QueryRow(ctx, `SELECT creator_id FROM courses WHERE id = $1 AND org_id = $2`, courseID, orgID).Scan(&creator); err != nil {
@@ -94,10 +79,6 @@ func (s *Service) courseCreator(ctx context.Context, orgID, courseID string) (st
 	return creator, nil
 }
 
-// labVersion numbers the lab and question versions a release cuts. Backfill
-// adopts a first-party course's legacy rows (in-place version 1, 0) as release
-// #1, and a bootstrapped first-party course starts the same way; every later
-// release cuts versions by its seq.
 func labVersion(m release.Manifest, seq int) int {
 	if m.IDNamespace == "" && seq == 1 {
 		return 0
@@ -105,8 +86,6 @@ func labVersion(m release.Manifest, seq int) int {
 	return seq
 }
 
-// render turns an already loaded and digest-checked bundle into its activation.
-// creator is the course's creator_id; versions are cut as labVersion says.
 func (s *Service) render(orgID, creator string, rel Release, tree bundle.Tree, m release.Manifest) (activation, error) {
 	if err := checkImages(m); err != nil {
 		return activation{}, fmt.Errorf("contentrelease.Activate: %w: %w", ErrInvalid, err)
@@ -115,17 +94,14 @@ func (s *Service) render(orgID, creator string, rel Release, tree bundle.Tree, m
 	if err != nil {
 		return activation{}, fmt.Errorf("contentrelease.Activate: %w", err)
 	}
-	// Ids derive under the manifest's namespace: an org's own for tenant bundles,
-	// empty only for a first-party course (platform org). Anything else is
-	// refused: an un-namespaced tenant release would derive, and upsert over,
-	// first-party row ids.
+
 	ns := m.IDNamespace
 	if ns != Namespace(orgID) && !(ns == "" && orgID == generator.PlatformOrgID) {
 		return activation{}, fmt.Errorf("contentrelease.Activate: manifest namespace %q does not belong to the org: %w", ns, ErrInvalid)
 	}
 	meta := c.Meta
 	if ns != "" {
-		meta.IsPublic = nil // a tenant bundle cannot publish itself beyond its org
+		meta.IsPublic = nil
 	}
 	script, err := generator.Render(c.Docs, meta, generator.Options{OrgID: orgID, CreatorID: creator, IDNamespace: ns, Additive: true, LabVersion: labVersion(m, rel.Seq)})
 	if err != nil {
@@ -134,8 +110,6 @@ func (s *Service) render(orgID, creator string, rel Release, tree bundle.Tree, m
 	return activation{rel: rel, m: m, script: script, i18n: translationsOf(c.I18n, ns)}, nil
 }
 
-// translationsOf lists a bundle's i18n files as module_translations rows; ns
-// is the id namespace ("" for first-party content).
 func translationsOf(i18n bundle.Tree, ns string) []translation {
 	var tr []translation
 	for p, b := range i18n {
@@ -145,13 +119,12 @@ func translationsOf(i18n bundle.Tree, ns string) []translation {
 	return tr
 }
 
-// apply materialises the release inside tx (and records pin when non-nil).
 func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pinWrite, track bool) error {
 	rel := a.rel
 	if err := lockCourse(ctx, tx, rel.CourseID); err != nil {
 		return err
 	}
-	// FOR SHARE blocks a concurrent yank until this commits, so a yanked release is never activated.
+
 	var status string
 	var active *string
 	if err := tx.QueryRow(ctx, `SELECT r.status, c.active_release_id::text FROM content_releases r JOIN courses c ON c.id = r.course_id
@@ -173,8 +146,7 @@ func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pin
 		if _, err := tx.Exec(ctx, a.script); err != nil {
 			return fmt.Errorf("contentrelease.Activate: upsert course rows: %w", err)
 		}
-		// Additive: a translation dropped from a later release stays until an
-		// author removes it; a lesson without one falls back to its default body.
+
 		for _, t := range a.i18n {
 			if _, err := tx.Exec(ctx, `INSERT INTO module_translations (module_id, locale, content_body) VALUES ($1,$2,$3)
 				ON CONFLICT (module_id, locale) DO UPDATE SET content_body = EXCLUDED.content_body, updated_at = now()`,
@@ -188,7 +160,7 @@ func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pin
 		if err := softDeleteRemoved(ctx, tx, rel.CourseID, a.m); err != nil {
 			return err
 		}
-		// A hidden stub becomes visible on its first activation only.
+
 		if _, err := tx.Exec(ctx, `UPDATE courses SET source = 'bundle', active_release_id = $3,
 			status = CASE WHEN status = 'draft' AND active_release_id IS NULL THEN 'published' ELSE status END
 			WHERE id = $1 AND org_id = $2`, rel.CourseID, orgID, rel.ID); err != nil {
@@ -209,8 +181,6 @@ func writePin(ctx context.Context, q execer, orgID, courseID string, releaseID *
 	return nil
 }
 
-// explicitPin returns the org's pinned release of the course while it is still
-// verified (nil: tracking latest, no pin, or the pinned release was yanked).
 func explicitPin(ctx context.Context, q querier, orgID, courseID string) (*string, error) {
 	var pinned *string
 	err := q.QueryRow(ctx, `SELECT p.release_id::text FROM org_course_pins p
@@ -222,8 +192,6 @@ func explicitPin(ctx context.Context, q querier, orgID, courseID string) (*strin
 	return pinned, nil
 }
 
-// trackSuperseded re-reads, under the course lock, what the track-latest path
-// decided before it took the lock.
 func trackSuperseded(ctx context.Context, q querier, orgID string, rel Release) (bool, error) {
 	pinned, err := explicitPin(ctx, q, orgID, rel.CourseID)
 	if err != nil || pinned != nil {
@@ -236,9 +204,6 @@ func trackSuperseded(ctx context.Context, q querier, orgID string, rel Release) 
 	return err != nil || latest.ID != rel.ID, err
 }
 
-// loadBundle rebuilds the release's file tree from blob storage, re-verifying
-// every blob against the manifest's sha256 and the whole tree against the
-// release digest, so tampered or swapped storage is never materialised.
 func (s *Service) loadBundle(ctx context.Context, orgID string, rel Release) (bundle.Tree, release.Manifest, error) {
 	var raw []byte
 	if err := s.pool.QueryRow(ctx, `SELECT r.manifest FROM content_releases r JOIN courses c ON c.id = r.course_id WHERE r.id = $1 AND c.org_id = $2`, rel.ID, orgID).Scan(&raw); err != nil {
@@ -273,10 +238,6 @@ func (s *Service) loadBundle(ctx context.Context, orgID string, rel Release) (bu
 	return tree, m, nil
 }
 
-// trackLatest activates the latest verified release of an org-owned course
-// unless the org holds an explicit verified pin. The decision is re-checked
-// under the course lock (see activate), so it is safe against concurrent pins
-// and verifies. No verified release is a no-op.
 func (s *Service) trackLatest(ctx context.Context, orgID, courseID string) error {
 	pinned, err := explicitPin(ctx, s.pool, orgID, courseID)
 	if err != nil || pinned != nil {

@@ -1,21 +1,10 @@
-// ─────────────────────────────────────────────
-// Auth validation — single source of truth for the login schema and the
-// user-facing copy. Imported by BOTH the client form (live validation) and
-// the server action (boundary validation), so the two never drift.
-// ─────────────────────────────────────────────
-
 import { z } from "zod";
 
-// Pragmatic email shape — full RFC 5322 is overkill and rejects valid
-// addresses. The backend remains the authority on whether the account exists.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Size limits mirror backend/internal/auth/handler.go (MaxEmailLen, MaxPasswordLen).
 const MAX_EMAIL_LENGTH = 254;
 const MAX_PASSWORD_LENGTH = 72;
 
-// The backend counts bytes (bcrypt reads 72 bytes), so the UI must too: 40
-// emoji are 40 characters but 160 bytes.
 const byteLength = (value: string) => new TextEncoder().encode(value).length;
 const maxPasswordBytes = (schema: z.ZodString) =>
   schema.refine((value) => byteLength(value) <= MAX_PASSWORD_LENGTH, {
@@ -33,8 +22,6 @@ const emailField = z
 
 export const loginSchema = z.object({
   email: emailField,
-  // Login never enforces complexity — that belongs to registration. We only
-  // require a non-empty value so the request is well-formed.
   password: maxPasswordBytes(z.string().min(1, "Enter your password")),
 });
 
@@ -86,7 +73,6 @@ export const resetPasswordSchema = z
 
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
-// All user-facing auth copy lives here, never inlined at a call site.
 export const AUTH_COPY = {
   invalidCredentials: "Incorrect email or password.",
   rateLimited: "Too many attempts. Please wait a few minutes and try again.",
@@ -113,8 +99,6 @@ export const requestAccessSchema = z.object({
 
 export type RequestAccessInput = z.infer<typeof requestAccessSchema>;
 
-// Second-factor entry: a 6-digit authenticator code or a recovery code
-// ("xxxxx-xxxxx"). The backend decides which; this only keeps it well-formed.
 export const mfaCodeSchema = z.object({
   code: z.string().trim().min(6, "Enter your 6-digit code").max(16, "That code is too long"),
 });

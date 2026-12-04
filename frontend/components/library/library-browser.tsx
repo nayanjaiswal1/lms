@@ -54,9 +54,6 @@ interface LibraryBrowserProps {
 
 const itemKey = (item: LibraryItem) => `${item.kind}-${item.id}`;
 
-/** Standalone /library page — same list/filter/preview/Try as the picker
- * dialog, plus "Add to course…" (pick course, then section) since there's
- * no section already in scope here. */
 export function LibraryBrowser({ initialPage }: LibraryBrowserProps) {
   const [list, setList] = useState<{ query: string; kind: LibraryKind | "all"; items: LibraryItem[] }>({
     query: "", kind: "all", items: initialPage.items,
@@ -75,7 +72,6 @@ export function LibraryBrowser({ initialPage }: LibraryBrowserProps) {
     });
   }
 
-  // Query comes from the top-bar search (`?q=`).
   useEffect(() => {
     if (query === list.query) return;
     const t = setTimeout(() => {

@@ -17,10 +17,8 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// cronKeyPrefix starts the idempotency key of a dispatched cron firing.
 const cronKeyPrefix = "cron:"
 
-// CronJobDef describes a recurring system job managed by the Scheduler.
 type CronJobDef struct {
 	Handler   string
 	Schedule  string
@@ -28,9 +26,6 @@ type CronJobDef struct {
 	TimeoutMS int
 }
 
-// Scheduler is a distributed singleton that manages cron dispatch, delayed job
-// activation, and orphan reaping. Only the elected leader instance performs
-// scheduling work; followers idle on the leader-election ticker.
 type Scheduler struct {
 	pool       *pgxpool.Pool
 	rdb        *redis.Client
@@ -41,7 +36,6 @@ type Scheduler struct {
 	isLeader   atomic.Bool
 }
 
-// NewScheduler constructs a Scheduler with all dependencies injected.
 func NewScheduler(
 	pool *pgxpool.Pool,
 	rdb *redis.Client,
@@ -60,8 +54,6 @@ func NewScheduler(
 	}
 }
 
-// Start runs missed-cron recovery synchronously, then blocks on four concurrent
-// loops until ctx is cancelled. All loops exit cleanly before Start returns.
 func (s *Scheduler) Start(ctx context.Context) {
 	slog.Info("scheduler starting", "instance", s.instanceID)
 
@@ -78,8 +70,6 @@ func (s *Scheduler) Start(ctx context.Context) {
 	wg.Wait()
 	slog.Info("scheduler stopped", "instance", s.instanceID)
 }
-
-// ─── loop 1: leader election ──────────────────────────────────────────────────
 
 func (s *Scheduler) runLeaderElection(ctx context.Context) {
 	ticker := time.NewTicker(s.cfg.SchedulerLeaderRenew)
@@ -111,7 +101,6 @@ func (s *Scheduler) electLeader(ctx context.Context) {
 		return
 	}
 
-	// We did not win the lock — check whether we already hold it.
 	val, err := s.rdb.Get(ctx, leaderKey).Result()
 	if err != nil {
 		slog.Warn("scheduler: leader election get failed", "instance", s.instanceID, "error", err)
@@ -120,7 +109,6 @@ func (s *Scheduler) electLeader(ctx context.Context) {
 	}
 
 	if val == s.instanceID {
-		// We are the current leader — refresh the TTL.
 		if err := s.rdb.Expire(ctx, leaderKey, s.cfg.SchedulerLeaderTTL).Err(); err != nil {
 			slog.Warn("scheduler: leader ttl refresh failed", "instance", s.instanceID, "error", err)
 		}
@@ -129,8 +117,6 @@ func (s *Scheduler) electLeader(ctx context.Context) {
 		s.isLeader.Store(false)
 	}
 }
-
-// ─── loop 2: cron dispatcher ──────────────────────────────────────────────────
 
 func (s *Scheduler) runCronDispatcher(ctx context.Context) {
 	ticker := time.NewTicker(60 * time.Second)
@@ -161,7 +147,6 @@ func (s *Scheduler) dispatchCrons(ctx context.Context) {
 }
 
 func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
-	// Find the canonical cron row for this handler (system-level: org_id IS NULL).
 	var cronID string
 	var nextRunAt *time.Time
 	var rowSchedule *string
@@ -184,7 +169,6 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 	}
 
 	if err != nil {
-		// No cron row yet — create the canonical record.
 		schedule := def.Schedule
 		firstNext, parseErr := nextCronTime(def.Schedule, now)
 		if parseErr != nil {
@@ -221,8 +205,6 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 		return nil
 	}
 
-	// The schedule changed in code: store it, and pull the next run forward when
-	// the new schedule fires sooner. A run that is already due stays due.
 	if rowSchedule == nil || *rowSchedule != def.Schedule {
 		next, parseErr := nextCronTime(def.Schedule, now)
 		if parseErr != nil {
@@ -239,7 +221,6 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 		}
 	}
 
-	// Cron row exists but is not yet due.
 	if nextRunAt != nil && nextRunAt.After(now) {
 		slog.Info("scheduler: cron tick",
 			"handler", def.Handler,
@@ -249,8 +230,6 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 		return nil
 	}
 
-	// Cron is due — guard against double-dispatch by checking for an already
-	// active instance (queued or running) for this handler.
 	var activeCount int
 	if err := s.pool.QueryRow(ctx,
 		`SELECT COUNT(*)
@@ -273,14 +252,11 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 		return nil
 	}
 
-	// Enqueue a one_time execution for this cron handler.
 	timeoutMS := def.TimeoutMS
 	if timeoutMS == 0 {
 		timeoutMS = 30000
 	}
 
-	// Keyed on the due time: two leaders, or a crash before next_run_at is saved,
-	// cannot queue the same firing twice.
 	due := now.Truncate(time.Minute)
 	if nextRunAt != nil {
 		due = *nextRunAt
@@ -301,7 +277,6 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 		return fmt.Errorf("scheduler: enqueue cron execution %q: %w", def.Handler, enqErr)
 	}
 
-	// Compute next fire time and persist it back to the canonical cron row.
 	nextRun, parseErr := nextCronTime(def.Schedule, now)
 	if parseErr != nil {
 		return fmt.Errorf("scheduler: compute next cron time %q: %w", def.Schedule, parseErr)
@@ -318,8 +293,6 @@ func (s *Scheduler) tickCronJob(ctx context.Context, def CronJobDef) error {
 	)
 	return nil
 }
-
-// ─── loop 3: delayed job activator ───────────────────────────────────────────
 
 func (s *Scheduler) runDelayedActivator(ctx context.Context) {
 	ticker := time.NewTicker(5 * time.Second)
@@ -345,8 +318,6 @@ func (s *Scheduler) runDelayedActivator(ctx context.Context) {
 	}
 }
 
-// ─── loop 4: orphan reaper ────────────────────────────────────────────────────
-
 func (s *Scheduler) runOrphanReaper(ctx context.Context) {
 	ticker := time.NewTicker(s.cfg.OrphanReaperInterval)
 	defer ticker.Stop()
@@ -367,12 +338,6 @@ func (s *Scheduler) runOrphanReaper(ctx context.Context) {
 func (s *Scheduler) reapOrphans(ctx context.Context) {
 	threshold := fmt.Sprintf("%d seconds", int(s.cfg.OrphanThreshold.Seconds()))
 
-	// COALESCE to started_at: a run that dies before its first heartbeat tick
-	// (e.g. the whole server process restarts moments after claiming the job)
-	// leaves heartbeat_at NULL forever. `NULL < NOW() - interval` is never
-	// true in SQL, so without the fallback that run is invisible to this
-	// reaper permanently — the job stays "running" and the cron dispatcher
-	// refuses to ever schedule that handler again.
 	rows, err := s.pool.Query(ctx,
 		`SELECT j.id, jr.id AS run_id
 		 FROM jobs j
@@ -420,8 +385,6 @@ func (s *Scheduler) reapOrphans(ctx context.Context) {
 	}
 }
 
-// ─── startup: missed cron recovery ───────────────────────────────────────────
-
 func (s *Scheduler) recoverMissedCrons(ctx context.Context) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT id
@@ -463,14 +426,6 @@ func (s *Scheduler) recoverMissedCrons(ctx context.Context) {
 	}
 }
 
-// ─── cron schedule parser ─────────────────────────────────────────────────────
-
-// nextCronTime returns the next time after `after` that matches the given
-// standard 5-field cron expression (minute hour dom month dow).
-// Each field is "*" (any value), a step expression ("*/N"), or a single
-// integer literal.
-// The search is capped at 1 year (525,600 minutes) to prevent infinite loops
-// on unsatisfiable expressions.
 func nextCronTime(schedule string, after time.Time) (time.Time, error) {
 	fields := strings.Fields(schedule)
 	if len(fields) != 5 {
@@ -536,10 +491,9 @@ func nextCronTime(schedule string, after time.Time) (time.Time, error) {
 		return false
 	}
 
-	// Start one minute after `after` (current minute is already past).
 	t := after.UTC().Truncate(time.Minute).Add(time.Minute)
 
-	const maxMinutes = 525600 // 1 year
+	const maxMinutes = 525600
 	for i := 0; i < maxMinutes; i++ {
 		if contains(months, int(t.Month())) &&
 			contains(doms, t.Day()) &&

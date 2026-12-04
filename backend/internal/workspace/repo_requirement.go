@@ -9,9 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// repo_requirement.go — requirement_questions data layer (Phase 3: vague
-// requirement → agreed brief, contract-phase3.md).
-
 const questionColumns = `q.id, q.requirement_version, q.asked_by, COALESCE(u.name, 'Former member'), q.question,
 	q.answer, q.answered_by, q.is_assumption, q.answered_at, q.created_at, q.updated_at,
 	(SELECT count(*) FROM comments c WHERE c.subject_type = 'requirement_question' AND c.subject_id = q.id AND c.deleted_at IS NULL)`
@@ -29,8 +26,6 @@ func scanQuestion(row pgx.Row) (*RequirementQuestion, error) {
 	return &q, nil
 }
 
-// InsertQuestion appends a requirement_questions row and returns it joined to
-// the asker's current name.
 func (r *Repo) InsertQuestion(ctx context.Context, db DBTX, projectID string, requirementVersion int, askedBy, question string) (*RequirementQuestion, error) {
 	row := db.QueryRow(ctx,
 		`WITH ins AS (
@@ -46,11 +41,6 @@ func (r *Repo) InsertQuestion(ctx context.Context, db DBTX, projectID string, re
 	return scanQuestion(row)
 }
 
-// FindDuplicateQuestion returns the closest near-duplicate question in this
-// project (any requirement version — an old answer is still context), or nil
-// if none clears SimilarityThreshold. The threshold is set SET LOCAL so it
-// never leaks past this transaction on a pooled connection (mirrors
-// repo_items.go's ListSimilarItems).
 func (r *Repo) FindDuplicateQuestion(ctx context.Context, tx pgx.Tx, projectID, q string) (*RequirementQuestion, error) {
 	if _, err := tx.Exec(ctx, fmt.Sprintf("SET LOCAL pg_trgm.similarity_threshold = %f", SimilarityThreshold)); err != nil {
 		return nil, fmt.Errorf("workspace: set similarity threshold: %w", err)
@@ -69,8 +59,6 @@ func (r *Repo) FindDuplicateQuestion(ctx context.Context, tx pgx.Tx, projectID, 
 	return found, err
 }
 
-// ListSimilarQuestions is the composer's debounced "already asked?" check —
-// same trgm convention, up to SimilarLimit hits.
 func (r *Repo) ListSimilarQuestions(ctx context.Context, tx pgx.Tx, projectID, q string) ([]RequirementQuestion, error) {
 	if _, err := tx.Exec(ctx, fmt.Sprintf("SET LOCAL pg_trgm.similarity_threshold = %f", SimilarityThreshold)); err != nil {
 		return nil, fmt.Errorf("workspace: set similarity threshold: %w", err)
@@ -97,7 +85,6 @@ func (r *Repo) ListSimilarQuestions(ctx context.Context, tx pgx.Tx, projectID, q
 	return out, rows.Err()
 }
 
-// ListQuestions cursor-paginates a project's question log, newest first.
 func (r *Repo) ListQuestions(ctx context.Context, db DBTX, projectID string, cursorAt time.Time, cursorID string, limit int) ([]RequirementQuestion, error) {
 	var rows pgx.Rows
 	var err error
@@ -128,8 +115,6 @@ func (r *Repo) ListQuestions(ctx context.Context, db DBTX, projectID string, cur
 	return out, rows.Err()
 }
 
-// GetQuestion scopes a single question to its project — the IDOR guard for
-// the comments endpoints (no lock; those never write the question row).
 func (r *Repo) GetQuestion(ctx context.Context, db DBTX, projectID, questionID string) (*RequirementQuestion, error) {
 	return scanQuestion(db.QueryRow(ctx,
 		`SELECT `+questionColumns+` FROM requirement_questions q LEFT JOIN users u ON u.id = q.asked_by
@@ -137,8 +122,6 @@ func (r *Repo) GetQuestion(ctx context.Context, db DBTX, projectID, questionID s
 		questionID, projectID))
 }
 
-// LockQuestion is GetQuestion under FOR UPDATE — AnswerQuestion's own
-// check-and-write lock.
 func (r *Repo) LockQuestion(ctx context.Context, tx pgx.Tx, projectID, questionID string) (*RequirementQuestion, error) {
 	return scanQuestion(tx.QueryRow(ctx,
 		`SELECT `+questionColumns+` FROM requirement_questions q LEFT JOIN users u ON u.id = q.asked_by
@@ -146,8 +129,6 @@ func (r *Repo) LockQuestion(ctx context.Context, tx pgx.Tx, projectID, questionI
 		questionID, projectID))
 }
 
-// SetAnswer records the answer (or assumption) on an unanswered question.
-// 0 rows means it was already answered concurrently — ErrQuestionAnswered.
 func (r *Repo) SetAnswer(ctx context.Context, tx pgx.Tx, projectID, questionID, answer, answeredBy string, isAssumption bool) (*RequirementQuestion, error) {
 	row := tx.QueryRow(ctx,
 		`WITH upd AS (
@@ -168,8 +149,6 @@ func (r *Repo) SetAnswer(ctx context.Context, tx pgx.Tx, projectID, questionID, 
 	return q, err
 }
 
-// ListAnsweredQuestions returns every answered question for a requirement
-// version, oldest first — CreateBriefPage's "Q&A log" section source.
 func (r *Repo) ListAnsweredQuestions(ctx context.Context, db DBTX, projectID string, requirementVersion int) ([]RequirementQuestion, error) {
 	rows, err := db.Query(ctx,
 		`SELECT `+questionColumns+` FROM requirement_questions q LEFT JOIN users u ON u.id = q.asked_by

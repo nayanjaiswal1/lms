@@ -9,8 +9,6 @@ import (
 	"testing"
 )
 
-// Vectors come back in input order whatever order the endpoint lists them in, across request batches, and an
-// upstream error is an error rather than empty vectors.
 func TestEmbedder_OrderBatchingAndErrors(t *testing.T) {
 	fail := false
 	requests := 0
@@ -30,7 +28,7 @@ func TestEmbedder_OrderBatchingAndErrors(t *testing.T) {
 			Embedding []float32 `json:"embedding"`
 		}
 		data := make([]item, len(req.Input))
-		for i := range req.Input { // reversed, each vector carrying its text's number
+		for i := range req.Input {
 			var n float32
 			fmt.Sscan(req.Input[i], &n)
 			data[len(req.Input)-1-i] = item{Index: i, Embedding: []float32{n}}

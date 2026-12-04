@@ -13,7 +13,6 @@ import { ReportContentButton } from "@/components/shared/report-content-button";
 
 interface LessonMoreMenuProps {
   moduleId: string;
-  /** The toggle only appears on a lesson that actually shows knowledge checks. */
   hasKnowledgeChecks: boolean;
 }
 

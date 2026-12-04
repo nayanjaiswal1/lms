@@ -9,14 +9,10 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// CapturesProcessHandler implements jobs.Handler for HandlerCapturesProcess,
-// delegating to captures.Processor for the actual pipeline (extract, AI
-// structure, dedup-ready).
 type CapturesProcessHandler struct {
 	processor *captures.Processor
 }
 
-// NewCapturesProcessHandler constructs a CapturesProcessHandler.
 func NewCapturesProcessHandler(processor *captures.Processor) *CapturesProcessHandler {
 	return &CapturesProcessHandler{processor: processor}
 }

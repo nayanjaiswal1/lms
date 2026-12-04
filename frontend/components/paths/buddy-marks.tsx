@@ -6,7 +6,6 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-/** On an item row: an avatar (the buddy's initial) for each buddy who finished it (filled) or is up to it next (outlined). Click one for everything about that buddy. Nothing when buddies are hidden. */
 export function BuddyMarks({ topicTag }: { topicTag: string }) {
   const { show, marksFor, progressOf } = useBuddyMarks();
   const marks = show ? marksFor(topicTag) : [];

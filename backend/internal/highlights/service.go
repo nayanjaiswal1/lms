@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"strings"
 
-
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/nayanjaiswal1/kit/pagination"
@@ -35,17 +34,12 @@ func NewService(repo *Repo, provider ai.LLMProvider, jobsRegistry *jobs.Registry
 	return &Service{repo: repo, provider: provider, jobsRegistry: jobsRegistry}
 }
 
-// queueCardPolish asks the job worker to rewrite the highlight's templated
-// card with AI. The save already committed and the templated card works on its
-// own, so an enqueue failure is logged rather than failing the request.
 func (s *Service) queueCardPolish(ctx context.Context, userID, highlightID string) {
 	if err := jobs.EnqueueAnnotationCard(ctx, s.repo.pool, s.jobsRegistry, userID, highlightID); err != nil {
 		slog.WarnContext(ctx, "highlights: queue card polish", "highlight_id", highlightID, "error", err)
 	}
 }
 
-// Create saves a user's text selection without generating an explanation.
-// Used when the user clicks "Save for revision" before or instead of "Explain now".
 func (s *Service) Create(ctx context.Context, userID string, req CreateRequest) (Highlight, error) {
 	if err := validateRequest(req.SourceType, req.SelectedText); err != nil {
 		return Highlight{}, fmt.Errorf("highlights.Create: %w", err)
@@ -64,9 +58,6 @@ func (s *Service) Create(ctx context.Context, userID string, req CreateRequest) 
 	return h, nil
 }
 
-// Explain creates a highlight record and returns an AI explanation for the selected text.
-// The explanation is served from cache when the same (text, source_type, source_id) has
-// been explained before; otherwise the LLM is called and the result is cached.
 func (s *Service) Explain(ctx context.Context, userID string, req ExplainRequest) (ExplainResponse, error) {
 	if err := validateRequest(req.SourceType, req.SelectedText); err != nil {
 		return ExplainResponse{}, fmt.Errorf("highlights.Explain: %w", err)
@@ -103,7 +94,7 @@ func (s *Service) Explain(ctx context.Context, userID string, req ExplainRequest
 	userPrompt := buildExplainUserPrompt(req)
 
 	resp, err := s.provider.Complete(ctx, ai.CompletionRequest{
-		Feature: "highlights.Explain",
+		Feature:      "highlights.Explain",
 		SystemPrompt: ai.HighlightExplainSystemPrompt,
 		UserPrompt:   userPrompt,
 		MaxTokens:    700,
@@ -136,11 +127,6 @@ func (s *Service) Explain(ctx context.Context, userID string, req ExplainRequest
 	return ExplainResponse{HighlightID: h.ID, Explanation: &explanation}, nil
 }
 
-// GetForSource returns a user's highlights for a specific content resource,
-// with cached explanations joined in. Used by the "see all highlights" panel.
-// ToggleRevision flips the saved_for_revision flag on a user-owned highlight,
-// creating or removing its revision card, and updates its note when one is
-// supplied.
 func (s *Service) ToggleRevision(ctx context.Context, userID, highlightID string, save bool, note *string) (Highlight, error) {
 	if note != nil && len(strings.TrimSpace(*note)) > maxNoteLength {
 		return Highlight{}, ErrNoteTooLong
@@ -155,7 +141,6 @@ func (s *Service) ToggleRevision(ctx context.Context, userID, highlightID string
 	return h, nil
 }
 
-// List returns one page of the caller's highlights matching f.
 func (s *Service) List(ctx context.Context, userID string, f ListFilter, p pagination.Params) (pagination.Page[Highlight], error) {
 	if f.SourceType != nil && !validSourceType(SourceType(*f.SourceType)) {
 		return pagination.Page[Highlight]{}, ErrInvalidSource
@@ -163,7 +148,6 @@ func (s *Service) List(ctx context.Context, userID string, f ListFilter, p pagin
 	return s.repo.List(ctx, userID, f, p)
 }
 
-// TopExplanations returns the most-served cached explanations for analytics.
 func (s *Service) TopExplanations(ctx context.Context, limit int) ([]AnalyticsEntry, error) {
 	if limit <= 0 || limit > 100 {
 		limit = 50
@@ -171,21 +155,12 @@ func (s *Service) TopExplanations(ctx context.Context, limit int) ([]AnalyticsEn
 	return s.repo.TopExplanations(ctx, limit)
 }
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
-// computeHash produces a stable cache key from the normalized text, source type,
-// and source_id. Scoping by source_id (the specific lesson/page/problem) means
-// "index" highlighted in a Docker lesson and "index" highlighted in a SQL lesson
-// get independent, context-appropriate explanations instead of sharing whichever
-// one was generated first. source_type alone is too coarse — two different lessons
-// share that value but not their surrounding content.
 func computeHash(text, sourceType, sourceID string) string {
 	normalized := strings.ToLower(strings.TrimSpace(text))
 	h := sha256.Sum256([]byte(normalized + "|" + sourceType + "|" + sourceID))
 	return fmt.Sprintf("%x", h)
 }
 
-// buildExplainUserPrompt assembles the LLM user prompt for a highlight explanation.
 func buildExplainUserPrompt(req ExplainRequest) string {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "Context: this text appears in a %s.\n", sourceLabel(req.SourceType))

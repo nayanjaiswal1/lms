@@ -32,8 +32,6 @@ interface TemplateControlsProps {
   templates: TaskTemplate[];
 }
 
-// Trigger row above the board: pick a saved template to fill in (creates one
-// new task, the template itself never changes) or save a new one.
 export function TemplateControls({ templates }: TemplateControlsProps) {
   const [activeTemplate, setActiveTemplate] = useState<TaskTemplate | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -75,8 +73,6 @@ interface TemplateFormDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-// Renders one input per saved field, fills them in, creates a new task —
-// the saved template row itself is never mutated by this.
 function TemplateFormDialog({ template, onOpenChange }: TemplateFormDialogProps) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [, startTransition] = useTransition();
@@ -133,8 +129,6 @@ interface TemplateSaveDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-// The only place templates are authored: a name + a repeatable field-list
-// editor (label + kind, add/remove row).
 function TemplateSaveDialog({ open, onOpenChange }: TemplateSaveDialogProps) {
   const [name, setName] = useState("");
   const [fields, setFields] = useState<DraftField[]>([{ key: crypto.randomUUID(), label: "", kind: "text" }]);

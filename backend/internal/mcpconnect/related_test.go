@@ -29,15 +29,13 @@ func TestClassifyRelated_ThresholdEdges(t *testing.T) {
 	}
 }
 
-// A cached vector is reused only while its hash still matches the content; changed or missing ones are
-// queued for embedding, up to the limit, and a stale vector is never compared.
 func TestStaleCandidates(t *testing.T) {
 	v := []float32{1, 0}
 	cands := []relatedCandidate{
-		{hash: "a", storedHash: "a", vec: v},  // fresh
-		{hash: "b2", storedHash: "b", vec: v}, // content changed
-		{hash: "c"},                           // never embedded
-		{hash: "d"},                           // over the limit
+		{hash: "a", storedHash: "a", vec: v},
+		{hash: "b2", storedHash: "b", vec: v},
+		{hash: "c"},
+		{hash: "d"},
 	}
 	if got, want := staleCandidates(cands, 2), []int{1, 2}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("stale = %v, want %v", got, want)
@@ -47,7 +45,6 @@ func TestStaleCandidates(t *testing.T) {
 	}
 }
 
-// Duplicates outrank a higher-scoring look-alike, and a candidate whose vector has another size cannot match.
 func TestRankRelated(t *testing.T) {
 	cand := func(id string, vec []float32) relatedCandidate {
 		return relatedCandidate{relatedHit: relatedHit{ID: id}, vec: vec}

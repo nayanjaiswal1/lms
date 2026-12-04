@@ -21,13 +21,10 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// createSQL inserts one mistake event into learning_annotations (annotation_type='mistake').
 const createSQL = `INSERT INTO learning_annotations (user_id, source_type, source_id, annotation_type, text, meta)
 	 VALUES ($1, 'module', $2, 'mistake', $3, $4::jsonb)
 	 RETURNING id, user_id, text, created_at`
 
-// CreateManyTx inserts every mistake inside the caller's transaction with one
-// pipelined round trip, returning the entries in request order.
 func (r *Repo) CreateManyTx(ctx context.Context, tx pgx.Tx, userID string, reqs []LogRequest) ([]Entry, error) {
 	batch := &pgx.Batch{}
 	for _, req := range reqs {
@@ -75,18 +72,8 @@ func (r *Repo) CreateManyTx(ctx context.Context, tx pgx.Tx, userID string, reqs 
 	return entries, nil
 }
 
-// MasteredIntervalDays is the SM-2 interval at which a mistake's revision card
-// counts as mastered, which is what "resolved" means.
 const MasteredIntervalDays = 21
 
-// statusDerivationCTE computes each entry's status without a stored,
-// recompute-on-write column: "resolved" when the mistake's linked SRS card has
-// reached MasteredIntervalDays (resolved_at is that card's last review) or its
-// knowledge point (the ledger's "m:<id>" attempt) is fixed, mastered or known and
-// knowledge_memory is on for the user (the ledger is written regardless); the
-// first-ever occurrence of a category is "new"; the second is "recurring";
-// from the third occurrence on, "recurring" if the newest gap is <= the one
-// before it else "improving"..
 var statusDerivationCTE = fmt.Sprintf(`
 	WITH ordered AS (
 		SELECT la.*,
@@ -122,21 +109,14 @@ var statusDerivationCTE = fmt.Sprintf(`
 	       END AS status
 	FROM ordered`, MasteredIntervalDays)
 
-// categoryKeySQL is the SQL for a category's identity: "Off-by-one", "off by one"
-// and "OFF_BY_ONE" are one weak spot. col is a text expression.
 func categoryKeySQL(col string) string {
 	return "COALESCE(NULLIF(regexp_replace(lower(" + col + "), '[^[:alnum:]]+', '', 'g'), ''), lower(" + col + "))"
 }
 
-// List returns the user's mistake timeline, newest first, optionally
-// filtered by category/date range.
 func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Entry, error) {
 	query := statusDerivationCTE
 	args := []any{userID}
-	// outerHasWhere tracks the outer SELECT ... FROM ordered clause only — the
-	// CTE it's built on top of already contains its own "WHERE user_id = $1",
-	// so scanning the accumulated query string for "WHERE" would find that one
-	// and wrongly conclude the outer query already has a filter.
+
 	outerHasWhere := false
 	addFilter := func(clause string, arg any) {
 		args = append(args, arg)
@@ -160,7 +140,6 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Entry, 
 		addFilter("subject =", *f.Subject)
 	}
 	if f.PointRef != nil {
-		// A mistake reaches the ledger as an attempt keyed "m:<mistake id>" (knowledge.IdemMistake).
 		addFilter("id::text IN (SELECT substr(a.idem_key, "+strconv.Itoa(len(knowledge.IdemMistake)+1)+`) FROM concept_attempts a
 			JOIN user_concept_state s ON s.user_id = a.user_id AND s.concept_key = a.concept_key AND s.point_key = a.point_key
 			WHERE a.user_id = $1 AND a.idem_key LIKE '`+knowledge.IdemMistake+`%' AND s.ref =`, *f.PointRef)
@@ -201,8 +180,6 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Entry, 
 	return out, rows.Err()
 }
 
-// Summary aggregates per-category counts and a trailing-window trend in one
-// round trip — cheap enough to call on every dashboard load.
 func (r *Repo) Summary(ctx context.Context, userID string, f ListFilter) ([]CategorySummary, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT (meta->>'category')::text as category,
@@ -242,7 +219,6 @@ func (r *Repo) Summary(ctx context.Context, userID string, f ListFilter) ([]Cate
 	return out, rows.Err()
 }
 
-// Delete removes a mistake annotation. Used by the log_mistake MCP tool's Revert.
 func (r *Repo) Delete(ctx context.Context, userID, entryID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM learning_annotations WHERE id = $1 AND user_id = $2 AND annotation_type = 'mistake'`,
@@ -256,17 +232,12 @@ func (r *Repo) Delete(ctx context.Context, userID, entryID string) error {
 	return nil
 }
 
-// maxSnapLabels bounds the labels one snap considers (the most used first).
 const maxSnapLabels = 500
 
-// Queryer is what Categories needs: a pool, or a transaction so the labels are
-// read in the same snapshot they are written in.
 type Queryer interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// Categories lists the user's distinct mistake categories with their counts,
-// most used first. Exact labels, so "Grammar" and "grammar" are separate rows.
 func (r *Repo) Categories(ctx context.Context, q Queryer, userID string) ([]CategoryCount, error) {
 	rows, err := q.Query(ctx,
 		`SELECT meta->>'category', count(*) FROM learning_annotations

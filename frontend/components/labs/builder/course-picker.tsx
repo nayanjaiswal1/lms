@@ -7,11 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 interface CoursePickerProps {
   options: { label: string; value: string }[];
-  /** Fallback when the URL has no ?course= (the recipe's target placement). */
   defaultCourseId: string;
 }
 
-/** Course choice for publishing; kept in the URL so the server loads that course's sections. */
 export function CoursePicker({ options, defaultCourseId }: CoursePickerProps) {
   const [, startTransition] = useTransition();
   const [course, setCourse] = useQueryState(

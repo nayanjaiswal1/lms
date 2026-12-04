@@ -11,7 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/config"
 )
 
-// A 401 must point the client at the protected-resource metadata so it can re-auth without a manual reconnect.
 func TestRequireMCPAuthChallengeHasResourceMetadata(t *testing.T) {
 	rt := &Router{cfg: &config.Config{MCPPublicURL: "https://sadhaklab.in"}}
 	rec := httptest.NewRecorder()
@@ -25,7 +24,6 @@ func TestRequireMCPAuthChallengeHasResourceMetadata(t *testing.T) {
 	}
 }
 
-// An unauthenticated GET /mcp must be challenged (401), not answered 405, so a probing client learns how to sign in.
 func TestGetMCPWithoutTokenIsChallenged(t *testing.T) {
 	rt := &Router{cfg: &config.Config{MCPPublicURL: "https://sadhaklab.in"}}
 	r := chi.NewRouter()

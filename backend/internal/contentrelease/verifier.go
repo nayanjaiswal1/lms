@@ -15,27 +15,20 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 )
 
-// ErrNoVerifyRuntime means the server has no sandbox runtime that can start
-// network-less, disk-capped containers, so a bundle cannot be verified here.
 var ErrNoVerifyRuntime = errors.New("contentrelease: no isolated sandbox runtime is available")
 
-// ErrVerifyBacklog means the org already has the maximum number of queued or
-// running verifications. HTTP 429.
 var ErrVerifyBacklog = errors.New("contentrelease: too many verifications in progress")
 
 const (
 	verifyWorkers    = 2
 	verifyJobTimeout = verify.DefaultJobTimeout
-	// verifyStaleGrace is added to the job timeout before a 'running' job whose
-	// worker vanished is reclaimed.
+
 	verifyStaleGrace = 2 * time.Minute
 )
 
-// VerifyStatus is the persisted state of a release's latest verification job.
-// Passed, Labs and Skipped are set once the job is done.
 type VerifyStatus struct {
 	JobID      string             `json:"job_id,omitempty"`
-	State      string             `json:"state"` // queued, running, done, failed
+	State      string             `json:"state"`
 	Passed     bool               `json:"passed"`
 	Labs       []verify.LabResult `json:"labs"`
 	Skipped    []string           `json:"skipped"`
@@ -45,29 +38,18 @@ type VerifyStatus struct {
 	Release    Release            `json:"release"`
 }
 
-// jobResult is the persisted outcome of a finished verification (the result column).
 type jobResult struct {
 	Passed  bool               `json:"passed"`
 	Labs    []verify.LabResult `json:"labs"`
 	Skipped []string           `json:"skipped"`
 }
 
-// Verifier verifies draft releases of tenants through a DB-backed verify.Queue,
-// so one tenant can never occupy more than its share of the sandbox host and
-// jobs survive restarts and span replicas. Start only enqueues; Run is the
-// worker loop and must be running in some replica for jobs to progress.
-//
-// Results are not cached across jobs: a cached result keyed by digest would be
-// shared between tenants, and an already-verified release is never re-run.
 type Verifier struct {
 	svc   *Service
 	rt    labs.ContainerRuntime
 	queue *verify.Queue
 }
 
-// NewVerifier builds a Verifier over rt (nil, without labs.IsolatedStarter, or
-// without an enforced storage quota: every Start fails with ErrNoVerifyRuntime).
-// Zero opts take the defaults.
 func NewVerifier(svc *Service, rt labs.ContainerRuntime, opts verify.QueueOptions) *Verifier {
 	v := &Verifier{svc: svc, rt: rt}
 	if opts.Workers == 0 {
@@ -80,15 +62,10 @@ func NewVerifier(svc *Service, rt labs.ContainerRuntime, opts verify.QueueOption
 	return v
 }
 
-// Service is the release service this verifier marks releases through.
 func (v *Verifier) Service() *Service { return v.svc }
 
-// Run works the queue until ctx is canceled, then waits for running jobs
-// (which are failed with the cancellation and can be re-queued).
 func (v *Verifier) Run(ctx context.Context) { v.queue.Run(ctx) }
 
-// Available reports whether the runtime can verify untrusted bundles: it must
-// start network-less sandboxes and enforce a per-container disk quota.
 func (v *Verifier) Available() bool {
 	if v == nil || v.rt == nil {
 		return false
@@ -100,10 +77,6 @@ func (v *Verifier) Available() bool {
 	return ok && q.StorageQuotaEnforced()
 }
 
-// Start queues the verification of an org's draft release. It returns the
-// release's status at once: queued for a new or already-queued job, done for a
-// release that is already verified (its activation is retried, so a release
-// verified but never activated heals on the next call).
 func (v *Verifier) Start(ctx context.Context, orgID, releaseID string) (VerifyStatus, error) {
 	if !v.Available() {
 		return VerifyStatus{}, ErrNoVerifyRuntime
@@ -134,7 +107,6 @@ func (v *Verifier) Start(ctx context.Context, orgID, releaseID string) (VerifySt
 	return v.Status(ctx, orgID, releaseID)
 }
 
-// Status reports the latest verification job of an org's release.
 func (v *Verifier) Status(ctx context.Context, orgID, releaseID string) (VerifyStatus, error) {
 	if _, err := uuid.Parse(releaseID); err != nil {
 		return VerifyStatus{}, ErrNotFound
@@ -178,9 +150,6 @@ func (v *Verifier) Status(ctx context.Context, orgID, releaseID string) (VerifyS
 	return st, nil
 }
 
-// run is the queue handler: verify the release's stored bundle on the runtime,
-// persist the result on the job and, on a pass, mark the release verified.
-// Infrastructure failures return an error (job state failed).
 func (v *Verifier) run(ctx context.Context, j verify.Job) error {
 	orgID, releaseID := j.TenantID, string(j.Payload)
 	rel, err := v.svc.get(ctx, orgID, releaseID)

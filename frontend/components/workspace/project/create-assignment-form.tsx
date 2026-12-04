@@ -19,14 +19,8 @@ import type { GroupOption } from "@/lib/server/groups";
 import type { GitlabInstallationOption } from "@/lib/workspace/types";
 import ROUTES from "@/lib/routes";
 
-// Sentinel for "follow the org's default connection" — Radix Select's
-// SelectItem rejects an empty-string value, so this is translated back to
-// `undefined` (omit installation_id entirely) at submit time.
 const DEFAULT_INSTALLATION_VALUE = "__default__";
 
-// datetime-local inputs work in local time with no timezone suffix; the API
-// exchanges UTC ISO strings, so convert at the edges (matches
-// app/(app)/groups/[groupId]/edit-group-panel.tsx's convention).
 function localInputToIso(value: string): string | null {
   if (!value) return null;
   return new Date(value).toISOString();

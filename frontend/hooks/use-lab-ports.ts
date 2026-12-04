@@ -11,12 +11,6 @@ interface UseLabPortsReturn {
   refresh: () => void
 }
 
-/**
- * Polls the listening TCP ports inside the session container every 5s while
- * `enabled` and the tab is visible. The visibility gate matters beyond
- * politeness: the backend resumes a paused container on every poll, so a
- * backgrounded tab polling forever would defeat idle-pause entirely.
- */
 export function useLabPorts(sessionId: string, enabled: boolean): UseLabPortsReturn {
   const [ports, setPorts] = useState<LabPort[]>([])
 

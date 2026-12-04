@@ -13,18 +13,12 @@ type Repo struct {
 	pool *pgxpool.Pool
 }
 
-// NewRepo constructs a Repo over the shared connection pool.
 func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// ErrNotFound is returned when a capture does not exist, or belongs to a
-// different user than the one asking.
 var ErrNotFound = errors.New("captures: not found")
 
-// captureMatchThreshold mirrors journal.journalMatchThreshold — the same
-// pg_trgm similarity bet, applied to the AI-generated question front instead
-// of a journal title.
 const captureMatchThreshold = 0.3
 
 const similarMatchesLimit = 5
@@ -50,10 +44,6 @@ func scanCapture(row scanner) (Capture, error) {
 	return c, nil
 }
 
-// CreateUploadCapture inserts a pending image/pdf capture already stored at
-// storageKey (see storage.StorageClient.Upload — the handler uploads before
-// this is called, so a failed insert never orphans an object it can't clean
-// up here).
 func (r *Repo) CreateUploadCapture(ctx context.Context, userID, captureType, storageKey string, sizeBytes int64) (Capture, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO captures (user_id, type, storage_key, status, size_bytes)
@@ -68,8 +58,6 @@ func (r *Repo) CreateUploadCapture(ctx context.Context, userID, captureType, sto
 	return c, nil
 }
 
-// StoredBytes is the total size of the user's capture blobs still in storage
-// (dismissing a capture clears its storage_key, releasing its share).
 func (r *Repo) StoredBytes(ctx context.Context, userID string) (int64, error) {
 	var n int64
 	if err := r.pool.QueryRow(ctx,
@@ -80,7 +68,6 @@ func (r *Repo) StoredBytes(ctx context.Context, userID string) (int64, error) {
 	return n, nil
 }
 
-// CreateLinkCapture inserts a pending link capture.
 func (r *Repo) CreateLinkCapture(ctx context.Context, userID, url string) (Capture, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO captures (user_id, type, source_url, status)
@@ -95,10 +82,6 @@ func (r *Repo) CreateLinkCapture(ctx context.Context, userID, url string) (Captu
 	return c, nil
 }
 
-// CreateHTMLCapture inserts a pending html capture with its text already
-// extracted (extractHTML is pure CPU — no network fetch needed at all, so
-// there's nothing left for the async job to do at the extract stage; see
-// Processor.extract's TypeHTML case).
 func (r *Repo) CreateHTMLCapture(ctx context.Context, userID, extractedText string) (Capture, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO captures (user_id, type, extracted_text, status)
@@ -113,8 +96,6 @@ func (r *Repo) CreateHTMLCapture(ctx context.Context, userID, extractedText stri
 	return c, nil
 }
 
-// GetCapture returns one capture — ownership is baked into the WHERE clause,
-// same pattern as journal.Repo.GetEntry.
 func (r *Repo) GetCapture(ctx context.Context, userID, id string) (Capture, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+captureColumns+` FROM captures WHERE id = $1 AND user_id = $2`, id, userID)
 	c, err := scanCapture(row)
@@ -127,9 +108,6 @@ func (r *Repo) GetCapture(ctx context.Context, userID, id string) (Capture, erro
 	return c, nil
 }
 
-// GetCaptureByID returns one capture regardless of owner — used by the async
-// job, which runs with no authenticated caller and must still know who to
-// scope the AI structuring/dedup step to.
 func (r *Repo) GetCaptureByID(ctx context.Context, id string) (Capture, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+captureColumns+` FROM captures WHERE id = $1`, id)
 	c, err := scanCapture(row)
@@ -142,8 +120,6 @@ func (r *Repo) GetCaptureByID(ctx context.Context, id string) (Capture, error) {
 	return c, nil
 }
 
-// ListCaptures returns userID's captures, newest first, optionally narrowed
-// to one status — the inbox view.
 func (r *Repo) ListCaptures(ctx context.Context, userID string, filter ListFilter) ([]Capture, error) {
 	query := `SELECT ` + captureColumns + ` FROM captures WHERE user_id = $1`
 	args := []any{userID}
@@ -175,10 +151,6 @@ func (r *Repo) ListCaptures(ctx context.Context, userID string, filter ListFilte
 	return out, rows.Err()
 }
 
-// MarkProcessing flips a pending (or previously failed, on retry) capture to
-// processing right before the job starts extraction — so a concurrent
-// duplicate job run (two workers claiming the same retried job) can tell via
-// RowsAffected == 0 that another worker already picked it up.
 func (r *Repo) MarkProcessing(ctx context.Context, id string) (bool, error) {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE captures SET status = $2, claimed_at = now() WHERE id = $1 AND status IN ($3, $4)`,
@@ -190,8 +162,6 @@ func (r *Repo) MarkProcessing(ctx context.Context, id string) (bool, error) {
 	return tag.RowsAffected() > 0, nil
 }
 
-// MarkReady stores the extracted text and the AI's structuring output,
-// flipping the capture to ready for review.
 func (r *Repo) MarkReady(ctx context.Context, id, extractedText string, s StructuredSuggestion) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE captures
@@ -209,9 +179,6 @@ func (r *Repo) MarkReady(ctx context.Context, id, extractedText string, s Struct
 	return nil
 }
 
-// MarkFailed records why extraction/structuring failed, so the inbox can
-// show a retryable error instead of leaving the capture silently stuck in
-// "processing" forever.
 func (r *Repo) MarkFailed(ctx context.Context, id, errMessage string) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE captures SET status = $2, error_message = $3, processed_at = now() WHERE id = $1`,
@@ -226,9 +193,6 @@ func (r *Repo) MarkFailed(ctx context.Context, id, errMessage string) error {
 	return nil
 }
 
-// LinkPromoted records which journal entry or SRS card this capture was
-// promoted into (exactly one of the two IDs is non-empty) and moves it to
-// the promoted terminal state.
 func (r *Repo) LinkPromoted(ctx context.Context, userID, id, journalEntryID, srsCardID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE captures SET status = $3, journal_entry_id = NULLIF($4, '')::uuid, srs_card_id = NULLIF($5, '')::uuid
@@ -244,9 +208,6 @@ func (r *Repo) LinkPromoted(ctx context.Context, userID, id, journalEntryID, srs
 	return nil
 }
 
-// Dismiss marks a capture as reviewed-and-skipped — it stays visible in the
-// inbox under the dismissed filter rather than being deleted, so nothing a
-// user captured just disappears without a trace.
 func (r *Repo) Dismiss(ctx context.Context, userID, id string) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE captures SET status = $3, storage_key = NULL WHERE id = $1 AND user_id = $2`,
@@ -261,10 +222,6 @@ func (r *Repo) Dismiss(ctx context.Context, userID, id string) error {
 	return nil
 }
 
-// FindSimilarQuestionCards returns userID's own capture-sourced SRS cards
-// whose front clears captureMatchThreshold against front, closest match
-// first — the "question" branch's equivalent of
-// journal.Repo.FindSimilarEntries.
 func (r *Repo) FindSimilarQuestionCards(ctx context.Context, userID, front string) ([]SimilarMatch, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, front FROM srs_items

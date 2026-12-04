@@ -24,11 +24,9 @@ const changesSchema = z.strictObject({
   default_landing_page: z.enum(values(DEFAULT_LANDING_PAGE_OPTIONS)),
   timezone: z.string().min(1).max(64),
   language: z.string().min(2).max(16),
-  // The backend replaces the whole map, so keys this page does not know (and their values) must pass through.
   notifications: z.record(z.string().max(40), z.unknown()),
 }).partial()
 
-/** Saves a merged batch of preference changes in one request. Omitted fields stay as they are on the server. */
 export async function savePreferencesAction(
   changes: Partial<PreferenceValues>,
 ): Promise<{ ok: boolean; error?: string }> {

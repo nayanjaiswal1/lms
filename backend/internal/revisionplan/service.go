@@ -9,10 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// jobs.HandlerLLM is the shared LLM-task handler name (see
-// internal/jobs/types.go); referenced via the jobs package rather than
-// internal/jobs/handlers because handlers depends on this package.
-
 var ErrCourseNotComplete = errors.New("revisionplan: course not yet completed")
 
 type Service struct {
@@ -25,12 +21,6 @@ func NewService(repo *Repo, pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Se
 	return &Service{repo: repo, pool: pool, jobsRegistry: jobsRegistry}
 }
 
-// Generate creates (or resets) the revision plan shell for userID's courseID
-// and enqueues async AI generation. Rejects with ErrCourseNotComplete unless
-// every module in the course is already marked completed for this user — a
-// revision plan only makes sense once there's a full course of performance
-// signal to reason about, and this check is server-side so a client can't
-// request one early by racing the completion check.
 func (s *Service) Generate(ctx context.Context, userID, courseID, orgID string) (RevisionPlan, error) {
 	complete, err := s.repo.IsCourseComplete(ctx, userID, courseID)
 	if err != nil {
@@ -62,7 +52,6 @@ func (s *Service) Generate(ctx context.Context, userID, courseID, orgID string) 
 	return plan, nil
 }
 
-// Get returns userID's revision plan for courseID, if one has been requested.
 func (s *Service) Get(ctx context.Context, userID, courseID string) (RevisionPlan, error) {
 	return s.repo.GetForUser(ctx, userID, courseID)
 }

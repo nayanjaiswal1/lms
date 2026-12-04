@@ -14,10 +14,10 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/platformaudit/auditassert"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 type fixture struct {
@@ -68,8 +68,6 @@ func newFixture(t *testing.T) fixture {
 	return fixture{pool: pool, svc: New(pool)}
 }
 
-// Suspend, restore and delete move the org between statuses without touching
-// members, remember what to restore to, and each real change writes one audit row.
 func TestLifecycle(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -82,7 +80,6 @@ func TestLifecycle(t *testing.T) {
 		t.Errorf("unknown org: err=%v, want ErrNotFound", err)
 	}
 
-	// Onboarding org: suspend remembers it, restore returns to it; a repeat suspend is a no-op.
 	if _, err := f.pool.Exec(ctx, `UPDATE organizations SET status = 'onboarding' WHERE id = $1`, org); err != nil {
 		t.Fatal(err)
 	}
@@ -100,11 +97,10 @@ func TestLifecycle(t *testing.T) {
 	if s, _ := f.status(t, org); s != "onboarding" {
 		t.Fatalf("restored status = %s, want onboarding", s)
 	}
-	if err := f.svc.Restore(ctx, owner, org); err != nil { // active already: no-op
+	if err := f.svc.Restore(ctx, owner, org); err != nil {
 		t.Fatalf("restore noop: %v", err)
 	}
 
-	// Delete from a suspended org keeps the original restore target and a fixed deadline.
 	f.svc.now = func() time.Time { return time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC) }
 	if err := f.svc.Suspend(ctx, owner, org, ""); err != nil {
 		t.Fatal(err)
@@ -201,7 +197,6 @@ func TestTransferOwnership(t *testing.T) {
 		t.Errorf("platform audit = %v", got)
 	}
 
-	// A held org cannot change hands.
 	if err := f.svc.Suspend(ctx, staff, org, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -210,8 +205,6 @@ func TestTransferOwnership(t *testing.T) {
 	}
 }
 
-// A suspended or deleted org is blocked for its members on both gates, while
-// the same user in another org and members of other orgs are untouched.
 func TestSuspendedOrgIsolation(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()

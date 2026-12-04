@@ -10,8 +10,6 @@ interface NewDebugLabPageProps {
   searchParams: Promise<{ course?: string; section?: string }>;
 }
 
-// Steps 1-2 of the wizard (stack + base app) create the recipe; "Create debug
-// lab here" in the course editor passes ?course=&section= as the placement.
 export default async function NewDebugLabPage({ searchParams }: NewDebugLabPageProps) {
   await requireLabAuthor();
   const [{ course, section }, apps] = await Promise.all([searchParams, getBlocks({ kind: "app" })]);

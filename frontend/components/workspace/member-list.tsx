@@ -21,7 +21,6 @@ interface MemberListProps {
   currentUserId: string;
   isOwner: boolean;
   canManage: boolean;
-  /** Structure edits are locked once the project leaves draft/recruiting/active (StatusesPlanning). */
   canEditStructure: boolean;
 }
 
@@ -56,7 +55,7 @@ export function MemberList({ workspaceId, members, currentUserId, isOwner, canMa
 
   function canRemove(member: Member): boolean {
     if (member.role === "owner" || (member.status !== "active" && member.status !== "invited")) return false;
-    if (member.user_id === currentUserId) return true; // self-leave
+    if (member.user_id === currentUserId) return true;
     if (member.role === "manager") return isOwner;
     return canManage;
   }

@@ -10,12 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/notifications"
 )
 
-// RunInactivitySweep is the workspace.inactivity_sweep daily 03:00 job
-// (contract-phase4.md 4c): an active member with no activity for
-// InactivityAlertAfter (7d) gets their managers notified; past
-// InactivitySuggestAfter (14d), a stronger "consider removal" nudge. Dedupe
-// keys are per member+stage+ISO week, so the same stage isn't renotified
-// every single day it stays true — only once per calendar week it's observed.
 func (s *Service) RunInactivitySweep(ctx context.Context) (int, error) {
 	now := s.now()
 	members, err := s.repo.ListActiveMembersLastActivity(ctx)
@@ -59,14 +53,6 @@ func (s *Service) RunInactivitySweep(ctx context.Context) (int, error) {
 	return sent, nil
 }
 
-// service_reminders.go backs the two hourly cron jobs registered in
-// cmd/server/main.go (contract-phase3.md "Jobs"). Both scan across every
-// project — there is no ProjectCtx here — and notify best-effort per row: one
-// failed notify logs and moves on rather than aborting the whole sweep.
-
-// SendBriefReminders nudges unanswered clarifying questions: the project
-// owner after QuestionReminderAfter, managers (who may then record an
-// assumption) after QuestionAssumptionAfter.
 func (s *Service) SendBriefReminders(ctx context.Context) (int, error) {
 	now := s.now()
 	questions, err := s.repo.ListUnansweredQuestionsOlderThan(ctx, now.Add(-QuestionReminderAfter))
@@ -117,9 +103,6 @@ func (s *Service) SendBriefReminders(ctx context.Context) (int, error) {
 	return sent, nil
 }
 
-// SendDocReviewReminders nudges feature specs stuck in_review: current
-// reviewers after DocReviewReminderAfter, managers after
-// DocReviewEscalateAfter.
 func (s *Service) SendDocReviewReminders(ctx context.Context) (int, error) {
 	now := s.now()
 	docs, err := s.repo.ListStaleInReviewDocs(ctx, now.Add(-DocReviewReminderAfter))

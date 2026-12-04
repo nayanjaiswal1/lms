@@ -22,11 +22,7 @@ type Handler struct{ svc *Service }
 
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
-// RegisterPublicRoutes mounts the two presence endpoints. optionalAuth sets Claims when a valid session exists
-// and never rejects, so a signed-in visitor is counted by account and a guest by their anonymous id.
 func (h *Handler) RegisterPublicRoutes(r chi.Router, optionalAuth func(http.Handler) http.Handler) {
-	// public: anonymous visitors of a public subject ping and read its stats; no account exists to authenticate.
-	// Per-IP budget comes from the /api/public/ rate-limit rule; id issuance has its own daily limit.
 	r.With(optionalAuth).Post("/api/public/presence", h.Ping)
 	r.With(optionalAuth).Post("/api/public/presence/online", h.Online)
 	r.Get("/api/public/presence/{kind}/{ref}", h.Stats)
@@ -49,7 +45,6 @@ func writeErr(w http.ResponseWriter, err error) {
 	}
 }
 
-// Ping handles POST /api/public/presence: issue an id, count a visit, or report progress.
 func (h *Handler) Ping(w http.ResponseWriter, r *http.Request) {
 	var req PingRequest
 	if !httputil.DecodeJSON(w, r, &req) {
@@ -71,7 +66,6 @@ func (h *Handler) Ping(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, res)
 }
 
-// Online handles POST /api/public/presence/online: a viewer heartbeat; answers with how many are viewing now.
 func (h *Handler) Online(w http.ResponseWriter, r *http.Request) {
 	var req PingRequest
 	if !httputil.DecodeJSON(w, r, &req) {
@@ -93,7 +87,6 @@ func (h *Handler) Online(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, res)
 }
 
-// Stats handles GET /api/public/presence/{kind}/{ref}. Cacheable: the snapshot is at most an hour old anyway.
 func (h *Handler) Stats(w http.ResponseWriter, r *http.Request) {
 	ref, err := url.PathUnescape(chi.URLParam(r, "ref"))
 	if err != nil || len(ref) > maxRefLen {

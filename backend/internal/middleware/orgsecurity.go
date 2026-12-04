@@ -15,19 +15,10 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// orgSecurityExempt are the paths a user blocked by their org's policy still
-// needs: to see who they are, sign out, set up MFA, manage their own sessions,
-// or leave for another org. Everything else in the org is refused.
 func orgSecurityExempt(path string) bool {
 	return path == "/api/me" || path == "/api/orgs/switch" || strings.HasPrefix(path, "/api/auth/")
 }
 
-// RequireOrgSecurity enforces the active org's security policy on every
-// request: the IP allowlist, required MFA once its grace period is over, and the
-// session's maximum lifetime and idle timeout. It runs after RequireAuth, keyed
-// on the org the token is scoped to, so switching org switches the policy; the
-// switch handler applies the target org's access rules before it moves anyone.
-// A platform staff member viewing an account is not bound by that org's policy.
 func RequireOrgSecurity(store *orgpolicy.Store, cache *session.Cache, pool *pgxpool.Pool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -48,8 +39,6 @@ func RequireOrgSecurity(store *orgpolicy.Store, cache *session.Cache, pool *pgxp
 				return
 			}
 
-			// Session limits first, and on exempt paths too: an expired session
-			// must end, not linger because it hit /api/me.
 			if claims.SessionID != "" && (p.SessionMaxMin != nil || p.SessionIdleMin != nil) {
 				now := time.Now()
 				started, seen, err := store.SessionTimes(ctx, claims.SessionID, now)
@@ -84,8 +73,6 @@ func RequireOrgSecurity(store *orgpolicy.Store, cache *session.Cache, pool *pgxp
 	}
 }
 
-// endSession revokes one session family and tells every replica. Best effort:
-// the request is refused either way, and a failure here is retried by the next.
 func endSession(r *http.Request, pool *pgxpool.Pool, cache *session.Cache, userID, familyID string) {
 	ctx := r.Context()
 	tx, err := pool.Begin(ctx)

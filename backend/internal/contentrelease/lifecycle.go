@@ -16,9 +16,6 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// softDeleteRemoved hides modules of the course that the manifest no longer
-// lists (deleted_at, rows and learner progress kept), unpublishes their labs,
-// and restores modules that came back (re-publishing their labs).
 func softDeleteRemoved(ctx context.Context, tx pgx.Tx, courseID string, m release.Manifest) error {
 	live := []string{}
 	for _, id := range moduleIDs(m) {
@@ -45,12 +42,7 @@ func softDeleteRemoved(ctx context.Context, tx pgx.Tx, courseID string, m releas
 	return nil
 }
 
-// MarkVerified moves an org's draft release to verified once res is a passing
-// result for exactly this release digest. It is idempotent for a release that
-// is already verified.
 func (s *Service) MarkVerified(ctx context.Context, orgID, releaseID string, res *verify.Result) error {
-	// A tenant release is only released by a result produced under the tenant
-	// rules (no skipped non-exempt lab, no recipe lab, every lab gradable).
 	if res == nil || !res.Tenant || !res.Passed() {
 		return ErrNotVerified
 	}
@@ -64,18 +56,10 @@ func (s *Service) MarkVerified(ctx context.Context, orgID, releaseID string, res
 	if err := s.transition(ctx, orgID, releaseID, `status = 'verified'`, nil, []string{"draft"}, "verified"); err != nil {
 		return err
 	}
-	// The status change and the activation are separate steps: if activation
-	// fails the release stays verified-but-inactive, and calling MarkVerified
-	// or Verifier.Start again retries it (trackLatest is idempotent).
+
 	return s.trackLatest(ctx, orgID, cur.CourseID)
 }
 
-// Yank withdraws a draft or verified release of the org; it is never served
-// again. Yanking the course's active release re-materialises the latest other
-// verified release in the same transaction; with none left the course is
-// unpublished (active_release_id cleared, status draft), so it takes no new
-// enrollments or lab sessions. Running sessions and existing enrollments keep
-// their rows. Yanking a yanked release is a no-op.
 func (s *Service) Yank(ctx context.Context, orgID, releaseID, reason string) error {
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
@@ -118,7 +102,6 @@ func (s *Service) Yank(ctx context.Context, orgID, releaseID, reason string) err
 		return fmt.Errorf("contentrelease.Yank: %w", err)
 	}
 	if active != nil && *active == releaseID {
-		// ponytail: the replacement's blobs are downloaded while this tx and the course lock are held; yanking an active release is rare and rendering outside would race a concurrent yank of the replacement. Ceiling: very large bundles hold the lock for the download time.
 		next, err := latestVerified(ctx, tx, orgID, courseID)
 		switch {
 		case errors.Is(err, ErrNoRelease):
@@ -143,10 +126,8 @@ func (s *Service) Yank(ctx context.Context, orgID, releaseID, reason string) err
 	return nil
 }
 
-// MaxYankReasonBytes bounds a yank reason.
 const MaxYankReasonBytes = 500
 
-// ListReleases pages the org's releases newest first, optionally of one course.
 func (s *Service) ListReleases(ctx context.Context, orgID, courseID string, p pagination.Params) (pagination.Page[Release], error) {
 	where, args := ` WHERE c.org_id = $1`, []any{orgID}
 	if courseID != "" {
@@ -199,12 +180,6 @@ func (s *Service) transition(ctx context.Context, orgID, releaseID, set string, 
 	return fmt.Errorf("contentrelease: %s -> %s: %w", cur.Status, to, ErrInvalidTransition)
 }
 
-// Pin makes orgID serve releaseID of courseID (a verified release), or, with
-// releaseID nil, track the latest verified release. Pins apply to the owning
-// org only: a course another org owns (or that does not exist) is ErrNotFound,
-// so a pin that could never be honoured is never stored and nothing about
-// foreign courses leaks. The chosen release is materialised in the same
-// transaction as the pin.
 func (s *Service) Pin(ctx context.Context, orgID, courseID string, releaseID *string) error {
 	var owned bool
 	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM courses c WHERE c.id = $2 AND c.org_id = $1)`, orgID, courseID).Scan(&owned); err != nil {
@@ -223,8 +198,7 @@ func (s *Service) Pin(ctx context.Context, orgID, courseID string, releaseID *st
 		}
 		return s.activate(ctx, orgID, target, &pinWrite{release: releaseID}, false)
 	}
-	// Track latest: clear the pin first, then activate whatever is latest
-	// under the course lock (a verify finishing in between does the same).
+
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("contentrelease.Pin: begin: %w", err)
@@ -242,8 +216,6 @@ func (s *Service) Pin(ctx context.Context, orgID, courseID string, releaseID *st
 	return s.trackLatest(ctx, orgID, courseID)
 }
 
-// latestVerified is the highest-seq verified release of an org-owned course that
-// the org's approval policy lets it serve, ignoring pins.
 func latestVerified(ctx context.Context, q querier, orgID, courseID string) (Release, error) {
 	r, err := scanRelease(q.QueryRow(ctx, selectRelease+` WHERE c.id = $2 AND c.org_id = $1 AND r.status = 'verified' AND `+approvalOKSQL+` ORDER BY r.seq DESC LIMIT 1`, orgID, courseID))
 	if errors.Is(err, pgx.ErrNoRows) {

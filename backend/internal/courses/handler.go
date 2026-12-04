@@ -23,15 +23,10 @@ import (
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
-// PermissionManageRefunds gates POST .../refund — mirrors
-// backend/db/migrations/024_receipts_refunds.sql.
 const PermissionManageRefunds = "payments.manage_refunds"
 
-// PermissionViewAnalytics gates the instructor/org analytics endpoints.
 const PermissionViewAnalytics = "courses.view_analytics"
 
-// Course authoring codes. PermissionEdit also gates the drafts view of
-// bundles and the full tree of unpublished courses.
 const (
 	PermissionCreate  = "courses.create"
 	PermissionEdit    = "courses.edit"
@@ -39,12 +34,8 @@ const (
 	PermissionDelete  = "courses.delete"
 )
 
-const maxUploadSize = 500 << 20 // 500 MB
+const maxUploadSize = 500 << 20
 
-// CheckoutRequest is what the courses handler asks a CoursePurchaser to
-// start. Provider selects which registered payments.Provider handles the
-// checkout ("" = the registry's default); CouponCode is optional and
-// re-validated/recomputed server-side regardless of what a client displayed.
 type CheckoutRequest struct {
 	OrgID      string
 	UserID     string
@@ -53,16 +44,10 @@ type CheckoutRequest struct {
 	CouponCode string
 }
 
-// CheckoutSession is the result of starting a checkout. Exactly one of
-// RedirectURL (a hosted checkout page, e.g. Stripe) or ClientParams (fields a
-// client-side SDK needs, e.g. Razorpay Checkout.js) is populated — unless
-// Status is already "completed" (a zero-total, fully-coupon-covered
-// purchase), in which case neither is, since there was nothing to redirect
-// the student to.
 type CheckoutSession struct {
 	PurchaseID    string            `json:"purchase_id"`
 	Provider      string            `json:"provider"`
-	Status        string            `json:"status"` // "pending" | "completed"
+	Status        string            `json:"status"`
 	RedirectURL   string            `json:"redirect_url,omitempty"`
 	ClientParams  map[string]string `json:"client_params,omitempty"`
 	AmountCents   int               `json:"amount_cents"`
@@ -70,9 +55,6 @@ type CheckoutSession struct {
 	Currency      string            `json:"currency"`
 }
 
-// PurchaseStatus is polled by the frontend's checkout return page — the
-// gateway redirect itself never grants access; only a webhook-confirmed
-// "completed" status (reflected here) does.
 type PurchaseStatus struct {
 	PurchaseID string  `json:"purchase_id"`
 	Status     string  `json:"status"`
@@ -80,11 +62,6 @@ type PurchaseStatus struct {
 	TicketID   *string `json:"ticket_id,omitempty"`
 }
 
-// Receipt is a completed purchase's receipt data. No tax breakdown or GSTIN
-// fields — the platform has no GST registration yet, so this is a plain
-// payment receipt, not a tax invoice (see docs/infrastructure.md Payments).
-// CourseTitle is deliberately absent: the page rendering a receipt already
-// has the course loaded from its own fetch, so this doesn't duplicate it.
 type Receipt struct {
 	PurchaseID    string    `json:"purchase_id"`
 	ReceiptNumber *string   `json:"receipt_number"`
@@ -97,13 +74,6 @@ type Receipt struct {
 	PurchasedAt   time.Time `json:"purchased_at"`
 }
 
-// CoursePurchaser is the narrow capability the courses package needs from
-// mentoring.Service to run a paid-course purchase end to end. It is defined
-// here (rather than importing the concrete mentoring package) to avoid an
-// import cycle: mentoring imports courses for the Enrollment type and
-// CreateEnrollmentTx. Unlike the interface this replaced, the DTOs above are
-// concrete types owned by this package, so mentoring.Service (which already
-// imports courses) can implement this without any `any`-boxing.
 type CoursePurchaser interface {
 	StartCheckout(ctx context.Context, req CheckoutRequest) (CheckoutSession, error)
 	PurchaseStatus(ctx context.Context, orgID, userID, courseID string) (PurchaseStatus, error)
@@ -111,17 +81,10 @@ type CoursePurchaser interface {
 	Refund(ctx context.Context, orgID, purchaseID string) error
 }
 
-// conflictError is satisfied by mentoring's ErrAlreadyPurchased (and any
-// future sentinel error that represents "this is a conflict, not a server
-// fault") without courses needing to import mentoring's concrete error type.
 type conflictError interface {
 	IsConflict() bool
 }
 
-// refundClientError is satisfied by mentoring's clientErr (via errors.As) —
-// a refund request the client can fix (e.g. the purchase isn't completed
-// yet), not a server fault — without courses needing to import mentoring's
-// concrete error type.
 type refundClientError interface {
 	IsClientError() bool
 }
@@ -137,14 +100,6 @@ type Handler struct {
 	audit     *authz.AuditRepo
 }
 
-// NewHandler wires the courses handler. coupons is imported directly (unlike
-// mentoring) since coupons is a leaf package — it depends on neither courses
-// nor mentoring, so courses -> coupons introduces no cycle, and PreviewCoupon
-// can call it without any interface-boxing indirection. rdb backs the
-// per-user coupon-attempt limit (see limitCouponAttempts) — the IP-keyed
-// RateLimit middleware cannot carry that, since every browser-facing call
-// arrives from the Next.js server on one shared address. authzSvc backs the
-// payments.manage_refunds gate on the refund route only (see routes.go).
 func NewHandler(repo *Repo, service *Service, purchaser CoursePurchaser, couponsSvc *coupons.Service, rdb *redis.Client, cfg *config.Config, authzSvc *authz.Service) *Handler {
 	return &Handler{
 		repo: repo, service: service, purchaser: purchaser, coupons: couponsSvc,
@@ -153,9 +108,6 @@ func NewHandler(repo *Repo, service *Service, purchaser CoursePurchaser, coupons
 	}
 }
 
-// recordAudit writes the learner's own enrollment changes to the audit log so
-// admins can see them on the user's Audit tab. Best-effort: a logging failure
-// must never fail the enrollment itself.
 func (h *Handler) recordAudit(r *http.Request, orgID, userID, action, entityType, entityID string) {
 	if err := h.audit.Write(r.Context(), orgID, userID, action, entityType, entityID, nil); err != nil {
 		slog.Error("courses: record audit", "action", action, "error", err)
@@ -181,8 +133,6 @@ var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went 
 	return true
 })
 
-// WriteModuleLocked answers a ModuleLockedError. It is an httputil.ErrHook,
-// shared by every package that gates on CheckModuleAccess.
 func WriteModuleLocked(w http.ResponseWriter, err error) bool {
 	var locked ModuleLockedError
 	if !errors.As(err, &locked) {
@@ -192,8 +142,6 @@ func WriteModuleLocked(w http.ResponseWriter, err error) bool {
 		map[string]string{"unlocks_after_module_id": locked.BlockingModuleID})
 	return true
 }
-
-// ─── Course CRUD ──────────────────────────────────────────────────────────────
 
 type courseCreateReq struct {
 	Title                 string     `json:"title"`
@@ -290,10 +238,6 @@ func (h *Handler) GetCourse(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, tree)
 }
 
-// GetCourseBySlug resolves a course by its URL slug for the current viewer,
-// folding in enrollment/progress/review — the single call the course detail
-// page needs instead of fetching the whole catalog to find one course by
-// slug plus several more per-course round trips.
 func (h *Handler) GetCourseBySlug(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -319,11 +263,7 @@ func (h *Handler) ListCourses(w http.ResponseWriter, r *http.Request) {
 		Limit:      httputil.QueryInt(r, "limit", 20),
 		Offset:     httputil.QueryInt(r, "offset", 0),
 	}
-	// role=instructor means "courses I author" (the instructor-editor pages
-	// rely on this to scope drafts to their own owner — see
-	// getInstructorCourseBySlug in frontend/lib/server/courses.ts). Any other
-	// value, including no role param, is the general browse listing, which
-	// ListCourses restricts to published courses regardless of filter.Status.
+
 	if httputil.QueryStr(r, "role") == "instructor" {
 		filter.CreatorID = &claims.UserID
 	}
@@ -335,8 +275,6 @@ func (h *Handler) ListCourses(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"courses": courses, "total": total})
 }
 
-// ListPublicCourses serves the anonymous landing-page catalog. No auth and no
-// org scope — the repo only ever returns published courses with is_public set.
 func (h *Handler) ListPublicCourses(w http.ResponseWriter, r *http.Request) {
 	courses, total, err := h.repo.ListPublicCourses(r.Context(), httputil.QueryInt(r, "limit", 12), httputil.QueryInt(r, "offset", 0))
 	if err != nil {
@@ -346,13 +284,6 @@ func (h *Handler) ListPublicCourses(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"courses": courses, "total": total})
 }
 
-// GetPublicCourseTree serves a public (is_public, published) course's full
-// section/module tree with no auth — backs the anonymous course-learning
-// flow (docs/anonymous.md). content_body comes back inline exactly like the
-// authenticated tree; the frontend only renders it for notes/system_design
-// modules and prompts sign-in for video/pdf/assessment/lab, since those need
-// a signed URL or a session tied to a real user that an anonymous visitor
-// doesn't have.
 func (h *Handler) GetPublicCourseTree(w http.ResponseWriter, r *http.Request) {
 	tree, err := h.repo.GetPublicCourseTreeBySlug(r.Context(), httputil.URLParam(r, "slug"))
 	if err != nil {
@@ -476,8 +407,6 @@ func (h *Handler) ForkCourse(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, fork)
 }
 
-// ─── Sections ─────────────────────────────────────────────────────────────────
-
 func (h *Handler) CreateSection(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -557,8 +486,6 @@ func (h *Handler) ReorderSections(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "Sections reordered."})
 }
 
-// ─── Modules ──────────────────────────────────────────────────────────────────
-
 type moduleCreateReq struct {
 	CourseID         string     `json:"course_id"`
 	Title            string     `json:"title"`
@@ -573,15 +500,10 @@ type moduleCreateReq struct {
 	EndsAt           *time.Time `json:"ends_at"`
 }
 
-// validStorageKey reports whether key is an object key inside orgID's own
-// prefix. Keys minted by PresignedUploadURL/UploadAsset always are; anything
-// else would let an author point a module at another tenant's object.
 func validStorageKey(orgID, key string) bool {
 	return strings.HasPrefix(key, "orgs/"+orgID+"/") && !strings.Contains(key, "..")
 }
 
-// checkModuleRefs records field errors for a storage_key outside the caller's
-// org prefix or an assessment_id that is not in the caller's org.
 func (h *Handler) checkModuleRefs(ctx context.Context, orgID string, req moduleCreateReq, fields map[string]string) error {
 	if req.StorageKey != nil && *req.StorageKey != "" && !validStorageKey(orgID, *req.StorageKey) {
 		fields["storage_key"] = "Invalid storage key."
@@ -669,8 +591,7 @@ func (h *Handler) UpdateModule(w http.ResponseWriter, r *http.Request) {
 	if req.Title == "" {
 		fields["title"] = "Title is required."
 	}
-	// Lab modules are provisioned outside this endpoint (see ModuleTypeLab)
-	// but must remain editable once they exist on a course.
+
 	validTypes := map[string]bool{
 		ModuleTypeVideo: true, ModuleTypePDF: true, ModuleTypeNotes: true,
 		ModuleTypeAssessment: true, ModuleTypeLab: true, ModuleTypeCoding: true,
@@ -709,9 +630,6 @@ func (h *Handler) UpdateModule(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, updated)
 }
 
-// UpdateModuleLabRequired toggles a lab module's per-placement Required flag.
-//
-//	PATCH /api/modules/{moduleID}/lab-required
 func (h *Handler) UpdateModuleLabRequired(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -731,10 +649,6 @@ func (h *Handler) UpdateModuleLabRequired(w http.ResponseWriter, r *http.Request
 	httputil.WriteJSON(w, http.StatusOK, updated)
 }
 
-// SetNotesModuleLab attaches (or, with a null lab_id, detaches) the lab a
-// notes lesson launches via its [[lab]] marker / right-rail hero.
-//
-//	PUT /api/modules/{moduleID}/lab
 func (h *Handler) SetNotesModuleLab(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -792,8 +706,6 @@ func (h *Handler) ReorderModules(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "Modules reordered."})
 }
 
-// ─── Upload ───────────────────────────────────────────────────────────────────
-
 func (h *Handler) GetUploadURL(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -831,8 +743,6 @@ func (h *Handler) GetUploadURL(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"upload_url": uploadURL, "upload_fields": fields, "storage_key": key})
 }
 
-// UploadAsset accepts a multipart/form-data upload ("file" field), stores it, and
-// returns { url, storage_key }. Used by the course-creation wizard for direct uploads.
 func (h *Handler) UploadAsset(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

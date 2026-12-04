@@ -9,8 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/gitlab"
 )
 
-// teamIDOf resolves the workspace's linked GitLab team: ErrInvalidState (409)
-// when GitLab is not configured or the project has no provisioned team.
 func (s *Service) teamIDOf(ctx context.Context, pc *ProjectCtx) (string, error) {
 	if s.gitlab == nil {
 		return "", fmt.Errorf("%w: gitlab integration is not configured for this deployment", ErrInvalidState)
@@ -25,8 +23,6 @@ func (s *Service) teamIDOf(ctx context.Context, pc *ProjectCtx) (string, error) 
 	return *project.TeamID, nil
 }
 
-// mapGitlabErr translates gitlab sentinels into this package's so
-// writeDomainError renders 404/409 instead of a 500.
 func mapGitlabErr(err error) error {
 	switch {
 	case err == nil:
@@ -39,7 +35,6 @@ func mapGitlabErr(err error) error {
 	return err
 }
 
-// withTeam resolves the team then runs fn, mapping gitlab errors.
 func withTeam[T any](ctx context.Context, s *Service, pc *ProjectCtx, fn func(teamID string) (T, error)) (T, error) {
 	var zero T
 	teamID, err := s.teamIDOf(ctx, pc)
@@ -86,8 +81,6 @@ func (s *Service) ListDesignProposals(ctx context.Context, pc *ProjectCtx, check
 	})
 }
 
-// ProposalAction runs a vote/unvote/delete on a proposal; the gitlab calls
-// membership-check the caller against the proposal's own team.
 func (s *Service) ProposalAction(ctx context.Context, pc *ProjectCtx, proposalID string, fn func(g *gitlab.Service, orgID, userID string) error) error {
 	teamID, err := s.teamIDOf(ctx, pc)
 	if err != nil {
@@ -99,7 +92,6 @@ func (s *Service) ProposalAction(ctx context.Context, pc *ProjectCtx, proposalID
 	return mapGitlabErr(fn(s.gitlab, pc.OrgID, pc.UserID))
 }
 
-// requireProposalInTeam 404s unless the proposal belongs to teamID.
 func (s *Service) requireProposalInTeam(ctx context.Context, orgID, proposalID, teamID string) error {
 	owner, err := s.gitlab.ProposalTeamID(ctx, orgID, proposalID)
 	if err != nil {
@@ -111,10 +103,6 @@ func (s *Service) requireProposalInTeam(ctx context.Context, orgID, proposalID, 
 	return nil
 }
 
-// validateOwnerHandoff checks the owner-route request before any side effect.
-// The owner may only hand the repo to themselves and only by fork: transfer
-// relocates the team's shared project, which stays staff-only (as before
-// workspaces existed, when only staff could request a handoff).
 func validateOwnerHandoff(userID, mode string, namespaceID int64) error {
 	fields := gitlab.ValidateHandoffRequest(gitlab.HandoffRequest{UserID: userID, Mode: mode, TargetNamespaceID: namespaceID})
 	if len(fields) == 0 && mode != gitlab.HandoffModeFork {
@@ -126,11 +114,6 @@ func validateOwnerHandoff(userID, mode string, namespaceID int64) error {
 	return nil
 }
 
-// HandoffGitlab forks the workspace's repo into the calling owner's own GitLab
-// namespace. Everything is validated first (shape, rate limit, team
-// membership, namespace visibility via the caller's own GitLab connection â€”
-// all inside RequestHandoff); the source repo is unarchived later, inside the
-// handoff job, so a rejected request never touches GitLab state.
 func (s *Service) HandoffGitlab(ctx context.Context, pc *ProjectCtx, mode string, namespaceID int64, namespacePath string) (*gitlab.ProjectHandoff, error) {
 	if err := validateOwnerHandoff(pc.UserID, mode, namespaceID); err != nil {
 		return nil, err

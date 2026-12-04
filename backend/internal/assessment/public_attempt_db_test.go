@@ -8,12 +8,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// The anonymous hiring flow against the real schema: start, resume by token,
-// submit, staff override, paged staff list.
 func TestPublicAttemptLifecycle(t *testing.T) {
 	f := newMentorFixture(t)
 	ctx := context.Background()

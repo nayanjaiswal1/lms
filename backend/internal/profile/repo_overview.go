@@ -5,12 +5,6 @@ import (
 	"fmt"
 )
 
-// ─── GetDifficultyBreakdown ────────────────────────────────────────────────────
-
-// GetDifficultyBreakdown returns solved/total counts per question difficulty
-// (zero-filled for every level in QuestionDifficultyLevels, even when the user
-// has solved nothing at that level) plus the count of questions the user has
-// attempted but never solved ("attempting").
 func (r *Repo) GetDifficultyBreakdown(ctx context.Context, orgID, userID string) ([]DifficultyCount, int, error) {
 	solved := make(map[string]int, len(QuestionDifficultyLevels))
 	total := make(map[string]int, len(QuestionDifficultyLevels))
@@ -95,11 +89,6 @@ func (r *Repo) GetDifficultyBreakdown(ctx context.Context, orgID, userID string)
 	return breakdown, attempting, nil
 }
 
-// ─── GetSubmissionCalendar ──────────────────────────────────────────────────────
-
-// GetSubmissionCalendar returns one entry per active day in the trailing 365
-// days, ordered ascending by date, with the count of attempts submitted or
-// finalized that day.
 func (r *Repo) GetSubmissionCalendar(ctx context.Context, userID string) ([]CalendarDay, error) {
 	const q = `
 		SELECT COALESCE(submitted_at, created_at)::date::text AS d, COUNT(*)
@@ -133,13 +122,6 @@ func (r *Repo) GetSubmissionCalendar(ctx context.Context, userID string) ([]Cale
 	return days, nil
 }
 
-// ─── GetLanguageBreakdown ───────────────────────────────────────────────────────
-
-// GetLanguageBreakdown returns the count of distinct questions the user has
-// solved with an accepted (status = 'passed') coding submission, grouped by
-// submission language and ordered by solved count descending. A question
-// solved in more than one language is counted once per language, matching
-// the accepted-submission-per-language convention used by coding platforms.
 func (r *Repo) GetLanguageBreakdown(ctx context.Context, userID string) ([]LanguageCount, error) {
 	const q = `
 		SELECT cs.language, COUNT(DISTINCT aa.question_id)
@@ -170,10 +152,6 @@ func (r *Repo) GetLanguageBreakdown(ctx context.Context, userID string) ([]Langu
 	return stats, nil
 }
 
-// ─── GetRecentActivity ──────────────────────────────────────────────────────────
-
-// GetRecentActivity returns the user's most recent assessment attempts,
-// newest first, joined to the assessment title.
 func (r *Repo) GetRecentActivity(ctx context.Context, userID string, limit int) ([]RecentActivityItem, error) {
 	const q = `
 		SELECT at.id, a.title, at.status, at.passed, at.percentage,

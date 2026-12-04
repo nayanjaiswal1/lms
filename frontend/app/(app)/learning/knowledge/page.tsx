@@ -10,7 +10,7 @@ import { requireAnyPermission } from "@/lib/server/permissions";
 import { PointList } from "./point-list";
 import { ReviewCap } from "./review-cap";
 
-const DEFAULT_REVIEW_CAP = 20; // knowledge.DefaultPrefs
+const DEFAULT_REVIEW_CAP = 20;
 const STATUSES = [
   { value: "", label: "All" },
   { value: "gap", label: "Gaps" },
@@ -51,7 +51,6 @@ function ClusterCard({ c, active, status }: { c: KnowledgeCluster; active: boole
   );
 }
 
-/** What the learner knows: mastery per topic, then the points behind it with per-point edits. */
 export default async function KnowledgePage({ searchParams }: { searchParams: Params }) {
   await requireAnyPermission([...ACCESS.PRACTICE]);
   await requireAccess(FEATURES.KNOWLEDGE_MEMORY);

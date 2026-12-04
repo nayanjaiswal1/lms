@@ -8,9 +8,6 @@ import type { Ticket } from "@/lib/server/tickets";
 import type { Certificate } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
 
-// Starts a paid-course checkout. Does NOT grant access by itself — the
-// caller follows redirect_url or opens client_params, then the checkout
-// return page polls purchaseStatusAction until a webhook confirms it.
 export async function startCheckoutAction(
   courseId: string,
   opts?: { provider?: string; couponCode?: string },
@@ -25,9 +22,6 @@ export async function previewCouponAction(courseId: string, code: string): Promi
   return apiAction<CouponPreview>("POST", `/api/courses/${courseId}/coupon/preview`, { code });
 }
 
-// Polled by the checkout return page. Revalidates course/enrollment pages
-// only once the purchase is actually confirmed — a still-pending poll must
-// not make the UI look like anything succeeded yet.
 export async function purchaseStatusAction(courseId: string): Promise<ActionResult<PurchaseStatusResult>> {
   const result = await apiAction<PurchaseStatusResult>("GET", `/api/courses/${courseId}/purchase-status`);
   if (result.ok && result.data?.status === "completed") {
@@ -38,8 +32,6 @@ export async function purchaseStatusAction(courseId: string): Promise<ActionResu
   return result;
 }
 
-// Admin-triggered only (payments.manage_refunds) — never self-serve, so a
-// human always reviews the request before money moves back out.
 export async function refundPurchaseAction(courseId: string, purchaseId: string): Promise<ActionResult> {
   const result = await apiAction("POST", `/api/courses/${courseId}/purchases/${purchaseId}/refund`);
   if (result.ok) revalidatePath(ROUTES.course(courseId));
@@ -137,8 +129,6 @@ export async function verifyMentorAction(mentorId: string, verified: boolean): P
   return result;
 }
 
-// Starts (or resumes) a ticket-independent DM thread with a mentor. Returns
-// the conversation so the caller can route to its chat page.
 export async function createOrGetConversationAction(
   mentorId: string,
 ): Promise<ActionResult<MentorConversation>> {
@@ -156,8 +146,6 @@ export async function sendConversationMessageAction(
   return result;
 }
 
-// A mentor may only issue for their own assigned student (enforced
-// server-side); instructor/admin may issue for any enrolled student.
 export async function issueCertificateAction(
   courseId: string,
   studentId: string,

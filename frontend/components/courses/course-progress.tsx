@@ -10,7 +10,6 @@ interface CourseProgressProps {
   minutesLeft: number;
 }
 
-/** The learner's progress: the ring with its percentage, the count in words, and the time left. */
 export function CourseProgress({ done, total, minutesLeft }: CourseProgressProps) {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
   const finished = total > 0 && done === total;

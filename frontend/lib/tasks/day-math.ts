@@ -1,7 +1,3 @@
-// Pure date/pixel math for the Plan Day timeline — native Date only, no date
-// library. Mirrors the minimal subset of app/(app)/calendar/calendar-math.ts
-// this page needs; duplicated rather than cross-imported since that file is
-// route-colocated (not a shared lib) and calendar/whatnow are separate
 // eslint-boundaries families.
 
 export const MINUTES_PER_SLOT = 15;
@@ -27,7 +23,6 @@ export function minutesSinceMidnight(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();
 }
 
-/** Builds a local Date at dayStart's calendar day, at `minutes` past midnight. */
 export function dateAtMinutes(dayStart: Date, minutes: number): Date {
   const d = startOfDay(dayStart);
   d.setMinutes(minutes);
@@ -38,7 +33,6 @@ export function formatTimeLabel(date: Date): string {
   return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
-/** YYYY-MM-DD in local time — the wire format GetDayPlan's ?date= expects. */
 export function isoDateParam(date: Date): string {
   const d = startOfDay(date);
   const y = d.getFullYear();

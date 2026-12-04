@@ -12,28 +12,21 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Errors returned by the service.
 var (
 	ErrNotFound = errors.New("knowledge: not found")
 	ErrInvalid  = errors.New("knowledge: invalid input")
 )
 
-// snapSimilarity is the pg_trgm similarity at which a new label counts as an
-// existing point of the same concept.
 const snapSimilarity = 0.6
 
-// SRS subject type and source type of a point's review schedule in srs_items.
 const srsSubjectPoint = "point"
 
-// Repo owns every SQL statement of the knowledge tables. Methods that take a
-// pgx.Tx run inside the caller's transaction.
 type Repo struct {
 	pool *pgxpool.Pool
 }
 
 func NewRepo(pool *pgxpool.Pool) *Repo { return &Repo{pool: pool} }
 
-// PointState is one user_concept_state row.
 type PointState struct {
 	ConceptKey string `json:"concept_key"`
 	PointKey   string `json:"point_key"`
@@ -43,7 +36,6 @@ type PointState struct {
 	State
 }
 
-// MarshalJSON sends due_at and last_seen_at as null, not 0001-01-01, when unset.
 func (p PointState) MarshalJSON() ([]byte, error) {
 	type plain PointState
 	orNil := func(t time.Time) *time.Time {
@@ -59,7 +51,6 @@ func (p PointState) MarshalJSON() ([]byte, error) {
 	}{plain(p), orNil(p.LastSeenAt), orNil(p.DueAt)})
 }
 
-// lockPoint serializes writers of one (user, concept, point) until commit.
 func lockPoint(ctx context.Context, tx pgx.Tx, userID, concept, point string) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
 		fmt.Sprintf("kp:%s:%d:%s:%s", userID, len(concept), concept, point)); err != nil {
@@ -68,8 +59,6 @@ func lockPoint(ctx context.Context, tx pgx.Tx, userID, concept, point string) er
 	return nil
 }
 
-// snap returns the key of the existing point of concept whose label is most
-// similar to label, or "" when none reaches snapSimilarity.
 func (r *Repo) snap(ctx context.Context, tx pgx.Tx, userID, concept, label string) (string, error) {
 	var key string
 	err := tx.QueryRow(ctx,
@@ -86,12 +75,11 @@ func (r *Repo) snap(ctx context.Context, tx pgx.Tx, userID, concept, label strin
 	return key, nil
 }
 
-// ensurePoint creates the state row when missing and assigns the user's next ref.
 func (r *Repo) ensurePoint(ctx context.Context, tx pgx.Tx, userID, concept, point, label, cluster string) error {
 	if ok, err := r.pointExists(ctx, tx, userID, concept, point); err != nil || ok {
 		return err
 	}
-	// The per-user lock keeps two new points from taking the same ref.
+
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "kref:"+userID); err != nil {
 		return fmt.Errorf("lock refs: %w", err)
 	}
@@ -105,7 +93,6 @@ func (r *Repo) ensurePoint(ctx context.Context, tx pgx.Tx, userID, concept, poin
 	return nil
 }
 
-// Attempt row to append.
 type newAttempt struct {
 	UserID, OrgID, Concept, Point string
 	Outcome                       Outcome
@@ -115,7 +102,6 @@ type newAttempt struct {
 	OccurredAt                    time.Time
 }
 
-// insertAttempt appends a row; id is "" when the idempotency key was seen before.
 func (r *Repo) insertAttempt(ctx context.Context, tx pgx.Tx, a newAttempt) (string, error) {
 	var id string
 	err := tx.QueryRow(ctx,
@@ -135,7 +121,6 @@ func (r *Repo) insertAttempt(ctx context.Context, tx pgx.Tx, a newAttempt) (stri
 	return id, nil
 }
 
-// loadAttempts reads a point's whole ledger, voided rows included (the fold skips them).
 func (r *Repo) loadAttempts(ctx context.Context, tx pgx.Tx, userID, concept, point string) ([]Attempt, error) {
 	rows, err := tx.Query(ctx,
 		`SELECT outcome, level, quality, source, COALESCE(conn_id, ''), COALESCE(err_type, ''), COALESCE(err_sig, ''),
@@ -163,8 +148,6 @@ func (r *Repo) loadAttempts(ctx context.Context, tx pgx.Tx, userID, concept, poi
 	return out, nil
 }
 
-// saveState writes the folded state to the cache row and syncs the point's
-// srs_items schedule (removed when nothing is scheduled).
 func (r *Repo) saveState(ctx context.Context, tx pgx.Tx, userID, concept, point string, s State) error {
 	tag, err := tx.Exec(ctx,
 		`UPDATE user_concept_state
@@ -210,7 +193,6 @@ func nullTime(t time.Time) *time.Time {
 	return &t
 }
 
-// voidAttempt marks one live attempt of the user voided and returns where it was.
 func (r *Repo) voidAttempt(ctx context.Context, tx pgx.Tx, userID, attemptID string) (concept, point string, err error) {
 	err = tx.QueryRow(ctx,
 		`UPDATE concept_attempts SET voided_at = now()
@@ -225,7 +207,6 @@ func (r *Repo) voidAttempt(ctx context.Context, tx pgx.Tx, userID, attemptID str
 	return concept, point, nil
 }
 
-// attemptPoint finds where an attempt lives (for locking before a void).
 func (r *Repo) attemptPoint(ctx context.Context, tx pgx.Tx, userID, attemptID string) (concept, point string, err error) {
 	err = tx.QueryRow(ctx,
 		`SELECT concept_key, point_key FROM concept_attempts WHERE id = $1 AND user_id = $2`,
@@ -239,8 +220,6 @@ func (r *Repo) attemptPoint(ctx context.Context, tx pgx.Tx, userID, attemptID st
 	return concept, point, nil
 }
 
-// mergePoints moves every attempt of from onto into and drops from's cache and schedule.
-// Rows whose idempotency key already exists on into are dropped as duplicates.
 func (r *Repo) mergePoints(ctx context.Context, tx pgx.Tx, userID, concept, from, into string) error {
 	stmts := []struct {
 		name, sql string
@@ -265,7 +244,6 @@ func (r *Repo) mergePoints(ctx context.Context, tx pgx.Tx, userID, concept, from
 	return nil
 }
 
-// pointExists reports whether the state row exists.
 func (r *Repo) pointExists(ctx context.Context, tx pgx.Tx, userID, concept, point string) (bool, error) {
 	var ok bool
 	if err := tx.QueryRow(ctx,
@@ -276,7 +254,6 @@ func (r *Repo) pointExists(ctx context.Context, tx pgx.Tx, userID, concept, poin
 	return ok, nil
 }
 
-// getPoint reads one cached point.
 func (r *Repo) getPoint(ctx context.Context, q pgx.Tx, userID, concept, point string) (PointState, error) {
 	rows, err := q.Query(ctx, pointSelect+` WHERE s.user_id = $1 AND s.concept_key = $2 AND s.point_key = $3`, userID, concept, point)
 	if err != nil {
@@ -315,13 +292,11 @@ func scanPoint(row pgx.CollectableRow) (PointState, error) {
 	return p, nil
 }
 
-// PointFilter narrows a points listing; empty fields match everything.
 type PointFilter struct {
 	Concept, Cluster string
 	Status           Status
 }
 
-// ListPoints pages a user's cached points, oldest ref first.
 func (r *Repo) ListPoints(ctx context.Context, userID string, f PointFilter, limit, offset int) ([]PointState, error) {
 	var sb strings.Builder
 	sb.WriteString(pointSelect + ` WHERE s.user_id = $1`)

@@ -1,32 +1,17 @@
 import { appendOp, type ProgressOp, type ProgressUpdate } from "@/lib/paths/progress-ops";
 import type { PathItem } from "@/lib/server/paths";
 
-/** Sends one batch of updates; resolves with whether the server saved them all. */
 export type SendBatch = (updates: ProgressUpdate[]) => Promise<{ ok: boolean; error?: string; items?: PathItem[] }>;
 
 interface SaveQueueOptions {
-  /** Quiet time after the last change before the batch is sent. */
   delayMs?: number;
-  /** The longest the first change waits, however busy the user keeps the queue. */
   maxWaitMs?: number;
-  /** A batch was rejected: its changes (and anything queued after) are dropped. */
   onError?: (message: string) => void;
-  /** How long the server's answer to a save stays on screen while the refreshed page data is on its way. */
   confirmedMs?: number;
 }
 
 const NONE: readonly ProgressOp[] = Object.freeze([]);
 
-/**
- * Collects a user's progress changes and saves them together: one request per burst instead of one per click.
- * Changes wait `delayMs` of quiet (at most `maxWaitMs`), then go out as a single batch, oldest first.
- *
- * It is also a store for `useSyncExternalStore`: `opsFor(topic)` is what is still on its way for a problem
- * (sent but not yet confirmed, then queued), so the page can show the result before the save lands, and
- * `confirmedFor(topic)` is the server's answer to the last save, kept on screen for a moment so the view never
- * steps back to the old values in the gap before the refreshed page data arrives (that gap was the flicker).
- * The global listeners (hide the tab, close it) only exist while something is subscribed.
- */
 export class SaveQueue {
   private pending = new Map<string, ProgressOp[]>();
   private inflight = new Map<string, ProgressOp[]>();
@@ -50,7 +35,6 @@ export class SaveQueue {
     this.confirmedMs = options.confirmedMs ?? 4000;
   }
 
-  /** `useSyncExternalStore` subscribe: also arms the tab-hide and unload handlers while anyone is listening. */
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     if (this.listeners.size === 1) this.attachGlobals();
@@ -58,15 +42,13 @@ export class SaveQueue {
       this.listeners.delete(listener);
       if (this.listeners.size === 0) {
         this.detachGlobals();
-        void this.flush(); // leaving the page: send whatever is still waiting
+        void this.flush();
       }
     };
   };
 
-  /** Changes whenever any queued or in-flight change does. */
   getVersion = (): number => this.version;
 
-  /** What is still on its way for one problem; the same array until that problem's changes change. */
   opsFor = (topicTag: string): readonly ProgressOp[] => {
     const cached = this.cache.get(topicTag);
     if (cached) return cached;
@@ -76,10 +58,8 @@ export class SaveQueue {
     return value;
   };
 
-  /** The server's answer to the latest save of a problem, for a few seconds after it; undefined otherwise. */
   confirmedFor = (topicTag: string): PathItem | undefined => this.confirmed.get(topicTag);
 
-  /** Drops the server's recent answers, so fresh page data (after a sheet reset) shows at once. */
   forget(): void {
     this.confirmed.clear();
     this.changed();
@@ -96,7 +76,6 @@ export class SaveQueue {
     this.arm();
   }
 
-  /** Sends everything queued now; resolves when it and any batch already on its way are settled. */
   flush(): Promise<void> {
     this.disarm();
     if (this.sending) return this.sending;
@@ -122,7 +101,6 @@ export class SaveQueue {
       }
       this.inflight = new Map();
       if (!result.ok) {
-        // Later changes were made on top of the rejected ones, so they go too; the page shows the saved state again.
         this.pending = new Map();
         this.firstAt = null;
         this.confirmed.clear();
@@ -134,7 +112,6 @@ export class SaveQueue {
     }
   }
 
-  // Keep the server's answer on screen until the refreshed page data has had time to arrive, then let it go.
   private confirm(items: PathItem[]): void {
     for (const item of items) this.confirmed.set(item.topic_tag, item);
     this.changed();
@@ -144,7 +121,6 @@ export class SaveQueue {
     setTimeout(() => {
       let dropped = false;
       for (const tag of tags) {
-        // a newer save has replaced it: that one's own timer will clear it
         if (this.confirmed.get(tag) === answered.get(tag)) dropped = this.confirmed.delete(tag) || dropped;
       }
       if (dropped) this.changed();
@@ -168,7 +144,6 @@ export class SaveQueue {
     for (const listener of this.listeners) listener();
   }
 
-  // A hidden tab may never get another chance to save; closing with changes unsaved asks first.
   private onHide = () => {
     if (document.visibilityState === "hidden") void this.flush();
   };

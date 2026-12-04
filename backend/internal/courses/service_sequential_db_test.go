@@ -39,7 +39,6 @@ func TestCheckModuleAccess_Sequential(t *testing.T) {
 		}
 	}
 
-	// Flag off: nothing locked.
 	if _, err := svc.CheckModuleAccess(ctx, orgID, learnerID, mods[1].ID); err != nil {
 		t.Fatalf("flag off: %v", err)
 	}
@@ -75,8 +74,6 @@ func TestCheckModuleAccess_Sequential(t *testing.T) {
 	}
 }
 
-// A module's file goes back to the org's storage quota when the last module
-// serving it is deleted, and not before.
 func TestSoftDeleteModule_ReleasesStorageOnLastUse(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

@@ -7,7 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// A near-identical title returns the existing path and creates nothing; another user is unaffected.
 func TestCreatePathUniqueBlocksSimilarTitle(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()
@@ -33,7 +32,6 @@ func TestCreatePathUniqueBlocksSimilarTitle(t *testing.T) {
 	}
 }
 
-// force_new skips the check and creates a second path.
 func TestCreatePathUniqueForceNewBypasses(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()

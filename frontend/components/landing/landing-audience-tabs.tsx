@@ -18,18 +18,6 @@ interface LandingAudienceTabsProps {
   className?: string;
 }
 
-/**
- * Individual/org segmented control. One markup for the desktop header slot and the
- * phone row under the header, so both look the same. Tabs are equal-width and
- * min-h-11 on phones (44px tap target); compact from md up.
- *
- * The header lives in the shared (landing) layout and stays mounted when you switch
- * pages, so the active pill (a shared layoutId) slides from one tab to the other.
- * Each instance gets its own layoutId, otherwise the hidden desktop copy and the
- * phone copy would fight over one pill. The header sits outside the page's motion
- * config, so this component carries its own MotionConfig: with prefers-reduced-motion
- * the pill jumps instead of sliding.
- */
 export function LandingAudienceTabs({ audience, className }: LandingAudienceTabsProps) {
   const pillId = useId();
   return (

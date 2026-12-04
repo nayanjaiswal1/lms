@@ -17,24 +17,12 @@ import (
 	"github.com/nayanjaiswal1/kit/netguard"
 )
 
-// pdftotextTimeout bounds a single pdftotext invocation — a pathological PDF
-// (huge page count, hostile embedded content) must not hang a job worker
-// slot forever.
 const pdftotextTimeout = 30 * time.Second
 
-// maxExtractBytes bounds how much of a source (linked page, pdftotext output)
-// is kept — a personal capture is one article/document, never a reason to
-// buffer an unbounded body. A small PDF can expand to far more text than this.
-const maxExtractBytes = 5 << 20 // 5 MB
+const maxExtractBytes = 5 << 20
 
-// maxPDFErrorBytes bounds the pdftotext stderr kept for the error message; a
-// malformed PDF can make poppler warn without end.
 const maxPDFErrorBytes = 4 << 10
 
-// cappedBuffer keeps the first limit bytes written to it and discards the
-// rest. Write always reports success, so the child process is drained and
-// exits normally instead of hitting a broken pipe. buf is deliberately not
-// embedded: its ReadFrom would let io.Copy bypass Write and the cap.
 type cappedBuffer struct {
 	buf   bytes.Buffer
 	limit int
@@ -45,16 +33,10 @@ func (c *cappedBuffer) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// String returns the kept bytes as valid UTF-8: the cap can split a rune, and
-// Postgres rejects invalid UTF-8 in a text column.
 func (c *cappedBuffer) String() string {
 	return strings.ToValidUTF8(c.buf.String(), "")
 }
 
-// ExtractPDFText shells out to poppler-utils' pdftotext (already in the
-// backend image — see Dockerfile) to pull plain text out of a PDF. Reading
-// via stdin/stdout ("-" for both) avoids writing the upload to a temp file
-// just to hand pdftotext a path. Text past maxExtractBytes is dropped.
 func ExtractPDFText(ctx context.Context, pdfBytes []byte) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, pdftotextTimeout)
 	defer cancel()
@@ -92,9 +74,6 @@ var linkFetchClient = &http.Client{
 	},
 }
 
-// FetchLinkText validates rawURL, fetches it through the SSRF-guarded
-// client (internal/netguard — the same dial-time defense internal/gitlab
-// uses for admin-configured URLs), and extracts its title and visible text.
 func FetchLinkText(ctx context.Context, rawURL string) (title, text string, err error) {
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
@@ -131,18 +110,11 @@ func FetchLinkText(ctx context.Context, rawURL string) (title, text string, err 
 	return title, text, nil
 }
 
-// skipTextTags are elements whose text content is never part of the actual
-// article — navigation chrome, scripts/styles, and embedded media metadata.
 var skipTextTags = map[string]bool{
 	"script": true, "style": true, "nav": true, "footer": true, "header": true,
 	"noscript": true, "svg": true, "form": true, "button": true, "aside": true,
 }
 
-// extractHTML walks the parsed DOM and returns the <title> plus the visible
-// text of the body, skipping chrome elements — a minimal, dependency-free
-// readability pass (golang.org/x/net/html is already an indirect dependency
-// via other packages; this just promotes it to direct rather than adding a
-// full readability library for what is, per element, a plain text-node walk).
 func extractHTML(r io.Reader) (title, text string) {
 	doc, err := html.Parse(r)
 	if err != nil {

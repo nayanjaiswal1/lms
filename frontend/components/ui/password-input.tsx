@@ -6,9 +6,6 @@ import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
 
-// Password field with a reveal toggle. The toggle is tabIndex=-1 so keyboard
-// users tab straight from the field to the submit button; it stays reachable
-// via pointer and carries an aria-label + aria-pressed for assistive tech.
 function PasswordInput({
   className,
   ref,

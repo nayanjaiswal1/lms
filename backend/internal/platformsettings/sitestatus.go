@@ -18,7 +18,6 @@ const (
 	keySiteBanner  = "site_banner"
 	keyMaintenance = "maintenance"
 
-	// MaxMessageLen bounds banner and maintenance text (runes).
 	MaxMessageLen = 500
 
 	SeverityInfo     = "info"
@@ -26,12 +25,8 @@ const (
 	SeverityCritical = "critical"
 )
 
-// ErrInvalid marks input the caller can fix; the message is safe to show.
 var ErrInvalid = errors.New("invalid")
 
-// Banner is the site-wide notice shown in the app shell and on public pages.
-// It is stored as JSON under one platform_settings row; the row's updated_at
-// is the banner's version, so editing it brings back a dismissed banner.
 type Banner struct {
 	Message     string     `json:"message"`
 	Severity    string     `json:"severity"`
@@ -40,8 +35,6 @@ type Banner struct {
 	Dismissible bool       `json:"dismissible"`
 }
 
-// ActiveAt reports whether the banner is inside its optional window: shown from
-// StartsAt (inclusive) until EndsAt (exclusive); a missing bound is open-ended.
 func (b Banner) ActiveAt(now time.Time) bool {
 	if b.StartsAt != nil && now.Before(*b.StartsAt) {
 		return false
@@ -52,7 +45,6 @@ func (b Banner) ActiveAt(now time.Time) bool {
 	return true
 }
 
-// Validate normalizes the banner (trims the message) and rejects bad input.
 func (b *Banner) Validate() error {
 	b.Message = strings.TrimSpace(b.Message)
 	switch {
@@ -68,26 +60,19 @@ func (b *Banner) Validate() error {
 	return nil
 }
 
-// Maintenance is the read-only switch: while Enabled, the API refuses writes
-// from everyone but platform staff.
 type Maintenance struct {
 	Enabled bool   `json:"enabled"`
 	Message string `json:"message"`
 }
 
-// DefaultMaintenanceMessage is shown when staff turn the switch on without text.
 const DefaultMaintenanceMessage = "MindForge is in read-only maintenance. You can browse, but changes are paused for a short while."
 
-// SiteStatus is what every visitor may see: the banner when it is inside its
-// window, and the maintenance switch.
 type SiteStatus struct {
 	Banner      *Banner
-	Version     time.Time // banner row's updated_at; zero without a banner
+	Version     time.Time
 	Maintenance Maintenance
 }
 
-// ReadSiteStatus returns the stored banner (even outside its window; callers
-// filter with ActiveAt) and maintenance state in one lookup.
 func ReadSiteStatus(ctx context.Context, pool *pgxpool.Pool) (SiteStatus, error) {
 	var st SiteStatus
 	rows, err := pool.Query(ctx,
@@ -121,7 +106,6 @@ func ReadSiteStatus(ctx context.Context, pool *pgxpool.Pool) (SiteStatus, error)
 	return st, nil
 }
 
-// MaintenanceOn is the per-write check: one primary-key lookup.
 func MaintenanceOn(ctx context.Context, pool *pgxpool.Pool) (Maintenance, error) {
 	var value string
 	err := pool.QueryRow(ctx, `SELECT value FROM platform_settings WHERE key = $1`, keyMaintenance).Scan(&value)
@@ -138,8 +122,6 @@ func MaintenanceOn(ctx context.Context, pool *pgxpool.Pool) (Maintenance, error)
 	return m, nil
 }
 
-// SetBanner saves the banner (validated) and audits the change. It returns the
-// banner as stored, so the editor shows the normalized text.
 func SetBanner(ctx context.Context, pool *pgxpool.Pool, b Banner, userID string) (Banner, error) {
 	if err := b.Validate(); err != nil {
 		return Banner{}, err
@@ -147,14 +129,10 @@ func SetBanner(ctx context.Context, pool *pgxpool.Pool, b Banner, userID string)
 	return b, saveJSON(ctx, pool, keySiteBanner, "site_banner.set", userID, b)
 }
 
-// ClearBanner removes the banner and audits it.
 func ClearBanner(ctx context.Context, pool *pgxpool.Pool, userID string) error {
 	return saveJSON(ctx, pool, keySiteBanner, "site_banner.cleared", userID, nil)
 }
 
-// SetMaintenance turns read-only mode on or off and audits it. An empty
-// message falls back to DefaultMaintenanceMessage. It returns the state as
-// stored, default message included.
 func SetMaintenance(ctx context.Context, pool *pgxpool.Pool, m Maintenance, userID string) (Maintenance, error) {
 	m.Message = strings.TrimSpace(m.Message)
 	if len([]rune(m.Message)) > MaxMessageLen {
@@ -170,8 +148,6 @@ func SetMaintenance(ctx context.Context, pool *pgxpool.Pool, m Maintenance, user
 	return m, saveJSON(ctx, pool, keyMaintenance, action, userID, m)
 }
 
-// saveJSON upserts key (or deletes it when val is nil) and records the audit
-// entry in the same transaction.
 func saveJSON(ctx context.Context, pool *pgxpool.Pool, key, action, userID string, val any) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {

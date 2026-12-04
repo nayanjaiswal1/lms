@@ -3,10 +3,8 @@ import { Button } from "@nayanjaiswal1/kit/ui/button"
 interface SegmentedOptionProps {
   labelId: string
   options: readonly { label: string; value: string }[]
-  /** Active value; null/undefined while none is chosen or it is not known yet. */
   value: string | null | undefined
   onChange: (value: string) => void
-  /** Equal width for every item so the sliding pill (translateX(i * 100%)) lines up with the active one. */
   itemWidth?: string
 }
 

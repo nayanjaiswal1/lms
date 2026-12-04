@@ -50,7 +50,6 @@ export function AddItemInlineRow({ pathId, cancelHref }: AddItemInlineRowProps) 
   );
 
   const fieldErrors = state?.fieldErrors;
-  // a closed section hides its own errors, so it opens when one of its fields failed
   const hasPlanError = Boolean(fieldErrors?.day_offset ?? fieldErrors?.cue_text ?? fieldErrors?.estimated_minutes);
   const first = fieldErrors?.title ?? fieldErrors?.external_url;
 

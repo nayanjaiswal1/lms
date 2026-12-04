@@ -1,13 +1,12 @@
 import type { LanguageId } from "./types";
 
 export interface CommentBlock {
-  start: number; // 1-based, inclusive
+  start: number;
   end: number;
 }
 
 const LINE_COMMENT: Record<LanguageId, string> = { python: "#", javascript: "//" };
 
-// Runs of whole-line comments, plus Python docstrings / JS block comments, as 1-based line ranges.
 export function commentBlocks(lines: string[], language: LanguageId): CommentBlock[] {
   const blocks: CommentBlock[] = [];
   let openAt = 0;

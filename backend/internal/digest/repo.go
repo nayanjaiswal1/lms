@@ -21,21 +21,10 @@ import (
 	"github.com/mindforge/backend/internal/tasks"
 )
 
-// emailSendHandler is jobs/handlers' HandlerEmailSend ("email.send"),
-// duplicated here as a plain string literal for the same import-cycle
-// reason as internal/notifications' own emailSendHandler const
-// (internal/notifications/service.go): jobs/handlers imports domain
-// packages — including, transitively, this one, since
-// handlers/digest_user.go calls into it — so this package must never import
-// jobs/handlers back. MUST stay in sync with handlers.HandlerEmailSend.
 const emailSendHandler = "email.send"
 
-// nextTasksLimit caps the path items fetched for the recap: enough for one
-// next to-do per path plus due revisions, well above the 5 shown.
 const nextTasksLimit = 10
 
-// Repo is the data-access layer for the revision digest domain, composing
-// the per-domain repos rather than duplicating their queries.
 type Repo struct {
 	pool     *pgxpool.Pool
 	activity *activity.Repo
@@ -56,9 +45,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	}
 }
 
-// AnchorDate returns userID's first-ever digest_date, or the zero Time if
-// they have none yet — see DueCadences for how that zero value is
-// interpreted (first digest is always daily-only).
 func (r *Repo) AnchorDate(ctx context.Context, userID string) (time.Time, error) {
 	var anchor *time.Time
 	err := r.pool.QueryRow(ctx,
@@ -73,9 +59,6 @@ func (r *Repo) AnchorDate(ctx context.Context, userID string) (time.Time, error)
 	return *anchor, nil
 }
 
-// AlreadySent reports whether userID already has a revision_digests row for
-// digestDate — the daily-cap check the nightly fan-out handler makes before
-// even bothering to gather sources or spend an AI call.
 func (r *Repo) AlreadySent(ctx context.Context, userID string, digestDate time.Time) (bool, error) {
 	var exists bool
 	err := r.pool.QueryRow(ctx,
@@ -88,9 +71,6 @@ func (r *Repo) AlreadySent(ctx context.Context, userID string, digestDate time.T
 	return exists, nil
 }
 
-// MonthlyCostUSD sums cost_usd for the current calendar month — for userID
-// when non-nil (the per-user budget check), across every user when nil (the
-// global budget check).
 func (r *Repo) MonthlyCostUSD(ctx context.Context, userID *string) (float64, error) {
 	var total float64
 	var err error
@@ -112,10 +92,6 @@ func (r *Repo) MonthlyCostUSD(ctx context.Context, userID *string) (float64, err
 	return total, nil
 }
 
-// HasActivity reports whether userID has any activity entry in [from, to) —
-// the nightly handler's cheap existence check for gating the "daily"
-// cadence (see MergeCadences), without pulling the full entry list
-// GatherSources fetches once, later, inside digest.user.
 func (r *Repo) HasActivity(ctx context.Context, userID, orgID string, from, to time.Time) (bool, error) {
 	entries, err := r.activity.ListWindow(ctx, userID, orgID, from, to, 1)
 	if err != nil {
@@ -124,12 +100,6 @@ func (r *Repo) HasActivity(ctx context.Context, userID, orgID string, from, to t
 	return len(entries) > 0, nil
 }
 
-// GatherSources pulls everything one digest needs: activity in the window
-// covering every cadence being merged tonight (local midnight based, see
-// WindowFor), the student's next path-tracker tasks, their due SRS
-// flashcards, tomorrow's calendar/planned tasks, today's habit completions
-// and their streak. Only the activity is window-bound — the rest is always
-// "what's next"/"what's due"/"how am I doing now", not historical.
 func (r *Repo) GatherSources(ctx context.Context, userID, orgID string, cadences []Cadence, now time.Time, loc *time.Location) (Sources, error) {
 	start, end := WindowFor(cadences, now, loc)
 	entries, err := r.activity.ListWindow(ctx, userID, orgID, start, end, 200)
@@ -181,9 +151,6 @@ func (r *Repo) GatherSources(ctx context.Context, userID, orgID string, cadences
 	}, nil
 }
 
-// tomorrowPlan fetches what is scheduled for the user's next local day, plus
-// their habits with today's completions — shared by GatherSources and
-// HasPlanTomorrow so both read the same data the same way.
 func (r *Repo) tomorrowPlan(ctx context.Context, userID, orgID string, now time.Time, loc *time.Location) ([]calendar.Event, []tasks.Task, []HabitDay, error) {
 	tomorrowStart := LocalMidnight(now, loc).AddDate(0, 0, 1)
 	tomorrowEnd := tomorrowStart.AddDate(0, 0, 1)
@@ -200,8 +167,6 @@ func (r *Repo) tomorrowPlan(ctx context.Context, userID, orgID string, now time.
 		return nil, nil, nil, fmt.Errorf("digest: gather scheduled tasks: %w", err)
 	}
 
-	// completions.occurred_on is a DATE, so the range is the local
-	// calendar dates today..tomorrow expressed as UTC midnights.
 	today := dateOnly(now.In(loc))
 	habits, completions, err := r.habits.ListForRange(ctx, userID, today, today.AddDate(0, 0, 1))
 	if err != nil {
@@ -221,9 +186,6 @@ func (r *Repo) tomorrowPlan(ctx context.Context, userID, orgID string, now time.
 	return cal, planned, days, nil
 }
 
-// occurrencesIn keeps the events starting in [from, to), expanding recurring
-// ones into their concrete occurrence in that range (ListRange returns the
-// recurring base row with its original start).
 func occurrencesIn(events []calendar.Event, from, to time.Time) ([]calendar.Event, error) {
 	var out []calendar.Event
 	for _, e := range events {
@@ -246,16 +208,12 @@ func occurrencesIn(events []calendar.Event, from, to time.Time) ([]calendar.Even
 	return out, nil
 }
 
-// dateOnly is t's calendar date as a UTC midnight, the form DATE columns take.
 func dateOnly(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-// recallRepeatDays is how long a card quoted in the recall section stays out
-// of it, so the email does not ask the same question day after day.
 const recallRepeatDays = 14
 
-// recentRecallIDs are the cards quoted in the user's last recallRepeatDays digests.
 func (r *Repo) recentRecallIDs(ctx context.Context, userID string, now time.Time, loc *time.Location) (map[string]bool, error) {
 	since := dateOnly(now.In(loc)).AddDate(0, 0, -recallRepeatDays)
 	rows, err := r.pool.Query(ctx,
@@ -276,10 +234,6 @@ func (r *Repo) recentRecallIDs(ctx context.Context, userID string, now time.Time
 	return out, rows.Err()
 }
 
-// pickRecallCard chooses the card to quote from the already-fetched due
-// cards, skipping those in recent: the newest ai_daily card created since
-// todayStart, else the first remaining due card; nil when none qualify (the
-// section is then omitted rather than repeating a question).
 func pickRecallCard(due []srs.Card, recent map[string]bool, todayStart time.Time) *srs.Card {
 	var pick, first *srs.Card
 	for i := range due {
@@ -301,9 +255,6 @@ func pickRecallCard(due []srs.Card, recent map[string]bool, todayStart time.Time
 	return pick
 }
 
-// HasPlanTomorrow reports whether anything is planned for the user's next
-// local day — a calendar event, scheduled task, habit due, or a path task —
-// the nightly handler's cheap gate for sending on a day with no activity.
 func (r *Repo) HasPlanTomorrow(ctx context.Context, userID, orgID string, now time.Time, loc *time.Location) (bool, error) {
 	cal, planned, habits, err := r.tomorrowPlan(ctx, userID, orgID, now, loc)
 	if err != nil {
@@ -320,12 +271,6 @@ func (r *Repo) HasPlanTomorrow(ctx context.Context, userID, orgID string, now ti
 	return len(tasks) > 0, nil
 }
 
-// HasDueCards reports whether userID has any SRS flashcard or knowledge point due today or
-// earlier — the nightly handler's cheap gating check, mirroring HasActivity,
-// for the same reason: folding the former standalone "Cards due for review"
-// email (handlers/srs.go) into this one means due cards must also be able to
-// trigger tonight's send on their own, not just ride along when activity or
-// a periodic cadence already earned one.
 func (r *Repo) HasDueCards(ctx context.Context, userID string) (bool, error) {
 	cards, err := r.srs.GetDueCards(ctx, userID)
 	if err != nil {
@@ -341,15 +286,6 @@ func (r *Repo) HasDueCards(ctx context.Context, userID string) (bool, error) {
 	return len(points) > 0, nil
 }
 
-// InsertDigest persists d and enqueues its delivery email. jobs.Enqueue only
-// ever accepts a *pgxpool.Pool, never a caller's tx (see jobs/store.go's
-// Enqueue) — internal/notifications' own enqueueEmail documents exactly why
-// a queued job row is always its own independent write, and this mirrors
-// that precedent rather than fighting it. The 1-email/day cap is actually
-// enforced by revision_digests' UNIQUE(user_id, digest_date) constraint, not
-// by application logic: ON CONFLICT DO NOTHING here makes a racing retry
-// (two digest.user jobs for the same user+night) a safe no-op instead of a
-// constraint-violation error bubbling up as a job failure.
 func (r *Repo) InsertDigest(ctx context.Context, registry *jobs.Registry, d Digest, toEmail, toName, unsubscribeURL string) error {
 	var id string
 	var model *string
@@ -373,13 +309,11 @@ func (r *Repo) InsertDigest(ctx context.Context, registry *jobs.Registry, d Dige
 	).Scan(&id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil // another run already sent today's digest for this user
+			return nil
 		}
 		return fmt.Errorf("digest: insert digest: %w", err)
 	}
 
-	// The stored body stays link-free; only the emailed copy carries the
-	// unsubscribe footer and headers.
 	emailBody, headers := notifications.WithUnsubscribe(d.Body, unsubscribeURL)
 	orgID := d.OrgID
 	idemKey := fmt.Sprintf("revision_digest_email:%s:%s", d.UserID, d.DigestDate)
@@ -399,8 +333,6 @@ func (r *Repo) InsertDigest(ctx context.Context, registry *jobs.Registry, d Dige
 	return nil
 }
 
-// gatherPathDays builds one PathDay per followed path that has items today or carried over, reusing the shared
-// paths.TodayAndOverdue so the digest, reminders and MCP agree on what is due.
 func (r *Repo) gatherPathDays(ctx context.Context, userID, orgID string, now time.Time) ([]PathDay, error) {
 	plans, err := r.paths.TodayPlan(ctx, orgID, userID, now)
 	if err != nil {
@@ -421,7 +353,6 @@ func (r *Repo) gatherPathDays(ctx context.Context, userID, orgID string, now tim
 	}
 	next := make(map[string][]paths.PlanItem, len(tomorrow))
 	for _, t := range tomorrow {
-		// A paused path has no tomorrow of its own: its pending day would only repeat the block above.
 		if day, ok := today[t.PathID]; ok && !t.Paused && t.Day != day {
 			next[t.PathID] = t.Today
 		}

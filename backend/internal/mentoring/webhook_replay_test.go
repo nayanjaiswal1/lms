@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// An operator replay re-runs a stored event that failed, counts a gateway's
-// repeat delivery, and refuses an event that already applied cleanly.
 func TestReplayEvent(t *testing.T) {
 	pool := testPool(t)
 	svc := webhookTestService(pool)
@@ -40,7 +38,6 @@ func TestReplayEvent(t *testing.T) {
 		t.Fatalf("replay of an applied event: err=%v, want ErrNotReplayable", err)
 	}
 
-	// The gateway redelivers the applied event: deduped, but counted.
 	if err := svc.HandleWebhook(ctx, "stub", body, http.Header{}); err != nil {
 		t.Fatalf("redelivery: %v", err)
 	}

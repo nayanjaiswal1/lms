@@ -22,7 +22,6 @@ interface TopNavMenuContentProps {
   onPath: (item: Item) => boolean;
 }
 
-/** A top-bar dropdown panel: sections divided by a rule and a label, scrolling (scrollbar always shown) when taller than the screen. */
 export function TopNavMenuContent({ label, sections, onPath }: TopNavMenuContentProps) {
   return (
     <DropdownMenuContent

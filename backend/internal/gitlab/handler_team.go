@@ -9,7 +9,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ListTeams handles GET /api/group-projects/{projectID}/teams.
 func (h *Handler) ListTeams(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -23,8 +22,6 @@ func (h *Handler) ListTeams(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, teams)
 }
 
-// ReprovisionTeam handles POST /api/group-projects/teams/{teamID}/reprovision —
-// force-enqueues a fresh gitlab.provision_team job, e.g. after a failure.
 func (h *Handler) ReprovisionTeam(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

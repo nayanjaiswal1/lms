@@ -20,9 +20,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// accessFixture is one org with a manager, a mentor of group A (with a student
-// in its child group), group B the mentor does not touch, and one project in
-// each of A, B and no group (workspace-origin).
 type accessFixture struct {
 	pool                         *pgxpool.Pool
 	svc                          *Service
@@ -65,7 +62,7 @@ func newAccessFixture(t *testing.T) accessFixture {
 	t.Helper()
 	ctx := context.Background()
 	pool := testdb.New(t)
-	// Unreachable Redis: the permission cache misses and falls through to the DB.
+
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	perms := authz.NewService(authz.NewRepo(pool), authz.NewCache(rdb))
 	svc := NewService(pool, nil, nil, nil, nil, nil)
@@ -87,7 +84,7 @@ func newAccessFixture(t *testing.T) accessFixture {
 		{f.groupA, f.mentor, groups.RoleMentor},
 		{f.groupB, f.otherMent, groups.RoleMentor},
 		{f.childA, f.student, groups.RoleStudent},
-		// Mentors sit in the group too, but are not roster students.
+
 		{f.childA, f.otherMent, groups.RoleMentor},
 	} {
 		if _, err := pool.Exec(ctx, `INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, $3)`, m.group, m.user, m.role); err != nil {
@@ -191,7 +188,7 @@ func TestRequireProjectAccess_ScopesMentorsToTheirGroups(t *testing.T) {
 func TestCreateTeamWithMembers_OnlySubtreeStudents(t *testing.T) {
 	f := newAccessFixture(t)
 	ctx := context.Background()
-	// student sits in groupA's child, so counts for a project on groupA.
+
 	if _, err := f.svc.CreateTeamWithMembers(ctx, f.org, f.manager, f.projA, "ok", "ok", []string{f.student}); err != nil {
 		t.Fatalf("subtree student: %v", err)
 	}
@@ -201,7 +198,7 @@ func TestCreateTeamWithMembers_OnlySubtreeStudents(t *testing.T) {
 			t.Errorf("%s: err = %v, want ErrNotGroupStudent", name, err)
 		}
 	}
-	// A group-less (workspace-origin) project skips the roster check.
+
 	if _, err := f.svc.CreateTeamWithMembers(ctx, f.org, f.manager, f.projNoGroup, "free", "free", []string{f.stranger}); err != nil {
 		t.Errorf("group-less project: %v", err)
 	}

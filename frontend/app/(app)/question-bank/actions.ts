@@ -26,12 +26,10 @@ interface CreateQuestionInput {
   default_points: number;
   tags: string[];
   category_id?: string | null;
-  // MCQ
   prompt: string;
   multiple?: boolean;
   options?: MCQOptionInput[];
   explanation?: string;
-  // Coding
   languages?: string[];
   starter_code?: Record<string, string>;
   time_limit_ms?: number;
@@ -39,7 +37,6 @@ interface CreateQuestionInput {
   test_cases?: { stdin: string; expected: string; hidden: boolean; weight: number }[];
 }
 
-// createQuestionAction builds the typed content payload and posts a new question.
 export async function createQuestionAction(input: CreateQuestionInput): Promise<FormState> {
   const content =
     input.type === "mcq"

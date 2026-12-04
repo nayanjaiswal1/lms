@@ -22,29 +22,21 @@ const (
 	textBlockKeyBase = "org"
 )
 
-// Service is the lab-authoring application layer: it joins the repo to the
-// kind-agnostic engine (Analyze) and enforces the trust boundary on input.
 type Service struct {
 	repo  *Repo
 	draft *Drafter
 }
 
-// NewService builds a Service. draft may be nil (ticket drafting then reports
-// ErrAIUnavailable).
 func NewService(repo *Repo, draft *Drafter) *Service { return &Service{repo: repo, draft: draft} }
 
-// Repo exposes the persistence layer to the build/publish phase.
 func (s *Service) Repo() *Repo { return s.repo }
 
-// ─── recipes ────────────────────────────────────────────────────────────────
-
-// RecipeInput is the writable part of a recipe.
 type RecipeInput struct {
 	LabKind         string          `json:"lab_kind"`
 	Title           string          `json:"title"`
 	Spec            labblock.Spec   `json:"spec"`
 	TargetPlacement json.RawMessage `json:"target_placement"`
-	// Revision is required on update: the revision the client last saw.
+
 	Revision int `json:"revision"`
 }
 
@@ -56,9 +48,6 @@ func versionIDs(spec labblock.Spec) []string {
 	return ids
 }
 
-// checkInput validates a recipe write: shape limits, registered lab kind, and
-// that every referenced block version is visible to the org (a foreign org's
-// block is reported as not found) and not newly pinned while yanked.
 func (s *Service) checkInput(ctx context.Context, orgID string, in *RecipeInput, previous *labblock.Spec) error {
 	in.Title = strings.TrimSpace(in.Title)
 	if in.Title == "" || len(in.Title) > maxTitleLen {
@@ -132,9 +121,6 @@ func (s *Service) checkInput(ctx context.Context, orgID string, in *RecipeInput,
 	return nil
 }
 
-// CreateRecipe saves a new recipe. Work-in-progress compositions are allowed
-// (validation runs separately, on every wizard step); only structurally
-// unacceptable input is refused.
 func (s *Service) CreateRecipe(ctx context.Context, orgID, userID string, in RecipeInput) (*Recipe, error) {
 	if err := s.checkInput(ctx, orgID, &in, nil); err != nil {
 		return nil, fmt.Errorf("labauthor.CreateRecipe: %w", err)
@@ -142,7 +128,6 @@ func (s *Service) CreateRecipe(ctx context.Context, orgID, userID string, in Rec
 	return s.repo.CreateRecipe(ctx, orgID, userID, in.LabKind, in.Title, in.Spec, in.TargetPlacement)
 }
 
-// UpdateRecipe saves a recipe under optimistic concurrency (in.Revision).
 func (s *Service) UpdateRecipe(ctx context.Context, orgID, id string, in RecipeInput) (*Recipe, error) {
 	cur, err := s.repo.GetRecipe(ctx, orgID, id)
 	if err != nil {
@@ -160,8 +145,6 @@ func (s *Service) UpdateRecipe(ctx context.Context, orgID, id string, in RecipeI
 	return s.repo.UpdateRecipe(ctx, orgID, id, in.Title, in.Spec, in.TargetPlacement, in.Revision)
 }
 
-// Resolve loads the recipe's pinned blocks and builds the engine model. The
-// returned issues cover refs that could not be resolved.
 func (s *Service) Resolve(ctx context.Context, rc *Recipe) (*labblock.Recipe, []labblock.Issue, error) {
 	vers, err := s.repo.ResolveVersions(ctx, rc.OrgID, versionIDs(rc.Spec))
 	if err != nil {
@@ -171,7 +154,6 @@ func (s *Service) Resolve(ctx context.Context, rc *Recipe) (*labblock.Recipe, []
 	return r, issues, nil
 }
 
-// Validate runs the composition validator over a stored recipe. No side effects.
 func (s *Service) Validate(ctx context.Context, orgID, id string) (*Analysis, error) {
 	rc, err := s.repo.GetRecipe(ctx, orgID, id)
 	if err != nil {
@@ -191,7 +173,6 @@ func (s *Service) analyze(ctx context.Context, rc *Recipe) (*Analysis, error) {
 	return Analyze(r), nil
 }
 
-// BlockRefView describes one pinned block for the recipe GET response.
 type BlockRefView struct {
 	BlockVersionID string `json:"block_version_id"`
 	BlockID        string `json:"block_id"`
@@ -203,10 +184,6 @@ type BlockRefView struct {
 	OrgOwned       bool   `json:"org_owned"`
 }
 
-// UpdateAvailable says a pinned block should move to another version. Usually
-// a newer non-yanked version exists; when the pinned version was yanked it is
-// the newest non-yanked one even if older (a roll-back). Taking it means a new
-// recipe revision -> build -> verify -> republish.
 type UpdateAvailable struct {
 	BlockID         string `json:"block_id"`
 	BlockKey        string `json:"block_key"`
@@ -218,15 +195,12 @@ type UpdateAvailable struct {
 	Changelog       string `json:"changelog"`
 }
 
-// RecipeView is the recipe GET payload.
 type RecipeView struct {
 	Recipe  *Recipe           `json:"recipe"`
 	Blocks  []BlockRefView    `json:"blocks"`
 	Updates []UpdateAvailable `json:"updates"`
 }
 
-// blockViews describes the blocks a spec pins (refs that cannot be resolved
-// are skipped; the validator reports them).
 func blockViews(spec labblock.Spec, vers map[string]*labblock.ResolvedBlock) []BlockRefView {
 	out := []BlockRefView{}
 	for _, ref := range spec.Blocks {
@@ -240,8 +214,6 @@ func blockViews(spec labblock.Spec, vers map[string]*labblock.ResolvedBlock) []B
 	return out
 }
 
-// updatesFor computes the available updates of several recipes' pinned blocks
-// with a single query for the live versions. The result is parallel to groups.
 func (s *Service) updatesFor(ctx context.Context, groups [][]BlockRefView) ([][]UpdateAvailable, error) {
 	seen := map[string]bool{}
 	var ids []string
@@ -280,7 +252,6 @@ func (s *Service) updatesFor(ctx context.Context, groups [][]BlockRefView) ([][]
 	return out, nil
 }
 
-// GetRecipeView returns the recipe, its pinned blocks, and available updates.
 func (s *Service) GetRecipeView(ctx context.Context, orgID, id string) (*RecipeView, error) {
 	rc, err := s.repo.GetRecipe(ctx, orgID, id)
 	if err != nil {
@@ -301,8 +272,6 @@ func (s *Service) GetRecipeView(ctx context.Context, orgID, id string) (*RecipeV
 	return &RecipeView{Recipe: rc, Blocks: blocks, Updates: updates[0]}, nil
 }
 
-// ListRecipes lists the org's recipes with their latest build and the number
-// of pending block updates / yanked pins (the list's "update available" badge).
 func (s *Service) ListRecipes(ctx context.Context, orgID string, limit, offset int) ([]*Recipe, error) {
 	rs, err := s.repo.ListRecipes(ctx, orgID, limit, offset)
 	if err != nil {
@@ -314,7 +283,6 @@ func (s *Service) ListRecipes(ctx context.Context, orgID string, limit, offset i
 	return rs, nil
 }
 
-// attachState fills each recipe's latest build, update count and yanked count.
 func (s *Service) attachState(ctx context.Context, orgID string, rs []*Recipe) error {
 	if err := s.repo.AttachLatestBuilds(ctx, rs); err != nil {
 		return fmt.Errorf("labauthor.attachState: %w", err)
@@ -346,8 +314,6 @@ func (s *Service) attachState(ctx context.Context, orgID string, rs []*Recipe) e
 	return nil
 }
 
-// ─── text blocks ────────────────────────────────────────────────────────────
-
 var (
 	slugRe     = regexp.MustCompile(`[^a-z0-9]+`)
 	poolNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
@@ -357,9 +323,6 @@ func slugify(s string) string {
 	return strings.Trim(slugRe.ReplaceAllString(strings.ToLower(s), "-"), "-")
 }
 
-// prepareTextManifest enforces the trust boundary for org-authored blocks:
-// only the text kinds, only markdown/params content, nothing executable
-// (no params schema, capability tokens or budgets), then structural validation.
 func prepareTextManifest(m *labblock.Manifest, defaultVersion string) error {
 	if !IsTextKind(m.Kind) {
 		return ErrBlockNotEditable
@@ -392,7 +355,6 @@ func prepareTextManifest(m *labblock.Manifest, defaultVersion string) error {
 	return nil
 }
 
-// CreateTextBlock creates an org-owned text block with its first version.
 func (s *Service) CreateTextBlock(ctx context.Context, orgID, userID string, m labblock.Manifest) (blockID, versionID string, err error) {
 	if err := prepareTextManifest(&m, initialVersion); err != nil {
 		return "", "", fmt.Errorf("labauthor.CreateTextBlock: %w", err)
@@ -400,9 +362,6 @@ func (s *Service) CreateTextBlock(ctx context.Context, orgID, userID string, m l
 	return s.repo.CreateTextBlock(ctx, orgID, userID, &m, m.Changelog)
 }
 
-// UpdateTextBlock adds a new immutable version to an org-owned text block. The
-// version defaults to the previous one's patch bump; an existing version string
-// is refused (ErrVersionImmutable).
 func (s *Service) UpdateTextBlock(ctx context.Context, orgID, userID, blockID string, m labblock.Manifest) (string, error) {
 	prev, err := s.repo.LatestManifest(ctx, orgID, blockID)
 	if err != nil {
@@ -412,14 +371,13 @@ func (s *Service) UpdateTextBlock(ctx context.Context, orgID, userID, blockID st
 	if pv, perr := labblock.ParseVersion(prev.Version); perr == nil {
 		next = pv.BumpPatch().String()
 	}
-	m.ID, m.Kind = prev.ID, prev.Kind // identity is fixed across versions
+	m.ID, m.Kind = prev.ID, prev.Kind
 	if err := prepareTextManifest(&m, next); err != nil {
 		return "", fmt.Errorf("labauthor.UpdateTextBlock: %w", err)
 	}
 	return s.repo.AddTextVersion(ctx, orgID, userID, blockID, &m, m.Changelog)
 }
 
-// DeleteTextBlock removes an unused org-owned text block.
 func (s *Service) DeleteTextBlock(ctx context.Context, orgID, blockID string) error {
 	return s.repo.DeleteTextBlock(ctx, orgID, blockID)
 }

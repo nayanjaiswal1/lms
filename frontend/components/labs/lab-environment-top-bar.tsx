@@ -23,7 +23,6 @@ interface LabEnvironmentTopBarProps {
   onToggleLayout: () => void
 }
 
-/** Lab session header. Reset is a quiet icon action; End Lab is the one labelled, bordered action. */
 export function LabEnvironmentTopBar({
   labTitle,
   labType,

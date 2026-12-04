@@ -19,8 +19,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// Upsert records (or updates) userID's feedback of req.Kind for a subject.
-// A skip sets skipped_at; a later real answer overwrites it and clears it.
 func (r *Repo) Upsert(ctx context.Context, orgID *string, userID string, req SubmitRequest) (Feedback, error) {
 	var f Feedback
 	err := r.pool.QueryRow(ctx,
@@ -48,9 +46,6 @@ func feedbackDest(f *Feedback) []any {
 		&f.Rating, &f.Experience, &f.Comment, &f.SkippedAt, &f.CreatedAt, &f.UpdatedAt}
 }
 
-// ListPublic returns the most recent written reviews (rating + comment, both
-// required) for a subject, newest first — the reviewer's current name and
-// role at read time, not as of when they wrote it.
 func (r *Repo) ListPublic(ctx context.Context, orgID *string, subjectType SubjectType, subjectID string, limit int) ([]PublicReview, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT f.id, u.name, p.current_role, f.rating, f.comment, f.created_at
@@ -79,8 +74,6 @@ func (r *Repo) ListPublic(ctx context.Context, orgID *string, subjectType Subjec
 	return out, rows.Err()
 }
 
-// GetMine returns userID's own feedback of one kind for a subject.
-// Returns ErrNotFound if they have neither answered nor skipped it yet.
 func (r *Repo) GetMine(ctx context.Context, kind Kind, subjectType SubjectType, subjectID, userID string) (Feedback, error) {
 	var f Feedback
 	err := r.pool.QueryRow(ctx,

@@ -8,8 +8,6 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-// ImportedItem is one row parsed from an uploaded sheet — the client merges
-// these into its draft list before the path is actually created.
 type ImportedItem struct {
 	Title      string  `json:"title"`
 	Category   *string `json:"category,omitempty"`
@@ -18,15 +16,9 @@ type ImportedItem struct {
 
 var validImportDifficulties = map[string]bool{"easy": true, "medium": true, "hard": true}
 
-// titleHeaders and topicHeaders list the accepted header spellings
-// (case-insensitive) for each column; the first match wins.
 var titleHeaders = []string{"title", "question", "problem", "name"}
 var topicHeaders = []string{"topic", "category"}
 
-// ParsePathExcel reads the first sheet of an uploaded .xlsx and returns one
-// ImportedItem per non-blank row. Recognized headers: title/question/
-// problem/name, topic/category, difficulty. Unrecognized columns are
-// ignored. It does not persist anything.
 func ParsePathExcel(r io.Reader) ([]ImportedItem, error) {
 	f, err := excelize.OpenReader(r)
 	if err != nil {

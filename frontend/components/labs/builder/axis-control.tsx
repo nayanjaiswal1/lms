@@ -10,11 +10,9 @@ interface AxisControlProps {
   versionId: string;
   name: string;
   values: (string | number | boolean)[];
-  /** The pinned value, or undefined when the parameter varies. */
   pinned: unknown;
 }
 
-/** Pins a randomizable parameter to one value, or lets it vary across variants. */
 export function AxisControl({ recipe, versionId, name, values, pinned }: AxisControlProps) {
   const { save, pending } = useSaveSpec(recipe);
   const pinnedLabel =

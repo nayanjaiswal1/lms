@@ -1,15 +1,12 @@
 import type { LabKindCatalogConfig } from "@/lib/labs/kinds/catalog"
 
-// Response of GET /sessions/:id/debrief for a debug lab (completed only).
 export interface DebugDebriefResponse {
   debrief: { root_cause: string; fix_diff: string }
   score: number
   student_diff?: string
-  // Latest persisted write-up review, when the student submitted one.
   writeup_review?: WriteupReviewResult
 }
 
-// Response of POST /sessions/:id/writeup-review.
 export interface WriteupReviewResult {
   covered: string[]
   feedback: string
@@ -19,13 +16,10 @@ export interface WriteupReviewResult {
   session_completed: boolean
 }
 
-// Backend caps fresh write-up reviews per session at 3.
 export const DEBUG_WRITEUP_MAX_REVIEWS = 3
 
-// Path of the write-up file the reviewer reads (labkinds.DebugKind).
 export const DEBUG_WRITEUP_FILE = "INCIDENT.md"
 
-// Learning path from docs/debug-labs.md §5 — a recommended order, not gated.
 export const DEBUG_CATALOG: LabKindCatalogConfig = {
   label: "Debug",
   stacks: [

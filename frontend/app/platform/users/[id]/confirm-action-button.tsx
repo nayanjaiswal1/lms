@@ -12,13 +12,11 @@ interface ConfirmActionButtonProps {
   title: string;
   description: string;
   successMessage: string;
-  /** A server action already bound to the user (and passkey) it acts on. */
   action: () => Promise<ActionResult>;
   destructive?: boolean;
   size?: "sm" | "default";
 }
 
-/** A support action that asks for confirmation first, then reports the outcome in a toast. */
 export function ConfirmActionButton({
   label,
   title,

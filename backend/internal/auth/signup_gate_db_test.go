@@ -9,8 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Closed sign-ups admit only allowlisted emails and people holding a live
-// invite; an expired or revoked invite no longer counts.
 func TestCanCreateAccount_ClosedSignups(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)

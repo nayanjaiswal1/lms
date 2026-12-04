@@ -6,14 +6,12 @@ import (
 	"testing"
 )
 
-// ─── Stub repo ────────────────────────────────────────────────────────────────
-
 type stubRepo struct {
 	perms       []string
 	assignments []UserRoleAssignment
 	permErr     error
 	assignErr   error
-	calls       [][2]string // (userID, tenantID) per GetEffectivePermissions call
+	calls       [][2]string
 }
 
 func (r *stubRepo) GetEffectivePermissions(_ context.Context, userID, tenantID string) ([]string, error) {
@@ -24,8 +22,6 @@ func (r *stubRepo) GetEffectivePermissions(_ context.Context, userID, tenantID s
 func (r *stubRepo) GetAssignmentsForRole(_ context.Context, _ string) ([]UserRoleAssignment, error) {
 	return r.assignments, r.assignErr
 }
-
-// ─── Stub cache ───────────────────────────────────────────────────────────────
 
 type stubCache struct {
 	stored        map[string][]string
@@ -69,12 +65,6 @@ func (c *stubCache) Invalidate(_ context.Context, tenantID, userID string) error
 	return nil
 }
 
-// ─── Service adapter for stub types ──────────────────────────────────────────
-
-// serviceWithStubs builds a Service using the stub types.
-// The real Service uses *Repo and *Cache, but for tests we use the same
-// interfaces via adapter structs that wrap the stubs.
-
 type repoAdapter struct{ s *stubRepo }
 
 func (a *repoAdapter) GetEffectivePermissions(ctx context.Context, userID, tenantID string) ([]string, error) {
@@ -96,13 +86,10 @@ func (a *cacheAdapter) Invalidate(ctx context.Context, tenantID, userID string) 
 	return a.s.Invalidate(ctx, tenantID, userID)
 }
 
-// newTestService constructs a Service with injectable stubs.
 func newTestService(repo *stubRepo, cache *stubCache) *testService {
 	return &testService{repo: repo, cache: cache}
 }
 
-// testService mirrors Service's public methods using stub implementations.
-// This avoids the need to extract interfaces from the production types.
 type testService struct {
 	repo  *stubRepo
 	cache *stubCache
@@ -111,7 +98,6 @@ type testService struct {
 func (s *testService) GetEffectivePermissions(ctx context.Context, userID, tenantID string) ([]string, error) {
 	codes, err := s.cache.Get(ctx, tenantID, userID)
 	if err != nil {
-		// cache error → fall through to repo
 		codes = nil
 	}
 	if codes != nil {
@@ -186,8 +172,6 @@ func (s *testService) InvalidateForRoleChange(ctx context.Context, roleID string
 	return lastErr
 }
 
-// ─── Tests ────────────────────────────────────────────────────────────────────
-
 func TestGetEffectivePermissions_CacheHit(t *testing.T) {
 	cache := newStubCache()
 	_ = cache.Set(context.Background(), "tenant-1", "user-1", []string{"courses.view", "courses.enroll"})
@@ -220,7 +204,6 @@ func TestGetEffectivePermissions_CacheMiss_FallsBackToRepo(t *testing.T) {
 		t.Fatalf("expected 2 permissions from repo, got %d", len(perms))
 	}
 
-	// Should now be cached
 	cached, _ := cache.Get(context.Background(), "tenant-1", "user-1")
 	if len(cached) != 2 {
 		t.Error("permissions should have been written to cache after DB fetch")
@@ -240,8 +223,6 @@ func TestGetEffectivePermissions_RepoError_Propagates(t *testing.T) {
 }
 
 func TestGetEffectivePermissions_CrossTenantIsolation(t *testing.T) {
-	// tenant-1 is cached with courses.create; a tenant-2 lookup must miss that
-	// entry, hit the repo with tenant-2, and cache under tenant-2 only.
 	cache := newStubCache()
 	_ = cache.Set(context.Background(), "tenant-1", "user-1", []string{"courses.create"})
 	repo := &stubRepo{perms: []string{"courses.view"}}
@@ -266,7 +247,7 @@ func TestHasPermissions(t *testing.T) {
 	const view, create, take = "courses.view", "courses.create", "assessments.take"
 	tests := []struct {
 		name   string
-		method string // "one", "any", "all"
+		method string
 		held   []string
 		codes  []string
 		want   bool
@@ -322,7 +303,6 @@ func TestInvalidateForRoleChange_InvalidatesAllHolders(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	// Both entries should be gone from cache
 	for _, pair := range []struct{ t, u string }{
 		{"tenant-1", "user-1"},
 		{"tenant-2", "user-2"},

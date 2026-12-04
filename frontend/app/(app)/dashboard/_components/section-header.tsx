@@ -9,15 +9,11 @@ interface DashboardSectionLink {
 
 interface DashboardSectionHeaderProps {
   title: string;
-  /** "section" for page-level sections, "subsection" for headers inside cards. */
   size?: "section" | "subsection";
   link?: DashboardSectionLink | DashboardSectionLink[];
-  /** Heading id, for a section's aria-labelledby. */
   id?: string;
 }
 
-// Single config-driven header for every dashboard section — title plus an
-// optional trailing link, so the markup can't drift between sections.
 export function DashboardSectionHeader({ title, size = "section", link, id }: DashboardSectionHeaderProps) {
   const links = link ? [link].flat() : [];
   return (

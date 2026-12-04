@@ -12,7 +12,6 @@ interface UnarchiveButtonProps {
   courseTitle: string;
 }
 
-/** Restores an archived enrollment; the row leaves the list when the action revalidates the page. */
 export function UnarchiveButton({ courseId, courseTitle }: UnarchiveButtonProps) {
   const [pending, startTransition] = useTransition();
 

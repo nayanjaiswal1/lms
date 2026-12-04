@@ -20,7 +20,6 @@ type AddFeatureInput = z.infer<typeof addFeatureSchema>;
 interface GroupFeaturesProps {
   group: FeatureGroup;
   available: string[];
-  /** Keys other groups also hold: removing one of these does not release it. */
   heldElsewhere: string[];
 }
 
@@ -37,7 +36,6 @@ function consequenceOf({ assigned }: PendingChange, releases: boolean): string {
   return "Another group still holds it, so only this group's members are affected.";
 }
 
-/** Adds and removes preview features, confirming each since both change who can use them. */
 export function GroupFeatures({ group, available, heldElsewhere }: GroupFeaturesProps) {
   const [change, setChange] = useState<PendingChange | null>(null);
   const [isPending, startTransition] = useTransition();

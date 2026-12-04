@@ -19,13 +19,10 @@ var validSeniorities = []string{"beginner", "intermediate", "advanced", "expert"
 
 const (
 	conceptualQuestionCount = 6
-	// behavioralQuestionCount is larger than the technical conceptual round —
-	// a non-technical plan has no coding round, so its single round carries
-	// the full assessment on its own.
+
 	behavioralQuestionCount = 9
 	maxJDChars              = 4000
-	// maxJDInputChars bounds the raw jd_text a caller may submit, before
-	// extractProfile truncates it further (maxJDChars) for the prompt itself.
+
 	maxJDInputChars     = 10000
 	maxJobTitleChars    = 200
 	codingTimeLimitMs   = 5000
@@ -33,20 +30,10 @@ const (
 
 	roleTypeTechnical    = "technical"
 	roleTypeNonTechnical = "non_technical"
-
-	// MaxPlansPerDay caps how many prep plans a user can generate per day —
-	// each creation is 1-2 AI calls plus a practice-session creation, same
-	// cost class as the per-day caps already used by labs/practice creation
-	// flows. Enforced once here so every caller (the HTTP handler and the MCP
-	// tool) gets the same limit, rather than each entry point re-implementing it.
 )
 
 const MaxPlansPerDay = 5
 
-// Sentinel errors for CreatePlan's input validation and rate limiting — kept
-// as errors.Is-checkable values (rather than ad-hoc fmt.Errorf strings) so
-// every caller (HTTP handler, MCP tool) can map them to its own user-facing
-// message without parsing error text.
 var (
 	ErrInvalidMode        = errors.New("interviewprep: mode must be 'quick' or 'targeted'")
 	ErrJobTitleRequired   = errors.New("interviewprep: job_title is required")
@@ -60,17 +47,10 @@ type Service struct {
 	ai          ai.LLMProvider
 	executor    assessment.CodeExecutor
 	practiceSvc *practice.Service
-	// practiceRepo is a second, read-only handle onto the practice package's own
-	// tables (same pool, no shared mutable state) — needed to read back a
-	// conceptual round's per-item AI feedback for the final report. practice.Service
-	// only exposes session creation/answer submission, not a read API, so this
-	// mirrors the same "construct a second cheap stateless client" approach used
-	// for assessment.CodeExecutor rather than growing practice's public surface.
+
 	practiceRepo *practice.Repo
 	cfg          *config.Config
-	// pool is used directly (not through repo) only to call srs.MaybeCreateCard,
-	// a package-level helper in internal/srs that takes a pool rather than a
-	// repo — the same pattern already used by the assessment package.
+
 	pool *pgxpool.Pool
 	know *knowledge.Service
 }
@@ -88,10 +68,7 @@ func NewService(repo *Repo, aiProvider ai.LLMProvider, executor assessment.CodeE
 	}
 }
 
-// codingLevel is the ladder rung a solved coding item evidences: apply.
 const codingLevel = 2
-
-// ─── Plan creation ────────────────────────────────────────────────────────────
 
 type extractedProfile struct {
 	Role       string   `json:"role"`
@@ -101,11 +78,6 @@ type extractedProfile struct {
 	FocusAreas []string `json:"focus_areas"`
 }
 
-// CreatePlanInput carries both modes' fields. Quick plans use Technology/
-// Difficulty/Category/QuestionCount; targeted plans use JobTitle/JDText (role
-// type and therefore category is derived from JD extraction, not passed in).
-// The caller (handler.go) is responsible for validating the fields required
-// by Mode.
 type CreatePlanInput struct {
 	Mode          string
 	JobTitle      string
@@ -116,10 +88,6 @@ type CreatePlanInput struct {
 	QuestionCount int
 }
 
-// ListPlans and GetPlan thinly wrap the repo so external callers (the MCP
-// tools in mcpconnect) go through Service like every other interview-prep
-// operation, rather than reaching into a separate *Repo dependency for just
-// these two reads.
 func (s *Service) ListPlans(ctx context.Context, userID string) ([]Plan, error) {
 	return s.repo.ListPlans(ctx, userID)
 }
@@ -128,15 +96,6 @@ func (s *Service) GetPlan(ctx context.Context, planID, userID string) (Plan, err
 	return s.repo.GetPlan(ctx, planID, userID)
 }
 
-// GetRoundSession and SubmitRoundAnswer expose round 1 (conceptual or
-// behavioral — every plan type has one) through Service, the same as the
-// coding round's SubmitCodingItem. Without these, a caller that only sees
-// Plan/Round JSON has nothing but an opaque practice_session_id for round 1:
-// no question text, no way to answer it, and no way to read the AI feedback
-// that ultimately feeds GetReport's readiness score. The in-app frontend
-// reaches the practice package directly for this (components/interview-prep/
-// round-list.tsx -> getPracticeSession); this gives the same access to
-// callers (like the MCP tools) that only ever go through interviewprep.Service.
 func (s *Service) GetRoundSession(ctx context.Context, sessionID, userID string) (practice.PracticeSession, error) {
 	return s.practiceSvc.GetSession(ctx, sessionID, userID)
 }
@@ -186,10 +145,6 @@ func (s *Service) CreatePlan(ctx context.Context, userID string, orgID *string, 
 	return s.createQuickPlan(ctx, userID, orgID, input)
 }
 
-// createQuickPlan skips JD extraction and the coding round entirely — it's
-// the direct replacement for the old standalone practice.CreateSession flow,
-// just wrapped in a Plan so quick and targeted sessions share one list/detail
-// UI. Costs exactly one LLM call (question generation), same as before.
 func (s *Service) createQuickPlan(ctx context.Context, userID string, orgID *string, input CreatePlanInput) (Plan, error) {
 	category := input.Category
 	if category == "" {
@@ -232,11 +187,6 @@ func (s *Service) createQuickPlan(ctx context.Context, userID string, orgID *str
 	return s.repo.CreatePlanWithRounds(ctx, plan, rounds)
 }
 
-// createTargetedPlan builds a plan from a job title/JD. Technical roles get
-// the original two-round shape (conceptual + coding). Non-technical roles
-// get a single, larger behavioral round instead — there's no honest coding-
-// round equivalent for a role that doesn't involve writing code, so a fake
-// second round would just be padding.
 func (s *Service) createTargetedPlan(ctx context.Context, userID string, orgID *string, input CreatePlanInput) (Plan, error) {
 	profile, model, err := s.extractProfile(ctx, input.JobTitle, input.JDText)
 	if err != nil {
@@ -252,8 +202,6 @@ func (s *Service) createTargetedPlan(ctx context.Context, userID string, orgID *
 		questionCount = behavioralQuestionCount
 	}
 
-	// Round 1 — delegates entirely to the existing practice engine. technology
-	// is the joined skill list; difficulty is the extracted seniority.
 	practiceSession, err := s.practiceSvc.CreateSession(ctx, userID, orgID,
 		strings.Join(profile.Skills, ", "), profile.Seniority, category, questionCount, "")
 	if err != nil {
@@ -288,7 +236,6 @@ func (s *Service) createTargetedPlan(ctx context.Context, userID string, orgID *
 		},
 	}
 
-	// Round 2 (coding) — technical roles only.
 	if category == practice.CategoryTechnical {
 		codingItems, err := s.generateCodingItems(ctx, profile)
 		if err != nil {
@@ -346,8 +293,6 @@ func (s *Service) extractProfile(ctx context.Context, jobTitle, jdText string) (
 	return profile, resp.Model, nil
 }
 
-// ─── Coding round generation ──────────────────────────────────────────────────
-
 type generatedCodingItem struct {
 	Prompt      string     `json:"prompt"`
 	Language    string     `json:"language"`
@@ -367,12 +312,7 @@ func (s *Service) generateCodingItems(ctx context.Context, profile extractedProf
 		Feature:      "interviewprep.generateCodingItems",
 		SystemPrompt: ai.CodingRoundSystemPrompt,
 		UserPrompt:   userPrompt,
-		// 2-3 problems, each with a full prompt, starter code, and 3+ test
-		// cases, as strict JSON easily exceeds 2048 tokens for verbose
-		// languages (Java, C++) — a tight budget here doesn't error, it
-		// silently truncates the JSON mid-array, so generateCodingItems below
-		// either fails to parse or (worse) silently returns fewer/thinner
-		// problems than intended. 4096 gives real headroom.
+
 		MaxTokens:   4096,
 		Temperature: 0.6,
 		JSONMode:    true,
@@ -418,10 +358,6 @@ func contains(list []string, v string) bool {
 	return false
 }
 
-// ─── Coding round submission ──────────────────────────────────────────────────
-
-// SubmitCodingItem runs the student's code for one item and stores the result.
-// When every item in the round has been attempted, the round is marked completed.
 func (s *Service) SubmitCodingItem(ctx context.Context, planID, roundID, itemID, userID, code, language string) (CodingItem, error) {
 	round, err := s.repo.GetRoundForUser(ctx, roundID, planID, userID)
 	if err != nil {
@@ -503,8 +439,6 @@ func (s *Service) SubmitCodingItem(ctx context.Context, planID, roundID, itemID,
 	return item, nil
 }
 
-// noteCoding records the run as a hit or miss on the item's skill. A resubmit of
-// different code is a new attempt; the same code replays onto the same row.
 func (s *Service) noteCoding(ctx context.Context, userID string, item CodingItem, code string, passed bool) {
 	concept := knowledge.TruncateRunes(strings.TrimSpace(item.Skill), knowledge.MaxConceptRunes)
 	if concept == "" {

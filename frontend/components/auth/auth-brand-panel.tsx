@@ -1,8 +1,6 @@
 import { Flame, Sparkles, TerminalSquare, ShieldCheck } from "lucide-react";
 import { BrandMark } from "@/components/shared/brand-mark";
 
-// Marketing rail shown beside the form on lg+ screens. Static content, so it
-// stays a server component. The data drives the list — no JSX duplication.
 const HIGHLIGHTS = [
   {
     icon: TerminalSquare,
@@ -24,7 +22,6 @@ const HIGHLIGHTS = [
 export function AuthBrandPanel() {
   return (
     <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-sidebar-border bg-sidebar p-12 lg:flex">
-      {/* Decorative forge flame — sits behind the positioned content below. */}
       <Flame
         aria-hidden
         className="pointer-events-none absolute -bottom-16 -right-16 h-80 w-80 text-primary/5"

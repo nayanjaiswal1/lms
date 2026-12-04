@@ -4,10 +4,6 @@ import Link from "next/link";
 import { AccessGate } from "@/components/shared/access-gate";
 import { LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, useVisibleNavGroups } from "@/lib/nav";
 
-// NavGroup items carry LucideIcon components, which are functions and can't
-// cross the server→client props boundary. The catalogue is looked up by a
-// plain string key instead of being passed in as a prop from a Server
-// Component page.
 const CATALOGUES = {
   learn: LEARN_HUB_GROUPS,
   teach: TEACHING_HUB_GROUPS,
@@ -15,16 +11,9 @@ const CATALOGUES = {
 
 interface NavHubGridProps {
   catalogue: keyof typeof CATALOGUES;
-  // Short status line per card (e.g. "4 enrolled", "12 due"), keyed by the
-  // nav item's href. A tile with no entry (or an empty string) just renders
-  // without one.
   stats?: Record<string, string>;
 }
 
-// Renders a catalogue of content-type destinations as a dial-pad of round
-// keys, grouped by section, instead of a card grid, list, or table. Shared by
-// the Learn hub (/learn) and Teach hub (/teach) so both surfaces stay visually
-// and behaviorally identical.
 export function NavHubGrid({ catalogue, stats = {} }: NavHubGridProps) {
   const groups = useVisibleNavGroups(CATALOGUES[catalogue]);
 

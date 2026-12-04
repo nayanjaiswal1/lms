@@ -16,7 +16,6 @@ export interface PracticeLayoutMenuProps {
 
 const BLOCK = "rounded border border-border bg-muted";
 
-// Each thumbnail draws the panels where the layout puts them: description, editor, console.
 const LAYOUTS: readonly { value: PracticeArrangement; label: string; thumbnail: React.ReactNode }[] = [
   {
     value: "default",
@@ -44,7 +43,6 @@ const LAYOUTS: readonly { value: PracticeArrangement; label: string; thumbnail: 
   },
 ];
 
-/** LeetCode's layout picker: a thumbnail per layout, then the panel actions. */
 export function PracticeLayoutMenu({ arrangement, descriptionHidden, onArrangement, onToggleDescription, onResetPanels }: PracticeLayoutMenuProps) {
   return (
     <Popover>

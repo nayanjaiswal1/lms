@@ -11,7 +11,6 @@ const saver = new DebouncedSaver<PracticeSettings>(savePracticeSettingsAction, {
 });
 if (typeof document !== "undefined") saver.flushWhenHidden();
 
-/** The account's practice settings: applied at once, saved in one batched request. */
 export function usePracticeSettings(saved: PracticeSettings) {
   const [settings, setSettings] = useState(saved);
   const update = (changes: Partial<PracticeSettings>) => {

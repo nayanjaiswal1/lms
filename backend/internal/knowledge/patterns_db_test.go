@@ -29,16 +29,16 @@ func TestRefreshPatterns_DerivesSignalsAndIsIdempotent(t *testing.T) {
 			t.Fatalf("seed attempt: %v", err)
 		}
 	}
-	// go/chan: sig "deadlock" twice (top), "leak" once; missed in 3 distinct sessions.
+
 	miss(u, "go/chan", "deadlock", "s1", 1, false)
 	miss(u, "go/chan", "deadlock", "s2", 2, false)
 	miss(u, "go/chan", "leak", "s3", 3, false)
-	// A voided miss and an old miss must not count towards sessions; go/sql stays at 2 sessions.
+
 	miss(u, "go/sql", "n+1", "s1", 1, false)
 	miss(u, "go/sql", "n+1", "s2", 1, false)
 	miss(u, "go/sql", "n+1", "s3", 1, true)
 	miss(u, "go/sql", "n+1", "s4", patternWindowDays+5, false)
-	// Another learner's misses never leak in.
+
 	miss(other, "rust/borrow", "move", "x1", 1, false)
 	miss(other, "rust/borrow", "move", "x2", 1, false)
 	miss(other, "rust/borrow", "move", "x3", 1, false)

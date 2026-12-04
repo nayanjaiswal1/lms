@@ -10,19 +10,13 @@ import (
 )
 
 const (
-	// ideActivityLogPath is where the lab IDE's mindforge-activity extension
-	// appends one JSON event per line (lab-images/lab-debug/ide-extensions).
 	ideActivityLogPath = "/var/log/mindforge-lab/activity.jsonl"
-	// ideActivityLogReadBytes bounds how much of the log one capture reads —
-	// the log is student-writable, so it is validated like any client batch.
+
 	ideActivityLogReadBytes = 256 * 1024
 )
 
 var readIDEActivityLogScript = fmt.Sprintf("head -c %d %s 2>/dev/null", ideActivityLogReadBytes, ideActivityLogPath)
 
-// parseIDEActivityLog turns the IDE's activity log into validated events:
-// malformed lines and anything normalizeActivity rejects are dropped, never
-// stored, and at most ActivityMaxPerSession events are kept.
 func parseIDEActivityLog(raw string) []ActivityEventInput {
 	var events []ActivityEventInput
 	sc := bufio.NewScanner(strings.NewReader(raw))
@@ -41,9 +35,6 @@ func parseIDEActivityLog(raw string) []ActivityEventInput {
 	return events
 }
 
-// captureIDEActivity stores the IDE-side activity (file opens, large inserts)
-// of a mission session before its sandbox is killed. Best-effort like the diff
-// snapshot: failures are logged and never block closing the session.
 func (c *SandboxCloser) captureIDEActivity(ctx context.Context, session *LabSession) {
 	if session.MissionStartedAt == nil {
 		return

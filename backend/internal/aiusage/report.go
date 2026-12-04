@@ -12,27 +12,21 @@ import (
 	"github.com/mindforge/backend/internal/platformaudit"
 )
 
-// ErrNotFound is returned when the org does not exist.
 var ErrNotFound = errors.New("aiusage: not found")
 
-// ErrInvalidBudget is returned for a budget that is not a positive amount in range.
 var ErrInvalidBudget = errors.New("aiusage: invalid budget")
 
 const (
 	actionBudgetSet     = "ai_budget.set"
 	actionBudgetCleared = "ai_budget.cleared"
 
-	// topOrgs bounds the by-org report; ponytail: a platform with more than this
-	// many active orgs sees only the biggest spenders: add a cursor if that bites.
 	topOrgs = 100
 )
 
-// Service reads the reports and edits budgets.
 type Service struct{ pool *pgxpool.Pool }
 
 func NewService(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 
-// Totals sums a range. Costs are USD micro-dollars.
 type Totals struct {
 	Calls        int64 `json:"calls"`
 	Failures     int64 `json:"failures"`
@@ -44,20 +38,17 @@ type Totals struct {
 	AvgLatencyMS int64 `json:"avg_latency_ms"`
 }
 
-// DayPoint is one day of the series.
 type DayPoint struct {
 	Day string `json:"day"`
 	Totals
 }
 
-// Slice is usage grouped by one dimension (model, feature or org).
 type Slice struct {
 	Key  string `json:"key"`
 	Name string `json:"name"`
 	Totals
 }
 
-// Report is the overview payload.
 type Report struct {
 	Days      int        `json:"days"`
 	Totals    Totals     `json:"totals"`
@@ -78,8 +69,6 @@ func (t *Totals) scan(row pgx.Row, lead ...any) error {
 
 const since = `day >= (now() AT TIME ZONE 'UTC')::date - ($1::int - 1)`
 
-// Overview returns totals, the per-day series (newest first) and spend by model and feature
-// for the last days UTC days, today included.
 func (s *Service) Overview(ctx context.Context, days int) (Report, error) {
 	rep := Report{Days: days, Series: []DayPoint{}, ByModel: []Slice{}, ByFeature: []Slice{}}
 	if err := rep.Totals.scan(s.pool.QueryRow(ctx, `SELECT `+totalsCols+` FROM ai_usage_daily WHERE `+since, days)); err != nil {
@@ -110,7 +99,6 @@ func (s *Service) Overview(ctx context.Context, days int) (Report, error) {
 	return rep, nil
 }
 
-// slices groups by a fixed column name (never user input).
 func (s *Service) slices(ctx context.Context, col string, days int) ([]Slice, error) {
 	rows, err := s.pool.Query(ctx, `SELECT `+col+`, `+totalsCols+`
 		FROM ai_usage_daily WHERE `+since+` GROUP BY `+col+` ORDER BY sum(cost_micros) DESC, `+col, days)
@@ -130,18 +118,15 @@ func (s *Service) slices(ctx context.Context, col string, days int) ([]Slice, er
 	return out, rows.Err()
 }
 
-// OrgUsage is one org's spend, with its budget and this month's spend against it.
 type OrgUsage struct {
 	OrgID   string `json:"org_id"`
 	OrgName string `json:"org_name"`
 	Totals
-	// BudgetMicros is nil when the org has no monthly budget.
+
 	BudgetMicros     *int64 `json:"budget_micros"`
 	MonthSpentMicros int64  `json:"month_spent_micros"`
 }
 
-// ByOrg ranks orgs by spend over the last days days (top topOrgs). Orgs with a
-// budget are included even when idle so staff can find and edit them.
 func (s *Service) ByOrg(ctx context.Context, days int) ([]OrgUsage, error) {
 	rows, err := s.pool.Query(ctx, `
 		WITH u AS (
@@ -174,8 +159,6 @@ func (s *Service) ByOrg(ctx context.Context, days int) ([]OrgUsage, error) {
 	return out, rows.Err()
 }
 
-// SetBudget sets orgID's monthly budget, or removes it when micros is nil, and
-// audits the change in the same transaction. The budget applies from the next call.
 func (s *Service) SetBudget(ctx context.Context, actorID, orgID string, micros *int64) error {
 	if micros != nil && (*micros <= 0 || *micros > maxBudgetMicro) {
 		return ErrInvalidBudget

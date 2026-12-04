@@ -6,13 +6,10 @@ import { GroupCount } from "@/components/paths/group-count";
 import type { ItemGroup } from "@/lib/paths/group-items";
 
 interface PathSidebarProps {
-  /** The groups on screen, for the contents list. */
   groups: ItemGroup[];
-  /** What the groups are called ("Phase", "Day", ...). */
   title: string;
 }
 
-/** The left box of a path page (lg+): the lesson table of contents, one entry per group with its count. */
 export function PathSidebar({ groups, title }: PathSidebarProps) {
   const entries = groups.map((group, i) => ({ id: groupAnchorId(i), text: group.label, level: 2 as const }));
   return (

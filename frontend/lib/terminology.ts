@@ -1,10 +1,5 @@
 import { ORG_TYPE, type OrgType } from "@/lib/constants";
 
-// ─────────────────────────────────────────────
-// Org-level display wording. "default" reproduces the app's existing
-// copy exactly, so an org with no org_type set sees no visual change.
-// ─────────────────────────────────────────────
-
 export interface Terminology {
   teacher:        string;
   teacherPlural:  string;

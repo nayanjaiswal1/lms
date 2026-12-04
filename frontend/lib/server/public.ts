@@ -41,7 +41,6 @@ export interface PublicSession {
   meta: PublicSessionMeta;
 }
 
-/** What a candidate gets back on submit: scores only when the test shows results. */
 export type PublicSubmitResult = { duration_sec: number | null } & (
   | { show_results: true; score: number; max_score: number; percentage: number; passed: boolean }
   | { show_results: false }
@@ -66,5 +65,4 @@ export interface PublicCandidate {
 export const getPublicTest = cache(async (code: string): Promise<PublicTestInfo> => {
   return apiGetPublic<PublicTestInfo>(`/api/p/${code}`, { revalidate: 60 });
 });
-
 

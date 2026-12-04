@@ -21,7 +21,6 @@ func TestMerge_OrderCapAndEmpty(t *testing.T) {
 		t.Fatalf("want time ascending, untruncated: %+v", f)
 	}
 
-	// A tiny budget keeps events before attempts, nearest to now first.
 	small := Merge(items, now, 40)
 	if !small.Truncated || len(small.Items) == 0 || len(small.Items) >= 3 || small.Items[0].Type != TypeEvent {
 		t.Fatalf("cap should truncate and keep events first: %+v", small)

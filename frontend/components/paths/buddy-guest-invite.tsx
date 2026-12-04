@@ -10,11 +10,9 @@ import ROUTES from "@/lib/routes";
 
 interface BuddyGuestInviteProps {
   invite: { inviter_name: string; path_title: string };
-  /** Login URL that returns to the same join link. */
   loginHref: string;
 }
 
-/** A join link opened while signed out: show who invited you and to what, then offer to log in. */
 export function BuddyGuestInvite({ invite, loginHref }: BuddyGuestInviteProps) {
   const router = useRouter();
   return (

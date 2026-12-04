@@ -17,32 +17,16 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// jobWorkspaceProjectInviteEmail must stay in sync with
-// handlers.HandlerWorkspaceProjectInviteEmail in
-// internal/jobs/handlers/constants.go — this package can't import that one
-// back (it would import workspace to build the handler).
 const jobWorkspaceProjectInviteEmail = "workspace.project_invite_email"
 
-// controlCharPattern strips characters that have no business in free-text
-// form fields (02 §4.3's "control chars stripped").
 var controlCharPattern = regexp.MustCompile(`[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]`)
 
 func stripControlChars(s string) string { return controlCharPattern.ReplaceAllString(s, "") }
 
-// isAccepting reports whether a project's *status* currently allows public
-// interest at all (recruiting, or active). accepting_interests, the
-// deadline, and seats are checked separately so each can render its own
-// closed reason on the public page.
 func isAcceptingStatus(status string) bool {
 	return status == ProjectRecruiting || status == ProjectActive
 }
 
-// GetPublicProject is the anonymous share page (02 §4.2). ErrNotFound for an
-// unknown token, or a project that's draft/paused/completed/cancelled/
-// archived. A recognized, live project is always shown — accepting_interests
-// off, a passed deadline, or full seats are rendered as Open=false with a
-// ClosedReason instead of a 404, so a shared link never just disappears out
-// from under someone who already has it.
 func (s *Service) GetPublicProject(ctx context.Context, shareToken string) (*PublicProject, error) {
 	p, orgName, err := s.repo.GetProjectByShareToken(ctx, s.pool, shareToken)
 	if err != nil {
@@ -78,8 +62,6 @@ func (s *Service) GetPublicProject(ctx context.Context, shareToken string) (*Pub
 	}, nil
 }
 
-// validatedInterest is a SubmitInterestRequest after trimming, normalizing
-// and bounds-checking — shared by the anonymous and logged-in apply paths.
 type validatedInterest struct {
 	Name         string
 	Email        string
@@ -88,8 +70,6 @@ type validatedInterest struct {
 	Message      *string
 }
 
-// validateInterest applies the field rules to a submission; a bad field set
-// comes back as *FieldError.
 func validateInterest(req SubmitInterestRequest) (*validatedInterest, error) {
 	fields := map[string]string{}
 	name := strings.TrimSpace(stripControlChars(req.Name))
@@ -131,14 +111,9 @@ func validateInterest(req SubmitInterestRequest) (*validatedInterest, error) {
 	return &validatedInterest{Name: name, Email: email, Skills: skills, PortfolioURL: portfolioURL, Message: message}, nil
 }
 
-// SubmitInterest validates the public form and upserts an interest row.
-// Every accepted-shape outcome — new, duplicate, already a member, inside
-// the reject cooldown, honeypot, or the project being closed — returns nil
-// (D14): the public form never reveals which case it hit. Only a malformed
-// token (ErrNotFound) or a genuinely invalid submission (*FieldError) differ.
 func (s *Service) SubmitInterest(ctx context.Context, shareToken string, req SubmitInterestRequest) error {
 	if req.Website != "" {
-		return nil // honeypot: silently drop, still 202
+		return nil
 	}
 
 	v, err := validateInterest(req)
@@ -160,7 +135,7 @@ func (s *Service) SubmitInterest(ctx context.Context, shareToken string, req Sub
 		return err
 	}
 	if !p.AcceptingInterests || deadlinePassed || seats >= p.TeamSizeMax {
-		return nil // page already shows this as closed; the submission is a silent no-op
+		return nil
 	}
 
 	if _, err := s.repo.UpsertInterest(ctx, s.pool, p.ID, nil, v.Name, v.Email, v.Skills, v.PortfolioURL, v.Message, ReapplyCooldown); err != nil {
@@ -169,7 +144,6 @@ func (s *Service) SubmitInterest(ctx context.Context, shareToken string, req Sub
 	return nil
 }
 
-// ListInterests is the manager+ review list.
 func (s *Service) ListInterests(ctx context.Context, pc *ProjectCtx, status, cursor string, limit int) (Page[Interest], error) {
 	limit = clampLimit(limit)
 	cursorAt, cursorID, err := pagination.DecodeCursor(cursor, "workspace")
@@ -189,7 +163,6 @@ func (s *Service) ListInterests(ctx context.Context, pc *ProjectCtx, status, cur
 	return page, nil
 }
 
-// ReviewInterest accepts or rejects a pending interest.
 func (s *Service) ReviewInterest(ctx context.Context, pc *ProjectCtx, interestID, decision string) (*ReviewInterestResult, error) {
 	switch decision {
 	case "accept":
@@ -206,9 +179,6 @@ func (s *Service) ReviewInterest(ctx context.Context, pc *ProjectCtx, interestID
 	}
 }
 
-// acceptInterest locks the project row, checks the seat cap, and either adds
-// an existing org member directly (status invited) or issues a pending org
-// invite — all inside one transaction, per contract-phase1.md.
 func (s *Service) acceptInterest(ctx context.Context, pc *ProjectCtx, interestID string) (*ReviewInterestResult, error) {
 	if allowed, retryAfter := s.limiter.Allow(ctx, "rl:pw:accept:"+pc.ProjectID, s.cfg.Workspace.AcceptPerProjectDay, 24*time.Hour); !allowed {
 		return nil, &RateLimitError{RetryAfter: retryAfter}
@@ -296,8 +266,6 @@ func (s *Service) acceptInterest(ctx context.Context, pc *ProjectCtx, interestID
 	return result, nil
 }
 
-// notifyAddedToProject best-effort notifies an existing org member they were
-// added to a project — a notification failure never fails the accept itself.
 func (s *Service) notifyAddedToProject(ctx context.Context, orgID, userID, projectID, projectTitle string) {
 	if s.notif == nil {
 		return
@@ -327,9 +295,6 @@ func (s *Service) notifyAddedToProject(ctx context.Context, orgID, userID, proje
 
 func strPtrWS(s string) *string { return &s }
 
-// enqueueInviteEmail fires the one-time invite-email job after commit — the
-// invite token itself is minted later, inside the job, so a plaintext
-// credential never sits in a job payload.
 func (s *Service) enqueueInviteEmail(ctx context.Context, orgID, inviteID, projectTitle string) {
 	if s.jobs == nil {
 		return
@@ -346,8 +311,6 @@ func (s *Service) enqueueInviteEmail(ctx context.Context, orgID, inviteID, proje
 	}
 }
 
-// SeatsUsed = active/invited manager+member rows, plus accepted interests
-// whose linked invite hasn't resolved yet (contract-phase1.md).
 func (s *Service) SeatsUsed(ctx context.Context, db DBTX, projectID string) (int, error) {
 	members, err := s.repo.CountSeatMembers(ctx, db, projectID)
 	if err != nil {
@@ -360,18 +323,14 @@ func (s *Service) SeatsUsed(ctx context.Context, db DBTX, projectID string) (int
 	return members + pending, nil
 }
 
-// ExpireInvitedInterests is the daily job's first step: release seats an
-// invite can no longer claim (revoked or expired).
 func (s *Service) ExpireInvitedInterests(ctx context.Context) (int64, error) {
 	return s.repo.ExpireInvitedInterests(ctx)
 }
 
-// PurgeInterests is the daily job's second step (02 §4.7).
 func (s *Service) PurgeInterests(ctx context.Context) (int64, error) {
 	return s.repo.PurgeInterests(ctx, InterestRetention)
 }
 
-// ListDiscoverable is GET /api/workspaces/discover.
 func (s *Service) ListDiscoverable(ctx context.Context, orgID, userID, cursor string, limit int) (Page[DiscoverProject], error) {
 	limit = clampLimit(limit)
 	cursorAt, cursorID, err := pagination.DecodeCursor(cursor, "workspace")
@@ -391,11 +350,6 @@ func (s *Service) ListDiscoverable(ctx context.Context, orgID, userID, cursor st
 	return page, nil
 }
 
-// ApplyInterest is the logged-in apply: name/email come from the user row,
-// user_id is recorded, the honeypot is skipped, and validation, the per-email
-// limit and the open/seat checks match the anonymous path. Unlike the public
-// form it can say why it failed — the caller is authenticated, so there is no
-// enumeration risk.
 func (s *Service) ApplyInterest(ctx context.Context, orgID, userID, projectID string, req SubmitInterestRequest) error {
 	p, err := s.repo.GetProject(ctx, s.pool, orgID, projectID)
 	if err != nil {
@@ -445,7 +399,6 @@ func (s *Service) ApplyInterest(ctx context.Context, orgID, userID, projectID st
 	return nil
 }
 
-// WithdrawInterest removes the caller's own interest while it is still new.
 func (s *Service) WithdrawInterest(ctx context.Context, orgID, userID, projectID string) error {
 	if _, err := s.repo.GetProject(ctx, s.pool, orgID, projectID); err != nil {
 		return err
@@ -453,7 +406,6 @@ func (s *Service) WithdrawInterest(ctx context.Context, orgID, userID, projectID
 	return s.repo.WithdrawInterest(ctx, s.pool, projectID, userID)
 }
 
-// ListMyInterests is GET /api/my/workspace-interests.
 func (s *Service) ListMyInterests(ctx context.Context, orgID, userID string) ([]MyInterest, error) {
 	return s.repo.ListMyInterests(ctx, orgID, userID)
 }

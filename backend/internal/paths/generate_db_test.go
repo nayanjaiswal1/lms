@@ -24,8 +24,6 @@ func newGenService(t *testing.T) (*Service, string) {
 	return NewService(repo, pool, reg), seedRoadmapUser(t, context.Background(), repo, "gen")
 }
 
-// The daily cap holds under the advisory lock: once the user has maxGenerationsPerDay jobs, Generate
-// refuses and leaves no roadmap shell behind.
 func TestGenerateDailyLimit(t *testing.T) {
 	svc, user := newGenService(t)
 	ctx := context.Background()
@@ -43,7 +41,6 @@ func TestGenerateDailyLimit(t *testing.T) {
 	}
 }
 
-// Parallel requests from one user never get past the cap (extra ones lose the lock or hit the limit).
 func TestGenerateParallelRespectsLimit(t *testing.T) {
 	svc, user := newGenService(t)
 	var wg sync.WaitGroup
@@ -66,7 +63,6 @@ func TestGenerateParallelRespectsLimit(t *testing.T) {
 	}
 }
 
-// Regenerate scopes the job to the roadmap's own org, not the caller's current one.
 func TestRegenerateUsesRoadmapOrg(t *testing.T) {
 	svc, user := newGenService(t)
 	ctx := context.Background()
@@ -90,8 +86,6 @@ func TestRegenerateUsesRoadmapOrg(t *testing.T) {
 	}
 }
 
-// The sweep fails only roadmaps stuck in generating past the cutoff whose job is no longer live: a stale
-// roadmap with a queued/running job is still waiting its turn and must be kept.
 func TestFailStaleGenerating(t *testing.T) {
 	svc, user := newGenService(t)
 	ctx := context.Background()

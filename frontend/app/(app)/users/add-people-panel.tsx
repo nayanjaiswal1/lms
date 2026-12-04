@@ -14,13 +14,6 @@ interface Props {
   orgId: string;
 }
 
-// Same trigger/dialog/view-switching pattern as AddPeoplePanel on the group
-// roster page (app/(app)/groups/[groupId]/add-people-panel.tsx). That panel also
-// lets you pick from existing org members since a group is a subset of the
-// org — but every org member already lives on this page, so here it's just
-// invite plus a history view over everything ever sent. One email or fifty
-// go through the same bulk-capable form (see bulk-invite-form.tsx) — no
-// separate single-invite step, since it was identical work either way.
 export function AddPeoplePanel({ orgId }: Props) {
   const [open, setOpen] = useQueryState("add-people", parseAsBoolean.withDefault(false));
   const [view, setView] = useQueryState("people-view", parseAsStringEnum<View>([...VIEWS]).withDefault("add"));

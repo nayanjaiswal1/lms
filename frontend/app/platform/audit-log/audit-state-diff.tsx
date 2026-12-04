@@ -14,7 +14,6 @@ function StateBlock({ label, state }: { label: string; state: Record<string, unk
   );
 }
 
-/** Before/after state of one audit row, collapsed until asked for; nothing renders when the row recorded neither. */
 export function AuditStateDiff({ before, after }: AuditStateDiffProps) {
   if (!before && !after) return null;
   return (

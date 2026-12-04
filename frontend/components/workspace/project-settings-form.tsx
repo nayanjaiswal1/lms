@@ -12,9 +12,6 @@ interface ProjectSettingsFormProps {
   installations: GitlabInstallationOption[];
 }
 
-/** Owner-only settings page body — composes the three settings sections.
- * health_thresholds tuning is left out of Phase 1 (dashboard-era knob, no
- * dashboard to preview it against yet). */
 export function ProjectSettingsForm({ workspaceId, project, members, installations }: ProjectSettingsFormProps) {
   return (
     <div className="flex flex-col gap-6">

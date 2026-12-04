@@ -33,7 +33,6 @@ export interface OrgSummary {
   role: OrgRole;
 }
 
-/** Platform admin's cross-tenant org picker row — no membership role. */
 export interface AdminOrgSummary {
   id: string;
   slug: string;
@@ -83,7 +82,6 @@ interface SkippedInvite {
   reason: "invalid_email" | "duplicate" | "already_member";
 }
 
-/** Response of POST /api/orgs/{id}/invites/batch — invites are queued and emailed async. */
 export interface BatchInviteResult {
   queued: number;
   job_count: number;
@@ -144,7 +142,6 @@ interface ScimToken {
   last_used_at: string | null;
 }
 
-/** The org's SCIM endpoint and live token (never the secret, except in the response that creates it). */
 export interface ScimConfig {
   base_url: string;
   token: ScimToken | null;
@@ -175,7 +172,6 @@ export interface OrgDataExport {
   downloadable: boolean;
 }
 
-/** How long activity and attempt-event history is kept; null keeps everything. */
 export interface OrgRetention {
   history_days: number | null;
 }

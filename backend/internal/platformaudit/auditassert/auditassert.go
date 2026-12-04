@@ -1,5 +1,3 @@
-// Package auditassert is the test helper every platform write site's test uses
-// to check the platform_audit_logs rows its actor produced.
 package auditassert
 
 import (
@@ -9,7 +7,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Rows returns "action target_type:target_id" for each row actorID wrote, oldest first.
 func Rows(t *testing.T, pool *pgxpool.Pool, actorID string) []string {
 	t.Helper()
 	rows, err := pool.Query(context.Background(),

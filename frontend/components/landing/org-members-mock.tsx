@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
 
-// Hero stage: what an org admin sees on the members page. Illustrative, static, aria-hidden.
 const MEMBERS = [
   { name: "Anita Rao", role: "Admin", batch: "All batches", tint: "bg-fanout-clay-tint" },
   { name: "Dev Malhotra", role: "Instructor", batch: "Backend 7", tint: "bg-fanout-sun-tint" },

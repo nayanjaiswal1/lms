@@ -11,11 +11,9 @@ import type { Candidate } from "@/lib/labs/builder/types";
 interface BlockStepProps {
   recipe: RecipeRef;
   step: BlockStepConfig;
-  /** Whether the composition is buildable (gates AI ticket drafting). */
   valid: boolean;
 }
 
-/** Selected first, then suggested, then compatible, then the greyed-out rest. */
 function rank(c: Candidate): number {
   if (c.selected) return 0;
   if (c.suggested) return 1;

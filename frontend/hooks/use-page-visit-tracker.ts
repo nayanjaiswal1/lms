@@ -7,8 +7,6 @@ import { matchNavHref } from "@/lib/finder/visits"
 const FLUSH_MS = 5000
 const MAX_PAGES_PER_REQUEST = 20
 
-// Counts opens of menu pages and reports them in one batched request: after a quiet FLUSH_MS, and when the tab hides.
-// A failed report is dropped (ponytail: visit counts are best-effort, so no retry queue).
 export function usePageVisitTracker(pathname: string, hrefs: readonly string[]) {
   const counts = useRef(new Map<string, number>())
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)

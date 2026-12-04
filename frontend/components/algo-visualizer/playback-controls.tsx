@@ -31,7 +31,6 @@ interface PlaybackControlsProps {
   total: number;
   playing: boolean;
   speedMs: number;
-  /** Edited code with no trace yet: Play stays enabled and runs it. */
   runnable?: boolean;
   onFirst: () => void;
   onReset: () => void;

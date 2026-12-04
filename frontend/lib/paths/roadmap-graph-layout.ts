@@ -61,19 +61,11 @@ function groupSize(moduleCount: number) {
   };
 }
 
-// Curved dashed connector from the right edge of `from` to the left edge of
-// `to` — mirrors the hand-drawn bezier links roadmap.sh's SVGs use between a
-// trunk topic and its branches.
 function connectorPath(fromX: number, fromY: number, toX: number, toY: number): string {
   const midX = (fromX + toX) / 2;
   return `M ${fromX} ${fromY} C ${midX} ${fromY}, ${midX} ${toY}, ${toX} ${toY}`;
 }
 
-// Auto-layouts one radiating "trunk" per phase: a phase box on the left with
-// milestone clusters stacked and vertically centered on it, each cluster a
-// bordered group containing its modules in a 2-column grid — plain SVG
-// shapes + dashed bezier connectors, the same technique roadmap.sh's own
-// (hand-authored) SVGs use, just computed instead of hand-positioned.
 export function buildRoadmapLayout(phases: RoadmapPhase[]): RoadmapLayout {
   const phaseBoxes: PhaseBox[] = [];
   const connectors: Connector[] = [];

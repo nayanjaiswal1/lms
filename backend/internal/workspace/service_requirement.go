@@ -13,11 +13,6 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// service_requirement.go extends service_project.go's Phase 1 requirement
-// flow with Phase 3's Q&A clarification loop and the AI gap-check
-// (contract-phase3.md).
-
-// ListQuestions cursor-paginates a project's question log, newest first.
 func (s *Service) ListQuestions(ctx context.Context, pc *ProjectCtx, cursor string, limit int) (Page[RequirementQuestion], error) {
 	limit = clampLimit(limit)
 	cursorAt, cursorID, err := pagination.DecodeCursor(cursor, "workspace_questions")
@@ -37,12 +32,6 @@ func (s *Service) ListQuestions(ctx context.Context, pc *ProjectCtx, cursor stri
 	return page, nil
 }
 
-// AskQuestion appends a clarifying question, or — when a near-identical one
-// already exists (trgm, SimilarityThreshold) — returns it instead with
-// Duplicate=true so the composer can point the asker at the existing thread.
-// Only while the brief is raw or clarifying (route gate StatusesDiscuss
-// covers project status; brief-status is checked here since the gate can't
-// express it).
 func (s *Service) AskQuestion(ctx context.Context, pc *ProjectCtx, req AskQuestionRequest) (*AskQuestionResult, error) {
 	if pc.BriefStatus == BriefAgreed {
 		return nil, fmt.Errorf("%w: the brief is already agreed — update the requirement to reopen clarification", ErrInvalidState)
@@ -82,7 +71,6 @@ func (s *Service) AskQuestion(ctx context.Context, pc *ProjectCtx, req AskQuesti
 	return result, nil
 }
 
-// SimilarQuestions is the composer's debounced "already asked?" check.
 func (s *Service) SimilarQuestions(ctx context.Context, pc *ProjectCtx, q string) ([]RequirementQuestion, error) {
 	q = strings.TrimSpace(q)
 	if len(q) < 1 || len(q) > QuestionMaxLen {
@@ -103,8 +91,6 @@ func (s *Service) SimilarQuestions(ctx context.Context, pc *ProjectCtx, q string
 	return out, err
 }
 
-// AnswerQuestion records the owner's answer (or a manager's "you decide"
-// assumption after QuestionAssumptionAfter of silence).
 func (s *Service) AnswerQuestion(ctx context.Context, pc *ProjectCtx, questionID string, req AnswerQuestionRequest) (*RequirementQuestion, error) {
 	answer := strings.TrimSpace(req.Answer)
 	if len(answer) == 0 || len(answer) > AnswerMaxLen {
@@ -122,9 +108,7 @@ func (s *Service) AnswerQuestion(ctx context.Context, pc *ProjectCtx, questionID
 		if question.AnsweredAt != nil {
 			return ErrQuestionAnswered
 		}
-		// contract-phase3.md: the project owner may answer for real, any time;
-		// a manager may only record an unanswered question as an assumption,
-		// and only once it's been idle QuestionAssumptionAfter (ErrTooEarly).
+
 		switch {
 		case req.IsAssumption:
 			if !RoleAtLeast(pc.Role, RoleManager) {
@@ -154,8 +138,6 @@ func (s *Service) AnswerQuestion(ctx context.Context, pc *ProjectCtx, questionID
 	return updated, nil
 }
 
-// RequirementGaps runs the AI gap-check against the current requirement text
-// plus its Q&A log, cached per requirement version (D11: AI called once).
 func (s *Service) RequirementGaps(ctx context.Context, pc *ProjectCtx) (*RequirementGaps, error) {
 	if !RoleAtLeast(pc.Role, RoleManager) {
 		return nil, ErrForbidden

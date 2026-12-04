@@ -24,7 +24,6 @@ interface ItemCardProps {
   workspaceId: string;
   item: WorkItem;
   canTransition: boolean;
-  /** "n/limit" badge for this card's owner, shown only when set (in-progress column). */
   ownerWip?: { count: number; limit: number };
 }
 

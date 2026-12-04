@@ -35,9 +35,6 @@ interface PackFormDialogProps {
   orgCurrency: string;
 }
 
-// Reused for both create and edit — stays mounted while the manager's table
-// is, so `values` (not `defaultValues`) re-syncs the form whenever the
-// caller points it at a different pack (or none, for "new").
 function PackFormDialog({ open, onOpenChange, pack, orgCurrency }: PackFormDialogProps) {
   const currency = pack?.currency ?? orgCurrency;
   const form = useForm<FormInput, unknown, FormData>({

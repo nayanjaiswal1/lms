@@ -9,10 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// nestedDockerTestProfile builds the "nested-docker" ImageProfile a real
-// deployment would assemble in main.go's profile catalog, with the given
-// DockerMechanism ("rootless-dind" or "sysbox-runc") standing in for what
-// today's tests passed as the nestedRuntime constructor argument.
 func nestedDockerTestProfile(mechanism string) ImageProfile {
 	return ImageProfile{
 		Name:                 ImageProfileNestedDocker,
@@ -26,7 +22,6 @@ func nestedDockerTestProfile(mechanism string) ImageProfile {
 	}
 }
 
-// limitArgs is the H-12 block every container gets right after --memory.
 func limitArgs(memMB, pids int) []string {
 	mem := fmt.Sprintf("%dm", memMB)
 	return []string{"--memory", mem, "--memory-swap", mem,
@@ -44,8 +39,6 @@ func concat(parts ...[]string) []string {
 }
 
 func TestBuildRunArgs_NonNestedImageUnchanged(t *testing.T) {
-	// An image NOT mapped to any profile gets the platform's normal args,
-	// regardless of nested-Docker being configured for other images.
 	svc := NewDockerContainerService(map[string]ImageProfile{
 		"mindforge/lab-docker:27": nestedDockerTestProfile("rootless-dind"),
 	})
@@ -59,8 +52,6 @@ func TestBuildRunArgs_NonNestedImageUnchanged(t *testing.T) {
 	), args)
 }
 
-// The exact-args tests above and below already pin the absence of --privileged
-// for both real mechanisms; this covers the empty-mechanism profile they don't.
 func TestBuildRunArgs_NeverPrivileged(t *testing.T) {
 	svc := NewDockerContainerService(map[string]ImageProfile{
 		"img": nestedDockerTestProfile(""),
@@ -124,7 +115,7 @@ func TestBuildRunArgs_PerSessionNetwork(t *testing.T) {
 	args := svc.buildRunArgs("mindforge-lab-x-0", "plain")
 	assert.Contains(t, strings.Join(args, " "), "--network mindforge-lab-x-0")
 	assert.True(t, svc.usesSessionNetwork("mindforge-lab-x-0", svc.Classify("plain")))
-	// Profile-networked (nested) images keep their own network.
+
 	assert.False(t, svc.usesSessionNetwork("mindforge-lab-x-0", svc.Classify("dind")))
 	assert.Contains(t, strings.Join(svc.buildRunArgs("n", "dind"), " "), "--network "+NestedLabNetwork)
 

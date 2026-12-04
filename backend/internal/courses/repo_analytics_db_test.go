@@ -35,8 +35,6 @@ func (f analyticsFixture) exec(sql string, args ...any) {
 	}
 }
 
-// student creates a user, org membership (with status) and enrollment whose
-// enrolled_at is daysAgo days in the past.
 func (f analyticsFixture) student(orgID, courseID, name, memberStatus string, daysAgo int) string {
 	var uid string
 	f.one(&uid, `INSERT INTO users (email, name) VALUES ($1, $2) RETURNING id`, name+"@"+testdomain.Domain, name)
@@ -45,7 +43,6 @@ func (f analyticsFixture) student(orgID, courseID, name, memberStatus string, da
 	return uid
 }
 
-// progress marks a module with a status last touched daysAgo days ago.
 func (f analyticsFixture) progress(userID, courseID, moduleID, status string, daysAgo int) {
 	f.exec(`INSERT INTO module_progress (user_id, module_id, course_id, status, updated_at)
 	        VALUES ($1, $2, $3, $4, now() - make_interval(days => $5))`, userID, moduleID, courseID, status, daysAgo)
@@ -79,7 +76,7 @@ func TestCourseAnalytics(t *testing.T) {
 	f.one(&asmt, `INSERT INTO assessments (org_id, title, slug, type, created_by) VALUES ($1, 'Quiz', 'quiz', 'mcq', $2) RETURNING id`, orgA, creator)
 	f.one(&quizMod, `INSERT INTO course_modules (course_id, section_id, title, type, position, assessment_id)
 	                 VALUES ($1, $2, 'Quiz', 'assessment', 3, $3) RETURNING id`, course1, sec, asmt)
-	// Same quiz reused by a lesson of course 2.
+
 	var sec2 string
 	f.one(&sec2, `INSERT INTO course_sections (course_id, title, position) VALUES ($1, 'S', 0) RETURNING id`, course2)
 	f.exec(`INSERT INTO course_modules (course_id, section_id, title, type, position, assessment_id)
@@ -100,7 +97,6 @@ func TestCourseAnalytics(t *testing.T) {
 	f.progress(s2, course1, mod2, "completed", 0)
 	f.progress(s3, course1, mod1, "completed", 30)
 
-	// Questions: q1 hard (1/5 correct), q2 easy (4/5), q3 under min_answers.
 	var qs, aqs [3]string
 	for i := range qs {
 		f.one(&qs[i], `INSERT INTO questions (org_id, type, title, created_by) VALUES ($1, 'mcq', $2, $3) RETURNING id`,
@@ -113,7 +109,7 @@ func TestCourseAnalytics(t *testing.T) {
 	for i, u := range []string{s1, s2, s3, s4, s5, outsider} {
 		var att string
 		f.one(&att, `INSERT INTO assessment_attempts (assessment_id, user_id, org_id, status) VALUES ($1, $2, $3, 'evaluated') RETURNING id`, asmt, u, orgA)
-		if u == outsider { // enrolled only in course 2: must not count in course 1
+		if u == outsider {
 			f.answer(att, aqs[0], qs[0], false)
 			continue
 		}
@@ -149,10 +145,10 @@ func TestCourseAnalytics(t *testing.T) {
 				t.Errorf("lesson %d (%s): completed=%d drop=%d, want %d/%d", i, l.Title, l.Completed, l.DropOff, wantCompleted[i], wantDrop[i])
 			}
 		}
-		if got[0].CompletionRate != 50 { // 3 of 6 enrolled
+		if got[0].CompletionRate != 50 {
 			t.Errorf("completion_rate = %v, want 50", got[0].CompletionRate)
 		}
-		// A page's first lesson still compares against the lesson before it.
+
 		page, total, err := repo.LessonStats(ctx, orgA, course1, 2, 1)
 		if err != nil || total != 4 || len(page) != 2 || page[0].DropOff != 1 || page[1].DropOff != 1 {
 			t.Fatalf("page 2 = %+v total=%d err=%v, want drop-offs 1,1 of 4", page, total, err)

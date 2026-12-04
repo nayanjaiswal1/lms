@@ -73,21 +73,14 @@ func (s *Service) Update(ctx context.Context, userID, noteID string, req UpdateR
 	return s.repo.Update(ctx, noteID, userID, req)
 }
 
-// validCategoryForUser accepts the three built-ins unconditionally. In the
-// new schema, custom categories are derived from notes directly (no separate
-// category management), so any non-built-in string is allowed.
 func (s *Service) validCategoryForUser(ctx context.Context, userID string, c Category) (bool, error) {
-	// All categories are valid — built-ins are always allowed, and custom
-	// categories are inferred from the notes themselves.
 	return true, nil
 }
 
-// ListCategories returns the user's custom categories.
 func (s *Service) ListCategories(ctx context.Context, userID string) ([]FocusCategory, error) {
 	return s.repo.ListCategories(ctx, userID)
 }
 
-// CreateCategory validates and stores a custom category name.
 func (s *Service) CreateCategory(ctx context.Context, userID string, req CreateCategoryRequest) (FocusCategory, error) {
 	name := strings.TrimSpace(req.Name)
 	if name == "" {

@@ -8,9 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// TestBundles covers the two paths where a mistake leaks access: enroll-in-all
-// must only grant free published courses (paid ones reported, never enrolled),
-// and the student view must hide draft bundles and unpublished courses.
 func TestBundles(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

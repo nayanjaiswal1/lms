@@ -9,8 +9,6 @@ function field(formData: FormData, key: string): string {
   return typeof value === "string" ? value : "";
 }
 
-// Shown on /register while sign-ups are closed. The backend answers the same
-// for every email, so a success here never says whether an account exists.
 export async function requestAccessAction(formData: FormData): Promise<ActionResult<{ message: string }>> {
   const parsed = requestAccessSchema.safeParse({
     name: field(formData, "name"),

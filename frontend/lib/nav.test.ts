@@ -4,8 +4,6 @@ import { ALL_NAV_ITEMS, withPlatformGroups, LEARN_HUB_GROUPS, MAIN_NAV_GROUPS, T
 import { resolveTerminology, type Terminology } from "@/lib/terminology";
 import { FEATURES, type Feature } from "@/lib/features";
 
-// Copied from backend/internal/authz/testdata/role_matrix.golden.json (the
-// authoritative role matrix). Re-copy when that file changes.
 const ROLES = {
   viewer: [
     "courses.view",
@@ -175,7 +173,6 @@ describe("sidebar per role", () => {
   it("member: learner surfaces incl. Mentors directory, no teaching", () => {
     expect(labels(sidebar("member"))).toEqual(["Dashboard", "Calendar", "Learn", "Paths", "Mentors"]);
     const l = hub("member", LEARN_HUB_GROUPS);
-    // Labs is author-only (ACCESS.LABS) and intentionally absent for members.
     expect(l).toEqual(expect.arrayContaining(["Paths", "Revision", "Saved Highlights", "Workspaces"]));
   });
 
@@ -207,7 +204,6 @@ describe("sidebar per role", () => {
     );
     expect(l).not.toContain("Mentors");
     const learn = hub("tenant_admin", LEARN_HUB_GROUPS);
-    // Labs is intentionally visible: courses.edit also opens the labs catalog.
     for (const tool of ["Revision", "Diary", "Captures", "Saved Highlights", "Algorithm Visualizer", "Paths", "Interview Experiences"]) {
       expect(learn).not.toContain(tool);
     }
@@ -233,9 +229,9 @@ describe("filterNavGroups", () => {
         entitlements: new Set(entitled ? [feature] : []),
         lockedInfo: unlockable ? { [feature]: { reason: "r", cta_label: "c", unlock_via: "plan" } } : {},
       }).length > 0;
-    expect(listed(false, false, false)).toBe(false); // off for the org
-    expect(listed(true, false, false)).toBe(false); // turned off for this member
-    expect(listed(true, false, true)).toBe(true); // upgrade badge
+    expect(listed(false, false, false)).toBe(false);
+    expect(listed(true, false, false)).toBe(false);
+    expect(listed(true, false, true)).toBe(true);
     expect(listed(true, true, false)).toBe(true);
   });
 
@@ -277,14 +273,15 @@ describe("no duplicate hrefs within a surface", () => {
   const surfaces = { sidebar: MAIN_NAV_GROUPS, learn: LEARN_HUB_GROUPS, teach: TEACHING_HUB_GROUPS };
   for (const [name, groups] of Object.entries(surfaces)) {
     it(name, () => {
-      // Items with hideForPermission are mutually exclusive with their twin (none today).
       const hrefs = groups.flatMap((g) => g.items.filter((i) => !i.hideForPermission).map((i) => i.href));
       expect(hrefs.filter((h, i) => hrefs.indexOf(h) !== i)).toEqual([]);
     });
   }
   it("every ungated item is explicitly public", () => {
-    const ungated = Object.entries(ALL_NAV_ITEMS).filter(([, i]) => !i.requiredPermission && !i.hub).map(([k]) => k);
-    expect(ungated.sort()).toEqual(["dashboard", "support"]);
+    const unexplained = Object.entries(ALL_NAV_ITEMS)
+      .filter(([, i]) => !i.requiredPermission && !i.hub && !i.publicReason)
+      .map(([k]) => k);
+    expect(unexplained).toEqual([]);
   });
 });
 

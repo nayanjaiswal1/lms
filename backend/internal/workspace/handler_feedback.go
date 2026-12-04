@@ -8,7 +8,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// GetFeedback is GET …/feedback.
 func (h *Handler) GetFeedback(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -22,7 +21,6 @@ func (h *Handler) GetFeedback(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, view)
 }
 
-// SubmitPeerFeedback is POST …/feedback.
 func (h *Handler) SubmitPeerFeedback(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -39,7 +37,6 @@ func (h *Handler) SubmitPeerFeedback(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{})
 }
 
-// GetMemberReport is GET …/members/{userID}/report.
 func (h *Handler) GetMemberReport(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -53,7 +50,6 @@ func (h *Handler) GetMemberReport(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, report)
 }
 
-// IssueCertificate is POST …/certificates.
 func (h *Handler) IssueCertificate(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -71,7 +67,6 @@ func (h *Handler) IssueCertificate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, report)
 }
 
-// SetShowcaseOptIn is PUT …/membership/showcase.
 func (h *Handler) SetShowcaseOptIn(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

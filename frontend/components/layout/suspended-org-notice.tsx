@@ -5,11 +5,9 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 interface SuspendedOrgNoticeProps {
   orgName: string;
-  /** "archived" is an organization the platform has deleted and may still restore. */
   status: string;
 }
 
-/** Shown instead of the app when every organization the user belongs to is blocked by the platform. */
 export function SuspendedOrgNotice({ orgName, status }: SuspendedOrgNoticeProps) {
   const deleted = status === "archived";
   return (

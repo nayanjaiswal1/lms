@@ -5,7 +5,6 @@ interface BuildRunRowProps {
   run: RunReport;
 }
 
-/** One verification run: expectations, failures and the grader's stderr tail. */
 export function BuildRunRow({ run }: BuildRunRowProps) {
   const failed = !run.passed;
   return (

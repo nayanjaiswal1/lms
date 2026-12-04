@@ -9,21 +9,8 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 )
 
-// KnowledgeCheckBlockPattern matches a lesson's ```knowledge-check fenced
-// JSON blocks. A lesson may author more than one — e.g. one small check
-// placed after each ## concept heading, rather than a single block batching
-// every concept at the end — and every block found is merged into one
-// course_modules.knowledge_check array.
 var KnowledgeCheckBlockPattern = regexp.MustCompile("(?s)```knowledge-check\\s*\\n(.*?)\\n```")
 
-// parseKnowledgeCheck extracts the server-side grading/gating key
-// (id/type/correct per question) out of every ```knowledge-check fenced
-// block in a lesson body, if any. Returns an empty (non-nil) slice when the
-// lesson has no such block, so the caller always emits a valid `[]` jsonb
-// literal rather than a bare/untyped empty array. Errors if two blocks in the
-// same lesson declare the same question id — a likely copy-paste mistake
-// when authoring one block per concept — since a duplicate id would grade
-// one question against the other's answer key.
 func parseKnowledgeCheck(body string) ([]knowledgeCheckEntryJSON, error) {
 	entries := []knowledgeCheckEntryJSON{}
 	seen := map[string]bool{}
@@ -47,9 +34,6 @@ func parseKnowledgeCheck(body string) ([]knowledgeCheckEntryJSON, error) {
 	return entries, nil
 }
 
-// renderLesson emits the course_modules row for a Lesson doc — type='notes'
-// unless the frontmatter's `type:` override names another allowed type (see
-// canonical.validLessonModuleTypeOverrides).
 func renderLesson(out *strings.Builder, o Options, courseID, sectionID string, lesson *canonical.Lesson) error {
 	moduleID := canonical.ID(lesson.IDKey, "module")
 	estMinutes := lesson.EstimatedMinutes
@@ -81,11 +65,7 @@ func renderLesson(out *strings.Builder, o Options, courseID, sectionID string, l
 		if err := renderLabRows(out, o, courseID, moduleID, lesson.IDKey, lesson.Title, lesson.Lab); err != nil {
 			return err
 		}
-		// Learners reach a module's lab through course_modules.lab_id
-		// (labs.Repo.GetLabByModuleID, migration 044) — without this link the
-		// lab_definitions row above exists but the lesson can't launch it.
-		// lab_id is DEFERRABLE INITIALLY DEFERRED, so ordering vs. the lab row
-		// doesn't matter inside the generated transaction.
+
 		fmt.Fprintf(out, "UPDATE course_modules SET lab_id=%s, lab_is_required=%s WHERE id=%s;\n\n",
 			sqlString(canonical.ID(lesson.IDKey, "lab")), sqlBool(lesson.Lab.IsRequired), sqlString(moduleID))
 	}

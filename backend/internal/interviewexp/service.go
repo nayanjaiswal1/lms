@@ -20,8 +20,6 @@ func NewService(repo *Repo) *Service {
 	return &Service{repo: repo}
 }
 
-// ─── Posts ────────────────────────────────────────────────────────────────────
-
 func (s *Service) ListPosts(ctx context.Context, f ListFilter) ([]Post, error) {
 	return s.repo.ListPosts(ctx, f)
 }
@@ -36,9 +34,6 @@ func (s *Service) CreatePost(ctx context.Context, userID string, req CreatePostR
 	return s.repo.CreatePost(ctx, userID, company, position, title, normalizeTags(req.Tags))
 }
 
-// GetPostDetail assembles the full thread: entries with their Q&A, standalone
-// Q&A, each Q&A's nested comment tree, and vote scores — in a fixed number
-// of queries regardless of thread size (no N+1).
 func (s *Service) GetPostDetail(ctx context.Context, userID, postID string) (PostDetail, error) {
 	post, err := s.repo.GetPost(ctx, postID)
 	if err != nil {
@@ -109,8 +104,6 @@ func (s *Service) GetPostDetail(ctx context.Context, userID, postID string) (Pos
 	return PostDetail{Post: post, Entries: entriesOut, StandaloneQna: standalone}, nil
 }
 
-// buildCommentTree groups a flat, already-scored list of one qna's comments
-// into a reply tree of unlimited depth.
 func buildCommentTree(flat []Comment) []Comment {
 	byParent := map[string][]Comment{}
 	for _, c := range flat {
@@ -133,11 +126,6 @@ func buildCommentTree(flat []Comment) []Comment {
 	return attach("")
 }
 
-// ─── Entries ──────────────────────────────────────────────────────────────────
-
-// CreateEntry lets any authenticated member continue a post with another
-// round — not just the original author (docs/interview-experiences.md
-// "continue add exp").
 func (s *Service) CreateEntry(ctx context.Context, userID, postID string, req CreateEntryRequest) (Entry, error) {
 	if _, err := s.repo.GetPost(ctx, postID); err != nil {
 		return Entry{}, fmt.Errorf("interviewexp.CreateEntry: %w", err)
@@ -149,8 +137,6 @@ func (s *Service) CreateEntry(ctx context.Context, userID, postID string, req Cr
 	}
 	return s.repo.CreateEntry(ctx, postID, userID, label, content)
 }
-
-// ─── Qna ──────────────────────────────────────────────────────────────────────
 
 func (s *Service) CreateStandaloneQna(ctx context.Context, userID, postID string, req CreateQnaRequest) (Qna, error) {
 	if _, err := s.repo.GetPost(ctx, postID); err != nil {
@@ -207,8 +193,6 @@ func (s *Service) DeleteQna(ctx context.Context, userID string, moderator bool, 
 	return s.repo.DeleteQna(ctx, id)
 }
 
-// ─── Comments ─────────────────────────────────────────────────────────────────
-
 func (s *Service) CreateComment(ctx context.Context, userID, qnaID string, req CreateCommentRequest) (Comment, error) {
 	if _, err := s.repo.GetQna(ctx, qnaID); err != nil {
 		return Comment{}, fmt.Errorf("interviewexp.CreateComment: %w", err)
@@ -255,8 +239,6 @@ func (s *Service) DeleteComment(ctx context.Context, userID string, moderator bo
 	return s.repo.DeleteComment(ctx, id)
 }
 
-// ─── Votes ────────────────────────────────────────────────────────────────────
-
 func (s *Service) Vote(ctx context.Context, userID string, req VoteRequest) error {
 	if req.Value < -1 || req.Value > 1 {
 		return ErrValidation
@@ -275,8 +257,6 @@ func (s *Service) Vote(ctx context.Context, userID string, req VoteRequest) erro
 	}
 	return s.repo.Vote(ctx, userID, req.TargetType, req.TargetID, req.Value)
 }
-
-// ─── FAQ ──────────────────────────────────────────────────────────────────────
 
 var validFaqStatuses = map[string]struct{}{"todo": {}, "done": {}, "revisit": {}}
 
@@ -301,10 +281,6 @@ func (s *Service) UpdateFaqStarred(ctx context.Context, userID, qnaID string, st
 	return s.repo.UpsertFaqStarred(ctx, userID, qnaID, starred)
 }
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
-// normalizeTags trims, lowercases, and drops blanks so tag filtering
-// (exact array membership) matches consistently regardless of input casing.
 func normalizeTags(tags []string) []string {
 	out := make([]string, 0, len(tags))
 	for _, t := range tags {

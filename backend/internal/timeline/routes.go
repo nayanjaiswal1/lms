@@ -17,9 +17,6 @@ var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	calendar.ErrInvalid: {Status: http.StatusUnprocessableEntity},
 }, "Something went wrong.")
 
-// RegisterRoutes mounts GET /api/timeline. Like the calendar API it needs no
-// permission code beyond an authenticated active member: every source is the
-// caller's own rows.
 func (s *Service) RegisterRoutes(r chi.Router) {
 	r.Get("/api/timeline", s.handleGet)
 }
@@ -47,7 +44,6 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, feed)
 }
 
-// optTime parses an optional RFC3339 query parameter; absent gives the zero time.
 func optTime(r *http.Request, key string) (time.Time, error) {
 	v := httputil.QueryStr(r, key)
 	if v == "" {

@@ -11,15 +11,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// MaxLinks bounds one LinksFor page.
 const MaxLinks = 100
 
-// LinkRefTypes are the content kinds a concept can be linked to; it mirrors the
-// concept_links_ref_type_check constraint.
 var LinkRefTypes = []string{"module", "question", "annotation", "path_item"}
 
-// Link ties a learner's concept to a piece of course content, so progress and
-// revision recorded on the concept follow it into every course that teaches it.
 type Link struct {
 	Concept string `json:"concept"`
 	RefType string `json:"ref_type"`
@@ -27,7 +22,6 @@ type Link struct {
 	Source  string `json:"source"`
 }
 
-// LinkRequest creates one link; Source defaults to "mcp".
 type LinkRequest struct {
 	UserID  string
 	Concept string
@@ -52,9 +46,6 @@ func (r LinkRequest) validate() error {
 	return nil
 }
 
-// LinkConcept links content to the learner's concept, snapping the name onto an
-// existing concept first so a re-worded name does not fork a second one. Linking
-// twice is a no-op; the returned Link carries the canonical concept key.
 func (s *Service) LinkConcept(ctx context.Context, req LinkRequest) (Link, error) {
 	if err := req.validate(); err != nil {
 		return Link{}, err
@@ -86,7 +77,6 @@ func (s *Service) LinkConcept(ctx context.Context, req LinkRequest) (Link, error
 	return Link{Concept: concept, RefType: req.RefType, RefID: req.RefID, Source: req.Source}, nil
 }
 
-// LinksFor lists the learner's links for one concept, oldest first; never nil.
 func (s *Service) LinksFor(ctx context.Context, userID, concept string, limit, offset int) ([]Link, error) {
 	if limit <= 0 || limit > MaxLinks {
 		limit = MaxLinks

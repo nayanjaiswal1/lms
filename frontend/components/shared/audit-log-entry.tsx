@@ -24,7 +24,6 @@ function formatRelativeTime(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-/** "org_feature.set" / "user_tier_changed" → "Org Feature Set" / "User Tier Changed". */
 export function auditActionLabel(action: string): string {
   return action.replace(/[_.]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
@@ -33,14 +32,11 @@ interface AuditLogEntryProps {
   action: string;
   targetType: string | null;
   targetId: string | null;
-  /** The actor, already rendered (a profile link on the org page, plain text on the platform page). */
   actor: React.ReactNode;
   createdAt: string;
-  /** Extra detail under the row, e.g. the before/after state. */
   children?: React.ReactNode;
 }
 
-/** One timeline row of an audit log; shared by the org and platform audit pages. */
 export function AuditLogEntry({ action, targetType, targetId, actor, createdAt, children }: AuditLogEntryProps) {
   return (
     <div className="flex gap-4 border-b border-border py-4 last:border-0">

@@ -26,10 +26,6 @@ function OutputBox({ label, text }: { label: string; text: string }) {
   );
 }
 
-// Result cases come back in the same order the (non-hidden) sample cases were
-// sent to the executor, so zipping by index against `sampleCases` is safe —
-// both are derived from the same server-side test-case list filtered to
-// non-hidden entries in the same relative order.
 export function CodingConsole({ sampleCases, tab, running, result, error, onTabChange }: CodingConsoleProps) {
   return (
     <div className="flex h-full flex-col border-t border-border">

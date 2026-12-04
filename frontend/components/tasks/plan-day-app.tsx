@@ -1,10 +1,5 @@
 "use client";
 
-// Plan Day — root client component. Orchestrates the unscheduled backlog
-// (ranked by plan_position) and the day timeline (tasks with a
-// scheduled_start) via one reducer, mirroring calendar-grid.tsx's pattern
-// rather than task-app.tsx's multiple useState calls.
-
 import { useEffect, useReducer } from "react";
 import { parseAsString, useQueryState } from "nuqs";
 import { toast } from "sonner";
@@ -28,7 +23,6 @@ interface ResizePreview {
   deltaMinutes: number;
 }
 
-/** Client's UTC offset in minutes east of UTC, evaluated *at that date* so DST is respected. */
 function tzOffsetMin(date: string): number {
   return -new Date(`${date}T00:00:00`).getTimezoneOffset();
 }
@@ -59,10 +53,6 @@ function planReducer(state: PlanState, action: PlanAction): PlanState {
       const scheduled = state.plan.scheduled.filter((t) => t.id !== task.id);
       const unscheduled = state.plan.unscheduled.filter((t) => t.id !== task.id);
       const inbox = state.inbox.filter((t) => t.id !== task.id);
-      // Compare against the *view* date (the grid the drop landed on), not
-      // state.plan.date — that lags at the server-guessed day until the mount
-      // refetch resolves, and a mismatch here silently wiped the task from
-      // every list even though the PATCH persisted fine.
       if (
         task.scheduled_start &&
         isoDateParam(new Date(task.scheduled_start)) === action.viewDate
@@ -72,7 +62,6 @@ function planReducer(state: PlanState, action: PlanAction): PlanState {
       } else if (!task.scheduled_start) {
         unscheduled.push(task);
       }
-      // else: scheduled for a different day — it belongs to that day's view, not this one.
       return { ...state, plan: { ...state.plan, scheduled, unscheduled }, inbox };
     }
     case "reorderUnscheduled": {
@@ -96,12 +85,10 @@ function planReducer(state: PlanState, action: PlanAction): PlanState {
 
 interface PlanDayAppProps {
   initialDate: string;
-  /** Whether ?date= was explicitly in the URL (vs. server-guessed "today"). */
   initialDateExplicit: boolean;
   initialPlan: DayPlan;
   initialInbox: PlanTask[];
   initialError?: string;
-  /** Today's planned items from the user's paths; null when they could not be loaded. */
   pathsToday: TodayResponse | null;
 }
 
@@ -116,15 +103,10 @@ export function PlanDayApp({
   const [date, setDate] = useQueryState("date", parseAsString.withDefault(initialDate));
 
   useEffect(() => {
-    // With no explicit ?date=, the server guessed "today" in *its* zone (UTC in
-    // Docker). Past local midnight that's the browser's *yesterday*, so tasks
-    // just added to the real today silently vanish on reload. Snap to the
-    // browser's today; the refetch effect below then loads the right window.
     if (!initialDateExplicit) {
       const localToday = isoDateParam(new Date());
       if (localToday !== initialDate) void setDate(localToday);
     }
-    // Mount-only: correcting the server's guess must not re-run on later state.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [state, dispatch] = useReducer(planReducer, {
@@ -139,10 +121,6 @@ export function PlanDayApp({
 
   useEffect(() => {
     const tz = tzOffsetMin(date);
-    // The server-rendered plan was fetched with a UTC day window (the server
-    // can't know the browser's zone), so blocks before local-midnight-vs-UTC
-    // divergence are missing. Refetch with the real offset unless we're in
-    // UTC, where the initial data is already correct.
     if (date === initialDate && tz === 0) return;
     let cancelled = false;
     void (async () => {
@@ -160,9 +138,6 @@ export function PlanDayApp({
   }, [date, initialDate]);
 
   function navigate(direction: 1 | -1) {
-    // `new Date("YYYY-MM-DD")` parses as UTC midnight, which is the *previous*
-    // local day in negative UTC offsets — Prev/Next would get stuck. Parse as
-    // local time instead.
     void setDate(isoDateParam(addDays(new Date(`${date}T00:00:00`), direction)));
   }
 
@@ -204,7 +179,6 @@ export function PlanDayApp({
     dispatch({ type: "applySchedule", task: result.data, viewDate: date });
   }
 
-  /** Click-to-create: capture a brand-new task, then time-block it at `minutes` past midnight. */
   async function createTaskAt(title: string, minutes: number) {
     try {
       const task = await tasksApi.captureTask(title);

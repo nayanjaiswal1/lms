@@ -2,18 +2,6 @@
 
 import * as React from "react";
 
-// Detects open DevTools via the window outer-vs-inner size differential.
-// DevTools docked to bottom/top adds to outerHeight; docked left/right adds to
-// outerWidth. The 160px threshold safely clears normal browser chrome (tab bar
-// + address bar + bookmarks bar ≈ 80–120px on most setups) while catching any
-// meaningfully-sized DevTools panel.
-//
-// This technique does NOT detect undocked (floating) DevTools. Keyboard shortcut
-// blocking in use-proctor handles F12 / Ctrl+Shift+I / etc. The two together
-// cover the most common paths: keyboard-triggered and menu-triggered.
-//
-// Justified useEffect: setInterval polling and resize event listeners have no
-// server-component or hook-library equivalent.
 export function useDevToolsDetector(enabled: boolean): boolean {
   const [open, setOpen] = React.useState(false);
 

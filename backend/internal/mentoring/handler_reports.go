@@ -7,8 +7,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ReportMentor lets any authenticated user file a complaint against a mentor.
-// Body: {"reason", "description", "ticket_id"?}.
 func (h *Handler) ReportMentor(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -30,8 +28,6 @@ func (h *Handler) ReportMentor(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, report)
 }
 
-// ListReports returns mentor complaint reports for the caller's org,
-// optionally filtered by ?status=.
 func (h *Handler) ListReports(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -45,8 +41,6 @@ func (h *Handler) ListReports(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"reports": reports})
 }
 
-// ResolveReport marks a report resolved or dismissed.
-// Body: {"status": "resolved"|"dismissed", "resolution_note"?: "..."}.
 func (h *Handler) ResolveReport(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

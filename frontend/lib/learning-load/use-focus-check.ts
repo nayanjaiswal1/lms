@@ -8,17 +8,10 @@ import type { LearningLoad } from "@/lib/learning-load/load";
 
 export interface FocusCheckRequest {
   load: LearningLoad;
-  /** What is about to be added, e.g. the course title. */
   title: string;
-  /** Verb on the confirm button: "Enroll", "Follow", "Start". */
   verb: string;
 }
 
-/**
- * Asks "add one more?" before a learner starts something new while already past
- * FOCUS_IN_PROGRESS_LIMIT. `confirm` resolves true to go ahead; it never blocks: a failed
- * check, reminders turned off, or "… anyway" all resolve true. Render <FocusCheckDialog {...dialog} />.
- */
 export function useFocusCheck() {
   const [request, setRequest] = useState<FocusCheckRequest | null>(null);
   const resolve = useRef<((go: boolean) => void) | null>(null);

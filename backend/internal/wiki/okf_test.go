@@ -8,10 +8,6 @@ import (
 	"time"
 )
 
-// TestOKFRoundTrip exercises every block/mark tiptapToMarkdown and
-// markdownToTiptap both claim to handle: heading, bold/italic/code marks, a
-// bulleted list, a code block, and a link. Markdown -> TipTap -> Markdown
-// should be stable (semantically, not necessarily byte-identical).
 func TestOKFRoundTrip(t *testing.T) {
 	const md = "# Title\n\nSome **bold** and *italic* and `code` text with a [link](https://" + testdomain.Domain + ").\n\n- item one\n- item two\n\n```go\nfmt.Println(\"hi\")\n```\n"
 
@@ -63,14 +59,9 @@ func TestOKFFrontmatterRoundTrip(t *testing.T) {
 	if !strings.Contains(string(content), `"text":"hello"`) {
 		t.Errorf("content lost the paragraph text, got %s", content)
 	}
-	_ = meta // extension fields (none set in this fixture) preserved separately
+	_ = meta
 }
 
-// TestOKFAgentAttributionSurvivesReRead guards against ToOKFMarkdown
-// silently discarding a stored `generated` override in favor of the
-// caller's default actor — the whole point of stampAgentAttribution
-// (mcpconnect/tools.go) is that an agent-authored edit reads back as such,
-// not as a plain human edit by whoever's account made the MCP call.
 func TestOKFAgentAttributionSurvivesReRead(t *testing.T) {
 	meta, err := json.Marshal(map[string]any{
 		"generated": map[string]any{"by": "agent:test", "at": "2026-06-20T22:53:05Z"},
@@ -86,8 +77,6 @@ func TestOKFAgentAttributionSurvivesReRead(t *testing.T) {
 		OKFMetadata: meta,
 	}
 
-	// The default actor here deliberately differs from what's stored, so a
-	// pass-through bug (ignoring OKFMetadata) is unambiguous.
 	out, err := ToOKFMarkdown(p, nil, ActorForUser("some-other-human"), nil)
 	if err != nil {
 		t.Fatalf("ToOKFMarkdown: %v", err)
@@ -100,10 +89,6 @@ func TestOKFAgentAttributionSurvivesReRead(t *testing.T) {
 	}
 }
 
-// TestOKFDeprecatedStatusStaysPublished guards against status: deprecated
-// mapping to the native "draft" column, which would hide the page from
-// non-managers — SPEC.md §5.4 says deprecated content is "kept for links
-// and history," not un-published.
 func TestOKFDeprecatedStatusStaysPublished(t *testing.T) {
 	md := "---\ntype: Wiki Page\ntitle: Old process\nstatus: deprecated\n---\n\nSuperseded.\n"
 	_, status, meta, _, err := FromOKFMarkdown(md)
@@ -122,8 +107,6 @@ func TestOKFDeprecatedStatusStaysPublished(t *testing.T) {
 	}
 }
 
-// TestLinkedPageID: an in-app link resolves by its slug path within the space,
-// absolute or relative, edit variant included; other spaces and ids-as-text don't.
 func TestLinkedPageID(t *testing.T) {
 	tree := []PageTreeNode{{ID: "p1", Slug: "intro", Children: []PageTreeNode{{ID: "p2", Slug: "setup"}}}}
 	idx := PagePathIndex(tree)
@@ -143,9 +126,6 @@ func TestLinkedPageID(t *testing.T) {
 	}
 }
 
-// TestOKFRoundTripTablesTasksImagesStrike: the editor's table, task list,
-// block image and strike mark survive Markdown -> TipTap -> Markdown, and
-// parse into the node types the editor uses.
 func TestOKFRoundTripTablesTasksImagesStrike(t *testing.T) {
 	const md = "| Name | Role |\n| --- | --- |\n| Ada | a\\|b |\n\n- [x] shipped\n- [ ] pending\n\n![diagram](https://" + testdomain.Domain + "/d.png)\n\nOld ~~text~~ here.\n"
 

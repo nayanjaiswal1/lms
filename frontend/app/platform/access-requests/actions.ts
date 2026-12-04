@@ -11,14 +11,12 @@ export async function loadMoreAccessRequestsAction(cursor: string): Promise<Acti
   return apiActionPage<AccessRequest>("/api/admin/access-requests", cursor);
 }
 
-/** Approve queues an ordinary learner invite into the default org; decline just closes the request. */
 export async function reviewAccessRequestAction(id: string, decision: "approve" | "decline"): Promise<ActionResult> {
   const result = await apiAction("POST", `/api/admin/access-requests/${id}/${decision}`);
   if (result.ok) revalidatePath(ROUTES.PLATFORM_ACCESS_REQUESTS);
   return result;
 }
 
-/** Saves the sign-up mode and/or this admin's new-request email preference in one batch. */
 export async function saveAccessSettingsAction(changes: {
   mode?: SignupMode;
   notify?: boolean;

@@ -6,8 +6,6 @@ import (
 	"time"
 )
 
-// baseCfg is a permissive policy so each test exercises the one rule it is
-// about rather than tripping over the notice/horizon guards.
 func baseCfg() Config {
 	c := DefaultConfig("org")
 	c.MinNoticeHours = 0
@@ -24,8 +22,6 @@ func mustLoad(t *testing.T, name string) *time.Location {
 	return loc
 }
 
-// A Tuesday 09:00-12:00 rule with 30-minute slots is six slots, starting at
-// wall-clock 09:00 in the mentor's zone.
 func TestExpandSlots_WeeklyRule(t *testing.T) {
 	loc := mustLoad(t, "Asia/Kolkata")
 	rules := []AvailabilityRule{{
@@ -33,7 +29,6 @@ func TestExpandSlots_WeeklyRule(t *testing.T) {
 		SlotMinutes: 30, Timezone: "Asia/Kolkata", Active: true,
 	}}
 
-	// Tuesday 2026-08-04.
 	from := time.Date(2026, 8, 4, 0, 0, 0, 0, loc)
 	to := from.AddDate(0, 0, 1)
 	now := from.AddDate(0, 0, -7)
@@ -59,8 +54,6 @@ func TestExpandSlots_WeeklyRule(t *testing.T) {
 	}
 }
 
-// An inactive rule publishes nothing — a mentor pausing availability must
-// actually stop showing up as bookable.
 func TestExpandSlots_InactiveRuleIgnored(t *testing.T) {
 	loc := mustLoad(t, "UTC")
 	rules := []AvailabilityRule{{
@@ -77,7 +70,6 @@ func TestExpandSlots_InactiveRuleIgnored(t *testing.T) {
 	}
 }
 
-// A blocking exception wins over the weekly rule it overlaps.
 func TestExpandSlots_BlockingExceptionWins(t *testing.T) {
 	loc := mustLoad(t, "UTC")
 	rules := []AvailabilityRule{{
@@ -105,7 +97,6 @@ func TestExpandSlots_BlockingExceptionWins(t *testing.T) {
 	}
 }
 
-// A whole-day block clears the day, and only a block may span a whole day.
 func TestExpandSlots_WholeDayBlock(t *testing.T) {
 	loc := mustLoad(t, "UTC")
 	rules := []AvailabilityRule{{
@@ -125,8 +116,6 @@ func TestExpandSlots_WholeDayBlock(t *testing.T) {
 	}
 }
 
-// A booked session marks its slot taken — it must still be returned, so the
-// grid shows a busy time rather than a hole (see Slot's doc comment).
 func TestExpandSlots_BusyMarkedNotDropped(t *testing.T) {
 	loc := mustLoad(t, "UTC")
 	rules := []AvailabilityRule{{
@@ -154,8 +143,6 @@ func TestExpandSlots_BusyMarkedNotDropped(t *testing.T) {
 	}
 }
 
-// min_notice_hours hides slots too soon to book. Returning them would render
-// a free slot the server then refuses.
 func TestExpandSlots_MinNoticeHidesImminentSlots(t *testing.T) {
 	loc := mustLoad(t, "UTC")
 	rules := []AvailabilityRule{{
@@ -166,7 +153,7 @@ func TestExpandSlots_MinNoticeHidesImminentSlots(t *testing.T) {
 	cfg.MinNoticeHours = 4
 
 	from := time.Date(2026, 8, 4, 0, 0, 0, 0, loc)
-	now := time.Date(2026, 8, 4, 9, 0, 0, 0, loc) // 09:00 — 13:00 is the earliest bookable
+	now := time.Date(2026, 8, 4, 9, 0, 0, 0, loc)
 
 	slots, err := ExpandSlots(rules, nil, nil, from, from.AddDate(0, 0, 1), now, cfg)
 	if err != nil {
@@ -180,7 +167,6 @@ func TestExpandSlots_MinNoticeHidesImminentSlots(t *testing.T) {
 	}
 }
 
-// The horizon caps how far ahead slots are published.
 func TestExpandSlots_HorizonCapsFutureSlots(t *testing.T) {
 	loc := mustLoad(t, "UTC")
 	rules := []AvailabilityRule{{
@@ -190,7 +176,7 @@ func TestExpandSlots_HorizonCapsFutureSlots(t *testing.T) {
 	cfg := baseCfg()
 	cfg.BookingHorizonDays = 3
 
-	now := time.Date(2026, 8, 4, 0, 0, 0, 0, loc) // a Tuesday
+	now := time.Date(2026, 8, 4, 0, 0, 0, 0, loc)
 	from := now
 	to := now.AddDate(0, 0, 21)
 
@@ -198,15 +184,12 @@ func TestExpandSlots_HorizonCapsFutureSlots(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ExpandSlots: %v", err)
 	}
-	// Only this Tuesday falls inside a 3-day horizon; the next one is 7 days out.
+
 	if len(slots) != 1 {
 		t.Fatalf("got %d slots, want 1 inside a 3-day horizon", len(slots))
 	}
 }
 
-// A weekly rule is a wall-clock promise: "Sundays at 09:00" stays 09:00 local
-// across a DST transition, even though the UTC instant moves. This is the
-// whole reason the rule stores a timezone instead of UTC minutes.
 func TestExpandSlots_WallClockSurvivesDST(t *testing.T) {
 	loc := mustLoad(t, "America/New_York")
 	rules := []AvailabilityRule{{
@@ -214,7 +197,6 @@ func TestExpandSlots_WallClockSurvivesDST(t *testing.T) {
 		SlotMinutes: 60, Timezone: "America/New_York", Active: true,
 	}}
 
-	// US DST ends Sunday 2026-11-01. Span the Sundays either side of it.
 	from := time.Date(2026, 10, 24, 0, 0, 0, 0, loc)
 	to := time.Date(2026, 11, 9, 0, 0, 0, 0, loc)
 	now := from.AddDate(0, 0, -1)
@@ -236,14 +218,12 @@ func TestExpandSlots_WallClockSurvivesDST(t *testing.T) {
 		_, offset := local.Zone()
 		offsets[offset] = true
 	}
-	// Same wall clock, different UTC offsets — proof the conversion is
-	// happening per-date rather than once.
+
 	if len(offsets) < 2 {
 		t.Error("every slot has the same UTC offset; the DST transition was not applied")
 	}
 }
 
-// An opening exception adds a window the weekly pattern does not cover.
 func TestExpandSlots_OpeningException(t *testing.T) {
 	loc := mustLoad(t, "UTC")
 	start, end := 14*60, 16*60
@@ -252,7 +232,6 @@ func TestExpandSlots_OpeningException(t *testing.T) {
 		IsBlocked: false, SlotMinutes: 60, Timezone: "UTC",
 	}}
 
-	// No weekly rules at all — the exception is the only availability.
 	from := time.Date(2026, 8, 5, 0, 0, 0, 0, loc)
 	slots, err := ExpandSlots(nil, exceptions, nil, from, from.AddDate(0, 0, 1), from.AddDate(0, 0, -7), baseCfg())
 	if err != nil {
@@ -266,8 +245,6 @@ func TestExpandSlots_OpeningException(t *testing.T) {
 	}
 }
 
-// A window that does not divide evenly by the slot length drops the short
-// tail rather than publishing a slot the mentor did not offer.
 func TestExpandSlots_PartialTrailingSlotDropped(t *testing.T) {
 	loc := mustLoad(t, "UTC")
 	rules := []AvailabilityRule{{
@@ -284,8 +261,6 @@ func TestExpandSlots_PartialTrailingSlotDropped(t *testing.T) {
 	}
 }
 
-// Two sources publishing the same slot collapse to one, and a taken copy
-// beats a free one.
 func TestExpandSlots_DuplicateSlotKeepsTaken(t *testing.T) {
 	loc := mustLoad(t, "UTC")
 	rules := []AvailabilityRule{{
@@ -315,8 +290,6 @@ func TestExpandSlots_DuplicateSlotKeepsTaken(t *testing.T) {
 	}
 }
 
-// The range guard keeps an unbounded ?from=&to= from forcing a year of
-// arithmetic per request.
 func TestExpandSlots_RejectsHugeRange(t *testing.T) {
 	from := time.Now()
 	if _, err := ExpandSlots(nil, nil, nil, from, from.AddDate(1, 0, 0), from, baseCfg()); !errors.Is(err, ErrInvalid) {
@@ -356,12 +329,11 @@ func TestValidateException(t *testing.T) {
 		t.Fatalf("valid exception rejected: %v", err)
 	}
 
-	// A whole-day entry is legal as a block...
 	wholeDayBlock := AvailabilityException{OnDate: "2026-08-04", IsBlocked: true, SlotMinutes: 30, Timezone: "UTC"}
 	if err := validateException(wholeDayBlock); err != nil {
 		t.Errorf("whole-day block rejected: %v", err)
 	}
-	// ...but not as an opening, which would be a 24-hour shift nobody means.
+
 	wholeDayOpen := AvailabilityException{OnDate: "2026-08-04", IsBlocked: false, SlotMinutes: 30, Timezone: "UTC"}
 	if err := validateException(wholeDayOpen); !errors.Is(err, ErrInvalid) {
 		t.Error("whole-day opening accepted, want ErrInvalid")

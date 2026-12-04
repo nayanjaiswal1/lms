@@ -56,9 +56,6 @@ export function FinalTestClient({ courseId, courseSlug, courseTitle, finalTest }
     return res;
   }, null);
 
-  // Countdown timer — browser-clock side effect with no server-component
-  // alternative, same justification as components/assessments/eval-poller.tsx.
-  // Auto-submits once time runs out so a stalled tab can't dodge the limit.
   useEffect(() => {
     if (pending || secondsLeft <= 0) return;
     const id = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);

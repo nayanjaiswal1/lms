@@ -7,11 +7,6 @@ interface UseLabNavigationGuardOptions {
   onConfirmLeave: () => void
 }
 
-// Attaches native window listeners to keep the student inside an active lab
-// session: beforeunload warns on tab close/refresh, and a trapped history
-// entry intercepts the browser back button with a custom confirm dialog
-// instead of silently dropping the session. No server-component or
-// hook-library equivalent exists for either browser API.
 export function useLabNavigationGuard({ enabled, onConfirmLeave }: UseLabNavigationGuardOptions) {
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
 

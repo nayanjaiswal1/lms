@@ -13,7 +13,7 @@ func TestGroupMistakes(t *testing.T) {
 	e := func(id, cat, status string, daysAgo int) mistakes.Entry {
 		return mistakes.Entry{ID: id, Category: cat, Status: status, OriginalText: id, CreatedAt: at(daysAgo)}
 	}
-	// Newest first, like mistakes.Repo.List.
+
 	entries := []mistakes.Entry{
 		e("t1", "tense", mistakes.StatusNew, 0),
 		e("t2", "tense", mistakes.StatusRecurring, 1),
@@ -21,7 +21,7 @@ func TestGroupMistakes(t *testing.T) {
 		e("a1", "article", mistakes.StatusRecurring, 3),
 		e("a2", "article", mistakes.StatusRecurring, 4),
 		e("r1", "spelling", mistakes.StatusResolved, 0),
-		e("p1", "preposition", mistakes.StatusNew, 5), // old and not recurring: dropped
+		e("p1", "preposition", mistakes.StatusNew, 5),
 		e("v1", "vocabulary", mistakes.StatusNew, 0),
 		e("s1", "subject_verb_agreement", mistakes.StatusRecurring, 6),
 	}

@@ -18,17 +18,9 @@ interface UseLabTerminalOptions {
 interface UseLabTerminalReturn {
  containerRef: (node: HTMLDivElement | null) => void
  isConnected: boolean
- /** True once every automatic reconnect attempt (RECONNECT_DELAYS) has been
- * used up and the hook has stopped retrying on its own — reconnectManually
- * resets the count and tries again. Lets the UI tell "still auto-retrying"
- * apart from "gave up, needs a click" instead of showing the same generic
- * message throughout. */
  hasGivenUp: boolean
- /** Why the hook stopped retrying when retrying cannot help (terminal limit,
- * revoked session, mint refused); null when it simply ran out of attempts. */
  giveUpReason: string | null
  reconnectManually: () => void
- /** Types `text` into the shell as if the user had typed it (no newline). */
  sendText: (text: string) => void
 }
 
@@ -43,12 +35,6 @@ const DISCONNECTED: ConnState = { connected: false, gaveUp: false, giveUpReason:
 
 const MINT_FAILED_MESSAGE = "Couldn't start the terminal."
 
-// ttyd wire protocol (github.com/tsl0922/ttyd): the first WS message from the
-// client must be a plain (unprefixed) JSON auth/size frame, or the server
-// never spawns the pty. After that, every client->server frame is prefixed
-// with a single command byte ('0' = input, '1' = resize) and every
-// server->client frame is prefixed with '0' (output), '1' (window title), or
-// '2' (preferences) — only '0' frames are terminal data.
 const TTYD_INPUT = "0"
 const TTYD_RESIZE = "1"
 const TTYD_OUTPUT = "0"
@@ -57,18 +43,9 @@ const TTYD_OUTPUT_BYTE = TTYD_OUTPUT.charCodeAt(0)
 export function useLabTerminal({
  sessionId,
 }: UseLabTerminalOptions): UseLabTerminalReturn {
- // Combined into one state value (not two useState calls) — connected and
- // gaveUp are read together by every consumer and only ever change at the
- // same handful of call sites, so there is no independent-update case that
- // would need them split.
  const router = useRouter()
  const { clear: clearSession } = useLabProvisioning()
  const [connState, setConnState] = useState<ConnState>(DISCONNECTED)
- // `LabTerminal` is loaded via next/dynamic({ ssr: false }), so its ref-bearing
- // div doesn't exist on this hook's first render — a plain useRef would capture
- // `current === null` once and never re-run since the ref object's identity
- // never changes. Storing the node in state instead makes it a real effect
- // dependency, so the effect re-runs the moment the lazy-loaded div mounts.
  const [containerNode, setContainerNode] = useState<HTMLDivElement | null>(null)
  const containerRef = useCallback((node: HTMLDivElement | null) => {
  setContainerNode(node)
@@ -101,8 +78,6 @@ export function useLabTerminal({
  let term: XTerm | null = null
  let fit: XFitAddon | null = null
 
- // Apply font-size changes from the settings gear live (VS Code behavior):
- // restyle, refit, and tell the pty its new dimensions.
  const unsubscribeSettings = subscribeEditorSettings(() => {
  if (!term || disposed) return
  term.options.fontSize = getEditorSettings().fontSize
@@ -125,24 +100,17 @@ export function useLabTerminal({
  reconnectTimeout = setTimeout(connectWS, delay)
  }
 
- // Mints a fresh session token before every connection attempt — the token
- // is short-lived (5 min), so reusing one across reconnects would mean every
- // reconnect after the first 5 minutes fails with "unauthorized" forever.
  const connectWS = () => {
  if (disposed) return
 
  void mintWSTokenAction(sessionId).then((res) => {
  if (disposed) return
  if (!res.ok || !res.data) {
- // The session was ended elsewhere (another tab/device, timer, backend): drop it everywhere
- // instead of leaving a dead terminal. clear() also tells this browser's other tabs.
  if (isLabSessionGone(res.code)) {
  clearSession(sessionId)
  router.refresh()
  return
  }
- // 4xx means the server refused (rate limit, no access): retrying won't help.
- // Network/5xx failures are transient and keep the backoff.
  if (isFinalMintStatus(res.status)) {
  setConnState({ connected: false, gaveUp: true, giveUpReason: res.error ?? MINT_FAILED_MESSAGE })
  return
@@ -151,7 +119,6 @@ export function useLabTerminal({
  return
  }
 
- // Token rides the Sec-WebSocket-Protocol header, not the URL (audit M-20).
  const ws = new WebSocket(`${LAB_PROXY_WS_URL}/ws`, ["mf-lab", res.data.session_token])
  wsRef.current = ws
  ws.binaryType = "arraybuffer"
@@ -160,14 +127,6 @@ export function useLabTerminal({
  }
 
  const attachWSHandlers = (ws: WebSocket) => {
- // A reconnect (manual or automatic) closes the outgoing socket and
- // opens a new one without waiting for the close to complete — close()
- // is async, so the outgoing socket's handlers are still armed when it
- // finally fires. Without this identity check, that stale onclose runs
- // unconditionally: it flips isConnected back to false right after the
- // new socket connects, and calls scheduleReconnect() a second time,
- // opening a duplicate WebSocket to the same session (duplicated output,
- // input landing on a socket that's already being torn down).
  const isCurrent = () => !disposed && wsRef.current === ws
 
  ws.onopen = () => {
@@ -175,12 +134,8 @@ export function useLabTerminal({
  ws.close()
  return
  }
- // The retry budget is only refilled by the first output frame (onmessage):
- // an upgrade that is accepted and then refused (limit, auth) must not
- // reset the backoff or it would retry forever.
  setConnState({ connected: true, gaveUp: false, giveUpReason: null })
 
- // ttyd only spawns the pty after receiving this unprefixed init frame.
  ws.send(
  JSON.stringify({
  AuthToken: "",
@@ -213,8 +168,6 @@ export function useLabTerminal({
  setConnState({ connected: false, gaveUp: true, giveUpReason: finalMessage })
  return
  }
- // Preserves the current gaveUp value — scheduleReconnect below is
- // what decides whether THIS close was the last attempt.
  setConnState((prev) => ({ ...prev, connected: false }))
  scheduleReconnect()
  }
@@ -243,9 +196,6 @@ export function useLabTerminal({
 
  if (disposed || !containerNode) return
 
- // Terminal canvas theme requires literal hex; xterm.js does not accept CSS variables in theme config.
- // Values are kept in sync with the --terminal-* tokens in globals.css (bg/chrome/foreground)
- // plus brand accents (amber primary, cyan ai) mapped onto the ANSI yellow/cyan slots.
  term = new Terminal({
  screenReaderMode: true,
  fontFamily: "var(--font-mono)",
@@ -293,12 +243,6 @@ export function useLabTerminal({
  }
  })
 
- // xterm.js treats Ctrl/Cmd+V as the raw ^V control byte (shell
- // "quoted-insert") by default and preventDefaults the keydown itself —
- // which cancels the browser's native paste before it can fire, so
- // xterm's own built-in paste listener (bound to the DOM "paste" event)
- // never gets a chance to run. Returning false here skips xterm's own
- // handling for just that combo and lets the native paste through.
  term.attachCustomKeyEventHandler((e) => {
  if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
  return false

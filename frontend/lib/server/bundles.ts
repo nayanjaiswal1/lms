@@ -3,8 +3,6 @@ import "server-only";
 import { apiAction, apiGet } from "@/lib/server/api";
 import { getCourses } from "@/lib/server/courses";
 
-// A bundle clubs several existing courses together in an order. Enrollment
-// and progress stay per course — see docs/courses.md "Bundles".
 export interface Bundle {
   id: string;
   org_id: string;
@@ -58,7 +56,6 @@ export async function getBundles(): Promise<Bundle[]> {
   return data.bundles ?? [];
 }
 
-// Every bundle in the org, drafts included — instructors+ only (403 otherwise).
 export async function getManagedBundles(): Promise<Bundle[]> {
   const data = await apiGet<{ bundles: Bundle[] }>("/api/bundles?include_drafts=true");
   return data.bundles ?? [];
@@ -68,7 +65,6 @@ export async function getBundleBySlug(slug: string): Promise<BundleDetail> {
   return apiGet<BundleDetail>(`/api/bundles/by-slug/${slug}`);
 }
 
-// Editor view: drafts and unpublished courses included; null when no bundle has the slug.
 export async function getManagedBundleBySlug(slug: string): Promise<BundleDetail | null> {
   const res = await apiAction<BundleDetail>("GET", `/api/bundles/by-slug/${slug}?include_drafts=true`);
   if (res.status === 404) return null;
@@ -82,8 +78,6 @@ export interface PickableCourse {
   status: string;
 }
 
-// Courses an instructor can put in a bundle: the published catalog plus their
-// own drafts — the same merge the /courses page does.
 export async function getPickableCourses(): Promise<PickableCourse[]> {
   const [published, own] = await Promise.all([getCourses(), getCourses("?role=instructor")]);
   const byID = new Map<string, PickableCourse>();

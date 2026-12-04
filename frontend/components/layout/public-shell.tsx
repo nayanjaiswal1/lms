@@ -4,7 +4,6 @@ import { BrandMark } from "@/components/shared/brand-mark";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import ROUTES from "@/lib/routes";
 
-/** The slim shell a signed-out visitor gets on /paths pages: brand, catalogue link, sign in / up; no app navigation. */
 export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">

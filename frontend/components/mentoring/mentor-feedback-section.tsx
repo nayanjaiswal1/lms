@@ -15,12 +15,6 @@ interface Props {
   initialComment: string | null;
 }
 
-// "Mentee feedback" card — the rating summary is always visible (it's public
-// aggregate data, same as the sidebar insights card), but the "leave a
-// review" form only ever renders for a student with real mentorship history
-// with this mentor. That's UX only: the server independently rejects a
-// rating from anyone HasBeenMentoredBy doesn't cover (see feedback.Service.Submit),
-// so hiding the button here is a courtesy, not the actual gate.
 export function MentorFeedbackSection({
   mentorId,
   avgRating,

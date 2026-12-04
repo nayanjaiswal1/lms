@@ -19,9 +19,9 @@ import (
 const (
 	planCap     = 3
 	pinDuration = 4 * time.Hour
-	// maxPlanTaskIDs bounds POST /plan/today (the cap plus room for reorder slack).
+
 	maxPlanTaskIDs = planCap + 2
-	// maxCaptureLen bounds the raw quick-capture text.
+
 	maxCaptureLen = 1000
 )
 
@@ -33,9 +33,6 @@ var (
 	ErrInvalidStatus     = errors.New("tasks: invalid task status")
 )
 
-// Service holds the deterministic task business logic (What Now?) — a direct port
-// of frontend/lib/tasks/store.ts. No AI calls: parsing is regex, scoring is
-// a fixed table, and breakdown/stuck resolutions are canned templates.
 type Service struct {
 	repo *Repo
 }
@@ -87,8 +84,6 @@ func deadlineLabel(deadline string, now time.Time) string {
 	return d.Format("Mon")
 }
 
-// ParsedCapture is parseCapture's return shape in store.ts (everything but
-// id/status/createdAt, which the repo assigns on insert).
 type ParsedCapture struct {
 	Title       string
 	Chips       []Chip
@@ -98,10 +93,6 @@ type ParsedCapture struct {
 	Vague       bool
 }
 
-// ParseCapture extracts duration, deadline, and #category from raw capture
-// text and flags vague phrasing — same 3 regexes and vague-phrase list as
-// store.ts's parseCapture, applied in the same order (duration, deadline,
-// category) so overlapping matches behave identically.
 func ParseCapture(raw string) ParsedCapture {
 	now := time.Now()
 	title := strings.TrimSpace(raw)
@@ -167,9 +158,6 @@ type scoredTask struct {
 	why   []string
 }
 
-// scoreCandidates mirrors store.ts's pickNow scoring table exactly: paused
-// resumable tasks, deadline proximity, planned bonus, and energy-dependent
-// sharp/tired adjustments.
 func scoreCandidates(candidates []Task, energy Energy, now time.Time) []scoredTask {
 	out := make([]scoredTask, 0, len(candidates))
 	for _, t := range candidates {
@@ -230,10 +218,6 @@ func parseCreatedAt(t Task) time.Time {
 	return ts
 }
 
-// PickNow picks the primary task + up to 2 alternatives. A task with
-// pinned_until still in the future (see Part 3 promote-to-Now) is forced as
-// primary ahead of the score sort; otherwise the highest-scoring candidate
-// wins, tie-broken by oldest createdAt.
 func (s *Service) PickNow(ctx context.Context, userID string, energy Energy, availableMin *int) (NowResponse, error) {
 	candidates, err := s.repo.ListByStatuses(ctx, userID, []TaskStatus{StatusInbox, StatusPlanned, StatusPaused})
 	if err != nil {
@@ -344,9 +328,6 @@ func (s *Service) CaptureTask(ctx context.Context, userID string, req CaptureReq
 	return s.repo.InsertTask(ctx, userID, t)
 }
 
-// applyPatch merges a TaskPatch onto t, matching store.ts's
-// Object.assign(t, patch) semantics field-by-field, plus the Part 3 pin
-// toggle (default 4h expiry when pinned=true, cleared when pinned=false).
 func applyPatch(t *Task, patch TaskPatch) {
 	if patch.Title != nil {
 		t.Title = *patch.Title
@@ -398,18 +379,13 @@ func applyPatch(t *Task, patch TaskPatch) {
 			t.ScheduledStart = ""
 		} else if parsed, err := time.Parse(time.RFC3339, *patch.ScheduledStart); err == nil {
 			t.scheduledStart = &parsed
-			// Keep the exported wire field in sync — it is only populated by the
-			// repo scan, so without this the PATCH response would omit the new
-			// schedule and clients would file the task as unscheduled.
+
 			t.ScheduledStart = parsed.Format(time.RFC3339)
 		}
 	}
 	t.touchedAt = time.Now()
 }
 
-// PatchTask applies a partial update. A status change runs that transition's
-// side effects: done stamps completed_at and reports the tasks it unblocked,
-// paused/done drop any pin, and leaving decayed marks the task revived.
 func (s *Service) PatchTask(ctx context.Context, userID, id string, patch TaskPatch) (PatchResult, error) {
 	if patch.Status != nil && !validStatuses[*patch.Status] {
 		return PatchResult{}, ErrInvalidStatus
@@ -435,7 +411,6 @@ func (s *Service) PatchTask(ctx context.Context, userID, id string, patch TaskPa
 	return res, nil
 }
 
-// applyTransition stamps the side effects of moving t out of status from.
 func applyTransition(t *Task, from TaskStatus) {
 	now := t.touchedAt
 	if from == StatusDone && t.Status != StatusDone {
@@ -453,8 +428,6 @@ func applyTransition(t *Task, from TaskStatus) {
 	}
 }
 
-// unlockedBy returns the open tasks that depended on doneID and now have
-// every dependency done.
 func (s *Service) unlockedBy(ctx context.Context, userID, doneID string) ([]Task, error) {
 	doneIDs, err := s.repo.ListDoneIDs(ctx, userID)
 	if err != nil {
@@ -483,8 +456,6 @@ func (s *Service) unlockedBy(ctx context.Context, userID, doneID string) ([]Task
 	return unlocked, nil
 }
 
-// StuckTask applies one of the 4 canned resolutions from store.ts's
-// stuckTask — deterministic templates, not AI calls.
 func (s *Service) StuckTask(ctx context.Context, userID, id string, reason StuckReason) (StuckResolution, error) {
 	t, err := s.repo.GetTask(ctx, id, userID)
 	if err != nil {
@@ -533,7 +504,6 @@ func (s *Service) StuckTask(ctx context.Context, userID, id string, reason Stuck
 	return res, nil
 }
 
-// ProposeBreakdown returns a fixed 3-step template — not an AI call.
 func (s *Service) ProposeBreakdown(ctx context.Context, userID, id string) (BreakdownProposal, error) {
 	t, err := s.repo.GetTask(ctx, id, userID)
 	if err != nil {
@@ -555,9 +525,6 @@ func (s *Service) ProposeBreakdown(ctx context.Context, userID, id string) (Brea
 	}, nil
 }
 
-// ConfirmBreakdown deletes the parent task and inserts the confirmed steps
-// as a dependency chain (each depends on the previous), all in one
-// transaction.
 func (s *Service) ConfirmBreakdown(ctx context.Context, userID, id string, proposal BreakdownProposal) ([]Task, error) {
 	parent, err := s.repo.GetTask(ctx, id, userID)
 	if err != nil && !errors.Is(err, ErrNotFound) {
@@ -614,15 +581,6 @@ func (s *Service) GetPlanToday(ctx context.Context, userID string) (PlanToday, e
 	return PlanToday{Tasks: tasks, Cap: planCap, Throughput: stats.Throughput}, nil
 }
 
-// GetDayPlan returns the Plan Day view for dateStr ("2006-01-02"): tasks
-// time-blocked that day, plus the unscheduled backlog ranked by
-// plan_position. Falls back to today when dateStr is empty or unparseable.
-//
-// tzOffsetMin is the client's UTC offset in minutes east of UTC (JS:
-// -Date.getTimezoneOffset()). The day window must be the *client's*
-// midnight-to-midnight: with a plain UTC window, a block at 01:00 in a
-// positive-offset zone is stored on the previous UTC day and silently
-// vanishes from the day it was created on.
 func (s *Service) GetDayPlan(ctx context.Context, userID, dateStr string, tzOffsetMin int) (DayPlan, error) {
 	loc := time.FixedZone("client", tzOffsetMin*60)
 	day := time.Now().In(loc)
@@ -650,9 +608,6 @@ func (s *Service) GetDayPlan(ctx context.Context, userID, dateStr string, tzOffs
 	return DayPlan{Date: isoDate(dayStart), Scheduled: scheduled, Unscheduled: unscheduled}, nil
 }
 
-// PostPlanToday sets the chosen tasks to planned (persisting plan_position
-// from array order, per Part 3 reorder support) and demotes any
-// previously-planned task that was dropped from the selection.
 func (s *Service) PostPlanToday(ctx context.Context, userID string, taskIDs []string) (PlanToday, error) {
 	chosen := make(map[string]int, len(taskIDs))
 	for i, id := range taskIDs {
@@ -720,11 +675,6 @@ func (s *Service) PutEnergy(ctx context.Context, userID string, energy Energy) e
 	return s.repo.UpsertUserState(ctx, userID, energy)
 }
 
-// ─── Linked Task Board ──────────────────────────────────────────────────────
-
-// GetBoard returns every non-decayed task with its links attached, for the
-// board's flat list view. Quadrant bucketing for the matrix tab happens
-// client-side off the same Urgency/Importance fields.
 func (s *Service) GetBoard(ctx context.Context, userID string) (BoardResponse, error) {
 	if err := s.repo.SweepDecayed(ctx, userID); err != nil {
 		return BoardResponse{}, err
@@ -747,9 +697,6 @@ func (s *Service) GetBoard(ctx context.Context, userID string) (BoardResponse, e
 	return BoardResponse{Tasks: tasks}, nil
 }
 
-// CreateLink links sourceTaskID (which must belong to userID) to another
-// task, note, or project. No existence check against the target table —
-// a link to a since-deleted target just becomes a dead chip.
 func (s *Service) CreateLink(ctx context.Context, userID, sourceTaskID string, req TaskLinkCreateRequest) (TaskLink, error) {
 	if !validLinkTargetType(req.TargetType) {
 		return TaskLink{}, ErrInvalidLinkTarget
@@ -787,10 +734,6 @@ func (s *Service) CreateTemplate(ctx context.Context, userID string, req Templat
 	return s.repo.CreateTemplate(ctx, userID, name, req.Fields)
 }
 
-// InstantiateTemplate loads a template (read-only — it is never mutated by
-// use) and creates a new inbox task whose Body is the filled Q&A. The only
-// genuinely new "compose" endpoint; everything else on the board rides the
-// existing PatchTask/InsertTask paths.
 func (s *Service) InstantiateTemplate(ctx context.Context, userID, templateID string, req TemplateInstantiateRequest) (Task, error) {
 	tpl, err := s.repo.GetTemplate(ctx, templateID, userID)
 	if err != nil {

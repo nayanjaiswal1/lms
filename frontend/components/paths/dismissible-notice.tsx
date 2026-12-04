@@ -8,11 +8,8 @@ import { savePathPreferencesAction } from "@/lib/paths/actions";
 import { cn } from "@/lib/utils";
 
 interface DismissibleNoticeProps {
-  /** The notice's name (backend PathNotices): what a signed-in user's account records as closed. */
   notice: string;
-  /** Signed in: whether the account already closed it. null for a guest, whose choice stays in this browser. */
   account: { dismissed: boolean } | null;
-  /** localStorage key a guest's closed notice is kept under. */
   guestStorageKey: string;
   className?: string;
   children: ReactNode;
@@ -25,7 +22,6 @@ function subscribe(onChange: () => void) {
   return () => listeners.delete(onChange);
 }
 
-// keys closed this page view, so a browser that blocks storage still hides the notice
 const closed = new Set<string>();
 
 function isGuestDismissed(key: string) {
@@ -37,10 +33,6 @@ function isGuestDismissed(key: string) {
   }
 }
 
-/**
- * A notice the visitor closes once: on the account for a signed-in user (every device), in this browser for a
- * guest. A guest's notice is hidden on the server render so a closed one never flashes.
- */
 export function DismissibleNotice({ notice, account, guestStorageKey: guestKey, className, children }: DismissibleNoticeProps) {
   const guestDismissed = useSyncExternalStore(
     subscribe,
@@ -66,7 +58,6 @@ export function DismissibleNotice({ notice, account, guestStorageKey: guestKey, 
     try {
       localStorage.setItem(guestKey, "1");
     } catch {
-      // storage blocked: closed for this page view only
     }
     listeners.forEach((l) => l());
   }

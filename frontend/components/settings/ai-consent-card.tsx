@@ -10,8 +10,6 @@ interface AiConsentCardProps {
   initialConsent: boolean;
 }
 
-// Per-user consent for sending diary and capture content to the AI provider
-// (DPDP s.6). Off by default; diary AI tools and captures refuse without it.
 export function AiConsentCard({ initialConsent }: AiConsentCardProps) {
   const [consent, setConsent] = useState(initialConsent);
   const [pending, startTransition] = useTransition();

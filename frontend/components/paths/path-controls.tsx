@@ -16,26 +16,20 @@ const STATUS_LABEL: Record<StatusChoice, string> = {
   revisit: "Revisit",
   starred: "Starred",
 };
-/** Progress kept in the browser has no revisit or star. */
 const UNTRACKED_STATUSES: readonly StatusChoice[] = ["all", "todo", "done"];
 
 interface PathControlsProps {
   groupBy: GroupBy;
-  /** The groupings this path's data supports. */
   groupOptions: GroupOption[];
   status: StatusChoice;
   tracked: boolean;
   solved: SolvedRange | null;
-  /** Show the Group by chip; the notes and map views are flat, so they leave it out. */
   grouped?: boolean;
-  /** The user picked a grouping (to remember it on their account). */
   onGroupPick: (groupBy: GroupBy) => void;
 }
 
-/** Status and Group by chips; the choice lives in the URL, so a refresh or a shared link keeps it. */
 export function PathControls({ groupBy, groupOptions, status, tracked, solved, grouped = true, onGroupPick }: PathControlsProps) {
   const current = useSearchParams();
-  // every choice is spelled out, so the chosen value always beats the saved one
   const hrefFor = (key: string, value: string) => {
     const qs = new URLSearchParams(current.toString());
     qs.set(key, value);

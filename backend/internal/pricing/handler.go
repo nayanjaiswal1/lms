@@ -50,8 +50,6 @@ func toTierResponse(t Tier) tierResponse {
 	}
 }
 
-// ListPublic serves one landing page's pricing section — audience is
-// required so a caller can never accidentally render the wrong page's tiers.
 func (h *Handler) ListPublic(w http.ResponseWriter, r *http.Request) {
 	audience := r.URL.Query().Get("audience")
 	tiers, err := h.service.ListByAudience(r.Context(), audience)
@@ -66,8 +64,6 @@ func (h *Handler) ListPublic(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"tiers": out})
 }
 
-// AdminList returns every tier across both audiences for the /platform/pricing
-// admin page.
 func (h *Handler) AdminList(w http.ResponseWriter, r *http.Request) {
 	tiers, err := h.service.ListAll(r.Context())
 	if err != nil {
@@ -93,9 +89,6 @@ type updateTierRequest struct {
 	Highlighted bool     `json:"highlighted"`
 }
 
-// AdminUpdate edits an existing tier's display fields. id, audience, and
-// position are not accepted here — see Service.Update's own comment on why
-// the tier catalog's shape is fixed and only its content is editable.
 func (h *Handler) AdminUpdate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

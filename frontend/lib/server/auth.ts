@@ -20,14 +20,11 @@ export interface AuthMeResponse {
   user: AuthUser;
   orgs: { id: string; slug: string; name: string; role: string; status: string }[];
   onboarding_completed: boolean;
-  /** Present while a platform owner is viewing this account read-only. */
   view_as?: { reason: string; expires_at: string };
 }
 
 export async function getAuthMe(): Promise<AuthMeResponse | null> {
   const boot = await getBootstrap();
-  // Rethrow so pages hit error.tsx; returning null here would send a logged-in
-  // user to /login (callers treat null as logged out) whenever the backend restarts.
   if (boot.unavailable) throw new BackendUnavailableError("GET /api/me");
   return boot.me ?? null;
 }
@@ -37,14 +34,12 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   return me?.user ?? null;
 }
 
-/** Page guard for the platform console: staff (or owner) only; anyone else goes to the dashboard. */
 export async function requirePlatformStaff(): Promise<AuthUser> {
   const user = await getCurrentUser();
   if (!user || !isPlatformStaff(user)) redirect(ROUTES.DASHBOARD);
   return user;
 }
 
-/** Page guard for owner-only console pages: staff get a 404 so the page's existence stays unknown. */
 export async function requirePlatformOwner(): Promise<AuthUser> {
   const user = await requirePlatformStaff();
   if (!isPlatformOwner(user)) notFound();

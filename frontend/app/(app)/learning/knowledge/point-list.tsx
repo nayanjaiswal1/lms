@@ -10,7 +10,6 @@ import { DebouncedSaver } from "@/lib/debounced-saver";
 import type { KnowledgePoint, PointStatus } from "@/lib/server/knowledge";
 import { editKnowledgePointsAction, type PointEdit } from "./actions";
 
-/** Pending edits by "s:<point>" (the last status change) or "l:<point>" (the last rename), so each wins over earlier ones. */
 type Queue = Record<string, PointEdit>;
 type Shown = { status?: PointStatus; label?: string };
 
@@ -18,7 +17,6 @@ const BADGE: Record<string, string> = { gap: "badge-warning", stuck: "badge-warn
 const OP_STATUS: Record<Exclude<PointEdit["op"], "relabel">, PointStatus> = { reset: "new", known: "known", suppress: "suppressed" };
 const pointId = (p: KnowledgePoint) => `${p.concept_key}/${p.point_key}`;
 
-/** The points of one page. A click shows its result at once; edits made within a moment go out as one request. */
 export function PointList({ points }: { points: KnowledgePoint[] }) {
   const [shown, setShown] = useState<Record<string, Shown>>({});
   const [renaming, setRenaming] = useState<string | null>(null);

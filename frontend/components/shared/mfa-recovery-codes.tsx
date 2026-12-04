@@ -10,8 +10,6 @@ interface MfaRecoveryCodesProps {
   onContinue: () => void;
 }
 
-// One-time display of freshly issued recovery codes. They are stored hashed,
-// so this is the only moment they can be copied.
 export function MfaRecoveryCodes({ codes, continueLabel, onContinue }: MfaRecoveryCodesProps) {
   async function copy() {
     try {

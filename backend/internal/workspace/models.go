@@ -1,19 +1,9 @@
-// Package workspace implements Project Workspaces (docs/project-workspace.md,
-// plan in docs/project-workspace-plan/): a vague requirement → public share
-// link → interests → team → tracks → Epic/Feature/Task work items with a
-// doc-first gate, GitLab linking and a manager dashboard.
-//
-// It owns its own tables (workspace_projects and children, migrations
-// 036–040) and never writes the legacy project_requirements or
-// project_applications tables, which are unused orphans.
 package workspace
 
 import (
 	"errors"
 	"time"
 )
-
-// ─── Project lifecycle ────────────────────────────────────────────────────────
 
 const (
 	ProjectDraft      = "draft"
@@ -31,8 +21,6 @@ const (
 	BriefAgreed     = "agreed"
 )
 
-// Status gate sets (02 §2). A route's gate names which project statuses may
-// mutate through it; GETs are never gated.
 var (
 	StatusesPlanning = []string{ProjectDraft, ProjectRecruiting, ProjectActive}
 	StatusesWork     = []string{ProjectActive}
@@ -43,8 +31,6 @@ var (
 	StatusesNotFinal = []string{ProjectDraft, ProjectRecruiting, ProjectActive, ProjectPaused}
 )
 
-// ─── Project roles ────────────────────────────────────────────────────────────
-
 const (
 	RoleOwner   = "owner"
 	RoleManager = "manager"
@@ -52,10 +38,8 @@ const (
 	RoleViewer  = "viewer"
 )
 
-// roleRank orders project roles; a route's minimum role is compared by rank.
 var roleRank = map[string]int{RoleViewer: 1, RoleMember: 2, RoleManager: 3, RoleOwner: 4}
 
-// RoleAtLeast reports whether role meets min.
 func RoleAtLeast(role, min string) bool { return roleRank[role] >= roleRank[min] && roleRank[role] > 0 }
 
 const (
@@ -78,13 +62,10 @@ const (
 	InterestJoined        = "joined"
 )
 
-// Permission codes seeded by 036.
 const (
 	PermProjectsCreate  = "projects.create"
 	PermProjectsOversee = "projects.oversee"
 )
-
-// ─── Work items (Phase 2+) ────────────────────────────────────────────────────
 
 const (
 	ItemTypeEpic    = "epic"
@@ -125,8 +106,6 @@ const (
 	LinkDuplicates = "duplicates"
 )
 
-// ─── Validation limits (00-decisions + 02 §4.3) ───────────────────────────────
-
 const (
 	TitleMinLen          = 3
 	TitleMaxLen          = 200
@@ -150,11 +129,7 @@ const (
 	PageSizeMax          = 100
 )
 
-// InterestAckMessage is the one response every public submission gets (D14):
-// new, duplicate, already a member, inside the reject cooldown, honeypot.
 const InterestAckMessage = "Thanks — the project owner will review your interest."
-
-// ─── Sentinel errors (mapped to HTTP in handler.go) ───────────────────────────
 
 var (
 	ErrNotFound         = errors.New("not found")
@@ -173,10 +148,6 @@ var (
 	ErrRateLimited      = errors.New("rate limited")
 )
 
-// ─── Rows ─────────────────────────────────────────────────────────────────────
-
-// Project is one workspace_projects row. ShareToken is only serialised for
-// owners/overseers (the handler clears it otherwise).
 type Project struct {
 	ID                  string          `json:"id"`
 	OrgID               string          `json:"org_id"`
@@ -210,7 +181,6 @@ type Project struct {
 	UpdatedAt           time.Time       `json:"updated_at"`
 }
 
-// HealthThreshold mirrors workspace_projects.health_thresholds (design §16.7).
 type HealthThreshold struct {
 	S1OpenHours     int `json:"s1_open_hours"`
 	ForecastRedPct  int `json:"forecast_red_pct"`
@@ -219,7 +189,6 @@ type HealthThreshold struct {
 	ReopenYellowPct int `json:"reopen_yellow_pct"`
 }
 
-// ProjectSummary is one row of GET /api/workspaces.
 type ProjectSummary struct {
 	ID            string    `json:"id"`
 	Title         string    `json:"title"`
@@ -230,14 +199,11 @@ type ProjectSummary struct {
 	MemberCount   int       `json:"member_count"`
 	TeamSizeMax   int       `json:"team_size_max"`
 	CreatedAt     time.Time `json:"created_at"`
-	// TeamID / ProvisionStatus come from the linked project_teams row; nil
-	// when the workspace has no GitLab team.
+
 	TeamID          *string `json:"team_id"`
 	ProvisionStatus *string `json:"provision_status"`
 }
 
-// ProjectDetail is GET /api/workspaces/{workspaceID}: the row plus the
-// caller's live role so the frontend never needs a second round trip (04 §2).
 type ProjectDetail struct {
 	Project
 	MyRole         string   `json:"my_role"`
@@ -255,8 +221,6 @@ type ProjectDetail struct {
 	ProvisionError  *string `json:"provision_error"`
 }
 
-// PublicProject is the anonymous share page payload (02 §4.2): no names,
-// emails or internal ids.
 type PublicProject struct {
 	Title            string     `json:"title"`
 	Requirement      string     `json:"requirement"`
@@ -270,8 +234,6 @@ type PublicProject struct {
 	OrgName          string     `json:"org_name"`
 }
 
-// Member is one project_members row joined to the user. Email is only set
-// for manager+ callers.
 type Member struct {
 	ProjectID string     `json:"project_id"`
 	UserID    string     `json:"user_id"`
@@ -284,11 +246,10 @@ type Member struct {
 	JoinedAt  time.Time  `json:"joined_at"`
 	LeftAt    *time.Time `json:"left_at"`
 	TrackIDs  []string   `json:"track_ids"`
-	// OnboardingPct is required-steps-done ÷ required steps (0–100).
+
 	OnboardingPct int `json:"onboarding_pct"`
 }
 
-// Track is one project_tracks row with its members.
 type Track struct {
 	ID         string        `json:"id"`
 	ProjectID  string        `json:"project_id"`
@@ -299,7 +260,6 @@ type Track struct {
 	Members    []TrackMember `json:"members"`
 }
 
-// TrackMember is one project_track_members row.
 type TrackMember struct {
 	UserID     string  `json:"user_id"`
 	Name       string  `json:"name"`
@@ -307,7 +267,6 @@ type TrackMember struct {
 	ApprovedBy *string `json:"approved_by"`
 }
 
-// Interest is one project_interests row (manager+ only — carries PII).
 type Interest struct {
 	ID           string     `json:"id"`
 	ProjectID    string     `json:"project_id"`
@@ -335,7 +294,6 @@ type RequirementVersion struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
-// OnboardingStep is one onboarding_steps row plus the caller's completion.
 type OnboardingStep struct {
 	ID         string     `json:"id"`
 	ProjectID  string     `json:"project_id"`
@@ -347,15 +305,11 @@ type OnboardingStep struct {
 	CreatedAt  time.Time  `json:"created_at"`
 }
 
-// Page is the cursor-paginated list envelope used by every list endpoint.
 type Page[T any] struct {
 	Items      []T    `json:"items"`
 	NextCursor string `json:"next_cursor,omitempty"`
 }
 
-// ─── Requests ─────────────────────────────────────────────────────────────────
-
-// CreateProjectRequest is POST /api/workspaces.
 type CreateProjectRequest struct {
 	Title            string     `json:"title"`
 	Requirement      string     `json:"requirement"`
@@ -368,8 +322,6 @@ type CreateProjectRequest struct {
 	SprintsEnabled   *bool      `json:"sprints_enabled"`
 }
 
-// UpdateProjectRequest is PATCH /api/workspaces/{workspaceID} (owner):
-// settings only — requirement text changes go through PUT …/requirement.
 type UpdateProjectRequest struct {
 	Title              *string          `json:"title"`
 	Skills             *[]string        `json:"skills"`
@@ -385,17 +337,14 @@ type UpdateProjectRequest struct {
 	HealthThresholds   *HealthThreshold `json:"health_thresholds"`
 }
 
-// SetStatusRequest is PATCH …/status.
 type SetStatusRequest struct {
 	Status string `json:"status"`
 }
 
-// TransferOwnerRequest is POST …/transfer-owner.
 type TransferOwnerRequest struct {
 	UserID string `json:"user_id"`
 }
 
-// SubmitInterestRequest is the public form body. Website is the honeypot.
 type SubmitInterestRequest struct {
 	Name         string   `json:"name"`
 	Email        string   `json:"email"`
@@ -405,40 +354,29 @@ type SubmitInterestRequest struct {
 	Website      string   `json:"website"`
 }
 
-// ReviewInterestRequest is PATCH …/interests/{interestID}.
 type ReviewInterestRequest struct {
-	Decision string `json:"decision"` // "accept" | "reject"
+	Decision string `json:"decision"`
 }
 
-// ReviewInterestResult tells the owner what happened without revealing
-// whether the email had an account (02 §4.4): always "Invitation sent" or
-// "Added to project" for existing org members.
 type ReviewInterestResult struct {
 	Interest Interest `json:"interest"`
-	Outcome  string   `json:"outcome"` // "invited" | "member_invited" | "rejected"
+	Outcome  string   `json:"outcome"`
 }
 
-// AddMemberRequest is POST …/members: an existing org member, added as
-// status=invited and confirmed in-app (02 §4.6).
 type AddMemberRequest struct {
-	// Exactly one of UserID / Email; Email resolves to an active member of
-	// the project's org.
 	UserID string `json:"user_id"`
 	Email  string `json:"email"`
 	Role   string `json:"role"`
 }
 
-// UpdateMemberRequest is PATCH …/members/{userID}.
 type UpdateMemberRequest struct {
 	Role string `json:"role"`
 }
 
-// RespondInviteRequest is POST …/membership/respond (the invitee).
 type RespondInviteRequest struct {
 	Accept bool `json:"accept"`
 }
 
-// CreateTrackRequest / UpdateTrackRequest are the track CRUD bodies.
 type CreateTrackRequest struct {
 	Name       string  `json:"name"`
 	LeadUserID *string `json:"lead_user_id"`
@@ -450,13 +388,10 @@ type UpdateTrackRequest struct {
 	ClearLead  bool    `json:"clear_lead"`
 }
 
-// TrackMembershipRequest is POST …/tracks/{trackID}/members: a member picks
-// a track (pending) or a manager/lead adds someone (approved).
 type TrackMembershipRequest struct {
 	UserID string `json:"user_id"`
 }
 
-// CreateOnboardingStepRequest / UpdateOnboardingStepRequest are step CRUD.
 type CreateOnboardingStepRequest struct {
 	Title      string  `json:"title"`
 	WikiPageID *string `json:"wiki_page_id"`

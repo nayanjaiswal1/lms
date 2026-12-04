@@ -15,7 +15,6 @@ interface PathItemEditDialogProps {
   pathId: string;
   item: PathItem;
   onClose: () => void;
-  /** Shows the edit on the row at once; React reverts it by itself if the save fails. */
   onOptimistic: (patch: Partial<PathItem>) => void;
 }
 
@@ -24,7 +23,6 @@ interface State {
   fieldErrors?: FieldErrors;
 }
 
-/** Owner-only editor for every field of an item: title, type, difficulty, category, phase, milestone, link, details, day, cue and minutes. Mount it only while open. */
 export function PathItemEditDialog({ pathId, item, onClose, onOptimistic }: PathItemEditDialogProps) {
   const [state, formAction, pending] = useActionState<State | null, FormData>(async (_prev, fd) => {
     const { values, errors } = readItemForm(fd);

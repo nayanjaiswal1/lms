@@ -9,16 +9,12 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// gcRetentionDays is how long a failed or superseded, unpublished build (and
-// its variants) is kept before lab.build_gc deletes it. Its bundles are then
-// unreferenced and reclaimed by lab.bundle_gc.
 const gcRetentionDays = 30
 
 type buildPayload struct {
 	BuildID string `json:"build_id"`
 }
 
-// jobFunc adapts a function to jobs.Handler.
 type jobFunc func(ctx context.Context, job jobs.Job) error
 
 func (f jobFunc) Handle(ctx context.Context, job jobs.Job) error { return f(ctx, job) }
@@ -31,7 +27,6 @@ func buildIDOf(job jobs.Job) (string, error) {
 	return p.BuildID, nil
 }
 
-// BuildJob is the lab.recipe_build handler.
 func (s *Service) BuildJob() jobs.Handler {
 	return jobFunc(func(ctx context.Context, job jobs.Job) error {
 		id, err := buildIDOf(job)
@@ -42,7 +37,6 @@ func (s *Service) BuildJob() jobs.Handler {
 	})
 }
 
-// VerifyJob is the lab.recipe_verify handler.
 func (s *Service) VerifyJob() jobs.Handler {
 	return jobFunc(func(ctx context.Context, job jobs.Job) error {
 		id, err := buildIDOf(job)
@@ -53,16 +47,10 @@ func (s *Service) VerifyJob() jobs.Handler {
 	})
 }
 
-// BuildGCJob is the lab.build_gc handler.
 func (s *Service) BuildGCJob() jobs.Handler {
 	return jobFunc(func(ctx context.Context, _ jobs.Job) error { return s.GCBuilds(ctx) })
 }
 
-// DeadHook fails a build whose pipeline job died after exhausting its retries,
-// so it never sits in rendering/verifying forever. A dead job is a platform
-// failure (the recipe's own faults fail the build without failing the job),
-// so the build is marked infra: the author sees it was not their recipe and
-// can simply build again.
 func (s *Service) DeadHook() jobs.DeadLetterHook {
 	return func(ctx context.Context, job jobs.Job) {
 		id, err := buildIDOf(job)
@@ -79,11 +67,6 @@ func (s *Service) DeadHook() jobs.DeadLetterHook {
 	}
 }
 
-// GCBuilds first fails stuck in-flight builds (in flight longer than
-// stuckBuildGrace with no live render/verify job, Repo.FailStuck), then deletes
-// unpublished builds older than gcRetentionDays that are failed, or verified
-// but superseded by a newer build of the same recipe. A build a lab or a task
-// version points at is never touched.
 func (s *Service) GCBuilds(ctx context.Context) error {
 	if n, err := s.repo.FailStuck(ctx, stuckBuildGrace); err != nil {
 		return fmt.Errorf("labbuild.Service.GCBuilds: %w", err)

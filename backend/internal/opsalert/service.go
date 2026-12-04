@@ -1,7 +1,3 @@
-// Package opsalert turns job-system failures into in-app (and, for high
-// severity, email) notifications for operators: dead-letter jobs, health-check
-// findings and a daily digest. Frequency is controlled per handler by the
-// ops_alert_rules table (see docs/ops-alerts.md).
 package opsalert
 
 import (
@@ -17,11 +13,8 @@ import (
 )
 
 const (
-	// DefaultRuleHandler is the ops_alert_rules key used for any handler
-	// without its own row.
 	DefaultRuleHandler = "*"
 
-	// AdminJobsLink is the existing platform-admin jobs UI route.
 	AdminJobsLink = "/platform/jobs"
 
 	TypeJobDead  = "ops.job_dead"
@@ -29,19 +22,15 @@ const (
 	TypeHealth   = "ops.health"
 	TypeDigest   = "ops.digest"
 
-	// emailSendHandler duplicates handlers.HandlerEmailSend (import cycle:
-	// handlers imports this package). Dead email.send alerts never email.
 	emailSendHandler = "email.send"
 )
 
-// Severity values stored in ops_alert_rules.severity.
 const (
 	SeverityLow    = "low"
 	SeverityNormal = "normal"
 	SeverityHigh   = "high"
 )
 
-// Alert is one operator notification, fanned out to recipients by Service.
 type Alert struct {
 	Type      string
 	Title     string
@@ -54,19 +43,15 @@ type Alert struct {
 
 type recipient struct{ UserID, OrgID string }
 
-// Service sends operator alerts.
 type Service struct {
 	pool  *pgxpool.Pool
 	notif *notifications.Service
 }
 
-// NewService builds the alert Service.
 func NewService(pool *pgxpool.Pool, notif *notifications.Service) *Service {
 	return &Service{pool: pool, notif: notif}
 }
 
-// OnJobDead is a jobs.DeadLetterHook body (register via Registry.OnAnyDead).
-// It never returns an error: failures are logged so the worker is unaffected.
 func (s *Service) OnJobDead(ctx context.Context, job jobs.Job) {
 	if err := s.onJobDead(ctx, job); err != nil {
 		slog.ErrorContext(ctx, "opsalert: dead job alert failed", "handler", job.Handler, "job_id", job.ID, "error", err)
@@ -86,7 +71,7 @@ func (s *Service) onJobDead(ctx context.Context, job jobs.Job) error {
 	if job.OrgID != nil {
 		scope = *job.OrgID
 	}
-	// Alerting on a dead email.send by email would loop when SMTP is the problem.
+
 	alsoEmail := rule.Severity == SeverityHigh && job.Handler != emailSendHandler
 	priority := notifications.PriorityNormal
 	switch rule.Severity {
@@ -132,7 +117,6 @@ func lastErrorBody(job jobs.Job) string {
 	return *job.LastError
 }
 
-// NotifyPlatformAdmins sends alert to every active super admin.
 func (s *Service) NotifyPlatformAdmins(ctx context.Context, alert Alert) error {
 	recips, err := s.recipients(ctx, nil)
 	if err != nil {
@@ -141,7 +125,6 @@ func (s *Service) NotifyPlatformAdmins(ctx context.Context, alert Alert) error {
 	return s.send(ctx, recips, alert)
 }
 
-// NotifyOrgAdmins sends alert to the owners/admins of orgID.
 func (s *Service) NotifyOrgAdmins(ctx context.Context, orgID string, alert Alert) error {
 	recips, err := s.recipients(ctx, &orgID)
 	if err != nil {
@@ -150,10 +133,6 @@ func (s *Service) NotifyOrgAdmins(ctx context.Context, orgID string, alert Alert
 	return s.send(ctx, recips, alert)
 }
 
-// recipients resolves who to alert: an org's admin.manage_org holders, or
-// (orgID nil) all super admins, each attributed to their oldest active org
-// because notifications.org_id is NOT NULL. Super admins without any org are
-// skipped with a warning.
 func (s *Service) recipients(ctx context.Context, orgID *string) ([]recipient, error) {
 	if orgID != nil {
 		ids, err := authz.NewRepo(s.pool).OrgPermissionHolders(ctx, *orgID, "admin.manage_org")

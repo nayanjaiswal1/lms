@@ -15,31 +15,21 @@ import (
 	"github.com/nayanjaiswal1/kit/mailer"
 )
 
-// WorkspaceInviteEmailPayload is the workspace.project_invite_email job's
-// payload (docs/project-workspace-plan/contract-phase1.md's Jobs section) —
-// see workspace.Service's enqueueInviteEmail.
 type WorkspaceInviteEmailPayload struct {
 	OrgID        string `json:"org_id"`
 	InviteID     string `json:"invite_id"`
 	ProjectTitle string `json:"project_title"`
 }
 
-// WorkspaceInviteEmailHandler implements jobs.Handler for
-// HandlerWorkspaceProjectInviteEmail jobs. It mints the invite's deliverable
-// token right before sending (IssueProjectInviteToken) rather than the
-// caller passing one in, so a plaintext credential never sits in a job
-// payload — same treatment InviteHandler gives every other invite email.
 type WorkspaceInviteEmailHandler struct {
 	cfg     *config.Config
 	invites *orgs.InviteService
 }
 
-// NewWorkspaceInviteEmailHandler constructs a WorkspaceInviteEmailHandler.
 func NewWorkspaceInviteEmailHandler(pool *pgxpool.Pool, cfg *config.Config) *WorkspaceInviteEmailHandler {
 	return &WorkspaceInviteEmailHandler{cfg: cfg, invites: orgs.NewInviteService(pool, cfg)}
 }
 
-// Handle sends one accepted-interest invite email.
 func (h *WorkspaceInviteEmailHandler) Handle(ctx context.Context, job jobs.Job) error {
 	var p WorkspaceInviteEmailPayload
 	if err := json.Unmarshal(job.Payload, &p); err != nil {
@@ -52,8 +42,6 @@ func (h *WorkspaceInviteEmailHandler) Handle(ctx context.Context, job jobs.Job) 
 	inv, token, err := h.invites.IssueProjectInviteToken(ctx, p.OrgID, p.InviteID)
 	if err != nil {
 		if errors.Is(err, orgs.ErrNotFound) {
-			// Already accepted or revoked between the accept and this job
-			// running — nothing left to email, and not worth retrying.
 			slog.InfoContext(ctx, "handlers.workspace_invite_email: invite no longer pending, skipping", "invite_id", p.InviteID)
 			return nil
 		}
@@ -61,7 +49,6 @@ func (h *WorkspaceInviteEmailHandler) Handle(ctx context.Context, job jobs.Job) 
 	}
 
 	if !h.cfg.ShouldSendRealEmail(inv.Email) {
-		// The token value is never logged: an invite token is a credential.
 		slog.Info("DEV EMAIL: workspace invite suppressed (dev)", "to", inv.Email, "org_id", inv.OrgID, "project_title", p.ProjectTitle)
 		return nil
 	}
@@ -75,8 +62,6 @@ func (h *WorkspaceInviteEmailHandler) Handle(ctx context.Context, job jobs.Job) 
 		p.ProjectTitle, link,
 	)
 
-	// Same Brevo-API-first, SMTP-fallback path every other transactional
-	// email in this codebase uses (internal/auth, jobs/handlers/invite.go).
 	var sendErr error
 	if h.cfg.BrevoAPIKey != "" {
 		sendErr = mailer.SendViaBrevoAPI(ctx, h.cfg.BrevoAPIKey, h.cfg.EmailFrom, h.cfg.EmailFromName, inv.Email, subject, body)

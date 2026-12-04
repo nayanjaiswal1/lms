@@ -5,13 +5,6 @@ interface PromptRendererProps {
   textClassName?: string;
 }
 
-// Parses a prompt string and renders fenced code blocks (```lang\n…```) as
-// <pre><code>, inline `backtick` spans as <code>, and **bold** spans as
-// <strong>. Falls back to plain paragraphs when no markers are present, so
-// prompts without any markup are unaffected. Shared by assessment (MCQ,
-// subjective, coding) and course final-test question prompts so every
-// surface renders the same lightweight markup consistently instead of
-// leaking raw ``` and ** characters into the UI.
 export function PromptRenderer({ text, textClassName }: PromptRendererProps) {
   const segments = text.split(/(```[\w]*\n[\s\S]*?```)/g).filter(Boolean);
   const hasBlocks = segments.some((s) => s.startsWith("```"));
@@ -33,7 +26,6 @@ export function PromptRenderer({ text, textClassName }: PromptRendererProps) {
     const trimmed = seg.replace(/^\n+|\n+$/g, "");
     if (!trimmed) return null;
 
-    // Render inline `code` spans and **bold** spans within text segments
     const parts = trimmed.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g);
     const inline = parts.map((chunk, j) => {
       if (chunk.startsWith("`") && chunk.endsWith("`")) {

@@ -9,8 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// The revision document is one row per course: a second save replaces the first, a missing one is ErrNotFound,
-// and a course outside the org cannot be written.
 func TestRevisionContentUpsertAndScope(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

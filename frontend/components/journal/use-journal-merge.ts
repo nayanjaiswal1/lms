@@ -17,11 +17,6 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
-// Drives JournalTimeline's "merge two cards for a day" flow: pick a day,
-// select exactly two of its real (source: "entry") entries, confirm —
-// their content combines destructively into one entry and the other is
-// deleted (backend transaction, see MergeEntries). A single-slot Ctrl+Z
-// undoes only the most recent merge — not a general undo/redo stack.
 export function useJournalMerge(entries: JournalEntry[]) {
   const [mergeDay, setMergeDay] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -64,9 +59,6 @@ export function useJournalMerge(entries: JournalEntry[]) {
     });
   }
 
-  // Global keydown — there's no non-effect equivalent for a document-level
-  // browser shortcut (same reasoning as the paste listener in
-  // journal-paste-capture.tsx).
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;

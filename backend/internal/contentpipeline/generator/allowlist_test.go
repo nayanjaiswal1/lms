@@ -9,9 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Dev org allowed_images is all-or-nothing (labs.Service.StartSession), so a
-// course lab on an image missing from dev_seed.sql fails to start with "This
-// lab is not available for your organization." This pins the two together.
 func TestCourseLabImagesAreInDevAllowlist(t *testing.T) {
 	seed, err := os.ReadFile("../../../db/fixtures/dev_seed.sql")
 	require.NoError(t, err)

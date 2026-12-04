@@ -18,7 +18,6 @@ const INITIAL_STATE: VerifyEmailState = {};
 const RESEND_INITIAL: ResendVerificationState = {};
 
 interface VerifyEmailFormProps {
-  // Known after registering; when empty (page opened directly) the user types it.
   email: string;
 }
 

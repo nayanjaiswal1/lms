@@ -7,7 +7,6 @@ function subscribe(listener: () => void): () => void {
   return () => clearInterval(id)
 }
 
-/** Whole seconds left until `untilMs` (epoch ms); 0 when elapsed or unset. Re-renders once a second. */
 export function useCountdown(untilMs: number): number {
   return useSyncExternalStore(
     subscribe,

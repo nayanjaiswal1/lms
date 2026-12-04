@@ -9,7 +9,6 @@ interface DebugSidePanelProps {
   writeup: ReactNode
 }
 
-/** Ticket / Checks / Write-up as tabs — one section visible at a time. */
 export function DebugSidePanel({ passed, total, ticket, checks, writeup }: DebugSidePanelProps) {
   return (
     <Tabs className="min-h-0 flex-1 gap-0" defaultValue="ticket">

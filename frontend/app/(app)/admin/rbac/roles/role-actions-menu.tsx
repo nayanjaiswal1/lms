@@ -13,11 +13,6 @@ interface Props {
   isActive: boolean;
 }
 
-// Edit already lives on the role name link in role-table.tsx (same base
-// destination) — no need for a duplicate "Edit" entry here. Disable/Enable
-// are the only distinct actions left, so each is a single icon button, not
-// a menu. Disabling loses the role's grants for every assigned member, so
-// it's confirmed; re-enabling just restores the prior state, so it isn't.
 export function RoleActionsMenu({ roleId, roleName, isActive }: Props) {
   const [isPending, startTransition] = useTransition();
   const [confirmOpen, setConfirmOpen] = useState(false);

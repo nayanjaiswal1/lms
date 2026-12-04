@@ -15,9 +15,6 @@ interface AnonLessonNotesProps {
   initialContent: string | null;
 }
 
-// Anonymous counterpart to lesson-notes.tsx — same floating panel, saved to
-// localStorage instead of via saveLessonNoteAction. Migrated into a real
-// lesson note on login (see anon-progress-migrator.tsx).
 export function AnonLessonNotes({ courseId, moduleId, initialContent }: AnonLessonNotesProps) {
   const [content, setContent] = useState(initialContent ?? "");
   const [saved, setSaved] = useState(Boolean(initialContent));

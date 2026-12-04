@@ -25,7 +25,6 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 export function DifficultySolvedChart({ difficulty, solvedTotal, attempting }: Props) {
   const totalAvailable = difficulty.reduce((sum, d) => sum + d.total, 0)
-  // Each arc starts where the ones before it end.
   const segments = difficulty
     .filter((d) => d.solved > 0 && solvedTotal > 0)
     .map((d, i, shown) => ({

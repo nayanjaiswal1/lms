@@ -31,8 +31,6 @@ func buildTree(t *testing.T, meta canonical.CourseMeta, docs ...*canonical.Docum
 	return release.Build(tr)
 }
 
-// A title with a line break must be rejected at Build; and even rendered
-// directly (bypassing Build) and executed, it never touches other tables.
 func TestHostileTitlesAreRejectedAndInertInSQL(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
@@ -72,7 +70,6 @@ func TestHostileTitlesAreRejectedAndInertInSQL(t *testing.T) {
 	require.Zero(t, n)
 }
 
-// Course B may not reuse course A's stable keys: they would derive A's row ids.
 func TestIngestRejectsKeysOutsideCourseSlug(t *testing.T) {
 	e := setup(t)
 	e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha"}))
@@ -90,11 +87,10 @@ func TestIngestRejectsKeysOutsideCourseSlug(t *testing.T) {
 	require.ErrorIs(t, err, contentrelease.ErrInvalid, "alias into another course")
 
 	after := e.tableHash(t, "course_modules", "course_sections", "courses")
-	// the rejected ingests must not even add a course stub for "other"
+
 	require.Equal(t, before, after)
 }
 
-// Invariant 5: recipe labs are platform content.
 func TestIngestRejectsRecipeLabs(t *testing.T) {
 	e := setup(t)
 	lab := &canonical.Document{Kind: canonical.KindLab, Lab: &canonical.Lab{
@@ -109,7 +105,6 @@ func TestIngestRejectsRecipeLabs(t *testing.T) {
 	require.ErrorIs(t, err, contentrelease.ErrInvalid)
 }
 
-// MarkVerified only accepts a result produced under the tenant rules.
 func TestMarkVerifiedRequiresTenantResult(t *testing.T) {
 	e := setup(t)
 	r := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "alpha"})).Release
@@ -137,8 +132,6 @@ func courseRows(t *testing.T, e env, courseID string) string {
 	return h
 }
 
-// Two orgs importing the same stable keys get disjoint row ids, and activating
-// a new release for one never touches the other's rows.
 func TestSameKeysAcrossOrgsAreIsolated(t *testing.T) {
 	e := setup(t)
 	e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha"}))
@@ -154,9 +147,6 @@ func TestSameKeysAcrossOrgsAreIsolated(t *testing.T) {
 	require.Equal(t, beforeB, courseRows(t, e, b))
 }
 
-// A tenant bundle that reuses first-party stable keys derives other ids, and a
-// tenant release whose manifest lost its namespace cannot be activated: it
-// would upsert over the first-party rows.
 func TestTenantCannotReachFirstPartyRows(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
@@ -175,7 +165,6 @@ func TestTenantCannotReachFirstPartyRows(t *testing.T) {
 	require.Zero(t, n)
 	require.Equal(t, before, courseRows(t, e, fpCourse))
 
-	// releases are immutable in the DB; bypass that trigger to simulate a corrupted manifest
 	tx, err := e.pool.Begin(ctx)
 	require.NoError(t, err)
 	_, err = tx.Exec(ctx, `SET LOCAL session_replication_role = replica`)
@@ -187,7 +176,6 @@ func TestTenantCannotReachFirstPartyRows(t *testing.T) {
 	require.Equal(t, before, courseRows(t, e, fpCourse))
 }
 
-// ":" in a key is the canonical.ID row-kind separator; tenant keys may not use it.
 func TestIngestRejectsSeparatorInKeys(t *testing.T) {
 	e := setup(t)
 	b, err := buildTree(t, canonical.CourseMeta{SchemaVersion: 1, Slug: "demo", Title: "Demo"}, lessonDoc("demo/a:question:x", "demo", "A"))

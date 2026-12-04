@@ -9,9 +9,6 @@ export interface ActionResult {
   error?: string;
 }
 
-// saveAnswerAction persists a draft answer mid-attempt. Fire-and-forget from the
-// client; failures surface only as a non-blocking toast. Pass transcript for
-// subjective questions instead of (or alongside) answer.
 export async function saveAnswerAction(
   attemptId: string,
   sessionToken: string,
@@ -30,8 +27,6 @@ export async function saveAnswerAction(
   return { ok: !!result.ok, error: result.error };
 }
 
-// recordEventAction reports a proctoring signal. Returns auto_submitted=true when
-// the server force-submitted the attempt due to a breached threshold.
 export async function recordEventAction(
   attemptId: string,
   sessionToken: string,
@@ -49,7 +44,6 @@ export async function recordEventAction(
   return { ok: !!result.ok, autoSubmitted: Boolean(result.data?.auto_submitted), error: result.error };
 }
 
-// submitAttemptAction grades and finalizes the attempt.
 export async function submitAttemptAction(attemptId: string, sessionToken: string): Promise<ActionResult> {
   const result = await apiAction("POST", `/api/attempts/${attemptId}/submit`, {
     session_token: sessionToken,
@@ -57,9 +51,6 @@ export async function submitAttemptAction(attemptId: string, sessionToken: strin
   return { ok: !!result.ok, error: result.error };
 }
 
-// runCodeAction executes the student's current code against a coding question's
-// visible sample test cases only — never hidden cases, never affects grading.
-// Grading still happens exclusively through submitAttemptAction.
 export async function runCodeAction(
   attemptId: string,
   sessionToken: string,

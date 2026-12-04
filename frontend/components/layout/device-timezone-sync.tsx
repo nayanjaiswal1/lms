@@ -8,12 +8,6 @@ interface DeviceTimezoneSyncProps {
   user: AuthUser | null;
 }
 
-// Mounted once in the authenticated app shell (app/(app)/layout.tsx). Accounts
-// with no saved time zone (created before onboarding captured it, or skipped
-// it) get the device's zone, so local-hour features such as the nightly digest
-// fire at the student's evening rather than at UTC. Never overwrites a zone the
-// student chose. Same documented no-useEffect exception as AnonProgressMigrator:
-// it reads a browser API once and syncs it to the server.
 export function DeviceTimezoneSync({ user }: DeviceTimezoneSyncProps) {
   const ranRef = useRef(false);
 

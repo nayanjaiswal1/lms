@@ -1,6 +1,3 @@
-// The builder wizard's steps (docs/debug-labs.md B4). Block steps pick blocks
-// of the listed kinds; "single" allows at most one block per kind.
-
 type BlockStepMode = "single" | "multi";
 
 interface BaseStep {
@@ -13,7 +10,6 @@ export interface BlockStep extends BaseStep {
   type: "blocks";
   kinds: readonly string[];
   mode: BlockStepMode;
-  /** Extra panel rendered under the candidates. */
   panel?: "ticket-draft";
 }
 
@@ -68,7 +64,6 @@ export function findStep(key: string | undefined): BuilderStep {
   return BUILDER_STEPS.find((s) => s.key === key) ?? BUILDER_STEPS[0];
 }
 
-/** Keys of the steps that already hold what they need (shown as done in the stepper). */
 export function completedSteps(
   blocks: readonly { kind: string }[],
   verified: boolean,

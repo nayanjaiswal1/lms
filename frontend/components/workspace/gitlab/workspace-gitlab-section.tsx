@@ -8,9 +8,6 @@ interface WorkspaceGitlabSectionProps {
   workspaceTitle: string;
 }
 
-// The backend answers 409 when the caller has no GitLab team in this
-// workspace; allSettled turns that (or any failure) into a quiet message
-// instead of taking the whole dashboard down.
 export async function WorkspaceGitlabSection({ workspaceId, workspaceTitle }: WorkspaceGitlabSectionProps) {
   const [contributions, ownership, activity] = await Promise.allSettled([
     getWorkspaceContributions(workspaceId),

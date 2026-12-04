@@ -12,27 +12,24 @@ import (
 	"github.com/mindforge/backend/internal/metrics"
 )
 
-// MaxEdits bounds one batch edit.
 const MaxEdits = 100
 
-// EditOp is what a learner can do to one point from the knowledge page.
 type EditOp string
 
 const (
-	EditReset    EditOp = "reset"    // forget the history, start again
-	EditKnown    EditOp = "known"    // "I already know this"
-	EditSuppress EditOp = "suppress" // never ask about this again
-	EditRelabel  EditOp = "relabel"  // rename the point
-	EditMerge    EditOp = "merge"    // fold this point into Into
+	EditReset    EditOp = "reset"
+	EditKnown    EditOp = "known"
+	EditSuppress EditOp = "suppress"
+	EditRelabel  EditOp = "relabel"
+	EditMerge    EditOp = "merge"
 )
 
-// Edit is one change to one of the user's points.
 type Edit struct {
 	Concept string `json:"concept"`
 	Point   string `json:"point"`
 	Op      EditOp `json:"op"`
-	Label   string `json:"label,omitempty"` // relabel
-	Into    string `json:"into,omitempty"`  // merge: point key that survives
+	Label   string `json:"label,omitempty"`
+	Into    string `json:"into,omitempty"`
 }
 
 var editOutcome = map[EditOp]Outcome{EditReset: OutcomeReset, EditKnown: OutcomeKnown, EditSuppress: OutcomeSuppress}
@@ -57,9 +54,6 @@ func (e Edit) validate() error {
 	return nil
 }
 
-// Edit applies every edit in one transaction: all of them or none. Points are
-// locked up front in a fixed order so two concurrent batches cannot deadlock.
-// It returns the final state of each surviving point the batch touched.
 func (s *Service) Edit(ctx context.Context, userID string, edits []Edit) ([]PointState, error) {
 	if userID == "" || len(edits) == 0 || len(edits) > MaxEdits {
 		return nil, fmt.Errorf("%w: 1-%d edits required", ErrInvalid, MaxEdits)

@@ -1,5 +1,4 @@
 const ROUTES = {
-  // Public
   HOME:                "/",
   ORG_LANDING:         "/org",
   COURSES:             "/courses",
@@ -18,7 +17,6 @@ const ROUTES = {
   LEGAL_DPA:           "/legal/dpa",
   CONTACT:             "/contact",
 
-  // Auth
   LOGIN:               "/login",
   LOGIN_MFA:           "/login/mfa",
   REGISTER:            "/register",
@@ -27,14 +25,11 @@ const ROUTES = {
   VERIFY_EMAIL:        "/verify-email",
   ORG_SELECT:          "/org-select",
   AUTH_CALLBACK:       "/auth/callback",
-  // Invite-email landing pages (links built by backend jobs/handlers).
   ORG_JOIN:            "/orgs/join",
   GROUP_INVITATION:    "/invitations/accept",
 
-  // Onboarding
   ONBOARDING:          "/onboarding",
 
-  // Student
   DASHBOARD:           "/dashboard",
   LAST_VISITED:        "/last-visited",
   LAST_VISITED_RESET:  "/last-visited/reset",
@@ -46,7 +41,6 @@ const ROUTES = {
   PLAN:                "/plan",
   BOARD:               "/board",
   GITLAB_PLANNING:     "/gitlab/planning",
-  // The mobile "Active Task" pane and its section: /gitlab/planning/task[/<section>]
   gitlabPlanningTask:  (section?: string) => (section ? `/gitlab/planning/task/${section}` : "/gitlab/planning/task"),
   GITLAB_ISSUES:       "/gitlab/issues",
   HABITS:              "/habits",
@@ -60,95 +54,68 @@ const ROUTES = {
   LEARNING_RESOLVED:   "/learning/resolved",
   LEARNING_KNOWLEDGE:  "/learning/knowledge",
   LEARNING_SUBJECTS:   "/learning/subjects",
-  // Subject and concept keys can hold "/", so each is one encoded path segment.
   learningSubject:     (subject: string) => `/learning/subjects/${encodeURIComponent(subject)}`,
   learningConcept:     (subject: string, concept: string) => `/learning/subjects/${encodeURIComponent(subject)}/${encodeURIComponent(concept)}`,
   PATHS:               "/paths",
   PATHS_NEW:           "/paths/new",
   PATHS_GENERATE:      "/paths/new/generate",
-  // The journal is the second view of /diary (diary/layout.tsx switches between them); /journal redirects here.
   JOURNAL:             "/diary/journal",
   JOURNAL_NEW:         "/journal/new",
   CAPTURES:            "/captures",
   DIARY:               "/diary",
   diaryEntry:          (date: string) => `/diary/${date}`,
 
-  // Mentoring
   MENTORING:               "/mentoring",
   TICKETS:                 "/tickets",
   MENTORING_TICKETS:       "/tickets?kind=mentorship",
   MENTORING_CONVERSATIONS: "/mentoring/conversations",
 
-  // Mentor directory
   MENTORS:             "/mentors",
 
-  // Mentor session booking
   SESSION_CREDITS:          "/sessions/credits",
   SESSION_AVAILABILITY:     "/mentoring/availability",
   SESSION_BOOKING_SETTINGS: "/settings/session-booking",
 
-  // Courses — "/courses" already serves both students and staff, branching
-  // by permission (see app/(app)/courses/page.tsx)
   COURSE_NEW:              "/courses/new",
   BUNDLE_NEW:              "/bundles/new",
 
-  // Assessments — "/assessments" now serves both students and staff,
-  // branching by permission (see app/(app)/assessments/page.tsx)
   ASSESSMENT_NEW:          "/assessments/new",
 
-  // Question bank
   QUESTION_BANK:           "/question-bank",
 
-  // Groups (rosters, courses, assessments, projects)
   GROUPS:                  "/groups",
   GROUP_PROJECTS:          "/groups/projects",
   GROUP_PROJECTS_NEW:      "/groups/projects/new",
 
-  // Project Workspace — corporate-style project lifecycle (distinct from the
-  // GitLab-assignment PROJECTS_* routes above and the marketplace PROJECTS_*
-  // routes below them).
   WORKSPACES:     "/workspaces",
   WORKSPACES_NEW: "/workspaces/new",
   WORKSPACES_DISCOVER:    "/workspaces/discover",
 
-  // Assessments — student
   ASSESSMENTS:         "/assessments",
 
-  // Interview Prep — single entry point for both quick topic drills and a
-  // full job-title/JD-derived scored mock test (see plan_type on PrepPlan)
   INTERVIEW_PREP:      "/interview-prep",
   INTERVIEW_PREP_NEW:  "/interview-prep/new",
 
-  // Interview practice readiness
   INTERVIEW_PROGRESS:  "/interview/progress",
   INTERVIEW_SKILLS:    "/interview/skills",
 
-  // Tools (feature-gated)
   WIKI:                "/wiki",
 
-  // Algorithm Visualizer — personal tool, ungated
   ALGO_VISUALIZER:     "/algo-visualizer",
 
-  // Interview Experiences — crowd-sourced company/position Q&A board.
   INTERVIEW_EXP:       "/interview-exp",
   INTERVIEW_EXP_NEW:   "/interview-exp/new",
   INTERVIEW_EXP_FAQ:   "/interview-exp/faq",
 
-  // Platform
   BILLING:             "/billing",
 
-  // Highlights (AI-assisted text selection + saved revision)
   HIGHLIGHTS:          "/learning/highlights",
 
-  // Support — general-purpose helpdesk tickets. /support is the learner's own
-  // tickets; /support/queue is the staff queue (support.manage).
   SUPPORT:             "/support",
   SUPPORT_QUEUE:       "/tickets?kind=support",
 
-  // Focus Wall — personal sticky-note corkboard
   FOCUS_WALL:          "/focus-wall",
 
-  // Settings
   SETTINGS_PROFILE:               "/settings/profile",
   settingsProfileTab:             (tab: string) => (tab === "overview" ? "/settings/profile" : `/settings/profile/${tab}`),
   SETTINGS_PREFERENCES:           "/settings/preferences",
@@ -157,27 +124,21 @@ const ROUTES = {
   SETTINGS_INTEGRATIONS:          "/settings/integrations",
   SETTINGS_INTEGRATIONS_ACTIVITY: "/settings/integrations/activity",
 
-  // Legal — consent holding page shown when a policy version changes
   LEGAL_ACCEPT:        "/legal/accept",
 
-  // Admin — RBAC
   ADMIN_RBAC_ROLES:        "/admin/rbac/roles",
   ADMIN_RBAC_PERMISSIONS:  "/admin/rbac/permissions",
   USERS:                   "/users",
   userDetail:              (id: string)                        => `/users/${id}`,
   userDetailTab:           (id: string, tab: string)           => (tab === "overview" ? `/users/${id}` : `/users/${id}/${tab}`),
 
-  // Admin — Labs
   ADMIN_LABS_WARM_POOLS:   "/admin/labs/warm-pools",
   ADMIN_LABS_USAGE:        "/admin/labs/usage",
 
-  // Admin — Payments
   ADMIN_COUPONS:           "/admin/coupons",
 
-  // Admin — Moderation
   ADMIN_CONTENT_REPORTS:   "/admin/content-reports",
 
-  // Platform Admin (super_admin console — cross-tenant)
   PLATFORM_HOME:           "/platform",
   PLATFORM_LABS:           "/platform/labs",
   PLATFORM_JOBS:           "/platform/jobs",
@@ -211,7 +172,6 @@ const ROUTES = {
   platformOrgQuotas:       (orgID: string) => `/platform/orgs/${orgID}/quotas`,
   platformOrgFeatures:     (orgID: string) => `/platform/features/${orgID}`,
 
-  // Org management
   ORG_CREATE:              "/org/create",
   ORG_SETUP:               "/org/setup",
   ORG_SETTINGS:            "/org/settings",
@@ -232,7 +192,6 @@ const ROUTES = {
   orgSettingsJobs:      (orgId: string) => `/org/settings/jobs/${orgId}`,
   orgSettingsJob:       (orgId: string, jobId: string) => `/org/settings/jobs/${orgId}/${jobId}`,
 
-  // Dynamic builders
   course:                   (slug: string)                      => `/courses/${slug}`,
   courseLearn:              (slug: string)                      => `/courses/${slug}/learn`,
   courseLearnModule:        (slug: string, moduleId: string)    => `/courses/${slug}/learn/${moduleId}`,
@@ -251,7 +210,6 @@ const ROUTES = {
   groupProjectsNew:         (id: string)                        => `/groups/${id}/projects/new`,
   groupProject:             (id: string, projectId: string)     => `/groups/${id}/projects/${projectId}`,
   groupProjectTab:          (id: string, projectId: string, tab: string) => (tab === "teams" ? `/groups/${id}/projects/${projectId}` : `/groups/${id}/projects/${projectId}/${tab}`),
-  // Group-less (workspace-origin) projects live under /groups/projects/<id>; a null group id picks that space.
   projectTab:               (groupId: string | null, projectId: string, tab: string): string => {
     const base = groupId ? `/groups/${groupId}/projects/${projectId}` : `/groups/projects/${projectId}`;
     return tab === "teams" ? base : `${base}/${tab}`;
@@ -290,14 +248,12 @@ const ROUTES = {
   wikiEdit:                 (spaceSlug: string, ...path: string[]) => `/wiki/${spaceSlug}/edit/${path.join("/")}`,
   publicProfile:            (slug: string)                      => `/u/${slug}`,
 
-  // Labs
   LABS:                     "/labs",
   LABS_CATALOG:             "/labs/catalog",
   lab:                      (labId: string)                     => `/labs/${labId}`,
   labSession:               (sessionId: string)                 => `/labs/sessions/${sessionId}`,
   labSessionResult:         (sessionId: string)                 => `/labs/sessions/${sessionId}/result`,
 
-  // Debug lab builder (instructor)
   LAB_BUILDER:              "/teach/labs",
   LAB_BUILDER_BLOCKS:       "/teach/labs/blocks",
   labBuilderNew:            (courseId?: string, sectionId?: string) =>
@@ -307,13 +263,10 @@ const ROUTES = {
   labBuilderBlockNew:       (kind?: string)                     => kind ? `/teach/labs/blocks/new?kind=${kind}` : "/teach/labs/blocks/new",
   labBuilderBlockEdit:      (blockId: string)                   => `/teach/labs/blocks/${blockId}/edit`,
 
-  // Hiring / public assessment (no login required)
   hireLanding:              (code: string)                      => `/hire/${code}`,
 
-  // Calendar invite acceptance (no login required)
   calendarInviteAccept:     (token: string)                     => `/calendar/invite/${token}`,
 
-  // Project Workspace
   workspace:              (id: string) => `/workspaces/${id}`,
   workspaceCheckpoints:   (id: string) => `/workspaces/${id}/checkpoints`,
   workspaceInterests:     (id: string) => `/workspaces/${id}/interests`,
@@ -333,28 +286,21 @@ const ROUTES = {
   workspaceReleases:      (id: string) => `/workspaces/${id}/releases`,
   workspaceFeedback:      (id: string) => `/workspaces/${id}/feedback`,
   workspaceMemberReport:  (id: string, userId: string) => `/workspaces/${id}/members/${userId}/report`,
-  // Public workspace share link (no login required)
   joinWorkspace:          (token: string) => `/join/${token}`,
 } as const;
 
 const COURSE_LEARN_ROUTE = /^\/courses\/[^/]+\/learn\/[^/]+/;
 
-/** True for the course module reader (`/courses/:slug/learn/:moduleId`) — the
- * one page that hides the product sidebar for a distraction-free read. */
 export function isCourseLearnRoute(pathname: string): boolean {
   return COURSE_LEARN_ROUTE.test(pathname);
 }
 
 const PROCTORED_ASSESSMENT_ROUTE = /^\/assessments\/[^/]+\/take(\/|$)/;
 
-/** True for the proctored assessment-taking flow (`/assessments/:id/take`) —
- * camera/mic capture and monitoring rules, so no floating global UI (e.g. the
- * active-lab resume bar) should render on top of it. */
 export function isProctoredAssessmentRoute(pathname: string): boolean {
   return PROCTORED_ASSESSMENT_ROUTE.test(pathname);
 }
 
-/** Where the brand mark goes: the saved landing page, or the dashboard when none is saved or it is "last visited" (that one only applies when the app opens; as a click target it bounces back to the current page). */
 export function homeHref(landing: string | null | undefined): string {
   return landing && landing !== ROUTES.LAST_VISITED ? landing : ROUTES.DASHBOARD;
 }

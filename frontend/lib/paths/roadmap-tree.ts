@@ -1,9 +1,7 @@
 import type { GroupMeta, PathItem } from "@/lib/server/paths";
 
 export interface RoadmapMilestone {
-  /** group_path joined with "/" (the key of LearningPath.group_meta). */
   key: string;
-  /** Empty when the items sit directly under the phase. */
   title: string;
   description: string | null;
   estimatedHours: number | null;
@@ -20,10 +18,6 @@ export interface RoadmapPhase {
 
 const UNGROUPED = "Other";
 
-/**
- * Turns a roadmap's flat items (group_path = [phase, milestone]) into phase -> milestone -> module, in the order
- * items first appear by order_index. Items with no path land in one trailing "Other" phase.
- */
 export function buildRoadmapTree(items: PathItem[], groupMeta: Record<string, GroupMeta> = {}): RoadmapPhase[] {
   const phases = new Map<string, RoadmapPhase>();
   const milestones = new Map<string, RoadmapMilestone>();
@@ -62,7 +56,6 @@ export function buildRoadmapTree(items: PathItem[], groupMeta: Record<string, Gr
   return [...phases.values()];
 }
 
-/** The first module not yet done, with the milestone it belongs to. */
 export function nextModule(phases: RoadmapPhase[]): { milestone: RoadmapMilestone; item: PathItem } | null {
   for (const phase of phases) {
     for (const milestone of phase.milestones) {

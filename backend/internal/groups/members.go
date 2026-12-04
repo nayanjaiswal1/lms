@@ -10,14 +10,10 @@ import (
 	"github.com/mindforge/backend/internal/contentrelease/servable"
 )
 
-// Execer is satisfied by *pgxpool.Pool and pgx.Tx so enrollment can run
-// standalone or inside a caller's transaction.
 type Execer interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
-// ListMembers returns every participant of a group (students and mentors),
-// mentors first, then by name. role filters to one role when non-empty.
 func (s *Service) ListMembers(ctx context.Context, orgID, groupID, role string) ([]Member, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT u.id, u.name, u.email, m.role, m.is_lead, m.added_at
@@ -41,9 +37,6 @@ func (s *Service) ListMembers(ctx context.Context, orgID, groupID, role string) 
 	return out, rows.Err()
 }
 
-// AddStudents adds org members to a group as students and enrolls them in the
-// courses assigned to the group or any ancestor, in one transaction. Users who
-// are not org members are skipped; existing rows (including mentors) are kept.
 func (s *Service) AddStudents(ctx context.Context, orgID, groupID, addedBy string, userIDs []string) error {
 	if len(userIDs) == 0 {
 		return nil
@@ -69,12 +62,10 @@ func (s *Service) AddStudents(ctx context.Context, orgID, groupID, addedBy strin
 	})
 }
 
-// RemoveMember removes a participant (any role) from a group.
 func (s *Service) RemoveMember(ctx context.Context, orgID, groupID, userID string) error {
 	return s.removeWhere(ctx, orgID, groupID, userID, "")
 }
 
-// RemoveMentor removes a mentor row only; a student with the same id is untouched.
 func (s *Service) RemoveMentor(ctx context.Context, orgID, groupID, userID string) error {
 	return s.removeWhere(ctx, orgID, groupID, userID, RoleMentor)
 }
@@ -94,8 +85,6 @@ func (s *Service) removeWhere(ctx context.Context, orgID, groupID, userID, role 
 	return nil
 }
 
-// AddMentor makes an org member a mentor of the group. lead promotes them to
-// the group's single lead mentor (demoting the previous lead to plain mentor).
 func (s *Service) AddMentor(ctx context.Context, orgID, groupID, userID, addedBy string, lead bool) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		if lead {
@@ -105,8 +94,6 @@ func (s *Service) AddMentor(ctx context.Context, orgID, groupID, userID, addedBy
 	})
 }
 
-// SetRole switches a participant between student and mentor in one transaction.
-// Demoting a mentor clears lead and enrolls them in the group's courses.
 func (s *Service) SetRole(ctx context.Context, orgID, groupID, userID, actorID, role string) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		if role == RoleMentor {
@@ -127,7 +114,6 @@ func (s *Service) SetRole(ctx context.Context, orgID, groupID, userID, actorID, 
 	})
 }
 
-// setLead makes userID the group's lead mentor inside tx.
 func setLead(ctx context.Context, tx pgx.Tx, orgID, groupID, userID, addedBy string) error {
 	if _, err := tx.Exec(ctx, `UPDATE group_members SET is_lead = false WHERE group_id = $1 AND is_lead AND user_id <> $2`, groupID, userID); err != nil {
 		return fmt.Errorf("groups: clear lead: %w", err)
@@ -152,9 +138,6 @@ func upsertMentor(ctx context.Context, tx pgx.Tx, orgID, groupID, userID, addedB
 	return nil
 }
 
-// EnrollInGroupCourses enrolls userIDs in every course assigned to groupID or
-// one of its ancestors (a course on a parent covers its subtree), skipping
-// courses they already have.
 func EnrollInGroupCourses(ctx context.Context, ex Execer, groupID string, userIDs []string) error {
 	if len(userIDs) == 0 {
 		return nil
@@ -186,8 +169,6 @@ func EnrollInGroupCourses(ctx context.Context, ex Execer, groupID string, userID
 	return nil
 }
 
-// EnrollSubtreeInCourse enrolls every student of groupID's subtree in courseID,
-// recording groupID as the enrolling group. Used when a course is assigned.
 func EnrollSubtreeInCourse(ctx context.Context, ex Execer, groupID, courseID, assignedBy string) error {
 	if _, err := ex.Exec(ctx,
 		`WITH RECURSIVE `+SubtreeCTE("sub", "$1")+`
@@ -203,8 +184,6 @@ func EnrollSubtreeInCourse(ctx context.Context, ex Execer, groupID, courseID, as
 	return nil
 }
 
-// SubscribeSubtreeToPath subscribes every student of groupID's subtree to
-// pathID. Used when a path is assigned to a group.
 func SubscribeSubtreeToPath(ctx context.Context, ex Execer, groupID, pathID string) error {
 	if _, err := ex.Exec(ctx,
 		`WITH RECURSIVE `+SubtreeCTE("sub", "$1")+`
@@ -219,8 +198,6 @@ func SubscribeSubtreeToPath(ctx context.Context, ex Execer, groupID, pathID stri
 	return nil
 }
 
-// enrollSubtreeInAncestorCourses enrolls the students of the moved subtree in
-// the courses assigned to the new parent and its ancestors.
 func enrollSubtreeInAncestorCourses(ctx context.Context, ex Execer, movedID, newParentID string) error {
 	if _, err := ex.Exec(ctx,
 		`WITH RECURSIVE `+SubtreeCTE("sub", "$1")+`, `+AncestorsCTE("up", "$2")+`

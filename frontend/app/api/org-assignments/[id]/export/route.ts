@@ -1,7 +1,3 @@
-// GET /api/org-assignments/:id/export — one assignment's completion report as a CSV download. The browser
-// cannot reach the Go API with the session itself, so this forwards the cookie and streams the CSV through.
-// Permission, rate limit and tenant scope are all enforced by the backend.
-
 import { NextResponse } from "next/server";
 import { baseURL, authHeaders } from "@/lib/server/api";
 

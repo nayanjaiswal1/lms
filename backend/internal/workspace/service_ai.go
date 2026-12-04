@@ -11,10 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 )
 
-// interestRankDelimiter wraps every untrusted applicant-supplied field before
-// it reaches the prompt (02 §6): the delimiter itself is stripped out of the
-// raw field first, so nothing the applicant typed can forge a closing tag and
-// smuggle instructions past it.
 const interestRankDelimiter = "@@@APPLICANT_DATA@@@"
 
 func stripRankDelimiter(s string) string { return strings.ReplaceAll(s, interestRankDelimiter, "") }
@@ -23,9 +19,6 @@ func delimited(s string) string {
 	return interestRankDelimiter + stripRankDelimiter(s) + interestRankDelimiter
 }
 
-// buildInterestRankPrompt never includes the applicant's name or email — only
-// skills, free-text message, and the *host* of their portfolio link (never
-// the full URL, and it is never fetched).
 func buildInterestRankPrompt(skills []string, message, portfolioHost string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Skills: %s\n", delimited(strings.Join(skills, ", ")))
@@ -34,10 +27,6 @@ func buildInterestRankPrompt(skills []string, message, portfolioHost string) str
 	return b.String()
 }
 
-// RankInterest scores one interest against the project's skills/requirement
-// on the owner/manager's click — never automatically on submit (00-decisions
-// D20). The result is cached on the row (ai_scored_at) and never recomputed;
-// re-upserting the interest (a fresh submission) clears the cache.
 func (s *Service) RankInterest(ctx context.Context, pc *ProjectCtx, interestID string) (*Interest, error) {
 	interest, err := s.repo.GetInterest(ctx, s.pool, pc.ProjectID, interestID)
 	if err != nil {
@@ -110,9 +99,6 @@ func (s *Service) RankInterest(ctx context.Context, pc *ProjectCtx, interestID s
 	return s.repo.GetInterest(ctx, s.pool, pc.ProjectID, interestID)
 }
 
-// applicantProfileSignal renders a signed-in applicant's profile skills and
-// public GitHub summary for the rank prompt. Best-effort: a missing profile
-// or GitHub link only reduces evidence, it never fails the ranking.
 func (s *Service) applicantProfileSignal(ctx context.Context, userID string) string {
 	var b strings.Builder
 	if skills, err := s.profile.GetSkills(ctx, userID); err == nil && len(skills) > 0 {

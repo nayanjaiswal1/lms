@@ -10,9 +10,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// HandleCatalog serves GET /api/labs/catalog?kind=&stack=&category=&difficulty=
-// — published, org-visible labs carrying catalog tags, with the caller's best
-// status. Generic across lab types (kind filters lab_type).
 func (h *Handler) HandleCatalog(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -29,8 +26,6 @@ func (h *Handler) HandleCatalog(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, entries)
 }
 
-// HandleDebrief serves GET /api/labs/sessions/{sessionID}/debrief (completed
-// sessions only; IDOR via GetSession(userID)).
 func (h *Handler) HandleDebrief(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -44,7 +39,6 @@ func (h *Handler) HandleDebrief(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
 
-// HandleWriteupReview serves POST /api/labs/sessions/{sessionID}/writeup-review.
 func (h *Handler) HandleWriteupReview(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

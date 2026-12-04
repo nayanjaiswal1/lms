@@ -45,7 +45,6 @@ async function StaffAssessmentsView({ searchParams }: AssessmentsPageProps) {
 
   const permissions = await getMyPermissions();
   const has = (...codes: string[]) => codes.some((c) => permissions.includes(c));
-  // Analytics need view_results; the group list needs view_results or manage_batches. Authors without them still get the list.
   const [assessments, org, groups] = await Promise.all([
     getAssessments(`?limit=${OFFSET_PAGE_SIZE}${qs}`),
     has(PERMISSIONS.ASSESSMENTS.VIEW_RESULTS) ? getOrgAnalytics() : null,

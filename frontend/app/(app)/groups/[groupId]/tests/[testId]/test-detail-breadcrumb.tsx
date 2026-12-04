@@ -9,9 +9,6 @@ interface Props {
   testTitle: string;
 }
 
-// GroupBreadcrumb (rendered by the shared layout) skips this route since it
-// doesn't have the test's title — this renders the full trail instead, using
-// the group name from context so no duplicate group fetch is needed.
 export function TestDetailBreadcrumb({ groupId, testTitle }: Props) {
   const groupName = useGroupName();
 

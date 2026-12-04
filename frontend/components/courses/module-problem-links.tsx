@@ -8,23 +8,17 @@ import type { CourseModule } from "@/lib/server/courses";
 
 interface ModuleProblemLinksProps {
   problems: NonNullable<CourseModule["problems"]>;
-  /** The lesson's URL; null while the lesson is locked, which leaves the problems as plain text. */
   href: string | null;
   onNavigate?: () => void;
-  /** The list stands in for the lesson's own row, so it is not indented under one. */
   flat?: boolean;
-  /** True on this lesson's page, where the open problem is highlighted. */
   isCurrentLesson: boolean;
 }
 
 const ROW = "flex items-baseline gap-2 border-l-2 border-transparent py-1.5 pr-3 text-sm";
 
-/** The problems inside a coding lesson, as listed in the course outline. */
 export function ModuleProblemLinks({ problems, href, onNavigate, flat = false, isCurrentLesson }: ModuleProblemLinksProps) {
   const requested = useSearchParams().get("problem");
-  // The practice page opens the first problem when the URL names none.
   const openId = isCurrentLesson ? (problems.find((p) => p.id === requested) ?? problems[0])?.id : null;
-  // Unindented rows share the lesson rows' left edge; indented ones start where a lesson title does.
   const row = cn(ROW, flat ? "pl-4" : "pl-11");
 
   return (

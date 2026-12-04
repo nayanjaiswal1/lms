@@ -11,8 +11,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// setBookmarks applies a batch of bookmark changes (problem id → bookmarked) in
-// one transaction. Every problem passes the same lesson gate as running it.
 func (s *service) setBookmarks(ctx context.Context, l learner, changes map[string]bool) error {
 	for id := range changes {
 		if _, err := s.problem(ctx, l, id); err != nil {

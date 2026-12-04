@@ -4,9 +4,6 @@ import { Controller, type Control } from "react-hook-form";
 import { Switch } from "@/components/ui/switch";
 import type { AssessmentConfigFormData } from "@/lib/assessments/config-schema";
 
-// Shared visual pieces for the assessment config form — used by both the
-// create form and the edit-settings form so the two never drift apart.
-
 export function ToggleRow({
   control,
   name,

@@ -7,9 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// List surfaces the org name and the recorded client IP (written by the orgs
-// domain's audit writer) for the unified audit page, and leaves ip_address
-// null for rows written without one.
 func TestAuditRepoList_OrgNameAndIP(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -47,8 +44,6 @@ func TestAuditRepoList_OrgNameAndIP(t *testing.T) {
 	}
 }
 
-// SubjectID returns what was done to a user (directly or through their
-// membership row) and what they did, and nothing about other users.
 func TestAuditRepoList_SubjectID(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

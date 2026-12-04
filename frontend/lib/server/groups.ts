@@ -10,7 +10,7 @@ export interface Group {
   id: string;
   org_id: string;
   parent_id: string | null;
-  parent_name?: string | null; // omitted by the API when the group has no parent (Go `omitempty`)
+  parent_name?: string | null;
   name: string;
   slug: string;
   description: string | null;
@@ -177,8 +177,6 @@ interface GroupRoster {
   mentors: GroupMember[];
 }
 
-// One call returns the group with its students and mentors, so the detail
-// layout and members tab share a single (request-memoised) fetch.
 export const getGroupRoster = cache(async (groupId: string): Promise<GroupRoster> => {
   const data = await apiGet<{ group: Group; members: GroupMember[]; mentors: GroupMember[] }>(
     `/api/groups/${groupId}`,
@@ -241,9 +239,6 @@ export async function getOfflineTest(groupId: string, testId: string): Promise<O
   return apiGet<OfflineTestDetail>(`/api/groups/${groupId}/offline-tests/${testId}`);
 }
 
-// A saved offline-test name + default max score, reusable across groups
-// instead of retyping the same pair every time (the "Enter Scores" form's
-// "use existing template" dropdown).
 export interface TestTemplate {
   id: string;
   org_id: string;
@@ -278,9 +273,6 @@ export interface GroupNode extends Group {
   children: GroupNode[];
 }
 
-// buildGroupTree assembles the flat list GET /api/groups returns into a tree
-// (a group whose parent is not in the list becomes a root), shared by the hub
-// and the leaderboard scope picker so both walk the same structure.
 export function buildGroupTree(flat: Group[]): GroupNode[] {
   const nodes = new Map<string, GroupNode>();
   for (const g of flat) nodes.set(g.id, { ...g, children: [] });
@@ -296,12 +288,9 @@ export function buildGroupTree(flat: Group[]): GroupNode[] {
 
 export interface GroupOption {
   id: string;
-  label: string; // breadcrumb, e.g. "Class 10 / Section A"
+  label: string;
 }
 
-// flattenGroupOptions walks the tree depth-first and produces breadcrumb
-// labels, because a plain name list is ambiguous once two groups share a name
-// under different parents.
 export function flattenGroupOptions(roots: GroupNode[], prefix = ""): GroupOption[] {
   return roots.flatMap((node) => {
     const label = prefix ? `${prefix} / ${node.name}` : node.name;

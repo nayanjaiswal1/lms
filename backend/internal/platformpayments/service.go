@@ -1,14 +1,3 @@
-// Package platformpayments is the platform owner's cross-tenant view of money:
-// purchase search with each purchase's webhook history, gateway events that
-// failed or were delivered twice (with a safe replay), refunds, and revenue by
-// day or week.
-//
-// Amounts are the currency's minor unit (INR paise) in *_cents fields, exactly
-// as stored; nothing here converts them. Refund and replay reuse the existing
-// services (mentoring.Service.Refund, sessions.Service.RefundPack,
-// mentoring.Service.ReplayEvent), so their idempotency and guarded state
-// transitions are the ones the org-level flows already rely on. Every mutation
-// writes platform_audit_logs.
 package platformpayments
 
 import (
@@ -23,8 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 const (
@@ -46,48 +35,39 @@ var (
 	ErrNotReplayable = errors.New("platformpayments: event is not replayable")
 )
 
-// Refunder is the org-scoped refund of one product, run for the purchase's own org.
 type Refunder interface {
 	Refund(ctx context.Context, orgID, purchaseID string) error
 }
 
-// RefundFunc adapts a method with another name (sessions.Service.RefundPack) to Refunder.
 type RefundFunc func(ctx context.Context, orgID, purchaseID string) error
 
 func (f RefundFunc) Refund(ctx context.Context, orgID, purchaseID string) error {
 	return f(ctx, orgID, purchaseID)
 }
 
-// Replayer re-runs a stored gateway event and reports the error it was left
-// with ("" when applied).
 type Replayer interface {
 	ReplayEvent(ctx context.Context, eventID string) (string, error)
 }
 
-// Service reads cross-org payment data and drives refunds and replays.
 type Service struct {
 	pool     *pgxpool.Pool
 	courses  Refunder
 	packs    Refunder
 	replayer Replayer
-	// notReplayable reports whether a Replayer error means "nothing to replay".
+
 	notReplayable func(error) bool
 }
 
-// New wires the service. notReplayable classifies the replayer's sentinel so
-// this package need not import mentoring.
 func New(pool *pgxpool.Pool, courses, packs Refunder, replayer Replayer, notReplayable func(error) bool) *Service {
 	return &Service{pool: pool, courses: courses, packs: packs, replayer: replayer, notReplayable: notReplayable}
 }
 
-// PurchaseFilter narrows the purchase list. Zero values mean "any".
 type PurchaseFilter struct {
-	Search   string // user email, purchase id, user id, provider ref or payment ref
+	Search   string
 	Status   string
 	Provider string
 }
 
-// Purchase is one row of the purchase list.
 type Purchase struct {
 	ID            string     `json:"id"`
 	OrgID         string     `json:"org_id"`
@@ -125,10 +105,6 @@ func scanPurchase(rows pgx.Row) (Purchase, error) {
 	return p, err
 }
 
-// ListPurchases pages purchases newest first. A search that parses as a uuid
-// matches the purchase or the user id; anything else matches the user's exact
-// email (stored lowercase) or the gateway's order/payment reference. Every
-// branch is an equality lookup on an indexed column.
 func (s *Service) ListPurchases(ctx context.Context, p pagination.Params, f PurchaseFilter) (pagination.Page[Purchase], error) {
 	search := strings.TrimSpace(f.Search)
 	var asUUID *string
@@ -153,7 +129,6 @@ func (s *Service) ListPurchases(ctx context.Context, p pagination.Params, f Purc
 	return page, nil
 }
 
-// Event is one gateway delivery as the support view shows it.
 type Event struct {
 	ID            string     `json:"id"`
 	Provider      string     `json:"provider"`
@@ -165,7 +140,7 @@ type Event struct {
 	ProcessedAt   *time.Time `json:"processed_at"`
 	Error         *string    `json:"error"`
 	DeliveryCount int        `json:"delivery_count"`
-	// Replayable is true while the event is unprocessed or ended with an error.
+
 	Replayable bool `json:"replayable"`
 }
 
@@ -181,15 +156,11 @@ func scanEvent(rows pgx.Row) (Event, error) {
 	return e, err
 }
 
-// PurchaseDetail is a purchase with its webhook history, oldest first.
 type PurchaseDetail struct {
 	Purchase
 	Events []Event `json:"events"`
 }
 
-// GetPurchase loads one purchase and every gateway event that touched it: those
-// already linked to it, and those carrying its checkout reference (a failed
-// event is not linked yet).
 func (s *Service) GetPurchase(ctx context.Context, id string) (*PurchaseDetail, error) {
 	if _, err := uuid.Parse(id); err != nil {
 		return nil, ErrNotFound
@@ -222,20 +193,14 @@ func (s *Service) GetPurchase(ctx context.Context, id string) (*PurchaseDetail, 
 	return &d, nil
 }
 
-// Event list filters.
 const (
 	EventsFailed    = "failed"
 	EventsDuplicate = "duplicate"
 	EventsAll       = "all"
 )
 
-// inFlight is how long a fresh, still-unprocessed delivery is left alone
-// before it counts as failed: the live handler is probably still running.
 const inFlight = time.Minute
 
-// ListEvents pages gateway events newest first. "failed" is every event that
-// ended with an error or never finished; "duplicate" is every event the
-// gateway delivered more than once.
 func (s *Service) ListEvents(ctx context.Context, p pagination.Params, filter string) (pagination.Page[Event], error) {
 	var where string
 	switch filter {
@@ -261,11 +226,9 @@ func (s *Service) ListEvents(ctx context.Context, p pagination.Params, filter st
 	return page, nil
 }
 
-// RefundResult is what a refund call reports.
 type RefundResult struct {
 	Status string `json:"status"`
-	// AlreadyRefunded is true when the purchase was refunded before this call,
-	// so no gateway call was made.
+
 	AlreadyRefunded bool `json:"already_refunded"`
 }
 
@@ -275,11 +238,6 @@ type refundTarget struct {
 	amountCents                          int
 }
 
-// Refund reverses a completed purchase through the same service the org-level
-// refund route uses. It is idempotent: an already refunded purchase returns
-// without touching the gateway, and a 'refunding' one (a crash or gateway error
-// mid-way) is retried. The intent is audited before the gateway is called, the
-// outcome after, so a crash between them still leaves a trace.
 func (s *Service) Refund(ctx context.Context, actorID, purchaseID, reason string) (RefundResult, error) {
 	if _, err := uuid.Parse(purchaseID); err != nil {
 		return RefundResult{}, ErrNotFound
@@ -323,14 +281,10 @@ func (s *Service) Refund(ctx context.Context, actorID, purchaseID, reason string
 	return RefundResult{Status: statusRefunded}, nil
 }
 
-// ReplayResult is the outcome of re-running a stored event.
 type ReplayResult struct {
-	// Error is what the event is left with; empty means it applied.
 	Error string `json:"error"`
 }
 
-// Replay re-runs a failed or unfinished gateway event from its stored payload.
-// See mentoring.Service.ReplayEvent for why that cannot double-apply.
 func (s *Service) Replay(ctx context.Context, actorID, eventID string) (ReplayResult, error) {
 	if _, err := uuid.Parse(eventID); err != nil {
 		return ReplayResult{}, ErrNotFound
@@ -351,14 +305,11 @@ func (s *Service) Replay(ctx context.Context, actorID, eventID string) (ReplayRe
 	return ReplayResult{Error: outcome}, nil
 }
 
-// Revenue granularities.
 const (
 	ByDay  = "day"
 	ByWeek = "week"
 )
 
-// RevenuePoint is one bucket of revenue in one currency. Buckets are UTC
-// calendar days, or ISO weeks starting Monday.
 type RevenuePoint struct {
 	Bucket       time.Time `json:"bucket"`
 	Currency     string    `json:"currency"`
@@ -369,10 +320,6 @@ type RevenuePoint struct {
 	RefundsCount int       `json:"refunds"`
 }
 
-// Revenue sums sales (purchases that reached 'completed', by when they did) and
-// refunds (by when they were refunded) for the last days days, newest first.
-// A purchase refunded in a later bucket than it was sold in lowers that later
-// bucket's net, matching when the money actually moved.
 func (s *Service) Revenue(ctx context.Context, granularity string, days int) ([]RevenuePoint, error) {
 	if granularity != ByDay && granularity != ByWeek {
 		return nil, fmt.Errorf("platformpayments: unknown granularity %q", granularity)

@@ -96,8 +96,6 @@ export function MonthView({
                       }
                     }}
                   >
-                    {/* Tints sit on an overlay: the grid's 1px gutters are the parent's
-                        bg-border, so a translucent cell background would bleed it through. */}
                     {(isToday || isCreatingHere) && (
                       <span aria-hidden className={cn("pointer-events-none absolute inset-0", isCreatingHere ? "bg-primary/10" : "bg-primary/5")} />
                     )}
@@ -111,7 +109,6 @@ export function MonthView({
                       {day.getDate()}
                     </span>
 
-                    {/* Mobile: a dot per event (up to 3) — chips don't fit a 46px column. */}
                     {dayEvents.length > 0 && (
                       <span aria-hidden className="flex items-center justify-center gap-0.5 sm:hidden">
                         {dayEvents.slice(0, MAX_CHIPS).map((ev) => (
@@ -161,8 +158,6 @@ export function MonthView({
         </div>
       </div>
 
-      {/* Mobile: the grid only shows dots, so the month's events are listed
-          underneath as tappable rows. */}
       <div className="flex flex-col gap-4 sm:hidden">
         {monthDaysWithEvents.length === 0 ? (
           <p className="text-center text-sm text-muted-foreground">Nothing scheduled this month. Tap a day to add an event.</p>

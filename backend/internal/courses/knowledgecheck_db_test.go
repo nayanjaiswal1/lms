@@ -22,8 +22,6 @@ const (
 
 var kcBody = "Intro\n\n```knowledge-check\n" + `{"questions":[{"id":"q1","type":"mcq","prompt":"Pick","options":[{"id":"a","text":"A"},{"id":"` + kcKeySentinel + `","text":"B"}],"correct":"` + kcKeySentinel + `","explanation":"` + kcExplanationSentinel + `"}]}` + "\n```\n\nOutro"
 
-// kcFixture seeds a published, public course with one lesson carrying kcBody
-// and an enrolled learner.
 func kcFixture(t *testing.T) (h *Handler, orgID, learner, courseSlug, moduleID string) {
 	t.Helper()
 	pool := testdb.New(t)
@@ -67,9 +65,6 @@ func kcCall(t *testing.T, h http.HandlerFunc, method, route, orgID, userID, path
 	return rec.Code, rec.Body.String()
 }
 
-// Every learner-facing read of a lesson (module fetch, course tree, public
-// tree, translations) serves the question but never its answer key or
-// explanation; the body around the block is untouched.
 func TestLessonReadsCarryNoKnowledgeCheckAnswerKey(t *testing.T) {
 	h, orgID, learner, slug, moduleID := kcFixture(t)
 	if _, err := h.repo.pool.Exec(context.Background(),
@@ -104,8 +99,7 @@ func TestLessonReadsCarryNoKnowledgeCheckAnswerKey(t *testing.T) {
 		if strings.Contains(body, kcExplanationSentinel) || strings.Contains(body, `\"correct\"`) || strings.Contains(body, `"correct"`) {
 			t.Errorf("%s leaks the answer key: %s", name, body)
 		}
-		// The sentinel is also an option id, so it appears once per block at most
-		// as an option, never as the key.
+
 		if n := strings.Count(body, kcKeySentinel); n > 1 {
 			t.Errorf("%s repeats the answer id %d times: %s", name, n, body)
 		}
@@ -115,8 +109,6 @@ func TestLessonReadsCarryNoKnowledgeCheckAnswerKey(t *testing.T) {
 	}
 }
 
-// A correct attempt returns the explanation withheld from the lesson body; a
-// wrong one does not.
 func TestCorrectCheckAttemptReturnsExplanation(t *testing.T) {
 	h, orgID, learner, _, moduleID := kcFixture(t)
 	submit := func(selected string) (string, string) {
@@ -145,8 +137,6 @@ func TestCorrectCheckAttemptReturnsExplanation(t *testing.T) {
 	}
 }
 
-// A learner who is not enrolled (and the lesson is not a free preview) cannot read its translations;
-// the enrolled learner can.
 func TestModuleTranslationsRequireLessonAccess(t *testing.T) {
 	h, orgID, learner, _, moduleID := kcFixture(t)
 	var stranger string

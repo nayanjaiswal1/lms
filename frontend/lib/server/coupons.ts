@@ -3,8 +3,6 @@ import "server-only";
 import { apiGetPage } from "@/lib/server/api";
 import { type Page } from "@/lib/pagination";
 
-// Coupon mirrors coupons.Coupon's JSON shape (backend/internal/coupons/handler.go
-// couponResponse) — course discount codes, admin-managed.
 export interface Coupon {
   id: string;
   code: string;
@@ -12,8 +10,6 @@ export interface Coupon {
   discount_type: "percent" | "fixed";
   discount_value: number;
   max_discount_cents?: number;
-  // Empty array = valid for any paid course in the org; one or more =
-  // restricted to exactly those courses.
   course_ids: string[];
   max_redemptions?: number;
   redeemed_count: number;

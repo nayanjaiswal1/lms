@@ -9,7 +9,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// CreateAssignmentWorkspace handles POST /api/group-projects/{projectID}/workspaces.
 func (h *Handler) CreateAssignmentWorkspace(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

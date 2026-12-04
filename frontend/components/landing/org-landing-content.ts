@@ -5,9 +5,6 @@ import type { SceneTone } from "@/components/landing/landing-scene";
 import type { LoopStep } from "@/components/landing/landing-loop";
 import type { FeatureShowcaseItem } from "@/components/landing/landing-features";
 
-// Every claim below is checked against docs/orgs.md, docs/rbac.md, docs/session-booking.md,
-// docs/wiki.md, docs/anonymous.md, backend/internal/assessment and the org_starter pricing seed.
-
 export const ORG_STATS = [
   { value: "4", unit: "roles", label: "Per organization" },
   { value: "10", unit: "free seats", label: "Members free on Starter" },
@@ -78,7 +75,6 @@ export const ROLE_COLUMNS = ["Student", "Instructor", "Mentor", "Admin"] as cons
 
 export type OrgRole = (typeof ROLE_COLUMNS)[number];
 
-// From the system role permission lists in docs/rbac.md (seed data).
 export const ROLE_MATRIX: readonly { label: string; roles: readonly OrgRole[] }[] = [
   { label: "Create and edit courses", roles: ["Instructor", "Admin"] },
   { label: "See assessment results", roles: ["Instructor", "Mentor", "Admin"] },

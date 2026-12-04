@@ -6,10 +6,6 @@ interface ModuleGateContextValue {
   requiredIds: string[];
   passedIds: Set<string>;
   markPassed: (questionId: string) => void;
-  // Whether this lesson has an attached lab, and whether that lab's session
-  // has reached "completed" — independent of the knowledge-check gate above,
-  // both must clear before ModuleCompleteButton unlocks. labCompleted is
-  // meaningless when labRequired is false (no lab attached).
   labRequired: boolean;
   labCompleted: boolean;
 }
@@ -30,18 +26,6 @@ interface ModuleGateProviderProps {
   children: ReactNode;
 }
 
-// Shares "has this lesson's embedded knowledge-check been passed" state
-// between LessonKnowledgeCheck (marks a question passed on a correct submit)
-// and both ModuleCompleteButton instances (mobile, inside ModuleNotes, and
-// desktop, in the page's ModuleProgressRail) — they live in separate DOM
-// subtrees under page.tsx, so a shared Context is needed instead of lifted
-// component state. requiredIds is empty for any module without an embedded
-// check, so the gate is a no-op everywhere else.
-//
-// labRequired/labCompleted piggyback on the same context for the attached-
-// lab gate — no client-side "mark passed" action exists for it (unlike the
-// knowledge check), it's just re-read from the server on every
-// router.refresh() the lab start/end/complete actions already trigger.
 export function ModuleGateProvider({
   requiredIds,
   initialPassedIds,

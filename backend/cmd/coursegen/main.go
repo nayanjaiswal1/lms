@@ -1,6 +1,3 @@
-// Command coursegen is the platform lab-recipe CLI: it syncs the lab-block
-// library and builds, verifies and imports platform recipes (`coursegen blocks`).
-// Course content itself ships as bundles (cmd/mf).
 package main
 
 import (
@@ -74,8 +71,6 @@ Usage:
 `)
 }
 
-// newFlagSet returns a flag.FlagSet that reports parse errors to the caller
-// instead of exiting, so main can print them prefixed with the subcommand name.
 func newFlagSet(name string) *flag.FlagSet {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	return fs

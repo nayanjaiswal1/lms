@@ -6,7 +6,6 @@ const PAD = 8;
 
 const dayLabel = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
-/** Total solved, day by day: a 2px line over a faint area, the end value marked. */
 export function InsightLine({ series }: { series: Insights["series"] }) {
   const peak = Math.max(1, ...series.map((p) => p.total));
   const x = (i: number) => PAD + (i / Math.max(1, series.length - 1)) * (W - PAD * 2);

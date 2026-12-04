@@ -13,11 +13,6 @@ interface DiaryTasksSectionProps {
   tasks: BoardTask[];
 }
 
-// Todo/buy checklist over the shared tasks store (same rows as /now and the board).
-// Checking a task crosses it out instead of removing it; tags filter which
-// tasks show. Split from Goals (see DiaryGoalsSection) so DiaryPageShell can
-// place the two independently in its layout grid — Tasks sits in its own
-// right-hand column on large screens instead of stacking under Goals.
 export function DiaryTasksSection({ tasks }: DiaryTasksSectionProps) {
   const [items, setItems] = useState(tasks);
   const [activeTag, setActiveTag] = useState<string | null>(null);
@@ -105,11 +100,6 @@ interface TaskSectionProps {
   onSaveDetails: (id: string, title: string, description: string) => void;
 }
 
-// Clicking a task expands it into an editable title + description in place
-// — AI-captured titles are sometimes cut mid-sentence (the analyze pass ran
-// against text the writer hadn't finished typing yet). The section always renders (even
-// with zero items) so there's somewhere to add one manually — tasks
-// aren't only AI-captured.
 function TaskSection({ title, items, onAdd, onCheck, onSaveDetails }: TaskSectionProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState({ title: "", description: "" });

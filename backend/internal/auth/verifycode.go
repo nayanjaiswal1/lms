@@ -15,27 +15,12 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Email-verification one-time code.
-//
-// The verification email carries both a link (high-entropy token, one tap) and
-// a 6-digit code (type it on another device). Both live on the same
-// auth_tokens row, so verifying by either one consumes the other: the row is
-// the single source of truth and there is exactly one way to flip
-// users.email_verified.
-//
-// A 6-digit code has ~20 bits of entropy, so unlike the link it must not be
-// guessable by brute force. Three limits bound that: a short lifetime
-// (verifyCodeTTL, independent of the longer link TTL), a hard cap on wrong
-// guesses per row (maxVerifyCodeAttempts, burned atomically before the
-// compare so parallel guesses cannot race past it), and the per-account rate
-// limit on the endpoint.
 const (
 	verifyCodeDigits      = 6
 	verifyCodeTTL         = 30 * time.Minute
 	maxVerifyCodeAttempts = 5
 )
 
-// newVerifyCode returns a uniformly random zero-padded 6-digit code.
 func newVerifyCode() (string, error) {
 	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
 	if err != nil {
@@ -44,22 +29,14 @@ func newVerifyCode() (string, error) {
 	return fmt.Sprintf("%0*d", verifyCodeDigits, n.Int64()), nil
 }
 
-// verifyCodeHash binds the code to its row's token hash, so a stolen hash
-// from one row is useless against another and the table never stores a
-// plaintext code.
 func verifyCodeHash(tokenHash, code string) string {
 	return authtoken.Hash("verify-code:" + tokenHash + ":" + code)
 }
 
-// rowQuerier is the subset of pgxpool.Pool that checkVerifyCode needs.
 type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// issueEmailVerification supersedes any outstanding verification rows for the
-// user and inserts a fresh one carrying both the link token and the code. It
-// returns the raw token and code to email. Superseding keeps one live code per
-// user, which is what makes the per-row attempt cap a per-account cap.
 func issueEmailVerification(ctx context.Context, db Execer, userID string, linkTTL time.Duration) (token, code string, err error) {
 	token, tokenHash := authtoken.New()
 	code, err = newVerifyCode()
@@ -91,16 +68,7 @@ func issueEmailVerification(ctx context.Context, db Execer, userID string, linkT
 	return token, code, nil
 }
 
-// checkVerifyCode burns one attempt on the live verification row for email and
-// reports whether code matches, returning the row and user ids on a match.
-// Every failure (unknown email, no live row, locked row, expired code, wrong
-// code) is the same (ok=false, nil), so the endpoint cannot be used to probe
-// which addresses are registered. Pass the pool, not a transaction: the burn
-// must commit even when the guess is wrong, or the cap would never trip.
 func checkVerifyCode(ctx context.Context, db rowQuerier, email, code string) (evID, userID string, ok bool, err error) {
-	// The increment is the guard: it only matches while attempts < max and the
-	// code window is open, and it is atomic, so N parallel guesses spend N
-	// attempts rather than all reading the same counter.
 	var tokenHash, codeHash string
 	err = db.QueryRow(ctx,
 		`UPDATE auth_tokens t

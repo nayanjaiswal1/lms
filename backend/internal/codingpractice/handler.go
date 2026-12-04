@@ -26,8 +26,6 @@ const (
 	maxCodeBytes = 64 * 1024
 )
 
-// budget is one per-user rate limit. Run and Submit each have their own, so
-// trying code against the samples never uses up the right to submit it.
 type budget struct {
 	keyPrefix string
 	max       int
@@ -48,18 +46,15 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.", courses.WriteModuleLocked)
 
-// Handler is the HTTP surface of the practice problems.
 type Handler struct {
 	svc     *service
 	limiter *ratelimit.Limiter
 }
 
-// New wires the handler to the shared courses service and the configured code executor.
 func New(pool *pgxpool.Pool, rdb *redis.Client, coursesSvc *courses.Service, cfg *config.Config) *Handler {
 	return &Handler{svc: newService(pool, coursesSvc, cfg), limiter: ratelimit.New(rdb)}
 }
 
-// RegisterRoutes mounts the practice-problem API. The caller applies RequireAuth + RequireCSRF.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, practice.PermUse)).Group(func(r chi.Router) {
 		r.Get("/api/modules/{moduleID}/problems", h.list)
@@ -96,7 +91,6 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 	execute(h, w, r, submitBudget, h.svc.submit)
 }
 
-// execute is the shared boundary of Run and Submit: validate, rate limit, grade.
 func execute[T any](h *Handler, w http.ResponseWriter, r *http.Request, limit budget,
 	grade func(ctx context.Context, l learner, problemID, language, code string) (T, error)) {
 	claims, ok := auth.RequireClaims(w, r)

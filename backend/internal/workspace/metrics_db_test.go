@@ -10,10 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestDeliveryMetricsFromEventLog pins the event-log metrics against a seeded
-// history with fixed timestamps: cycle time (first in_progress -> done), stage
-// time per status, doc turnaround and review rounds, bug density, code review
-// rounds and cross-track blockers.
 func TestDeliveryMetricsFromEventLog(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -57,7 +53,6 @@ func TestDeliveryMetricsFromEventLog(t *testing.T) {
 			projectID, itemID, kind, toValue, t0.Add(at))
 	}
 
-	// Task: in_progress 2h -> in_review 1h -> in_progress 2h -> done: cycle 5h.
 	task := item("task", "done", &trackA, nil)
 	event(task, "status", "in_progress", 0)
 	event(task, "status", "in_review", 2*time.Hour)
@@ -65,7 +60,6 @@ func TestDeliveryMetricsFromEventLog(t *testing.T) {
 	event(task, "status", "done", 5*time.Hour)
 	exec(`INSERT INTO work_item_reviews (project_id, item_id, target, verdict) VALUES ($1, $2, 'code', 'commented'), ($1, $2, 'code', 'approved')`, projectID, task)
 
-	// Feature spec: submitted, sent back, resubmitted, approved 4h after creation.
 	feature := item("feature", "in_progress", &trackA, nil)
 	event(feature, "doc", DocInReview, time.Hour)
 	event(feature, "doc", DocChangesRequested, 2*time.Hour)
@@ -74,7 +68,6 @@ func TestDeliveryMetricsFromEventLog(t *testing.T) {
 	item("bug", "todo", &trackA, &feature)
 	item("task", "todo", &trackA, &feature)
 
-	// An open track-A item blocked by an open track-B item.
 	blocked := item("task", "todo", &trackA, nil)
 	blocker := item("task", "in_progress", &trackB, nil)
 	exec(`INSERT INTO work_item_links (project_id, from_id, to_id, kind) VALUES ($1, $2, $3, 'blocks')`, projectID, blocker, blocked)
@@ -114,8 +107,6 @@ func TestDeliveryMetricsFromEventLog(t *testing.T) {
 	}
 }
 
-// scheduleOverrunPct is slip as a share of the planned duration, not of the
-// runway left, so a slip near the target is not inflated.
 func TestScheduleOverrunPct(t *testing.T) {
 	created := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	target := created.AddDate(0, 0, 30)

@@ -10,9 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Notifications are read and written by (user_id, id); org_id is a stored
-// attribute, not a read filter. A user in tenant B must not see, count, or
-// mark-read tenant A's notification.
 func TestNotifications_OtherTenantUserCannotReadOrModify(t *testing.T) {
 	pool := testdb.New(t)
 	repo := notifications.NewRepo(pool)

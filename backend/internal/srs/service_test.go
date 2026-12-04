@@ -2,9 +2,6 @@ package srs
 
 import "testing"
 
-// SM2 is pure, so it is checked here without a database (DB-backed review
-// behaviour lives in drill_db_test.go): its quality→schedule mapping is
-// exactly what gets persisted into completions on every review.
 func TestSM2(t *testing.T) {
 	t.Run("again resets interval and repetitions, ease factor unchanged", func(t *testing.T) {
 		interval, reps, ef := SM2(10, 3, 2.5, 0)

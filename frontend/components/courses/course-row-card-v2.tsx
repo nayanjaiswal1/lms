@@ -12,8 +12,6 @@ interface CourseRowCardV2Props {
   progress: EnrollmentProgress;
 }
 
-// Horizontal course row: cover on the left, stats + CTA on the right, chips
-// along the bottom. The CTA link is stretched over the whole card.
 export function CourseRowCardV2({ course, progress }: CourseRowCardV2Props) {
   const started = progress.completed > 0;
   const done = progress.total > 0 && progress.completed >= progress.total;

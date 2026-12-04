@@ -15,8 +15,7 @@ import (
 
 type Service struct {
 	repo *Repo
-	// defaultOrgID is cfg.DefaultOrgID — the shared org every individual
-	// (non-customer-org) user belongs to. See ResolveAccount.
+
 	defaultOrgID string
 }
 
@@ -24,13 +23,6 @@ func NewService(repo *Repo, defaultOrgID string) *Service {
 	return &Service{repo: repo, defaultOrgID: defaultOrgID}
 }
 
-// ResolveAccount decides which account a tier check runs against. Every
-// individual user shares cfg.DefaultOrgID (there is no per-user personal
-// org), so orgID == defaultOrgID means "this is an individual account" —
-// the tier and account_id are the user's own. Any other orgID is a real
-// customer org: the tier and account_id belong to the org, shared by every
-// member. Same shape docs/entitlements.md §3 describes ("account_id
-// resolves to a user_id for individual plans or an org_id for org plans").
 func (s *Service) ResolveAccount(ctx context.Context, userID, orgID string) (accountID, tierID, audience string, err error) {
 	if orgID == "" || orgID == s.defaultOrgID {
 		tierID, err = s.repo.UserTier(ctx, userID)
@@ -46,9 +38,6 @@ func (s *Service) ResolveAccount(ctx context.Context, userID, orgID string) (acc
 	return orgID, tierID, pricing.AudienceOrg, nil
 }
 
-// OrgGateMap loads the gate rows behind orgID's org-wide feature defaults. The
-// shared individual org has none (each member carries their own tier), so it
-// gets an empty map.
 func (s *Service) OrgGateMap(ctx context.Context, orgID string) (GateMap, error) {
 	if orgID == s.defaultOrgID {
 		return GateMap{}, nil
@@ -60,19 +49,13 @@ func (s *Service) OrgGateMap(ctx context.Context, orgID string) (GateMap, error)
 	return s.GateMap(ctx, tierID)
 }
 
-// GateMap holds tierID's plan_limits gate rows. No row (feature_key not in
-// the seeded allowlist, or tier never configured) defaults to enabled, same
-// "absent means unrestricted" convention as every other override table in
-// this codebase — a key only ever restricts once an admin has seeded a row.
 type GateMap map[string]bool
 
-// Enabled reports whether featureKey is on for the tier this map was loaded for.
 func (g GateMap) Enabled(featureKey string) bool {
 	enabled, found := g[featureKey]
 	return !found || enabled
 }
 
-// GateMap loads every gate row for tierID in one query.
 func (s *Service) GateMap(ctx context.Context, tierID string) (GateMap, error) {
 	gates, err := s.repo.GateMap(ctx, tierID)
 	if err != nil {
@@ -81,14 +64,11 @@ func (s *Service) GateMap(ctx context.Context, tierID string) (GateMap, error) {
 	return GateMap(gates), nil
 }
 
-// UnlockInfos builds the "how do I get this" contract for every gated-off
-// feature in audience — keyed by feature_key, from the lowest tier granting it.
 type UnlockInfos struct {
 	audience string
 	tiers    map[string]string
 }
 
-// UnlockInfos loads the lowest unlocking tier per feature for audience in one query.
 func (s *Service) UnlockInfos(ctx context.Context, audience string) (UnlockInfos, error) {
 	tiers, err := s.repo.FirstUnlockingTiers(ctx, audience)
 	if err != nil {
@@ -97,7 +77,6 @@ func (s *Service) UnlockInfos(ctx context.Context, audience string) (UnlockInfos
 	return UnlockInfos{audience: audience, tiers: tiers}, nil
 }
 
-// For returns the unlock contract for featureKey.
 func (u UnlockInfos) For(featureKey string) UnlockInfo {
 	tierName, found := u.tiers[featureKey]
 	if !found {
@@ -117,21 +96,14 @@ func (u UnlockInfos) For(featureKey string) UnlockInfo {
 	}
 }
 
-// TierName exposes the display name for tierID — see Repo.TierName.
 func (s *Service) TierName(ctx context.Context, tierID string) (string, error) {
 	return s.repo.TierName(ctx, tierID)
 }
 
-// QuotaLimit exposes the raw plan_limits quota row for a domain package
-// (labs) to enforce against — see docs/entitlements.md §6's "each domain
-// package still owns its own call site" reasoning: this stays a lookup, not
-// a check, so labs can combine it with its own live/accrued usage query.
 func (s *Service) QuotaLimit(ctx context.Context, tierID, featureKey string) (limit int, period string, found bool, err error) {
 	return s.repo.QuotaLimit(ctx, tierID, featureKey)
 }
 
-// OrgQuotaLimit is the quota limit of orgID's tier for featureKey. found=false
-// means unlimited.
 func (s *Service) OrgQuotaLimit(ctx context.Context, orgID, featureKey string) (limit int64, found bool, err error) {
 	tierID, err := s.repo.OrgTier(ctx, orgID)
 	if err != nil {
@@ -141,7 +113,6 @@ func (s *Service) OrgQuotaLimit(ctx context.Context, orgID, featureKey string) (
 	return int64(n), found, err
 }
 
-// OrgTierInfo returns orgID's tier id and display name.
 func (s *Service) OrgTierInfo(ctx context.Context, orgID string) (id, name string, err error) {
 	id, err = s.repo.OrgTier(ctx, orgID)
 	if err != nil {
@@ -154,10 +125,6 @@ func (s *Service) OrgTierInfo(ctx context.Context, orgID string) (id, name strin
 	return id, name, nil
 }
 
-// MonthlySecondsUsed and AddMonthlySeconds back the lab_hours quota:
-// labs.Service reads the former before starting a session, and its usage
-// writer (RecordSessionContainerUsage/Batch) calls the latter once a session
-// closes and its real duration is known.
 func (s *Service) MonthlySecondsUsed(ctx context.Context, accountID, featureKey string) (int64, error) {
 	return s.repo.GetMonthlySecondsUsed(ctx, accountID, featureKey)
 }
@@ -166,12 +133,6 @@ func (s *Service) AddMonthlySeconds(ctx context.Context, accountID, featureKey s
 	return s.repo.AddMonthlySeconds(ctx, accountID, featureKey, seconds)
 }
 
-// ─── Platform admin ──────────────────────────────────────────────────────
-
-// ListPlanLimits returns tierID's rows for the fixed allowlist only —
-// including keys with no row yet (defaulted to enabled/unlimited) — so the
-// admin editor always shows every editable key, not just the ones already
-// configured.
 func (s *Service) ListPlanLimits(ctx context.Context, tierID string) ([]PlanLimit, error) {
 	audience, err := s.repo.TierAudience(ctx, tierID)
 	if err != nil {
@@ -213,9 +174,6 @@ func (s *Service) ListPlanLimits(ctx context.Context, tierID string) ([]PlanLimi
 	return out, nil
 }
 
-// UpsertPlanLimit validates feature_key against the fixed allowlist for
-// tierID's audience and kind consistency before writing — the admin editor
-// can only ever set a value on a key something actually reads.
 func (s *Service) UpsertPlanLimit(ctx context.Context, pl PlanLimit, updatedBy string) error {
 	audience, err := s.repo.TierAudience(ctx, pl.TierID)
 	if err != nil {
@@ -249,8 +207,6 @@ func (s *Service) UpsertPlanLimit(ctx context.Context, pl PlanLimit, updatedBy s
 	return s.repo.UpsertPlanLimit(ctx, pl, updatedBy)
 }
 
-// validateQuota rejects values no reader can honour. The session limit must
-// let the user sign in at all.
 func validateQuota(key string, value int, period string) error {
 	if key == auth.LoginSessionsQuotaKey {
 		if period != PeriodConcurrent {
@@ -274,8 +230,6 @@ func validateSessionLimit(n int) error {
 	return nil
 }
 
-// SetSessionLimitOverride gives one user their own sign-in session limit; nil
-// returns them to their plan's. It applies from their next sign-in.
 func (s *Service) SetSessionLimitOverride(ctx context.Context, userID string, limit *int, actorID string) error {
 	if _, err := uuid.Parse(userID); err != nil {
 		return ErrInvalidAccountIDs
@@ -288,8 +242,6 @@ func (s *Service) SetSessionLimitOverride(ctx context.Context, userID string, li
 	return s.repo.SetSessionLimitOverride(ctx, userID, limit, actorID)
 }
 
-// SearchUsers finds users by email/name fragment; query must be at least 2
-// characters so the admin list is never an unfiltered dump of every account.
 func (s *Service) SearchUsers(ctx context.Context, query string) ([]AccountUser, error) {
 	query = strings.TrimSpace(query)
 	if len(query) < minUserSearchLen {
@@ -298,16 +250,11 @@ func (s *Service) SearchUsers(ctx context.Context, query string) ([]AccountUser,
 	return s.repo.SearchUsers(ctx, query, userSearchLimit)
 }
 
-// SetAccountTier assigns tierID to a user or an org, rejecting a tier from
-// the wrong audience (an org can't be put on an individual plan and vice
-// versa). The change and its audit row commit together.
 func (s *Service) SetAccountTier(ctx context.Context, kind, accountID, tierID, reason, changedBy string) error {
 	_, err := s.assignTier(ctx, kind, []string{accountID}, tierID, reason, changedBy)
 	return err
 }
 
-// SetUsersTier moves up to MaxBulkTierAccounts users to an individual tier in
-// one transaction and returns how many actually changed. Duplicate ids collapse.
 func (s *Service) SetUsersTier(ctx context.Context, userIDs []string, tierID, reason, changedBy string) (int, error) {
 	if len(userIDs) > MaxBulkTierAccounts {
 		return 0, fmt.Errorf("%w: at most %d accounts per request", ErrInvalidAccountIDs, MaxBulkTierAccounts)
@@ -315,7 +262,6 @@ func (s *Service) SetUsersTier(ctx context.Context, userIDs []string, tierID, re
 	return s.assignTier(ctx, accountKindUser, userIDs, tierID, reason, changedBy)
 }
 
-// TierHistory returns the latest tier changes of one account.
 func (s *Service) TierHistory(ctx context.Context, kind, accountID string) ([]TierChange, error) {
 	if _, err := uuid.Parse(accountID); err != nil {
 		return nil, ErrInvalidAccountIDs
@@ -323,9 +269,6 @@ func (s *Service) TierHistory(ctx context.Context, kind, accountID string) ([]Ti
 	return s.repo.TierHistory(ctx, kind, accountID)
 }
 
-// assignTier is the one validate-then-write path behind the single, org and
-// bulk tier changes: it checks ids, reason and tier audience before touching
-// the DB, then Repo.ApplyTierChanges writes the change and audit atomically.
 func (s *Service) assignTier(ctx context.Context, kind string, ids []string, tierID, reason, changedBy string) (int, error) {
 	reason = strings.TrimSpace(reason)
 	if utf8.RuneCountInString(reason) > maxTierReasonLen {

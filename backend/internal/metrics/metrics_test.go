@@ -21,9 +21,9 @@ func TestMiddlewarePreservesFlusher(t *testing.T) {
 
 func TestRegisterPoolTwiceDoesNotPanicAndReplacesPool(t *testing.T) {
 	first, second := &pgxpool.Pool{}, &pgxpool.Pool{}
-	t.Cleanup(func() { RegisterPool(nil) }) // zero-value pools must never be scraped
+	t.Cleanup(func() { RegisterPool(nil) })
 	RegisterPool(first)
-	RegisterPool(second) // a second registration would panic on the duplicate collector
+	RegisterPool(second)
 	if got := currentPool.Load(); got != second {
 		t.Fatalf("currentPool = %p, want the most recently registered pool %p", got, second)
 	}

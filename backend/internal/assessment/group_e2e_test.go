@@ -13,7 +13,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// seedOrg inserts a minimal organization into pool.
 func seedOrg(t *testing.T, pool *pgxpool.Pool) string {
 	t.Helper()
 	suffix := fmt.Sprintf("%012d", time.Now().UnixNano()%1_000_000_000_000)
@@ -27,15 +26,12 @@ func seedOrg(t *testing.T, pool *pgxpool.Pool) string {
 	return orgID
 }
 
-// seedGroupOrg returns a repo on a fresh isolated database plus one org in it.
 func seedGroupOrg(t *testing.T) (*Repo, string) {
 	t.Helper()
 	pool := testdb.New(t)
 	return NewRepo(pool), seedOrg(t, pool)
 }
 
-// seedUser inserts a minimal user row (users are only tied to an org through
-// org_members / group_members).
 func seedUser(t *testing.T, pool *pgxpool.Pool, orgID string) string {
 	t.Helper()
 	var userID string
@@ -52,7 +48,6 @@ func seedUser(t *testing.T, pool *pgxpool.Pool, orgID string) string {
 	return userID
 }
 
-// seedGroup inserts a group (optionally under parentID) directly.
 func seedGroup(t *testing.T, pool *pgxpool.Pool, orgID, creatorID string, parentID *string, name string) string {
 	t.Helper()
 	var id string
@@ -95,9 +90,6 @@ func enrolled(t *testing.T, pool *pgxpool.Pool, userID, courseID string) bool {
 	return ok
 }
 
-// Assigning a course to a group enrolls the students of its whole subtree in
-// the same call (not mentors), and a student who joins a child later through
-// an accepted invitation is enrolled too.
 func TestAssignGroupCourse_EnrollsSubtreeStudents(t *testing.T) {
 	repo, orgID := seedGroupOrg(t)
 	ctx := context.Background()
@@ -125,7 +117,6 @@ func TestAssignGroupCourse_EnrollsSubtreeStudents(t *testing.T) {
 		t.Error("mentor must not be enrolled as a student")
 	}
 
-	// Progress and analytics of the parent cover the subtree's students and the course.
 	progress, err := repo.GetGroupProgress(ctx, orgID, class)
 	if err != nil || len(progress) != 2 {
 		t.Fatalf("progress: len=%d err=%v, want the 2 students of the subtree", len(progress), err)
@@ -139,7 +130,6 @@ func TestAssignGroupCourse_EnrollsSubtreeStudents(t *testing.T) {
 		t.Fatalf("analytics: %v", err)
 	}
 
-	// Accepting an invitation into the section enrolls via the ancestor's course.
 	learner := seedUser(t, repo.pool, orgID)
 	email := "group-learner@" + testdomain.Domain
 	if _, err := repo.pool.Exec(ctx, `UPDATE users SET email = $2 WHERE id = $1`, learner, email); err != nil {

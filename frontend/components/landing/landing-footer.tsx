@@ -39,8 +39,6 @@ const FOOTER_COLUMNS: readonly FooterColumn[] = [
   },
 ];
 
-// Apple-style sitemap footer: brand on the left, three link columns, copyright rule underneath.
-// Phones: brand on top, columns stacked with 44px tap targets.
 export function LandingFooter() {
   return (
     <footer className="border-t border-border bg-muted/40">

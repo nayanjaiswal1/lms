@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 interface PracticeCasePillsProps {
   count: number;
   selected: number;
-  /** Per-case outcome after a run or submit; omitted before one. */
   passed?: boolean[];
   onSelect: (index: number) => void;
 }

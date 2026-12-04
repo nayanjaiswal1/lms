@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// Every tool that deletes or clears data must demand explicit confirmation.
 func TestDeletingToolsAreDestructive(t *testing.T) {
 	for _, tool := range tools {
 		deletes := strings.HasPrefix(tool.Name, "delete_") || strings.HasPrefix(tool.Name, "clear_")

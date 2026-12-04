@@ -11,7 +11,6 @@ interface BuildStepProps {
   analysis: RecipeAnalysis;
 }
 
-/** Build & verify: start a build of the current composition and follow its matrix live. */
 export async function BuildStep({ recipe, analysis }: BuildStepProps) {
   const latest = recipe.latest_build;
   const build = latest ? await getBuild(latest.id) : null;

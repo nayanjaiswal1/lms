@@ -9,13 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// TestCreateModule_ConcurrentInsertsGetUniquePositions is the regression
-// check for the race that let two concurrent CreateModule calls into the
-// same section both compute the same MAX(position)+1 and collide on the
-// deferred course_modules_section_id_position_key constraint at commit
-// (migration 013's course_modules_lock_section_trigger). Every writer path
-// funnels through this same trigger, so exercising it via CreateModule
-// covers the fix for all of them.
 func TestCreateModule_ConcurrentInsertsGetUniquePositions(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

@@ -15,16 +15,8 @@ interface CheckpointListProps {
   proposalsByCheckpoint: Record<string, DesignProposalView[]>;
 }
 
-// A design_review/architecture_review checkpoint is settled by proposal
-// voting (DesignProposalStaffPanel), not an MR submission — same "kind
-// changes what's shown" split the backend's CheckpointKindNeedsProposal
-// encodes.
 const PROPOSAL_KINDS = new Set(["design_review", "architecture_review"]);
 
-// Staff checkpoint CRUD + per-checkpoint submissions, embedded directly under
-// each checkpoint card rather than behind a separate expand/collapse toggle —
-// an assignment has few enough checkpoints that always showing submissions
-// needs no extra client-side "which one is open" state at all.
 export function CheckpointList({
   assignmentId,
   requiredApprovals,

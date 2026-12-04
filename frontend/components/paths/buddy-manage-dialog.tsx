@@ -32,7 +32,6 @@ async function act(pathId: string, buddyId: string, action: BuddyAction) {
   if (!result.ok) toast.error(result.error ?? BUDDY_COPY.failed);
 }
 
-/** A join request: the link owner accepts or declines it; the requester can withdraw it. */
 function RequestRow({ pathId, buddy }: BuddyRowProps) {
   const mine = buddy.role === "inviter";
   return (
@@ -111,7 +110,6 @@ interface BuddyManageDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** The list of everyone on this path: answer requests, share notes, remove a buddy. Opened from the buddy popover. */
 export function BuddyManageDialog({ pathId, buddies, open, onOpenChange }: BuddyManageDialogProps) {
   const requests = buddies.filter((b) => b.status === "pending");
   const accepted = buddies.filter((b) => b.status === "accepted");

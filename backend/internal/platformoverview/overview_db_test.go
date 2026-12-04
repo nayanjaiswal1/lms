@@ -8,8 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Load counts only open work and recent users, and the ops block (jobs,
-// backups) exists only when asked for, so staff who are not the owner never get it.
 func TestLoadCountsOpenWorkAndGatesOps(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

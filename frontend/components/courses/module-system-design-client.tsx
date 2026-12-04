@@ -41,10 +41,6 @@ export function ModuleSystemDesignClient({
   const [isSwitching, startSwitching] = useTransition();
   const [isOpen, setIsOpen] = useState(false);
 
-  // In-page overlay, not the browser's real Fullscreen API — it fills the
-  // viewport inside the tab (browser chrome, tabs, etc. stay visible), so
-  // Esc has no built-in meaning here; wire it and lock background scroll
-  // ourselves while the overlay is up.
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -89,12 +85,6 @@ export function ModuleSystemDesignClient({
     );
   }
 
-  // Portaled to document.body: this page's right rail is `position: sticky`
-  // with no z-index of its own, and a `fixed` overlay nested inside the
-  // article does not reliably paint above a sticky sibling in the same
-  // stacking context — it was bleeding through next to the canvas. A body
-  // portal sidesteps ancestor stacking entirely, same as Radix's own
-  // popper/dialog content.
   return createPortal(
     <div className="fixed inset-0 z-modal safe-inset bg-background p-4">
       <ResizablePanelGroup orientation="horizontal">

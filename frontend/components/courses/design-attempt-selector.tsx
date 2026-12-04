@@ -16,8 +16,6 @@ interface DesignAttemptSelectorProps {
   onCreated: (attempt: DesignAttemptSummary) => void;
 }
 
-// The reference product's colored-dot "attempt" row — restart a question
-// from a blank canvas without losing earlier tries.
 export function DesignAttemptSelector({ moduleId, attempts, selectedAttemptId, onSelect, onCreated }: DesignAttemptSelectorProps) {
   const [isCreating, startCreating] = useTransition();
 

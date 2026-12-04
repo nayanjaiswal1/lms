@@ -36,7 +36,6 @@ func TestNormalizeAndValidateEvent_KindStatusCompanyRound(t *testing.T) {
 	}
 }
 
-// The DB CHECK is length() (characters), so multi-byte labels must be measured in runes.
 func TestNormalizeAndValidateEvent_LabelLengthInRunes(t *testing.T) {
 	ev := func(label string) Event {
 		return Event{EventType: "custom", Title: "x", StartsAt: time.Now(), Company: &label}

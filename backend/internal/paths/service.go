@@ -9,11 +9,6 @@ import (
 
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
 
-// Slugify produces a URL-safe, collision-resistant slug from arbitrary text —
-// used for both path slugs and item topic_tags created by users (system
-// seed data ships its own hand-picked topic_tags/slugs). Exported so
-// mcpconnect's path-tracker tools can mint the same slug shape the HTTP
-// handlers do instead of duplicating this.
 func Slugify(s string) string {
 	base := slugRe.ReplaceAllString(strings.ToLower(strings.TrimSpace(s)), "-")
 	base = strings.Trim(base, "-")
@@ -28,9 +23,6 @@ func Slugify(s string) string {
 
 var leetcodeSlugRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?leetcode\.com/problems/([a-z0-9-]+)`)
 
-// TopicTag is the key an item's progress is stored under, shared by every path that holds the same problem:
-// the LeetCode slug when the URL is a LeetCode problem (what the system lists use), else the plain title slug.
-// Unlike Slugify it is deterministic, so a custom "Two Sum" lines up with Grind 169's "two-sum".
 func TopicTag(title string, externalURL *string) string {
 	if externalURL != nil {
 		if m := leetcodeSlugRe.FindStringSubmatch(strings.TrimSpace(*externalURL)); m != nil {

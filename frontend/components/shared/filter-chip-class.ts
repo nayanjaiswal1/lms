@@ -1,9 +1,5 @@
 import { cn } from "@/lib/utils";
 
-/**
- * One look for every filter chip (dropdown or toggle): idle, hover, open, focus and active are all defined here.
- * Kept out of filter-chip.tsx (a client module) so server components can call it too.
- */
 export function filterChipClass(active: boolean) {
   return cn(
     "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors duration-fast",

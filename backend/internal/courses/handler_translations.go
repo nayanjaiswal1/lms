@@ -8,16 +8,10 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// maxTranslationBodyLength matches the practical ceiling of an authored
-// lesson body; larger payloads are rejected before reaching the database.
 const maxTranslationBodyLength = 200000
 
-// localePattern mirrors the CHECK constraint in migration 049 so a bad locale
-// is a 422 with a field message, not a database error.
 var localePattern = regexp.MustCompile(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$`)
 
-// ListModuleTranslations serves the signed-in learner's and instructor's view
-// of a lesson's available languages.
 func (h *Handler) ListModuleTranslations(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -29,7 +23,7 @@ func (h *Handler) ListModuleTranslations(w http.ResponseWriter, r *http.Request)
 		writeDomainError(w, err)
 		return
 	}
-	// A learner reads a lesson's translations only when they could read the lesson itself (enrolled or free preview).
+
 	if !staff {
 		if _, err := h.service.CheckModuleAccess(r.Context(), claims.OrgID, claims.UserID, moduleID); err != nil {
 			writeDomainError(w, err)
@@ -47,8 +41,6 @@ func (h *Handler) ListModuleTranslations(w http.ResponseWriter, r *http.Request)
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"translations": translations})
 }
 
-// ListPublicModuleTranslations backs the language switcher on anonymous
-// lessons (docs/anonymous.md); no auth, public + published courses only.
 func (h *Handler) ListPublicModuleTranslations(w http.ResponseWriter, r *http.Request) {
 	translations, err := h.repo.ListPublicModuleTranslations(r.Context(), httputil.URLParam(r, "slug"), httputil.URLParam(r, "moduleID"))
 	if err != nil {
@@ -59,7 +51,6 @@ func (h *Handler) ListPublicModuleTranslations(w http.ResponseWriter, r *http.Re
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"translations": translations})
 }
 
-// PutModuleTranslation creates or replaces one language version of a lesson.
 func (h *Handler) PutModuleTranslation(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -88,7 +79,6 @@ func (h *Handler) PutModuleTranslation(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, t)
 }
 
-// DeleteModuleTranslation removes one language version of a lesson.
 func (h *Handler) DeleteModuleTranslation(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

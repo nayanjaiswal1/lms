@@ -21,9 +21,6 @@ var (
 	ErrTemplateInvalid = errors.New("wiki: template not accessible")
 )
 
-// emptyDoc is a minimal valid TipTap/ProseMirror document — used as a new
-// page's starting content when no template is supplied. An actually-empty
-// `{}` is not a document TipTap can load.
 var emptyDoc = json.RawMessage(`{"type":"doc","content":[{"type":"paragraph"}]}`)
 
 type Service struct {
@@ -35,7 +32,6 @@ func NewService(repo *Repo, coursesRepo *courses.Repo) *Service {
 	return &Service{repo: repo, coursesRepo: coursesRepo}
 }
 
-// Permission codes behind Access.
 const (
 	PermManageSpaces    = "wiki.manage_spaces"
 	PermCreateSpaces    = "wiki.create_spaces"
@@ -43,24 +39,16 @@ const (
 	PermOverseeProjects = "projects.oversee"
 )
 
-// Access is the caller's wiki-relevant permission set in the org, resolved
-// once per request (ResolveAccess) and passed to every Service method.
 type Access struct {
-	// Manage (wiki.manage_spaces): read every course-linked space, see
-	// drafts, create pages in org/course spaces and templates, edit own pages.
 	Manage bool
-	// CreateSpaces (wiki.create_spaces): create org/course spaces.
+
 	CreateSpaces bool
-	// Moderate (content.moderate): edit/delete any space, page, comment or
-	// template in the org.
+
 	Moderate bool
-	// OverseeProjects (projects.oversee): full access to every project-scoped
-	// space regardless of project membership (02 §7.0).
+
 	OverseeProjects bool
 }
 
-// ResolveAccess reads the caller's effective permissions in orgID once and
-// maps them onto Access.
 func ResolveAccess(ctx context.Context, perms *authz.Service, userID, orgID string) (Access, error) {
 	codes, err := perms.GetEffectivePermissions(ctx, userID, orgID)
 	if err != nil {
@@ -74,19 +62,12 @@ func ResolveAccess(ctx context.Context, perms *authz.Service, userID, orgID stri
 	}, nil
 }
 
-// projectRoleRank mirrors workspace.RoleAtLeast's own ranking without
-// importing that package (workspace imports wiki for CreateProjectSpaceTx,
-// so the reverse import would cycle). Keep in sync with workspace/models.go.
 var projectRoleRank = map[string]int{"viewer": 1, "member": 2, "manager": 3, "owner": 4}
 
 func projectRoleAtLeast(role, min string) bool {
 	return projectRoleRank[role] >= projectRoleRank[min] && projectRoleRank[role] > 0
 }
 
-// canAccessProjectSpace reports whether the caller may act on a project-
-// scoped wiki space's project at least at project role min ("viewer" for
-// read, "member" for edit, "manager" for delete) — a projects.oversee holder
-// always may (02 §7.0).
 func (s *Service) canAccessProjectSpace(ctx context.Context, acc Access, userID, projectID, min string) (bool, error) {
 	if acc.OverseeProjects {
 		return true, nil
@@ -98,11 +79,6 @@ func (s *Service) canAccessProjectSpace(ctx context.Context, acc Access, userID,
 	return projectRoleAtLeast(role, min), nil
 }
 
-// canEditPage mirrors docs/wiki.md's permission table for an org-wide/
-// course-linked page: content.moderate edits any page, wiki.manage_spaces
-// only pages the caller created, everyone else never. Project-scoped pages go through
-// canAccessProjectSpace instead (role >= member to edit, >= manager to
-// delete) — see UpdatePage/MovePage/DeletePage below.
 func canEditPage(acc Access, userID string, p Page) bool {
 	if acc.Moderate {
 		return true
@@ -110,14 +86,6 @@ func canEditPage(acc Access, userID string, p Page) bool {
 	return acc.Manage && p.CreatedBy == userID
 }
 
-// ─── Spaces ───────────────────────────────────────────────────────────────────
-
-// ListSpaces hides course-linked spaces from students not enrolled in that
-// course, and project-scoped spaces from anyone not an active member of that
-// project (02 §7.0) — org-wide spaces (CourseID and ProjectID nil) are
-// visible to every org member. Every space goes through canReadSpace rather
-// than a manager-wide shortcut, since a project space's visibility depends on
-// project membership, not the org-level manager roles that shortcut checked.
 func (s *Service) ListSpaces(ctx context.Context, orgID, userID string, acc Access) ([]Space, error) {
 	all, err := s.repo.ListSpaces(ctx, orgID)
 	if err != nil {
@@ -196,8 +164,6 @@ func (s *Service) GetSpace(ctx context.Context, orgID, userID string, acc Access
 	return SpaceWithTree{Space: sp, Tree: tree}, nil
 }
 
-// filterPublished drops draft pages from a tree shown to students — instructors
-// and above see drafts so they can finish writing them.
 func filterPublished(nodes []PageTreeNode) []PageTreeNode {
 	out := []PageTreeNode{}
 	for _, n := range nodes {
@@ -209,9 +175,6 @@ func filterPublished(nodes []PageTreeNode) []PageTreeNode {
 	return out
 }
 
-// GetPageTree returns just the tree for a space already resolved to an ID
-// (the sidebar re-fetches this after a page create/move without re-fetching
-// the whole space+tree payload GetSpace returns).
 func (s *Service) GetPageTree(ctx context.Context, orgID, userID string, acc Access, spaceID string) ([]PageTreeNode, error) {
 	sp, err := s.repo.GetSpaceByID(ctx, orgID, spaceID)
 	if err != nil {
@@ -245,16 +208,12 @@ func (s *Service) UpdateSpace(ctx context.Context, orgID, userID string, acc Acc
 	return s.repo.UpdateSpace(ctx, orgID, id, req)
 }
 
-// DeleteSpace is additionally gated at the route layer on content.moderate —
-// this check is defense in depth.
 func (s *Service) DeleteSpace(ctx context.Context, orgID string, acc Access, id string) error {
 	if !acc.Moderate {
 		return ErrForbidden
 	}
 	return s.repo.DeleteSpace(ctx, orgID, id)
 }
-
-// ─── Pages ────────────────────────────────────────────────────────────────────
 
 func (s *Service) CreatePage(ctx context.Context, orgID, userID string, acc Access, spaceID string, req CreatePageRequest) (Page, error) {
 	sp, err := s.repo.GetSpaceByID(ctx, orgID, spaceID)
@@ -339,10 +298,6 @@ func (s *Service) GetPage(ctx context.Context, orgID, userID string, acc Access,
 	return PageDetail{Page: p, SpaceSlug: sp.Slug, SpaceName: sp.Name, Breadcrumb: breadcrumb, Comments: comments}, nil
 }
 
-// canEditOrDeletePage resolves the page's space and checks the right ACL for
-// it: project-scoped spaces use canAccessProjectSpace at min ("member" to
-// edit, "manager" to delete); everything else keeps canEditPage's existing
-// admin/creator rule.
 func (s *Service) canEditOrDeletePage(ctx context.Context, orgID, userID string, acc Access, p Page, min string) (bool, error) {
 	sp, err := s.repo.GetSpaceByID(ctx, orgID, p.SpaceID)
 	if err != nil {
@@ -387,8 +342,6 @@ func (s *Service) UpdatePage(ctx context.Context, orgID, userID string, acc Acce
 		req.ParentID != nil || req.ClearParent, req.ParentID, req.OrderIndex, req.OKFMetadata, userID)
 }
 
-// parentInSpace loads parentID, rejecting one outside spaceID (another space
-// or another org) as a validation error.
 func (s *Service) parentInSpace(ctx context.Context, orgID, spaceID, parentID string) (Page, error) {
 	parent, err := s.repo.GetPage(ctx, orgID, parentID)
 	if errors.Is(err, ErrNotFound) {
@@ -403,8 +356,6 @@ func (s *Service) parentInSpace(ctx context.Context, orgID, spaceID, parentID st
 	return parent, nil
 }
 
-// checkNewParent rejects a parent outside the page's own space and one that
-// would create a cycle: the page itself or any of its descendants.
 func (s *Service) checkNewParent(ctx context.Context, orgID string, page Page, parentID string) error {
 	parent, err := s.parentInSpace(ctx, orgID, page.SpaceID, parentID)
 	if err != nil {
@@ -435,8 +386,6 @@ func (s *Service) DeletePage(ctx context.Context, orgID, userID string, acc Acce
 	return s.repo.DeletePage(ctx, orgID, id)
 }
 
-// ─── Version history ─────────────────────────────────────────────────────────
-
 func (s *Service) ListVersions(ctx context.Context, orgID, userID string, acc Access, pageID string, p pagination.Params) (pagination.Page[PageVersionSummary], error) {
 	if _, err := s.GetPage(ctx, orgID, userID, acc, pageID); err != nil {
 		return pagination.Page[PageVersionSummary]{}, err
@@ -451,9 +400,6 @@ func (s *Service) GetVersion(ctx context.Context, orgID, userID string, acc Acce
 	return s.repo.GetVersion(ctx, pageID, version)
 }
 
-// RestoreVersion copies an old version's content back onto the live page —
-// itself a content change, so it goes through UpdatePage and appends yet
-// another version row rather than rewriting history.
 func (s *Service) RestoreVersion(ctx context.Context, orgID, userID string, acc Access, pageID string, version int) (Page, error) {
 	existing, err := s.repo.GetPage(ctx, orgID, pageID)
 	if err != nil {
@@ -470,8 +416,6 @@ func (s *Service) RestoreVersion(ctx context.Context, orgID, userID string, acc 
 	content := v.Content
 	return s.repo.UpdatePage(ctx, orgID, pageID, &v.Title, &content, &searchText, nil, nil, false, nil, nil, nil, userID)
 }
-
-// ─── Comments ─────────────────────────────────────────────────────────────────
 
 func (s *Service) ListComments(ctx context.Context, orgID, userID string, acc Access, pageID string) ([]CommentThread, error) {
 	if _, err := s.GetPage(ctx, orgID, userID, acc, pageID); err != nil {
@@ -517,8 +461,6 @@ func (s *Service) DeleteComment(ctx context.Context, userID string, acc Access, 
 	return s.repo.DeleteComment(ctx, id)
 }
 
-// ─── Templates ────────────────────────────────────────────────────────────────
-
 func (s *Service) ListTemplates(ctx context.Context, orgID string) ([]Template, error) {
 	return s.repo.ListTemplates(ctx, orgID)
 }
@@ -540,7 +482,7 @@ func (s *Service) DeleteTemplate(ctx context.Context, orgID, userID string, acc 
 		return err
 	}
 	if tpl.OrgID == nil || *tpl.OrgID != orgID {
-		return ErrForbidden // platform template, or another org's — not deletable here
+		return ErrForbidden
 	}
 	isCreator := tpl.CreatedBy != nil && *tpl.CreatedBy == userID
 	if !acc.Moderate && !isCreator {
@@ -549,9 +491,6 @@ func (s *Service) DeleteTemplate(ctx context.Context, orgID, userID string, acc 
 	return s.repo.DeleteTemplate(ctx, orgID, id)
 }
 
-// readableSpaceIDs lists the spaces the caller passes canReadSpace for, so
-// search queries cannot surface excerpts from project-private
-// or non-enrolled course spaces.
 func (s *Service) readableSpaceIDs(ctx context.Context, orgID, userID string, acc Access) ([]string, error) {
 	spaces, err := s.ListSpaces(ctx, orgID, userID, acc)
 	if err != nil {
@@ -563,8 +502,6 @@ func (s *Service) readableSpaceIDs(ctx context.Context, orgID, userID string, ac
 	}
 	return ids, nil
 }
-
-// ─── Search ───────────────────────────────────────────────────────────────────
 
 func (s *Service) Search(ctx context.Context, orgID, userID string, acc Access, query string, spaceSlug *string) ([]SearchResult, error) {
 	q := strings.TrimSpace(query)
@@ -578,13 +515,6 @@ func (s *Service) Search(ctx context.Context, orgID, userID string, acc Access, 
 	return s.repo.Search(ctx, orgID, ids, q, spaceSlug)
 }
 
-// ─── OKF export/import (SPEC.md) ───────────────────────────────────────────
-
-// GetPageOKF renders one page as an OKF v0.2 concept document. generated.by
-// defaults to the human who last touched the native wiki row; a page last
-// written through UpdatePageOKF (e.g. by the MCP connector) carries its own
-// producer-declared `generated` in okf_metadata, which ToOKFMarkdown
-// honors instead of this default.
 func (s *Service) GetPageOKF(ctx context.Context, orgID, userID string, acc Access, id string) (string, error) {
 	pd, err := s.GetPage(ctx, orgID, userID, acc, id)
 	if err != nil {
@@ -597,12 +527,6 @@ func (s *Service) GetPageOKF(ctx context.Context, orgID, userID string, acc Acce
 	return ToOKFMarkdown(pd.Page, pd.Breadcrumb, actor, nil)
 }
 
-// UpdatePageOKF parses an OKF concept document and applies it through the
-// same UpdatePage path (and so the same RBAC/versioning) a native TipTap
-// PATCH would use. The submitted frontmatter's `generated`/`sources`/
-// `verified`/etc. are preserved verbatim in okf_metadata (see
-// FromOKFMarkdown) — callers that want the edit attributed to an agent
-// rather than the calling user set `generated.by` in the markdown they PUT.
 func (s *Service) UpdatePageOKF(ctx context.Context, orgID, userID string, acc Access, id, markdown string) (Page, error) {
 	title, status, okfMeta, content, err := FromOKFMarkdown(markdown)
 	if err != nil {
@@ -619,11 +543,6 @@ func (s *Service) UpdatePageOKF(ctx context.Context, orgID, userID string, acc A
 	return s.UpdatePage(ctx, orgID, userID, acc, id, req)
 }
 
-// GetSpaceOKFBundle renders every page a caller can read in a space as an
-// OKF bundle: one .md file per page (path = slug.md, flat — page nesting is
-// carried by index.md's structure per SPEC.md §8, not by subdirectories),
-// plus a bundle index.md and log.md. Returned as a filename->content map so
-// the caller can zip it however it likes.
 func (s *Service) GetSpaceOKFBundle(ctx context.Context, orgID, userID string, acc Access, slug string) (map[string]string, error) {
 	swt, err := s.GetSpace(ctx, orgID, userID, acc, slug)
 	if err != nil {
@@ -670,7 +589,6 @@ func (s *Service) GetSpaceOKFBundle(ctx context.Context, orgID, userID string, a
 	return files, nil
 }
 
-// FlattenTree lists every node of a page tree, each parent before its children.
 func FlattenTree(nodes []PageTreeNode) []PageTreeNode {
 	var out []PageTreeNode
 	for _, n := range nodes {
@@ -680,8 +598,6 @@ func FlattenTree(nodes []PageTreeNode) []PageTreeNode {
 	return out
 }
 
-// PagePathIndex maps each page's in-app path within its space — the slug chain
-// the frontend's ROUTES.wikiPage puts after /wiki/{space}/ — to the page id.
 func PagePathIndex(tree []PageTreeNode) map[string]string {
 	idx := map[string]string{}
 	var walk func(nodes []PageTreeNode, prefix string)
@@ -699,9 +615,6 @@ func PagePathIndex(tree []PageTreeNode) map[string]string {
 	return idx
 }
 
-// LinkedPageID resolves an in-app wiki link (/wiki/{space}/{slug}/... or its
-// /edit/ variant; relative or absolute, any query or fragment) to the id of the
-// page it opens in spaceSlug, or "" when it points anywhere else.
 func LinkedPageID(href, spaceSlug string, pathIndex map[string]string) string {
 	u, err := url.Parse(href)
 	if err != nil {
@@ -721,12 +634,6 @@ func LinkedPageID(href, spaceSlug string, pathIndex map[string]string) string {
 	return ""
 }
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
-// extractText walks a TipTap/ProseMirror JSON document collecting every
-// "text" leaf, for the search_text column. The schema is deliberately not
-// modeled field-by-field (same treatment systemdesign gives Excalidraw's
-// scene) — this only needs the text, not the formatting marks around it.
 func extractText(content json.RawMessage) string {
 	var node any
 	if err := json.Unmarshal(content, &node); err != nil {

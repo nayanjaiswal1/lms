@@ -9,15 +9,11 @@ import (
 	"strings"
 )
 
-// Caps on one course folder. The largest real course is ~4 MB over 224 files
-// (largest file ~100 KB); these leave generous headroom while bounding what an
-// untrusted zip can make the readers allocate.
 const (
 	MaxTreeBytes = 64 << 20
 	MaxTreeFiles = 5000
 	MaxFileBytes = 4 << 20
 
-	// reservedManifest is written by release.Build at the archive root.
 	reservedManifest = "manifest.json"
 
 	maxReported = 10
@@ -25,19 +21,13 @@ const (
 
 var slugRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
-// ValidSlug reports whether s is a safe course slug (it names output files).
 func ValidSlug(s string) bool { return slugRE.MatchString(s) }
 
-// isStarterFile reports whether p is labs/<key>/files/<path>.
 func isStarterFile(p string) bool {
 	parts := strings.SplitN(p, "/", 4)
 	return len(parts) == 4 && parts[0] == "labs" && parts[2] == "files"
 }
 
-// CheckTree is the trust boundary for a Tree from an untrusted source: every
-// key must be a clean relative slash path (no traversal, backslash, NUL or
-// dot-prefixed segment, not the reserved top-level manifest.json) and the tree
-// must fit the size caps. It reports up to maxReported problems.
 func CheckTree(t Tree) error {
 	if len(t) > MaxTreeFiles {
 		return fmt.Errorf("bundle.CheckTree: %d files exceeds the limit of %d", len(t), MaxTreeFiles)
@@ -70,8 +60,7 @@ func CheckTree(t Tree) error {
 		case len(t[p]) > MaxFileBytes:
 			err = fmt.Errorf("%q is %d bytes, over the per-file limit of %d", p, len(t[p]), MaxFileBytes)
 		case isStarterFile(p):
-			// Lab starter files are workdir content (real labs ship .lab/start.sh);
-			// they are never materialised on the host, so dot segments are allowed.
+
 		default:
 			for _, seg := range strings.Split(p, "/") {
 				if strings.HasPrefix(seg, ".") {

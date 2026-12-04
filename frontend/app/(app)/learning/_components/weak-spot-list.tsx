@@ -47,7 +47,6 @@ function SpotCard({ spot }: { spot: WeakSpot }) {
   );
 }
 
-/** One tab of the learning page: the user's mistakes grouped by kind, one page at a time. */
 export async function WeakSpotList({ view, basePath, offset }: { view: WeakSpotView; basePath: string; offset: number }) {
   const { spots, has_more } = await getWeakSpots({ view, offset });
   if (spots.length === 0 && offset === 0) {

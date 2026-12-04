@@ -16,24 +16,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// idePathCookiePrefix names the per-session cookie that carries the preview
-// token for path-mode IDE requests (ServeIDEPath).
 const idePathCookiePrefix = "mf_ide_"
 
-// ServeIDEPath serves the browser IDE (and only the IDE) on the main origin:
-// /ide/{sessionID}/{port}/{path...}. It exists for deployments with no
-// wildcard DNS/TLS (e.g. a Tailscale hostname), where the per-port preview
-// subdomain of ServePreview cannot resolve. openvscode-server uses relative
-// URLs, so it works under this prefix.
-//
-// Auth: a "t" query token (entry URL and cookie-refresh) is validated and
-// stored in an HttpOnly cookie; later requests (assets, WebSocket) use the
-// cookie. Ports other than the session's ide_port are rejected: arbitrary
-// previewed apps must keep their isolated subdomain origin.
-//
-// Disabled unless LABPROXY_IDE_PATH_MODE is set (see ProxyHandler.idePathMode):
-// the IDE port serves content a student's container can control, and here it
-// shares the app origin.
 func (h *ProxyHandler) ServeIDEPath(w http.ResponseWriter, r *http.Request) {
 	if !h.idePathMode {
 		writeJSONError(w, http.StatusNotFound, "not found")
@@ -94,24 +78,16 @@ func (h *ProxyHandler) ServeIDEPath(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Referrer-Policy", "no-referrer")
-	// The web-worker extension-host iframe refuses to boot unless it runs on a
-	// dedicated hostname (webEndpointUrlTemplate), which path mode cannot give
-	// it, and a half-booted one blanks the workbench. Without it the IDE falls
-	// back to its in-page host, which works.
+
 	if strings.HasSuffix(path, "/webWorkerExtensionHostIframe.html") {
 		writeJSONError(w, http.StatusNotFound, "not available in path mode")
 		return
 	}
-	// Browser-visible base of this IDE; the edge strips only the public prefix
-	// (LABPROXY_PUBLIC_PATH_PREFIX, e.g. "/lab-ws"), so labproxy sees /ide/...
+
 	base := h.publicPathPrefix + "/ide/" + sessionID + "/" + portStr
 	h.proxyIDE(w, r, target, "/"+path, ideToken, base)
 }
 
-// proxyIDE reverse-proxies one request to openvscode-server. Unlike
-// proxyPreview it keeps the browser's Host (openvscode derives its remote
-// authority from it) and rewrites the workbench HTML so absolute asset paths
-// and serverBasePath carry base — openvscode itself believes it is at "/".
 func (h *ProxyHandler) proxyIDE(w http.ResponseWriter, r *http.Request, target *url.URL, path, ideToken, base string) {
 	isDoc := path == "/"
 	proxy := &httputil.ReverseProxy{
@@ -122,7 +98,7 @@ func (h *ProxyHandler) proxyIDE(w http.ResponseWriter, r *http.Request, target *
 			pr.Out.Host = host
 			injectIDEToken(pr.Out, ideToken)
 			if isDoc {
-				pr.Out.Header.Del("Accept-Encoding") // body is rewritten below
+				pr.Out.Header.Del("Accept-Encoding")
 			}
 		},
 		ModifyResponse: func(resp *http.Response) error {
@@ -141,7 +117,7 @@ func (h *ProxyHandler) proxyIDE(w http.ResponseWriter, r *http.Request, target *
 			_ = resp.Body.Close()
 			out := string(body)
 			out = strings.ReplaceAll(out, `"/stable-`, `"`+base+`/stable-`)
-			out = strings.ReplaceAll(out, `'/stable-`, `'`+base+`/stable-`) // _VSCODE_FILE_ROOT
+			out = strings.ReplaceAll(out, `'/stable-`, `'`+base+`/stable-`)
 			out = strings.ReplaceAll(out, `&quot;/stable-`, `&quot;`+base+`/stable-`)
 			out = strings.ReplaceAll(out, `&quot;serverBasePath&quot;:&quot;/&quot;`, `&quot;serverBasePath&quot;:&quot;`+base+`&quot;`)
 			allowRewrittenInlineScripts(resp.Header, out, base)
@@ -162,10 +138,6 @@ func (h *ProxyHandler) proxyIDE(w http.ResponseWriter, r *http.Request, target *
 
 var inlineScriptRe = regexp.MustCompile(`(?s)<script>(.*?)</script>`)
 
-// allowRewrittenInlineScripts adds the sha256 of every inline <script> that
-// carries base (i.e. was rewritten above) to the CSP script-src: openvscode
-// pins its inline scripts by hash, so the edited one is otherwise blocked and
-// _VSCODE_FILE_ROOT never gets set.
 func allowRewrittenInlineScripts(h http.Header, doc, base string) {
 	csp := h.Get("Content-Security-Policy")
 	if csp == "" {

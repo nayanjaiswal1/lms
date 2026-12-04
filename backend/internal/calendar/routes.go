@@ -7,30 +7,17 @@ import (
 	"github.com/mindforge/backend/internal/config"
 )
 
-// Router mounts the calendar HTTP API. Service is exported so other domains
-// that need to act on a user's calendar (e.g. mcpconnect's calendar tools)
-// share this exact instance instead of constructing a second repo/service
-// pair — same pattern as mentoring.Router.Service.
 type Router struct {
 	handler *Handler
 	Service *Service
 }
 
-// New wires the calendar package's repo/service/handler dependency graph.
-// authzSvc backs the calendar.events.manage permission override inside
-// Service (an org admin holding it can view/mutate any event regardless of
-// attendee role).
 func New(pool *pgxpool.Pool, authzSvc *authz.Service, cfg *config.Config) *Router {
 	repo := NewRepo(pool)
 	service := NewService(repo, authzSvc, cfg)
 	return &Router{handler: &Handler{service: service, cfg: cfg}, Service: service}
 }
 
-// RegisterRoutes mounts the authenticated calendar API onto r. Caller has
-// already applied RequireAuth + RequireCSRF. Every mutation here is gated
-// inline by Service (owner/editor attendee or calendar.events.manage), not
-// by route-level RBAC middleware — a plain org member with no special
-// permission still needs to create/edit their own events.
 func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Get("/api/calendar/events", rt.handler.ListEvents)
 	r.Post("/api/calendar/events", rt.handler.CreateEvent)
@@ -45,9 +32,6 @@ func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Post("/api/calendar/events.ics/token", rt.handler.MintFeedToken)
 }
 
-// RegisterPublicRoutes mounts routes that do not require authentication: the
-// personal ICS feed (external calendar clients cannot carry session cookies; proof of
-// access is the ?token= query param).
 func (rt *Router) RegisterPublicRoutes(r chi.Router) {
 	r.Get("/api/calendar/events.ics", rt.handler.EventsICS)
 }

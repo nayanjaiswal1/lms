@@ -9,12 +9,6 @@ interface AssignmentLeaderboardProps {
   leaderboard: LeaderboardRow[];
 }
 
-// Ranked commit-count table across every team under an assignment —
-// GET /api/projects/assignments/{assignmentID}/leaderboard. LeaderboardRow
-// carries no is_free_rider field of its own (unlike ContributionRow), so the
-// same "zero commits" signal the backend uses for IsFreeRider is derived
-// here from commit_count === 0, shown as a subtle badge — not the alarming/
-// punitive red a "0 commits" flag could otherwise read as.
 export function AssignmentLeaderboard({ leaderboard }: AssignmentLeaderboardProps) {
   if (leaderboard.length === 0) {
     return (

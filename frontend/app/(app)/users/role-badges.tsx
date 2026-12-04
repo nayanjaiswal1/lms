@@ -3,7 +3,6 @@
 import type { LucideIcon } from "lucide-react";
 import { Eye, GraduationCap, Presentation, Shield, ShieldCheck, Users as UsersIcon } from "lucide-react";
 
-// System role name → icon. Tenant-created custom roles fall back to Shield.
 export const ROLE_ICONS: Record<string, LucideIcon> = {
   viewer: Eye,
   member: GraduationCap,
@@ -20,8 +19,6 @@ interface Props {
   roleNames: string[];
 }
 
-// One circular avatar per role, overlapping like a member/reviewer stack —
-// later roles paint over earlier ones via DOM order, no z-index needed.
 export function RoleBadges({ roleNames }: Props) {
   if (roleNames.length === 0) {
     return null;

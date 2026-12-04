@@ -32,7 +32,7 @@ func TestCheckTreeRejects(t *testing.T) {
 			t.Errorf("%s: accepted", name)
 		}
 	}
-	// Dot segments are legitimate inside lab starter files.
+
 	if err := bundle.CheckTree(bundle.Tree{"labs/k/files/.lab/start.sh": []byte("x")}); err != nil {
 		t.Errorf("starter dotfile rejected: %v", err)
 	}

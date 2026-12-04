@@ -31,13 +31,11 @@ func newMFAHandler(t *testing.T) (*Handler, string) {
 	).Scan(&userID); err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
-	// Real Redis: the lockout counter fails closed when Redis is unreachable.
+
 	rdb := redistest.New(t)
 	return &Handler{pool: pool, vault: vault, cfg: &config.Config{MFAFailMax: 10}, rdb: rdb, limiter: ratelimit.New(rdb)}, userID
 }
 
-// enrol runs setup + confirm using the TOTP step one period behind now, so a
-// later code at a newer step is still accepted by the replay guard.
 func enrol(t *testing.T, h *Handler, userID string) (secret []byte, recovery []string) {
 	t.Helper()
 	ctx := context.Background()

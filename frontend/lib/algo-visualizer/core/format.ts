@@ -1,4 +1,3 @@
-// Instances arrive as `{ __class__, ...fields }` (see cloneValue in core/values.ts).
 function formatInstance({ __class__: cls, ...fields }: Record<string, unknown>): string {
   return `${String(cls)}(${Object.entries(fields).map(([k, x]) => `${k}=${formatValue(x)}`).join(", ")})`;
 }

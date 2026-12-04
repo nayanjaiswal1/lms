@@ -22,7 +22,6 @@ func TestAddSections_SnapsAndSkipsRepeats(t *testing.T) {
 		t.Fatalf("first: %+v %v", first, err)
 	}
 
-	// Same concept in other case, a re-worded copy of the body, plus one new section.
 	second, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Concept: "Django/QuerySets", Sections: []Section{
 		{Kind: "explanation", Title: "Laziness again", Body: body + " "},
 		{Kind: "explanation", Title: "Laziness reworded", Body: "A QuerySet is lazy: it hits the database only when you iterate, slice with a step, or call len on it!"},
@@ -36,7 +35,6 @@ func TestAddSections_SnapsAndSkipsRepeats(t *testing.T) {
 		t.Fatalf("second must snap, keep the subject and skip repeats: %+v", second)
 	}
 
-	// Another learner starts empty: sections are tenant-scoped.
 	third, err := svc.AddSections(ctx, SectionsRequest{UserID: other, Concept: "django/querysets",
 		Sections: []Section{{Kind: "explanation", Title: "Laziness", Body: body}}})
 	if err != nil || len(third.Added) != 1 || third.Subject != "django/querysets" {

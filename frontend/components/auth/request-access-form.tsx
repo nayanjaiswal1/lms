@@ -17,8 +17,6 @@ import { PLACEHOLDER_DOMAIN } from "@/lib/constants";
 import type { ActionResult } from "@/lib/server/api";
 import { AUTH_COPY, requestAccessSchema, type RequestAccessInput } from "@/lib/validation/auth";
 
-// While sign-ups are closed, a visitor without an invite asks for one here;
-// a platform admin reviews it at /platform/access-requests.
 export function RequestAccessForm({ captchaSiteKey }: { captchaSiteKey: string }) {
   const [result, setResult] = useState<ActionResult<{ message: string }> | null>(null);
   const [isPending, startTransition] = useTransition();

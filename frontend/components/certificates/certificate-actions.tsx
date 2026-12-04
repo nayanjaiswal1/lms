@@ -9,9 +9,6 @@ interface Props {
   certUuid: string;
 }
 
-// Print-to-PDF via the browser's native "Save as PDF" destination — no PDF
-// library needed, and the print stylesheet below hides this action bar so
-// the exported/printed page is just the certificate card.
 export function CertificateActions({ certUuid }: Props) {
   const verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? ""}${ROUTES.certificate(certUuid)}`;
 

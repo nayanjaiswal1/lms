@@ -11,8 +11,6 @@ import {
 } from "@/app/demo/tour/mock-data";
 import { cn } from "@/lib/utils";
 
-// Mirrors app/(app)/dashboard: courses + upcoming in the main column,
-// standing in the right rail.
 const DASHBOARD_COURSE_LIMIT = 3;
 
 export async function DashboardDemo() {

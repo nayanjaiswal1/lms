@@ -15,7 +15,6 @@ export async function submitPublicAttemptAction(
   token: string,
   answers: Record<string, string[]>,
 ): Promise<ActionResult<PublicSubmitResult>> {
-  // Convert {aqId: [optionId, ...]} to {aqId: {selected: [optionId, ...]}}
   const payload: Record<string, { selected: string[] }> = {};
   for (const [aqId, selected] of Object.entries(answers)) {
     payload[aqId] = { selected };

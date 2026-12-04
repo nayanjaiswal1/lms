@@ -12,9 +12,7 @@ import { useInfinitePage } from "@/lib/use-infinite-page";
 
 interface SupportQueueTableProps {
   page: Page<Ticket>;
-  /** Active status filter, so further pages stay filtered. */
   status?: string;
-  /** Queue URL (with its filter) that a row's ?ticket= link is appended to. */
   basePath: string;
 }
 

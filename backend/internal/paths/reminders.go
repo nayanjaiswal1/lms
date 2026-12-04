@@ -13,36 +13,33 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/notifications"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 const (
 	remindTimeLayout = "15:04"
-	// NotifTypePathReminder is the notifications.type of a daily path reminder.
+
 	NotifTypePathReminder = "path_reminder"
 	pathReminderTitleFmt  = "Day %d is waiting: %s"
 	pathReminderLinkFmt   = "/paths/%s"
-	// pathReminderPausedTitleFmt replaces the title while the path waits on its day: no pressure, no count.
+
 	pathReminderPausedTitleFmt = "Day %d is here whenever you're ready: %s"
-	// pathReminderPauseDays is how many paused days end the reminders; the path stays put until the user returns.
+
 	pathReminderPauseDays = 3
-	// PrefPathReminder is the user_profiles.notifications key that switches path reminders (in-app and email) off.
+
 	PrefPathReminder = "path_reminder"
 )
 
-// SetRemindRequest is the body for PATCH /api/paths/:id/remind; null clears the reminder.
 type SetRemindRequest struct {
-	RemindTime *string `json:"remind_time"` // HH:MM, the user's local time
+	RemindTime *string `json:"remind_time"`
 }
 
-// ValidRemindTime reports whether s is a zero-padded 24-hour HH:MM.
 func ValidRemindTime(s string) bool {
 	t, err := time.Parse(remindTimeLayout, s)
 	return err == nil && t.Format(remindTimeLayout) == s
 }
 
-// RemindTime returns userID's reminder time ("HH:MM") for pathID, nil when unset or they don't track it.
 func (r *Repo) RemindTime(ctx context.Context, userID, pathID string) (*string, error) {
 	var t *string
 	err := r.pool.QueryRow(ctx,
@@ -53,7 +50,6 @@ func (r *Repo) RemindTime(ctx context.Context, userID, pathID string) (*string, 
 	return t, nil
 }
 
-// SetRemindTime sets (or, with nil, clears) userID's own reminder time for pathID; ErrNotFound when they don't track it.
 func (r *Repo) SetRemindTime(ctx context.Context, userID, pathID string, hhmm *string) error {
 	tag, err := r.pool.Exec(ctx, `UPDATE user_paths SET remind_time = $3::time WHERE user_id = $1 AND path_id = $2`, userID, pathID, hhmm)
 	if err != nil {
@@ -65,7 +61,6 @@ func (r *Repo) SetRemindTime(ctx context.Context, userID, pathID string, hhmm *s
 	return nil
 }
 
-// SetRemind handles PATCH /api/paths/:id/remind — the caller's own reminder time; 404 when they don't track the path.
 func (h *Handler) SetRemind(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -94,16 +89,13 @@ func (h *Handler) SetRemind(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, path)
 }
 
-// Reminders sends the daily path reminders.
 type Reminders struct {
 	pool  *pgxpool.Pool
 	notif *notifications.Service
-	// unsubscribeLink returns the one-click opt-out URL for a user's path reminder emails.
+
 	unsubscribeLink func(userID string) string
 }
 
-// NewReminders constructs Reminders; unsubscribeLink builds the signed opt-out URL put in the email's footer
-// and List-Unsubscribe headers.
 func NewReminders(pool *pgxpool.Pool, notif *notifications.Service, unsubscribeLink func(userID string) string) *Reminders {
 	return &Reminders{pool: pool, notif: notif, unsubscribeLink: unsubscribeLink}
 }
@@ -112,9 +104,6 @@ type reminderCandidate struct {
 	UserID, PathID, Slug, Title, OrgID, Timezone, RemindTime string
 }
 
-// reminderCandidates lists every tracked path with a start date and a reminder time whose owner has not
-// switched path reminders off (user_profiles.notifications.path_reminder = false; absent = on); the org is
-// the path's, else the user's first active one (notifications need an org).
 func (s *Reminders) reminderCandidates(ctx context.Context) ([]reminderCandidate, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT up.user_id, p.id, p.slug, p.name, COALESCE(p.org_id, om.org_id)::text,
@@ -141,7 +130,6 @@ func (s *Reminders) reminderCandidates(ctx context.Context) ([]reminderCandidate
 	return out, rows.Err()
 }
 
-// reminderBody lists today's open item titles with their cues and, unless the path is paused, how many earlier ones carried over.
 func reminderBody(plan DayPlan) string {
 	var lines []string
 	for _, it := range plan.Today {
@@ -163,9 +151,6 @@ func reminderBody(plan DayPlan) string {
 	return strings.Join(lines, "\n")
 }
 
-// Run sends one reminder per user path whose chosen hour is the current local hour and that still has open
-// due items. The unique (user, dedupe key) makes a repeated pass the same day a no-op.
-// ponytail: matched on the hour, so a 08:30 choice fires at the 08:00 tick; add a sub-hour cron if that matters.
 func (s *Reminders) Run(ctx context.Context, now time.Time) (sent int, err error) {
 	cands, err := s.reminderCandidates(ctx)
 	if err != nil {
@@ -199,7 +184,6 @@ func (s *Reminders) Run(ctx context.Context, now time.Time) (sent int, err error
 	return sent, nil
 }
 
-// pauseTooLong reports whether the path has waited on its day for pathReminderPauseDays or more by local.
 func pauseTooLong(plan DayPlan, local time.Time) bool {
 	if !plan.Paused || plan.PausedSince == nil {
 		return false

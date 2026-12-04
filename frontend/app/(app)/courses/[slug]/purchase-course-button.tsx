@@ -17,25 +17,10 @@ interface PurchaseCourseButtonProps {
   courseId: string;
   courseSlug: string;
   priceCents: number;
-  /** Course title, named in the "add one more?" check. */
   title: string;
 }
 
-// Starting a checkout never grants access by itself — a real gateway
-// confirms asynchronously (3DS, redirect, bank debit clearing). Stripe hands
-// back a redirect_url (this component just navigates there); Razorpay hands
-// back client_params for its own Checkout.js modal (RazorpayCheckout).
-// Either way, the actual "you're in" signal only ever comes from the
-// checkout return page polling purchase-status once a webhook confirms it —
-// see lib/mentoring/actions.ts's purchaseStatusAction and app/(app)/courses/
-// [slug]/checkout/return/page.tsx.
-//
-// The purchase action lives in lib/mentoring/actions.ts, not
-// lib/courses/actions.ts, since it is owned by the mentoring domain (paid
-// courses auto-open a mentor ticket). This file is colocated in the route
-// folder (not components/courses/) so it sits outside the
 // eslint-plugin-boundaries feature graph, matching the existing
-// remove-member-button.tsx pattern for route-local cross-feature composition.
 export function PurchaseCourseButton({ courseId, courseSlug, priceCents, title }: PurchaseCourseButtonProps) {
   const [pending, setPending] = useState(false);
   const [coupon, setCoupon] = useState<{ code: string; preview: CouponPreview | null }>({ code: "", preview: null });
@@ -64,9 +49,6 @@ export function PurchaseCourseButton({ courseId, courseSlug, priceCents, title }
       setPending(false);
       return;
     }
-    // Any code left in the box is sent, applied or not — dropping an unapplied
-    // one would silently charge full price for a code the student did enter.
-    // The server re-validates it regardless of what Apply previewed.
     const result = await startCheckoutAction(courseId, {
       couponCode: coupon.code.trim() || undefined,
     });

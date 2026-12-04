@@ -15,16 +15,10 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// PermissionChecker is the slice of *authz.Service the project-role lookup
-// needs (the projects.oversee check). An interface so the middleware matrix
-// tests can run against testdb without Redis.
 type PermissionChecker interface {
 	HasPermission(ctx context.Context, userID, tenantID, code string) (bool, error)
 }
 
-// ProjectCtx is what RequireProjectRole resolved for this request. Handlers
-// and services read the project id / org id / role from here, never from the
-// request body.
 type ProjectCtx struct {
 	ProjectID     string
 	OrgID         string
@@ -33,38 +27,26 @@ type ProjectCtx struct {
 	BriefStatus   string
 	GitlabEnabled bool
 	OrgStatus     string
-	// Role is the effective role: the member row's role, or owner for an
-	// overseer who is not a member (or is a member below the route minimum).
+
 	Role string
-	// MemberRole/MemberStatus are the raw project_members row ("" if none).
+
 	MemberRole   string
 	MemberStatus string
-	// Overseer is true when Role came from projects.oversee rather than the
-	// member row. Overseers never bypass separation of duties (sod.go).
+
 	Overseer bool
 }
 
 type projectCtxKey struct{}
 
-// GetProjectCtx returns the ProjectCtx set by RequireProjectRole.
 func GetProjectCtx(ctx context.Context) (*ProjectCtx, bool) {
 	pc, ok := ctx.Value(projectCtxKey{}).(*ProjectCtx)
 	return pc, ok
 }
 
-// WithProjectCtx stores pc on ctx (used by the middleware and by tests).
 func WithProjectCtx(ctx context.Context, pc *ProjectCtx) context.Context {
 	return context.WithValue(ctx, projectCtxKey{}, pc)
 }
 
-// ResolveProjectRole reads the caller's role on projectID live from the
-// database — one indexed query, never cached, so a removed member loses
-// access on their very next request (02 §2).
-//
-// Returns ErrNotFound for: bad id, other org, no row, caller not an active
-// org member, caller not an active project member and not an overseer.
-// Returns ErrForbidden when the caller is an active member below min and not
-// an overseer.
 func ResolveProjectRole(ctx context.Context, pool *pgxpool.Pool, perms PermissionChecker, projectID, userID, orgID, min string) (*ProjectCtx, error) {
 	if _, err := uuid.Parse(projectID); err != nil || orgID == "" || userID == "" {
 		return nil, ErrNotFound
@@ -111,9 +93,6 @@ func ResolveProjectRole(ctx context.Context, pool *pgxpool.Pool, perms Permissio
 	return nil, ErrForbidden
 }
 
-// RequireProjectRole resolves {workspaceID} for the authenticated caller and
-// enforces a minimum project role: non-member → 404 (no existence leak),
-// member below min → 403. Must run after RequireAuth.
 func RequireProjectRole(pool *pgxpool.Pool, perms PermissionChecker, min string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -141,9 +120,6 @@ func RequireProjectRole(pool *pgxpool.Pool, perms PermissionChecker, min string)
 	}
 }
 
-// ProjectStatusGate allows the request only while the project is in one of
-// allowed statuses and its org is active (409 otherwise). Chain after
-// RequireProjectRole.
 func ProjectStatusGate(allowed ...string) func(http.Handler) http.Handler {
 	permitted := make(map[string]bool, len(allowed))
 	for _, s := range allowed {

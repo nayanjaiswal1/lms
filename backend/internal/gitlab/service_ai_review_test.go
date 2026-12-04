@@ -52,7 +52,6 @@ func TestBuildReviewPromptTruncatesLargeDiff(t *testing.T) {
 	}
 }
 
-// countingProvider reports a token count proportional to the prompt length.
 type countingProvider struct {
 	ai.NoopProvider
 	charsPerToken int
@@ -66,10 +65,6 @@ func (p countingProvider) CountTokens(_ context.Context, req ai.CompletionReques
 	return len(req.UserPrompt) / p.charsPerToken, nil
 }
 
-// TestFitReviewPromptShrinksToTokenBudget: a dense diff (2 chars a token, so
-// the first 4-chars-a-token guess is twice too big) is cut until the counted
-// prompt fits without wasting most of the budget, and a provider that can't
-// count gets the conservative budget.
 func TestFitReviewPromptShrinksToTokenBudget(t *testing.T) {
 	ctx := context.Background()
 	mr := &GitlabMergeRequest{Title: "Huge change"}

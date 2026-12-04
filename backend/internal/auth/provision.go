@@ -11,17 +11,10 @@ import (
 	"github.com/mindforge/backend/internal/platformsettings"
 )
 
-// SignupClosedMessage is shown when closed sign-ups turn a new email away.
 const SignupClosedMessage = "MindForge is a private learning project and new sign-ups are by invitation only. You can request access instead."
 
-// errSignupClosed stops a first-time sign-in (password or social) for an email
-// that closed sign-ups reject and that holds no pending invite.
 var errSignupClosed = errors.New("signup closed")
 
-// CanCreateAccount reports whether email may create a new account: sign-ups
-// are open or the email is allowlisted (config.SignupAllowlisted), or someone has
-// invited it — a pending, unexpired org or group invitation — so closing
-// sign-ups never breaks the invite flow.
 func CanCreateAccount(ctx context.Context, pool *pgxpool.Pool, cfg *config.Config, email string) (bool, error) {
 	closed, err := platformsettings.SignupClosed(ctx, pool, cfg.SignupMode)
 	if err != nil {

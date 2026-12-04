@@ -28,10 +28,6 @@ func (n *NoopClient) PresignedGetURL(_ context.Context, key string, _ time.Durat
 	return "https://test-storage/" + key, nil
 }
 
-// NoopPrivateClient implements PrivateStore when MinIO isn't configured
-// (MinioAccessKey empty — see config.Config's doc comment). Lab-kind builds
-// simply cannot upload/grade bundles in that deploy, same degrade-gracefully
-// policy every other storage-backed feature already follows.
 type NoopPrivateClient struct{}
 
 func (n *NoopPrivateClient) Upload(_ context.Context, _, _ string, _ io.Reader, _ int64) error {

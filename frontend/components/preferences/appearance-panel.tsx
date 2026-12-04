@@ -17,7 +17,6 @@ import {
 } from "@/lib/constants"
 
 interface AppearancePanelProps {
-  /** Appearance saved on the account. */
   saved: UiPreferences
 }
 

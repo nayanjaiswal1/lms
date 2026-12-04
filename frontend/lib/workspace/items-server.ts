@@ -11,7 +11,6 @@ export interface ItemListFilter {
   parent?: string;
   feature?: string;
   epic?: string;
-  /** One bug severity, or "none" for bugs not triaged yet. */
   severity?: "none" | "S1" | "S2" | "S3" | "S4";
   q?: string;
   archived?: boolean;
@@ -53,12 +52,6 @@ export async function listItemEvents(workspaceId: string, itemId: string, cursor
   return apiGet<Page<ItemEvent>>(`/api/workspaces/${workspaceId}/items/${itemId}/events?${params.toString()}`);
 }
 
-// Item detail's breadcrumb (04-frontend.md §4: "Project / Epic / Feature / KEY")
-// needs the epic/feature *titles*, but ItemDetail only carries their ids
-// (epic_id/feature_id) plus the immediate parent's ItemRef. Reuse `parent`
-// when it already *is* the epic/feature (saves a round trip for
-// feature/epic-level items and root bugs) and fetch the rest — at most two
-// extra GETs, only for the ids that aren't already covered by `parent`.
 export async function getItemAncestors(
   workspaceId: string,
   item: ItemDetail,

@@ -8,8 +8,6 @@ interface ProgressRingProps {
   total?: number;
 }
 
-// Donut with the exact percent inside; hover/focus shows modules done. Sits
-// above the card's full-area link overlay (relative z-raised) so it can be hovered.
 export function ProgressRing({ pct, completed, total }: ProgressRingProps) {
   const value = Math.min(Math.max(Math.round(pct), 0), 100);
   const r = 15;

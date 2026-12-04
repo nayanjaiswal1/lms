@@ -18,8 +18,6 @@ import (
 )
 
 const (
-	// defaultMaxDurationMinutes is a published debug lab's session budget
-	// (docs/debug-labs.md B4/§2: 90 minutes, org cap permitting).
 	defaultMaxDurationMinutes = 90
 	previewLabSuffix          = "preview_lab"
 	previewTitlePrefix        = "[Preview] "
@@ -27,7 +25,6 @@ const (
 	visibilityPublished       = "org"
 )
 
-// PublishReq places a published lab in a course section.
 type PublishReq struct {
 	CourseID   string `json:"course_id"`
 	SectionID  string `json:"section_id"`
@@ -37,7 +34,6 @@ type PublishReq struct {
 
 func (p PublishReq) placed() bool { return p.SectionID != "" }
 
-// PublishResult is what a publish returns.
 type PublishResult struct {
 	LabID         string                `json:"lab_id"`
 	TaskVersionID string                `json:"task_version_id"`
@@ -47,17 +43,15 @@ type PublishResult struct {
 	Module        *courses.CourseModule `json:"module,omitempty"`
 }
 
-// publishIn parameterises the single lab-versioning path shared by publish and
-// the instructor preview.
 type publishIn struct {
 	OrgID, UserID string
 	Build         *Build
 	Kind          labkinds.Kind
-	LabID         string // existing lab, or the deterministic preview id; "" = create a new lab
+	LabID         string
 	Title         string
 	Preview       bool
 	RecipeID      string
-	Catalog       *catalogMeta // nil for previews
+	Catalog       *catalogMeta
 }
 
 type catalogMeta struct {
@@ -72,11 +66,6 @@ type publishOut struct {
 	Unchanged        bool
 }
 
-// publishLab creates or updates the lab row, syncs its live tasks, cuts a new
-// immutable task version tied to the build (unless this exact build is already
-// the published one), and publishes it - all inside the caller's transaction.
-// In-flight sessions are pinned to their task version and that version's build,
-// so nothing here can change a running session.
 func (s *Service) publishLab(ctx context.Context, tx pgx.Tx, in publishIn) (*publishOut, error) {
 	variants, err := listVariants(ctx, tx, in.Build.ID)
 	if err != nil {
@@ -89,7 +78,6 @@ func (s *Service) publishLab(ctx context.Context, tx pgx.Tx, in publishIn) (*pub
 	kind := in.Kind
 	out := &publishOut{}
 
-	// 1. The lab row (locked, org-checked).
 	labID := in.LabID
 	visibility := visibilityPublished
 	if in.Preview {
@@ -109,7 +97,7 @@ func (s *Service) publishLab(ctx context.Context, tx pgx.Tx, in publishIn) (*pub
 		case orgID != in.OrgID:
 			return nil, ErrBuildNotFound
 		default:
-			// Labs published before the default existed carry 0 (free hints); 0 is never authored here.
+
 			if _, err := tx.Exec(ctx, `UPDATE public.lab_definitions SET hint_penalty_pct = $2 WHERE id = $1 AND hint_penalty_pct = 0`,
 				labID, labkinds.DefaultHintPenaltyPct); err != nil {
 				return nil, fmt.Errorf("labbuild.Service.publishLab: default hint penalty: %w", err)
@@ -119,7 +107,7 @@ func (s *Service) publishLab(ctx context.Context, tx pgx.Tx, in publishIn) (*pub
 	if labID == "" {
 		insertID := "gen_random_uuid()"
 		args := []any{in.OrgID, in.Title, kind.Name(), kind.Image(), kind.SetupScript(), defaultMaxDurationMinutes, previewPort, in.UserID, visibility, in.Build.ID, labkinds.DefaultHintPenaltyPct}
-		if in.LabID != "" { // deterministic preview id
+		if in.LabID != "" {
 			insertID = "$12"
 			args = append(args, in.LabID)
 		}
@@ -133,7 +121,6 @@ func (s *Service) publishLab(ctx context.Context, tx pgx.Tx, in publishIn) (*pub
 	}
 	out.LabID = labID
 
-	// 2. Live tasks from the kind's templates (deterministic ids; stale tasks parked).
 	templates := kind.Tasks()
 	taskIDs := make([]string, len(templates))
 	for i, t := range templates {
@@ -160,7 +147,6 @@ func (s *Service) publishLab(ctx context.Context, tx pgx.Tx, in publishIn) (*pub
 			"verification_script": script, "points": t.Points, "is_optional": t.IsOptional, "is_stateful": false, "grader": t.Grader})
 	}
 
-	// 3. The task version. The same build already published = nothing to cut.
 	var lastID string
 	var lastVersion int
 	var lastBuild *string
@@ -201,7 +187,6 @@ func (s *Service) publishLab(ctx context.Context, tx pgx.Tx, in publishIn) (*pub
 		}
 	}
 
-	// 4. Publish.
 	if _, err := tx.Exec(ctx, `
 		UPDATE public.lab_definitions
 		SET is_published = true, published_version_id = $2, build_id = $3, environment = $4, setup_script = $5,
@@ -209,8 +194,7 @@ func (s *Service) publishLab(ctx context.Context, tx pgx.Tx, in publishIn) (*pub
 		WHERE id = $1`, labID, out.VersionID, in.Build.ID, kind.Image(), kind.SetupScript(), previewPort); err != nil {
 		return nil, fmt.Errorf("labbuild.Service.publishLab: publish: %w", err)
 	}
-	// The version pins the config the lab was just given (the insert above ran
-	// before it, so the version trigger saw the previous values).
+
 	if !out.Unchanged {
 		if _, err := tx.Exec(ctx, `
 			UPDATE public.lab_task_versions SET environment = $2, setup_script = $3, preview_port = $4 WHERE id = $1`,
@@ -236,11 +220,6 @@ func (s *Service) publishLab(ctx context.Context, tx pgx.Tx, in publishIn) (*pub
 	return out, nil
 }
 
-// catalogOf derives the catalog tags of a recipe: stack (the app's, else the
-// first non-"any" block stack), category (the first non-app block's, else the
-// app's), effective difficulty, and the skills of the fault blocks (what the lab
-// teaches; app/data/check blocks carry shared plumbing skills that would make
-// every lab look alike). A recipe without fault blocks falls back to all blocks.
 func catalogOf(r *labblock.Recipe, difficulty string) *catalogMeta {
 	c := &catalogMeta{Difficulty: difficulty, Stack: "any"}
 	skills := map[string]bool{}
@@ -289,11 +268,6 @@ func catalogOf(r *labblock.Recipe, difficulty string) *catalogMeta {
 	return c
 }
 
-// Publish publishes a verified build (docs/debug-labs.md B5): in ONE
-// transaction it checks the build is verified for exactly the recipe's current
-// hash, creates/updates the lab, cuts a task version, upserts the catalog tags,
-// links the recipe and - when a placement is given (or the recipe's
-// target_placement, for a new lab) - places it through library.AttachTx.
 func (s *Service) Publish(ctx context.Context, orgID, userID, buildID string, req PublishReq) (*PublishResult, error) {
 	b, err := s.repo.GetBuildForOrg(ctx, orgID, buildID)
 	if err != nil {
@@ -358,8 +332,6 @@ func (s *Service) Publish(ctx context.Context, orgID, userID, buildID string, re
 	return result, nil
 }
 
-// placementFromRecipe fills a placement from lab_recipes.target_placement
-// ({course_id, section_id, position}) when the request gave none.
 func placementFromRecipe(raw json.RawMessage, req PublishReq) PublishReq {
 	var tp struct {
 		CourseID  string `json:"course_id"`
@@ -373,10 +345,6 @@ func placementFromRecipe(raw json.RawMessage, req PublishReq) PublishReq {
 	return req
 }
 
-// Preview starts an instructor is_test session on a chosen variant of a
-// verified build, through the normal labs start path (docs/debug-labs.md B4
-// step 11). A hidden per-recipe preview lab carries the build; it is private
-// to the org's library and never listed in the catalog.
 func (s *Service) Preview(ctx context.Context, orgID, userID, buildID, variantKey string) (*labs.LabSession, error) {
 	b, err := s.repo.GetBuildForOrg(ctx, orgID, buildID)
 	if err != nil {

@@ -14,16 +14,12 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Permission is held by org owners only (see migration 011).
 const Permission = "admin.manage_security"
 
-// Handler serves the org data routes.
 type Handler struct{ svc *Service }
 
-// NewHandler builds the handler.
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
-// RegisterRoutes mounts the routes under /api/org/data, owner-only.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.Route("/api/org/data", func(r chi.Router) {
 		r.Use(authz.RequirePermission(authzSvc, Permission))

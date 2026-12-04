@@ -1,8 +1,3 @@
-// Package scim is a SCIM 2.0 (RFC 7643/7644) server that lets an org's identity
-// provider (Okta, Entra ID) provision and deprovision its members and map IdP
-// groups to org groups. Each org holds one bearer token (tokens.go); every query
-// is scoped to the org that token belongs to. Deprovisioning suspends the
-// membership and never deletes anything.
 package scim
 
 import (
@@ -11,7 +6,6 @@ import (
 	"time"
 )
 
-// Schema URNs and the media type SCIM speaks.
 const (
 	SchemaUser     = "urn:ietf:params:scim:schemas:core:2.0:User"
 	SchemaGroup    = "urn:ietf:params:scim:schemas:core:2.0:Group"
@@ -23,17 +17,12 @@ const (
 	SchemaSchema   = "urn:ietf:params:scim:schemas:core:2.0:Schema"
 	MediaType      = "application/scim+json"
 
-	// MaxPageSize caps ?count=; DefaultPageSize applies when it is absent.
 	MaxPageSize     = 200
 	DefaultPageSize = 100
 
-	// maxInlineMembers bounds the members array rendered on one Group.
-	// ponytail: a group with more students than this shows its first
-	// maxInlineMembers; the IdP's idempotent re-adds of the rest are harmless.
 	maxInlineMembers = 1000
 )
 
-// Error is a SCIM protocol error; the handler renders it with Status and scimType.
 type Error struct {
 	Status   int
 	ScimType string
@@ -52,7 +41,6 @@ func errConflict(scimType, detail string) *Error {
 	return &Error{Status: http.StatusConflict, ScimType: scimType, Detail: detail}
 }
 
-// errorBody is the wire form of an Error.
 func (e *Error) body() map[string]any {
 	b := map[string]any{"schemas": []string{SchemaError}, "status": strconv.Itoa(e.Status), "detail": e.Detail}
 	if e.ScimType != "" {
@@ -61,10 +49,8 @@ func (e *Error) body() map[string]any {
 	return b
 }
 
-// errLastOwner is returned when a deactivation would leave the org without an owner.
 var errLastOwner = errConflict("mutability", "The last owner of the organisation cannot be deactivated.")
 
-// Meta is the common resource metadata.
 type Meta struct {
 	ResourceType string    `json:"resourceType"`
 	Created      time.Time `json:"created"`
@@ -72,21 +58,18 @@ type Meta struct {
 	Location     string    `json:"location"`
 }
 
-// Email is one SCIM email value.
 type Email struct {
 	Value   string `json:"value"`
 	Type    string `json:"type,omitempty"`
 	Primary bool   `json:"primary"`
 }
 
-// Name is the SCIM complex name attribute.
 type Name struct {
 	Formatted  string `json:"formatted,omitempty"`
 	GivenName  string `json:"givenName,omitempty"`
 	FamilyName string `json:"familyName,omitempty"`
 }
 
-// User is the SCIM User resource as served.
 type User struct {
 	Schemas     []string `json:"schemas"`
 	ID          string   `json:"id"`
@@ -99,7 +82,6 @@ type User struct {
 	Meta        Meta     `json:"meta"`
 }
 
-// MemberRef is one entry of a Group's members array.
 type MemberRef struct {
 	Value   string `json:"value"`
 	Ref     string `json:"$ref,omitempty"`
@@ -107,7 +89,6 @@ type MemberRef struct {
 	Type    string `json:"type"`
 }
 
-// Group is the SCIM Group resource as served.
 type Group struct {
 	Schemas     []string    `json:"schemas"`
 	ID          string      `json:"id"`
@@ -117,7 +98,6 @@ type Group struct {
 	Meta        Meta        `json:"meta"`
 }
 
-// ListResponse is a SCIM list envelope.
 type ListResponse struct {
 	Schemas      []string `json:"schemas"`
 	TotalResults int      `json:"totalResults"`

@@ -32,7 +32,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// Create handles POST /api/focus-wall/notes
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -50,7 +49,6 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, note)
 }
 
-// Update handles PATCH /api/focus-wall/notes/{noteID}
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -69,7 +67,6 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, note)
 }
 
-// Delete handles DELETE /api/focus-wall/notes/{noteID}
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -83,7 +80,6 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListMine handles GET /api/focus-wall/notes
 func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -97,7 +93,6 @@ func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, notes)
 }
 
-// ListCategories handles GET /api/focus-wall/categories
 func (h *Handler) ListCategories(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -111,7 +106,6 @@ func (h *Handler) ListCategories(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, categories)
 }
 
-// CreateCategory handles POST /api/focus-wall/categories
 func (h *Handler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -129,7 +123,6 @@ func (h *Handler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, category)
 }
 
-// DeleteCategory handles DELETE /api/focus-wall/categories/{categoryID}
 func (h *Handler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

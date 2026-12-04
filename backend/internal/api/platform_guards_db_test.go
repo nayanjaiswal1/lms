@@ -24,8 +24,8 @@ import (
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/orgs"
 	"github.com/mindforge/backend/internal/platformaudit/auditapi"
-	"github.com/mindforge/backend/internal/platformoverview"
 	"github.com/mindforge/backend/internal/platformorgs"
+	"github.com/mindforge/backend/internal/platformoverview"
 	"github.com/mindforge/backend/internal/platformpayments"
 	"github.com/mindforge/backend/internal/platformstaff"
 	"github.com/mindforge/backend/internal/pricing"
@@ -35,11 +35,6 @@ import (
 	"github.com/mindforge/backend/internal/whatsnew"
 )
 
-// TestPlatformTierGuards pins who may reach platform routes: staff routes
-// admit platform_admin and the platform owner, owner-only routes admit just the
-// owner, and a platform_admin who belongs to no org is denied every org-scoped
-// route (platform staff get no tenant content access). A guard denial is any
-// 403; anything else means the guard let the request through.
 func TestPlatformTierGuards(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -116,7 +111,7 @@ func TestPlatformTierGuards(t *testing.T) {
 		"/api/admin/platform/staff/lookup?email=nobody%40example.com",
 		"/api/admin/access-requests/" + orgID + "/approve",
 	}
-	// Org-scoped routes behind a membership or permission check: no tier opens them.
+
 	tenantRoutes := []string{
 		"/api/orgs/" + orgID + "/members",
 		"/api/orgs/" + orgID + "/auth-config",
@@ -126,7 +121,7 @@ func TestPlatformTierGuards(t *testing.T) {
 	check := func(path, persona string, want bool) {
 		t.Helper()
 		method := http.MethodGet
-		// Approving invites into the default org: owner only, unlike the staff-readable list.
+
 		if strings.HasSuffix(path, "/approve") {
 			method = http.MethodPost
 		}

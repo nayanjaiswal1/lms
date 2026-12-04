@@ -12,7 +12,6 @@ import (
 	"github.com/nayanjaiswal1/kit/redistest"
 )
 
-// fakeKind has one public subject, "pub" (id s1); every other ref is not public.
 type fakeKind struct{}
 
 func (fakeKind) Resolve(_ context.Context, ref string) (Subject, error) {
@@ -44,8 +43,6 @@ func learnerCount(t *testing.T, svc *Service) int {
 	return n
 }
 
-// Stats stay hidden (and unstored) under the k-threshold, a non-public subject is not found, and a visitor who
-// came on several days counts once for the month but once per day.
 func TestStatsThresholdPublicOnlyAndVisitorRollup(t *testing.T) {
 	svc := newTestService(t)
 	ctx := context.Background()
@@ -98,7 +95,6 @@ func TestStatsThresholdPublicOnlyAndVisitorRollup(t *testing.T) {
 		t.Fatalf("stats rows below k = %d (err %v), want 0", stored, err)
 	}
 
-	// An older client's row has no percent: it counts at its bucket's midpoint.
 	if err := svc.saveLearner(ctx, "thing", "s1", "a:g9", 5, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +120,6 @@ func TestStatsThresholdPublicOnlyAndVisitorRollup(t *testing.T) {
 	}
 }
 
-// A forged id is rejected, a guest is one learner however often they report, and forgetting needs a valid id.
 func TestPingForgedIDAndDistinctLearners(t *testing.T) {
 	svc := newTestService(t)
 	ctx := context.Background()
@@ -134,7 +129,7 @@ func TestPingForgedIDAndDistinctLearners(t *testing.T) {
 	if err != nil || first.ID == "" {
 		t.Fatalf("first ping: %+v, %v", first, err)
 	}
-	// A percent implies its bucket (80% is bucket 4) and is stored exactly.
+
 	if _, err := svc.Ping(ctx, PingRequest{Kind: "thing", Ref: "pub", ID: first.ID, Percent: b(80)}, "", "1.2.3.4"); err != nil {
 		t.Fatalf("second ping: %v", err)
 	}
@@ -157,7 +152,6 @@ func TestPingForgedIDAndDistinctLearners(t *testing.T) {
 		t.Fatalf("forged ping wrote a row: learners = %d, want 1", got)
 	}
 
-	// A signed-in visitor is counted by account and gets no learner row.
 	if _, err := svc.Ping(ctx, PingRequest{Kind: "thing", Ref: "pub", Bucket: b(3)}, "user-1", "1.2.3.4"); err != nil {
 		t.Fatalf("signed-in ping: %v", err)
 	}
@@ -173,7 +167,6 @@ func TestPingForgedIDAndDistinctLearners(t *testing.T) {
 	}
 }
 
-// Online counts distinct viewers (a repeat heartbeat is the same viewer), and drops one that stopped beating.
 func TestOnlineCountsDistinctRecentViewers(t *testing.T) {
 	svc := newTestService(t)
 	ctx := context.Background()
@@ -192,7 +185,6 @@ func TestOnlineCountsDistinctRecentViewers(t *testing.T) {
 		t.Fatalf("signed-in beat: %+v, %v, want 2", res, err)
 	}
 
-	// both earlier beats age out of the window; the next beat leaves only itself
 	stale := fmt.Sprintf("(%d", time.Now().Add(time.Second).UnixMilli())
 	if err := svc.rdb.ZRemRangeByScore(ctx, "online:thing:pub", "-inf", stale).Err(); err != nil {
 		t.Fatalf("age beats: %v", err)

@@ -14,8 +14,6 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 )
 
-// SpecHash hashes everything about a container lab that a run depends on besides its image and the verifier: the
-// whole spec and the seeds. The lab's stable key is excluded, so renaming a lab does not re-run it.
 func SpecHash(spec *canonical.LabSpec, seeds []string) (string, error) {
 	raw, err := json.Marshal(struct {
 		Spec  *canonical.LabSpec
@@ -28,12 +26,8 @@ func SpecHash(spec *canonical.LabSpec, seeds []string) (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
-// keyParts names the dot-separated parts of a LabKey after the "lab-<spec hash>" head, in order.
 var keyParts = []string{"runtime class", "image", "checker"}
 
-// LabKey is the cache key of one container lab: its spec hash, the runtime class and content id of the one image it
-// runs in, and the verifier's checker id. A LabSpec names no other image (nested images are preload tarballs inside
-// the environment image, so they are part of its id), so rebuilding an unrelated image keeps the hit.
 func LabKey(spec *canonical.LabSpec, seeds []string, img Image, checkerID string) (string, error) {
 	h, err := SpecHash(spec, seeds)
 	if err != nil {
@@ -42,12 +36,10 @@ func LabKey(spec *canonical.LabSpec, seeds []string, img Image, checkerID string
 	return strings.Join([]string{"lab-" + h, img.Class, strings.TrimPrefix(img.ID, "sha256:"), checkerID}, "."), nil
 }
 
-// DirCache keeps one JSON file per passed lab under Dir (shared across processes; writes are atomic).
 type DirCache struct{ Dir string }
 
 func (c DirCache) path(key string) string { return filepath.Join(c.Dir, key+".json") }
 
-// Get returns the result stored under key.
 func (c DirCache) Get(key string) (*Result, bool, error) {
 	raw, err := os.ReadFile(c.path(key))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -58,12 +50,11 @@ func (c DirCache) Get(key string) (*Result, bool, error) {
 	}
 	var r Result
 	if err := json.Unmarshal(raw, &r); err != nil {
-		return nil, false, nil // a torn or foreign file is a miss; the next Put replaces it
+		return nil, false, nil
 	}
 	return &r, true, nil
 }
 
-// Put stores r under key.
 func (c DirCache) Put(key string, r *Result) error {
 	raw, err := json.Marshal(r)
 	if err != nil {
@@ -76,7 +67,7 @@ func (c DirCache) Put(key string, r *Result) error {
 	if err != nil {
 		return fmt.Errorf("dir cache: %w", err)
 	}
-	defer func() { _ = os.Remove(tmp.Name()) }() // best-effort: gone after a successful rename
+	defer func() { _ = os.Remove(tmp.Name()) }()
 	if _, err := tmp.Write(raw); err != nil {
 		_ = tmp.Close()
 		return fmt.Errorf("dir cache write: %w", err)
@@ -90,8 +81,6 @@ func (c DirCache) Put(key string, r *Result) error {
 	return nil
 }
 
-// missReason says why key is not cached: which parts differ from the closest recorded pass of the same lab content.
-// It only explains a miss, so an unreadable directory is the same as no record.
 func (c DirCache) missReason(key string) string {
 	want := strings.Split(key, ".")
 	paths, err := filepath.Glob(filepath.Join(c.Dir, want[0]+".*.json"))

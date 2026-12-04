@@ -6,17 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TagInput } from "@/components/ui/tag-input";
 import { patchBoardTaskAction, type BoardTask } from "@/lib/server/tasks";
 
-// Fixed category set for the board's own create/edit UI only — the backend
-// column stays free text so existing #hashtag categories from whatnow's
-// capture parser keep working untouched.
 const CATEGORIES = ["buy", "health", "learn", "research", "stuck", "other"] as const;
 
 interface CategoryTagEditorProps {
   task: BoardTask;
 }
 
-// Both fields optional, patch fires on change — no save button, never blocks
-// saving the task itself.
 export function CategoryTagEditor({ task }: CategoryTagEditorProps) {
   const [, startTransition] = useTransition();
 
