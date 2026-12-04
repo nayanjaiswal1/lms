@@ -12,8 +12,8 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/nayanjaiswal1/kit/netguard"
 	"github.com/mindforge/backend/internal/notifications"
+	"github.com/nayanjaiswal1/kit/netguard"
 	"github.com/nayanjaiswal1/kit/secrets"
 )
 

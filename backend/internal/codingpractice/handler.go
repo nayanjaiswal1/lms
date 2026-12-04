@@ -16,8 +16,8 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/courses"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/practice"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 

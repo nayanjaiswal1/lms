@@ -11,8 +11,8 @@ import (
 
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/nayanjaiswal1/kit/mailer"
 	"github.com/mindforge/backend/internal/orgs"
+	"github.com/nayanjaiswal1/kit/mailer"
 )
 
 // WorkspaceInviteEmailPayload is the workspace.project_invite_email job's

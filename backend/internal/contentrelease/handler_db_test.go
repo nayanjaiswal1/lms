@@ -22,8 +22,8 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/contentrelease"
-	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/nayanjaiswal1/kit/redistest"
 )
 

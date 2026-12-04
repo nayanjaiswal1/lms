@@ -13,8 +13,8 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/paths"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 

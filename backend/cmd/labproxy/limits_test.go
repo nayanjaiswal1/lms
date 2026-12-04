@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/nayanjaiswal1/kit/redistest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -11,8 +11,8 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/ratelimit"
 	"github.com/nayanjaiswal1/kit/redistest"
 )
 
