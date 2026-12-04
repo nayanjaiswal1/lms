@@ -1,5 +1,90 @@
 # Changelog
 
+## [0.5.0](https://github.com/nayanjaiswal1/lms/compare/v0.4.0...v0.5.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **mcp:** grouped operations can no longer be called by their old names; the system_design:manage and wiki:write scopes are ignored in authorization requests.
+
+### Features
+
+* **auth:** plan-based sign-in session limit with per-user override ([#453](https://github.com/nayanjaiswal1/lms/issues/453)) ([a8e0d22](https://github.com/nayanjaiswal1/lms/commit/a8e0d224b9bea3bf656bdbd4d4f33bcb68182f90))
+* **certificates:** revocation + revoked status on verify page ([#327](https://github.com/nayanjaiswal1/lms/issues/327), first slice) ([#399](https://github.com/nayanjaiswal1/lms/issues/399)) ([3b40929](https://github.com/nayanjaiswal1/lms/commit/3b40929cbd6ea4419e4c39ea1b1b531ee4f3880f))
+* **checkpoints:** late-submission policy and grade guardrails ([#401](https://github.com/nayanjaiswal1/lms/issues/401)) ([36a27fd](https://github.com/nayanjaiswal1/lms/commit/36a27fd1c31e834f5b25533ad49264411cea894b))
+* **content:** add tuple and dict key traps note ([#456](https://github.com/nayanjaiswal1/lms/issues/456)) ([0a68792](https://github.com/nayanjaiswal1/lms/commit/0a687924d609ac498d47f0bb3f1970220dd24d9f))
+* **content:** per-tenant approval gate, mf lint, security fixes and verify hardening ([#413](https://github.com/nayanjaiswal1/lms/issues/413)) ([1653658](https://github.com/nayanjaiswal1/lms/commit/1653658cce438a2bdac797ba06e7c061f3b7b1dd))
+* **content:** verified immutable content bundles, release pipeline and bundle-only publishing ([#410](https://github.com/nayanjaiswal1/lms/issues/410)) ([32501d4](https://github.com/nayanjaiswal1/lms/commit/32501d4217390f2b07c9a2e71eaaa37c8a0f8b24))
+* **courses:** catalog tag, price-range and duration filters; popularity and price sorts ([#400](https://github.com/nayanjaiswal1/lms/issues/400)) ([e1f5d30](https://github.com/nayanjaiswal1/lms/commit/e1f5d3031ea22bc459b66dab09e4f76d890ad45e))
+* **courses:** LeetCode-style practice page for coding lessons ([#445](https://github.com/nayanjaiswal1/lms/issues/445)) ([bb5635c](https://github.com/nayanjaiswal1/lms/commit/bb5635cd06eb5bd0ec218bd6ea06c57efd54927f))
+* **errors:** client error reporting + X-Request-Id ([#295](https://github.com/nayanjaiswal1/lms/issues/295)) ([#503](https://github.com/nayanjaiswal1/lms/issues/503)) ([a34cb7b](https://github.com/nayanjaiswal1/lms/commit/a34cb7bdc6dd6d6c1f96e660f08896939cd8cc43))
+* feature groups to preview features with chosen members ([#449](https://github.com/nayanjaiswal1/lms/issues/449)) ([073dae5](https://github.com/nayanjaiswal1/lms/commit/073dae518e6d946bade64ee5a402e4ccdd4a3ebf))
+* **frontend:** calmer full-page loader with an orbiting ring ([#446](https://github.com/nayanjaiswal1/lms/issues/446)) ([2dc30ee](https://github.com/nayanjaiswal1/lms/commit/2dc30ee9d6657c7658c77d65ba698d6ce8670792))
+* **infra:** host disk hardening, local registry mirror, disk alerts ([#417](https://github.com/nayanjaiswal1/lms/issues/417)) ([bd9bc62](https://github.com/nayanjaiswal1/lms/commit/bd9bc621f742951b3e193e1460246ac67fbecbc6))
+* **knowledge:** concept links and link_concept tool ([#443](https://github.com/nayanjaiswal1/lms/issues/443)) ([4dfb5c8](https://github.com/nayanjaiswal1/lms/commit/4dfb5c81ce81e68beac817c25aafff8c3df7a8eb))
+* **knowledge:** no-repeat adaptive learning memory ([#422](https://github.com/nayanjaiswal1/lms/issues/422)) ([fcd2899](https://github.com/nayanjaiswal1/lms/commit/fcd2899d08eaf0f5ac15f791e67b2544e228b37d))
+* **labproxy:** redact secrets from terminal history ([#333](https://github.com/nayanjaiswal1/lms/issues/333)) ([#398](https://github.com/nayanjaiswal1/lms/issues/398)) ([224d972](https://github.com/nayanjaiswal1/lms/commit/224d972e978b5252025ca096a422d1e7c2bbb218))
+* **learning:** weak spots page grouping mistakes by kind ([#394](https://github.com/nayanjaiswal1/lms/issues/394)) ([1981814](https://github.com/nayanjaiswal1/lms/commit/1981814ebf16b5d3af3c97659e613573850b32a8))
+* **mcp:** apply tool saves a study session in one call ([#442](https://github.com/nayanjaiswal1/lms/issues/442)) ([91c43b9](https://github.com/nayanjaiswal1/lms/commit/91c43b91ed85ef36dd42a68e52adf471d8eff0ad))
+* **notebook:** concept notebook, merge-on-write sections, duplicate-path guard, interview timeline ([#423](https://github.com/nayanjaiswal1/lms/issues/423)) ([e894d04](https://github.com/nayanjaiswal1/lms/commit/e894d040b92a60fa39648fe7774765e8e6d28a4e))
+* **ops:** backup monitoring, restore drills, erasure replay, DR runbook ([#290](https://github.com/nayanjaiswal1/lms/issues/290)) ([#405](https://github.com/nayanjaiswal1/lms/issues/405)) ([06a98b6](https://github.com/nayanjaiswal1/lms/commit/06a98b66c3be3a2ee4718b697bf1ed65341ac9ef))
+* **org:** assign courses and paths to groups or people with due dates ([#515](https://github.com/nayanjaiswal1/lms/issues/515)) ([6f630f0](https://github.com/nayanjaiswal1/lms/commit/6f630f0d41120757fa7f1e12e622c10e10f5064a))
+* **org:** course-file storage quota, usage view and 80% upgrade banner ([#512](https://github.com/nayanjaiswal1/lms/issues/512)) ([f8eb06b](https://github.com/nayanjaiswal1/lms/commit/f8eb06bff597022de7213b4027caa22eafa64bce))
+* **org:** learner progress reports with CSV export and course funnel ([#513](https://github.com/nayanjaiswal1/lms/issues/513)) ([7d7ba6e](https://github.com/nayanjaiswal1/lms/commit/7d7ba6eca3155439ce2f47045c0d3a6eeb6b4df6))
+* **org:** org data export and history retention ([#517](https://github.com/nayanjaiswal1/lms/issues/517)) ([1646cfa](https://github.com/nayanjaiswal1/lms/commit/1646cfa160f08e13a6b3b992f9d8850d9b85e2da))
+* **org:** SCIM 2.0 provisioning for enterprise orgs ([#518](https://github.com/nayanjaiswal1/lms/issues/518)) ([1faae41](https://github.com/nayanjaiswal1/lms/commit/1faae41fdee01fe702511cc69c7c4297a4ce7dcc))
+* **org:** security policies — required MFA, session limits, IP allowlist ([#516](https://github.com/nayanjaiswal1/lms/issues/516)) ([626e932](https://github.com/nayanjaiswal1/lms/commit/626e93285df6519df021f010586f7bb257a06183))
+* **platform:** AI usage and cost tracking with per-org monthly budgets ([#511](https://github.com/nayanjaiswal1/lms/issues/511)) ([e1d3a7a](https://github.com/nayanjaiswal1/lms/commit/e1d3a7a33af7c976831b571135485fa22f5f1dfd))
+* **platform:** audit every staff mutation + owner audit-log viewer ([#501](https://github.com/nayanjaiswal1/lms/issues/501)) ([daaca92](https://github.com/nayanjaiswal1/lms/commit/daaca928e210c9015a2f495c29b939e3b74fdc03))
+* **platform:** email delivery log, bounce suppression and resend ([#510](https://github.com/nayanjaiswal1/lms/issues/510)) ([e3d6849](https://github.com/nayanjaiswal1/lms/commit/e3d6849a5ba5bf8ecbaa0a926d6422c3c83812f0))
+* **platform:** overview page, grouped sidebar, platform labs under /platform ([#502](https://github.com/nayanjaiswal1/lms/issues/502)) ([48f26d0](https://github.com/nayanjaiswal1/lms/commit/48f26d02b165f972b5945851022c6264383ef4b1))
+* **platform:** payments console (purchases, webhooks, refunds, revenue) ([#509](https://github.com/nayanjaiswal1/lms/issues/509)) ([4db82fb](https://github.com/nayanjaiswal1/lms/commit/4db82fbaabc9cf2bf1968f349f1e40b785fe39be))
+* **recap:** weekly recap page and week-over-week change in the email ([#402](https://github.com/nayanjaiswal1/lms/issues/402)) ([e858097](https://github.com/nayanjaiswal1/lms/commit/e858097c4707148a418a0d5880d8386378be7044))
+* **skillgap:** skill-gap report with recommended resources ([#403](https://github.com/nayanjaiswal1/lms/issues/403)) ([3a51264](https://github.com/nayanjaiswal1/lms/commit/3a51264baffa0e2c1f0264ba963654915a495877))
+* **ui:** animated brand loader (generic) ([#397](https://github.com/nayanjaiswal1/lms/issues/397)) ([8ebb53c](https://github.com/nayanjaiswal1/lms/commit/8ebb53c69adc5496d9ce766c2deb338ad02ad15c))
+* **ui:** ink-blue accent, quiet code chips and dark code blocks ([#484](https://github.com/nayanjaiswal1/lms/issues/484)) ([5739db6](https://github.com/nayanjaiswal1/lms/commit/5739db6670ab0216ccf14ebfb900d5f0422ee1a7))
+
+
+### Bug Fixes
+
+* **activity:** render annotation and unknown activity kinds instead of crashing ([#525](https://github.com/nayanjaiswal1/lms/issues/525)) ([d32df9e](https://github.com/nayanjaiswal1/lms/commit/d32df9ea7ec134036dd920191d02a1997d3a3cdf))
+* **assessments:** hide candidate session tokens and stop losing answers ([#461](https://github.com/nayanjaiswal1/lms/issues/461)) ([2443023](https://github.com/nayanjaiswal1/lms/commit/2443023d9b53abb047b271477d73ee33b0265976))
+* **assessments:** hide public test scores when show_results is off ([#477](https://github.com/nayanjaiswal1/lms/issues/477)) ([4656ff5](https://github.com/nayanjaiswal1/lms/commit/4656ff5ba607944d536477aa446d80e761e3159f))
+* **assessments:** make the public hiring test work and page its candidates ([#473](https://github.com/nayanjaiswal1/lms/issues/473)) ([44b7be6](https://github.com/nayanjaiswal1/lms/commit/44b7be6a6a0c5075cf57bc5391d733438684be57))
+* **auth:** email a 6-digit verification code alongside the link ([#481](https://github.com/nayanjaiswal1/lms/issues/481)) ([8ce7f2e](https://github.com/nayanjaiswal1/lms/commit/8ce7f2e8203d1931ecaee9ee043fca7b37631263))
+* **auth:** make session revocation race-free and immediate ([#454](https://github.com/nayanjaiswal1/lms/issues/454)) ([bc7f0ec](https://github.com/nayanjaiswal1/lms/commit/bc7f0eca9fa7f6e231db5221689665fb57fb92e0))
+* **auth:** one CAPTCHA switch, so the widget and the token check cannot disagree ([#480](https://github.com/nayanjaiswal1/lms/issues/480)) ([dab2043](https://github.com/nayanjaiswal1/lms/commit/dab204383f03eb52b0f1ed9e0cbdba6bdfbfcf39))
+* **captures:** cap the pdftotext output kept in memory ([#433](https://github.com/nayanjaiswal1/lms/issues/433) SEC-16) ([#478](https://github.com/nayanjaiswal1/lms/issues/478)) ([3d1bb2e](https://github.com/nayanjaiswal1/lms/commit/3d1bb2e8037c45cd74979ad5efec286b0c3ced6b))
+* **ci:** clear a corrupt bun cache before the frontend check ([#411](https://github.com/nayanjaiswal1/lms/issues/411)) ([c308231](https://github.com/nayanjaiswal1/lms/commit/c3082314763627f93696cee1122348622b08a268))
+* **ci:** pruners keep lab images, verify caches and the Go toolchain ([#451](https://github.com/nayanjaiswal1/lms/issues/451)) ([60b0fb8](https://github.com/nayanjaiswal1/lms/commit/60b0fb8826bcdd3363df9db6d39ad88f950353f2))
+* **ci:** re-import app images the kubelet removed before deploying ([#471](https://github.com/nayanjaiswal1/lms/issues/471)) ([8e5430a](https://github.com/nayanjaiswal1/lms/commit/8e5430ae6b519945af0a58503766f24653fb9ebc))
+* **ci:** run bundle verify on the k3s host, where sysbox is installed ([#419](https://github.com/nayanjaiswal1/lms/issues/419)) ([651e3a3](https://github.com/nayanjaiswal1/lms/commit/651e3a39fc5d5ce49c47414cdf1826677e952aeb))
+* **ci:** stop a stuck lab smoke-test pod from hanging the deploy ([#470](https://github.com/nayanjaiswal1/lms/issues/470)) ([aa2df47](https://github.com/nayanjaiswal1/lms/commit/aa2df478dfdaacc4d540f14d5d3e5c04d3b0e046))
+* **ci:** stop stale lab passes and unverified images from shipping ([#450](https://github.com/nayanjaiswal1/lms/issues/450) phase 0) ([#452](https://github.com/nayanjaiswal1/lms/issues/452)) ([f68fec5](https://github.com/nayanjaiswal1/lms/commit/f68fec5576962f866ce92845d3e58a396fcff172))
+* **courses:** practice page layouts, run verdicts and lint cleanup ([#447](https://github.com/nayanjaiswal1/lms/issues/447)) ([0a286c4](https://github.com/nayanjaiswal1/lms/commit/0a286c4c2865495891b488b8439767a1c596c038))
+* **dates:** cut streaks, reviews and journal days in the user's timezone ([#463](https://github.com/nayanjaiswal1/lms/issues/463)) ([e05790c](https://github.com/nayanjaiswal1/lms/commit/e05790c7cab171f323fb9b05b5ff9e9c1b355b9e))
+* **db:** add a statement timeout and let the URL size the pool ([#468](https://github.com/nayanjaiswal1/lms/issues/468)) ([e351ad9](https://github.com/nayanjaiswal1/lms/commit/e351ad97874ee8308d2f450938d62b1797183bd2))
+* **db:** keep a bundle course's authored title when applying durations ([#420](https://github.com/nayanjaiswal1/lms/issues/420)) ([03b9aa3](https://github.com/nayanjaiswal1/lms/commit/03b9aa3e9ba2bdb4761f5c268519eca665628b90))
+* **deploy:** serve minio and piston from the local registry, disk guard, sandbox volume cleanup ([#416](https://github.com/nayanjaiswal1/lms/issues/416)) ([8183aa5](https://github.com/nayanjaiswal1/lms/commit/8183aa5a49235a4f97a9ff8382ed057303fd78a6))
+* dev seed role grants, /api/health route, frontend gateway timeout ([#440](https://github.com/nayanjaiswal1/lms/issues/440)) ([df3babe](https://github.com/nayanjaiswal1/lms/commit/df3babeecafc674eeea008ac8d984e54225c354c))
+* **frontend:** retry the image build once when a Google font download times out ([#418](https://github.com/nayanjaiswal1/lms/issues/418)) ([4982e65](https://github.com/nayanjaiswal1/lms/commit/4982e65816c3f0f4ab1417673926ad76b7500139))
+* **habits:** restore failed deletes and undo only the failed check-off ([#469](https://github.com/nayanjaiswal1/lms/issues/469)) ([37a471e](https://github.com/nayanjaiswal1/lms/commit/37a471e43aee01885f19dbf0aad05d609f84952e))
+* **jobs:** stop background jobs dying on throttled AI, rollouts and stale cron rows ([#474](https://github.com/nayanjaiswal1/lms/issues/474)) ([cb03760](https://github.com/nayanjaiswal1/lms/commit/cb037603cbe5b4f1eb5ec60ba036a3574358da2d))
+* **jobs:** stop duplicate cron runs, stuck jobs and unbounded queue growth ([#462](https://github.com/nayanjaiswal1/lms/issues/462)) ([f1fd716](https://github.com/nayanjaiswal1/lms/commit/f1fd716a1331254a643e14609df78504cf1c65e3))
+* **labs:** close a lab's terminal in every tab once its session ends ([#483](https://github.com/nayanjaiswal1/lms/issues/483)) ([320346a](https://github.com/nayanjaiswal1/lms/commit/320346a7b3ab78649a2253400313106e8a3081f9))
+* **mcp:** make undo work; drop whiteboard and wiki-write tools (27 -&gt; 25) ([#458](https://github.com/nayanjaiswal1/lms/issues/458)) ([810efd0](https://github.com/nayanjaiswal1/lms/commit/810efd0a415ac79a9fd4744414d7e149050176f0))
+* **ops:** add a readiness probe and bound migration lock waits ([#466](https://github.com/nayanjaiswal1/lms/issues/466)) ([0a6c8ab](https://github.com/nayanjaiswal1/lms/commit/0a6c8ab16e62378c4f3e5bab954a13401f8e20bf))
+* **orgs:** make the SAML SSO setting honest ([#490](https://github.com/nayanjaiswal1/lms/issues/490)) ([#505](https://github.com/nayanjaiswal1/lms/issues/505)) ([8cdcb88](https://github.com/nayanjaiswal1/lms/commit/8cdcb886dc8f8e187a463407388c262372004e74))
+* **payments:** enroll buyers whose retry succeeds after a failed attempt ([#460](https://github.com/nayanjaiswal1/lms/issues/460)) ([f7e4eba](https://github.com/nayanjaiswal1/lms/commit/f7e4ebac1f562224d2325e00db66fdab79600ff5))
+* **platform:** features admin — search, preview badge, tier-aware defaults, audit ([#485](https://github.com/nayanjaiswal1/lms/issues/485)) ([0cc6018](https://github.com/nayanjaiswal1/lms/commit/0cc601815250ef23f365a22f868224f1e80bc78c))
+* **security:** meter MCP AI calls, fence lab egress and disk, erase avatars ([#464](https://github.com/nayanjaiswal1/lms/issues/464)) ([4b90da1](https://github.com/nayanjaiswal1/lms/commit/4b90da197fb694199192cc7166bd8ab65c788072))
+* **test:** stop flaky testredis connection-refused failures ([#406](https://github.com/nayanjaiswal1/lms/issues/406)) ([0b4e5a8](https://github.com/nayanjaiswal1/lms/commit/0b4e5a8898ee5e92fa718f79ceeb8046003c40aa))
+* tidy page search, group study pages under My learning, drop lesson revision badge ([#448](https://github.com/nayanjaiswal1/lms/issues/448)) ([ceead2b](https://github.com/nayanjaiswal1/lms/commit/ceead2bc2a61f9b7c5b59b7bceb97499bd3c2173))
+* **web:** coupons in rupees, keep app shell on errors, don't show outages as 404 ([#465](https://github.com/nayanjaiswal1/lms/issues/465)) ([e7a8303](https://github.com/nayanjaiswal1/lms/commit/e7a830356620173326f3771451366de92cd5008f))
+* **web:** mark the app error boundary as a client component and build in CI ([#472](https://github.com/nayanjaiswal1/lms/issues/472)) ([9c79bd7](https://github.com/nayanjaiswal1/lms/commit/9c79bd76945500cf1cadef4d21443fed2263dec8))
+* **web:** page the assessment, question bank and user lists ([#467](https://github.com/nayanjaiswal1/lms/issues/467)) ([8b9766f](https://github.com/nayanjaiswal1/lms/commit/8b9766ffce01a3d5507c2635c6bdb314ab5aca38))
+* **web:** probe a cheap /healthz route instead of the rendered home page ([#378](https://github.com/nayanjaiswal1/lms/issues/378)) ([#479](https://github.com/nayanjaiswal1/lms/issues/479)) ([e1e75cb](https://github.com/nayanjaiswal1/lms/commit/e1e75cbddec9607f21335e46d3f08b3142730166))
+
 ## [0.4.0](https://github.com/nayanjaiswal1/lms/compare/v0.3.0...v0.4.0) (2026-11-19)
 
 
