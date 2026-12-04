@@ -3,6 +3,13 @@
 Design notes moved out of code comments. Keyed by file and the line of code each note sat above.
 Update the entry when you change the code it describes.
 
+## activity-row.tsx
+
+### `const UNKNOWN_KIND = { icon: History, label: "Activity" };`
+
+The backend can add activity kinds before the frontend knows them (the `annotation:*` kinds did). An unknown kind
+renders as a plain "Activity" row instead of crashing the timeline.
+
 ## activity-timeline.tsx
 
 ### `function groupByDay(entries: ActivityEntry[]): { day: string; entries: ActivityEntry[] ...`

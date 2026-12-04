@@ -7,6 +7,9 @@ import {
   CheckCircle2,
   FlaskConical,
   RotateCw,
+  Highlighter,
+  CircleAlert,
+  History,
   type LucideIcon,
 } from "lucide-react";
 
@@ -21,7 +24,11 @@ const KIND_META: Record<ActivityKind, { icon: LucideIcon; label: string; ai?: bo
   path_problem_solved: { icon: CheckCircle2, label: "Solved a problem" },
   lab_completed: { icon: FlaskConical, label: "Completed a lab" },
   card_reviewed: { icon: RotateCw, label: "Reviewed a flashcard" },
+  "annotation:highlight": { icon: Highlighter, label: "Highlighted" },
+  "annotation:mistake": { icon: CircleAlert, label: "Logged a mistake" },
 };
+
+const UNKNOWN_KIND = { icon: History, label: "Activity" };
 
 function entryHref(entry: ActivityEntry): string | null {
   switch (entry.kind) {
@@ -46,7 +53,7 @@ function formatTime(iso: string): string {
 }
 
 export function ActivityRow({ entry }: { entry: ActivityEntry }) {
-  const meta = KIND_META[entry.kind];
+  const meta: { icon: LucideIcon; label: string; ai?: boolean } = KIND_META[entry.kind] ?? UNKNOWN_KIND;
   const Icon = meta.icon;
   const href = entryHref(entry);
 
