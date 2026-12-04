@@ -158,6 +158,11 @@ Netflix-style: a learner's own enrolled cards open into a larger card on hover.
 
 Spacer so footers align across the grid regardless of title length
 
+### `className="absolute inset-x-px bottom-px h-1.5 overflow-hidden rounded-b-[calc(var(--radius-xl)-2px)] bg-muted"`
+
+The progress bar is inset 1px, with the radius reduced by the border and ring, so the inset ring marking the
+last-opened course stays visible around it.
+
 ## course-cover.tsx
 
 ### `export function CourseCover({ title, url, className }: CourseCoverProps) {`

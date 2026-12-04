@@ -150,7 +150,7 @@ export async function CourseCard({
           aria-valuemax={100}
           aria-valuemin={0}
           aria-valuenow={progressPct}
-          className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden rounded-b-[inherit] bg-muted"
+          className="absolute inset-x-px bottom-px h-1.5 overflow-hidden rounded-b-[calc(var(--radius-xl)-2px)] bg-muted"
           role="progressbar"
         >
           <div
