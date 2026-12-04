@@ -15,23 +15,18 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ErrGroupExists: renaming a phase or milestone to a name a sibling already has.
 var ErrGroupExists = errors.New("paths: group name already used")
 
-// maxGroupSpan caps estimated_weeks and estimated_hours.
 const maxGroupSpan = 1000
 
-// UpdateGroupRequest is the body for PATCH /api/paths/:id/groups: it edits one phase ([phase]) or
-// milestone ([phase, milestone]). Nil fields stay; "" clears Description, 0 clears a span.
 type UpdateGroupRequest struct {
 	Path           []string `json:"path"`
 	Name           *string  `json:"name,omitempty"`
 	Description    *string  `json:"description,omitempty"`
-	EstimatedWeeks *int     `json:"estimated_weeks,omitempty"` // phases only
-	EstimatedHours *int     `json:"estimated_hours,omitempty"` // milestones only
+	EstimatedWeeks *int     `json:"estimated_weeks,omitempty"`
+	EstimatedHours *int     `json:"estimated_hours,omitempty"`
 }
 
-// validate returns the field errors of the request.
 func (q UpdateGroupRequest) validate() map[string]string {
 	fields := map[string]string{}
 	if len(q.Path) < 1 || len(q.Path) > 2 {
@@ -58,9 +53,6 @@ func (q UpdateGroupRequest) validate() map[string]string {
 	return fields
 }
 
-// UpdateGroup renames a phase or milestone and sets its description and span. Renaming moves the group's
-// items and its group_meta entries (a phase's milestones included) in one transaction. Caller must verify
-// ownership first.
 func (r *Repo) UpdateGroup(ctx context.Context, pathID string, req UpdateGroupRequest) (map[string]GroupMeta, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -101,7 +93,7 @@ func (r *Repo) UpdateGroup(ctx context.Context, pathID string, req UpdateGroupRe
 		if clash > 0 {
 			return nil, ErrGroupExists
 		}
-		// a phase keeps its milestones (the tail), a milestone is the last level
+
 		if _, err := tx.Exec(ctx,
 			`UPDATE path_items SET group_path = $4::text[] || group_path[$2 + 1:]
 			  WHERE path_id = $1 AND group_path[1:$2] = $3::text[]`,
@@ -139,7 +131,6 @@ func (r *Repo) UpdateGroup(ctx context.Context, pathID string, req UpdateGroupRe
 	return meta, nil
 }
 
-// rekeyGroupMeta moves the entry at from, and every entry below it ("from/..."), to to.
 func rekeyGroupMeta(meta map[string]GroupMeta, from, to string) map[string]GroupMeta {
 	out := make(map[string]GroupMeta, len(meta))
 	for k, v := range meta {
@@ -154,7 +145,6 @@ func rekeyGroupMeta(meta map[string]GroupMeta, from, to string) map[string]Group
 	return out
 }
 
-// UpdateGroup handles PATCH /api/paths/:id/groups.
 func (h *Handler) UpdateGroup(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

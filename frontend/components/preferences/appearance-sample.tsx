@@ -7,11 +7,6 @@ interface AppearanceSampleProps {
   roomy: boolean
 }
 
-/**
- * What the choices look like. The card is real text and real buttons, so it
- * follows the live text size, font, line spacing, corners and accent exactly
- * as the rest of the app does; only the navigation needs a drawing.
- */
 export function AppearanceSample({ nav, roomy }: AppearanceSampleProps) {
   return (
     <div aria-hidden className="space-y-3">

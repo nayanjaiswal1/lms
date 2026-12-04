@@ -6,10 +6,6 @@ function getField(source: unknown, key: string): unknown {
     : undefined;
 }
 
-// Terms/Privacy acceptance is a platform-level gate checked right after a
-// session is minted, before onboarding or org-select — this way a
-// policy-version bump catches every sign-in path (password, passkey, social)
-// in one place instead of each auth flow duplicating the check.
 export async function resolveLegalGateRedirect(
   apiUrl: string,
   mintedCookies: Headers,

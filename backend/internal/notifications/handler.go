@@ -9,22 +9,12 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// defaultListLimit caps GET /api/notifications' page size — no pagination
-// cursor yet (kind-herding-cookie.md §0.6 explicitly defers a notification
-// preferences matrix too; add pagination when a real user has enough
-// notifications for it to matter).
 const defaultListLimit = 50
 
-// Handler exposes the notifications domain over HTTP. Every route is scoped
-// to the authenticated caller's own rows (see Repo.List/MarkRead's own
-// WHERE user_id = $1 clauses) — there is no "view another user's
-// notifications" capability at all, so no role check beyond RequireAuth is
-// needed here.
 type Handler struct {
 	service *Service
 }
 
-// NewHandler builds the notifications HTTP handler.
 func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
@@ -38,7 +28,6 @@ func claimsOrUnauthorized(w http.ResponseWriter, r *http.Request) (userID string
 	return claims.UserID, true
 }
 
-// List handles GET /api/notifications.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	userID, ok := claimsOrUnauthorized(w, r)
 	if !ok {
@@ -52,7 +41,6 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, ListView{Notifications: notifs})
 }
 
-// UnreadCount handles GET /api/notifications/unread-count.
 func (h *Handler) UnreadCount(w http.ResponseWriter, r *http.Request) {
 	userID, ok := claimsOrUnauthorized(w, r)
 	if !ok {
@@ -66,7 +54,6 @@ func (h *Handler) UnreadCount(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, UnreadCountView{UnreadCount: count})
 }
 
-// MarkRead handles POST /api/notifications/{id}/read.
 func (h *Handler) MarkRead(w http.ResponseWriter, r *http.Request) {
 	userID, ok := claimsOrUnauthorized(w, r)
 	if !ok {
@@ -83,7 +70,6 @@ func (h *Handler) MarkRead(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "Notification marked read."})
 }
 
-// MarkAllRead handles POST /api/notifications/read-all.
 func (h *Handler) MarkAllRead(w http.ResponseWriter, r *http.Request) {
 	userID, ok := claimsOrUnauthorized(w, r)
 	if !ok {
@@ -96,7 +82,6 @@ func (h *Handler) MarkAllRead(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "All notifications marked read."})
 }
 
-// ClearAll handles DELETE /api/notifications.
 func (h *Handler) ClearAll(w http.ResponseWriter, r *http.Request) {
 	userID, ok := claimsOrUnauthorized(w, r)
 	if !ok {

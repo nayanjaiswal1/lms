@@ -16,9 +16,6 @@ import (
 	"github.com/mindforge/backend/internal/session"
 )
 
-// runWhileBlocked holds the queries in an open transaction, starts fn, and
-// commits only once fn is waiting on one of its row locks. That pins the
-// interleaving instead of hoping goroutines collide.
 func runWhileBlocked(t *testing.T, pool *pgxpool.Pool, familyID string, queries []string, fn func()) {
 	t.Helper()
 	ctx := context.Background()
@@ -57,15 +54,12 @@ func runWhileBlocked(t *testing.T, pool *pgxpool.Pool, familyID string, queries 
 	<-done
 }
 
-// inFlightRefresh is a rotation that has not committed: the live token is
-// consumed and its successor inserted.
 var inFlightRefresh = []string{
 	`UPDATE refresh_tokens SET rotated_at = now(), revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL`,
 	`INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id)
 	 SELECT user_id, 'successor-' || family_id, expires_at, family_id FROM refresh_tokens WHERE family_id = $1 LIMIT 1`,
 }
 
-// No revoke path may leave the successor of an in-flight refresh alive.
 func TestRevokeDuringRefresh(t *testing.T) {
 	h, pool := accountsHandler(t)
 	ctx := context.Background()
@@ -125,7 +119,7 @@ func TestRevokeDuringRefresh(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			user := seedAccount(t, pool, "race-"+uuid.NewString())
 			family, raw := seedSession(t, pool, user, "laptop")
-			// A parent rotated long ago: presenting it again is token reuse.
+
 			if _, err := pool.Exec(ctx,
 				`INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id, rotated_at, revoked_at)
 				 VALUES ($1, $2, now() + interval '1 day', $3, now() - interval '1 hour', now() - interval '1 hour')`,
@@ -140,8 +134,6 @@ func TestRevokeDuringRefresh(t *testing.T) {
 	}
 }
 
-// An account switch rotates inside the target's family, so it must not revive
-// one that is being revoked.
 func TestAccountSwitchDuringRevoke(t *testing.T) {
 	h, pool := accountsHandler(t)
 	user := seedAccount(t, pool, "switch-race")

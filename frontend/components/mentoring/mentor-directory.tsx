@@ -11,12 +11,9 @@ const MAX_SKILL_CHIPS = 12;
 
 interface MentorDirectoryProps {
   mentors: MentorDirectoryEntry[];
-  // user_id → assigned ticket id, for mentors the student can already chat with.
   chatTicketByMentor: Record<string, string>;
 }
 
-// Most-shared skills first: the chips are a shortcut to the common filters,
-// the free-text search still reaches every long-tail skill.
 function topSkills(mentors: MentorDirectoryEntry[]): string[] {
   const counts = new Map<string, { label: string; count: number }>();
   for (const skill of mentors.flatMap((m) => m.skills)) {

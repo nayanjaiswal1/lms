@@ -32,8 +32,6 @@ const (
 	testRuntime    = "runtime-0123456789ab"
 )
 
-// fakeArtifacts stands in for VerifyLocal: one passing variant whose bundles
-// are distinct per recipe hash.
 func fakeArtifacts(ri recipeInput) (*labbuild.Report, []labbuild.VariantArtifact) {
 	ws, gr, vf := []byte("ws-"+ri.analysis.RecipeHash), []byte("gr-"+ri.analysis.RecipeHash), []byte("vf-"+ri.analysis.RecipeHash)
 	payload, _ := json.Marshal(map[string]any{"verify_bundle_key": storageKey(vf), "verify_bundle_sha256": sha(vf), "cheat_diffs": map[string]string{}})
@@ -52,7 +50,6 @@ func sha(b []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// storageKey is the content address of b (what PutBundle would return).
 func storageKey(b []byte) string { return storage.BundleKey(sha(b)) }
 
 type discardStore struct{}
@@ -62,8 +59,6 @@ func (discardStore) Download(context.Context, string) ([]byte, error)           
 func (discardStore) Delete(context.Context, string) error                           { return nil }
 func (discardStore) List(context.Context, string) ([]storage.PrivateObject, error)  { return nil, nil }
 
-// testInputs resolves the real recipe against the real block tree, with the
-// recipe id the recipe lab in its course bundle gives it.
 func testInputs(t *testing.T) ([]recipeInput, map[string][]byte) {
 	t.Helper()
 	loaded, err := labauthor.LoadBlockTree(testBlocksDir)
@@ -136,7 +131,6 @@ func TestLabsetBuild_ManifestAndCache(t *testing.T) {
 	require.NoError(t, err)
 	require.NotContains(t, string(raw), "org_id", "the importer derives ids; the labset carries none")
 
-	// Second run, same cache: nothing verified, same manifest content.
 	b2 := newTestBuild(t, cache, payloads, &calls)
 	res, err = b2.run(inputs)
 	require.NoError(t, err)
@@ -147,7 +141,6 @@ func TestLabsetBuild_ManifestAndCache(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, m.Files, m2.Files)
 
-	// Cached-only with an empty cache refuses instead of verifying.
 	b3 := newTestBuild(t, t.TempDir(), payloads, &calls)
 	b3.cachedOnly = true
 	_, err = b3.run(inputs)
@@ -156,7 +149,6 @@ func TestLabsetBuild_ManifestAndCache(t *testing.T) {
 	_, err = os.Stat(b3.outDir)
 	require.True(t, errors.Is(err, os.ErrNotExist), "no labset written on failure")
 
-	// A bundle edited after the fact fails the manifest check.
 	ents, err := os.ReadDir(filepath.Join(b.outDir, "bundles"))
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(b.outDir, "bundles", ents[0].Name()), []byte("tampered"), 0o600))
@@ -184,7 +176,6 @@ func TestExtractTarRejectsUnsafeEntries(t *testing.T) {
 	}
 }
 
-// End to end on a fixture: verify (faked) -> labset -> tar on stdin -> import.
 func TestBlocksImport_FromTarOnStdin(t *testing.T) {
 	ctx := context.Background()
 	inputs, payloads := testInputs(t)
@@ -248,7 +239,6 @@ func TestBlocksImport_FromTarOnStdin(t *testing.T) {
 	require.Equal(t, 1, catalog)
 }
 
-// A recipe pass belongs to the verifier that produced it: another checker id verifies again.
 func TestLabsetBuild_CheckerChangeReverifies(t *testing.T) {
 	inputs, payloads := testInputs(t)
 	cache := t.TempDir()

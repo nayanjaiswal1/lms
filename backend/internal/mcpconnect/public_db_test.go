@@ -27,8 +27,6 @@ func callPublic(t *testing.T, p *PublicRouter, method string, params any) map[st
 	return out
 }
 
-// tools/list offers only the public tools; a private roadmap and an unknown kind are "not found"; a public
-// roadmap is readable with positions.
 func TestPublicMCPExposesOnlyPublicSubjects(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

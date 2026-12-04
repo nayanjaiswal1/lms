@@ -11,10 +11,8 @@ import type { PathItem } from "@/lib/server/paths";
 const NO_ACTIVE = null;
 const NOOP = () => {};
 
-/** Only the problems that have a note or a saved mistake, each under its question and editable in place; the ones without a note are left out. */
 export function PathNotesView({ items, mistakes, clearFilter }: { items: PathItem[]; mistakes: PathMistake[]; clearFilter: ReactNode }) {
   const byTopic = Map.groupBy(mistakes, (m) => m.topic_tag ?? "");
-  // The cards are the problems that had a note when the view opened, so clearing a note while editing it doesn't make its card vanish.
   const [ids] = useState(() => new Set(items.filter((item) => noteText(item.notes) !== "" || byTopic.has(item.topic_tag)).map((item) => item.id)));
   const withNotes = items.filter((item) => ids.has(item.id));
   if (withNotes.length === 0) {

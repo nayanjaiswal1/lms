@@ -3,7 +3,6 @@
 import { Check, Loader2, TriangleAlert } from "lucide-react"
 import { useSaveState } from "@/lib/preferences/save-status"
 
-/** Single place that says whether changes are on the account yet. */
 export function SaveStatus() {
   const state = useSaveState()
   return (

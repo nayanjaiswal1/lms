@@ -21,13 +21,6 @@ import (
 
 const webAuthnSessionTTL = 5 * time.Minute
 
-// ─── webauthn.User adapter ────────────────────────────────────────────────────
-
-// webAuthnUser adapts a MindForge user + their registered passkeys to the
-// interface go-webauthn needs to run a registration or login ceremony. The
-// WebAuthn user handle is the user's UUID, raw 16 bytes (not the 36-char
-// string) — it must round-trip through an authenticator's storage, so it stays
-// as small and stable as possible.
 type webAuthnUser struct {
 	userID string
 	id     []byte
@@ -41,10 +34,6 @@ func (u *webAuthnUser) WebAuthnName() string                       { return u.em
 func (u *webAuthnUser) WebAuthnDisplayName() string                { return u.name }
 func (u *webAuthnUser) WebAuthnCredentials() []webauthn.Credential { return u.creds }
 
-// loadWebAuthnUser loads a user and their registered passkeys into the shape
-// go-webauthn needs. Returns an error if the user does not exist — callers
-// that must not reveal account existence (login/begin) check that themselves
-// before calling this.
 func (h *Handler) loadWebAuthnUser(ctx context.Context, userID string) (*webAuthnUser, error) {
 	parsedID, err := uuid.Parse(userID)
 	if err != nil {
@@ -99,8 +88,6 @@ func (h *Handler) loadWebAuthnUser(ctx context.Context, userID string) (*webAuth
 	}, nil
 }
 
-// parseWebAuthnUserID recovers the MindForge user UUID string from a raw
-// WebAuthn user handle (the bytes an authenticator hands back at login).
 func parseWebAuthnUserID(raw []byte) (string, error) {
 	id, err := uuid.FromBytes(raw)
 	if err != nil {
@@ -108,12 +95,6 @@ func parseWebAuthnUserID(raw []byte) (string, error) {
 	}
 	return id.String(), nil
 }
-
-// ─── in-flight challenge storage (Redis, one-time, 5 min TTL) ────────────────
-//
-// go-webauthn's SessionData carries the ceremony challenge between the
-// begin/finish calls. It must never be trusted from the client, so it is
-// stashed server-side under an opaque handle and consumed exactly once.
 
 func (h *Handler) saveWebAuthnSession(ctx context.Context, prefix string, session *webauthn.SessionData) (string, error) {
 	handle := authtoken.RandomHex(16)
@@ -146,11 +127,6 @@ func (h *Handler) takeWebAuthnSession(ctx context.Context, prefix, handle string
 	return &session, nil
 }
 
-// requireWebAuthn reports whether passkey ceremonies are usable, writing a 503
-// and returning false otherwise. wa is only nil when WebAuthnRPID failed
-// config validation at startup (see NewHandler) — practically unreachable
-// since it derives from the already-validated FrontendURL, but the endpoints
-// degrade cleanly instead of panicking on a nil *webauthn.WebAuthn.
 func (h *Handler) requireWebAuthn(w http.ResponseWriter) bool {
 	if h.wa == nil {
 		httputil.WriteError(w, http.StatusServiceUnavailable, "Passkey sign-in is not available.")
@@ -158,11 +134,6 @@ func (h *Handler) requireWebAuthn(w http.ResponseWriter) bool {
 	}
 	return true
 }
-
-// ─── HandleWebAuthnRegisterBegin / Finish ─────────────────────────────────────
-// Enrollment for an already-authenticated user adding a passkey to their
-// account. This is never how a MindForge account is created — the user must
-// already have signed up with a password or OAuth.
 
 func (h *Handler) HandleWebAuthnRegisterBegin(w http.ResponseWriter, r *http.Request) {
 	if !h.requireWebAuthn(w) {
@@ -301,8 +272,6 @@ func (h *Handler) HandleWebAuthnRegisterFinish(w http.ResponseWriter, r *http.Re
 	})
 }
 
-// ─── HandleWebAuthnCredentials{List,Rename,Delete} ────────────────────────────
-
 type webauthnCredentialResponse struct {
 	ID          string     `json:"id"`
 	Nickname    string     `json:"nickname"`
@@ -388,10 +357,6 @@ func (h *Handler) HandleWebAuthnCredentialRename(w http.ResponseWriter, r *http.
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "Passkey renamed."})
 }
 
-// HandleWebAuthnCredentialDelete removes a registered passkey. Blocked when
-// this is the account's last-standing auth method (no password, no linked
-// social account, no other passkey) — otherwise the delete would lock the
-// user out with no way back in.
 func (h *Handler) HandleWebAuthnCredentialDelete(w http.ResponseWriter, r *http.Request) {
 	claims, ok := RequireClaims(w, r)
 	if !ok {
@@ -470,12 +435,6 @@ func (h *Handler) HandleWebAuthnCredentialDelete(w http.ResponseWriter, r *http.
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ─── HandleWebAuthnLoginBegin / Finish ────────────────────────────────────────
-
-// HandleWebAuthnLoginBegin starts a discoverable login ceremony. A request
-// email is deliberately ignored: scoping the challenge to an account's
-// credentials (allowCredentials) would tell an unauthenticated caller whether
-// that account exists and has a passkey. The authenticator picks the credential.
 func (h *Handler) HandleWebAuthnLoginBegin(w http.ResponseWriter, r *http.Request) {
 	if !h.requireWebAuthn(w) {
 		return
@@ -506,11 +465,6 @@ type webauthnLoginFinishRequest struct {
 	Response json.RawMessage `json:"response"`
 }
 
-// HandleWebAuthnLoginFinish verifies the authenticator's response and, on
-// success, mints the same session cookies as every other login method. The
-// cookie-minting tail is deliberately identical to HandleSocialExchange in
-// social.go — same createSessionFamily/refresh-family/CSRF/cookie flow — the
-// only difference is AuthMethod:"passkey" in the JWT claims.
 func (h *Handler) HandleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Request) {
 	if !h.requireWebAuthn(w) {
 		return
@@ -571,10 +525,6 @@ func (h *Handler) HandleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	// Policy: a passkey assertion with user verification is possession plus
-	// biometric/PIN, so it satisfies MFA for every account, privileged ones
-	// included (see mfaGate). That only holds if UV is really set, so refuse
-	// anything else rather than trust the ceremony options alone.
 	if !credential.Flags.UserVerified {
 		slog.Warn("auth: webauthn login without user verification", "user_id", u.userID)
 		httputil.WriteError(w, http.StatusUnauthorized, "Passkey sign-in failed.")
@@ -594,14 +544,10 @@ func (h *Handler) HandleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	// Clone detection is advisory, not a block: platform authenticators can
-	// report spurious regressions across sync/restore. Mirrors the existing
-	// impossible-travel posture (alert + let the session proceed) rather than
-	// silently killing a legitimate login.
 	if cloneWarning {
 		slog.Warn("auth: webauthn clone warning detected", "user_id", u.userID)
 		authevents.Emit(r.Context(), h.pool, r, u.userID, authevents.PasskeyCloneWarning)
-		// Day-bucketed per user: a flapping authenticator sends one alert a day.
+
 		if err := h.enqueueAuthEmail(r.Context(), emailTypePasskeyCloneAlert, u.email, "",
 			"passkey_clone:"+u.userID+":"+time.Now().UTC().Format("20060102")); err != nil {
 			slog.Error("auth: webauthn clone alert email", "error", err)
@@ -625,8 +571,6 @@ func (h *Handler) HandleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	// Checked only after the authenticator response verified, so the passkey
-	// ceremony cannot be used to probe which accounts are locked.
 	if msg := accountLockedMessage(ur.Status); msg != "" {
 		httputil.WriteError(w, http.StatusForbidden, msg)
 		return
@@ -646,8 +590,6 @@ func (h *Handler) HandleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Reque
 	httputil.WriteJSON(w, http.StatusOK, body)
 }
 
-// notifyUserSecurityChange looks up the user's email and sends a security
-// notice in the background.
 func (h *Handler) notifyUserSecurityChange(ctx context.Context, userID, change string) {
 	var email string
 	if err := h.pool.QueryRow(ctx, `SELECT email FROM users WHERE id = $1`, userID).Scan(&email); err != nil {

@@ -1,4 +1,3 @@
-/** One row of GET /api/admin/audit-log (platform_audit_logs joined to its actor). */
 interface PlatformAuditRow {
   id: number;
   actor_id: string;
@@ -17,7 +16,6 @@ export interface PlatformAuditPage {
   next_cursor?: string;
 }
 
-/** Filters the audit-log page accepts, all optional; names match the backend query params. */
 export interface PlatformAuditFilters {
   actor?: string;
   action?: string;

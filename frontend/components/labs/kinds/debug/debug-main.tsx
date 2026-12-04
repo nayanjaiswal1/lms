@@ -10,11 +10,8 @@ import { useLabIde } from "@/hooks/use-lab-ide"
 import { cn } from "@/lib/utils"
 
 interface DebugMainProps {
-  /** Left of the IDE/App tabs: panel toggle + progress. */
   leading?: ReactNode
-  /** Right end of the row: Check / Finish. */
   trailing?: ReactNode
-  /** "mission" is the dense layout of the mission workspace: Code | Live preview, one slim row. */
   variant?: "classic" | "mission"
   sessionId: string
   labId: string
@@ -22,11 +19,6 @@ interface DebugMainProps {
   appPorts: number[]
 }
 
-/**
- * IDE / App tabs with the IDE reload + pop-out actions on the same row. Both
- * panes stay mounted (forceMount + hidden) so switching tabs never reloads
- * VS Code or the running app.
- */
 export function DebugMain({
   leading,
   trailing,

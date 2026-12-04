@@ -35,9 +35,6 @@ func queryTime(r *http.Request, key string) (time.Time, bool) {
 	return t, true
 }
 
-// eventRequest is the JSON shape for both POST /events (all fields
-// meaningful) and PATCH /events/{id} (only present fields are applied —
-// see Handler.UpdateEvent's merge onto the existing row).
 type eventRequest struct {
 	EventType       *string  `json:"event_type"`
 	Title           *string  `json:"title"`
@@ -60,9 +57,6 @@ type eventRequest struct {
 	AttendeeUserIDs []string `json:"attendee_user_ids"`
 }
 
-// applyTo merges the request's present (non-nil) fields onto base and
-// returns the result. Time fields are parsed here so a malformed timestamp
-// surfaces as a normal 422 rather than a service-level error.
 func (req eventRequest) applyTo(base Event) (Event, error) {
 	if req.EventType != nil {
 		base.EventType = *req.EventType
@@ -149,7 +143,6 @@ func (req eventRequest) applyTo(base Event) (Event, error) {
 	return base, nil
 }
 
-// emptyToNil maps "" to nil so a client can clear an optional text field.
 func emptyToNil(s *string) *string {
 	if s != nil && *s == "" {
 		return nil
@@ -165,8 +158,6 @@ type invalidErr struct{ msg string }
 
 func (e *invalidErr) Error() string { return e.msg }
 func (e *invalidErr) Unwrap() error { return ErrInvalid }
-
-// ─── GET /api/calendar/events ───────────────────────────────────────────────
 
 func (h *Handler) ListEvents(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -190,8 +181,6 @@ func (h *Handler) ListEvents(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, events)
 }
-
-// ─── POST /api/calendar/events ──────────────────────────────────────────────
 
 func (h *Handler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -218,8 +207,6 @@ func (h *Handler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, created)
 }
 
-// ─── GET /api/calendar/events/{id} ──────────────────────────────────────────
-
 type eventDetail struct {
 	Event
 	Attendees      []Attendee    `json:"attendees"`
@@ -238,8 +225,6 @@ func (h *Handler) GetEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, eventDetail{Event: event, Attendees: attendees, PendingInvites: pendingInvites})
 }
-
-// ─── PATCH /api/calendar/events/{id}?scope=single|series ────────────────────
 
 func (h *Handler) UpdateEvent(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -291,8 +276,6 @@ func (h *Handler) UpdateEvent(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, updated)
 }
 
-// ─── DELETE /api/calendar/events/{id}?scope=single|series ───────────────────
-
 func (h *Handler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -326,8 +309,6 @@ func (h *Handler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"cancelled": true})
 }
 
-// ─── PATCH /api/calendar/events/{id}/notes ──────────────────────────────────
-
 func (h *Handler) UpdateNotes(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -346,8 +327,6 @@ func (h *Handler) UpdateNotes(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, updated)
 }
-
-// ─── PATCH /api/calendar/events/{id}/complete ───────────────────────────────
 
 func (h *Handler) SetCompleted(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -368,8 +347,6 @@ func (h *Handler) SetCompleted(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, updated)
 }
 
-// ─── POST /api/calendar/events/{id}/rsvp ────────────────────────────────────
-
 func (h *Handler) RSVP(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -388,8 +365,6 @@ func (h *Handler) RSVP(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, attendee)
 }
-
-// ─── POST /api/calendar/events/{id}/invite ──────────────────────────────────
 
 func (h *Handler) InviteExternal(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -414,10 +389,6 @@ func (h *Handler) InviteExternal(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, map[string]any{"invite": invite})
 }
 
-// ─── POST /api/calendar/invites/{token}/accept ──────────────────────────────
-// Requires a session whose verified email equals the invited address; the
-// token alone is not proof of access.
-
 func (h *Handler) AcceptInvite(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -431,11 +402,6 @@ func (h *Handler) AcceptInvite(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, event)
 }
 
-// ─── GET /api/calendar/events.ics ───────────────────────────────────────────
-// No auth required — ?token= (a calendar_feed_tokens entry) is the proof of
-// access; external calendar clients (Google Calendar, Outlook) cannot carry
-// session cookies. Mounted via RegisterPublicRoutes.
-
 func (h *Handler) EventsICS(w http.ResponseWriter, r *http.Request) {
 	token := r.URL.Query().Get("token")
 	if token == "" {
@@ -448,9 +414,6 @@ func (h *Handler) EventsICS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// -1 month to +11 months spans 365 days — Service.ListRange rejects
-	// anything over maxRangeWindow (366 days), and a full -1/+1 year window
-	// (~395 days) exceeds it.
 	from := time.Now().AddDate(0, -1, 0)
 	to := time.Now().AddDate(0, 11, 0)
 	events, err := h.service.ListRange(r.Context(), orgID, userID, from, to)
@@ -463,10 +426,6 @@ func (h *Handler) EventsICS(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(BuildICS(events)))
 }
-
-// ─── POST /api/calendar/events.ics/token?rotate=true ────────────────────────
-// Authenticated — mints (or, with ?rotate=true, reissues) the caller's
-// personal feed URL. See Service.GetOrCreateFeedURL / ErrFeedTokenExists.
 
 func (h *Handler) MintFeedToken(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)

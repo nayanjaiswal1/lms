@@ -11,13 +11,12 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/redis/go-redis/v9"
 )
 
-// HTTPHandler wires all job-management HTTP routes.
 type HTTPHandler struct {
 	pool *pgxpool.Pool
 	rdb  *redis.Client
@@ -25,15 +24,11 @@ type HTTPHandler struct {
 	reg  *Registry
 }
 
-// NewHTTPHandler creates an HTTPHandler.
 func NewHTTPHandler(pool *pgxpool.Pool, rdb *redis.Client, cfg *config.Config, reg *Registry) *HTTPHandler {
 	return &HTTPHandler{pool: pool, rdb: rdb, cfg: cfg, reg: reg}
 }
 
-// RegisterRoutes mounts all job routes. The parent router must already have
-// RequireAuth and RequireCSRF applied.
 func (h *HTTPHandler) RegisterRoutes(r chi.Router, perms *authz.Service) {
-	// ── Org admin routes ─────────────────────────────────────────────────────
 	r.Route("/api/orgs/{id}/jobs", func(r chi.Router) {
 		r.Use(apimiddleware.RequireOrgMember(h.pool))
 		r.Use(authz.RequireAnyPermission(perms, "admin.manage_org", "courses.edit"))
@@ -46,7 +41,6 @@ func (h *HTTPHandler) RegisterRoutes(r chi.Router, perms *authz.Service) {
 		r.Patch("/{jobID}", h.handleOrgPatchJob)
 	})
 
-	// ── Super admin routes ───────────────────────────────────────────────────
 	r.Route("/api/admin/jobs", func(r chi.Router) {
 		r.Use(apimiddleware.RequirePlatformRole(h.pool, apimiddleware.PlatformRoleSuperAdmin))
 
@@ -66,9 +60,6 @@ func (h *HTTPHandler) RegisterRoutes(r chi.Router, perms *authz.Service) {
 	})
 }
 
-// ─── Org admin handlers ───────────────────────────────────────────────────────
-
-// GET /api/orgs/{id}/jobs
 func (h *HTTPHandler) handleOrgListJobs(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
 	if !ok {
@@ -110,7 +101,6 @@ func (h *HTTPHandler) handleOrgListJobs(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-// GET /api/orgs/{id}/jobs/{jobID}
 func (h *HTTPHandler) handleOrgGetJob(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
 	if !ok {
@@ -144,7 +134,6 @@ func (h *HTTPHandler) handleOrgGetJob(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// POST /api/orgs/{id}/jobs/{jobID}/cancel
 func (h *HTTPHandler) handleOrgCancelJob(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
 	if !ok {
@@ -165,7 +154,7 @@ func (h *HTTPHandler) handleOrgCancelJob(w http.ResponseWriter, r *http.Request)
 			httputil.WriteError(w, http.StatusNotFound, "job not found")
 			return
 		}
-		// Cancel returns a non-sentinel error when the job is in the wrong state.
+
 		httputil.WriteError(w, http.StatusConflict, "job cannot be cancelled in its current state")
 		return
 	}
@@ -175,7 +164,6 @@ func (h *HTTPHandler) handleOrgCancelJob(w http.ResponseWriter, r *http.Request)
 	})
 }
 
-// POST /api/orgs/{id}/jobs/{jobID}/retry
 func (h *HTTPHandler) handleOrgRetryJob(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
 	if !ok {
@@ -191,7 +179,6 @@ func (h *HTTPHandler) handleOrgRetryJob(w http.ResponseWriter, r *http.Request) 
 
 	jobID := chi.URLParam(r, "jobID")
 
-	// Verify org ownership and that the job is in a retryable state.
 	job, err := GetByID(r.Context(), h.pool, jobID, &orgCtx.OrgID)
 	if err != nil {
 		code, msg := mapError(err)
@@ -218,7 +205,6 @@ func (h *HTTPHandler) handleOrgRetryJob(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-// PATCH /api/orgs/{id}/jobs/{jobID}
 func (h *HTTPHandler) handleOrgPatchJob(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
 	if !ok {
@@ -274,7 +260,6 @@ func (h *HTTPHandler) handleOrgPatchJob(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-// GET /api/orgs/{id}/jobs/stats
 func (h *HTTPHandler) handleOrgStats(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
 	if !ok {
@@ -297,9 +282,6 @@ func (h *HTTPHandler) handleOrgStats(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, stats)
 }
 
-// ─── Super admin handlers ─────────────────────────────────────────────────────
-
-// GET /api/admin/jobs
 func (h *HTTPHandler) handleAdminListJobs(w http.ResponseWriter, r *http.Request) {
 	filter := ListFilter{}
 
@@ -330,7 +312,6 @@ func (h *HTTPHandler) handleAdminListJobs(w http.ResponseWriter, r *http.Request
 	})
 }
 
-// GET /api/admin/jobs/workers
 func (h *HTTPHandler) handleAdminListWorkers(w http.ResponseWriter, r *http.Request) {
 	workers, err := ListWorkers(r.Context(), h.rdb)
 	if err != nil {
@@ -350,7 +331,6 @@ func (h *HTTPHandler) handleAdminListWorkers(w http.ResponseWriter, r *http.Requ
 	})
 }
 
-// GET /api/admin/jobs/stats
 func (h *HTTPHandler) handleAdminStats(w http.ResponseWriter, r *http.Request) {
 	perOrg, err := PlatformStats(r.Context(), h.pool)
 	if err != nil {
@@ -363,7 +343,6 @@ func (h *HTTPHandler) handleAdminStats(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// PATCH /api/admin/orgs/{id}/job-quotas
 func (h *HTTPHandler) handleAdminUpdateQuota(w http.ResponseWriter, r *http.Request) {
 	orgID := chi.URLParam(r, "id")
 
@@ -401,7 +380,6 @@ func (h *HTTPHandler) handleAdminUpdateQuota(w http.ResponseWriter, r *http.Requ
 	})
 }
 
-// POST /api/admin/orgs/{id}/jobs/pause-all
 func (h *HTTPHandler) handleAdminPauseAll(w http.ResponseWriter, r *http.Request) {
 	orgID := chi.URLParam(r, "id")
 
@@ -431,7 +409,6 @@ func (h *HTTPHandler) handleAdminPauseAll(w http.ResponseWriter, r *http.Request
 	})
 }
 
-// POST /api/admin/jobs/{jobID}/force-retry
 func (h *HTTPHandler) handleAdminForceRetry(w http.ResponseWriter, r *http.Request) {
 	jobID := chi.URLParam(r, "jobID")
 
@@ -455,7 +432,6 @@ func (h *HTTPHandler) handleAdminForceRetry(w http.ResponseWriter, r *http.Reque
 	})
 }
 
-// GET /api/admin/jobs/{jobID}
 func (h *HTTPHandler) handleAdminGetJob(w http.ResponseWriter, r *http.Request) {
 	jobID := chi.URLParam(r, "jobID")
 
@@ -478,7 +454,6 @@ func (h *HTTPHandler) handleAdminGetJob(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-// POST /api/admin/jobs/{jobID}/cancel
 func (h *HTTPHandler) handleAdminCancelJob(w http.ResponseWriter, r *http.Request) {
 	jobID := chi.URLParam(r, "jobID")
 
@@ -502,8 +477,6 @@ func (h *HTTPHandler) handleAdminCancelJob(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-// ─── error mapping ────────────────────────────────────────────────────────────
-
 func mapError(err error) (int, string) {
 	switch {
 	case errors.Is(err, ErrJobNotFound):
@@ -519,9 +492,6 @@ func mapError(err error) (int, string) {
 	}
 }
 
-// audited runs a platform-admin job mutation and its platform audit row in one
-// transaction. fn returns the audit entry to record once the change succeeded;
-// any error rolls everything back and is returned unchanged.
 func (h *HTTPHandler) audited(r *http.Request, fn func(tx pgx.Tx, actorID string) (platformaudit.Entry, error)) error {
 	claims, ok := auth.GetClaims(r.Context())
 	if !ok {

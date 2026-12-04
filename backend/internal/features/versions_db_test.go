@@ -8,9 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestConfigVersionsBumpOnInputWrites: each kind of write Resolve depends on moves
-// the counter of the scope it affects (and only that one), so a cached config
-// keyed by the counters can never outlive the data it was built from.
 func TestConfigVersionsBumpOnInputWrites(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

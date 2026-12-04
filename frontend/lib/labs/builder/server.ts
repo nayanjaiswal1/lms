@@ -15,30 +15,23 @@ import type {
   RecipeView,
 } from "@/lib/labs/builder/types";
 
-// Server Component reads for the builder pages (app/(app)/teach/labs).
-
 const BASE = "/api/instructor/lab-authoring";
 
-/** Page guard: the builder is for lab authors only (the API enforces it too). */
 export async function requireLabAuthor(): Promise<string[]> {
   const perms = await getMyPermissions();
   if (!perms.includes(PERMISSIONS.LABAUTHOR.COMPOSE)) notFound();
   return perms;
 }
 
-/** Whether the caller may author org text blocks. Mirrors the API gate, which
- *  requires both compose and manage_blocks. */
 export async function canManageBlocks(): Promise<boolean> {
   const perms = await getMyPermissions();
   return perms.includes(PERMISSIONS.LABAUTHOR.COMPOSE) && perms.includes(PERMISSIONS.LABAUTHOR.MANAGE_BLOCKS);
 }
 
-/** Page guard for the text-block editor. */
 export async function requireBlockManager(): Promise<void> {
   if (!(await canManageBlocks())) notFound();
 }
 
-/** Only the Platform owner (not staff) may yank block versions and import labsets. */
 export async function isPlatformAdmin(): Promise<boolean> {
   return isCurrentUserPlatformOwner();
 }
@@ -80,7 +73,6 @@ export async function getBlock(id: string): Promise<BlockDetail> {
   return apiGet<BlockDetail>(`${BASE}/blocks/${id}`);
 }
 
-/** The caller's courses, for the publish placement picker. */
 export async function getInstructorCourses(): Promise<CoursePickerOption[]> {
   const res = await apiGet<{ courses: CoursePickerOption[] }>("/api/courses?role=instructor&limit=100");
   return res.courses;

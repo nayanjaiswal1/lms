@@ -1,0 +1,147 @@
+# backend/internal/orgreports
+
+Design notes moved out of code comments. Keyed by file and declaration.
+Update the entry when you change the code it describes.
+
+## handler.go
+
+### `const Permission`
+
+Permission gates every report route.
+
+### `const exportsPerHour`
+
+exportsPerHour bounds CSV exports per user: each one scans the org's learners.
+
+### `type Handler`
+
+Handler serves the report routes.
+
+### `func NewHandler`
+
+NewHandler builds the handler.
+
+### `func (Handler) RegisterRoutes`
+
+RegisterRoutes mounts the org report routes under /api/org/reports.
+
+### `func (Handler) exportCSV`
+
+Checked before any byte is written: a streamed 200 cannot be un-sent.
+
+## report.go
+
+### `package`
+
+Package orgreports answers org admins' "how are my learners doing" questions:
+a filterable, keyset-paged learner progress table, the same rows as a
+streamed CSV, and a per-course completion funnel. Every query is scoped to
+the caller's org; group and course filters from another org are not found.
+
+### `var ErrNotFound`
+
+ErrNotFound is a group or course that does not exist in the caller's org.
+
+### `var ErrBadFilter`
+
+ErrBadFilter is a filter value the API rejects (bad range).
+
+### `const exportBatch`
+
+exportBatch is how many rows one keyset page of the CSV export reads.
+
+### `const filterListMax`
+
+filterListMax caps the group and course pickers.
+ponytail: one unpaged list per picker; past 500 groups or courses per org
+switch the picker to a searchable, paged endpoint.
+
+### `type Filter`
+
+Filter narrows the learner table. Zero values mean "no filter". Group
+includes its sub-groups. From and To are inclusive calendar days.
+
+### `type Row`
+
+Row is one learner. Percent complete covers the enrolled courses in scope
+(all of the org's, or the filtered course). Assessment figures cover
+attempts in the date range; the platform records no per-lesson reading time,
+so assessment time is the only time measure.
+
+### `type FunnelModule`
+
+FunnelModule is how many enrolled learners finished one module.
+
+### `type Funnel`
+
+Funnel is one course's completion funnel across the org's active learners.
+
+### `type Option`
+
+Option is an id and label for a filter picker.
+
+### `type Options`
+
+Options feeds the group and course pickers.
+
+### `type Service`
+
+Service reads the reports.
+
+### `func NewService`
+
+NewService builds the reports service.
+
+### `type args`
+
+args collects positional query arguments and returns each one's placeholder.
+
+### `func (Service) validate`
+
+validate checks the filter's range and that its group and course belong to orgID.
+
+### `func (Service) Learners`
+
+Learners returns one keyset page of the learner table, newest member first.
+
+### `func dayEnd`
+
+dayEnd is the exclusive upper bound that makes To an inclusive day.
+
+### `func learnerSQL`
+
+learnerSQL builds the learner SELECT (ending in a WHERE, for pagination.Query).
+
+### `var csvHeader`
+
+csvHeader is the column order of the export, matching the table.
+
+### `func (Service) ExportCSV`
+
+ExportCSV streams the learner table as CSV, one keyset page at a time so
+memory stays flat for any org size. Validation happens before the first byte;
+an error after that point can only truncate the stream.
+
+### `func (Service) Funnel`
+
+Funnel is courseID's completion funnel over the org's active learners.
+
+### `func (Service) Options`
+
+Options lists the org's groups and courses for the filter pickers.
+
+## report_db_test.go
+
+### `type fixture`
+
+l1 is enrolled and active; l2 is neither
+
+### `func seed`
+
+A foreign-org learner enrolled in a foreign course must never appear.
+
+### `func TestLearners_ScopeFiltersAndPaging`
+
+The date range keeps only learners with activity inside it.
+
+Keyset paging visits every learner once.

@@ -10,10 +10,10 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/platformaudit"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 func TestListFiltersAndPages(t *testing.T) {
@@ -90,7 +90,6 @@ func TestListFiltersAndPages(t *testing.T) {
 		}
 	}
 
-	// Keyset paging walks every row exactly once, newest first.
 	seen, cursor := 0, ""
 	for range 10 {
 		code, page := get(alice, "?limit=3&cursor="+cursor)
@@ -107,18 +106,16 @@ func TestListFiltersAndPages(t *testing.T) {
 		t.Fatalf("paged %d rows, want 4", seen)
 	}
 
-	// Before/after state reaches the viewer.
 	if _, page := get(alice, "?action=pricing_tier.updated"); string(page.Items[0].After) != `{"n":2}` {
 		t.Fatalf("after_state = %s", page.Items[0].After)
 	}
 
-	// Malformed filters are rejected at the boundary, before the DB.
 	for _, q := range []string{"?actor=nope", "?from=yesterday", "?to=2020-13-45", "?from=2024-02-01&to=2024-01-01", "?cursor=!!"} {
 		if code, _ := get(alice, q); code != http.StatusBadRequest {
 			t.Errorf("query %q = %d, want 400", q, code)
 		}
 	}
-	// Actions endpoint for the filter dropdown.
+
 	req := httptest.NewRequest(http.MethodGet, "/api/admin/audit-log/actions", nil)
 	req = req.WithContext(auth.SetClaims(req.Context(), &auth.Claims{UserID: alice}))
 	rec := httptest.NewRecorder()

@@ -19,8 +19,6 @@ interface GuestCatalogProps {
   title: string;
 }
 
-// Signed-out view of the course catalog: only the published, opted-in courses
-// (`/api/public/courses`), with the same filters as the member catalog.
 export async function GuestCatalog({ basePath, searchParams, title }: GuestCatalogProps) {
   const filters = parseCourseFilters(await searchParams);
   const [{ courses }, currency] = await Promise.all([getPublicCourses(GUEST_CATALOG_LIMIT), getPaymentsCurrency()]);

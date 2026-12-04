@@ -18,8 +18,6 @@ interface TabDef {
   content: ReactNode
 }
 
-// Each tab is its own route (/users/<id>, /users/<id>/courses, …) so a refresh or a shared link lands on the
-// same section. Only the active tab's content is rendered.
 export function UserDetailTabs({ tabs, active, userId }: { tabs: TabDef[]; active: TabValue; userId: string }) {
   return (
     <div className="mt-8">

@@ -16,7 +16,6 @@ interface PageProps {
 
 export default async function WorkspaceBugsPage({ params }: PageProps) {
   const { id } = await params;
-  // The backend filters to untriaged bugs and returns them oldest first.
   const [untriaged, members] = await Promise.all([
     listWorkItems(id, { type: "bug", severity: "none", limit: TRIAGE_PAGE_SIZE }),
     listWorkspaceMembers(id),

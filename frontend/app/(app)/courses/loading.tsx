@@ -1,7 +1,6 @@
 import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
-// Mirrors My Courses: page header with actions, filter row, then the card grid.
 export default function CoursesLoading() {
   return (
     <main className="page-container">

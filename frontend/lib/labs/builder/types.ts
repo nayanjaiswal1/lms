@@ -1,6 +1,3 @@
-// Wire types of the lab-authoring API (backend/internal/labauthor,
-// backend/internal/labbuild). Field names mirror the Go JSON tags.
-
 export type IssueSeverity = "error" | "warning" | "info";
 
 interface RecipeIssue {
@@ -10,7 +7,6 @@ interface RecipeIssue {
   severity: IssueSeverity;
 }
 
-/** JSON Schema subset used by block params (labauthor/params.go). */
 export interface ParamSchema {
   type?: "string" | "integer" | "number" | "boolean" | "array" | "object";
   description?: string;
@@ -88,7 +84,6 @@ export interface BlockDetail {
 
 export type ChainMode = "masks" | "compounds";
 
-/** A fault that follows another fault of the recipe (`after` = its block key). */
 export interface BlockChain {
   after: string;
   mode: ChainMode;
@@ -186,7 +181,6 @@ export interface Candidate {
   blockers: string[];
   needs: string[];
   suggested: boolean;
-  /** Fault key this fault must be added chained after (it shares a slot with it). */
   chain_after?: string;
 }
 
@@ -260,7 +254,6 @@ export interface AffectedLab {
   title: string;
 }
 
-/** The writable manifest of an org text block (labblock.Manifest subset). */
 export interface TextBlockManifest {
   kind: TextBlockKind;
   id?: string;

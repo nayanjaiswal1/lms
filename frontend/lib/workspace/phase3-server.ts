@@ -10,12 +10,6 @@ import type {
   Standup,
 } from "@/lib/workspace/types";
 
-// The contract's Phase 3 comment routes (questions/{id}/comments,
-// items/{id}/comments) reuse the existing `comments` table with
-// `subject_type` widened to `work_item` | `requirement_question`, but
-// types.ts (lead-owned) has no response shape for it — WikiComment
-// (lib/server/wiki.ts) is page-scoped and threaded, which this flat,
-// unthreaded contract doesn't ask for.
 export interface WorkspaceComment {
   id: string;
   subject_type: "work_item" | "requirement_question";
@@ -54,7 +48,6 @@ export async function listWorkspaceStandups(workspaceId: string, day?: string): 
   const qs = day ? `?day=${encodeURIComponent(day)}` : "";
   return apiGet<Standup[]>(`/api/workspaces/${workspaceId}/standups${qs}`);
 }
-
 
 export async function listItemComments(workspaceId: string, itemId: string, cursor?: string, limit?: number): Promise<Page<WorkspaceComment>> {
   return apiGet<Page<WorkspaceComment>>(`/api/workspaces/${workspaceId}/items/${itemId}/comments${pageQuery(cursor, limit)}`);

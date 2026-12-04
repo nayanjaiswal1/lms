@@ -14,7 +14,6 @@ export const metadata: Metadata = { title: "Review Cards" };
 
 export default async function ReviewPage() {
   const [due, struggling, tracks] = await Promise.all([
-    // Render the empty state on error; the session can only show fetched cards.
     getDueCards().catch(() => ({ cards: [] as SRSCard[] })),
     getStrugglingCards(),
     loadTracks().catch(() => null),

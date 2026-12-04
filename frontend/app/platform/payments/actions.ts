@@ -9,7 +9,6 @@ import { apiAction, apiActionPage, type ActionResult } from "@/lib/server/api";
 
 const BASE = "/api/admin/platform/payments";
 
-/** Next page of the purchase list under the same filters (infinite scroll). */
 export async function loadMorePlatformPurchasesAction(
   query: string,
   cursor: string,
@@ -17,7 +16,6 @@ export async function loadMorePlatformPurchasesAction(
   return apiActionPage<PlatformPurchase>(`${BASE}/purchases${query ? `?${query}` : ""}`, cursor);
 }
 
-/** Next page of the gateway-event list under the same filter (infinite scroll). */
 export async function loadMorePlatformEventsAction(
   query: string,
   cursor: string,
@@ -32,7 +30,6 @@ function refresh(purchaseId?: string) {
   if (purchaseId) revalidatePath(ROUTES.platformPurchase(purchaseId));
 }
 
-/** Reverses a paid purchase through the gateway and revokes what it granted. Safe to repeat. */
 export async function refundPurchaseAction(purchaseId: string, reason: string): Promise<ActionResult> {
   const result = await apiAction<RefundResult>("POST", `${BASE}/purchases/${purchaseId}/refund`, { reason: reason.trim() });
   if (result.error) return { error: result.error };
@@ -40,7 +37,6 @@ export async function refundPurchaseAction(purchaseId: string, reason: string): 
   return { ok: true };
 }
 
-/** Re-runs a failed or unfinished gateway event from its stored payload. */
 export async function replayEventAction(eventId: string, purchaseId?: string): Promise<ActionResult<ReplayResult>> {
   const result = await apiAction<ReplayResult>("POST", `${BASE}/events/${eventId}/replay`);
   if (!result.error) refresh(purchaseId);

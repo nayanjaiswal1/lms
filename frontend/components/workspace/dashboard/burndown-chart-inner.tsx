@@ -19,9 +19,6 @@ function ChartTooltip({ active, payload }: ChartTooltipProps) {
   );
 }
 
-// A continuous daily trend (not discrete categories, unlike
-// assignment-burndown-inner.tsx's grouped bars) — a line chart is the right
-// mark shape here.
 export default function BurndownChartInner({ burndown }: { burndown: DayPoint[] }) {
   return (
     <ResponsiveContainer height={240} width="100%">

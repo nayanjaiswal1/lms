@@ -16,9 +16,6 @@ import { RoleBulkActions } from "./role-bulk-actions";
 import { ROLE_TYPE_FILTERS, ROLE_STATUS_FILTERS } from "./role-filters";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 
-// Fixed system-role name → icon (see docs/rbac.md § System Roles). Custom
-// (org-created) roles have no fixed identity, so they all share UserCog;
-// an unrecognised system role name falls back to Lock.
 const SYSTEM_ROLE_ICONS: Record<string, LucideIcon> = {
   viewer: Eye,
   member: GraduationCap,
@@ -83,9 +80,6 @@ export function RoleTable({ roles }: { roles: Role[] }) {
     setPermsByRole((prev) => ({ ...prev, [roleId]: data ? data.permissions : "error" }));
   }
 
-  // System roles have no bulk action (mirrors RoleActionsMenu, which never
-  // renders for them) — any custom role is selectable, active or not, since
-  // role-bulk-actions.tsx offers Enable and Disable as separate actions.
   const selectableIds = filtered.filter((r) => !r.is_system).map((r) => r.id);
   const selection = useRowSelection(selectableIds);
   const selectedRoles = filtered
@@ -166,9 +160,6 @@ export function RoleTable({ roles }: { roles: Role[] }) {
                     </td>
                     <td className="py-3 text-right" onClick={(e) => e.stopPropagation()}>
                       {role.is_system ? (
-                        // Same footprint as the button below (.touch-target on both) so a
-                        // system row's action cell doesn't collapse shorter than a custom
-                        // row's — the row's height should never depend on which role type it is.
                         <div aria-hidden className="touch-target ml-auto" />
                       ) : (
                         <RoleActionsMenu isActive={role.is_active} roleId={role.id} roleName={role.name} />
@@ -200,9 +191,6 @@ export function RoleTable({ roles }: { roles: Role[] }) {
   );
 }
 
-// Permission codes are "<resource>.<action>" (e.g. "courses.create") and the
-// resource always matches the module — so one line per module, actions
-// comma-joined, replaces what would otherwise be a full row per permission.
 function actionLabel(code: string): string {
   const action = code.split(".")[1] ?? code;
   return action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());

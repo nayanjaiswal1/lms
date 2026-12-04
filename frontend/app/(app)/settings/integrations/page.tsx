@@ -9,16 +9,12 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { getMyPermissions } from "@/lib/server/permissions";
 import type { LeetcodeAccount } from "@/lib/validation/leetcode";
 
-// GET /api/gitlab/status's real response shape (backend gitlab.StatusView) —
-// always 200, an empty installations array and Connected:false on connection
-// when nothing is set up yet.
 interface GitlabStatusResponse {
   installations: GitlabInstallationStatus[];
   connection: GitlabConnectionStatus;
 }
 
 export default async function SettingsIntegrationsPage() {
-  // The LeetCode card writes path progress, so it needs content.paths like the backend route.
   const canTrackPaths = (await getMyPermissions()).includes(PERMISSIONS.CONTENT.PATHS);
   const [connections, gitlabStatus, leetcode] = await Promise.all([
     apiGet<McpConnection[] | null>("/api/mcp-connections").then((c) => c ?? []),

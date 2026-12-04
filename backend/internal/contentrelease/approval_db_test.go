@@ -20,8 +20,6 @@ func (e env) setApproval(t *testing.T, org, mode string) {
 	require.NoError(t, err)
 }
 
-// verified returns a verified release of org A that was not auto-activated
-// (approval is required, so MarkVerified's track-latest skips it).
 func (e env) verified(t *testing.T, lessons map[string]string) contentrelease.Release {
 	t.Helper()
 	r := e.ingest(t, e.orgA, archive(t, lessons)).Release
@@ -36,8 +34,6 @@ func (e env) approve(t *testing.T, r contentrelease.Release, submitter, approver
 	require.NoError(t, e.svc.Approve(ctx, e.orgA, r.ID, approver, "ok"))
 }
 
-// With approval required, an unapproved release is never served by activate,
-// pin or track-latest; approving it (bound to its digest) serves it.
 func TestUnapprovedReleaseIsNotServed(t *testing.T) {
 	h := setupHTTP(t)
 	ctx := context.Background()
@@ -54,9 +50,6 @@ func TestUnapprovedReleaseIsNotServed(t *testing.T) {
 	require.NoError(t, h.svc.Pin(ctx, h.orgA, r.CourseID, &r.ID))
 }
 
-// A re-upload with new content is a new release with a new digest: the earlier
-// approval does not carry over, the approved release keeps being served, and
-// an approval row naming another digest cannot be stored.
 func TestNewDigestNeedsItsOwnApproval(t *testing.T) {
 	h := setupHTTP(t)
 	ctx := context.Background()
@@ -87,8 +80,6 @@ func TestApprovalOffServesUnapproved(t *testing.T) {
 	require.Equal(t, r.ID, h.activeRelease(t, r.CourseID))
 }
 
-// Yank is never gated: an unapproved release can be yanked, and yanking the
-// active release does not fall back to an unapproved one.
 func TestYankIgnoresApproval(t *testing.T) {
 	h := setupHTTP(t)
 	ctx := context.Background()
@@ -103,7 +94,6 @@ func TestYankIgnoresApproval(t *testing.T) {
 	require.Equal(t, "yanked", h.statusOf(t, r2.ID))
 }
 
-// The submitter cannot approve their own request unless they are the only approver.
 func TestSelfApprovalOnlyForSoleApprover(t *testing.T) {
 	h := setupHTTP(t)
 	ctx := context.Background()
@@ -128,8 +118,6 @@ func TestSelfApprovalOnlyForSoleApprover(t *testing.T) {
 	require.NoError(t, h.svc.Approve(ctx, h.orgA, r.ID, h.admin, ""), "the sole approver may approve their own submission")
 }
 
-// Approvals are tenant-scoped and permission-gated at the HTTP boundary; every
-// decision lands in the append-only audit trail.
 func TestApprovalOverHTTP(t *testing.T) {
 	h := setupHTTP(t)
 	ctx := context.Background()

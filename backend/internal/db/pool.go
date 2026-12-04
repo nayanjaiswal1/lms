@@ -12,13 +12,10 @@ import (
 
 const (
 	defaultMaxConns = 25
-	// defaultStatementTimeout stops one runaway query from holding a connection
-	// forever. Override with ?statement_timeout=<ms> in the database URL.
+
 	defaultStatementTimeout = "60000"
 )
 
-// poolConfig parses databaseURL; pool_max_conns and statement_timeout set there
-// win over the defaults.
 func poolConfig(databaseURL string) (*pgxpool.Config, error) {
 	cfg, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
@@ -33,8 +30,6 @@ func poolConfig(databaseURL string) (*pgxpool.Config, error) {
 	return cfg, nil
 }
 
-// Connect creates and returns a validated pgxpool using the given databaseURL.
-// Applies production-safe connection pool limits.
 func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	cfg, err := poolConfig(databaseURL)
 	if err != nil {
@@ -60,15 +55,11 @@ func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-// A freshly started pod can fail to resolve the database host for a few seconds
-// (cluster DNS not ready yet) and a redeploy briefly takes the database away, so
-// startup waits instead of exiting and crash-looping.
 const (
 	startupPingInterval = 2 * time.Second
 	startupPingTimeout  = 60 * time.Second
 )
 
-// pingUntilReady retries ping every interval until it succeeds, ctx ends or timeout passes; returns the last error.
 func pingUntilReady(ctx context.Context, ping func(context.Context) error, interval, timeout time.Duration) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()

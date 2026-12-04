@@ -16,8 +16,6 @@ export async function createSpaceAction(payload: {
   return apiAction<WikiSpace>("POST", "/api/wiki/spaces", payload);
 }
 
-
-
 export async function createPageAction(
   spaceId: string,
   payload: { title: string; parent_id?: string; emoji?: string; template_id?: string },
@@ -39,7 +37,6 @@ export async function updatePageAction(
   return apiAction<WikiPage>("PATCH", `/api/wiki/pages/${id}`, payload);
 }
 
-/** Reparent/reorder via the page PATCH; a null parent moves it to the space root. */
 export async function movePageAction(
   id: string,
   payload: { parent_id: string | null; order_index: number },
@@ -47,7 +44,6 @@ export async function movePageAction(
   const parent = payload.parent_id === null ? { clear_parent: true } : { parent_id: payload.parent_id };
   return apiAction<WikiPage>("PATCH", `/api/wiki/pages/${id}`, { ...parent, order_index: payload.order_index });
 }
-
 
 export async function restoreVersionAction(pageId: string, version: number): Promise<ActionResult<WikiPage>> {
   return apiAction<WikiPage>("POST", `/api/wiki/pages/${pageId}/versions/${version}/restore`);
@@ -68,9 +64,6 @@ export async function deleteCommentAction(id: string): Promise<ActionResult> {
   return apiAction("DELETE", `/api/wiki/comments/${id}`);
 }
 
-
-// Wiki image embeds reuse the generic upload endpoint (see frontend/CLAUDE.md
-// "File upload pattern") — no wiki-specific upload route on the backend.
 export async function uploadWikiImageAction(formData: FormData): Promise<ActionResult<{ url: string; storage_key: string }>> {
   return apiUpload<{ url: string; storage_key: string }>("/api/upload", formData);
 }

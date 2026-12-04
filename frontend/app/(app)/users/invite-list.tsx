@@ -20,7 +20,6 @@ function formatDate(iso: string): string {
   });
 }
 
-// Outside the component so the render stays pure (react-hooks/purity).
 function isInviteExpired(expiresAt: string): boolean {
   return new Date(expiresAt) < new Date();
 }
@@ -28,12 +27,9 @@ function isInviteExpired(expiresAt: string): boolean {
 interface RevokeInviteButtonProps {
   invite: Invite;
   orgId: string;
-  /** Compact icon variant for the denser invite-history list. */
   iconOnly?: boolean;
 }
 
-// Shared by the pending list below and invite-history.tsx — one revoke
-// endpoint, two densities.
 export function RevokeInviteButton({ invite, orgId, iconOnly }: RevokeInviteButtonProps) {
   const [state, action, isPending] = useActionState<MemberActionState, FormData>(
     revokeInviteAction,

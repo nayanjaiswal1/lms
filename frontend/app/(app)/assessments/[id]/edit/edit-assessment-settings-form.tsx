@@ -33,10 +33,6 @@ interface EditAssessmentSettingsFormProps {
   assessment: Assessment;
 }
 
-// The real course/roadmap/group link is course_modules.assessment_id (see the
-// courseLinkJoin comment in repo_assessment.go) — parent_type/parent_id on the
-// assessment row are cosmetic and the backend nulls parent_id automatically
-// for standalone/hiring, so switching scope here is safe for any assessment.
 function toScopeValue(parentType: string): AssessmentParentType {
   return parentType === ASSESSMENT_PARENT_TYPE.HIRING
     ? ASSESSMENT_PARENT_TYPE.HIRING
@@ -45,8 +41,6 @@ function toScopeValue(parentType: string): AssessmentParentType {
 
 export function EditAssessmentSettingsForm({ assessment }: EditAssessmentSettingsFormProps) {
   const p = assessment.proctoring;
-  // Same reasoning as the create form: scope isn't part of the shared config
-  // schema, so it stays outside react-hook-form as one plain field.
   const [parentType, setParentType] = useState<AssessmentParentType>(toScopeValue(assessment.parent_type));
   const form = useForm<AssessmentConfigFormData>({
     resolver: zodResolver(AssessmentConfigSchema),
@@ -76,10 +70,6 @@ export function EditAssessmentSettingsForm({ assessment }: EditAssessmentSetting
   const mode = useWatch({ control: form.control, name: "mode" });
   const requireFullscreen = useWatch({ control: form.control, name: "require_fullscreen" });
   const isProctored = mode === "proctored";
-  // The backend only accepts this PATCH while status = 'draft' (see
-  // repo_assessment.go UpdateAssessment) — changing timing/proctoring on a
-  // test students are actively taking is deliberately blocked. Publish/status
-  // moves live in the Questions tab, not here — this form only edits config.
   const isEditable = assessment.status === "draft";
 
   const onSubmit = async (data: AssessmentConfigFormData) => {

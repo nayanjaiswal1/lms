@@ -22,10 +22,6 @@ interface AIToolsPanelProps {
   canManage: boolean;
 }
 
-/** contract-phase5.md 5c: manager+/track-lead only, feature-scoped AI tools —
- * task breakdown, "why is this late", and change impact. Every result is
- * suggest-only text/data; "Create" per breakdown suggestion still goes
- * through CreateItemDialog's normal create path. */
 export function AIToolsPanel({ workspaceId, item, tracks, canManage }: AIToolsPanelProps) {
   const [result, setResult] = useState<AIResult | null>(null);
   const [pending, startTransition] = useTransition();

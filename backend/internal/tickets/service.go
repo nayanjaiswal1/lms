@@ -11,8 +11,6 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// ErrInvalid signals a request that failed validation before reaching the
-// database.
 var ErrInvalid = errors.New("tickets: invalid input")
 
 type Service struct {
@@ -24,10 +22,6 @@ func NewService(repo *Repo, cfg *config.Config) *Service {
 	return &Service{repo: repo, cfg: cfg}
 }
 
-// canAccess reports whether callerID may view/reply to t: its own
-// requester, its current assignee, or a caller holding t.Kind's manage
-// permission (canManage, resolved by the handler before calling in — Service
-// has no access to the authz package's permission check).
 func canAccess(t Ticket, callerID string, canManage bool) bool {
 	if callerID == t.RequesterID || canManage {
 		return true
@@ -35,10 +29,6 @@ func canAccess(t Ticket, callerID string, canManage bool) bool {
 	return t.AssignedTo != nil && *t.AssignedTo == callerID
 }
 
-// Kind returns ticketID's kind, scoped to orgID — used by the handler to
-// resolve which permission (support.manage vs mentoring.assign_tickets) an
-// id-scoped endpoint should check, before the endpoint's own call re-loads
-// and re-validates the ticket.
 func (s *Service) Kind(ctx context.Context, orgID, ticketID string) (string, error) {
 	t, err := s.repo.Get(ctx, orgID, ticketID)
 	if err != nil {
@@ -47,12 +37,6 @@ func (s *Service) Kind(ctx context.Context, orgID, ticketID string) (string, err
 	return t.Kind, nil
 }
 
-// CreateSupportTicket validates and opens a new support ticket on behalf of
-// userID, with body as its first message — any org member may do this, no
-// permission required. category/priority are deliberately not
-// caller-supplied: triage is a staff judgment call made after reading the
-// ticket (see SetProperties), not something the reporter picks from a
-// dropdown, so a new ticket always starts other/normal.
 func (s *Service) CreateSupportTicket(ctx context.Context, orgID, userID, subject, body string) (Ticket, error) {
 	if len(subject) < 3 || len(subject) > 200 {
 		return Ticket{}, fmt.Errorf("%w: subject must be between 3 and 200 characters", ErrInvalid)
@@ -72,10 +56,6 @@ func (s *Service) CreateSupportTicket(ctx context.Context, orgID, userID, subjec
 	return ticket, nil
 }
 
-// Get returns ticketID within orgID, plus its full reply thread, if callerID
-// is allowed to see it — its own requester, its current assignee, or a
-// caller who holds canManage. Returns ErrForbidden otherwise, ErrNotFound if
-// the ticket doesn't exist in orgID.
 func (s *Service) Get(ctx context.Context, orgID, ticketID, callerID string, canManage bool) (TicketDetail, error) {
 	t, err := s.repo.Get(ctx, orgID, ticketID)
 	if err != nil {
@@ -91,24 +71,14 @@ func (s *Service) Get(ctx context.Context, orgID, ticketID, callerID string, can
 	return TicketDetail{Ticket: t, Messages: msgs}, nil
 }
 
-// ListQueue returns every ticket of kind in orgID, optionally filtered by
-// status and/or assignedTo — the staff queue. Callers must already hold
-// kind's QueuePermission (checked by the handler).
 func (s *Service) ListQueue(ctx context.Context, orgID, kind string, status, assignedTo *string, p pagination.Params) (pagination.Page[Ticket], error) {
 	return s.repo.List(ctx, orgID, Filter{Kind: kind, Status: status, AssignedTo: assignedTo}, p)
 }
 
-// ListMine returns every ticket userID has raised in orgID, most recent
-// first. kind nil returns both support and mentorship tickets — the merged
-// student-facing "my tickets" view.
 func (s *Service) ListMine(ctx context.Context, orgID, userID string, kind *string, p pagination.Params) (pagination.Page[Ticket], error) {
 	return s.repo.ListMine(ctx, orgID, userID, kind, p)
 }
 
-// SendMessage posts a reply on ticketID's thread. Only the ticket's own
-// requester, its current assignee, or a caller holding canManage may post,
-// and only while the ticket isn't closed — there's nothing to discuss on a
-// closed ticket until staff/the assignee reopens it.
 func (s *Service) SendMessage(ctx context.Context, orgID, ticketID, senderID, body string, canManage bool) (Message, error) {
 	if len(body) < 1 || len(body) > 4000 {
 		return Message{}, fmt.Errorf("%w: message must be between 1 and 4000 characters", ErrInvalid)
@@ -131,9 +101,6 @@ func (s *Service) SendMessage(ctx context.Context, orgID, ticketID, senderID, bo
 	return msg, nil
 }
 
-// ListMessages returns the full reply thread for ticketID. Only the
-// ticket's own requester, its current assignee, or a caller holding
-// canManage may read it.
 func (s *Service) ListMessages(ctx context.Context, orgID, ticketID, callerID string, canManage bool) ([]Message, error) {
 	t, err := s.repo.Get(ctx, orgID, ticketID)
 	if err != nil {
@@ -145,13 +112,6 @@ func (s *Service) ListMessages(ctx context.Context, orgID, ticketID, callerID st
 	return s.repo.ListMessages(ctx, orgID, ticketID, t.Kind)
 }
 
-// SetStatus transitions ticketID's status within orgID. Support-only —
-// mentorship tickets change status exclusively through claim/assign/close/
-// change-request-approval (internal/mentoring), which also maintain
-// invariants (e.g. status=assigned always has assigned_to set) this generic
-// setter doesn't enforce. Callers must already hold support.manage (checked
-// by the handler) — a reporter cannot self-close their own ticket through
-// this path, since "resolved" is a staff determination.
 func (s *Service) SetStatus(ctx context.Context, orgID, ticketID, status, actorID string) (Ticket, error) {
 	t, err := s.repo.Get(ctx, orgID, ticketID)
 	if err != nil {
@@ -166,8 +126,6 @@ func (s *Service) SetStatus(ctx context.Context, orgID, ticketID, status, actorI
 	return s.repo.UpdateStatus(ctx, orgID, ticketID, status, actorID)
 }
 
-// SetProperties sets a support ticket's category and priority within
-// orgID — the staff triage step. Support-only, same reasoning as SetStatus.
 func (s *Service) SetProperties(ctx context.Context, orgID, ticketID, category, priority string) (Ticket, error) {
 	t, err := s.repo.Get(ctx, orgID, ticketID)
 	if err != nil {
@@ -185,19 +143,6 @@ func (s *Service) SetProperties(ctx context.Context, orgID, ticketID, category, 
 	return s.repo.UpdateProperties(ctx, orgID, ticketID, category, priority)
 }
 
-// ─── email notifications ────────────────────────────────────────────────────
-//
-// Every email below goes out through the same email.send job path
-// jobs/handlers/mentor_escalation.go already uses (type "notification"), and
-// every one carries In-Reply-To/References back to rootMessageID(ticket) —
-// a synthetic id, never itself the Message-Id of a sent email — so a mail
-// client threads the confirmation, every staff alert, and every reply
-// notification for one ticket into a single conversation. Enqueue failures
-// are logged, never returned: a notification problem must never fail the
-// ticket write that triggered it.
-
-// threadDomain returns the domain portion of emailFrom ("mindforge.com" from
-// "noreply@mindforge.com"), used to build Message-Id values.
 func threadDomain(emailFrom string) string {
 	if i := strings.LastIndex(emailFrom, "@"); i >= 0 {
 		return emailFrom[i+1:]
@@ -209,15 +154,10 @@ func rootMessageID(domain, ticketID string) string {
 	return fmt.Sprintf("<ticket-%s@%s>", ticketID, domain)
 }
 
-// childMessageID is a real, unique Message-Id for one email about ticketID —
-// suffix distinguishes concurrent recipients of the same event (e.g. two
-// staff alerts sent for the same new ticket).
 func childMessageID(domain, ticketID, suffix string) string {
 	return fmt.Sprintf("<ticket-%s-%s@%s>", ticketID, suffix, domain)
 }
 
-// notifyCreated emails the reporter a confirmation and every support.manage
-// holder an alert, for a just-created support ticket.
 func (s *Service) notifyCreated(ctx context.Context, t Ticket) {
 	domain := threadDomain(s.cfg.EmailFrom)
 	root := rootMessageID(domain, t.ID)
@@ -257,13 +197,6 @@ func (s *Service) notifyCreated(ctx context.Context, t Ticket) {
 	}
 }
 
-// notifyReply emails the "other side" of a ticket's conversation after
-// senderID posts msg: the requester if staff/the assignee replied, or the
-// assignee — falling back to every manage-permission holder if the ticket is
-// still unclaimed — if the requester replied. Covers both kinds: mentorship
-// tickets only get escalation emails (jobs/handlers/mentor_escalation.go)
-// while unclaimed, so a reply on an already-assigned mentorship ticket would
-// otherwise notify no one.
 func (s *Service) notifyReply(ctx context.Context, t Ticket, msg Message, senderID string) {
 	domain := threadDomain(s.cfg.EmailFrom)
 	root := rootMessageID(domain, t.ID)

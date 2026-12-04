@@ -12,25 +12,14 @@ import (
 	"github.com/mindforge/backend/internal/session"
 )
 
-// ErrNotHeld is returned when an actor tries to hand out a permission they do
-// not hold themselves.
 var ErrNotHeld = errors.New("forbidden: you cannot grant a permission you do not hold")
 
-// ErrLastOwner is returned when a revoke would strip tenant_admin from the
-// organization's only remaining owner.
 var ErrLastOwner = errors.New("forbidden: cannot revoke tenant_admin from the last owner")
 
-// ErrOwnerOnly is returned when a non-owner tries to hand out administrative
-// power (any admin.manage_* permission, or the org_owner role). It mirrors the
-// member-label rule that only an owner can make another admin.
 var ErrOwnerOnly = errors.New("forbidden: only an organization owner can grant administrative permissions")
 
 const tenantAdminRole = "tenant_admin"
 
-// requireOwnerForAdminGrant refuses unless the actor is an owner when any of
-// codes is flagged permissions.owner_only. Without it an admin could assign
-// tenant_admin (or a custom role/override carrying those codes) to a lower
-// member and mint a peer admin, which the member-label path forbids.
 func (s *AdminService) requireOwnerForAdminGrant(ctx context.Context, actorID, tenantID string, codes []string) error {
 	ownerOnly, err := s.adminRepo.AnyOwnerOnly(ctx, codes)
 	if err != nil {
@@ -45,8 +34,6 @@ func (s *AdminService) requireOwnerForAdminGrant(ctx context.Context, actorID, t
 	return nil
 }
 
-// requireNotOwnerRole refuses RBAC writes on the org_owner system role: it
-// follows the member label (authz/sysrole) and nothing else.
 func (s *AdminService) requireNotOwnerRole(ctx context.Context, roleID string) error {
 	role, err := s.adminRepo.GetRole(ctx, roleID)
 	if err != nil {
@@ -58,9 +45,6 @@ func (s *AdminService) requireNotOwnerRole(ctx context.Context, roleID string) e
 	return nil
 }
 
-// requireOutranks mirrors orgs.outranks for RBAC writes: owners may act on
-// anyone, everyone else only on members strictly below their own org role.
-// Acting on oneself is allowed (the grant checks below still bound it).
 func (s *AdminService) requireOutranks(ctx context.Context, actorID, tenantID, targetUserID string) error {
 	actorRole, ok := middleware.LiveOrgRole(ctx, s.adminRepo.pool, actorID, tenantID)
 	if !ok {
@@ -71,7 +55,7 @@ func (s *AdminService) requireOutranks(ctx context.Context, actorID, tenantID, t
 	}
 	targetRole, ok := middleware.LiveOrgRole(ctx, s.adminRepo.pool, targetUserID, tenantID)
 	if !ok {
-		return nil // not an active member: the repo reports "user not found"
+		return nil
 	}
 	if !outranks(actorRole, targetRole) {
 		return ErrOutranked
@@ -79,14 +63,10 @@ func (s *AdminService) requireOutranks(ctx context.Context, actorID, tenantID, t
 	return nil
 }
 
-// outranks reports whether an actor with actorRole may manage a member holding
-// targetRole: owners manage anyone, everyone else only strictly lower ranks.
 func outranks(actorRole, targetRole string) bool {
 	return actorRole == middleware.RoleOwner || middleware.OrgRoleRank[actorRole] > middleware.OrgRoleRank[targetRole]
 }
 
-// grantableOrgRoles lists the org_members.role labels an actor may assign:
-// every label for an owner, otherwise only labels strictly below their own.
 func grantableOrgRoles(actorRole string) []string {
 	var out []string
 	for label := range middleware.OrgRoleRank {
@@ -98,8 +78,6 @@ func grantableOrgRoles(actorRole string) []string {
 	return out
 }
 
-// requireHolds refuses unless the actor's effective permissions include every
-// code, so nobody can mint access above their own.
 func (s *AdminService) requireHolds(ctx context.Context, actorID, tenantID string, codes []string) error {
 	held, err := s.svc.GetEffectivePermissions(ctx, actorID, tenantID)
 	if err != nil {
@@ -121,9 +99,6 @@ func permissionCodes(perms []Permission) []string {
 	return out
 }
 
-// AdminService wraps AdminRepo with audit logging and cache invalidation.
-// Every mutation writes an audit entry and busts the permission cache for
-// affected users before returning.
 type AdminService struct {
 	adminRepo *AdminRepo
 	auditRepo *AuditRepo
@@ -131,22 +106,13 @@ type AdminService struct {
 	sessions  *session.Cache
 }
 
-// NewAdminService constructs an AdminService. sessions is used to drop a user's
-// cached session_version the moment their account status changes, so a lock
-// takes effect on the next request instead of at the end of the cache TTL.
 func NewAdminService(adminRepo *AdminRepo, auditRepo *AuditRepo, svc *Service, sessions *session.Cache) *AdminService {
 	return &AdminService{adminRepo: adminRepo, auditRepo: auditRepo, svc: svc, sessions: sessions}
 }
 
-// ─── Role management ──────────────────────────────────────────────────────────
-
-// audit appends an audit row. The mutation it describes has already been
-// applied, so a failure is logged (never silently dropped) rather than failing
-// the request.
 func (s *AdminService) audit(ctx context.Context, orgID, actorID, action, entityType, entityID string, diff *AuditDiff) {
 	err := s.auditRepo.Write(ctx, orgID, actorID, action, entityType, entityID, diff)
 	if err != nil {
-		// One retry rides out a transient pool or connection blip.
 		err = s.auditRepo.Write(ctx, orgID, actorID, action, entityType, entityID, diff)
 	}
 	if err != nil {
@@ -154,8 +120,6 @@ func (s *AdminService) audit(ctx context.Context, orgID, actorID, action, entity
 	}
 }
 
-// CreateRole creates a tenant-scoped role, writes an audit entry, and returns
-// the new role.
 func (s *AdminService) CreateRole(ctx context.Context, actorID, tenantID string, req CreateRoleRequest) (*Role, error) {
 	if req.Name == "" {
 		return nil, fmt.Errorf("admin svc: create role: name is required")
@@ -170,8 +134,6 @@ func (s *AdminService) CreateRole(ctx context.Context, actorID, tenantID string,
 	return role, nil
 }
 
-// UpdateRole modifies a tenant-owned role, writes an audit diff, and
-// invalidates the permission cache for every user holding the role.
 func (s *AdminService) UpdateRole(ctx context.Context, actorID, tenantID, roleID string, req UpdateRoleRequest) (*Role, error) {
 	before, err := s.adminRepo.GetRole(ctx, roleID)
 	if err != nil {
@@ -197,8 +159,6 @@ func (s *AdminService) UpdateRole(ctx context.Context, actorID, tenantID, roleID
 	return after, nil
 }
 
-// DisableRole soft-deletes a role (sets is_active=false), writes an audit
-// entry, and invalidates the permission cache for affected users.
 func (s *AdminService) DisableRole(ctx context.Context, actorID, tenantID, roleID string) error {
 	before, err := s.adminRepo.GetRole(ctx, roleID)
 	if err != nil {
@@ -223,8 +183,6 @@ func (s *AdminService) DisableRole(ctx context.Context, actorID, tenantID, roleI
 	return nil
 }
 
-// EnableRole re-activates a previously disabled role, writes an audit entry,
-// and invalidates the permission cache for affected users.
 func (s *AdminService) EnableRole(ctx context.Context, actorID, tenantID, roleID string) error {
 	before, err := s.adminRepo.GetRole(ctx, roleID)
 	if err != nil {
@@ -249,8 +207,6 @@ func (s *AdminService) EnableRole(ctx context.Context, actorID, tenantID, roleID
 	return nil
 }
 
-// SetRolePermissions replaces the full permission set for a role in one
-// atomic operation, writes an audit diff, and invalidates affected caches.
 func (s *AdminService) SetRolePermissions(ctx context.Context, actorID, tenantID, roleID string, req SetPermissionsRequest) ([]Permission, error) {
 	role, err := s.adminRepo.GetRole(ctx, roleID)
 	if err != nil {
@@ -297,10 +253,6 @@ func (s *AdminService) SetRolePermissions(ctx context.Context, actorID, tenantID
 	return after, nil
 }
 
-// ─── User-role management ─────────────────────────────────────────────────────
-
-// AssignRole grants a role to a user within the caller's tenant, audits the
-// action, and invalidates the user's permission cache.
 func (s *AdminService) AssignRole(ctx context.Context, actorID, tenantID, targetUserID, roleID string) error {
 	if err := s.requireOutranks(ctx, actorID, tenantID, targetUserID); err != nil {
 		return fmt.Errorf("admin svc: assign role: %w", err)
@@ -332,8 +284,6 @@ func (s *AdminService) AssignRole(ctx context.Context, actorID, tenantID, target
 	return nil
 }
 
-// RevokeRole removes a role from a user, audits the action, and invalidates
-// the user's permission cache.
 func (s *AdminService) RevokeRole(ctx context.Context, actorID, tenantID, targetUserID, roleID string) error {
 	if err := s.requireOutranks(ctx, actorID, tenantID, targetUserID); err != nil {
 		return fmt.Errorf("admin svc: revoke role: %w", err)
@@ -358,11 +308,6 @@ func (s *AdminService) RevokeRole(ctx context.Context, actorID, tenantID, target
 	return nil
 }
 
-// ─── User-permission-override management ──────────────────────────────────────
-
-// GrantUserPermission grants a permission directly to a user within the
-// caller's tenant, bypassing roles, audits the action, and invalidates the
-// user's permission cache.
 func (s *AdminService) GrantUserPermission(ctx context.Context, actorID, tenantID, targetUserID, permissionID string) error {
 	if err := s.requireOutranks(ctx, actorID, tenantID, targetUserID); err != nil {
 		return fmt.Errorf("admin svc: grant user permission: %w", err)
@@ -394,8 +339,6 @@ func (s *AdminService) GrantUserPermission(ctx context.Context, actorID, tenantI
 	return nil
 }
 
-// RevokeUserPermission removes a direct permission grant from a user, audits
-// the action, and invalidates the user's permission cache.
 func (s *AdminService) RevokeUserPermission(ctx context.Context, actorID, tenantID, targetUserID, permissionID string) error {
 	if err := s.requireOutranks(ctx, actorID, tenantID, targetUserID); err != nil {
 		return fmt.Errorf("admin svc: revoke user permission: %w", err)
@@ -414,22 +357,10 @@ func (s *AdminService) RevokeUserPermission(ctx context.Context, actorID, tenant
 	return nil
 }
 
-// ─── Account status ───────────────────────────────────────────────────────────
-
-// ValidUserStatus reports whether s is one of the statuses users.status accepts.
 func ValidUserStatus(s string) bool {
 	return s == "active" || s == "suspended" || s == "deactivated"
 }
 
-// SetUserStatus changes a user's status, audits the change, and drops the
-// target's cached session_version so live tokens are rejected on the next
-// request rather than at the end of the cache TTL. A platform super_admin
-// locks or restores the global account; a tenant admin suspends or restores
-// only the user's membership of their own org, and only for members ranked
-// below them.
-//
-// Refuses to act on the actor's own account: an admin locking themselves out
-// mid-session is never the intent, and undoing it needs another admin.
 func (s *AdminService) SetUserStatus(ctx context.Context, actorID, tenantID, targetUserID, status, reason string) error {
 	if !ValidUserStatus(status) {
 		return fmt.Errorf("admin svc: set user status: invalid status %q", status)
@@ -438,9 +369,6 @@ func (s *AdminService) SetUserStatus(ctx context.Context, actorID, tenantID, tar
 		return fmt.Errorf("forbidden: you cannot change your own account status")
 	}
 
-	// Only a platform super_admin may change the global account status; a
-	// tenant admin's suspension is scoped to their own org's membership so it
-	// cannot lock a user out of other orgs.
 	superAdmin, err := s.adminRepo.IsSuperAdmin(ctx, actorID)
 	if err != nil {
 		return fmt.Errorf("admin svc: set user status: %w", err)
@@ -460,7 +388,7 @@ func (s *AdminService) SetUserStatus(ctx context.Context, actorID, tenantID, tar
 		return fmt.Errorf("admin svc: set user status: %w", err)
 	}
 	if previous == applied {
-		return nil // no-op; nothing to audit or invalidate
+		return nil
 	}
 
 	s.audit(ctx, tenantID, actorID, "user.status.set", "user",
@@ -476,18 +404,12 @@ func (s *AdminService) SetUserStatus(ctx context.Context, actorID, tenantID, tar
 	return nil
 }
 
-// logCacheFlush records a failed permission-cache flush. The DB change has
-// already committed by the time it runs, so the request still succeeds; the
-// stale entry lives at most cacheTTL.
 func (s *AdminService) logCacheFlush(ctx context.Context, err error) {
 	if err != nil {
 		slog.ErrorContext(ctx, "authz: permission cache flush failed", "error", err)
 	}
 }
 
-// requireNotLastOwnerAdmin refuses to strip the tenant_admin system role from
-// an owner when no other active owner would still hold it, which would leave
-// the organization without anyone able to administer RBAC.
 func (s *AdminService) requireNotLastOwnerAdmin(ctx context.Context, tenantID, targetUserID, roleID string) error {
 	role, err := s.adminRepo.GetRole(ctx, roleID)
 	if err != nil {

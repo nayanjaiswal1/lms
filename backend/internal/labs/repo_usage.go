@@ -6,40 +6,6 @@ import (
 	"time"
 )
 
-// ─── Usage metering (writer) ─────────────────────────────────────────────────
-//
-// lab_usage_events existed in the schema with no writer and no reader before
-// this file — every cost/reporting feature docs/labs.md describes for it was
-// schema-only. RecordSessionContainerUsage / RecordSessionContainerUsageBatch
-// are the writer: called once per session, at the moment it closes out
-// (EndSession, finalizeTaskPass's completion path, and every reaper closure
-// in jobs/handlers/labs.go). The partial UNIQUE index from migration 011
-// (session_id WHERE event_type='container_seconds') makes the write safe to
-// call more than once for the same session — the reaper in particular
-// retries on failure, and a retried batch must not double-bill an org.
-//
-// The billed quantity is elapsed wall-clock time minus paused_seconds: a
-// paused container holds no CPU (see docs/labs.md paused_seconds comment),
-// so counting paused time as container_seconds would overcharge for exactly
-// the optimization idle-pause exists to provide.
-
-// RecordSessionContainerUsage inserts one container_seconds usage event for
-// sessionID, if the session actually had a container and no event has been
-// recorded for it yet. Safe to call on a session with no container (code
-// labs) or one that already has a recorded event — both are no-ops.
-//
-// The same statement also accrues the session's seconds onto the owning
-// user's usage_counters lab_hours row for the current month — the pre-flight
-// half of the individual-plan lab_hours quota lives in
-// Service.StartSession (entitlements.Service.MonthlySecondsUsed), this is
-// the accrual half (docs/entitlements.md §6's "flush periodically, not on
-// every tick"). Keyed by user_id regardless of whether the session belongs
-// to an individual or a real org account: org accounts have no lab_hours
-// plan_limits row (see migration 019), so nothing ever reads these rows for
-// them — same "extra data nothing reads yet" as any per-user usage table,
-// not something that needs its own conditional here. The second insert is
-// a no-op (0 rows) exactly when the first one was, via the usage_row CTE
-// joining back to it — a retried call cannot double-accrue.
 func (r *Repo) RecordSessionContainerUsage(ctx context.Context, sessionID string) error {
 	if _, err := r.pool.Exec(ctx, `
 		WITH src AS (
@@ -67,14 +33,6 @@ func (r *Repo) RecordSessionContainerUsage(ctx context.Context, sessionID string
 	return nil
 }
 
-// RecordSessionContainerUsageBatch is RecordSessionContainerUsage for many
-// sessions in one round trip — used by the reaper, which closes out up to
-// 100 sessions per tick and would otherwise need a query per row. The extra
-// agg CTE (vs. the single-session version above) collapses multiple
-// sessions belonging to the same user into one usage_counters row before the
-// final INSERT — Postgres rejects an INSERT ... ON CONFLICT DO UPDATE that
-// would touch the same conflict target twice in one statement, which two
-// sessions for the same user closing in the same batch would otherwise do.
 func (r *Repo) RecordSessionContainerUsageBatch(ctx context.Context, sessionIDs []string) error {
 	if len(sessionIDs) == 0 {
 		return nil
@@ -109,23 +67,12 @@ func (r *Repo) RecordSessionContainerUsageBatch(ctx context.Context, sessionIDs 
 	return nil
 }
 
-// ─── Usage reporting (reader) ────────────────────────────────────────────────
-//
-// Three rollups over the same lab_usage_events + lab_sessions data, one per
-// grain an org admin actually asks "who/what is burning compute" about:
-// the whole org, per course, per student. All three are windowed and scoped
-// to a single org_id — there is no cross-org variant, matching every other
-// admin-facing lab query in this package.
-
-// OrgLabUsage is the org-wide rollup: total container time, total sessions,
-// and a breakdown by lab so a spike is traceable to a specific lab/image.
 type OrgLabUsage struct {
 	TotalContainerSeconds int64         `json:"total_container_seconds"`
 	TotalSessions         int           `json:"total_sessions"`
 	ByLab                 []LabUsageRow `json:"by_lab"`
 }
 
-// LabUsageRow is one lab's contribution to an org-wide usage window.
 type LabUsageRow struct {
 	LabID            string `json:"lab_id"`
 	LabTitle         string `json:"lab_title"`
@@ -134,8 +81,6 @@ type LabUsageRow struct {
 	ContainerSeconds int64  `json:"container_seconds"`
 }
 
-// GetOrgLabUsage summarizes container_seconds usage for orgID within the
-// trailing window, both as a total and broken out per lab.
 func (r *Repo) GetOrgLabUsage(ctx context.Context, orgID string, window time.Duration) (*OrgLabUsage, error) {
 	since := time.Now().Add(-window)
 
@@ -175,9 +120,6 @@ func (r *Repo) GetOrgLabUsage(ctx context.Context, orgID string, window time.Dur
 	return &out, rows.Err()
 }
 
-// CourseLabUsageRow is one course's contribution to an org-wide usage
-// window. Standalone/course-less labs (module_id NULL or course_id NULL)
-// are excluded — there is no course to attribute them to.
 type CourseLabUsageRow struct {
 	CourseID         string `json:"course_id"`
 	CourseTitle      string `json:"course_title"`
@@ -186,8 +128,6 @@ type CourseLabUsageRow struct {
 	ContainerSeconds int64  `json:"container_seconds"`
 }
 
-// GetCourseLabUsage breaks down container_seconds usage by course for orgID
-// within the trailing window.
 func (r *Repo) GetCourseLabUsage(ctx context.Context, orgID string, window time.Duration) ([]CourseLabUsageRow, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT c.id, c.title, COUNT(*)::int, COUNT(DISTINCT s.user_id)::int, SUM(u.quantity)::bigint
@@ -216,8 +156,6 @@ func (r *Repo) GetCourseLabUsage(ctx context.Context, orgID string, window time.
 	return out, rows.Err()
 }
 
-// StudentLabUsageRow is one student's contribution to an org-wide usage
-// window.
 type StudentLabUsageRow struct {
 	UserID           string `json:"user_id"`
 	Name             string `json:"name"`
@@ -226,9 +164,6 @@ type StudentLabUsageRow struct {
 	ContainerSeconds int64  `json:"container_seconds"`
 }
 
-// GetStudentLabUsage breaks down container_seconds usage by student for
-// orgID within the trailing window, highest usage first — the shape an admin
-// wants for spotting a single account burning disproportionate compute.
 func (r *Repo) GetStudentLabUsage(ctx context.Context, orgID string, window time.Duration, limit int) ([]StudentLabUsageRow, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT s.user_id, u.name, u.email, COUNT(*)::int, SUM(ev.quantity)::bigint
@@ -257,9 +192,6 @@ func (r *Repo) GetStudentLabUsage(ctx context.Context, orgID string, window time
 	return out, rows.Err()
 }
 
-// RecordValidationUsage meters clean-room grading time (validation_seconds)
-// against the org, keyed to the session that triggered it (sessionID "" =
-// build verification, which has no session: stored as NULL).
 func (r *Repo) RecordValidationUsage(ctx context.Context, orgID, sessionID, image string, seconds int64) error {
 	if _, err := r.pool.Exec(ctx,
 		`INSERT INTO lab_usage_events (org_id, session_id, event_type, quantity, image)

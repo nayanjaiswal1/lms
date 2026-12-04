@@ -22,7 +22,6 @@ interface PublicOverviewProps {
   faqs: CourseFAQ[];
 }
 
-/** What a visitor who has not enrolled sees: the curriculum with its free previews, and how to enroll or buy. */
 export function PublicOverview({ course, currency, faqs }: PublicOverviewProps) {
   const courseId = course.id;
   const sections = course.sections ?? [];

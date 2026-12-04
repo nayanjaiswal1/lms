@@ -4,7 +4,6 @@ import { Link2 } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useGuest } from "@/components/paths/guest-context";
 
-/** What only browser-kept progress needs: today's plan, storage and shared-link prompts. */
 export function GuestNotices() {
   const { store, state } = useGuest();
   const today = state.today;

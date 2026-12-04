@@ -11,8 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Replaying the mistake log twice must record each annotation once, keep the
-// original event time, and fold repeats of one category into one point.
 func TestKnowledgeBackfillIsIdempotent(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

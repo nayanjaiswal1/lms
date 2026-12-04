@@ -12,7 +12,6 @@ interface PathsSheetProps {
   paths: UserPathSummary[];
 }
 
-/** One row per tracked path, spreadsheet style. */
 export function PathsSheet({ paths }: PathsSheetProps) {
   return (
     <div className="table-responsive">

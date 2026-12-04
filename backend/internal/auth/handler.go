@@ -30,21 +30,10 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// emailSendHandler mirrors handlers.HandlerEmailSend (internal/jobs/handlers),
-// and emailPriorityHigh mirrors jobs.PriorityHigh — both duplicated as
-// literals rather than importing those packages. jobs/handlers imports this
-// auth package already (to call SendVerification/SendPasswordReset from its
-// own "auth_verify"/"password_reset" job cases); internal/jobs itself is
-// imported by internal/middleware, which auth's own HTTP layer depends on —
-// so either import back from here would cycle. MUST stay in sync with
-// handlers.HandlerEmailSend ("email.send") and jobs.PriorityHigh (2).
 const (
 	emailSendHandler  = "email.send"
 	emailPriorityHigh = 2
 
-	// EmailHandler types for the account-security notices (mirror
-	// handlers.emailTypeDuplicateRegistration / emailTypePasskeyCloneAlert /
-	// emailTypeSessionEvicted).
 	emailTypeDuplicateRegistration = "duplicate_registration"
 	emailTypePasskeyCloneAlert     = "passkey_clone_alert"
 	emailTypeSessionEvicted        = "session_evicted"
@@ -52,32 +41,23 @@ const (
 
 var emailRE = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
 
-// Credential size limits, checked before any DB or bcrypt work. The frontend
-// mirrors them in lib/validation/auth.ts.
 const (
-	MaxEmailLen    = 254 // RFC 5321 path limit
+	MaxEmailLen    = 254
 	minPasswordLen = 8
-	MaxPasswordLen = 72 // bcrypt ignores everything past 72 bytes
+	MaxPasswordLen = 72
 
 	passwordLenMsg = "Password must be between 8 and 72 characters."
 	invalidLogin   = "Invalid email or password."
 )
 
-// IsValidEmail is the address format every sign-up path accepts.
 func IsValidEmail(email string) bool {
 	return len(email) <= MaxEmailLen && emailRE.MatchString(email)
 }
 
-// validPasswordLen reports whether a new password is within the allowed size.
 func validPasswordLen(p string) bool {
 	return len(p) >= minPasswordLen && len(p) <= MaxPasswordLen
 }
 
-// dummyBcryptHash is a syntactically valid cost-12 bcrypt hash used to equalize
-// response timing when no real password hash is available (unknown email, or an
-// account without a password). It must parse so that CompareHashAndPassword runs
-// the full cost-12 key derivation; the checksum does not correspond to any
-// password. The cost MUST match the cost used by GenerateFromPassword elsewhere.
 const dummyBcryptHash = "$2a$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"
 
 type Handler struct {
@@ -90,9 +70,6 @@ type Handler struct {
 	vault   *secrets.Vault
 }
 
-// NewHandler constructs a Handler with the given config, DB pool, session cache,
-// and Redis client (used for passkey in-flight challenge storage and for the
-// account-scoped rate limiter).
 func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, vault *secrets.Vault) *Handler {
 	wa, err := webauthn.New(&webauthn.Config{
 		RPID:          cfg.WebAuthnRPID,
@@ -100,32 +77,15 @@ func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rd
 		RPOrigins:     []string{cfg.WebAuthnRPOrigin},
 	})
 	if err != nil {
-		// FrontendURL is validated at config load, so RPID/RPOrigin are always
-		// well-formed here — this only trips on a config bug, and the passkey
-		// endpoints degrade to a clear 503 rather than panicking the server.
 		slog.Error("auth: webauthn config invalid — passkey endpoints will 503", "error", err)
 	}
 	return &Handler{cfg: cfg, pool: pool, cache: cache, rdb: rdb, wa: wa, limiter: ratelimit.New(rdb), vault: vault}
 }
 
-// enqueueAuthEmail queues an "auth_verify" or "password_reset" email as an
-// email.send background job instead of sending it inline on the request
-// path. Register/resend-verification/forgot-password used to call
-// SendVerification/SendPasswordReset synchronously: an SMTP outage or a slow
-// relay blocked the HTTP response on the send, and a failed send was only
-// ever logged once with no retry and no record for support to find later.
-// Routing through the job queue picks up its existing retry/backoff and
-// dead-letter handling (see jobs.Fail, and the dead-letter hook registered
-// for HandlerEmailSend in cmd/server/main.go) for free.
-//
-// idempKey is derived from the token hash so a client retry (or a double
-// submit) never queues the same email twice.
 func (h *Handler) enqueueAuthEmail(ctx context.Context, emailType, to, token, idempKey string) error {
 	return enqueueEmailJob(ctx, h.pool, emailType, to, map[string]any{"token": token}, idempKey)
 }
 
-// enqueueEmailJob queues one email.send job; q is the pool or the caller's open
-// transaction. templateData carries the credentials the email delivers.
 func enqueueEmailJob(ctx context.Context, q Execer, emailType, to string, templateData map[string]any, idempKey string) error {
 	payload, err := json.Marshal(map[string]any{
 		"type":          emailType,
@@ -146,23 +106,11 @@ func enqueueEmailJob(ctx context.Context, q Execer, emailType, to string, templa
 	return nil
 }
 
-// limitByAccount applies a rate limit keyed on the account being acted upon,
-// independent of the per-IP limit the RateLimit middleware already applied.
-//
-// The IP limit cannot carry this load on its own: every browser-facing auth
-// call reaches this service from the Next.js server rather than from the user's
-// browser, so one address fronts the entire user base. Keyed on IP alone, ten
-// bad passwords from one person would lock every user out of login, while an
-// attacker working through a password list against a single account would never
-// be singled out. Keying on the account fixes both directions.
-//
-// action namespaces the key so login attempts and password-reset requests do
-// not consume each other's budget. Returns true when the caller should stop.
 func (h *Handler) limitByAccount(w http.ResponseWriter, r *http.Request, action, account string) bool {
 	if account == "" {
 		return false
 	}
-	// Hashed so the key does not put a plaintext email address into Redis.
+
 	key := "rl:acct:" + action + ":" + authtoken.Hash(account)
 	allowed, retryAfter := h.limiter.Allow(r.Context(), key, h.cfg.AuthRateLimitMax, h.cfg.AuthRateLimitWindow)
 	if allowed {
@@ -173,23 +121,16 @@ func (h *Handler) limitByAccount(w http.ResponseWriter, r *http.Request, action,
 	return true
 }
 
-// Failed-login throttling (M-04). Locks are keyed by (email, client IP), so a
-// remote attacker who fails against a victim's address only locks their own
-// address out, never the victim. Only failures count; a success never spends
-// budget. A separate per-email counter across all IPs can only add delay, so a
-// distributed attack is slowed without ever denying the real owner.
 const (
 	maxLoginBackoff = 24 * time.Hour
-	// emailFailWindow is how long failures across all IPs are remembered.
+
 	emailFailWindow = 15 * time.Minute
-	// emailDelayFactor scales AuthRateLimitMax into the per-email failure count
-	// beyond which responses start to be delayed.
+
 	emailDelayFactor = 5
 	emailDelayStep   = 500 * time.Millisecond
 	emailDelayMax    = 3 * time.Second
 )
 
-// remoteHost is the client address RealIP middleware resolved, without port.
 func remoteHost(r *http.Request) string {
 	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
 		return host
@@ -197,7 +138,6 @@ func remoteHost(r *http.Request) string {
 	return r.RemoteAddr
 }
 
-// loginFailKey is the Redis counter of failed logins for one (email, IP).
 func loginFailKey(email, ip string) string {
 	return "rl:loginfail:" + authtoken.Hash(email+"|"+ip)
 }
@@ -206,13 +146,10 @@ func loginEmailFailKey(email string) string {
 	return "rl:loginfail:email:" + authtoken.Hash(email)
 }
 
-// loginBackoff returns how long login for (email, ip) is locked, or zero.
 func (h *Handler) loginBackoff(ctx context.Context, email, ip string) time.Duration {
 	key := loginFailKey(email, ip)
 	n, err := h.rdb.Get(ctx, key).Int()
 	if err != nil && !errors.Is(err, redis.Nil) {
-		// Redis is down: the limiter keeps a per-replica in-process window, so
-		// throttling degrades instead of switching off.
 		_, wait := h.limiter.Allow(ctx, "rl:loginfallback:"+authtoken.Hash(email+"|"+ip), h.cfg.AuthRateLimitMax, h.cfg.AuthRateLimitWindow)
 		return wait
 	}
@@ -226,9 +163,6 @@ func (h *Handler) loginBackoff(ctx context.Context, email, ip string) time.Durat
 	return ttl
 }
 
-// recordLoginFailure counts a failed login against the (email, IP) lock, whose
-// window doubles per failure past the limit, and against the per-email delay
-// counter.
 func (h *Handler) recordLoginFailure(ctx context.Context, email, ip string) {
 	key := loginFailKey(email, ip)
 	n, err := h.rdb.Incr(ctx, key).Result()
@@ -243,8 +177,6 @@ func (h *Handler) recordLoginFailure(ctx context.Context, email, ip string) {
 	}
 }
 
-// loginDelayFor is the response delay once failures across all IPs for one
-// email pass the delay threshold.
 func loginDelayFor(failures, max int) time.Duration {
 	over := failures - max*emailDelayFactor
 	if over <= 0 {
@@ -253,8 +185,6 @@ func loginDelayFor(failures, max int) time.Duration {
 	return min(time.Duration(over)*emailDelayStep, emailDelayMax)
 }
 
-// delayForEmail sleeps (honouring cancellation) when the email is under a
-// distributed guessing attack.
 func (h *Handler) delayForEmail(ctx context.Context, email string) {
 	n, err := h.rdb.Get(ctx, loginEmailFailKey(email)).Int()
 	if err != nil {
@@ -268,8 +198,6 @@ func (h *Handler) delayForEmail(ctx context.Context, email string) {
 	}
 }
 
-// loginLockWindow is the counter lifetime after the failures-th failure: the
-// base window until max is reached, then doubling per extra failure, capped.
 func loginLockWindow(base time.Duration, failures, max int) time.Duration {
 	over := failures - max
 	if over <= 0 {
@@ -282,34 +210,20 @@ func (h *Handler) clearLoginFailures(ctx context.Context, email, ip string) {
 	h.rdb.Del(ctx, loginFailKey(email, ip))
 }
 
-// Account statuses, mirrored from the users.status CHECK constraint.
 const (
 	StatusActive      = "active"
 	StatusSuspended   = "suspended"
 	StatusDeactivated = "deactivated"
 )
 
-// registrationLegalVersion is the Terms/Privacy version stamped on the
-// acceptance rows written at registration. Must match
-// legal.CurrentVersion(legal.DocTerms) / (legal.DocPrivacy) — kept as a
-// literal here rather than imported to avoid an auth<->legal import cycle.
 const registrationLegalVersion = "2026-10-28"
 
-// accountLockedMessage returns the message to show for a non-active account, or
-// "" when the account may sign in.
-//
-// Deliberately vague about which of the two locked states applies. The
-// distinction matters to operators, not to whoever is at the keyboard, and
-// spelling it out would tell an attacker probing an address whether the account
-// was banned or closed by its owner.
 func accountLockedMessage(status string) string {
 	if status == StatusActive {
 		return ""
 	}
 	return "This account is not available. Contact support if you think this is a mistake."
 }
-
-// ─── request / response types ─────────────────────────────────────────────────
 
 type registerRequest struct {
 	Name        string `json:"name"`
@@ -324,8 +238,6 @@ type loginRequest struct {
 	Password string `json:"password"`
 }
 
-// verifyEmailRequest carries either the emailed link token, or the address plus
-// the 6-digit code from the same email.
 type verifyEmailRequest struct {
 	Token string `json:"token"`
 	Email string `json:"email"`
@@ -353,7 +265,7 @@ type userResponse struct {
 	PlatformRole       string  `json:"platform_role"`
 	DefaultLandingPage *string `json:"default_landing_page"`
 	LastPage           *string `json:"last_page"`
-	// Timezone is null until the student (or their device, via the app shell) sets it.
+
 	Timezone *string `json:"timezone"`
 }
 
@@ -362,11 +274,9 @@ type orgResponse struct {
 	Slug string `json:"slug"`
 	Name string `json:"name"`
 	Role string `json:"role"`
-	// Status lets the client show "suspended" instead of failing on the 403.
+
 	Status string `json:"status"`
 }
-
-// ─── HandleRegister ───────────────────────────────────────────────────────────
 
 func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
@@ -402,8 +312,6 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Before the duplicate check, so a closed deployment answers the same for
-	// registered and unregistered emails (no enumeration oracle).
 	allowed, err := CanCreateAccount(r.Context(), h.pool, h.cfg, req.Email)
 	if err != nil {
 		slog.Error("auth: register signup gate", "error", err)
@@ -415,9 +323,6 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Runs after the length/format checks so an obviously-invalid request never
-	// reaches the breach lookup, and after the rate limit so the endpoint cannot
-	// be used to drive traffic at a third party.
 	if rej := pwpolicy.Validate(r.Context(), h.cfg.PasswordPolicy(), req.Password, req.Email, req.Name); rej != nil {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
 			"password": rej.Reason,
@@ -434,15 +339,8 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if exists {
-		// Equalize timing with the new-email path, which pays for a cost-12 bcrypt.
 		_ = bcrypt.CompareHashAndPassword([]byte(dummyBcryptHash), []byte(req.Password))
-		// Anti-enumeration: never reveal that the email is already registered.
-		// Respond exactly as a fresh registration would and notify the existing
-		// account holder out-of-band. This is unconditional — the previous
-		// version returned a plain 409 outside production, which turned a
-		// mis-set ENV into an account-enumeration oracle.
-		// Hour-bucketed key: repeated attempts within the hour send one notice
-		// (no mail-bombing the account holder), later attempts notify again.
+
 		if err := h.enqueueAuthEmail(r.Context(), emailTypeDuplicateRegistration, req.Email, "",
 			"dup_reg:"+authtoken.Hash(req.Email)+":"+time.Now().UTC().Format("2006010215")); err != nil {
 			slog.Error("auth: register notify existing account", "error", err)
@@ -489,18 +387,13 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusInternalServerError, "Registration failed.")
 		return
 	}
-	// Brand-new user ID, so no permission cache entry can exist to invalidate.
+
 	if err := sysrole.Sync(r.Context(), tx, h.cfg.DefaultOrgID, userID, "learner", ""); err != nil {
 		slog.Error("auth: register sync member role", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Registration failed.")
 		return
 	}
 
-	// Records consent to both documents at once, since the registration form
-	// has a single "I agree to the Terms and Privacy Policy" checkbox.
-	// Version literals must match legal.CurrentVersion(legal.DocTerms) /
-	// (legal.DocPrivacy) — duplicated here rather than imported to avoid an
-	// auth<->legal import cycle (legal's handler imports auth for RequireClaims).
 	if _, err := tx.Exec(r.Context(),
 		`INSERT INTO legal_acceptances (user_id, doc_type, version, ip)
 		 VALUES ($1, 'terms', $2, $3), ($1, 'privacy', $2, $3)`,
@@ -511,13 +404,6 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The queued email.send job (handled by EmailHandler's "auth_verify" case)
-	// itself decides between SMTP and a stdout log based on the environment.
-	// The token is never returned in the response body: it used to be echoed
-	// as "dev_token" outside production, which meant a mis-set ENV handed
-	// anyone a verification token for an address they do not own — i.e.
-	// account takeover by registering as someone else. Queued in the register
-	// transaction, so an account never exists without its verification email.
 	if err := QueueVerificationEmail(r.Context(), tx, h.cfg.EmailVerificationTTL, userID, req.Email); err != nil {
 		slog.Error("auth: register queue verification email", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Registration failed.")
@@ -535,8 +421,6 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// ─── HandleLogin ──────────────────────────────────────────────────────────────
-
 func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
 	if !httputil.DecodeJSON(w, r, &req) {
@@ -545,8 +429,6 @@ func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 
 	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
 
-	// No stored credential can exceed these, so reject before backoff, DB and
-	// bcrypt spend anything on it.
 	if len(req.Email) > MaxEmailLen || len(req.Password) > MaxPasswordLen {
 		httputil.WriteError(w, http.StatusUnauthorized, invalidLogin)
 		return
@@ -580,7 +462,6 @@ func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
-			// A database fault is not a wrong password: do not count it against the account.
 			slog.Error("auth: login lookup", "error", err)
 			httputil.WriteError(w, http.StatusServiceUnavailable, "Sign-in is temporarily unavailable. Please try again.")
 			return
@@ -609,8 +490,6 @@ func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 
 	h.clearLoginFailures(r.Context(), req.Email, ip)
 
-	// Checked only after the password matched: an unauthenticated caller must
-	// not be able to probe which addresses are locked.
 	if msg := accountLockedMessage(u.Status); msg != "" {
 		httputil.WriteError(w, http.StatusForbidden, msg)
 		return
@@ -639,42 +518,27 @@ func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, body)
 }
 
-// ─── HandleRefresh ────────────────────────────────────────────────────────────
-
-// withinReuseGrace reports whether a token rotated at rotatedAt was rotated
-// recently enough that a second presentation is a multi-tab race, not theft.
-// A never-rotated token (nil) is never in grace.
 func withinReuseGrace(rotatedAt *time.Time, now time.Time, grace time.Duration) bool {
 	return rotatedAt != nil && now.Sub(*rotatedAt) <= grace
 }
 
-// The 401 bodies for a consumed refresh token.
 const (
 	sessionEndedMessage = "Your session has ended. Please sign in again."
 	sessionReuseMessage = "Session reuse detected. This session was signed out. Please sign in again."
 )
 
-// replayAction is what HandleRefresh does with an already-consumed token.
 type replayAction int
 
 const (
-	// replayRevokeFamily: rotated, and outside the grace window — treat as theft.
 	replayRevokeFamily replayAction = iota
-	// replayReissueSuccessor: inside the window and the successor this token
-	// rotated into is still live — answer exactly as the winning request did.
+
 	replayReissueSuccessor
-	// replayReject: inside the window but the successor is gone (logged out,
-	// family revoked, or already rotated on). Refuse without revoking, so a
-	// chain that legitimately moved on is left intact.
+
 	replayReject
-	// replaySessionEnded: revoked without ever being rotated, so the session
-	// was ended on purpose and the token was never used twice.
+
 	replaySessionEnded
 )
 
-// classifyReplay decides how to answer a refresh token that was already
-// rotated or revoked. successorLive reports whether the token derived from it
-// by successorRefreshToken still exists unrevoked and unexpired.
 func classifyReplay(rotatedAt *time.Time, now time.Time, grace time.Duration, successorLive bool) replayAction {
 	if rotatedAt == nil {
 		return replaySessionEnded
@@ -688,7 +552,6 @@ func classifyReplay(rotatedAt *time.Time, now time.Time, grace time.Duration, su
 	return replayReject
 }
 
-// refreshUser is the identity HandleRefresh mints the new access token for.
 type refreshUser struct {
 	ID             string
 	Name           string
@@ -710,36 +573,8 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 
 	tokenHash := authtoken.Hash(cookie.Value)
 
-	// Claim the token and rotate it in a single statement. Splitting this into a
-	// SELECT that checks rotated_at/revoked_at followed by a later UPDATE let two
-	// concurrent refreshes both pass the check and both rotate; the loser then
-	// issued a token descending from an already-rotated parent, whose next use
-	// tripped the theft detection below and revoked the entire family — signing
-	// the user out of everything. That race is not theoretical: the Next.js edge
-	// middleware fires this endpoint on any protected navigation with an expired
-	// access token, and parallel navigations and prefetches overlap by design.
-	//
-	// Because the UPDATE carries the predicates, only one caller can ever match.
-	// It runs in the same transaction as the replacement INSERT so that a failure
-	// to issue the new token rolls the rotation back, rather than burning the
-	// user's only refresh token; a concurrent caller blocks on the row lock and
-	// then matches zero rows, which is exactly the intended outcome.
 	rawRefresh, refreshHash := authtoken.Successor(h.cfg.CookieSecret, cookie.Value)
 
-	// Rotate the old token, insert its replacement, and load the user + org
-	// role in a single round trip instead of six (BEGIN, UPDATE, INSERT,
-	// COMMIT, user SELECT, org-role SELECT). This endpoint fires on every
-	// protected navigation once the access token expires, so each extra
-	// round trip to the DB is latency every such navigation pays. Chaining
-	// the writes through CTEs keeps the same all-or-nothing guarantee an
-	// explicit transaction gave — a single statement is always atomic in
-	// Postgres — without paying for separate BEGIN/COMMIT round trips.
-	// `inserted` only fires when `rotated` actually produced a row (its
-	// SELECT source is `rotated`), so the original race safety holds: a
-	// concurrent refresh against the same token hits the same UPDATE
-	// predicate, the row lock serializes the two attempts, and the loser's
-	// UPDATE matches zero rows — same outcome as before, just without a
-	// manual transaction to express it.
 	var u refreshUser
 	err = h.pool.QueryRow(r.Context(),
 		`WITH rotated AS (
@@ -769,16 +604,6 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// No row claimed. Either the token never existed or simply aged out —
-		// both unremarkable — or it was already consumed, which is either the
-		// theft signal or a benign race: the Next.js proxy fires this endpoint
-		// on any protected navigation with an expired access token, so parallel
-		// navigations/prefetches legitimately submit the same stale cookie
-		// moments after a sibling request rotated it, and a client can lose the
-		// winning response entirely (aborted navigation). rotated_at/revoked_at
-		// are set together at rotation time (see the UPDATE above), so a
-		// rotated_at within the grace window identifies that race rather than
-		// reuse of a stolen or independently-revoked token.
 		var familyID, userID string
 		var rotatedAt *time.Time
 		var successorLive bool
@@ -802,20 +627,16 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 		u.FamilyID = familyID
 		switch classifyReplay(rotatedAt, time.Now(), h.cfg.RefreshReuseGrace, successorLive) {
 		case replayReject:
-			// No clearCookies: the browser may already hold the live successor,
-			// and expiring it here would sign the user out for nothing.
+
 			httputil.WriteError(w, http.StatusUnauthorized, "Invalid or expired refresh token.")
 			return
 		case replaySessionEnded:
-			// Signed out, evicted by the session limit or revoked: revoking
-			// already covered the whole family, so there is nothing to protect.
+
 			clearCookies(w, h.cfg)
 			httputil.WriteError(w, http.StatusUnauthorized, sessionEndedMessage)
 			return
 		case replayRevokeFamily:
-			// A token that has already been rotated must never be accepted
-			// again. Revoke the whole family so neither the legitimate user
-			// nor the attacker keeps a live session.
+
 			if _, revokeErr := h.endSession(r.Context(), userID, familyID); revokeErr != nil {
 				slog.Error("auth: refresh revoke family", "error", fmt.Errorf("revoke family %s: %w", familyID, revokeErr))
 				httputil.WriteError(w, http.StatusInternalServerError, "Refresh failed.")
@@ -825,10 +646,7 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusUnauthorized, sessionReuseMessage)
 			return
 		case replayReissueSuccessor:
-			// Fall through to the normal response below with the same derived
-			// successor the winning request issued, so every racing response
-			// sets an identical refresh_token and the browser converges on it
-			// whichever arrives last (or if the winner's never arrived at all).
+
 			if err := h.pool.QueryRow(r.Context(),
 				`SELECT u.id, u.name, u.email, u.avatar_url, u.session_version, u.status,
 				        COALESCE(a.org_id::text, $2::text), COALESCE(a.role, om.role, 'learner')
@@ -845,9 +663,6 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// A locked account must not be able to extend its session. The status
-	// writer also bumps session_version, so live access tokens are already
-	// dead; this closes the refresh path behind them.
 	if msg := accountLockedMessage(u.Status); msg != "" {
 		clearCookies(w, h.cfg)
 		httputil.WriteError(w, http.StatusForbidden, msg)
@@ -884,12 +699,9 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// ─── HandleLogout ─────────────────────────────────────────────────────────────
-
 func (h *Handler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie("refresh_token"); err == nil {
 		if err := h.endSessionOfToken(r.Context(), authtoken.Hash(cookie.Value)); err != nil {
-			// Cookies stay so the client can retry; clearing them would orphan a live refresh token.
 			slog.Error("auth: logout revoke session", "error", err)
 			httputil.WriteError(w, http.StatusServiceUnavailable, "Could not sign out. Please try again.")
 			return
@@ -910,8 +722,6 @@ func (h *Handler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "Signed out."})
 }
 
-// ─── HandleLogoutAll ─────────────────────────────────────────────────────────
-
 func (h *Handler) HandleLogoutAll(w http.ResponseWriter, r *http.Request) {
 	claims, ok := RequireClaims(w, r)
 	if !ok {
@@ -930,9 +740,6 @@ func (h *Handler) HandleLogoutAll(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "All sessions revoked."})
 }
 
-// revokeAllSessions revokes the user's refresh tokens and bumps session_version
-// in one transaction, so a partial failure cannot leave refresh tokens revoked
-// while access tokens stay valid.
 func revokeAllSessions(ctx context.Context, pool *pgxpool.Pool, userID string) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
@@ -953,8 +760,6 @@ func revokeAllSessions(ctx context.Context, pool *pgxpool.Pool, userID string) e
 	}
 	return nil
 }
-
-// ─── HandleVerifyEmail ────────────────────────────────────────────────────────
 
 func (h *Handler) HandleVerifyEmail(w http.ResponseWriter, r *http.Request) {
 	var req verifyEmailRequest
@@ -1012,8 +817,6 @@ func (h *Handler) verifyEmailByToken(w http.ResponseWriter, r *http.Request, tok
 		tokenHash,
 	).Scan(&evID, &userID)
 	if err != nil {
-		// A reused link (refresh, double click) for an already-verified account is
-		// success, not an error. The token hash is secret, so this leaks nothing.
 		var alreadyVerified bool
 		if h.pool.QueryRow(r.Context(),
 			`SELECT u.email_verified FROM auth_tokens t JOIN users u ON u.id = t.user_id
@@ -1039,9 +842,6 @@ func (h *Handler) verifyEmailByToken(w http.ResponseWriter, r *http.Request, tok
 	})
 }
 
-// completeEmailVerification consumes the verification row and flips
-// email_verified in one transaction. It is the only place that does so, for
-// both the link and the code.
 func (h *Handler) completeEmailVerification(ctx context.Context, evID, userID string) error {
 	tx, err := h.pool.Begin(ctx)
 	if err != nil {
@@ -1061,8 +861,6 @@ func (h *Handler) completeEmailVerification(ctx context.Context, evID, userID st
 	return nil
 }
 
-// ─── HandleResendVerification ─────────────────────────────────────────────────
-
 func (h *Handler) HandleResendVerification(w http.ResponseWriter, r *http.Request) {
 	var req resendVerificationRequest
 	if !httputil.DecodeJSON(w, r, &req) {
@@ -1078,9 +876,6 @@ func (h *Handler) HandleResendVerification(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	// Account-scoped so this endpoint cannot be used to mail-bomb one address,
-	// nor to keep re-issuing verification links for an account someone else
-	// registered under a victim's address.
 	if h.limitByAccount(w, r, "resend-verification", req.Email) {
 		return
 	}
@@ -1096,9 +891,6 @@ func (h *Handler) HandleResendVerification(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	// One transaction: superseding the old code, inserting the new one and
-	// queueing its email land together, so a failure never leaves the account
-	// with no live code.
 	if err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
 		return QueueVerificationEmail(r.Context(), tx, h.cfg.EmailVerificationTTL, userID, req.Email)
 	}); err != nil {
@@ -1107,8 +899,6 @@ func (h *Handler) HandleResendVerification(w http.ResponseWriter, r *http.Reques
 
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
 }
-
-// ─── HandleForgotPassword ─────────────────────────────────────────────────────
 
 func (h *Handler) HandleForgotPassword(w http.ResponseWriter, r *http.Request) {
 	var req forgotPasswordRequest
@@ -1125,13 +915,10 @@ func (h *Handler) HandleForgotPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Account-scoped so one address cannot be mail-bombed with reset links.
 	if h.limitByAccount(w, r, "forgot-password", req.Email) {
 		return
 	}
 
-	// Burn a fixed bcrypt's worth of time on every path so the response time does
-	// not distinguish a known address from an unknown one.
 	_ = bcrypt.CompareHashAndPassword([]byte(dummyBcryptHash), []byte("dummy"))
 
 	var userID string
@@ -1142,10 +929,6 @@ func (h *Handler) HandleForgotPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Supersede any reset token still outstanding for this account. Without
-	// this, every unused link ever requested stays live until it ages out, so a
-	// link that leaked from an inbox or a proxy log keeps working even after the
-	// user has requested a fresh one.
 	if _, err := h.pool.Exec(r.Context(),
 		`UPDATE auth_tokens SET consumed_at = now()
 		 WHERE purpose = 'password_reset' AND user_id = $1 AND consumed_at IS NULL`,
@@ -1176,8 +959,6 @@ func (h *Handler) HandleForgotPassword(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
 }
 
-// notifySecurityChange emails the account owner about a credential change in
-// the background; delivery failure is logged, never surfaced to the request.
 func (h *Handler) notifySecurityChange(email, change string) {
 	go func() {
 		if err := SendSecurityNotice(h.cfg, email, change); err != nil {
@@ -1185,8 +966,6 @@ func (h *Handler) notifySecurityChange(email, change string) {
 		}
 	}()
 }
-
-// ─── HandleResetPassword ─────────────────────────────────────────────────────
 
 func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 	var req resetPasswordRequest
@@ -1221,13 +1000,11 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// A reset must not reactivate or extend a suspended/deactivated account.
 	if msg := accountLockedMessage(userStatus); msg != "" {
 		httputil.WriteError(w, http.StatusForbidden, msg)
 		return
 	}
 
-	// The same policy registration applies — a reset must not be a way around it.
 	if rej := pwpolicy.Validate(r.Context(), h.cfg.PasswordPolicy(), req.NewPassword, userEmail, userName); rej != nil {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
 			"new_password": rej.Reason,
@@ -1250,11 +1027,6 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback(r.Context()) //nolint:errcheck
 
-	// email_verified is set here too. Following a reset link proves control of
-	// the mailbox just as the signup verification link does, so leaving the flag
-	// alone stranded anyone who reset before verifying: they held a valid
-	// password and still got "Please verify your email" at login, with the
-	// verification mail sitting in the same inbox they had just proven they own.
 	if _, err := tx.Exec(r.Context(),
 		`UPDATE users SET password_hash = $1, updated_at = now(),
 		                  session_version = session_version + 1,
@@ -1267,8 +1039,6 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Consume every outstanding reset token for the account, not just the one
-	// presented, so a second link mailed earlier cannot be redeemed afterwards.
 	if _, err := tx.Exec(r.Context(),
 		`UPDATE auth_tokens SET consumed_at = now()
 		 WHERE purpose = 'password_reset' AND user_id = $1 AND consumed_at IS NULL`, userID,
@@ -1303,8 +1073,6 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 		"message": "Password updated. Please sign in.",
 	})
 }
-
-// ─── HandleMe ────────────────────────────────────────────────────────────────
 
 func (h *Handler) HandleMe(w http.ResponseWriter, r *http.Request) {
 	claims, ok := RequireClaims(w, r)
@@ -1363,18 +1131,12 @@ func (h *Handler) HandleMe(w http.ResponseWriter, r *http.Request) {
 		"onboarding_completed": onboardingCompleted,
 	}
 	if v := claims.ViewAs; v != nil {
-		// Drives the app-wide "viewing as" banner.
 		body["view_as"] = map[string]any{"reason": v.Reason, "expires_at": v.ExpiresAt}
 	}
 	httputil.WriteJSON(w, http.StatusOK, body)
 }
 
-// ─── HandleCSRFToken ─────────────────────────────────────────────────────────
-
-// HandleCSRFToken issues a fresh CSRF token for unauthenticated page loads.
 func (h *Handler) HandleCSRFToken(w http.ResponseWriter, r *http.Request) {
-	// Reuse the existing cookie only if it carries a valid signature — never echo
-	// back an unsigned or attacker-injected value, which would defeat the guard.
 	if cookie, err := r.Cookie("csrf_token"); err == nil && authtoken.ValidCSRF(h.cfg.CookieSecret, cookie.Value) {
 		httputil.WriteJSON(w, http.StatusOK, map[string]string{"csrf_token": cookie.Value})
 		return
@@ -1385,8 +1147,6 @@ func (h *Handler) HandleCSRFToken(w http.ResponseWriter, r *http.Request) {
 	setCSRFCookie(w, h.cfg, token)
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"csrf_token": token})
 }
-
-// ─── shared helpers ───────────────────────────────────────────────────────────
 
 func (h *Handler) queryUserOrgs(ctx context.Context, userID string) ([]orgResponse, error) {
 	rows, err := h.pool.Query(ctx,
@@ -1431,11 +1191,6 @@ func (h *Handler) checkOnboardingCompleted(ctx context.Context, userID string) (
 	return completed, err
 }
 
-// ─── session minting ──────────────────────────────────────────────────────────
-
-// sessionSubject is the verified user every sign-in path has loaded and
-// cleared (password match / authenticator response / provider vouching, plus
-// the account-lock check) before it mints a session.
 type sessionSubject struct {
 	ID             string
 	Name           string
@@ -1444,28 +1199,12 @@ type sessionSubject struct {
 	SessionVersion int
 }
 
-// sessionBody is the JSON body every sign-in endpoint returns.
 type sessionBody struct {
 	User                userResponse  `json:"user"`
 	Orgs                []orgResponse `json:"orgs"`
 	OnboardingCompleted bool          `json:"onboarding_completed"`
 }
 
-// mintSession is the tail shared by password, passkey and social sign-in:
-// cap the number of live session families, resolve the default-org role, mint
-// the access/refresh/CSRF triple, persist the refresh row, set the three
-// cookies and assemble the sign-in response.
-//
-// It exists because the same ~80 lines were copied into each sign-in path, so
-// a fix to any one of them (a new claim, a cookie attribute, the session cap)
-// had to be repeated everywhere and drifted where it was not.
-//
-// op labels the caller in the error log ("login", "webauthn login finish", ...)
-// and failMsg is the message written with a 500. onboardingOverride supplies a
-// value the caller already knows (social carries it across the one-time
-// exchange token); nil makes the helper read it from the database.
-//
-// Returns ok=false with the response already written on failure.
 func (h *Handler) mintSession(w http.ResponseWriter, r *http.Request, sub sessionSubject, authMethod, op, failMsg string, onboardingOverride *bool) (sessionBody, bool) {
 	fail := func() (sessionBody, bool) {
 		httputil.WriteError(w, http.StatusInternalServerError, failMsg)
@@ -1474,8 +1213,6 @@ func (h *Handler) mintSession(w http.ResponseWriter, r *http.Request, sub sessio
 
 	rawRefresh, refreshHash := authtoken.New()
 
-	// The canonical form, as family_id::text returns it: it becomes the access
-	// token's sid.
 	familyID := uuid.NewString()
 
 	evicted, err := h.createSessionFamily(r.Context(), newSession{
@@ -1530,9 +1267,6 @@ func (h *Handler) mintSession(w http.ResponseWriter, r *http.Request, sub sessio
 	}, true
 }
 
-// activeOrg resolves the org a fresh access token is scoped to: the org the
-// user last switched to, else the default org, when the membership is still
-// active.
 func (h *Handler) activeOrg(ctx context.Context, userID string) (orgID, orgRole string) {
 	orgID, orgRole = h.cfg.DefaultOrgID, "learner"
 	if err := h.pool.QueryRow(ctx,
@@ -1547,9 +1281,6 @@ func (h *Handler) activeOrg(ctx context.Context, userID string) (orgID, orgRole 
 	return orgID, orgRole
 }
 
-// setSessionCookies mints the access token for the user's active org and sets
-// the access/refresh/CSRF triple. Sign-in and account switching share it so the
-// cookie set cannot drift between them.
 func (h *Handler) setSessionCookies(w http.ResponseWriter, ctx context.Context, userID, familyID string, sessionVersion int, authMethod, rawRefresh string) error {
 	orgID, orgRole := h.activeOrg(ctx, userID)
 	accessToken, err := CreateAccessToken(h.cfg, Claims{
@@ -1570,14 +1301,6 @@ func (h *Handler) setSessionCookies(w http.ResponseWriter, ctx context.Context, 
 	return nil
 }
 
-// ─── cookie helpers ───────────────────────────────────────────────────────────
-
-// Cookie lifetimes derive from the configured token TTLs rather than being
-// written out as literals, so the cookie and the JWT cannot drift apart.
-//
-// Exported because org-switch (internal/orgs) re-issues the access cookie too;
-// every caller must go through here so the cookie and the token cannot pick up
-// different lifetimes again.
 func SetAccessCookie(w http.ResponseWriter, cfg *config.Config, token string) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     "access_token",
@@ -1602,15 +1325,6 @@ func setRefreshCookie(w http.ResponseWriter, cfg *config.Config, token string) {
 	})
 }
 
-// setCSRFCookie sets a readable (non-HttpOnly) cookie so the browser can read
-// the value and echo it back via the X-CSRF-Token header on each mutation.
-//
-// It is scoped to the refresh TTL, not the access TTL: /api/auth/refresh now
-// requires a CSRF token, and that call happens precisely when the access token
-// has expired. A CSRF cookie that died alongside the access token would make
-// every silent refresh fail and force a fresh login every ACCESS_TOKEN_TTL.
-// The value is a signed random nonce, not a credential — its lifetime carries
-// no secrecy requirement of its own.
 func setCSRFCookie(w http.ResponseWriter, cfg *config.Config, token string) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     "csrf_token",
@@ -1623,10 +1337,6 @@ func setCSRFCookie(w http.ResponseWriter, cfg *config.Config, token string) {
 	})
 }
 
-// clearCookies expires all three auth cookies. Secure must match the attribute
-// they were set with: browsers key a cookie on (name, domain, path) and ignore
-// Secure when matching, so deletion worked either way, but an intermediary that
-// does inspect the attribute should see a consistent pair.
 func clearCookies(w http.ResponseWriter, cfg *config.Config) {
 	for _, name := range []string{"access_token", "refresh_token", "csrf_token"} {
 		http.SetCookie(w, &http.Cookie{
@@ -1640,8 +1350,6 @@ func clearCookies(w http.ResponseWriter, cfg *config.Config) {
 		})
 	}
 }
-
-// ─── string helpers ───────────────────────────────────────────────────────────
 
 func truncate(s string, n int) string {
 	if len(s) <= n {

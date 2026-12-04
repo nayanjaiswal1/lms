@@ -33,10 +33,6 @@ function getSpeechRecognition(): (new () => SpeechRec) | null {
     | null;
 }
 
-// All mutable UI state in one object so the component stays within the 2-useState
-// rule. Speech support is not part of that object: it is read through
-// useSyncExternalStore instead, so it is SSR-safe (server snapshot false) and
-// only turns true after hydration — the mic button never mismatches.
 interface TranscriptUIState {
   listening: boolean;
   saved: boolean;
@@ -108,9 +104,6 @@ function useTranscriptInput(
   return { ui, hasSpeech, handleChange, toggleMic };
 }
 
-// TranscriptInput is the answer area for subjective questions. The prompt is
-// rendered prominently above the textarea. The caller owns the value and the
-// autosave side-effect; debouncing and mic state live inside the hook.
 export function TranscriptInput({ prompt, value, onChange, onSave }: TranscriptInputProps) {
   const { ui, hasSpeech, handleChange, toggleMic } = useTranscriptInput(value, onChange, onSave);
   const remaining = MAX_CHARS - value.length;
@@ -118,12 +111,10 @@ export function TranscriptInput({ prompt, value, onChange, onSave }: TranscriptI
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Question prompt — styled as a callout so it reads as a question, not a label */}
       <div className="card-base p-4">
         <p className="text-base leading-relaxed">{prompt}</p>
       </div>
 
-      {/* Answer panel — textarea + footer live in one bordered surface */}
       <div className="flex flex-col rounded-lg border border-border bg-muted/40">
         <Textarea
           aria-label="Your answer"
@@ -135,7 +126,6 @@ export function TranscriptInput({ prompt, value, onChange, onSave }: TranscriptI
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 px-4 py-2.5">
           <div className="flex items-center gap-3">
-            {/* Mic button — only mounted after hydration confirms browser support */}
             {hasSpeech && (
               <Button
                 aria-label={ui.listening ? "Stop recording" : "Start voice input"}

@@ -13,11 +13,6 @@ import (
 	"github.com/mindforge/backend/internal/validate"
 )
 
-// CalendarProjector is the slice of calendar.Service this package needs to
-// put a booked session on both parties' calendars (and therefore in their
-// ICS feeds). A local interface rather than the concrete *calendar.Service so
-// the booking logic can be exercised without standing up the calendar
-// package's own dependency graph.
 type CalendarProjector interface {
 	CreateEvent(ctx context.Context, e calendar.Event, attendeeUserIDs []string) (calendar.Event, error)
 	DeleteEvent(ctx context.Context, orgID, eventID, callerID, scope string, occurrenceStartsAt *time.Time) error
@@ -42,17 +37,12 @@ func NewService(repo *Repo, cal CalendarProjector, providers *payments.Registry,
 	}
 }
 
-// Repo exposes the repository for the sibling checkout/admin files in this
-// package. Not part of the public surface of the domain.
 func (s *Service) Repo() *Repo { return s.repo }
 
 func (s *Service) GetConfig(ctx context.Context, orgID string) (Config, error) {
 	return s.repo.GetConfig(ctx, orgID)
 }
 
-// UpdateConfig validates and writes the org's booking policy. The bounds
-// mirror the CHECK constraints so an out-of-range value comes back as a
-// readable 422 rather than a constraint violation.
 func (s *Service) UpdateConfig(ctx context.Context, c Config) (Config, error) {
 	switch {
 	case c.CancelCutoffHours < 0 || c.CancelCutoffHours > 336:
@@ -69,10 +59,6 @@ func (s *Service) UpdateConfig(ctx context.Context, c Config) (Config, error) {
 	return s.repo.UpsertConfig(ctx, c)
 }
 
-// ─── availability ──────────────────────────────────────────────────────────
-
-// ListAvailability returns a mentor's own weekly rules plus their upcoming
-// one-off overrides.
 func (s *Service) ListAvailability(ctx context.Context, orgID, mentorID string) ([]AvailabilityRule, []AvailabilityException, error) {
 	rules, err := s.repo.ListRules(ctx, orgID, mentorID)
 	if err != nil {
@@ -86,7 +72,6 @@ func (s *Service) ListAvailability(ctx context.Context, orgID, mentorID string) 
 	return rules, exceptions, nil
 }
 
-// ReplaceAvailability validates and swaps a mentor's whole weekly pattern.
 func (s *Service) ReplaceAvailability(ctx context.Context, orgID, mentorID string, rules []AvailabilityRule) ([]AvailabilityRule, error) {
 	isMentor, err := s.repo.IsMentorInOrg(ctx, orgID, mentorID)
 	if err != nil {
@@ -111,7 +96,6 @@ func (s *Service) ReplaceAvailability(ctx context.Context, orgID, mentorID strin
 	return s.repo.ReplaceRules(ctx, orgID, mentorID, rules)
 }
 
-// AddException records a one-off block or opening.
 func (s *Service) AddException(ctx context.Context, e AvailabilityException) (AvailabilityException, error) {
 	if e.Timezone == "" {
 		e.Timezone = "UTC"
@@ -129,8 +113,6 @@ func (s *Service) DeleteException(ctx context.Context, orgID, mentorID, id strin
 	return s.repo.DeleteException(ctx, orgID, mentorID, id)
 }
 
-// Slots returns a mentor's bookable grid for [from, to], with already-booked
-// windows flagged rather than hidden.
 func (s *Service) Slots(ctx context.Context, orgID, mentorID string, from, to time.Time) ([]Slot, error) {
 	cfg, err := s.repo.GetConfig(ctx, orgID)
 	if err != nil {
@@ -154,11 +136,6 @@ func (s *Service) Slots(ctx context.Context, orgID, mentorID string, from, to ti
 	return ExpandSlots(rules, exceptions, busy, from, to, time.Now(), cfg)
 }
 
-// ─── booking ───────────────────────────────────────────────────────────────
-
-// BookRequest is one booking attempt. Exactly one of StudentID or GroupID is
-// set; the caller (student booking themselves, mentor booking a mentee, or
-// staff scheduling a group) is CallerID.
 type BookRequest struct {
 	OrgID      string
 	CallerID   string
@@ -172,14 +149,6 @@ type BookRequest struct {
 	EndsAt     time.Time
 }
 
-// Book creates a session, charges a credit if the org requires one, and
-// projects the result onto everyone's calendar — all in one transaction, so
-// a failure at any step leaves no half-booked session and no orphaned charge.
-//
-// The slot-is-free check is deliberately NOT done here with a SELECT: the
-// mentor_sessions_no_overlap exclusion constraint is what actually decides,
-// and it decides correctly under concurrency (see ErrSlotTaken). Re-reading
-// availability first would only widen the race it cannot close.
 func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 	cfg, err := s.repo.GetConfig(ctx, req.OrgID)
 	if err != nil {
@@ -218,9 +187,6 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 		return Session{}, fmt.Errorf("%w: that user is not a mentor in this organization", ErrInvalid)
 	}
 
-	// Authorization: a student books only for themselves; a mentor books only
-	// against their own calendar. Group scheduling is permission-gated at the
-	// route, so reaching here with a GroupID is already authorized.
 	if req.StudentID != "" && req.CallerID != req.StudentID && req.CallerID != req.MentorID {
 		return Session{}, ErrForbidden
 	}
@@ -236,10 +202,6 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 
 	var created Session
 	err = s.repo.tx(ctx, func(tx pgx.Tx) error {
-		// Credits and the upcoming-session cap apply to 1:1 bookings only.
-		// A whole-group session is scheduled by staff for a group — charging
-		// every member a credit for a class they did not individually request
-		// would be a silent mass debit.
 		if req.StudentID != "" {
 			upcoming, txErr := s.repo.CountUpcomingForStudent(ctx, tx, req.OrgID, req.StudentID)
 			if txErr != nil {
@@ -298,12 +260,6 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 		return Session{}, err
 	}
 
-	// The calendar projection is created after the booking transaction
-	// commits, not inside it: calendar.Service.CreateEvent opens its own
-	// transaction on the same pool, and nesting one inside ours would
-	// deadlock against the advisory lock we may still be holding. A booking
-	// that exists without its calendar row is recoverable and visible in the
-	// sessions list; a deadlocked booking request is neither.
 	eventID, err := s.projectToCalendar(ctx, created)
 	if err != nil {
 		slog.Error("sessions: session booked but calendar projection failed",
@@ -321,10 +277,6 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 	return created, nil
 }
 
-// projectToCalendar creates the calendar_events row a session shows up as.
-// Attendees are the other party (or every group member), so the session lands
-// on their calendar and in their ICS feed without this package knowing how
-// either works.
 func (s *Service) projectToCalendar(ctx context.Context, sess Session) (string, error) {
 	attendees := []string{sess.MentorID}
 	if sess.StudentID != nil {
@@ -361,11 +313,6 @@ func (s *Service) projectToCalendar(ctx context.Context, sess Session) (string, 
 	return created.ID, nil
 }
 
-// ─── cancellation ──────────────────────────────────────────────────────────
-
-// CancelResult reports what a cancellation actually did, so the UI can say
-// "credit returned" or "cancelled inside the 12-hour window, credit
-// forfeited" rather than guessing.
 type CancelResult struct {
 	Session       Session `json:"session"`
 	CreditRefund  bool    `json:"credit_refunded"`
@@ -374,13 +321,6 @@ type CancelResult struct {
 	AlreadyClosed bool    `json:"already_closed"`
 }
 
-// Cancel cancels a scheduled session.
-//
-// Refund policy: the credit comes back when the cancellation lands earlier
-// than cancel_cutoff_hours before the start, OR when the mentor is the one
-// cancelling — a student must never pay for the mentor's change of plans, no
-// matter how late it is. A late student cancellation forfeits the credit,
-// which is the entire point of having a cutoff.
 func (s *Service) Cancel(ctx context.Context, orgID, sessionID, callerID, reason string) (CancelResult, error) {
 	cfg, err := s.repo.GetConfig(ctx, orgID)
 	if err != nil {
@@ -426,9 +366,7 @@ func (s *Service) Cancel(ctx context.Context, orgID, sessionID, callerID, reason
 			if txErr := s.repo.lockUserCredits(ctx, tx, orgID, *sess.StudentID); txErr != nil {
 				return txErr
 			}
-			// session_credit_ledger_refund_uq makes this at-most-once: a
-			// retried cancel inserts nothing and reports refunded=false
-			// rather than minting a second credit.
+
 			inserted, txErr := s.repo.insertLedgerTx(ctx, tx, orgID, *sess.StudentID, 1,
 				ReasonCancellationRefund, &sessionID, nil, nil, &callerID)
 			if txErr != nil {
@@ -447,10 +385,6 @@ func (s *Service) Cancel(ctx context.Context, orgID, sessionID, callerID, reason
 		return CancelResult{}, err
 	}
 
-	// Clear the calendar entry too, so a cancelled session stops occupying
-	// both parties' days. Best-effort for the same reason projection is:
-	// the booking is already cancelled, and failing the whole request now
-	// would leave the caller thinking it wasn't.
 	if !result.AlreadyClosed && result.Session.CalendarEventID != nil {
 		if err := s.calendar.DeleteEvent(ctx, orgID, *result.Session.CalendarEventID, callerID, calendar.ScopeSingle, nil); err != nil {
 			slog.Error("sessions: session cancelled but calendar event remains",
@@ -460,11 +394,6 @@ func (s *Service) Cancel(ctx context.Context, orgID, sessionID, callerID, reason
 	return result, nil
 }
 
-// ─── outcome, feedback, notes ──────────────────────────────────────────────
-
-// SetOutcome marks a session completed or no_show. Only the mentor decides
-// this — a student marking their own no-show away would erase the record the
-// policy depends on.
 func (s *Service) SetOutcome(ctx context.Context, orgID, sessionID, callerID, status string) (Session, error) {
 	if status != StatusCompleted && status != StatusNoShow {
 		return Session{}, fmt.Errorf("%w: outcome must be completed or no_show", ErrInvalid)
@@ -482,9 +411,6 @@ func (s *Service) SetOutcome(ctx context.Context, orgID, sessionID, callerID, st
 	return s.repo.SetOutcome(ctx, orgID, sessionID, status)
 }
 
-// SubmitFeedback records one party's rating of a session. Both sides may
-// rate, once each, and only after the session has actually happened —
-// rating a session that has not started yet is rating nothing.
 func (s *Service) SubmitFeedback(ctx context.Context, orgID, sessionID, callerID string, rating int, comment string) (Feedback, error) {
 	if rating < 1 || rating > 5 {
 		return Feedback{}, fmt.Errorf("%w: rating must be between 1 and 5", ErrInvalid)
@@ -533,18 +459,14 @@ func (s *Service) SaveNotes(ctx context.Context, orgID, sessionID, callerID, bod
 	})
 }
 
-// SessionDetail is one session plus everything the detail page renders.
 type SessionDetail struct {
 	Session  Session    `json:"session"`
 	Feedback []Feedback `json:"feedback"`
 	Notes    *Notes     `json:"notes"`
-	// MyFeedback is the caller's own rating, if they have left one — so the
-	// form renders pre-filled for an edit instead of inviting a duplicate.
+
 	MyFeedback *Feedback `json:"my_feedback"`
 }
 
-// GetDetail returns a session with its feedback and (where the caller is
-// allowed to see them) the mentor's notes.
 func (s *Service) GetDetail(ctx context.Context, orgID, sessionID, callerID string) (SessionDetail, error) {
 	sess, err := s.repo.GetSession(ctx, orgID, sessionID, callerID)
 	if err != nil {
@@ -569,7 +491,6 @@ func (s *Service) GetDetail(ctx context.Context, orgID, sessionID, callerID stri
 	return detail, nil
 }
 
-// ListSessions returns the caller's sessions for the given scope.
 func (s *Service) ListSessions(ctx context.Context, orgID, callerID, scope string, limit int) ([]Session, error) {
 	switch scope {
 	case ScopeUpcoming, ScopePast, ScopeAll:
@@ -584,13 +505,6 @@ func (s *Service) ListSessions(ctx context.Context, orgID, callerID, scope strin
 	return s.repo.ListSessions(ctx, orgID, callerID, scope, limit)
 }
 
-// MenteeProgress returns one mentee's full history with the calling mentor.
-//
-// Being *a* mentor in orgID is not enough: the caller must actually be
-// *this* student's mentor, or any mentor in the org could pull any other
-// user's name and session stats by ID. HasMentoredStudent enforces that with
-// the same (org_id, mentor_id, student_id) scoping the session list below
-// already uses.
 func (s *Service) MenteeProgress(ctx context.Context, orgID, mentorID, studentID string) (MenteeProgress, error) {
 	isMentor, err := s.repo.IsMentorInOrg(ctx, orgID, mentorID)
 	if err != nil {
@@ -609,9 +523,6 @@ func (s *Service) MenteeProgress(ctx context.Context, orgID, mentorID, studentID
 	return s.repo.MenteeProgress(ctx, orgID, mentorID, studentID)
 }
 
-// Reschedule moves a session and drags its calendar entry along with it.
-// Either party may move a session they are part of; the same exclusion
-// constraint that guards booking rejects a move onto a busy window.
 func (s *Service) Reschedule(ctx context.Context, orgID, sessionID, callerID string, startsAt, endsAt time.Time) (Session, error) {
 	if !validate.ValidRange(startsAt, endsAt) {
 		return Session{}, fmt.Errorf("%w: the session must end after it starts", ErrInvalid)
@@ -655,13 +566,11 @@ func (s *Service) Reschedule(ctx context.Context, orgID, sessionID, callerID str
 	return moved, nil
 }
 
-// CreditSummary is a student's balance plus the recent movements behind it.
 type CreditSummary struct {
 	Balance int           `json:"balance"`
 	Entries []LedgerEntry `json:"entries"`
 }
 
-// Credits returns a user's balance and recent ledger.
 func (s *Service) Credits(ctx context.Context, orgID, userID string) (CreditSummary, error) {
 	balance, err := s.repo.CreditBalance(ctx, orgID, userID)
 	if err != nil {
@@ -674,8 +583,6 @@ func (s *Service) Credits(ctx context.Context, orgID, userID string) (CreditSumm
 	return CreditSummary{Balance: balance, Entries: entries}, nil
 }
 
-// GrantCredits adds (or, with a negative delta, removes) credits by admin
-// action.
 func (s *Service) GrantCredits(ctx context.Context, orgID, userID string, delta int, note, actorID string) (int, error) {
 	if delta == 0 {
 		return 0, fmt.Errorf("%w: the number of credits must not be zero", ErrInvalid)

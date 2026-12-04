@@ -53,10 +53,8 @@ export default async function UserDetailPage({ params }: PageProps) {
   const canView = myPerms.includes(PERMISSIONS.ADMIN.VIEW_MEMBERS) || myPerms.includes(PERMISSIONS.ADMIN.MANAGE_MEMBERS)
   if (!canView) notFound()
 
-  // The audit endpoint needs its own permission; without it the 403 would take the whole page down.
   const { VIEW_AUDIT_LOG, MANAGE_ROLES, MANAGE_PERMISSIONS } = PERMISSIONS.ADMIN
   const canViewAudit = myPerms.includes(VIEW_AUDIT_LOG)
-  // Same for the permission catalogue (mirrors authz/routes.go): without it the access tab falls back to raw codes.
   const canReadCatalog = canViewAudit || myPerms.includes(MANAGE_ROLES) || myPerms.includes(MANAGE_PERMISSIONS)
   if (activeTab === "audit" && !canViewAudit) notFound()
 

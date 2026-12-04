@@ -17,28 +17,23 @@ import (
 )
 
 const (
-	// emailDeadRateWindow is the look-back for the SMTP-down signal.
 	emailDeadRateWindow = 15 * time.Minute
-	// healthAlertBucket makes each health condition alert at most once per hour.
+
 	healthAlertBucket = time.Hour
-	// stuckRunningTimeoutFactor: a running job is stuck past this multiple of its timeout.
+
 	stuckRunningTimeoutFactor = 2
 )
 
-// OpsHealthHandler implements jobs.Handler for HandlerOpsHealth: it checks
-// the job system's own health and alerts platform super admins.
 type OpsHealthHandler struct {
 	pool  *pgxpool.Pool
 	cfg   *config.Config
 	alert *opsalert.Service
 }
 
-// NewOpsHealthHandler constructs an OpsHealthHandler.
 func NewOpsHealthHandler(pool *pgxpool.Pool, cfg *config.Config, alert *opsalert.Service) *OpsHealthHandler {
 	return &OpsHealthHandler{pool: pool, cfg: cfg, alert: alert}
 }
 
-// Handle runs each check; one failing check does not skip the others.
 func (h *OpsHealthHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	var firstErr error
 	for _, check := range []func(context.Context) error{h.checkQueueAge, h.checkEmailDeadRate, h.checkStuckRunning, h.checkBackupAge} {
@@ -61,7 +56,6 @@ func (h *OpsHealthHandler) raise(ctx context.Context, condition, title, body str
 	})
 }
 
-// checkQueueAge alerts when the oldest runnable queued job waited too long.
 func (h *OpsHealthHandler) checkQueueAge(ctx context.Context) error {
 	var queued int
 	var oldest *time.Time
@@ -81,7 +75,6 @@ func (h *OpsHealthHandler) checkQueueAge(ctx context.Context) error {
 		fmt.Sprintf("Oldest queued job has been waiting since %s. Workers may be down or saturated.", oldest.UTC().Format(time.RFC3339)))
 }
 
-// checkEmailDeadRate alerts when most recently finished email.send jobs died.
 func (h *OpsHealthHandler) checkEmailDeadRate(ctx context.Context) error {
 	var dead, total int
 	if err := h.pool.QueryRow(ctx,
@@ -100,8 +93,6 @@ func (h *OpsHealthHandler) checkEmailDeadRate(ctx context.Context) error {
 		"Likely SMTP outage or credential problem. Check the mail provider and SMTP settings.")
 }
 
-// checkBackupAge alerts when no successful backup finished within
-// OpsBackupStaleHours, or when the latest restore drill failed. Disabled at 0.
 func (h *OpsHealthHandler) checkBackupAge(ctx context.Context) error {
 	if h.cfg.OpsBackupStaleHours <= 0 {
 		return nil
@@ -137,7 +128,6 @@ func (h *OpsHealthHandler) checkBackupAge(ctx context.Context) error {
 		"The latest restore-to-scratch drill failed, so the backups may not be restorable. See docs/backup-dr.md.")
 }
 
-// checkStuckRunning alerts on jobs running past a multiple of their timeout.
 func (h *OpsHealthHandler) checkStuckRunning(ctx context.Context) error {
 	var stuck int
 	if err := h.pool.QueryRow(ctx,

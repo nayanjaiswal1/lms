@@ -25,7 +25,6 @@ export interface NomineeState {
   saved?: boolean;
 }
 
-/** Re-verification the backend requires before export and deletion. */
 export interface StepUp {
   password: string;
   code: string;
@@ -35,9 +34,6 @@ export async function exportMyDataAction(stepUp: StepUp): Promise<ActionResult<R
   return apiAction<Record<string, unknown>>("POST", "/api/privacy/export", stepUp);
 }
 
-// Mirrors app/actions/logout-action.ts's cookie-clearing — deletion already
-// killed the session server-side (session_version bump), this just drops
-// the now-invalid cookies from the browser too.
 export async function deleteMyAccountAction(stepUp: StepUp): Promise<ActionResult> {
   const result = await apiAction("POST", "/api/privacy/delete-account", stepUp);
   if (result.error) return result;

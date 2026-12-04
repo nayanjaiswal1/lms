@@ -12,13 +12,7 @@ import type { DiaryHighlight } from "@/lib/server/entries";
 interface ReviewItem {
   highlight: DiaryHighlight;
   included: boolean;
-  // Editable copy of highlight.text — only meaningful for task_new/buy_new,
-  // where it becomes the captured task's title.
   text: string;
-  // Editable copy of highlight.metadata (values stringified for <Input>) —
-  // only meaningful for kind "habit". Coerced back to the field's real type
-  // downstream by the habit entry form's own zod schema, same as a value
-  // typed there directly.
   metadata: Record<string, string>;
 }
 
@@ -83,9 +77,6 @@ function reviewReducer(state: ReviewState, action: ReviewAction): ReviewState {
   }
 }
 
-// Reduces the review's edited items to the highlight list AnalyzeApply
-// expects — only kept (checked) items, with any inline text/metadata edits
-// folded back in.
 export function resolveAnalyzeHighlights(items: ReviewItem[]): DiaryHighlight[] {
   return items
     .filter((item) => item.included)
@@ -96,10 +87,6 @@ export function resolveAnalyzeHighlights(items: ReviewItem[]): DiaryHighlight[] 
     }));
 }
 
-// Owns the review reducer + the preview AI call. DiaryEditor swaps its
-// lined-paper write area for <DiaryAnalyzeReviewPanel> in place while
-// state.status !== "closed" — opened by the "AI" button, independent of
-// Fix English (see DiaryEditor.handleAIReview).
 export function useAnalyzeReview() {
   const [state, dispatch] = useReducer(reviewReducer, initialState);
 

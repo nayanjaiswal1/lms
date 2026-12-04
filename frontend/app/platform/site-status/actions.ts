@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { apiAction, type ActionResult } from "@/lib/server/api";
 import type { AdminBanner, Maintenance } from "@/lib/site-status";
 
-// The banner and the maintenance notice sit in the root layout of every page, so refresh them all.
 function refresh() {
   revalidatePath("/", "layout");
 }

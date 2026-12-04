@@ -2,21 +2,12 @@ package assignments
 
 import "github.com/mindforge/backend/internal/groups"
 
-// Progress states of one recipient on one assignment.
 const (
 	StateNotStarted = "not_started"
 	StateInProgress = "in_progress"
 	StateCompleted  = "completed"
 )
 
-// progressJoin adds each recipient's progress on the assigned content. The
-// alias l must expose user_id, content_type and content_id. It yields cp
-// (course) and pp (path) rows of total, done and touched counts.
-//
-//   - course: modules not deleted; done = completed modules. enrollments.completed_at
-//     is never written, so a course is complete when every module is.
-//   - path: items; done = items the learner solved and confirmed on that path
-//     (user_problem_progress + path_item_acks, the same rule as the Learn hub).
 const progressJoin = `
 	LEFT JOIN LATERAL (
 		SELECT count(cm.id) AS total,
@@ -35,7 +26,6 @@ const progressJoin = `
 		WHERE l.content_type = 'path' AND si.path_id = l.content_id
 	) pp ON true`
 
-// totalExpr, doneExpr and stateExpr read the columns progressJoin produces.
 const (
 	totalExpr = `CASE WHEN l.content_type = 'course' THEN cp.total ELSE pp.total END`
 	doneExpr  = `CASE WHEN l.content_type = 'course' THEN cp.done ELSE pp.done END`
@@ -45,17 +35,6 @@ const (
 		ELSE 'not_started' END`
 )
 
-// recipientsCTE is the CTE chain, ending in prog, that expands the assignments
-// selected by pred (a predicate on the alias ca) into one row per active org
-// member who has to do them, with their progress state:
-//
-//	prog(assignment_id, org_id, content_type, content_id, due_at, remind_days_before,
-//	     user_id, total, done, state)
-//
-// A group assignment covers the students of the group's whole subtree; a
-// learner in two sub-groups still counts once. Members who are not active in the
-// assignment's org are not recipients. pred must be self-contained (its own
-// parameters); the caller starts the statement with "WITH RECURSIVE " + this.
 func recipientsCTE(pred string) string {
 	return `gtree(root_id, id) AS (
 		SELECT g.id, g.id FROM groups g

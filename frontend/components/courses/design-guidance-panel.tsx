@@ -6,11 +6,6 @@ interface DesignGuidancePanelProps {
   segments: Segment[];
 }
 
-// The "How to answer" tab — reuses the same markdown segment rendering as
-// ModuleNotes (html/code/image), minus lab-task handling which doesn't apply
-// to system_design modules. The guidance content itself is the module's
-// existing content_body (e.g. "Why interviewers ask this" / "Requirements")
-// — no separate question-bank authoring needed.
 export function DesignGuidancePanel({ segments }: DesignGuidancePanelProps) {
   return (
     <div className="flex flex-col gap-4 text-sm">

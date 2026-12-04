@@ -8,13 +8,10 @@ import { bulkProgressAction } from "@/lib/paths/actions";
 import { SaveQueue } from "@/lib/paths/save-queue";
 import type { PlanItem, TodayResponse } from "@/lib/server/paths";
 
-// the queue is keyed by one string, so a row is "<pathId>:<topicTag>" and the batch is split per path on send
 const KEY_SEPARATOR = ":";
 
-// the backend flattens notes one line per block, so a newline means a richer note than the one-line box may edit
 const noteLine = (item: PlanItem) => (item.notes?.includes("\n") ? null : (item.notes ?? ""));
 
-/** "From your paths": today's planned items across every path, ticked through the same save queue as the path page. */
 export function PlanPathsLane({ today }: { today: TodayResponse | null }) {
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const queue = useMemo(
@@ -40,7 +37,6 @@ export function PlanPathsLane({ today }: { today: TodayResponse | null }) {
       ),
     [],
   );
-  // subscribing also makes the queue send on tab hide and on leaving the page
   useSyncExternalStore(queue.subscribe, queue.getVersion, () => 0);
 
   const rows = (today?.paths ?? []).flatMap((path) => [

@@ -17,7 +17,6 @@ type auditEntry struct {
 	IPAddress   *string
 }
 
-// writeAuditLog is best-effort; db may be a pool or the caller's transaction.
 func writeAuditLog(ctx context.Context, db dbx, e auditEntry) {
 	var before, after []byte
 	if e.BeforeState != nil {

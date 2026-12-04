@@ -6,7 +6,6 @@ import { CHAIN_MODE_OPTIONS, FAULT_POOL_OPTIONS } from "@/lib/labs/builder/optio
 import { refOf, withChain, withPool } from "@/lib/labs/builder/spec";
 import type { BlockChain, ChainMode } from "@/lib/labs/builder/types";
 
-/** Select value meaning "none" (a Radix Select item can't be ""). */
 const NONE = "__none";
 
 export interface FaultPeer {
@@ -17,13 +16,10 @@ export interface FaultPeer {
 interface FaultLinksProps {
   recipe: RecipeRef;
   versionId: string;
-  /** The other faults in the recipe this one can follow. */
   peers: FaultPeer[];
-  /** The chain the block's own manifest declares, if any. */
   declaredChain: BlockChain | undefined;
 }
 
-/** Chain and pool controls of one selected fault (docs/debug-labs.md B2 rule 4, B6). */
 export function FaultLinks({ recipe, versionId, peers, declaredChain }: FaultLinksProps) {
   const { save, pending } = useSaveSpec(recipe);
   const ref = refOf(recipe.spec, versionId);

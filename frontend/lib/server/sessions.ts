@@ -5,21 +5,6 @@ import { apiGet, apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 
-// ─────────────────────────────────────────────
-// Session booking wire-contract types — mirrors /api/session-booking/* and
-// /api/mentor-sessions/* in backend/internal/sessions.
-//
-// Declared here rather than in lib/sessions/types.ts for the same reason
-// lib/server/calendar.ts declares its own: this is a shared-lib module and
-// the boundaries lint only lets shared-lib depend on shared-lib. They are
-// type-only exports, so Next's "every value export in a 'use server' module
-// must be an async function" rule does not apply — types are erased before
-// it runs.
-//
-// Never `export type { ActionResult }` from this file (see CLAUDE.md): a
-// type-only re-export leaves a dangling server reference at runtime.
-// ─────────────────────────────────────────────
-
 export type SessionStatus = "scheduled" | "completed" | "cancelled" | "no_show";
 export type FeedbackAuthorRole = "student" | "mentor";
 type SessionScope = "upcoming" | "past" | "all";
@@ -46,9 +31,7 @@ export interface AvailabilityRule {
   id: string;
   org_id: string;
   mentor_id: string;
-  /** 0 = Sunday … 6 = Saturday, matching Go's time.Weekday. */
   weekday: number;
-  /** Minutes from local midnight in `timezone`. */
   start_minute: number;
   end_minute: number;
   slot_minutes: number;
@@ -59,7 +42,6 @@ export interface AvailabilityRule {
 export interface AvailabilityException {
   id: string;
   mentor_id: string;
-  /** YYYY-MM-DD, interpreted in `timezone`. */
   on_date: string;
   start_minute: number | null;
   end_minute: number | null;
@@ -69,11 +51,6 @@ export interface AvailabilityException {
   note: string | null;
 }
 
-/**
- * One window on a mentor's grid. Taken slots are returned, not filtered —
- * the UI renders them as busy so a mentor's day reads as a real schedule
- * rather than one with unexplained gaps.
- */
 export interface Slot {
   starts_at: string;
   ends_at: string;
@@ -125,9 +102,7 @@ export interface SessionNotes {
 export interface SessionDetail {
   session: MentorSession;
   feedback: SessionFeedback[];
-  /** Null when there are no notes, or when they are private and the caller is the student. */
   notes: SessionNotes | null;
-  /** The caller's own rating, so the form renders as an edit rather than inviting a duplicate. */
   my_feedback: SessionFeedback | null;
 }
 
@@ -137,7 +112,6 @@ export interface CreditPack {
   name: string;
   description: string | null;
   sessions: number;
-  /** In PAYMENTS_CURRENCY minor units. For an INR deployment these are paise — never divide by 100 blindly, format via the payments config. */
   price_cents: number;
   currency: string;
   active: boolean;
@@ -157,7 +131,6 @@ interface CreditSummary {
   entries: LedgerEntry[];
 }
 
-/** What a cancellation actually did, so the UI states the outcome rather than guessing. */
 interface CancelResult {
   session: MentorSession;
   credit_refunded: boolean;
@@ -178,7 +151,6 @@ interface PackCheckout {
 
 interface BookSessionInput {
   mentor_id: string;
-  /** Omit when the caller is the student booking for themselves. */
   student_id?: string;
   title?: string;
   agenda?: string;
@@ -201,11 +173,6 @@ interface MenteeProgress {
   sessions: MentorSession[];
 }
 
-// ─────────────────────────────────────────────
-// Reads — throw on error, handled by error.tsx
-// ─────────────────────────────────────────────
-
-/** The org's booking policy plus the caller's own balance, in one round trip. */
 export async function getBookingConfig(): Promise<{ config: BookingConfig; balance: number }> {
   return apiGet<{ config: BookingConfig; balance: number }>("/api/session-booking/config");
 }
@@ -245,16 +212,6 @@ export async function getMenteeProgress(studentId: string): Promise<MenteeProgre
   return apiGet<MenteeProgress>(`/api/session-booking/mentees/${studentId}`);
 }
 
-// ─────────────────────────────────────────────
-// Actions — return ActionResult, never throw
-// ─────────────────────────────────────────────
-
-/**
- * Slots are fetched through an action rather than apiGet because the booking
- * dialog refetches them as the user pages between days, and a failure there
- * must render inline ("couldn't load times") instead of throwing the whole
- * page into error.tsx.
- */
 export async function getMentorSlotsAction(
   mentorId: string,
   from: string,
@@ -319,7 +276,6 @@ export async function rescheduleSessionAction(
   return result;
 }
 
-/** Mentor-only: close a session out as attended or a no-show. */
 export async function setSessionOutcomeAction(
   id: string,
   status: Extract<SessionStatus, "completed" | "no_show">,
@@ -344,7 +300,6 @@ export async function submitSessionFeedbackAction(
   return result;
 }
 
-/** Mentor-only: the write-up of what happened, private unless explicitly shared. */
 export async function saveSessionNotesAction(
   id: string,
   body: string,
@@ -411,8 +366,6 @@ export async function buyCreditPackAction(
   if (result.ok) revalidatePath(ROUTES.SESSION_CREDITS);
   return result;
 }
-
-// ─── admin surface (mentoring.manage_session_booking) ─────────────────────
 
 export async function updateBookingConfigAction(
   payload: Partial<BookingConfig>,

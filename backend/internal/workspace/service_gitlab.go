@@ -14,26 +14,10 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 )
 
-// jobWorkspaceGitlabSync must stay in sync with
-// handlers.HandlerWorkspaceGitlabSync (internal/jobs/handlers/constants.go) —
-// a plain string literal for the same reason jobWorkspaceProjectInviteEmail
-// is (service_recruiting.go): internal/jobs/handlers imports this package to
-// build its handler, so this package can't import handlers back.
 const jobWorkspaceGitlabSync = "workspace.gitlab_sync"
 
 const gitlabSyncTimeoutMS = 30000
 
-// service_gitlab.go — Phase 4 (contract-phase4.md 4a): implements
-// gitlab.WorkItemLinker (LinkGitlabRef), the GitLab provisioning trigger
-// (ProvisionGitlab, D8), and the best-effort member-add/remove access
-// grant/revoke gitlab's own roster sync backs.
-
-// LinkGitlabRef implements gitlab.WorkItemLinker — called by the gitlab
-// package's webhook ingest (never by an HTTP request), so there is no
-// ProjectCtx: it builds its own minimal one for transitionTx, with
-// SkipRoleCheck true (the actor/ownership checks don't apply to a
-// system-observed event) — SoD checks below still always run
-// (agent-hard-rules.md; see the automation section's own note on ErrSoD).
 func (s *Service) LinkGitlabRef(ctx context.Context, orgID, teamID, ticketKey string, info gitlab.GitlabRefInfo) error {
 	m := TicketKeyPattern.FindStringSubmatch(ticketKey)
 	if m == nil {
@@ -95,12 +79,6 @@ func (s *Service) LinkGitlabRef(ctx context.Context, orgID, teamID, ticketKey st
 	return nil
 }
 
-// runGitlabAutomation applies contract-phase4.md 4a step 4's forward-only
-// status automation. Every "gate" error the normal transition path can
-// return (brief not agreed, doc not approved, WIP limit, blocked-by-open,
-// missing-owner precondition, and — see this function's own note — SoD) is
-// swallowed: automation "skips silently when blocked by a gate" rather than
-// failing the webhook ingest that triggered it.
 func (s *Service) runGitlabAutomation(ctx context.Context, project *Project, item *WorkItem, info gitlab.GitlabRefInfo) error {
 	if project.ProjectStatus != ProjectActive {
 		return nil
@@ -164,13 +142,7 @@ func (s *Service) runGitlabAutomation(ctx context.Context, project *Project, ite
 	case errors.Is(err, ErrIllegalTransition), errors.Is(err, ErrBriefNotAgreed), errors.Is(err, ErrDocNotApproved),
 		errors.Is(err, ErrWipLimit), errors.Is(err, ErrBlockedByOpen), errors.Is(err, ErrPreconditionFail),
 		errors.Is(err, ErrSoD), errors.Is(err, ErrInvalidState):
-		// Never touches done/wont_do/blocked (not reachable from the switch
-		// above) and respects every other gate by skipping silently — see
-		// this function's own doc comment. ErrSoD included deliberately:
-		// sod.Check is never bypassed (agent-hard-rules.md), so when the
-		// commit/MR author doesn't also hold the item's reviewer role, the
-		// in_review->testing rollup simply doesn't fire from automation alone
-		// — the same gate a human's own attempt would hit.
+
 		slog.InfoContext(ctx, "workspace: gitlab automation skipped: blocked by a gate", "item", item.Key, "to", to, "error", err)
 		return nil
 	default:
@@ -178,11 +150,6 @@ func (s *Service) runGitlabAutomation(ctx context.Context, project *Project, ite
 	}
 }
 
-// syncMRReviewers mirrors an item's reviewer assignees onto the MR once it's
-// opened (contract-phase4.md 4a step 5). Best-effort: any failure (no gitlab
-// dep wired, no client, the GitLab API call itself) marks the link
-// sync_status='pending' and enqueues workspace.gitlab_sync to retry — never
-// fails the webhook ingest that triggered it.
 func (s *Service) syncMRReviewers(ctx context.Context, orgID, teamID, itemID, mrRef string) {
 	if s.gitlab == nil {
 		return
@@ -202,12 +169,6 @@ func (s *Service) syncMRReviewers(ctx context.Context, orgID, teamID, itemID, mr
 	}
 }
 
-// enqueueGitlabSync queues one retry attempt for a pending MR reviewer sync.
-// No idempotency key: unlike provisioning, this is meant to be re-enqueued
-// each time a fresh sync attempt is warranted (a later MR update could retry
-// the same ref again); duplicate queued attempts are harmless since
-// SyncGitlabReviewers is itself idempotent (SetMergeRequestReviewers replaces
-// the full reviewer set every call).
 func (s *Service) enqueueGitlabSync(ctx context.Context, orgID, teamID, itemID, mrRef string) error {
 	if s.jobs == nil {
 		return nil
@@ -226,8 +187,6 @@ func (s *Service) enqueueGitlabSync(ctx context.Context, orgID, teamID, itemID, 
 	return nil
 }
 
-// attemptMRReviewerSync is the one real attempt syncMRReviewers and the
-// workspace.gitlab_sync job handler both make.
 func (s *Service) attemptMRReviewerSync(ctx context.Context, orgID, teamID, itemID, mrRef string) error {
 	team, err := s.gitlab.GetTeam(ctx, orgID, teamID)
 	if err != nil {
@@ -264,11 +223,6 @@ func (s *Service) attemptMRReviewerSync(ctx context.Context, orgID, teamID, item
 	return nil
 }
 
-// ─── GitLab provisioning (D8) ───────────────────────────────────────────────
-
-// ProvisionGitlab is POST …/gitlab/provision (owner, StatusesPlanning,
-// gitlab_enabled): gives the project its own GitLab repo the first time,
-// reusing gitlab.Service's existing team-provisioning machinery.
 func (s *Service) ProvisionGitlab(ctx context.Context, pc *ProjectCtx, installationID *string) (*Project, error) {
 	if s.gitlab == nil {
 		return nil, fmt.Errorf("%w: gitlab integration is not configured for this deployment", ErrInvalidState)
@@ -319,11 +273,6 @@ func (s *Service) ProvisionGitlab(ctx context.Context, pc *ProjectCtx, installat
 	return s.repo.GetProject(ctx, s.pool, pc.OrgID, pc.ProjectID)
 }
 
-// generateGitlabSlug builds a URL-safe, reasonably unique GitLab project
-// path from the workspace's key prefix — lowercased, plus the first 8 chars
-// of the project's own id so two same-prefix orgs (key prefixes aren't
-// globally unique, only per-org — see D7) never collide inside GitLab's own
-// (also-global, per-namespace) path requirement.
 func generateGitlabSlug(keyPrefix, projectID string) string {
 	suffix := projectID
 	if len(suffix) > 8 {
@@ -342,11 +291,6 @@ func toLowerASCII(s string) string {
 	return string(b)
 }
 
-// ─── best-effort GitLab access grant/revoke (4c) ───────────────────────────
-
-// grantGitlabAccess adds userID to the project's GitLab roster after they're
-// added/reactivated — best-effort, never fails the member-add/re-add call
-// that triggered it. No-op if the project has no GitLab team yet.
 func (s *Service) grantGitlabAccess(ctx context.Context, orgID, teamID, userID string, lead bool) {
 	if s.gitlab == nil {
 		return
@@ -356,8 +300,6 @@ func (s *Service) grantGitlabAccess(ctx context.Context, orgID, teamID, userID s
 	}
 }
 
-// revokeGitlabAccess removes userID from the project's GitLab roster after
-// they leave/are removed — best-effort, same shape as grantGitlabAccess.
 func (s *Service) revokeGitlabAccess(ctx context.Context, orgID, teamID, userID string) {
 	if s.gitlab == nil {
 		return
@@ -367,10 +309,6 @@ func (s *Service) revokeGitlabAccess(ctx context.Context, orgID, teamID, userID 
 	}
 }
 
-// SyncGitlabReviewers is the workspace.gitlab_sync job body — retries one
-// pending reviewer-sync (contract-phase4.md 4a step 5's "retry with backoff
-// via jobs MaxRetries"); the job system's own retry/backoff handles repeated
-// failures, so this makes exactly one attempt per invocation.
 func (s *Service) SyncGitlabReviewers(ctx context.Context, orgID, teamID, itemID, mrRef string) error {
 	if s.gitlab == nil {
 		return errors.New("workspace: gitlab dependency not configured")
@@ -381,7 +319,6 @@ func (s *Service) SyncGitlabReviewers(ctx context.Context, orgID, teamID, itemID
 	return s.repo.SetGitlabLinkSyncStatus(ctx, s.pool, itemID, GitlabRefMR, mrRef, "synced")
 }
 
-// ListItemGitlabLinks is GET …/items/{itemID}/gitlab (viewer).
 func (s *Service) ListItemGitlabLinks(ctx context.Context, pc *ProjectCtx, itemID string) ([]GitlabLink, error) {
 	item, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, itemID)
 	if err != nil {

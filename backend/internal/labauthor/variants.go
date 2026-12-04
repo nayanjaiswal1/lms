@@ -9,35 +9,23 @@ import (
 )
 
 const (
-	// MaxVariants caps how many variants one build materialises and verifies
-	// (docs/debug-labs.md §B6).
 	MaxVariants = 8
-	// maxPoolCombos bounds the fault-pool cross product the validator checks
-	// exhaustively.
+
 	maxPoolCombos = 64
-	// DefaultVariantKey names the single variant of a recipe with no axes.
+
 	DefaultVariantKey = "default"
 )
 
-// Variant is one materialised member of a recipe's variant product: which
-// pool member is active for each pool, and the value of every unpinned
-// randomizable parameter.
 type Variant struct {
-	// Key is deterministic: "default" for an axis-free recipe, else "v" +
-	// the first 10 hex chars of sha256(canonical Assignment).
 	Key string `json:"variant_key"`
-	// Active are the block_version_ids that participate in this variant.
+
 	Active []string `json:"active_block_version_ids"`
-	// Assignment is {"pools": {pool: block_key}, "params": {"<block_key>.<param>": value}}.
+
 	Assignment map[string]any `json:"assignment"`
-	// Params overlays, per block key, the axis parameter values chosen for
-	// this variant (on top of the block's effective params).
+
 	Params map[string]map[string]any `json:"params"`
 }
 
-// activeSets expands pools: each returned set holds every unpooled block plus
-// exactly one member of each pool. Sets are ordered deterministically (pools
-// by name, members by block key).
 func activeSets(r *labblock.Recipe) ([][]*labblock.ResolvedBlock, error) {
 	pools := map[string][]*labblock.ResolvedBlock{}
 	var fixed []*labblock.ResolvedBlock
@@ -70,12 +58,6 @@ func activeSets(r *labblock.Recipe) ([][]*labblock.ResolvedBlock, error) {
 	return sets, nil
 }
 
-// EnumerateVariants returns the recipe's variants (at most MaxVariants) and
-// the size of the full product before capping. The product spans fault-pool
-// choices and every unpinned `randomize` parameter of the active blocks; when
-// it exceeds the cap, MaxVariants members are picked at evenly spaced indices
-// so the sample is deterministic and spread across every axis. The recipe's
-// effective params must already be resolved.
 func EnumerateVariants(r *labblock.Recipe) (variants []Variant, total int, err error) {
 	sets, err := activeSets(r)
 	if err != nil {
@@ -95,7 +77,7 @@ func EnumerateVariants(r *labblock.Recipe) (variants []Variant, total int, err e
 		for _, a := range g.axes {
 			g.size *= len(a.Values)
 			if g.size > 1<<20 {
-				g.size = 1 << 20 // saturate; only the sample matters past here
+				g.size = 1 << 20
 			}
 		}
 		groups[i] = g
@@ -156,9 +138,6 @@ func EnumerateVariants(r *labblock.Recipe) (variants []Variant, total int, err e
 	return variants, total, nil
 }
 
-// canonicalJSON is the deterministic encoding hashes are computed over: the
-// value is normalised (numbers to json.Number) and marshalled with sorted map
-// keys, no HTML escaping variance (encoding/json is stable across runs).
 func canonicalJSON(v any) ([]byte, error) {
 	n, err := normalize(v)
 	if err != nil {
@@ -171,12 +150,6 @@ func canonicalJSON(v any) ([]byte, error) {
 	return raw, nil
 }
 
-// RecipeHash is sha256 of the canonical JSON of the resolved recipe: lab kind,
-// seed, app range, difficulty override, and every block pinned by (key,
-// version, content_hash) with its role, pool and effective params, ordered by
-// (role, pool, key). Titles, org and owner are excluded, so identical
-// compositions hash identically. Effective params must already be resolved
-// (Analyze does this).
 func RecipeHash(r *labblock.Recipe) (string, error) {
 	type hb struct {
 		Key         string          `json:"key"`

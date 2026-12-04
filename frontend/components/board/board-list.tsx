@@ -10,7 +10,6 @@ interface BoardListProps {
   projects: Project[];
 }
 
-// Flat list, default view — no grouping or sort controls (requirement 7).
 export function BoardList({ tasks, diaryEntries, projects }: BoardListProps) {
   if (tasks.length === 0) {
     return <p className="py-10 text-center text-sm text-muted-foreground">Nothing here yet. Add something above.</p>;

@@ -13,14 +13,11 @@ const STATIC_ROUTES = [
 ];
 const MAX_COURSES = 100;
 
-// Read per request (the backend fetches are cached 60 s): a build-time sitemap would freeze whatever the API
-// returned during the image build, usually nothing.
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [roadmaps, lists, { courses }] = await Promise.all([listDiscoverPathsAnon(), listPublicListsAnon(), getPublicCourses(MAX_COURSES)]);
   const paths = [...roadmaps, ...lists].map((p) => ({ url: absoluteUrl(ROUTES.learningPath(p.slug)), lastModified: p.updated_at }));
-  // /courses/<slug>/learn only redirects, so list the lessons themselves; a course that is not is_public has no tree.
   const trees = await Promise.all(courses.map((c) => getPublicCourseTree(c.slug)));
   const learn = trees.flatMap((tree) =>
     (tree?.sections ?? []).flatMap((s) => s.modules).filter((m) => ANON_READABLE_TYPES.has(m.type)).map((m) => ({ url: absoluteUrl(ROUTES.courseLearnModule(tree?.slug ?? "", m.id)) })),

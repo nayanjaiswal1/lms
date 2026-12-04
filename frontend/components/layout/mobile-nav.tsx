@@ -30,10 +30,6 @@ export function MobileNav({ user }: Props) {
   const visibleGroups = useVisibleNavGroups();
   const { orgFeatures, entitlements } = useFeatureFlags();
 
-  // Bottom-nav slots are scarce (4 max) — only offer items that render as a
-  // real, usable shortcut. A feature-gated item the org hasn't enabled (or
-  // the user isn't entitled to) would otherwise occupy a slot and render
-  // nothing, since AccessGate hides/locks it.
   const isReady = (feature?: Feature) =>
     !feature || (orgFeatures.has(feature) && entitlements.has(feature));
 
@@ -100,8 +96,6 @@ export function MobileNav({ user }: Props) {
           const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
 
           return (
-            // Eager load: only a handful of always-visible tabs, and touch gives no
-            // hover lead time — prefetch their full data up front.
             <Link
               prefetch
               aria-current={isActive ? "page" : undefined}

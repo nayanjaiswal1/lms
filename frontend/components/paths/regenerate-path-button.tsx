@@ -8,7 +8,6 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 import { regeneratePathAction } from "@/lib/paths/actions";
 
-/** Retry for a generated path that has no progress to lose (failed or still generating), so no confirmation. */
 export function RegeneratePathButton({ pathId, label }: { pathId: string; label: string }) {
   const router = useRouter();
   const withKey = useIdempotencyKey();

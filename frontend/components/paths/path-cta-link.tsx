@@ -7,7 +7,6 @@ interface PathCtaLinkProps {
   children: ReactNode;
 }
 
-// Card call to action: a text link whose arrow slides when the card (or the link) is hovered.
 export function PathCtaLink({ href, children }: PathCtaLinkProps) {
   return (
     <Link

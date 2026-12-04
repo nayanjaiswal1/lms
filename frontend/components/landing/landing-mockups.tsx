@@ -1,9 +1,5 @@
 import { Check } from "lucide-react";
 
-// Illustrative product panels for the landing scenes. Static markup only: they
-// show what a review session, a mentor booking and interview prep look
-// like, not live data, so they stay aria-hidden and non-interactive.
-
 const FLASHCARD_RATINGS = [
   { label: "Again", next: "10m" },
   { label: "Hard", next: "1d" },

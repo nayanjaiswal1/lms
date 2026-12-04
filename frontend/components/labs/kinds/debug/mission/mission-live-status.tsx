@@ -12,7 +12,6 @@ interface MissionLiveStatusProps {
   completions: TaskCompletion[]
 }
 
-/** Numbers from the last real Check — nothing here is estimated. */
 export function MissionLiveStatus({
   resolved,
   passed,

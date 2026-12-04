@@ -12,14 +12,12 @@ import (
 
 const (
 	featureKnowledge = knowledge.FeatureKey
-	// recordKnowledgePerMinute is the per-user call cap of record_knowledge.
+
 	recordKnowledgePerMinute = 30
-	// defaultMistakeLimit keeps get_mistake_history small for a model's context.
+
 	defaultMistakeLimit = 20
 )
 
-// serverInstructions is the protocol an AI client reads at initialize; the
-// tool descriptions repeat it so clients that ignore instructions still follow it.
 const serverInstructions = `MindForge keeps a durable memory of what this student knows.
 1. At the start of a learning session call get_learning_context (no arguments). It returns a short plan of 3-5 targets: points to review or fix. Pass the returned etag as "since" next time; {"nc":1} means nothing changed.
 2. Before asking a question, you may send it in vet_questions; entries with rep=true were already asked, so ask something new at lvl_next.
@@ -30,9 +28,6 @@ const serverInstructions = `MindForge keeps a durable memory of what this studen
 7. To save a whole session at once, send every write as one apply call: ops [{op, args}] with op record_knowledge, log_mistake, save_path_items, save_lesson or link_concept. If it returns a link, the student can review the session there.
 Keep labels under 60 characters and never paste the student's text into sig.`
 
-// sessionContext serves get_learning_context: the knowledge session plan for a
-// caller entitled to knowledge_memory, else (or when the learner has no points
-// and sent no arguments) the course-level context.
 func (rt *Router) sessionContext(ctx context.Context, id mcpIdentity, args map[string]any) (any, error) {
 	entitled, err := rt.callerEntitlements(ctx, id)
 	if err != nil {
@@ -71,8 +66,6 @@ func (rt *Router) sessionContext(ctx context.Context, id mcpIdentity, args map[s
 	return learningContext{LearningContext: lc, TodayPlan: plan}, nil
 }
 
-// vetQuestions extracts the question text of each vet_questions entry; its
-// position is the index the reply's vet rows refer back to.
 func vetQuestions(args map[string]any) []string {
 	raw, _ := args["vet_questions"].([]any)
 	out := make([]string, 0, len(raw))
@@ -84,7 +77,6 @@ func vetQuestions(args map[string]any) []string {
 	return out
 }
 
-// recordKnowledge serves record_knowledge: one rate-limited, idempotent batch, or its undo.
 func (rt *Router) recordKnowledge(ctx context.Context, id mcpIdentity, args map[string]any) (any, error) {
 	if rt.know == nil {
 		return nil, errFeatureDisabled
@@ -133,8 +125,7 @@ func (rt *Router) recordKnowledge(ctx context.Context, id mcpIdentity, args map[
 				Q:       optStringOr(m, "q", ""),
 			})
 		}
-		// Items go first: RecordBatch reverts its own partial writes on failure, so an error
-		// from either half leaves nothing saved.
+
 		res, err := rt.know.RecordBatch(ctx, id.UserID, id.OrgID, id.ConnectionID, key, items)
 		if err != nil {
 			return nil, err
@@ -159,7 +150,6 @@ func (rt *Router) recordKnowledge(ctx context.Context, id mcpIdentity, args map[
 	return out, nil
 }
 
-// knowledgeSections reads the optional sections array of record_knowledge.
 func knowledgeSections(args map[string]any) ([]knowledge.Section, error) {
 	raw, _ := args["sections"].([]any)
 	out := make([]knowledge.Section, 0, len(raw))
@@ -173,7 +163,6 @@ func knowledgeSections(args map[string]any) ([]knowledge.Section, error) {
 	return out, nil
 }
 
-// compactMistake is the short get_mistake_history row.
 type compactMistake struct {
 	ID string `json:"id"`
 	C  string `json:"c"`

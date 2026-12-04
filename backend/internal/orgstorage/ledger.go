@@ -1,8 +1,3 @@
-// Package orgstorage enforces the per-org course-file storage quota. Every
-// stored upload is a course_assets row with its size, and the running total
-// lives in usage_counters under entitlements.StorageQuotaKey, so a check +
-// reserve is one atomic UPDATE and a release gives back exactly what the
-// upload reserved.
 package orgstorage
 
 import (
@@ -17,10 +12,8 @@ import (
 	"github.com/mindforge/backend/internal/entitlements"
 )
 
-// ErrLimitExceeded is a reservation that would pass the org's plan limit.
 var ErrLimitExceeded = errors.New("orgstorage: storage limit exceeded")
 
-// LimitError carries the stable code, key and standing the API returns.
 type LimitError struct {
 	Key   string
 	Used  int64
@@ -33,10 +26,8 @@ func (e *LimitError) Error() string {
 
 func (e *LimitError) Unwrap() error { return ErrLimitExceeded }
 
-// LimitCode is the stable machine-readable code of a LimitError response.
 const LimitCode = "limit_exceeded"
 
-// unlimited stands in for "no limit row"; far from int64 overflow when added to.
 const unlimited = int64(1) << 62
 
 var (
@@ -50,16 +41,10 @@ type Ledger struct {
 	defaultOrgID string
 }
 
-// NewLedger builds the ledger. defaultOrgID is the shared org every individual
-// user sits in: it is recorded but never limited, since its org tier is not a
-// customer's plan.
 func NewLedger(pool *pgxpool.Pool, ent *entitlements.Service, defaultOrgID string) *Ledger {
 	return &Ledger{pool: pool, ent: ent, defaultOrgID: defaultOrgID}
 }
 
-// Reserve records an upload of size bytes under key and counts it against orgID's
-// limit, in one transaction. Re-reserving a key that is already recorded is a
-// no-op, so a retry never double-counts. Over the limit it returns a *LimitError.
 func (l *Ledger) Reserve(ctx context.Context, orgID, key string, size int64) error {
 	if size < 0 {
 		return fmt.Errorf("orgstorage: negative size %d", size)
@@ -89,9 +74,7 @@ func (l *Ledger) Reserve(ctx context.Context, orgID, key string, size int64) err
 	if tag.RowsAffected() == 0 {
 		return nil
 	}
-	// The WHERE on the conflict branch is the check: no row back means the
-	// total would pass the limit. A first row has no conflict, so its size is
-	// compared up front.
+
 	var used int64
 	err = tx.QueryRow(ctx,
 		`INSERT INTO usage_counters (account_id, feature_key, period_start, period_end, used_count, updated_at)
@@ -117,8 +100,6 @@ func (l *Ledger) Reserve(ctx context.Context, orgID, key string, size int64) err
 	return nil
 }
 
-// Release removes key's ledger row and gives its bytes back inside tx, so the
-// caller's delete and the decrement commit together. A key with no row is a no-op.
 func Release(ctx context.Context, tx pgx.Tx, orgID, key string) error {
 	var size int64
 	err := tx.QueryRow(ctx,
@@ -139,8 +120,6 @@ func Release(ctx context.Context, tx pgx.Tx, orgID, key string) error {
 	return nil
 }
 
-// Discard releases key in its own transaction, for an upload that failed after
-// it was reserved.
 func (l *Ledger) Discard(ctx context.Context, orgID, key string) error {
 	tx, err := l.pool.Begin(ctx)
 	if err != nil {
@@ -153,7 +132,6 @@ func (l *Ledger) Discard(ctx context.Context, orgID, key string) error {
 	return tx.Commit(ctx)
 }
 
-// Used returns the bytes counted against orgID.
 func (l *Ledger) Used(ctx context.Context, orgID string) (int64, error) {
 	var used int64
 	err := l.pool.QueryRow(ctx,

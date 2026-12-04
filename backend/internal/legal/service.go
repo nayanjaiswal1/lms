@@ -6,7 +6,6 @@ import (
 	"fmt"
 )
 
-// ErrInvalid signals a request that failed validation before reaching the database.
 var ErrInvalid = errors.New("legal: invalid input")
 
 type Service struct {
@@ -17,8 +16,6 @@ func NewService(repo *Repo) *Service {
 	return &Service{repo: repo}
 }
 
-// Status reports which documents userID still needs to (re-)accept — any
-// doc_type where their latest accepted version doesn't match CurrentVersion.
 func (s *Service) Status(ctx context.Context, userID string) ([]string, error) {
 	latest, err := s.repo.LatestVersions(ctx, userID)
 	if err != nil {
@@ -33,11 +30,6 @@ func (s *Service) Status(ctx context.Context, userID string) ([]string, error) {
 	return needed, nil
 }
 
-// Accept records userID's consent to docType's current version. The version
-// is always the server's own CurrentVersion, never client-supplied — the
-// client only chooses which document it's accepting, not what "current"
-// means, which sidesteps the frontend ever needing to know or duplicate the
-// version string.
 func (s *Service) Accept(ctx context.Context, userID, docType string, ip *string) (Acceptance, error) {
 	if !IsValidDocType(docType) {
 		return Acceptance{}, fmt.Errorf("%w: doc_type must be one of terms, privacy", ErrInvalid)

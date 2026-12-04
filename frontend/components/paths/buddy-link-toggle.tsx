@@ -13,7 +13,6 @@ import { setBuddyLinkAction } from "@/lib/paths/actions";
 import ROUTES from "@/lib/routes";
 import type { BuddyLink } from "@/lib/server/paths";
 
-/** The on/off switch for the reusable join link; while on, the link can be copied and shared. */
 export function BuddyLinkToggle({ pathId, link }: { pathId: string; link: BuddyLink }) {
   const [enabled, setEnabled] = useState(link.enabled);
   const [token, setToken] = useState(link.token ?? "");

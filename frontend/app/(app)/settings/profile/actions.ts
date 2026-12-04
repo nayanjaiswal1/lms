@@ -129,7 +129,6 @@ export async function applyResumeAction(
 
   if (extract.skills?.length) {
     for (const skill of extract.skills) {
-      // best-effort — partial skill failures don't abort the apply
       await apiAction('POST', '/api/profile/me/skills', skill)
     }
   }

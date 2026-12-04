@@ -7,8 +7,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// GetMentorProfile returns the single-mentor profile view (directory fields
-// plus verified/response-time/hours/percentile) for the mentor profile page.
 func (h *Handler) GetMentorProfile(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -22,9 +20,6 @@ func (h *Handler) GetMentorProfile(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, profile)
 }
 
-// VerifyMentor toggles the verified-expert badge on a mentor profile.
-// Body: {"verified": bool}. Gated by the mentoring.verify_mentors permission
-// at the route level.
 func (h *Handler) VerifyMentor(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

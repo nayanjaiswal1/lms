@@ -34,7 +34,7 @@ func TestSessionLimit(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// liveAfter signs in n times at once and returns the live family count.
+
 	liveAfter := func(n int) (live int) {
 		t.Helper()
 		var wg sync.WaitGroup
@@ -73,8 +73,6 @@ func TestSessionLimit(t *testing.T) {
 	}
 }
 
-// A sign-in that goes over the limit ends the evicted session's access token and
-// warns the owner once; a sign-in that evicts nothing sends nothing.
 func TestSignInOverLimitEndsAndReportsTheEvictedSession(t *testing.T) {
 	h, pool := accountsHandler(t)
 	ctx := context.Background()
@@ -140,8 +138,6 @@ func TestSignInOverLimitEndsAndReportsTheEvictedSession(t *testing.T) {
 	}
 }
 
-// A session being refreshed while a sign-in evicts it must not survive through
-// the replacement token the refresh inserts.
 func TestSessionLimitEvictsRefreshingSession(t *testing.T) {
 	h, pool := accountsHandler(t)
 	ctx := context.Background()

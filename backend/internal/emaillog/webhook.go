@@ -19,28 +19,19 @@ const (
 	maxWebhookBytes = 64 << 10
 )
 
-// WebhookHandler ingests Brevo's transactional email webhooks. Brevo does not
-// sign its payloads; it sends a header we configure, so the secret is compared
-// in constant time against "Authorization: Bearer <secret>". With no secret
-// configured the endpoint refuses everything instead of accepting unauthenticated
-// events that could suppress arbitrary addresses.
 type WebhookHandler struct {
 	log    *Log
 	secret string
 }
 
-// NewWebhookHandler returns the handler; secret is config.BrevoWebhookSecret.
 func NewWebhookHandler(log *Log, secret string) *WebhookHandler {
 	return &WebhookHandler{log: log, secret: secret}
 }
 
-// RegisterPublicRoutes mounts the endpoint outside the session/CSRF group: the
-// provider is the caller and the secret is its credential.
 func (h *WebhookHandler) RegisterPublicRoutes(r chi.Router) {
 	r.Post("/api/webhooks/email/brevo", h.brevo)
 }
 
-// brevoPayload is the part of Brevo's event body we use.
 type brevoPayload struct {
 	Event     string `json:"event"`
 	Email     string `json:"email"`
@@ -51,9 +42,6 @@ type brevoPayload struct {
 	Reason    string `json:"reason"`
 }
 
-// mapBrevoEvent normalizes Brevo's event names (snake_case in the webhook body,
-// camelCase in newer docs) to ours; "" means the event is not one we act on
-// (opens, clicks, deferrals, requests).
 func mapBrevoEvent(name string) string {
 	switch strings.ReplaceAll(strings.ToLower(name), "_", "") {
 	case "delivered":
@@ -94,7 +82,7 @@ func (h *WebhookHandler) brevo(w http.ResponseWriter, r *http.Request) {
 	}
 	evType := mapBrevoEvent(p.Event)
 	if evType == "" {
-		w.WriteHeader(http.StatusOK) // not an event we act on: acknowledge so Brevo does not retry
+		w.WriteHeader(http.StatusOK)
 		return
 	}
 	if p.Email == "" {
@@ -108,7 +96,7 @@ func (h *WebhookHandler) brevo(w http.ResponseWriter, r *http.Request) {
 	if ts == 0 {
 		ts = p.Ts
 	}
-	// Brevo's numeric "id" is not a stable per-event key; message + event + time is.
+
 	eventID := p.MessageID + "|" + strings.ToLower(p.Event) + "|" + strconv.FormatInt(ts, 10)
 	if p.MessageID == "" {
 		eventID = Normalize(p.Email) + "|" + strings.ToLower(p.Event) + "|" + strconv.FormatInt(ts, 10)

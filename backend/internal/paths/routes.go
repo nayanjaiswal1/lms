@@ -13,18 +13,12 @@ import (
 	"github.com/mindforge/backend/internal/practice"
 )
 
-// PermUse is the permission code gating the path tracker API and its MCP tools.
 const PermUse = "content.paths"
 
 func New(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Handler {
 	return NewHandler(pool, jobsRegistry)
 }
 
-// RegisterRoutes mounts the paths API onto the given router, gated on
-// content.paths — the same permission code the frontend's nav entry and
-// <AccessGate> already check, enforced again here since UI gates are UX, not
-// security. The caller is responsible for applying RequireAuth + RequireCSRF
-// before this.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, PermUse)).Group(func(r chi.Router) {
 		r.Get("/api/paths/public", h.ListPublicPaths)
@@ -40,9 +34,6 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Post("/api/paths", h.CreatePath)
 		r.Post("/api/paths/combine", h.CombinePaths)
 
-		// Generated paths: generation spends LLM quota, hence practice.use too, and is
-		// idempotent so a double submit never burns a second generation. Re-planning is deterministic
-		// (no AI call), so content.paths alone gates it.
 		idem := middleware.Idempotency(h.repo.pool)
 		r.With(authz.RequirePermission(authzSvc, practice.PermUse), idem).Post("/api/paths/generate", h.Generate)
 		r.With(authz.RequirePermission(authzSvc, practice.PermUse), idem).Post("/api/paths/{id}/regenerate", h.Regenerate)
@@ -79,15 +70,10 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	})
 }
 
-// RegisterOptionalAuthRoutes mounts the path items read, which serves both signed-in and anonymous
-// callers — mw sets Claims in ctx when a valid session exists but never rejects the request otherwise
-// (see middleware.OptionalAuth). GetPathItems itself branches on whether Claims are present: an anonymous
-// caller only reads roadmaps published to Discover. A signed-in caller still needs content.paths.
 func (h *Handler) RegisterOptionalAuthRoutes(r chi.Router, mw func(http.Handler) http.Handler, authzSvc *authz.Service) {
 	r.With(mw, permissionIfSignedIn(authz.RequirePermission(authzSvc, PermUse))).Get("/api/paths/{slug}/items", h.GetPathItems)
 }
 
-// permissionIfSignedIn applies guard only to requests that carry Claims.
 func permissionIfSignedIn(guard func(http.Handler) http.Handler) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		guarded := guard(next)
@@ -101,8 +87,6 @@ func permissionIfSignedIn(guard func(http.Handler) http.Handler) func(http.Handl
 	}
 }
 
-// RegisterPublicRoutes mounts the Discover gallery listing and the public system lists — no authentication, ever. An owner opts a
-// roadmap in via is_public (PATCH /api/paths/:id, under RegisterRoutes).
 func (h *Handler) RegisterPublicRoutes(r chi.Router) {
 	r.Get("/api/paths/discover", h.ListDiscover)
 	r.Get("/api/paths/catalog", h.ListAnonymousPaths)

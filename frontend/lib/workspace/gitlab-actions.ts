@@ -49,8 +49,6 @@ interface HandoffInput {
   target_namespace_path: string;
 }
 
-// Completion arrives via the gitlab.handoff_complete notification; the
-// response is only the "pending" snapshot.
 export async function requestWorkspaceHandoffAction(workspaceId: string, input: HandoffInput): Promise<ActionResult<ProjectHandoff>> {
   const result = await apiAction<ProjectHandoff>("POST", `${base(workspaceId)}/gitlab/handoff`, input);
   if (result.ok) refresh(workspaceId);

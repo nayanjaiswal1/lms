@@ -6,19 +6,6 @@ import (
 	"time"
 )
 
-// repo_dashboard.go — Phase 4 (contract-phase4.md 4d) read-only aggregation
-// queries over work_items/work_item_events/assignees/time logs/
-// work_item_gitlab/gitlab_* mirrors/reviews/standups. No aggregation tables
-// (per the contract) — every read here is a plain query run at request time.
-// Several metrics are deliberately shallow for this phase (documented inline
-// with `ponytail:`) — the Dashboard struct has more columns than a first
-// pass can responsibly fill with real signal; the ones that drive
-// "needs attention" and health are real, the deep percentile/AI ones are
-// zero-valued until there's a concrete need to spend the query budget on them.
-
-// ─── totals / progress ──────────────────────────────────────────────────────
-
-// ProjectItemTotals returns the non-archived item count and how many are done.
 func (r *Repo) ProjectItemTotals(ctx context.Context, db DBTX, projectID string) (total, done int, err error) {
 	err = db.QueryRow(ctx,
 		`SELECT count(*), count(*) FILTER (WHERE status = 'done') FROM work_items WHERE project_id = $1 AND archived_at IS NULL`,
@@ -29,8 +16,6 @@ func (r *Repo) ProjectItemTotals(ctx context.Context, db DBTX, projectID string)
 	}
 	return total, done, nil
 }
-
-// ─── needs attention ────────────────────────────────────────────────────────
 
 func scanAttentionItems(rows interface {
 	Next() bool
@@ -48,8 +33,6 @@ func scanAttentionItems(rows interface {
 	return out, rows.Err()
 }
 
-// ListBlockedItems returns every currently-blocked item, with how long
-// (since the latest transition into blocked).
 func (r *Repo) ListBlockedItems(ctx context.Context, db DBTX, projectID string) ([]AttentionItem, error) {
 	rows, err := db.Query(ctx,
 		`SELECT w.id, p.key_prefix || '-' || w.key_num, w.type, w.title, w.status,
@@ -66,7 +49,6 @@ func (r *Repo) ListBlockedItems(ctx context.Context, db DBTX, projectID string) 
 	return scanAttentionItems(rows)
 }
 
-// ListOverdueItems returns open items past their due date.
 func (r *Repo) ListOverdueItems(ctx context.Context, db DBTX, projectID string, now time.Time) ([]AttentionItem, error) {
 	rows, err := db.Query(ctx,
 		`SELECT w.id, p.key_prefix || '-' || w.key_num, w.type, w.title, w.status,
@@ -83,9 +65,6 @@ func (r *Repo) ListOverdueItems(ctx context.Context, db DBTX, projectID string, 
 	return scanAttentionItems(rows)
 }
 
-// ListStaleReviewItems returns feature specs stuck in_review longer than
-// DocReviewReminderAfter — the same staleness rule service_reminders.go's
-// job already uses, surfaced here for the dashboard's own attention list.
 func (r *Repo) ListStaleReviewItems(ctx context.Context, db DBTX, projectID string, cutoff time.Time) ([]AttentionItem, error) {
 	rows, err := db.Query(ctx,
 		`SELECT w.id, p.key_prefix || '-' || w.key_num, w.type, w.title, w.status,
@@ -105,7 +84,6 @@ func (r *Repo) ListStaleReviewItems(ctx context.Context, db DBTX, projectID stri
 	return scanAttentionItems(rows)
 }
 
-// ListOpenS1S2Bugs returns open critical/high bugs.
 func (r *Repo) ListOpenS1S2Bugs(ctx context.Context, db DBTX, projectID string) ([]AttentionItem, error) {
 	rows, err := db.Query(ctx,
 		`SELECT w.id, p.key_prefix || '-' || w.key_num, w.type, w.title, w.status, 'Severity ' || w.severity, w.created_at
@@ -121,8 +99,6 @@ func (r *Repo) ListOpenS1S2Bugs(ctx context.Context, db DBTX, projectID string) 
 	return scanAttentionItems(rows)
 }
 
-// ListStuckOnboardingPeople returns active members who joined more than
-// staleAfter ago and still haven't finished every required onboarding step.
 func (r *Repo) ListStuckOnboardingPeople(ctx context.Context, db DBTX, projectID string, cutoff time.Time) ([]AttentionPerson, error) {
 	rows, err := db.Query(ctx,
 		`SELECT pm.user_id, u.name,
@@ -152,9 +128,6 @@ func (r *Repo) ListStuckOnboardingPeople(ctx context.Context, db DBTX, projectID
 	return out, rows.Err()
 }
 
-// ListInactiveMembers returns active members of projectID whose computed
-// last-activity is before cutoff — the dashboard's own use of the same
-// signal RunInactivitySweep sweeps across every project with.
 func (r *Repo) ListInactiveMembers(ctx context.Context, db DBTX, projectID string, cutoff time.Time) ([]AttentionPerson, error) {
 	all, err := r.ListActiveMembersLastActivity(ctx)
 	if err != nil {
@@ -176,7 +149,6 @@ func (r *Repo) ListInactiveMembers(ctx context.Context, db DBTX, projectID strin
 	return out, nil
 }
 
-// ListLeaderlessTracks returns tracks with no lead.
 func (r *Repo) ListLeaderlessTracks(ctx context.Context, db DBTX, projectID string) ([]AttentionTrack, error) {
 	rows, err := db.Query(ctx, `SELECT id, name FROM project_tracks WHERE project_id = $1 AND lead_user_id IS NULL`, projectID)
 	if err != nil {
@@ -194,13 +166,6 @@ func (r *Repo) ListLeaderlessTracks(ctx context.Context, db DBTX, projectID stri
 	return out, rows.Err()
 }
 
-// ─── delivery ───────────────────────────────────────────────────────────────
-
-// Burndown returns one DayPoint per day in [from,to]. ponytail: Open is
-// derived from cumulative created-vs-closed event counts rather than a daily
-// WIP snapshot table, so a reopened-then-reclosed item can skew a single
-// historical day slightly; add a nightly snapshot if exact historical WIP is
-// ever needed — today's (rightmost) point is always exact.
 func (r *Repo) Burndown(ctx context.Context, db DBTX, projectID string, from, to time.Time) ([]DayPoint, error) {
 	rows, err := db.Query(ctx,
 		`WITH days AS (SELECT generate_series($2::date, $3::date, interval '1 day')::date AS day)
@@ -231,8 +196,6 @@ func (r *Repo) Burndown(ctx context.Context, db DBTX, projectID string, from, to
 	return out, rows.Err()
 }
 
-// WeeklyDoneThroughput returns one WeekPoint per ISO week in [from,to] —
-// items transitioned to done that week.
 func (r *Repo) WeeklyDoneThroughput(ctx context.Context, db DBTX, projectID string, from, to time.Time) ([]WeekPoint, error) {
 	return r.weeklyStatusCount(ctx, db, projectID, from, to, "done", "")
 }
@@ -260,9 +223,6 @@ func (r *Repo) weeklyStatusCount(ctx context.Context, db DBTX, projectID string,
 	return out, rows.Err()
 }
 
-// LeadTimeHours returns created->done hours for every item done in
-// [from,to] — the raw sample PercentileStat is computed from in Go
-// (service_dashboard.go's percentile helper).
 func (r *Repo) LeadTimeHours(ctx context.Context, db DBTX, projectID string, from, to time.Time) ([]float64, error) {
 	rows, err := db.Query(ctx,
 		`SELECT EXTRACT(EPOCH FROM (e.created_at - w.created_at)) / 3600.0
@@ -284,8 +244,6 @@ func (r *Repo) LeadTimeHours(ctx context.Context, db DBTX, projectID string, fro
 	return out, rows.Err()
 }
 
-// BlockedHoursTotal sums how long every currently-blocked item has been
-// blocked, in hours.
 func (r *Repo) BlockedHoursTotal(ctx context.Context, db DBTX, projectID string, now time.Time) (float64, error) {
 	var total float64
 	err := db.QueryRow(ctx,
@@ -304,10 +262,6 @@ func (r *Repo) BlockedHoursTotal(ctx context.Context, db DBTX, projectID string,
 	return total, nil
 }
 
-// ListDoneItemTitles returns "[type] title" for every non-archived item
-// transitioned to done since since — WeeklySummary's own "shipped" input
-// (contract-phase5.md 5c), read from work_item_events rather than work_items
-// so a since-reopened item still counts for the week it was actually done.
 func (r *Repo) ListDoneItemTitles(ctx context.Context, db DBTX, projectID string, since time.Time) ([]string, error) {
 	rows, err := db.Query(ctx,
 		`SELECT DISTINCT w.type, w.title FROM work_item_events e JOIN work_items w ON w.id = e.item_id
@@ -329,10 +283,6 @@ func (r *Repo) ListDoneItemTitles(ctx context.Context, db DBTX, projectID string
 	return out, rows.Err()
 }
 
-// ─── quality ────────────────────────────────────────────────────────────────
-
-// BugsBySeverity returns open-bug counts and the oldest open bug's age, per
-// severity.
 func (r *Repo) BugsBySeverity(ctx context.Context, db DBTX, projectID string, now time.Time) ([]SeverityCount, error) {
 	rows, err := db.Query(ctx,
 		`SELECT severity, count(*), COALESCE(EXTRACT(EPOCH FROM ($2 - min(created_at))) / 3600.0, 0)
@@ -354,8 +304,6 @@ func (r *Repo) BugsBySeverity(ctx context.Context, db DBTX, projectID string, no
 	return out, rows.Err()
 }
 
-// BugInflowVsFix returns weekly bug creation counts, with that same week's
-// fixed (done) count folded in.
 func (r *Repo) BugInflowVsFix(ctx context.Context, db DBTX, projectID string, from, to time.Time) ([]WeekPoint, error) {
 	rows, err := db.Query(ctx,
 		`SELECT week, created, fixed FROM (
@@ -400,8 +348,6 @@ func (r *Repo) BugInflowVsFix(ctx context.Context, db DBTX, projectID string, fr
 	return out, nil
 }
 
-// ReopenStats returns total reopen_count summed across items, and how many
-// items ever reached done (the denominator for a reopen rate).
 func (r *Repo) ReopenStats(ctx context.Context, db DBTX, projectID string) (reopens, doneCount int, err error) {
 	err = db.QueryRow(ctx,
 		`SELECT COALESCE(SUM(reopen_count),0), count(*) FILTER (WHERE status = 'done' OR reopen_count > 0)
@@ -414,8 +360,6 @@ func (r *Repo) ReopenStats(ctx context.Context, db DBTX, projectID string) (reop
 	return reopens, doneCount, nil
 }
 
-// EscapedBugsCount counts bugs flagged as a regression (a bug in something
-// already shipped) — the "escaped to production" proxy this phase uses.
 func (r *Repo) EscapedBugsCount(ctx context.Context, db DBTX, projectID string) (int, error) {
 	var n int
 	if err := db.QueryRow(ctx,
@@ -427,9 +371,6 @@ func (r *Repo) EscapedBugsCount(ctx context.Context, db DBTX, projectID string) 
 	return n, nil
 }
 
-// GitlabQualitySignals reads CI pass rate and MR size stats for a
-// GitLab-linked project directly off gitlab's own mirror tables — nil/zero
-// when teamID is nil (no GitLab project yet).
 func (r *Repo) GitlabQualitySignals(ctx context.Context, db DBTX, teamID string) (ciPassRatePct *float64, mrSizeMedian *float64, largeMRs int, err error) {
 	var total, passed int
 	if err = db.QueryRow(ctx,
@@ -466,14 +407,6 @@ func (r *Repo) GitlabQualitySignals(ctx context.Context, db DBTX, teamID string)
 	return ciPassRatePct, mrSizeMedian, largeMRs, rows.Err()
 }
 
-// ─── people / tracks / plan tree ────────────────────────────────────────────
-
-// PersonMetricsRows returns one row per active member (or just onlyUserID,
-// when set) — WIP/completed/reviews/minutes-logged/onboarding are real;
-// AttendancePct/StandupsPosted/EstimateAccuracy/ReopensCaused/
-// ReviewResponseHrs stay zero-valued this phase (ponytail: coaching-only
-// fields with no queries written yet — add them alongside the meeting-
-// attendance and estimate-vs-actual UI that would actually surface them).
 func (r *Repo) PersonMetricsRows(ctx context.Context, db DBTX, projectID, onlyUserID string, wipLimit int, now time.Time) ([]PersonMetrics, error) {
 	rows, err := db.Query(ctx,
 		`SELECT pm.user_id, u.name, pm.role,
@@ -514,9 +447,6 @@ func (r *Repo) PersonMetricsRows(ctx context.Context, db DBTX, projectID, onlyUs
 	return out, rows.Err()
 }
 
-// PlanTreeRows returns every non-archived epic/feature/task/bug/subtask with
-// just what buildPlanTree (service_dashboard.go) needs to assemble the
-// nested tree in Go.
 type planTreeRow struct {
 	ItemRef
 	ParentID  *string
@@ -549,10 +479,6 @@ func (r *Repo) PlanTreeRows(ctx context.Context, db DBTX, projectID string) ([]p
 	return out, rows.Err()
 }
 
-// TrackMetricsRows returns one row per track with the counts TrackMetrics
-// needs; CrossTrackBlockers counts the track's open items blocked (a 'blocks'
-// link) by an open item of another track. CycleTime is filled in by the
-// dashboard from the project's cycle samples.
 func (r *Repo) TrackMetricsRows(ctx context.Context, db DBTX, projectID string, now time.Time) ([]TrackMetrics, error) {
 	rows, err := db.Query(ctx,
 		`SELECT t.id, t.name, t.lead_user_id, lu.name,
@@ -597,9 +523,6 @@ func (r *Repo) TrackMetricsRows(ctx context.Context, db DBTX, projectID string, 
 	return out, rows.Err()
 }
 
-// percentile computes the p-th percentile (0..1) of a sorted-in-place copy
-// of samples via nearest-rank — small samples (a project's own item counts,
-// never a huge dataset) don't need interpolation precision.
 func percentile(samples []float64, p float64) float64 {
 	if len(samples) == 0 {
 		return 0

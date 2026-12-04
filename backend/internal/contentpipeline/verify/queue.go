@@ -14,39 +14,28 @@ const (
 	defaultPoll       = time.Second
 )
 
-// Job is one queued verification, owned by a tenant.
 type Job struct {
 	ID       string
 	TenantID string
-	Payload  []byte // opaque to the queue (e.g. a release id)
+	Payload  []byte
 }
 
-// Claimer is the queue's storage. Claim must atomically pick the next job
-// whose tenant has fewer than tenantCap claimed jobs, and be fair: among
-// eligible tenants it serves the one served least recently, FIFO within a
-// tenant, so a tenant with a deep backlog cannot starve the others. It returns
-// (nil, nil) when nothing is eligible. DBClaimer is the production implementation
-// (SELECT ... FOR UPDATE SKIP LOCKED); MemClaimer is for unit tests only.
 type Claimer interface {
 	Enqueue(ctx context.Context, j Job) error
 	Claim(ctx context.Context, tenantCap int) (*Job, error)
-	// Complete releases the job's tenant slot; jobErr is recorded as its outcome.
+
 	Complete(ctx context.Context, id string, jobErr error) error
 }
 
-// QueueOptions configures a Queue. Zero values take the defaults.
 type QueueOptions struct {
-	Workers    int           // concurrent jobs overall (default 1)
-	TenantCap  int           // concurrent jobs per tenant (default 1)
-	JobTimeout time.Duration // per-job context deadline (default 10 min)
-	Poll       time.Duration // idle wait between claims (default 1 s)
-	// OnDone, when set, sees every finished job and its error (nil = ok;
-	// context.DeadlineExceeded = timed out).
+	Workers    int
+	TenantCap  int
+	JobTimeout time.Duration
+	Poll       time.Duration
+
 	OnDone func(Job, error)
 }
 
-// Queue runs claimed jobs through a handler with a per-tenant cap and a
-// per-job timeout.
 type Queue struct {
 	c       Claimer
 	handler func(context.Context, Job) error
@@ -67,7 +56,6 @@ func NewQueue(c Claimer, handler func(context.Context, Job) error, o QueueOption
 	return &Queue{c: c, handler: handler, o: o}
 }
 
-// Submit validates and enqueues a job.
 func (q *Queue) Submit(ctx context.Context, j Job) error {
 	if j.ID == "" || j.TenantID == "" {
 		return errors.New("verify.Queue.Submit: job id and tenant id are required")
@@ -78,7 +66,6 @@ func (q *Queue) Submit(ctx context.Context, j Job) error {
 	return nil
 }
 
-// Run works the queue until ctx is canceled, then waits for running jobs.
 func (q *Queue) Run(ctx context.Context) {
 	var wg sync.WaitGroup
 	for range q.o.Workers {
@@ -115,20 +102,18 @@ func (q *Queue) exec(parent context.Context, j Job) {
 	if err == nil && jctx.Err() != nil {
 		err = jctx.Err()
 	}
-	// The parent may be canceled (shutdown); completion must still release the slot.
+
 	_ = q.c.Complete(context.WithoutCancel(parent), j.ID, err)
 	if q.o.OnDone != nil {
 		q.o.OnDone(j, err)
 	}
 }
 
-// MemClaimer is an in-process Claimer for unit tests. Its state lives in this
-// process, so production uses DBClaimer.
 type MemClaimer struct {
 	mu      sync.Mutex
-	pending map[string][]Job  // tenant -> FIFO
-	running map[string]string // job id -> tenant
-	served  map[string]uint64 // tenant -> claim sequence of its last claim
+	pending map[string][]Job
+	running map[string]string
+	served  map[string]uint64
 	seq     uint64
 }
 

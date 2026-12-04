@@ -11,8 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// With the free pool full, a free-tier user starting a NEW session is turned
-// away, but one with an existing active session for the lab resumes it.
 func TestStartSession_FreePoolCap(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

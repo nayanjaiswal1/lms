@@ -16,32 +16,27 @@ import (
 
 const (
 	tokenPrefix = "mfscim_"
-	// prefixShown is how much of a token is kept to identify it in the UI.
+
 	prefixShown = len(tokenPrefix) + 4
-	// lastUsedEvery throttles last_used_at writes so a busy IdP does not write per request.
+
 	lastUsedEvery = time.Minute
 )
 
-// ErrInvalidToken covers an unknown, revoked or malformed bearer token and a token whose org is not active.
 var ErrInvalidToken = errors.New("scim: invalid token")
 
-// Principal is who a request authenticated as: one org's token.
 type Principal struct {
 	OrgID   string
 	TokenID string
 }
 
-// TokenInfo describes the org's live token without revealing it.
 type TokenInfo struct {
 	Prefix     string     `json:"prefix"`
 	CreatedAt  time.Time  `json:"created_at"`
 	LastUsedAt *time.Time `json:"last_used_at"`
 }
 
-// Tokens manages SCIM bearer tokens.
 type Tokens struct{ pool *pgxpool.Pool }
 
-// NewTokens builds the token store.
 func NewTokens(pool *pgxpool.Pool) *Tokens { return &Tokens{pool: pool} }
 
 func hashToken(tok string) string {
@@ -57,9 +52,6 @@ func newToken() (string, error) {
 	return tokenPrefix + base64.RawURLEncoding.EncodeToString(b), nil
 }
 
-// Issue revokes the org's live token (if any) and creates a new one in one
-// transaction, so rotating never leaves two live tokens or none. The plaintext
-// is returned once; only its hash is stored.
 func (t *Tokens) Issue(ctx context.Context, orgID, actorID string) (string, TokenInfo, error) {
 	tok, err := newToken()
 	if err != nil {
@@ -85,7 +77,6 @@ func (t *Tokens) Issue(ctx context.Context, orgID, actorID string) (string, Toke
 	return tok, info, nil
 }
 
-// Revoke disables the org's live token. It reports whether there was one.
 func (t *Tokens) Revoke(ctx context.Context, orgID, actorID string) (bool, error) {
 	revoked := false
 	err := pgx.BeginFunc(ctx, t.pool, func(tx pgx.Tx) error {
@@ -107,7 +98,6 @@ func (t *Tokens) Revoke(ctx context.Context, orgID, actorID string) (bool, error
 	return revoked, nil
 }
 
-// Current returns the org's live token metadata, or nil when none exists.
 func (t *Tokens) Current(ctx context.Context, orgID string) (*TokenInfo, error) {
 	var info TokenInfo
 	err := t.pool.QueryRow(ctx,
@@ -122,8 +112,6 @@ func (t *Tokens) Current(ctx context.Context, orgID string) (*TokenInfo, error) 
 	return &info, nil
 }
 
-// Authenticate resolves a bearer token to its org. Revoked tokens and tokens of
-// an org that is not active are rejected.
 func (t *Tokens) Authenticate(ctx context.Context, tok string) (Principal, error) {
 	if len(tok) < prefixShown || tok[:len(tokenPrefix)] != tokenPrefix {
 		return Principal{}, ErrInvalidToken
@@ -139,7 +127,7 @@ func (t *Tokens) Authenticate(ctx context.Context, tok string) (Principal, error
 	if err != nil {
 		return Principal{}, fmt.Errorf("scim: authenticate: %w", err)
 	}
-	// Best effort: a failed stamp must not fail the request.
+
 	_, _ = t.pool.Exec(context.WithoutCancel(ctx),
 		`UPDATE scim_tokens SET last_used_at = now()
 		 WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < now() - $2::interval)`,

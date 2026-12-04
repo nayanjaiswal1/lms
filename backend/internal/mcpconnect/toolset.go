@@ -6,25 +6,16 @@ import (
 	"strings"
 )
 
-// The tools a client sees are fewer than the operations behind them: related operations share one tool
-// and the caller picks one with the action argument. Each operation in tools keeps its own name (what the
-// action log records and a revert looks up; a grouped operation is not callable by it),
-// scope, permission, feature flag and confirm gate, so grouping changes no authorization. A group never
-// mixes read-only, writing and deleting operations, so its annotations and a client's approval prompt stay
-// honest.
-
 const actionArg = "action"
 
-// toolAction is one action of a grouped tool: Key is the action argument's value, Op the operation's name.
 type toolAction struct{ Key, Op string }
 
-// toolSpec is one tool of tools/list.
 type toolSpec struct {
 	Name string
-	// Description introduces a group; a single-operation tool uses its operation's description.
+
 	Description string
 	ReadOnly    bool
-	// Actions is nil for a single-operation tool, which is the operation named Name.
+
 	Actions []toolAction
 }
 
@@ -96,7 +87,6 @@ func findSpec(name string) (toolSpec, bool) {
 	return toolSpec{}, false
 }
 
-// actions lists s's operations; a single-operation tool has one action with an empty Key.
 func (s toolSpec) actions() []toolAction {
 	if s.Actions == nil {
 		return []toolAction{{Op: s.Name}}
@@ -112,8 +102,6 @@ func (s toolSpec) actionKeys() []string {
 	return keys
 }
 
-// resolveOp maps a tools/call name and its arguments to the operation to run: a group's action or a
-// single-operation tool. It removes the action argument, so the operation sees only its own arguments.
 func resolveOp(name string, args map[string]any) (mcpTool, error) {
 	s, published := findSpec(name)
 	if published && s.Actions != nil {
@@ -134,10 +122,8 @@ func resolveOp(name string, args map[string]any) (mcpTool, error) {
 	return op, nil
 }
 
-// argNote is one action description of an argument its group publishes once.
 type argNote struct{ action, text string }
 
-// definition is s's tools/list entry, offering only the allowed actions (those the caller may run).
 func (s toolSpec) definition(allowed []toolAction) map[string]any {
 	first, _ := findTool(allowed[0].Op)
 	annotations := map[string]any{"readOnlyHint": true}

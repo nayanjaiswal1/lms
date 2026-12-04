@@ -17,13 +17,9 @@ interface TabRule {
   key: GroupTabKey;
   feature?: string;
   permission?: string;
-  // Chat is open to anyone attached to the group (any access level but
-  // "none"), or to staff holding the moderation code.
   attached?: boolean;
 }
 
-// Order is the order shown. A tab appears only when its feature flag is on and
-// the viewer holds its code, mirroring the backend route gates.
 const TAB_RULES: readonly TabRule[] = [
   { key: "members" },
   { key: "courses", feature: FEATURES.ASSESSMENTS, permission: PERMISSIONS.ASSESSMENTS.MANAGE_BATCHES },
@@ -48,8 +44,6 @@ export function groupTabs(
   }).map((rule) => rule.key);
 }
 
-// Whether the Projects half of the Groups area is open to this viewer; the
-// switcher on /groups and the Projects pages share this one rule.
 export function canOpenProjects(perms: ReadonlySet<string>, features: readonly string[]): boolean {
   return groupTabs(perms, features, "none").includes("projects");
 }

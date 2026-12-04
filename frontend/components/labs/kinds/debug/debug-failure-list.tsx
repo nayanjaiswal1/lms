@@ -5,7 +5,6 @@ interface DebugFailureListProps {
   failures: CheckFailure[]
 }
 
-/** Failing checks from the last Check, as the grader's author messages. */
 export function DebugFailureList({ failures }: DebugFailureListProps) {
   if (failures.length === 0) return null
 

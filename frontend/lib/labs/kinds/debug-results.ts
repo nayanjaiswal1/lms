@@ -5,7 +5,6 @@ export interface CheckFailure {
 
 const FAIL_LINE = /^FAIL\s+([^:]+?):\s*(.*)$/
 
-/** Extracts `FAIL <check name>: <author message>` lines from a grader's stdout. */
 export function parseCheckFailures(stdout: string | undefined): CheckFailure[] {
   if (!stdout) return []
   const failures: CheckFailure[] = []

@@ -9,13 +9,11 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// RevisionContent is the author-written revision document of a course.
 type RevisionContent struct {
 	Content   json.RawMessage `json:"content"`
 	UpdatedAt string          `json:"updated_at"`
 }
 
-// GetRevisionContent returns the course's revision document, or ErrNotFound when none is written yet.
 func (r *Repo) GetRevisionContent(ctx context.Context, orgID, courseID string) (RevisionContent, error) {
 	var rc RevisionContent
 	err := r.pool.QueryRow(ctx,
@@ -31,7 +29,6 @@ func (r *Repo) GetRevisionContent(ctx context.Context, orgID, courseID string) (
 	return rc, nil
 }
 
-// PutRevisionContent replaces the course's revision document. ErrNotFound when the course is not in the org.
 func (r *Repo) PutRevisionContent(ctx context.Context, orgID, courseID, userID string, content json.RawMessage) (RevisionContent, error) {
 	var rc RevisionContent
 	err := r.pool.QueryRow(ctx,

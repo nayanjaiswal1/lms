@@ -12,7 +12,6 @@ import { useSaveSpec, type RecipeRef } from "@/components/labs/builder/use-save-
 import { fromFieldString, isRandomizable, toFieldString, type ParamField } from "@/lib/labs/builder/params";
 import { paramsOf, withParam } from "@/lib/labs/builder/spec";
 
-/** Select value meaning "not set" (a Radix Select item can't be ""). */
 const UNSET = "__unset";
 
 interface ParamEditorProps {
@@ -33,7 +32,6 @@ function schemaFor(fields: ParamField[]) {
   });
 }
 
-/** Edits one selected block's parameters. Empty = the block default, or a variant axis if randomizable. */
 export function ParamEditor({ recipe, versionId, fields }: ParamEditorProps) {
   const { save, pending } = useSaveSpec(recipe);
   const current = paramsOf(recipe.spec, versionId);

@@ -22,8 +22,6 @@ func call(t *testing.T, h http.HandlerFunc, userID, method, body string) *httpte
 	return w
 }
 
-// What the appearance dialog saves must come back from GET, partial saves must
-// leave the other fields alone, and invalid values must be rejected untouched.
 func TestAppearanceSaveRoundTrip(t *testing.T) {
 	pool := testdb.New(t)
 	h := NewHandler(pool)

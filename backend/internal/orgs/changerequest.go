@@ -18,19 +18,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/jobs"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// Org change requests: an org owner's security change (sign-in config, AI
-// connector, domains, activation) is applied immediately only by platform
-// staff; for everyone else it is queued as a request that staff approve. Both
-// paths run the same apply* function, so behaviour cannot drift.
-
-// Change request kinds, mirrored from the org_change_requests.kind CHECK.
 const (
 	kindAuthConfig     = "auth_config"
 	kindAIConnector    = "ai_connector_config"
@@ -40,7 +34,6 @@ const (
 	kindOrgActivate    = "org_activate"
 )
 
-// Change request statuses, mirrored from the org_change_requests.status CHECK.
 const (
 	crPending   = "pending"
 	crApproved  = "approved"
@@ -50,7 +43,7 @@ const (
 
 const (
 	maxDecisionNoteLen = 500
-	// Frontend paths for the e-mail links; mirror frontend/lib/routes.ts.
+
 	platformChangeRequestsPath = "/platform/change-requests"
 	orgSettingsPath            = "/org/settings"
 )
@@ -70,8 +63,6 @@ var kindLabels = map[string]string{
 	kindOrgActivate:    "activate the organization",
 }
 
-// dbx is the query surface shared by *pgxpool.Pool and pgx.Tx, so one apply
-// function serves the direct path and the transactional approval path.
 type dbx interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
@@ -93,8 +84,6 @@ func withTx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) e
 	return nil
 }
 
-// ─── payloads + apply ────────────────────────────────────────────────────────
-
 type authConfigPayload struct {
 	SSOEnabled     *bool    `json:"sso_enabled"`
 	SSOProvider    *string  `json:"sso_provider"`
@@ -105,20 +94,18 @@ type aiConnectorPayload struct {
 	Enabled bool `json:"enabled"`
 }
 
-// domainAddPayload carries Target (the lower-cased domain) only so the
-// pending-uniqueness index can tell two different domains apart.
 type domainAddPayload struct {
 	AddDomainRequest
 	Target string `json:"target"`
 }
 
 type domainAutoJoinPayload struct {
-	Target  string `json:"target"` // domain id
+	Target  string `json:"target"`
 	Enabled bool   `json:"enabled"`
 }
 
 type domainRemovePayload struct {
-	Target string `json:"target"` // domain id
+	Target string `json:"target"`
 }
 
 func validateDomainTarget(id string) error {
@@ -145,7 +132,6 @@ func loadAuthConfig(ctx context.Context, db dbx, orgID string) (*OrgAuthConfig, 
 }
 
 func applyAuthConfig(ctx context.Context, db dbx, orgID, actorID string, p authConfigPayload) (*OrgAuthConfig, error) {
-	// Re-checked here so a request queued before the provider was withdrawn cannot apply.
 	if err := validateSSOProvider(p.SSOProvider); err != nil {
 		return nil, err
 	}
@@ -185,8 +171,6 @@ func applyAIConnector(ctx context.Context, db dbx, orgID, actorID string, p aiCo
 	return map[string]any{"enabled": p.Enabled}, nil
 }
 
-// applyStored replays a stored request through the same apply functions the
-// direct handlers use.
 func (h *Handler) applyStored(ctx context.Context, db dbx, kind, orgID, actorID string, raw []byte) (any, error) {
 	switch kind {
 	case kindAuthConfig:
@@ -225,13 +209,11 @@ func (h *Handler) applyStored(ctx context.Context, db dbx, kind, orgID, actorID 
 	return nil, fmt.Errorf("orgs: unknown change request kind %q", kind)
 }
 
-// ─── gate: direct apply for staff, request for everyone else ─────────────────
-
 type gatedChange struct {
 	kind     string
 	payload  any
 	okStatus int
-	validate func() error // boundary check run before queueing; nil when the body has none
+	validate func() error
 	apply    func(ctx context.Context, db dbx, orgID, actorID string) (any, error)
 }
 
@@ -304,14 +286,11 @@ func (h *Handler) writeGatedError(w http.ResponseWriter, r *http.Request, err er
 	}
 }
 
-// ─── repo ────────────────────────────────────────────────────────────────────
-
 type personRef struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 }
 
-// ChangeRequest is the API shape of one org_change_requests row.
 type ChangeRequest struct {
 	ID           string          `json:"id"`
 	OrgID        string          `json:"org_id"`
@@ -369,8 +348,8 @@ func getChangeRequest(ctx context.Context, db dbx, id string) (*ChangeRequest, e
 }
 
 type changeRequestFilter struct {
-	OrgID  string // "" = every org
-	Status string // "" = every status
+	OrgID  string
+	Status string
 }
 
 func listChangeRequests(ctx context.Context, db dbx, f changeRequestFilter, p pagination.Params) (pagination.Page[ChangeRequest], error) {
@@ -420,9 +399,6 @@ func (h *Handler) createChangeRequest(ctx context.Context, orgID, userID, kind s
 	return getChangeRequest(ctx, h.pool, id)
 }
 
-// decideChangeRequest approves (applying the change) or rejects a pending
-// request in one transaction. The row is locked first, so two staff members
-// deciding at once cannot both win and the change is applied exactly once.
 func (h *Handler) decideChangeRequest(ctx context.Context, id, deciderID string, approve bool, note string) (*ChangeRequest, error) {
 	err := withTx(ctx, h.pool, func(tx pgx.Tx) error {
 		var (
@@ -523,11 +499,6 @@ func (h *Handler) cancelChangeRequest(ctx context.Context, orgID, id, actorID st
 	return getChangeRequest(ctx, h.pool, id)
 }
 
-// ─── notifications ───────────────────────────────────────────────────────────
-//
-// E-mail jobs queued in the caller's transaction, keyed per request and
-// recipient so a retry never mails twice (same pattern as accessrequests).
-
 func (h *Handler) notifyStaffOfRequest(ctx context.Context, db dbx, id, orgID, requesterID, kind string) error {
 	subject := "New organization change request"
 	body := fmt.Sprintf("An organization owner asked to %s.\n\nReview it: %s%s",
@@ -572,11 +543,8 @@ func (h *Handler) notifyRequesterOfDecision(ctx context.Context, db dbx, id, kin
 	return nil
 }
 
-// ─── HTTP: org side ──────────────────────────────────────────────────────────
-
 var changeRequestStatuses = map[string]bool{"": true, crPending: true, crApproved: true, crRejected: true, crCancelled: true}
 
-// GET /api/orgs/{id}/change-requests?status=
 func (h *Handler) handleOrgListChangeRequests(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.OrgCtxOr403(w, r)
 	if !ok {
@@ -599,7 +567,6 @@ func (h *Handler) handleOrgListChangeRequests(w http.ResponseWriter, r *http.Req
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// DELETE /api/orgs/{id}/change-requests/{rid}
 func (h *Handler) handleOrgCancelChangeRequest(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.GetClaims(r.Context())
 	if !ok {
@@ -623,9 +590,6 @@ func (h *Handler) handleOrgCancelChangeRequest(w http.ResponseWriter, r *http.Re
 	httputil.WriteJSON(w, http.StatusOK, cr)
 }
 
-// ─── HTTP: platform staff side ───────────────────────────────────────────────
-
-// GET /api/admin/change-requests?status=pending|all|approved|rejected|cancelled&org_id=
 func (h *Handler) handleAdminListChangeRequests(w http.ResponseWriter, r *http.Request) {
 	status := httputil.QueryStrDef(r, "status", crPending)
 	if status == "all" {
@@ -654,7 +618,6 @@ func (h *Handler) handleAdminListChangeRequests(w http.ResponseWriter, r *http.R
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// POST /api/admin/change-requests/{id}/approve | /reject  body {note}
 func (h *Handler) handleDecideChangeRequest(approve bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		claims, ok := auth.GetClaims(r.Context())

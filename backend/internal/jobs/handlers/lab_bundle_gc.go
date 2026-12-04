@@ -15,26 +15,17 @@ import (
 
 const HandlerLabBundleGC = "lab.bundle_gc"
 
-// labBundleGCGrace is how old an unreferenced bundle must be before it is
-// deleted. Bundles are uploaded BEFORE the DB row referencing them commits
-// (so a crash can never leave a row pointing at a missing object), which
-// means a fresh unreferenced key is normal for the duration of a build.
 const labBundleGCGrace = 24 * time.Hour
 
-// LabBundleGCHandler deletes lab-bundles/* objects no lab_build_variants /
-// lab_block_versions row references anymore (superseded/failed builds).
 type LabBundleGCHandler struct {
 	pool  *pgxpool.Pool
 	store storage.PrivateStore
 }
 
-// NewLabBundleGCHandler constructs a LabBundleGCHandler.
 func NewLabBundleGCHandler(pool *pgxpool.Pool, store storage.PrivateStore) *LabBundleGCHandler {
 	return &LabBundleGCHandler{pool: pool, store: store}
 }
 
-// Handle lists the bundle prefix, loads every referenced key, and deletes the
-// unreferenced objects older than the grace period.
 func (h *LabBundleGCHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	objects, err := h.store.List(ctx, labs.BundleKeyPrefix)
 	if err != nil {

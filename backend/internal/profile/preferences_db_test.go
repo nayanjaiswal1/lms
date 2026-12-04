@@ -15,8 +15,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// The Preferences page saves partial batches with PATCH /api/profile/me: what it
-// sends must come back from GET, and a later partial batch must not touch the rest.
 func TestPreferencesPatchRoundTrip(t *testing.T) {
 	pool := testdb.New(t)
 	h := newHandler(NewService(NewRepo(pool), nil, nil, certificates.NewRepo(pool), nil), pool)

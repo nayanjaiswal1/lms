@@ -9,9 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestSubmitKinds: a rating and an experience report on the same subject are
-// separate rows, each read back by its kind, and each kind only accepts its
-// own answer.
 func TestSubmitKinds(t *testing.T) {
 	pool := testdb.New(t)
 	svc := NewService(NewRepo(pool), nil)

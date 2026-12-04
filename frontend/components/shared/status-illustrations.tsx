@@ -15,7 +15,6 @@ function Sparkle({ x, y, size }: { x: number; y: number; size: number }) {
   );
 }
 
-/** A trail that stops short of a pin with a question mark: the page we were looking for isn't there. */
 export function NotFoundIllustration({ className }: IllustrationProps) {
   return (
     <svg aria-hidden className={cn(SVG_CLASS, className)} fill="none" viewBox="0 0 200 140">
@@ -43,7 +42,6 @@ export function NotFoundIllustration({ className }: IllustrationProps) {
   );
 }
 
-/** A warning triangle struck by sparks: something broke on our side. */
 export function ErrorIllustration({ className }: IllustrationProps) {
   return (
     <svg aria-hidden className={cn(SVG_CLASS, className)} fill="none" viewBox="0 0 200 140">

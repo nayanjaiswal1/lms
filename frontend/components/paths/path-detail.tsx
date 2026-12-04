@@ -26,34 +26,24 @@ import type { PathMistake } from "@/lib/server/mistakes";
 import type { PresenceStats } from "@/lib/server/presence";
 
 const PATH_NOTICE_KEY = "mf:path-notice-dismissed";
-/** The preview notice's name on the account (backend paths.PathNotices). */
 const PREVIEW_NOTICE = "preview";
 
 interface PathDetailProps {
   path: LearningPath;
   items: PathItem[];
-  /** The caller's revision schedule ([] when they do not track it). */
   intervals: number[];
-  /** owner / subscriber: on their account. viewer: signed in, not tracking it. guest: signed out. */
   access: "owner" | "subscriber" | "viewer" | "guest";
   saved: PathPreferences | null;
-  /** Community stats, for a path the caller does not track. */
   stats: PresenceStats | null;
-  /** Notices the signed-in caller closed on their account ([] for a guest). */
   dismissedNotices: string[];
-  /** Site origin for the MCP URL and exported skill. */
   origin: string;
-  /** The caller's live study buddies on this path (empty for none, or a guest). */
   buddies?: PathBuddy[];
   buddyLink?: BuddyLink;
   buddyProgress?: BuddyProgress[];
-  /** Today's study log text for a tracked path. */
   dailyLog?: string;
-  /** The mistakes logged on this path's problems, shown under each question in the notes view. */
   mistakes?: PathMistake[];
 }
 
-/** /paths/<slug> for everyone: lists and roadmaps, signed in or out, share this page. Only the progress source and the actions differ. */
 export function PathDetail({ path, items, intervals, access, saved, stats, dismissedNotices, origin, buddies = [], buddyLink = { enabled: false }, buddyProgress = [], dailyLog = "", mistakes = [] }: PathDetailProps) {
   const tracked = access === "owner" || access === "subscriber";
   const owner = access === "owner";
@@ -61,7 +51,6 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
   const status = path.status;
   const ready = status !== "generating" && !(status === "failed" && owner);
 
-  // the "Use with your AI" button sits at the end of the title, for a path you do not track
   const ai = !tracked ? <UseWithAi key="ai" generated={generated} name={path.name} origin={origin} slug={path.slug} /> : null;
 
   const description = path.goal_description ?? path.description;
@@ -90,7 +79,6 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
     </div>
   );
 
-  // the owner's path actions, top right of the page
   const menu =
     ready && owner ? (
       <PathActionsMenu generated={generated} path={path} />
@@ -98,7 +86,6 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
       <ForkPathButton pathId={path.id} />
     ) : null;
 
-  // top of the page for someone who does not track the path: what to do about it, and who else is on it
   const banner = !tracked ? (
         <DismissibleNotice
           account={access === "guest" ? null : { dismissed: dismissedNotices.includes(PREVIEW_NOTICE) }}
@@ -126,7 +113,6 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
   ) : null;
   const notice = !tracked ? <PresenceStrip questions={items.length} stats={stats} /> : null;
 
-  // owners and subscribers get the panel (viewers and guests never do)
   const buddyPanel = tracked ? (
     <BuddyPanel buddies={buddies} link={buddyLink} pathId={path.id} />
   ) : null;

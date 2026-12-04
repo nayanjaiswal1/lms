@@ -62,8 +62,6 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
   }
 
   return (
-    // Native modal <dialog>: Esc, focus trap and top-layer backdrop for free,
-    // while staying inside the .ae scope so the Stitch tokens still apply.
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- backdrop click-to-close; keyboard users get native Esc via onClose
     <dialog
       aria-labelledby="issue-drawer-title"

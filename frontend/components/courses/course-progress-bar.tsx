@@ -19,9 +19,6 @@ export function CourseProgressBar({ completed, total, className, label = "Course
       <p className="section-label">{label}</p>
       <div className="flex items-center gap-3">
         <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
-          {/* -rotate-90 only on the circles (no text inside) so the arc starts
-              at 12 o'clock instead of SVG's default 3 o'clock, without having
-              to counter-rotate a nested <text> element back upright. */}
           <svg aria-hidden className="h-14 w-14 -rotate-90" viewBox="0 0 36 36">
             <circle
               className="text-border"

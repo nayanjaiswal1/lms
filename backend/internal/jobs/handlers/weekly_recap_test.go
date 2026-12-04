@@ -9,8 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// The fan-out enqueues one job per active, non-opted-out member, skips users
-// who set notifications.weekly_recap=false, and is idempotent per ISO week.
 func TestWeeklyRecapFanout_OptOutAndIdempotency(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

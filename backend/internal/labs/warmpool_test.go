@@ -9,27 +9,21 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// ─── startBudget ──────────────────────────────────────────────────────────
-
 func TestStartBudget(t *testing.T) {
 	cases := []struct {
 		globalMax int
 		want      int
 	}{
-		{globalMax: 0, want: 3},    // unset/disabled — floor still applies
-		{globalMax: 20, want: 3},   // small deployment — same as the old flat constant
-		{globalMax: 29, want: 3},   // still below the floor after the ratio
-		{globalMax: 500, want: 50}, // large deployment — ratio, not the old flat 3
+		{globalMax: 0, want: 3},
+		{globalMax: 20, want: 3},
+		{globalMax: 29, want: 3},
+		{globalMax: 500, want: 50},
 	}
 	for _, c := range cases {
 		assert.Equalf(t, c.want, startBudget(c.globalMax), "globalMax=%d", c.globalMax)
 	}
 }
 
-// ─── computeWarmTarget: Little's Law sizing ───────────────────────────────
-
-// autoInputs builds the mode=auto signal snapshot for a lab image seeing
-// startsPerHour real starts and taking warmupSeconds to become ready.
 func autoInputs(startsPerHour int, warmupSeconds float64) warmPoolInputs {
 	return warmPoolInputs{
 		PlatformActive15m: 25,
@@ -42,11 +36,6 @@ func autoInputs(startsPerHour int, warmupSeconds float64) warmPoolInputs {
 	}
 }
 
-// The property the whole re-architecture turns on: at IDENTICAL traffic, an
-// image that is expensive to boot gets warmed and a cheap one does not. The
-// predecessor formula (ceil(starts/2), no warmup term) returned the same
-// number for both, which over-warmed cheap images and under-warmed the only
-// kind that pays for a pool.
 func TestComputeWarmTarget_WarmupCostDecidesAtEqualTraffic(t *testing.T) {
 	slow, slowReason := computeWarmTarget(WarmPoolOverride{}, autoInputs(10, 30))
 	fast, fastReason := computeWarmTarget(WarmPoolOverride{}, autoInputs(10, 2))
@@ -58,19 +47,12 @@ func TestComputeWarmTarget_WarmupCostDecidesAtEqualTraffic(t *testing.T) {
 }
 
 func TestComputeWarmTarget_ScalesWithArrivalRate(t *testing.T) {
-	// λ=500/3600, W=2s, safety 2 → 0.56 → 1. A cheap image DOES pool once
-	// traffic is high enough; the threshold is about expected arrivals, not a
-	// blanket "fast images never warm" rule.
 	assert.Equal(t, 1, mustTarget(t, autoInputs(500, 2)))
 
-	// Same traffic, W=30s → 8.33 → 9, clamped by MaxSize.
 	assert.Equal(t, WarmPoolDefaultMaxSize, mustTarget(t, autoInputs(500, 30)))
 }
 
 func TestComputeWarmTarget_ScheduledCohortSetsFloor(t *testing.T) {
-	// A dated spike bypasses the arrival-rate model entirely: 40 students due
-	// within the hour on an image with zero recent traffic still warms up to
-	// the ceiling.
 	in := autoInputs(0, 30)
 	in.ScheduledStarts60m = 40
 	target, reason := computeWarmTarget(WarmPoolOverride{}, in)
@@ -87,8 +69,6 @@ func TestComputeWarmTarget_ZeroWhenPlatformIdle(t *testing.T) {
 }
 
 func TestComputeWarmTarget_HistoryAloneHedgesWithOne(t *testing.T) {
-	// History predicts real demand but no enrolled user is active and nothing
-	// is scheduled — warm exactly one as a cheap hedge, never a fleet.
 	in := autoInputs(0, 30)
 	in.EnrolledActive = 0
 	in.HistExpectedStarts = 100
@@ -122,8 +102,6 @@ func mustTarget(t *testing.T, in warmPoolInputs) int {
 	return target
 }
 
-// ─── effectiveWarmupSeconds ────────────────────────────────────────────────
-
 func TestEffectiveWarmupSeconds_FallsBackUntilMeasured(t *testing.T) {
 	assert.Equal(t, WarmPoolDefaultWarmupSeconds,
 		effectiveWarmupSeconds(WarmPoolImage{WarmupSamples: 0, WarmupSeconds: 0}),
@@ -135,14 +113,11 @@ func TestEffectiveWarmupSeconds_FallsBackUntilMeasured(t *testing.T) {
 		effectiveWarmupSeconds(WarmPoolImage{WarmupSamples: 5, WarmupSeconds: 42}))
 }
 
-// ─── ParseWarmPoolOverrides ───────────────────────────────────────────────
-
 func TestParseWarmPoolOverrides(t *testing.T) {
 	got, err := ParseWarmPoolOverrides(
 		"mindforge/lab-k8s:1.31=fixed:2, mindforge/lab-docker:27=off ,mindforge/lab-node-web:22=auto:3")
 	require.NoError(t, err)
 	assert.Equal(t, map[string]WarmPoolOverride{
-		// Split on "=" not the last colon — the image's own tag is a colon.
 		"mindforge/lab-k8s:1.31":    {Mode: WarmPoolModeFixed, Size: 2},
 		"mindforge/lab-docker:27":   {Mode: WarmPoolModeOff},
 		"mindforge/lab-node-web:22": {Mode: WarmPoolModeAuto, Size: 3},
@@ -172,8 +147,6 @@ func TestParseWarmPoolOverrides_RejectsMalformed(t *testing.T) {
 		})
 	}
 }
-
-// ─── applyGlobalCap (heap-based trim) ─────────────────────────────────────
 
 func TestApplyGlobalCap_NoOpBelowCap(t *testing.T) {
 	plans := []warmPoolPlan{{target: 2}, {target: 3}}
@@ -211,12 +184,7 @@ func TestApplyGlobalCap_ReasonRecordsEachDecrement(t *testing.T) {
 	assert.Contains(t, plans[0].reason, "(−1 by global cap 2)")
 }
 
-// ─── scaleUpOrder ──────────────────────────────────────────────────────────
-
 func TestScaleUpOrder_SortsByDeficitDescending(t *testing.T) {
-	// image A: target 5, have 0 -> deficit 5 (largest gap, should go first)
-	// image B: target 6, have 5 -> deficit 1
-	// image C: target 2, have 2 -> deficit 0, excluded entirely
 	plans := []warmPoolPlan{
 		{img: WarmPoolImage{Image: "B", Ready: 3, Warming: 2}, target: 6},
 		{img: WarmPoolImage{Image: "C", Ready: 2, Warming: 0}, target: 2},
@@ -235,8 +203,6 @@ func TestScaleUpOrder_EmptyWhenNoDeficit(t *testing.T) {
 	}
 	assert.Empty(t, scaleUpOrder(plans))
 }
-
-// ─── skipDecisionWrite ──────────────────────────────────────────────────────
 
 func TestSkipDecisionWrite(t *testing.T) {
 	now := time.Now()
@@ -263,10 +229,6 @@ func TestSkipDecisionWrite(t *testing.T) {
 	}
 }
 
-// ─── Readiness probe ───────────────────────────────────────────────────────
-
-// fakeRuntime is a ContainerRuntime whose readiness probe fails for the first
-// probeFailures calls, and whose liveness is controllable.
 type fakeRuntime struct {
 	probeFailures int
 	probeCalls    int
@@ -328,9 +290,6 @@ func TestWaitContainerReady_ReturnsOnceReady(t *testing.T) {
 }
 
 func TestWaitContainerReady_ShortCircuitsOnDeadSandbox(t *testing.T) {
-	// The sandbox's entrypoint exited (lab-k8s bails when kube-apiserver never
-	// came up). Without the liveness check this would poll until the caller's
-	// entire provisioning budget drained, turning a 5s failure into a 3m one.
 	rt := &fakeRuntime{running: false, probeFailures: 100}
 	_, err := WaitContainerReady(context.Background(), rt, "c1")
 	require.Error(t, err)

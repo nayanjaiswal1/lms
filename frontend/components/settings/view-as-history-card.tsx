@@ -1,7 +1,6 @@
 import { formatDateTime } from "@/lib/tickets/format";
 import type { ViewAsHistoryEntry } from "@/lib/view-as";
 
-/** Past times platform support viewed this account read-only. Hidden when there are none. */
 export function ViewAsHistoryCard({ entries }: { entries: ViewAsHistoryEntry[] }) {
   if (entries.length === 0) return null;
   return (

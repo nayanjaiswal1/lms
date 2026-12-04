@@ -36,7 +36,6 @@ interface StandardLabDesktopLayoutProps {
   onTaskSelect: (taskId: string) => void
 }
 
-/** md+ arrangement of the standard lab workspace: split panels, boxed console or fixed console. */
 export function StandardLabDesktopLayout({
   lab,
   orientation,

@@ -10,8 +10,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// PermissionModerate gates the staff queue (view every report, resolve it)
-// — mirrors backend/db/migrations/023_content_reports.sql.
 const PermissionModerate = "content.moderate"
 
 type Handler struct {
@@ -27,8 +25,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// CreateReport lets any authenticated org member flag a piece of content.
-// Body: {"content_type": "...", "content_id": "...", "reason": "...", "description": "..."}.
 func (h *Handler) CreateReport(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -51,9 +47,6 @@ func (h *Handler) CreateReport(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, report)
 }
 
-// ListReports returns every report in the org, optionally filtered by
-// ?status= and/or ?content_type=. Staff-only — gated by content.moderate in
-// routes.go.
 func (h *Handler) ListReports(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -69,9 +62,6 @@ func (h *Handler) ListReports(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"reports": reports})
 }
 
-// ReportCounts returns the org's report count per status and the open
-// (pending + reviewing) total — a cheap badge/dashboard read. Staff-only —
-// gated by content.moderate in routes.go.
 func (h *Handler) ReportCounts(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -85,9 +75,6 @@ func (h *Handler) ReportCounts(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"counts": counts, "open": open})
 }
 
-// Resolve transitions a report's status, and takes down the underlying
-// content if the resolution is 'removed'. Staff-only — gated by
-// content.moderate in routes.go. Body: {"status": "...", "resolution_note": "..."}.
 func (h *Handler) Resolve(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

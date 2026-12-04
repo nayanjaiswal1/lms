@@ -11,7 +11,6 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// wsPair returns a connected (client, server) websocket pair over httptest.
 func wsPair(t *testing.T) (client, server *websocket.Conn) {
 	t.Helper()
 	serverCh := make(chan *websocket.Conn, 1)
@@ -32,8 +31,6 @@ func wsPair(t *testing.T) (client, server *websocket.Conn) {
 	return client, server
 }
 
-// A browser that stops answering must end the relay once its read deadline
-// passes, instead of holding the lease and container connection forever.
 func TestRelay_SilentSourceTimesOut(t *testing.T) {
 	_, srcServer := wsPair(t)
 	dstClient, _ := wsPair(t)
@@ -50,8 +47,6 @@ func TestRelay_SilentSourceTimesOut(t *testing.T) {
 	}
 }
 
-// ttyd NUL-prefixed control frames are dropped; everything else is recorded
-// and forwarded.
 func TestRelay_FiltersControlFramesAndRecords(t *testing.T) {
 	srcClient, srcServer := wsPair(t)
 	dstClient, dstServer := wsPair(t)
@@ -72,8 +67,6 @@ func TestRelay_FiltersControlFramesAndRecords(t *testing.T) {
 	}
 }
 
-// Refusals after the upgrade carry 4000+status so the client can tell a
-// final failure (429) from a retryable one (502).
 func TestCloseWithStatus_UsesApplicationCloseCode(t *testing.T) {
 	client, server := wsPair(t)
 	closeWithStatus(server, http.StatusTooManyRequests, "too many open terminals")
@@ -86,7 +79,6 @@ func TestCloseWithStatus_UsesApplicationCloseCode(t *testing.T) {
 	}
 }
 
-// Shutdown must refuse new connects and signal live relays exactly once.
 func TestProxyHandler_BeginDrain(t *testing.T) {
 	h := &ProxyHandler{drainCh: make(chan struct{})}
 	if !h.track() {
@@ -94,7 +86,7 @@ func TestProxyHandler_BeginDrain(t *testing.T) {
 	}
 	h.wg.Done()
 	h.beginDrain()
-	h.beginDrain() // idempotent: a second close(drainCh) would panic
+	h.beginDrain()
 	if h.track() {
 		t.Fatal("track after drain should be refused")
 	}
@@ -105,8 +97,6 @@ func TestProxyHandler_BeginDrain(t *testing.T) {
 	}
 }
 
-// The tail written just before the session ends must reach Redis (close
-// flushes), not wait for the next chunk boundary.
 func TestTermRecorder_CloseFlushesTail(t *testing.T) {
 	rdb := testRedis(t)
 	const sid = "relay-test-tail"

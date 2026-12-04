@@ -2,15 +2,12 @@ import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 interface MissionCardProps {
-  /** Small mono caption (ALERT, MISSION, LIVE STATUS). */
   label: string
-  /** Right end of the caption row (a status chip, a toggle). */
   aside?: ReactNode
   tone?: "default" | "alert"
   children: ReactNode
 }
 
-/** One dense card of the mission rail: caption row, then content. */
 export function MissionCard({ label, aside, tone = "default", children }: MissionCardProps) {
   return (
     <section

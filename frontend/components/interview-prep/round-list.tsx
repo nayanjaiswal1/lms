@@ -14,7 +14,6 @@ interface RoundListProps {
   plan: PrepPlan;
 }
 
-// A round card that remembers it was opened, so coming back from the practice page highlights where you left off.
 function Round({ planId, id, children }: { planId: string; id: string; children: ReactNode }) {
   return (
     <LastOpenedItem as="div" className="rounded-lg" id={id} scope={`${LAST_OPENED_SCOPE.PREP_ROUNDS}:${planId}`}>
@@ -23,12 +22,6 @@ function Round({ planId, id, children }: { planId: string; id: string; children:
   );
 }
 
-// The primary round is whichever practice-session-backed round starts the
-// plan — "conceptual" for technical plans, "behavioral" for non-technical
-// ones. Both are answered through the same /practice/[sessionId] UI, just
-// with different generated content. A secondary "coding" round only exists
-// for technical, targeted plans — quick plans and non-technical targeted
-// plans are single-round.
 export async function RoundList({ plan }: RoundListProps) {
   const primary = plan.rounds?.find((r) => r.round_type === "conceptual" || r.round_type === "behavioral");
   const secondary = plan.rounds?.find((r) => r.round_type === "coding");
@@ -80,7 +73,6 @@ export async function RoundList({ plan }: RoundListProps) {
           <Badge variant="outline">{primaryDone ? "Completed" : "In progress"}</Badge>
         </Link></Round>
 
-        {/* Quick plans never generate a report; non-technical targeted plans do. */}
         {plan.plan_type === "targeted" && readyForReport && (
           <Round id="report" planId={plan.id}><Button asChild className="mt-2" size="lg">
             <Link href={ROUTES.interviewPrepReport(plan.id)}>View readiness report</Link>

@@ -14,10 +14,6 @@ import (
 )
 
 type Handler struct {
-	// Service is exported so it can be shared with the mcpconnect package's
-	// interview-prep tools — the same instance a student's connected AI calls
-	// enforces the identical validation and daily rate limit as this handler,
-	// rather than either side re-implementing those rules.
 	Service *Service
 	repo    *Repo
 }

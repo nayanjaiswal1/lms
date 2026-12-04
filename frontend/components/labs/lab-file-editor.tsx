@@ -27,7 +27,6 @@ interface LabFileEditorProps {
   onCloseTab: (path: string) => void
   onChange: (content: string) => void
   onSave: () => void
-  /** Manifest validation (kubectl dry-run) for guided container labs; omit to hide the button. */
   onValidate?: () => void
 }
 
@@ -64,7 +63,6 @@ export function LabFileEditor({
       ) : (
         <>
           <div className="flex-between gap-2 px-3 py-1.5 border-b border-border shrink-0">
-            {/* VS Code-style breadcrumb: path segments with chevron separators. */}
             <span className="flex min-w-0 items-center gap-0.5 text-xs font-mono text-muted-foreground">
               {active.path.split("/").map((segment, i, all) => (
                 <Fragment key={`${i}-${segment}`}>

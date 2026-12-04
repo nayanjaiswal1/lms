@@ -23,18 +23,15 @@ const (
 	maxOffset             = 1_000_000
 	activeWindowDays      = 7
 
-	// RiskInactive / RiskLowProgress are the values of StudentRisk.RiskReasons.
 	RiskInactive    = "inactive"
 	RiskLowProgress = "low_progress"
 
-	// RiskFilterAtRisk / RiskFilterAll are the accepted StudentFilter.Risk values.
 	RiskFilterAtRisk = "at_risk"
 	RiskFilterAll    = "all"
 
 	trendDateLayout = "2006-01-02"
 )
 
-// Funnel counts enrolled students by the furthest progress stage they reached.
 type Funnel struct {
 	Enrolled  int `json:"enrolled"`
 	Started   int `json:"started"`
@@ -44,7 +41,6 @@ type Funnel struct {
 	Completed int `json:"completed"`
 }
 
-// LessonStat is one lesson's reach, completion and drop-off versus its predecessor.
 type LessonStat struct {
 	ModuleID       string  `json:"module_id"`
 	Title          string  `json:"title"`
@@ -57,7 +53,6 @@ type LessonStat struct {
 	DropOff        int     `json:"drop_off"`
 }
 
-// HardQuestion is a quiz question ranked by how rarely it is answered correctly.
 type HardQuestion struct {
 	AssessmentQuestionID string  `json:"assessment_question_id"`
 	QuestionID           string  `json:"question_id"`
@@ -70,7 +65,6 @@ type HardQuestion struct {
 	CorrectRate          float64 `json:"correct_rate"`
 }
 
-// StudentRisk is one enrolled student with the reasons they are flagged.
 type StudentRisk struct {
 	UserID           string    `json:"user_id"`
 	Name             string    `json:"name"`
@@ -84,7 +78,6 @@ type StudentRisk struct {
 	RiskReasons      []string  `json:"risk_reasons"`
 }
 
-// StudentFilter narrows CourseStudents.
 type StudentFilter struct {
 	Risk           string
 	InactiveDays   int
@@ -93,7 +86,6 @@ type StudentFilter struct {
 	Offset         int
 }
 
-// CourseSummary is one row of the org-wide course table.
 type CourseSummary struct {
 	CourseID       string  `json:"course_id"`
 	Title          string  `json:"title"`
@@ -105,16 +97,11 @@ type CourseSummary struct {
 	ActiveLast7d   int     `json:"active_last_7d"`
 }
 
-// TrendPoint is the number of enrollments on one UTC day.
 type TrendPoint struct {
 	Date        string `json:"date"`
 	Enrollments int    `json:"enrollments"`
 }
 
-// courseProgressCTE derives per-enrollment progress for course $1 in org $2.
-// enrollments.completed_at is never written, so "completed" means every
-// non-deleted module is completed; a course with no modules has no completers.
-// last_active is the later of enrollment and the newest module_progress touch.
 const courseProgressCTE = `
 WITH mods AS (
 	SELECT id FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL
@@ -138,9 +125,6 @@ WITH mods AS (
 	WHERE e.course_id = $1
 )`
 
-// ownsCourse reports ErrNotFound unless the course belongs to orgID. Every
-// per-course analytics query calls it first so a foreign course ID can never
-// surface another tenant's numbers.
 func (r *Repo) ownsCourse(ctx context.Context, orgID, courseID string) error {
 	var one int
 	err := r.pool.QueryRow(ctx, `SELECT 1 FROM courses WHERE id = $1 AND org_id = $2`, courseID, orgID).Scan(&one)
@@ -153,7 +137,6 @@ func (r *Repo) ownsCourse(ctx context.Context, orgID, courseID string) error {
 	return nil
 }
 
-// CourseFunnel returns the completion funnel for one course.
 func (r *Repo) CourseFunnel(ctx context.Context, orgID, courseID string) (Funnel, error) {
 	if err := r.ownsCourse(ctx, orgID, courseID); err != nil {
 		return Funnel{}, err
@@ -173,11 +156,6 @@ FROM ep`, courseID, orgID).Scan(&f.Enrolled, &f.Started, &f.Reached25, &f.Reache
 	return f, nil
 }
 
-// LessonStats pages the course's lessons in course order with reach and
-// drop-off, and returns the total lesson count. drop_off is how many more
-// students completed the previous lesson than this one, floored at 0; it is
-// computed over the whole course before paging, so a page's first lesson
-// still compares against the lesson before it.
 func (r *Repo) LessonStats(ctx context.Context, orgID, courseID string, limit, offset int) ([]LessonStat, int, error) {
 	if err := r.ownsCourse(ctx, orgID, courseID); err != nil {
 		return nil, 0, err
@@ -226,10 +204,6 @@ LIMIT $2 OFFSET $3`, courseID, limit, offset)
 	return out, total, nil
 }
 
-// HardestQuestions ranks the course's quiz questions (assessment modules and
-// knowledge checks) by ascending correct rate, counting only evaluated answers
-// from students enrolled in this course. The rate is per submitted answer, not
-// per student. Returns the page and the total number of qualifying questions.
 func (r *Repo) HardestQuestions(ctx context.Context, orgID, courseID string, minAnswers, limit, offset int) ([]HardQuestion, int, error) {
 	if err := r.ownsCourse(ctx, orgID, courseID); err != nil {
 		return nil, 0, err
@@ -283,10 +257,6 @@ LIMIT $4 OFFSET $5`, courseID, orgID, minAnswers, limit, offset)
 	return out, total, nil
 }
 
-// CourseStudents lists enrolled students who are still active org members,
-// least recently active first. With Risk=at_risk only students who are not
-// finished, past the inactivity grace period since enrollment, and either
-// inactive or below MaxProgressPct are returned.
 func (r *Repo) CourseStudents(ctx context.Context, orgID, courseID string, f StudentFilter) ([]StudentRisk, int, error) {
 	if err := r.ownsCourse(ctx, orgID, courseID); err != nil {
 		return nil, 0, err
@@ -336,9 +306,6 @@ LIMIT $6 OFFSET $7`, courseID, orgID, f.InactiveDays, f.MaxProgressPct, f.Risk, 
 	return out, total, nil
 }
 
-// EnrollmentTrend returns exactly `days` zero-filled daily enrollment counts
-// ending today, for one course (courseID != nil) or the whole org, with days
-// cut at midnight in loc (the viewer's timezone).
 func (r *Repo) EnrollmentTrend(ctx context.Context, orgID string, courseID *string, days int, loc *time.Location) ([]TrendPoint, error) {
 	if courseID != nil {
 		if err := r.ownsCourse(ctx, orgID, *courseID); err != nil {
@@ -379,10 +346,6 @@ ORDER BY gs`, days, orgID, courseID, loc.String())
 	return out, nil
 }
 
-// CourseSummaries pages the org's courses (newest first) and attaches
-// per-course enrollment, completion, average progress and 7-day activity.
-// total is 0 when offset is past the last row. A non-nil creatorID limits the
-// page to courses that user created (the instructor's "my courses" view).
 func (r *Repo) CourseSummaries(ctx context.Context, orgID string, creatorID *string, limit, offset int) ([]CourseSummary, int, error) {
 	rows, err := r.pool.Query(ctx, `
 WITH page AS (

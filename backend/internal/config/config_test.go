@@ -30,8 +30,8 @@ func TestIsLocalDB(t *testing.T) {
 		"postgres://u:p@[::1]:5432/db":                                 true,
 		"postgres://u:p@postgres:5432/db":                              true,
 		"postgresql://u:p@ep-x-pooler.ap-southeast-1.aws.neon.tech/db": false,
-		"::not a url":                                                  false,
-		"":                                                             false,
+		"::not a url": false,
+		"":            false,
 	}
 	for dsn, want := range cases {
 		if got := (&Config{DatabaseURL: dsn}).IsLocalDB(); got != want {

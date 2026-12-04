@@ -10,19 +10,11 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Attempts have no dedicated "pending manual grading" status. The truthful
-// equivalent is a submitted (or eval_failed) attempt that still has at least
-// one answer no grader has scored (attempt_answers.evaluated_at IS NULL):
-// coding answers whose executor was unavailable, and subjective answers
-// whose AI evaluation failed. A staff score override sets evaluated_at, so
-// the attempt leaves the queue once every answer is scored. Attempts in
-// 'evaluating' are excluded — the AI evaluator still owns them.
 const (
 	defaultGradingQueueLimit = 10
 	maxGradingQueueLimit     = 50
 )
 
-// GradingQueueItem is one attempt awaiting a staff grade.
 type GradingQueueItem struct {
 	AttemptID       string     `json:"attempt_id"`
 	AssessmentID    string     `json:"assessment_id"`
@@ -34,10 +26,6 @@ type GradingQueueItem struct {
 	UngradedAnswers int        `json:"ungraded_answers"`
 }
 
-// GradingQueue returns the oldest-first top `limit` attempts in orgID that
-// still have ungraded answers, plus the total count. When groupIDs is non-nil
-// the queue is limited to attempts by students of those groups (the
-// mentor scope); an empty non-nil slice yields nothing.
 func (r *Repo) GradingQueue(ctx context.Context, orgID string, groupIDs []string, limit int) ([]GradingQueueItem, int, error) {
 	rows, err := r.pool.Query(ctx, `
 		WITH pending AS (
@@ -78,11 +66,6 @@ func (r *Repo) GradingQueue(ctx context.Context, orgID string, groupIDs []string
 	return items, total, nil
 }
 
-// GetGradingQueue returns the caller's attempts awaiting a staff grade.
-// Callers without groups.manage see only attempts by students of
-// groups they mentor (same scope as the other results routes).
-//
-//	GET /api/assessments/grading-queue?limit=10
 func (h *Handler) GetGradingQueue(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

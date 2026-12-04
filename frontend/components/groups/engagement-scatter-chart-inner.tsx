@@ -26,8 +26,6 @@ function median(values: number[]): number {
   return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 }
 
-// Quadrant color follows the point's identity (Stars/Struggling/etc), split
-// at the group's own median activity and solve-count — no fixed thresholds.
 function quadrantColor(point: EngagementPoint, daysMedian: number, solvedMedian: number): string {
   const highActivity = point.days_active >= daysMedian;
   const highProgress = point.problems_solved >= solvedMedian;

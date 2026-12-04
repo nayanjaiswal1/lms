@@ -15,10 +15,6 @@ interface LandingCtaButtonsProps {
   className?: string;
 }
 
-/**
- * Primary + optional secondary CTA pair shared by the hero and the closing CTA.
- * Phones: stacked, full-width, equal buttons. sm+: side by side, auto width.
- */
 export function LandingCtaButtons({ primaryCta, secondaryCta, className }: LandingCtaButtonsProps) {
   return (
     <div className={cn("stack-sm items-stretch sm:items-center", className)}>

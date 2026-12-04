@@ -14,9 +14,6 @@ import (
 
 var ErrNotFound = errors.New("practice: not found")
 
-// QuestionBank is one previously-generated set of questions for a
-// (technology, difficulty, category) key, shared across all users who
-// request that combo — see generateQuestions' cache-first logic.
 type QuestionBank struct {
 	ID        string
 	Questions []Question
@@ -31,7 +28,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// tx runs fn inside a transaction, rolling back on error and committing on success.
 func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -52,8 +48,6 @@ func (r *Repo) CreateSession(ctx context.Context, s PracticeSession) (PracticeSe
 	var createdAt time.Time
 
 	err := r.tx(ctx, func(tx pgx.Tx) error {
-		// Ephemeral assessment: type='practice', title=technology||' practice'.
-		// The slug is unique per (org, slug), so it carries a random suffix.
 		title := s.Technology + practiceTitleSuffix
 		if err := tx.QueryRow(ctx,
 			`INSERT INTO assessments (org_id, title, slug, type, parent_type, status, duration_minutes,
@@ -81,7 +75,7 @@ func (r *Repo) CreateSession(ctx context.Context, s PracticeSession) (PracticeSe
 		return PracticeSession{}, err
 	}
 
-	s.ID = attemptID // the attempt is the session
+	s.ID = attemptID
 	s.Status = StatusActive
 	s.CreatedAt = createdAt
 	return s, nil
@@ -108,8 +102,8 @@ func (r *Repo) GetSession(ctx context.Context, sessionID, userID string) (Practi
 
 	s.Technology = strings.TrimSuffix(title, practiceTitleSuffix)
 	s.Status = sessionStatusFromAttempt(attemptStatus)
-	s.Difficulty = "intermediate"  // Default; would need to be stored separately if needed
-	s.Category = CategoryTechnical // Default
+	s.Difficulty = "intermediate"
+	s.Category = CategoryTechnical
 
 	items, err := r.GetItems(ctx, sessionID)
 	if err != nil {
@@ -134,13 +128,6 @@ func (r *Repo) UpdateSessionStatus(ctx context.Context, sessionID, userID string
 	return nil
 }
 
-// insertItemSQL creates one practice question end to end. The schema models a
-// question as questions -> question_versions -> assessment_questions (which
-// owns the ordering `position`) -> attempt_answers, so a generated question
-// text becomes an interview_prep question with a single version; the text is
-// also kept in the answer JSON, which is where reads and the AI review job
-// find it. $1 org, $2 user, $3 text, $4 answer JSON, $5 assessment, $6 attempt,
-// $7 position.
 const insertItemSQL = `
 WITH q AS (
 	INSERT INTO questions (org_id, type, title, created_by)
@@ -203,14 +190,11 @@ func (r *Repo) InsertItems(ctx context.Context, sessionID string, questions []Qu
 	return out, nil
 }
 
-// itemColumns / itemFrom are the shared read shape of one practice item: the
-// answer row joined to its assessment_questions row for position + created_at.
 const (
 	itemColumns = `aa.id, aa.attempt_id, aq.position, aa.answer, aa.ai_feedback, aq.created_at`
 	itemFrom    = `attempt_answers aa JOIN assessment_questions aq ON aq.id = aa.assessment_question_id`
 )
 
-// hydrate fills the fields derived from the stored answer JSON and feedback.
 func (it *PracticeItem) hydrate(answerJSON []byte) {
 	var ans struct {
 		Question
@@ -308,14 +292,8 @@ func (r *Repo) GetItemByPosition(ctx context.Context, sessionID, userID string, 
 	return item, nil
 }
 
-// ─── Question bank (shared cache) ──────────────────────────────────────────
-
-// maxBanksPerLookup bounds how many banks one selection reads.
 const maxBanksPerLookup = 20
 
-// LookupQuestionBanks returns the fresh banks for the given key, least used
-// first (rotation, so a hot combo doesn't always hand every user the same set),
-// or an empty slice on a cache miss — a miss is a normal outcome, not a failure.
 func (r *Repo) LookupQuestionBanks(ctx context.Context, technology, difficulty, category string, maxAgeDays int) ([]QuestionBank, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, questions, tags, ai_model FROM practice_question_bank
@@ -373,11 +351,8 @@ func (r *Repo) InsertQuestionBank(ctx context.Context, technology, difficulty, c
 	return nil
 }
 
-// maxSeenFingerprints bounds the seen-question set one selection reads.
 const maxSeenFingerprints = 5000
 
-// SeenFingerprints is every question this user has been served (practice items)
-// or been asked elsewhere (ledger q_fp), as content fingerprints.
 func (r *Repo) SeenFingerprints(ctx context.Context, userID string) (map[string]bool, error) {
 	rows, err := r.pool.Query(ctx,
 		`(SELECT content_fingerprint(aa.answer->>'question_text')
@@ -409,14 +384,10 @@ func (r *Repo) IncrementQuestionBankUse(ctx context.Context, id string) error {
 	return nil
 }
 
-// ─── Attempt status mapping ────────────────────────────────────────────────
-
 const (
-	// practiceTitleSuffix turns a technology into the ephemeral assessment's title.
 	practiceTitleSuffix = " practice"
 )
 
-// attemptStatusFor maps a practice session status to assessment_attempts.status.
 func attemptStatusFor(status SessionStatus) string {
 	switch status {
 	case StatusCompleted:
@@ -428,7 +399,6 @@ func attemptStatusFor(status SessionStatus) string {
 	}
 }
 
-// sessionStatusFromAttempt is the inverse of attemptStatusFor.
 func sessionStatusFromAttempt(status string) SessionStatus {
 	switch status {
 	case "evaluated":

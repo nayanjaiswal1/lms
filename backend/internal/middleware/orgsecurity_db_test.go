@@ -17,9 +17,6 @@ import (
 	"github.com/nayanjaiswal1/kit/redistest"
 )
 
-// TestRequireOrgSecurity: each policy is enforced against the org the token is
-// scoped to, so one user in a strict org and an open org is blocked in the first
-// and free in the second.
 func TestRequireOrgSecurity(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -82,7 +79,6 @@ func TestRequireOrgSecurity(t *testing.T) {
 		}
 	}
 
-	// IP allowlist.
 	fam := newFamily(time.Minute)
 	setPolicy(orgpolicy.Policy{IPAllowlist: []string{"10.0.0.0/8"}})
 	c, e := send(strict, fam, "10.1.1.1", "/api/courses")
@@ -91,11 +87,10 @@ func TestRequireOrgSecurity(t *testing.T) {
 	expect("outside allowlist", 403, orgpolicy.CodeIPBlocked, c, e)
 	c, e = send(strict, fam, "198.51.100.4", "/api/orgs/switch")
 	expect("switch stays reachable when blocked", 200, "", c, e)
-	// Org switching: the same user from the same address is free in the open org.
+
 	c, e = send(open, fam, "198.51.100.4", "/api/courses")
 	expect("other org unaffected", 200, "", c, e)
 
-	// Required MFA: enforced after the grace period, exempt paths stay open.
 	setPolicy(orgpolicy.Policy{RequireMFA: true, MFAGraceDays: 7})
 	c, e = send(strict, fam, "10.1.1.1", "/api/courses")
 	expect("inside grace", 200, "", c, e)
@@ -115,7 +110,6 @@ func TestRequireOrgSecurity(t *testing.T) {
 	c, e = send(strict, fam, "10.1.1.1", "/api/courses")
 	expect("past grace with MFA", 200, "", c, e)
 
-	// Session lifetime ends the session itself.
 	setPolicy(orgpolicy.Policy{SessionMaxMin: ptrInt(60)})
 	old := newFamily(2 * time.Hour)
 	c, e = send(strict, old, "10.1.1.1", "/api/courses")
@@ -127,7 +121,6 @@ func TestRequireOrgSecurity(t *testing.T) {
 	c, e = send(open, newFamily(2*time.Hour), "10.1.1.1", "/api/courses")
 	expect("other org has no lifetime limit", 200, "", c, e)
 
-	// Idle timeout.
 	setPolicy(orgpolicy.Policy{SessionIdleMin: ptrInt(30)})
 	idle := newFamily(time.Hour)
 	c, e = send(strict, idle, "10.1.1.1", "/api/courses")
@@ -138,7 +131,6 @@ func TestRequireOrgSecurity(t *testing.T) {
 	c, e = send(strict, idle, "10.1.1.1", "/api/courses")
 	expect("idle too long", 401, orgpolicy.CodeSessionExpired, c, e)
 
-	// A view-as session is not bound by the viewed org's allowlist.
 	setPolicy(orgpolicy.Policy{IPAllowlist: []string{"10.0.0.0/8"}})
 	req := httptest.NewRequest(http.MethodGet, "/api/courses", nil)
 	req.RemoteAddr = "198.51.100.4:1"

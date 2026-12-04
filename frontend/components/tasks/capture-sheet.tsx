@@ -1,9 +1,5 @@
 "use client";
 
-// The capture bar — one line in, chips out. Never asks a follow-up question.
-// Dismissing the field (Escape, or clicking away) with text still in it submits
-// rather than discards; a failed capture keeps the text and offers a retry.
-
 import { useRef, useState } from "react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";

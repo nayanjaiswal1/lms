@@ -10,12 +10,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 )
 
-// backupScrapeTimeout bounds the DB read a scrape triggers.
 const backupScrapeTimeout = 2 * time.Second
 
-// RegisterBackupAge exposes backup_last_success_timestamp_seconds{kind} (0 when
-// none recorded). Alert on time() - backup_last_success_timestamp_seconds{kind="backup"} > 26*3600.
-// Call once per process.
 func RegisterBackupAge(pool *pgxpool.Pool) {
 	for _, kind := range []string{backuprun.KindBackup, backuprun.KindDrill} {
 		promauto.NewGaugeFunc(prometheus.GaugeOpts{

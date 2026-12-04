@@ -6,19 +6,11 @@ import (
 	"time"
 )
 
-// Delivery and quality metrics read from the item event log (§16.2–16.3,
-// docs/project-workspace-plan/05-metrics-and-tests.md). Every sample is an
-// interval that ended inside [from, to].
-
-// cycleSample is one item's cycle time: its first move to in_progress to the
-// first done after it, in hours. TrackID is the item's track (nil = none).
 type cycleSample struct {
 	TrackID *string
 	Hours   float64
 }
 
-// CycleTimeSamples returns the cycle time of every item that first reached
-// done (after starting work) inside [from, to].
 func (r *Repo) CycleTimeSamples(ctx context.Context, db DBTX, projectID string, from, to time.Time) ([]cycleSample, error) {
 	rows, err := db.Query(ctx,
 		`WITH started AS (
@@ -51,12 +43,8 @@ func (r *Repo) CycleTimeSamples(ctx context.Context, db DBTX, projectID string, 
 	return out, rows.Err()
 }
 
-// stageTimeStatuses are the working stages Stage time breaks cycle time into.
 var stageTimeStatuses = []string{ItemInProgress, ItemInReview, ItemTesting, ItemBlocked}
 
-// StageHours returns, per working stage, the hours of every stay in it that
-// ended (the item moved on) inside [from, to] — where items wait is the
-// bottleneck.
 func (r *Repo) StageHours(ctx context.Context, db DBTX, projectID string, from, to time.Time) (map[string][]float64, error) {
 	rows, err := db.Query(ctx,
 		`SELECT status, EXTRACT(EPOCH FROM (left_at - entered_at)) / 3600.0
@@ -82,9 +70,6 @@ func (r *Repo) StageHours(ctx context.Context, db DBTX, projectID string, from, 
 	return out, rows.Err()
 }
 
-// DocTurnaround returns, for every feature whose spec was first approved
-// inside [from, to], the hours from the feature's creation (its draft) to that
-// approval, and how many times it was submitted for review before it.
 func (r *Repo) DocTurnaround(ctx context.Context, db DBTX, projectID string, from, to time.Time) (hours []float64, rounds []int, err error) {
 	rows, err := db.Query(ctx,
 		`WITH approved AS (
@@ -116,8 +101,6 @@ func (r *Repo) DocTurnaround(ctx context.Context, db DBTX, projectID string, fro
 	return hours, rounds, rows.Err()
 }
 
-// RequirementQuestionStats counts the project's requirement questions (asked,
-// answered, assumptions) and the median hours an answered one waited.
 func (r *Repo) RequirementQuestionStats(ctx context.Context, db DBTX, projectID string) (RequirementClarity, error) {
 	var rc RequirementClarity
 	err := db.QueryRow(ctx,
@@ -133,11 +116,8 @@ func (r *Repo) RequirementQuestionStats(ctx context.Context, db DBTX, projectID 
 	return rc, nil
 }
 
-// bugDensityLimit caps the bug density list to the features worst hit.
 const bugDensityLimit = 10
 
-// BugDensity returns the features with bugs linked to them (feature_id), most
-// bugs first, with their task counts — bugs ÷ tasks is the density.
 func (r *Repo) BugDensity(ctx context.Context, db DBTX, projectID string) ([]FeatureDensity, error) {
 	rows, err := db.Query(ctx,
 		`SELECT f.id, p.key_prefix || '-' || f.key_num, f.type, f.title, f.status,
@@ -166,8 +146,6 @@ func (r *Repo) BugDensity(ctx context.Context, db DBTX, projectID string) ([]Fea
 	return out, rows.Err()
 }
 
-// MRReviewRounds returns, per item whose code was reviewed inside [from, to],
-// how many code review verdicts it took.
 func (r *Repo) MRReviewRounds(ctx context.Context, db DBTX, projectID string, from, to time.Time) ([]float64, error) {
 	rows, err := db.Query(ctx,
 		`SELECT count(*) FROM work_item_reviews

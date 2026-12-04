@@ -17,8 +17,6 @@ interface CreateGroupPanelProps {
   triggerSize?: "default" | "sm" | "icon";
 }
 
-// Client island hosting the create-group dialog: the page-level "New group"
-// button and each tree node's "add sub-group" affordance (via presetParentId).
 export function CreateGroupPanel({
   groups,
   orgMembers,

@@ -23,7 +23,6 @@ const (
 	HandlerLabCleanup = "lab.cleanup_containers"
 )
 
-// LabExpireHandler marks stale lab sessions as expired and removes their containers.
 type LabExpireHandler struct {
 	pool          *pgxpool.Pool
 	rdb           *redis.Client
@@ -33,42 +32,16 @@ type LabExpireHandler struct {
 	notifications *notifications.Service
 }
 
-// NewLabExpireHandler constructs a LabExpireHandler. notifSvc backs the
-// repeated-provisioning-failure admin alert reapStuckProvisioning fires —
-// see that method's own doc comment.
 func NewLabExpireHandler(pool *pgxpool.Pool, rdb *redis.Client, runtime labs.ContainerRuntime, notifSvc *notifications.Service) *LabExpireHandler {
 	repo := labs.NewRepo(pool)
 	return &LabExpireHandler{pool: pool, rdb: rdb, runtime: runtime, repo: repo, closer: labs.NewSandboxCloser(repo, runtime), notifications: notifSvc}
 }
 
-// Handle runs three passes every tick, in order:
-//
-//  1. hardExpireOverdue — ANY running or paused session past its hard
-//     expires_at deadline is closed out immediately, regardless of pause
-//     state. This is the wall-clock cap docs/labs.md calls HARD; nothing
-//     below is allowed to extend it.
-//  2. pauseIdleRunning — a running session gone quiet for
-//     labs.IdleTimeoutMinutes (no last_active_at heartbeat — bumped by every
-//     session-touching request, not just the terminal WS) is PAUSED, not
-//     killed: this stops CPU billing while preserving the student's
-//     filesystem/process state exactly as docs/labs.md's "Idle-pause" design
-//     describes. A runtime that can't pause (Kubernetes — see
-//     ContainerRuntime.Pause) falls back to the old kill+expire behavior,
-//     since there is no cheaper way to reclaim that Pod.
-//  3. reapLongPaused — a paused session that has sat untouched for
-//     labs.IdleReapMinutes (much longer than the pause threshold) is finally
-//     closed out. A paused container still holds memory and disk, so it
-//     cannot be held forever, but this gives the student a wide window to
-//     come back to it — the old behavior destroyed their work at 15 minutes
-//     flat.
 func (h *LabExpireHandler) Handle(ctx context.Context, job jobs.Job) error {
-	// Heartbeats live in Redis between ticks; land them in last_active_at
-	// before any pass reads it, or an active session would look idle.
 	if _, err := labheartbeat.Flush(ctx, h.rdb, h.pool); err != nil {
 		slog.Error("lab.expire_sessions: flush heartbeats failed", "error", err)
 	}
 	if err := h.reapStuckProvisioning(ctx); err != nil {
-		// Logged, not returned: a failure here must not stop the passes below.
 		slog.Error("lab.expire_sessions: reap stuck provisioning failed", "error", err)
 	}
 	if err := h.hardExpireOverdue(ctx); err != nil {
@@ -83,20 +56,11 @@ func (h *LabExpireHandler) Handle(ctx context.Context, job jobs.Job) error {
 	return nil
 }
 
-// sessionRow is the (id, container_id) shape every pass below queries and
-// acts on.
 type sessionRow struct {
 	id          string
 	containerID *string
 }
 
-// A session whose required tasks already passed (labkinds.CompleteOnFinish,
-// awaiting Finish) closes as completed, everything else as expired.
-// closeSessions kills each session's container (best-effort, per-session —
-// Kill is a runtime call and can't be batched), then in one round trip marks
-// every row closed with endReason and records its billed container_seconds.
-// Shared by hardExpireOverdue and reapLongPaused, which differ only in which
-// rows they select and which end_reason applies.
 func (h *LabExpireHandler) closeSessions(ctx context.Context, sessions []sessionRow, endReason string) error {
 	if len(sessions) == 0 {
 		return nil
@@ -108,8 +72,7 @@ func (h *LabExpireHandler) closeSessions(ctx context.Context, sessions []session
 		if s.containerID == nil || *s.containerID == "" {
 			continue
 		}
-		// Full row (variant, status) so the closer can snapshot the student's
-		// diff before the kill; a load failure still kills the sandbox.
+
 		full, err := h.repo.GetSessionByID(ctx, s.id)
 		if err != nil {
 			slog.Error("lab.expire_sessions: load session for close", "session_id", s.id, "error", err)
@@ -117,7 +80,7 @@ func (h *LabExpireHandler) closeSessions(ctx context.Context, sessions []session
 		}
 		toClose = append(toClose, full)
 	}
-	// Capture-then-kill with bounded concurrency; never blocks or fails the close.
+
 	h.closer.SnapshotAndKillAll(ctx, toClose)
 	if _, err := h.pool.Exec(ctx,
 		`UPDATE lab_sessions
@@ -127,8 +90,6 @@ func (h *LabExpireHandler) closeSessions(ctx context.Context, sessions []session
 		 WHERE id = ANY($1)`,
 		ids, labs.SessionStatusExpired, endReason, labs.SessionStatusCompleted,
 	); err != nil {
-		// The job retries next tick — the same rows still match their
-		// originating SELECT (status hasn't changed), so this is not lost.
 		return fmt.Errorf("batch update status: %w", err)
 	}
 	if err := labs.NewRepo(h.pool).RecordSessionContainerUsageBatch(ctx, ids); err != nil {
@@ -138,8 +99,6 @@ func (h *LabExpireHandler) closeSessions(ctx context.Context, sessions []session
 	return nil
 }
 
-// hardExpireOverdue closes out every running/paused session whose
-// expires_at has passed, unconditionally — see Handle's doc comment.
 func (h *LabExpireHandler) hardExpireOverdue(ctx context.Context) error {
 	rows, err := h.pool.Query(ctx,
 		`SELECT id, container_id FROM lab_sessions
@@ -157,11 +116,6 @@ func (h *LabExpireHandler) hardExpireOverdue(ctx context.Context) error {
 	return h.closeSessions(ctx, sessions, labs.EndReasonTimeLimit)
 }
 
-// pauseIdleRunning pauses every running session that has gone quiet for
-// labs.IdleTimeoutMinutes but is not yet past its hard deadline (that case
-// is hardExpireOverdue's, and runs first every tick). Sessions with no
-// container (code labs — nothing to pause, nothing costs CPU while idle) are
-// excluded and simply ride until expires_at.
 func (h *LabExpireHandler) pauseIdleRunning(ctx context.Context) error {
 	rows, err := h.pool.Query(ctx,
 		`SELECT id, container_id FROM lab_sessions
@@ -191,7 +145,7 @@ func (h *LabExpireHandler) pauseIdleRunning(ctx context.Context) error {
 		case pauseErr == nil:
 			paused = append(paused, s)
 		case errors.Is(pauseErr, labs.ErrPauseUnsupported):
-			// Expected on Kubernetes — not an error worth logging every tick.
+
 			fallbackKill = append(fallbackKill, s)
 		default:
 			slog.Error("lab.expire_sessions: pause failed, falling back to kill",
@@ -220,8 +174,6 @@ func (h *LabExpireHandler) pauseIdleRunning(ctx context.Context) error {
 	return nil
 }
 
-// reapLongPaused closes out every session that has sat paused for
-// labs.IdleReapMinutes — see Handle's doc comment.
 func (h *LabExpireHandler) reapLongPaused(ctx context.Context) error {
 	rows, err := h.pool.Query(ctx,
 		`SELECT id, container_id FROM lab_sessions
@@ -239,9 +191,6 @@ func (h *LabExpireHandler) reapLongPaused(ctx context.Context) error {
 	return h.closeSessions(ctx, sessions, labs.EndReasonIdleTimeout)
 }
 
-// scanIDContainerRows drains a (id, container_id) result set into a slice.
-// Shared by every pass above — they differ only in the WHERE clause feeding
-// this same two-column shape.
 func scanIDContainerRows(rows pgx.Rows) ([]sessionRow, error) {
 	defer rows.Close()
 	var out []sessionRow
@@ -255,18 +204,6 @@ func scanIDContainerRows(rows pgx.Rows) ([]sessionRow, error) {
 	return out, rows.Err()
 }
 
-// reapStuckProvisioning is the durable backstop for labs.Service.provisionContainer's
-// in-process timeout: that function runs as a fire-and-forget goroutine on
-// context.Background(), so if the backend process restarts (deploy, crash)
-// while a session is mid-provision, the goroutine — and its
-// labs.ProvisionTimeoutSeconds context timeout — dies with it, leaving the
-// row in 'provisioning' forever. lab_sessions_one_active only excludes
-// terminal statuses, so an orphaned row permanently blocks that user from
-// starting any other lab (see docs/labs.md "Session stuck in provisioning"
-// edge case — this is what actually implements it). Runs every tick
-// alongside the running/paused sweep since both are "find stale sessions and
-// close them out"; still marks the session 'failed', not 'expired', since
-// nothing ever ran here.
 func (h *LabExpireHandler) reapStuckProvisioning(ctx context.Context) error {
 	thresholdSeconds := labs.ProvisionTimeoutSeconds + labs.ProvisionReapGraceSeconds
 
@@ -305,7 +242,7 @@ func (h *LabExpireHandler) reapStuckProvisioning(ctx context.Context) error {
 	}
 
 	reason := fmt.Sprintf("Provisioning did not complete within %ds; session reaped by lab.expire_sessions.", thresholdSeconds)
-	affectedLabs := map[string]string{} // labID -> orgID, deduped for the notify pass below
+	affectedLabs := map[string]string{}
 
 	for _, s := range stuck {
 		if s.containerID != nil && *s.containerID != "" {
@@ -333,12 +270,6 @@ func (h *LabExpireHandler) reapStuckProvisioning(ctx context.Context) error {
 	return nil
 }
 
-// notifyRepeatedProvisionFailures mirrors labs.Service's own method of the
-// same name (duplicated rather than shared — this handler intentionally
-// holds only pool+runtime+notifications, not a full *labs.Service, matching
-// every other handler in this file; see labs.Service.StartSession's
-// circuit-breaker gate for the other caller of this same threshold). Both
-// must stay in sync with labs.ProvisionFailureCircuitBreakerThreshold/Window.
 func (h *LabExpireHandler) notifyRepeatedProvisionFailures(ctx context.Context, labID, orgID string) {
 	if h.notifications == nil {
 		return
@@ -407,29 +338,23 @@ func (h *LabExpireHandler) notifyRepeatedProvisionFailures(ctx context.Context, 
 	}
 }
 
-// LabCleanupHandler removes orphaned lab sandboxes that have no active session row.
 type LabCleanupHandler struct {
 	pool    *pgxpool.Pool
 	runtime labs.ContainerRuntime
 }
 
-// NewLabCleanupHandler constructs a LabCleanupHandler.
 func NewLabCleanupHandler(pool *pgxpool.Pool, runtime labs.ContainerRuntime) *LabCleanupHandler {
 	return &LabCleanupHandler{pool: pool, runtime: runtime}
 }
 
-// Handle scans all mindforge-lab-* and mindforge-validate-* sandboxes and
-// removes those that are old enough and have no corresponding active session row.
 func (h *LabCleanupHandler) Handle(ctx context.Context, job jobs.Job) error {
 	removed := 0
 
-	// --- lab sandboxes ---
 	labSandboxes, labErr := h.runtime.List(ctx, "mindforge-lab-")
 	if labErr != nil {
 		slog.Warn("lab.cleanup_containers: list (lab)", "error", labErr)
 	} else {
 		for _, sb := range labSandboxes {
-			// Extract sessionID: mindforge-lab-{UUID36}-{resetCount}
 			trimmed := strings.TrimPrefix(sb.Name, "mindforge-lab-")
 			if len(trimmed) < 36 {
 				continue
@@ -440,7 +365,6 @@ func (h *LabCleanupHandler) Handle(ctx context.Context, job jobs.Job) error {
 				continue
 			}
 
-			// Only remove if no active session row exists.
 			var activeID string
 			qErr := h.pool.QueryRow(ctx,
 				`SELECT id FROM lab_sessions
@@ -449,11 +373,9 @@ func (h *LabCleanupHandler) Handle(ctx context.Context, job jobs.Job) error {
 				sessionID,
 			).Scan(&activeID)
 			if qErr == nil {
-				// Active session found — leave the sandbox alone.
 				continue
 			}
 			if !errors.Is(qErr, pgx.ErrNoRows) {
-				// Real DB error — skip removal to avoid accidentally destroying a live sandbox.
 				slog.Warn("lab.cleanup_containers: query active session",
 					"session", sessionID, "error", qErr)
 				continue
@@ -468,12 +390,6 @@ func (h *LabCleanupHandler) Handle(ctx context.Context, job jobs.Job) error {
 		}
 	}
 
-	// --- validate sandboxes ---
-	// Every validation sandbox's work is bounded well under 15 minutes of
-	// RUNNING time (a render is capped by its 15-min job deadline, a grade by
-	// its budget), so one running longer is orphaned. Age counts from when the
-	// container started, not from creation: time a Pod spent Pending waiting
-	// for capacity must not eat into a live build's budget.
 	validateSandboxes, vErr := h.runtime.List(ctx, labs.ValidationContainerNamePrefix)
 	if vErr != nil {
 		slog.Warn("lab.cleanup_containers: list (validate)", "error", vErr)
@@ -491,11 +407,6 @@ func (h *LabCleanupHandler) Handle(ctx context.Context, job jobs.Job) error {
 		}
 	}
 
-	// --- warm-pool sandboxes ---
-	// A "mindforge-warm-{UUID36}" container is legitimate exactly while its
-	// lab_warm_containers row exists (any status — claimed ones belong to a
-	// live session). No row means the reconciler gave up on it (e.g. a
-	// StartWarm that timed out after the row was deleted) — remove it.
 	warmSandboxes, wErr := h.runtime.List(ctx, "mindforge-warm-")
 	if wErr != nil {
 		slog.Warn("lab.cleanup_containers: list (warm)", "error", wErr)
@@ -514,7 +425,6 @@ func (h *LabCleanupHandler) Handle(ctx context.Context, job jobs.Job) error {
 
 			exists, qErr := warmRepo.WarmContainerExists(ctx, warmID)
 			if qErr != nil {
-				// DB error — skip removal to avoid destroying a live sandbox.
 				slog.Warn("lab.cleanup_containers: query warm row", "warm_id", warmID, "error", qErr)
 				continue
 			}
@@ -535,13 +445,8 @@ func (h *LabCleanupHandler) Handle(ctx context.Context, job jobs.Job) error {
 	return nil
 }
 
-// validateSandboxMaxAge is how long a validation sandbox may run before the
-// cleanup job treats it as orphaned.
 const validateSandboxMaxAge = 15 * time.Minute
 
-// validateSandboxLive reports whether a validation sandbox is still within its
-// running budget, measured from StartedAt (falling back to CreatedAt when the
-// runtime does not report a start, e.g. Docker, whose containers start at once).
 func validateSandboxLive(sb labs.ContainerInfo, now time.Time) bool {
 	ref := sb.StartedAt
 	if ref.IsZero() {
@@ -550,27 +455,16 @@ func validateSandboxLive(sb labs.ContainerInfo, now time.Time) bool {
 	return now.Sub(ref) < validateSandboxMaxAge
 }
 
-// ─── Warm pool reconciler ────────────────────────────────────────────────────
-
-// HandlerLabWarmPool runs the demand-driven warm pool planner (labs/warmpool.go)
-// once per minute: gather signals → decide per-lab targets → record every
-// decision with its inputs → converge containers.
 const HandlerLabWarmPool = "lab.warm_pool_reconcile"
 
-// LabWarmPoolHandler adapts labs.WarmPoolPlanner to the jobs registry.
 type LabWarmPoolHandler struct {
 	planner *labs.WarmPoolPlanner
 }
 
-// NewLabWarmPoolHandler constructs the handler. globalMax is
-// LABS_WARM_POOL_GLOBAL_MAX — the total warm container budget across images;
-// overrides is the parsed LABS_WARM_POOL_OVERRIDES map (nil = size every image
-// automatically).
 func NewLabWarmPoolHandler(pool *pgxpool.Pool, runtime labs.ContainerRuntime, globalMax int, overrides map[string]labs.WarmPoolOverride) *LabWarmPoolHandler {
 	return &LabWarmPoolHandler{planner: labs.NewWarmPoolPlanner(pool, runtime, globalMax, overrides)}
 }
 
-// Handle runs one reconcile tick.
 func (h *LabWarmPoolHandler) Handle(ctx context.Context, job jobs.Job) error {
 	return h.planner.Tick(ctx)
 }

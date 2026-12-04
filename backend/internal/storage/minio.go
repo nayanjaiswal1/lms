@@ -33,10 +33,6 @@ func NewMinioClient(cfg *config.Config) (*MinioClient, error) {
 		return nil, fmt.Errorf("storage: minio init: %w", err)
 	}
 
-	// A presigned URL's signature is bound to the host it was signed against.
-	// `client` talks to MinioEndpoint (the internal Docker-network hostname,
-	// e.g. "minio:9000"), which browsers can't resolve. Presigned URLs handed
-	// to the browser must instead be signed against MinioPublicEndpoint.
 	publicClient, err := minio.New(cfg.MinioPublicEndpoint, &minio.Options{
 		Creds:  creds,
 		Secure: cfg.MinioPublicUseSSL,
@@ -109,7 +105,6 @@ func (m *MinioClient) Delete(ctx context.Context, key string) error {
 	return nil
 }
 
-// presignedPostTTL bounds how long an upload policy stays valid.
 const presignedPostTTL = 30 * time.Minute
 
 func (m *MinioClient) PresignedPost(ctx context.Context, key, mimeType string, maxBytes int64) (string, map[string]string, error) {
@@ -138,19 +133,11 @@ func (m *MinioClient) PresignedGetURL(ctx context.Context, key string, ttl time.
 	return u.String(), nil
 }
 
-// PrivateMinioClient implements storage.PrivateStore against its own bucket
-// (cfg.MinioPrivateBucket) that EnsureBucket below never grants a public-read
-// policy to — unlike MinioClient.EnsureBucket above, whose whole point is to
-// make its bucket world-readable for browser-served assets (avatars, etc.).
-// It shares the same internal (non-public) minio client host/credentials as
-// MinioClient — nothing reachable through this type is ever signed for or
-// served to a browser, so there is no "public client" half to duplicate.
 type PrivateMinioClient struct {
 	client *minio.Client
 	bucket string
 }
 
-// NewPrivateMinioClient builds a PrivateMinioClient against cfg.MinioPrivateBucket.
 func NewPrivateMinioClient(cfg *config.Config) (*PrivateMinioClient, error) {
 	creds := credentials.NewStaticV4(cfg.MinioAccessKey, cfg.MinioSecretKey, "")
 	client, err := minio.New(cfg.MinioEndpoint, &minio.Options{
@@ -163,11 +150,6 @@ func NewPrivateMinioClient(cfg *config.Config) (*PrivateMinioClient, error) {
 	return &PrivateMinioClient{client: client, bucket: cfg.MinioPrivateBucket}, nil
 }
 
-// EnsureBucket creates the private bucket if missing. Critically, unlike
-// MinioClient.EnsureBucket, this NEVER calls SetBucketPolicy — a MinIO/S3
-// bucket defaults to fully private (no anonymous access of any kind) until a
-// policy explicitly grants it, and granting one here would defeat the entire
-// point of this type existing.
 func (m *PrivateMinioClient) EnsureBucket(ctx context.Context) error {
 	exists, err := m.client.BucketExists(ctx, m.bucket)
 	if err != nil {

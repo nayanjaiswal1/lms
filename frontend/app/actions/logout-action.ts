@@ -25,7 +25,6 @@ export async function logoutAction(): Promise<void> {
       cache: "no-store",
     });
   } catch {
-    // Best-effort: clear local cookies even if the backend call fails
   }
 
   store.delete("access_token");

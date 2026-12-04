@@ -13,22 +13,17 @@ import (
 	"github.com/mindforge/backend/internal/paths"
 )
 
-// ErrNotLinked: the user has no linked LeetCode account.
 var ErrNotLinked = errors.New("leetcode: no linked account")
 
 const (
-	// autoSyncEvery is how stale an account gets before the hourly job syncs it again.
 	autoSyncEvery = 6 * time.Hour
-	// AutoSyncPause spaces consecutive auto-sync requests so the per-account jobs (run one at a
-	// time, see handlers.LeetcodeSyncUserHandler) stay a polite client of LeetCode.
+
 	AutoSyncPause = 500 * time.Millisecond
 
-	// lastErr* are what the settings card shows when the latest sync failed.
 	lastErrNotFound = "LeetCode no longer has a user with this username."
 	lastErrUpstream = "LeetCode didn't respond; the next sync will retry."
 )
 
-// Account is a user's linked LeetCode account and how its latest sync went.
 type Account struct {
 	Username         string     `json:"username"`
 	LinkedAt         time.Time  `json:"linked_at"`
@@ -38,7 +33,6 @@ type Account struct {
 	LastError        *string    `json:"last_error"`
 }
 
-// SyncResult is one sync: how many solves LeetCode reported and how many were newly marked done.
 type SyncResult struct {
 	Checked int     `json:"checked"`
 	Marked  int     `json:"marked"`
@@ -57,7 +51,6 @@ func NewService(pool *pgxpool.Pool) *Service {
 const accountSelect = `SELECT username, linked_at, last_synced_at, last_full_import_at, last_marked, last_error
 	  FROM leetcode_accounts WHERE user_id = $1`
 
-// Get returns the user's linked account, ErrNotLinked when there is none.
 func (s *Service) Get(ctx context.Context, userID string) (Account, error) {
 	var a Account
 	err := s.pool.QueryRow(ctx, accountSelect, userID).Scan(
@@ -71,8 +64,6 @@ func (s *Service) Get(ctx context.Context, userID string) (Account, error) {
 	return a, nil
 }
 
-// Link checks that username exists on LeetCode, links it (replacing any earlier one) and imports
-// its recent solves.
 func (s *Service) Link(ctx context.Context, userID, username string) (SyncResult, error) {
 	canonical, solves, err := s.client.recent(ctx, username)
 	if err != nil {
@@ -81,8 +72,6 @@ func (s *Service) Link(ctx context.Context, userID, username string) (SyncResult
 	return s.save(ctx, userID, canonical, solves, false)
 }
 
-// Sync imports the linked account's recent solves. A failure is recorded on the account so the
-// settings card can say why auto-sync stopped marking problems.
 func (s *Service) Sync(ctx context.Context, userID string) (SyncResult, error) {
 	a, err := s.Get(ctx, userID)
 	if err != nil {
@@ -104,15 +93,12 @@ func (s *Service) Sync(ctx context.Context, userID string) (SyncResult, error) {
 	return s.save(ctx, userID, canonical, solves, false)
 }
 
-// Import uses a LEETCODE_SESSION cookie once to import every problem its owner solved, and links
-// that owner's username. The cookie is never stored.
 func (s *Service) Import(ctx context.Context, userID, session string) (SyncResult, error) {
 	username, solves, err := s.client.allSolved(ctx, session)
 	if err != nil {
 		return SyncResult{}, err
 	}
-	// The full list is undated; the recent list adds real dates for the latest solves, so those
-	// still enter the revision schedule. It goes first: MarkSolved keeps the first copy of a slug.
+
 	if _, recent, err := s.client.recent(ctx, username); err == nil {
 		solves = append(recent, solves...)
 	} else {
@@ -121,7 +107,6 @@ func (s *Service) Import(ctx context.Context, userID, session string) (SyncResul
 	return s.save(ctx, userID, username, solves, true)
 }
 
-// Unlink forgets the linked account; progress it marked stays.
 func (s *Service) Unlink(ctx context.Context, userID string) error {
 	if _, err := s.pool.Exec(ctx, `DELETE FROM leetcode_accounts WHERE user_id = $1`, userID); err != nil {
 		return fmt.Errorf("leetcode: unlink: %w", err)
@@ -129,7 +114,6 @@ func (s *Service) Unlink(ctx context.Context, userID string) error {
 	return nil
 }
 
-// save links username to userID and marks solves done, in one transaction.
 func (s *Service) save(ctx context.Context, userID, username string, solves []paths.ExternalSolve, full bool) (SyncResult, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -141,7 +125,7 @@ func (s *Service) save(ctx context.Context, userID, username string, solves []pa
 	if err != nil {
 		return SyncResult{}, fmt.Errorf("leetcode: save: %w", err)
 	}
-	// A different username starts a new link; the same one keeps linked_at and its last full import.
+
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO leetcode_accounts (user_id, username, last_synced_at, last_full_import_at, last_marked)
 		 VALUES ($1, $2, now(), CASE WHEN $3 THEN now() END, $4)
@@ -165,14 +149,11 @@ func (s *Service) save(ctx context.Context, userID, username string, solves []pa
 	return SyncResult{Checked: len(solves), Marked: marked, Account: a}, nil
 }
 
-// StaleAccount is a linked account due for an auto-sync.
 type StaleAccount struct {
 	UserID       string
 	LastSyncedAt *time.Time
 }
 
-// StaleAccounts lists every account not synced for autoSyncEvery, stalest first.
-// One account failing never stops the rest; it is recorded on that account (see Sync).
 func (s *Service) StaleAccounts(ctx context.Context) ([]StaleAccount, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT user_id, last_synced_at FROM leetcode_accounts

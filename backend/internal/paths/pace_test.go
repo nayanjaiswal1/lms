@@ -40,9 +40,9 @@ func TestReplanWeeks(t *testing.T) {
 		completedMin, remainingMin int
 		wantTotal, wantRemaining   int
 	}{
-		{"observed pace", 4, 480, 1200, 14, 10},               // 120/wk -> 10 wks left
-		{"stalled uses floor", 4, 0, 600, 9, 5},               // floor 120/wk -> 5
-		{"fractional elapsed rounds up", 2.2, 600, 600, 6, 3}, // ceil(2.2)=3, pace 600/2.2=272 -> 3
+		{"observed pace", 4, 480, 1200, 14, 10},
+		{"stalled uses floor", 4, 0, 600, 9, 5},
+		{"fractional elapsed rounds up", 2.2, 600, 600, 6, 3},
 		{"clamped to max", 50, 0, 1000000, MaxTimeframeWeeks, MaxTimeframeWeeks - 50},
 		{"nothing left", 3, 100, 0, 3, 0},
 	}

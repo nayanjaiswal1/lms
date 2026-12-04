@@ -13,11 +13,9 @@ export type CheckProblem = "busy" | "auth" | "error"
 interface CheckState {
   completions: TaskCompletion[]
   score: number
-  /** Failing checks from the last Check, per task. */
   failures: Record<string, CheckFailure[]>
   problem: CheckProblem | null
   message: string | null
-  /** Epoch ms until which the server refuses another Check (0 = none). */
   cooldownUntil: number
 }
 
@@ -29,11 +27,9 @@ interface UseDebugCheckOptions {
   onScoreChange?: (score: number) => void
   onAuthExpired?: () => void
   onSessionCompleted: () => void
-  /** The deadline passed while the request was in flight (410 completed / expired). */
   onDeadline: (outcome: "completed" | "expired") => void
 }
 
-// Folds one batch's per-task outcomes into the completions list.
 function mergeResults(prev: TaskCompletion[], results: LabSubmitTaskResult[]): TaskCompletion[] {
   const byId = new Map(prev.map((c) => [c.task_id, c]))
   for (const r of results) {
@@ -63,9 +59,6 @@ const CHECK_UNREACHABLE: ActionResult<LabSubmitResult> = {
   error: "The check could not finish. Your work is safe — try again.",
 }
 
-// Server actions can throw (Next's "unexpected response" when the connection
-// drops) or never settle on a hung proxy; both must end as a retryable error,
-// never a spinner that only a reload clears.
 async function submitWithTimeout(sessionId: string): Promise<ActionResult<LabSubmitResult>> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<ActionResult<LabSubmitResult>>((resolve) => {
@@ -78,11 +71,6 @@ async function submitWithTimeout(sessionId: string): Promise<ActionResult<LabSub
   }
 }
 
-/**
- * The debug lab's Check button: batch-grades every pending task in a clean
- * room (POST /submit). 429 carries the cooldown's Retry-After, 503 means the
- * grader is at capacity. State is folded from the response, no re-fetch.
- */
 export function useDebugCheck({
   sessionId,
   tasks,
@@ -101,8 +89,6 @@ export function useDebugCheck({
     message: null,
     cooldownUntil: 0,
   })
-  // A plain flag, not a transition: the pending state must paint on the click
-  // itself, and the ref makes a second click in the same frame a no-op.
   const [isChecking, setIsChecking] = useState(false)
   const inFlight = useRef<Promise<void> | null>(null)
 
@@ -110,7 +96,6 @@ export function useDebugCheck({
     .filter((t) => !t.is_optional)
     .every((t) => state.completions.some((c) => c.task_id === t.task_id && c.status === "passed"))
 
-  // Applies a passed write-up review (the task is identified by its grader).
   function applyWriteupPass(scoreAdded: number) {
     const task = tasks.find((t) => t.grader === "writeup_review")
     if (!task || scoreAdded < 0) return
@@ -122,7 +107,6 @@ export function useDebugCheck({
     onScoreChange?.(state.score + scoreAdded)
   }
 
-  // A second call while a Check runs joins it (callers can await the outcome).
   function check(): Promise<void> {
     if (inFlight.current) return inFlight.current
     inFlight.current = runCheck().finally(() => {

@@ -9,9 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// TestOAuthStateHashedAndBoundToUser covers two properties: the state is
-// stored only as a hash, and a callback from a session other than the one
-// that started the flow is rejected before any token exchange.
 func TestOAuthStateHashedAndBoundToUser(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

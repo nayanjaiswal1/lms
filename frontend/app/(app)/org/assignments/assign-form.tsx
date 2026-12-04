@@ -12,7 +12,6 @@ import type { ActionResult } from "@/lib/server/api";
 
 const MAX_ASSIGNEES = 100;
 
-/** Assign a course or path to picked groups or people. One submit is one request and one transaction. */
 export function AssignForm({ options }: { options: AssignmentOptions }) {
   const [contentType, setContentType] = useState<"course" | "path">("course");
   const [assigneeType, setAssigneeType] = useState<"group" | "user">("group");

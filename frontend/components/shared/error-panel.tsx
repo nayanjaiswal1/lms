@@ -15,7 +15,6 @@ interface ErrorPanelProps {
   title?: string;
 }
 
-// Body for every route-level error.tsx; only the title differs per route.
 export function ErrorPanel({ error, reset, title = "Something went wrong" }: ErrorPanelProps) {
   const router = useRouter();
   useEffect(() => {
@@ -27,7 +26,6 @@ export function ErrorPanel({ error, reset, title = "Something went wrong" }: Err
     <StatusPage
       actions={
         <>
-          {/* reset() alone re-renders with the cached failed payload; refresh refetches the segment first. */}
           <Button
             onClick={() =>
               startTransition(() => {
@@ -39,7 +37,6 @@ export function ErrorPanel({ error, reset, title = "Something went wrong" }: Err
             Try again
           </Button>
           <Button asChild variant="outline">
-            {/* Leaving a failed page: forget it so "last visited" doesn't land back on it. */}
             <Link href={ROUTES.LAST_VISITED_RESET} prefetch={false}>Go home</Link>
           </Button>
         </>

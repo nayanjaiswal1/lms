@@ -29,8 +29,6 @@ func verifyReq(token, code string) *http.Request {
 	return httptest.NewRequest(http.MethodPost, "/", strings.NewReader(string(body)))
 }
 
-// The 24h per-account failure ceiling refuses further verification and kills
-// outstanding challenges, however many fresh ones the attacker mints.
 func TestMFAAccountFailureCeiling(t *testing.T) {
 	h, userID := newMFAHandler(t)
 	h.rdb = redistest.New(t)
@@ -58,7 +56,6 @@ func TestMFAAccountFailureCeiling(t *testing.T) {
 	}
 }
 
-// Three wrong codes burn the challenge even though the account is not locked.
 func TestMFAChallengeDeletedAfterBadCodes(t *testing.T) {
 	h, userID := newMFAHandler(t)
 	h.rdb = redistest.New(t)
@@ -78,7 +75,6 @@ func TestMFAChallengeDeletedAfterBadCodes(t *testing.T) {
 	}
 }
 
-// Passkey registration and TOTP setup demand step-up: no/incorrect password is refused.
 func TestSetupEndpointsRequireStepUp(t *testing.T) {
 	h, userID := newMFAHandler(t)
 	hash, _ := bcrypt.GenerateFromPassword([]byte("s3cret-pass"), bcrypt.MinCost)
@@ -98,8 +94,6 @@ func TestSetupEndpointsRequireStepUp(t *testing.T) {
 	}
 }
 
-// Login begin is identical for known and unknown emails (no allowCredentials)
-// and demands user verification.
 func TestWebAuthnLoginBeginDoesNotLeakAccounts(t *testing.T) {
 	h, _ := newMFAHandler(t)
 	h.rdb = redistest.New(t)

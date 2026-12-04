@@ -1,7 +1,5 @@
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 
-// A persona is a dashboard "lens", derived only from permission codes (never
-// role names). Order below is resolution priority, highest first.
 const PERSONAS = {
   admin: { label: "Admin", marker: PERMISSIONS.ADMIN.MANAGE_ORG },
   teach: { label: "Teach", marker: PERMISSIONS.COURSES.CREATE },
@@ -11,7 +9,6 @@ const PERSONAS = {
 } as const;
 
 export type Persona = keyof typeof PERSONAS;
-/** Read-only fallback for users holding no persona marker (courses only). */
 export type ResolvedPersona = Persona | "viewer";
 
 const ORDER = Object.keys(PERSONAS) as Persona[];

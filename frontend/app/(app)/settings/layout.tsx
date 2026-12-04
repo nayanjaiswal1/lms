@@ -21,7 +21,6 @@ export default function SettingsLayout({
         <div className="lg:flex lg:items-start lg:gap-10">
           <SettingsDesktopNav />
 
-          {/* Not <main>: the app shell already renders one around every page. */}
           <div className="min-w-0 flex-1">{children}</div>
         </div>
 

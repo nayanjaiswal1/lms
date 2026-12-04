@@ -23,7 +23,6 @@ interface MaintenanceCardProps {
   maintenance: Maintenance;
 }
 
-/** The read-only switch: while on, everyone but platform staff gets a 503 with this message on any write. */
 export function MaintenanceCard({ maintenance }: MaintenanceCardProps) {
   const [message, setMessage] = useState(maintenance.message);
   const [pending, setPending] = useState(false);

@@ -12,15 +12,13 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// PublicAttempt is a candidate's anonymous test session for a hiring assessment.
 type PublicAttempt struct {
 	ID           string  `json:"id"`
 	AssessmentID string  `json:"assessment_id"`
 	Name         string  `json:"name"`
 	Email        string  `json:"email"`
 	Phone        *string `json:"phone,omitempty"`
-	// Never serialised: it authorises saving and submitting the attempt. The start
-	// endpoint hands it to the candidate explicitly; staff must never see it.
+
 	SessionToken string          `json:"-"`
 	Answers      json.RawMessage `json:"answers,omitempty"`
 	Score        *float64        `json:"score,omitempty"`
@@ -31,7 +29,7 @@ type PublicAttempt struct {
 	StartedAt    time.Time       `json:"started_at"`
 	SubmittedAt  *time.Time      `json:"submitted_at,omitempty"`
 	DurationSec  *int            `json:"duration_sec,omitempty"`
-	CreatedAt    time.Time       `json:"-"` // pagination cursor
+	CreatedAt    time.Time       `json:"-"`
 }
 
 const publicAttemptColumns = `id, assessment_id, anonymous_identity, COALESCE(active_session_token, ''),
@@ -48,7 +46,7 @@ func scanPublicAttempt(row pgx.Row) (PublicAttempt, error) {
 	); err != nil {
 		return PublicAttempt{}, err
 	}
-	// identity is NULL once retention has purged the candidate.
+
 	var who map[string]any
 	if len(identity) > 0 && json.Unmarshal(identity, &who) == nil {
 		att.Name, _ = who["name"].(string)
@@ -77,12 +75,9 @@ func (r *Repo) GetAssessmentByShortCode(ctx context.Context, code string) (Asses
 	return scanAssessment(row)
 }
 
-// CreatePublicAttempt starts a candidate session, enforcing maxAttempts per
-// email for the assessment. A per-(assessment, email) advisory lock makes the
-// count-then-insert atomic so parallel requests cannot overshoot the cap.
 func (r *Repo) CreatePublicAttempt(ctx context.Context, assessmentID, name, email string, phone *string, maxAttempts int) (PublicAttempt, error) {
 	var att PublicAttempt
-	// Anonymous attempt: user_id is NULL, anonymous_identity holds name/email/phone as jsonb
+
 	anonIdentity := map[string]interface{}{
 		"name":  name,
 		"email": email,
@@ -146,11 +141,6 @@ func (r *Repo) GetPublicAttemptByToken(ctx context.Context, token string) (Publi
 	return att, nil
 }
 
-// FinalizePublicAttempt persists an already-graded candidate result. Grading
-// itself (MCQ + coding, the latter needing the executor the repo layer has no
-// access to) happens in Service.SubmitPublicAttempt — this only writes the
-// outcome, mirroring how FinalizeAttempt is the persistence tail of the
-// authenticated finalizeSubmit.
 func (r *Repo) FinalizePublicAttempt(ctx context.Context, token string, answersRaw json.RawMessage, totalScore, maxScore, pct float64, passed bool, durationSec int) (PublicAttempt, error) {
 	att, err := r.GetPublicAttemptByToken(ctx, token)
 	if err != nil {
@@ -181,12 +171,6 @@ func (r *Repo) FinalizePublicAttempt(ctx context.Context, token string, answersR
 	return att, nil
 }
 
-// OverridePublicAttemptScore lets staff manually adjust a hiring candidate's
-// total score. public_attempts has no per-question breakdown (see
-// PublicAttempt) so, unlike OverrideAnswerScore, this replaces the aggregate
-// score/percentage/passed directly rather than recomputing from a sum.
-// orgID scopes the update through assessments so staff can only override
-// candidates within their own org.
 func (r *Repo) OverridePublicAttemptScore(ctx context.Context, orgID, publicAttemptID, reviewerID string, score float64, note string) (PublicAttempt, error) {
 	var passPercent, maxScore float64
 	if err := r.pool.QueryRow(ctx,
@@ -227,7 +211,6 @@ func (r *Repo) OverridePublicAttemptScore(ctx context.Context, orgID, publicAtte
 	return att, nil
 }
 
-// ListPublicAttempts pages the candidate attempts of an assessment, newest first (staff view).
 func (r *Repo) ListPublicAttempts(ctx context.Context, assessmentID string, p pagination.Params) (pagination.Page[PublicAttempt], error) {
 	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[PublicAttempt]{
 		Select: `SELECT ` + publicAttemptColumns + ` FROM assessment_attempts

@@ -19,24 +19,19 @@ import (
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
-// Permission gates every admin route.
 const Permission = "admin.manage_assignments"
 
-// exportsPerHour bounds CSV exports per user: each one scans an assignment's recipients.
 const exportsPerHour = 20
 
-// Handler serves the assignment routes.
 type Handler struct {
 	svc     *Service
 	limiter *ratelimit.Limiter
 }
 
-// NewHandler builds the handler.
 func NewHandler(svc *Service, limiter *ratelimit.Limiter) *Handler {
 	return &Handler{svc: svc, limiter: limiter}
 }
 
-// RegisterRoutes mounts /api/org/assignments (admin) and /api/me/assignments (any signed-in learner).
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.Route("/api/org/assignments", func(r chi.Router) {
 		r.Use(authz.RequirePermission(authzSvc, Permission))
@@ -49,7 +44,7 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Get("/{id}/recipients", h.recipients)
 		r.Get("/{id}/export.csv", h.exportCSV)
 	})
-	// Any member sees their own assignments; the query only reads rows for the caller in their org.
+
 	r.Get("/api/me/assignments", h.mine)
 }
 
@@ -80,7 +75,6 @@ func writeErr(w http.ResponseWriter, err error) {
 	}
 }
 
-// errMessage is the text after "assignments: invalid: ".
 func errMessage(err error) string {
 	msg := err.Error()
 	prefix := ErrInvalid.Error() + ": "
@@ -241,7 +235,7 @@ func (h *Handler) exportCSV(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusBadRequest, "Invalid id.")
 		return
 	}
-	// Checked before any byte is written: a streamed 200 cannot be un-sent.
+
 	if allowed, retry := h.limiter.Allow(r.Context(), "rl:assignments:export:"+claims.UserID, exportsPerHour, time.Hour); !allowed {
 		w.Header().Set("Retry-After", strconv.Itoa(ratelimit.RetryAfterSeconds(retry)))
 		httputil.WriteError(w, http.StatusTooManyRequests, "Too many exports. Please try again later.")

@@ -24,8 +24,6 @@ func TestDefaultTitle(t *testing.T) {
 	}
 }
 
-// The AI-output sanitization ladder runs before anything touches the catalog tables; a nil org skips matching,
-// so this needs no DB.
 func TestParseGeneratedSanitizes(t *testing.T) {
 	raw := `{"phases":[
 	  {"title":"Basics / Setup","description":"d","estimated_weeks":2,"milestones":[
@@ -54,7 +52,7 @@ func TestParseGeneratedSanitizes(t *testing.T) {
 	if weird.ItemType != ItemTypeReading || weird.Description != nil || weird.EstimatedMinutes != nil {
 		t.Errorf("invalid type must fall back to reading with empty extras: %+v", weird)
 	}
-	// duplicate phase titles stay distinct group_meta keys, and "/" never appears inside a key part
+
 	if again.GroupPath[0] != "Basics - Setup (2)" {
 		t.Errorf("duplicate phase title = %q", again.GroupPath[0])
 	}
@@ -73,7 +71,7 @@ func TestTruncateKeepsRunes(t *testing.T) {
 	if got := truncate("short", 200); got != "short" {
 		t.Errorf("unchanged expected, got %q", got)
 	}
-	if got := truncate("ééé", 3); got != "é" { // 2 bytes each: cutting at 3 would split the second rune
+	if got := truncate("ééé", 3); got != "é" {
 		t.Errorf("truncate split a rune: %q", got)
 	}
 }
@@ -84,7 +82,7 @@ func TestValidateGenerateRequest(t *testing.T) {
 	cases := []struct {
 		name  string
 		mod   func(*GenerateRequest)
-		field string // "" = valid
+		field string
 	}{
 		{"minimal is valid", func(*GenerateRequest) {}, ""},
 		{"blank goal", func(r *GenerateRequest) { r.GoalDescription = "   " }, "goal_description"},
@@ -117,7 +115,6 @@ func TestValidateGenerateRequest(t *testing.T) {
 	}
 }
 
-// AI output is capped so one runaway response can't bloat the tree or fan out into thousands of lookups.
 func TestParseGeneratedCapsItemsAndDescriptions(t *testing.T) {
 	var mods []string
 	for i := 0; i < maxGeneratedItems+50; i++ {
@@ -140,7 +137,6 @@ func TestParseGeneratedCapsItemsAndDescriptions(t *testing.T) {
 	}
 }
 
-// A concurrent generation start is retryable, so it must map to 409 with a message, not a 500.
 func TestGenerationBusyIsConflict(t *testing.T) {
 	spec, ok := domainErrors[ErrGenerationBusy]
 	if !ok || spec.Status != http.StatusConflict || spec.Message == "" {

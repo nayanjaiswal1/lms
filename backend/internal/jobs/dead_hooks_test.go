@@ -12,9 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestFail_AnyDeadHooksFireAndPanicDoesNotAffectFail proves OnAnyDead hooks run
-// alongside the per-handler hook with full retry info, and that a panicking
-// hook never makes Fail error or stops the other hooks.
 func TestFail_AnyDeadHooksFireAndPanicDoesNotAffectFail(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

@@ -4,7 +4,6 @@ import { RotateCcw } from "lucide-react";
 import ROUTES from "@/lib/routes";
 import type { RevisionDue } from "@/app/(app)/dashboard/_components/learner/learner-data";
 
-// Solved path problems whose spaced revision is due today, grouped by path.
 export function ProblemsDue({ revisions }: { revisions: RevisionDue[] }) {
   if (revisions.length === 0) return null;
   return (

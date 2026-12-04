@@ -14,7 +14,6 @@ interface LandingCoursesProps {
   currency: string;
 }
 
-// Each artwork matches a course theme; a course that fits none gets a stable pick by slug.
 const COURSE_ART = [
   { src: "/landing/course-debug.webp", match: /debug|bug|incident|troubleshoot/i },
   { src: "/landing/course-playbook.webp", match: /playbook|engineering|architecture|system|design/i },

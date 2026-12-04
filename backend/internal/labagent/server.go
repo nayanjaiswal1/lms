@@ -1,8 +1,3 @@
-// Package labagent is the HTTP front of the lab host's Docker access. It runs
-// next to the Docker socket and exposes only typed lab operations: the API
-// server can ask for "start allowed image X" or "exec in lab container Y", but
-// never supplies a Docker flag, image outside the allowlist, or a container
-// that is not a lab sandbox.
 package labagent
 
 import (
@@ -23,20 +18,17 @@ import (
 var (
 	idPattern          = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
 	containerIDPattern = regexp.MustCompile(`^[a-f0-9]{12,64}$`)
-	// ownedPrefixes are the only container names the agent will touch.
+
 	ownedPrefixes = []string{"mindforge-lab-", labs.WarmContainerNamePrefix, labs.ValidationContainerNamePrefix}
 )
 
-// Server serves the agent API on top of a ContainerRuntime (the real
-// DockerContainerService in production).
 type Server struct {
 	rt      labs.ContainerRuntime
 	allowed map[string]struct{}
-	// verified caches container IDs already confirmed to be lab sandboxes.
+
 	verified sync.Map
 }
 
-// New returns a Server accepting only images in allowedImages.
 func New(rt labs.ContainerRuntime, allowedImages []string) *Server {
 	allowed := make(map[string]struct{}, len(allowedImages))
 	for _, img := range allowedImages {
@@ -45,7 +37,6 @@ func New(rt labs.ContainerRuntime, allowedImages []string) *Server {
 	return &Server{rt: rt, allowed: allowed}
 }
 
-// Handler returns the routed API.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	p := labs.AgentPathContainers
@@ -65,8 +56,6 @@ type validationError string
 
 func (e validationError) Error() string { return string(e) }
 
-// ValidateStart checks a start request and returns nothing but an error: the
-// agent never echoes request fields into Docker flags, only into the name.
 func (s *Server) ValidateStart(r labs.AgentStartRequest) error {
 	switch r.Kind {
 	case labs.AgentKindLab, labs.AgentKindWarm, labs.AgentKindValidation:
@@ -85,7 +74,6 @@ func (s *Server) ValidateStart(r labs.AgentStartRequest) error {
 	return nil
 }
 
-// ValidateExec checks exec bounds.
 func ValidateExec(r labs.AgentExecRequest) error {
 	if r.Mode != labs.AgentExecUser && r.Mode != labs.AgentExecSetup {
 		return validationError("unknown mode")
@@ -96,7 +84,6 @@ func ValidateExec(r labs.AgentExecRequest) error {
 	return nil
 }
 
-// ValidateCapture checks capture bounds.
 func ValidateCapture(r labs.AgentExecCaptureRequest) error {
 	if r.MaxBytes < 1 || r.MaxBytes > labs.AgentMaxCaptureBytes {
 		return validationError("invalid max_bytes")
@@ -106,7 +93,7 @@ func ValidateCapture(r labs.AgentExecCaptureRequest) error {
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, labs.AgentMaxRequestBytes))
-	dec.DisallowUnknownFields() // an unexpected field (e.g. "privileged") is a 400, never ignored
+	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid body")
 		return false
@@ -176,7 +163,6 @@ func (s *Server) handleList(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// ownedPrefix reports whether prefix is one of (or extends) the lab name prefixes.
 func ownedPrefix(prefix string) bool {
 	for _, p := range ownedPrefixes {
 		if strings.HasPrefix(prefix, p) {
@@ -186,9 +172,6 @@ func ownedPrefix(prefix string) bool {
 	return false
 }
 
-// owned wraps a per-container handler with the "is this a lab sandbox" check,
-// so the API server cannot exec into or kill the agent's own or any other
-// container on the lab host.
 func (s *Server) owned(next func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
@@ -305,10 +288,8 @@ func (s *Server) simple(w http.ResponseWriter, op string, err error) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ErrNoAllowedImages is returned by main when the allowlist is empty.
 var ErrNoAllowedImages = errors.New("labagent: LABAGENT_ALLOWED_IMAGES must list at least one image")
 
-// ParseAllowedImages splits the comma-separated allowlist env value.
 func ParseAllowedImages(raw string) ([]string, error) {
 	var out []string
 	for _, p := range strings.Split(raw, ",") {

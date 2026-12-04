@@ -11,8 +11,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// CreateOfflineTestScores handles the "Enter Scores" submission — a test
-// name, date, max score, and one score per student.
 func (h *Handler) CreateOfflineTestScores(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -22,7 +20,7 @@ func (h *Handler) CreateOfflineTestScores(w http.ResponseWriter, r *http.Request
 
 	var body struct {
 		TestName   string  `json:"test_name"`
-		TestDate   string  `json:"test_date"` // YYYY-MM-DD
+		TestDate   string  `json:"test_date"`
 		MaxScore   float64 `json:"max_score"`
 		TemplateID *string `json:"template_id,omitempty"`
 		Scores     []struct {
@@ -62,8 +60,6 @@ func (h *Handler) CreateOfflineTestScores(w http.ResponseWriter, r *http.Request
 	httputil.WriteJSON(w, http.StatusCreated, map[string]string{"test_id": testID})
 }
 
-// CreateTestTemplate handles saving a reusable offline-test name + default
-// max score for the org's "use existing template" dropdown.
 func (h *Handler) CreateTestTemplate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -92,7 +88,6 @@ func (h *Handler) CreateTestTemplate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, template)
 }
 
-// ListTestTemplates returns every reusable offline-test template for the org.
 func (h *Handler) ListTestTemplates(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -106,7 +101,6 @@ func (h *Handler) ListTestTemplates(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"templates": templates})
 }
 
-// ListOfflineTests returns every classroom test entered for this group.
 func (h *Handler) ListOfflineTests(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -121,7 +115,6 @@ func (h *Handler) ListOfflineTests(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"tests": tests})
 }
 
-// GetOfflineTest returns one test's metadata and every student's score.
 func (h *Handler) GetOfflineTest(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -137,7 +130,6 @@ func (h *Handler) GetOfflineTest(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, detail)
 }
 
-// UpdateOfflineTestScore edits a single student's score within a test.
 func (h *Handler) UpdateOfflineTestScore(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

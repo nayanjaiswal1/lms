@@ -10,9 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Practice items live in attempt_answers, which has no ordering column of its
-// own: position comes from the linked assessment_questions row. These tests
-// run the real schema end to end.
 func TestRepo_SessionItemsRoundTrip(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -27,7 +24,6 @@ func TestRepo_SessionItemsRoundTrip(t *testing.T) {
 	session, err := repo.CreateSession(ctx, PracticeSession{UserID: userID, OrgID: &orgID, Technology: "Go"})
 	require.NoError(t, err)
 
-	// A second session for the same technology must not collide on the slug.
 	_, err = repo.CreateSession(ctx, PracticeSession{UserID: userID, OrgID: &orgID, Technology: "Go"})
 	require.NoError(t, err)
 

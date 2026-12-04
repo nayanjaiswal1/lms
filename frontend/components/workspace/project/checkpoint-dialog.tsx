@@ -20,8 +20,6 @@ import { CHECKPOINT_KIND_OPTIONS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { ProjectCheckpoint } from "@/lib/workspace/project-types";
 
-// datetime-local <-> ISO conversion — matches edit-assignment-panel.tsx's
-// own localInputToIso/isoToLocalInput convention exactly.
 function isoToLocalInput(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -48,15 +46,10 @@ type FormData = z.infer<typeof Schema>;
 
 interface CheckpointDialogProps {
   assignmentId: string;
-  /** Editing an existing checkpoint — omit to render the "create" form. */
   checkpoint?: ProjectCheckpoint;
-  /** Next free position — only used for the create form's default. */
   nextPosition?: number;
 }
 
-// One dialog handles both create and edit — the field set is identical
-// either way (only defaultValues and the action called on submit differ), so
-// a single component avoids duplicating the ~10-field form twice.
 export function CheckpointDialog({ assignmentId, checkpoint, nextPosition = 1 }: CheckpointDialogProps) {
   const isEdit = Boolean(checkpoint);
   const [open, setOpen] = useQueryState(isEdit ? "edit-checkpoint" : "create-checkpoint", parseAsString);
@@ -86,10 +79,6 @@ export function CheckpointDialog({ assignmentId, checkpoint, nextPosition = 1 }:
       requires_ci_pass: data.requires_ci_pass,
       kind: data.kind,
     };
-    // Position has no place in CheckpointPatch (backend/internal/gitlab/
-    // models.go — confirmed by reading it directly, not assumed): it's only
-    // ever set at creation time, so the field below is create-only and never
-    // sent on an update.
     const result = checkpoint
       ? await updateProjectCheckpointAction(checkpoint.id, fields)
       : await createProjectCheckpointAction(assignmentId, { ...fields, position: Number(data.position) });
@@ -138,8 +127,6 @@ export function CheckpointDialog({ assignmentId, checkpoint, nextPosition = 1 }:
               )}
             />
             <div className={cn("grid gap-4", !checkpoint && "sm:grid-cols-2")}>
-              {/* Position is create-only — see onSubmit's own comment on why
-                  it's never part of the update payload. */}
               {!checkpoint && <FormInputField control={form.control} label="Position" name="position" type="number" />}
               <FormInputField control={form.control} label="Weight" name="weight" type="number" />
             </div>

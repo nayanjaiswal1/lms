@@ -8,7 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 )
 
-// The publish gate: only skips another stage covers are attested, and the labs must have run on the served images.
 func TestAttestationCheck(t *testing.T) {
 	const digest = "sha256:d"
 	ran := verify.LabResult{Key: "ran"}
@@ -16,7 +15,7 @@ func TestAttestationCheck(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		att  Attestation
-		want string // substring of the refusal, "" = accepted
+		want string
 	}{
 		{"served image matches", Attestation{Result: &verify.Result{Digest: digest, Images: images, Labs: []verify.LabResult{ran}}, ServedImages: images}, ""},
 		{"served image differs", Attestation{Result: &verify.Result{Digest: digest, Images: images, Labs: []verify.LabResult{ran}},

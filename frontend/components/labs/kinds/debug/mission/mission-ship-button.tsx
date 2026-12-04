@@ -17,14 +17,11 @@ import { Button } from "@nayanjaiswal1/kit/ui/button"
 interface MissionShipButtonProps {
   passed: number
   total: number
-  /** A Check or the final submit is running. */
   isBusy: boolean
-  /** The final submit is running ("Grading…"). */
   isGrading: boolean
   onShip: () => void
 }
 
-/** Ship ends the mission: the sandbox is torn down and the result opens. Confirms first. */
 export function MissionShipButton({ passed, total, isBusy, isGrading, onShip }: MissionShipButtonProps) {
   return (
     <AlertDialog>

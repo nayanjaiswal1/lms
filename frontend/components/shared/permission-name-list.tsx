@@ -11,9 +11,6 @@ interface Props {
   catalog: PermissionInfo[];
 }
 
-// Effective-permission endpoints return bare codes (e.g. "admin.manage_members");
-// admins should see the human name, with the description on hover. Unknown
-// codes (inactive/removed permissions) fall back to the code itself.
 export function PermissionNameList({ codes, catalog }: Props) {
   const byCode = new Map(catalog.map((p) => [p.code, p]));
   const items = codes

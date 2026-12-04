@@ -23,8 +23,6 @@ export async function createBundleAction(input: BundleInput): Promise<ActionResu
   return result;
 }
 
-// Saves metadata and the ordered course list together — the editor has one
-// Save button, so both writes happen on it.
 export async function saveBundleAction(
   bundleID: string,
   input: BundleInput,

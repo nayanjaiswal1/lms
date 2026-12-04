@@ -26,7 +26,6 @@ function Figure({ label, value, tone }: { label: string; value: number; tone?: "
   );
 }
 
-/** The path's learning workspace (what to do next, what to revise, activity) beside its context (progress, revision health, difficulty), then topic progress across the width. */
 export function PathInsightsView({ items }: { items: PathItem[] }) {
   const today = useToday();
   const { intervals } = useRevisionSchedule();

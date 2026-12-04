@@ -22,8 +22,6 @@ interface Props {
 }
 
 export function AvatarCropDialog({ file, onConfirm, onCancel }: Props) {
-  // Object URLs for a locally-picked file are cheap and released on unload;
-  // no cleanup effect needed since `file` only ever changes via a fresh pick.
   const src = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
   const { getCroppedBlob, handleImageLoad, handlePointerDown, handlePointerMove, handlePointerUp, handleZoomChange, imgRef, isReady, maxZoom, minZoom, zoom } = useImageCrop(VIEWPORT_SIZE)
 

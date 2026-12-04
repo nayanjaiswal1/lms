@@ -7,9 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 )
 
-// Regression: the validate-sandbox sweep aged Pods from creation, so a build
-// Pod that waited Pending for capacity was killed minutes into its real run.
-// Age counts from when the container started running.
 func TestValidateSandboxLiveAgesFromStart(t *testing.T) {
 	now := time.Now()
 	cases := []struct {

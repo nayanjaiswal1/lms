@@ -14,7 +14,6 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// AssignedAssessment is an assessment visible to a student plus their progress.
 type AssignedAssessment struct {
 	Assessment
 	AttemptsUsed        int      `json:"attempts_used"`
@@ -24,8 +23,6 @@ type AssignedAssessment struct {
 	EvaluatingAttemptID *string  `json:"evaluating_attempt_id"`
 }
 
-// ListAssignedForUser returns assessments the user must take (assigned directly or
-// via group) that are in a takeable state, with the user's attempt summary.
 func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string, p pagination.Params) (pagination.Page[AssignedAssessment], error) {
 	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[AssignedAssessment]{
 		Select: `SELECT a.id, a.org_id, a.title, a.slug, a.description, a.type, a.status,
@@ -89,7 +86,6 @@ func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string, p 
 	return page, nil
 }
 
-// CountFinalAttempts counts a user's spent attempts (anything past in-progress).
 func (r *Repo) CountFinalAttempts(ctx context.Context, assessmentID, userID string) (int, error) {
 	var n int
 	err := r.pool.QueryRow(ctx,
@@ -103,7 +99,6 @@ func (r *Repo) CountFinalAttempts(ctx context.Context, assessmentID, userID stri
 	return n, nil
 }
 
-// FindActiveAttempt returns an in-flight attempt id for resume, if any.
 func (r *Repo) FindActiveAttempt(ctx context.Context, assessmentID, userID string) (string, bool, error) {
 	var id string
 	err := r.pool.QueryRow(ctx,
@@ -119,8 +114,6 @@ func (r *Repo) FindActiveAttempt(ctx context.Context, assessmentID, userID strin
 	return id, true, nil
 }
 
-// CreateAttempt inserts a started attempt with its snapshot and seeds blank
-// answer rows for each question, all in one transaction.
 func (r *Repo) CreateAttempt(ctx context.Context, a Attempt, questions []AssessmentQuestion) (Attempt, error) {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx,
@@ -152,7 +145,6 @@ func (r *Repo) CreateAttempt(ctx context.Context, a Attempt, questions []Assessm
 	return a, nil
 }
 
-// GetAttempt loads an attempt scoped to org and (optionally) owner.
 func (r *Repo) GetAttempt(ctx context.Context, attemptID string) (Attempt, error) {
 	var a Attempt
 	err := r.pool.QueryRow(ctx,
@@ -174,9 +166,6 @@ func (r *Repo) GetAttempt(ctx context.Context, attemptID string) (Attempt, error
 	return a, nil
 }
 
-// GetAssessmentTitle returns just the title of an assessment, for callers
-// (like the proctoring log view) that need to label an attempt without
-// pulling the full Assessment row via GetAssessment.
 func (r *Repo) GetAssessmentTitle(ctx context.Context, assessmentID string) (string, error) {
 	var title string
 	err := r.pool.QueryRow(ctx, `SELECT title FROM assessments WHERE id = $1`, assessmentID).Scan(&title)
@@ -189,11 +178,6 @@ func (r *Repo) GetAssessmentTitle(ctx context.Context, assessmentID string) (str
 	return title, nil
 }
 
-// RotateSessionToken generates a fresh opaque token and stores it as the
-// attempt's sole active session, superseding whatever device held the
-// previous token — that device's next write is rejected until it reopens the
-// attempt. Called every time StartAttempt/ResumeAttempt hands the attempt to
-// a device, which is the only place a session begins.
 func (r *Repo) RotateSessionToken(ctx context.Context, attemptID string) (string, error) {
 	buf := make([]byte, 16)
 	if _, err := rand.Read(buf); err != nil {
@@ -212,19 +196,12 @@ func (r *Repo) RotateSessionToken(ctx context.Context, attemptID string) (string
 	return token, nil
 }
 
-// ExpiredAttemptRef is the minimal identity needed to force-submit an
-// abandoned attempt — Service.Submit re-fetches the full row internally.
 type ExpiredAttemptRef struct {
 	ID     string
 	OrgID  string
 	UserID string
 }
 
-// ListExpiredInProgressAttempts returns up to limit in-progress attempts whose
-// time limit has passed. Backs the assessment.expire_attempts background job —
-// without it, an abandoned attempt (student closes the tab and never submits)
-// stays "in_progress" forever: never graded, never counted toward
-// attempts_used, invisible to instructor reporting.
 func (r *Repo) ListExpiredInProgressAttempts(ctx context.Context, limit int) ([]ExpiredAttemptRef, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, org_id, user_id FROM assessment_attempts
@@ -249,8 +226,6 @@ func (r *Repo) ListExpiredInProgressAttempts(ctx context.Context, limit int) ([]
 	return refs, nil
 }
 
-// SetAttemptRewardResult persists the reward outcome (XP, badges, level-up) for a
-// completed attempt. Non-fatal callers should log errors but not propagate them.
 func (r *Repo) SetAttemptRewardResult(ctx context.Context, attemptID string, result any) error {
 	data, err := json.Marshal(result)
 	if err != nil {
@@ -265,8 +240,6 @@ func (r *Repo) SetAttemptRewardResult(ctx context.Context, attemptID string, res
 	return nil
 }
 
-// SaveAnswer upserts a student's answer for one question during an attempt.
-// transcript is non-nil only for subjective questions.
 func (r *Repo) SaveAnswer(ctx context.Context, attemptID, assessmentQuestionID string, answer json.RawMessage, transcript *string, timeSpent int) error {
 	answer = orEmptyJSON(answer)
 	tag, err := r.pool.Exec(ctx,
@@ -286,7 +259,6 @@ func (r *Repo) SaveAnswer(ctx context.Context, attemptID, assessmentQuestionID s
 	return nil
 }
 
-// AnswerRow is a stored answer joined to its pinned question content for grading.
 type AnswerRow struct {
 	ID                   string
 	AssessmentQuestionID string
@@ -299,8 +271,6 @@ type AnswerRow struct {
 	Content              json.RawMessage
 }
 
-// ListAnswersForGrading returns every answer of an attempt with the question type
-// and pinned content needed to evaluate it.
 func (r *Repo) ListAnswersForGrading(ctx context.Context, attemptID string) ([]AnswerRow, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT ans.id, ans.assessment_question_id, ans.question_id, q.type, q.title,
@@ -331,17 +301,11 @@ func (r *Repo) ListAnswersForGrading(ctx context.Context, attemptID string) ([]A
 	return out, rows.Err()
 }
 
-// AttemptQuestionContent is the pinned question type + content for one question
-// within a specific attempt, scoped by the attempt_answers join so a caller
-// cannot fetch content for a question that does not belong to their attempt.
 type AttemptQuestionContent struct {
 	Type    string
 	Content json.RawMessage
 }
 
-// GetAttemptQuestionContent loads the pinned type + content for one question of
-// an attempt. Returns ErrNotFound if the (attemptID, assessmentQuestionID) pair
-// does not exist — the same scoping guarantee SaveAnswer relies on.
 func (r *Repo) GetAttemptQuestionContent(ctx context.Context, attemptID, assessmentQuestionID string) (AttemptQuestionContent, error) {
 	var out AttemptQuestionContent
 	var content []byte
@@ -363,20 +327,15 @@ func (r *Repo) GetAttemptQuestionContent(ctx context.Context, attemptID, assessm
 	return out, nil
 }
 
-// GradedAnswer is the evaluation result for one answer.
 type GradedAnswer struct {
 	AnswerID      string
 	IsCorrect     bool
 	PointsAwarded float64
 }
 
-// FinalizeAttempt writes per-answer grades and the attempt's aggregate result in
-// one transaction, moving the attempt to the given final status.
 func (r *Repo) FinalizeAttempt(ctx context.Context, attemptID, status string, score, maxScore, percentage float64, passed, autoSubmitted bool, durationSeconds int, summary json.RawMessage, graded []GradedAnswer) error {
 	return r.tx(ctx, func(tx pgx.Tx) error {
 		if len(graded) > 0 {
-			// Batch-update all graded answers in a single statement using unnest
-			// instead of one UPDATE per answer (N+1).
 			answerIDs := make([]string, len(graded))
 			isCorrects := make([]bool, len(graded))
 			pointsAwarded := make([]float64, len(graded))
@@ -417,12 +376,6 @@ func (r *Repo) FinalizeAttempt(ctx context.Context, attemptID, status string, sc
 	})
 }
 
-// OverrideAnswerScore lets staff manually adjust one auto-graded answer's
-// score (e.g. spot-checking a sandbox-graded FastAPI/React submission's code
-// quality on top of its pass/fail test result) and recomputes the attempt's
-// aggregate score/percentage/passed from the answers table — reusing the same
-// sum-of-points-awarded arithmetic FinalizeAttempt already establishes,
-// instead of re-deriving the scoring formula here.
 func (r *Repo) OverrideAnswerScore(ctx context.Context, orgID, attemptID, answerID, reviewerID string, score float64, note string) (Attempt, error) {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx,
@@ -468,7 +421,6 @@ func (r *Repo) OverrideAnswerScore(ctx context.Context, orgID, attemptID, answer
 	return r.GetAttempt(ctx, attemptID)
 }
 
-// RecordCodingSubmission persists a coding execution result linked to an answer.
 func (r *Repo) RecordCodingSubmission(ctx context.Context, answerID, language, source string, res RunResult) error {
 	resultJSON, err := json.Marshal(res.Cases)
 	if err != nil {
@@ -487,9 +439,6 @@ func (r *Repo) RecordCodingSubmission(ctx context.Context, answerID, language, s
 	return nil
 }
 
-// ReviewItem is the per-question breakdown shown to a student after grading or
-// to staff when inspecting an attempt. Correct answers and explanations are
-// resolved from the pinned version content.
 type ReviewItem struct {
 	QuestionID    string          `json:"question_id"`
 	Title         string          `json:"title"`
@@ -504,7 +453,6 @@ type ReviewItem struct {
 	Coding        json.RawMessage `json:"coding_result,omitempty"`
 }
 
-// AttemptReview assembles the per-question review for a finished attempt.
 func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewItem, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT q.id, q.title, q.type, aq.position, ans.max_points, ans.points_awarded,
@@ -559,9 +507,6 @@ func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewIte
 		return out, nil
 	}
 
-	// Batch-load the latest coding submission for every answer in one query,
-	// avoiding a per-answer N+1. We use DISTINCT ON to get only the most recent
-	// row per answer, ordered by created_at DESC.
 	codingRows, err := r.pool.Query(ctx,
 		`SELECT DISTINCT ON (attempt_answer_id)
 		        attempt_answer_id, status, tests_passed, tests_total
@@ -601,10 +546,6 @@ func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewIte
 	return out, nil
 }
 
-// ─── Anti-cheat events ───────────────────────────────────────────────────────
-
-// orEmptyJSON guarantees a non-NULL jsonb payload for NOT NULL columns whose
-// caller may pass an omitted (nil) value.
 func orEmptyJSON(b json.RawMessage) json.RawMessage {
 	if len(b) == 0 {
 		return json.RawMessage(`{}`)
@@ -612,7 +553,6 @@ func orEmptyJSON(b json.RawMessage) json.RawMessage {
 	return b
 }
 
-// InsertEvent appends a proctoring event to the attempt's log.
 func (r *Repo) InsertEvent(ctx context.Context, attemptID, userID, eventType, severity string, metadata json.RawMessage, clientTS *time.Time) error {
 	metadata = orEmptyJSON(metadata)
 	_, err := r.pool.Exec(ctx,
@@ -625,10 +565,8 @@ func (r *Repo) InsertEvent(ctx context.Context, attemptID, userID, eventType, se
 	return nil
 }
 
-// EventTally is a per-type count of proctoring events for an attempt.
 type EventTally map[string]int
 
-// TallyEvents counts events grouped by type for an attempt.
 func (r *Repo) TallyEvents(ctx context.Context, attemptID string) (EventTally, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT event_type, count(*) FROM attempt_events
@@ -650,7 +588,6 @@ func (r *Repo) TallyEvents(ctx context.Context, attemptID string) (EventTally, e
 	return tally, rows.Err()
 }
 
-// ProctoringEvent is one row in the attempt event log, for review screens.
 type ProctoringEvent struct {
 	EventType string          `json:"event_type"`
 	Severity  string          `json:"severity"`

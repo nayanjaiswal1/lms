@@ -19,7 +19,6 @@ interface FormInputFieldProps<TValues extends FieldValues>
   control: Control<TValues>;
   name: FieldPath<TValues>;
   label: string;
-  /** Keep the label for screen readers only (the field is named by the layout around it). */
   hideLabel?: boolean;
   description?: string;
   serverError?: string;

@@ -14,7 +14,6 @@ import { loadMorePlatformOrgsAction } from "./actions";
 
 interface OrgsTableProps {
   page: Page<PlatformOrgSummary>;
-  /** The filter query string, so later pages match the first. */
   query: string;
 }
 

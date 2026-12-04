@@ -20,10 +20,8 @@ import { rejectReleaseAction } from "@/app/(app)/org/settings/content-approval/a
 
 interface RejectReleaseDialogProps {
   releaseId: string;
-  /** Short description of the release, shown in the dialog. */
   summary: string;
   disabled: boolean;
-  /** Called once the server accepted the rejection, so the row can leave the list. */
   onRejected: () => void;
 }
 

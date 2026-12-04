@@ -2,8 +2,6 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { LearnerUpNextSkeleton } from "./_components/learner/learner-up-next";
 import { ListSkeleton } from "./_components/stat-tiles";
 
-// Mirrors LearnerDashboard (the most common persona): hero, up-next, then a 2/3 + 1/3 grid.
-// Sizes reuse the page's own Suspense fallbacks so the swap does not shift the layout.
 export default function DashboardLoading() {
   return (
     <main className="page-container">

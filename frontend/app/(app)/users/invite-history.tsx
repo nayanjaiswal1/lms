@@ -73,9 +73,6 @@ interface Props {
   orgId: string;
 }
 
-// Loaded on demand when the history view opens — every other status (pending
-// invites) is already server-fetched for the page, but "all invites ever
-// sent" is only useful here, so it isn't worth carrying on every page load.
 export function InviteHistory({ orgId }: Props) {
   const [invites, setInvites] = React.useState<Invite[] | null>(null);
   const [loadFailed, setLoadFailed] = React.useState(false);

@@ -34,9 +34,6 @@ export function BulkImportPanel({ groupId, courses, orgMembers, initialJobStatus
     setRows([]);
   }
 
-  // Import just started: put its job id in the URL, then force the server
-  // component to re-render so it fetches the initial job/report status —
-  // nuqs updates the URL shallowly and won't refetch on its own.
   async function goToProgress(newJobId: string) {
     await Promise.all([setJobId(newJobId), setStep("progress")]);
     router.refresh();

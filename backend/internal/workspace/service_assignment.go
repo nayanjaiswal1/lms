@@ -14,22 +14,15 @@ import (
 	"github.com/mindforge/backend/internal/gitlab"
 )
 
-// assignmentKeyPrefixAttempts bounds retries when concurrent creates race for the
-// same key prefix (the unique constraint is the arbiter).
 const assignmentKeyPrefixAttempts = 5
 
-// assignmentRequirementFiller pads a short project description up to
-// RequirementMinLen so the workspace's requirement is always valid.
 const assignmentRequirementFiller = "Deliver the project as a team, following the shared brief and checkpoints."
 
-// CreateAssignmentWorkspaceRequest is POST /api/group-projects/{projectID}/workspaces.
 type CreateAssignmentWorkspaceRequest struct {
 	Title         string   `json:"title"`
 	MemberUserIDs []string `json:"member_user_ids"`
 }
 
-// nextFreeKeyPrefix returns the title-derived prefix, or the first
-// base+letter variant not yet used in the org.
 func (s *Service) nextFreeKeyPrefix(ctx context.Context, db DBTX, orgID, title string) (string, error) {
 	base := deriveKeyPrefix(title)
 	root := base[:min(len(base), 5)]
@@ -49,8 +42,6 @@ func (s *Service) nextFreeKeyPrefix(ctx context.Context, db DBTX, orgID, title s
 	return "", ErrKeyPrefixTaken
 }
 
-// mapAssignmentGitlabErr maps gitlab sentinels (incl. ErrAlreadyOnTeam, which
-// mapGitlabErr doesn't know) to workspace ones so they render 404/409.
 func mapAssignmentGitlabErr(err error) error {
 	if errors.Is(err, gitlab.ErrAlreadyOnTeam) {
 		return fmt.Errorf("%w: %v", ErrConflict, err)
@@ -61,7 +52,6 @@ func mapAssignmentGitlabErr(err error) error {
 	return mapGitlabErr(err)
 }
 
-// truncateRunes cuts s to at most max bytes without splitting a rune.
 func truncateRunes(s string, max int) string {
 	if len(s) <= max {
 		return s
@@ -72,11 +62,6 @@ func truncateRunes(s string, max int) string {
 	return s[:max]
 }
 
-// CreateAssignmentWorkspace creates a workspace for one team of a group project (a gitlab
-// project_assignments row). The gitlab team + roster, the workspace row,
-// owner/member rows, requirement and wiki space all land in ONE transaction;
-// provisioning is enqueued only after commit. The fork itself is async via
-// provision_team once the project is published.
 func (s *Service) CreateAssignmentWorkspace(ctx context.Context, orgID, userID, assignmentID string, req CreateAssignmentWorkspaceRequest) (*Project, error) {
 	fields := map[string]string{}
 	title := strings.TrimSpace(req.Title)

@@ -20,11 +20,6 @@ export interface MentorDirectoryEntry {
   joined_at: string;
 }
 
-// CheckoutSession mirrors courses.CheckoutSession (backend/internal/courses/handler.go)
-// — what POST /api/courses/{id}/checkout returns. Exactly one of
-// redirect_url (Stripe hosted Checkout) or client_params (Razorpay
-// Checkout.js) is set, unless status is already "completed" (a 100%-off
-// coupon), in which case neither is.
 export interface CheckoutSession {
   purchase_id: string;
   provider: string;
@@ -36,9 +31,6 @@ export interface CheckoutSession {
   currency: string;
 }
 
-// PurchaseStatusResult mirrors courses.PurchaseStatus — polled by the
-// checkout return page. The gateway redirect itself never grants access;
-// only enrolled: true (set once a webhook confirms the purchase) does.
 export interface PurchaseStatusResult {
   purchase_id: string;
   status: string;
@@ -46,9 +38,6 @@ export interface PurchaseStatusResult {
   ticket_id?: string;
 }
 
-// Receipt mirrors courses.Receipt — GET /api/courses/{id}/purchases/{purchaseId}/receipt.
-// No tax breakdown/GSTIN fields: a plain payment receipt, not a GST invoice
-// (see docs/infrastructure.md Payments section — the platform isn't GST-registered).
 export interface Receipt {
   purchase_id: string;
   receipt_number: string | null;
@@ -65,8 +54,6 @@ export async function getReceipt(courseId: string, purchaseId: string): Promise<
   return apiGet<Receipt>(`/api/courses/${courseId}/purchases/${purchaseId}/receipt`);
 }
 
-// CouponPreview mirrors coupons.Preview — advisory only, the backend always
-// recomputes the discount again server-side at checkout confirmation.
 export interface CouponPreview {
   code: string;
   discount_cents: number;
@@ -92,11 +79,6 @@ export async function getMentors(): Promise<MentorDirectoryEntry[]> {
   return body.mentors ?? [];
 }
 
-// MentorProfile is the single-mentor superset of MentorDirectoryEntry shown
-// on the profile page — adds the verified badge and three live-computed
-// stats (see backend/internal/mentoring/models.go for exact definitions).
-// The three stat fields are null when there isn't enough data yet (a new
-// mentor with no tickets/sessions), never a fabricated placeholder.
 export interface MentorProfile {
   user_id: string;
   name: string;
@@ -129,9 +111,6 @@ export async function getMentorProfile(mentorId: string): Promise<MentorProfile 
   }
 }
 
-// MentorConversation is a ticket-independent DM thread between a student
-// and a mentor — separate from a mentorship Ticket (@/lib/server/tickets),
-// which is scoped to a course-enrollment mentorship assignment.
 export interface MentorConversation {
   id: string;
   org_id: string;
@@ -154,7 +133,6 @@ export function getMyConversations(cursor?: string): Promise<Page<MentorConversa
   return apiGetPage<MentorConversation>("/api/mentor-conversations", cursor);
 }
 
-/** One page of a thread, newest first; the chat page reverses it for reading. */
 export function getConversationMessages(conversationId: string, cursor?: string): Promise<Page<DirectMessage>> {
   return apiGetPage<DirectMessage>(`/api/mentor-conversations/${conversationId}/messages`, cursor);
 }
@@ -179,11 +157,6 @@ interface MentorReport {
   created_at: string;
 }
 
-// A ticket's full staff-facing lifecycle, composed from three resources: the
-// ticket, its change requests, and (only when the caller holds
-// mentoring.manage_reports) reports. `reports` is undefined, not an empty
-// array, when the caller may not see them. The detail page derives its
-// "assigned" timeline event from ticket.assigned_to directly.
 interface TicketLifecycle {
   ticket: Ticket;
   change_requests: MentorChangeRequest[];

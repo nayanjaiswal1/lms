@@ -27,8 +27,6 @@ type Target struct {
 
 type Evidence struct{ Correct, Total int }
 
-// Targets returns the goal's targets: the org's own if it defined any for the
-// goal, else the platform defaults (org_id IS NULL).
 func (r *Repo) Targets(ctx context.Context, orgID, goal string) ([]Target, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT skill, target_level FROM skill_targets
@@ -52,9 +50,6 @@ func (r *Repo) Targets(ctx context.Context, orgID, goal string) ([]Target, error
 	return out, rows.Err()
 }
 
-// Evidence counts the user's graded answers per skill, matching question tags
-// case-insensitively. Coding answers are graded into attempt_answers.is_correct
-// too, so one source covers quizzes and coding without double counting.
 func (r *Repo) Evidence(ctx context.Context, userID, orgID string, skills []string) (map[string]Evidence, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT lower(t), COUNT(*), COUNT(*) FILTER (WHERE aa.is_correct)
@@ -80,17 +75,13 @@ func (r *Repo) Evidence(ctx context.Context, userID, orgID string, skills []stri
 	return out, rows.Err()
 }
 
-// Resource is a course or practice problem that targets a skill.
 type Resource struct {
-	Kind       string `json:"kind"` // "course" or "problem"
-	ID         string `json:"id"`   // course id, or the published assessment id holding the problem
+	Kind       string `json:"kind"`
+	ID         string `json:"id"`
 	Title      string `json:"title"`
 	EstMinutes int    `json:"est_minutes"`
 }
 
-// Resources lists, within the caller's org: published courses tagged with the
-// skill that the user has not completed, then active coding problems tagged
-// with it at the target difficulty that sit in a published assessment.
 func (r *Repo) Resources(ctx context.Context, userID, orgID, skill string, target Level) ([]Resource, error) {
 	courses, err := r.pool.Query(ctx, `
 		SELECT c.id::text, c.title, COALESCE(round(c.estimated_hours * 60)::int, $4)
@@ -120,8 +111,6 @@ func (r *Repo) Resources(ctx context.Context, userID, orgID, skill string, targe
 	return scanResources(problems, "problem", out)
 }
 
-// difficultyFor picks practice one notch below an expert target (expert is
-// built on advanced practice), else the target level itself.
 func difficultyFor(target Level) string {
 	if target == Expert {
 		return Advanced.String()

@@ -10,8 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/paths"
 )
 
-// seedRelated gives "member" an enrolled-course lesson, a path item and a journal entry all titled
-// "Binary Search Trees"; a non-enrolled course and "mentor"'s journal hold the same title. Returns member's path id.
 func seedRelated(t *testing.T, f permFixture) string {
 	t.Helper()
 	ctx := context.Background()
@@ -53,8 +51,6 @@ func seedRelated(t *testing.T, f permFixture) string {
 	return pathID
 }
 
-// fakeEmbedder puts every text about binary search trees ("Binary Search Trees", "BST") on one axis and
-// everything else on the other, and records the texts of each call.
 type fakeEmbedder struct {
 	calls [][]string
 	err   error
@@ -95,8 +91,6 @@ func hitKinds(t *testing.T, f permFixture, id mcpIdentity, title string) map[str
 	return got
 }
 
-// A title that resembles the caller's enrolled-course lesson, path item and journal entry is reported for each;
-// another user's data, a non-enrolled course and a source outside the connection's scopes are not.
 func TestRelatedContent_ScopedToCallerAndScopes(t *testing.T) {
 	f := newPermFixture(t)
 	seedRelated(t, f)
@@ -113,15 +107,12 @@ func TestRelatedContent_ScopedToCallerAndScopes(t *testing.T) {
 	}
 }
 
-// With an embedder, a title sharing no words with the existing content is still found as a duplicate, under the
-// same caller and scope gating; vectors are cached until the content changes; an embedder failure degrades to
-// the trigram result instead of failing.
 func TestRelatedContent_Semantic(t *testing.T) {
 	f := newPermFixture(t)
 	pathID := seedRelated(t, f)
 	e := withFakeEmbedder(f)
 	me := f.users["member"]
-	const title = "BST fundamentals" // trigram-unrelated to "Binary Search Trees"
+	const title = "BST fundamentals"
 
 	all := hitKinds(t, f, allScopesIdentity(f.orgID, me), title)
 	if len(all) != 3 || all[relatedPathItem+":duplicate"] != 1 || all[relatedCourseModule+":duplicate"] != 1 || all[relatedJournalEntry+":duplicate"] != 1 {
@@ -131,7 +122,7 @@ func TestRelatedContent_Semantic(t *testing.T) {
 	if len(pathsOnly) != 1 || pathsOnly[relatedPathItem+":duplicate"] != 1 {
 		t.Errorf("paths-only scope: got %v, want only the path item", pathsOnly)
 	}
-	// First call embeds the title and the caller's three rows; the second finds them cached.
+
 	if len(e.calls) != 2 || len(e.calls[0]) != 4 || len(e.calls[1]) != 1 {
 		t.Fatalf("embed calls = %v, want [4 texts, 1 text]", e.calls)
 	}
@@ -150,7 +141,6 @@ func TestRelatedContent_Semantic(t *testing.T) {
 	}
 }
 
-// add_path_items refuses a batch holding a duplicate and writes nothing; allow_duplicate adds it with a warning.
 func TestAddPathItems_DuplicateBlocked(t *testing.T) {
 	f := newPermFixture(t)
 	pathID := seedRelated(t, f)

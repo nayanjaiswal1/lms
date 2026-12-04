@@ -11,11 +11,10 @@ func TestSplitSkills(t *testing.T) {
 	codingItems := []CodingItem{
 		{Skill: "Go", Passed: boolPtr(true)},
 		{Skill: "SQL", Passed: boolPtr(false)},
-		{Skill: "Concurrency", Passed: nil}, // never attempted counts as weak
+		{Skill: "Concurrency", Passed: nil},
 	}
-	conceptualSkills := []string{"System Design", "Go"} // "Go" already strong from coding, must not duplicate
+	conceptualSkills := []string{"System Design", "Go"}
 
-	// conceptualPct=75 (>=60) puts conceptual-only skills in strong.
 	strong, weak := splitSkills(codingItems, 75, conceptualSkills)
 
 	wantStrong := []string{"Go", "System Design"}

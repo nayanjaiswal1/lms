@@ -22,8 +22,6 @@ func TestTruncateIP(t *testing.T) {
 	}
 }
 
-// Emit stores a truncated IP and a UA hash; the table then refuses UPDATE and
-// DELETE.
 func TestEmitIsAppendOnly(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

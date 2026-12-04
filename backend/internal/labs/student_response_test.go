@@ -8,8 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// forbiddenResponseKeys are fields no learner-facing lab response may carry:
-// graders, solutions, hint/explanation prompts, scripts and the image name.
 var forbiddenResponseKeys = map[string]bool{
 	"verification_script": true, "solution_script": true, "setup_script": true, "run_script": true,
 	"hint_context": true, "explanation_context": true, "prompt": true, "environment": true,
@@ -31,8 +29,6 @@ func walkKeys(t *testing.T, v any, path string) {
 	}
 }
 
-// Every learner-facing lab payload is built from an explicit allowlist: no
-// secret key, and none of the secret values, survives serialisation.
 func TestStudentLabResponsesNeverLeakGraderFields(t *testing.T) {
 	secret := "SECRET-SENTINEL"
 	script, env := secret+"-run", secret+"-env"

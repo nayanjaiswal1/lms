@@ -1,13 +1,6 @@
-// The progress link a guest's AI assistant can hand back: `#p=1-14,20&s=2026-11-01&n=5&c=120`.
-//   p  finished items as 1-based positions in path order, ranges allowed (a position list stays far under the
-//      size cap, unlike item ids); s  plan start date; n  items per day; c  the path's item count, so a link
-//      made for an older version of the path is refused instead of ticking the wrong items.
-// The fragment never reaches a server, so nothing is stored or logged.
-
 export const MAX_FRAGMENT_BYTES = 8 * 1024;
 
 export interface ProgressLink {
-  /** Valid 1-based positions only; unknown ones are already dropped. */
   positions: number[];
   start: string | null;
   perDay: number | null;
@@ -25,7 +18,6 @@ function decodePositions(raw: string, total: number): number[] | null {
     if (!m) return null;
     const from = Number(m[1]);
     const to = m[2] ? Number(m[2]) : from;
-    // clamp before looping so "1-999999" cannot stall the page
     for (let p = Math.max(from, 1); p <= Math.min(to, total); p++) out.push(p);
   }
   return out;
@@ -38,7 +30,6 @@ function validDate(s: string): boolean {
   return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
 }
 
-/** Validates a location hash against a path of `total` items. Nothing here applies anything. */
 export function parseProgressFragment(hash: string, total: number): ParsedLink {
   const raw = hash.startsWith("#") ? hash.slice(1) : hash;
   if (raw.length > MAX_FRAGMENT_BYTES) return { ok: false, error: "This progress link is too large." };
@@ -58,12 +49,10 @@ export function parseProgressFragment(hash: string, total: number): ParsedLink {
   return { ok: true, link: { positions: [...new Set(positions)], start, perDay: start ? perDay : null } };
 }
 
-/** Merging a link never removes anything the guest already finished. */
 export function mergeDone(existing: Iterable<string>, incoming: Iterable<string>): Set<string> {
   return new Set([...existing, ...incoming]);
 }
 
-/** Refs at the given 1-based positions; positions outside the path are dropped. */
 export function refsAt(positions: number[], refs: string[]): string[] {
   return positions.filter((p) => p >= 1 && p <= refs.length).map((p) => refs[p - 1]);
 }
@@ -76,7 +65,6 @@ export function positionsOf(done: ReadonlySet<string>, refs: string[]): number[]
   return out;
 }
 
-/** The items planned for today as a 1-based inclusive range, or null before the start or after the end. */
 export function todayRange(start: string, perDay: number, total: number, now: Date): { from: number; to: number } | null {
   const [y, m, d] = start.split("-").map(Number);
   const day = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(y, m - 1, d).getTime()) / 86_400_000);

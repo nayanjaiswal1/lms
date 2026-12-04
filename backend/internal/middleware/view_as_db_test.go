@@ -16,9 +16,6 @@ import (
 	"github.com/nayanjaiswal1/kit/redistest"
 )
 
-// TestRequireAuthViewAs: while a live view_as session is on the request the
-// handler sees the viewed account, every write is refused except ending the
-// view, and an ended or foreign cookie changes nothing.
 func TestRequireAuthViewAs(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -78,12 +75,10 @@ func TestRequireAuthViewAs(t *testing.T) {
 		t.Errorf("ending the view was blocked: %d", code)
 	}
 
-	// Someone else's cookie value: the caller stays themselves and may write.
 	if code := send(other, otherV, http.MethodPost, "/api/courses", sess.ID); code != 200 || gotUser != other || gotViewAs {
 		t.Errorf("foreign cookie: code=%d user=%s viewAs=%v", code, gotUser, gotViewAs)
 	}
 
-	// Once ended, the cookie is inert.
 	if err := store.End(ctx, owner, sess.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +86,6 @@ func TestRequireAuthViewAs(t *testing.T) {
 		t.Errorf("after end: code=%d user=%s viewAs=%v", code, gotUser, gotViewAs)
 	}
 
-	// An expired session is inert too.
 	s2, _ := store.Start(ctx, owner, learner, "again")
 	if _, err := pool.Exec(ctx, `UPDATE impersonation_sessions SET started_at = now() - interval '2 hours', expires_at = now() - interval '1 hour' WHERE id = $1`, s2.ID); err != nil {
 		t.Fatal(err)

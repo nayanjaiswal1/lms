@@ -8,11 +8,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// service_feedback.go — Phase 5 (contract-phase5.md 5b): peer feedback, the
-// auto-built member outcome report, project-completion certificates, and the
-// showcase opt-in.
-
-// GetFeedback is GET …/feedback (member, no status gate).
 func (s *Service) GetFeedback(ctx context.Context, pc *ProjectCtx) (*FeedbackView, error) {
 	project, err := s.repo.GetProject(ctx, s.pool, pc.OrgID, pc.ProjectID)
 	if err != nil {
@@ -54,10 +49,6 @@ func (s *Service) GetFeedback(ctx context.Context, pc *ProjectCtx) (*FeedbackVie
 	return view, nil
 }
 
-// SubmitPeerFeedback is POST …/feedback (member, StatusesFeedback): only
-// while completed and before feedback_closes_at (ErrFeedbackClosed), only
-// between two people who shared at least one item (ErrNoSharedWork), upsert
-// (editable until the window closes).
 func (s *Service) SubmitPeerFeedback(ctx context.Context, pc *ProjectCtx, req PeerFeedbackRequest) error {
 	if req.ToUserID == pc.UserID {
 		return fmt.Errorf("%w: you can't rate yourself", ErrInvalidInput)
@@ -102,10 +93,6 @@ func (s *Service) SubmitPeerFeedback(ctx context.Context, pc *ProjectCtx, req Pe
 	})
 }
 
-// BuildMemberReport is GET …/members/{userID}/report (member, no status
-// gate): self, manager+ (any member), or a track lead (own track's members
-// only). Individual peer ratings stay hidden from everyone but the owner/
-// overseer or the reported-on member themself (D15).
 func (s *Service) BuildMemberReport(ctx context.Context, pc *ProjectCtx, userID string) (*MemberReport, error) {
 	isSelf := pc.UserID == userID
 	isManagerPlus := RoleAtLeast(pc.Role, RoleManager)
@@ -159,10 +146,6 @@ func (s *Service) BuildMemberReport(ctx context.Context, pc *ProjectCtx, userID 
 		StandupsPosted: counts.StandupsPosted, ShowcaseOptIn: base.ShowcaseOptIn,
 	}
 
-	// PeerRating (D15): the owner/overseer sees it unconditionally; the
-	// member sees their own once ≥3 raters have rated them after the window
-	// closes; nobody else (a manager or track lead viewing someone else's
-	// report) sees it at all.
 	switch {
 	case pc.Role == RoleOwner || pc.Overseer:
 		avg, _, raters, err := s.repo.FeedbackReceivedStats(ctx, s.pool, pc.ProjectID, userID)
@@ -193,9 +176,6 @@ func (s *Service) BuildMemberReport(ctx context.Context, pc *ProjectCtx, userID 
 	return report, nil
 }
 
-// IssueCertificate is POST …/certificates (owner, StatusesFeedback): a
-// deliberate human award for a member's work on this completed project,
-// reusing certificates.Service's additive project-completion path.
 func (s *Service) IssueCertificate(ctx context.Context, pc *ProjectCtx, req IssueCertificateRequest) (*MemberReport, error) {
 	if s.certs == nil {
 		return nil, fmt.Errorf("%w: certificates are not configured for this deployment", ErrInvalidState)
@@ -215,7 +195,6 @@ func (s *Service) IssueCertificate(ctx context.Context, pc *ProjectCtx, req Issu
 	return s.BuildMemberReport(ctx, pc, req.UserID)
 }
 
-// SetShowcaseOptIn is PUT …/membership/showcase (member, self only).
 func (s *Service) SetShowcaseOptIn(ctx context.Context, pc *ProjectCtx, optIn bool) error {
 	if err := s.repo.SetShowcaseOptIn(ctx, s.pool, pc.ProjectID, pc.UserID, optIn); err != nil {
 		return err

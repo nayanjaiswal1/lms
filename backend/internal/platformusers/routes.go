@@ -9,8 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
@@ -27,7 +27,6 @@ var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	ErrBadStatus:       {Status: http.StatusUnprocessableEntity, Message: "Status must be active or suspended."},
 }, "Something went wrong.")
 
-// Router mounts the owner-only user support endpoints.
 type Router struct {
 	pool *pgxpool.Pool
 	svc  *Service
@@ -35,8 +34,6 @@ type Router struct {
 
 func NewRouter(pool *pgxpool.Pool, svc *Service) *Router { return &Router{pool: pool, svc: svc} }
 
-// RegisterPlatformRoutes mounts the endpoints. Caller must already be inside an
-// authenticated group (RequireAuth + RequireCSRF).
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/platform/users", func(r chi.Router) {
 		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
@@ -52,7 +49,6 @@ func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	})
 }
 
-// target validates the {userID} path segment and the caller's claims.
 func target(w http.ResponseWriter, r *http.Request) (actorID, userID string, ok bool) {
 	claims, ok := auth.GetClaims(r.Context())
 	if !ok {
@@ -103,7 +99,6 @@ func (rt *Router) setStatus(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"status": req.Status})
 }
 
-// act adapts a body-less action to a handler.
 func (rt *Router) act(fn func(ctx context.Context, actorID, targetID string) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		actorID, userID, ok := target(w, r)

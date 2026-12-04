@@ -6,8 +6,6 @@ import (
 	"time"
 )
 
-// TestUpsertFeedbackCarriesSessionOrg: feedback.org_id is NOT NULL, so a
-// session rating must take its org from the session row.
 func TestUpsertFeedbackCarriesSessionOrg(t *testing.T) {
 	f := newBookingFixture(t, false)
 	student := f.addMember(t, f.orgID, "student", "learner")

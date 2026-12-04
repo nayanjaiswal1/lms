@@ -30,8 +30,8 @@ import (
 type httpEnv struct {
 	env
 	router        chi.Router
-	admin, member string // user ids in org A
-	otherAdmin    string // admin of org B
+	admin, member string
+	otherAdmin    string
 	rdb           *redis.Client
 }
 
@@ -45,7 +45,6 @@ func setupHTTP(t *testing.T) httpEnv {
 	h.member = addUser("cr-member", e.orgA, "learner", "member")
 	h.otherAdmin = addUser("cr-other", e.orgB, "admin", "tenant_admin")
 
-	// Unreachable Redis: every permission check reads the database.
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	perms := authz.NewService(authz.NewRepo(e.pool), authz.NewCache(rdb))
 	handler := contentrelease.NewHandler(e.svc, contentrelease.NewVerifier(e.svc, nil, verify.QueueOptions{}), h.rdb)
@@ -54,7 +53,6 @@ func setupHTTP(t *testing.T) httpEnv {
 	return h
 }
 
-// addOrgUser creates an active org member holding the given system roles.
 func (e env) addOrgUser(t *testing.T, name, org, label string, roles ...string) string {
 	t.Helper()
 	ctx := context.Background()
@@ -151,7 +149,6 @@ func TestImportRejectsBadUploads(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, rec.Code, "gzip that is not a bundle is a validation error")
 	require.Contains(t, rec.Body.String(), "invalid_bundle")
 
-	// A body past the hard cap is refused without being buffered.
 	head := "--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"x.zip\"\r\n\r\n"
 	huge := io.MultiReader(strings.NewReader(head), io.LimitReader(zeroReader{}, contentrelease.MaxRequestBytes+1024))
 	require.Equal(t, http.StatusRequestEntityTooLarge, h.do(h.admin, http.MethodPost, path, huge, "multipart/form-data; boundary=b").Code)
@@ -165,7 +162,6 @@ func TestReleasesAreTenantScopedOverHTTP(t *testing.T) {
 	h := setupHTTP(t)
 	r := h.ingestLive(t, h.orgA, archive(t, map[string]string{"a": "alpha"}))
 
-	// Tenant B's own endpoints neither list nor yank tenant A's release.
 	rec := h.do(h.otherAdmin, http.MethodGet, "/api/orgs/"+h.orgB+"/content/releases", nil, "")
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.JSONEq(t, `{"data":{"items":[]}}`, rec.Body.String(), "an empty page is [] not null")
@@ -173,11 +169,9 @@ func TestReleasesAreTenantScopedOverHTTP(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, rec.Code)
 	require.Equal(t, "verified", h.statusOf(t, r.ID), "the release is untouched")
 
-	// Naming tenant A in the path as an outsider is refused outright.
 	require.Equal(t, http.StatusForbidden, h.do(h.otherAdmin, http.MethodGet, "/api/orgs/"+h.orgA+"/content/releases", nil, "").Code)
 	require.Equal(t, http.StatusForbidden, h.do(h.otherAdmin, http.MethodPost, "/api/orgs/"+h.orgA+"/content/releases/"+r.ID+"/yank", strings.NewReader(`{"reason":"x"}`), "application/json").Code)
 
-	// The owner yanks it; a blank reason is a 400.
 	yank := "/api/orgs/" + h.orgA + "/content/releases/" + r.ID + "/yank"
 	require.Equal(t, http.StatusBadRequest, h.do(h.admin, http.MethodPost, yank, strings.NewReader(`{"reason":" "}`), "application/json").Code)
 	require.Equal(t, http.StatusNoContent, h.do(h.admin, http.MethodPost, yank, strings.NewReader(`{"reason":"bad lab"}`), "application/json").Code)
@@ -200,7 +194,6 @@ func (h httpEnv) statusOf(t *testing.T, releaseID string) string {
 	return s
 }
 
-// Imports are capped per org and across the server; both answer 429.
 func TestImportIsRateLimitedPerOrgAndGlobally(t *testing.T) {
 	h := setupHTTP(t)
 	ctx := context.Background()

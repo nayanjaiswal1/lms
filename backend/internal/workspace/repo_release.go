@@ -9,9 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// repo_release.go — Phase 5 (contract-phase5.md 5a) data layer for releases
-// and release_snapshots (migration 040).
-
 const releaseColumns = `r.id, r.version, r.status, r.target_at, r.frozen_at, r.released_at, r.created_by, r.created_at`
 
 func scanRelease(row pgx.Row) (*Release, error) {
@@ -25,9 +22,6 @@ func scanRelease(row pgx.Row) (*Release, error) {
 	return &rel, nil
 }
 
-// releaseRollupColumns appends the feature/bug rollup counts ListReleases and
-// GetRelease both need — a per-release features_total/features_done/
-// open_bugs used by the release panel's readiness checklist.
 const releaseRollupSelect = releaseColumns + `,
 	count(w.id) FILTER (WHERE w.type = 'feature' AND w.archived_at IS NULL),
 	count(w.id) FILTER (WHERE w.type = 'feature' AND w.archived_at IS NULL AND w.status IN ('done','wont_do')),
@@ -46,8 +40,6 @@ func scanReleaseWithRollup(row pgx.Row) (*Release, error) {
 	return &rel, nil
 }
 
-// ListReleases returns every release for a project, newest first, with
-// rollup counts.
 func (r *Repo) ListReleases(ctx context.Context, db DBTX, projectID string) ([]Release, error) {
 	rows, err := db.Query(ctx,
 		`SELECT `+releaseRollupSelect+`
@@ -71,7 +63,6 @@ func (r *Repo) ListReleases(ctx context.Context, db DBTX, projectID string) ([]R
 	return out, rows.Err()
 }
 
-// GetRelease returns one release with rollup counts.
 func (r *Repo) GetRelease(ctx context.Context, db DBTX, projectID, releaseID string) (*Release, error) {
 	return scanReleaseWithRollup(db.QueryRow(ctx,
 		`SELECT `+releaseRollupSelect+`
@@ -81,16 +72,12 @@ func (r *Repo) GetRelease(ctx context.Context, db DBTX, projectID, releaseID str
 		releaseID, projectID))
 }
 
-// LockRelease is GetRelease's own-row-only variant under FOR UPDATE — the
-// lock UpdateRelease holds across its status check and its write (contract:
-// "all under release row FOR UPDATE").
 func (r *Repo) LockRelease(ctx context.Context, tx pgx.Tx, projectID, releaseID string) (*Release, error) {
 	return scanRelease(tx.QueryRow(ctx,
 		`SELECT `+releaseColumns+` FROM releases r WHERE r.id = $1 AND r.project_id = $2 FOR UPDATE`,
 		releaseID, projectID))
 }
 
-// InsertRelease creates a new planned release.
 func (r *Repo) InsertRelease(ctx context.Context, db DBTX, projectID, version string, targetAt *time.Time, createdBy string) (*Release, error) {
 	row := db.QueryRow(ctx,
 		`INSERT INTO releases (project_id, version, target_at, created_by) VALUES ($1,$2,$3,$4)
@@ -100,8 +87,6 @@ func (r *Repo) InsertRelease(ctx context.Context, db DBTX, projectID, version st
 	return scanRelease(row)
 }
 
-// UpdateReleaseFields renames the version and/or updates target_at (no
-// status change — UpdateReleaseStatus below handles that).
 func (r *Repo) UpdateReleaseFields(ctx context.Context, tx pgx.Tx, projectID, releaseID, version string, targetAt *time.Time, clearTarget bool) (*Release, error) {
 	row := tx.QueryRow(ctx,
 		`UPDATE releases SET version = $3, target_at = CASE WHEN $4::boolean THEN NULL ELSE COALESCE($5, target_at) END, updated_at = now()
@@ -112,9 +97,6 @@ func (r *Repo) UpdateReleaseFields(ctx context.Context, tx pgx.Tx, projectID, re
 	return scanRelease(row)
 }
 
-// UpdateReleaseStatus applies a machine-checked status transition, stamping
-// frozen_at/released_at as appropriate. tx must already hold the release
-// row's lock (LockRelease).
 func (r *Repo) UpdateReleaseStatus(ctx context.Context, tx pgx.Tx, projectID, releaseID, to string) (*Release, error) {
 	row := tx.QueryRow(ctx,
 		`UPDATE releases SET
@@ -129,9 +111,6 @@ func (r *Repo) UpdateReleaseStatus(ctx context.Context, tx pgx.Tx, projectID, re
 	return scanRelease(row)
 }
 
-// CountFeaturesNotDoneInRelease reports how many non-archived features still
-// target releaseID without being done/wont_do — UpdateRelease's own
-// "released requires every targeted feature done|wont_do" gate.
 func (r *Repo) CountFeaturesNotDoneInRelease(ctx context.Context, tx pgx.Tx, releaseID string) (int, error) {
 	var n int
 	if err := tx.QueryRow(ctx,
@@ -143,9 +122,6 @@ func (r *Repo) CountFeaturesNotDoneInRelease(ctx context.Context, tx pgx.Tx, rel
 	return n, nil
 }
 
-// ListItemsByRelease returns every non-archived item currently targeting
-// releaseID — GetReleaseNotes' own "live" (not-yet-released) source, and the
-// release panel's item list.
 func (r *Repo) ListItemsByRelease(ctx context.Context, db DBTX, projectID, releaseID string) ([]WorkItem, error) {
 	rows, err := db.Query(ctx,
 		`SELECT `+workItemColumns+` FROM work_items w JOIN workspace_projects p ON p.id = w.project_id
@@ -167,10 +143,6 @@ func (r *Repo) ListItemsByRelease(ctx context.Context, db DBTX, projectID, relea
 	return out, rows.Err()
 }
 
-// InsertReleaseSnapshot upserts one item's shipped state into
-// release_snapshots — UpdateRelease's own "writes release_snapshots (item
-// status + approved_doc_version for every item targeting it)" step, run once
-// per targeted item inside the same tx as the released transition.
 func (r *Repo) InsertReleaseSnapshot(ctx context.Context, tx pgx.Tx, releaseID, itemID string, docVersion *int, status string) error {
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO release_snapshots (release_id, item_id, doc_version, status) VALUES ($1,$2,$3,$4)
@@ -182,8 +154,6 @@ func (r *Repo) InsertReleaseSnapshot(ctx context.Context, tx pgx.Tx, releaseID, 
 	return nil
 }
 
-// ListReleaseSnapshotItems returns a released release's frozen "what shipped"
-// list — GetReleaseNotes' own source once a release has actually released.
 func (r *Repo) ListReleaseSnapshotItems(ctx context.Context, db DBTX, projectID, releaseID string) ([]ReleaseNoteItem, error) {
 	rows, err := db.Query(ctx,
 		`SELECT w.id, p.key_prefix || '-' || w.key_num, w.type, w.title, rs.status, rs.doc_version
@@ -208,9 +178,6 @@ func (r *Repo) ListReleaseSnapshotItems(ctx context.Context, db DBTX, projectID,
 	return out, rows.Err()
 }
 
-// SetItemRelease sets (or clears) an item's release_id under the optimistic
-// version lock — mirrors UpdateItemFields' own "0 rows means stale version or
-// gone" shape (service_release.go tells those apart with a follow-up read).
 func (r *Repo) SetItemRelease(ctx context.Context, tx pgx.Tx, projectID, itemID string, expectedVersion int, releaseID *string) (*WorkItem, error) {
 	row := tx.QueryRow(ctx,
 		`WITH upd AS (
@@ -226,9 +193,6 @@ func (r *Repo) SetItemRelease(ctx context.Context, tx pgx.Tx, projectID, itemID 
 	return scanWorkItem(row)
 }
 
-// ReleaseVersionTaken reports whether project+version is already used by
-// another release — CreateRelease/UpdateRelease's own version-uniqueness
-// pre-check (mirrors KeyPrefixTaken's shape).
 func (r *Repo) ReleaseVersionTaken(ctx context.Context, db DBTX, projectID, version, excludeReleaseID string) (bool, error) {
 	var taken bool
 	if err := db.QueryRow(ctx,
@@ -240,10 +204,6 @@ func (r *Repo) ReleaseVersionTaken(ctx context.Context, db DBTX, projectID, vers
 	return taken, nil
 }
 
-// NearestRelease returns the project's nearest planned/frozen release
-// (soonest target_at, released ones last) — the dashboard's own "no release=
-// filter" default (contract-phase5.md: "or the nearest planned/frozen
-// release").
 func (r *Repo) NearestRelease(ctx context.Context, db DBTX, projectID string) (*Release, error) {
 	return scanRelease(db.QueryRow(ctx,
 		`SELECT `+releaseColumns+` FROM releases r
@@ -252,8 +212,6 @@ func (r *Repo) NearestRelease(ctx context.Context, db DBTX, projectID string) (*
 		projectID))
 }
 
-// ScopeAddedAfterFreeze counts `release` events after a release's freeze
-// time targeting it — the release metrics' own scope-churn signal.
 func (r *Repo) ScopeAddedAfterFreeze(ctx context.Context, db DBTX, releaseID string, frozenAt time.Time) (int, error) {
 	var n int
 	if err := db.QueryRow(ctx,
@@ -266,8 +224,6 @@ func (r *Repo) ScopeAddedAfterFreeze(ctx context.Context, db DBTX, releaseID str
 	return n, nil
 }
 
-// CountDocsNotApprovedInRelease counts features targeting releaseID whose
-// spec doc isn't approved — one of ReleaseMetrics' readiness signals.
 func (r *Repo) CountDocsNotApprovedInRelease(ctx context.Context, db DBTX, releaseID string) (int, error) {
 	var n int
 	if err := db.QueryRow(ctx,
@@ -280,8 +236,6 @@ func (r *Repo) CountDocsNotApprovedInRelease(ctx context.Context, db DBTX, relea
 	return n, nil
 }
 
-// OpenBugsBySeverityInRelease breaks down a release's open bug count by
-// severity — ReleaseMetrics.OpenBugsBySeverity.
 func (r *Repo) OpenBugsBySeverityInRelease(ctx context.Context, db DBTX, releaseID string) (map[string]int, error) {
 	rows, err := db.Query(ctx,
 		`SELECT severity, count(*) FROM work_items

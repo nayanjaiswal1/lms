@@ -4,7 +4,6 @@ import { apiGet } from "@/lib/server/api";
 
 export type FeedbackSubjectType = "course" | "assessment" | "lab" | "mentor";
 
-/** rating = 1-5 stars; experience = the "did anything go wrong?" report. */
 export type FeedbackKind = "rating" | "experience";
 export type ExperienceValue = "smooth" | "issue" | "complaint";
 

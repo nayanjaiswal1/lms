@@ -16,12 +16,6 @@ import (
 
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
-// runErasureCmd handles the backup/restore helpers (docs/backup-dr.md):
-//
-//	server erased-ids  print ids of erased accounts, one per line
-//	server reerase     read ids from stdin and erase them again (post-restore replay)
-//
-// It reports whether args named one of them.
 func runErasureCmd(ctx context.Context, cmd string, pool *pgxpool.Pool, cfg *config.Config) (bool, error) {
 	switch cmd {
 	case "erased-ids":

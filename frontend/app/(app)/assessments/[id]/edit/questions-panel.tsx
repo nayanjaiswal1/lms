@@ -27,29 +27,20 @@ import type { AssessmentQuestionFull } from "@/lib/assessments/server";
 
 const DEBOUNCE_MS = 300;
 
-// Keeps the menu open across toggles (VS Code settings behavior), same as
-// components/labs/editor-settings-menu.tsx.
 const keepOpen = (e: Event) => e.preventDefault();
 const CARD_FIELD_KEYS = Object.keys(CARD_FIELD_LABELS) as CardFieldKey[];
 
 const ALL_FILTER = "all";
-// Type/difficulty options mirror the same server-driven constants used
-// across the question bank (lib/constants.ts) — they're fixed backend
-// enums. Tags are free-form per question, so their options come from the
-// live org tag list (the `tags` prop, fetched server-side) instead.
 const TYPE_FILTER_OPTIONS = [{ label: "All types", value: ALL_FILTER }, ...QUESTION_TYPE_OPTIONS];
 const TYPE_FILTER_VALUES = TYPE_FILTER_OPTIONS.map((o) => o.value) as [string, ...string[]];
 const DIFFICULTY_FILTER_OPTIONS = [{ label: "All difficulties", value: ALL_FILTER }, ...ASSESSMENT_DIFFICULTY_OPTIONS];
 
-// Same type→icon mapping as components/assessments/section-sidebar.tsx.
 const TYPE_ICONS: Record<Question["type"], LucideIcon> = {
   mcq: ListChecks,
   coding: Code2,
   subjective: PenLine,
 };
 
-// Native HTML5 drag-and-drop payload — plain question id, no library needed
-// for a same-page two-column transfer.
 const DND_TYPE = "application/x-question-id";
 
 interface QuestionsPanelProps {
@@ -59,9 +50,6 @@ interface QuestionsPanelProps {
   tags: string[];
 }
 
-// Returns null when there's no prompt worth previewing separately from the
-// title — including when a question was authored with the full question
-// text as its title, which would otherwise render the same text twice.
 function getPrompt(content: unknown, title: string): string | null {
   if (typeof content !== "object" || content === null || !("prompt" in content)) return null;
   const prompt = (content as Record<string, unknown>).prompt;
@@ -69,10 +57,6 @@ function getPrompt(content: unknown, title: string): string | null {
   return prompt.trim().toLowerCase() === title.trim().toLowerCase() ? null : prompt;
 }
 
-// attached and bank arrive pre-filtered, pre-searched, and pre-ordered by
-// the API (see page.tsx) — this component never re-filters or re-sorts them
-// client-side. Every control here just updates the URL; the server round
-// trip does the actual work.
 export function QuestionsPanel({ assessment, attached, bank, tags }: QuestionsPanelProps) {
   const [isPending, startTransition] = React.useTransition();
   const [busyId, setBusyId] = React.useState<string | null>(null);
@@ -93,9 +77,6 @@ export function QuestionsPanel({ assessment, attached, bank, tags }: QuestionsPa
   const [tagFilter, setTagFilter] = useQueryState("tag", { defaultValue: ALL_FILTER, shallow: false, startTransition });
   const { settings: fields, toggle: toggleField } = useCardFieldsSettings();
 
-  // One search box drives both lists — they're disjoint (bank excludes
-  // attached questions), so a term filters "am I already testing this" and
-  // "what else could I add" at once instead of duplicating the input twice.
   const setQuery = (v: string) => {
     void setAttachedQuery(v);
     void setBankQuery(v);

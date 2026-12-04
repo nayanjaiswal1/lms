@@ -89,7 +89,7 @@ class PythonParser {
         const fn = this.parseFunctionDef();
         methods.set(fn.name, fn);
       } else {
-        this.parseStatement(); // class-level attributes/annotations/docstrings are parsed, not executed
+        this.parseStatement();
       }
       this.skipNewlines();
     }
@@ -97,7 +97,6 @@ class PythonParser {
     return { name, base, methods };
   }
 
-  // Skips a type annotation: everything up to a depth-0 `,` `)` `=` `:` or end of line.
   private skipAnnotation(): void {
     let depth = 0;
     while (!this.check("NEWLINE") && !this.check("EOF")) {

@@ -5,9 +5,6 @@ import { toast } from "sonner";
 import { createCategoryAction, deleteCategoryAction } from "@/app/(app)/focus-wall/actions";
 import type { FocusCategory } from "@/lib/server/focus-wall";
 
-// Isolated so FocusWallCanvas's own useState count stays at the two that
-// actually drive its canvas (notes, zoom) — category CRUD is a self-contained
-// concern with its own state, same reasoning as useFullscreen.
 export function useFocusCategories(initial: FocusCategory[]) {
   const [categories, setCategories] = useState(initial);
 

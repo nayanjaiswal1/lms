@@ -2,7 +2,6 @@ import "server-only";
 
 import { apiGet } from "@/lib/server/api";
 
-// Mirrors platformoverview.Overview (backend/internal/platformoverview/overview.go).
 export interface PlatformOverview {
   queues: {
     open_tickets: number;
@@ -17,7 +16,6 @@ export interface PlatformOverview {
     active_users_30d: number;
     active_orgs: number;
   };
-  /** Null unless the caller is the platform owner. */
   ops: {
     failed_jobs_24h: number;
     last_backup_at: string | null;

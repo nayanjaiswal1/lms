@@ -5,23 +5,6 @@ import { apiGet, apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 
-// ─────────────────────────────────────────────
-// Calendar wire-contract types — mirrors the /api/calendar/* backend contract.
-// Declared here (not in lib/calendar/types.ts) because this is a shared-lib
-// module (lib/server/**) and the boundaries lint only allows shared-lib to
-// depend on shared-lib, never on a feature-lib — same reason Ticket is
-// declared directly in lib/server/tickets.ts rather than a feature file.
-// These are type-only exports (interfaces/unions), so they don't conflict
-// with Next's "use server" rule that every VALUE export must be an async
-// function — types are erased at compile time and never reach that check.
-// lib/calendar/types.ts re-exports them (type-only) for the calendar UI.
-// ─────────────────────────────────────────────
-
-// event_type includes the real, creatable types plus "assessment" — a
-// read-only pseudo-type the backend stamps on virtual, non-persisted Event
-// values synthesized from assessment due-windows (see Event.IsVirtual in
-// backend/internal/calendar/models.go). Never send "assessment" when creating
-// or updating an event; check is_virtual to gate the UI instead.
 type CalendarEventType = "mentor_session" | "live_class" | "deadline" | "custom" | "task" | "assessment";
 export type CalendarEventPriority = "low" | "medium" | "high" | "urgent";
 type CalendarVisibility = "private" | "shared" | "public";
@@ -49,10 +32,6 @@ export interface EventInvite {
   created_at: string;
 }
 
-// Matches backend/internal/calendar's Event struct exactly — GET /events
-// (list) returns this shape with no attendees. Fetch getEventAction(id) for
-// the attendee-enriched detail (CalendarEventDetail) instead of assuming the
-// list payload carries attendees.
 export interface CalendarEvent {
   id: string;
   org_id: string;
@@ -61,23 +40,19 @@ export interface CalendarEvent {
   title: string;
   notes: string | null;
   meeting_url: string | null;
-  starts_at: string; // UTC ISO 8601
-  ends_at: string | null; // UTC ISO 8601 — null for an open-ended/all-day event
+  starts_at: string;
+  ends_at: string | null;
   all_day: boolean;
   visibility: CalendarVisibility;
   group_id: string | null;
   course_id: string | null;
   recurrence_rule: string | null;
   status: CalendarEventStatus;
-  // Meaningful only when event_type === "task": non-null once checked off.
   completed_at: string | null;
-  // Meaningful only when event_type === "task".
   priority: CalendarEventPriority | null;
   is_virtual: boolean;
 }
 
-// Matches the GET /events/{id} response: the base event flattened alongside
-// its attendee list and any not-yet-accepted external invites.
 export interface CalendarEventDetail extends CalendarEvent {
   attendees: Attendee[];
   pending_invites: EventInvite[];
@@ -95,11 +70,7 @@ export interface CreateCalendarEventInput {
   group_id?: string;
   course_id?: string;
   recurrence_rule?: string;
-  // Only meaningful when event_type is "task".
   priority?: CalendarEventPriority;
-  // Existing org members only — the backend's create/update endpoints only
-  // accept attendee_user_ids (default role 'viewer'); to add a non-member by
-  // email, or to grant 'owner'/'editor', call inviteAction after creation.
   attendee_user_ids?: string[];
 }
 
@@ -115,8 +86,6 @@ export async function listEventsAction(from: string, to: string): Promise<Action
   }
 }
 
-// GET /events (list) never includes attendees — fetch this on demand (e.g.
-// when the event side panel opens) for the attendee-enriched detail.
 export async function getEventAction(id: string): Promise<ActionResult<CalendarEventDetail>> {
   try {
     const event = await apiGet<CalendarEventDetail>(`/api/calendar/events/${id}`);
@@ -126,9 +95,6 @@ export async function getEventAction(id: string): Promise<ActionResult<CalendarE
   }
 }
 
-// The .ics feed requires a per-user token (?token=...) minted via this
-// endpoint — the bare /api/calendar/events.ics URL always 400s. Returns the
-// full, ready-to-use feed URL (backend embeds the token in it).
 export async function getIcsFeedUrlAction(): Promise<ActionResult<string>> {
   const result = await apiAction<{ url: string }>("POST", "/api/calendar/events.ics/token");
   if (!result.ok || !result.data) return { error: result.error ?? "Could not create a feed link." };
@@ -174,9 +140,6 @@ export async function setEventCompletedAction(id: string, completed: boolean): P
   return apiAction<CalendarEvent>("PATCH", `/api/calendar/events/${id}/complete`, { completed });
 }
 
-// The backend returns the updated attendee row, not the whole event — the
-// caller should splice it into its own attendee list rather than replace the
-// event object.
 export async function rsvpAction(id: string, status: RsvpStatus): Promise<ActionResult<Attendee>> {
   const result = await apiAction<Attendee>("POST", `/api/calendar/events/${id}/rsvp`, {
     rsvp_status: status,
@@ -189,8 +152,6 @@ interface InviteResult {
   invite: EventInvite;
 }
 
-// Returns the created invite record, not the event itself. The one-time accept
-// token is emailed to the invitee by the backend and never returned here.
 export async function inviteAction(
   id: string,
   email: string,
@@ -204,8 +165,6 @@ export async function inviteAction(
   return result;
 }
 
-// Accepting an external invite needs a signed-in session whose verified email
-// matches the invited address; the backend answers 401/403 otherwise.
 export async function acceptCalendarInviteAction(
   token: string,
 ): Promise<ActionResult<CalendarEvent>> {

@@ -8,11 +8,6 @@ interface MermaidDiagramProps {
   chart: string
 }
 
-// Literal colors matching MindForge's design tokens (globals.css), not CSS
-// var() references — Mermaid's theme engine runs real color math (lighten/
-// darken via khroma) on these strings at init time, which throws on an
-// unresolvable `var(--x)` reference. Two static palettes, swapped on
-// resolvedTheme, is the correct way to theme it; a live CSS variable is not.
 const LIGHT_THEME_VARIABLES = {
   fontFamily: "var(--font-plus-jakarta), ui-sans-serif, sans-serif",
   fontSize: "14px",
@@ -55,9 +50,6 @@ const DARK_THEME_VARIABLES = {
   nodeTextColor: "hsl(30, 8%, 97%)",
 }
 
-// Rounded nodes, thinner lines, no drop shadow — reads as one clean diagram
-// instead of mermaid's boxy stock look. Plain CSS, not consumed by khroma,
-// so literal-vs-var() doesn't matter here.
 const THEME_CSS = `
   .node rect, .node polygon, .node circle, .node path { rx: 10px; ry: 10px; }
   .node .label { font-weight: 500; }
@@ -65,10 +57,6 @@ const THEME_CSS = `
   .edgeLabel { border-radius: 6px; }
 `
 
-// Mermaid is loaded on demand via a plain dynamic import — only explanations
-// the AI decided actually warrant a flowchart include a `chart`, so most
-// explanations never pull this in at all. securityLevel "strict" sanitizes
-// node labels, since the diagram source is LLM-generated text.
 export function MermaidDiagram({ chart }: MermaidDiagramProps) {
   const id = useId().replace(/:/g, "")
   const { resolvedTheme } = useTheme()
@@ -101,10 +89,6 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
         const { svg: rendered } = await mermaid.render(`mermaid-${id}`, chart)
         if (!cancelled) setSvg(rendered)
       } catch (err) {
-        // AI-generated Mermaid syntax occasionally fails to parse —
-        // the explanation text still stands alone, so drop the diagram
-        // silently instead of showing a broken box. Logged so a real bug in
-        // the theme config (vs. bad AI output) is still catchable in devtools.
         console.error("MermaidDiagram: render failed", err)
         if (!cancelled) setFailed(true)
       }

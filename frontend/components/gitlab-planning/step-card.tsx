@@ -20,7 +20,6 @@ const STATE: Record<StepState, { label: string; tone: AeTone; icon: typeof Check
   not_started: { label: "Not Started", tone: "slate", icon: Clock },
 };
 
-// Step status follows its checklist, exactly as the Stitch prototype did.
 function stepState(done: number, total: number): StepState {
   if (total > 0 && done === total) return "completed";
   return done > 0 ? "in_progress" : "not_started";

@@ -3,9 +3,6 @@ import { SUPPORT_STATUS_OPTIONS, TICKET_CATEGORY_OPTIONS } from "@/lib/constants
 
 type BadgeVariant = "default" | "secondary" | "outline" | "destructive";
 
-// Single source of truth for how each ticket status/priority renders as a
-// badge — shared by the "my tickets" list, both staff/mentor queue tables,
-// and the ticket detail/chat pages, for both kinds of ticket.
 export const TICKET_STATUS_VARIANT: Record<TicketStatus, BadgeVariant> = {
   open: "outline",
   in_progress: "default",
@@ -44,7 +41,6 @@ export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-/** The support-queue status filter from a raw ?status= value; undefined for "all" or anything unknown. */
 export function supportStatus(raw: string | undefined): TicketStatus | undefined {
   return SUPPORT_STATUS_OPTIONS.find((o) => o.value === raw)?.value;
 }

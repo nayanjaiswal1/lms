@@ -12,8 +12,6 @@ interface CameraPipProps {
   phoneConnected: boolean;
 }
 
-// Rendered inline as a section of the question palette sidebar (not fixed/
-// floating) so it never overlaps the Next/Submit controls or question content.
 export function CameraPip({ stream, phoneConnected }: CameraPipProps) {
   const [collapsed, setCollapsed] = React.useState(false);
 

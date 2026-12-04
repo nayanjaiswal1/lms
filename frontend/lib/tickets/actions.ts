@@ -47,11 +47,6 @@ export async function updateSupportTicketStatusAction(ticketId: string, status: 
   return result;
 }
 
-// Shared composer action for both surfaces: the support ticket floating
-// panel (renders as a ?ticket= param on either list page) and the mentor
-// ticket chat page. Revalidates every path a message could be read back
-// from rather than branching on kind, since the caller already knows which
-// page it's on and only that page's cache actually needs the refresh.
 export async function sendTicketMessageAction(ticketId: string, body: string): Promise<ActionResult<TicketMessage>> {
   const result = await apiAction<TicketMessage>("POST", `/api/tickets/${ticketId}/messages`, { body });
   if (result.ok) {

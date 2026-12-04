@@ -9,9 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestIssueCertificate_ConcurrentIssuesOnce guards the duplicate-certificate
-// race: simultaneous issuance for the same learner+course must yield exactly
-// one row, and every caller must get that same certificate back.
 func TestIssueCertificate_ConcurrentIssuesOnce(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)

@@ -17,7 +17,6 @@ export function ShareProfileButton({ mentorName, path, className }: ShareProfile
       try {
         await navigator.share({ title: `${mentorName} — MindForge Mentor`, url });
       } catch {
-        // User cancelled the native share sheet — not an error.
       }
       return;
     }

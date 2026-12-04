@@ -44,7 +44,6 @@ interface SearchParams { status?: string }
 interface Props { searchParams: Promise<SearchParams> }
 
 export default async function OrgInvitesPage({ searchParams }: Props) {
-  // The invite routes need manage_members, so that is the page's gate.
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_MEMBERS)) {
     notFound();

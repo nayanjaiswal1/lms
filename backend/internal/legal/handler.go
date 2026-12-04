@@ -18,8 +18,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// HandleStatus reports which legal documents the caller still needs to
-// (re-)accept.
 func (h *Handler) HandleStatus(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -33,8 +31,6 @@ func (h *Handler) HandleStatus(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"needs_acceptance": needed})
 }
 
-// HandleAccept records the caller's consent to a document's current
-// version. Body: {"doc_type": "..."}.
 func (h *Handler) HandleAccept(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

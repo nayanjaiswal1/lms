@@ -8,7 +8,6 @@ import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { AI_BUDGET_MAX_USD } from "@/lib/platform-ai-usage";
 import { setAiBudgetAction } from "./actions";
 
-/** Owner-only: set or clear one org's monthly AI budget (USD). */
 export function BudgetForm({ orgId, orgName, budgetUsd }: { orgId: string; orgName: string; budgetUsd: number | null }) {
   const [value, setValue] = useState(budgetUsd === null ? "" : String(budgetUsd));
   const [pending, startTransition] = useTransition();

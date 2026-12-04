@@ -9,12 +9,11 @@ import (
 	"github.com/mindforge/backend/internal/habit"
 )
 
-// 2026-10-09 is a Friday.
 var friday = time.Date(2026, 10, 9, 15, 0, 0, 0, time.UTC)
 
 func TestCurrentStreak(t *testing.T) {
 	daily := habit.Habit{Cadence: habit.CadenceDaily, TargetCount: 1}
-	weekdays := habit.Habit{Cadence: habit.CadenceWeekly, TargetCount: 1, Weekdays: []int32{1, 3, 5}} // Mon, Wed, Fri
+	weekdays := habit.Habit{Cadence: habit.CadenceWeekly, TargetCount: 1, Weekdays: []int32{1, 3, 5}}
 	weekly3 := habit.Habit{Cadence: habit.CadenceWeekly, TargetCount: 3}
 	monthly := habit.Habit{Cadence: habit.CadenceMonthly, TargetCount: 1}
 
@@ -73,7 +72,6 @@ func TestRender(t *testing.T) {
 }
 
 func TestWeekStartAndWindow(t *testing.T) {
-	// 2027-01-01 still belongs to ISO week 53 of 2026.
 	if got := WeekKey(time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)); got != "2026-W53" {
 		t.Errorf("WeekKey = %s, want 2026-W53", got)
 	}

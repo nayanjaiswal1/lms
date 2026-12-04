@@ -7,7 +7,6 @@ import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { DebouncedSaver } from "@/lib/debounced-saver";
 import { saveReviewCapAction } from "./actions";
 
-/** How many revision questions a day: shows at once, saves as one debounced request. */
 export function ReviewCap({ saved }: { saved: number }) {
   const [value, setValue] = useState(String(saved));
   const saver = useMemo(

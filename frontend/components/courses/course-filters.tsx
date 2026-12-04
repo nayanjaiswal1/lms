@@ -17,7 +17,6 @@ const SORTS = [
   { value: "price_asc", label: "Price: low to high" },
   { value: "price_desc", label: "Price: high to low" },
 ] as const;
-// Total course length buckets over estimated_hours; max is exclusive.
 const DURATIONS = [
   { value: "lt2", label: "Under 2 hours", min: 0, max: 2 },
   { value: "2to5", label: "2–5 hours", min: 2, max: 5 },
@@ -34,7 +33,6 @@ export interface CourseFilterState {
   sort: string;
   tags: string[];
   duration: string;
-  /** Price bounds in major units (499, not paise); null = unbounded. */
   priceMin: number | null;
   priceMax: number | null;
 }
@@ -51,7 +49,6 @@ const parseBound = (v: string | undefined) => {
 const pick = <T extends string>(v: string | undefined, allowed: readonly T[]) =>
   allowed.find((a) => a === v) ?? "";
 
-// Unknown values fall back to "all" so a hand-edited URL never yields an empty page.
 export function parseCourseFilters(raw: RawParams): CourseFilterState {
   return {
     q: (raw.q ?? "").trim(),
@@ -65,14 +62,12 @@ export function parseCourseFilters(raw: RawParams): CourseFilterState {
   };
 }
 
-// An inverted range is swapped rather than emptying the catalog.
 function parsePriceRange(min: string | undefined, max: string | undefined) {
   const lo = parseBound(min);
   const hi = parseBound(max);
   return lo !== null && hi !== null && lo > hi ? { priceMin: hi, priceMax: lo } : { priceMin: lo, priceMax: hi };
 }
 
-/** Distinct tags across a course list, most used first, for the tag filter menu. */
 export function collectTags(courses: Course[]): string[] {
   const counts = new Map<string, number>();
   for (const c of courses) for (const t of c.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
@@ -96,7 +91,6 @@ function matchesFacets(c: Course, f: CourseFilterState, currency: string) {
   return (f.priceMin === null || price >= f.priceMin) && (f.priceMax === null || price <= f.priceMax);
 }
 
-// Stable total order: every sort falls back to newest, then id, so pages never reshuffle.
 const byNewest = (a: Course, b: Course) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id);
 
 export function filterAndSortCourses(
@@ -155,7 +149,6 @@ export function CourseFilters({
   filters: CourseFilterState;
   basePath: string;
   fields?: FilterField[];
-  /** Tags offered by the tag filter; the chip is hidden when none are available. */
   tags?: string[];
 }) {
   const f = filters;
@@ -167,7 +160,6 @@ export function CourseFilters({
   });
 
   const toggleTag = (t: string) => (f.tags.includes(t) ? f.tags.filter((x) => x !== t) : [...f.tags, t]);
-  // Selected tags stay listed even when no course in view carries them.
   const tagOptions = [...new Set([...f.tags, ...tags])];
   const hasRange = f.priceMin !== null || f.priceMax !== null;
   const rangeParams = toParams({ ...f, priceMin: null, priceMax: null });

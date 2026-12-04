@@ -8,20 +8,10 @@ import (
 	"strings"
 )
 
-// labTaskMarkerPattern matches a `[[lab-task:N]]` marker paragraph inside a
-// lesson body (see frontend/lib/courses/markdown.ts's identical regex) — the
-// inline anchor that renders a LessonLabTaskCard for task N (1-based) of the
-// lesson's attached lab.
-// MaxVerifyTimeoutSeconds caps Task.VerifyTimeoutSeconds. Must equal
-// labs.MaxVerifyTimeoutSeconds (asserted in labs tests).
 const MaxVerifyTimeoutSeconds = 120
 
 var labTaskMarkerPattern = regexp.MustCompile(`(?m)^\[\[lab-task:(\d+)\]\]\s*$`)
 
-// Allowed enum values, mirrored from the real DB CHECK constraints
-// (backend/db/migrations/008_labs_core.sql lab_definitions.lab_type,
-// backend/internal/assessment/models.go QuestionType*) so this leaf package
-// never imports the domain packages that own those constraints.
 var (
 	validLabTypes = map[string]bool{
 		"terminal":   true,
@@ -30,9 +20,7 @@ var (
 		"guided":     true,
 		"sandbox":    true,
 	}
-	// validWorkspaceLayouts mirrors lab_definitions_workspace_layout_check
-	// (backend/db/migrations/001_baseline.sql). Empty is also accepted here —
-	// the generator defaults it to "split".
+
 	validWorkspaceLayouts = map[string]bool{
 		"":        true,
 		"split":   true,
@@ -43,17 +31,12 @@ var (
 		"coding":     true,
 		"subjective": true,
 	}
-	// validLessonModuleTypeOverrides mirrors course_modules_type_check
-	// (backend/db/migrations/011_system_design.sql) minus 'notes', which is
-	// the Lesson default and never needs to be stated explicitly.
+
 	validLessonModuleTypeOverrides = map[string]bool{
 		"system_design": true,
 	}
 )
 
-// context identifies a document for error messages: prefer id_key (stable,
-// always intended to be present) and fall back to title so a document
-// missing id_key still produces a locatable error instead of an empty label.
 func (c Common) context(kind string) string {
 	label := c.IDKey
 	if label == "" {
@@ -94,9 +77,6 @@ func (c Common) validate(kind string) []error {
 	return append(errs, tc.errs...)
 }
 
-// Validate checks Lesson against the canonical schema rules. It returns a
-// joined error (errors.Join) covering every violation found, not just the
-// first, since this runs as a batch audit over dozens of authored files.
 func (l *Lesson) Validate() error {
 	ctx := l.Common.context("lesson")
 	errs := l.Common.validate("lesson")
@@ -115,10 +95,6 @@ func (l *Lesson) Validate() error {
 	if l.Lab != nil {
 		errs = append(errs, l.Lab.validate(ctx)...)
 
-		// A lab attached to a lesson is reached via its first [[lab-task:N]]
-		// marker's Launch-Lab hero (frontend/components/courses/module-notes.tsx
-		// only renders it at the first marker's position) — a lab with tasks
-		// but no marker in the body is silently unreachable in the app.
 		if len(l.Lab.Tasks) > 0 && len(markers) == 0 {
 			errs = append(errs, fmt.Errorf("%s: has a lab with tasks but no [[lab-task:N]] marker in the body — the lab would be unreachable", ctx))
 		}
@@ -135,9 +111,6 @@ func (l *Lesson) Validate() error {
 	return errors.Join(errs...)
 }
 
-// Validate checks Quiz against the canonical schema rules, including every
-// question's type-specific requirements. Returns a joined error covering
-// every violation found.
 func (q *Quiz) Validate() error {
 	ctx := q.Common.context("quiz")
 	errs := q.Common.validate("quiz")
@@ -214,12 +187,6 @@ func (q *Quiz) Validate() error {
 	return errors.Join(errs...)
 }
 
-// validate checks a LabSpec against the canonical schema rules, including the
-// publish-time invariants mirrored from docs/labs.md's "Required lab blocks
-// section unlock" rule (a required lab must have at least one non-optional
-// task, or it could never be completed). ctx identifies the owning document
-// (a standalone lab doc, or a lesson doc's attached lab) in error messages.
-// Returns the individual errors found — callers join them.
 func (s *LabSpec) validate(ctx string) []error {
 	var errs []error
 	errs = append(errs, s.checkText(ctx)...)
@@ -243,8 +210,7 @@ func (s *LabSpec) validate(ctx string) []error {
 	if strings.TrimSpace(s.Environment) == "" {
 		errs = append(errs, fmt.Errorf("%s: environment is required", ctx))
 	}
-	// playground and sandbox labs may have zero tasks — free exploration; a
-	// sandbox with tasks is graded via batch Submit instead of per-task Check.
+
 	if s.LabType != "playground" && s.LabType != "sandbox" && len(s.Tasks) == 0 {
 		errs = append(errs, fmt.Errorf("%s: at least one task is required (lab_type != playground|sandbox)", ctx))
 	}
@@ -284,12 +250,8 @@ func (s *LabSpec) validate(ctx string) []error {
 	return errs
 }
 
-// labFilePathRE keeps a starter-file path inert in the unquoted shell lines
-// buildSetupScript writes: plain segments only, no spaces or metacharacters.
 var labFilePathRE = regexp.MustCompile(`^[A-Za-z0-9._@+-]+(/[A-Za-z0-9._@+-]+)*$`)
 
-// checkText applies the control-character rules to every free-text field of
-// the lab and the shell-safety rule to starter-file paths.
 func (s *LabSpec) checkText(ctx string) []error {
 	tc := textCheck{ctx: ctx}
 	tc.line("lab_type", s.LabType)
@@ -338,8 +300,6 @@ func slicesContains(items []string, want string) bool {
 	return false
 }
 
-// Validate checks Lab against the canonical schema rules. Returns a joined
-// error covering every violation found.
 func (l *Lab) Validate() error {
 	ctx := l.Common.context("lab")
 	errs := l.Common.validate("lab")
@@ -347,8 +307,6 @@ func (l *Lab) Validate() error {
 	return errors.Join(errs...)
 }
 
-// Validate dispatches to the concrete document's Validate method based on
-// Kind.
 func (d *Document) Validate() error {
 	switch d.Kind {
 	case KindLesson:

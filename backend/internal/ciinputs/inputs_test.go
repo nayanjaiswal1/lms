@@ -1,4 +1,3 @@
-// Package ciinputs_test guards the lists CI uses to decide what to run again.
 package ciinputs_test
 
 import (
@@ -15,7 +14,6 @@ import (
 
 const repoRoot = "../../.."
 
-// A backend test that reads a file outside backend/ must make CI run the backend tests when that file changes.
 func TestBackendTestInputsCoverOutsideReads(t *testing.T) {
 	root, err := filepath.Abs(repoRoot)
 	require.NoError(t, err)
@@ -41,7 +39,7 @@ func TestBackendTestInputsCoverOutsideReads(t *testing.T) {
 			}
 			rel = filepath.ToSlash(rel)
 			info, statErr := os.Stat(target)
-			// strings that name nothing (path-traversal cases) and files inside backend/ need no entry
+
 			if statErr != nil || rel == "." || rel == "backend" || strings.HasPrefix(rel, "..") || strings.HasPrefix(rel, "backend/") {
 				continue
 			}
@@ -56,7 +54,6 @@ func TestBackendTestInputsCoverOutsideReads(t *testing.T) {
 	require.NotZero(t, outside, "the scan found nothing: it no longer works")
 }
 
-// The checker id must move with everything that can change a lab verdict, and not with the cache migration.
 func TestCheckerIDSources(t *testing.T) {
 	out, err := exec.Command("bash", filepath.Join(repoRoot, "scripts", "checker-id.sh"), "--list").Output()
 	require.NoError(t, err)

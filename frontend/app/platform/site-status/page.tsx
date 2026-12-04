@@ -7,7 +7,6 @@ import { BannerForm } from "./banner-form";
 import { MaintenanceCard } from "./maintenance-card";
 
 export const metadata: Metadata = { title: "Site status — Platform Console" };
-// Reads the live switches; the image build has no backend to prerender against.
 export const dynamic = "force-dynamic";
 
 export default async function PlatformSiteStatusPage() {

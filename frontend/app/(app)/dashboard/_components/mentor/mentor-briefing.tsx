@@ -18,12 +18,10 @@ import {
 import type { MentorScope } from "./mentor-data";
 
 const MINUTE_MS = 60 * 1000;
-// Join turns primary this close to the start, as on the session card's call link.
 const JOIN_SOON_MINUTES = 15;
 
 interface Counter {
   key: string;
-  /** Plural label on the tile; `one` is the singular used in the summary sentence. */
   label: string;
   one: string;
   value: number;
@@ -91,7 +89,6 @@ function NextSession({ session }: { session: MentorSession }) {
   );
 }
 
-// The page's one loud element: today's workload as a sentence plus jump-links, and the next call.
 export async function MentorBriefing({ scope }: { scope: MentorScope }) {
   const [sessions, tickets, grading, pulse] = await Promise.all([
     loadMentorSessions(scope.userId),

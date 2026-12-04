@@ -2,11 +2,6 @@ package labs
 
 import "testing"
 
-// TestRequiresRuntimeClass covers the split of Elevated from Name
-// (docs/debug-labs.md Phase 0): a resource-only profile like the future
-// debug-ide (named, but not elevated) must NOT be forced through
-// KubernetesContainerService.startPod's RuntimeClass requirement — only
-// Elevated does that.
 func TestRequiresRuntimeClass(t *testing.T) {
 	cases := []struct {
 		name    string

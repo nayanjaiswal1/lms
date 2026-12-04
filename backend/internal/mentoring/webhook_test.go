@@ -30,9 +30,7 @@ func webhookTestService(pool *pgxpool.Pool) *Service {
 	coursesRepo := courses.NewRepo(pool)
 	registry := payments.NewRegistry("stub", payments.NewStubProvider())
 	cfg := &config.Config{FrontendURL: "http://localhost:3000", PaymentsCurrency: "USD"}
-	// nil PackConfirmer: these tests only exercise course purchases, and a nil
-	// confirmer is the supported "this deployment has no second product"
-	// case HandleWebhook already guards for.
+
 	return NewService(repo, ticketsRepo, registry, couponsSvc, coursesRepo, nil, cfg)
 }
 
@@ -82,9 +80,6 @@ func seedWebhookCourse(t *testing.T, pool *pgxpool.Pool, orgID, creatorID string
 	return courseID
 }
 
-// seedWebhookPendingPurchase inserts a 'pending' purchase with a unique
-// provider_ref — the state StartCheckout leaves a purchase in before any
-// webhook has confirmed or failed it.
 func seedWebhookPendingPurchase(t *testing.T, pool *pgxpool.Pool, orgID, userID, courseID string, amountCents int, couponID *string) (purchaseID, providerRef string) {
 	t.Helper()
 	providerRef = fmt.Sprintf("checkout_%d", time.Now().UnixNano())
@@ -115,10 +110,6 @@ func stubWebhookBodyJSON(t *testing.T, eventID, providerRef, status string, amou
 	return body
 }
 
-// TestHandleWebhook_SuccessConfirmsAndDedupsReplay proves a success event
-// completes the purchase, enrolls the student, and opens a mentor ticket —
-// and that redelivering the exact same event is a safe no-op (the actual
-// idempotency guarantee payment_events' UNIQUE(provider, event_id) provides).
 func TestHandleWebhook_SuccessConfirmsAndDedupsReplay(t *testing.T) {
 	pool := testPool(t)
 	svc := webhookTestService(pool)
@@ -158,8 +149,6 @@ func TestHandleWebhook_SuccessConfirmsAndDedupsReplay(t *testing.T) {
 		t.Fatalf("expected exactly one mentor ticket opened, got %d", ticketCount)
 	}
 
-	// Redeliver the identical event — must be a no-op, not a second ticket
-	// or an error.
 	if err := svc.HandleWebhook(ctx, "stub", body, http.Header{}); err != nil {
 		t.Fatalf("redelivered event: %v", err)
 	}
@@ -171,11 +160,6 @@ func TestHandleWebhook_SuccessConfirmsAndDedupsReplay(t *testing.T) {
 	}
 }
 
-// TestHandleWebhook_AmountMismatchLeavesPurchasePending proves an event
-// claiming a different amount than what was stored at checkout-creation
-// never completes the purchase — a valid signature only proves the delivery
-// is authentically from the gateway, not that it's about the charge we
-// actually asked for.
 func TestHandleWebhook_AmountMismatchLeavesPurchasePending(t *testing.T) {
 	pool := testPool(t)
 	svc := webhookTestService(pool)
@@ -186,7 +170,7 @@ func TestHandleWebhook_AmountMismatchLeavesPurchasePending(t *testing.T) {
 	courseID := seedWebhookCourse(t, pool, orgID, userID)
 	purchaseID, providerRef := seedWebhookPendingPurchase(t, pool, orgID, userID, courseID, 1000, nil)
 
-	body := stubWebhookBodyJSON(t, "evt_mismatch_"+purchaseID, providerRef, "succeeded", 1) // wrong amount
+	body := stubWebhookBodyJSON(t, "evt_mismatch_"+purchaseID, providerRef, "succeeded", 1)
 	if err := svc.HandleWebhook(ctx, "stub", body, http.Header{}); err != nil {
 		t.Fatalf("HandleWebhook: %v", err)
 	}
@@ -208,8 +192,6 @@ func TestHandleWebhook_AmountMismatchLeavesPurchasePending(t *testing.T) {
 	}
 }
 
-// TestHandleWebhook_FailureMarksPurchaseFailed proves a failure event marks
-// the purchase failed without touching enrollment or coupon redemption.
 func TestHandleWebhook_FailureMarksPurchaseFailed(t *testing.T) {
 	pool := testPool(t)
 	svc := webhookTestService(pool)
@@ -242,10 +224,6 @@ func TestHandleWebhook_FailureMarksPurchaseFailed(t *testing.T) {
 	}
 }
 
-// TestHandleWebhook_SuccessConsumesCoupon proves a confirmed, coupon-backed
-// purchase atomically increments the coupon's redeemed_count and records a
-// coupon_redemptions row — the redemption is consumed only on confirmed
-// payment, never at checkout-creation.
 func TestHandleWebhook_SuccessConsumesCoupon(t *testing.T) {
 	pool := testPool(t)
 	svc := webhookTestService(pool)

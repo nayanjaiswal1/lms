@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { availablePersonas, resolvePersona } from "@/lib/auth/personas";
 
-// Only the persona marker codes per role are copied from
-// backend/internal/authz/testdata/role_matrix.golden.json (the authoritative
-// role matrix); the rest of each role's list is irrelevant here. Re-copy when
-// that file changes.
 const ROLES = {
   viewer: ["courses.view"],
   member: ["courses.view", "courses.enroll", "practice.use", "mentoring.chat"],

@@ -45,10 +45,6 @@ func TestStripeParseWebhook_ValidSignatureSucceeds(t *testing.T) {
 	}
 }
 
-// TestStripeParseWebhook_UnpaidSessionIsIgnored proves an async payment
-// method's "completed" event (session exists, but payment_status isn't
-// "paid" yet) is not mistaken for a confirmed purchase — the separate
-// async_payment_succeeded event is what actually confirms those.
 func TestStripeParseWebhook_UnpaidSessionIsIgnored(t *testing.T) {
 	secret := "whsec_test_secret"
 	body := []byte(`{
@@ -86,7 +82,6 @@ func TestStripeParseWebhook_BadSignatureRejected(t *testing.T) {
 		providerKey   string
 		tamperPayload bool
 	}{
-		// The signature covers the original bytes, so flipping one must fail.
 		{"tampered body", "whsec_test_secret", "whsec_test_secret", true},
 		{"wrong secret", "whsec_correct", "whsec_wrong", false},
 	}
@@ -150,7 +145,7 @@ func TestStripeParseWebhook_DisputeIsFullReversal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseWebhook: %v", err)
 	}
-	// AmountCents 0 is the contract for "dispute, always a full reversal".
+
 	if ev.Status != StatusRefunded || ev.PaymentRef != "pi_456" || ev.AmountCents != 0 {
 		t.Errorf("got status=%v ref=%q amount=%d, want refunded/pi_456/0", ev.Status, ev.PaymentRef, ev.AmountCents)
 	}

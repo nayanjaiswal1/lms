@@ -10,13 +10,6 @@ interface OriginalityMatchRowProps {
   teamsById: Record<string, string>;
 }
 
-// A single 0–1 Jaccard similarity per row is a magnitude, not a category —
-// per the dataviz skill's form heuristic this is an inline meter (reusing
-// globals.css's .progress-track/.progress-fill), not a chart. Color is a
-// status encoding (concern level), not sequential magnitude: every match
-// here already crossed the backend's 0.6 report threshold (originality.go's
-// originalityMatchThreshold), so the meaningful split is "flagged" (warning)
-// vs. "near-duplicate" (destructive) rather than a smooth low->high ramp.
 function similarityBand(similarity: number): "warning" | "destructive" {
   return similarity >= 0.85 ? "destructive" : "warning";
 }

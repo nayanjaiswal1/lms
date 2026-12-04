@@ -1,16 +1,3 @@
-// Package lint is the static security check over a bundle folder tree. It is
-// the cheap first line of defence for content that carries markup, scripts and
-// lab definitions: `mf build` runs it for first-party bundles, `mf lint` runs
-// it on demand and tenant ingest runs it with Profile.Tenant on every upload.
-// It never executes anything; behavioural checks stay in `mf verify`.
-//
-// Rules (Finding.Rule):
-//
-//	html-tag, html-event-handler, dangerous-url, external-image, tracking-image
-//	    markup in lessons, quizzes, task text, hints and translations (markup.go)
-//	secret-*   credentials in lab scripts and lab.yaml (secrets.go)
-//	lab-*      lab sandbox shape: pinned image, dangerous keys, limits, and for
-//	           tenants the image allowlist and gradability (lab.go)
 package lint
 
 import (
@@ -22,14 +9,10 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 )
 
-// Profile selects the rule set: first-party bundles are trusted to use any
-// platform image and may quote JSX such as `<div onClick={...}>` in prose they
-// wrote themselves, while tenant bundles get the stricter lab and markup rules.
 type Profile struct {
 	Tenant bool
 }
 
-// Finding is one violation: the tree path, the rule that fired and a message.
 type Finding struct {
 	Path    string
 	Rule    string
@@ -38,7 +21,6 @@ type Finding struct {
 
 func (f Finding) String() string { return fmt.Sprintf("%s: %s: %s", f.Path, f.Rule, f.Message) }
 
-// Check lints the tree and returns findings sorted by path then rule; nil when clean.
 func Check(tree bundle.Tree, p Profile) []Finding {
 	var out []Finding
 	paths := make([]string, 0, len(tree))
@@ -58,8 +40,6 @@ func Check(tree bundle.Tree, p Profile) []Finding {
 			out = slices.DeleteFunc(out, func(f Finding) bool { return f.Rule == "html-event-handler" })
 		}
 		if isScriptFile(path) {
-			// lab.yaml has no env/command fields, only prose hints: it gets the
-			// credential shapes but not the name=literal heuristic.
 			out = append(out, checkSecrets(path, body, labPart(path) != "lab.yaml")...)
 		}
 		if isLabYAML(path) {
@@ -72,10 +52,9 @@ func Check(tree bundle.Tree, p Profile) []Finding {
 		}
 		return out[i].Rule < out[j].Rule
 	})
-	return slices.Compact(out) // identical neighbours: e.g. an opening and a closing tag
+	return slices.Compact(out)
 }
 
-// Summary renders at most max findings, one per line, for an error message.
 func Summary(fs []Finding, max int) string {
 	var b strings.Builder
 	for i, f := range fs {
@@ -91,7 +70,6 @@ func Summary(fs []Finding, max int) string {
 	return b.String()
 }
 
-// labPart returns the segment after labs/<key>/ ("" when path is not under a lab).
 func labPart(path string) string {
 	parts := strings.SplitN(path, "/", 3)
 	if len(parts) == 3 && parts[0] == "labs" {
@@ -100,9 +78,6 @@ func labPart(path string) string {
 	return ""
 }
 
-// Lesson/quiz/translation/task-text files carry author prose; lab.yaml holds
-// hints. Starter files (labs/<key>/files/) are deliberately not scanned: they
-// are student workdir content and security labs plant fake secrets there.
 func isMarkupFile(path string) bool {
 	part := labPart(path)
 	switch {
@@ -116,7 +91,6 @@ func isMarkupFile(path string) bool {
 	return false
 }
 
-// Scripts that run in sandboxes plus the lab's yaml definitions.
 func isScriptFile(path string) bool {
 	part := labPart(path)
 	if part == "" {

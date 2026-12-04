@@ -12,8 +12,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// TestMeIncludes: GET /api/me always embeds the caller, adds only the parts
-// asked for, and rejects an unknown include.
 func TestMeIncludes(t *testing.T) {
 	mux := chi.NewRouter()
 	mux.Get("/api/auth/me", func(w http.ResponseWriter, _ *http.Request) {

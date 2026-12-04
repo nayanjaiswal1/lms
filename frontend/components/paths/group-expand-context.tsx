@@ -12,10 +12,6 @@ interface GroupExpandContextValue {
 
 const GroupExpandContext = createContext<GroupExpandContextValue | null>(null);
 
-// Lets the "Expand all / Collapse all" controls live in the path toolbar
-// while the accordion state stays owned by PathItemGroups deep in a
-// sibling subtree — a context is the direct fix for two disjoint parts of
-// the tree needing to coordinate one shared action.
 export function GroupExpandProvider({ children }: { children: ReactNode }) {
   const [signal, setSignal] = useState<GroupExpandSignal>(null);
   const nextId = useRef(0);

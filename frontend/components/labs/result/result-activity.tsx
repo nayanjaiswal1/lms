@@ -4,7 +4,6 @@ interface ResultActivityProps {
   summary: ActivitySummary
 }
 
-/** What was recorded about a mission attempt — the same numbers the org sees. */
 export function ResultActivity({ summary }: ResultActivityProps) {
   const stats = [
     { label: "Tab-away events", value: String(summary.tab_away_count) },

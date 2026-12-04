@@ -11,16 +11,11 @@ import (
 	"github.com/mindforge/backend/internal/labimages"
 )
 
-// Sane ceilings for lab.yaml numerics (max_duration is in minutes). Real
-// courses top out at 90 minutes and 3 resets.
 const (
 	maxLabDurationMinutes = 240
 	maxLabResets          = 20
 )
 
-// Container-escape style keys. lab.yaml is strictly decoded at build time so
-// none of these can be expressed today; rejecting them by name keeps it so if
-// the schema ever grows a passthrough.
 var dangerousKeys = map[string]bool{
 	"privileged": true, "hostnetwork": true, "hostpid": true, "hostipc": true, "hostpath": true,
 	"volumes": true, "volumesfrom": true, "mounts": true, "binds": true, "capadd": true,
@@ -45,7 +40,6 @@ type labDoc struct {
 	} `yaml:"tasks"`
 }
 
-// checkLab applies the sandbox rules to one labs/<key>/lab.yaml.
 func checkLab(tree bundle.Tree, path string, p Profile) []Finding {
 	var out []Finding
 	add := func(rule, format string, a ...any) {
@@ -93,8 +87,7 @@ func checkLab(tree bundle.Tree, path string, p Profile) []Finding {
 		if _, ok := tree[dir+"recipe.yaml"]; ok {
 			add("lab-recipe", "recipe labs are platform content and not allowed in tenant bundles")
 		}
-		// Static mirror of verify.VerifyBundle's tenant rules: a skipped lab fails
-		// unless it is a code lab, and a container lab needs a gradable task.
+
 		if lab.LabType != "code" && !hasGrader(tree, dir) {
 			add("lab-ungradable", "no task has a grader script, so nothing can be graded")
 		}
@@ -111,8 +104,6 @@ func hasGrader(tree bundle.Tree, dir string) bool {
 	return false
 }
 
-// unpinned returns why an image reference is not pinned, or "" when it is
-// pinned by digest or by an explicit tag other than latest.
 func unpinned(img string) string {
 	if strings.Contains(img, "@sha256:") {
 		return ""

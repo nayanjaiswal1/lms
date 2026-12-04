@@ -7,7 +7,6 @@ interface StaffSectionProps {
   ownerId: string;
 }
 
-/** Owner-only: who has platform access, plus appoint/remove controls. */
 export async function StaffSection({ ownerId }: StaffSectionProps) {
   const staff = await getPlatformStaff();
 

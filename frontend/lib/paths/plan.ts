@@ -1,7 +1,6 @@
 import { DIFFICULTY_OPTIONS, PATH_ITEM_LIMITS, PATH_ITEM_TYPE_OPTIONS, PATH_PLAN_COPY } from "@/lib/constants";
 import type { Difficulty, ItemType } from "@/lib/server/paths";
 
-/** The planning fields of a path item as the forms hold them. `day` is 1-based (the API's day_offset + 1). */
 interface PlanValues {
   day_offset: number | null;
   cue_text: string | null;
@@ -11,7 +10,6 @@ interface PlanValues {
 export interface ItemFormValues extends PlanValues {
   title: string;
   external_url: string | null;
-  /** Only present when the form has a details field (the edit dialog). */
   description?: string;
   category?: string;
   difficulty?: Difficulty;
@@ -21,7 +19,6 @@ export interface ItemFormValues extends PlanValues {
 
 export type FieldErrors = Partial<Record<keyof ItemFormValues, string>>;
 
-/** The link when it is http(s), else undefined: stored links are untrusted, so never put another scheme in an href. */
 export function safeHref(url: string | null | undefined): string | undefined {
   return url && /^https?:\/\//i.test(url) ? url : undefined;
 }
@@ -34,7 +31,6 @@ function wholeNumber(raw: string, min: number, max: number): number | null | und
   return Number.isInteger(n) && n >= min && n <= max ? n : undefined;
 }
 
-/** Reads and checks the item form (title, link, details, day, cue, minutes); the server stays authoritative. */
 export function readItemForm(fd: FormData): { values: ItemFormValues; errors: FieldErrors } {
   const errors: FieldErrors = {};
   const title = text(fd, "title");
@@ -87,23 +83,16 @@ export function readItemForm(fd: FormData): { values: ItemFormValues; errors: Fi
   };
 }
 
-/** A local calendar date as YYYY-MM-DD (what the API and `<input type="date">` use). */
 export function toIsoDate(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Parses YYYY-MM-DD as a local date (not UTC, which would shift the day west of Greenwich). */
 export function parseIsoDate(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
 
-/**
- * The item as it will look after an edit. due_on follows the new day_offset: the start date is recovered from
- * the current due_on - day_offset, so with no current due date there is nothing to count from and it is null
- * until the server's copy arrives.
- */
 export function applyItemPatch<T extends { day_offset?: number | null; due_on?: string | null }>(current: T, patch: Partial<T>): T {
   const next = { ...current, ...patch };
   if (patch.day_offset === undefined) return next;
@@ -114,9 +103,6 @@ export function applyItemPatch<T extends { day_offset?: number | null; due_on?: 
   return { ...next, due_on: toIsoDate(due) };
 }
 
-/**
- * The due-date label of a not-yet-done item. A missed date is stated plainly ("Was due ..."), never as a failure.
- */
 export function dueLabel(dueOn: string, today: Date, locale?: string): string {
   const due = parseIsoDate(dueOn);
   const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());

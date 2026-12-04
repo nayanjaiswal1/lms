@@ -13,9 +13,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestIdempotencyClaimReplayRelease covers the middleware's contract: one
-// execution per key, replay of a success, 409 while the original runs, 422 on
-// a reused key with a different body, and a released claim after a failure.
 func TestIdempotencyClaimReplayRelease(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -44,7 +41,6 @@ func TestIdempotencyClaimReplayRelease(t *testing.T) {
 		return rec
 	}
 
-	// A duplicate arriving while the original is still running gets 409.
 	inHandler = func() {
 		if got := send("k1", `{"a":1}`).Code; got != http.StatusConflict {
 			t.Errorf("concurrent duplicate: got %d, want 409", got)
@@ -66,7 +62,6 @@ func TestIdempotencyClaimReplayRelease(t *testing.T) {
 		t.Fatalf("handler ran %d times for k1, want 1", n)
 	}
 
-	// A failed request releases its claim, so a retry executes again.
 	status = http.StatusBadGateway
 	send("k2", `{}`)
 	status = http.StatusCreated

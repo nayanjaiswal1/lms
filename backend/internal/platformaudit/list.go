@@ -13,7 +13,6 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// Row is one audit entry as shown in the viewer.
 type Row struct {
 	ID         int64           `json:"id"`
 	ActorID    string          `json:"actor_id"`
@@ -27,7 +26,6 @@ type Row struct {
 	CreatedAt  time.Time       `json:"created_at"`
 }
 
-// Filter narrows a listing; zero fields are ignored. From is inclusive, To exclusive.
 type Filter struct {
 	ActorID    string
 	Action     string
@@ -36,12 +34,10 @@ type Filter struct {
 	From, To   *time.Time
 }
 
-// Repo reads platform_audit_logs.
 type Repo struct{ pool *pgxpool.Pool }
 
 func NewRepo(pool *pgxpool.Pool) *Repo { return &Repo{pool: pool} }
 
-// List pages newest-first.
 func (r *Repo) List(ctx context.Context, f Filter, p pagination.Params) (pagination.Page[Row], error) {
 	where, args := "WHERE TRUE", []any{}
 	add := func(cond string, v any) {
@@ -88,7 +84,6 @@ func (r *Repo) List(ctx context.Context, f Filter, p pagination.Params) (paginat
 	return page, nil
 }
 
-// Actions returns the distinct action names, for the viewer's filter dropdown.
 func (r *Repo) Actions(ctx context.Context) ([]string, error) {
 	rows, err := r.pool.Query(ctx, `SELECT DISTINCT action FROM platform_audit_logs ORDER BY action`)
 	if err != nil {

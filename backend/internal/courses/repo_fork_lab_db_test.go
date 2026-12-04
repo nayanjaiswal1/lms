@@ -7,13 +7,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// TestForkCourse_KeepsLabLink is the regression check for the bug
-// docs/debug-labs.md L0 describes: ForkCourse (via copySectionsAndModules)
-// used to copy every course_modules column except lab_id, so a forked lab
-// module resolved no lab at all. It now copies lab_id/lab_is_required
-// straight across — a forked lab module still points at the SAME
-// lab_definitions row as the original (labs are referenced, not copied; see
-// docs/debug-labs.md L1).
 func TestForkCourse_KeepsLabLink(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

@@ -37,12 +37,6 @@ func mustExec(t *testing.T, pool *pgxpool.Pool, query string, args ...any) {
 	}
 }
 
-// TestGroupsMigrationKeepsEveryRow rolls the schema back to batches / cohort
-// groups, fills it with the old shape, and applies 010 again: every roster,
-// message and assignment must survive with its id, the lead mentor must come
-// from batches.mentor_id, and the hidden workspace batch must disappear while
-// its project stays. Then the down migration must refuse (a group-less project
-// has no batch to go back to) and, once that project is removed, round-trip.
 func TestGroupsMigrationKeepsEveryRow(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

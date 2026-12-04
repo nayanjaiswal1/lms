@@ -6,12 +6,6 @@ import (
 	"time"
 )
 
-// Phase 4 — GitLab ticket linking, time logs, member leave, dashboard,
-// health, digest. Lead-owned.
-
-// TicketKeyPattern finds ticket keys ({PREFIX}-{n}) in commit messages,
-// branch names and MR text (D7). The prefix must also belong to the
-// workspace that owns the pushing team before anything is linked.
 var TicketKeyPattern = regexp.MustCompile(`\b([A-Z]{2,6})-(\d{1,9})\b`)
 
 const (
@@ -39,7 +33,6 @@ var (
 	ErrTimeLogLocked = errors.New("time logs can only be edited for 7 days")
 )
 
-// GitlabLink is one work_item_gitlab row joined to its MR mirror.
 type GitlabLink struct {
 	ID             string     `json:"id"`
 	Kind           string     `json:"kind"`
@@ -64,7 +57,7 @@ type TimeLog struct {
 	UserName  string    `json:"user_name"`
 	Minutes   int       `json:"minutes"`
 	Note      *string   `json:"note"`
-	LoggedOn  string    `json:"logged_on"` // YYYY-MM-DD
+	LoggedOn  string    `json:"logged_on"`
 	CreatedAt time.Time `json:"created_at"`
 	Editable  bool      `json:"editable"`
 }
@@ -75,10 +68,6 @@ type TimeLogRequest struct {
 	LoggedOn string  `json:"logged_on"`
 }
 
-// ─── Dashboard (05 Part A.4) ──────────────────────────────────────────────────
-
-// DashboardFilter is the GET …/dashboard query; zero values = defaults
-// (current sprint, else last 14 days; whole project).
 type DashboardFilter struct {
 	From      time.Time
 	To        time.Time
@@ -203,8 +192,6 @@ type FeatureDensity struct {
 	Tasks   int     `json:"tasks"`
 }
 
-// PersonMetrics is one People-table row (§16.4). Coaching, not ranking —
-// never sorted by a score.
 type PersonMetrics struct {
 	Person            PersonRef      `json:"person"`
 	Role              string         `json:"role"`
@@ -267,8 +254,6 @@ type DashboardHeader struct {
 	To            time.Time    `json:"to"`
 }
 
-// Dashboard is GET …/dashboard. Sections the caller may not see (02 §7.2)
-// are nil/empty: viewers get totals only, members their own person row.
 type Dashboard struct {
 	Header         DashboardHeader `json:"header"`
 	NeedsAttention NeedsAttention  `json:"needs_attention"`
@@ -281,7 +266,6 @@ type Dashboard struct {
 	AISummary      *WeeklySummary  `json:"ai_summary"`
 }
 
-// ReleaseMetrics is filled in Phase 5 (releases); nil before.
 type ReleaseMetrics struct {
 	ReleaseID             string          `json:"release_id"`
 	Version               string          `json:"version"`
@@ -296,7 +280,6 @@ type ReleaseMetrics struct {
 	Readiness             map[string]bool `json:"readiness"`
 }
 
-// WeeklySummary is the cached AI weekly summary (Phase 5; manager+ only).
 type WeeklySummary struct {
 	Week      string    `json:"week"`
 	Shipped   []string  `json:"shipped"`

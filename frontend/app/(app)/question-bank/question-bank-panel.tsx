@@ -12,8 +12,6 @@ interface QuestionBankPanelProps {
   categories: Category[];
 }
 
-// QuestionBankPanel is the client island that toggles and hosts the create form,
-// refreshing the server-rendered list on success.
 export function QuestionBankPanel({ categories }: QuestionBankPanelProps) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);

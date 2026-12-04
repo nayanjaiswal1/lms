@@ -11,9 +11,6 @@ interface Props {
   onDone: () => void;
 }
 
-// Mirrors role-actions-menu.tsx: a role is either Enable-eligible (disabled)
-// or Disable-eligible (active), never both, so a mixed selection can show
-// both actions at once, each acting only on its matching subset.
 export function RoleBulkActions({ roles, onDone }: Props) {
   const [isPending, startTransition] = useTransition();
   const [confirmOpen, setConfirmOpen] = useState(false);

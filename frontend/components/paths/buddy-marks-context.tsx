@@ -13,20 +13,17 @@ export interface BuddyMark {
 }
 
 interface BuddyMarksValue {
-  /** The user has accepted buddies to show. */
   available: boolean;
   show: boolean;
   setShow: (next: boolean) => void;
   progress: BuddyProgress[];
   marksFor: (topicTag: string) => BuddyMark[];
-  /** One buddy's full progress, for the detail popover. */
   progressOf: (buddyId: string) => BuddyProgress | undefined;
 }
 
 const OFF: BuddyMarksValue = { available: false, show: false, setShow: () => undefined, progress: [], marksFor: () => [], progressOf: () => undefined };
 const BuddyMarksContext = createContext<BuddyMarksValue>(OFF);
 
-/** Whether to show buddies on the page (saved on the account) and what each buddy finished, read by item rows and the status strip. */
 export function BuddyMarksProvider({ progress, saved, children }: { progress: BuddyProgress[]; saved: boolean | null; children: ReactNode }) {
   const [show, setShowState] = useState(saved ?? false);
   const byTag = useMemo(() => {

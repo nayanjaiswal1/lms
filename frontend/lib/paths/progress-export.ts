@@ -20,7 +20,6 @@ const fileSchema = z.object({
 
 type ExportFile = z.infer<typeof fileSchema> & { path: string; exported_at: string };
 
-/** The sheet's progress as a JSON backup, keyed by `topic_tag` so it restores onto any sheet sharing those problems. */
 export function buildExport(slug: string, items: PathItem[], now = new Date()): ExportFile {
   return {
     version: FORMAT_VERSION,
@@ -37,11 +36,6 @@ export function buildExport(slug: string, items: PathItem[], now = new Date()): 
   };
 }
 
-/**
- * Turns a backup file into bulk changes for this sheet. Problems not on the sheet and problems with nothing to
- * restore (todo, no star, no revisions) are skipped, so an import adds to current progress and never clears it.
- * Returns an error message when the text is not a backup this app wrote.
- */
 export function parseExport(text: string, sheetTags: ReadonlySet<string>): { updates: ProgressUpdate[] } | { error: string } {
   let json: unknown;
   try {
@@ -59,7 +53,6 @@ export function parseExport(text: string, sheetTags: ReadonlySet<string>): { upd
     if (e.status === "todo" && !e.is_starred && reviews.length === 0) continue;
     const ops: ProgressOp[] = [{ type: "status", status: e.status }];
     if (e.status !== "todo") {
-      // the status change may already have recorded a revision; replace the history with the backed-up one
       ops.push({ type: "review_reset" }, ...reviews.map((reviewed_at): ProgressOp => ({ type: "review_add", reviewed_at })));
       if (e.no_revision) ops.push({ type: "no_revision", no_revision: true });
       else if (e.revision_at) ops.push({ type: "revision_at", revision_at: e.revision_at });
@@ -70,7 +63,6 @@ export function parseExport(text: string, sheetTags: ReadonlySet<string>): { upd
   return { updates };
 }
 
-/** Saves the backup as a file download in the browser. */
 export function downloadExport(slug: string, items: PathItem[]): void {
   const stamp = new Date().toISOString().slice(0, 10);
   const blob = new Blob([JSON.stringify(buildExport(slug, items), null, 2)], { type: "application/json" });

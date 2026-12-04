@@ -30,10 +30,6 @@ interface LabConsoleWorkspaceProps {
   maxHints?: number
 }
 
-// Google Cloud Skills Boost style layout: every task is visible at once in a
-// scrollable checklist with its own "Check my progress" action, and the
-// terminal/editor lives in a bottom drawer the student can collapse, open, or
-// expand — instead of the split layout's side-by-side task list + workspace.
 export function LabConsoleWorkspace({
   tasks,
   completions,

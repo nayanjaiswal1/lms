@@ -10,10 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/srs"
 )
 
-// Service is the one place mistake-logging spans two packages: writing the
-// event, and auto-creating the SRS revision card for it. Every other
-// operation (list, summary, delete) is a single repo call and goes straight
-// through the handler/MCP tool with no service wrapper.
 type Service struct {
 	repo         *Repo
 	pool         *pgxpool.Pool
@@ -25,12 +21,6 @@ func NewService(repo *Repo, pool *pgxpool.Pool, jobsRegistry *jobs.Registry, kno
 	return &Service{repo: repo, pool: pool, jobsRegistry: jobsRegistry, know: know}
 }
 
-// LogMistake records the mistake and creates its spaced-revision card in one
-// transaction, so a mistake never exists without its card. Each mistake gets
-// its own card, linked by annotation_id. The card starts with a naive
-// templated front/back so it is servable right away; an async
-// annotation_card_generate job (internal/jobs/handlers/llm.go) then rewrites
-// it into an AI-authored card.
 func (s *Service) LogMistake(ctx context.Context, userID string, req LogRequest) (Entry, error) {
 	entries, err := s.LogMistakes(ctx, userID, []LogRequest{req})
 	if err != nil {
@@ -39,11 +29,8 @@ func (s *Service) LogMistake(ctx context.Context, userID string, req LogRequest)
 	return entries[0], nil
 }
 
-// MaxBatch bounds one LogMistakes call.
 const MaxBatch = 20
 
-// LogMistakes records every mistake and its card in ONE transaction: all are
-// logged or none. Inputs are validated before the transaction opens.
 func (s *Service) LogMistakes(ctx context.Context, userID string, reqs []LogRequest) ([]Entry, error) {
 	if len(reqs) == 0 || len(reqs) > MaxBatch {
 		return nil, fmt.Errorf("mistakes: log between 1 and %d mistakes per call", MaxBatch)
@@ -71,7 +58,7 @@ func (s *Service) LogMistakes(ctx context.Context, userID string, reqs []LogRequ
 	}
 	for i := range reqs {
 		reqs[i].Category = SnapCategory(reqs[i].Category, existing)
-		existing = append(existing, CategoryCount{Label: reqs[i].Category}) // later items of this call snap to it too
+		existing = append(existing, CategoryCount{Label: reqs[i].Category})
 	}
 
 	entries, err := s.repo.CreateManyTx(ctx, tx, userID, reqs)
@@ -103,8 +90,6 @@ func (s *Service) LogMistakes(ctx context.Context, userID string, reqs []LogRequ
 	return entries, nil
 }
 
-// noteMistakes writes each logged mistake into the knowledge ledger as a miss
-// on its point; the entry id is the idempotency key, so a replay is a no-op.
 func (s *Service) noteMistakes(ctx context.Context, userID string, reqs []LogRequest, entries []Entry) {
 	for i, e := range entries {
 		topic := ""

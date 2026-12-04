@@ -1,0 +1,92 @@
+# backend/internal/codingpractice
+
+Design notes moved out of code comments. Keyed by file and declaration.
+Update the entry when you change the code it describes.
+
+## bookmarks.go
+
+### `func (service) setBookmarks`
+
+setBookmarks applies a batch of bookmark changes (problem id → bookmarked) in
+one transaction. Every problem passes the same lesson gate as running it.
+
+## handler.go
+
+### `type budget`
+
+budget is one per-user rate limit. Run and Submit each have their own, so
+trying code against the samples never uses up the right to submit it.
+
+### `type Handler`
+
+Handler is the HTTP surface of the practice problems.
+
+### `func New`
+
+New wires the handler to the shared courses service and the configured code executor.
+
+### `func (Handler) RegisterRoutes`
+
+RegisterRoutes mounts the practice-problem API. The caller applies RequireAuth + RequireCSRF.
+
+### `func execute`
+
+execute is the shared boundary of Run and Submit: validate, rate limit, grade.
+
+## service.go
+
+### `package`
+
+Package codingpractice serves LeetCode-style practice modules
+(course_modules.type = "coding"): a problem list, sample runs and unlimited
+graded submissions. It is not an assessment: no attempts and no timer.
+
+### `const statusAccepted, statusWrongAnswer, statusCompileError, ...`
+
+runStatusError is what the executor reports for a run that never reached
+the test cases (a compile error).
+
+listLimit matches the content pipeline's cap on problems per module.
+
+### `type LastSubmission`
+
+LastSubmission lets the editor restore the code the learner last submitted.
+
+### `type Problem`
+
+Problem is the learner view: hidden test cases are never part of Content.
+
+### `type Submission`
+
+Submission is one row of a learner's history for a problem.
+
+### `type SubmitResult`
+
+SubmitResult is the outcome of grading against every test case.
+
+### `func (service) problem`
+
+problem loads a live problem and enforces the lesson gate, which is also the
+tenant scope: CheckModuleAccess only finds modules of the caller's org.
+
+### `func (service) execute`
+
+The learner only sees "not available", so the cause is logged here.
+
+### `func (service) run`
+
+run executes the sample cases only; nothing is saved.
+
+### `func (service) submit`
+
+submit grades every case, saves the submission and completes the lesson once
+every live problem in it has an accepted submission.
+
+### `func verdictOf`
+
+verdictOf is accepted when every case passes, else the first failing case's status.
+
+### `func redactHidden`
+
+redactHidden drops hidden-case output: a program can echo its stdin, so the
+output would leak the hidden input.

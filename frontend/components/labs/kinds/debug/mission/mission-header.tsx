@@ -6,13 +6,10 @@ import { cn } from "@/lib/utils"
 
 interface MissionHeaderProps {
   title: string
-  /** Seconds to the server deadline; MISSION_CLOCK_UNKNOWN until measured, null before Start. */
   secondsLeft: number | null
-  /** Check, Ship, Reset, rail toggle. */
   actions: ReactNode
 }
 
-/** Slim mission bar: mission caption + title, the countdown, then the actions. */
 export function MissionHeader({ title, secondsLeft, actions }: MissionHeaderProps) {
   const known = secondsLeft !== null && secondsLeft !== MISSION_CLOCK_UNKNOWN
   const warning = known && secondsLeft <= MISSION_WARNING_SECONDS

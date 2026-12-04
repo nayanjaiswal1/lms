@@ -18,8 +18,6 @@ interface LabResourcesPanelProps {
   onRefresh: () => void
 }
 
-// Groups the raw kubectl List response's flat `items` array by kind for a
-// scannable read-only view. Refresh-on-demand only — no watch/stream.
 function groupByKind(resources: LabResourcesData | null): Map<string, ResourceItem[]> {
   const groups = new Map<string, ResourceItem[]>()
   const items = Array.isArray(resources?.items) ? (resources.items as ResourceItem[]) : []

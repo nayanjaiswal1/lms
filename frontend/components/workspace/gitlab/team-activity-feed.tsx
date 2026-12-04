@@ -15,10 +15,6 @@ const MR_STATE_VARIANT: Record<string, "default" | "secondary" | "destructive" |
   locked: "outline",
 };
 
-// GitLab's own pipeline status enum (not a MindForge-owned fixed set — see
-// TeamActivityPipeline's own doc comment in lib/workspace/project-types.ts), so this
-// only maps the common terminal/active states; anything else falls back to
-// "outline" rather than growing this map to track GitLab's full CI vocabulary.
 const PIPELINE_STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   success: "default",
   running: "secondary",

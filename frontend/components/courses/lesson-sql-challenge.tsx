@@ -25,11 +25,6 @@ type Outcome =
   | { kind: "correct" }
   | { kind: "incorrect"; reason?: string };
 
-// A graded practice exercise embedded directly in a lesson — write a query,
-// Run it to preview the result (ungraded), Submit to check it against the
-// lesson author's solution query. A correct submission calls the same
-// progress action ModuleCompleteButton uses, so solving it marks the lesson
-// module complete and awards the same XP/reward toast.
 export function LessonSqlChallenge({ moduleId, prompt, starter, solution }: LessonSqlChallengeProps) {
   const [query, setQuery] = useState(starter);
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });

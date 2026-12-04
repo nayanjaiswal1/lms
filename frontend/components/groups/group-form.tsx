@@ -16,8 +16,6 @@ import type { Group, OrgMemberSummary } from "@/lib/server/groups";
 
 const NONE = "__none__";
 
-// datetime-local inputs work in local time with no timezone suffix; the API
-// exchanges UTC ISO strings, so convert at the edges.
 function isoToLocalInput(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -55,13 +53,9 @@ interface GroupFormProps {
   orgMembers?: OrgMemberSummary[];
   presetParentId?: string;
   onDone: () => void;
-  /** When set, the form edits this group in place instead of creating a new one. */
   editingGroup?: Group;
 }
 
-// One form for creating and editing a group. The parent and first mentor are
-// only chosen at creation: later they change through the drag/move control and
-// the Members tab.
 export function GroupForm({ groups, orgMembers = [], presetParentId, onDone, editingGroup }: GroupFormProps) {
   const form = useForm<FormValues>({
     resolver: zodResolver(Schema),

@@ -21,7 +21,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// CreateProject handles POST /api/projects.
 func (h *Handler) CreateProject(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -39,7 +38,6 @@ func (h *Handler) CreateProject(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, p)
 }
 
-// GetProjects handles GET /api/projects.
 func (h *Handler) GetProjects(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

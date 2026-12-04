@@ -27,7 +27,7 @@ type permFixture struct {
 	pool  *pgxpool.Pool
 	rt    *Router
 	orgID string
-	users map[string]string // system role -> user id
+	users map[string]string
 }
 
 func seedPermUser(t *testing.T, pool *pgxpool.Pool, orgID, tag, status string, roles ...string) string {
@@ -52,7 +52,7 @@ func seedPermUser(t *testing.T, pool *pgxpool.Pool, orgID, tag, status string, r
 func newPermFixture(t *testing.T) permFixture {
 	t.Helper()
 	pool := testdb.New(t)
-	// Unreachable Redis: the permission cache misses and falls through to the DB.
+
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	f := permFixture{
 		pool: pool,
@@ -67,7 +67,7 @@ func newPermFixture(t *testing.T) permFixture {
 	for _, role := range systemRoles {
 		f.users[role] = seedPermUser(t, pool, f.orgID, role, "active", role)
 	}
-	// wiki is off by default per org; the permission tests exercise the tools, so switch it on.
+
 	if err := f.rt.features.SetOrgFeatureFlag(context.Background(), f.orgID, "wiki", true, f.users["tenant_admin"]); err != nil {
 		t.Fatalf("enable wiki: %v", err)
 	}
@@ -85,9 +85,6 @@ func allScopesIdentity(orgID, userID string) mcpIdentity {
 	return mcpIdentity{OrgID: orgID, UserID: userID, ConnectionID: "conn", Scopes: scopes}
 }
 
-// Every tool declares a Permission that is either the active-member
-// sentinel or a live permission code, so a typo can never silently deny (or
-// a missing value silently allow) a tool.
 func TestToolPermissionsAreLiveCodes(t *testing.T) {
 	pool := testdb.New(t)
 	for _, tool := range tools {
@@ -105,45 +102,41 @@ func TestToolPermissionsAreLiveCodes(t *testing.T) {
 	}
 }
 
-// TestToolGate_MatchesRESTGate: one representative tool per REST gate, each
-// system role's expected allow/deny copied from the REST route's
-// RequirePermission (or its absence) and the golden role matrix.
 func TestToolGate_MatchesRESTGate(t *testing.T) {
 	f := newPermFixture(t)
 	ctx := context.Background()
 	all := systemRoles
 	learners := []string{"member", "instructor", "mentor"}
-	// content.wiki is invite-only for the member role (migration 005).
+
 	wikiRoles := []string{"instructor", "mentor", "tenant_admin"}
 
-	// Grouped tools are called by tool and action: each action keeps its own operation's gate.
 	cases := []struct {
 		tool, action string
 		allowed      []string
 	}{
-		{"get_courses", "list", all},               // /api/enrollments/me: any member
-		{"save_lesson", "note", all},               // PUT /api/modules/{id}/notes: any member
-		{"save_lesson", "understanding", all},      // POST /api/modules/{id}/reflection: any member
-		{"get_calendar", "events", all},            // /api/calendar/events: any member
-		{"get_calendar", "timeline", all},          // /api/timeline: any member
-		{"list_habits", "", all},                   // /api/habits: any member
-		{"track_habits", "check", all},             // /api/habits: any member
-		{"delete", "habit", all},                   // /api/habits: any member
-		{"log_mistake", "", learners},              // /api/mistakes: practice.use
-		{"get_interview_prep", "plan", learners},   // /api/interview-prep: practice.use
-		{"run_interview_prep", "create", learners}, // practice.use
-		{"get_due_revisions", "", learners},        // /api/srs/due: content.srs
-		{"record_knowledge", "", learners},         // content.srs, behind the knowledge_memory flag
-		{"get_paths", "list", learners},            // /api/user/paths: content.paths
-		{"save_path", "create", learners},          // content.paths
-		{"save_path_items", "add", learners},       // content.paths
-		{"delete_paths", "items", learners},        // content.paths
-		{"update_problem_progress", "", learners},  // /api/progress/{tag}: content.paths
-		{"list_journal_entries", "", learners},     // /api/entries: content.entries (tenant_admin lost it in 010)
-		{"save_journal", "entry", learners},        // content.entries
-		{"save_journal", "study_day", learners},    // content.entries
-		{"delete", "journal_entry", learners},      // content.entries
-		{"get_wiki", "spaces", wikiRoles},          // content.wiki
+		{"get_courses", "list", all},
+		{"save_lesson", "note", all},
+		{"save_lesson", "understanding", all},
+		{"get_calendar", "events", all},
+		{"get_calendar", "timeline", all},
+		{"list_habits", "", all},
+		{"track_habits", "check", all},
+		{"delete", "habit", all},
+		{"log_mistake", "", learners},
+		{"get_interview_prep", "plan", learners},
+		{"run_interview_prep", "create", learners},
+		{"get_due_revisions", "", learners},
+		{"record_knowledge", "", learners},
+		{"get_paths", "list", learners},
+		{"save_path", "create", learners},
+		{"save_path_items", "add", learners},
+		{"delete_paths", "items", learners},
+		{"update_problem_progress", "", learners},
+		{"list_journal_entries", "", learners},
+		{"save_journal", "entry", learners},
+		{"save_journal", "study_day", learners},
+		{"delete", "journal_entry", learners},
+		{"get_wiki", "spaces", wikiRoles},
 	}
 	args := func(action string) map[string]any {
 		if action == "" {
@@ -178,8 +171,6 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 	}
 }
 
-// A grouped tool checks each action's own scope: a connection without notes:write is offered get_courses
-// without its note action and refused it on call, and a delete still needs confirm.
 func TestGroupedTool_PerActionScopeAndConfirm(t *testing.T) {
 	f := newPermFixture(t)
 	ctx := context.Background()
@@ -201,14 +192,12 @@ func TestGroupedTool_PerActionScopeAndConfirm(t *testing.T) {
 	if _, err := f.rt.callTool(ctx, all, "delete", map[string]any{actionArg: "habit", "habit_id": "x"}); !errors.Is(err, errConfirmationRequired) {
 		t.Errorf("delete without confirm: err = %v, want errConfirmationRequired", err)
 	}
-	// A pre-grouping name is still served, behind the same gate.
+
 	if _, err := f.rt.callTool(ctx, all, "delete_paths", map[string]any{actionArg: "path", "path_id": "x"}); !errors.Is(err, errConfirmationRequired) {
 		t.Errorf("delete_habit without confirm: err = %v, want errConfirmationRequired", err)
 	}
 }
 
-// A project-workspace member without content.wiki passes the wiki gate, the
-// same as requireWikiOrProjectAccess admits them over REST.
 func TestToolGate_WikiProjectMember(t *testing.T) {
 	f := newPermFixture(t)
 	ctx := context.Background()
@@ -237,7 +226,6 @@ func TestToolGate_WikiProjectMember(t *testing.T) {
 	}
 }
 
-// A tool whose feature flag is off for the org is neither listed nor callable.
 func TestToolGate_FeatureFlagOffHidesTool(t *testing.T) {
 	f := newPermFixture(t)
 	ctx := context.Background()
@@ -258,7 +246,6 @@ func TestToolGate_FeatureFlagOffHidesTool(t *testing.T) {
 	}
 }
 
-// A suspended member's still-valid token reaches no tool at all.
 func TestToolGate_InactiveMemberDenied(t *testing.T) {
 	f := newPermFixture(t)
 	uid := seedPermUser(t, f.pool, f.orgID, "suspended", "suspended", "member")
@@ -268,8 +255,6 @@ func TestToolGate_InactiveMemberDenied(t *testing.T) {
 	}
 }
 
-// tools/list hides tools the caller's role cannot call and tools whose scope
-// the connection lacks.
 func TestToolsList_FiltersByPermissionAndScope(t *testing.T) {
 	f := newPermFixture(t)
 	list := func(id mcpIdentity) []string { return slices.Collect(maps.Keys(listTools(t, f.rt, id))) }
@@ -302,7 +287,6 @@ func TestToolsList_FiltersByPermissionAndScope(t *testing.T) {
 	}
 }
 
-// listTools runs tools/list for id and returns each offered tool's input schema by name.
 func listTools(t *testing.T, rt *Router, id mcpIdentity) map[string]map[string]any {
 	t.Helper()
 	body, _ := json.Marshal(rpcRequest{JSONRPC: jsonRPCVersion, ID: json.RawMessage(`1`), Method: "tools/list"})

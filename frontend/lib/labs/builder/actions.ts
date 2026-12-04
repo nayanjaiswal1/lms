@@ -32,7 +32,6 @@ export async function createRecipeAction(input: CreateRecipeInput): Promise<Acti
   });
 }
 
-/** Saves a new spec under optimistic concurrency (409 when someone else saved first). */
 export async function saveRecipeSpecAction(
   recipe: Pick<Recipe, "id" | "title" | "revision" | "target_placement">,
   spec: RecipeSpec,
@@ -46,7 +45,6 @@ export async function saveRecipeSpecAction(
   revalidatePath(ROUTES.labBuilderRecipe(recipe.id));
   return res;
 }
-
 
 export async function startBuildAction(recipeId: string): Promise<ActionResult<{ build_id: string; reused: boolean }>> {
   const res = await apiAction<{ build_id: string; reused: boolean }>("POST", `${BASE}/recipes/${recipeId}/builds`);
@@ -72,8 +70,6 @@ export async function publishBuildAction(buildId: string, input: PublishInput): 
   });
 }
 
-// ── Org text blocks (ticket / hints / rubric / preset) ───────────────────────
-
 export async function createTextBlockAction(
   manifest: TextBlockManifest,
 ): Promise<ActionResult<{ block_id: string; version_id: string }>> {
@@ -82,7 +78,6 @@ export async function createTextBlockAction(
   return res;
 }
 
-/** Saves a new immutable version of an org text block. */
 export async function updateTextBlockAction(
   blockId: string,
   manifest: TextBlockManifest,
@@ -98,7 +93,6 @@ export async function deleteTextBlockAction(blockId: string): Promise<ActionResu
   return res;
 }
 
-/** AI ticket draft for the recipe; cached server-side per (composition, persona). */
 export async function draftTicketAction(
   recipeId: string,
   persona: string,
@@ -106,8 +100,6 @@ export async function draftTicketAction(
 ): Promise<ActionResult<TicketDraft>> {
   return apiAction<TicketDraft>("POST", `${BASE}/recipes/${recipeId}/ticket-draft`, { persona }, idempotencyHeader(idempotencyKey));
 }
-
-// ── Yank (platform super_admin) ──────────────────────────────────────────────
 
 const ADMIN_BASE = "/api/admin/lab-authoring/blocks";
 

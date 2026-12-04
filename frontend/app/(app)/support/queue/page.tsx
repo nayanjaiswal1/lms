@@ -5,7 +5,6 @@ interface Props {
   searchParams: Promise<{ ticket?: string; status?: string }>;
 }
 
-// Merged into /tickets; keep old links working.
 export default async function Page({ searchParams }: Props) {
   const { ticket, status } = await searchParams;
   const qs = new URLSearchParams();

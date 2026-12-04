@@ -6,7 +6,6 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import ROUTES from "@/lib/routes";
 import { DEMO_DISCOVER_PATHS, DEMO_PATHS } from "@/app/demo/tour/mock-data";
 
-// The real /paths index (cards, CTA, Discover) fed mock paths; the cards link to the public path pages.
 export function PathsDemo() {
   return (
     <>

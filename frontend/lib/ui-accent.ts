@@ -1,7 +1,3 @@
-// Accent colour (Settings → Appearance): "ink" and "amber" are named in globals.css; anything else is a
-// custom #rrggbb. A custom colour is adjusted per theme until it reads on that theme's surface and carries
-// the button text at 4.5:1, so any pick stays usable.
-
 export const ACCENT_HEX = /^#[0-9a-f]{6}$/;
 
 export const isCustomAccent = (accent: string): boolean => ACCENT_HEX.test(accent);
@@ -42,11 +38,9 @@ function hslToRgb(h: number, s: number, l: number): Rgb {
   return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
 }
 
-// Surfaces the accent is drawn on as text: the page backgrounds in globals.css.
 const LIGHT_SURFACE = luminance([250, 250, 247]);
 const DARK_SURFACE = luminance([20, 18, 17]);
 
-/** Moves lightness one step at a time until `ok` holds; the colour keeps its hue and saturation. */
 function settle(hsl: [number, number, number], step: number, ok: (l: number) => boolean): string {
   const [h, s] = hsl;
   let l = hsl[2];
@@ -55,7 +49,6 @@ function settle(hsl: [number, number, number], step: number, ok: (l: number) => 
   return `${Math.round(hh)} ${Math.round(ss * 100)}% ${Math.round(ll * 100)}%`;
 }
 
-/** The `--primary` triples for light and dark mode (white button text on light, black on dark). */
 export function accentTriples(hex: string): { light: string; dark: string } {
   const hsl = rgbToHsl(hexToRgb(hex));
   return {
@@ -64,7 +57,6 @@ export function accentTriples(hex: string): { light: string; dark: string } {
   };
 }
 
-/** Puts an accent on `<html>`: the attribute, and for a custom colour the two triples the stylesheet reads. */
 export function setAccent(root: HTMLElement, accent: string): void {
   if (isCustomAccent(accent)) {
     const { light, dark } = accentTriples(accent);

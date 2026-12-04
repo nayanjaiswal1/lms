@@ -23,9 +23,6 @@ const VIEWS = ["people", "history"] as const;
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-// parseNewInviteQuery pulls a name + email out of one free-typed line, e.g.
-// "Ravi Kumar ravi@domain" or just "ravi@domain" (name falls back
-// to the email's local part). Returns null when the text has no email at all.
 function parseNewInviteQuery(query: string): { fullName: string; email: string } | null {
   const tokens = query.trim().split(/[\s,]+/).filter(Boolean);
   const emailToken = tokens.find((t) => EMAIL_RE.test(t));
@@ -43,11 +40,7 @@ interface AddPeoplePanelProps {
   invitationsPage: Page<GroupInvitation>;
 }
 
-// useAddPeopleForm owns search text, the checked rows, each row's picked
-// role, and submit-in-flight — kept in one hook so the component stays
-// within the 2-useState limit.
 function useAddPeopleForm() {
-  // Top-bar search drives this list (`?q=`).
   const [query, setQuery] = useQueryState("q", { defaultValue: "" });
   const [submitting, setSubmitting] = React.useState(false);
   const [roleByUser, setRoleByUser] = React.useState<Record<string, Role>>({});
@@ -171,7 +164,6 @@ export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentM
       </DialogTrigger>
       <DialogContent
         className="modal-responsive max-h-[90vh] overflow-y-auto sm:max-w-2xl"
-        // Non-modal: the top-bar search must stay usable while this is open.
         onInteractOutside={(e) => {
           if ((e.target as HTMLElement).closest("search")) e.preventDefault();
         }}

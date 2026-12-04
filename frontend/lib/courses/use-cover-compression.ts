@@ -34,14 +34,6 @@ function revokePreviewUrls(state: CoverCompressionState) {
   if (state.compressedPreviewUrl) URL.revokeObjectURL(state.compressedPreviewUrl);
 }
 
-/**
- * Runs a newly selected cover image through client-side compression and
- * holds a before/after preview until the caller confirms which version
- * (compressed or original) to commit. Object URLs are created once per
- * compression run and revoked on clear()/re-run, rather than recreated on
- * every render. Single useState keeps this within the project's per-file
- * state budget.
- */
 export function useCoverCompression() {
   const [state, setState] = useState<CoverCompressionState>(INITIAL_STATE);
 

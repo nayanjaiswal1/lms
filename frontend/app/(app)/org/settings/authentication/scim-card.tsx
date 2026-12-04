@@ -41,7 +41,6 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 }
 
 export function ScimCard({ config }: ScimCardProps) {
-  // The secret exists only in the response that created it, so it lives in state, never in props.
   const [secret, setSecret] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [pending, start] = useTransition();

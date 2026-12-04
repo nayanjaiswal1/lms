@@ -24,8 +24,6 @@ func testRedis(t *testing.T) *redis.Client {
 	return redistest.New(t)
 }
 
-// flushHeartbeats lands pending Redis heartbeats in Postgres, as the server's
-// lab jobs do each minute.
 func flushHeartbeats(t *testing.T, rdb *redis.Client, pool *pgxpool.Pool) {
 	t.Helper()
 	if _, err := labheartbeat.Flush(context.Background(), rdb, pool); err != nil {
@@ -33,10 +31,6 @@ func flushHeartbeats(t *testing.T, rdb *redis.Client, pool *pgxpool.Pool) {
 	}
 }
 
-// TestHeartbeatPreview_Debounced is the behavior item 3 of Phase 0 exists
-// for: repeated preview traffic for the same session must write
-// last_active_at at most once per previewHeartbeatDebounce window, matching
-// the terminal relay's own 5s cadence (ServeHTTP) — never once per request.
 func TestHeartbeatPreview_Debounced(t *testing.T) {
 	pool := testPool(t)
 	rdb := testRedis(t)
@@ -72,8 +66,7 @@ func TestHeartbeatPreview_Debounced(t *testing.T) {
 		t.Fatalf("seed task version: %v", err)
 	}
 	var sessionID string
-	// Postgres timestamptz keeps microseconds; truncate so Equal compares the
-	// value that round-trips through the DB.
+
 	pastActive := time.Now().Add(-1 * time.Hour).Truncate(time.Microsecond)
 	if err := pool.QueryRow(ctx,
 		`INSERT INTO lab_sessions (lab_id, task_version_id, user_id, org_id, status, expires_at, last_active_at)
@@ -96,10 +89,6 @@ func TestHeartbeatPreview_Debounced(t *testing.T) {
 		t.Fatalf("first heartbeatPreview call did not update last_active_at: got %v, seeded %v", firstActive, pastActive)
 	}
 
-	// Force the DB row backwards so a second write (if not debounced) would
-	// be observable, then call again immediately — within the debounce
-	// window the Redis key from the first call must still be set, so this
-	// call must be a no-op.
 	if _, err := pool.Exec(ctx, `UPDATE lab_sessions SET last_active_at=$1 WHERE id=$2`, pastActive, sessionID); err != nil {
 		t.Fatalf("rewind last_active_at: %v", err)
 	}

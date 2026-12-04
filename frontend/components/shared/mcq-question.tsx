@@ -6,9 +6,6 @@ import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { cn } from "@/lib/utils";
 import { PromptRenderer } from "@/components/shared/prompt-renderer";
 
-// Generic student-facing MCQ content — no correct-answer field, so this
-// shape is safe to pass straight from any question source (assessment
-// attempts, course final tests, ...) without a feature-specific import.
 interface MCQQuestionContent {
   prompt: string;
   multiple: boolean;
@@ -21,9 +18,6 @@ interface MCQQuestionProps {
   onToggle: (optionId: string, multiple: boolean) => void;
 }
 
-// MCQQuestion renders single- or multi-select questions. Prompts containing
-// fenced code blocks or inline backticks are rendered via PromptRenderer so
-// code-snippet MCQs display styled code instead of raw backtick text.
 export function MCQQuestion({ content, selected, onToggle }: MCQQuestionProps) {
   return (
     <div className="flex flex-col gap-6">

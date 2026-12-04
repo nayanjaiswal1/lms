@@ -17,12 +17,6 @@ interface Section {
   rows: { href: string; label: string; detail: string }[];
 }
 
-// contract-phase4.md 04 §5 ("Needs attention list (rows link to the filtered
-// list view")) + models_phase4.go's own comment on AttentionItem ("the UI
-// links to the filtered list"): each section heading links to the closest
-// equivalent /list filter ItemFilters actually supports; individual rows
-// additionally deep-link straight to the item itself, since a manager acting
-// on one flagged item shouldn't have to find it again in a filtered list.
 export function NeedsAttentionList({ workspaceId, needsAttention: na }: NeedsAttentionListProps) {
   const itemHref = (key: string) => ROUTES.workspaceItem(workspaceId, key);
   const listHref = (qs: string) => `${ROUTES.workspaceList(workspaceId)}?${qs}`;

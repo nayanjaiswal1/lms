@@ -16,13 +16,6 @@ function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
-/**
- * Presentational grid of time-slot buttons for one day. Split out of
- * BookSessionDialog to keep that file under the 300-line component cap.
- *
- * Taken slots are rendered disabled, not hidden — the mentor's day should
- * read as a real schedule with real gaps, not a suspiciously sparse list.
- */
 export function SlotGrid({ slots, selected, loading, onSelect }: SlotGridProps) {
   if (loading) {
     return (

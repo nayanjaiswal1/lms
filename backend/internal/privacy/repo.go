@@ -1,7 +1,3 @@
-// Package privacy implements the data-subject rights a user can exercise on
-// their own account: exporting a copy of their personal data, and deleting
-// (anonymizing) their account. See docs/auth.md for the users.status
-// mechanism this reuses to kill sessions and block sign-in.
 package privacy
 
 import (
@@ -26,17 +22,11 @@ func NewRepo(pool *pgxpool.Pool, store storage.StorageClient) *Repo {
 	return &Repo{pool: pool, store: store}
 }
 
-// exportQuery is one section of the export bundle: a label and the query
-// that produces it, scoped to userID via $1.
 type exportQuery struct {
 	key   string
 	query string
 }
 
-// exportQueries is the MVP scope of an account's exportable data — additive
-// by design, more tables can be appended here without touching the API
-// contract (see plan doc). Each query is scoped to the caller's own userID
-// only, never joins across other users' data.
 var exportQueries = []exportQuery{
 	{"profile", `SELECT id, name, email, avatar_url, platform_role, created_at FROM users WHERE id = $1`},
 	{"org_memberships", `SELECT org_id, role, created_at FROM org_members WHERE user_id = $1`},
@@ -47,17 +37,12 @@ var exportQueries = []exportQuery{
 	{"support_tickets", `SELECT id, subject, category, status, created_at FROM conversations WHERE requester_id = $1 AND kind = 'support'`},
 	{"legal_acceptances", `SELECT doc_type, version, accepted_at FROM legal_acceptances WHERE user_id = $1`},
 	{"auth_events", `SELECT event, ip, ts FROM auth_events WHERE user_id = $1 ORDER BY ts`},
-	// Project Workspace (internal/workspace), Phase 1 — additive per
-	// docs/project-workspace-plan/02-auth-security.md §4.7.
+
 	{"workspace_interests", `SELECT project_id, name, email, skills, portfolio_url, message, status, created_at
 	                          FROM project_interests WHERE user_id = $1`},
 	{"workspace_memberships", `SELECT project_id, role, status, joined_at FROM project_members WHERE user_id = $1`},
 }
 
-// exportSkippedTables are user-FK tables left out of the generic export
-// sweep: either already covered by a curated section in exportQueries, or
-// holding credentials/secret material (token hashes, key material) that is
-// not the user's personal data to download and would be dangerous to leak.
 var exportSkippedTables = map[string]bool{
 	"org_members": true, "purchases": true, "assessment_attempts": true,
 	"conversations": true, "legal_acceptances": true, "project_members": true,
@@ -66,13 +51,6 @@ var exportSkippedTables = map[string]bool{
 	"gitlab_connections": true, "idempotency_keys": true,
 }
 
-// ExportData gathers every section of userID's exportable data into a single
-// map, keyed by section name. A missing/empty section is an empty slice, not
-// an error — most users have no course purchases, for instance. The curated
-// sections in exportQueries come first; every other user-owned table (diary,
-// journal, captures, habits, notes, calendar, SRS, AI interactions, labs...)
-// is then swept from the live catalog, keyed by table name, so a table added
-// later is exported without touching this package.
 func (r *Repo) ExportData(ctx context.Context, userID string) (map[string]any, error) {
 	out := make(map[string]any, len(exportQueries))
 	for _, eq := range exportQueries {
@@ -112,26 +90,15 @@ func (r *Repo) ExportData(ctx context.Context, userID string) (map[string]any, e
 	return out, nil
 }
 
-// DeletionReason is stored in users.status_reason: operator-facing context for
-// why the account is deactivated.
 const DeletionReason = "self-service account deletion (data erasure request)"
 
-// retainedUserTables are tables with an ON DELETE CASCADE foreign key to
-// users that erasure deliberately keeps: the rows are anonymized in effect
-// because the users row they point at is scrubbed. Each is held for a reason
-// other than the data subject's own convenience: tax/financial records,
-// proof of consent, or records the org (not the user) controls and that other
-// people's records depend on. Every other cascade child is deleted. A new
-// table with a user FK is therefore erased by default; it must be listed here
-// (with a reason) to be kept.
 var retainedUserTables = map[string]string{
-	// financial / tax records
 	"purchases":             "financial record",
 	"session_credit_ledger": "financial record",
 	"coupon_redemptions":    "financial record",
-	// proof of consent
+
 	"legal_acceptances": "proof of consent",
-	// records controlled by the org or shared with other people
+
 	"certificates":             "issued credential, publicly verifiable",
 	"assessment_attempts":      "org assessment record",
 	"attempt_events":           "org assessment record",
@@ -158,7 +125,6 @@ var retainedUserTables = map[string]string{
 	"interview_exp_qna":        "shared interview content",
 }
 
-// querier is satisfied by both *pgxpool.Pool and pgx.Tx.
 type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
@@ -167,9 +133,6 @@ type userFKTable struct {
 	schema, table, column string
 }
 
-// userCascadeTables lists every (table, column) whose single-column foreign
-// key to users(id) is ON DELETE CASCADE, read from the live catalog so a
-// table added by a later migration is erased without touching this package.
 func userCascadeTables(ctx context.Context, q querier) ([]userFKTable, error) {
 	rows, err := q.Query(ctx, `
 		SELECT n.nspname, cl.relname, a.attname
@@ -192,15 +155,6 @@ func userCascadeTables(ctx context.Context, q querier) ([]userFKTable, error) {
 	})
 }
 
-// AnonymizeAndDeletePII erases userID's personal data in one transaction:
-// every cascade child of users except retainedUserTables is deleted, MCP
-// action logs (full tool args and before/after text) are deleted, the users
-// row is anonymized (never hard-deleted: content it authored sits under
-// ON DELETE RESTRICT elsewhere, e.g. assessments.created_by), and the stored
-// capture blobs are removed from object storage before the commit, so a
-// storage failure rolls everything back and the request can be retried.
-// The same transaction deactivates the account and revokes its sessions, so a
-// failure can never leave an anonymised but still-active account.
 func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -208,9 +162,6 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	// Read the pre-anonymize email first: project_interests are keyed by the
-	// applicant's own submitted email (citext), not by user_id, for
-	// anonymous public-form submissions later linked to an account.
 	var oldEmail string
 	if err := tx.QueryRow(ctx, `SELECT email FROM users WHERE id = $1`, userID).Scan(&oldEmail); err != nil {
 		return fmt.Errorf("privacy: anonymize: read email: %w", err)
@@ -253,8 +204,6 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		return fmt.Errorf("privacy: delete mcp action log: %w", err)
 	}
 
-	// Before the UPDATE below: changing the email locks the user row against the
-	// reference a refresh's new token needs, so an in-flight refresh must finish first.
 	if err := session.RevokeAllTokens(ctx, tx, userID); err != nil {
 		return fmt.Errorf("privacy: revoke refresh tokens: %w", err)
 	}
@@ -288,9 +237,6 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 	return nil
 }
 
-// ErasedUserIDs lists every account erased through AnonymizeAndDeletePII. The
-// backup scripts keep this list outside the database so a restore can replay
-// erasures that happened after the restored snapshot (docs/backup-dr.md).
 func (r *Repo) ErasedUserIDs(ctx context.Context) ([]string, error) {
 	rows, err := r.pool.Query(ctx, `SELECT id::text FROM users WHERE status_reason = $1 ORDER BY id`, DeletionReason)
 	if err != nil {
@@ -303,10 +249,6 @@ func (r *Repo) ErasedUserIDs(ctx context.Context) ([]string, error) {
 	return ids, nil
 }
 
-// ReErase erases each of userIDs that exists in this database and is not
-// already erased; ids absent from the database (created after the restored
-// snapshot) are skipped. Every id is attempted; the first failure is returned.
-// It returns how many accounts were erased.
 func (r *Repo) ReErase(ctx context.Context, userIDs []string) (int, error) {
 	erased := 0
 	var firstErr error
@@ -330,10 +272,6 @@ func (r *Repo) ReErase(ctx context.Context, userIDs []string) (int, error) {
 	return erased, firstErr
 }
 
-// captureBlobKeys returns the object-storage keys of userID's uploaded
-// captures, read before the capture rows are deleted.
-// avatarBlobKey is the storage key of an avatar this user uploaded
-// (avatars/<user>/<file>), or "" for none or an external (OAuth) picture.
 func avatarBlobKey(avatarURL, userID string) string {
 	i := strings.Index(avatarURL, "avatars/"+userID+"/")
 	if i < 0 {

@@ -6,12 +6,6 @@ import (
 	"github.com/mindforge/backend/internal/tasks"
 )
 
-// TestCompletedTaskEntries exercises the pure projection/filter logic behind
-// ListEntries' day-timeline merge (see handler.go) without a database — the
-// filter rules (no real subcategory on a task, category must be exactly
-// "Task", search matches title) are easy to get backwards, and a bad
-// CompletedAt should degrade to "skip that task" rather than crash the
-// whole /api/journal response.
 func TestCompletedTaskEntries(t *testing.T) {
 	tasks := []tasks.Task{
 		{ID: "t1", Title: "Ship the release notes", Category: "Work", CompletedAt: "2026-08-11T09:00:00Z"},
@@ -31,7 +25,7 @@ func TestCompletedTaskEntries(t *testing.T) {
 		if out[0].UserID != "user-1" {
 			t.Errorf("expected projected entry to carry the caller's userID, got %q", out[0].UserID)
 		}
-		// A task with no category falls back to "Completed" as its subcategory.
+
 		if out[1].Subcategory != "Completed" {
 			t.Errorf("expected fallback subcategory \"Completed\", got %q", out[1].Subcategory)
 		}

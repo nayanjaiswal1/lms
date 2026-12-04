@@ -23,7 +23,6 @@ interface AssignCourseFormProps {
 }
 
 function AssignCourseForm({ groupId, courses, assignedCourseIds, onClose }: AssignCourseFormProps) {
-  // Top-bar search drives this list (`?q=`).
   const [query] = useQueryState("q", { defaultValue: "" });
   const [submitting, setSubmitting] = React.useState(false);
 

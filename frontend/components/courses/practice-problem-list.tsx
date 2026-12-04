@@ -15,7 +15,6 @@ interface PracticeProblemListProps {
   onSelect: (problemId: string) => void;
 }
 
-/** The "Problem List" drawer that slides in from the left. */
 export function PracticeProblemList({ problems, index, solvedIds, bookmarkedIds, open, onOpenChange, onSelect }: PracticeProblemListProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

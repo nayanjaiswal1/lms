@@ -60,7 +60,6 @@ export function RegisterForm({ captchaSiteKey }: { captchaSiteKey: string }) {
   return (
     <Form {...form}>
       <div className="form-stack">
-        {/* One declaration covers both paths: it unlocks the providers and is sent with the email signup. */}
         <FormCheckboxField
           control={form.control}
           disabled={isPending}

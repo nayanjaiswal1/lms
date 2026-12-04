@@ -8,11 +8,6 @@ interface Props {
   hint?: string
 }
 
-/**
- * Save bar for a form that is the last child of a <SettingsSection>. Bleeds to
- * the card edges and sticks to the viewport bottom on lg+ so long forms keep
- * their save button in reach (mobile has the bottom-nav there instead).
- */
 export function FormSaveFooter({ label, hint }: Props) {
   const { pending } = useFormStatus()
   return (

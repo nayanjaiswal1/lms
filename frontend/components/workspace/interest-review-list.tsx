@@ -18,9 +18,6 @@ import type { Interest, InterestStatus, Page } from "@/lib/workspace/types";
 
 const STATUS_VALUES = ["new", "accepted", "rejected", "invite_expired", "joined"] as const;
 
-// Extracted so the component itself stays within the 2-useState budget
-// (frontend/CLAUDE.md "Component Constraints") — this owns the paginated
-// item list, the component below owns only the two dialog/pending states.
 function useInterestFeed(workspaceId: string, status: InterestStatus, initialPage: Page<Interest>) {
   const feed = useInfinitePage(initialPage, apiFetchLoader((cursor) => {
     const params = new URLSearchParams({ status, cursor, limit: "20" });
@@ -40,7 +37,6 @@ interface InterestReviewListProps {
   initialPage: Page<Interest>;
   seatsUsed: number;
   teamSizeMax: number;
-  /** Present only when the caller can see the share link (owner/manager). */
   joinUrl?: string;
 }
 

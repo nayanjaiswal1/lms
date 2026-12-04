@@ -9,9 +9,6 @@ interface LifecycleRecordCardProps {
   children: ReactNode;
 }
 
-// Shared card shell (status badge + timestamp header) for any status-driven
-// record in a ticket's lifecycle — currently change requests and reports,
-// same shape either way.
 export function LifecycleRecordCard({ status, variant, timestamp, children }: LifecycleRecordCardProps) {
   return (
     <div className="card-base flex flex-col gap-3 p-4">

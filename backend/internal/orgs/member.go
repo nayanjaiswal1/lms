@@ -12,17 +12,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/authz/sysrole"
 	"github.com/mindforge/backend/internal/middleware"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// MemberService manages org membership records.
 type MemberService struct {
 	pool  *pgxpool.Pool
 	cache *session.Cache
-	// invalidatePerms drops the cached RBAC permission set for (user, org).
-	// Wired from authz.Service.InvalidateUser when routes are registered; nil
-	// in tests that don't exercise RBAC.
+
 	invalidatePerms func(ctx context.Context, userID, orgID string) error
 }
 
@@ -30,9 +27,6 @@ func NewMemberService(pool *pgxpool.Pool, cache *session.Cache) *MemberService {
 	return &MemberService{pool: pool, cache: cache}
 }
 
-// invalidateSession drops the cached session_version for a user so a role or
-// status change is picked up on the next request rather than up to the cache
-// TTL later.
 func (s *MemberService) invalidateSession(ctx context.Context, userID string) {
 	if s.cache == nil {
 		return
@@ -40,9 +34,6 @@ func (s *MemberService) invalidateSession(ctx context.Context, userID string) {
 	s.cache.InvalidateVersionCache(ctx, userID)
 }
 
-// invalidatePermissions flushes the user's cached permissions in orgID so a
-// role/status change or removal is enforced immediately, not after the 5-minute
-// RBAC cache TTL.
 func (s *MemberService) invalidatePermissions(ctx context.Context, userID, orgID string) {
 	if s.invalidatePerms == nil {
 		return
@@ -52,9 +43,6 @@ func (s *MemberService) invalidatePermissions(ctx context.Context, userID, orgID
 	}
 }
 
-// outranks reports whether the actor may manage a member of targetRole: owners
-// manage anyone, everyone else only strictly lower ranks, so an admin cannot
-// demote, suspend or remove a peer admin. Acting on oneself is always allowed.
 func outranks(actorRole, targetRole, actorUserID, targetUserID string) bool {
 	if actorUserID == targetUserID || actorRole == RoleOwner {
 		return true
@@ -62,12 +50,10 @@ func outranks(actorRole, targetRole, actorUserID, targetUserID string) bool {
 	return middleware.OrgRoleRank[actorRole] > middleware.OrgRoleRank[targetRole]
 }
 
-// List returns cursor-paginated members with user info joined.
-// Excludes members with status='removed'.
 func (s *MemberService) List(ctx context.Context, orgID, cursor string, limit int) (*MemberPage, error) {
 	cursorCreatedAt, cursorID, err := pagination.DecodeCursor(cursor, "orgs")
 	if err != nil {
-		cursor = "" // treat bad cursor as no cursor
+		cursor = ""
 	}
 	var rows pgx.Rows
 	if cursor == "" {
@@ -121,7 +107,6 @@ func (s *MemberService) List(ctx context.Context, orgID, cursor string, limit in
 	return page, nil
 }
 
-// Update changes role or status of a member. Enforces role hierarchy and last-owner guard.
 func (s *MemberService) Update(ctx context.Context, orgID, actorUserID, actorRole, memberID string, req UpdateMemberRequest) (*Member, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -129,8 +114,6 @@ func (s *MemberService) Update(ctx context.Context, orgID, actorUserID, actorRol
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	// Fetch and lock the target member: target.Role is the previous label the
-	// RBAC sync below revokes, so it must not change under us.
 	var target Member
 	err = tx.QueryRow(ctx,
 		`SELECT m.id, m.user_id, u.name, u.email, u.avatar_url, m.role, m.status, m.created_at
@@ -147,7 +130,6 @@ func (s *MemberService) Update(ctx context.Context, orgID, actorUserID, actorRol
 		return nil, fmt.Errorf("orgs: update member: fetch target: %w", err)
 	}
 
-	// Owners can only be managed by other owners; peers cannot manage each other.
 	if target.Role == RoleOwner && actorRole != RoleOwner {
 		return nil, ErrForbidden
 	}
@@ -155,12 +137,11 @@ func (s *MemberService) Update(ctx context.Context, orgID, actorUserID, actorRol
 		return nil, ErrForbidden
 	}
 
-	// Role change authorization.
 	if req.Role != nil {
 		if !CanGrantRole(actorRole, *req.Role) {
 			return nil, ErrForbidden
 		}
-		// Cannot assign the same or higher role than own (except owner assigns owner).
+
 		if actorRole != RoleOwner && middleware.OrgRoleRank[*req.Role] >= middleware.OrgRoleRank[actorRole] {
 			return nil, ErrForbidden
 		}
@@ -176,7 +157,6 @@ func (s *MemberService) Update(ctx context.Context, orgID, actorUserID, actorRol
 		argIdx++
 	}
 	if req.Status != nil {
-		// Only owners may suspend/remove owners.
 		if target.Role == RoleOwner && actorRole != RoleOwner {
 			return nil, ErrForbidden
 		}
@@ -208,15 +188,6 @@ func (s *MemberService) Update(ctx context.Context, orgID, actorUserID, actorRol
 		return nil, fmt.Errorf("orgs: update member: %w", err)
 	}
 
-	// A role or status change alters what the member may do, but every access
-	// token they already hold still carries the old org_role claim and whatever
-	// the frontend gated on it. Bumping session_version retires those tokens on
-	// the next request instead of letting them run out the clock.
-	//
-	// Permission checks read live grants from the database, so this is not what
-	// keeps the API safe — it is what stops the member from seeing a UI built
-	// for privileges they no longer have, and what makes a suspension take
-	// effect immediately rather than at token expiry.
 	roleChanged := req.Role != nil && *req.Role != target.Role
 	statusChanged := req.Status != nil && *req.Status != target.Status
 	if roleChanged {
@@ -243,7 +214,6 @@ func (s *MemberService) Update(ctx context.Context, orgID, actorUserID, actorRol
 		s.invalidatePermissions(ctx, updated.UserID, orgID)
 	}
 
-	// Re-fetch with user info for full response.
 	result, err := s.fetchMember(ctx, orgID, memberID)
 	if err != nil {
 		return nil, err
@@ -262,7 +232,6 @@ func (s *MemberService) Update(ctx context.Context, orgID, actorUserID, actorRol
 	return result, nil
 }
 
-// Remove soft-deletes a member by setting status='removed'.
 func (s *MemberService) Remove(ctx context.Context, orgID, actorUserID, actorRole, memberID string) error {
 	var target Member
 	err := s.pool.QueryRow(ctx,
@@ -299,17 +268,10 @@ func (s *MemberService) Remove(ctx context.Context, orgID, actorUserID, actorRol
 		return fmt.Errorf("orgs: remove member: %w", err)
 	}
 
-	// Same transaction: leave every Project Workspace this user belongs to
-	// in the org (docs/project-workspace-plan/02-auth-security.md §2 "org
-	// removal runs the same routine for every workspace in that org").
 	if err := removeFromOrgWorkspaces(ctx, tx, orgID, target.UserID); err != nil {
 		return err
 	}
 
-	// Revoke every RBAC role and direct permission grant in this org, not just
-	// the label-mapped system role: a future re-add (e.g. as a plain learner)
-	// must not silently inherit custom-role or override permissions that
-	// predate the removal.
 	if _, err := tx.Exec(ctx, `DELETE FROM user_roles WHERE user_id = $1 AND org_id = $2`, target.UserID, orgID); err != nil {
 		return fmt.Errorf("orgs: remove member: revoke roles: %w", err)
 	}
@@ -317,8 +279,6 @@ func (s *MemberService) Remove(ctx context.Context, orgID, actorUserID, actorRol
 		return fmt.Errorf("orgs: remove member: revoke permission overrides: %w", err)
 	}
 
-	// Retire the removed member's sessions in the same transaction: access
-	// tokens still assert an org_role and refresh tokens would mint new ones.
 	if err := session.RevokeUserSessions(ctx, tx, target.UserID); err != nil {
 		return fmt.Errorf("orgs: remove member: %w", err)
 	}
@@ -340,21 +300,6 @@ func (s *MemberService) Remove(ctx context.Context, orgID, actorUserID, actorRol
 	return nil
 }
 
-// removeFromOrgWorkspaces marks userID `removed` (left_at = now()) on every
-// project_members row they hold across orgID's Project Workspaces, and drops
-// their project_track_members rows, inside the caller's transaction (same
-// tx as the org-level removal). Raw SQL against the workspace package's own
-// tables rather than an import of that package: workspace already imports
-// orgs (for InviteService), so the reverse import would cycle, and this is
-// the only workspace state an org removal needs to touch.
-//
-// Rows where the user is 'owner' are left untouched — an org-level action
-// has no policy for who becomes the new owner of a project, so leaving the
-// project ownerless would silently orphan it. This is a deliberate gap: an
-// admin must transfer ownership by hand (or the project stays owned by a
-// user who is no longer an org member, which RequireProjectRole's own live
-// org-membership check already turns into effective read-only access for
-// them). Surfaced as a warning log so it isn't invisible.
 func removeFromOrgWorkspaces(ctx context.Context, tx pgx.Tx, orgID, userID string) error {
 	rows, err := tx.Query(ctx,
 		`SELECT p.id FROM workspace_projects p
@@ -400,22 +345,6 @@ func removeFromOrgWorkspaces(ctx context.Context, tx pgx.Tx, orgID, userID strin
 		return fmt.Errorf("orgs: remove member: delete track memberships: %w", err)
 	}
 
-	// Project Workspace Phase 4 (docs/project-workspace-plan/contract-phase4.md
-	// 4c): the same open-item unassign + leaderless-track cascade
-	// workspace.Service.RemoveMember runs for a single project-level removal,
-	// applied here across every workspace this org member touches at once.
-	// Raw SQL for the same reason as the block above (no workspace import,
-	// see this function's own doc comment) — an unassign is still logged as a
-	// real event (source='system', actor NULL: there is no per-project actor
-	// for an org-wide action), just without workspace's own notify-managers
-	// step: this path has no notifications.Service in hand (MemberService
-	// isn't constructed with one), so the resulting unassigned-owner/
-	// leaderless-track state is surfaced to managers passively, the next time
-	// they open the affected project's dashboard (NeedsAttention already
-	// lists leaderless tracks and — once an owner-less item stops making
-	// progress — it will show up there too), rather than actively pushed.
-	// Documented as this decision's own follow-up rather than wiring a new
-	// dependency into MemberService for one cross-cutting admin action.
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO work_item_events (project_id, item_id, source, kind, field, from_value, reason)
 		 SELECT w.project_id, w.id, 'system', 'unassign', 'owner', $2::uuid::text, 'member removed from organization'

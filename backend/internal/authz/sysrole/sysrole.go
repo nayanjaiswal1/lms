@@ -1,10 +1,3 @@
-// Package sysrole is the single writer that keeps user_roles in step with
-// org_members.role. Every org membership insert or label change calls Sync in
-// the same transaction, so a member's RBAC permission set always contains the
-// system role mapped from their label.
-//
-// It lives in its own leaf package (pgx only) rather than in authz because
-// authz imports auth, and auth is one of the callers.
 package sysrole
 
 import (
@@ -15,18 +8,12 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Execer is satisfied by *pgxpool.Pool, *pgx.Conn and pgx.Tx.
 type Execer interface {
 	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 }
 
-// OwnerRole is the system role only an org_members.role = 'owner' holds, on top
-// of tenant_admin. It carries admin.manage_security and is never assignable
-// through the RBAC admin: the member label is its only source.
 const OwnerRole = "org_owner"
 
-// byLabel maps an org_members.role label to the names of the system roles
-// (roles.is_system = true) it grants.
 var byLabel = map[string][]string{
 	"owner":      {"tenant_admin", OwnerRole},
 	"admin":      {"tenant_admin"},
@@ -35,12 +22,6 @@ var byLabel = map[string][]string{
 	"learner":    {"member"},
 }
 
-// Sync grants userID the system roles mapped from newLabel in orgID and, when
-// the label changed, revokes the ones mapped from prevLabel that newLabel does
-// not also map to (owner -> admin keeps tenant_admin, drops org_owner). Any
-// other role the user holds (custom roles, extra system roles assigned through
-// the RBAC admin) is left untouched. Pass prevLabel "" for a brand-new
-// membership. Idempotent.
 func Sync(ctx context.Context, db Execer, orgID, userID, newLabel, prevLabel string) error {
 	newRoles, ok := byLabel[newLabel]
 	if !ok {

@@ -5,7 +5,6 @@ interface CourseCardCoverProps {
   course: Pick<Course, "title" | "cover_url">
 }
 
-/** 5:2 cover with no overlays; shared by the grid card and its hover popover so they stay identical. */
 export function CourseCardCover({ course }: CourseCardCoverProps) {
   return (
     <div className="relative aspect-[5/2] w-full overflow-hidden rounded-t-[inherit] bg-muted">

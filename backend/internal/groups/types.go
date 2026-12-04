@@ -1,6 +1,3 @@
-// Package groups owns the group tree: identity, hierarchy and membership.
-// Every other capability (courses, chat, sessions, calendar, projects) is a
-// module that points at group_id and asks this package who may touch it.
 package groups
 
 import (
@@ -8,28 +5,20 @@ import (
 	"time"
 )
 
-// PermManage is the permission that makes a caller a group manager: it lifts
-// mentor scoping across the whole org.
 const PermManage = "groups.manage"
 
-// Member roles stored in group_members.role.
 const (
 	RoleStudent = "student"
 	RoleMentor  = "mentor"
 )
 
-// Group statuses.
 const (
 	StatusActive   = "active"
 	StatusArchived = "archived"
 )
 
-// AssigneeGroup is content_assignments.assignee_type (and assessments.parent_type)
-// for content assigned to a group; it covers the group's whole subtree.
 const AssigneeGroup = "group"
 
-// Level is how much a caller may do on one group. Higher levels include the
-// lower ones.
 type Level int
 
 const (
@@ -39,7 +28,6 @@ const (
 	LevelManager
 )
 
-// String is the wire form used in the API ("access" on a group).
 func (l Level) String() string {
 	switch l {
 	case LevelManager:
@@ -60,7 +48,6 @@ var (
 	ErrForbidden     = errors.New("groups: insufficient access to this group")
 )
 
-// Group is one node of the tree, with the counts the list and hub pages show.
 type Group struct {
 	ID              string     `json:"id"`
 	OrgID           string     `json:"org_id"`
@@ -82,12 +69,10 @@ type Group struct {
 	MentorCount     int        `json:"mentor_count"`
 	ChildCount      int        `json:"child_count"`
 	UnresolvedCount int        `json:"unresolved_count"`
-	// Access is the caller's level on this group; "none" marks an ancestor
-	// shown only so a mentor's groups keep their breadcrumb.
+
 	Access string `json:"access"`
 }
 
-// Member is one participant of a group.
 type Member struct {
 	UserID  string    `json:"user_id"`
 	Name    string    `json:"name"`

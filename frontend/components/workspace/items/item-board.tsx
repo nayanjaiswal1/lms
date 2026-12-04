@@ -14,10 +14,6 @@ interface ItemBoardProps {
   wipLimit: number;
 }
 
-/** "Backlog board" (never bare "board" — see 04-frontend.md §1 naming collision
- * with the marketplace board). Mobile: one column + segment control. Desktop:
- * all columns side by side (no drag — status changes go through the card's menu
- * either way, so drag would just be a second path to the same call). */
 export function ItemBoard({ workspaceId, items, wipLimit }: ItemBoardProps) {
   const { atLeast } = useProjectRole();
   const canTransition = atLeast("member");

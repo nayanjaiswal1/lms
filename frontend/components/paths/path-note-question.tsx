@@ -16,7 +16,6 @@ const STATE_LABEL: Record<CheckState, string> = { todo: "Not solved", done: "Sol
 
 const CHIP = "inline-flex items-center gap-1.5 text-xs text-muted-foreground";
 
-/** What a note belongs to: the question (linked), its topic, difficulty, whether it is solved and where revision stands. */
 export function PathNoteQuestion({ item }: { item: PathItem }) {
   const { intervals } = useRevisionSchedule();
   const today = useToday();

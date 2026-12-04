@@ -13,11 +13,6 @@ import (
 	"github.com/mindforge/backend/internal/groups"
 )
 
-// A SCIM Group is an org group (flat: the hierarchy is not exposed). Its members
-// are the group's students; mentors and leads are managed in the app and are
-// never added, removed or listed through SCIM. Groups created by the IdP are
-// roots; deleting one archives it, as the app does.
-
 type groupRow struct {
 	id, name         string
 	externalID       *string
@@ -62,7 +57,6 @@ func (s *Service) members(ctx context.Context, db interface {
 	return out, rows.Err()
 }
 
-// ListGroups pages the org's active groups. start is 1-based.
 func (s *Service) ListGroups(ctx context.Context, orgID string, f *filter, start, count int, withMembers bool) ([]Group, int, error) {
 	where, args := "g.org_id = $1 AND g.status = 'active'", []any{orgID}
 	if f != nil {
@@ -139,7 +133,6 @@ func getGroupRow(ctx context.Context, db queryer, orgID, id string, forUpdate bo
 	return r, nil
 }
 
-// GetGroup returns one active group of the org with its students.
 func (s *Service) GetGroup(ctx context.Context, orgID, id string) (Group, error) {
 	r, err := getGroupRow(ctx, s.pool, orgID, id, false)
 	if err != nil {
@@ -152,8 +145,6 @@ func (s *Service) GetGroup(ctx context.Context, orgID, id string) (Group, error)
 	return s.groupResource(r, m[r.id]), nil
 }
 
-// resolveUsers maps org_members ids (SCIM user ids) to user ids, rejecting any
-// that are not members of this org.
 func resolveUsers(ctx context.Context, tx pgx.Tx, orgID string, memberIDs []string) ([]string, *Error) {
 	if len(memberIDs) == 0 {
 		return []string{}, nil
@@ -210,7 +201,6 @@ func addStudents(ctx context.Context, tx pgx.Tx, groupID string, userIDs []strin
 	return groups.EnrollInGroupCourses(ctx, tx, groupID, userIDs)
 }
 
-// NewGroup is a create request.
 type NewGroup struct {
 	DisplayName string
 	ExternalID  *string
@@ -225,7 +215,6 @@ func groupUniqueErr(err error) (error, bool) {
 	return nil, false
 }
 
-// CreateGroup creates a root group and adds its members as students.
 func (s *Service) CreateGroup(ctx context.Context, orgID, tokenID string, in NewGroup) (Group, error) {
 	name := strings.TrimSpace(in.DisplayName)
 	if name == "" {
@@ -241,7 +230,7 @@ func (s *Service) CreateGroup(ctx context.Context, orgID, tokenID string, in New
 		if e != nil {
 			return e
 		}
-		// groups.created_by is NOT NULL: the token's creator, else an active owner.
+
 		err := tx.QueryRow(ctx,
 			`INSERT INTO groups (org_id, name, slug, scim_external_id, created_by)
 			 SELECT $1, $2, $3, $4, COALESCE(
@@ -272,9 +261,6 @@ func (s *Service) CreateGroup(ctx context.Context, orgID, tokenID string, in New
 	return s.GetGroup(ctx, orgID, id)
 }
 
-// UpdateGroup applies changes: rename, externalId and student membership. The
-// order is clear, replace, add, then remove, so "remove all, add X" in one PATCH
-// leaves X as the members.
 func (s *Service) UpdateGroup(ctx context.Context, orgID, id string, c GroupChanges) (Group, error) {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		cur, err := getGroupRow(ctx, tx, orgID, id, true)
@@ -326,7 +312,6 @@ func (s *Service) UpdateGroup(ctx context.Context, orgID, id string, c GroupChan
 			after["members_added"] = len(users)
 		}
 		if len(c.Remove) > 0 {
-			// Removing someone who is not a member (or no longer exists) is a no-op, not an error.
 			valid := make([]string, 0, len(c.Remove))
 			for _, m := range c.Remove {
 				if _, err := uuid.Parse(m); err == nil {
@@ -358,7 +343,6 @@ func (s *Service) UpdateGroup(ctx context.Context, orgID, id string, c GroupChan
 	return s.GetGroup(ctx, orgID, id)
 }
 
-// DeleteGroup archives the group (and its subtree, as the app does). Members keep their accounts.
 func (s *Service) DeleteGroup(ctx context.Context, orgID, id string) error {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		cur, err := getGroupRow(ctx, tx, orgID, id, true)

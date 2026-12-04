@@ -11,8 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/notifications"
 )
 
-// TriageBug is manager+/the bug's track lead deciding a newly-reported bug:
-// duplicate, not a bug, or confirmed (contract-phase3.md "TriageBug").
 func (s *Service) TriageBug(ctx context.Context, pc *ProjectCtx, itemID string, req TriageBugRequest) (*WorkItem, error) {
 	if !contains([]string{TriageDuplicate, TriageNotABug, TriageConfirmed}, req.Decision) {
 		return nil, fmt.Errorf("%w: decision must be duplicate, not_a_bug, or confirmed", ErrInvalidInput)
@@ -64,16 +62,11 @@ func (s *Service) TriageBug(ctx context.Context, pc *ProjectCtx, itemID string, 
 		})
 		return updated, err
 
-	default: // TriageConfirmed
+	default:
 		return s.confirmBug(ctx, pc, itemID, req)
 	}
 }
 
-// confirmBug applies TriageConfirmed's severity (required), parent move
-// (optional) and is_regression together, then the optional owner assignment
-// (delegated to SetAssignees's own rules, contract-phase3.md), then an
-// immediate S1 escalation — each its own commit, matching how CreateLink's
-// duplicate path composes with its own best-effort notify.
 func (s *Service) confirmBug(ctx context.Context, pc *ProjectCtx, itemID string, req TriageBugRequest) (*WorkItem, error) {
 	if req.Severity == nil || !contains(BugSeverities, *req.Severity) {
 		return nil, &FieldError{Fields: map[string]string{"severity": "Severity is required and must be one of S1, S2, S3, S4."}}
@@ -184,8 +177,6 @@ func (s *Service) confirmBug(ctx context.Context, pc *ProjectCtx, itemID string,
 	return updated, nil
 }
 
-// notifyS1Bug is TriageConfirmed's immediate escalation — best-effort, never
-// fails the triage that triggered it (matches notifyDuplicateClosed's shape).
 func (s *Service) notifyS1Bug(ctx context.Context, orgID string, item *WorkItem) {
 	recipients, err := s.repo.ListManagerUserIDs(ctx, s.pool, item.ProjectID)
 	if err != nil {

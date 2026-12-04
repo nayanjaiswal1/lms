@@ -10,8 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 const (
@@ -23,7 +23,6 @@ var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	ErrNotFound: {Status: http.StatusNotFound, Message: "Not found."},
 }, "Something went wrong.")
 
-// Router mounts the platform AI usage endpoints.
 type Router struct {
 	pool *pgxpool.Pool
 	svc  *Service
@@ -31,9 +30,6 @@ type Router struct {
 
 func NewRouter(pool *pgxpool.Pool, svc *Service) *Router { return &Router{pool: pool, svc: svc} }
 
-// RegisterPlatformRoutes mounts the endpoints. Caller must already be inside an
-// authenticated group (RequireAuth + RequireCSRF). Platform staff read; only the
-// platform owner changes budgets, since a budget switches AI off for an org.
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/platform/ai-usage", func(r chi.Router) {
 		r.With(apimiddleware.RequirePlatformStaff(rt.pool)).Get("/", rt.overview)
@@ -87,7 +83,6 @@ func (rt *Router) setBudget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		// MonthlyBudgetUSD null removes the budget.
 		MonthlyBudgetUSD *float64 `json:"monthly_budget_usd"`
 	}
 	if !httputil.DecodeJSON(w, r, &req) {

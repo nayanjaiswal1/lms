@@ -5,7 +5,6 @@ import { AuthBrandPanel } from "@/components/auth/auth-brand-panel";
 import { BrandMark } from "@/components/shared/brand-mark";
 import ROUTES from "@/lib/routes";
 
-// Outside the component so the render stays pure (react-hooks/purity).
 function copyrightYear(): number {
   return new Date().getFullYear();
 }
@@ -17,9 +16,6 @@ interface AuthPageShellProps {
   alternateLabel: string;
   alternateHref: string;
   children: ReactNode;
-  /** Optional extra line grouped tightly with the alternate prompt below the
-   * form (e.g. login's "Just exploring? Try demo") — kept in one footer
-   * group so related links don't float apart at the shell's section gap. */
   footerExtra?: ReactNode;
 }
 

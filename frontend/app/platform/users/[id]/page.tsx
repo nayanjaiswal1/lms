@@ -21,7 +21,6 @@ import { StatusControl } from "./status-control";
 import { ViewAsButton } from "./view-as-button";
 
 export const metadata: Metadata = { title: "User — Platform Console" };
-// Reads the signed-in owner's live view of an account; nothing to prerender.
 export const dynamic = "force-dynamic";
 
 function when(iso: string | null): string {

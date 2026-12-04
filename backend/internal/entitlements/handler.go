@@ -17,11 +17,6 @@ func newHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
-// GetMyUsage returns the current account's quota standing for every
-// numeric, month-bucketed limit its tier has — concurrent-style limits
-// (lab_sessions_concurrent) are live state owned by the domain package
-// (labs) and not reported here; a tier with no limit for a key is simply
-// omitted (unlimited).
 func (h *Handler) GetMyUsage(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -60,10 +55,6 @@ func (h *Handler) GetMyUsage(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"tier_id": tierID, "tier_name": tierName, "usage": statuses})
 }
 
-// ─── Platform admin (super_admin) ───────────────────────────────────────────
-
-// AdminListPlanLimits returns every editable plan_limits row (existing or
-// defaulted) for the tier in the {tierID} URL param.
 func (h *Handler) AdminListPlanLimits(w http.ResponseWriter, r *http.Request) {
 	tierID := chi.URLParam(r, "tierID")
 	limits, err := h.service.ListPlanLimits(r.Context(), tierID)
@@ -81,7 +72,6 @@ type upsertPlanLimitRequest struct {
 	Period       *string `json:"period,omitempty"`
 }
 
-// AdminSetPlanLimit writes one gate or quota row for {tierID}/{key}.
 func (h *Handler) AdminSetPlanLimit(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -114,7 +104,6 @@ type bulkTierRequest struct {
 	Reason  string   `json:"reason"`
 }
 
-// AdminSearchUsers lists users matching ?search= (min 2 chars) with their tier.
 func (h *Handler) AdminSearchUsers(w http.ResponseWriter, r *http.Request) {
 	items, err := h.service.SearchUsers(r.Context(), r.URL.Query().Get("search"))
 	if err != nil {
@@ -124,7 +113,6 @@ func (h *Handler) AdminSearchUsers(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
-// AdminBulkSetUsersTier moves many users to one individual tier atomically.
 func (h *Handler) AdminBulkSetUsersTier(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -142,7 +130,6 @@ func (h *Handler) AdminBulkSetUsersTier(w http.ResponseWriter, r *http.Request) 
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"updated": n})
 }
 
-// AdminUserTierHistory returns the latest tier changes of the user in {id}.
 func (h *Handler) AdminUserTierHistory(w http.ResponseWriter, r *http.Request) {
 	items, err := h.service.TierHistory(r.Context(), accountKindUser, chi.URLParam(r, "id"))
 	if err != nil {
@@ -153,11 +140,9 @@ func (h *Handler) AdminUserTierHistory(w http.ResponseWriter, r *http.Request) {
 }
 
 type setSessionLimitRequest struct {
-	// Limit is the override; null returns the user to their plan's limit.
 	Limit *int `json:"limit"`
 }
 
-// AdminSetUserSessionLimit sets or clears the {id} user's sign-in session limit.
 func (h *Handler) AdminSetUserSessionLimit(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -174,13 +159,10 @@ func (h *Handler) AdminSetUserSessionLimit(w http.ResponseWriter, r *http.Reques
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// AdminSetUserTier assigns a pricing tier to the individual account in the
-// {id} URL param.
 func (h *Handler) AdminSetUserTier(w http.ResponseWriter, r *http.Request) {
 	h.adminSetTier(w, r, accountKindUser)
 }
 
-// AdminSetOrgTier assigns a pricing tier to the org in the {id} URL param.
 func (h *Handler) AdminSetOrgTier(w http.ResponseWriter, r *http.Request) {
 	h.adminSetTier(w, r, accountKindOrg)
 }

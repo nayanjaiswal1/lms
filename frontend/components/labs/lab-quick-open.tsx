@@ -26,19 +26,10 @@ function dirname(path: string): string {
   return idx === -1 ? "" : path.slice(0, idx)
 }
 
-/**
- * VS Code's Ctrl+P "Go to File" for the lab IDE. Self-contained: owns its
- * open/query state and the global shortcut listener; hosts just mount it with
- * the file list and an open callback.
- */
 export function LabQuickOpen({ files, onOpen }: LabQuickOpenProps) {
-  // Single state object (open + query + highlighted row) to stay inside the
-  // 2-useState budget and reset the highlight atomically with each keystroke.
   const [state, setState] = useState({ open: false, query: "", index: 0 })
   const listRef = useRef<HTMLUListElement>(null)
 
-  // Global Ctrl+P/Cmd+P. Capture phase so it wins over Monaco's key handling
-  // when the editor has focus; no non-effect equivalent for window listeners.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "p") {
@@ -53,8 +44,6 @@ export function LabQuickOpen({ files, onOpen }: LabQuickOpenProps) {
   const query = state.query.trim().toLowerCase()
   const matches = files
     .filter((f) => f.type === "file" && f.path.toLowerCase().includes(query))
-    // Filename hits above path-only hits, then shorter paths first — the
-    // ponytail version of VS Code's fuzzy scoring.
     .sort((a, b) => {
       const aName = basename(a.path).toLowerCase().includes(query) ? 0 : 1
       const bName = basename(b.path).toLowerCase().includes(query) ? 0 : 1
@@ -86,7 +75,6 @@ export function LabQuickOpen({ files, onOpen }: LabQuickOpenProps) {
     <Dialog open={state.open} onOpenChange={(open) => setState({ open, query: "", index: 0 })}>
       <DialogContent className="top-24 translate-y-0 gap-0 p-2 sm:max-w-lg">
         <DialogTitle className="sr-only">Go to file</DialogTitle>
-        {/* No autoFocus needed: Radix DialogContent focuses the first focusable element on open. */}
         <Input
           className="h-8 text-sm"
           placeholder="Go to file… (↑↓ to navigate, Enter to open)"

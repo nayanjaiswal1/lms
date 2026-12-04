@@ -10,10 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// TestRegisterAndGetClient exercises RegisterClient/GetClient (repo.go)
-// against a real database — the Dynamic-Client-Registration round trip
-// through mcp_clients, including the not-found path, isn't reachable from
-// action_log_test.go's pure-Go isRevertible check.
 func TestRegisterAndGetClient(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -47,8 +43,6 @@ func TestRegisterAndGetClient(t *testing.T) {
 	}
 }
 
-// TestRefreshRotationCASAndReuse covers M-25: a rotation is compare-and-set on
-// the presented hash, and replaying a rotated-out hash revokes the connection.
 func TestRefreshRotationCASAndReuse(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -76,22 +70,21 @@ func TestRefreshRotationCASAndReuse(t *testing.T) {
 	if err := repo.RotateRefreshToken(ctx, connID, "h1", "h2", exp); err != nil {
 		t.Fatalf("first rotation: %v", err)
 	}
-	// Before the client uses the new pair, the old hash is still honoured (lost response / concurrent refresh):
-	// both rotations succeed and the first client's token stays valid as the previous one.
+
 	if err := repo.RotateRefreshToken(ctx, connID, "h1", "h3", exp); err != nil {
 		t.Fatalf("rotation inside the grace: %v", err)
 	}
 	if _, err := repo.GetConnectionByRefreshHash(ctx, "h2"); err != nil {
 		t.Fatalf("previous token inside the grace must resolve: %v", err)
 	}
-	// Once the new pair is used, the rotated-out hash is real reuse.
+
 	if _, err := pool.Exec(ctx, `UPDATE mcp_connections SET last_used_at = refresh_rotated_at + interval '1 second' WHERE id = $1`, connID); err != nil {
 		t.Fatalf("mark used: %v", err)
 	}
 	if err := repo.RotateRefreshToken(ctx, connID, "h2", "h4", exp); !errors.Is(err, ErrInvalidGrant) {
 		t.Fatalf("stale rotation after use: want ErrInvalidGrant, got %v", err)
 	}
-	// Replaying the rotated-out hash revokes the connection.
+
 	revoked, err := repo.RevokeOnRefreshReuse(ctx, "h2")
 	if err != nil || !revoked {
 		t.Fatalf("RevokeOnRefreshReuse: revoked=%v err=%v", revoked, err)
@@ -101,8 +94,6 @@ func TestRefreshRotationCASAndReuse(t *testing.T) {
 	}
 }
 
-// TestConnectionLookupRequiresActiveUserAndMember covers H-01: a token stops
-// resolving once its user or its org membership is no longer active.
 func TestConnectionLookupRequiresActiveUserAndMember(t *testing.T) {
 	cases := []struct {
 		name         string
@@ -148,7 +139,6 @@ func TestConnectionLookupRequiresActiveUserAndMember(t *testing.T) {
 	}
 }
 
-// RevokeConnections is scoped to the owner: another user's id in the batch is skipped, not revoked.
 func TestRevokeConnectionsOwnerScoped(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

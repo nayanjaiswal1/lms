@@ -40,7 +40,6 @@ func TestSetUsersTier_WritesAuditAtomically(t *testing.T) {
 		return tier
 	}
 
-	// Single change writes exactly one audit row.
 	if err := svc.SetAccountTier(ctx, "user", a, "individual_plus", "promo", admin); err != nil {
 		t.Fatal(err)
 	}
@@ -48,12 +47,10 @@ func TestSetUsersTier_WritesAuditAtomically(t *testing.T) {
 		t.Fatalf("tier=%s audit=%d, want individual_plus / 1", tierOf(a), count())
 	}
 
-	// No-op writes nothing.
 	if err := svc.SetAccountTier(ctx, "user", a, "individual_plus", "", admin); err != nil || count() != 1 {
 		t.Fatalf("no-op: err=%v audit=%d, want nil / 1", err, count())
 	}
 
-	// Bulk with an unknown id changes nothing.
 	unknown := "00000000-0000-0000-0000-00000000dead"
 	if _, err := svc.SetUsersTier(ctx, []string{b, unknown}, "individual_pro", "", admin); !errors.Is(err, ErrUnknownAccount) {
 		t.Fatalf("err=%v, want ErrUnknownAccount", err)
@@ -62,13 +59,11 @@ func TestSetUsersTier_WritesAuditAtomically(t *testing.T) {
 		t.Fatalf("partial write: tier=%s audit=%d", tierOf(b), count())
 	}
 
-	// Bulk dedupes and skips accounts already on the tier.
 	n, err := svc.SetUsersTier(ctx, []string{a, b, b}, "individual_plus", "", admin)
 	if err != nil || n != 1 || count() != 2 {
 		t.Fatalf("bulk: n=%d err=%v audit=%d, want 1 / nil / 2", n, err, count())
 	}
 
-	// An org tier is rejected for a user.
 	if err := svc.SetAccountTier(ctx, "user", a, "org_starter", "", admin); !errors.Is(err, ErrInvalidTier) {
 		t.Fatalf("err=%v, want ErrInvalidTier", err)
 	}

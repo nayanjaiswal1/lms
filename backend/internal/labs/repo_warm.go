@@ -9,40 +9,12 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ─── Warm container pool ─────────────────────────────────────────────────────
-//
-// Storage layer for the demand-driven warm pool. Three tables:
-//   lab_warm_containers     — one row per pre-warmed sandbox (warming/ready/claimed)
-//   lab_warm_pool_decisions — audit log: every scaling decision + the exact
-//                             signal snapshot it was computed from
-//   lab_image_warmup_stats  — measured warm-start latency per image (EWMA)
-//
-// Everything here is keyed by IMAGE, never by lab. A warm sandbox pre-pays its
-// image's boot cost and nothing else; the lab-specific work (starter files,
-// setup_script) is applied at claim time by Service.prepareLabEnvironment, so
-// any ready container of the right image serves any lab that uses it. See
-// migration 013_warm_pool_by_image.sql for what this replaced and why.
-//
-// The planner (warmpool.go) is the only writer of decisions and stats;
-// StartSession's fast path (service.go provisionContainer) is the only claimer.
-
-// ClaimedWarmContainer is the result of atomically claiming one ready warm
-// sandbox for a session.
 type ClaimedWarmContainer struct {
 	ID            string
 	ContainerID   string
 	ContainerHost string
 }
 
-// ClaimWarmContainer atomically claims the oldest ready warm container for the
-// given image and binds it to sessionID. FOR UPDATE SKIP LOCKED makes
-// concurrent claims across API replicas race-free: each caller either gets its
-// own row or (nil, nil) when the pool is empty.
-//
-// Image is the whole key. A container is never reserved for one lab, so a
-// student opening any of the fourteen labs that share mindforge/lab-k8s can
-// claim any warm k8s sandbox — the reason a single pool now covers what used
-// to need fourteen.
 func (r *Repo) ClaimWarmContainer(ctx context.Context, image, sessionID string) (*ClaimedWarmContainer, error) {
 	var c ClaimedWarmContainer
 	err := r.pool.QueryRow(ctx, `
@@ -67,8 +39,6 @@ func (r *Repo) ClaimWarmContainer(ctx context.Context, image, sessionID string) 
 	return &c, nil
 }
 
-// DeleteWarmContainer removes a warm-pool row, e.g. after its container was
-// found dead at claim time. The container itself is the caller's problem.
 func (r *Repo) DeleteWarmContainer(ctx context.Context, id string) error {
 	if _, err := r.pool.Exec(ctx, `DELETE FROM lab_warm_containers WHERE id=$1`, id); err != nil {
 		return fmt.Errorf("labs.Repo.DeleteWarmContainer: %w", err)
@@ -76,9 +46,6 @@ func (r *Repo) DeleteWarmContainer(ctx context.Context, id string) error {
 	return nil
 }
 
-// InsertWarmContainer creates a 'warming' row and returns its id — the id
-// doubles as the container name suffix ("mindforge-warm-<id>") so the cleanup
-// job can map orphaned containers back to rows.
 func (r *Repo) InsertWarmContainer(ctx context.Context, image string) (string, error) {
 	var id string
 	err := r.pool.QueryRow(ctx, `
@@ -93,8 +60,6 @@ func (r *Repo) InsertWarmContainer(ctx context.Context, image string) (string, e
 	return id, nil
 }
 
-// MarkWarmContainerReady records a successfully provisioned sandbox's
-// coordinates and flips the row to 'ready', making it claimable.
 func (r *Repo) MarkWarmContainerReady(ctx context.Context, id, containerID, containerHost string) error {
 	if _, err := r.pool.Exec(ctx, `
 		UPDATE lab_warm_containers
@@ -107,10 +72,6 @@ func (r *Repo) MarkWarmContainerReady(ctx context.Context, id, containerID, cont
 	return nil
 }
 
-// WarmPoolImage is one pool-eligible sandbox image with its current occupancy
-// and measured warm-start latency. LabCount is how many published labs use it
-// — never an input to sizing (demand is measured from sessions, not catalog
-// size), only context for the admin view.
 type WarmPoolImage struct {
 	Image         string  `json:"image"`
 	LabCount      int     `json:"lab_count"`
@@ -121,12 +82,6 @@ type WarmPoolImage struct {
 	WarmupSamples int64   `json:"warmup_samples"`
 }
 
-// warmPoolImagesQuery is the platform-wide image listing behind ListWarmPoolImages.
-//
-// Note what is NOT here versus the per-lab predecessor: no published_version_id
-// correlation on the occupancy counts. A warm container no longer pins a task
-// version, so republishing a lab cannot strand its pool — that entire class of
-// churn disappeared with the key change.
 const warmPoolImagesQuery = `
 	SELECT l.environment,
 	       count(DISTINCT l.id)::int,
@@ -164,10 +119,6 @@ func scanWarmPoolImageRows(rows pgx.Rows) ([]WarmPoolImage, error) {
 	return out, rows.Err()
 }
 
-// ListWarmPoolImages returns every pool-eligible image across ALL orgs — the
-// planner's view, since warm containers are shared infrastructure the
-// reconciler sizes platform-wide. NOT org-scoped: reachable over HTTP only
-// through the platform-staff-guarded warm-pools route.
 func (r *Repo) ListWarmPoolImages(ctx context.Context) ([]WarmPoolImage, error) {
 	rows, err := r.pool.Query(ctx, warmPoolImagesQuery+warmPoolImagesGroupBy, LabTypeCode)
 	if err != nil {
@@ -180,19 +131,6 @@ func (r *Repo) ListWarmPoolImages(ctx context.Context) ([]WarmPoolImage, error) 
 	return out, nil
 }
 
-// ─── Demand signals ──────────────────────────────────────────────────────────
-//
-// Every signal is aggregated per IMAGE (lab_sessions joined to
-// lab_definitions.environment). Aggregating at the image level is not just a
-// key change — it makes the signals statistically usable. Per lab, a typical
-// lab saw 0-2 starts an hour, so the sizing formula was reading noise; summed
-// across the fourteen labs sharing an image it reads actual arrival rate.
-
-// CountPlatformActiveUsers approximates "users with the app open right now":
-// distinct users with lab activity or an access-token refresh inside the
-// window. Refresh tokens rotate periodically while a client is open, so this
-// catches users browsing courses who haven't touched a lab yet — the exact
-// population that might start one.
 func (r *Repo) CountPlatformActiveUsers(ctx context.Context, window time.Duration) (int, error) {
 	var n int
 	err := r.pool.QueryRow(ctx, `
@@ -210,9 +148,6 @@ func (r *Repo) CountPlatformActiveUsers(ctx context.Context, window time.Duratio
 	return n, nil
 }
 
-// CountRecentStartsByImage returns real (non-test) session starts per image in
-// the trailing window — the strongest "demand is happening now" signal, and the
-// arrival rate the Little's Law target is computed from.
 func (r *Repo) CountRecentStartsByImage(ctx context.Context, window time.Duration) (map[string]int, error) {
 	return r.imageCountQuery(ctx, `
 		SELECT l.environment, count(*)::int
@@ -223,9 +158,6 @@ func (r *Repo) CountRecentStartsByImage(ctx context.Context, window time.Duratio
 		time.Now().Add(-window))
 }
 
-// CountEnrolledActiveByImage returns, per image, how many currently-active
-// users are enrolled (uncompleted) in a course containing a lab that uses it —
-// the population that could plausibly open one of those labs next.
 func (r *Repo) CountEnrolledActiveByImage(ctx context.Context, window time.Duration) (map[string]int, error) {
 	return r.imageCountQuery(ctx, `
 		SELECT l.environment, count(DISTINCT e.user_id)::int
@@ -243,10 +175,6 @@ func (r *Repo) CountEnrolledActiveByImage(ctx context.Context, window time.Durat
 		time.Now().Add(-window))
 }
 
-// HistExpectedStartsByImage estimates starts in the upcoming hour from the same
-// hour-of-week over the trailing 4 weeks (average per week). Windows that
-// straddle midnight under-count slightly — acceptable for a conservative
-// planner that treats history as a secondary signal.
 func (r *Repo) HistExpectedStartsByImage(ctx context.Context) (map[string]float64, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT l.environment, count(*)::float / 4.0
@@ -275,14 +203,6 @@ func (r *Repo) HistExpectedStartsByImage(ctx context.Context) (map[string]float6
 	return out, rows.Err()
 }
 
-// CountScheduledStartsByImage returns, per image, how many students are on a
-// schedule that opens a lab using that image within the next hour: group
-// assignments whose group starts_at falls in the window, plus module-level unlock
-// times (course_modules.starts_at) counted against uncompleted enrollments.
-//
-// This is the one signal that must not be averaged away — a group of 40
-// students starting at 09:00 is a known, dated spike, and it is exactly what a
-// demand-driven pool exists to absorb.
 func (r *Repo) CountScheduledStartsByImage(ctx context.Context, window time.Duration) (map[string]int, error) {
 	horizon := time.Now().Add(window)
 	groupStarts, err := r.imageCountQuery(ctx, `
@@ -336,18 +256,6 @@ func (r *Repo) imageCountQuery(ctx context.Context, sql string, args ...any) (ma
 	return out, rows.Err()
 }
 
-// ─── Measured warm-start latency ─────────────────────────────────────────────
-
-// RecordWarmupSample folds one observed warm-start duration into the image's
-// exponentially weighted moving average. Called after every successful warm
-// start, so the planner sizes from what the fleet actually does rather than a
-// hardcoded guess — an image that gets slower (a heavier base, a busier host)
-// grows its pool on its own, and a fast image stops holding containers it never
-// needed.
-//
-// EWMA rather than a plain average so a permanent change in warm-start cost is
-// tracked within a few dozen samples instead of being drowned by months of
-// history; alpha is WarmupEWMAAlpha.
 func (r *Repo) RecordWarmupSample(ctx context.Context, image string, seconds float64) error {
 	if _, err := r.pool.Exec(ctx, `
 		INSERT INTO lab_image_warmup_stats (image, ewma_seconds, samples, updated_at)
@@ -363,23 +271,13 @@ func (r *Repo) RecordWarmupSample(ctx context.Context, image string, seconds flo
 	return nil
 }
 
-// ─── Pool lifecycle (reconciler) ─────────────────────────────────────────────
-
-// StaleWarmContainer is a pool row that no longer serves any purpose.
 type StaleWarmContainer struct {
 	ID          string
 	ContainerID *string
 	Status      string
-	Kill        bool // true when the reconciler owns removing the container
+	Kill        bool
 }
 
-// ListStaleWarmContainers finds rows to retire:
-//   - ready/warming rows whose image is no longer used by ANY published,
-//     container-backed lab (kill container + delete row)
-//   - claimed rows whose session ended (delete row only — the session
-//     lifecycle owns that container)
-//   - warming rows stuck longer than stuckAfter (delete row; the orphan
-//     cleanup job removes any half-started container by name)
 func (r *Repo) ListStaleWarmContainers(ctx context.Context, stuckAfter time.Duration) ([]StaleWarmContainer, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT w.id, w.container_id, w.status,
@@ -415,14 +313,6 @@ func (r *Repo) ListStaleWarmContainers(ctx context.Context, stuckAfter time.Dura
 	return out, rows.Err()
 }
 
-// ListExcessReadyWarmContainers returns up to limit of the OLDEST ready
-// containers for an image — scale-down candidates. Pool members are fungible
-// (same image, no lab binding), so "oldest first" is only a recycling
-// preference, never a correctness requirement. The caller computes limit as
-// Ready-target; a non-positive limit returns no rows. Selection here is NOT the
-// removal itself — see DeleteReadyWarmContainer, which re-checks status='ready'
-// atomically at delete time so a container a student claims between this SELECT
-// and that DELETE is never destroyed out from under their session.
 func (r *Repo) ListExcessReadyWarmContainers(ctx context.Context, image string, limit int) ([]StaleWarmContainer, error) {
 	if limit <= 0 {
 		return nil, nil
@@ -451,15 +341,6 @@ func (r *Repo) ListExcessReadyWarmContainers(ctx context.Context, image string, 
 	return out, rows.Err()
 }
 
-// DeleteReadyWarmContainer atomically deletes a warm-pool row ONLY if it is
-// still 'ready' — the scale-down counterpart to ClaimWarmContainer's
-// FOR UPDATE SKIP LOCKED claim. Without this atomicity, a container listed
-// by ListExcessReadyWarmContainers could be claimed by a student's
-// StartSession in the window between that SELECT and this DELETE, and the
-// reconciler would then kill a container a live session now depends on.
-// deleted=false means exactly that race happened: the row is already gone
-// (or already claimed) and the caller must NOT call runtime.Kill on the
-// container it looked up before this call.
 func (r *Repo) DeleteReadyWarmContainer(ctx context.Context, id string) (containerID *string, deleted bool, err error) {
 	err = r.pool.QueryRow(ctx,
 		`DELETE FROM lab_warm_containers WHERE id=$1 AND status='ready' RETURNING container_id`,
@@ -474,9 +355,6 @@ func (r *Repo) DeleteReadyWarmContainer(ctx context.Context, id string) (contain
 	return containerID, true, nil
 }
 
-// WarmContainerExists reports whether a pool row with this id exists — used
-// by the orphan cleanup job to decide if a "mindforge-warm-<id>" container is
-// still owned by the pool.
 func (r *Repo) WarmContainerExists(ctx context.Context, id string) (bool, error) {
 	var exists bool
 	if err := r.pool.QueryRow(ctx,
@@ -487,11 +365,6 @@ func (r *Repo) WarmContainerExists(ctx context.Context, id string) (bool, error)
 	return exists, nil
 }
 
-// ─── Decision audit log ──────────────────────────────────────────────────────
-
-// WarmPoolDecision is one scaling decision: what was decided (target), what
-// it replaced (previous_target), when (decided_at), and based on which exact
-// inputs (raw JSON signal snapshot) and reasoning (human-readable).
 type WarmPoolDecision struct {
 	ID             string    `json:"id"`
 	Image          string    `json:"image"`
@@ -503,7 +376,6 @@ type WarmPoolDecision struct {
 	Reason         string    `json:"reason"`
 }
 
-// InsertWarmPoolDecision appends one decision to the audit log.
 func (r *Repo) InsertWarmPoolDecision(ctx context.Context, d WarmPoolDecision) error {
 	if _, err := r.pool.Exec(ctx, `
 		INSERT INTO lab_warm_pool_decisions (image, mode, target, previous_target, inputs, reason)
@@ -515,7 +387,6 @@ func (r *Repo) InsertWarmPoolDecision(ctx context.Context, d WarmPoolDecision) e
 	return nil
 }
 
-// LatestWarmPoolDecisions returns the most recent decision per image.
 func (r *Repo) LatestWarmPoolDecisions(ctx context.Context) (map[string]WarmPoolDecision, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT DISTINCT ON (image)
@@ -538,8 +409,6 @@ func (r *Repo) LatestWarmPoolDecisions(ctx context.Context) (map[string]WarmPool
 	return out, rows.Err()
 }
 
-// PruneWarmPoolDecisions drops audit rows older than the retention window so
-// the log stays bounded (one row per image per change + heartbeats).
 func (r *Repo) PruneWarmPoolDecisions(ctx context.Context, olderThan time.Duration) error {
 	if _, err := r.pool.Exec(ctx,
 		`DELETE FROM lab_warm_pool_decisions WHERE decided_at < $1`,

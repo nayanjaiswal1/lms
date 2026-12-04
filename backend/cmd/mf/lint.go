@@ -38,7 +38,6 @@ func runLint(args []string) error {
 	return lintTree(tree, lint.Profile{Tenant: *tenant})
 }
 
-// lintTree prints every finding and returns an error when there are any.
 func lintTree(tree bundle.Tree, p lint.Profile) error {
 	fnd := lint.Check(tree, p)
 	for _, f := range fnd {

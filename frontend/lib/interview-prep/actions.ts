@@ -10,11 +10,6 @@ import type { CodingItem, PrepPlan } from "@/lib/server/interview-prep";
 const TITLE_MAX_CHARS = 200;
 const JD_MAX_CHARS = 10000;
 
-// The form collects one free-text field; this resolves it into the
-// structured body the backend expects. modeOverride is only ever set from an
-// explicit "switch mode" click — otherwise the mode is always re-derived
-// from the text server-side, never trusted from the client, since the text
-// (and therefore the correct mode) can change after any client-side guess.
 export async function createPrepPlanAction(
   input: {
     text: string;

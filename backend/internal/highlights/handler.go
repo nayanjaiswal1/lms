@@ -11,7 +11,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Handler exposes the highlights domain over HTTP.
 type Handler struct {
 	service *Service
 }
@@ -19,8 +18,6 @@ type Handler struct {
 func newHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
-
-// ─── shared helpers ───────────────────────────────────────────────────────────
 
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:      {Status: http.StatusNotFound, Message: "Highlight not found."},
@@ -34,11 +31,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// ─── Handlers ─────────────────────────────────────────────────────────────────
-
-// Create handles POST /api/highlights
-// Saves a text selection without explaining it — used when the user clicks
-// "Save for revision" without wanting an AI explanation.
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -56,10 +48,6 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, highlight)
 }
 
-// Explain handles POST /api/highlights/explain
-// Creates a highlight record and returns a cached or freshly generated AI
-// explanation for the selected text. from_cache in the response indicates
-// whether an LLM call was made.
 func (h *Handler) Explain(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -77,8 +65,6 @@ func (h *Handler) Explain(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, resp)
 }
 
-// ToggleRevision handles PATCH /api/highlights/{highlightID}/revision
-// Marks or unmarks a highlight as saved for spaced-repetition review.
 func (h *Handler) ToggleRevision(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -97,10 +83,6 @@ func (h *Handler) ToggleRevision(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, highlight)
 }
 
-// List handles GET /api/highlights?source_type=&source_id=&saved_only=&limit=&cursor=
-// — the caller's own highlights, newest first, explanations joined in. Every
-// filter is optional; one content resource's highlights pass both source
-// params, the revision list passes saved_only=true.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -127,9 +109,6 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// Analytics handles GET /api/admin/highlights/analytics
-// Returns the most-served cached explanations as a proxy for "most confusing concepts".
-// Query param: ?limit=50 (default 50, capped at 100).
 func (h *Handler) Analytics(w http.ResponseWriter, r *http.Request) {
 	limitStr := r.URL.Query().Get("limit")
 	limit, _ := strconv.Atoi(limitStr)

@@ -9,8 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// Move on logs moved_on and keeps the open item visible as carried over; syncing twice adds no second row; a
-// restart while paused logs restarted.
 func TestPathPauseLog(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -46,8 +44,6 @@ func TestPathPauseLog(t *testing.T) {
 		t.Fatalf("second advance on a fresh day: %v", err)
 	}
 
-	// Moving on starts day 2 today, so it is not paused yet and restarting logs nothing. Re-dating the start
-	// back pauses day 1 again (a different wait than the one moved on from); restarting from there logs it, then a repeat sync adds nothing.
 	if err := repo.SetStartedOn(ctx, u, p.ID, time.Now().UTC().AddDate(0, 0, -4).Format(time.DateOnly)); err != nil {
 		t.Fatal(err)
 	}
@@ -79,8 +75,6 @@ func TestPathPauseLog(t *testing.T) {
 	}
 }
 
-// A problem solved elsewhere (no sheet confirmed it) is not done on the sheet for the day plan until it is
-// confirmed there.
 func TestDayPlanNeedsConfirmation(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)

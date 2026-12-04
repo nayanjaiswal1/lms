@@ -8,13 +8,9 @@ interface DashboardUpcomingRowProps {
   title: string;
   subtitle: ReactNode;
   subtitleTone?: "muted" | "destructive";
-  /** null renders a dimmed non-interactive row (e.g. an exhausted assessment). */
   href: string | null;
 }
 
-// Single config-driven row for the merged Upcoming timeline — assessments and
-// calendar events share the icon tile, truncated title, sub-line, and arrow,
-// so the two item kinds can't drift apart.
 export function DashboardUpcomingRow({
   icon: Icon,
   title,

@@ -12,7 +12,6 @@ interface LastOpenedItemProps {
   children: ReactNode;
 }
 
-/** A list card's root element that remembers the card you opened and highlights + scrolls to it when you come back. */
 export function LastOpenedItem({ as: Tag, scope, id, className, children }: LastOpenedItemProps) {
   const { isLast, props } = useRememberOpened(scope, id);
   return (

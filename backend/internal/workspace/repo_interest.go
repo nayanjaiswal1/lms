@@ -25,13 +25,6 @@ func scanInterest(row pgx.Row) (*Interest, error) {
 	return &i, nil
 }
 
-// UpsertInterest inserts a new interest, or refreshes an existing one that is
-// still 'new' or a 'rejected' row past the 30-day reapply cooldown (01 §4).
-// An anonymous upsert (nil userID) never touches a row already tied to an
-// account, and an account only takes over an unclaimed row or its own. Returns
-// false (no error) when the row exists but is outside those cases —
-// the caller (SubmitInterest) treats that identically to success
-// (D14's single generic acknowledgement).
 func (r *Repo) UpsertInterest(ctx context.Context, db DBTX, projectID string, userID *string, name, email string, skills []string, portfolioURL, message *string, cooldown time.Duration) (bool, error) {
 	if skills == nil {
 		skills = []string{}
@@ -59,8 +52,6 @@ func (r *Repo) UpsertInterest(ctx context.Context, db DBTX, projectID string, us
 	return true, nil
 }
 
-// ListInterests is the manager+ review list, cursor-paginated, optionally
-// filtered by status.
 func (r *Repo) ListInterests(ctx context.Context, db DBTX, projectID, status string, cursorAt time.Time, cursorID string, limit int) ([]Interest, error) {
 	var rows pgx.Rows
 	var err error
@@ -106,19 +97,12 @@ func (r *Repo) ListInterests(ctx context.Context, db DBTX, projectID, status str
 	return out, rows.Err()
 }
 
-// GetInterest fetches one interest scoped to its project.
 func (r *Repo) GetInterest(ctx context.Context, db DBTX, projectID, interestID string) (*Interest, error) {
 	return scanInterest(db.QueryRow(ctx,
 		`SELECT `+interestColumns+` FROM project_interests WHERE id = $1 AND project_id = $2`,
 		interestID, projectID))
 }
 
-// AcceptInterest flips status new->accepted, stamping the reviewer and the
-// invite it now points at. 0 rows (already reviewed by a concurrent request)
-// surfaces as ErrAlreadyReviewed. Must run after the project's seat count has
-// already been checked, in the same transaction (the project row lock
-// serializes concurrent accepts, so nothing itself re-checks the seat count
-// here).
 func (r *Repo) AcceptInterest(ctx context.Context, tx pgx.Tx, projectID, interestID, reviewedBy string, inviteID *string) (*Interest, error) {
 	row := tx.QueryRow(ctx,
 		`UPDATE project_interests SET status = 'accepted', reviewed_by = $3, reviewed_at = now(), invite_id = $4, updated_at = now()
@@ -133,9 +117,6 @@ func (r *Repo) AcceptInterest(ctx context.Context, tx pgx.Tx, projectID, interes
 	return i, err
 }
 
-// MarkInterestJoined flips an accepted interest to joined and records the
-// account it resolved to — the direct "email is already an org member" path
-// (the invite path's own join happens later, inside orgs.Join).
 func (r *Repo) MarkInterestJoined(ctx context.Context, tx pgx.Tx, projectID, interestID, userID string) error {
 	if _, err := tx.Exec(ctx,
 		`UPDATE project_interests SET status = 'joined', user_id = $3, updated_at = now() WHERE id = $2 AND project_id = $1`,
@@ -146,7 +127,6 @@ func (r *Repo) MarkInterestJoined(ctx context.Context, tx pgx.Tx, projectID, int
 	return nil
 }
 
-// RejectInterest flips status new->rejected.
 func (r *Repo) RejectInterest(ctx context.Context, db DBTX, projectID, interestID, reviewedBy string) (*Interest, error) {
 	row := db.QueryRow(ctx,
 		`UPDATE project_interests SET status = 'rejected', reviewed_by = $3, reviewed_at = now(), updated_at = now()
@@ -161,7 +141,6 @@ func (r *Repo) RejectInterest(ctx context.Context, db DBTX, projectID, interestI
 	return i, err
 }
 
-// SetInterestAIScore persists a rank result once, clamped by the caller.
 func (r *Repo) SetInterestAIScore(ctx context.Context, db DBTX, interestID string, score float64, rationale string) error {
 	if _, err := db.Exec(ctx,
 		`UPDATE project_interests SET ai_score = $2, ai_rationale = $3, ai_scored_at = now() WHERE id = $1`,
@@ -172,9 +151,6 @@ func (r *Repo) SetInterestAIScore(ctx context.Context, db DBTX, interestID strin
 	return nil
 }
 
-// CountAcceptedPendingInterests counts accepted interests whose linked
-// invite hasn't been accepted, revoked, or has expired yet — the reserved-
-// seat half of the seat definition (contract-phase1.md).
 func (r *Repo) CountAcceptedPendingInterests(ctx context.Context, db DBTX, projectID string) (int, error) {
 	var n int
 	err := db.QueryRow(ctx,
@@ -190,9 +166,6 @@ func (r *Repo) CountAcceptedPendingInterests(ctx context.Context, db DBTX, proje
 	return n, nil
 }
 
-// ExpireInvitedInterests flips accepted interests whose linked invite has
-// expired or was revoked back to invite_expired, releasing the seat they
-// reserved. Returns the number of rows changed.
 func (r *Repo) ExpireInvitedInterests(ctx context.Context) (int64, error) {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE project_interests i SET status = 'invite_expired', updated_at = now()
@@ -206,14 +179,8 @@ func (r *Repo) ExpireInvitedInterests(ctx context.Context) (int64, error) {
 	return tag.RowsAffected(), nil
 }
 
-// purgeBatchLimit bounds one purge pass so the daily job never holds a huge
-// transaction/lock set on project_interests (02 §4.7).
 const purgeBatchLimit = 1000
 
-// PurgeInterests deletes stale interests (new/rejected/invite_expired older
-// than the retention window, or any non-joined row on a project that's been
-// cancelled/archived for that long) and scrubs PII off old joined rows.
-// Returns the number of rows deleted (scrubbed rows are not counted).
 func (r *Repo) PurgeInterests(ctx context.Context, retention time.Duration) (int64, error) {
 	tag, err := r.pool.Exec(ctx,
 		`WITH victims AS (
@@ -242,11 +209,8 @@ func (r *Repo) PurgeInterests(ctx context.Context, retention time.Duration) (int
 	return tag.RowsAffected(), nil
 }
 
-// ListDiscoverable returns recruiting workspaces in the org that are open
-// (accepting, deadline not passed) and the user is not already an active or
-// invited member of, oldest first.
 func (r *Repo) ListDiscoverable(ctx context.Context, orgID, userID string, cursorAt time.Time, cursorID string, limit int) ([]DiscoverProject, error) {
-	if cursorID == "" { // zero cursor sorts before every row
+	if cursorID == "" {
 		cursorID = "00000000-0000-0000-0000-000000000000"
 	}
 	rows, err := r.pool.Query(ctx,
@@ -274,7 +238,6 @@ func (r *Repo) ListDiscoverable(ctx context.Context, orgID, userID string, curso
 	return out, rows.Err()
 }
 
-// ListMyInterests returns the user's interests with the workspace they target.
 func (r *Repo) ListMyInterests(ctx context.Context, orgID, userID string) ([]MyInterest, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT i.id, p.id, p.title, p.project_status, i.status, i.created_at
@@ -296,7 +259,6 @@ func (r *Repo) ListMyInterests(ctx context.Context, orgID, userID string) ([]MyI
 	return out, rows.Err()
 }
 
-// GetUserNameEmail reads the identity a logged-in applicant is submitted under.
 func (r *Repo) GetUserNameEmail(ctx context.Context, db DBTX, userID string) (name, email string, err error) {
 	err = db.QueryRow(ctx, `SELECT name, email::text FROM users WHERE id = $1`, userID).Scan(&name, &email)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -308,9 +270,6 @@ func (r *Repo) GetUserNameEmail(ctx context.Context, db DBTX, userID string) (na
 	return name, email, nil
 }
 
-// InterestExistsForEmail reports whether (project, email) already has a row
-// in any status other than a rejected one (rejected rows may reapply). An
-// unclaimed anonymous 'new' row does not count: the logged-in applicant adopts it.
 func (r *Repo) InterestExistsForEmail(ctx context.Context, db DBTX, projectID, email string) (bool, error) {
 	var exists bool
 	err := db.QueryRow(ctx,
@@ -322,7 +281,6 @@ func (r *Repo) InterestExistsForEmail(ctx context.Context, db DBTX, projectID, e
 	return exists, nil
 }
 
-// IsActiveOrInvitedMember reports a seat-holding or pending membership.
 func (r *Repo) IsActiveOrInvitedMember(ctx context.Context, db DBTX, projectID, userID string) (bool, error) {
 	var ok bool
 	err := db.QueryRow(ctx,
@@ -334,7 +292,6 @@ func (r *Repo) IsActiveOrInvitedMember(ctx context.Context, db DBTX, projectID, 
 	return ok, nil
 }
 
-// WithdrawInterest deletes the user's own interest while it is still 'new'.
 func (r *Repo) WithdrawInterest(ctx context.Context, db DBTX, projectID, userID string) error {
 	tag, err := db.Exec(ctx,
 		`DELETE FROM project_interests WHERE project_id = $1 AND user_id = $2 AND status = 'new'`, projectID, userID)

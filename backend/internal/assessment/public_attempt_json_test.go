@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// The staff candidate list serialises PublicAttempt: the session token must never be in it.
 func TestPublicAttemptJSONHidesSessionToken(t *testing.T) {
 	raw, err := json.Marshal(PublicAttempt{ID: "a", SessionToken: "secret-token"})
 	if err != nil {

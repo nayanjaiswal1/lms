@@ -6,13 +6,11 @@ import (
 	"strings"
 )
 
-// PatchRequest is an RFC 7644 PatchOp body.
 type PatchRequest struct {
 	Schemas    []string  `json:"schemas"`
 	Operations []PatchOp `json:"Operations"`
 }
 
-// PatchOp is one operation. Op is matched case-insensitively (Entra sends "Add").
 type PatchOp struct {
 	Op    string          `json:"op"`
 	Path  string          `json:"path"`
@@ -35,7 +33,6 @@ func (r PatchRequest) validate() *Error {
 	return nil
 }
 
-// optString is a string that records whether it was supplied, and whether it was cleared.
 type optString struct {
 	Set   bool
 	Value *string
@@ -43,19 +40,15 @@ type optString struct {
 
 func some(s string) optString { return optString{Set: true, Value: &s} }
 
-// UserChanges is what a PUT or PATCH asks to change on a user. Attributes the
-// server does not manage (roles, enterprise extension, phone numbers, ...) are
-// ignored rather than rejected: IdPs send them on every sync.
 type UserChanges struct {
 	UserName    *string
 	ExternalID  optString
-	DisplayName *string // displayName or name.formatted
+	DisplayName *string
 	GivenName   *string
 	FamilyName  *string
 	Active      *bool
 }
 
-// applyUserOp folds one patch operation into c.
 func (c *UserChanges) applyUserOp(o PatchOp) *Error {
 	if strings.TrimSpace(o.Path) == "" {
 		if o.op() == "remove" {
@@ -150,7 +143,6 @@ func (c *UserChanges) setUserAttr(path string, raw json.RawMessage, remove bool)
 	return nil
 }
 
-// parseBool accepts true/false and the strings "true"/"false" (Entra sends "False").
 func parseBool(raw json.RawMessage) (bool, *Error) {
 	var b bool
 	if err := json.Unmarshal(raw, &b); err == nil {
@@ -168,8 +160,6 @@ func parseBool(raw json.RawMessage) (bool, *Error) {
 	return false, errInvalid("invalidValue", "active must be true or false.")
 }
 
-// GroupChanges is what a PUT or PATCH asks to change on a group. Members are
-// org_members ids (the SCIM user ids). Replace swaps the whole student set.
 type GroupChanges struct {
 	DisplayName *string
 	ExternalID  optString

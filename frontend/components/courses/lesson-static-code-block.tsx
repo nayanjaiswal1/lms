@@ -8,13 +8,9 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 interface LessonStaticCodeBlockProps {
   language: string;
   code: string;
-  /** Replaces the static language label in the header with a caller-owned control (see LessonCodeBlock's language switcher). Falls back to plain text when omitted. */
   languageSwitcher?: ReactNode;
 }
 
-// Chrome-matched sibling of LessonCodeRunner for languages that aren't
-// runnable in-page (see isRunnableLanguage) — same header bar and copy
-// button, no editor/run affordances since there's nothing to execute.
 export function LessonStaticCodeBlock({ language, code, languageSwitcher }: LessonStaticCodeBlockProps) {
   async function copyCode() {
     await navigator.clipboard.writeText(code);

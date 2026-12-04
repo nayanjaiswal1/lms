@@ -17,7 +17,7 @@ import (
 type Handler struct {
 	service  *Service
 	pool     *pgxpool.Pool
-	authzSvc *authz.Service // set by RegisterRoutes
+	authzSvc *authz.Service
 }
 
 func newHandler(service *Service, pool *pgxpool.Pool) *Handler {
@@ -42,7 +42,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// UpsertFinalTest handles PUT /api/courses/{courseID}/final-test
 func (h *Handler) UpsertFinalTest(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -61,10 +60,6 @@ func (h *Handler) UpsertFinalTest(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, ft)
 }
 
-// GetFinalTest handles GET /api/courses/{courseID}/final-test — one resource
-// whose fields depend on the caller: instructors+ get the authoring view
-// (answers included); anyone else needs content.certificates and gets the
-// student view.
 func (h *Handler) GetFinalTest(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -102,7 +97,6 @@ func (h *Handler) GetFinalTest(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, ft)
 }
 
-// SubmitAttempt handles POST /api/courses/{courseID}/final-test/attempt
 func (h *Handler) SubmitAttempt(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -121,7 +115,6 @@ func (h *Handler) SubmitAttempt(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, resp)
 }
 
-// ListMyCertificates handles GET /api/certificates/me
 func (h *Handler) ListMyCertificates(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -135,10 +128,6 @@ func (h *Handler) ListMyCertificates(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, certs)
 }
 
-// GetMyCertificateForCourse handles GET /api/courses/{courseID}/certificates/me
-// — the caller's own certificate for one course, if any. Scoped to (user,
-// course) rather than ListMyCertificates' full-list-then-filter, for callers
-// (the course detail page) that only need one course's certificate.
 func (h *Handler) GetMyCertificateForCourse(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -153,7 +142,6 @@ func (h *Handler) GetMyCertificateForCourse(w http.ResponseWriter, r *http.Reque
 	httputil.WriteJSON(w, http.StatusOK, cert)
 }
 
-// VerifyCertificate handles GET /api/certificates/{uuid} — public, no auth.
 func (h *Handler) VerifyCertificate(w http.ResponseWriter, r *http.Request) {
 	certUUID := chi.URLParam(r, "uuid")
 	cert, err := h.service.VerifyCertificate(r.Context(), certUUID)
@@ -176,8 +164,6 @@ func (h *Handler) VerifyCertificate(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// RevokeCertificate handles POST /api/certificates/{id}/revoke — an org member
-// holding courses.edit revokes a certificate issued in their org.
 func (h *Handler) RevokeCertificate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -204,8 +190,6 @@ func (h *Handler) RevokeCertificate(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// IssueCertificate handles POST /api/courses/{courseID}/certificates/issue —
-// mentor/instructor/admin manual award for a specific student.
 func (h *Handler) IssueCertificate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -220,8 +204,7 @@ func (h *Handler) IssueCertificate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	courseID := chi.URLParam(r, "courseID")
-	// Live permission set, not the JWT's org_role claim: a demoted admin's
-	// stale token must not skip the mentor-assignment check.
+
 	unscoped, err := h.authzSvc.HasPermission(r.Context(), claims.UserID, claims.OrgID, PermCoursesEdit)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Permission check failed.")
@@ -235,10 +218,6 @@ func (h *Handler) IssueCertificate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, cert)
 }
 
-// ClaimCertificate handles POST /api/courses/{courseID}/certificates — creates
-// the caller's own threshold-based certificate if they are eligible.
-// Idempotent: returns the existing certificate once issued, null while not
-// yet eligible.
 func (h *Handler) ClaimCertificate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -253,8 +232,6 @@ func (h *Handler) ClaimCertificate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, cert)
 }
 
-// UpsertCertificateThreshold handles PUT /api/courses/{courseID}/certificate-threshold
-// — instructor authoring of the threshold-based auto-issue configuration.
 func (h *Handler) UpsertCertificateThreshold(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -273,8 +250,6 @@ func (h *Handler) UpsertCertificateThreshold(w http.ResponseWriter, r *http.Requ
 	httputil.WriteJSON(w, http.StatusOK, map[string]interface{}{"threshold_percent": req.ThresholdPercent})
 }
 
-// GetCertificateThreshold handles GET /api/courses/{courseID}/certificate-threshold —
-// instructor authoring read.
 func (h *Handler) GetCertificateThreshold(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

@@ -1,7 +1,3 @@
-// Package aiusage records every LLM call (org, user, model, feature, tokens,
-// estimated cost, latency, outcome), enforces the optional per-org monthly
-// budget, rolls usage up to daily rows, and serves the /platform/ai-usage
-// reports. It implements ai.UsageSink.
 package aiusage
 
 import (
@@ -11,21 +7,16 @@ import (
 	"strings"
 )
 
-// Price is a model's list price in USD per million tokens.
 type Price struct {
 	Input  float64 `json:"input"`
 	Output float64 `json:"output"`
 }
 
-// Prices maps a model-name prefix to its Price; the longest matching prefix
-// wins, so "claude-sonnet-4-6" also prices "claude-sonnet-4-6-20250929".
 type Prices struct {
 	byPrefix map[string]Price
 	fallback Price
 }
 
-// ParsePrices reads the LLM_PRICES JSON object. Models it does not list cost
-// fallback. An empty raw string means every model costs fallback.
 func ParsePrices(raw string, fallback Price) (Prices, error) {
 	p := Prices{byPrefix: map[string]Price{}, fallback: fallback}
 	if strings.TrimSpace(raw) == "" {
@@ -42,8 +33,6 @@ func ParsePrices(raw string, fallback Price) (Prices, error) {
 	return p, nil
 }
 
-// CostMicros estimates the cost of one call in USD micro-dollars: tokens times
-// USD per million tokens is exactly micro-dollars.
 func (p Prices) CostMicros(model string, inputTokens, outputTokens int) int64 {
 	pr, best := p.fallback, -1
 	for prefix, c := range p.byPrefix {

@@ -36,11 +36,6 @@ const maxCustomFields = 8
 const maxTags = 6
 const maxTagLength = 24
 
-// builtinMetadataFields is the fixed field set for each non-custom,
-// non-generic habit type — the server-side mirror of frontend/lib/habits/
-// type-schemas.ts, so metadata is validated even if a client sends something
-// the UI would never produce. Kind drives how a caller outside this package
-// (the diary AI-analysis prompt) should format an extracted value.
 var builtinMetadataFields = map[HabitType][]CustomField{
 	HabitTypeGym: {
 		{Key: "workout_type", Label: "Workout Type", Kind: CustomFieldText},
@@ -65,12 +60,6 @@ var builtinMetadataFields = map[HabitType][]CustomField{
 	},
 }
 
-// FieldsForHabit returns h's structured entry-form field set — the built-in
-// schema for gym/sleep/reading, h.CustomFields for a custom habit, or nil for
-// generic (no form). Exported so the diary AI-analysis prompt (which needs
-// each habit's fields, not just its name/cadence, to extract structured
-// details like a sleep habit's start/end time) can build its own vocabulary
-// without duplicating this schema.
 func FieldsForHabit(h Habit) []CustomField {
 	if h.Type == HabitTypeCustom {
 		return h.CustomFields
@@ -94,7 +83,6 @@ func (s *Service) Create(ctx context.Context, userID string, req CreateRequest) 
 	return s.repo.Create(ctx, userID, req)
 }
 
-// CreateTx is Create inside the caller's transaction.
 func (s *Service) CreateTx(ctx context.Context, db DBTX, userID string, req CreateRequest) (Habit, error) {
 	req, err := validateCreate(req)
 	if err != nil {
@@ -103,7 +91,6 @@ func (s *Service) CreateTx(ctx context.Context, db DBTX, userID string, req Crea
 	return s.repo.CreateTx(ctx, db, userID, req)
 }
 
-// validateCreate normalizes and validates req at the input boundary.
 func validateCreate(req CreateRequest) (CreateRequest, error) {
 	req.Name = strings.TrimSpace(req.Name)
 	if req.Name == "" {
@@ -145,10 +132,6 @@ func validateCreate(req CreateRequest) (CreateRequest, error) {
 	return req, nil
 }
 
-// normalizeTags trims each tag, drops empties, caps length, and dedupes
-// case-insensitively (keeping the first-seen casing) — the filter chips key
-// off lowercase, so "Health" and "health" on one habit would otherwise
-// render as two indistinguishable chips.
 func normalizeTags(tags []string) ([]string, error) {
 	if len(tags) > maxTags {
 		return nil, ErrTooManyTags
@@ -173,9 +156,6 @@ func normalizeTags(tags []string) ([]string, error) {
 	return cleaned, nil
 }
 
-// validateCustomFields enforces a non-empty, size-capped, key-unique field
-// set for a "custom" habit — the entry form's schema comes straight from
-// this array, so an invalid one would produce a broken or duplicate form.
 func validateCustomFields(fields []CustomField) error {
 	if len(fields) == 0 {
 		return ErrCustomFieldsEmpty
@@ -198,9 +178,6 @@ func validateCustomFields(fields []CustomField) error {
 	return nil
 }
 
-// allowedMetadataKeys returns the set of metadata keys a habit's type
-// permits, or ErrHabitHasNoFields if it has none (generic, or an unknown
-// stored type).
 func allowedMetadataKeys(h Habit) (map[string]bool, error) {
 	fields := FieldsForHabit(h)
 	if len(fields) == 0 {
@@ -213,10 +190,6 @@ func allowedMetadataKeys(h Habit) (map[string]bool, error) {
 	return keys, nil
 }
 
-// validateWeeklyOptions enforces that TargetCount and Weekdays only ever
-// apply to a weekly habit, and that the two weekly modes never combine —
-// "any N times a week" (TargetCount > 1) and "specific weekdays" (Weekdays
-// non-empty) are alternatives, not stackable settings.
 func validateWeeklyOptions(cadence Cadence, targetCount int, weekdays []int32) error {
 	if cadence != CadenceWeekly {
 		if targetCount != 1 || len(weekdays) > 0 {
@@ -243,9 +216,6 @@ func validateWeeklyOptions(cadence Cadence, targetCount int, weekdays []int32) e
 	return nil
 }
 
-// Get returns a user-owned habit — exported alongside Delete/Update so
-// callers outside this package (the MCP tool layer's before-state snapshots)
-// can read a single habit without reaching into Repo directly.
 func (s *Service) Get(ctx context.Context, userID, habitID string) (Habit, error) {
 	return s.repo.Get(ctx, habitID, userID)
 }
@@ -254,10 +224,6 @@ func (s *Service) Delete(ctx context.Context, userID, habitID string) error {
 	return s.repo.Delete(ctx, habitID, userID)
 }
 
-// Update validates and applies a partial change to a habit's color, icon,
-// and/or tags — see UpdateRequest and Repo.Update for why changing these
-// "current" attributes never rewrites any other completions row, so
-// previous months' tracking data stays exactly as it was.
 func (s *Service) Update(ctx context.Context, userID, habitID string, req UpdateRequest) error {
 	if req.Color != nil && !validColor(*req.Color) {
 		return ErrInvalidColor
@@ -275,9 +241,6 @@ func (s *Service) Update(ctx context.Context, userID, habitID string, req Update
 	return s.repo.Update(ctx, habitID, userID, req)
 }
 
-// MonthView parses month ("2026-08") and returns every habit plus every
-// completion whose period overlaps that month — including a weekly row whose
-// Monday falls in the prior month but whose week still spans into this one.
 func (s *Service) MonthView(ctx context.Context, userID, month string) (MonthView, error) {
 	monthStart, err := time.Parse("2006-01", month)
 	if err != nil {
@@ -286,11 +249,8 @@ func (s *Service) MonthView(ctx context.Context, userID, month string) (MonthVie
 	return s.listRange(ctx, userID, monthStart, monthStart.AddDate(0, 1, -1))
 }
 
-// maxRangeDays bounds GET /api/habits?from=&to= so one read stays small.
 const maxRangeDays = 366
 
-// ListRange returns the user's habits plus every completion whose period
-// overlaps [from, to] (YYYY-MM-DD, inclusive).
 func (s *Service) ListRange(ctx context.Context, userID, from, to string) (MonthView, error) {
 	start, err1 := time.Parse("2006-01-02", from)
 	end, err2 := time.Parse("2006-01-02", to)
@@ -300,8 +260,6 @@ func (s *Service) ListRange(ctx context.Context, userID, from, to string) (Month
 	return s.listRange(ctx, userID, start, end)
 }
 
-// listRange widens the start to that week's Monday so a weekly completion
-// whose period began before start but overlaps it is included.
 func (s *Service) listRange(ctx context.Context, userID string, start, end time.Time) (MonthView, error) {
 	habits, completions, err := s.repo.ListForRange(ctx, userID, mondayOfWeek(start), end)
 	if err != nil {
@@ -318,7 +276,6 @@ func (s *Service) SetCompletion(ctx context.Context, userID, habitID, period str
 	return s.repo.SetCompletion(ctx, habitID, userID, periodStart)
 }
 
-// SetCompletionTx is SetCompletion inside the caller's transaction.
 func (s *Service) SetCompletionTx(ctx context.Context, db DBTX, userID, habitID, period string) error {
 	periodStart, err := time.Parse("2006-01-02", period)
 	if err != nil {
@@ -327,7 +284,6 @@ func (s *Service) SetCompletionTx(ctx context.Context, db DBTX, userID, habitID,
 	return s.repo.SetCompletionTx(ctx, db, habitID, userID, periodStart)
 }
 
-// GetCompletion returns one period's completion; ErrNotFound when it is unmarked.
 func (s *Service) GetCompletion(ctx context.Context, userID, habitID, period string) (Completion, error) {
 	periodStart, err := time.Parse("2006-01-02", period)
 	if err != nil {
@@ -336,7 +292,6 @@ func (s *Service) GetCompletion(ctx context.Context, userID, habitID, period str
 	return s.repo.GetCompletion(ctx, habitID, userID, periodStart)
 }
 
-// RestoreCompletion puts one period back to a GetCompletion snapshot (nil = unmarked).
 func (s *Service) RestoreCompletion(ctx context.Context, userID, habitID, period string, before *Completion) error {
 	periodStart, err := time.Parse("2006-01-02", period)
 	if err != nil {
@@ -353,17 +308,10 @@ func (s *Service) ClearCompletion(ctx context.Context, userID, habitID, period s
 	return s.repo.ClearCompletion(ctx, habitID, userID, periodStart)
 }
 
-// SetCompletionMetadata saves periodStart's structured entry for a
-// user-owned habit, after checking every submitted key against that habit's
-// type schema (built-in fields for gym/sleep/reading, CustomFields for
-// custom) — the jsonb column itself doesn't constrain shape, so this is the
-// actual input-boundary validation.
 func (s *Service) SetCompletionMetadata(ctx context.Context, userID, habitID, period string, metadata map[string]any) error {
 	return s.setCompletionMetadata(ctx, s.repo.pool, userID, habitID, period, metadata)
 }
 
-// SetCompletionMetadataTx is SetCompletionMetadata inside the caller's
-// transaction.
 func (s *Service) SetCompletionMetadataTx(ctx context.Context, db DBTX, userID, habitID, period string, metadata map[string]any) error {
 	return s.setCompletionMetadata(ctx, db, userID, habitID, period, metadata)
 }
@@ -389,10 +337,7 @@ func (s *Service) setCompletionMetadata(ctx context.Context, db DBTX, userID, ha
 	return s.repo.UpsertCompletionMetadataTx(ctx, db, habitID, userID, periodStart, metadata)
 }
 
-// mondayOfWeek returns the Monday on or before d — the ISO week start. A
-// month that doesn't start on Monday needs this so the weekly section's first
-// row (shared with the tail of the previous month) is still included.
 func mondayOfWeek(d time.Time) time.Time {
-	offset := (int(d.Weekday()) + 6) % 7 // days since Monday; Sunday=0 -> 6
+	offset := (int(d.Weekday()) + 6) % 7
 	return d.AddDate(0, 0, -offset)
 }

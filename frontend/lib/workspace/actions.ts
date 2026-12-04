@@ -18,9 +18,6 @@ import type {
   UpdateProjectInput,
 } from "@/lib/workspace/types";
 
-// ── Request-body shapes the contract names but that types.ts (lead-owned)
-// doesn't declare. ──────────────────────────
-
 interface SetStatusInput {
   status: ProjectStatus;
 }
@@ -66,8 +63,6 @@ interface OnboardingStepDoneInput {
   done: boolean;
 }
 
-// ── Projects ─────────────────────────────────────────────────────────────────
-
 export async function createWorkspaceAction(input: CreateProjectInput): Promise<ActionResult<Project>> {
   const result = await apiAction<Project>("POST", "/api/workspaces", input);
   if (result.ok) revalidatePath(ROUTES.WORKSPACES);
@@ -108,15 +103,11 @@ export async function transferOwnerAction(workspaceId: string, toUserId: string)
   return result;
 }
 
-// ── Requirement ──────────────────────────────────────────────────────────────
-
 export async function updateRequirementAction(workspaceId: string, requirement: string): Promise<ActionResult<RequirementView>> {
   const result = await apiAction<RequirementView>("PUT", `/api/workspaces/${workspaceId}/requirement`, { requirement });
   if (result.ok) revalidatePath(ROUTES.workspaceRequirement(workspaceId));
   return result;
 }
-
-// ── Interests ────────────────────────────────────────────────────────────────
 
 export async function acceptInterestAction(workspaceId: string, interestId: string): Promise<ActionResult<ReviewInterestResult>> {
   const result = await apiAction<ReviewInterestResult>(
@@ -140,9 +131,6 @@ export async function rejectInterestAction(workspaceId: string, interestId: stri
   if (result.ok) revalidatePath(ROUTES.workspaceInterests(workspaceId));
   return result;
 }
-
-
-// ── Members ──────────────────────────────────────────────────────────────────
 
 export async function addMemberAction(workspaceId: string, input: AddMemberInput): Promise<ActionResult<Member>> {
   const result = await apiAction<Member>("POST", `/api/workspaces/${workspaceId}/members`, input);
@@ -178,8 +166,6 @@ export async function respondToWorkspaceInviteAction(workspaceId: string, accept
   if (result.ok) revalidatePath(ROUTES.WORKSPACES);
   return result;
 }
-
-// ── Tracks ───────────────────────────────────────────────────────────────────
 
 export async function createTrackAction(workspaceId: string, input: TrackInput): Promise<ActionResult<Track>> {
   const result = await apiAction<Track>("POST", `/api/workspaces/${workspaceId}/tracks`, input);
@@ -221,14 +207,11 @@ export async function removeTrackMemberAction(workspaceId: string, trackId: stri
   return result;
 }
 
-// ── Onboarding ───────────────────────────────────────────────────────────────
-
 export async function createOnboardingStepAction(workspaceId: string, input: OnboardingStepInput): Promise<ActionResult<OnboardingStep>> {
   const result = await apiAction<OnboardingStep>("POST", `/api/workspaces/${workspaceId}/onboarding`, input);
   if (result.ok) revalidatePath(ROUTES.workspaceOnboarding(workspaceId));
   return result;
 }
-
 
 export async function deleteOnboardingStepAction(workspaceId: string, stepId: string): Promise<ActionResult> {
   const result = await apiAction("DELETE", `/api/workspaces/${workspaceId}/onboarding/${stepId}`);
@@ -248,8 +231,6 @@ export async function setOnboardingStepDoneAction(workspaceId: string, stepId: s
   }
   return result;
 }
-
-// ── Public interest form ─────────────────────────────────────────────────────
 
 export async function submitWorkspaceInterestAction(
   shareToken: string,

@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// service.Create/Update return before touching s.repo when validation fails,
-// so a nil repo is safe here — this only exercises the validate() branches.
 func TestCreateRejectsInvalidInput(t *testing.T) {
 	valid := Entry{Title: "t", Description: "d", Icon: "sparkles", CTALabel: "Go", CTAHref: "/diary"}
 

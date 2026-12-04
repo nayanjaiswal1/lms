@@ -12,13 +12,10 @@ const ALL_TYPES = "all";
 
 interface CourseTrackerFiltersProps {
   status: CourseStatus;
-  /** A module type, or "all". */
   type: string;
-  /** The module types this course actually has. */
   types: string[];
 }
 
-/** Status and Type chips; the choice lives in the URL, so a refresh or a shared link keeps it. */
 export function CourseTrackerFilters({ status, type, types }: CourseTrackerFiltersProps) {
   const current = useSearchParams();
   const hrefFor = (key: string, value: string) => {

@@ -8,11 +8,9 @@ import { DEBUG_WRITEUP_MAX_REVIEWS, type WriteupReviewResult } from "@/lib/labs/
 interface WriteupState {
   result: WriteupReviewResult | null
   error: string | null
-  /** Set once the backend says the per-session review cap is reached. */
   exhausted: boolean
 }
 
-/** "Submit write-up": AI review of INCIDENT.md (≤ 3 reviews per session). */
 export function useWriteupReview(
   onReviewed: (result: WriteupReviewResult) => void,
   onDeadline: (outcome: "completed" | "expired") => void,

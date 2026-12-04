@@ -7,30 +7,19 @@ import { Plus, X, TerminalSquare, FlaskConical } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { SandboxTerminalTab } from "@/components/labs/sandbox-terminal-tab"
 
-// Cap 4 terminals — each is a full bash + WebSocket into a
-// 1-CPU/512MB container; more is a resource sink with no user demand.
 export const MAX_SANDBOX_TERMINALS = 4
 
 interface SandboxTerminalPanelProps {
   sessionId: string
-  /** Stable ids of open terminals; each id keeps one mounted WS/shell. */
   terminalIds: number[]
-  /** Active bottom-panel tab: a terminal id, or "tests". */
   activeTab: number | "tests"
-  /** Rendered inside the Tests tab (run output / submit results). */
   testsContent: ReactNode
-  /** Hide the Tests tab entirely (playground labs — nothing to grade). */
   showTests: boolean
   onSelectTab: (tab: number | "tests") => void
   onAddTerminal: () => void
   onCloseTerminal: (id: number) => void
 }
 
-/**
- * VS Code-style bottom panel: terminal tabs plus an optional Tests tab. All
- * terminals stay mounted — inactive ones are hidden with `invisible`, never
- * unmounted, because unmounting tears down that tab's WebSocket and shell.
- */
 export function SandboxTerminalPanel({
   sessionId,
   terminalIds,
@@ -58,7 +47,6 @@ export function SandboxTerminalPanel({
           >
             <Button aria-selected={activeTab === id}
               className={cn(
-                // Compact tabs: desktop-only surface, no 44px touch-target here.
                 "flex items-center gap-1.5 pl-3 pr-1 py-1 text-xs font-medium",
                 activeTab === id ? "text-primary" : "text-muted-foreground hover:text-foreground",
               )}

@@ -1,7 +1,6 @@
 import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import ROUTES from "@/lib/routes";
 
-// llms.txt (llmstxt.org): a plain-markdown map of the public site for AI assistants and their crawlers.
 const LINKS: ReadonlyArray<readonly [string, string, string]> = [
   ["Home", ROUTES.HOME, "What the platform offers and pricing"],
   ["Learning paths", ROUTES.PATHS, "Public learning paths and problem lists"],

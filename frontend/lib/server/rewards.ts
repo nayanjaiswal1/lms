@@ -67,7 +67,6 @@ export interface MyRankResponse {
   scope: string;
 }
 
-// AwardResult is piggybacked on assessment and course API responses.
 export interface AwardResult {
   xp_gained: number;
   new_level?: UserLevel;

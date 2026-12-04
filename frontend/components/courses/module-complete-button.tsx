@@ -17,7 +17,6 @@ interface ModuleCompleteButtonProps {
   className?: string;
 }
 
-/** Ticks the lesson through the course's save queue (see CourseProgressProvider): shown at once, saved with the next batch. */
 export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, className }: ModuleCompleteButtonProps) {
   const queue = useProgressQueue();
   const served = useMemo(() => answeredItem(courseId, moduleId, initialCompleted), [courseId, moduleId, initialCompleted]);
@@ -35,7 +34,6 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, cla
 
   const button = (
     <Button
-      // aria-disabled, not disabled: a locked button stays focusable and hoverable so its tooltip can say why.
       aria-disabled={locked || undefined}
       className={cn("w-full sm:w-fit", locked && "cursor-not-allowed text-muted-foreground", className)}
       size="sm"

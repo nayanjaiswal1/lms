@@ -24,8 +24,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// ─── Final tests ──────────────────────────────────────────────────────────────
-
 func (r *Repo) GetFinalTestByCourse(ctx context.Context, courseID string) (FinalTest, error) {
 	var ft FinalTest
 	var raw []byte
@@ -45,7 +43,6 @@ func (r *Repo) GetFinalTestByCourse(ctx context.Context, courseID string) (Final
 	return ft, nil
 }
 
-// UpsertFinalTest creates or replaces the one final test a course may have.
 func (r *Repo) UpsertFinalTest(ctx context.Context, courseID, orgID string, req UpsertFinalTestRequest) (FinalTest, error) {
 	raw, err := json.Marshal(req.Questions)
 	if err != nil {
@@ -74,8 +71,6 @@ func (r *Repo) UpsertFinalTest(ctx context.Context, courseID, orgID string, req 
 	return ft, nil
 }
 
-// ─── Attempts ─────────────────────────────────────────────────────────────────
-
 func (r *Repo) CountAttempts(ctx context.Context, userID, assessmentID string) (int, error) {
 	var n int
 	err := r.pool.QueryRow(ctx,
@@ -100,10 +95,6 @@ func (r *Repo) HasPassedAttempt(ctx context.Context, userID, assessmentID string
 	return ok, nil
 }
 
-// CreateAttemptCapped counts the learner's attempts and inserts the new one in
-// a single transaction that holds a row lock on the final test, so concurrent
-// submissions serialize and cannot exceed maxAttempts. Returns
-// ErrAttemptsExhausted when the cap is already reached.
 func (r *Repo) CreateAttemptCapped(ctx context.Context, userID, assessmentID string, maxAttempts int, answers json.RawMessage, score, total int, passed bool) (Attempt, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -142,11 +133,6 @@ func (r *Repo) CreateAttemptCapped(ctx context.Context, userID, assessmentID str
 	return a, nil
 }
 
-// ─── Certificates ─────────────────────────────────────────────────────────────
-
-// GetCertificateForCourse returns the learner's existing certificate for a
-// course, if one was already issued (a passed learner may retake nothing —
-// this is the idempotency check before issuing a second one).
 func (r *Repo) GetCertificateForCourse(ctx context.Context, userID, courseID string) (Certificate, error) {
 	var c Certificate
 	err := r.pool.QueryRow(ctx,
@@ -163,11 +149,6 @@ func (r *Repo) GetCertificateForCourse(ctx context.Context, userID, courseID str
 	return c, nil
 }
 
-// IssueCertificate inserts a new certificate row, or returns the learner's
-// existing one if a concurrent caller already issued it (the partial unique
-// index uq_certificates_user_course makes this race-free). attemptID is set
-// only for the final-test path (nil for manual/threshold); issuedBy is set
-// only for the manual path (nil otherwise).
 func (r *Repo) IssueCertificate(ctx context.Context, userID, courseID string, attemptID, issuedBy *string, issueType string) (Certificate, error) {
 	var c Certificate
 	err := r.pool.QueryRow(ctx,
@@ -186,10 +167,6 @@ func (r *Repo) IssueCertificate(ctx context.Context, userID, courseID string, at
 	return c, nil
 }
 
-// GetCertificateForProject returns the member's existing project-completion
-// certificate for projectID, if one was already issued — the idempotency
-// check IssueProjectCompletion runs before inserting a second one. Additive
-// sibling of GetCertificateForCourse; never touches course_id.
 func (r *Repo) GetCertificateForProject(ctx context.Context, userID, projectID string) (Certificate, error) {
 	var c Certificate
 	err := r.pool.QueryRow(ctx,
@@ -206,9 +183,6 @@ func (r *Repo) GetCertificateForProject(ctx context.Context, userID, projectID s
 	return c, nil
 }
 
-// IssueProjectCertificate inserts a project-completion certificate row —
-// additive sibling of IssueCertificate for Project Workspace
-// (contract-phase5.md 5b); never writes course_id.
 func (r *Repo) IssueProjectCertificate(ctx context.Context, userID, projectID string, issuedBy, note *string) (Certificate, error) {
 	var c Certificate
 	err := r.pool.QueryRow(ctx,
@@ -249,7 +223,6 @@ func (r *Repo) ListMyCertificates(ctx context.Context, userID string) ([]Certifi
 	return out, rows.Err()
 }
 
-// GetByUUID is the public, no-auth verification lookup.
 func (r *Repo) GetByUUID(ctx context.Context, certUUID string) (CertificateView, error) {
 	var v CertificateView
 	err := r.pool.QueryRow(ctx,
@@ -270,9 +243,6 @@ func (r *Repo) GetByUUID(ctx context.Context, certUUID string) (CertificateView,
 	return v, nil
 }
 
-// Revoke marks a course certificate in orgID revoked. ErrNotFound when it does
-// not exist in that org, ErrAlreadyRevoked when already revoked; the update is
-// conditional so concurrent revokes cannot overwrite the first reason.
 func (r *Repo) Revoke(ctx context.Context, orgID, certID, revokedBy, reason string) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE certificates cert SET revoked_at = now(), revoked_by = $3, revoked_reason = $4
@@ -302,9 +272,6 @@ func (r *Repo) Revoke(ctx context.Context, orgID, certID, revokedBy, reason stri
 	return ErrNotFound
 }
 
-// ─── Certificate threshold (stored in courses.certificate_threshold_percent) ─────
-
-// UpsertCertificateThreshold sets the certificate threshold percentage for a course.
 func (r *Repo) UpsertCertificateThreshold(ctx context.Context, courseID string, thresholdPercent *int) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE courses SET certificate_threshold_percent = $2, updated_at = now() WHERE id = $1`,

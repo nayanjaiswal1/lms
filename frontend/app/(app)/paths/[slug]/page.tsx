@@ -24,14 +24,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 const ORIGIN = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3002";
 
-// One page for everyone: signed out, signed in but not tracking, and tracking all see the same layout (PathDetail).
-// Layout, grouping and filters live in the URL (read in the browser), so this page only decides who the viewer is.
 export default async function PathDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   return <ViewerSwitch anonymous={<GuestPathPage slug={slug} />} member={<MemberPathPage slug={slug} />} />;
 }
 
-// Signed out: a public path, local progress, community stats. Anything not public keeps the login wall.
 async function GuestPathPage({ slug }: { slug: string }) {
   const pub = await getPublicPathAnon(slug).catch(() => null);
   if (!pub) redirect(`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.learningPath(slug))}`);
@@ -40,8 +37,6 @@ async function GuestPathPage({ slug }: { slug: string }) {
 }
 
 async function MemberPathPage({ slug }: { slug: string }) {
-  // Parallel: items don't depend on the path list. A slug the user can't read makes getPathItems fail, swallowed
-  // here so notFound() still wins.
   const [userPaths, itemsResponse, saved] = await Promise.all([
     getUserPaths(),
     getPathItems(slug).catch(nullIfMissing),
@@ -50,14 +45,11 @@ async function MemberPathPage({ slug }: { slug: string }) {
   if (!itemsResponse) notFound();
   const { path, items, revision_intervals } = itemsResponse;
   const mine = userPaths.find((p) => p.slug === slug);
-  // A private list opened from a shared link: subscribe first.
   if (!mine && !path.is_public) redirect(ROUTES.pathJoin(slug));
   if (!mine) {
-    // Public but not tracked: anyone may look around without starting it.
     const stats = await getPresenceStats("path", slug);
     return <PathDetail access="viewer" dismissedNotices={saved.dismissed_notices} intervals={[]} items={items} origin={ORIGIN} path={path} saved={null} stats={stats} />;
   }
-  // the mistakes need practice access: without it the notes view just shows none
   const [dailyLog, buddyData, mistakes] = await Promise.all([
     getDailyLog(path.id).catch(() => ""),
     getPathBuddies(path.id).catch(() => NO_BUDDIES),

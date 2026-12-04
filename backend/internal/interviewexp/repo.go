@@ -19,8 +19,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// ─── Posts ────────────────────────────────────────────────────────────────────
-
 const postCols = `id, author_id, company, position, tags, title, created_at, updated_at`
 
 func scanPost(row pgx.Row) (Post, error) {
@@ -35,10 +33,6 @@ func scanPost(row pgx.Row) (Post, error) {
 	return p, nil
 }
 
-// ListPosts is unscoped by org — this content is platform-wide (see
-// docs/interview-experiences.md). company/position match case-insensitively
-// on substring; tag matches an exact element of the tags array; q free-texts
-// the title.
 func (r *Repo) ListPosts(ctx context.Context, f ListFilter) ([]Post, error) {
 	limit := f.Limit
 	if limit <= 0 || limit > MaxListLimit {
@@ -82,8 +76,6 @@ func (r *Repo) GetPost(ctx context.Context, id string) (Post, error) {
 	return scanPost(r.pool.QueryRow(ctx,
 		`SELECT `+postCols+` FROM interview_exp_posts WHERE id = $1 AND deleted_at IS NULL`, id))
 }
-
-// ─── Entries ──────────────────────────────────────────────────────────────────
 
 const entryCols = `id, post_id, author_id, round_label, content, created_at, updated_at`
 
@@ -132,8 +124,6 @@ func (r *Repo) GetEntry(ctx context.Context, id string) (Entry, error) {
 		`SELECT `+entryCols+` FROM interview_exp_entries WHERE id = $1 AND deleted_at IS NULL`, id))
 }
 
-// ─── Qna ──────────────────────────────────────────────────────────────────────
-
 const qnaCols = `id, post_id, entry_id, author_id, question, answer, created_at, updated_at`
 
 func scanQna(row pgx.Row) (Qna, error) {
@@ -148,8 +138,6 @@ func scanQna(row pgx.Row) (Qna, error) {
 	return q, nil
 }
 
-// ListQnaByPost returns every Q&A on a post — both entry-scoped and
-// standalone — for the detail view, which splits them by EntryID itself.
 func (r *Repo) ListQnaByPost(ctx context.Context, postID string) ([]Qna, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+qnaCols+` FROM interview_exp_qna
@@ -170,7 +158,6 @@ func (r *Repo) ListQnaByPost(ctx context.Context, postID string) ([]Qna, error) 
 	return out, rows.Err()
 }
 
-// CreateQna's entryID may be nil (standalone question directly on the post).
 func (r *Repo) CreateQna(ctx context.Context, postID string, entryID *string, authorID, question string, answer *string) (Qna, error) {
 	return scanQna(r.pool.QueryRow(ctx,
 		`INSERT INTO interview_exp_qna (post_id, entry_id, author_id, question, answer)
@@ -206,8 +193,6 @@ func (r *Repo) DeleteQna(ctx context.Context, id string) error {
 	return nil
 }
 
-// ─── Comments ─────────────────────────────────────────────────────────────────
-
 func scanComment(row pgx.Row) (Comment, error) {
 	var c Comment
 	err := row.Scan(&c.ID, &c.QnaID, &c.ParentID, &c.AuthorID, &c.Content, &c.Deleted, &c.CreatedAt, &c.UpdatedAt)
@@ -222,9 +207,6 @@ func scanComment(row pgx.Row) (Comment, error) {
 
 const commentSelectCols = `id, subject_id, parent_id, author_id, COALESCE(content, ''), deleted_at IS NOT NULL, created_at, updated_at`
 
-// ListCommentsByQnaIDs returns every (non-deleted-forever, soft-deleted ones
-// still render as "[deleted]") comment across the given qna IDs flat — the
-// service builds the nested tree per qna from this.
 func (r *Repo) ListCommentsByQnaIDs(ctx context.Context, qnaIDs []string) ([]Comment, error) {
 	if len(qnaIDs) == 0 {
 		return []Comment{}, nil
@@ -284,10 +266,6 @@ func (r *Repo) DeleteComment(ctx context.Context, id string) error {
 	return nil
 }
 
-// ─── Votes ────────────────────────────────────────────────────────────────────
-
-// VoteScores returns, for every targetID, its aggregate score and the
-// calling user's own vote (0 if none) in a single query.
 func (r *Repo) VoteScores(ctx context.Context, targetType string, targetIDs []string, userID string) (map[string]int, map[string]int, error) {
 	scores := map[string]int{}
 	mine := map[string]int{}
@@ -319,7 +297,6 @@ func (r *Repo) VoteScores(ctx context.Context, targetType string, targetIDs []st
 	return scores, mine, rows.Err()
 }
 
-// Vote upserts the caller's vote, or clears it when value is 0.
 func (r *Repo) Vote(ctx context.Context, userID, targetType, targetID string, value int) error {
 	if value == 0 {
 		_, err := r.pool.Exec(ctx,
@@ -345,12 +322,6 @@ func (r *Repo) Vote(ctx context.Context, userID, targetType, targetID string, va
 	return nil
 }
 
-// ─── FAQ ──────────────────────────────────────────────────────────────────────
-
-// ListFaq is the cross-post aggregate for /api/interview-exp/faq: every
-// non-deleted qna joined with its post's company/position/tags, its vote
-// score (the "frequency" signal), and the caller's own progress/star —
-// all in one query, no N+1 regardless of how many questions exist.
 func (r *Repo) ListFaq(ctx context.Context, userID string, f FaqFilter) ([]FaqItem, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT q.id, q.post_id, q.question, q.answer, p.company, p.position, p.tags,

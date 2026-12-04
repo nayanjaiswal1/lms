@@ -19,22 +19,12 @@ var ErrNotFound = errors.New("courses: not found")
 var ErrForbidden = errors.New("courses: forbidden")
 var ErrConflict = errors.New("courses: conflict")
 
-// ModuleLockedError means an enforce_sequential course blocks the module until
-// BlockingModuleID is complete.
 type ModuleLockedError struct{ BlockingModuleID string }
 
 func (e ModuleLockedError) Error() string {
 	return "courses: module locked until " + e.BlockingModuleID + " is complete"
 }
 
-// ValidationError is returned by Service methods that are reachable directly
-// from an MCP tool call — with no HTTP handler in front of them to pre-check
-// input — when a caller-supplied field would otherwise fail a DB CHECK
-// constraint. Handler-level pre-checks (e.g. CreateCourse's inline title/
-// difficulty validation) exist for immediate UI feedback; this is the
-// boundary-of-last-resort so a bad field from an AI client surfaces as a
-// clean 422 with a field name instead of a raw wrapped Postgres error
-// mapped to a generic 500 by writeDomainError's default case.
 type ValidationError struct {
 	Field   string
 	Message string
@@ -42,8 +32,6 @@ type ValidationError struct {
 
 func (e ValidationError) Error() string { return e.Message }
 
-// courseRatingJoin aggregates course_reviews per course; joined wherever a
-// query needs avg_rating/review_count alongside the courses row (aliased c).
 const courseRatingJoin = `
 			 LEFT JOIN (
 			   SELECT subject_id AS course_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
@@ -54,9 +42,6 @@ type Repo struct {
 	pool *pgxpool.Pool
 }
 
-// Pool exposes the underlying connection pool for callers that need to build
-// middleware over the same database (e.g. Idempotency). Kept read-only by convention: use the Repo's own methods for
-// queries that belong to this domain.
 func (r *Repo) Pool() *pgxpool.Pool { return r.pool }
 
 func NewRepo(pool *pgxpool.Pool) *Repo {
@@ -78,8 +63,6 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return nil
 }
 
-// CreateCourse inserts a new course and its default "Introduction" section
-// atomically inside a single transaction.
 func (r *Repo) CreateCourse(ctx context.Context, c Course) (Course, error) {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx,
@@ -107,7 +90,6 @@ func (r *Repo) CreateCourse(ctx context.Context, c Course) (Course, error) {
 	return c, nil
 }
 
-// GetCourse returns a single course by ID with org scope.
 func (r *Repo) GetCourse(ctx context.Context, orgID, id string) (Course, error) {
 	var c Course
 	err := r.pool.QueryRow(ctx,
@@ -137,24 +119,16 @@ type CourseFilter struct {
 	Search     string
 	Limit      int
 	Offset     int
-	// CreatorID, when set (role=instructor on the handler), scopes the
-	// listing to courses authored by this user — every status, including
-	// drafts, is visible to its own author. When nil, this is the general
-	// browse listing any authenticated user can call, so status is forced to
-	// published below instead of trusting a caller-supplied Status — drafts
-	// must never leak to non-authors here.
+
 	CreatorID *string
 }
 
-// ListCourses returns courses matching the filter for an org.
 func (r *Repo) ListCourses(ctx context.Context, orgID string, filter CourseFilter) ([]Course, int, error) {
 	args := []any{orgID}
 	where := "WHERE c.org_id = $1"
 	n := 2
 
 	if filter.CreatorID != nil {
-		// Instructor's own catalog — every status, including drafts, is
-		// visible to the author; an explicit status filter narrows further.
 		where += fmt.Sprintf(" AND c.creator_id = $%d", n)
 		args = append(args, *filter.CreatorID)
 		n++
@@ -164,9 +138,6 @@ func (r *Repo) ListCourses(ctx context.Context, orgID string, filter CourseFilte
 			n++
 		}
 	} else {
-		// General browse (students and anyone without role=instructor):
-		// pin to published regardless of any status query param sent, so
-		// drafts/in-review courses can never leak here.
 		where += fmt.Sprintf(" AND c.status = $%d", n)
 		args = append(args, StatusPublished)
 		n++
@@ -236,10 +207,6 @@ func (r *Repo) ListCourses(ctx context.Context, orgID string, filter CourseFilte
 	return out, total, nil
 }
 
-// attachInstructors fills Course.Instructor for every course in one batch
-// query (no N+1). Bio, headline and profile slug are only exposed when the
-// instructor opted into a public profile; the avatar and published-course
-// count are already visible on the catalog itself.
 func (r *Repo) attachInstructors(ctx context.Context, orgID string, courses []*Course) error {
 	if len(courses) == 0 {
 		return nil
@@ -284,9 +251,6 @@ func (r *Repo) attachInstructors(ctx context.Context, orgID string, courses []*C
 	return nil
 }
 
-// ListPublicCourses returns published courses whose instructors opted into
-// the public marketplace. No org scope — this backs the anonymous
-// landing-page catalog, so it must only ever expose opted-in rows.
 func (r *Repo) ListPublicCourses(ctx context.Context, limit, offset int) ([]Course, int, error) {
 	if limit <= 0 || limit > 50 {
 		limit = 12
@@ -330,7 +294,6 @@ func (r *Repo) ListPublicCourses(ctx context.Context, limit, offset int) ([]Cour
 	return out, total, rows.Err()
 }
 
-// UpdateCourse updates mutable course metadata.
 func (r *Repo) UpdateCourse(ctx context.Context, orgID string, c Course) (Course, error) {
 	err := r.pool.QueryRow(ctx,
 		`UPDATE courses SET title=$3, description=$4, cover_url=$5, difficulty=$6, tags=$7,
@@ -351,7 +314,6 @@ func (r *Repo) UpdateCourse(ctx context.Context, orgID string, c Course) (Course
 	return c, nil
 }
 
-// PublishCourse transitions a course from draft/review to published.
 func (r *Repo) PublishCourse(ctx context.Context, orgID, id string) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE courses SET status='published', updated_at=now()
@@ -365,7 +327,6 @@ func (r *Repo) PublishCourse(ctx context.Context, orgID, id string) error {
 	return nil
 }
 
-// ArchiveCourse soft-archives a course.
 func (r *Repo) ArchiveCourse(ctx context.Context, orgID, id string) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE courses SET status='archived', updated_at=now() WHERE id=$1 AND org_id=$2`, id, orgID)
@@ -378,10 +339,6 @@ func (r *Repo) ArchiveCourse(ctx context.Context, orgID, id string) error {
 	return nil
 }
 
-// GetCourseBySlug returns a single course by slug with org scope — mirrors
-// GetCourse, letting a caller that only has a URL slug (the course detail
-// page) resolve it directly in SQL instead of fetching the whole catalog to
-// find the one matching row.
 func (r *Repo) GetCourseBySlug(ctx context.Context, orgID, slug string) (Course, error) {
 	var c Course
 	err := r.pool.QueryRow(ctx,
@@ -405,12 +362,6 @@ func (r *Repo) GetCourseBySlug(ctx context.Context, orgID, slug string) (Course,
 	return c, nil
 }
 
-// GetPublicCourseBySlug looks up a course for anonymous (no-auth) access —
-// visible only if published and is_public. Slug is only unique per-org in
-// the schema, so an org-less lookup could theoretically match more than one
-// course; ORDER BY + LIMIT 1 picks the oldest deterministically rather than
-// erroring, since a real slug collision across orgs isn't expected in this
-// single-tenant-per-deployment product.
 func (r *Repo) GetPublicCourseBySlug(ctx context.Context, slug string) (Course, error) {
 	var c Course
 	err := r.pool.QueryRow(ctx,
@@ -435,9 +386,6 @@ func (r *Repo) GetPublicCourseBySlug(ctx context.Context, slug string) (Course, 
 	return c, nil
 }
 
-// GetPublicCourseTreeBySlug is the anonymous counterpart to
-// GetCourseTreeBySlug — no org/user scoping, gated entirely by
-// GetPublicCourseBySlug's is_public/published filter.
 func (r *Repo) GetPublicCourseTreeBySlug(ctx context.Context, slug string) (CourseTree, error) {
 	c, err := r.GetPublicCourseBySlug(ctx, slug)
 	if err != nil {
@@ -446,7 +394,6 @@ func (r *Repo) GetPublicCourseTreeBySlug(ctx context.Context, slug string) (Cour
 	return r.buildCourseTree(ctx, c)
 }
 
-// GetCourseTree loads a course with all its sections and modules in a single query.
 func (r *Repo) GetCourseTree(ctx context.Context, orgID, userID, courseID string) (CourseTree, error) {
 	c, err := r.GetCourse(ctx, orgID, courseID)
 	if err != nil {
@@ -455,8 +402,6 @@ func (r *Repo) GetCourseTree(ctx context.Context, orgID, userID, courseID string
 	return r.buildCourseTree(ctx, c)
 }
 
-// GetCourseTreeBySlug is GetCourseTree's slug-keyed counterpart, used by the
-// course detail page's slug-resolution endpoint.
 func (r *Repo) GetCourseTreeBySlug(ctx context.Context, orgID, userID, slug string) (CourseTree, error) {
 	c, err := r.GetCourseBySlug(ctx, orgID, slug)
 	if err != nil {
@@ -465,9 +410,6 @@ func (r *Repo) GetCourseTreeBySlug(ctx context.Context, orgID, userID, slug stri
 	return r.buildCourseTree(ctx, c)
 }
 
-// buildCourseTree loads c's sections and modules — the shared body of
-// GetCourseTree and GetCourseTreeBySlug, which differ only in how c itself
-// was resolved (by id vs. by slug).
 func (r *Repo) buildCourseTree(ctx context.Context, c Course) (CourseTree, error) {
 	var (
 		sections        []CourseSection
@@ -553,7 +495,6 @@ func (r *Repo) listCourseModulesBySection(ctx context.Context, courseID string) 
 	return modsBySectionID, nil
 }
 
-// listCourseProblems returns the live practice problems of a course by module.
 func (r *Repo) listCourseProblems(ctx context.Context, courseID string) (map[string][]ModuleProblem, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT p.module_id, p.id, p.title, p.difficulty
@@ -579,7 +520,6 @@ func (r *Repo) listCourseProblems(ctx context.Context, courseID string) (map[str
 	return out, nil
 }
 
-// CreateSection inserts a course section.
 func (r *Repo) CreateSection(ctx context.Context, s CourseSection) (CourseSection, error) {
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO course_sections (course_id, title, position)
@@ -593,7 +533,6 @@ func (r *Repo) CreateSection(ctx context.Context, s CourseSection) (CourseSectio
 	return s, nil
 }
 
-// GetSectionForOrg returns a section only when its parent course belongs to orgID.
 func (r *Repo) GetSectionForOrg(ctx context.Context, orgID, sectionID string) (CourseSection, error) {
 	var s CourseSection
 	err := r.pool.QueryRow(ctx,
@@ -611,7 +550,6 @@ func (r *Repo) GetSectionForOrg(ctx context.Context, orgID, sectionID string) (C
 	return s, nil
 }
 
-// UpdateSection updates section title.
 func (r *Repo) UpdateSection(ctx context.Context, orgID string, s CourseSection) (CourseSection, error) {
 	err := r.pool.QueryRow(ctx,
 		`UPDATE course_sections cs SET title=$2
@@ -628,7 +566,6 @@ func (r *Repo) UpdateSection(ctx context.Context, orgID string, s CourseSection)
 	return s, nil
 }
 
-// DeleteSection cascades to modules (FK ON DELETE CASCADE).
 func (r *Repo) DeleteSection(ctx context.Context, orgID, sectionID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM course_sections cs USING courses c
@@ -642,7 +579,6 @@ func (r *Repo) DeleteSection(ctx context.Context, orgID, sectionID string) error
 	return nil
 }
 
-// ReorderSections sets positions for all sections in a course in a single query.
 func (r *Repo) ReorderSections(ctx context.Context, orgID, courseID string, sectionIDs []string) error {
 	if len(sectionIDs) == 0 {
 		return nil
@@ -666,11 +602,6 @@ func (r *Repo) ReorderSections(ctx context.Context, orgID, courseID string, sect
 	})
 }
 
-// CreateModule inserts a course module in a section.
-// CreateModule inserts a module, leaving position unset so the
-// course_modules_lock_section_trigger (migration 013) assigns MAX+1 under
-// a per-section advisory lock — it serializes every insert path (this one,
-// proposal approval, course forking, the roadmap job), not just this one.
 func (r *Repo) CreateModule(ctx context.Context, m CourseModule) (CourseModule, error) {
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO course_modules (course_id, section_id, title, type, is_free_preview,
@@ -687,13 +618,6 @@ func (r *Repo) CreateModule(ctx context.Context, m CourseModule) (CourseModule, 
 	return m, nil
 }
 
-// InsertModuleTx inserts a module inside an existing transaction, reusing
-// CreateModule's column list plus lab_id/lab_is_required/copied_from_module_id
-// — the one shared insert path library.Service.Attach and the builder's
-// publish-then-attach step both funnel through (docs/debug-labs.md L3), so a
-// lab/quiz/notes placement and a plain video/pdf/notes module always land in
-// course_modules the same way. m.Position is required (not auto-assigned):
-// the caller has already locked the section and shifted any positions >= it.
 func (r *Repo) InsertModuleTx(ctx context.Context, tx pgx.Tx, m CourseModule) (CourseModule, error) {
 	err := tx.QueryRow(ctx,
 		`INSERT INTO course_modules (course_id, section_id, title, type, position, is_free_preview,
@@ -711,11 +635,6 @@ func (r *Repo) InsertModuleTx(ctx context.Context, tx pgx.Tx, m CourseModule) (C
 	return m, nil
 }
 
-// LockSectionForOrg row-locks a section (and its parent course) for the
-// duration of tx, scoped to orgID — the first step of library.Service.Attach
-// (docs/debug-labs.md L3 step 1), so two concurrent attaches into the same
-// section can't both read the same "current module count" and pick
-// colliding insert positions.
 func (r *Repo) LockSectionForOrg(ctx context.Context, tx pgx.Tx, orgID, sectionID string) (CourseSection, error) {
 	var s CourseSection
 	err := tx.QueryRow(ctx,
@@ -734,13 +653,6 @@ func (r *Repo) LockSectionForOrg(ctx context.Context, tx pgx.Tx, orgID, sectionI
 	return s, nil
 }
 
-// ShiftModulePositionsTx bumps every non-deleted module in sectionID whose
-// position is >= fromPosition up by one, opening a gap for an insert at
-// fromPosition. Safe as a single bulk UPDATE only because
-// course_modules_section_id_position_key is DEFERRABLE INITIALLY DEFERRED
-// (migration 013) — the transient duplicate positions this creates mid-batch
-// are only checked at COMMIT, by which time the caller's own insert (at the
-// now-vacated fromPosition) has made every position unique again.
 func (r *Repo) ShiftModulePositionsTx(ctx context.Context, tx pgx.Tx, sectionID string, fromPosition int) error {
 	if _, err := tx.Exec(ctx,
 		`UPDATE course_modules SET position = position + 1, updated_at = now()
@@ -752,7 +664,6 @@ func (r *Repo) ShiftModulePositionsTx(ctx context.Context, tx pgx.Tx, sectionID 
 	return nil
 }
 
-// GetModule returns a single module; respects org scope via course FK.
 func (r *Repo) GetModule(ctx context.Context, orgID, moduleID string) (CourseModule, error) {
 	var m CourseModule
 	var knowledgeCheckRaw []byte
@@ -782,9 +693,6 @@ func (r *Repo) GetModule(ctx context.Context, orgID, moduleID string) (CourseMod
 	return m, nil
 }
 
-// GetModuleByAssessmentID returns the course module that embeds the given
-// assessment, if any. Standalone assessments not attached to a course module
-// return ErrNotFound — callers treat that as "nothing to auto-complete".
 func (r *Repo) GetModuleByAssessmentID(ctx context.Context, orgID, assessmentID string) (CourseModule, error) {
 	var m CourseModule
 	err := r.pool.QueryRow(ctx,
@@ -806,7 +714,6 @@ func (r *Repo) GetModuleByAssessmentID(ctx context.Context, orgID, assessmentID 
 	return m, nil
 }
 
-// UpdateModule updates mutable module fields.
 func (r *Repo) UpdateModule(ctx context.Context, orgID string, m CourseModule) (CourseModule, string, error) {
 	released := ""
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -846,11 +753,6 @@ func (r *Repo) UpdateModule(ctx context.Context, orgID string, m CourseModule) (
 	return m, released, nil
 }
 
-// releaseModuleAsset gives key's bytes back to the org's storage quota once no
-// other module can still serve the file: a live module with the same key, or a
-// soft-deleted one that a content release still pins, keeps it. When dropping
-// the module itself (moduleGone), a release pinning it keeps the file too.
-// Returns the key to delete from object storage, or "" when it stays.
 func releaseModuleAsset(ctx context.Context, tx pgx.Tx, orgID, moduleID, key string, moduleGone bool) (string, error) {
 	const pinned = `EXISTS (SELECT 1 FROM content_releases cr, jsonb_array_elements(cr.manifest->'entities') ent
 	                WHERE ent->>'kind' = 'module' AND ent->>'id' = cm.id::text)`
@@ -872,10 +774,6 @@ func releaseModuleAsset(ctx context.Context, tx pgx.Tx, orgID, moduleID, key str
 	return key, nil
 }
 
-// SetModuleLabRequired updates a lab module's per-placement Required flag
-// (course_modules.lab_is_required) — see module-editor.tsx's Required
-// toggle. Scoped to type='lab' modules only; the generic UpdateModule path
-// never touches lab_id/lab_is_required.
 func (r *Repo) SetModuleLabRequired(ctx context.Context, orgID, moduleID string, required bool) (CourseModule, error) {
 	var m CourseModule
 	err := r.pool.QueryRow(ctx,
@@ -897,10 +795,6 @@ func (r *Repo) SetModuleLabRequired(ctx context.Context, orgID, moduleID string,
 	return m, nil
 }
 
-// SetNotesModuleLab points a notes module at a published lab (or clears it
-// when labID is nil). The lab must be one the org may place: its own, or a
-// platform library lab — same visibility rule labs.Repo.GetLabByModuleID
-// applies when serving it back to learners.
 func (r *Repo) SetNotesModuleLab(ctx context.Context, orgID, moduleID string, labID *string) (CourseModule, error) {
 	var m CourseModule
 	err := r.pool.QueryRow(ctx,
@@ -925,10 +819,6 @@ func (r *Repo) SetNotesModuleLab(ctx context.Context, orgID, moduleID string, la
 	return m, nil
 }
 
-// SoftDeleteModule sets deleted_at; the module remains in DB for progress integrity.
-// Its file's bytes go back to the org's storage quota in the same transaction
-// unless something still serves it; the returned key (empty if kept) is the
-// object for the caller to remove from storage.
 func (r *Repo) SoftDeleteModule(ctx context.Context, orgID, moduleID string) (string, error) {
 	released := ""
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -957,7 +847,6 @@ func (r *Repo) SoftDeleteModule(ctx context.Context, orgID, moduleID string) (st
 	return released, nil
 }
 
-// ReorderModules sets positions for modules in a section in a single query.
 func (r *Repo) ReorderModules(ctx context.Context, orgID, sectionID string, moduleIDs []string) error {
 	if len(moduleIDs) == 0 {
 		return nil
@@ -982,8 +871,6 @@ func (r *Repo) ReorderModules(ctx context.Context, orgID, sectionID string, modu
 	})
 }
 
-// CreateEnrollment enrolls a user in a course. Ignores duplicate (ON CONFLICT DO NOTHING).
-// A bundle course without a verified active release refuses (servable.ErrNotServable).
 func (r *Repo) CreateEnrollment(ctx context.Context, e Enrollment) (Enrollment, error) {
 	rel, err := servable.Resolve(ctx, r.pool, e.CourseID)
 	if err != nil {
@@ -1002,10 +889,6 @@ func (r *Repo) CreateEnrollment(ctx context.Context, e Enrollment) (Enrollment, 
 	return e, nil
 }
 
-// CreateEnrollmentTx is the tx-aware counterpart of CreateEnrollment, used by
-// mentoring.Service.PurchaseCourse so the paid-course enrollment insert
-// stays identical to the free-course one (same ON CONFLICT DO NOTHING logic)
-// instead of being duplicated in another package.
 func (r *Repo) CreateEnrollmentTx(ctx context.Context, tx pgx.Tx, e Enrollment) (Enrollment, error) {
 	rel, err := servable.Resolve(ctx, tx, e.CourseID)
 	if err != nil {
@@ -1024,10 +907,6 @@ func (r *Repo) CreateEnrollmentTx(ctx context.Context, tx pgx.Tx, e Enrollment) 
 	return e, nil
 }
 
-// RevokeEnrollmentTx removes a course enrollment within tx — the mirror of
-// CreateEnrollmentTx, used by mentoring.Service.Refund so a refunded
-// purchase also revokes the access it granted. A no-op if the student was
-// never enrolled (e.g. the enrollment was already removed by an admin).
 func (r *Repo) RevokeEnrollmentTx(ctx context.Context, tx pgx.Tx, userID, courseID string) error {
 	if _, err := tx.Exec(ctx,
 		`DELETE FROM enrollments WHERE user_id = $1 AND course_id = $2`,
@@ -1038,7 +917,6 @@ func (r *Repo) RevokeEnrollmentTx(ctx context.Context, tx pgx.Tx, userID, course
 	return nil
 }
 
-// IsEnrolled checks if a user is enrolled in a course.
 func (r *Repo) IsEnrolled(ctx context.Context, userID, courseID string) (bool, error) {
 	var ok bool
 	err := r.pool.QueryRow(ctx,
@@ -1047,8 +925,6 @@ func (r *Repo) IsEnrolled(ctx context.Context, userID, courseID string) (bool, e
 	return ok, err
 }
 
-// IsOrgStaff reports whether userID holds courses.edit in orgID (authors and
-// reviewers of course content), via the effective_permissions view.
 func (r *Repo) IsOrgStaff(ctx context.Context, orgID, userID string) (bool, error) {
 	var ok bool
 	err := r.pool.QueryRow(ctx,
@@ -1062,7 +938,6 @@ func (r *Repo) IsOrgStaff(ctx context.Context, orgID, userID string) (bool, erro
 	return ok, nil
 }
 
-// UpsertReview creates or updates the student's star rating (and optional written review) for a course.
 func (r *Repo) UpsertReview(ctx context.Context, rev CourseReview) (CourseReview, error) {
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO feedback (org_id, subject_type, subject_id, user_id, rating, comment, kind)
@@ -1081,7 +956,6 @@ func (r *Repo) UpsertReview(ctx context.Context, rev CourseReview) (CourseReview
 	return rev, nil
 }
 
-// GetMyReview returns the authenticated user's existing rating for a course, if any.
 func (r *Repo) GetMyReview(ctx context.Context, userID, courseID string) (CourseReview, error) {
 	var rev CourseReview
 	err := r.pool.QueryRow(ctx,
@@ -1097,10 +971,6 @@ func (r *Repo) GetMyReview(ctx context.Context, userID, courseID string) (Course
 	return rev, nil
 }
 
-// UpsertReflection creates or updates the student's free-text reflection for
-// a lesson module. One row per (user, module) — resubmitting replaces the
-// previous answer rather than accumulating a history, same rationale as
-// UpsertReview: only the current state matters to readers.
 func (r *Repo) UpsertReflection(ctx context.Context, ref LessonReflection) (LessonReflection, error) {
 	if ref.Source == "" {
 		ref.Source = "manual"
@@ -1122,9 +992,6 @@ func (r *Repo) UpsertReflection(ctx context.Context, ref LessonReflection) (Less
 	return ref, nil
 }
 
-// GetMyReflection returns the authenticated user's existing reflection for a
-// module, if any — used to prefill the textarea so revisiting a lesson shows
-// what was already submitted instead of a blank box.
 func (r *Repo) GetMyReflection(ctx context.Context, userID, moduleID string) (LessonReflection, error) {
 	var ref LessonReflection
 	var metaRaw []byte
@@ -1147,9 +1014,6 @@ func (r *Repo) GetMyReflection(ctx context.Context, userID, moduleID string) (Le
 	return ref, nil
 }
 
-// UpsertLessonNote creates or updates the student's personal note overlay for
-// a lesson module. One row per (user, module) — saving replaces the previous
-// note, same rationale as UpsertReflection.
 func (r *Repo) UpsertLessonNote(ctx context.Context, note LessonNote) (LessonNote, error) {
 	if note.Source == "" {
 		note.Source = "manual"
@@ -1171,8 +1035,6 @@ func (r *Repo) UpsertLessonNote(ctx context.Context, note LessonNote) (LessonNot
 	return note, nil
 }
 
-// GetMyLessonNote returns the authenticated user's existing note for a
-// module, if any — used to prefill the notes panel.
 func (r *Repo) GetMyLessonNote(ctx context.Context, userID, moduleID string) (LessonNote, error) {
 	var note LessonNote
 	var metaRaw []byte
@@ -1195,9 +1057,6 @@ func (r *Repo) GetMyLessonNote(ctx context.Context, userID, moduleID string) (Le
 	return note, nil
 }
 
-// DeleteReflection removes the student's reflection for a module, if any —
-// used to revert an MCP log_understanding call that created one where none
-// existed before.
 func (r *Repo) DeleteReflection(ctx context.Context, orgID, userID, moduleID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM learning_annotations WHERE org_id=$1 AND user_id=$2 AND source_id=$3 AND source_type='module' AND annotation_type='reflection'`,
@@ -1211,9 +1070,6 @@ func (r *Repo) DeleteReflection(ctx context.Context, orgID, userID, moduleID str
 	return nil
 }
 
-// DeleteLessonNote removes the student's note for a module, if any — used to
-// revert an MCP save_my_lesson_note call that created one where none existed
-// before.
 func (r *Repo) DeleteLessonNote(ctx context.Context, orgID, userID, moduleID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM learning_annotations WHERE org_id=$1 AND user_id=$2 AND source_id=$3 AND source_type='module' AND annotation_type='note'`,
@@ -1227,12 +1083,6 @@ func (r *Repo) DeleteLessonNote(ctx context.Context, orgID, userID, moduleID str
 	return nil
 }
 
-// GetMyEnrollments returns all courses a student is enrolled in within an
-// org, with course data and per-course progress joined in a single query
-// (via a LATERAL subquery over course_modules/module_progress) — callers
-// that need progress alongside enrollments (e.g. the dashboard) get it in
-// one round trip instead of one GetCourseProgress call per enrollment.
-// Newest enrollment first, one keyset page at a time (AllMyEnrollments for the whole set).
 func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archived bool, p pagination.Params) (pagination.Page[Enrollment], error) {
 	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[Enrollment]{
 		Select: `SELECT e.id, e.user_id, e.course_id, e.group_id, e.enrolled_by, e.enrolled_at, e.completed_at, e.archived_at,
@@ -1286,8 +1136,6 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archi
 	return page, nil
 }
 
-// AllMyEnrollments walks every page of GetMyEnrollments, for callers that rank or
-// dedupe against the learner's whole set.
 func (r *Repo) AllMyEnrollments(ctx context.Context, userID, orgID string, archived bool) ([]Enrollment, error) {
 	p := pagination.Params{Limit: pagination.MaxLimit}
 	var all []Enrollment
@@ -1305,8 +1153,6 @@ func (r *Repo) AllMyEnrollments(ctx context.Context, userID, orgID string, archi
 	}
 }
 
-// SetEnrollmentArchived hides (or restores) an enrolled course in the learner's My Courses.
-// Access and progress are untouched. ErrNotFound when the learner is not enrolled in the course.
 func (r *Repo) SetEnrollmentArchived(ctx context.Context, orgID, userID, courseID string, archived bool) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE enrollments e
@@ -1323,9 +1169,6 @@ func (r *Repo) SetEnrollmentArchived(ctx context.Context, orgID, userID, courseI
 	return nil
 }
 
-// Unenroll removes a learner's own enrollment in a free course and deletes their module
-// progress, in one transaction. ErrNotFound when not enrolled; ErrConflict for a paid course
-// (a refund is the only way out) or an enrollment assigned through a group.
 func (r *Repo) Unenroll(ctx context.Context, orgID, userID, courseID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -1360,7 +1203,6 @@ func (r *Repo) Unenroll(ctx context.Context, orgID, userID, courseID string) err
 	return nil
 }
 
-// UpsertProgress creates or updates module progress.
 func (r *Repo) UpsertProgress(ctx context.Context, p ModuleProgress) (ModuleProgress, error) {
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO module_progress (user_id, module_id, course_id, status, last_position_seconds, completed_at)
@@ -1377,11 +1219,6 @@ func (r *Repo) UpsertProgress(ctx context.Context, p ModuleProgress) (ModuleProg
 	return p, nil
 }
 
-// UpsertProgressCompleted marks a module completed and reports whether it was
-// already completed beforehand (same pre-statement snapshot as the write, so
-// concurrent-request races can't both see "not completed"). The caller uses
-// wasAlreadyCompleted to skip re-awarding one-time completion XP when a
-// student unmarks and remarks a module complete.
 func (r *Repo) UpsertProgressCompleted(ctx context.Context, p ModuleProgress) (updated ModuleProgress, wasAlreadyCompleted bool, err error) {
 	err = r.pool.QueryRow(ctx,
 		`WITH previous AS (
@@ -1401,17 +1238,10 @@ func (r *Repo) UpsertProgressCompleted(ctx context.Context, p ModuleProgress) (u
 	return p, wasAlreadyCompleted, nil
 }
 
-// pinnedModuleFilter limits course_modules cm to the module set of the
-// enrollment's pinned release (manifest entities of kind module) when
-// enrollment e has release_id; legacy enrollments (NULL) are unchanged. Used by
-// every progress/completion query so the denominator is one definition.
 const pinnedModuleFilter = `(e.release_id IS NULL OR cm.id IN (
 		   SELECT (ent->>'id')::uuid FROM content_releases cr, jsonb_array_elements(cr.manifest->'entities') ent
 		   WHERE cr.id = e.release_id AND ent->>'kind' = 'module'))`
 
-// GetCourseProgress computes the completion percentage for a user in a course.
-// An enrollment pinned to a release counts that release's modules, so a later
-// release adding modules never lowers an existing learner's completion.
 func (r *Repo) GetCourseProgress(ctx context.Context, userID, courseID string) (CourseProgress, error) {
 	var cp CourseProgress
 	err := r.pool.QueryRow(ctx,
@@ -1431,15 +1261,6 @@ func (r *Repo) GetCourseProgress(ctx context.Context, userID, courseID string) (
 	return cp, nil
 }
 
-// InsertCheckAttempt records one lesson knowledge-check attempt (correct or
-// wrong) — the append-only history the course analytics and revision plan
-// read, and the source UpdateProgress checks before allowing a gated notes
-// module to be marked complete. Lesson questions live in
-// course_modules.knowledge_check, so the module's knowledge_check assessment
-// and its question rows are created on first use (and re-versioned when the
-// lesson's spec for a question changes). Every submit is its own evaluated
-// attempt with one answer, which is what keeps the history append-only under
-// attempt_answers' one-answer-per-question-per-attempt key.
 func (r *Repo) InsertCheckAttempt(ctx context.Context, a LessonCheckAttempt, spec KnowledgeCheckQuestion) (LessonCheckAttempt, error) {
 	specJSON, err := json.Marshal(storedKnowledgeCheck(spec))
 	if err != nil {
@@ -1454,13 +1275,10 @@ func (r *Repo) InsertCheckAttempt(ctx context.Context, a LessonCheckAttempt, spe
 		score = 1
 	}
 	err = r.tx(ctx, func(tx pgx.Tx) error {
-		// Serialises first-use creation and attempt numbering for this module.
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('knowledge_check:' || $1::text))`, a.ModuleID); err != nil {
 			return fmt.Errorf("courses: insert check attempt: lock: %w", err)
 		}
 
-		// The course's creator authors the generated rows, as they authored the
-		// lesson's questions.
 		var moduleTitle, orgID, authorID string
 		err := tx.QueryRow(ctx,
 			`SELECT cm.title, c.org_id, c.creator_id
@@ -1502,7 +1320,7 @@ func (r *Repo) InsertCheckAttempt(ctx context.Context, a LessonCheckAttempt, spe
 		).Scan(&assessmentQuestionID, &questionID, &specMatches)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
-			// Archived keeps these system-managed rows out of the org's question bank.
+
 			err = tx.QueryRow(ctx,
 				`WITH q AS (
 				   INSERT INTO questions (org_id, type, title, status, created_by)
@@ -1570,8 +1388,6 @@ func (r *Repo) InsertCheckAttempt(ctx context.Context, a LessonCheckAttempt, spe
 	return a, nil
 }
 
-// GetPassedQuestionIDs returns the distinct knowledge-check question IDs the
-// user has ever answered correctly for the given module.
 func (r *Repo) GetPassedQuestionIDs(ctx context.Context, userID, moduleID string) ([]string, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT DISTINCT qv.content->>'id'
@@ -1598,8 +1414,6 @@ func (r *Repo) GetPassedQuestionIDs(ctx context.Context, userID, moduleID string
 	return ids, rows.Err()
 }
 
-// GetModuleProgressForCourse returns the per-module progress rows for a user
-// in a course, so callers can look up completion status by module_id.
 func (r *Repo) GetModuleProgressForCourse(ctx context.Context, userID, courseID string) ([]ModuleProgress, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT mp.id, mp.user_id, mp.module_id, mp.course_id, mp.status,
@@ -1626,7 +1440,6 @@ func (r *Repo) GetModuleProgressForCourse(ctx context.Context, userID, courseID 
 	return out, rows.Err()
 }
 
-// GetAllStudentProgress returns progress rows for all enrolled students (instructor view).
 func (r *Repo) GetAllStudentProgress(ctx context.Context, orgID, courseID string) ([]StudentProgress, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT u.id, u.name, u.email,
@@ -1655,7 +1468,6 @@ func (r *Repo) GetAllStudentProgress(ctx context.Context, orgID, courseID string
 	return out, rows.Err()
 }
 
-// ForkCourse copies a course (with sections and modules) under a new creator.
 func (r *Repo) ForkCourse(ctx context.Context, orgID, originalID, creatorID, newTitle, newSlug string) (Course, error) {
 	var newCourse Course
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -1680,8 +1492,6 @@ func (r *Repo) ForkCourse(ctx context.Context, orgID, originalID, creatorID, new
 	return newCourse, nil
 }
 
-// copySectionsAndModules copies every section and (non-deleted) module from
-// fromCourseID into toCourseID, preserving position order.
 func copySectionsAndModules(ctx context.Context, tx pgx.Tx, fromCourseID, toCourseID string) error {
 	origSecs, err := tx.Query(ctx, `SELECT id FROM course_sections WHERE course_id=$1 ORDER BY position`, fromCourseID)
 	if err != nil {
@@ -1700,7 +1510,6 @@ func copySectionsAndModules(ctx context.Context, tx pgx.Tx, fromCourseID, toCour
 		return fmt.Errorf("courses: copy sections: orig rows: %w", err)
 	}
 
-	// group_title is copied too so a fork keeps the source course's nested section headings.
 	secRows, err := tx.Query(ctx,
 		`INSERT INTO course_sections (course_id, title, position, group_title)
 		 SELECT $1, title, position, group_title FROM course_sections WHERE course_id=$2 ORDER BY position
@@ -1726,11 +1535,7 @@ func copySectionsAndModules(ctx context.Context, tx pgx.Tx, fromCourseID, toCour
 		if i >= len(newSecIDs) {
 			break
 		}
-		// lab_id/lab_is_required are copied too — a forked lab module used to
-		// reference nothing (lab_definitions was keyed by module_id, which a
-		// fork always changes), leaving every forked lab dead. See L0 in
-		// docs/debug-labs.md and 044_course_library.sql's relink backfill for
-		// courses forked before this fix shipped.
+
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO course_modules (course_id, section_id, title, type, position, is_free_preview, storage_key, duration_seconds, content_body, assessment_id, estimated_minutes, lab_id, lab_is_required)
 			 SELECT $1,$2,title,type,position,is_free_preview,storage_key,duration_seconds,content_body,assessment_id,estimated_minutes,lab_id,lab_is_required
@@ -1738,8 +1543,7 @@ func copySectionsAndModules(ctx context.Context, tx pgx.Tx, fromCourseID, toCour
 			toCourseID, newSecIDs[i], origSecID); err != nil {
 			return fmt.Errorf("courses: copy modules for section %s: %w", origSecID, err)
 		}
-		// Practice problems hang off the module id, which a copy changes. The
-		// copied module is the one at the same position in the new section.
+
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO coding_problems (module_id, position, title, difficulty, content)
 			 SELECT dst.id, p.position, p.title, p.difficulty, p.content
@@ -1754,10 +1558,6 @@ func copySectionsAndModules(ctx context.Context, tx pgx.Tx, fromCourseID, toCour
 	return nil
 }
 
-// GetRecentReflections returns a user's most recently updated
-// lesson_reflections across every course, newest first, with the
-// lesson/course title already joined in — the "what have I recently
-// understood or struggled with" feed behind get_learning_context.
 func (r *Repo) GetRecentReflections(ctx context.Context, orgID, userID string, limit int) ([]ReflectionSummary, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT c.title, cm.title, cm.id, la.text, la.meta, la.created_at
@@ -1788,16 +1588,8 @@ func (r *Repo) GetRecentReflections(ctx context.Context, orgID, userID string, l
 	return out, rows.Err()
 }
 
-// ─── Next-topic discovery ─────────────────────────────────────────────────────
-
-// maxNextTopicCandidates bounds the catalog slice ranked in Go per request.
-// ponytail: newest 200 free courses; push scoring into SQL if a catalog outgrows it.
 const maxNextTopicCandidates = 200
 
-// ListNextTopicCandidates returns orgID's published, free courses (the same
-// visibility rule ListCourses uses) minus excludeCourseIDs, newest first with
-// id as tiebreak so the order is stable. Paid courses are excluded: a
-// suggestion must never route an unpurchased course into a checkout flow.
 func (r *Repo) ListNextTopicCandidates(ctx context.Context, orgID string, excludeCourseIDs []string) ([]Course, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url, c.difficulty, c.tags,
@@ -1830,10 +1622,6 @@ func (r *Repo) ListNextTopicCandidates(ctx context.Context, orgID string, exclud
 	return out, rows.Err()
 }
 
-// GetTopicsInterest returns the student's stated topic interests from
-// onboarding (user_profiles.topics_interest) — empty if they never set any or
-// have no profile row at all, never an error for that case, since "no stated
-// interest" is a normal, common state, not a failure.
 func (r *Repo) GetTopicsInterest(ctx context.Context, userID string) ([]string, error) {
 	var tags []string
 	err := r.pool.QueryRow(ctx,
@@ -1848,7 +1636,6 @@ func (r *Repo) GetTopicsInterest(ctx context.Context, userID string) ([]string, 
 	return tags, nil
 }
 
-// AssessmentInOrg reports whether assessmentID belongs to orgID.
 func (r *Repo) AssessmentInOrg(ctx context.Context, orgID, assessmentID string) (bool, error) {
 	var ok bool
 	err := r.pool.QueryRow(ctx,
@@ -1859,9 +1646,6 @@ func (r *Repo) AssessmentInOrg(ctx context.Context, orgID, assessmentID string) 
 	return ok, nil
 }
 
-// BlockingModuleID returns the first required module before moduleID, in
-// section then module order, that userID has not completed ("" when none).
-// Every module is required except a lab module whose placement is optional.
 func (r *Repo) BlockingModuleID(ctx context.Context, userID string, m CourseModule) (string, error) {
 	var id string
 	err := r.pool.QueryRow(ctx,
@@ -1886,7 +1670,6 @@ func (r *Repo) BlockingModuleID(ctx context.Context, userID string, m CourseModu
 	return id, nil
 }
 
-// IsSequential reports whether the course enforces module order.
 func (r *Repo) IsSequential(ctx context.Context, courseID string) (bool, error) {
 	var ok bool
 	if err := r.pool.QueryRow(ctx, `SELECT enforce_sequential FROM courses WHERE id = $1`, courseID).Scan(&ok); err != nil {

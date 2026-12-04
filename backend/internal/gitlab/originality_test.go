@@ -2,11 +2,6 @@ package gitlab
 
 import "testing"
 
-// TestCompareSource_NearIdenticalScoresAboveThreshold verifies the core claim
-// kind-herding-cookie.md's own Verification section requires: two
-// near-identical text blobs (a copy-paste with cosmetic renames/reformats)
-// score at or above originalityMatchThreshold. Pure unit test — zero DB,
-// zero network, zero GitLab client.
 func TestCompareSource_NearIdenticalScoresAboveThreshold(t *testing.T) {
 	original := `package main
 
@@ -59,12 +54,7 @@ func main() {
 	fmt.Println(maxOf(orders))
 }
 `
-	// Copy-pasted with only the entry function's name changed at its
-	// definition and call site — everything else (the loop body, the
-	// summarize/average/maxOf functions, main's other lines) left
-	// byte-for-byte identical, exactly the "minor rename" case the batch's
-	// own verification section calls out: a student renaming just enough to
-	// not look like a literal `cp` of the file.
+
 	copied := `package main
 
 import "fmt"
@@ -126,8 +116,6 @@ func main() {
 	}
 }
 
-// TestCompareSource_UnrelatedScoresBelowThreshold verifies the other half of
-// the same claim: two unrelated files score below the match threshold.
 func TestCompareSource_UnrelatedScoresBelowThreshold(t *testing.T) {
 	fileA := `package geometry
 
@@ -167,9 +155,6 @@ func TotalValue(items []Item, unitPrice map[string]float64) float64 {
 	}
 }
 
-// TestJaccardSimilarity_EmptySetsScoreZero guards the deliberate "empty is
-// not similar" rule documented on JaccardSimilarity — two blank files must
-// never register as a 100% match.
 func TestJaccardSimilarity_EmptySetsScoreZero(t *testing.T) {
 	similarity, _ := CompareSource("   \n\n  ", "\n\n\n")
 	if similarity != 0 {
@@ -177,9 +162,6 @@ func TestJaccardSimilarity_EmptySetsScoreZero(t *testing.T) {
 	}
 }
 
-// TestShingles_ShortFileProducesOneWindow verifies a file shorter than k
-// lines still yields a comparable (non-empty) shingle set instead of
-// silently contributing nothing.
 func TestShingles_ShortFileProducesOneWindow(t *testing.T) {
 	lines := NormalizeSourceLines("package main\nfunc main() {}\n")
 	set := Shingles(lines, shingleK)

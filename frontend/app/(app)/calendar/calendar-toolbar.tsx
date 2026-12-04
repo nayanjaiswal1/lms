@@ -46,7 +46,6 @@ export function CalendarToolbar({
   return (
     <TooltipProvider delayDuration={200}>
       <div className="flex flex-col gap-3">
-        {/* Row 1 — where you are + how to move. */}
         <div className="flex items-center gap-2">
           <h2 aria-live="polite" className="subsection-title min-w-0 flex-1 truncate sm:text-2xl">
             {rangeLabel}
@@ -65,7 +64,6 @@ export function CalendarToolbar({
           </div>
         </div>
 
-        {/* Row 2 — what you see. View switcher spans the full width on mobile. */}
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
           <SegmentedControl
             className="w-full md:w-auto"

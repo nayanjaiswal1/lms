@@ -16,12 +16,6 @@ interface UseLabRunSubmitReturn extends RunSubmitState {
   submit: () => void
 }
 
-/**
- * Drives the sandbox workspace's HackerEarth-style actions: Run executes the
- * lab's visible sample tests (unscored), Submit batch-verifies every hidden
- * task script. One state object keeps the last result of each visible while
- * the other action runs.
- */
 export function useLabRunSubmit(
   sessionId: string,
   onSubmitted?: (result: LabSubmitResult) => void,

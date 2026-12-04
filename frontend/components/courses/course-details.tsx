@@ -6,11 +6,9 @@ import type { CourseDetailForViewer } from "@/lib/server/courses";
 
 interface CourseIncludesProps {
   course: CourseDetailForViewer;
-  /** Visitors see how many lessons they can open without enrolling. */
   showPreviews?: boolean;
 }
 
-/** "This course includes": the lesson types and how many of each. */
 export function CourseIncludes({ course, showPreviews = false }: CourseIncludesProps) {
   const modules = course.sections.flatMap((s) => s.modules);
   const counts = modules.reduce<Record<string, number>>((acc, m) => ({ ...acc, [m.type]: (acc[m.type] ?? 0) + 1 }), {});
@@ -47,7 +45,6 @@ export function CourseIncludes({ course, showPreviews = false }: CourseIncludesP
   );
 }
 
-/** The course's numbers at a glance, plus what it includes; the enrolled page keeps it below the lessons. */
 export function CourseDetails({ course }: { course: CourseDetailForViewer }) {
   const modules = course.sections.flatMap((s) => s.modules);
   const totalMinutes = modules.reduce((sum, m) => sum + (m.estimated_minutes ?? 0), 0);

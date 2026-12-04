@@ -11,7 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Yanking a block version is audited once; a repeat yank is refused and not audited.
 func TestYankVersionIsAudited(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

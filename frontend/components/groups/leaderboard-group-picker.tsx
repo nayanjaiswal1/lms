@@ -11,11 +11,6 @@ interface LeaderboardGroupPickerProps {
   selectedId?: string;
 }
 
-// Thin client wrapper around GroupTree. GroupTree itself has no
-// "use client" directive, so the router.push callback lives here, keeping
-// the client boundary as deep (leaf) as possible. Mirrors ScopeTabs'
-// pathname + URLSearchParams push exactly, so both controls agree on the URL
-// contract the leaderboard page reads from.
 export function LeaderboardGroupPicker({ roots, allGroups, selectedId }: LeaderboardGroupPickerProps) {
   const router = useRouter();
   const pathname = usePathname();

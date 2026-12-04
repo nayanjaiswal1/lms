@@ -11,9 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/knowledge"
 )
 
-// KnowledgePatternsHandler rewrites each learner's weekly patterns snapshot
-// (recurring error signatures, concepts missed in several sessions, idle
-// subjects) with plain SQL. It overwrites a row per user, so a rerun is safe.
 type KnowledgePatternsHandler struct {
 	svc *knowledge.Service
 }

@@ -5,13 +5,6 @@ import (
 	"testing"
 )
 
-// TestDeriveContainerCredential covers the ttyd auth fix (docs/labs.md
-// "Proxy ↔ Container Channel Security"; docs/debug-labs.md Phase 0):
-// deterministic per (secret, sessionID), and different for any different
-// input — the property the whole scheme depends on, since labs.
-// writeTTYDCredential and this function must independently land on the
-// exact same value for the same session, and a different student's session
-// must never collide.
 func TestDeriveContainerCredential(t *testing.T) {
 	const secret = "test-lab-jwt-secret"
 
@@ -35,14 +28,6 @@ func TestDeriveContainerCredential(t *testing.T) {
 	}
 }
 
-// TestDeriveContainerCredential_KnownVector pins the exact algorithm
-// (HMAC-SHA256, hex-encoded) against an independently computed value
-// (Python hmac/hashlib). labs.DeriveContainerCredential
-// (internal/labs/credential.go) has the identical test with the identical
-// expected string — the two implementations are duplicated on purpose (see
-// deriveContainerCredential's doc comment) and must never silently drift
-// apart, or the container's credential and the one labproxy presents on
-// connect stop matching.
 func TestDeriveContainerCredential_KnownVector(t *testing.T) {
 	const want = "fbfdd69dca7a9357827c62d6163431f1167f57b976044d6e18534e4a495de092"
 	got := deriveContainerCredential("test-lab-jwt-secret", "session-a")

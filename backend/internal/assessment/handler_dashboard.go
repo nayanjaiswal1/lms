@@ -10,10 +10,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// GetGroupAnalytics returns the full teacher-dashboard payload for one
-// group: class health, roster, chapter mastery heatmap, weakest/strongest
-// chapter ranking, an estimated blockers breakdown, and the
-// progress-vs-engagement scatter.
 func (h *Handler) GetGroupAnalytics(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

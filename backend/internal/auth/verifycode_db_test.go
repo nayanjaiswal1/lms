@@ -53,7 +53,7 @@ func TestVerifyCodeLocksAfterMaxWrongGuesses(t *testing.T) {
 			t.Fatalf("guess %d: ok=%v err=%v, want rejected", i, ok, err)
 		}
 	}
-	// The correct code is now refused: the row is burned out, not just the guesses.
+
 	if _, _, ok, _ := checkVerifyCode(ctx, pool, email, code); ok {
 		t.Fatal("correct code accepted after the attempt cap was reached")
 	}
@@ -70,7 +70,7 @@ func TestVerifyCodeSupersededAndExpired(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if oldCode != newCode { // a collision is a 1-in-a-million coincidence, not a failure
+	if oldCode != newCode {
 		if _, _, ok, _ := checkVerifyCode(ctx, pool, email, oldCode); ok {
 			t.Fatal("a superseded code must not verify")
 		}

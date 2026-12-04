@@ -1,7 +1,5 @@
 import { Check } from "lucide-react";
 
-// Proctored test setup and the auto-graded result. Mirrors ProctoringConfig in
-// backend/internal/assessment/models.go. Sits on the always-dark ink panel, so it uses terminal tokens.
 const RULES = [
   "Fullscreen required",
   "Copy and paste blocked",

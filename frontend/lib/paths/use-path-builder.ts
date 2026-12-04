@@ -26,10 +26,6 @@ export interface PreviewRow {
 
 let customItemCounter = 0;
 
-// Selection state for the /paths/new builder: which existing paths are
-// checked, which of their (deduped) problems got unchecked, and any
-// hand-typed problems the user added on top. Kept in one hook so the panel
-// component stays within the 2-useState convention.
 export function usePathBuilder(allPaths: LearningPath[], itemsByPathId: Record<string, PathItem[]>) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [excludedTopics, setExcludedTopics] = useState<string[]>([]);

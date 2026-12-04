@@ -8,27 +8,21 @@ import (
 	"github.com/mindforge/backend/internal/usertz"
 )
 
-// weekDays is the recap window: today and the six local days before it.
 const weekDays = 7
 
-// WeekNote is the user's own note on an item they finished during the week.
 type WeekNote struct {
 	Title string `json:"title"`
 	Notes string `json:"notes"`
 }
 
-// WeekSummary is one tracked path's last-7-days recap. Missed days never reset anything: DaysActive is a plain
-// count, PausedDays is the days of the window spent waiting on a day (logged pauses plus the current one), and
-// MostSlipped is the oldest item left behind by a move-on.
 type WeekSummary struct {
 	PathTitle   string     `json:"path_title"`
-	DaysActive  int        `json:"days_active"` // distinct local days in the window with at least one item done
+	DaysActive  int        `json:"days_active"`
 	Notes       []WeekNote `json:"notes"`
 	PausedDays  int        `json:"paused_days"`
 	MostSlipped string     `json:"most_slipped,omitempty"`
 }
 
-// WeekSummaries recaps every path userID tracks with a start date over the 7 local days ending at now.
 func (r *Repo) WeekSummaries(ctx context.Context, orgID, userID string, now time.Time) ([]WeekSummary, error) {
 	loc, err := usertz.Location(ctx, r.pool, userID)
 	if err != nil {

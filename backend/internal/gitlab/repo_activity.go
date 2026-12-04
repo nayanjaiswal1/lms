@@ -10,15 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ─── gitlab_commits ─────────────────────────────────────────────────────────
-
-// UpsertCommit inserts (or refreshes) a mirrored commit, keyed
-// UNIQUE(team_id, sha) — a redelivered push event for the same sha upserts
-// rather than duplicates. additions/deletions/files_changed are left NULL on
-// first insert (the push payload never carries them); the commit_stats job
-// fills them in via a follow-up per-sha GetCommit call, and this upsert
-// deliberately does not clobber already-fetched stats on a later redelivery
-// (COALESCE keeps the existing non-null value).
 func (r *Repo) UpsertCommit(ctx context.Context, c GitlabCommit) error {
 	_, err := r.pool.Exec(ctx,
 		`INSERT INTO gitlab_commits
@@ -42,10 +33,6 @@ func (r *Repo) UpsertCommit(ctx context.Context, c GitlabCommit) error {
 	return nil
 }
 
-// ListCommitsPendingStats returns up to limit commits whose diff stats
-// haven't been fetched yet (additions IS NULL — see migration 023's own
-// partial index for this exact predicate), oldest first, for the
-// commit_stats job's batched 50/job sweep.
 func (r *Repo) ListCommitsPendingStats(ctx context.Context, limit int) ([]GitlabCommit, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, org_id, team_id, sha FROM gitlab_commits
@@ -70,10 +57,6 @@ func (r *Repo) ListCommitsPendingStats(ctx context.Context, limit int) ([]Gitlab
 	return out, rows.Err()
 }
 
-// UpdateCommitStats records a fetched commit's diff stats. files_changed is
-// left NULL — ponytail: GitLab's stats=true commit response only returns
-// additions/deletions/total, not a changed-file count; getting that needs a
-// second per-commit diff call. Add it if a later batch's dashboards need it.
 func (r *Repo) UpdateCommitStats(ctx context.Context, id string, additions, deletions int) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE gitlab_commits SET additions = $2, deletions = $3 WHERE id = $1`,
@@ -85,12 +68,6 @@ func (r *Repo) UpdateCommitStats(ctx context.Context, id string, additions, dele
 	return nil
 }
 
-// FlagLateCommits marks every checkpoint of teamID whose deadline snapshot
-// has already been taken (snapshot_at IS NOT NULL) as late when committedAt
-// falls after that snapshot, incrementing late_commit_count once per call.
-// In Batch 3 this runs against a table with no real rows yet — checkpoint
-// CRUD lands in Batch 5 — so it is a correctly-wired no-op until then, not a
-// stub: the query is right, there's simply nothing to match against yet.
 func (r *Repo) FlagLateCommits(ctx context.Context, teamID string, committedAt time.Time) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE project_team_checkpoints
@@ -103,8 +80,6 @@ func (r *Repo) FlagLateCommits(ctx context.Context, teamID string, committedAt t
 	}
 	return nil
 }
-
-// ─── gitlab_merge_requests ──────────────────────────────────────────────────
 
 const mergeRequestColumns = `
 	id, org_id, team_id, mr_iid, mr_id, title, description, state, source_branch,
@@ -127,10 +102,6 @@ func scanMergeRequest(row pgx.Row) (*GitlabMergeRequest, error) {
 	return &mr, nil
 }
 
-// UpsertMergeRequest inserts (or refreshes) a mirrored MR, keyed
-// UNIQUE(team_id, mr_iid). approvals_count is deliberately never written
-// here — it's owned by RecomputeMRApprovals, driven off gitlab_mr_reviews,
-// so a plain MR-hook redelivery can't stomp on it.
 func (r *Repo) UpsertMergeRequest(ctx context.Context, mr GitlabMergeRequest) (*GitlabMergeRequest, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO gitlab_merge_requests
@@ -160,28 +131,16 @@ func (r *Repo) UpsertMergeRequest(ctx context.Context, mr GitlabMergeRequest) (*
 	return scanMergeRequest(row)
 }
 
-// GetMergeRequestByID resolves a mirrored MR row by its own id — used by
-// the ai_review_mr job, whose payload carries this id rather than a
-// (team_id, mr_iid) pair (see Service.enqueueAIReview).
 func (r *Repo) GetMergeRequestByID(ctx context.Context, id string) (*GitlabMergeRequest, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+mergeRequestColumns+` FROM gitlab_merge_requests WHERE id = $1`, id)
 	return scanMergeRequest(row)
 }
 
-// GetMergeRequestByTeamAndIID resolves the mirrored MR row a Note Hook's
-// merge_request.iid refers to.
 func (r *Repo) GetMergeRequestByTeamAndIID(ctx context.Context, teamID string, mrIID int64) (*GitlabMergeRequest, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+mergeRequestColumns+` FROM gitlab_merge_requests WHERE team_id = $1 AND mr_iid = $2`, teamID, mrIID)
 	return scanMergeRequest(row)
 }
 
-// UpdateMRPipelineStats writes migration 039's head_pipeline_status/
-// additions/deletions columns from an MR or pipeline webhook payload —
-// Phase 4's MR-size flag (workspace's MRSizeFlagLines) and pipeline badge
-// read these directly off this table rather than through a Go-side mirror,
-// so this is a standalone UPDATE (not folded into UpsertMergeRequest's own
-// COALESCE chain) that a caller invokes only when the payload actually
-// carried one of these fields. Any nil argument leaves its column untouched.
 func (r *Repo) UpdateMRPipelineStats(ctx context.Context, id string, pipelineStatus *string, additions, deletions *int) error {
 	if _, err := r.pool.Exec(ctx,
 		`UPDATE gitlab_merge_requests SET
@@ -197,9 +156,6 @@ func (r *Repo) UpdateMRPipelineStats(ctx context.Context, id string, pipelineSta
 	return nil
 }
 
-// MarkMergeRequestAIReviewed records that Service.ReviewMergeRequest has run
-// for this MR — the "AI called once" cache guard other callers check before
-// enqueueing gitlab.ai_review_mr again.
 func (r *Repo) MarkMergeRequestAIReviewed(ctx context.Context, id string) error {
 	_, err := r.pool.Exec(ctx, `UPDATE gitlab_merge_requests SET ai_reviewed_at = now() WHERE id = $1`, id)
 	if err != nil {
@@ -208,12 +164,6 @@ func (r *Repo) MarkMergeRequestAIReviewed(ctx context.Context, id string) error 
 	return nil
 }
 
-// ─── gitlab_commit_files ────────────────────────────────────────────────────
-// Batch 8 — see models.go's own "Batch 8" section.
-
-// UpsertCommitFiles records one commit's changed file paths — redelivery-safe
-// (ON CONFLICT DO NOTHING on the (team_id, sha, file_path) primary key), so a
-// re-delivered push webhook never double-counts a file's change history.
 func (r *Repo) UpsertCommitFiles(ctx context.Context, orgID, teamID, sha string, authorGitlabUserID *int64, authorUserID *string, committedAt *time.Time, added, modified, removed []string) error {
 	batch := &pgx.Batch{}
 	addRow := func(path, changeType string) {
@@ -246,10 +196,6 @@ func (r *Repo) UpsertCommitFiles(ctx context.Context, orgID, teamID, sha string,
 	return nil
 }
 
-// ListFileOwnership returns, per file path this team has ever touched, the
-// author with the most added/modified changes to it — a plain aggregation,
-// no AI call (see models.go's FileOwnershipRow doc comment for the tie-break
-// and unmatched-identity caveats).
 func (r *Repo) ListFileOwnership(ctx context.Context, teamID string) ([]FileOwnershipRow, error) {
 	rows, err := r.pool.Query(ctx,
 		`WITH counts AS (
@@ -280,11 +226,6 @@ func (r *Repo) ListFileOwnership(ctx context.Context, teamID string) ([]FileOwne
 	return out, rows.Err()
 }
 
-// ─── gitlab_mr_reviews ──────────────────────────────────────────────────────
-
-// UpsertMRReview inserts (or refreshes) a mirrored MR note by updating the
-// gitlab_merge_requests.reviews jsonb array.
-// Reviewswith the same note_id replace the existing one in the array.
 func (r *Repo) UpsertMRReview(ctx context.Context, rev GitlabMRReview) error {
 	reviewJSON, err := json.Marshal(map[string]interface{}{
 		"note_id":                 rev.NoteID,
@@ -298,8 +239,6 @@ func (r *Repo) UpsertMRReview(ctx context.Context, rev GitlabMRReview) error {
 		return fmt.Errorf("gitlab: marshal mr review: %w", err)
 	}
 
-	// Update the reviews array: remove any existing review with the same note_id,
-	// then append the new one.
 	_, err = r.pool.Exec(ctx,
 		`UPDATE gitlab_merge_requests
 		 SET reviews = (
@@ -320,8 +259,6 @@ func (r *Repo) UpsertMRReview(ctx context.Context, rev GitlabMRReview) error {
 	return nil
 }
 
-// RecomputeMRApprovals recounts gitlab_merge_requests.approvals_count from
-// distinct approving reviewers in the reviews jsonb array.
 func (r *Repo) RecomputeMRApprovals(ctx context.Context, mrID string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE gitlab_merge_requests
@@ -339,11 +276,6 @@ func (r *Repo) RecomputeMRApprovals(ctx context.Context, mrID string) error {
 	return nil
 }
 
-// ─── gitlab_pipelines ───────────────────────────────────────────────────────
-
-// UpsertPipeline inserts (or refreshes) a mirrored pipeline in gitlab_objects table,
-// keyed UNIQUE(org_id, object_type='pipeline', gitlab_id). The payload jsonb stores
-// all the pipeline details (sha, ref, status, web_url, duration_seconds, started_at, finished_at).
 func (r *Repo) UpsertPipeline(ctx context.Context, p GitlabPipeline) error {
 	payloadJSON, err := json.Marshal(map[string]interface{}{
 		"sha":              p.SHA,
@@ -373,12 +305,6 @@ func (r *Repo) UpsertPipeline(ctx context.Context, p GitlabPipeline) error {
 	return nil
 }
 
-// ─── gitlab_issues ──────────────────────────────────────────────────────────
-
-// UpsertIssue inserts (or refreshes) a mirrored issue in gitlab_objects table.
-// The payload jsonb stores all issue details. checkpoint_id is resolved by the caller
-// and stored in the payload — a later re-ingest never clobbers an already-resolved
-// checkpoint_id back to NULL due to the COALESCE logic in the payload construction.
 func (r *Repo) UpsertIssue(ctx context.Context, iss GitlabIssue) error {
 	payloadJSON, err := json.Marshal(map[string]interface{}{
 		"issue_iid":               iss.IssueIID,
@@ -413,8 +339,6 @@ func (r *Repo) UpsertIssue(ctx context.Context, iss GitlabIssue) error {
 	return nil
 }
 
-// ─── gitlab_webhook_events ──────────────────────────────────────────────────
-
 const webhookEventColumns = `
 	id, org_id, project_id, event_type, event_uuid, payload, status, error, received_at, processed_at`
 
@@ -430,15 +354,6 @@ func scanWebhookEvent(row pgx.Row) (*GitlabWebhookEvent, error) {
 	return &e, nil
 }
 
-// InsertWebhookEvent dedupe-inserts a raw webhook delivery keyed on
-// (org_id, event_uuid) — GitLab redelivers on timeout/5xx, so a repeated
-// event_uuid must never double-process. ON CONFLICT DO NOTHING (unlike every
-// other activity-mirror upsert above) since the first delivery's row is
-// authoritative; a conflict means "already recorded," not "refresh this
-// row." id is generated by the caller (not gen_random_uuid() server-side) so
-// it's known whether or not the insert actually happened — RowsAffected()
-// tells the caller whether this was a fresh insert (and therefore whether to
-// enqueue gitlab.ingest_event) rather than just "the INSERT didn't error."
 func (r *Repo) InsertWebhookEvent(ctx context.Context, id, orgID string, projectID int64, eventType, eventUUID string, payload []byte) (bool, error) {
 	tag, err := r.pool.Exec(ctx,
 		`INSERT INTO gitlab_webhook_events (id, org_id, project_id, event_type, event_uuid, payload)
@@ -452,14 +367,11 @@ func (r *Repo) InsertWebhookEvent(ctx context.Context, id, orgID string, project
 	return tag.RowsAffected() > 0, nil
 }
 
-// GetWebhookEvent loads one webhook event row for the ingest_event job.
 func (r *Repo) GetWebhookEvent(ctx context.Context, id string) (*GitlabWebhookEvent, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+webhookEventColumns+` FROM gitlab_webhook_events WHERE id = $1`, id)
 	return scanWebhookEvent(row)
 }
 
-// MarkWebhookEventStatus records the ingest_event job's outcome for one
-// webhook event row.
 func (r *Repo) MarkWebhookEventStatus(ctx context.Context, id, status string, errMsg *string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE gitlab_webhook_events SET status = $2, error = $3, processed_at = now() WHERE id = $1`,
@@ -471,13 +383,6 @@ func (r *Repo) MarkWebhookEventStatus(ctx context.Context, id, status string, er
 	return nil
 }
 
-// ─── cross-domain: gitlab_connections lookup by GitLab identity ───────────
-
-// ─── team activity feed (read-only projection, see models.go) ─────────────
-
-// ListRecentCommits returns a team's most recently committed commits, newest
-// first, for GET .../activity. A plain indexed read (idx_gitlab_commits_team_
-// committed) — no aggregation.
 func (r *Repo) ListRecentCommits(ctx context.Context, teamID string, limit int) ([]TeamActivityCommit, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT sha, message, author_name, committed_at
@@ -503,8 +408,6 @@ func (r *Repo) ListRecentCommits(ctx context.Context, teamID string, limit int) 
 	return out, rows.Err()
 }
 
-// ListRecentMergeRequests returns a team's most recently updated merge
-// requests (any state), newest first, for GET .../activity.
 func (r *Repo) ListRecentMergeRequests(ctx context.Context, teamID string, limit int) ([]TeamActivityMergeRequest, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT title, state, web_url, approvals_count
@@ -530,9 +433,6 @@ func (r *Repo) ListRecentMergeRequests(ctx context.Context, teamID string, limit
 	return out, rows.Err()
 }
 
-// GetLatestPipeline returns a team's most recently updated pipeline from gitlab_objects,
-// or nil (not an error) if the team has none yet — an empty activity feed is a valid state
-// for a freshly provisioned team.
 func (r *Repo) GetLatestPipeline(ctx context.Context, teamID string) (*TeamActivityPipeline, error) {
 	var p TeamActivityPipeline
 	var payloadRaw []byte
@@ -561,11 +461,6 @@ func (r *Repo) GetLatestPipeline(ctx context.Context, teamID string) (*TeamActiv
 	return &p, nil
 }
 
-// FindUserIDByGitlabUserID resolves a GitLab numeric user ID (as seen in a
-// webhook payload's author/user/assignee field) to the MindForge user_id who
-// owns that connection, or ErrNotFound if no member has connected that
-// identity. Used to attribute mirrored commits/MRs/issues to a real
-// MindForge user rather than leaving them anonymous.
 func (r *Repo) FindUserIDByGitlabUserID(ctx context.Context, orgID string, gitlabUserID int64) (*string, error) {
 	var userID string
 	err := r.pool.QueryRow(ctx,

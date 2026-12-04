@@ -9,15 +9,9 @@ import { useHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings";
 import { answeredItem, lastChanges } from "@/lib/courses/tracker";
 import type { SendBatch } from "@/lib/paths/save-queue";
 
-// A course has no revision steps: the status ops it queues never read the schedule.
 const NO_INTERVALS: number[] = [];
 
-/**
- * The course's one save queue: the overview's ticks and the lesson's "Mark as Complete" both queue into it, so a burst
- * of changes is one debounced request and the page shows each result at once (see ProgressSyncProvider).
- */
 export function CourseProgressProvider({ courseId, slug, children }: { courseId: string; slug: string; children: ReactNode }) {
-  // read at send time so a changed preference does not rebuild the queue (and drop what it still holds)
   const skipChecks = useRef(false);
   const answeredSkipChecks = useHideKnowledgeChecks();
   useEffect(() => {

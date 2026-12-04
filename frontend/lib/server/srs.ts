@@ -28,13 +28,10 @@ async function getCards(path: string): Promise<CardsResponse> {
   return { cards: data.cards ?? [] };
 }
 
-// Due cards, weakest first, uncapped.
 export function getDueCards(): Promise<CardsResponse> {
   return getCards("/api/srs/due");
 }
 
-// Up to 5 cards the learner keeps failing (>= 4 lapses), most lapses first.
-// A failure is an empty list: the panel is an extra, never a blocker.
 export function getStrugglingCards(): Promise<CardsResponse> {
   return getCards("/api/srs/struggling").catch(() => ({ cards: [] }));
 }

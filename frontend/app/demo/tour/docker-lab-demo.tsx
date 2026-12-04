@@ -23,8 +23,6 @@ interface Terminal {
 
 const INITIAL_TERMINAL: Terminal = { docker: INITIAL_DOCKER_STATE, lines: [WELCOME] };
 
-// Browser terminal over an in-memory Docker simulator. The real labs attach to
-// a sandboxed container over WebSocket; anonymous visitors can't start one.
 export function DockerLabDemo() {
   const [term, setTerm] = useState<Terminal>(INITIAL_TERMINAL);
   const [input, setInput] = useState("");

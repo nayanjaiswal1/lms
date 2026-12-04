@@ -16,7 +16,6 @@ import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import ROUTES from "@/lib/routes";
 import type { AuthUser } from "@/lib/server/auth";
 
-/** Account menu for the top-bar navigation layout: just the avatar; name and email show inside the menu. */
 export function TopUserMenu({ user }: { user: AuthUser }) {
   const { list, load } = useDeviceAccounts();
 

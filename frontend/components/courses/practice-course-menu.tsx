@@ -14,7 +14,6 @@ interface PracticeCourseMenuProps {
   isEnrolled: boolean;
 }
 
-/** The course outline, in a drawer: the practice page has no sidebar of its own. */
 export function PracticeCourseMenu(props: PracticeCourseMenuProps) {
   const [open, setOpen] = useState(false);
 

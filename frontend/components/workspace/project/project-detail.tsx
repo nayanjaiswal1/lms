@@ -39,8 +39,6 @@ interface ProjectDetailProps {
   activeTab: AssignmentTab;
 }
 
-// Detail view shared by /groups/[groupId]/projects/[id] and the group-less
-// /groups/projects/[id]; links stay under whichever URL space the project lives in.
 export async function ProjectDetail({ project, activeTab }: ProjectDetailProps) {
   const groupId = project.group_id;
   const teams = await getProjectTeams(project.id);
@@ -58,8 +56,6 @@ export async function ProjectDetail({ project, activeTab }: ProjectDetailProps) 
 
   const submissionsByCheckpoint = Object.fromEntries(checkpoints.map((cp) => [cp.id, cp.submissions]));
 
-  // design_review/architecture_review checkpoints are settled by proposal
-  // voting, not an MR submission.
   const proposalCheckpoints = checkpoints.filter((cp) => cp.kind === "design_review" || cp.kind === "architecture_review");
   const proposalLists = await Promise.all(proposalCheckpoints.map((cp) => listAllDesignProposals(cp.id)));
   const proposalsByCheckpoint = Object.fromEntries(proposalCheckpoints.map((cp, i) => [cp.id, proposalLists[i]]));

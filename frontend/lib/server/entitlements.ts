@@ -15,7 +15,6 @@ interface MyUsage {
   usage: UsageStatus[];
 }
 
-/** The current account's plan + quota standing (My Plan page). Individual accounts only see usage rows for keys their tier has a numeric limit on — see backend/internal/entitlements. */
 export async function getMyUsage(): Promise<MyUsage> {
   try {
     return await apiGet<MyUsage>("/api/me/usage");
@@ -34,7 +33,6 @@ export interface PlanLimit {
   updated_at: string;
 }
 
-/** Every editable plan_limits row for one tier, for the platform admin's limits editor. */
 export async function getAdminPlanLimits(tierId: string): Promise<PlanLimit[]> {
   const { limits } = await apiGet<{ limits: PlanLimit[] }>(`/api/admin/plan-limits/${tierId}`);
   return limits;

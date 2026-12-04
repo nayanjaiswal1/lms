@@ -31,7 +31,6 @@ function Toggle({ id, label, description, checked, onCheckedChange }: ToggleProp
 }
 
 export function NotificationsPanel({ notifications, onChange }: NotificationsPanelProps) {
-  // Always sends the whole map: the backend replaces it, and keys the page never shows must survive.
   const set = (key: string) => (value: boolean) => onChange({ notifications: { ...notifications, [key]: value } })
   const hideChecks = useHideKnowledgeChecks()
 
@@ -60,7 +59,6 @@ export function NotificationsPanel({ notifications, onChange }: NotificationsPan
             label={NOTIFICATION_LABELS.weeklyRecap}
             onCheckedChange={set("weekly_recap")}
           />
-          {/* Beta feature: only entitled students see this toggle (mode="hide" renders nothing for anyone else). */}
           <AccessGate feature={FEATURES.REVISION_DIGEST} mode="hide">
             <Toggle
               checked={notifications.revision_digest !== false}

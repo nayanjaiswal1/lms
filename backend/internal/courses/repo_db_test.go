@@ -8,10 +8,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// seedCourseFixture inserts the minimum org/user/course rows a DB-backed
-// courses test needs — organizations.slug/name, users.email/name, and
-// courses.org_id/creator_id/title/slug all have NOT NULL or CHECK
-// constraints that a bare INSERT would trip.
 func seedCourseFixture(t *testing.T, ctx context.Context, pool *pgxpool.Pool) (orgID, userID, courseID string) {
 	t.Helper()
 

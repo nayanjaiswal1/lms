@@ -9,8 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestMarkSolved: an import marks new and todo topics done (a recent dated solve on the default
-// schedule, an old or undated one as "no revision needed") and never touches progress made here.
 func TestMarkSolved(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -36,7 +34,7 @@ func TestMarkSolved(t *testing.T) {
 	}
 	marked, err := MarkSolved(ctx, tx, userID, []ExternalSolve{
 		{TopicTag: "recent", SolvedAt: &recent},
-		{TopicTag: "recent"}, // duplicate: first copy wins
+		{TopicTag: "recent"},
 		{TopicTag: "old", SolvedAt: &old},
 		{TopicTag: "undated"},
 		{TopicTag: "was-todo"},
@@ -62,7 +60,7 @@ func TestMarkSolved(t *testing.T) {
 		"old":       {now, nil, true},
 		"undated":   {now, nil, true},
 		"was-todo":  {now, nil, true},
-		"mine-done": {mine, &mine, false}, // untouched: still the user's own revision date
+		"mine-done": {mine, &mine, false},
 	} {
 		it, err := loadProgress(ctx, pool, userID, tag)
 		if err != nil {

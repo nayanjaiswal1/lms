@@ -30,8 +30,6 @@ func errCode(rec *httptest.ResponseRecorder) string {
 	return b.Code
 }
 
-// TestAuthPolicy_SaveRules: the lock-out guard, the MFA grace clock and the
-// audit trail of saving an org's security policy.
 func TestAuthPolicy_SaveRules(t *testing.T) {
 	f := newCRFixture(t)
 	ctx := context.Background()
@@ -46,7 +44,6 @@ func TestAuthPolicy_SaveRules(t *testing.T) {
 		return s
 	}
 
-	// An allowlist that excludes the admin needs confirmation, and saves nothing until given.
 	rec := put(`{"ip_allowlist":["10.0.0.0/8"]}`)
 	if rec.Code != http.StatusConflict || errCode(rec) != codeIPLockout {
 		t.Fatalf("lockout: got %d %s, want 409 %s", rec.Code, rec.Body, codeIPLockout)
@@ -64,7 +61,6 @@ func TestAuthPolicy_SaveRules(t *testing.T) {
 		t.Errorf("invalid CIDR: got %d, want 422", rec.Code)
 	}
 
-	// The grace clock starts when MFA is switched on, survives a grace edit, and resets when it is switched off.
 	put(`{"require_mfa":true,"mfa_grace_days":7}`)
 	first := since()
 	if first == nil {
@@ -89,8 +85,6 @@ func TestAuthPolicy_SaveRules(t *testing.T) {
 	}
 }
 
-// TestSwitchOrg_AppliesTargetPolicy: a user in several orgs cannot switch into
-// one whose policy refuses them, and stays in the org they were in.
 func TestSwitchOrg_AppliesTargetPolicy(t *testing.T) {
 	f := newCRFixture(t)
 	f.h.policy = orgpolicy.NewStore(f.pool, redistest.New(t))

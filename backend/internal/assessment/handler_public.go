@@ -12,8 +12,6 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// ─── Public hiring assessment handlers (no auth required) ────────────────────
-
 type publicTestInfo struct {
 	ID              string  `json:"id"`
 	Title           string  `json:"title"`
@@ -23,8 +21,6 @@ type publicTestInfo struct {
 	PassPercentage  float64 `json:"pass_percentage"`
 }
 
-// GetPublicTest returns metadata for a published hiring assessment.
-// GET /api/p/{code}
 func (h *Handler) GetPublicTest(w http.ResponseWriter, r *http.Request) {
 	code := httputil.URLParam(r, "code")
 	a, err := h.repo.GetAssessmentByShortCode(r.Context(), code)
@@ -48,23 +44,17 @@ const (
 	maxPublicNameLen     = 120
 	maxPublicEmailLen    = 254
 	maxPublicPhoneLen    = 32
-	// publicSubmitGrace absorbs network latency and clock skew between the
-	// candidate's last click and the server deadline.
+
 	publicSubmitGrace = 2 * time.Minute
-	// publicTokenTTLAfterEnd is how long after the attempt's time limit the
-	// token still opens the result page.
+
 	publicTokenTTLAfterEnd = 24 * time.Hour
 	attemptTokenHeader     = "X-Attempt-Token"
 )
 
-// attemptToken reads the candidate token from the X-Attempt-Token header. The
-// legacy URL-path form is still accepted for one release and logged.
 func attemptToken(r *http.Request) string {
 	return strings.TrimSpace(r.Header.Get(attemptTokenHeader))
 }
 
-// tokenExpired reports whether the attempt token has outlived started_at +
-// duration + 24h.
 func tokenExpired(att PublicAttempt, a Assessment) bool {
 	return time.Now().After(att.StartedAt.Add(time.Duration(a.DurationMinutes)*time.Minute + publicTokenTTLAfterEnd))
 }
@@ -75,8 +65,6 @@ type startPublicAttemptRequest struct {
 	Phone *string `json:"phone,omitempty"`
 }
 
-// StartPublicAttempt creates a candidate session and returns questions.
-// POST /api/p/{code}/start
 func (h *Handler) StartPublicAttempt(w http.ResponseWriter, r *http.Request) {
 	code := httputil.URLParam(r, "code")
 	r.Body = http.MaxBytesReader(w, r.Body, maxPublicStartBytes)
@@ -140,8 +128,6 @@ type submitPublicAttemptRequest struct {
 	Answers json.RawMessage `json:"answers"`
 }
 
-// SubmitPublicAttempt grades the answers and marks the session complete.
-// POST /api/p/{code}/submit with X-Attempt-Token
 func (h *Handler) SubmitPublicAttempt(w http.ResponseWriter, r *http.Request) {
 	code := httputil.URLParam(r, "code")
 	token := attemptToken(r)
@@ -162,8 +148,7 @@ func (h *Handler) SubmitPublicAttempt(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
-	// The token must belong to this test (it is otherwise valid for any code),
-	// and the server enforces the time limit the client only displays.
+
 	if pending.AssessmentID != a.ID || tokenExpired(pending, a) {
 		writeDomainError(w, ErrNotFound)
 		return
@@ -186,9 +171,6 @@ func (h *Handler) SubmitPublicAttempt(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, publicResultBody(att, a.ShowResults))
 }
 
-// GetPublicResult returns a submitted candidate session, scored only when the
-// test shows results.
-// GET /api/p/{code}/result with X-Attempt-Token
 func (h *Handler) GetPublicResult(w http.ResponseWriter, r *http.Request) {
 	a, err := h.repo.GetAssessmentByShortCode(r.Context(), httputil.URLParam(r, "code"))
 	if err != nil {
@@ -214,8 +196,6 @@ func (h *Handler) GetPublicResult(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, body)
 }
 
-// publicResultBody is what a candidate may see of a submitted attempt. The
-// score and verdict are omitted entirely unless the test shows results.
 func publicResultBody(att PublicAttempt, showResults bool) map[string]any {
 	body := map[string]any{
 		"show_results": showResults,
@@ -230,8 +210,6 @@ func publicResultBody(att PublicAttempt, showResults bool) map[string]any {
 	return body
 }
 
-// validatePublicCandidate bounds and checks the candidate's self-reported
-// identity before it is stored as PII.
 func validatePublicCandidate(req startPublicAttemptRequest) map[string]string {
 	fields := map[string]string{}
 	if req.Name == "" {
@@ -255,9 +233,6 @@ type overridePublicAttemptRequest struct {
 	Note  string  `json:"note"`
 }
 
-// OverridePublicCandidateScore lets staff manually adjust a hiring candidate's
-// total score — e.g. spot-checking a sandbox-graded FastAPI/React submission's
-// code quality on top of its pass/fail result. PATCH /api/assessments/{assessmentID}/candidates/{candidateID}/override
 func (h *Handler) OverridePublicCandidateScore(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -280,8 +255,6 @@ func (h *Handler) OverridePublicCandidateScore(w http.ResponseWriter, r *http.Re
 	httputil.WriteJSON(w, http.StatusOK, att)
 }
 
-// GetPublicCandidates pages the candidate attempts of a hiring assessment (staff).
-// GET /api/assessments/{assessmentID}/candidates
 func (h *Handler) GetPublicCandidates(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -293,7 +266,7 @@ func (h *Handler) GetPublicCandidates(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := httputil.URLParam(r, "assessmentID")
-	// Verify org ownership.
+
 	if _, err := h.repo.GetAssessment(r.Context(), claims.OrgID, id); err != nil {
 		writeDomainError(w, err)
 		return

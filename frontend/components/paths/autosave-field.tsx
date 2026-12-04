@@ -13,12 +13,10 @@ interface AutosaveFieldProps {
   placeholder: string;
   initial: string;
   failMessage: string;
-  /** Must be a stable reference (useCallback): a new one restarts the saver. */
   save: (text: string) => Promise<ActionResult<unknown>>;
   rows?: number;
 }
 
-/** A free-text box that saves itself: typing is debounced into one request, blur sends it at once. */
 export function AutosaveField({ id, label, placeholder, initial, failMessage, save, rows = 2 }: AutosaveFieldProps) {
   const [text, setText] = useState(initial);
   const saver = useMemo(

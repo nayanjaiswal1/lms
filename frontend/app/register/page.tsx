@@ -11,11 +11,9 @@ import { getCaptchaSiteKey } from "@/lib/server/captcha";
 import { getSignupMode } from "@/lib/server/signup";
 
 export const metadata: Metadata = pageMeta("Create an account", "Create your MindForge account and start learning.");
-// The form depends on the live sign-up mode; the image build has no backend to prerender against.
 export const dynamic = "force-dynamic";
 
 export default async function RegisterPage() {
-  // A signed-in visitor has nothing to register; same rule as /login.
   if (await getCurrentUser()) redirect(ROUTES.DASHBOARD);
 
   const [signupMode, captchaSiteKey] = await Promise.all([getSignupMode(), getCaptchaSiteKey()]);
@@ -30,7 +28,6 @@ export default async function RegisterPage() {
         title="Request access"
       >
         <RequestAccessForm captchaSiteKey={captchaSiteKey} />
-        {/* Invited and allowlisted people still create their account here; the backend decides. */}
         <details className="group">
           <summary className="divider-label cursor-pointer list-none">Have an invite? Create your account</summary>
           <div className="mt-6">

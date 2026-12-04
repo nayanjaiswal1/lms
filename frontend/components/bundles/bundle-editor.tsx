@@ -17,7 +17,6 @@ import { createBundleAction, saveBundleAction } from "@/lib/bundles/actions";
 import type { BundleDetail, PickableCourse } from "@/lib/server/bundles";
 import ROUTES from "@/lib/routes";
 
-// Mirrors the backend limits in handler_bundles.go.
 const BundleSchema = z.object({
   title: z.string().trim().min(3, "Title must be 3–200 characters.").max(200, "Title must be 3–200 characters."),
   description: z.string().max(2000, "Description must be at most 2000 characters."),
@@ -27,7 +26,7 @@ const BundleSchema = z.object({
 type BundleValues = z.infer<typeof BundleSchema>;
 
 interface BundleEditorProps {
-  bundle: BundleDetail | null; // null = creating a new bundle
+  bundle: BundleDetail | null;
   courses: PickableCourse[];
 }
 
@@ -44,8 +43,6 @@ export function BundleEditor({ bundle, courses }: BundleEditorProps) {
     },
   });
 
-  // Courses already in the bundle stay nameable even when the picker's
-  // source (published + own drafts) doesn't include them.
   const pickable = [...courses];
   for (const c of bundle?.courses ?? []) {
     if (!pickable.some((p) => p.id === c.id)) pickable.push({ id: c.id, title: c.title, status: c.status });

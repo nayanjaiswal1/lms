@@ -34,7 +34,6 @@ func TestViewAsSessions(t *testing.T) {
 	learner := seed("va-learner", "user", "")
 	erased := seed("va-erased", "user", privacy.DeletionReason)
 
-	// Refused targets write nothing.
 	for name, tc := range map[string]struct {
 		target, reason string
 		want           error
@@ -67,17 +66,15 @@ func TestViewAsSessions(t *testing.T) {
 	if a, err := store.Lookup(ctx, owner, sess.ID, ""); err != nil || a == nil || a.TargetID != learner {
 		t.Fatalf("lookup live session: %+v err=%v", a, err)
 	}
-	// Another staff member's cookie value is useless.
+
 	if a, _ := store.Lookup(ctx, otherOwner, sess.ID, ""); a != nil {
 		t.Error("session resolved for an actor who does not own it")
 	}
 
-	// The viewed user sees it, with the reason.
 	if list, err := store.ListForUser(ctx, learner); err != nil || len(list) != 1 || !list[0].Open || list[0].Reason != sess.Reason {
 		t.Errorf("history: %+v err=%v", list, err)
 	}
 
-	// Ending twice: the second finds nothing.
 	if err := store.End(ctx, owner, sess.ID); err != nil {
 		t.Fatalf("end: %v", err)
 	}
@@ -88,7 +85,6 @@ func TestViewAsSessions(t *testing.T) {
 		t.Error("ended session still resolves")
 	}
 
-	// A session whose time ran out stops resolving and is audited as expired.
 	s2, err := store.Start(ctx, owner, learner, "second look")
 	if err != nil {
 		t.Fatalf("start 2: %v", err)
@@ -113,7 +109,6 @@ func TestViewAsSessions(t *testing.T) {
 		t.Errorf("audit rows:\n got %v\nwant %v", got, want)
 	}
 
-	// Starting a new view closes the one still open.
 	s3, _ := store.Start(ctx, owner, learner, "third")
 	if _, err := store.Start(ctx, owner, learner, "fourth"); err != nil {
 		t.Fatalf("start 4: %v", err)

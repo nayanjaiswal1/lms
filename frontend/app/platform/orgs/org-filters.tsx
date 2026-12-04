@@ -13,7 +13,6 @@ interface OrgFiltersProps {
   tiers: { value: string; label: string }[];
 }
 
-/** Search, status and plan filters; each lives in the URL so a refresh keeps the list. */
 export function OrgFilters({ tiers }: OrgFiltersProps) {
   const [search, setSearch] = useQueryState("search", parseAsString.withDefault("").withOptions({ ...REFRESH, throttleMs: 400 }));
   const [status, setStatus] = useQueryState("status", parseAsString.withDefault("").withOptions(REFRESH));

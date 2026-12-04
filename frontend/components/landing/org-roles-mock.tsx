@@ -7,8 +7,6 @@ import { ROLE_COLUMNS, ROLE_MATRIX } from "@/components/landing/org-landing-cont
 
 const GRID = "grid grid-cols-[1.6fr_repeat(4,1fr)] items-center gap-2 px-4 sm:px-6";
 
-// Permission matrix: each tick pops in once, row by row, when scrolled into view.
-// With reduced motion every tick starts in its final state.
 export function OrgRolesMock() {
   const reduce = useReducedMotion();
   return (

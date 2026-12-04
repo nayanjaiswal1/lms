@@ -36,9 +36,6 @@ interface ProblemSolverProps {
   url: string;
 }
 
-// LeetCode-style solve pane: language picker + tall editor + Run. Runs go
-// through the same session-less snippet endpoint as lesson code blocks —
-// no scoring, just stdout/stderr; the problem statement stays on LeetCode.
 export function ProblemSolver({ title, url }: ProblemSolverProps) {
   const [language, setLanguage] = useState("python");
 

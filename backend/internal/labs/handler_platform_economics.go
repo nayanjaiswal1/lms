@@ -6,16 +6,12 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// economicsWindowDays is the trailing window every lab-economics figure covers.
 const economicsWindowDays = 30
 
-// LabEconomics is the platform-wide unit-economics rollup for hosted labs.
-// Money is in paise. CostPerLabHourPaise and CostPerActiveLearnerPaise are 0
-// when there is no usage to divide by.
 type LabEconomics struct {
 	WindowDays                int     `json:"window_days"`
 	HostMonthlyCostPaise      int64   `json:"host_monthly_cost_paise"`
@@ -29,22 +25,14 @@ type LabEconomics struct {
 	RunningNow                int64   `json:"running_now"`
 	FreePoolMax               int     `json:"free_pool_max"`
 	AbuseKills                int64   `json:"abuse_kills"`
-	// StartLatencyP95Seconds is p95 of started_at to running_at for hosted
-	// sessions. QueueRejections counts starts turned away by the free-pool
-	// cap; QueueWaitP95Seconds is p95 of first rejection to the start that
-	// finally succeeded, over learners who were queued at all.
+
 	StartLatencyP95Seconds float64 `json:"start_latency_p95_seconds"`
 	QueueRejections        int64   `json:"queue_rejections"`
 	QueueWaitP95Seconds    float64 `json:"queue_wait_p95_seconds"`
 }
 
-// queueRejoinWindow joins a rejection to the start it led to: a start within
-// this long after the user's rejection counts as the same wait.
 const queueRejoinWindow = "10 minutes"
 
-// PlatformEconomics computes the rollup over the trailing economicsWindowDays,
-// across every org. hostMonthlyCostPaise is the operator-declared fixed host
-// cost; the window is one month, so it is the numerator of both cost figures.
 func (r *Repo) PlatformEconomics(ctx context.Context, hostMonthlyCostPaise int64, freePoolMax int) (*LabEconomics, error) {
 	e := &LabEconomics{WindowDays: economicsWindowDays, HostMonthlyCostPaise: hostMonthlyCostPaise, FreePoolMax: freePoolMax}
 	var seconds int64
@@ -90,8 +78,6 @@ func (r *Repo) PlatformEconomics(ctx context.Context, hostMonthlyCostPaise int64
 		return nil, fmt.Errorf("labs.Repo.PlatformEconomics: latency: %w", err)
 	}
 
-	// Peak concurrency: sweep +1 at each start and -1 at each end, ordered so
-	// an end at the same instant as a start frees its slot first.
 	if err := r.pool.QueryRow(ctx, `
 		WITH w AS (
 		  SELECT started_at, COALESCE(completed_at, LEAST(expires_at, now())) AS ended_at
@@ -118,9 +104,6 @@ func (r *Repo) PlatformEconomics(ctx context.Context, hostMonthlyCostPaise int64
 	return e, nil
 }
 
-// RegisterPlatformRoutes mounts the super-admin lab unit-economics endpoint.
-// Platform-wide (cross-org) data, so it is gated on the platform role like
-// every other platform-economics route, not an org permission.
 func (h *Handler) RegisterPlatformRoutes(r chi.Router, hostMonthlyCostPaise int64, freePoolMax int) {
 	r.With(middleware.RequirePlatformStaff(h.pool)).
 		Get("/api/admin/platform/lab-economics", func(w http.ResponseWriter, req *http.Request) {

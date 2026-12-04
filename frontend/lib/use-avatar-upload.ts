@@ -7,7 +7,6 @@ interface Options {
   uploadAction: (formData: FormData) => Promise<void>
 }
 
-/** Owns the select → crop → upload flow for a single avatar input. */
 export function useAvatarUpload({ uploadAction }: Options) {
   const [preview, setPreview] = useState<string | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)

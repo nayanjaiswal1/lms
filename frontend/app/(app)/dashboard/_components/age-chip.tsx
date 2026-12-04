@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Same 1-day / 3-day steps the mentorship escalation job uses (ESCALATION_LABEL).
 const TONE_CLASS = {
   fresh: "bg-muted text-muted-foreground",
   aging: "bg-warning/10 text-warning",
@@ -19,11 +18,9 @@ function tone(iso: string): keyof typeof TONE_CLASS {
 }
 
 interface AgeChipProps {
-  /** When the item started waiting. */
   since: string;
 }
 
-// "Waiting 2 days" chip for dashboard queues; the tone warns before the item escalates.
 export function AgeChip({ since }: AgeChipProps) {
   const t = tone(since);
   return (

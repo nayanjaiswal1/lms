@@ -3,8 +3,6 @@ import { Link2 } from "lucide-react";
 import { Stagger, StaggerItem } from "@/components/landing/landing-motion";
 import { cn } from "@/lib/utils";
 
-// Illustrative product panels for the org scenes. Static markup, aria-hidden.
-
 const CHAT = [
   { who: "Sana · mentor", text: "Pinned: the Week 3 project brief and the review rubric.", mine: false },
   { who: "Kabir · student", text: "Can we use Postgres instead of SQLite for the checkout service?", mine: false },

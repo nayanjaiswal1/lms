@@ -11,16 +11,11 @@ import (
 	"github.com/nayanjaiswal1/kit/redistest"
 )
 
-// newRedis starts a throwaway Redis container for one test.
 func newRedis(t *testing.T) *redis.Client { return redistest.New(t) }
 
-// Regression (2026-09-25): CheckSession pipelines the JTI-blocklist and
-// session-version lookups into one Redis round trip. The pipelined replies
-// must still be interpreted correctly: blocked JTI, version mismatch and
-// version match from cache, and a cache miss falling back to the DB.
 func TestCheckSessionPipelined(t *testing.T) {
 	ctx := context.Background()
-	// nil pool: every case below is answered from Redis alone.
+
 	rdb := newRedis(t)
 	c := NewCache(rdb, nil)
 
@@ -70,8 +65,6 @@ func TestCheckSessionCacheMissReadsDBAndRepopulates(t *testing.T) {
 	}
 }
 
-// Revoking one session family must refuse its access tokens at once, even with
-// a cached "live" answer, and must leave the user's other sessions alone.
 func TestCheckSessionFamily(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
@@ -125,8 +118,7 @@ func TestCheckSessionFamily(t *testing.T) {
 	if err := check(c, kept); err != nil {
 		t.Fatalf("other session rejected: %v", err)
 	}
-	// The database alone gives the same answers: after the entry expires or is
-	// flushed, and when Redis is down.
+
 	rdb.Del(ctx, sidPrefix+revoked, sidPrefix+kept)
 	down := NewCache(redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1}), pool)
 	for name, cache := range map[string]*Cache{"cold redis": c, "redis down": down} {

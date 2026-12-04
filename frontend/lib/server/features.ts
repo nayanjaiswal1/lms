@@ -5,16 +5,6 @@ import { getBootstrap } from "@/lib/server/bootstrap";
 import { type Feature, type LockedFeatureInfo } from "@/lib/features";
 import ROUTES from "@/lib/routes";
 
-// ─────────────────────────────────────────────
-// What the backend returns for /api/me/features
-//
-// orgFeatures  — features the org admin has turned on
-// entitlements — features this specific user can actually use
-//               (resolved from org plan + user add-ons + org grants)
-// lockedInfo   — for each org-enabled but non-entitled feature,
-//               how to unlock it (plan / addon / plan_or_addon)
-// ─────────────────────────────────────────────
-
 export interface FeatureConfig {
   orgFeatures:  Feature[];
   entitlements: Feature[];
@@ -23,48 +13,15 @@ export interface FeatureConfig {
 
 const EMPTY_CONFIG: FeatureConfig = { orgFeatures: [], entitlements: [], lockedInfo: {} };
 
-/**
- * Fetch the full feature config for the current user + org.
- * Called once in root layout and reused by every server guard below.
- *
- * Wrapped in React `cache()` so all calls within a single request render hit
- * the backend exactly once (layout + every requireAccess guard share one fetch).
- *
- * `cache: "no-store"` is deliberate: this payload is per-user. Putting it in
- * Next's shared Data Cache (which keys on URL, not the Cookie header) would let
- * one user's entitlements be served to another within the cache window.
- * Per-request dedup via cache() gives the perf win without the cross-user leak.
- *
- * The backend handles all resolution logic:
- *   entitlements = org_plan_features ∪ user_addons ∪ org_granted_features
- * The frontend never re-derives this — it trusts the entitlements list.
- */
 export const getFeatureConfig = cache(async (): Promise<FeatureConfig> => {
   return (await getBootstrap()).features ?? EMPTY_CONFIG;
 });
 
-// ─────────────────────────────────────────────
-// Server-side guards — use at the top of page.tsx
-// These run before any rendering, so users get a
-// 404 or redirect before the page shell loads.
-// ─────────────────────────────────────────────
-
-/**
- * 404 if the org has not enabled this feature.
- * Use when the feature simply does not exist for this org.
- */
 export async function requireOrgFeature(feature: Feature): Promise<void> {
   const { orgFeatures } = await getFeatureConfig();
   if (!orgFeatures.includes(feature)) notFound();
 }
 
-
-/**
- * Combines both checks: org must have the feature enabled
- * AND the user must have an entitlement.
- * This is the most common guard for feature pages. Billing only when a plan
- * unlocks it (lockedInfo); a member override that turned it off is a 404.
- */
 export async function requireAccess(feature: Feature): Promise<void> {
   const { orgFeatures, entitlements, lockedInfo } = await getFeatureConfig();
   if (!orgFeatures.includes(feature)) notFound();

@@ -1,6 +1,3 @@
-// Package impersonationapi mounts the HTTP endpoints of the read-only "view as
-// user" feature. It lives apart from package impersonation because the auth
-// middleware imports that store, and these routes import the middleware.
 package impersonationapi
 
 import (
@@ -13,9 +10,9 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/config"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/impersonation"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
@@ -25,7 +22,6 @@ var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	impersonation.ErrErased:      {Status: http.StatusConflict, Message: "That account has been erased."},
 }, "Something went wrong.")
 
-// Router mounts the view-as endpoints.
 type Router struct {
 	cfg   *config.Config
 	pool  *pgxpool.Pool
@@ -36,8 +32,6 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, store *impersonation.Stor
 	return &Router{cfg: cfg, pool: pool, store: store}
 }
 
-// RegisterRoutes mounts the endpoints. Caller must already be inside an
-// authenticated group (RequireAuth + RequireCSRF).
 func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.With(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin)).
 		Post("/api/admin/platform/users/{userID}/view-as", rt.start)
@@ -75,8 +69,6 @@ func (rt *Router) start(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, sess)
 }
 
-// end closes the caller's session named by the cookie and always clears it, so
-// a stale or already-ended cookie never leaves the browser stuck in the view.
 func (rt *Router) end(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -98,7 +90,6 @@ func (rt *Router) end(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-// history lists past views of the caller's own account.
 func (rt *Router) history(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

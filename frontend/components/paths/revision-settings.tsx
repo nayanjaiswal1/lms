@@ -23,7 +23,6 @@ import type { PathItem } from "@/lib/server/paths";
 
 interface RevisionSettingsProps {
   slug: string;
-  /** The sheet's problems as shown now (queued changes included): what Export and the reset backup contain. */
   items: PathItem[];
 }
 
@@ -81,7 +80,6 @@ export function RevisionSettings({ slug, items }: RevisionSettingsProps) {
           <DialogHeader>
             <DialogTitle>Revision schedule</DialogTitle>
           </DialogHeader>
-          {/* mounted only while open, so every opening starts from the saved schedule */}
           <RevisionScheduleForm intervals={intervals} pathId={pathId} onDone={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
@@ -93,7 +91,7 @@ export function RevisionSettings({ slug, items }: RevisionSettingsProps) {
         type="file"
         onChange={(e) => {
           const file = e.target.files?.[0];
-          e.target.value = ""; // picking the same file again must still fire
+          e.target.value = "";
           if (file) void importProgress(file);
         }}
       />

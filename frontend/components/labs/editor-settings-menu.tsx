@@ -15,14 +15,8 @@ import {
 import { useEditorSettings } from "@/hooks/use-editor-settings"
 import { EDITOR_FONT_SIZES, EDITOR_TAB_SIZES } from "@/lib/labs/editor-settings"
 
-// Keeps the menu open across toggles (VS Code settings behavior): Radix
-// closes the menu on every item select unless the select is prevented.
 const keepOpen = (e: Event) => e.preventDefault()
 
-/**
- * VS Code-style editor preferences gear. Settings persist in localStorage and
- * apply live to every Monaco editor and terminal via the shared settings store.
- */
 export function EditorSettingsMenu() {
   const { settings, update } = useEditorSettings()
 

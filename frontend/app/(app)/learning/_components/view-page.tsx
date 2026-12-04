@@ -5,7 +5,6 @@ import type { WeakSpotView } from "@/lib/server/mistakes";
 
 export type LearningSearchParams = Promise<{ offset?: string }>;
 
-/** Shared body of the three /learning tabs; each page only names its view. */
 export async function ViewPage({ view, basePath, searchParams }: { view: WeakSpotView; basePath: string; searchParams: LearningSearchParams }) {
   await requireAnyPermission([...ACCESS.PRACTICE]);
   const parsed = Number.parseInt((await searchParams).offset ?? "0", 10);

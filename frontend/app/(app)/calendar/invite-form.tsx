@@ -13,8 +13,6 @@ import { inviteAction } from "@/lib/server/calendar";
 import { ATTENDEE_ROLE_OPTIONS } from "@/lib/calendar/types";
 import type { AttendeeRole, EventInvite } from "@/lib/calendar/types";
 
-// An external invite can only ever grant 'editor' or 'viewer' — the backend
-// rejects 'owner' here (IsValidInviteRole in backend/internal/calendar/models.go).
 const INVITE_ROLE_OPTIONS = ATTENDEE_ROLE_OPTIONS.filter((opt) => opt.value !== "owner");
 
 const InviteSchema = z.object({

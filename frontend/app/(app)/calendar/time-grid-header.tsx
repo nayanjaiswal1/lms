@@ -28,11 +28,6 @@ export function TimeGridHeader({ days, columns, now, creatingSlot, onCreateSubmi
     <div className="grid border-b border-border bg-muted/40" style={{ gridTemplateColumns: columns }}>
       <div className="border-r border-border" />
       {days.map((day) => {
-        // Anchored here (the day header) rather than at the clicked slot inside
-        // the scrollable grid below — that scrolls independently of the page, so
-        // a popover anchored to a point inside it would scroll out of view (and
-        // Radix would float it to wherever that now off-screen point maps to)
-        // every time the user scrolled the day/week grid while creating.
         const isCreatingHere = Boolean(creatingSlot && isSameDay(creatingSlot.day, day));
         const isToday = Boolean(now && isSameDay(day, now));
         return (

@@ -5,8 +5,6 @@ interface ShowcaseStatsCardProps {
   workspaceId: string;
 }
 
-/** Showcase numbers for a workspace with a GitLab team. Any fetch failure
- * omits the card rather than breaking the Home page. */
 export async function ShowcaseStatsCard({ workspaceId }: ShowcaseStatsCardProps) {
   let stats: { label: string; value: string }[];
   try {

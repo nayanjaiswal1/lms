@@ -4,7 +4,6 @@ import type { Terminology } from "@/lib/terminology";
 
 interface SessionFeedbackListProps {
   feedback: SessionFeedback[];
-  /** The org's words for its roles (resolveTerminology). */
   terms: Terminology;
 }
 

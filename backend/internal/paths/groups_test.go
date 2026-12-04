@@ -32,12 +32,11 @@ func TestUpdateGroupRequestValidate(t *testing.T) {
 	}
 }
 
-// Renaming a phase moves its items and every group_meta key below it; a sibling's name is refused.
 func TestUpdateGroupRenamesPhase(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()
 	user := seedRoadmapUser(t, ctx, repo, "group-edit")
-	rm := seedRoadmap(t, ctx, repo, user) // items a, b in P1/M1; c in P2/M2
+	rm := seedRoadmap(t, ctx, repo, user)
 
 	name, desc, weeks := "Basics", "Start here", 6
 	meta, err := repo.UpdateGroup(ctx, rm.ID, UpdateGroupRequest{Path: []string{"P1"}, Name: &name, Description: &desc, EstimatedWeeks: &weeks})
@@ -64,7 +63,6 @@ func TestUpdateGroupRenamesPhase(t *testing.T) {
 	}
 }
 
-// target_role and skill_level set, keep (absent key) and clear ("").
 func TestUpdatePathRoleAndSkill(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()

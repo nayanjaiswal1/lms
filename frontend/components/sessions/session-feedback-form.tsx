@@ -34,12 +34,6 @@ export function SessionFeedbackForm({ sessionId, status, endsAt, myFeedback }: S
     },
   });
 
-  // Defensive guard — the parent already decides whether to render this
-  // form, but a session that hasn't ended yet or was cancelled never takes
-  // feedback even if a caller forgets the check. Computed in a lazy
-  // initializer: Date.now is not pure, so it must not run during render; the
-  // session record is refetched server-side, so a lazy snapshot at mount
-  // matches the fresh data.
   const [canTakeFeedback] = useState(() => status !== "cancelled" && new Date(endsAt).getTime() <= Date.now());
   if (!canTakeFeedback) return null;
 

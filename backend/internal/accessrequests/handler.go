@@ -36,22 +36,16 @@ func New(pool *pgxpool.Pool, cfg *config.Config) *Router {
 	return &Router{repo: NewRepo(pool), pool: pool, cfg: cfg}
 }
 
-// RegisterPublicRoutes mounts the anonymous request form endpoint. Mounted
-// outside the authenticated group; the /api/public/ prefix gives it the
-// per-IP public rate limit, captcha guards it like /register, and the small
-// auth body cap applies because the caller is anonymous.
 func (rt *Router) RegisterPublicRoutes(r chi.Router) {
 	r.With(kitmw.MaxBody(rt.cfg.AuthMaxBodyBytes), captcha.Require(rt.cfg.Captcha())).Post("/api/public/access-requests", rt.submit)
 	r.Get("/api/public/signup-mode", rt.getSignupMode)
 }
 
-// RegisterPlatformRoutes mounts the platform admin's (super_admin) review
-// queue. Caller must already be inside an authenticated group.
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/access-requests", func(r chi.Router) {
 		r.Use(apimiddleware.RequirePlatformStaff(rt.pool))
 		r.Get("/", rt.list)
-		// Approving invites into the default org, which only the owner administers.
+
 		r.With(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin)).Post("/{id}/approve", rt.approve)
 		r.Post("/{id}/decline", rt.decline)
 		r.Get("/notifications", rt.getNotify)
@@ -70,8 +64,6 @@ type submitRequest struct {
 	Reason string `json:"reason"`
 }
 
-// submit always answers the same way, whether or not the email already has an
-// account or a request, so the form cannot be used to probe for accounts.
 func (rt *Router) submit(w http.ResponseWriter, r *http.Request) {
 	var req submitRequest
 	if !httputil.DecodeJSON(w, r, &req) {
@@ -109,8 +101,6 @@ type signupModeBody struct {
 	Mode string `json:"mode"`
 }
 
-// getSignupMode is served both anonymously (/register picks its form from it)
-// and to the platform switch.
 func (rt *Router) getSignupMode(w http.ResponseWriter, r *http.Request) {
 	mode, err := platformsettings.SignupMode(r.Context(), rt.pool, rt.cfg.SignupMode)
 	if err != nil {
@@ -189,7 +179,6 @@ func (rt *Router) list(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// review resolves the reviewer and the request id shared by approve and decline.
 func review(w http.ResponseWriter, r *http.Request) (reviewerID, requestID string, ok bool) {
 	claims, ok := auth.GetClaims(r.Context())
 	if !ok {

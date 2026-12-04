@@ -2,9 +2,6 @@ package workspace
 
 import "time"
 
-// DiscoverProject is one row of GET /api/workspaces/discover: a recruiting
-// workspace in the caller's org they can apply to. Summary is a short excerpt
-// of the requirement, never the full text.
 type DiscoverProject struct {
 	ID               string     `json:"id"`
 	Title            string     `json:"title"`
@@ -17,7 +14,6 @@ type DiscoverProject struct {
 	CreatedAt        time.Time  `json:"created_at"`
 }
 
-// MyInterest is one row of GET /api/my/workspace-interests.
 type MyInterest struct {
 	ID             string    `json:"id"`
 	WorkspaceID    string    `json:"workspace_id"`
@@ -27,8 +23,6 @@ type MyInterest struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
-// DiscoverSummaryLen caps the requirement excerpt shown in discover.
 const DiscoverSummaryLen = 300
 
-// MyInterestsMax caps GET /api/my/workspace-interests.
 const MyInterestsMax = 200

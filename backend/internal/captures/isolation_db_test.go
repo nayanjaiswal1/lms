@@ -9,9 +9,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// captures has no org_id column (personal inbox, keyed by user_id), so the
-// isolation boundary is the owning user: another user — in any org — gets
-// ErrNotFound on read/dismiss and A's row stays untouched.
 func TestCaptures_OtherUserCannotReadOrModify(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -45,8 +42,6 @@ func TestCaptures_OtherUserCannotReadOrModify(t *testing.T) {
 	}
 }
 
-// LinkPromoted writes a uuid into captures.journal_entry_id; this pins the
-// cast so the statement cannot regress to a text-typed parameter.
 func TestCaptures_LinkPromotedToJournalEntry(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -85,8 +80,6 @@ func TestCaptures_LinkPromotedToJournalEntry(t *testing.T) {
 	}
 }
 
-// The quota counts only blobs still in storage: dismissing a capture clears its
-// storage_key and must release its bytes; other users' uploads never count.
 func TestCaptures_StoredBytesCountsLiveBlobsPerUser(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)

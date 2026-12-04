@@ -10,7 +10,6 @@ interface UpdateListProps {
   updates: UpdateAvailable[];
 }
 
-/** Pinned blocks with a newer version, or a replacement for a yanked one. Taking one is a new recipe revision: rebuild, re-verify, republish. */
 export function UpdateList({ recipe, updates }: UpdateListProps) {
   const { save, pending } = useSaveSpec(recipe);
 

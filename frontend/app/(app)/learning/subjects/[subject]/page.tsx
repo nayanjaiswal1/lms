@@ -9,11 +9,10 @@ import { getConcepts } from "@/lib/server/concepts";
 import { requireAccess } from "@/lib/server/features";
 import { requireAnyPermission } from "@/lib/server/permissions";
 
-/** The concepts of one subject. */
 export default async function SubjectPage({ params }: { params: Promise<{ subject: string }> }) {
   await requireAnyPermission([...ACCESS.PRACTICE]);
   await requireAccess(FEATURES.KNOWLEDGE_MEMORY);
-  const { subject } = await params; // already decoded by Next
+  const { subject } = await params;
   const concepts = (await getConcepts()).filter((c) => c.subject === subject);
   if (concepts.length === 0) notFound();
   return (

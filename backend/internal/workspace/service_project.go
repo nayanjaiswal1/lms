@@ -15,19 +15,14 @@ import (
 
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/db"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/wiki"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// CompletionFeedbackWindow is how long after completion peer feedback stays
-// open (00-decisions D11, 02 §7.1).
 const CompletionFeedbackWindow = 14 * 24 * time.Hour
 
-// keyPrefixPattern mirrors workspace_projects.key_prefix's own CHECK.
 var keyPrefixPattern = regexp.MustCompile(`^[A-Z]{2,6}$`)
 
-// deriveKeyPrefix builds a default key prefix from a title's word-initials,
-// upper-cased and padded to keyPrefixPattern's 2-char floor with X.
 func deriveKeyPrefix(title string) string {
 	var b strings.Builder
 	for _, w := range strings.Fields(title) {
@@ -50,8 +45,6 @@ func deriveKeyPrefix(title string) string {
 	return out
 }
 
-// generateShareToken mints a 256-bit crypto/rand token, base64url-encoded
-// (02 §4.2).
 func generateShareToken() (string, error) {
 	buf := make([]byte, ShareTokenBytes)
 	if _, err := rand.Read(buf); err != nil {
@@ -60,8 +53,6 @@ func generateShareToken() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(buf), nil
 }
 
-// normalizeSkills trims/drops empties and enforces the length caps, returning
-// a field-error message on violation.
 func normalizeSkills(in []string) ([]string, string) {
 	if len(in) > MaxSkills {
 		return nil, fmt.Sprintf("List at most %d skills.", MaxSkills)
@@ -80,7 +71,6 @@ func normalizeSkills(in []string) ([]string, string) {
 	return out, ""
 }
 
-// clampLimit applies the shared page-size defaults/ceiling to a list request.
 func clampLimit(limit int) int {
 	if limit <= 0 {
 		return PageSizeDefault
@@ -91,10 +81,6 @@ func clampLimit(limit int) int {
 	return limit
 }
 
-// writeAudit is the workspace package's one audit_logs writer — project
-// lifecycle/security events (agent-hard-rules.md), mirroring orgs.writeAuditLog's
-// shape without pulling in that package for one INSERT. Best-effort: an audit
-// failure never fails the mutation that triggered it.
 func writeAudit(ctx context.Context, db DBTX, orgID string, actorUserID *string, action, targetType, targetID string, after any) {
 	var afterJSON []byte
 	if after != nil {
@@ -109,8 +95,6 @@ func writeAudit(ctx context.Context, db DBTX, orgID string, actorUserID *string,
 	}
 }
 
-// validateTeamSize checks the shared min/max rule (00-decisions: create and
-// update both enforce "2 <= min <= max <= 50").
 func validateTeamSize(fields map[string]string, min, max int) {
 	if min < TeamSizeFloor {
 		fields["team_size_min"] = fmt.Sprintf("Team size must be at least %d.", TeamSizeFloor)
@@ -120,9 +104,6 @@ func validateTeamSize(fields map[string]string, min, max int) {
 	}
 }
 
-// CreateProject validates req, then provisions the project row, its owner
-// membership, requirement v1, and its project-scoped wiki space in one
-// transaction.
 func (s *Service) CreateProject(ctx context.Context, orgID, userID string, req CreateProjectRequest) (*Project, error) {
 	fields := map[string]string{}
 	title := strings.TrimSpace(req.Title)
@@ -164,10 +145,7 @@ func (s *Service) CreateProject(ctx context.Context, orgID, userID string, req C
 	if req.SprintsEnabled != nil {
 		sprintsEnabled = *req.SprintsEnabled
 	}
-	// The key prefix is already unique per org, so appending it keeps the
-	// wiki space's slug unique too — wiki_spaces.slug has no DB constraint of
-	// its own, so a genuine collision would otherwise make GetSpaceBySlug's
-	// single-row lookup non-deterministic.
+
 	slug := courses.Slugify(title) + "-" + strings.ToLower(keyPrefix)
 
 	var project *Project
@@ -191,8 +169,6 @@ func (s *Service) CreateProject(ctx context.Context, orgID, userID string, req C
 	return project, nil
 }
 
-// insertProjectTx writes the project row, its owner membership, requirement
-// v1 and wiki space inside tx — shared by CreateProject and CreateAssignmentWorkspace.
 func (s *Service) insertProjectTx(ctx context.Context, tx pgx.Tx, userID string, in Project, wikiSlug string) (*Project, error) {
 	taken, err := s.repo.KeyPrefixTaken(ctx, tx, in.OrgID, in.KeyPrefix, "")
 	if err != nil {
@@ -222,8 +198,6 @@ func (s *Service) insertProjectTx(ctx context.Context, tx pgx.Tx, userID string,
 	return p, nil
 }
 
-// ListProjects returns every project the caller is an active member of, or
-// (with projects.oversee) every project in the org.
 func (s *Service) ListProjects(ctx context.Context, orgID, userID, assignmentID, cursor string, limit int) (Page[ProjectSummary], error) {
 	limit = clampLimit(limit)
 	cursorAt, cursorID, err := pagination.DecodeCursor(cursor, "workspace")
@@ -247,8 +221,6 @@ func (s *Service) ListProjects(ctx context.Context, orgID, userID, assignmentID,
 	return page, nil
 }
 
-// GetProject assembles the detail view: the row plus the caller's live role,
-// track memberships, seat count and wiki space pointer.
 func (s *Service) GetProject(ctx context.Context, pc *ProjectCtx) (*ProjectDetail, error) {
 	p, err := s.repo.GetProject(ctx, s.pool, pc.OrgID, pc.ProjectID)
 	if err != nil {
@@ -285,8 +257,6 @@ func (s *Service) GetProject(ctx context.Context, pc *ProjectCtx) (*ProjectDetai
 	}, nil
 }
 
-// UpdateProject applies a partial settings patch (owner only, requirement
-// text goes through UpdateRequirement instead).
 func (s *Service) UpdateProject(ctx context.Context, pc *ProjectCtx, req UpdateProjectRequest) (*Project, error) {
 	current, err := s.repo.GetProject(ctx, s.pool, pc.OrgID, pc.ProjectID)
 	if err != nil {
@@ -389,8 +359,6 @@ func (s *Service) UpdateProject(ctx context.Context, pc *ProjectCtx, req UpdateP
 	return updated, nil
 }
 
-// SetProjectStatus is the single entry point for every project lifecycle
-// transition (00-decisions, contract-phase1.md).
 func (s *Service) SetProjectStatus(ctx context.Context, pc *ProjectCtx, to string) (*Project, error) {
 	var updated *Project
 	err := s.repo.InTx(ctx, func(tx pgx.Tx) error {
@@ -430,9 +398,7 @@ func (s *Service) SetProjectStatus(ctx context.Context, pc *ProjectCtx, to strin
 			setActivatedAt = true
 			setBriefClarifying = true
 		case from == ProjectActive && to == ProjectCompleted:
-			// contract-phase5.md 5b: a project can't be marked completed while
-			// work is still actively moving — finish it, send it back to
-			// backlog (todo/blocked), or explicitly close it (wont_do) first.
+
 			openExecution, err := s.repo.CountOpenExecutionItems(ctx, tx, pc.ProjectID)
 			if err != nil {
 				return err
@@ -458,20 +424,13 @@ func (s *Service) SetProjectStatus(ctx context.Context, pc *ProjectCtx, to strin
 	if err != nil {
 		return nil, err
 	}
-	// contract-phase5.md 5b: archive the project's GitLab repo once it's
-	// actually completed — best-effort and after commit, since a slow or
-	// failing GitLab API call must never roll back (or block) the status
-	// change itself.
+
 	if to == ProjectCompleted && updated.GitlabEnabled && updated.TeamID != nil {
 		s.archiveGitlabRepoBestEffort(ctx, pc.OrgID, *updated.TeamID)
 	}
 	return updated, nil
 }
 
-// archiveGitlabRepoBestEffort mirrors ProvisionGitlab/syncMRReviewers' own
-// "resolve team, resolve client, one API call, log-only on failure" shape
-// (service_gitlab.go) — never returns an error, since nothing downstream of
-// SetProjectStatus should be able to fail on a GitLab archive attempt.
 func (s *Service) archiveGitlabRepoBestEffort(ctx context.Context, orgID, teamID string) {
 	if s.gitlab == nil {
 		return
@@ -494,7 +453,6 @@ func (s *Service) archiveGitlabRepoBestEffort(ctx context.Context, orgID, teamID
 	}
 }
 
-// RotateShareToken mints a new token, invalidating the old link immediately.
 func (s *Service) RotateShareToken(ctx context.Context, pc *ProjectCtx) (string, error) {
 	if allowed, retryAfter := s.limiter.Allow(ctx, "rl:pw:rotate:"+pc.ProjectID, s.cfg.Workspace.RotateTokenPerHour, time.Hour); !allowed {
 		return "", &RateLimitError{RetryAfter: retryAfter}
@@ -510,7 +468,6 @@ func (s *Service) RotateShareToken(ctx context.Context, pc *ProjectCtx) (string,
 	return token, nil
 }
 
-// TransferOwner swaps the owner role onto an existing active manager.
 func (s *Service) TransferOwner(ctx context.Context, pc *ProjectCtx, toUserID string) error {
 	return s.repo.InTx(ctx, func(tx pgx.Tx) error {
 		if _, err := s.repo.LockProject(ctx, tx, pc.ProjectID); err != nil {
@@ -532,7 +489,6 @@ func (s *Service) TransferOwner(ctx context.Context, pc *ProjectCtx, toUserID st
 	})
 }
 
-// GetRequirement returns the current requirement plus its version history.
 func (s *Service) GetRequirement(ctx context.Context, pc *ProjectCtx) (*RequirementView, error) {
 	p, err := s.repo.GetProject(ctx, s.pool, pc.OrgID, pc.ProjectID)
 	if err != nil {
@@ -545,8 +501,6 @@ func (s *Service) GetRequirement(ctx context.Context, pc *ProjectCtx) (*Requirem
 	return &RequirementView{Requirement: p.Requirement, RequirementVersion: p.RequirementVersion, BriefStatus: p.BriefStatus, Versions: versions}, nil
 }
 
-// UpdateRequirement (owner) appends a new requirement version and reopens
-// brief review if it had already been agreed.
 func (s *Service) UpdateRequirement(ctx context.Context, pc *ProjectCtx, text string) (*RequirementView, error) {
 	text = strings.TrimSpace(text)
 	if len(text) < RequirementMinLen || len(text) > RequirementMaxLen {
@@ -569,9 +523,6 @@ func (s *Service) UpdateRequirement(ctx context.Context, pc *ProjectCtx, text st
 			return err
 		}
 
-		// contract-phase3.md "UpdateRequirement (extend Phase 1)": a new
-		// requirement version reopens every feature spec that was already
-		// approved, since the spec may no longer match what's being asked for.
 		reopened, err := s.repo.ListFeaturesWithApprovedDoc(ctx, tx, pc.ProjectID)
 		if err != nil {
 			return err

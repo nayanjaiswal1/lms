@@ -11,19 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// ─────────────────────────────────────────────
-// Classroom Test Assessment Engine — manual entry for offline/paper tests.
-// A "test" is a name + date, not a reusable catalog entity in itself: every
-// score row entered in one "Enter Scores" submission shares a generated
-// test_id so the set is addressable for viewing/editing later.
-// TestTemplate (below) is the reusable piece: a saved name + default max
-// score a teacher can pick from instead of retyping it per group — it never
-// carries a rubric field because nothing in this flow has one to template.
-// ─────────────────────────────────────────────
-
-// TestTemplate is a saved offline-test name + default max score a teacher
-// can reuse across groups instead of retyping the same pair every time —
-// see 007_offline_test_templates.sql.
 type TestTemplate struct {
 	ID        string    `json:"id"`
 	OrgID     string    `json:"org_id"`
@@ -33,8 +20,6 @@ type TestTemplate struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// CreateTestTemplate saves a new reusable offline-test name + default max
-// score for the org.
 func (r *Repo) CreateTestTemplate(ctx context.Context, orgID, name string, maxScore float64, createdBy string) (TestTemplate, error) {
 	var t TestTemplate
 	err := r.pool.QueryRow(ctx,
@@ -53,9 +38,6 @@ func (r *Repo) CreateTestTemplate(ctx context.Context, orgID, name string, maxSc
 	return t, nil
 }
 
-// ListTestTemplates returns every reusable test template for the org, most
-// recently created first — the "use existing template" dropdown's data
-// source.
 func (r *Repo) ListTestTemplates(ctx context.Context, orgID string) ([]TestTemplate, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, org_id, name, max_score, created_by, created_at
@@ -76,21 +58,11 @@ func (r *Repo) ListTestTemplates(ctx context.Context, orgID string) ([]TestTempl
 	return out, rows.Err()
 }
 
-// OfflineTestScoreEntry is one student's score within a single "Enter
-// Scores" submission.
 type OfflineTestScoreEntry struct {
 	UserID string
 	Score  float64
 }
 
-// CreateOfflineTestScores inserts one score row per entry, all sharing a
-// freshly generated assessment_id (an offline assessment), in a transaction
-// so the submission is all-or-nothing. templateID, if non-nil, must name a
-// test_templates row belonging to orgID; it is recorded on a newly created
-// offline assessment as test_template_id (purely informational — it doesn't
-// change any of testName/maxScore, which the caller still supplies
-// explicitly, letting a teacher start from a template and still edit it for
-// this one entry).
 func (r *Repo) CreateOfflineTestScores(
 	ctx context.Context, orgID, groupID, testName string, testDate time.Time,
 	maxScore float64, enteredBy string, entries []OfflineTestScoreEntry, templateID *string,
@@ -123,7 +95,6 @@ func (r *Repo) CreateOfflineTestScores(
 			}
 		}
 
-		// Find or create an offline assessment for this group+testName
 		var aID string
 		err := tx.QueryRow(ctx,
 			`SELECT id FROM assessments
@@ -135,7 +106,6 @@ func (r *Repo) CreateOfflineTestScores(
 			return fmt.Errorf("assessment: lookup offline assessment: %w", err)
 		}
 		if errors.Is(err, pgx.ErrNoRows) {
-			// Create a new offline assessment
 			err = tx.QueryRow(ctx,
 				`INSERT INTO assessments (id, org_id, title, slug, type, status, parent_type, parent_id, created_by, published_at, total_points, test_template_id)
 				 VALUES ($1, $2, $3, $4, 'offline', 'published', 'group', $5, $6, now(), $7, $8)
@@ -177,7 +147,6 @@ func (r *Repo) CreateOfflineTestScores(
 	return assessmentID, nil
 }
 
-// OfflineTestSummary is one row in the classroom tests list view.
 type OfflineTestSummary struct {
 	TestID       string    `json:"test_id"`
 	TestName     string    `json:"test_name"`
@@ -187,7 +156,6 @@ type OfflineTestSummary struct {
 	AvgScore     float64   `json:"avg_score"`
 }
 
-// ListOfflineTests returns one summary row per offline assessment entered for the group.
 func (r *Repo) ListOfflineTests(ctx context.Context, orgID, groupID string) ([]OfflineTestSummary, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT a.id, a.title, COALESCE(MAX(aa.submitted_at), a.created_at),
@@ -213,8 +181,6 @@ func (r *Repo) ListOfflineTests(ctx context.Context, orgID, groupID string) ([]O
 	return out, rows.Err()
 }
 
-// OfflineTestScoreRow is one student's score within one test — the
-// view/edit detail for a single test_id.
 type OfflineTestScoreRow struct {
 	UserID   string  `json:"user_id"`
 	UserName string  `json:"user_name"`
@@ -222,7 +188,6 @@ type OfflineTestScoreRow struct {
 	Score    float64 `json:"score"`
 }
 
-// OfflineTestDetail is one test's full metadata plus every student's score.
 type OfflineTestDetail struct {
 	TestID   string                `json:"test_id"`
 	TestName string                `json:"test_name"`
@@ -231,7 +196,6 @@ type OfflineTestDetail struct {
 	Scores   []OfflineTestScoreRow `json:"scores"`
 }
 
-// GetOfflineTestScores returns one test's metadata and per-student scores.
 func (r *Repo) GetOfflineTestScores(ctx context.Context, orgID, groupID, testID string) (OfflineTestDetail, error) {
 	var out OfflineTestDetail
 	rows, err := r.pool.Query(ctx,
@@ -249,7 +213,7 @@ func (r *Repo) GetOfflineTestScores(ctx context.Context, orgID, groupID, testID 
 	}
 	defer rows.Close()
 
-	seen := make(map[string]bool) // track which rows we've scanned for header info
+	seen := make(map[string]bool)
 	for rows.Next() {
 		var row OfflineTestScoreRow
 		var userID, userName, email *string
@@ -258,11 +222,11 @@ func (r *Repo) GetOfflineTestScores(ctx context.Context, orgID, groupID, testID 
 			&userID, &userName, &email, &score); err != nil {
 			return out, fmt.Errorf("assessment: scan offline test score: %w", err)
 		}
-		// Only set header fields once per test
+
 		if !seen["header"] {
 			seen["header"] = true
 		}
-		// Only add scores for users with attempts
+
 		if userID != nil && userName != nil && email != nil && score != nil {
 			row.UserID = *userID
 			row.UserName = *userName
@@ -280,8 +244,6 @@ func (r *Repo) GetOfflineTestScores(ctx context.Context, orgID, groupID, testID 
 	return out, nil
 }
 
-// UpdateOfflineTestScore edits a single student's score within a test.
-// The table's CHECK constraint rejects a score outside 0..max_score.
 func (r *Repo) UpdateOfflineTestScore(ctx context.Context, orgID, groupID, testID, userID string, score float64) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE assessment_attempts SET score = $1, updated_at = now()

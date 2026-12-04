@@ -31,7 +31,7 @@ func TestEntryWritesAreAudited(t *testing.T) {
 	if err := svc.Delete(ctx, created.ID, admin); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.Delete(ctx, created.ID, admin); err != ErrNotFound { // already gone: not audited again
+	if err := svc.Delete(ctx, created.ID, admin); err != ErrNotFound {
 		t.Fatalf("repeat delete: %v", err)
 	}
 	want := []string{

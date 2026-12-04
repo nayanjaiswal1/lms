@@ -8,10 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Leaderboard scope ids come from the client; ScopeInOrg is the tenancy gate.
-// A group owned by org A must not be accepted as an org B scope.
-// (XP/achievement tables are per-user with no by-id read/update API, so the
-// scope owner check is the cross-tenant read boundary in this repo.)
 func TestScopeInOrg_RejectsOtherTenantsGroup(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool, nil)

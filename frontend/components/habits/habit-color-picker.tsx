@@ -5,8 +5,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { HABIT_COLOR_OPTIONS, type HabitColorValue } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-// Static literal classes (not string-templated) so Tailwind sees every
-// class at build time — same pattern as focus-wall's CARD_CLASS.
 export const HABIT_SWATCH_CLASS: Record<HabitColorValue, string> = {
   blue: "bg-habit-blue",
   orange: "bg-habit-orange",
@@ -18,8 +16,6 @@ export const HABIT_SWATCH_CLASS: Record<HabitColorValue, string> = {
   red: "bg-habit-red",
 };
 
-// SVG wedge fill for the daily wheel — same static-literal-class
-// requirement as HABIT_SWATCH_CLASS above.
 export const HABIT_FILL_CLASS: Record<HabitColorValue, string> = {
   blue: "fill-habit-blue",
   orange: "fill-habit-orange",

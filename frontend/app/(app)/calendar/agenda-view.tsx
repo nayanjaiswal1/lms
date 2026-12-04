@@ -11,9 +11,6 @@ interface AgendaViewProps {
   anchor: Date;
   events: CalendarEvent[];
   currentUserId: string;
-  // "My Tasks" mode — filters to event_type: "task" and sorts each day's
-  // rows by priority (urgent first) ahead of start time, instead of the
-  // default chronological-only agenda ordering.
   tasksOnly?: boolean;
   onEventClick: (eventId: string) => void;
   onToggleComplete: (eventId: string, completed: boolean) => void;

@@ -1,33 +1,3 @@
-// Package bundle is the readable folder format for a course and a lossless
-// converter between it and the canonical model (canonical -> folder ->
-// canonical is deep-equal; `mf build` feeds the second direction to the
-// generator so ids and content hashes are unchanged).
-//
-// Layout, relative to one course folder:
-//
-//	course.yaml                          course metadata
-//	modules/NN-<section>/PP-<key>.md     lesson: yaml frontmatter + markdown body
-//	modules/NN-<section>/PP-<key>.quiz.yaml
-//	labs/<key>/lab.yaml                  small: ids, flags, task list, hints
-//	labs/<key>/setup.sh                  setup_script
-//	labs/<key>/files/<path>              starter files, order kept in lab.yaml
-//	labs/<key>/tasks/<task>.md           task description
-//	labs/<key>/grader/<task>.sh          verification_script
-//	labs/<key>/solution/<task>.sh        solution_script (never shipped)
-//	labs/<key>/recipe.yaml               recipe spec of a recipe lab
-//	i18n/<lang>/<lesson stable_key>.md   translated lesson body, opaque markdown
-//
-// Every entity keeps its original id_key as stable_key, so ids are never
-// regenerated. A lab attached to a lesson lives in labs/<lesson key>/ and
-// names that lesson in lab.yaml (lesson: <stable_key>). <key> is the id_key
-// with characters outside [A-Za-z0-9._-] replaced by '-'; Output is
-// deterministic (field order, sorted map keys, fixed indent).
-//
-// Translations are carried verbatim (Course.I18n, keyed
-// "<lang>/<lesson stable_key>.md"; release.Build requires the key to name an
-// existing lesson).
-// Not represented: Document.Path (a source-file detail, empty after
-// ToCanonical).
 package bundle
 
 import (
@@ -43,17 +13,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// SchemaVersion is the course.yaml layout version this package reads and writes.
 const SchemaVersion = 1
 
-// Tree is a folder as path -> file bytes, slash-separated, relative to the course folder.
 type Tree map[string][]byte
 
-// Course is the canonical model of one course folder.
 type Course struct {
 	Meta canonical.CourseMeta
 	Docs []*canonical.Document
-	// I18n holds translation files as "<lang>/<lesson stable_key>.md" -> bytes; nil when none.
+
 	I18n Tree
 }
 
@@ -64,8 +31,6 @@ var (
 	labOpts         = opts{zero: true, deep: true}
 )
 
-// RecipeMarker is the canonical LabSpec.Recipe value of a bundle lab: the
-// recipe file is always the sibling recipe.yaml.
 const RecipeMarker = "recipe.yaml"
 
 func stem(key string) string { return unsafeChars.ReplaceAllString(key, "-") }
@@ -85,7 +50,6 @@ func (t Tree) putIf(p, content string) error {
 	return t.put(p, []byte(content))
 }
 
-// FromCanonical writes the course as a folder tree.
 func FromCanonical(c Course) (Tree, error) {
 	if !ValidSlug(c.Meta.Slug) {
 		return nil, fmt.Errorf("bundle.FromCanonical: invalid course slug %q", c.Meta.Slug)
@@ -142,10 +106,6 @@ func (t Tree) putDoc(doc *canonical.Document) error {
 	return nil
 }
 
-// Quiz zero scalars are kept: starter_code is a free-form map where an
-// empty-string value is meaningful. Options is the one list authors write as
-// an explicit `options: []` (subjective questions), which must stay distinct
-// from absent.
 var quizOpts = opts{deep: true, keep: "options"}
 
 func encodeQuiz(q *canonical.Quiz) ([]byte, error) {
@@ -169,8 +129,6 @@ func sequenceAt(n *yaml.Node, key string) []*yaml.Node {
 	return nil
 }
 
-// encodeRecipe keeps params verbatim (free-form), omitting only a nil map,
-// which would otherwise read back as an empty one.
 func encodeRecipe(r *canonical.RecipeSpec) ([]byte, error) {
 	return encode(r, opts{raw: true, pre: func(n *yaml.Node) {
 		for i, blk := range sequenceAt(n, "blocks") {
@@ -185,8 +143,6 @@ func docPath(c canonical.Common, ext string) string {
 	return fmt.Sprintf("modules/%02d-%s/%02d-%s%s", c.SectionPosition, stem(c.Section), c.Position, stem(c.IDKey), ext)
 }
 
-// labYAML is lab.yaml: a standalone lab (Common set) or a lesson's lab
-// (Lesson set, Common empty and therefore omitted).
 type labYAML struct {
 	Lesson        string `yaml:"lesson"`
 	canonical.Lab `yaml:",inline"`
@@ -227,8 +183,6 @@ func (t Tree) putLab(dir, lesson string, lab canonical.Lab) error {
 	}
 	lab.Tasks = tasks
 
-	// The recipe lives in recipe.yaml; its presence replaces lab.yaml's
-	// `recipe:` path (a source-file detail), which readLab rederives.
 	if (lab.Recipe != "") != (lab.RecipeSpec != nil) {
 		return fmt.Errorf("lab %s: recipe path and loaded recipe disagree", dir)
 	}
@@ -250,10 +204,6 @@ func (t Tree) putLab(dir, lesson string, lab canonical.Lab) error {
 	return t.put(dir+"/lab.yaml", b)
 }
 
-// ToCanonical parses a folder tree back into the canonical model. Documents
-// are ordered by (section position, position, id_key). The tree is checked
-// with CheckTree first and every file must be consumed: an unrecognized file
-// is an error, never silently ignored.
 func ToCanonical(t Tree) (Course, error) {
 	if err := CheckTree(t); err != nil {
 		return Course{}, fmt.Errorf("bundle.ToCanonical: %w", err)

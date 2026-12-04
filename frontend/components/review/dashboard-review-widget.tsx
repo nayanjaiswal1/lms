@@ -12,7 +12,6 @@ interface DashboardReviewWidgetProps {
   strugglingCount: number;
 }
 
-// Launcher only: the one revision player lives at /review.
 export function DashboardReviewWidget({ dueCount, problems, strugglingCount }: DashboardReviewWidgetProps) {
   const problemsCount = problems.reduce((n, r) => n + r.count, 0);
   const hasWork = dueCount > 0 || problemsCount > 0;

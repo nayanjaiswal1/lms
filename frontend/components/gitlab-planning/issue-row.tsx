@@ -50,7 +50,6 @@ export function IssueRow({ issue, checked, compact, onToggle, onOpen }: IssueRow
         </span>
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-1">
-            {/* Stretched button: its ::after covers the row, so the whole card opens the drawer. */}
             <Button className="m-headline-md text-left after:absolute after:inset-0 after:rounded-xl tracking-tight text-foreground transition-colors hover:text-primary" type="button" variant="unstyled" onClick={onOpen}>
               #{issue.id} {issue.title}
             </Button>

@@ -16,19 +16,8 @@ import (
 	"github.com/mindforge/backend/internal/groups"
 )
 
-// ─── Redis key schema ─────────────────────────────────────────────────────────
-//
-//	leaderboard:global                          — platform-wide
-//	leaderboard:org:{org_id}                    — org-scoped
-//	leaderboard:group:{group_id}                — group-scoped (total XP of the students in its subtree, DB-computed)
-//	leaderboard:course:{course_id}              — course-scoped
-//	leaderboard:feature:org:{org_id}:problems   — problems only
-//	leaderboard:feature:org:{org_id}:quizzes    — quizzes only
-//	user_lb_profile:{user_id}                   — display data hash (TTL 10 min)
-
 const userProfileTTL = 10 * time.Minute
 
-// Repo handles all DB and Redis operations for the rewards domain.
 type Repo struct {
 	pool *pgxpool.Pool
 	rdb  *redis.Client
@@ -38,11 +27,6 @@ func NewRepo(pool *pgxpool.Pool, rdb *redis.Client) *Repo {
 	return &Repo{pool: pool, rdb: rdb}
 }
 
-// ─── PostgreSQL: XP ──────────────────────────────────────────────────────────
-
-// AddXPAndGetTotal inserts an xp_event and atomically increments user_stats.total_xp.
-// Returns (newTotalXP, currentLevelInDB, error). The level in DB is the value
-// BEFORE this call updates it — used to detect a level-up.
 func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTotal int, currentLevel int, err error) {
 	tx, txErr := r.pool.Begin(ctx)
 	if txErr != nil {
@@ -74,7 +58,6 @@ func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTot
 		return 0, 0, fmt.Errorf("rewards: insert xp_event: %w", execErr)
 	}
 
-	// UPSERT user_stats — returns new total_xp and the CURRENT (pre-level-update) xp_level.
 	if scanErr := tx.QueryRow(ctx, `
 		INSERT INTO user_stats (user_id, total_xp, xp_level, xp_level_name)
 		VALUES ($1, $2, 1, 'Apprentice')
@@ -93,7 +76,6 @@ func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTot
 	return newTotal, currentLevel, nil
 }
 
-// UpdateUserLevel writes the computed level name and number to user_stats.
 func (r *Repo) UpdateUserLevel(ctx context.Context, userID string, level UserLevel) error {
 	_, err := r.pool.Exec(ctx, `
 		UPDATE user_stats SET xp_level = $2, xp_level_name = $3, updated_at = now()
@@ -105,16 +87,13 @@ func (r *Repo) UpdateUserLevel(ctx context.Context, userID string, level UserLev
 	return nil
 }
 
-// UpdateDailyStreak counts the user's current day into the streak: unchanged if
-// already counted, +1 after the previous day, otherwise back to 1. Days are cut
-// in the user's timezone. Returns the new streak value.
 func (r *Repo) UpdateDailyStreak(ctx context.Context, userID string) (int, error) {
 	today, err := usertz.Today(ctx, r.pool, userID)
 	if err != nil {
 		return 0, fmt.Errorf("rewards: update daily streak: %w", err)
 	}
 	var newStreak int
-	// >= : after a timezone change the stored day can be ahead of today.
+
 	if err := r.pool.QueryRow(ctx, `
 		UPDATE user_stats
 		SET current_streak_days = CASE
@@ -133,8 +112,6 @@ func (r *Repo) UpdateDailyStreak(ctx context.Context, userID string) (int, error
 	return newStreak, nil
 }
 
-// ─── PostgreSQL: badges ───────────────────────────────────────────────────────
-
 func (r *Repo) GetAllDefinitions(ctx context.Context) ([]RewardDefinition, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, slug, name, description, icon, badge_tier, xp_value,
@@ -147,7 +124,6 @@ func (r *Repo) GetAllDefinitions(ctx context.Context) ([]RewardDefinition, error
 	return scanDefinitions(rows)
 }
 
-// GetDefinitionsByEvent returns definitions for a specific trigger event.
 func (r *Repo) GetDefinitionsByEvent(ctx context.Context, event string) ([]RewardDefinition, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, slug, name, description, icon, badge_tier, xp_value,
@@ -193,7 +169,6 @@ func (r *Repo) GetEarnedSlugs(ctx context.Context, userID string) ([]string, err
 	return slugs, rows.Err()
 }
 
-// GrantAchievement inserts a user_achievement row.
 func (r *Repo) GrantAchievement(ctx context.Context, userID, orgID, defID string) (UserAchievement, error) {
 	var ua UserAchievement
 	var storedOrgID *string
@@ -211,15 +186,13 @@ func (r *Repo) GrantAchievement(ctx context.Context, userID, orgID, defID string
 	).Scan(&ua.ID, &ua.EarnedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return UserAchievement{}, nil // already earned — ON CONFLICT returned no row
+			return UserAchievement{}, nil
 		}
 		return UserAchievement{}, fmt.Errorf("rewards: grant achievement: %w", err)
 	}
 	return ua, nil
 }
 
-// GetCountForBadgeCheck returns the current stat value for a given trigger event.
-// Counts are derived from their source tables; only course/streak use user_stats.
 func (r *Repo) GetCountForBadgeCheck(ctx context.Context, userID, event string) (int, error) {
 	var q string
 	switch event {
@@ -247,8 +220,6 @@ func (r *Repo) GetCountForBadgeCheck(ctx context.Context, userID, event string) 
 	return count, nil
 }
 
-// CheckAndGrantBadges checks all badge definitions for the given event against the
-// user's current stat and grants any newly earned badges. Returns only newly granted ones.
 func (r *Repo) CheckAndGrantBadges(ctx context.Context, userID, orgID, event string) ([]UserAchievement, error) {
 	defs, err := r.GetDefinitionsByEvent(ctx, event)
 	if err != nil || len(defs) == 0 {
@@ -278,7 +249,7 @@ func (r *Repo) CheckAndGrantBadges(ctx context.Context, userID, orgID, event str
 			continue
 		}
 		if ua.ID == "" {
-			continue // already earned (ON CONFLICT DO NOTHING returned nothing)
+			continue
 		}
 		ua.Definition = def
 		newBadges = append(newBadges, ua)
@@ -286,7 +257,6 @@ func (r *Repo) CheckAndGrantBadges(ctx context.Context, userID, orgID, event str
 	return newBadges, nil
 }
 
-// CheckAndGrantLevelBadges checks and grants level_reached badges for a specific level.
 func (r *Repo) CheckAndGrantLevelBadges(ctx context.Context, userID, orgID string, level int) ([]UserAchievement, error) {
 	defs, err := r.GetDefinitionsByEvent(ctx, "level_reached")
 	if err != nil || len(defs) == 0 {
@@ -316,9 +286,6 @@ func (r *Repo) CheckAndGrantLevelBadges(ctx context.Context, userID, orgID strin
 	return newBadges, nil
 }
 
-// ─── PostgreSQL: user profile ─────────────────────────────────────────────────
-
-// GetUserRewardProfile returns the full XP + achievement profile for a user.
 func (r *Repo) GetUserRewardProfile(ctx context.Context, userID string) (UserRewardProfile, error) {
 	var profile UserRewardProfile
 	var totalXP, level int
@@ -386,9 +353,6 @@ func (r *Repo) GetUserRewardProfile(ctx context.Context, userID string) (UserRew
 	return profile, xpRows.Err()
 }
 
-// ─── Redis: sorted sets ───────────────────────────────────────────────────────
-
-// IncrementSortedSets updates all applicable leaderboard sorted sets for one award event.
 func (r *Repo) IncrementSortedSets(ctx context.Context, req AwardXPRequest, xp int) error {
 	pipe := r.rdb.Pipeline()
 
@@ -415,15 +379,12 @@ func (r *Repo) IncrementSortedSets(ctx context.Context, req AwardXPRequest, xp i
 	return nil
 }
 
-// GetLeaderboard fetches a page from the sorted set and joins user display data.
-// Falls back to PostgreSQL for users missing from the profile hash cache.
 func (r *Repo) GetLeaderboard(ctx context.Context, key string, limit, offset int) ([]LeaderboardEntry, error) {
 	start := int64(offset)
 	stop := int64(offset + limit - 1)
 
 	zs, err := r.rdb.ZRevRangeWithScores(ctx, key, start, stop).Result()
 	if err == redis.Nil || len(zs) == 0 {
-		// Sorted set empty or missing — fall back to PostgreSQL.
 		return r.leaderboardFromDB(ctx, key, limit, offset)
 	}
 	if err != nil {
@@ -500,7 +461,6 @@ func (r *Repo) fetchAndCacheUserProfile(ctx context.Context, userID string) (*ca
 	return p, nil
 }
 
-// SetUserProfileCache writes the user's display data to the Redis hash with a 10-min TTL.
 func (r *Repo) SetUserProfileCache(ctx context.Context, userID, name string, avatarURL *string, level int, levelName string) {
 	key := "user_lb_profile:" + userID
 	avatarStr := ""
@@ -520,15 +480,9 @@ func (r *Repo) SetUserProfileCache(ctx context.Context, userID, name string, ava
 	}
 }
 
-// GetUserRank returns the 0-based rank of a user in a sorted set and their score.
 func (r *Repo) GetUserRank(ctx context.Context, key, userID string) (rank int64, xp float64, err error) {
 	rank, err = r.rdb.ZRevRank(ctx, key, userID).Result()
 	if err == redis.Nil {
-		// "group" scope has no real-time ZIncrBy write path (IncrementSortedSets
-		// only touches global/org/course/feature on XP award — membership of a
-		// subtree is not known to a single XP event), so its Redis key is never
-		// populated. Compute directly from Postgres instead of
-		// silently reporting "not ranked".
 		if scope, scopeID, _ := parseLBKey(key); scope == "group" {
 			return r.groupUserRankFromDB(ctx, scopeID, userID)
 		}
@@ -544,10 +498,6 @@ func (r *Repo) GetUserRank(ctx context.Context, key, userID string) (rank int64,
 	return rank, xp, nil
 }
 
-// groupUserRankFromDB computes a user's 0-based rank and total XP among the
-// students of a group's subtree directly from Postgres — the DB-fallback
-// counterpart to leaderboardFromDB's "group" case, needed because group scope
-// has no Redis sorted set to rank against (see GetUserRank).
 func (r *Repo) groupUserRankFromDB(ctx context.Context, groupID, userID string) (rank int64, xp float64, err error) {
 	var rnk int64
 	var total int
@@ -575,16 +525,10 @@ func (r *Repo) groupUserRankFromDB(ctx context.Context, groupID, userID string) 
 	return rnk, float64(total), nil
 }
 
-// groupStudentIDsSQL selects the text user ids of the students of every group in
-// the "sub" subtree CTE (callers prepend groups.SubtreeCTE("sub", ...)).
 const groupStudentIDsSQL = `SELECT gm.user_id::text FROM group_members gm
 			JOIN sub ON gm.group_id = sub.id WHERE gm.role = 'student'`
 
-// ─── PostgreSQL: fallback leaderboard ────────────────────────────────────────
-
-// leaderboardFromDB builds a leaderboard page directly from the DB when Redis is cold.
 func (r *Repo) leaderboardFromDB(ctx context.Context, key string, limit, offset int) ([]LeaderboardEntry, error) {
-	// Determine scope from the key
 	scope, scopeID, featureType := parseLBKey(key)
 	var query string
 	var args []any
@@ -612,8 +556,7 @@ func (r *Repo) leaderboardFromDB(ctx context.Context, key string, limit, offset 
 			LIMIT $2 OFFSET $3`
 		args = []any{scopeID, limit, offset}
 	case "group":
-		// Member-based subtree total: every student of the group or any
-		// descendant, scored by their total XP.
+
 		query = `
 			WITH RECURSIVE ` + groups.SubtreeCTE("sub", "$1") + `
 			SELECT u.id, u.name, u.avatar_url,
@@ -655,7 +598,7 @@ func (r *Repo) leaderboardFromDB(ctx context.Context, key string, limit, offset 
 				LIMIT $2 OFFSET $3`
 			args = []any{scopeID, limit, offset}
 		case "quizzes":
-			// Matches IncrementSortedSets: both quiz_passed and quiz_perfect XP count.
+
 			query = `
 				SELECT u.id, u.name, u.avatar_url,
 				       COALESCE(SUM(xe.xp_amount), 0)::int AS total_xp,
@@ -698,25 +641,15 @@ func (r *Repo) leaderboardFromDB(ctx context.Context, key string, limit, offset 
 	return entries, rows.Err()
 }
 
-// ─── Leaderboard warm-up ─────────────────────────────────────────────────────
-
-// warmupPageSize bounds how many org ids WarmLeaderboards loads per
-// round-trip, so startup doesn't spike memory pulling every active org
-// into one slice at once on a large deployment.
 const warmupPageSize = 500
 
-// WarmLeaderboards rebuilds all Redis sorted sets from xp_events on startup.
-// Runs in a background goroutine — never blocks the server start.
 func (r *Repo) WarmLeaderboards(ctx context.Context) {
 	slog.Info("rewards: warming leaderboards")
 
-	// Global
 	if err := r.rebuildGlobal(ctx); err != nil {
 		slog.Error("rewards: warm global leaderboard", "err", err)
 	}
 
-	// Per-org + per-org feature boards, keyset-paginated so a large org
-	// count is never loaded into memory all at once.
 	afterID := ""
 	for {
 		select {
@@ -798,9 +731,6 @@ func (r *Repo) rebuildScope(ctx context.Context, key, scope, scopeID, _ string) 
 	return err
 }
 
-// listActiveOrgIDs returns up to limit active org ids with id::text > afterID
-// (afterID = "" for the first page), ordered by id::text — a keyset page for
-// WarmLeaderboards' paginated startup sweep.
 func (r *Repo) listActiveOrgIDs(ctx context.Context, afterID string, limit int) ([]string, error) {
 	rows, err := r.pool.Query(ctx, `SELECT id FROM organizations WHERE status = 'active' AND id::text > $1 ORDER BY id::text LIMIT $2`, afterID, limit)
 	if err != nil {
@@ -818,8 +748,6 @@ func (r *Repo) listActiveOrgIDs(ctx context.Context, afterID string, limit int) 
 	return ids, rows.Err()
 }
 
-// rebuildFeatureBoard rebuilds a feature-scoped leaderboard sorted set from xp_events.
-// reasons vararg supports one or more reason values (e.g. "quiz_passed", "quiz_perfect").
 func (r *Repo) rebuildFeatureBoard(ctx context.Context, orgID, featureType string, reasons ...string) error {
 	key := "leaderboard:feature:org:" + orgID + ":" + featureType
 	placeholders := make([]string, len(reasons))
@@ -865,14 +793,13 @@ func joinStrings(ss []string, sep string) string {
 	return result
 }
 
-// parseLBKey decodes a leaderboard Redis key into (scope, scopeID, featureType).
 func parseLBKey(key string) (scope, scopeID, featureType string) {
 	const (
 		pfxGlobal  = "leaderboard:global"
-		pfxOrg     = "leaderboard:org:"         // 16 chars
-		pfxGroup   = "leaderboard:group:"       // 18 chars
-		pfxCourse  = "leaderboard:course:"      // 19 chars
-		pfxFeature = "leaderboard:feature:org:" // 24 chars
+		pfxOrg     = "leaderboard:org:"
+		pfxGroup   = "leaderboard:group:"
+		pfxCourse  = "leaderboard:course:"
+		pfxFeature = "leaderboard:feature:org:"
 	)
 	switch {
 	case key == pfxGlobal:
@@ -894,14 +821,11 @@ func parseLBKey(key string) (scope, scopeID, featureType string) {
 	return "", "", ""
 }
 
-// scopeTables maps a leaderboard scope to the table whose rows carry org_id.
 var scopeTables = map[string]string{
 	"group":  "groups",
 	"course": "courses",
 }
 
-// ScopeInOrg reports whether a group/course id belongs to orgID.
-// Other scopes are keyed by the caller's own org and need no lookup.
 func (r *Repo) ScopeInOrg(ctx context.Context, scope, scopeID, orgID string) (bool, error) {
 	table, ok := scopeTables[scope]
 	if !ok {

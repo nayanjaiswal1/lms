@@ -25,8 +25,6 @@ func roleIDByName(t *testing.T, s *AdminService, name string) string {
 	return id
 }
 
-// An org admin must not strip the owner's RBAC role, and the last owner cannot
-// lose tenant_admin even by their own hand.
 func TestAdminService_RBACWritesOutrankAndLastOwner(t *testing.T) {
 	pool := testdb.New(t)
 	svc := newDBService(pool)
@@ -55,8 +53,6 @@ func TestAdminService_RBACWritesOutrankAndLastOwner(t *testing.T) {
 	}
 }
 
-// An admin must not mint another admin through RBAC: assigning tenant_admin,
-// a custom role carrying owner-only permissions, or org_owner needs an owner.
 func TestAdminService_AdminGrantsAreOwnerOnly(t *testing.T) {
 	pool := testdb.New(t)
 	svc := newDBService(pool)
@@ -83,7 +79,6 @@ func TestAdminService_AdminGrantsAreOwnerOnly(t *testing.T) {
 	}
 }
 
-// A grantor must hold every permission it hands out.
 func TestAdminService_GrantRequiresHeldPermission(t *testing.T) {
 	pool := testdb.New(t)
 	svc := newDBService(pool)
@@ -100,14 +95,12 @@ func TestAdminService_GrantRequiresHeldPermission(t *testing.T) {
 		`SELECT p.id FROM permissions p WHERE p.is_active AND p.code = 'admin.manage_members'`).Scan(&permID); err != nil {
 		t.Fatalf("permission lookup: %v", err)
 	}
-	// owner here holds only the member role, not admin.manage_members.
+
 	if err := s.GrantUserPermission(ctx, owner, org, learner, permID); !errors.Is(err, ErrNotHeld) {
 		t.Fatalf("grant of unheld permission: err=%v, want ErrNotHeld", err)
 	}
 }
 
-// A mentor (view_members only) may fetch role ids and names for the Users page
-// filter but not the permission catalogue or full role records; an admin gets both.
 func TestRBACRead_ViewMembersSeesRoleNamesOnly(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

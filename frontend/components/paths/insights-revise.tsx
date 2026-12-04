@@ -10,7 +10,6 @@ const SHOWN = 6;
 
 const when = (days: number) => (days === 0 ? "due today" : `${-days} ${days === -1 ? "day" : "days"} overdue`);
 
-/** Revisions that can be logged now: one tap records it as done today, no trip through the sheet. */
 export function InsightRevise({ due }: { due: RevisionDue[] }) {
   const queue = useProgressQueue();
   if (due.length === 0) return <p className="py-2 text-sm text-muted-foreground">Nothing to revise right now.</p>;

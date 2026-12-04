@@ -11,13 +11,11 @@ const MODULE_ICON: Record<ItemType, typeof BookOpen> = {
   quiz: HelpCircle,
 };
 
-/** The icon of a roadmap module's type. */
 export function ModuleIcon({ item, className }: { item: PathItem; className?: string }) {
   const Icon = (item.item_type && MODULE_ICON[item.item_type]) || FileText;
   return <Icon aria-hidden className={className} />;
 }
 
-/** Where a roadmap module's linked resource lives in the app; null when it has none. */
 export function resourceHref(mod: PathItem): string | null {
   if (mod.resource_type === "course" && mod.resource_slug) return ROUTES.course(mod.resource_slug);
   if (mod.resource_type === "lab" && mod.resource_id) return ROUTES.lab(mod.resource_id);

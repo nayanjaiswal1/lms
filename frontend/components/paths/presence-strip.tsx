@@ -3,7 +3,6 @@ import type { PresenceStats } from "@/lib/server/presence";
 
 const BUCKET_LABELS = ["up to 24%", "25–49%", "50–74%", "75–99%", "done"];
 
-/** Four community numbers for a public path; nothing while too few people are learning it. */
 export function PresenceStrip({ stats, questions }: { stats: PresenceStats | null; questions: number }) {
   if (!stats?.visible) return null;
   const tiles = [

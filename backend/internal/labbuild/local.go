@@ -13,27 +13,14 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 )
 
-// LocalOptions tunes VerifyLocal.
 type LocalOptions struct {
-	// Parallel bounds concurrent clean-room sandboxes (default 1).
 	Parallel int
-	// OnRun, when set, is called after each finished run (progress output).
+
 	OnRun func(variant string, rr RunReport)
-	// OnRendered, when set, receives each variant's renderer output files
-	// (workspace.tar.gz, grader.tar.gz, verify.tar.gz, meta.json) before verification.
+
 	OnRendered func(variant string, files map[string][]byte) error
 }
 
-// VerifyLocal renders and verifies a resolved recipe exactly like the
-// lab.recipe_build + lab.recipe_verify jobs (same renderer input, renderer,
-// verification matrix, clean-room grade and expectations), but with block
-// payloads read from the repo tree and no database, bundle store or metering:
-// the CI/authoring check behind `coursegen blocks verify`.
-//
-// payloads maps a block version id to its payload tar.gz (labauthor.LoadedBlock.Payload).
-//
-// It also returns every verified variant's artifact (row + bundles), shaped by
-// the same variantRowFrom/finalizeBrief the jobs use: the content of a CI labset.
 func VerifyLocal(ctx context.Context, rt labs.ContainerRuntime, recipe *labblock.Recipe, an *labauthor.Analysis, payloads map[string][]byte, opts LocalOptions) (*Report, []VariantArtifact, error) {
 	kind, ok := labkinds.Get(recipe.LabKind)
 	if !ok {
@@ -90,7 +77,6 @@ func VerifyLocal(ctx context.Context, rt labs.ContainerRuntime, recipe *labblock
 	return rep, arts, nil
 }
 
-// contentReport turns a content error into a failed report; anything else is returned.
 func contentReport(rep *Report, err error) (*Report, []VariantArtifact, error) {
 	var ce *contentError
 	if errors.As(err, &ce) {
@@ -100,8 +86,6 @@ func contentReport(rep *Report, err error) (*Report, []VariantArtifact, error) {
 	return nil, nil, err
 }
 
-// verifyRenderedLocal runs one rendered variant's whole matrix and returns its
-// artifact, with the captured output filled into the brief when it passed.
 func verifyRenderedLocal(ctx context.Context, rt labs.ContainerRuntime, grade gradeFunc, kind labkinds.Kind, recipeHash string, a renderedVariant, opts LocalOptions) (*VariantReport, *VariantArtifact, error) {
 	art, err := variantRowFrom("", a)
 	if err != nil {

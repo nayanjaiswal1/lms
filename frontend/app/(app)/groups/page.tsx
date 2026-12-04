@@ -43,7 +43,6 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
     getGroups(),
     getFeatureConfig(),
   ]);
-  // Managers see and edit the whole hierarchy; mentors only the groups they mentor (and their sub-groups).
   const canManage = permissions.includes(PERMISSIONS.GROUPS.MANAGE);
   const showProjects = canOpenProjects(new Set(permissions), entitlements);
   const t = resolveTerminology(orgType);
@@ -52,7 +51,6 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
     unresolved: (g) => g.unresolved_count > 0,
     unmentored: (g) => g.status === "active" && !g.lead_mentor_id,
   };
-  // Stats always describe the full set; the filter only narrows the list below.
   const shown = filter ? scoped.filter(matches[filter]) : scoped;
   const activeGroups = scoped.filter((g) => g.status === "active");
   const totalStudents = scoped.reduce((sum, g) => sum + g.member_count, 0);
@@ -115,8 +113,6 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
   }
 
   const orgMembers = await getOrgMembersAll(orgId).catch(() => []);
-  // A filter shows only matching groups, so their parents are dropped from the
-  // tree: matches then list as roots rather than disappear.
   const tree = buildGroupTree(shown);
   const options = flattenGroupOptions(buildGroupTree(allGroups));
 

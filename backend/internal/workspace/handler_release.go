@@ -8,7 +8,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ListReleases is GET …/releases.
 func (h *Handler) ListReleases(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -22,7 +21,6 @@ func (h *Handler) ListReleases(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, releases)
 }
 
-// CreateRelease is POST …/releases.
 func (h *Handler) CreateRelease(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -40,7 +38,6 @@ func (h *Handler) CreateRelease(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, rel)
 }
 
-// UpdateRelease is PATCH …/releases/{releaseID}.
 func (h *Handler) UpdateRelease(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -58,7 +55,6 @@ func (h *Handler) UpdateRelease(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, rel)
 }
 
-// GetReleaseNotes is GET …/releases/{releaseID}/notes?polish=.
 func (h *Handler) GetReleaseNotes(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -72,7 +68,6 @@ func (h *Handler) GetReleaseNotes(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, notes)
 }
 
-// SetItemRelease is PUT …/items/{itemID}/release.
 func (h *Handler) SetItemRelease(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

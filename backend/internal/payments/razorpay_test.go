@@ -85,13 +85,9 @@ func TestRazorpayParseWebhook_BadSignatureRejected(t *testing.T) {
 	}
 }
 
-// TestRazorpayParseWebhook_StaleTimestampRejected proves a validly-signed
-// but old payload is rejected — a signature has no expiry of its own, so a
-// captured payload+signature (leaked logs, a compromised intermediary — not
-// the webhook secret itself) must not be replayable indefinitely.
 func TestRazorpayParseWebhook_StaleTimestampRejected(t *testing.T) {
 	secret := "razorpay_test_secret"
-	old := time.Now().Add(-10 * time.Minute).Unix() // older than razorpayWebhookTolerance (5m)
+	old := time.Now().Add(-10 * time.Minute).Unix()
 	body := razorpayBody(t, "payment.captured", old)
 
 	p := NewRazorpayProvider("rzp_test_key", "rzp_test_secret", secret)
@@ -111,7 +107,6 @@ func TestRazorpayParseWebhook_EventIDFallsBackToCompositeKey(t *testing.T) {
 	p := NewRazorpayProvider("rzp_test_key", "rzp_test_secret", secret)
 	h := http.Header{}
 	h.Set("X-Razorpay-Signature", signRazorpay(body, secret))
-	// No X-Razorpay-Event-Id header — must fall back to a deterministic key.
 
 	ev, err := p.ParseWebhook(body, h)
 	if err != nil {

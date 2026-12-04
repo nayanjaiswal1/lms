@@ -1,9 +1,5 @@
 "use client";
 
-// What Now? — root client component. Owns the scene, the energy dial,
-// the Now answer, and the focus/shelf/toast orchestration. Lives inside
-// the mindforge app shell; only Focus escapes it (fixed overlay).
-
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { tasksApi } from "@/lib/tasks/client";

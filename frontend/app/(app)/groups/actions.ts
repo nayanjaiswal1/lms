@@ -26,7 +26,6 @@ export async function createGroupAction(input: CreateGroupInput): Promise<Action
   return result;
 }
 
-// PATCH replaces name, description, level label and dates in one write.
 interface UpdateGroupInput {
   name: string;
   description: string | null;
@@ -77,8 +76,6 @@ export async function removeGroupMemberAction(groupId: string, userId: string): 
   return result;
 }
 
-// ─── Bulk student import ────────────────────────────────────────────────────
-
 export async function importParseAction(
   groupId: string,
   formData: FormData,
@@ -126,9 +123,6 @@ export interface ImportJobStatus {
 
 const TERMINAL_JOB_STATUSES = ["success", "failed", "dead", "cancelled"];
 
-// getImportJobStatusAction lets the bulk-import dialog check on a running
-// job without a full page navigation — the wizard fetches this once up
-// front (server-rendered) and again on demand via a "Check status" click.
 export async function getImportJobStatusAction(groupId: string, jobId: string): Promise<ActionResult<ImportJobStatus>> {
   const orgId = await getCurrentOrgId();
   if (!orgId) return { error: "Session expired." };
@@ -142,9 +136,6 @@ export async function getImportJobStatusAction(groupId: string, jobId: string): 
   }
 }
 
-// ─── Group invitations ──────────────────────────────────────────────────────
-
-// listGroupInvitationsAction loads the next (older) page of the invite history dialog.
 export async function listGroupInvitationsAction(groupId: string, cursor: string): Promise<ActionResult<Page<GroupInvitation>>> {
   try {
     return { ok: true, data: await getGroupInvitations(groupId, cursor) };
@@ -165,16 +156,11 @@ export async function revokeGroupInvitationAction(groupId: string, invitationId:
   return result;
 }
 
-// ─── Classroom Test Assessment Engine ───────────────────────────────────────
-
 interface EnterOfflineTestScoresInput {
   test_name: string;
-  test_date: string; // YYYY-MM-DD
+  test_date: string;
   max_score: number;
   scores: { user_id: string; score: number }[];
-  // Reusable template (see createTestTemplateAction) this test was created
-  // from, if the teacher picked one — purely informational, doesn't change
-  // test_name/max_score, which are still sent explicitly above.
   template_id?: string;
 }
 

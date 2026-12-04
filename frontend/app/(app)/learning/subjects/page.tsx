@@ -8,7 +8,6 @@ import { getSubjects } from "@/lib/server/concepts";
 import { requireAccess } from "@/lib/server/features";
 import { requireAnyPermission } from "@/lib/server/permissions";
 
-/** The interview/event timeline, then every subject with how much of it is due or weak. */
 export default async function SubjectsPage() {
   await requireAnyPermission([...ACCESS.PRACTICE]);
   await requireAccess(FEATURES.KNOWLEDGE_MEMORY);

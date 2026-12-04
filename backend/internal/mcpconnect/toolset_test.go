@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// The published tool surface, pinned: adding, renaming or regrouping a tool must be deliberate. Each entry
-// is "tool" or "tool: action=operation ...".
 var pinnedTools = []string{
 	"get_learning_context",
 	"get_courses: list=list_my_courses lesson=get_lesson note=get_my_lesson_note next=get_next_topic",
@@ -53,8 +51,6 @@ func TestToolSpecsPinned(t *testing.T) {
 	}
 }
 
-// Every operation is published exactly once, a group's name never shadows an operation's, and a group
-// never mixes destructive with other operations or holds a mutating one under a read-only tool.
 func TestToolSpecsCoverEveryOperation(t *testing.T) {
 	seen := map[string]string{}
 	for _, s := range toolSpecs {
@@ -98,8 +94,6 @@ func TestToolSpecsCoverEveryOperation(t *testing.T) {
 	}
 }
 
-// Actions of one group that share an argument name must agree on its type, since the group's schema
-// carries the argument once.
 func TestGroupArgumentsAgree(t *testing.T) {
 	for _, s := range toolSpecs {
 		types := map[string]any{}
@@ -131,7 +125,7 @@ func TestResolveOp(t *testing.T) {
 			t.Errorf("action %v: err = %v, want the valid actions listed", bad[actionArg], err)
 		}
 	}
-	// A grouped operation is not callable by its own name.
+
 	if _, err := resolveOp("delete_path_items", map[string]any{}); err == nil {
 		t.Error("retired name delete_path_items must be unknown")
 	}
@@ -140,7 +134,6 @@ func TestResolveOp(t *testing.T) {
 	}
 }
 
-// tools/list annotations follow the group: reads are read-only, delete is destructive, other writes not.
 func TestToolDefinitionAnnotations(t *testing.T) {
 	cases := map[string]map[string]any{
 		"get_paths":   {"readOnlyHint": true},
@@ -164,7 +157,6 @@ func TestToolDefinitionAnnotations(t *testing.T) {
 	}
 }
 
-// A shared argument must not show one action the other action rules.
 func TestGroupArgumentDescriptionsAreLabelled(t *testing.T) {
 	s, _ := findSpec("track_habits")
 	props, _ := s.definition(s.actions())["inputSchema"].(map[string]any)["properties"].(map[string]any)

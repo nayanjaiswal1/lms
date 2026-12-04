@@ -13,21 +13,17 @@ import (
 )
 
 const (
-	// GeneralConcept holds mistakes that name no topic.
 	GeneralConcept = "mistakes"
-	// IdemPrefixes make a retried source write a no-op; the suffix is the source row id.
+
 	IdemMistake = "m:"
 	IdemCard    = "rev:"
 )
 
-// Fingerprint matches the SQL content_fingerprint(): case and whitespace insensitive md5.
 func Fingerprint(text string) string {
 	sum := md5.Sum([]byte(strings.ToLower(strings.Join(strings.Fields(text), " ")))) //nolint:gosec
 	return hex.EncodeToString(sum[:])
 }
 
-// MistakePoint names the concept and point a logged mistake belongs to; the
-// backfill, the live mistake writer and card reviews all agree through it.
 func MistakePoint(topic, category, subTopic, text string) (concept, label string) {
 	concept = TruncateRunes(strings.TrimSpace(topic), MaxConceptRunes)
 	if concept == "" {
@@ -42,9 +38,6 @@ func MistakePoint(topic, category, subTopic, text string) (concept, label string
 	return concept, TruncateRunes(label, MaxLabelRunes)
 }
 
-// Note records an event from a source write that has already committed. The
-// ledger is derived knowledge, so a failure is logged and never fails the user's
-// own action; a nil Service is a no-op.
 func (s *Service) Note(ctx context.Context, in RecordInput) {
 	if s == nil {
 		return
@@ -54,8 +47,6 @@ func (s *Service) Note(ctx context.Context, in RecordInput) {
 	}
 }
 
-// RecordCardReview writes the revision outcome of a mistake-linked card (srs
-// reports every review here). Cards without a mistake behind them name no point.
 func (s *Service) RecordCardReview(ctx context.Context, userID, cardID string, quality int) {
 	var (
 		orgID, topic, category, subTopic, text string

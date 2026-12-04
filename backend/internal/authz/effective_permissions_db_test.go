@@ -10,9 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// TestOrgPermissionHolders covers the effective_permissions filters: only
-// active members, only active roles, and direct overrides count; other orgs
-// never leak in.
 func TestOrgPermissionHolders(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -57,7 +54,6 @@ func TestOrgPermissionHolders(t *testing.T) {
 		t.Fatalf("holders = %v, want %v (admin, override)", got, want)
 	}
 
-	// Per-user resolution reads the same view.
 	codes, err := repo.GetEffectivePermissions(ctx, override, org)
 	if err != nil || !slices.Contains(codes, code) || !slices.Contains(codes, "practice.use") {
 		t.Fatalf("override user codes = %v (err %v), want role grants plus %s", codes, err, code)

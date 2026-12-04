@@ -7,7 +7,7 @@ import (
 	"image/color"
 	"image/draw"
 	"image/jpeg"
-	_ "image/png" // register PNG decoder
+	_ "image/png"
 	"io"
 	"net/http"
 	"net/url"
@@ -20,13 +20,11 @@ import (
 )
 
 const (
-	maxImageBytes   = 5 << 20 // 5 MB
+	maxImageBytes   = 5 << 20
 	imageOutputSize = 512
 	imageKeyPrefix  = "group-images"
 )
 
-// UploadImage handles POST /api/groups/{groupID}/image — a square-cropped,
-// resized cover image replacing the generated initials avatar on the frontend.
 func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -118,8 +116,6 @@ func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"image_url": publicURL})
 }
 
-// DeleteImage handles DELETE /api/groups/{groupID}/image — reverts the
-// group to its generated initials avatar.
 func (h *Handler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -147,7 +143,6 @@ func (h *Handler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// extractMinioKey derives the object key from a public MinIO URL.
 func extractMinioKey(rawURL string) string {
 	u, err := url.Parse(rawURL)
 	if err != nil {
@@ -160,7 +155,6 @@ func extractMinioKey(rawURL string) string {
 	return parts[1]
 }
 
-// cropToSquare returns the largest centered square crop of src.
 func cropToSquare(src image.Image) image.Image {
 	b := src.Bounds()
 	w, h := b.Dx(), b.Dy()
@@ -177,7 +171,6 @@ func cropToSquare(src image.Image) image.Image {
 	return dst
 }
 
-// resizeNearest scales src to dstW×dstH using nearest-neighbor interpolation.
 func resizeNearest(src image.Image, dstW, dstH int) image.Image {
 	srcBounds := src.Bounds()
 	srcW := srcBounds.Max.X - srcBounds.Min.X

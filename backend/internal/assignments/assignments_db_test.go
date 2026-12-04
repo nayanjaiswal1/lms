@@ -13,9 +13,9 @@ import (
 	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 type noopJob struct{}
@@ -28,7 +28,7 @@ type fixture struct {
 	rem                     *Reminders
 	org, otherOrg           string
 	admin                   string
-	a, b, outsider          string // a is in group; b joins later; outsider is in the other org
+	a, b, outsider          string
 	group, child, otherGrp  string
 	course, path, otherCrse string
 }
@@ -118,7 +118,6 @@ func TestValidateSchedule(t *testing.T) {
 	}
 }
 
-// Assigning enrols the whole group subtree (courses) or subscribes it (paths) in the same transaction.
 func TestCreate_EnrolsSubtree(t *testing.T) {
 	f, _ := seed(t)
 	f.assign(t, ContentCourse, f.course, f.group, nil, 3)
@@ -131,7 +130,6 @@ func TestCreate_EnrolsSubtree(t *testing.T) {
 	}
 }
 
-// A member who joins the group later inherits its assignments, for courses and paths.
 func TestInheritance_NewMemberGetsAssignments(t *testing.T) {
 	f, ctx := seed(t)
 	f.assign(t, ContentCourse, f.course, f.group, nil, 3)
@@ -147,7 +145,6 @@ func TestInheritance_NewMemberGetsAssignments(t *testing.T) {
 	}
 }
 
-// Another org's group, course or assignment is never found, never listed and never reported.
 func TestTenantIsolation(t *testing.T) {
 	f, ctx := seed(t)
 	in := func(content, group string) CreateInput {
@@ -177,7 +174,6 @@ func TestTenantIsolation(t *testing.T) {
 	}
 }
 
-// Completed / in progress / not started / overdue are counted per recipient, and the CSV carries the same rows.
 func TestReport_StatesAndCSV(t *testing.T) {
 	f, ctx := seed(t)
 	future := time.Now().Add(48 * time.Hour)
@@ -196,7 +192,7 @@ func TestReport_StatesAndCSV(t *testing.T) {
 	if err != nil || a.Recipients != 2 || a.Completed != 1 || a.NotStarted != 1 || a.Overdue != 0 {
 		t.Fatalf("counts = %+v, %v", a, err)
 	}
-	// The deadline passes: only the learner who has not finished is overdue.
+
 	if _, err := f.pool.Exec(ctx, `UPDATE content_assignments SET due_at = now() - interval '1 hour' WHERE id = $1`, id); err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +209,6 @@ func TestReport_StatesAndCSV(t *testing.T) {
 	}
 }
 
-// A learner sees their own open assignments only, soonest due first; finished ones drop off.
 func TestMyAssignments(t *testing.T) {
 	f, ctx := seed(t)
 	soon, later := time.Now().Add(24*time.Hour), time.Now().Add(72*time.Hour)
@@ -231,8 +226,6 @@ func TestMyAssignments(t *testing.T) {
 	}
 }
 
-// The job notifies once per learner and kind: nothing before the window, nothing for a finished learner,
-// nothing on a re-run, and an overdue notice after the deadline.
 func TestReminders_IdempotentWindows(t *testing.T) {
 	f, ctx := seed(t)
 	due := time.Now().Add(48 * time.Hour)

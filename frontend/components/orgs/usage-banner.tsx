@@ -9,7 +9,6 @@ interface UsageBannerProps {
   usage: OrgUsage | null;
 }
 
-/** Warns org admins when a plan limit is at 80% or more, with a way to upgrade. */
 export function UsageBanner({ usage }: UsageBannerProps) {
   const near = usage ? nearLimit(usage.usage) : [];
   if (!usage || near.length === 0) return null;

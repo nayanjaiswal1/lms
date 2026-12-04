@@ -58,15 +58,10 @@ const SEVERITY_OPTIONS = [
 
 interface CreateItemDialogProps {
   workspaceId: string;
-  /** Role-gated by the caller (epic/feature: manager+ or track lead; task/bug/subtask: member+). */
   allowedTypes: ItemType[];
   tracks: Track[];
-  /** Set when opened as "Add child" from an existing item — locks the parent and hides the picker. */
   defaultParentId?: string;
   triggerLabel?: string;
-  /** Pre-fills title/description/type — an AI suggestion's own "Create" button
-   * (contract-phase5.md: "Create per suggestion going through the normal
-   * create path"), never auto-submitted, the human still confirms. */
   defaultTitle?: string;
   defaultDescription?: string;
   defaultType?: ItemType;

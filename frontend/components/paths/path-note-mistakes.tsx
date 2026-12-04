@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 
 const RESOLVED_STATUS = "resolved";
 
-/** The mistakes saved for one question: what went wrong, and the correction beside it. */
 export function PathNoteMistakes({ mistakes }: { mistakes: PathMistake[] }) {
   return (
     <ul aria-label="Saved mistakes" className="flex flex-col gap-3 pl-6">

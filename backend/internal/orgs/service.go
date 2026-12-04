@@ -18,7 +18,6 @@ import (
 
 var slugRE = regexp.MustCompile(`^[a-z0-9][a-z0-9\-]{1,61}[a-z0-9]$`)
 
-// OrgService handles org CRUD and lifecycle operations.
 type OrgService struct {
 	pool  *pgxpool.Pool
 	cfg   *config.Config
@@ -29,7 +28,6 @@ func NewOrgService(pool *pgxpool.Pool, cfg *config.Config, vault *secrets.Vault)
 	return &OrgService{pool: pool, cfg: cfg, vault: vault}
 }
 
-// Sentinel errors returned by OrgService methods.
 var (
 	ErrSlugTaken            = errors.New("slug_taken")
 	ErrNotFound             = errors.New("not_found")
@@ -39,12 +37,10 @@ var (
 	ErrInvitePending        = errors.New("invite_pending")
 	ErrOnboardingIncomplete = errors.New("onboarding_incomplete")
 	ErrInvalidStatus        = errors.New("invalid_status")
-	// ErrSSOProviderUnavailable: the provider is a known value but has no
-	// login flow behind it, so enabling it would only pretend SSO is on.
+
 	ErrSSOProviderUnavailable = errors.New("sso_provider_unavailable")
 )
 
-// Create validates and inserts a new org, bootstraps default records, and writes an audit log.
 func (s *OrgService) Create(ctx context.Context, actorUserID string, req CreateOrgRequest) (*Org, error) {
 	req.Slug = strings.TrimSpace(strings.ToLower(req.Slug))
 	req.Name = strings.TrimSpace(req.Name)
@@ -94,8 +90,6 @@ func (s *OrgService) Create(ctx context.Context, actorUserID string, req CreateO
 		return nil, fmt.Errorf("orgs: create: insert owner member: %w", err)
 	}
 
-	// The org was created in this tx, so no permission cache entry can exist
-	// for it yet — nothing to invalidate after commit.
 	if err := sysrole.Sync(ctx, tx, org.ID, actorUserID, RoleOwner, ""); err != nil {
 		return nil, fmt.Errorf("orgs: create: %w", err)
 	}
@@ -104,7 +98,6 @@ func (s *OrgService) Create(ctx context.Context, actorUserID string, req CreateO
 		return nil, fmt.Errorf("orgs: create: commit: %w", err)
 	}
 
-	// Bootstrap is idempotent — runs outside tx.
 	if err := s.Bootstrap(ctx, org.ID); err != nil {
 		slog.Error("orgs: bootstrap after create", "org_id", org.ID, "error", err)
 	}
@@ -121,7 +114,6 @@ func (s *OrgService) Create(ctx context.Context, actorUserID string, req CreateO
 	return &org, nil
 }
 
-// Bootstrap creates default records for an org. Safe to call multiple times (ON CONFLICT DO NOTHING).
 func (s *OrgService) Bootstrap(ctx context.Context, orgID string) error {
 	_, err := s.pool.Exec(ctx,
 		`INSERT INTO org_auth_config (org_id, allow_password, allow_google, allow_github)
@@ -135,8 +127,6 @@ func (s *OrgService) Bootstrap(ctx context.Context, orgID string) error {
 	return nil
 }
 
-// GetByID returns an org by its ID. If userID is non-empty, the org must have an
-// active membership for that user.
 func (s *OrgService) GetByID(ctx context.Context, orgID, userID string) (*Org, error) {
 	return getOrg(ctx, s.pool, orgID, userID)
 }
@@ -173,7 +163,6 @@ func getOrg(ctx context.Context, db dbx, orgID, userID string) (*Org, error) {
 	return &org, nil
 }
 
-// GetMyOrgs returns all orgs the user is an active member of.
 func (s *OrgService) GetMyOrgs(ctx context.Context, userID string) ([]OrgSummary, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT o.id, o.slug, o.name, m.role
@@ -205,11 +194,6 @@ func (s *OrgService) GetMyOrgs(ctx context.Context, userID string) ([]OrgSummary
 	return orgs, nil
 }
 
-// ListAllOrgs returns one keyset page of platform orgs ordered by (name, id),
-// optionally filtered by a case-insensitive name/slug substring — the picker
-// behind the platform admin's (super_admin) cross-tenant tooling. afterID is
-// the last id of the previous page ("" for the first). It fetches limit+1 rows
-// so the caller can tell whether a next page exists.
 func (s *OrgService) ListAllOrgs(ctx context.Context, search, afterID string, limit int) ([]AdminOrgSummary, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT id, slug, name, status, tier_id FROM organizations
@@ -238,10 +222,7 @@ func (s *OrgService) ListAllOrgs(ctx context.Context, search, afterID string, li
 	return orgs, nil
 }
 
-// Update patches allowed fields on an org. The route guard requires
-// admin.manage_org in orgID.
 func (s *OrgService) Update(ctx context.Context, orgID, actorUserID string, req UpdateOrgRequest) (*Org, error) {
-
 	setClauses := []string{"updated_at = now()"}
 	args := []any{}
 	argIdx := 1
@@ -317,9 +298,7 @@ func (s *OrgService) Update(ctx context.Context, orgID, actorUserID string, req 
 	return &org, nil
 }
 
-// Activate transitions an org from onboarding → active. Requires owner role and onboarding_step >= 4.
 func (s *OrgService) Activate(ctx context.Context, db dbx, orgID, actorUserID string) (*Org, error) {
-	// Fetch current state first for validation and audit.
 	org, err := getOrg(ctx, db, orgID, "")
 	if err != nil {
 		return nil, err
@@ -363,7 +342,6 @@ func (s *OrgService) Activate(ctx context.Context, db dbx, orgID, actorUserID st
 	return &updated, nil
 }
 
-// SwitchOrg validates the user is an active member of the target org and returns the summary.
 func (s *OrgService) SwitchOrg(ctx context.Context, userID, orgID string) (*OrgSummary, error) {
 	var summary OrgSummary
 	err := s.pool.QueryRow(ctx,
@@ -382,8 +360,6 @@ func (s *OrgService) SwitchOrg(ctx context.Context, userID, orgID string) (*OrgS
 	return &summary, nil
 }
 
-// SaveActiveOrg remembers the org the user switched to so the next refresh or
-// sign-in restores it instead of resetting to the default org.
 func (s *OrgService) SaveActiveOrg(ctx context.Context, userID, orgID string) error {
 	if _, err := s.pool.Exec(ctx, `UPDATE users SET active_org_id = $2 WHERE id = $1`, userID, orgID); err != nil {
 		return fmt.Errorf("orgs: save active org: %w", err)
@@ -391,14 +367,8 @@ func (s *OrgService) SaveActiveOrg(ctx context.Context, userID, orgID string) er
 	return nil
 }
 
-// ssoProviderUnavailable lists providers the DB constraint allows but that no
-// login flow implements yet. SAML: org_auth_config.saml_metadata_xml is kept
-// for the future SP flow, but nothing reads it, so it cannot be selected.
 var ssoProviderUnavailable = map[string]bool{"saml": true}
 
-// validateSSOProvider rejects a provider that has no working login flow.
-// nil (leave unchanged) and unknown values pass: the DB check constraint owns
-// the allowed set.
 func validateSSOProvider(p *string) error {
 	if p != nil && ssoProviderUnavailable[*p] {
 		return ErrSSOProviderUnavailable

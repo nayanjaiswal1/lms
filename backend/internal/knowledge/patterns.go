@@ -11,40 +11,35 @@ import (
 )
 
 const (
-	// patternWindowDays is how far back misses count towards recurring errors and repeat misses.
 	patternWindowDays = 28
-	// idleDays is the silence after which a subject is idle; idleMaxDays stops ancient subjects listing forever.
+
 	idleDays    = 7
 	idleMaxDays = 90
-	// repeatSessions is the number of distinct sessions (conn_id) a concept must be missed in.
+
 	repeatSessions = 3
-	// patternCap bounds every list of the stored snapshot; contextPatternCap bounds what get_learning_context returns.
+
 	patternCap        = 10
 	contextPatternCap = 3
 	minRecurring      = 2
 )
 
-// RecurringError is the most repeated error signature of one concept.
 type RecurringError struct {
 	Concept string `json:"c"`
 	Sig     string `json:"sig"`
 	N       int    `json:"n"`
 }
 
-// RepeatMiss is a concept missed in several distinct sessions.
 type RepeatMiss struct {
 	Concept  string `json:"c"`
 	Sessions int    `json:"sessions"`
 }
 
-// IdleSubject is a subject (cluster) with no activity for over a week.
 type IdleSubject struct {
 	Subject  string `json:"k"`
 	LastSeen string `json:"last_seen"`
 	Days     int    `json:"days"`
 }
 
-// Patterns is the weekly snapshot: what keeps going wrong and what went quiet.
 type Patterns struct {
 	RecurringErrors []RecurringError `json:"recurring_errors"`
 	RepeatMisses    []RepeatMiss     `json:"repeat_misses"`
@@ -56,12 +51,10 @@ func emptyPatterns() Patterns {
 	return Patterns{RecurringErrors: []RecurringError{}, RepeatMisses: []RepeatMiss{}, IdleSubjects: []IdleSubject{}}
 }
 
-// IsEmpty reports whether the snapshot holds nothing.
 func (p Patterns) IsEmpty() bool {
 	return len(p.RecurringErrors) == 0 && len(p.RepeatMisses) == 0 && len(p.IdleSubjects) == 0
 }
 
-// capped returns a copy with every list cut to n.
 func (p Patterns) capped(n int) Patterns {
 	p.RecurringErrors = p.RecurringErrors[:min(n, len(p.RecurringErrors))]
 	p.RepeatMisses = p.RepeatMisses[:min(n, len(p.RepeatMisses))]
@@ -70,7 +63,6 @@ func (p Patterns) capped(n int) Patterns {
 	return p
 }
 
-// Patterns reads the learner's snapshot; empty lists when none was computed yet.
 func (s *Service) Patterns(ctx context.Context, userID string) (Patterns, error) {
 	var raw []byte
 	var at time.Time
@@ -89,8 +81,6 @@ func (s *Service) Patterns(ctx context.Context, userID string) (Patterns, error)
 	return p, nil
 }
 
-// RefreshPatterns recomputes one learner's snapshot as of now and stores it. A
-// rerun with the same data writes the same snapshot.
 func (s *Service) RefreshPatterns(ctx context.Context, userID string, now time.Time) error {
 	p := emptyPatterns()
 	since := now.AddDate(0, 0, -patternWindowDays)
@@ -160,8 +150,6 @@ func (s *Service) RefreshPatterns(ctx context.Context, userID string, now time.T
 	return nil
 }
 
-// PatternUsers lists who needs a refresh: learners with a miss in the pattern
-// window or an existing snapshot (so a stale one is cleared).
 func (s *Service) PatternUsers(ctx context.Context, now time.Time) ([]string, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT user_id::text FROM concept_attempts WHERE occurred_at >= $1 AND outcome = 'miss'

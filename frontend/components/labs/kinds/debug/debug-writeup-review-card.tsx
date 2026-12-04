@@ -5,7 +5,6 @@ interface DebugWriteupReviewCardProps {
   result: WriteupReviewResult
 }
 
-/** One AI write-up review: verdict, feedback and the rubric points it credited (AI = cyan surface). */
 export function DebugWriteupReviewCard({ result }: DebugWriteupReviewCardProps) {
   return (
     <div aria-live="polite" className="ai-surface flex flex-col gap-2 p-3">

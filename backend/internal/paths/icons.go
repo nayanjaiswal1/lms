@@ -1,7 +1,5 @@
 package paths
 
-// pathIcons is the allow-list of icon names a path or a group may use: Lucide icon names, so the frontend renders
-// them without any uploaded file. Keep in step with PATH_ICONS in frontend/lib/paths/icons.ts.
 var pathIcons = map[string]bool{
 	"book-open": true, "brain": true, "briefcase": true, "calculator": true, "cloud": true, "code": true,
 	"cpu": true, "database": true, "flame": true, "git-branch": true, "globe": true, "graduation-cap": true,
@@ -11,15 +9,12 @@ var pathIcons = map[string]bool{
 }
 
 const (
-	maxGroupIcons = 100 // a roadmap has a few dozen groups; the cap only stops a runaway request
+	maxGroupIcons = 100
 	maxGroupKey   = 200
 )
 
-// maxDurationDays caps a path's duration (three years); mirrors paths_duration_days_check.
 const maxDurationDays = 1095
 
-// validateIcons checks a path icon and a group-key → icon map against the allow-list. The returned map holds the
-// message per bad field. An empty icon clears it.
 func validateIcons(icon *string, groupIcons map[string]string) map[string]string {
 	fields := map[string]string{}
 	if icon != nil && *icon != "" && !pathIcons[*icon] {

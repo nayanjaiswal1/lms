@@ -13,8 +13,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// TestGetPathItemsAccess pins the read rules of GET /api/paths/{slug}/items for roadmaps: anonymous
-// callers read only published ones, a stranger gets 404 (not 403) on a private one.
 func TestGetPathItemsAccess(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

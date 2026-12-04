@@ -1,7 +1,6 @@
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import type { PeerFeedbackRow } from "@/lib/workspace/types";
 
-/** Owner/overseer only (D15) — individual ratings, never shown to managers. */
 export function AllFeedbackTable({ rows }: { rows: PeerFeedbackRow[] }) {
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">No ratings submitted yet.</p>;
 

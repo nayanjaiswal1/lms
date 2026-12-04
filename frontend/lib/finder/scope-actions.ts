@@ -8,7 +8,6 @@ import { displayTitle, humanizeSlug } from "@/lib/labs/catalog-params";
 import type { LabCatalogEntry } from "@/lib/labs";
 import { getPathItems, getUserPaths } from "@/lib/server/paths";
 
-/** Something Tab can open: a course or path, the labs catalog, or one stack of it (labs > Django). */
 export type FinderObjectKind = "course" | "path" | "labs" | "labs-stack";
 
 export interface FinderEntry {
@@ -16,27 +15,21 @@ export interface FinderEntry {
   description?: string;
   href: string;
   kind: FinderObjectKind | "item" | "module" | "lab";
-  /** The object you are on. */
   current?: boolean;
-  /** The breadcrumb step this sits under (/paths for a path), so that step's › can offer it as a switch. */
   parent?: string;
-  /** Set on a course or path: Tab on its row opens what is inside it. */
   object?: { kind: FinderObjectKind; slug: string };
 }
 
 export interface FinderGroup {
   label: string;
   entries: FinderEntry[];
-  /** Listed even while the box is empty (the object you are on); other groups only show once searched or picked. */
   browse?: boolean;
 }
 
 const PATH_PAGE = /^\/paths\/([^/]+)$/;
 const COURSE_PAGE = /^\/courses\/([^/]+)/;
-// Fixed /paths/<word> and /courses/<word> pages that are not an object.
 const NOT_A_PATH = new Set(["discover", "join", "lists", "new", "roadmaps"]);
 const NOT_A_COURSE = new Set(["browse", "new"]);
-// Also the filter chips in the finder, so keep them short.
 const COURSES_LABEL = "Courses";
 const PATHS_LABEL = "Paths";
 const THIS_PATH_LABEL = "This path";
@@ -67,10 +60,6 @@ const courseModuleEntries = async (slug: string): Promise<FinderEntry[]> => {
   );
 };
 
-/**
- * What the page finder offers beyond the app's pages: your courses and paths (each can be opened with Tab), and,
- * when you are on a course or a path, what is inside it. Each source fails on its own, so one outage keeps the rest.
- */
 export async function getFinderScopeAction(pathname: string): Promise<ActionResult<FinderGroup[]>> {
   try {
     const pathSlug = PATH_PAGE.exec(pathname)?.[1];
@@ -151,7 +140,6 @@ const OBJECT_ENTRIES: Record<FinderObjectKind, (slug: string) => Promise<FinderE
   "labs-stack": labEntries,
 };
 
-/** What is inside one object, for the finder's Tab-to-open: path items, course modules, lab stacks, a stack's labs. */
 export async function getFinderObjectAction(kind: FinderObjectKind, slug: string): Promise<ActionResult<FinderEntry[]>> {
   try {
     const entries = await OBJECT_ENTRIES[kind](slug);

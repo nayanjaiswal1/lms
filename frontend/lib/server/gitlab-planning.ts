@@ -1,9 +1,6 @@
 import "server-only";
 import { apiGet } from "@/lib/server/api";
 
-// GitLab planning & tasks (Auto Expand Board) — payload shapes served by
-// GET /api/gitlab/planning/{board,issues}.
-
 export type AeTone = "blue" | "emerald" | "purple" | "rose" | "amber" | "slate";
 
 interface AePerson {
@@ -79,9 +76,6 @@ interface AeBoard {
   task: AeTaskDetail;
 }
 
-// ── Issues (GitLab view) ────────────────────────────────────────────────────
-
-/** Material-style tone keys used by the issues view (see auto-expand.css). */
 export type AeMTone =
   | "primary" | "primary-soft" | "secondary" | "secondary-soft" | "tertiary"
   | "error" | "neutral" | "muted" | "outline";

@@ -21,7 +21,6 @@ var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	ErrBadCount:     {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"count": "must be between 1 and 100"}},
 }, "Something went wrong.")
 
-// Record handles POST /api/me/page-visits
 func (h *Handler) Record(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -42,7 +41,6 @@ func (h *Handler) Record(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// List handles GET /api/me/page-visits
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -56,7 +54,6 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, lists)
 }
 
-// Router wires the pagevisits domain into the main chi router.
 type Router struct {
 	handler *Handler
 }
@@ -65,7 +62,6 @@ func New(pool *pgxpool.Pool) *Router {
 	return &Router{handler: &Handler{repo: NewRepo(pool)}}
 }
 
-// RegisterRoutes mounts the endpoints under the caller's authenticated group (requireAuth + requireCSRF already applied).
 func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Post("/api/me/page-visits", rt.handler.Record)
 	r.Get("/api/me/page-visits", rt.handler.List)

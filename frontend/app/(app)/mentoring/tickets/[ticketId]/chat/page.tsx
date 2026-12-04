@@ -23,8 +23,6 @@ export default async function MentorTicketChatPage({ params }: Props) {
   const [ticket, currentUser, bookingConfig] = await Promise.all([
     getTicket(ticketId).catch(() => null),
     getCurrentUser(),
-    // Booking may be off for this org, in which case the CTA simply doesn't
-    // render — a failed config read must not take the chat page down with it.
     getBookingConfig().catch(() => null),
   ]);
 
@@ -42,10 +40,6 @@ export default async function MentorTicketChatPage({ params }: Props) {
 
       <div className="mb-6 flex-between gap-3">
         <h1 className="page-title">Mentor chat</h1>
-        {/* Only the assigned mentor schedules from here, and only through the
-            booking flow — the old ad-hoc dialog wrote a calendar event
-            directly, skipping availability, the upcoming-session cap, and
-            credits entirely. */}
         {ticket.assigned_to && currentUser?.id === ticket.assigned_to && (
           <AccessGate feature={FEATURES.SESSION_BOOKING} mode="hide">
             <BookSessionDialog

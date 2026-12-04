@@ -117,7 +117,6 @@ export const PRACTICE_TILES: FeatureShowcaseItem[] = [
   { icon: ListChecks, label: "Paths", description: "Track popular problem lists and AI roadmaps, and see where they overlap.", href: ROUTES.PATHS },
   { icon: Workflow, label: "System design canvas", description: "Drag boxes and arrows to sketch an architecture, then save it." },
   { icon: MonitorPlay, label: "Live interview board", description: "A shared editor for mock interviews in real time." },
-  // The visualizer only ships code samples (sorting, searching, recursion, stack, queue), so the description stays generic.
   { icon: Binary, label: "Algorithm visualizer", description: "Step through an algorithm one move at a time." },
   { icon: Gauge, label: "Load-test simulator", description: "Send real HTTP load at an endpoint, or simulate traffic on your design." },
   { icon: MessageCircleQuestion, label: "Interview experiences", description: "Real questions from real interviews, posted and voted on by learners." },

@@ -14,13 +14,13 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/captures"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/privacy"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 const (
-	maxResumeBytes      = 5 << 20 // 5 MB
-	maxResumeTextChars  = 30000   // bounds the prompt size (and cost) for one parse
+	maxResumeBytes      = 5 << 20
+	maxResumeTextChars  = 30000
 	resumeMaxTokens     = 2048
 	resumeAIConsentMsg  = "Turn on AI processing under Settings > Privacy to import a resume."
 	resumeAIUnavailable = "AI is not configured."
@@ -42,8 +42,6 @@ Return ONLY a JSON object with these fields (omit any field not found):
 
 var ErrResumeAIUnavailable = errors.New("profile: AI provider unavailable")
 
-// ResumeExtract is the profile data the model reads from an uploaded resume.
-// Unknown model fields are dropped by the decode, so only these reach the client.
 type ResumeExtract struct {
 	Name              string            `json:"name,omitempty"`
 	Bio               string            `json:"bio,omitempty"`
@@ -64,8 +62,6 @@ type ResumeSocialLink struct {
 	Portfolio *string `json:"portfolio"`
 }
 
-// ParseResume extracts the resume's text and asks the configured model for the
-// profile fields. The model sees only the extracted text, never the raw PDF.
 func (s *Service) ParseResume(ctx context.Context, pdf []byte) (ResumeExtract, error) {
 	if s.ai == nil || !s.ai.Available() {
 		return ResumeExtract{}, ErrResumeAIUnavailable
@@ -96,8 +92,6 @@ func (s *Service) ParseResume(ctx context.Context, pdf []byte) (ResumeExtract, e
 	return out, nil
 }
 
-// HandleParseResume accepts a PDF upload and returns the extracted profile
-// fields. Nothing is saved; the client reviews the result and applies it.
 func (h *Handler) HandleParseResume(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

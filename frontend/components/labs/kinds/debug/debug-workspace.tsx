@@ -14,11 +14,6 @@ import { HintDrawer } from "@/components/labs/hint-drawer"
 import { SessionExpiredOverlay } from "@/components/labs/session-expired-overlay"
 import { useDebugSession } from "@/hooks/use-debug-session"
 
-/**
- * Workspace of the "debug" lab kind: ticket + checks + write-up in a collapsible
- * side panel, browser IDE / running app full width. A server-side
- * reset bumps resetNonce, which remounts this body so all state restarts.
- */
 export function DebugWorkspace(props: LabKindWorkspaceProps) {
   return <DebugWorkspaceBody key={props.resetNonce} {...props} />
 }

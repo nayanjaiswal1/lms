@@ -14,12 +14,6 @@ type DebugSessionOptions = Pick<
   "session" | "lab" | "initialCompletions" | "resetNonce" | "onScoreChange" | "onAuthExpiredChange"
 >
 
-/**
- * State shared by both debug workspaces (classic and mission): the batch
- * Check, the write-up review and the hint ladder, wired to the same
- * session-expiry and result-page handling. A server-side reset bumps
- * resetNonce, which the workspace uses as its key so all of this restarts.
- */
 export function useDebugSession({
   session,
   lab,
@@ -37,8 +31,6 @@ export function useDebugSession({
     onAuthExpiredChange?.(true)
   }
   const goToResult = () => router.push(ROUTES.labSessionResult(session.id))
-  // The deadline hit while a request was in flight: a completed lab is a
-  // success (debrief), an expired one still lands on its result page.
   const onDeadline = (outcome: "completed" | "expired") => {
     toast(
       outcome === "completed"

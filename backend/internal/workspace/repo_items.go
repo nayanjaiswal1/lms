@@ -10,10 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Phase 2 — work items data layer. Every query joins workspace_projects so
-// the item's display key (key_prefix + "-" + key_num) is computed once, in
-// SQL, everywhere an item is read.
-
 const workItemColumns = `w.id, w.project_id, w.key_num, w.type, w.parent_id, w.epic_id, w.feature_id, w.track_id,
 	w.release_id, w.sprint_id,
 	w.title, w.description, w.status, w.priority, w.severity, w.is_regression, w.estimate_minutes,
@@ -41,7 +37,6 @@ func scanWorkItem(row pgx.Row) (*WorkItem, error) {
 	return &it, nil
 }
 
-// itemInsert is the fully-resolved set of columns CreateWorkItem writes.
 type itemInsert struct {
 	Type            string
 	ParentID        *string
@@ -57,9 +52,6 @@ type itemInsert struct {
 	CreatedBy       string
 }
 
-// BumpItemSeq atomically reserves the next key number for a project, only
-// while it's still writable (01 §4 "Item key counter") — 0 rows means the
-// project moved to a terminal status concurrently.
 func (r *Repo) BumpItemSeq(ctx context.Context, tx pgx.Tx, projectID string) (keyNum int, keyPrefix string, err error) {
 	err = tx.QueryRow(ctx,
 		`UPDATE workspace_projects SET item_seq = item_seq + 1, updated_at = now()
@@ -76,8 +68,6 @@ func (r *Repo) BumpItemSeq(ctx context.Context, tx pgx.Tx, projectID string) (ke
 	return keyNum, keyPrefix, nil
 }
 
-// InsertWorkItem inserts the row at keyNum (already reserved by BumpItemSeq
-// in the same tx) and returns the scanned item.
 func (r *Repo) InsertWorkItem(ctx context.Context, tx pgx.Tx, projectID string, keyNum int, in itemInsert) (*WorkItem, error) {
 	row := tx.QueryRow(ctx,
 		`WITH ins AS (
@@ -96,8 +86,6 @@ func (r *Repo) InsertWorkItem(ctx context.Context, tx pgx.Tx, projectID string, 
 	return scanWorkItem(row)
 }
 
-// GetWorkItemByID scopes strictly by (id, project_id) — the composite
-// uniqueness the 037 FKs rely on.
 func (r *Repo) GetWorkItemByID(ctx context.Context, db DBTX, projectID, itemID string) (*WorkItem, error) {
 	return scanWorkItem(db.QueryRow(ctx,
 		`SELECT `+workItemColumns+` FROM work_items w JOIN workspace_projects p ON p.id = w.project_id
@@ -105,7 +93,6 @@ func (r *Repo) GetWorkItemByID(ctx context.Context, db DBTX, projectID, itemID s
 		itemID, projectID))
 }
 
-// GetWorkItemByKeyNum resolves the numeric half of a "PREFIX-123" ref.
 func (r *Repo) GetWorkItemByKeyNum(ctx context.Context, db DBTX, projectID string, keyNum int) (*WorkItem, error) {
 	return scanWorkItem(db.QueryRow(ctx,
 		`SELECT `+workItemColumns+` FROM work_items w JOIN workspace_projects p ON p.id = w.project_id
@@ -113,9 +100,6 @@ func (r *Repo) GetWorkItemByKeyNum(ctx context.Context, db DBTX, projectID strin
 		projectID, keyNum))
 }
 
-// LockWorkItem is GetWorkItemByID under FOR UPDATE — the item-row lock every
-// write path (update, move, transition, assignees) takes before checking or
-// writing anything else (01 §4's canonical lock order).
 func (r *Repo) LockWorkItem(ctx context.Context, tx pgx.Tx, projectID, itemID string) (*WorkItem, error) {
 	return scanWorkItem(tx.QueryRow(ctx,
 		`SELECT `+workItemColumns+` FROM work_items w JOIN workspace_projects p ON p.id = w.project_id
@@ -123,10 +107,6 @@ func (r *Repo) LockWorkItem(ctx context.Context, tx pgx.Tx, projectID, itemID st
 		itemID, projectID))
 }
 
-// UpdateItemFields applies a fully-resolved PATCH under the optimistic lock:
-// 0 rows means either the version is stale (row still exists) or the item is
-// gone/archived — the caller (service_items.go) tells those apart with a
-// follow-up read.
 func (r *Repo) UpdateItemFields(ctx context.Context, db DBTX, projectID, itemID string, expectedVersion int, title string, description *string, priority string, severity *string, isRegression bool, estimateMinutes *int, dueAt *time.Time, trackID *string) (*WorkItem, error) {
 	row := db.QueryRow(ctx,
 		`WITH upd AS (
@@ -144,9 +124,6 @@ func (r *Repo) UpdateItemFields(ctx context.Context, db DBTX, projectID, itemID 
 	return scanWorkItem(row)
 }
 
-// UpdateItemParent re-parents an item (and, by the caller recomputing every
-// descendant's epic_id/feature_id under the same graph lock, its whole
-// subtree) — Move's own version check.
 func (r *Repo) UpdateItemParent(ctx context.Context, tx pgx.Tx, projectID, itemID string, expectedVersion int, parentID, epicID, featureID *string) (*WorkItem, error) {
 	row := tx.QueryRow(ctx,
 		`WITH upd AS (
@@ -162,9 +139,6 @@ func (r *Repo) UpdateItemParent(ctx context.Context, tx pgx.Tx, projectID, itemI
 	return scanWorkItem(row)
 }
 
-// UpdateDescendantAncestors rewrites epic_id/feature_id on every existing
-// descendant of itemID after a move — called under the project graph lock,
-// in the same tx as UpdateItemParent (Move re-checks the whole subtree).
 func (r *Repo) UpdateDescendantAncestors(ctx context.Context, tx pgx.Tx, projectID, itemID string, newEpicID, newFeatureID *string) error {
 	if _, err := tx.Exec(ctx,
 		`WITH RECURSIVE sub AS (
@@ -184,10 +158,6 @@ func (r *Repo) UpdateDescendantAncestors(ctx context.Context, tx pgx.Tx, project
 	return nil
 }
 
-// UpdateItemStatus writes a status change (leaf transition or a system
-// roll-up) plus its version bump. reason only applies to the row's own
-// blocked_reason column; the event row is written separately
-// (repo_events.go) in the same tx.
 func (r *Repo) UpdateItemStatus(ctx context.Context, db DBTX, projectID, itemID, newStatus string, reason *string) (*WorkItem, error) {
 	row := db.QueryRow(ctx,
 		`WITH upd AS (
@@ -207,9 +177,6 @@ func (r *Repo) UpdateItemStatus(ctx context.Context, db DBTX, projectID, itemID,
 	return scanWorkItem(row)
 }
 
-// ArchiveItem sets archived_at — refused (0 rows) when it already has
-// non-archived children (service_items.go checks that first, but the FK on
-// parent_id gives no defence here since archiving isn't a delete).
 func (r *Repo) ArchiveItem(ctx context.Context, db DBTX, projectID, itemID string) error {
 	tag, err := db.Exec(ctx,
 		`UPDATE work_items SET archived_at = now(), updated_at = now()
@@ -225,8 +192,6 @@ func (r *Repo) ArchiveItem(ctx context.Context, db DBTX, projectID, itemID strin
 	return nil
 }
 
-// DeleteItem hard-deletes — only ever called after the service confirms
-// "todo, single create event".
 func (r *Repo) DeleteItem(ctx context.Context, tx pgx.Tx, projectID, itemID string) error {
 	tag, err := tx.Exec(ctx, `DELETE FROM work_items WHERE id = $1 AND project_id = $2`, itemID, projectID)
 	if err != nil {
@@ -238,8 +203,6 @@ func (r *Repo) DeleteItem(ctx context.Context, tx pgx.Tx, projectID, itemID stri
 	return nil
 }
 
-// CountNonArchivedChildren reports whether itemID still has live children —
-// Archive's "not while it has non-archived children" rule.
 func (r *Repo) CountNonArchivedChildren(ctx context.Context, db DBTX, itemID string) (int, error) {
 	var n int
 	if err := db.QueryRow(ctx,
@@ -250,9 +213,6 @@ func (r *Repo) CountNonArchivedChildren(ctx context.Context, db DBTX, itemID str
 	return n, nil
 }
 
-// ListChildStatuses returns the statuses of itemID's direct non-archived
-// children — the roll-up's own input (service_execution.go computes the
-// aggregate; this is deliberately dumb).
 func (r *Repo) ListChildStatuses(ctx context.Context, db DBTX, itemID string) ([]string, error) {
 	rows, err := db.Query(ctx, `SELECT status FROM work_items WHERE parent_id = $1 AND archived_at IS NULL`, itemID)
 	if err != nil {
@@ -270,7 +230,6 @@ func (r *Repo) ListChildStatuses(ctx context.Context, db DBTX, itemID string) ([
 	return out, rows.Err()
 }
 
-// ItemRef projection, shared by parent/children/link lookups.
 func scanItemRef(row pgx.Row) (*ItemRef, error) {
 	var ref ItemRef
 	var keyPrefix string
@@ -287,7 +246,6 @@ func scanItemRef(row pgx.Row) (*ItemRef, error) {
 
 const itemRefColumns = `w.id, w.key_num, w.type, w.title, w.status, p.key_prefix`
 
-// GetItemRef loads the compact pointer form of one item.
 func (r *Repo) GetItemRef(ctx context.Context, db DBTX, projectID, itemID string) (*ItemRef, error) {
 	return scanItemRef(db.QueryRow(ctx,
 		`SELECT `+itemRefColumns+` FROM work_items w JOIN workspace_projects p ON p.id = w.project_id
@@ -295,7 +253,6 @@ func (r *Repo) GetItemRef(ctx context.Context, db DBTX, projectID, itemID string
 		itemID, projectID))
 }
 
-// ListChildRefs returns every non-archived direct child of itemID.
 func (r *Repo) ListChildRefs(ctx context.Context, db DBTX, projectID, itemID string) ([]ItemRef, error) {
 	rows, err := db.Query(ctx,
 		`SELECT `+itemRefColumns+` FROM work_items w JOIN workspace_projects p ON p.id = w.project_id
@@ -317,9 +274,6 @@ func (r *Repo) ListChildRefs(ctx context.Context, db DBTX, projectID, itemID str
 	return out, rows.Err()
 }
 
-// ─── list ───────────────────────────────────────────────────────────────────
-
-// ListWorkItems applies ItemFilter with keyset pagination on (created_at, id).
 func (r *Repo) ListWorkItems(ctx context.Context, db DBTX, projectID string, f ItemFilter, cursorAt time.Time, cursorID string, limit int) ([]WorkItem, error) {
 	where := []string{"w.project_id = $1"}
 	args := []any{projectID}
@@ -399,9 +353,6 @@ func joinAnd(parts []string) string {
 	return out
 }
 
-// ListSimilarItems runs the trgm dedup query (01 §4 "Dedup"): SET LOCAL keeps
-// the threshold change scoped to this transaction only, which is required
-// behind the Neon pooler (set_limit() is session-scoped and unsafe there).
 func (r *Repo) ListSimilarItems(ctx context.Context, tx pgx.Tx, projectID, q, excludeItemID string) ([]SimilarItem, error) {
 	if _, err := tx.Exec(ctx, fmt.Sprintf("SET LOCAL pg_trgm.similarity_threshold = %f", SimilarityThreshold)); err != nil {
 		return nil, fmt.Errorf("workspace: set similarity threshold: %w", err)
@@ -434,8 +385,6 @@ func (r *Repo) ListSimilarItems(ctx context.Context, tx pgx.Tx, projectID, q, ex
 	return out, rows.Err()
 }
 
-// IsFeatureDocApproved reports a feature's own doc_status — the task
-// in_progress doc gate (contract-phase2.md "Doc gate").
 func (r *Repo) IsFeatureDocApproved(ctx context.Context, db DBTX, featureItemID string) (bool, error) {
 	var status *string
 	if err := db.QueryRow(ctx, `SELECT doc_status FROM work_items WHERE id = $1`, featureItemID).Scan(&status); err != nil {
@@ -447,8 +396,6 @@ func (r *Repo) IsFeatureDocApproved(ctx context.Context, db DBTX, featureItemID 
 	return status != nil && *status == DocApproved, nil
 }
 
-// HasOpenIncomingBlock reports whether itemID is the target of an
-// unresolved `blocks` link from another still-open item.
 func (r *Repo) HasOpenIncomingBlock(ctx context.Context, db DBTX, itemID string) (bool, error) {
 	var open bool
 	if err := db.QueryRow(ctx,
@@ -463,11 +410,6 @@ func (r *Repo) HasOpenIncomingBlock(ctx context.Context, db DBTX, itemID string)
 	return open, nil
 }
 
-// LockMemberRow takes the project_members row lock the WIP check must hold
-// across its count and the transition write (01 §4 "WIP limit"). Called with
-// a pool connection during a read-only preview (ItemDetail's legal-transition
-// scan), the FOR UPDATE lock still runs but releases immediately with that
-// single implicit transaction — harmless, and the same code path either way.
 func (r *Repo) LockMemberRow(ctx context.Context, db DBTX, projectID, userID string) error {
 	var exists bool
 	if err := db.QueryRow(ctx,
@@ -482,10 +424,6 @@ func (r *Repo) LockMemberRow(ctx context.Context, db DBTX, projectID, userID str
 	return nil
 }
 
-// planningItem is one row of the caller's assigned-open-items feed — the
-// planning board/issues endpoints' own read model (service_planning.go),
-// deliberately separate from WorkItem since it carries cross-project display
-// fields (project title, owner/creator names) no single-project view needs.
 type planningItem struct {
 	ID              string
 	Key             string
@@ -505,9 +443,6 @@ type planningItem struct {
 	OwnerName       *string
 }
 
-// ListAssignedOpenItems returns userID's open (not done/wont_do), non-archived
-// work items across every workspace they're an active member of, most
-// recently updated first — the planning board/issues feed's one query.
 func (r *Repo) ListAssignedOpenItems(ctx context.Context, db DBTX, userID string, limit int) ([]planningItem, error) {
 	rows, err := db.Query(ctx,
 		`SELECT w.id, p.key_prefix, w.key_num, w.type, w.title, w.description, w.status, w.priority, w.severity,
@@ -544,9 +479,6 @@ func (r *Repo) ListAssignedOpenItems(ctx context.Context, db DBTX, userID string
 	return out, rows.Err()
 }
 
-// CountOpenExecutionItems counts non-archived items actively in flight
-// (in_progress/in_review/testing) — SetProjectStatus's own active→completed
-// gate (contract-phase5.md 5b, ErrCompleteBlocked).
 func (r *Repo) CountOpenExecutionItems(ctx context.Context, db DBTX, projectID string) (int, error) {
 	var n int
 	if err := db.QueryRow(ctx,
@@ -559,8 +491,6 @@ func (r *Repo) CountOpenExecutionItems(ctx context.Context, db DBTX, projectID s
 	return n, nil
 }
 
-// CountOwnedInProgress counts userID's owned, non-archived in_progress items
-// in a project — the WIP limit's own count.
 func (r *Repo) CountOwnedInProgress(ctx context.Context, db DBTX, projectID, userID string) (int, error) {
 	var n int
 	if err := db.QueryRow(ctx,

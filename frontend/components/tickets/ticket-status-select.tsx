@@ -12,11 +12,6 @@ interface TicketStatusSelectProps {
   status: TicketStatus;
 }
 
-// Staff-only status control — support tickets only (mentorship tickets
-// change status through claim/assign/close/change-request-approval instead,
-// see backend/internal/tickets service.SetStatus). Autosaves on change (no
-// separate submit button) since a queue is worked one status flip at a
-// time, not as a form.
 export function TicketStatusSelect({ ticketId, status }: TicketStatusSelectProps) {
   const [pending, setPending] = useState(false);
 

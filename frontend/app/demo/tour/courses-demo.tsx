@@ -23,8 +23,6 @@ function tabHref(slug: string): string {
   return ROUTES.demoTour("courses", slug);
 }
 
-// Real catalog + real course outline, fetched from the backend's anonymous
-// /api/public endpoints. Lessons open in the real anonymous learning flow.
 export async function CoursesDemo({ slug }: CoursesDemoProps) {
   const { courses } = await getPublicCourses(COURSE_LIMIT);
 

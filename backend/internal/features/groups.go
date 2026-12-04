@@ -11,19 +11,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// Feature groups (preview cohorts): a feature assigned to a group is available
-// only to that group's members until it is removed from every group.
-
-// previewableKeys are the keys a group can hold. A key belongs here only when
-// everything that reaches the feature checks it: its REST routes mount
-// RequireFeature, its pages call requireAccess, and its MCP tools map to it
-// (mcpconnect scopeFeature or mcpTool.Feature). Any other key would only hide
-// links, which is not a restriction. Each must also be in alwaysOrgEnabled and
-// alwaysEntitled.
 var previewableKeys = []string{
 	"assessments",
 	"captures",
@@ -48,7 +39,6 @@ const (
 	actionGroupMemberRemoved  = "feature_group.member_removed"
 )
 
-// groupSlugPattern mirrors the feature_groups.slug CHECK constraint.
 var groupSlugPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{1,31}$`)
 
 var (
@@ -58,7 +48,6 @@ var (
 	ErrEmailUnverified = errors.New("features: user has not verified their email")
 )
 
-// Group is one feature group with the keys it has in preview.
 type Group struct {
 	Slug        string   `json:"slug"`
 	Name        string   `json:"name"`
@@ -67,7 +56,6 @@ type Group struct {
 	MemberCount int      `json:"member_count"`
 }
 
-// GroupMember is one account in a feature group.
 type GroupMember struct {
 	UserID  string    `json:"user_id"`
 	Name    string    `json:"name"`
@@ -75,7 +63,6 @@ type GroupMember struct {
 	AddedAt time.Time `json:"added_at"`
 }
 
-// ListGroups returns every group. The set is curated by platform staff, so it is not paginated.
 func (r *Repo) ListGroups(ctx context.Context) ([]Group, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT g.slug, g.name, g.description,
@@ -92,7 +79,6 @@ func (r *Repo) ListGroups(ctx context.Context) ([]Group, error) {
 	return groups, nil
 }
 
-// ListGroupMembers pages through a group's members, newest first.
 func (r *Repo) ListGroupMembers(ctx context.Context, slug string, p pagination.Params) (pagination.Page[GroupMember], error) {
 	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[GroupMember]{
 		Select: `SELECT u.id, u.name, u.email, m.created_at
@@ -114,9 +100,6 @@ func (r *Repo) ListGroupMembers(ctx context.Context, slug string, p pagination.P
 	return page, nil
 }
 
-// writeAudited runs one group write and its platform audit row in a
-// transaction. A statement that changes nothing (a repeat) is not audited and
-// reports changed = false.
 func (r *Repo) writeAudited(ctx context.Context, actorID, action, targetUserID string, detail map[string]string, sql string, args ...any) (changed bool, err error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -157,7 +140,6 @@ func (r *Repo) requireGroup(ctx context.Context, slug string) error {
 	return nil
 }
 
-// ListGroups returns every group and the keys any group can hold.
 func (s *Service) ListGroups(ctx context.Context) ([]Group, []string, error) {
 	groups, err := s.repo.ListGroups(ctx)
 	if err != nil {
@@ -166,7 +148,6 @@ func (s *Service) ListGroups(ctx context.Context) ([]Group, []string, error) {
 	return groups, previewableKeys, nil
 }
 
-// ValidateGroup trims the input and returns the field errors, empty when valid.
 func ValidateGroup(g *Group) map[string]string {
 	g.Slug, g.Name, g.Description = strings.TrimSpace(g.Slug), strings.TrimSpace(g.Name), strings.TrimSpace(g.Description)
 	fields := map[string]string{}
@@ -182,7 +163,6 @@ func ValidateGroup(g *Group) map[string]string {
 	return fields
 }
 
-// CreateGroup adds an empty group; the caller has run ValidateGroup.
 func (s *Service) CreateGroup(ctx context.Context, actorID string, g Group) error {
 	created, err := s.repo.writeAudited(ctx, actorID, actionGroupCreated, "", map[string]string{"group": g.Slug},
 		`INSERT INTO feature_groups (slug, name, description) VALUES ($1, $2, $3) ON CONFLICT (slug) DO NOTHING`,
@@ -193,10 +173,7 @@ func (s *Service) CreateGroup(ctx context.Context, actorID string, g Group) erro
 	return err
 }
 
-// SetGroupFeature adds key to the group's preview, or removes it. Removing it
-// from its last group releases the feature to everyone.
 func (s *Service) SetGroupFeature(ctx context.Context, actorID, slug, key string, assigned bool) error {
-	// Removal skips the key check, so a key retired from the code can still be cleared.
 	if assigned && !slices.Contains(previewableKeys, key) {
 		return ErrUnknownFeatureKey
 	}
@@ -211,7 +188,6 @@ func (s *Service) SetGroupFeature(ctx context.Context, actorID, slug, key string
 	return err
 }
 
-// ListGroupMembers pages through the members of an existing group.
 func (s *Service) ListGroupMembers(ctx context.Context, slug string, p pagination.Params) (pagination.Page[GroupMember], error) {
 	if err := s.repo.requireGroup(ctx, slug); err != nil {
 		return pagination.Page[GroupMember]{}, err
@@ -219,8 +195,6 @@ func (s *Service) ListGroupMembers(ctx context.Context, slug string, p paginatio
 	return s.repo.ListGroupMembers(ctx, slug, p)
 }
 
-// AddGroupMember adds the active account with exactly this email. The email must
-// be verified, so signing up with someone else's address gains nothing.
 func (s *Service) AddGroupMember(ctx context.Context, actorID, slug, email string) error {
 	if err := s.repo.requireGroup(ctx, slug); err != nil {
 		return err
@@ -245,7 +219,6 @@ func (s *Service) AddGroupMember(ctx context.Context, actorID, slug, email strin
 	return err
 }
 
-// RemoveGroupMember takes userID out of the group.
 func (s *Service) RemoveGroupMember(ctx context.Context, actorID, slug, userID string) error {
 	if err := s.repo.requireGroup(ctx, slug); err != nil {
 		return err

@@ -1,7 +1,5 @@
 "use client";
 
-// The answer to the only question: one primary task, two quiet alternatives.
-
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { NowResponse, Task } from "@/lib/tasks/types";
 

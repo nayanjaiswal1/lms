@@ -48,7 +48,6 @@ const GROUP_MODE_LABEL: Record<(typeof GROUP_MODES)[number], string> = {
 const STANDALONE_GROUP = "__standalone";
 const HIRING_GROUP = "__hiring";
 
-/** Loads further pages as the reader scrolls; filters and groups apply to what is loaded. */
 export function AssessmentList({ page, loadMore, ...props }: Omit<Props, "assessments"> & { page: Page<Assessment>; loadMore: LoadMorePage<Assessment> }) {
   const { items, hasMore, loading, fetchNext } = useInfinitePage(page, loadMore);
   return (

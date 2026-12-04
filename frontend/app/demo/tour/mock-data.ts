@@ -50,7 +50,6 @@ export const DEMO_QUIZ = {
 
 const DEMO_PATH_BASE = { description: null, is_system: true, created_by: null, created_at: "", updated_at: "", status: "active" } as const;
 
-/** Mock rows for the tour's Paths tab; `solved` becomes the card's solvedCount. */
 export const DEMO_PATHS: (LearningPath & { solved: number })[] = [
   { ...DEMO_PATH_BASE, id: "demo-blind-75", name: "Blind 75", slug: "blind-75", category: "DSA", item_count: 75, solved: 31 },
   { ...DEMO_PATH_BASE, id: "demo-neetcode-150", name: "NeetCode 150", slug: "neetcode-150", category: "DSA", item_count: 150, solved: 12 },
@@ -103,7 +102,6 @@ document.getElementById("total").textContent =
     { id: "t1", title: "The cart total shows $31.00" },
     { id: "t2", title: "An item with no qty counts as quantity 1" },
   ],
-  // Run inside the preview iframe after the learner's code; one boolean per task.
   harness: "[total(cart) === 31, total([{ price: 5 }]) === 5]",
   hints: [
     "Compare what total() reads from each item with what the cart stores.",

@@ -37,7 +37,6 @@ const UNCATEGORIZED = "__uncategorized";
 const NOT_IN_A_TEST = "__no_test";
 const NOT_IN_A_COURSE = "__no_course";
 
-/** Loads further pages as the reader scrolls; filters and groups apply to what is loaded. */
 export function QuestionList({ page, loadMore, ...props }: Omit<Props, "questions"> & { page: Page<Question>; loadMore: LoadMorePage<Question> }) {
   const { items, hasMore, loading, fetchNext } = useInfinitePage(page, loadMore);
   return (
@@ -167,8 +166,6 @@ function groupByCategory(questions: Question[], categories: Category[]): Group[]
 }
 
 function groupByCourse(questions: Question[], usage: QuestionUsage[]): Group[] {
-  // A question can reach the same course through several tests — dedupe to
-  // one (course_id -> course_title) map per question first.
   const coursesByQuestion = new Map<string, Map<string, string>>();
   for (const u of usage) {
     if (!u.course_id || !u.course_title) continue;

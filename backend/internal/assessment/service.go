@@ -15,27 +15,17 @@ import (
 	"github.com/mindforge/backend/internal/srs"
 )
 
-// Service holds the assessment domain's business logic. It coordinates the repo,
-// the code executor(s), and the grading/proctoring rules.
 type Service struct {
 	repo        *Repo
-	exec        CodeExecutor // stdio Piston/Judge0 diff path — the default
-	sandboxExec CodeExecutor // Docker/K8s container path, used when a question sets Runtime == RuntimeSandbox
+	exec        CodeExecutor
+	sandboxExec CodeExecutor
 	cfg         *config.Config
 }
 
-// NewService wires the service with its data and execution dependencies.
-// sandboxExec may be a executor whose Available() reports false (e.g.
-// NewSandboxExecutor(nil)) in deploys with no container runtime configured —
-// sandbox questions then grade as "pending manual review", same as an
-// unconfigured stdio executor.
 func NewService(repo *Repo, exec, sandboxExec CodeExecutor, cfg *config.Config) *Service {
 	return &Service{repo: repo, exec: exec, sandboxExec: sandboxExec, cfg: cfg}
 }
 
-// executorFor picks the grading engine for a coding question: the Docker/K8s
-// sandbox when the question opts in via Runtime, otherwise the stdio
-// Piston/Judge0 executor that has always graded coding questions.
 func (s *Service) executorFor(c CodingContent) CodeExecutor {
 	if c.Runtime == RuntimeSandbox {
 		return s.sandboxExec
@@ -43,7 +33,6 @@ func (s *Service) executorFor(c CodingContent) CodeExecutor {
 	return s.exec
 }
 
-// Business-rule errors distinct from data errors, mapped to 4xx by handlers.
 var (
 	ErrNotAssigned         = errors.New("assessment: not assigned to you")
 	ErrNotOpen             = errors.New("assessment: not open for attempts")
@@ -58,8 +47,6 @@ var (
 	ErrSessionSuperseded   = errors.New("assessment: this session has been superseded by another device")
 )
 
-// checkSession verifies the caller's session token is still the attempt's
-// active one. It does not check ownership — callers must do that separately.
 func checkSession(att Attempt, sessionToken string) error {
 	if att.ActiveSessionToken == nil || *att.ActiveSessionToken != sessionToken {
 		return ErrSessionSuperseded
@@ -67,12 +54,6 @@ func checkSession(att Attempt, sessionToken string) error {
 	return nil
 }
 
-// ─── Lifecycle (staff) ───────────────────────────────────────────────────────
-
-// Publish validates the assessment is takeable and transitions it. A scheduled
-// window (starts_at in the future) moves to 'scheduled'; otherwise 'published'.
-// SetStatus applies a lifecycle transition. "published" runs Publish's checks
-// (and may land on scheduled); the others are set directly.
 func (s *Service) SetStatus(ctx context.Context, orgID, assessmentID, status string) (Assessment, error) {
 	switch status {
 	case StatusPublished:
@@ -107,10 +88,6 @@ func (s *Service) Publish(ctx context.Context, orgID, assessmentID string) (Asse
 	return a, nil
 }
 
-// ─── Attempt lifecycle (student) ─────────────────────────────────────────────
-
-// StartAttempt resumes an in-flight attempt or creates a new one. It enforces
-// assignment, the open window, and the per-user attempt cap.
 func (s *Service) StartAttempt(ctx context.Context, orgID, userID, assessmentID string) (Attempt, []StudentQuestion, Assessment, error) {
 	a, err := s.repo.GetAssessment(ctx, orgID, assessmentID)
 	if err != nil {
@@ -128,9 +105,6 @@ func (s *Service) StartAttempt(ctx context.Context, orgID, userID, assessmentID 
 		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 	}
 
-	// Resume a live attempt if one exists. Opening it here — from this device —
-	// rotates the session token, superseding whatever device previously held
-	// it (see RotateSessionToken).
 	if activeID, ok, err := s.repo.FindActiveAttempt(ctx, assessmentID, userID); err != nil {
 		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 	} else if ok {
@@ -207,8 +181,6 @@ func (s *Service) StartAttempt(ctx context.Context, orgID, userID, assessmentID 
 	return att, views, a, nil
 }
 
-// ResumeAttempt returns the current state (questions + saved answers) of an
-// owned attempt, enforcing ownership and expiry.
 func (s *Service) ResumeAttempt(ctx context.Context, orgID, userID, attemptID string) (Attempt, []StudentQuestion, Assessment, error) {
 	att, err := s.repo.GetAttempt(ctx, attemptID)
 	if err != nil {
@@ -221,7 +193,7 @@ func (s *Service) ResumeAttempt(ctx context.Context, orgID, userID, attemptID st
 	if err != nil {
 		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.ResumeAttempt: %w", err)
 	}
-	// Pass the already-loaded attempt to avoid a second GetAttempt call inside attemptState.
+
 	views, err := s.attemptState(ctx, att, a)
 	if err != nil {
 		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.ResumeAttempt: %w", err)
@@ -234,9 +206,6 @@ func (s *Service) ResumeAttempt(ctx context.Context, orgID, userID, attemptID st
 	return att, views, a, nil
 }
 
-// attemptState loads sanitized questions for an in-flight attempt in snapshot order.
-// It accepts the already-loaded Attempt so callers that fetched it themselves do not
-// pay for a second DB round-trip.
 func (s *Service) attemptState(ctx context.Context, att Attempt, a Assessment) ([]StudentQuestion, error) {
 	questions, err := s.repo.ListAttemptQuestions(ctx, att.ID)
 	if err != nil {
@@ -260,9 +229,6 @@ func (s *Service) attemptState(ctx context.Context, att Attempt, a Assessment) (
 	return buildStudentViews(questions, order, a.ShuffleOptions)
 }
 
-// SaveAnswer stores a draft answer for an in-flight, owned, non-expired attempt
-// opened by the device holding sessionToken. For subjective questions the
-// caller passes transcript; for MCQ/coding, answer.
 func (s *Service) SaveAnswer(ctx context.Context, userID, attemptID, sessionToken, assessmentQuestionID string, answer json.RawMessage, transcript *string, timeSpent int) error {
 	att, err := s.repo.GetAttempt(ctx, attemptID)
 	if err != nil {
@@ -283,10 +249,6 @@ func (s *Service) SaveAnswer(ctx context.Context, userID, attemptID, sessionToke
 	return s.repo.SaveAnswer(ctx, attemptID, assessmentQuestionID, answer, transcript, timeSpent)
 }
 
-// RunSample executes a student's in-progress code against only the non-hidden
-// (sample) test cases of a coding question, for pre-submit feedback. It never
-// runs hidden cases and never affects grading — final scoring still happens
-// exclusively in Submit via gradeCoding.
 func (s *Service) RunSample(ctx context.Context, userID, attemptID, sessionToken, assessmentQuestionID, language, code string) (RunResult, error) {
 	att, err := s.repo.GetAttempt(ctx, attemptID)
 	if err != nil {
@@ -323,8 +285,6 @@ func (s *Service) RunSample(ctx context.Context, userID, attemptID, sessionToken
 		return RunResult{}, ErrExecutorUnavailable
 	}
 
-	// Only non-hidden cases are ever run here — hidden cases stay server-side
-	// and are only exercised during final grading in Submit.
 	sampleOnly := c.SampleOnly()
 	if len(sampleOnly.TestCases) == 0 {
 		return RunResult{}, fmt.Errorf("assessment: question has no sample test cases to run against")
@@ -335,21 +295,6 @@ func (s *Service) RunSample(ctx context.Context, userID, attemptID, sessionToken
 	return exec.Run(runCtx, language, code, sampleOnly)
 }
 
-// SubmitPublicAttempt grades a no-auth hiring candidate's answers and
-// persists the result. MCQ is graded inline; coding questions are
-// graded through the same per-question executor selection the
-// authenticated flow uses (executorFor).
-// Subjective questions remain unsupported here (no AI eval queue for
-// candidates without accounts — cost control, see docs/anonymous.md) and are
-// still excluded from scoring, counted only toward max_score.
-//
-// Coding questions grade concurrently, one goroutine per question: a sandbox
-// grade (container start + write files + run pytest/vitest + teardown) can
-// take several seconds each, and the server's fixed 30s WriteTimeout
-// (cmd/server/main.go) would otherwise abort the whole request — grading N
-// coding questions sequentially scales wall-clock time with N, concurrently
-// it scales with the slowest single question. A hiring assessment realistically
-// holds a handful of questions, so no worker-pool cap is needed here.
 func (s *Service) SubmitPublicAttempt(ctx context.Context, token string, answersRaw json.RawMessage, questions []AssessmentQuestion, passPercent float64) (PublicAttempt, error) {
 	att, err := s.repo.GetPublicAttemptByToken(ctx, token)
 	if err != nil {
@@ -407,10 +352,6 @@ func (s *Service) SubmitPublicAttempt(ctx context.Context, token string, answers
 	return s.repo.FinalizePublicAttempt(ctx, token, answersRaw, totalScore, maxScore, pct, passed, durationSec)
 }
 
-// Submit is the student-facing entry point: it verifies the caller still
-// holds the attempt's active device session before grading. System-triggered
-// submissions (expiry reaper, proctoring auto-submit) have no device session
-// to check and call finalizeSubmit directly instead.
 func (s *Service) Submit(ctx context.Context, orgID, userID, attemptID, sessionToken string) (Attempt, bool, error) {
 	att, err := s.repo.GetAttempt(ctx, attemptID)
 	if err != nil {
@@ -425,10 +366,6 @@ func (s *Service) Submit(ctx context.Context, orgID, userID, attemptID, sessionT
 	return s.finalizeSubmit(ctx, orgID, userID, attemptID, false)
 }
 
-// finalizeSubmit grades every answer and finalizes the attempt. autoSubmitted
-// marks a proctoring-forced or expiry-forced submission. Returns
-// needsEval=true when the attempt contains subjective answers — the caller
-// must enqueue an eval job and return 202.
 func (s *Service) finalizeSubmit(ctx context.Context, orgID, userID, attemptID string, autoSubmitted bool) (Attempt, bool, error) {
 	att, err := s.repo.GetAttempt(ctx, attemptID)
 	if err != nil {
@@ -481,14 +418,13 @@ func (s *Service) finalizeSubmit(ctx context.Context, orgID, userID, attemptID s
 			}
 			if !done {
 				pendingManual = true
-				continue // leave answer ungraded for manual review
+				continue
 			}
 			score += pts
 			graded = append(graded, GradedAnswer{AnswerID: ans.ID, IsCorrect: correct, PointsAwarded: pts})
 
 		case QuestionTypeSubjective:
-			// Only route to the AI evaluator when the student provided a non-blank
-			// transcript. A blank answer is scored 0 immediately — no job needed.
+
 			transcript := ""
 			if ans.Transcript != nil {
 				transcript = strings.TrimSpace(*ans.Transcript)
@@ -507,10 +443,9 @@ func (s *Service) finalizeSubmit(ctx context.Context, orgID, userID, attemptID s
 	}
 	passed := percentage >= a.PassPercentage
 
-	// Subjective questions pend AI evaluation; coding with no executor pends manual grading.
 	status := AttemptEvaluated
 	if hasSubjective {
-		status = AttemptSubmitted // handler will transition to 'evaluating' after enqueue
+		status = AttemptSubmitted
 	} else if pendingManual {
 		status = AttemptSubmitted
 	}
@@ -537,20 +472,13 @@ func (s *Service) finalizeSubmit(ctx context.Context, orgID, userID, attemptID s
 		return Attempt{}, false, err
 	}
 
-	// Create SRS cards for every MCQ or coding question the student got wrong.
-	// Errors are non-fatal: the attempt is already finalized and the student can
-	// always create cards manually from the review screen.
 	s.maybeCreateSRSCards(ctx, userID, answers, graded)
 
 	final, err := s.repo.GetAttempt(ctx, attemptID)
 	return final, hasSubjective, err
 }
 
-// maybeCreateSRSCards fires-and-logs SRS card creation for each wrong answer.
-// It is called after a successful FinalizeAttempt; failures are logged but do
-// not affect the attempt result.
 func (s *Service) maybeCreateSRSCards(ctx context.Context, userID string, answers []AnswerRow, graded []GradedAnswer) {
-	// Build a lookup of graded results by answer ID.
 	gradedByID := make(map[string]GradedAnswer, len(graded))
 	for _, g := range graded {
 		gradedByID[g.AnswerID] = g
@@ -561,8 +489,7 @@ func (s *Service) maybeCreateSRSCards(ctx context.Context, userID string, answer
 		if !wasGraded || g.IsCorrect {
 			continue
 		}
-		// Only MCQ and coding questions get SRS cards; subjective are AI-graded
-		// asynchronously and not suitable for front/back flash cards.
+
 		if ans.Type != QuestionTypeMCQ && ans.Type != QuestionTypeCoding {
 			continue
 		}
@@ -582,8 +509,6 @@ func (s *Service) maybeCreateSRSCards(ctx context.Context, userID string, answer
 	}
 }
 
-// srsBack extracts a human-readable "back" for the flash card from the question
-// content. For MCQ it uses the explanation; for coding it uses the problem prompt.
 func srsBack(ans AnswerRow) string {
 	switch ans.Type {
 	case QuestionTypeMCQ:
@@ -591,7 +516,7 @@ func srsBack(ans AnswerRow) string {
 		if err := json.Unmarshal(ans.Content, &c); err == nil && c.Explanation != "" {
 			return c.Explanation
 		}
-		// Fallback: list the correct options.
+
 		var correct []string
 		for _, o := range c.Options {
 			if o.IsCorrect {
@@ -620,9 +545,6 @@ func srsBack(ans AnswerRow) string {
 	}
 }
 
-// RecordEvent appends a proctoring signal and, when a hard cap is breached and
-// auto-submit is enabled, force-submits the attempt. Returns whether the attempt
-// was force-submitted so the client can react.
 func (s *Service) RecordEvent(ctx context.Context, orgID, userID, attemptID, sessionToken, eventType, severity string, metadata json.RawMessage, clientTS *time.Time) (bool, error) {
 	att, err := s.repo.GetAttempt(ctx, attemptID)
 	if err != nil {
@@ -635,7 +557,7 @@ func (s *Service) RecordEvent(ctx context.Context, orgID, userID, attemptID, ses
 		return false, fmt.Errorf("assessment.RecordEvent: %w", err)
 	}
 	if att.Status != AttemptInProgress {
-		return false, nil // ignore late events on a closed attempt
+		return false, nil
 	}
 	if err := s.repo.InsertEvent(ctx, attemptID, userID, eventType, severity, metadata, clientTS); err != nil {
 		return false, fmt.Errorf("assessment.RecordEvent: %w", err)
@@ -654,8 +576,6 @@ func (s *Service) RecordEvent(ctx context.Context, orgID, userID, attemptID, ses
 		return false, fmt.Errorf("assessment.RecordEvent: %w", err)
 	}
 	if breachedHardCap(a.Proctoring, tally) {
-		// This device already proved it holds the active session above —
-		// finalizeSubmit skips the (now redundant) session check.
 		if _, _, err := s.finalizeSubmit(ctx, orgID, userID, attemptID, true); err != nil {
 			return false, fmt.Errorf("assessment.RecordEvent: %w", err)
 		}
@@ -664,9 +584,6 @@ func (s *Service) RecordEvent(ctx context.Context, orgID, userID, attemptID, ses
 	return false, nil
 }
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
-// assertOpen verifies the assessment is currently takeable.
 func assertOpen(a Assessment) error {
 	switch a.Status {
 	case StatusPublished, StatusActive, StatusScheduled:
@@ -683,7 +600,6 @@ func assertOpen(a Assessment) error {
 	return nil
 }
 
-// breachedHardCap reports whether a hard proctoring threshold has been exceeded.
 func breachedHardCap(p ProctoringConfig, tally EventTally) bool {
 	if p.MaxTabSwitches > 0 {
 		if tally["tab_switch"]+tally["visibility_hidden"] > p.MaxTabSwitches {
@@ -698,7 +614,6 @@ func breachedHardCap(p ProctoringConfig, tally EventTally) bool {
 	return false
 }
 
-// buildStudentViews maps questions to sanitized views, ordered by the snapshot.
 func buildStudentViews(questions []AssessmentQuestion, order []string, shuffleOptions bool) ([]StudentQuestion, error) {
 	byID := make(map[string]AssessmentQuestion, len(questions))
 	for _, q := range questions {

@@ -28,8 +28,6 @@ const Schema = z.object({
 });
 type FormValues = z.infer<typeof Schema>;
 
-// Local (not UTC) so the default doesn't roll over a day early/late near
-// midnight — matches the "2006-01-02" format the backend's entry_date expects.
 function todayLocalISODate(): string {
   const d = new Date();
   const month = String(d.getMonth() + 1).padStart(2, "0");
@@ -40,15 +38,8 @@ function todayLocalISODate(): string {
 interface JournalEntryFormProps {
   entry?: JournalEntry;
   categories: JournalCategoryNode[];
-  // Prefill for a new entry that didn't come from an existing saved row —
-  // e.g. an AI-structured suggestion from a pasted note. Ignored when entry
-  // is set (editing always wins).
   draft?: Partial<Pick<FormValues, "category" | "subcategory" | "title" | "content">>;
-  // Called instead of navigating to the journal list on save — lets a
-  // dialog-hosted usage (paste-to-structure) close itself in place.
   onSaved?: () => void;
-  // Focuses the content textarea on mount — used when this form opens from
-  // the quick-capture input so writing continues without an extra click.
   contentAutoFocus?: boolean;
 }
 
@@ -77,10 +68,6 @@ export function JournalEntryForm({
 
   const { isPending: isSuggesting, structure } = useJournalStructure();
 
-  // Only for a brand-new entry with no category/subcategory/title typed yet
-  // — never overwrites something the user (or an edit) already set. Content
-  // itself is left exactly as written; only the "other fields" get
-  // AI-suggested, in place, no separate box or panel.
   function onContentBlur() {
     if (entry) return;
     const { category, subcategory, title, content } = form.getValues();

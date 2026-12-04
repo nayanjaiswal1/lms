@@ -9,40 +9,23 @@ import (
 	"github.com/mindforge/backend/internal/courses"
 )
 
-// Router wires the certificates domain into the main chi router.
 type Router struct {
 	handler *Handler
 	pool    *pgxpool.Pool
 }
 
-// New builds the certificates Router. coursesRepo backs the enrollment/
-// completion gate and course-existence check; executor grades coding
-// questions via the same Piston/Judge0 path assessment attempts use;
-// mentorAuth/purchases back the mentor-manual and threshold-auto-issue
-// paths respectively (both satisfied by *mentoring.Service — see
-// backend/internal/api/router.go).
 func New(pool *pgxpool.Pool, coursesRepo *courses.Repo, executor assessment.CodeExecutor, mentorAuth MentorAuthChecker, purchases PurchaseChecker) *Router {
 	repo := NewRepo(pool)
 	service := NewService(repo, coursesRepo, executor, mentorAuth, purchases)
 	return &Router{handler: newHandler(service, pool), pool: pool}
 }
 
-// Service exposes the underlying Service — internal/workspace's Phase 5
-// project-completion certificate issuance (service_feedback.go) needs it
-// directly, the same accessor pattern gitlab.Router/workspace.Handler use.
 func (rt *Router) Service() *Service { return rt.handler.service }
 
-// PermCertificates gates the student-facing certificate routes.
 const PermCertificates = "content.certificates"
 
-// PermCoursesEdit gates certificate authoring and unscoped manual awards, the
-// same code courses' own module CRUD uses.
 const PermCoursesEdit = "courses.edit"
 
-// RegisterRoutes mounts the authenticated routes under the caller's group.
-// Authoring is gated on courses.edit; student-facing reads/writes are gated
-// on content.certificates — the same permission code the frontend's nav
-// entry and <AccessGate> already check.
 func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	rt.handler.authzSvc = authzSvc
 	r.With(authz.RequirePermission(authzSvc, PermCoursesEdit)).Group(func(r chi.Router) {
@@ -52,15 +35,10 @@ func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Post("/api/certificates/{id}/revoke", rt.handler.RevokeCertificate)
 	})
 
-	// Manual award — a mentor may only issue for their own assigned student
-	// (enforced in the service, since middleware can't see the mentor/student
-	// pairing); courses.edit holders may issue for anyone enrolled.
 	r.With(authz.RequireAnyPermission(authzSvc, PermCoursesEdit, "mentoring.view_students")).Group(func(r chi.Router) {
 		r.Post("/api/courses/{courseID}/certificates/issue", rt.handler.IssueCertificate)
 	})
 
-	// Readable by instructors (authoring view) and content.certificates holders
-	// (student view); the handler picks the view.
 	r.Get("/api/courses/{courseID}/final-test", rt.handler.GetFinalTest)
 
 	r.With(authz.RequirePermission(authzSvc, PermCertificates)).Group(func(r chi.Router) {
@@ -71,7 +49,6 @@ func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	})
 }
 
-// RegisterPublicRoutes mounts the no-auth certificate verification endpoint.
 func (rt *Router) RegisterPublicRoutes(r chi.Router) {
 	r.Get("/api/certificates/{uuid}", rt.handler.VerifyCertificate)
 }

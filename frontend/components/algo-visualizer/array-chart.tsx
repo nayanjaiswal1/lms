@@ -14,8 +14,6 @@ import { cn } from "@/lib/utils";
 
 const MAX_BARS = 100;
 
-// Tailwind's scanner needs each class name literally in source — a template
-// literal like `text-${color}` would never be picked up at build time.
 const POINTER_ARROW_CLASS: Record<(typeof POINTER_COLORS)[number], string> = {
   "habit-blue": "text-habit-blue",
   "habit-orange": "text-habit-orange",

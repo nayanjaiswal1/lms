@@ -62,7 +62,7 @@ func TestReserve_LimitErrorCarriesKeyAndStanding(t *testing.T) {
 	if err := l.Reserve(ctx, org, "a", 60); err != nil {
 		t.Fatal(err)
 	}
-	// Re-reserving the same key (a retry) must not double-count.
+
 	if err := l.Reserve(ctx, org, "a", 60); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestReserve_LimitErrorCarriesKeyAndStanding(t *testing.T) {
 	if !errors.As(err, &le) || le.Key != "storage_bytes" || le.Used != 60 || le.Limit != 100 {
 		t.Fatalf("want LimitError{storage_bytes 60/100}, got %v", err)
 	}
-	// A file bigger than the whole limit is refused even on a fresh counter.
+
 	l2, org2 := newLedger(t, 100)
 	if err := l2.Reserve(ctx, org2, "huge", 101); !errors.Is(err, ErrLimitExceeded) {
 		t.Fatalf("want ErrLimitExceeded, got %v", err)
@@ -91,7 +91,7 @@ func TestDiscard_GivesBackExactlyWhatWasReserved(t *testing.T) {
 	if err := l.Discard(ctx, org, "a"); err != nil {
 		t.Fatal(err)
 	}
-	if err := l.Discard(ctx, org, "a"); err != nil { // already gone: no double decrement
+	if err := l.Discard(ctx, org, "a"); err != nil {
 		t.Fatal(err)
 	}
 	if u, _ := l.Used(ctx, org); u != 0 {

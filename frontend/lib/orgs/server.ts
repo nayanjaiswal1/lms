@@ -35,7 +35,6 @@ export async function getMyOrgs(): Promise<OrgSummary[]> {
   return apiGet<OrgSummary[]>("/api/orgs/me");
 }
 
-/** The current session's org_type, or null if unset/unauthenticated — feeds TerminologyProvider. */
 export async function getCurrentOrgType(): Promise<string | null> {
   return (await getBootstrap()).org?.org_type ?? null;
 }
@@ -45,7 +44,6 @@ interface OrgBranding {
   logo_url: string | null;
 }
 
-/** The current org's white-label name/logo override, or nulls if unset/unauthenticated — feeds BrandingProvider. */
 export async function getCurrentOrgBranding(): Promise<OrgBranding> {
   const org = (await getBootstrap()).org;
   return { name: org?.name ?? null, logo_url: org?.logo_url ?? null };
@@ -94,7 +92,6 @@ export async function getOrgAIConnectorConfig(orgId: string): Promise<OrgAIConne
   return apiGet<OrgAIConnectorConfig>(`/api/orgs/${orgId}/ai-connector-config`);
 }
 
-/** The org's plan and usage against each plan limit, or null when the caller cannot see it. */
 export async function getOrgUsage(): Promise<OrgUsage | null> {
   try {
     return await apiGet<OrgUsage>("/api/org/usage");
@@ -103,12 +100,10 @@ export async function getOrgUsage(): Promise<OrgUsage | null> {
   }
 }
 
-/** One keyset page of the org's learner progress table. */
 export async function getLearnerReport(filters: ReportFilters): Promise<Page<LearnerRow>> {
   return apiGet<Page<LearnerRow>>(`/api/org/reports/learners${reportQuery(filters)}`);
 }
 
-/** The group and course pickers of the learner report. */
 export async function getReportOptions(): Promise<ReportOptions> {
   return apiGet<ReportOptions>("/api/org/reports/options");
 }
@@ -117,7 +112,6 @@ export async function getCourseFunnel(courseId: string): Promise<CourseFunnel> {
   return apiGet<CourseFunnel>(`/api/org/reports/courses/${encodeURIComponent(courseId)}/funnel`);
 }
 
-/** One keyset page of the org's course and path assignments with their progress totals. */
 export async function getAssignments(cursor?: string): Promise<Page<Assignment>> {
   return apiGetPage<Assignment>("/api/org/assignments", cursor);
 }
@@ -130,17 +124,14 @@ export async function getAssignmentRecipients(id: string, cursor?: string): Prom
   return apiGetPage<AssignmentRecipient>(`/api/org/assignments/${encodeURIComponent(id)}/recipients`, cursor);
 }
 
-/** The group, member, course and path pickers of the assign form. */
 export async function getAssignmentOptions(): Promise<AssignmentOptions> {
   return apiGet<AssignmentOptions>("/api/org/assignments/options");
 }
 
-/** The signed-in learner's open assignments, soonest due first. */
 export async function getMyAssignments(): Promise<MyAssignment[]> {
   return apiGet<MyAssignment[]>("/api/me/assignments");
 }
 
-/** The org's most recent data exports, newest first. */
 export async function getOrgDataExports(): Promise<OrgDataExport[]> {
   return apiGet<OrgDataExport[]>("/api/org/data/exports");
 }

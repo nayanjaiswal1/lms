@@ -9,18 +9,11 @@ import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 
 interface Props {
-  /** Called after a nav link is clicked — used to close the mobile drawer. */
   onNavigate?: () => void;
-  /** Icon-only rail mode — hides labels and group headings. */
   collapsed?: boolean;
-  /** Adds the Platform / Highlights subsections when the user is a platform
-   * super_admin — a separate axis from org-scoped RBAC, so it can't be
-   * expressed through the permission-filtered MAIN_NAV_GROUPS. */
   user?: AuthUser | null;
 }
 
-// Renders the permission-filtered nav groups shared by the desktop sidebar
-// and the mobile drawer, so the two surfaces never drift apart.
 export function SidebarNavContent({ onNavigate, collapsed = false, user }: Props) {
   const groups = useVisibleNavGroups();
   const pathname = usePathname();

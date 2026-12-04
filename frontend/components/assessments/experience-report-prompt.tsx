@@ -29,10 +29,6 @@ const OPTIONS: { value: ExperienceValue; label: string }[] = [
   { value: "complaint", label: "I have feedback or a complaint" },
 ];
 
-// Separate from the star-rating FeedbackPrompt (components/feedback) — this
-// asks "did anything go wrong" right after the attempt, not "how would you
-// rate this". subject_id is the attempt ID, not the assessment ID, so an
-// issue is tied to the specific run the learner just finished.
 export function ExperienceReportPrompt({ attemptId, alreadyResponded, onDone }: ExperienceReportPromptProps) {
   const [open, setOpen] = useState(!alreadyResponded);
   const [selected, setSelected] = useState<ExperienceValue | null>(null);

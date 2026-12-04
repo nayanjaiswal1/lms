@@ -19,11 +19,6 @@ import type {
   WorkItem,
 } from "@/lib/workspace/types";
 
-// ── Request-body shapes the contract names (MoveWorkItemRequest,
-// SetAssigneesRequest, CreateLinkRequest) but that types.ts (lead-owned)
-// doesn't declare. ──
-
-
 interface SetAssigneesInput {
   assignees: AssigneeInput[];
 }
@@ -37,20 +32,10 @@ function itemPath(workspaceId: string, itemId: string): string {
   return `/api/workspaces/${workspaceId}/items/${itemId}`;
 }
 
-// The item detail route is keyed by `key` (PAY-12), not the `itemId` (uuid)
-// these actions receive, so it can't be targeted with revalidatePath from
-// here — callers on that page call router.refresh() themselves after a
-// successful mutation instead (see transition-buttons.tsx etc). This only
-// keeps the board/list caches (keyed by workspaceId, which we do have) fresh.
 function revalidateItem(workspaceId: string, _itemKeyOrId: string) {
   revalidatePath(ROUTES.workspaceBoard(workspaceId));
   revalidatePath(ROUTES.workspaceList(workspaceId));
 }
-
-// ── Reads exposed as actions so client components can call them without an
-// effect-driven fetch (search-as-you-type parent/blocker pickers, similar-item
-// duplicate check) — apiAction never throws, unlike apiGet, which is what a
-// debounced client call needs. ──────────────────────────────────────────────
 
 export async function searchWorkItemsAction(workspaceId: string, filter: ItemListFilter): Promise<ActionResult<Page<WorkItem>>> {
   const params = new URLSearchParams();
@@ -65,8 +50,6 @@ export async function searchWorkItemsAction(workspaceId: string, filter: ItemLis
 export async function listSimilarItemsAction(workspaceId: string, q: string): Promise<ActionResult<SimilarItem[]>> {
   return apiAction<SimilarItem[]>("GET", `/api/workspaces/${workspaceId}/items/similar?q=${encodeURIComponent(q)}`);
 }
-
-// ── Mutations ────────────────────────────────────────────────────────────────
 
 export async function createWorkItemAction(workspaceId: string, input: CreateWorkItemInput): Promise<ActionResult<CreateWorkItemResult>> {
   const result = await apiAction<CreateWorkItemResult>("POST", `/api/workspaces/${workspaceId}/items`, input);
@@ -87,7 +70,6 @@ export async function updateWorkItemAction(
   if (result.ok) revalidateItem(workspaceId, itemId);
   return result;
 }
-
 
 export async function archiveWorkItemAction(workspaceId: string, itemId: string): Promise<ActionResult> {
   const result = await apiAction("POST", `${itemPath(workspaceId, itemId)}/archive`);

@@ -46,9 +46,6 @@ func readTree(t *testing.T, name string) bundle.Tree {
 	return tree
 }
 
-// Every committed bundle must be in canonical form: reading it into the
-// canonical model and writing it back reproduces the same files, so a
-// hand-edited bundle that the tooling would rewrite differently is caught.
 func TestBundlesAreCanonicalAndLossless(t *testing.T) {
 	for _, name := range courseNames(t) {
 		t.Run(name, func(t *testing.T) {

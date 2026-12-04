@@ -1,6 +1,5 @@
 export const PAYMENT_SEARCH_MAX = 200;
 
-/** Purchase statuses, in lifecycle order (mirrors purchases.status). */
 export const PURCHASE_STATUS_OPTIONS = [
   { value: "pending", label: "Pending" },
   { value: "completed", label: "Completed" },
@@ -44,7 +43,6 @@ export function purchaseStatusVariant(status: string): "default" | "secondary" |
   return "outline";
 }
 
-/** A purchase an operator may still refund: paid, or a refund that stopped part-way. */
 export function isRefundable(status: string): boolean {
   return status === "completed" || status === "refunding";
 }
@@ -53,7 +51,6 @@ export function productLabel(productType: string): string {
   return productType === "session_pack" ? "Session pack" : "Course";
 }
 
-/** `GET /api/admin/platform/payments/purchases` row. Amounts are minor units (paise). */
 export interface PlatformPurchase {
   id: string;
   org_id: string;
@@ -74,7 +71,6 @@ export interface PlatformPurchase {
   refunded_at: string | null;
 }
 
-/** One gateway delivery (a `payment_events` row). */
 export interface PlatformPaymentEvent {
   id: string;
   provider: string;
@@ -89,7 +85,6 @@ export interface PlatformPaymentEvent {
   replayable: boolean;
 }
 
-/** `GET /api/admin/platform/payments/purchases/{id}`. */
 export interface PlatformPurchaseDetail extends PlatformPurchase {
   events: PlatformPaymentEvent[];
 }
@@ -104,14 +99,12 @@ interface RevenuePoint {
   refunds: number;
 }
 
-/** `GET /api/admin/platform/payments/revenue`. */
 export interface RevenueReport {
   by: RevenueGranularity;
   days: number;
   items: RevenuePoint[];
 }
 
-/** What a replay leaves the event with: empty `error` means it applied. */
 export interface ReplayResult {
   error: string;
 }
@@ -121,7 +114,6 @@ export interface RefundResult {
   already_refunded: boolean;
 }
 
-/** One-line state of an event, for the webhook tables. */
 export function eventState(e: PlatformPaymentEvent): { label: string; variant: "default" | "secondary" | "destructive" | "outline" } {
   if (e.error) return { label: "Failed", variant: "destructive" };
   if (!e.processed_at) return { label: "Unprocessed", variant: "outline" };

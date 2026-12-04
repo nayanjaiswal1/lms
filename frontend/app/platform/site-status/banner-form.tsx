@@ -30,7 +30,6 @@ type FormData = z.infer<typeof Schema>;
 
 const EMPTY: FormData = { message: "", severity: "info", starts_at: "", ends_at: "", dismissible: true };
 
-// datetime-local inputs hold local time with no zone; the API exchanges UTC ISO strings.
 function isoToLocalInput(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -55,7 +54,6 @@ interface BannerFormProps {
   banner: AdminBanner | null;
 }
 
-/** Edits the one site banner: text, severity, optional window, and whether visitors can dismiss it. */
 export function BannerForm({ banner }: BannerFormProps) {
   const form = useForm<FormData>({ resolver: zodResolver(Schema), defaultValues: toFormValues(banner) });
 

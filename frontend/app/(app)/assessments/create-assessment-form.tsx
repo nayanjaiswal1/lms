@@ -31,9 +31,6 @@ import ROUTES from "@/lib/routes";
 
 export function CreateAssessmentForm() {
   const router = useRouter();
-  // Scope isn't part of the shared config schema (the edit form never exposes
-  // it — parent_type is immutable after creation), so it stays outside
-  // react-hook-form as one plain field, same as the other two-option radios.
   const [parentType, setParentType] = useState<AssessmentParentType>(ASSESSMENT_PARENT_TYPE.STANDALONE);
   const form = useForm<AssessmentConfigFormData>({
     resolver: zodResolver(AssessmentConfigSchema),

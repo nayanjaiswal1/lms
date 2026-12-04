@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// testPool returns a pool on a fresh clone of the migrated test template.
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	return testdb.New(t)
@@ -36,8 +35,6 @@ func seedTeamTestOrg(t *testing.T, pool *pgxpool.Pool) string {
 	return orgID
 }
 
-// teamTestSeq makes seeded emails unique even when the clock does not tick
-// between two calls (coarse timers on Windows).
 var teamTestSeq atomic.Int64
 
 func seedTeamTestUser(t *testing.T, pool *pgxpool.Pool) string {
@@ -71,14 +68,6 @@ func seedTeamTestGroup(t *testing.T, pool *pgxpool.Pool, orgID, createdBy string
 	return groupID
 }
 
-// TestProjectTeamMembers_OneTeamPerStudentPerAssignment proves the composite
-// FK trick from migration 023 — project_team_members_team_assignment_fk
-// (team_id, assignment_id) -> project_teams(id, assignment_id), paired with
-// UNIQUE(assignment_id, user_id) — actually rejects a second team membership
-// for the same student under the same assignment as a real Postgres
-// constraint, not just app-code enforcement, and that Repo.AddTeamMember
-// surfaces it as the clean ErrAlreadyOnTeam domain error rather than a raw
-// pg constraint-violation string.
 func TestProjectTeamMembers_OneTeamPerStudentPerAssignment(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -109,8 +98,6 @@ func TestProjectTeamMembers_OneTeamPerStudentPerAssignment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create team B: %v", err)
 	}
-	// Both teams cascade-delete when the assignment is cleaned up above
-	// (project_teams_assignment_fk ON DELETE CASCADE) — no separate cleanup.
 
 	if _, err := repo.AddTeamMember(ctx, ProjectTeamMember{
 		TeamID: teamA.ID, UserID: studentID, AssignmentID: assignment.ID,

@@ -24,7 +24,6 @@ import { lookupStaffCandidateAction, setPlatformStaffRoleAction, type StaffCandi
 const addStaffSchema = z.object({ email: z.string().trim().email("Enter the person's email address.") });
 type AddStaffInput = z.infer<typeof addStaffSchema>;
 
-/** Promotes an existing account to platform staff, after a confirmation. */
 export function AddStaffForm() {
   const [candidate, setCandidate] = useState<StaffCandidate | null>(null);
   const [isPending, startTransition] = useTransition();

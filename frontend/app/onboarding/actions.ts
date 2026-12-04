@@ -11,9 +11,7 @@ type SkillLevel = "beginner" | "some_experience" | "intermediate" | "advanced";
 interface OnboardingData {
   learning_goal?: LearningGoal;
   skill_level?: SkillLevel;
-  /** IANA zone read from the device; nightly emails send at the student's local hour. */
   timezone?: string;
-  // Legacy fields — kept for backward compatibility
   timeline?: string;
   experience_level?: string;
   role_intent?: string;

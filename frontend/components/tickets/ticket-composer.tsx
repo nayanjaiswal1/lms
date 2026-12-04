@@ -20,9 +20,6 @@ type MessageFormData = z.infer<typeof MessageSchema>;
 interface TicketComposerProps {
   ticketId: string;
   placeholder?: string;
-  /** Defaults to sendTicketMessageAction (support/mentor ticket thread) —
-   * the mentor DM page passes sendConversationMessageAction instead, since a
-   * DM conversation isn't a ticket but shares the exact same reply form. */
   action?: (id: string, body: string) => Promise<ActionResult<unknown>>;
 }
 

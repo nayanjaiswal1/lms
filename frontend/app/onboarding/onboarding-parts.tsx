@@ -8,12 +8,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
 type LearningGoalValue = "get_promotion" | "switch_careers" | "build_project" | "stay_current" | "compliance";
 type SkillLevelValue = "beginner" | "some_experience" | "intermediate" | "advanced";
-
-// ─── Constants ────────────────────────────────────────────────────────────────
 
 export const LEARNING_GOAL_OPTIONS: { value: LearningGoalValue; title: string; subtitle: string; icon: LucideIcon }[] = [
   { value: "get_promotion",  title: "Get a promotion",     subtitle: "Advance in my current role",              icon: TrendingUp },
@@ -29,8 +25,6 @@ export const SKILL_OPTIONS: { value: SkillLevelValue; title: string; subtitle: s
   { value: "intermediate",    title: "Intermediate",    subtitle: "Comfortable with the basics, ready to go deeper",  icon: Layers },
   { value: "advanced",        title: "Advanced",        subtitle: "Strong foundation, looking for expert-level content", icon: Gem },
 ];
-
-// ─── SelectionCard ────────────────────────────────────────────────────────────
 
 interface SelectionCardProps {
   selected: boolean;

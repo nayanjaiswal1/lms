@@ -1,10 +1,3 @@
-// Package impersonation is the read-only "view as user" session store: a
-// platform owner opens a time-limited, reasoned session on one ordinary
-// account, and the auth middleware then serves that account's data while
-// refusing every write (middleware.RequireAuth).
-//
-// Start and end write platform_audit_logs rows in the transaction of the
-// change. The viewed user lists past sessions from their security settings.
 package impersonation
 
 import (
@@ -22,13 +15,12 @@ import (
 )
 
 const (
-	// CookieName holds the session id next to the staff member's own session.
 	CookieName = "view_as"
-	// TTL is how long one session lasts.
+
 	TTL = 30 * time.Minute
-	// ReasonMax bounds the reason (also a CHECK on the table).
+
 	ReasonMax = 500
-	// EndPath is the one write allowed while viewing: it ends the session.
+
 	EndPath = "/api/auth/view-as/end"
 
 	ActionStarted = "user.view_as_started"
@@ -50,7 +42,6 @@ var (
 	ErrNoSession    = errors.New("no active view-as session")
 )
 
-// Session is one open (or past) view-as session.
 type Session struct {
 	ID        string     `json:"id"`
 	ActorID   string     `json:"-"`
@@ -61,20 +52,16 @@ type Session struct {
 	EndedAt   *time.Time `json:"ended_at"`
 }
 
-// Store reads and writes impersonation_sessions.
 type Store struct {
 	pool *pgxpool.Pool
-	// erasedReason is users.status_reason of an erased account.
+
 	erasedReason string
 }
 
-// NewStore builds the store. erasedReason is privacy.DeletionReason.
 func NewStore(pool *pgxpool.Pool, erasedReason string) *Store {
 	return &Store{pool: pool, erasedReason: erasedReason}
 }
 
-// Start opens a session for actorID on targetID. An actor's earlier session,
-// when it is still open, is closed first (an expired one is audited as expired).
 func (s *Store) Start(ctx context.Context, actorID, targetID, reason string) (*Session, error) {
 	reason = strings.TrimSpace(reason)
 	switch {
@@ -135,8 +122,6 @@ func (s *Store) Start(ctx context.Context, actorID, targetID, reason string) (*S
 	return &sess, nil
 }
 
-// closeOpen ends every still-open session of actorID, auditing each as ended
-// by the actor or, when its time ran out, as expired.
 func closeOpen(ctx context.Context, tx pgx.Tx, actorID string) error {
 	rows, err := tx.Query(ctx,
 		`UPDATE impersonation_sessions
@@ -172,7 +157,6 @@ func closeOpen(ctx context.Context, tx pgx.Tx, actorID string) error {
 	return nil
 }
 
-// End closes the actor's session sessionID.
 func (s *Store) End(ctx context.Context, actorID, sessionID string) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -209,18 +193,12 @@ func (s *Store) End(ctx context.Context, actorID, sessionID string) error {
 	return nil
 }
 
-// Active is the live session the cookie names, when actorID owns it, it has
-// neither ended nor expired, the actor is still a platform owner and the
-// target is still an ordinary account.
 type Active struct {
 	Session
 	TargetOrgID   string
 	TargetOrgRole string
 }
 
-// Lookup resolves the cookie's session for actorID. A nil result with a nil
-// error means the cookie is stale and must be ignored. defaultOrgID mirrors the
-// org a normal sign-in of the target would land in.
 func (s *Store) Lookup(ctx context.Context, actorID, sessionID, defaultOrgID string) (*Active, error) {
 	var a Active
 	err := s.pool.QueryRow(ctx,
@@ -245,7 +223,6 @@ func (s *Store) Lookup(ctx context.Context, actorID, sessionID, defaultOrgID str
 	return &a, nil
 }
 
-// Entry is one past session as the viewed user sees it.
 type Entry struct {
 	ID        string    `json:"id"`
 	Reason    string    `json:"reason"`
@@ -254,8 +231,6 @@ type Entry struct {
 	Open      bool      `json:"open"`
 }
 
-// ListForUser returns the most recent sessions on userID's account, newest
-// first. ended_at is the end, or the expiry when nobody ended it.
 func (s *Store) ListForUser(ctx context.Context, userID string) ([]Entry, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT id::text, reason, started_at, COALESCE(ended_at, expires_at), (ended_at IS NULL AND expires_at > now())
@@ -277,7 +252,6 @@ func (s *Store) ListForUser(ctx context.Context, userID string) ([]Entry, error)
 	return out, nil
 }
 
-// SafeMethod reports whether a request method cannot change anything.
 func SafeMethod(m string) bool {
 	return m == http.MethodGet || m == http.MethodHead || m == http.MethodOptions
 }

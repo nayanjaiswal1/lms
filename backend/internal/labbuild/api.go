@@ -11,21 +11,13 @@ import (
 
 const buildRateKeyPrefix = "rl:labbuild:user:"
 
-// StartResult is the outcome of requesting a build.
 type StartResult struct {
 	Build *Build
-	// Reused is true when the recipe already has a verified build for the same
-	// hash (nothing new is queued). Queued is true for a freshly queued build;
-	// neither means an in-flight build was found.
+
 	Reused bool
 	Queued bool
 }
 
-// StartBuild validates a recipe and queues a build of it (docs/debug-labs.md B3).
-// A verified build for the same recipe hash AND lab runtime (image stamp) is
-// reused - a build verified by an older grader is not trusted; an in-flight one is
-// returned as-is; otherwise a new build is queued, subject to the per-instructor
-// daily limit.
 func (s *Service) StartBuild(ctx context.Context, orgID, userID, recipeID string) (*StartResult, error) {
 	rc, err := s.authoring.Repo().GetRecipe(ctx, orgID, recipeID)
 	if err != nil {
@@ -45,7 +37,6 @@ func (s *Service) StartBuild(ctx context.Context, orgID, userID, recipeID string
 	return s.startBuild(ctx, rc.ID, userID, snap, res.Analysis)
 }
 
-// startBuild queues a build of a validated recipe, subject to the per-user daily limit.
 func (s *Service) startBuild(ctx context.Context, recipeID, userID string, snap Snapshot, a *labauthor.Analysis) (*StartResult, error) {
 	runtimeID, err := s.runtimeID(ctx, snap.LabKind)
 	if err != nil {
@@ -83,24 +74,18 @@ func (s *Service) startBuild(ctx context.Context, recipeID, userID string, snap 
 	return &StartResult{Build: b, Queued: true}, nil
 }
 
-// BuildView is the GET /builds/{id} payload: the build plus its variants.
 type BuildView struct {
 	*Build
 	Variants []VariantInfo `json:"variants"`
-	// NeedsReverify: the lab image changed since this build was verified. A lab
-	// already published from it keeps working; building the recipe again
-	// re-verifies it against the current runtime.
+
 	NeedsReverify bool `json:"needs_reverify"`
 }
 
-// VariantInfo is a built variant as the author sees it: its key and the
-// student brief (with captured output filled in once verified).
 type VariantInfo struct {
 	Key     string `json:"key"`
 	BriefMD string `json:"brief_md"`
 }
 
-// View loads a build with its variant keys.
 func (s *Service) View(ctx context.Context, orgID, buildID string) (*BuildView, error) {
 	b, err := s.repo.GetBuildForOrg(ctx, orgID, buildID)
 	if err != nil {

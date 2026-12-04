@@ -13,8 +13,6 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 )
 
-// The migration may only carry a recorded, recent pass to the pinned checker: anything else would turn an
-// unverified lab into a pass.
 func TestMigrateLegacyCache(t *testing.T) {
 	const own, other = "sha256:aaaaaaaaaaaaaaaa", "sha256:bbbbbbbbbbbbbbbb"
 	lab := func(key, env string) *canonical.Document {
@@ -41,7 +39,7 @@ func TestMigrateLegacyCache(t *testing.T) {
 	images := map[string]verify.Image{"img:1": {ID: own, Class: "runc"}, "img:2": {ID: other, Class: "runc"}, legacySkipImage: {ID: own, Class: "runc"}}
 	runtimeID := legacyRuntimeID(manifestImages(b.Manifest), images)
 
-	keys, hashes := map[string]string{}, map[string]string{} // by environment
+	keys, hashes := map[string]string{}, map[string]string{}
 	for _, s := range verify.LabSpecs(course) {
 		if hashes[s.Environment], err = verify.SpecHash(s, verify.DefaultSeeds); err != nil {
 			t.Fatal(err)
@@ -61,7 +59,7 @@ func TestMigrateLegacyCache(t *testing.T) {
 		{"a pass older than the verdict code gets nothing", legacyBaselineChecker, legacySince.Add(-time.Hour), 0},
 	} {
 		cache := verify.DirCache{Dir: t.TempDir()}
-		// Old per-lab passes exist for "passed" and for the retagged image; "never-passed" has none.
+
 		for _, env := range []string{"img:1", legacySkipImage} {
 			raw, err := json.Marshal(verify.Result{Labs: []verify.LabResult{{Key: "x"}}})
 			if err != nil {

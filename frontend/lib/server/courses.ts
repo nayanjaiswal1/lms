@@ -28,7 +28,6 @@ export interface Course {
   is_free: boolean;
   is_public: boolean;
   estimated_hours: number | null;
-  /** Days the course runs or takes; null = self-paced. */
   duration_days: number | null;
   instructor_name: string;
   instructor?: InstructorPreview;
@@ -54,15 +53,11 @@ export interface CourseModule {
   content_body: string | null;
   assessment_id: string | null;
   estimated_minutes: number | null;
-  /** The practice problems of a type "coding" module. */
   problems?: { id: string; title: string; difficulty: string }[];
-  // Course library (migration 044) — see docs/courses.md "Course library".
   lab_id?: string | null;
   lab_is_required?: boolean;
-  /** Embedded lesson questions; a module that has any completes only once they are answered. */
   knowledge_check?: unknown[];
   copied_from_module_id?: string | null;
-  // Set by the API on enforce_sequential courses until earlier modules are complete.
   locked?: boolean;
 }
 
@@ -79,11 +74,6 @@ export interface CourseTree extends Course {
   sections: CourseSection[];
 }
 
-// EnrollmentProgress is the enrolled course's completion snapshot, embedded
-// directly in each Enrollment by GET /api/enrollments/me — no per-course
-// getCourseProgress call needed to render enrolled-course cards.
-// last_activity_at is the most recent module touched, or null when the
-// student hasn't started any module yet (fall back to enrolled_at).
 export interface EnrollmentProgress {
   completed: number;
   total: number;
@@ -117,8 +107,6 @@ interface CourseProgressSummary {
   modules: ModuleProgress[];
 }
 
-// Anonymous marketplace catalog for the public landing page. Never throws —
-// the landing page must still render when the backend is unreachable.
 export async function getPublicCourses(
   limit = 12,
 ): Promise<{ courses: Course[]; total: number }> {
@@ -133,10 +121,6 @@ export async function getPublicCourses(
   }
 }
 
-// Anonymous course-learning flow (docs/anonymous.md) — returns a tree only
-// for a published, is_public course; never throws, mirroring getPublicCourses,
-// since a missing backend and "not a public course" both just mean the page
-// below renders notFound().
 export async function getPublicCourseTree(slug: string): Promise<CourseTree | null> {
   try {
     return await apiGetPublic<CourseTree>(`/api/public/courses/${slug}/tree`, { revalidate: 60 });
@@ -145,9 +129,6 @@ export async function getPublicCourseTree(slug: string): Promise<CourseTree | nu
   }
 }
 
-// Language versions of one lesson's body (module_translations, migration 049).
-// Both readers swallow errors: a lesson with no translations and a backend
-// hiccup look the same to the page — no language switcher, original body.
 export interface ModuleTranslation {
   module_id: string;
   locale: string;
@@ -191,19 +172,13 @@ export interface CourseDetailForViewer extends CourseTree {
   progress: CourseProgressSummary | null;
   my_rating: number | null;
   my_comment: string;
-  bundles: BundleRef[]; // published bundles this course is part of
+  bundles: BundleRef[];
 }
 
-// Resolves a course by its URL slug for the current viewer in a single call
-// — enrollment status, progress, and star rating are folded into the
-// response server-side, instead of fetching the whole catalog + full
-// enrollment list just to find one course by slug, plus separate per-course
-// round trips for viewer-specific data.
 export async function getCourseDetailBySlug(slug: string): Promise<CourseDetailForViewer> {
   return apiGet<CourseDetailForViewer>(`/api/courses/by-slug/${slug}`);
 }
 
-// Active enrollments by default; `archived: true` returns only the archived ones.
 export function getEnrollments(options: { archived?: boolean } = {}): Promise<Enrollment[]> {
   return fetchAllPages<Enrollment>(apiGet, `/api/enrollments/me${options.archived ? "?archived=true" : ""}`);
 }
@@ -216,9 +191,6 @@ export interface NextTopic {
   progress: EnrollmentProgress | null;
 }
 
-// "What to learn next" card: the course picked by rule (unfinished course
-// first, else best fit for the student's interests and level). Returns null
-// (not thrown) when there is nothing to suggest, a normal empty state.
 export async function getNextTopic(): Promise<NextTopic | null> {
   try {
     return await apiGet<NextTopic>("/api/courses/next-topic");
@@ -227,16 +199,10 @@ export async function getNextTopic(): Promise<NextTopic | null> {
   }
 }
 
-// `getCourses()` only returns the published catalog — an enrolled course
-// that's since been unpublished/archived won't appear there, only in
-// `getEnrollments()`. Callers resolving a course by slug must check both.
 export function findCourseBySlug(courses: Course[], enrollments: Enrollment[], slug: string): Course | undefined {
   return courses.find((c) => c.slug === slug) ?? enrollments.find((e) => e.course.slug === slug)?.course;
 }
 
-// Resolves the /courses/{slug}/edit* routes' slug param to a course, scoped
-// to courses the caller instructs (role=instructor already covers drafts,
-// unlike the plain published-only getCourses() the public catalog uses).
 export async function getInstructorCourseBySlug(slug: string): Promise<Course | undefined> {
   const ownCourses = await getCourses("?role=instructor");
   return ownCourses.find((c) => c.slug === slug);
@@ -256,7 +222,6 @@ export async function getMyLessonNote(moduleID: string): Promise<string | null> 
   return data.content;
 }
 
-
 export interface StudentProgressRow {
   user_id: string;
   name: string;
@@ -270,8 +235,6 @@ export async function getAllStudentProgress(courseID: string): Promise<StudentPr
   const data = await apiGet<{ progress: StudentProgressRow[] }>(`/api/courses/${courseID}/progress`);
   return data.progress ?? [];
 }
-
-// ─── Final test + certificates ───────────────────────────────────────────────
 
 interface MCQOption {
   id: string;
@@ -346,9 +309,7 @@ export interface Certificate {
   issued_by: string | null;
 }
 
-
 export interface CertificateRule {
-  // null when the instructor has not configured a threshold yet.
   threshold_percent: number | null;
 }
 
@@ -357,9 +318,6 @@ export interface SubmitFinalTestAttemptResult {
   certificate?: Certificate;
 }
 
-// Returns null when the course has no final test, or the learner hasn't
-// completed every module yet — both are expected states, not errors, so the
-// course page can decide what CTA (if any) to show.
 export async function getFinalTest(courseID: string): Promise<StudentFinalTest | null> {
   try {
     return await apiGet<StudentFinalTest>(`/api/courses/${courseID}/final-test`);
@@ -377,8 +335,6 @@ export interface FinalTestConfig {
   max_attempts: number;
 }
 
-// For instructors the final-test resource includes correct answers (the
-// authoring form). Null when the course has no final test yet.
 export async function getFinalTestForEdit(courseID: string): Promise<FinalTestConfig | null> {
   const res = await apiAction<FinalTestConfig>("GET", `/api/courses/${courseID}/final-test`);
   if (res.status === 404) return null;
@@ -386,11 +342,6 @@ export async function getFinalTestForEdit(courseID: string): Promise<FinalTestCo
   return res.data;
 }
 
-
-// The caller's own certificate for one course, if any — scoped to (user,
-// course) rather than fetching every certificate the learner has ever earned
-// and filtering client-side. Never throws: no certificate yet is a normal
-// state, not an error the course page should crash on.
 export async function getMyCertificateForCourse(courseID: string): Promise<Certificate | null> {
   try {
     return await apiGet<Certificate | null>(`/api/courses/${courseID}/certificates/me`);
@@ -399,8 +350,6 @@ export async function getMyCertificateForCourse(courseID: string): Promise<Certi
   }
 }
 
-// Instructor-only — threshold_percent is null when the course has no
-// threshold configured yet (a normal, not-yet-set-up state).
 export async function getCertificateRule(courseID: string): Promise<CertificateRule | null> {
   try {
     return await apiGet<CertificateRule>(`/api/courses/${courseID}/certificate-threshold`);
@@ -409,10 +358,6 @@ export async function getCertificateRule(courseID: string): Promise<CertificateR
   }
 }
 
-// Evaluates and, if eligible, issues the caller's own threshold-based
-// certificate for this course. A no-op once a certificate already exists or no
-// rule is configured.
-// Never throws: an unreachable backend just means no certificate this load.
 export async function checkThresholdCertificate(courseID: string): Promise<Certificate | null> {
   try {
     return await apiPost<Certificate | null>(`/api/courses/${courseID}/certificates`);
@@ -421,7 +366,6 @@ export async function checkThresholdCertificate(courseID: string): Promise<Certi
   }
 }
 
-/** Labs a course author may attach to a notes lesson (own org + platform library), first page only. */
 export async function getAttachableLabOptions(): Promise<{ label: string; value: string }[]> {
   const page = await apiGet<{ items: { id: string; title: string }[] }>("/api/library?type=lab").catch(() => null);
   return (page?.items ?? []).map((i) => ({ label: i.title, value: i.id }));

@@ -1,10 +1,5 @@
 import { useSyncExternalStore } from "react"
 
-// Learner preference: hide every lesson's Knowledge Check across all courses.
-// Per-device display preference, so it lives in localStorage (same module-level
-// store shape as lib/labs/editor-settings.ts). The server's completion gate is
-// lifted for it via updateProgressAction's skip_checks.
-
 const STORAGE_KEY = "mindforge:hide-knowledge-checks"
 
 function load(): boolean {
@@ -24,7 +19,6 @@ export function setHideKnowledgeChecks(value: boolean): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, String(value))
   } catch {
-    // Storage full/blocked — setting still applies for this session.
   }
   for (const listener of listeners) listener()
 }

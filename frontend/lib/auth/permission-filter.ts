@@ -1,5 +1,3 @@
-// Pure any-of permission checks shared by every nav surface (lib/nav.ts, org
-// settings nav) so the filter semantics live in one place.
 export interface PermissionGated {
   requiredPermission?: string | string[];
   hideForPermission?: string | string[];

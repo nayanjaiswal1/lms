@@ -22,8 +22,6 @@ interface InfoTabProps {
   onCoverFile:   (file: File | null) => void;
 }
 
-// ─── Info tab ───────────────────────────────────────────────────────────────
-
 export function InfoTab({ info, coverFile, onChange, onCoverFile }: InfoTabProps) {
   const [coverTab, setCoverTab] = useState<"url" | "upload">("upload");
   const [tagInput, setTagInput] = useState("");

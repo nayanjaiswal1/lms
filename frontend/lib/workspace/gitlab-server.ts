@@ -27,7 +27,6 @@ export async function getWorkspaceCheckpoints(workspaceId: string): Promise<MyPr
   return apiGet<MyProjectCheckpointsView>(`${base(workspaceId)}/checkpoints`);
 }
 
-// Member-scoped — the caller's own workspace team only.
 export async function listWorkspaceProposals(workspaceId: string, checkpointId: string): Promise<DesignProposalView[]> {
   return apiGet<DesignProposalView[]>(`${base(workspaceId)}/checkpoints/${checkpointId}/proposals`);
 }

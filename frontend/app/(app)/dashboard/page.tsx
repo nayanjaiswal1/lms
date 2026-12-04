@@ -22,8 +22,6 @@ interface DashboardPageProps {
   searchParams: Promise<{ scope?: string; scope_id?: string }>;
 }
 
-// The persona (learn/teach/mentor/admin/support/viewer) is resolved from
-// permission codes plus the optional mf_persona cookie; see lib/auth/personas.ts.
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
   const [user, params, perms, store] = await Promise.all([
     getCurrentUser(),

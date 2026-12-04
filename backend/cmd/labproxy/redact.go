@@ -4,10 +4,6 @@ import "regexp"
 
 const redacted = "[REDACTED]"
 
-// secretRules scrub credentials from terminal text before it is stored
-// (termRecorder). Replacements keep the key name so history stays readable.
-// Known limit: secrets that are encoded (echo X | base64 -d) or typed into an
-// interactive program are not detectable.
 var secretRules = []struct {
 	re   *regexp.Regexp
 	repl string
@@ -26,7 +22,6 @@ var secretRules = []struct {
 	{regexp.MustCompile(`\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,}\b`), redacted},
 }
 
-// redact replaces secrets in s with [REDACTED]. Idempotent.
 func redact(s string) string {
 	for _, r := range secretRules {
 		s = r.re.ReplaceAllString(s, r.repl)

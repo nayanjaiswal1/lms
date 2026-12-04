@@ -8,8 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 )
 
-// Bundle text is untrusted: single-line fields take no control characters,
-// bodies take no control characters but tab/LF/CR, starter paths stay inert.
 func TestValidate_RejectsControlCharacters(t *testing.T) {
 	lab := func(mut func(*canonical.Lab)) *canonical.Lab {
 		l := &canonical.Lab{Common: baseCommon(), LabSpec: canonical.LabSpec{

@@ -40,9 +40,9 @@ describe("SaveQueue", () => {
     const { queue, sent } = setup();
     for (let i = 0; i < 10; i++) {
       queue.enqueue("a", star(i % 2 === 0));
-      await vi.advanceTimersByTimeAsync(400); // always inside the 500ms quiet time
+      await vi.advanceTimersByTimeAsync(400);
     }
-    expect(sent.length).toBeGreaterThanOrEqual(1); // 4s of clicking: the 3s cap fired
+    expect(sent.length).toBeGreaterThanOrEqual(1);
     expect(sent[0]).toHaveLength(1);
   });
 
@@ -63,14 +63,14 @@ describe("SaveQueue", () => {
     queue.enqueue("a", done);
     expect(queue.opsFor("a")).toEqual([done]);
     const first = queue.opsFor("a");
-    expect(queue.opsFor("a")).toBe(first); // a stable reference while nothing changes
-    await vi.advanceTimersByTimeAsync(100); // sent, not yet confirmed
+    expect(queue.opsFor("a")).toBe(first);
+    await vi.advanceTimersByTimeAsync(100);
     expect(queue.opsFor("a")).toEqual([done]);
-    queue.enqueue("a", star(true)); // clicked while the first batch is on its way
+    queue.enqueue("a", star(true));
     expect(queue.opsFor("a")).toEqual([done, star(true)]);
     release({ ok: true });
     await vi.advanceTimersByTimeAsync(0);
-    release({ ok: true }); // the follow-up batch
+    release({ ok: true });
     await vi.advanceTimersByTimeAsync(600);
     expect(queue.opsFor("a")).toEqual([]);
     expect(queue.hasPending()).toBe(false);
@@ -148,8 +148,8 @@ describe("SaveQueue", () => {
       const queue = queueWith(() => [answer("a", "done")]);
       queue.enqueue("a", done);
       await vi.advanceTimersByTimeAsync(10);
-      expect(queue.opsFor("a")).toEqual([]); // nothing queued any more...
-      expect(queue.confirmedFor("a")?.status).toBe("done"); // ...but the view does not step back to the old values
+      expect(queue.opsFor("a")).toEqual([]);
+      expect(queue.confirmedFor("a")?.status).toBe("done");
       await vi.advanceTimersByTimeAsync(3999);
       expect(queue.confirmedFor("a")).toBeDefined();
       await vi.advanceTimersByTimeAsync(1);
@@ -165,7 +165,7 @@ describe("SaveQueue", () => {
       status = "revisit";
       queue.enqueue("a", { type: "status", status: "revisit" });
       await vi.advanceTimersByTimeAsync(10);
-      await vi.advanceTimersByTimeAsync(2500); // the first answer's timer is due now
+      await vi.advanceTimersByTimeAsync(2500);
       expect(queue.confirmedFor("a")?.status).toBe("revisit");
       await vi.advanceTimersByTimeAsync(2000);
       expect(queue.confirmedFor("a")).toBeUndefined();

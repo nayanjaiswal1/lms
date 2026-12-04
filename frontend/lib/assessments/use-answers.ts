@@ -32,7 +32,6 @@ type Action =
   | { kind: "goto"; index: number }
   | { kind: "submitting"; value: boolean };
 
-
 function reducer(state: AnswersState, action: Action): AnswersState {
   switch (action.kind) {
     case "toggleOption": {
@@ -91,8 +90,6 @@ function reducer(state: AnswersState, action: Action): AnswersState {
   }
 }
 
-// useAnswers holds all in-attempt answer state and navigation in a reducer, so
-// the runner component stays within the project's 2-useState limit.
 export function useAnswers(questions: StudentQuestion[]) {
   const [state, dispatch] = React.useReducer(reducer, {
     answers: {},

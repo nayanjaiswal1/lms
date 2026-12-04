@@ -20,10 +20,8 @@ var (
 	ErrBadCount     = errors.New("pagevisits: invalid count")
 )
 
-// A nav destination: absolute, no query or fragment.
 var pathPattern = regexp.MustCompile(`^/([A-Za-z0-9_-][A-Za-z0-9/_-]*)?$`)
 
-// Visit is how many times one page was opened since the client last reported.
 type Visit struct {
 	Path  string `json:"path"`
 	Count int    `json:"count"`
@@ -33,13 +31,11 @@ type RecordRequest struct {
 	Visits []Visit `json:"visits"`
 }
 
-// Lists is what the finder shows: pages by last visit, and pages by visit count.
 type Lists struct {
 	Recent   []string `json:"recent"`
 	Frequent []string `json:"frequent"`
 }
 
-// Validate checks a batch at the boundary, before any DB call.
 func (r RecordRequest) Validate() error {
 	if len(r.Visits) == 0 {
 		return ErrNoVisits

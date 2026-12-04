@@ -7,8 +7,6 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
 import type { QuestionSection, StudentQuestion } from "@/lib/assessments/types";
 
-// Icon per question type for the collapsed glimpse rail — tied to the closed
-// StudentQuestion union, not a server-configurable option list.
 const SECTION_ICONS: Record<StudentQuestion["type"], LucideIcon> = {
   mcq: ListChecks,
   coding: Code2,
@@ -21,10 +19,6 @@ interface SectionSidebarProps {
   onJump: (startIndex: number) => void;
 }
 
-// Desktop-only left nav for jumping between question-type sections (MCQ,
-// Coding, Subjective). Hidden on mobile per the sidebar rule — a mobile
-// equivalent lives in <SectionTabs>. Collapsible to a slim icon-only glimpse
-// rail so it doesn't compete with the right question palette for width.
 export function SectionSidebar({ sections, currentType, onJump }: SectionSidebarProps) {
   const [collapsed, setCollapsed] = React.useState(false);
 

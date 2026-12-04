@@ -15,7 +15,6 @@ import (
 	"github.com/mindforge/backend/internal/storage"
 )
 
-// memStore is an in-memory storage.PrivateStore.
 type memStore struct {
 	mu   sync.Mutex
 	objs map[string][]byte
@@ -63,8 +62,6 @@ func (m *memStore) List(_ context.Context, prefix string) ([]storage.PrivateObje
 	return out, nil
 }
 
-// testRendered is a renderer output with a captured-trace placeholder, a cheat
-// diff and no app ports.
 func testRendered(t *testing.T, key string) renderedVariant {
 	t.Helper()
 	brief := "Orders total is wrong.\n\n{{captured.trace}}\n"
@@ -86,8 +83,6 @@ func testRendered(t *testing.T, key string) renderedVariant {
 	return renderedVariant{Key: key, Files: map[string][]byte{"workspace.tar.gz": ws, "grader.tar.gz": gr, "verify.tar.gz": vf, "meta.json": raw}}
 }
 
-// The build job and the offline/labset path must produce the same row: both
-// go through variantRowFrom; storeVariant only adds the uploads.
 func TestVariantRowFrom_MatchesJobPath(t *testing.T) {
 	a := testRendered(t, "v0")
 	store := newMemStore()

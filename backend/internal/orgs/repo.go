@@ -13,22 +13,15 @@ import (
 	"github.com/nayanjaiswal1/kit/secrets"
 )
 
-// Repo is the data-access layer for org configuration.
-// All methods read/write the org_settings JSONB table and handle encryption where needed.
 type Repo struct {
 	pool  *pgxpool.Pool
 	vault *secrets.Vault
 }
 
-// NewRepo constructs a Repo over the shared connection pool and secrets vault.
 func NewRepo(pool *pgxpool.Pool, vault *secrets.Vault) *Repo {
 	return &Repo{pool: pool, vault: vault}
 }
 
-// ─── org_settings namespace structs ───────────────────────────────────────
-
-// AuthSettings represents org_settings.auth namespace.
-// Unmarshalled from JSONB with sensible zero-value defaults when empty.
 type AuthSettings struct {
 	SSOEnabled      *bool   `json:"sso_enabled,omitempty"`
 	OIDCIssuerURL   *string `json:"oidc_issuer_url,omitempty"`
@@ -36,27 +29,23 @@ type AuthSettings struct {
 	SAMLMetadataXML *string `json:"saml_metadata_xml,omitempty"`
 }
 
-// AIConnectorSettings represents org_settings.ai_connector namespace.
 type AIConnectorSettings struct {
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
-// JobsSettings represents org_settings.jobs namespace.
 type JobsSettings struct {
 	MaxConcurrentJobs   *int `json:"max_concurrent_jobs,omitempty"`
 	QueuedJobTTLMinutes *int `json:"queued_job_ttl_minutes,omitempty"`
 	ActiveJobTimeoutHrs *int `json:"active_job_timeout_hrs,omitempty"`
-	// Per-org overrides of EMAIL_ORG_MAX_PER_MINUTE / EMAIL_ORG_MAX_PER_DAY.
+
 	EmailMaxPerMinute *int `json:"email_max_per_minute,omitempty"`
 	EmailMaxPerDay    *int `json:"email_max_per_day,omitempty"`
 }
 
-// GitlabSettings represents org_settings.gitlab namespace.
 type GitlabSettings struct {
 	AllowProjectOverride *bool `json:"allow_project_override,omitempty"`
 }
 
-// LabsSettings represents org_settings.labs namespace.
 type LabsSettings struct {
 	MaxConcurrentSessions *int     `json:"max_concurrent_sessions,omitempty"`
 	MaxSessionDurationMin *int     `json:"max_session_duration,omitempty"`
@@ -64,7 +53,6 @@ type LabsSettings struct {
 	EgressProxyEnabled    *bool    `json:"egress_proxy_enabled,omitempty"`
 }
 
-// SessionBookingSettings represents org_settings.session_booking namespace.
 type SessionBookingSettings struct {
 	Enabled                *bool `json:"enabled,omitempty"`
 	CreditsPerSession      *int  `json:"credits_per_session,omitempty"`
@@ -74,10 +62,6 @@ type SessionBookingSettings struct {
 	MaxSessionDurationMins *int  `json:"max_session_duration_mins,omitempty"`
 }
 
-// ─── AuthSettings accessors ───────────────────────────────────────────────
-
-// GetAuthSettings reads the auth namespace from org_settings, returning
-// zero-value AuthSettings when the row or column is empty.
 func (r *Repo) GetAuthSettings(ctx context.Context, orgID string) (*AuthSettings, error) {
 	var raw []byte
 	err := r.pool.QueryRow(ctx,
@@ -97,7 +81,6 @@ func (r *Repo) GetAuthSettings(ctx context.Context, orgID string) (*AuthSettings
 	return &settings, nil
 }
 
-// UpsertAuthSettings writes the auth namespace, creating org_settings row if needed.
 func (r *Repo) UpsertAuthSettings(ctx context.Context, orgID string, settings *AuthSettings) error {
 	raw, err := json.Marshal(settings)
 	if err != nil {
@@ -116,12 +99,6 @@ func (r *Repo) UpsertAuthSettings(ctx context.Context, orgID string, settings *A
 	return nil
 }
 
-// ─── OIDC secret encryption (in org_auth_config table) ────────────────────
-
-// GetOIDCSecret reads the OIDC client secret for an org, decrypting from
-// oidc_client_secret_enc (bytea) if available, with a fallback to the
-// deprecated plaintext oidc_client_secret column. Returns ("", nil) when
-// no secret is configured.
 func (r *Repo) GetOIDCSecret(ctx context.Context, orgID string) (string, error) {
 	var encryptedSecret []byte
 	var plaintextSecret *string
@@ -139,7 +116,6 @@ func (r *Repo) GetOIDCSecret(ctx context.Context, orgID string) (string, error) 
 		return "", fmt.Errorf("orgs: read oidc secret: %w", err)
 	}
 
-	// Prefer encrypted, fallback to plaintext.
 	if len(encryptedSecret) > 0 {
 		decrypted, err := r.vault.Decrypt(encryptedSecret)
 		if err != nil {
@@ -155,9 +131,6 @@ func (r *Repo) GetOIDCSecret(ctx context.Context, orgID string) (string, error) 
 	return "", nil
 }
 
-// SetOIDCSecret encrypts and writes the OIDC client secret to oidc_client_secret_enc.
-// Creates org_auth_config row if needed. Clears the plaintext column to encourage
-// backfill (though backfill is async).
 func (r *Repo) SetOIDCSecret(ctx context.Context, orgID, secret string) error {
 	encrypted, err := r.vault.Encrypt([]byte(secret))
 	if err != nil {
@@ -179,11 +152,7 @@ func (r *Repo) SetOIDCSecret(ctx context.Context, orgID, secret string) error {
 	return nil
 }
 
-// BackfillOIDCSecrets is a one-time migration job that reads plaintext OIDC secrets
-// from org_auth_config.oidc_client_secret and encrypts them into oidc_client_secret_enc.
-// Idempotent — skips rows already encrypted. Returns the number of rows backfilled.
 func (r *Repo) BackfillOIDCSecrets(ctx context.Context) (int, error) {
-	// Find rows with plaintext secret but no encrypted version.
 	rows, err := r.pool.Query(ctx,
 		`SELECT org_id, oidc_client_secret
 		 FROM org_auth_config
@@ -207,7 +176,6 @@ func (r *Repo) BackfillOIDCSecrets(ctx context.Context) (int, error) {
 			return backfilled, fmt.Errorf("orgs: backfill: encrypt secret for %s: %w", orgID, err)
 		}
 
-		// Write encrypted version; don't touch plaintext yet.
 		_, err = r.pool.Exec(ctx,
 			`UPDATE org_auth_config
 			 SET oidc_client_secret_enc = $2, updated_at = now()
@@ -224,9 +192,6 @@ func (r *Repo) BackfillOIDCSecrets(ctx context.Context) (int, error) {
 	return backfilled, rows.Err()
 }
 
-// ─── AIConnectorSettings accessors ─────────────────────────────────────────
-
-// GetAIConnectorSettings reads the ai_connector namespace from org_settings.
 func (r *Repo) GetAIConnectorSettings(ctx context.Context, orgID string) (*AIConnectorSettings, error) {
 	var raw []byte
 	err := r.pool.QueryRow(ctx,
@@ -246,7 +211,6 @@ func (r *Repo) GetAIConnectorSettings(ctx context.Context, orgID string) (*AICon
 	return &settings, nil
 }
 
-// upsertAIConnectorSettings writes the ai_connector namespace.
 func upsertAIConnectorSettings(ctx context.Context, db dbx, orgID string, settings *AIConnectorSettings) error {
 	raw, err := json.Marshal(settings)
 	if err != nil {
@@ -265,9 +229,6 @@ func upsertAIConnectorSettings(ctx context.Context, db dbx, orgID string, settin
 	return nil
 }
 
-// ─── JobsSettings accessors ───────────────────────────────────────────────
-
-// GetJobsSettings reads the jobs namespace from org_settings.
 func (r *Repo) GetJobsSettings(ctx context.Context, orgID string) (*JobsSettings, error) {
 	var raw []byte
 	err := r.pool.QueryRow(ctx,
@@ -287,7 +248,6 @@ func (r *Repo) GetJobsSettings(ctx context.Context, orgID string) (*JobsSettings
 	return &settings, nil
 }
 
-// UpsertJobsSettings writes the jobs namespace.
 func (r *Repo) UpsertJobsSettings(ctx context.Context, orgID string, settings *JobsSettings) error {
 	raw, err := json.Marshal(settings)
 	if err != nil {
@@ -306,9 +266,6 @@ func (r *Repo) UpsertJobsSettings(ctx context.Context, orgID string, settings *J
 	return nil
 }
 
-// ─── GitlabSettings accessors ──────────────────────────────────────────────
-
-// GetGitlabSettings reads the gitlab namespace from org_settings.
 func (r *Repo) GetGitlabSettings(ctx context.Context, orgID string) (*GitlabSettings, error) {
 	var raw []byte
 	err := r.pool.QueryRow(ctx,
@@ -328,7 +285,6 @@ func (r *Repo) GetGitlabSettings(ctx context.Context, orgID string) (*GitlabSett
 	return &settings, nil
 }
 
-// UpsertGitlabSettings writes the gitlab namespace.
 func (r *Repo) UpsertGitlabSettings(ctx context.Context, orgID string, settings *GitlabSettings) error {
 	raw, err := json.Marshal(settings)
 	if err != nil {
@@ -347,9 +303,6 @@ func (r *Repo) UpsertGitlabSettings(ctx context.Context, orgID string, settings 
 	return nil
 }
 
-// ─── LabsSettings accessors ───────────────────────────────────────────────
-
-// GetLabsSettings reads the labs namespace from org_settings.
 func (r *Repo) GetLabsSettings(ctx context.Context, orgID string) (*LabsSettings, error) {
 	var raw []byte
 	err := r.pool.QueryRow(ctx,
@@ -369,7 +322,6 @@ func (r *Repo) GetLabsSettings(ctx context.Context, orgID string) (*LabsSettings
 	return &settings, nil
 }
 
-// UpsertLabsSettings writes the labs namespace.
 func (r *Repo) UpsertLabsSettings(ctx context.Context, orgID string, settings *LabsSettings) error {
 	raw, err := json.Marshal(settings)
 	if err != nil {
@@ -388,9 +340,6 @@ func (r *Repo) UpsertLabsSettings(ctx context.Context, orgID string, settings *L
 	return nil
 }
 
-// ─── SessionBookingSettings accessors ──────────────────────────────────────
-
-// GetSessionBookingSettings reads the session_booking namespace from org_settings.
 func (r *Repo) GetSessionBookingSettings(ctx context.Context, orgID string) (*SessionBookingSettings, error) {
 	var raw []byte
 	err := r.pool.QueryRow(ctx,
@@ -410,7 +359,6 @@ func (r *Repo) GetSessionBookingSettings(ctx context.Context, orgID string) (*Se
 	return &settings, nil
 }
 
-// UpsertSessionBookingSettings writes the session_booking namespace.
 func (r *Repo) UpsertSessionBookingSettings(ctx context.Context, orgID string, settings *SessionBookingSettings) error {
 	raw, err := json.Marshal(settings)
 	if err != nil {
@@ -429,10 +377,6 @@ func (r *Repo) UpsertSessionBookingSettings(ctx context.Context, orgID string, s
 	return nil
 }
 
-// ─── content approval ─────────────────────────────────────────────────────
-
-// GetContentApproval reads org_settings.content_approval; an org without a
-// settings row has the column default, contentrelease.ApprovalRequired.
 func (r *Repo) GetContentApproval(ctx context.Context, orgID string) (string, error) {
 	mode := contentrelease.ApprovalRequired
 	err := r.pool.QueryRow(ctx, `SELECT content_approval FROM org_settings WHERE org_id = $1`, orgID).Scan(&mode)
@@ -442,7 +386,6 @@ func (r *Repo) GetContentApproval(ctx context.Context, orgID string) (string, er
 	return mode, nil
 }
 
-// UpsertContentApproval writes org_settings.content_approval.
 func (r *Repo) UpsertContentApproval(ctx context.Context, orgID, mode string) error {
 	if _, err := r.pool.Exec(ctx,
 		`INSERT INTO org_settings (org_id, content_approval, updated_at) VALUES ($1, $2, now())

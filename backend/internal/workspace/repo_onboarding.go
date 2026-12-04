@@ -10,8 +10,6 @@ import (
 
 const onboardingStepColumns = `os.id, os.project_id, os.title, os.wiki_page_id, os.required, os.position, os.created_at`
 
-// onboardingStepColumnsPlain is onboardingStepColumns without the "os."
-// alias — INSERT/UPDATE RETURNING clauses have no FROM alias to qualify.
 const onboardingStepColumnsPlain = `id, project_id, title, wiki_page_id, required, position, created_at`
 
 func scanOnboardingStep(row pgx.Row) (*OnboardingStep, error) {
@@ -25,8 +23,6 @@ func scanOnboardingStep(row pgx.Row) (*OnboardingStep, error) {
 	return &s, nil
 }
 
-// ListOnboardingSteps returns every step for a project with userID's own
-// completion attached (DoneAt is that caller's, per the contract).
 func (r *Repo) ListOnboardingSteps(ctx context.Context, db DBTX, projectID, userID string) ([]OnboardingStep, error) {
 	rows, err := db.Query(ctx,
 		`SELECT `+onboardingStepColumns+`, op.done_at
@@ -51,15 +47,12 @@ func (r *Repo) ListOnboardingSteps(ctx context.Context, db DBTX, projectID, user
 	return out, rows.Err()
 }
 
-// GetOnboardingStep fetches one step scoped to its project.
 func (r *Repo) GetOnboardingStep(ctx context.Context, db DBTX, projectID, stepID string) (*OnboardingStep, error) {
 	return scanOnboardingStep(db.QueryRow(ctx,
 		`SELECT `+onboardingStepColumns+` FROM onboarding_steps os WHERE os.id = $1 AND os.project_id = $2`,
 		stepID, projectID))
 }
 
-// NextStepPosition returns one past the current highest position, for a
-// create request that doesn't specify one explicitly.
 func (r *Repo) NextStepPosition(ctx context.Context, db DBTX, projectID string) (int, error) {
 	var max *int
 	if err := db.QueryRow(ctx, `SELECT max(position) FROM onboarding_steps WHERE project_id = $1`, projectID).Scan(&max); err != nil {
@@ -78,7 +71,6 @@ func (r *Repo) InsertOnboardingStep(ctx context.Context, db DBTX, projectID, tit
 		projectID, title, wikiPageID, required, position))
 }
 
-// UpdateOnboardingStep applies a fully-resolved patch.
 func (r *Repo) UpdateOnboardingStep(ctx context.Context, db DBTX, projectID, stepID, title string, wikiPageID *string, required bool, position int) (*OnboardingStep, error) {
 	return scanOnboardingStep(db.QueryRow(ctx,
 		`UPDATE onboarding_steps SET title = $3, wiki_page_id = $4, required = $5, position = $6
@@ -86,7 +78,6 @@ func (r *Repo) UpdateOnboardingStep(ctx context.Context, db DBTX, projectID, ste
 		stepID, projectID, title, wikiPageID, required, position))
 }
 
-// DeleteOnboardingStep removes a step (onboarding_progress cascades).
 func (r *Repo) DeleteOnboardingStep(ctx context.Context, db DBTX, projectID, stepID string) error {
 	tag, err := db.Exec(ctx, `DELETE FROM onboarding_steps WHERE id = $1 AND project_id = $2`, stepID, projectID)
 	if err != nil {
@@ -98,7 +89,6 @@ func (r *Repo) DeleteOnboardingStep(ctx context.Context, db DBTX, projectID, ste
 	return nil
 }
 
-// SetOnboardingStepDone marks a step done/undone for userID.
 func (r *Repo) SetOnboardingStepDone(ctx context.Context, db DBTX, stepID, userID string, done bool) error {
 	if done {
 		if _, err := db.Exec(ctx,
@@ -115,8 +105,6 @@ func (r *Repo) SetOnboardingStepDone(ctx context.Context, db DBTX, stepID, userI
 	return nil
 }
 
-// IsOnboardingComplete reports whether userID has completed every required
-// step of a project (vacuously true when there are none).
 func (r *Repo) IsOnboardingComplete(ctx context.Context, db DBTX, projectID, userID string) (bool, error) {
 	var incomplete bool
 	err := db.QueryRow(ctx,

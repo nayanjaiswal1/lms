@@ -9,11 +9,6 @@ interface Pan {
   y: number
 }
 
-/**
- * Drives a pan/zoom square-crop preview. Pan is kept in a ref (not state) and
- * applied to the image directly via the DOM so dragging stays at pointer
- * frame rate instead of re-rendering React on every pointermove.
- */
 export function useImageCrop(viewportSize: number) {
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null)
   const [zoom, setZoom] = useState(MIN_ZOOM)
@@ -100,7 +95,6 @@ export function useImageCrop(viewportSize: number) {
     dragRef.current.active = false
   }
 
-  /** Renders the current crop selection onto an OUTPUT_SIZE square JPEG blob. */
   async function getCroppedBlob(): Promise<Blob | null> {
     const img = imgRef.current
     if (!img || !natural) return null

@@ -1,10 +1,5 @@
-/** Sends one answer; resolves with whether the server saved it. */
 export type SendAnswer<V> = (questionId: string, value: V) => Promise<{ ok: boolean; error?: string }>;
 
-/**
- * Tracks which answers the server has not confirmed, so a failed save is retried instead of being graded as
- * blank. Only the latest value of a question counts: a late result for an older one is ignored.
- */
 export class AnswerSync<V> {
   private latest = new Map<string, V>();
   private failed = new Set<string>();
@@ -28,7 +23,6 @@ export class AnswerSync<V> {
     return request;
   }
 
-  /** Waits for saves on their way, retries the failed ones once, and returns how many are still unsaved. */
   async settle(): Promise<number> {
     await Promise.all(this.inflight);
     await Promise.all([...this.failed].map((id) => this.save(id, this.latest.get(id) as V)));

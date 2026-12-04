@@ -6,7 +6,6 @@ interface MissionBannerProps {
   phase: MissionPhase
 }
 
-/** Strip under the header while the final submit is imminent or running. */
 export function MissionBanner({ phase }: MissionBannerProps) {
   if (phase !== "ending" && phase !== "expired") return null
   return (

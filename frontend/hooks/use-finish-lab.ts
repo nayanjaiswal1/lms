@@ -8,11 +8,6 @@ import { isLabAuthError } from "@/lib/labs/auth-error"
 import { isLabSessionAlreadyEnded } from "@/lib/labs"
 import ROUTES from "@/lib/routes"
 
-/**
- * Ends the session as completed (POST /end), which tears the sandbox down and
- * unlocks the debrief, then opens the result page. An already-ended session
- * counts as success.
- */
 export function useFinishLab(sessionId: string, onAuthExpired: () => void) {
   const router = useRouter()
   const [isFinishing, startFinish] = useTransition()

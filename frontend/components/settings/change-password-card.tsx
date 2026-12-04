@@ -14,7 +14,6 @@ import { changePasswordSchema, type ChangePasswordInput } from "@/lib/validation
 
 const EMPTY: ChangePasswordInput = { currentPassword: "", newPassword: "", confirmPassword: "" };
 
-// Backend field keys -> form field names.
 const SERVER_FIELDS = { current_password: "currentPassword", new_password: "newPassword" } as const;
 
 export function ChangePasswordCard() {

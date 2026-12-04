@@ -7,9 +7,6 @@ import (
 	"net/http"
 )
 
-// ProjectHook is the subset of a GitLab project webhook this package needs.
-// token is write-only on GitLab's side (never returned by GET/POST/PUT), so
-// it is intentionally absent from this struct.
 type ProjectHook struct {
 	ID                    int64  `json:"id"`
 	URL                   string `json:"url"`
@@ -36,12 +33,6 @@ type addProjectHookRequest struct {
 	EnableSSLVerification bool   `json:"enable_ssl_verification"`
 }
 
-// AddProjectHook calls POST /projects/:id/hooks, registering hookURL for
-// push/merge_requests/pipeline/issues/note events — job_events and
-// deployment_events are deliberately left false (kind-herding-cookie.md §4:
-// this feature never needs CI job-level or deployment-level granularity,
-// only pipeline-level status). token is GitLab's own per-hook shared secret,
-// echoed back on every delivery as X-Gitlab-Token — see handler_webhook.go.
 func (c *Client) AddProjectHook(ctx context.Context, projectID int64, hookURL, token string) (*ProjectHook, error) {
 	var hook ProjectHook
 	if err := c.doJSON(ctx, http.MethodPost, fmt.Sprintf("/projects/%d/hooks", projectID), addProjectHookRequest{
@@ -54,7 +45,6 @@ func (c *Client) AddProjectHook(ctx context.Context, projectID int64, hookURL, t
 	return &hook, nil
 }
 
-// ListProjectHooks calls GET /projects/:id/hooks.
 func (c *Client) ListProjectHooks(ctx context.Context, projectID int64) ([]ProjectHook, error) {
 	var hooks []ProjectHook
 	if err := c.do(ctx, http.MethodGet, fmt.Sprintf("/projects/%d/hooks", projectID), nil, &hooks); err != nil {
@@ -63,9 +53,6 @@ func (c *Client) ListProjectHooks(ctx context.Context, projectID int64) ([]Proje
 	return hooks, nil
 }
 
-// DeleteProjectHook calls DELETE /projects/:id/hooks/:hook_id. A 404 (already
-// gone) is treated as success, mirroring RemoveProjectMember's own reasoning:
-// the caller's goal ("this hook no longer exists") already holds.
 func (c *Client) DeleteProjectHook(ctx context.Context, projectID, hookID int64) error {
 	err := c.do(ctx, http.MethodDelete, fmt.Sprintf("/projects/%d/hooks/%d", projectID, hookID), nil, nil)
 	if err != nil {

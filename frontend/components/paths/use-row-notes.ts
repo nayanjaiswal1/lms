@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import type { JSONContent } from "@tiptap/react";
 
-/** Which problems have their note editor open under the row, and the notes typed this visit (page data lags the save). */
 export function useRowNotes() {
   const [state, setState] = useState<{ open: ReadonlySet<string>; edited: Readonly<Record<string, JSONContent>> }>({ open: new Set(), edited: {} });
   const toggle = useCallback(

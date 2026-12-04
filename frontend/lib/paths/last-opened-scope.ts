@@ -1,2 +1,1 @@
-/** Scopes for lists that are not a path: the id remembered is the card the visitor opened. */
 export const LAST_OPENED_SCOPE = { PATHS: "paths", COURSES: "courses", ASSESSMENTS: "assessments", LABS: "labs", INTERVIEW_EXP: "interview-exp", FAQ: "interview-faq", INTERVIEW_PREP: "interview-prep", LIBRARY: "library", PREP_ROUNDS: "interview-prep-rounds", MENTORS: "mentors", GROUPS: "groups", CONVERSATIONS: "conversations", WIKI: "wiki", TICKETS: "tickets", BUNDLES: "bundles", LAB_BLOCKS: "lab-blocks" } as const;

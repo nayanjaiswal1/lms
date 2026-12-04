@@ -8,28 +8,17 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// Terminal history ring buffer (docs/labs.md "Terminal history source"): the
-// terminal relay records recent PTY output per session so the AI hint and
-// diagnosis prompts can see what the student actually ran and got back.
-// Stored as a bounded Redis list of chunks (newest first), keyed by session
-// id, expiring on its own. Must match labs.TerminalHistoryKeyPrefix.
 const (
 	termHistoryKeyPrefix = "lab:term:"
-	// termHistoryMaxChunks × termChunkBytes bounds one session's history
-	// (~200 KB worst case; hint prompts only ever read the last ~4 KB).
+
 	termHistoryMaxChunks = 100
 	termChunkBytes       = 2048
 	termHistoryTTL       = 2 * time.Hour
 	termFlushInterval    = 2 * time.Second
-	// ttydOutputPrefix is the first byte of a ttyd server->client OUTPUT frame.
+
 	ttydOutputPrefix = '0'
 )
 
-// termRecorder buffers a session's terminal output and flushes it to Redis in
-// bounded chunks from its own goroutine, so a slow Redis never stalls the
-// relay. record is non-blocking (a full queue drops the frame: history is a
-// hint aid, not a log); close flushes the tail and must be called after the
-// last record.
 type termRecorder struct {
 	rdb    *redis.Client
 	key    string
@@ -38,7 +27,6 @@ type termRecorder struct {
 	buf    []byte
 }
 
-// termFrameQueue bounds frames waiting for the flusher goroutine.
 const termFrameQueue = 256
 
 func newTermRecorder(rdb *redis.Client, sessionID string) *termRecorder {
@@ -52,7 +40,6 @@ func newTermRecorder(rdb *redis.Client, sessionID string) *termRecorder {
 	return t
 }
 
-// record takes one raw ttyd frame; only output frames are kept.
 func (t *termRecorder) record(frame []byte) {
 	if len(frame) < 2 || frame[0] != ttydOutputPrefix {
 		return
@@ -63,14 +50,11 @@ func (t *termRecorder) record(frame []byte) {
 	}
 }
 
-// close stops the recorder after flushing everything already recorded.
 func (t *termRecorder) close() {
 	close(t.frames)
 	<-t.done
 }
 
-// run accumulates frames and flushes on size or on the timer, so a quiet
-// terminal's last output still lands within termFlushInterval.
 func (t *termRecorder) run() {
 	defer close(t.done)
 	ticker := time.NewTicker(termFlushInterval)
@@ -92,14 +76,11 @@ func (t *termRecorder) run() {
 	}
 }
 
-// flush pushes the buffered output (split into <= termChunkBytes chunks),
-// trims the list, and refreshes its TTL. Best-effort: history is a hint aid,
-// never worth failing or slowing the terminal.
 func (t *termRecorder) flush() {
 	if len(t.buf) == 0 {
 		return
 	}
-	// Redact before storing; a secret split across two flushes is not caught.
+
 	data := []byte(redact(string(t.buf)))
 	t.buf = nil
 

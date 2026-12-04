@@ -28,7 +28,6 @@ function StatusLabel({ entry }: CatalogCardProps) {
   return <span className="text-xs text-muted-foreground">Not started</span>
 }
 
-/** The title link stretches over the card, so the whole card is one click target; the action sits above it. */
 export function CatalogCard({ entry }: CatalogCardProps) {
   const title = displayTitle(entry.title)
   const skills = distinctSkills(entry.skills)

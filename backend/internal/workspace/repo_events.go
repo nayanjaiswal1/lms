@@ -8,8 +8,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// eventInsert is one work_item_events row — append-only, exactly one per
-// logical change, written in the same tx as the change itself.
 type eventInsert struct {
 	ProjectID string
 	ItemID    string
@@ -22,7 +20,6 @@ type eventInsert struct {
 	Reason    *string
 }
 
-// InsertItemEvent appends one event row.
 func (r *Repo) InsertItemEvent(ctx context.Context, db DBTX, e eventInsert) error {
 	if _, err := db.Exec(ctx,
 		`INSERT INTO work_item_events (project_id, item_id, actor_id, source, kind, field, from_value, to_value, reason)
@@ -34,9 +31,6 @@ func (r *Repo) InsertItemEvent(ctx context.Context, db DBTX, e eventInsert) erro
 	return nil
 }
 
-// ListItemEvents cursor-paginates one item's timeline, oldest id first is not
-// useful for a log — newest first, keyset on the IDENTITY id itself (already
-// strictly increasing, so no composite cursor is needed).
 func (r *Repo) ListItemEvents(ctx context.Context, db DBTX, projectID, itemID string, beforeID int64, limit int) ([]ItemEvent, error) {
 	var rows pgx.Rows
 	var err error
@@ -68,8 +62,6 @@ func (r *Repo) ListItemEvents(ctx context.Context, db DBTX, projectID, itemID st
 	return out, rows.Err()
 }
 
-// CountItemEvents is used by the planning board's "Logs" tab count — a real
-// number instead of the old fixture's hardcoded 5.
 func (r *Repo) CountItemEvents(ctx context.Context, db DBTX, itemID string) (int, error) {
 	var n int
 	if err := db.QueryRow(ctx, `SELECT count(*) FROM work_item_events WHERE item_id = $1`, itemID).Scan(&n); err != nil {
@@ -78,8 +70,6 @@ func (r *Repo) CountItemEvents(ctx context.Context, db DBTX, itemID string) (int
 	return n, nil
 }
 
-// CountComments counts non-deleted comments on a work item (comments.subject_type
-// was widened for 'work_item' in 037) — the issues feed's real "comments" count.
 func (r *Repo) CountCommentsByItem(ctx context.Context, db DBTX, itemIDs []string) (map[string]int, error) {
 	counts := make(map[string]int, len(itemIDs))
 	if len(itemIDs) == 0 {
@@ -109,8 +99,6 @@ func (r *Repo) CountCommentsByItem(ctx context.Context, db DBTX, itemIDs []strin
 	return counts, nil
 }
 
-// ListRecentEventsForItems returns the most recent events across a set of
-// items (planning board's change log), newest first.
 func (r *Repo) ListRecentEventsForItems(ctx context.Context, db DBTX, itemIDs []string, limit int) ([]ItemEvent, error) {
 	if len(itemIDs) == 0 {
 		return []ItemEvent{}, nil
@@ -136,8 +124,6 @@ func (r *Repo) ListRecentEventsForItems(ctx context.Context, db DBTX, itemIDs []
 	return out, rows.Err()
 }
 
-// GetUserName is the planning board's own tiny lookup for the caller's
-// display name (claims carries no name — see internal/auth.Claims).
 func (r *Repo) GetUserName(ctx context.Context, db DBTX, userID string) (string, error) {
 	var name string
 	if err := db.QueryRow(ctx, `SELECT name FROM users WHERE id = $1`, userID).Scan(&name); err != nil {
@@ -146,10 +132,6 @@ func (r *Repo) GetUserName(ctx context.Context, db DBTX, userID string) (string,
 	return name, nil
 }
 
-// beforeIDFromCursor / cursorFromID: ListItemEvents' cursor is just the
-// event id itself, base10 — no need for pagination.EncodeCursor's
-// (time,id) pair since work_item_events.id is already a strictly
-// increasing IDENTITY column.
 func beforeIDFromCursor(cursor string) int64 {
 	n, _ := strconv.ParseInt(cursor, 10, 64)
 	return n

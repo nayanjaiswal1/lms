@@ -8,8 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// seedPackPurchase creates org+user and a completed pack purchase worth
-// `sessions` credits (credited to the ledger), returning ids.
 func seedPackPurchase(t *testing.T, repo *Repo, sessions int) (orgID, userID, purchaseID string) {
 	t.Helper()
 	ctx := context.Background()
@@ -62,7 +60,7 @@ func TestReversePurchase_SpentCreditsBecomeShortfallNeverNegative(t *testing.T) 
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()
 	orgID, userID, purchaseID := seedPackPurchase(t, repo, 5)
-	// Student spent 3 of the 5 credits.
+
 	if _, err := repo.GrantCredits(ctx, orgID, userID, -3, "simulate booking", userID); err != nil {
 		t.Fatalf("spend: %v", err)
 	}
@@ -97,12 +95,11 @@ func TestRefundingIntentIsResolvedByReversal(t *testing.T) {
 	}
 }
 
-// A pack payment that failed and then succeeded on the same order is credited once.
 func TestCompletePurchase_AfterFailureCreditsOnce(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()
 	orgID, userID, purchaseID := seedPackPurchase(t, repo, 3)
-	// A second, still-unpaid purchase of the same pack that the gateway reported failed.
+
 	p, err := repo.CreatePackPurchase(ctx, PackPurchase{OrgID: orgID, UserID: userID,
 		PackID: packIDOf(t, repo, purchaseID), Sessions: 3,
 		AmountCents: 1000, Currency: "USD", Provider: "stub", ProviderRef: "ref_retry"})

@@ -7,7 +7,6 @@ export interface ContentReportCounts {
   open: number;
 }
 
-// Requires content.moderate; callers gate before calling.
 export function getContentReportCounts(): Promise<ContentReportCounts> {
   return apiGet<ContentReportCounts>("/api/content-reports/counts");
 }

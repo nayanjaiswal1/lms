@@ -9,16 +9,6 @@ import (
 	"time"
 )
 
-// service_planning.go replaces internal/gitlab's embedded board.json/issues.json
-// fixtures (contract-phase2.md "Planning fixtures"): same response shapes the
-// frontend already expects (frontend/lib/server/gitlab-planning.ts AeBoard /
-// AeIssuesPage), built from the caller's real assigned open work items across
-// every workspace they're an active member of. Fields with no Phase 2 data
-// source yet (GitLab branch/MR/discussion, per-item checklist steps, comment
-// files) are left at their honest empty value rather than invented.
-
-// ─── AeBoard (Eisenhower planning board) ───────────────────────────────────
-
 type AeBoardUser struct {
 	Name      string `json:"name"`
 	Initial   string `json:"initial"`
@@ -103,8 +93,6 @@ type AeBoard struct {
 	Task          AeTaskDetail       `json:"task"`
 }
 
-// ─── AeIssuesPage (GitLab-style issue list) ────────────────────────────────
-
 type AeIssueLabel struct {
 	Text string `json:"text"`
 	Tone string `json:"tone"`
@@ -146,9 +134,6 @@ type AeActivity struct {
 	Text string `json:"text"`
 }
 
-// AeIssueDetail is currently always nil on every issue — the GitLab branch/MR/
-// discussion data it carries doesn't exist until Phase 4's linking lands. The
-// type stays defined so that phase only has to fill it in, not invent the shape.
 type AeIssueDetail struct {
 	Markdown     string              `json:"markdown"`
 	Steps        []AeIssueStepDetail `json:"steps"`
@@ -220,17 +205,8 @@ type AeIssuesPage struct {
 	Pagination     AeIssuesPagination  `json:"pagination"`
 }
 
-// planningItemLimit caps the cross-project scan — plenty for a personal
-// planning view; a heavier paginated version can follow if this is ever
-// measured to be too small.
 const planningItemLimit = 200
 
-// planningQuadrant buckets an item into one of the board's four fixed
-// quadrants (contract-phase2.md): urgent/high priority due within 3 days is
-// "do_now"; urgent/high otherwise is "plan" (schedule for later); anything
-// else due within 3 days is "park" (delegate); everything remaining is
-// "eliminate". Quadrant keys match the ones the original board.json fixture
-// used, not the generic Eisenhower labels contract-phase2.md names them by.
 func planningQuadrant(priority string, dueAt *time.Time, now time.Time) string {
 	urgentHigh := priority == "urgent" || priority == "high"
 	dueSoon := dueAt != nil && !dueAt.After(now.AddDate(0, 0, 3))
@@ -351,10 +327,6 @@ func formatMinutes(m int) string {
 	return fmt.Sprintf("%dh%dm", h, rem)
 }
 
-// stableIntID derives a small stable int from an item's uuid — AeIssue.ID's
-// GitLab-style numeric id has no real backing before Phase 4 links items to
-// GitLab issues, so this stands in as a collision-resistant placeholder
-// rather than the project-local key_num (which can repeat across projects).
 func stableIntID(id string) int {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(id))
@@ -403,8 +375,6 @@ func eventLogMessage(ev ItemEvent) string {
 	}
 }
 
-// BuildPlanningBoard assembles GET /api/gitlab/planning/board from userID's
-// real assigned open work items.
 func (s *Service) BuildPlanningBoard(ctx context.Context, userID string) (*AeBoard, error) {
 	userName, err := s.repo.GetUserName(ctx, s.pool, userID)
 	if err != nil {
@@ -502,8 +472,6 @@ func (s *Service) BuildPlanningBoard(ctx context.Context, userID string) (*AeBoa
 	}, nil
 }
 
-// BuildPlanningIssues assembles GET /api/gitlab/planning/issues from userID's
-// real assigned open work items.
 func (s *Service) BuildPlanningIssues(ctx context.Context, userID string) (*AeIssuesPage, error) {
 	items, err := s.repo.ListAssignedOpenItems(ctx, s.pool, userID, planningItemLimit)
 	if err != nil {

@@ -8,9 +8,6 @@ import (
 	"time"
 )
 
-// Rollup is the hourly job: for every registered kind and public subject it records unique visitors per UTC
-// day and calendar month, rebuilds the stats snapshot, and drops guest rows idle past LearnerRetention. One
-// subject failing does not stop the others; the first error is returned after all ran.
 func (s *Service) Rollup(ctx context.Context, now time.Time) error {
 	now = now.UTC()
 	var first error
@@ -44,8 +41,6 @@ func startOfDay(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-// monthUnion counts distinct visitors over every day of the month of `month` up to `today`: PFCOUNT over
-// several keys is a true union, so a visitor on 20 days counts once (summing the days would count them 20 times).
 func (s *Service) monthUnion(ctx context.Context, kind, subjectID string, month, today time.Time) (int, error) {
 	var keys []string
 	for d := time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.UTC); d.Month() == month.Month() && !d.After(today); d = d.AddDate(0, 0, 1) {
@@ -62,8 +57,6 @@ func (s *Service) rollupSubject(ctx context.Context, kind string, k Kind, id str
 	today := startOfDay(now)
 	yesterday := today.AddDate(0, 0, -1)
 
-	// Yesterday is recounted so pings that landed after midnight are included. The previous month is recounted
-	// too while it is still within the HyperLogLog TTL, so its last run before it expires is its final value.
 	type row struct {
 		period string
 		start  time.Time
@@ -122,7 +115,6 @@ func (s *Service) rollupSubject(ctx context.Context, kind string, k Kind, id str
 		}
 	}
 
-	// A guest row without a percent (sent by an older client) counts at its bucket's midpoint.
 	grows, err := tx.Query(ctx,
 		`SELECT bucket, percent, updated_at > $3
 		   FROM presence_learners WHERE kind = $1 AND subject_id = $2`, kind, id, cutoff)
@@ -182,7 +174,6 @@ func commit(ctx context.Context, tx committer) error {
 	return nil
 }
 
-// median returns the middle learner's progress percent (the lower middle for an even count); 0 for none.
 func median(percents []int) int {
 	if len(percents) == 0 {
 		return 0

@@ -19,7 +19,6 @@ export function TierHistoryDialog({ userId, userName }: TierHistoryDialogProps) 
   const [items, setItems] = useState<TierChange[] | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  // Fetched on click (not in an effect); the dialog is open while `items` is set.
   const load = () =>
     startTransition(async () => {
       const res = await getUserTierHistoryAction(userId);

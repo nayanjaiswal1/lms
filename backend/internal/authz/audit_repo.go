@@ -9,20 +9,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// AuditRepo handles all audit_logs persistence against PostgreSQL.
 type AuditRepo struct {
 	pool *pgxpool.Pool
 }
 
-// NewAuditRepo constructs an AuditRepo backed by the given connection pool.
 func NewAuditRepo(pool *pgxpool.Pool) *AuditRepo {
 	return &AuditRepo{pool: pool}
 }
 
-// Write inserts a single row into audit_logs. entityID is stored as target_id
-// when it is a valid UUID; otherwise target_id is left NULL and the original
-// value is preserved under "original_entity_id" in after_state (mirrors
-// 002_merge_audit_logs.sql's handling of compound IDs like "userID/roleID").
 func (r *AuditRepo) Write(ctx context.Context, orgID, actorID, action, entityType, entityID string, diff *AuditDiff) error {
 	var before, after json.RawMessage
 	var targetID *string
@@ -63,8 +57,6 @@ func (r *AuditRepo) Write(ctx context.Context, orgID, actorID, action, entityTyp
 	return nil
 }
 
-// List returns a page of audit_logs rows matching params plus the total count of
-// matching rows. Limit is clamped to [1, 100]; default is 20 when zero.
 func (r *AuditRepo) List(ctx context.Context, params ListAuditParams) ([]AuditEntry, int, error) {
 	limit := params.Limit
 	switch {
@@ -74,9 +66,7 @@ func (r *AuditRepo) List(ctx context.Context, params ListAuditParams) ([]AuditEn
 		limit = 100
 	}
 
-	// Build WHERE clause dynamically.
-	// org_id filter is always applied (even if empty string the caller scopes it).
-	args := []interface{}{params.OrgID} // $1
+	args := []interface{}{params.OrgID}
 	where := "WHERE org_id = $1"
 
 	if params.EntityType != "" {
@@ -85,14 +75,14 @@ func (r *AuditRepo) List(ctx context.Context, params ListAuditParams) ([]AuditEn
 	}
 	if params.EntityID != "" {
 		args = append(args, params.EntityID)
-		// Cast to text so non-UUID (compound) entity IDs still compare cleanly.
+
 		where += fmt.Sprintf(" AND target_id::text = $%d", len(args))
 	}
 
 	if params.SubjectID != "" {
 		args = append(args, params.SubjectID)
 		n := len(args)
-		// Membership changes are logged against org_members.id, not the user id.
+
 		where += fmt.Sprintf(` AND (target_id = $%[1]d::uuid OR actor_user_id = $%[1]d::uuid
 			OR target_id IN (SELECT id FROM org_members WHERE user_id = $%[1]d::uuid AND org_id = $1))`, n)
 	}
@@ -181,9 +171,6 @@ func (r *AuditRepo) List(ctx context.Context, params ListAuditParams) ([]AuditEn
 	return entries, total, nil
 }
 
-// ListSecurityEvents returns the newest auth_events rows for one user. The
-// table has no org column, so callers must first confirm the user belongs to
-// the org they are reading for.
 func (r *AuditRepo) ListSecurityEvents(ctx context.Context, userID string, limit int) ([]SecurityEvent, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT event, ip, ts FROM auth_events WHERE user_id = $1 ORDER BY ts DESC LIMIT $2`, userID, limit)
@@ -205,7 +192,6 @@ func (r *AuditRepo) ListSecurityEvents(ctx context.Context, userID string, limit
 	return events, nil
 }
 
-// uuidToString converts a pgtype.UUID to its string representation.
 func uuidToString(u pgtype.UUID) string {
 	b := u.Bytes
 	return fmt.Sprintf("%08x-%04x-%04x-%04x-%012x",

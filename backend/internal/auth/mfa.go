@@ -22,20 +22,13 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// TOTP MFA (M-01). Password and social sign-in are gated by mfaGate: accounts
-// with MFA enabled, and privileged accounts (platform super_admin, org
-// owner/admin) which must have it, receive a short-lived challenge instead of
-// a session. Passkeys are exempt for every account, privileged included: login
-// finish refuses any assertion without the user-verification flag, so a passkey
-// is already a possession + biometric/PIN factor.
-
 const (
 	mfaChallengeTTL = 5 * time.Minute
 	mfaVerifyMax    = 5
 	mfaVerifyWindow = 5 * time.Minute
-	// mfaFailWindow is how long wrong codes count toward cfg.MFAFailMax.
+
 	mfaFailWindow = 24 * time.Hour
-	// mfaChallengeFailMax is the wrong codes one challenge survives.
+
 	mfaChallengeFailMax = 3
 )
 
@@ -45,9 +38,6 @@ var (
 	errMFAAlreadyEnabled = errors.New("mfa already enabled")
 )
 
-// mfaChallenge is what a half-authenticated sign-in carries between the first
-// factor and the second. Enroll marks privileged accounts that still have to
-// enrol before they get a session.
 type mfaChallenge struct {
 	UserID     string `json:"user_id"`
 	Method     string `json:"method"`
@@ -65,10 +55,6 @@ func legacyRecoveryCodeHash(code string) string {
 
 func challengeKey(token string) string { return "mfa:ch:" + authtoken.Hash(token) }
 
-// isPrivileged reports whether MFA is mandatory for the account: a platform
-// super_admin or platform_admin, or a holder of admin.manage_org or admin.manage_roles in any
-// org (effective_permissions view — auth cannot import authz, which imports
-// auth).
 func (h *Handler) isPrivileged(ctx context.Context, userID string) (bool, error) {
 	var p bool
 	err := h.pool.QueryRow(ctx,
@@ -82,10 +68,6 @@ func (h *Handler) isPrivileged(ctx context.Context, userID string) (bool, error)
 	return p, nil
 }
 
-// activeOrgRequiresMFA reports whether the org the user would sign in to has
-// switched MFA on and its grace period is over, so the user must enrol before
-// getting a session. Other orgs' requirements are enforced when the user
-// switches into them (see orgs.handleSwitch).
 func (h *Handler) activeOrgRequiresMFA(ctx context.Context, userID string) (bool, error) {
 	orgID, _ := h.activeOrg(ctx, userID)
 	p, err := orgpolicy.LoadFrom(ctx, h.pool, orgID)
@@ -102,8 +84,6 @@ func (h *Handler) mfaEnabled(ctx context.Context, userID string) (bool, error) {
 	return e, err
 }
 
-// mfaGate returns true when sign-in may proceed straight to a session. Otherwise
-// it has written the challenge response (or a 500) and the caller must stop.
 func (h *Handler) mfaGate(w http.ResponseWriter, r *http.Request, userID, method string, onboarding *bool) bool {
 	enabled, err := h.mfaEnabled(r.Context(), userID)
 	if err == nil && !enabled {
@@ -138,7 +118,6 @@ func (h *Handler) mfaGate(w http.ResponseWriter, r *http.Request, userID, method
 	return false
 }
 
-// peekChallenge loads a challenge without consuming it.
 func (h *Handler) peekChallenge(w http.ResponseWriter, r *http.Request, token string, wantEnroll bool) (mfaChallenge, bool) {
 	var ch mfaChallenge
 	raw, err := h.rdb.Get(r.Context(), challengeKey(token)).Bytes()
@@ -149,7 +128,7 @@ func (h *Handler) peekChallenge(w http.ResponseWriter, r *http.Request, token st
 		httputil.WriteError(w, http.StatusUnauthorized, "Sign-in expired. Please sign in again.")
 		return ch, false
 	}
-	// A locked account's outstanding challenges are dead.
+
 	if h.mfaLocked(r.Context(), ch.UserID) {
 		h.consumeChallenge(r.Context(), token)
 		httputil.WriteError(w, http.StatusUnauthorized, "Sign-in expired. Please sign in again.")
@@ -160,7 +139,6 @@ func (h *Handler) peekChallenge(w http.ResponseWriter, r *http.Request, token st
 
 func mfaFailKey(userID string) string { return "mfa:fail:" + userID }
 
-// mfaLocked reports whether the account has hit its 24h wrong-code ceiling.
 func (h *Handler) mfaLocked(ctx context.Context, userID string) bool {
 	n, err := h.rdb.Get(ctx, mfaFailKey(userID)).Int()
 	if err != nil && !errors.Is(err, redis.Nil) {
@@ -170,7 +148,6 @@ func (h *Handler) mfaLocked(ctx context.Context, userID string) bool {
 	return err == nil && n >= h.cfg.MFAFailMax
 }
 
-// recordMFAFailure counts one wrong second-factor code against the account.
 func (h *Handler) recordMFAFailure(ctx context.Context, userID string) {
 	key := mfaFailKey(userID)
 	n, err := h.rdb.Incr(ctx, key).Result()
@@ -183,8 +160,6 @@ func (h *Handler) recordMFAFailure(ctx context.Context, userID string) {
 	}
 }
 
-// failChallenge counts a wrong code against one challenge and spends it after
-// mfaChallengeFailMax, so a stolen first factor cannot be used to guess codes.
 func (h *Handler) failChallenge(ctx context.Context, token string) {
 	key := "mfa:chfail:" + authtoken.Hash(token)
 	n, err := h.rdb.Incr(ctx, key).Result()
@@ -198,14 +173,10 @@ func (h *Handler) failChallenge(ctx context.Context, token string) {
 	}
 }
 
-// consumeChallenge atomically spends the challenge; false means another
-// request already did.
 func (h *Handler) consumeChallenge(ctx context.Context, token string) bool {
 	return h.rdb.GetDel(ctx, challengeKey(token)).Err() == nil
 }
 
-// mfaLimited applies the per-account verify limit (shared by every code-checking
-// endpoint) and writes the 429 when exceeded.
 func (h *Handler) mfaLimited(w http.ResponseWriter, r *http.Request, userID string) bool {
 	if h.mfaLocked(r.Context(), userID) {
 		httputil.WriteError(w, http.StatusTooManyRequests, "Too many failed attempts. Please try again later.")
@@ -220,8 +191,6 @@ func (h *Handler) mfaLimited(w http.ResponseWriter, r *http.Request, userID stri
 	return true
 }
 
-// beginMFASetup stores a fresh pending secret (replacing any earlier pending
-// one) and returns it with its provisioning URI.
 func (h *Handler) beginMFASetup(ctx context.Context, userID, email string) (secret, uri string, err error) {
 	raw := totp.NewSecret()
 	enc, err := h.vault.Encrypt(raw)
@@ -241,8 +210,6 @@ func (h *Handler) beginMFASetup(ctx context.Context, userID, email string) (secr
 	return base32NoPad.EncodeToString(raw), totp.URI(mfaIssuer, raw, email), nil
 }
 
-// confirmMFA activates the pending secret when code is valid and issues a fresh
-// set of recovery codes (returned once, stored hashed).
 func (h *Handler) confirmMFA(ctx context.Context, userID, code string) ([]string, error) {
 	tx, err := h.pool.Begin(ctx)
 	if err != nil {
@@ -293,10 +260,6 @@ func insertRecoveryCodes(ctx context.Context, tx pgx.Tx, userID string, hashes [
 	return nil
 }
 
-// regenerateRecoveryCodes replaces every recovery code (used or not) with a
-// fresh set once a current TOTP code proves possession of the authenticator.
-// A recovery code is deliberately not accepted: a leaked code must not be able
-// to mint its own replacements.
 func (h *Handler) regenerateRecoveryCodes(ctx context.Context, userID, code string) ([]string, error) {
 	if !totp.LooksLikeCode(code) {
 		return nil, errMFABadCode
@@ -322,8 +285,6 @@ func (h *Handler) regenerateRecoveryCodes(ctx context.Context, userID, code stri
 	return plain, nil
 }
 
-// checkSecondFactor validates a TOTP or recovery code for an MFA-enabled user.
-// recovery reports which kind was spent.
 func (h *Handler) checkSecondFactor(ctx context.Context, userID, code string) (recovery bool, err error) {
 	recovery, err = h.verifySecondFactor(ctx, userID, code)
 	if errors.Is(err, errMFABadCode) {
@@ -364,7 +325,7 @@ func (h *Handler) verifySecondFactor(ctx context.Context, userID, code string) (
 	if !ok {
 		return false, errMFABadCode
 	}
-	// Guarded on last_step so two concurrent requests cannot both spend one code.
+
 	tag, err := h.pool.Exec(ctx,
 		`UPDATE user_mfa SET last_step = $2 WHERE user_id = $1 AND last_step < $2`, userID, step)
 	if err != nil {
@@ -376,7 +337,6 @@ func (h *Handler) verifySecondFactor(ctx context.Context, userID, code string) (
 	return false, nil
 }
 
-// secondFactorFailed maps a checkSecondFactor error to a response.
 func secondFactorFailed(w http.ResponseWriter, err error, op string) {
 	if errors.Is(err, errMFABadCode) {
 		httputil.WriteError(w, http.StatusUnauthorized, "Invalid code.")
@@ -386,7 +346,6 @@ func secondFactorFailed(w http.ResponseWriter, err error, op string) {
 	httputil.WriteError(w, http.StatusInternalServerError, "Verification failed.")
 }
 
-// finishChallengeLogin spends the challenge and mints the session it was guarding.
 func (h *Handler) finishChallengeLogin(w http.ResponseWriter, r *http.Request, token string, ch mfaChallenge) (sessionBody, bool) {
 	if !h.consumeChallenge(r.Context(), token) {
 		httputil.WriteError(w, http.StatusUnauthorized, "Sign-in expired. Please sign in again.")
@@ -413,7 +372,6 @@ type challengeCodeRequest struct {
 	Code      string `json:"code"`
 }
 
-// HandleMFAVerify completes sign-in for an MFA-enabled account.
 func (h *Handler) HandleMFAVerify(w http.ResponseWriter, r *http.Request) {
 	var req challengeCodeRequest
 	if !httputil.DecodeJSON(w, r, &req) {
@@ -444,8 +402,6 @@ func (h *Handler) HandleMFAVerify(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, body)
 }
 
-// HandleMFAEnrollBegin starts mandatory enrolment for a privileged account
-// that signed in with its first factor.
 func (h *Handler) HandleMFAEnrollBegin(w http.ResponseWriter, r *http.Request) {
 	var req challengeCodeRequest
 	if !httputil.DecodeJSON(w, r, &req) {
@@ -458,8 +414,6 @@ func (h *Handler) HandleMFAEnrollBegin(w http.ResponseWriter, r *http.Request) {
 	h.writeSetup(w, r, ch.UserID)
 }
 
-// HandleMFAEnrollFinish confirms the first code, returns the recovery codes
-// and completes the sign-in.
 func (h *Handler) HandleMFAEnrollFinish(w http.ResponseWriter, r *http.Request) {
 	var req challengeCodeRequest
 	if !httputil.DecodeJSON(w, r, &req) {
@@ -521,9 +475,6 @@ func (h *Handler) writeSetup(w http.ResponseWriter, r *http.Request, userID stri
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"secret": secret, "uri": uri})
 }
 
-// ─── authenticated management ────────────────────────────────────────────────
-
-// HandleMFAStatus reports the caller's MFA state for the Settings card.
 func (h *Handler) HandleMFAStatus(w http.ResponseWriter, r *http.Request) {
 	claims, ok := RequireClaims(w, r)
 	if !ok {
@@ -540,8 +491,6 @@ func (h *Handler) HandleMFAStatus(w http.ResponseWriter, r *http.Request) {
 		if required, err = h.isPrivileged(r.Context(), claims.UserID); err == nil {
 			var pol orgpolicy.Policy
 			if pol, err = orgpolicy.LoadFrom(r.Context(), h.pool, claims.OrgID); err == nil {
-				// org_deadline: when the active org starts refusing members
-				// without MFA; nil when the org does not require it.
 				var deadline *time.Time
 				if d, ok := pol.MFADeadline(); ok {
 					deadline = &d
@@ -587,8 +536,6 @@ func (h *Handler) HandleMFAEnable(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"recovery_codes": codes})
 }
 
-// HandleMFADisable removes MFA after a valid code. Privileged accounts cannot
-// disable it: it is required for their role.
 func (h *Handler) HandleMFADisable(w http.ResponseWriter, r *http.Request) {
 	claims, ok := RequireClaims(w, r)
 	if !ok {
@@ -618,7 +565,7 @@ func (h *Handler) HandleMFADisable(w http.ResponseWriter, r *http.Request) {
 		secondFactorFailed(w, err, "mfa disable verify")
 		return
 	}
-	// Recovery codes cascade with the user_mfa row.
+
 	if _, err := h.pool.Exec(r.Context(), `DELETE FROM user_mfa WHERE user_id = $1`, claims.UserID); err != nil {
 		slog.Error("auth: mfa disable", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to disable.")
@@ -629,9 +576,6 @@ func (h *Handler) HandleMFADisable(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "Two-factor authentication disabled."})
 }
 
-// HandleMFARecoveryRegenerate issues a new set of recovery codes, invalidating
-// the old ones. Requires a current authenticator code and shares the MFA
-// verify rate limit.
 func (h *Handler) HandleMFARecoveryRegenerate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := RequireClaims(w, r)
 	if !ok {

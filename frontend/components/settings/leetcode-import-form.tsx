@@ -11,10 +11,6 @@ import { FormInputField } from "@/components/ui/form-input-field";
 import { importLeetcodeAction } from "@/app/(app)/settings/integrations/actions";
 import { leetcodeImportSchema, syncSummary, type LeetcodeImportInput } from "@/lib/validation/leetcode";
 
-/**
- * One-shot full-history import with the user's LEETCODE_SESSION cookie. The field is a password input,
- * is cleared after every attempt, and the backend uses the value once without storing it.
- */
 export function LeetcodeImportForm() {
   const [isPending, startTransition] = useTransition();
   const form = useForm<LeetcodeImportInput>({

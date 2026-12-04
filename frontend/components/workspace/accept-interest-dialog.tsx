@@ -25,9 +25,6 @@ interface AcceptInterestDialogProps {
   onAccepted: () => void;
 }
 
-/** Seat check + confirmation before accepting an interest. Whether the email
- * belongs to an existing MindForge account never surfaces here — the outcome
- * toast is always "Invitation sent" (see D14 / 02 §4.4: no membership oracle). */
 export function AcceptInterestDialog({ workspaceId, interest, seatsUsed, teamSizeMax, onAccepted }: AcceptInterestDialogProps) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();

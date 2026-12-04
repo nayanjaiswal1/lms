@@ -11,20 +11,16 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/mindforge/backend/internal/srs"
+	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 const (
-	// cardSourceType is the srs_items.source_type of a highlight's revision card.
 	cardSourceType = "highlight"
-	// cardFrontPassageRunes caps how much of the passage the templated card
-	// front quotes.
+
 	cardFrontPassageRunes = 200
 )
 
-// highlightCardFront is the templated front of a highlight's card, shown until
-// the annotation_card_generate job replaces it with an AI-written question.
 func highlightCardFront(passage string) string {
 	p := strings.TrimSpace(passage)
 	if r := []rune(p); len(r) > cardFrontPassageRunes {
@@ -33,8 +29,6 @@ func highlightCardFront(passage string) string {
 	return `Explain in your own words: "` + p + `"`
 }
 
-// ensureCardTx creates the highlight's revision card unless one already exists.
-// It reports whether a card was created.
 func ensureCardTx(ctx context.Context, tx pgx.Tx, userID, annotationID, passage string) (bool, error) {
 	var exists bool
 	if err := tx.QueryRow(ctx,
@@ -69,8 +63,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// Create inserts the highlight; when it is saved for revision, its card is
-// created in the same transaction.
 func (r *Repo) Create(ctx context.Context, userID, textHash string, req CreateRequest) (Highlight, error) {
 	var h Highlight
 	var metaRaw []byte
@@ -86,8 +78,6 @@ func (r *Repo) Create(ctx context.Context, userID, textHash string, req CreateRe
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
 
-	// The unique index (idx_learning_annotations_highlight_unique) makes the same
-	// passage in the same source one highlight; a repeat returns the existing row.
 	err = tx.QueryRow(ctx,
 		`WITH ins AS (
 		   INSERT INTO learning_annotations
@@ -139,8 +129,6 @@ func (r *Repo) Create(ctx context.Context, userID, textHash string, req CreateRe
 	return h, nil
 }
 
-// GetExplanationByHash looks up the shared explanation cache for the given hash.
-// Returns (explanation, true, nil) on hit, (zero, false, nil) on miss.
 func (r *Repo) GetExplanationByHash(ctx context.Context, textHash string) (Explanation, bool, error) {
 	var e Explanation
 	err := r.pool.QueryRow(ctx,
@@ -159,8 +147,6 @@ func (r *Repo) GetExplanationByHash(ctx context.Context, textHash string) (Expla
 	return e, true, nil
 }
 
-// IncrementServeCount bumps the serve_count for a cache hit — this is the
-// token-savings counter used by the analytics endpoint.
 func (r *Repo) IncrementServeCount(ctx context.Context, textHash string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE highlight_explanations
@@ -172,10 +158,6 @@ func (r *Repo) IncrementServeCount(ctx context.Context, textHash string) error {
 	return nil
 }
 
-// InsertExplanation stores a freshly generated explanation. diagram is nil when
-// the AI decided a flowchart wouldn't add anything for this particular text.
-// ON CONFLICT handles the race where two simultaneous cache misses both call the LLM;
-// the loser's INSERT updates serve_count instead of creating a duplicate row.
 func (r *Repo) InsertExplanation(ctx context.Context, textHash, selectedText, sourceType, explanation, modelUsed string, diagram *string) (Explanation, error) {
 	var e Explanation
 	err := r.pool.QueryRow(ctx,
@@ -197,12 +179,6 @@ func (r *Repo) InsertExplanation(ctx context.Context, textHash, selectedText, so
 	return e, nil
 }
 
-// ToggleRevision updates the saved_for_revision flag on a user-owned highlight
-// and, in the same transaction, creates its revision card when turned on or
-// deletes the card (if never reviewed) when turned off. When note is non-nil it
-// replaces the note in the meta jsonb (nil leaves the note unchanged; a pointer
-// to an empty string clears it). Reports whether a card was newly created.
-// Returns ErrNotFound when the highlight does not exist or belongs to another user.
 func (r *Repo) ToggleRevision(ctx context.Context, highlightID, userID string, save bool, note *string) (Highlight, bool, error) {
 	var h Highlight
 	var metaRaw []byte
@@ -248,7 +224,6 @@ func (r *Repo) ToggleRevision(ctx context.Context, highlightID, userID string, s
 		return Highlight{}, false, fmt.Errorf("highlights: toggle revision: commit: %w", err)
 	}
 
-	// Extract note from meta
 	if len(metaRaw) > 0 {
 		var metaObj map[string]interface{}
 		if err := json.Unmarshal(metaRaw, &metaObj); err == nil {
@@ -260,14 +235,10 @@ func (r *Repo) ToggleRevision(ctx context.Context, highlightID, userID string, s
 		}
 	}
 
-	// Note: text_hash is computed from selected_text, not stored in learning_annotations
 	h.TextHash = textHash
 	return h, created, nil
 }
 
-// List returns the caller's highlights, newest first, filtered by f, with the
-// cached explanation LEFT JOINed in where available. The join key mirrors
-// computeHash in service.go (lowercased trimmed text | source type | source id).
 func (r *Repo) List(ctx context.Context, userID string, f ListFilter, p pagination.Params) (pagination.Page[Highlight], error) {
 	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[Highlight]{
 		Select: `SELECT la.id, la.user_id, la.source_type, la.source_id, la.text, la.saved_for_revision, la.meta,
@@ -293,7 +264,6 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter, p paginati
 	return page, nil
 }
 
-// scanHighlightRow scans one List row: the annotation plus its optional cached explanation.
 func scanHighlightRow(rows pgx.Rows) (Highlight, error) {
 	var h Highlight
 	var e Explanation
@@ -336,7 +306,6 @@ func scanHighlightRow(rows pgx.Rows) (Highlight, error) {
 	return h, nil
 }
 
-// TopExplanations returns the most-served cached explanations for the analytics dashboard.
 func (r *Repo) TopExplanations(ctx context.Context, limit int) ([]AnalyticsEntry, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT text_hash, selected_text, source_type, serve_count, model_used, created_at

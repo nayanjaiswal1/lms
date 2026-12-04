@@ -9,10 +9,6 @@ const OFFSET = {
   right: { y: 0, x: 24 },
 } as const;
 
-// Wraps the whole landing page once so every Reveal/Stagger animation below
-// respects the OS-level reduced-motion setting without each call site
-// having to opt in — framer-motion's own equivalent of globals.css's
-// `@media (prefers-reduced-motion: reduce)` transition override.
 export function LandingMotionConfig({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
@@ -25,9 +21,6 @@ interface RevealProps {
   id?: string;
 }
 
-// Scroll-triggered fade/slide-in, once per element. `.card-interactive`
-// already owns hover lift — this only owns entrance, so the two never
-// fight over transform.
 export function Reveal({ children, className, direction = "up", delay = 0, id }: RevealProps) {
   const offset = OFFSET[direction];
   return (
@@ -54,7 +47,6 @@ const STAGGER_ITEM = {
   show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } },
 } as const;
 
-// Children (StaggerItem) appear one after another once the group scrolls into view.
 export function Stagger({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <motion.div className={className} initial="hidden" variants={STAGGER} viewport={{ once: true, margin: "-60px" }} whileInView="show">
@@ -71,7 +63,6 @@ export function StaggerItem({ children, className }: { children: ReactNode; clas
   );
 }
 
-// Endless gentle bob; offset the delay per item so a group never moves in lockstep. Reduced motion is handled by LandingMotionConfig.
 export function Float({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   return (
     <motion.div

@@ -7,7 +7,6 @@ import { AccessSettingsPanel } from "./access-settings";
 import { RequestList } from "./request-list";
 
 export const metadata: Metadata = { title: "Access requests" };
-// Reads the signed-in admin's queue and the live sign-up mode; the image build has no backend to prerender against.
 export const dynamic = "force-dynamic";
 
 export default async function PlatformAccessRequestsPage() {

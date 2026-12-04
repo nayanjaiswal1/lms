@@ -38,7 +38,6 @@ func TestTouchThenFlush(t *testing.T) {
 		return ts
 	}
 
-	// Touch only hits Redis: Postgres is untouched until the flush.
 	require.NoError(t, Touch(ctx, rdb, pool, sessionID))
 	require.True(t, lastActive().Equal(stale))
 
@@ -48,7 +47,6 @@ func TestTouchThenFlush(t *testing.T) {
 	require.WithinDuration(t, time.Now(), lastActive(), 5*time.Second)
 	require.Zero(t, rdb.ZCard(ctx, key).Val(), "flushed entries are trimmed")
 
-	// A flush never moves last_active_at backwards.
 	newer := lastActive()
 	require.NoError(t, rdb.ZAdd(ctx, key, redis.Z{Score: float64(stale.UnixMilli()), Member: sessionID}).Err())
 	n, err = Flush(ctx, rdb, pool)
@@ -56,7 +54,6 @@ func TestTouchThenFlush(t *testing.T) {
 	require.Zero(t, n)
 	require.True(t, lastActive().Equal(newer))
 
-	// No Redis: Touch falls back to a direct Postgres write.
 	_, err = pool.Exec(ctx, `UPDATE lab_sessions SET last_active_at=$1 WHERE id=$2`, stale, sessionID)
 	require.NoError(t, err)
 	require.NoError(t, Touch(ctx, nil, pool, sessionID))

@@ -13,9 +13,7 @@ export interface PracticeLessonLinks {
 }
 
 interface PracticeNavToolsProps extends PracticeLessonLinks {
-  /** null when the streak could not be loaded. */
   streak: number | null;
-  /** The account menu, supplied by the page. */
   account: React.ReactNode;
   timer: React.ReactNode;
   layoutMenu: PracticeLayoutMenuProps;

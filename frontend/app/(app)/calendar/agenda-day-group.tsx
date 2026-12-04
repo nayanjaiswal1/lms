@@ -13,7 +13,6 @@ interface AgendaDayGroupProps {
   onToggleComplete?: (eventId: string, completed: boolean) => void;
 }
 
-/** One day of a list view: a tear-off date stub on the left, that day's rows on the right. */
 export function AgendaDayGroup({ day, events, currentUserId, isToday, onEventClick, onToggleComplete }: AgendaDayGroupProps) {
   const headingId = `agenda-${day.toISOString()}`;
   return (

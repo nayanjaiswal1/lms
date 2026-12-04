@@ -11,26 +11,18 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// Permission codes (migration 047_lab_authoring_permissions.sql; mirrored in
-// frontend/lib/auth/permission-codes.ts). docs/debug-labs.md B7 names them
-// debuglabs.*; the generic names apply because composition is kind-agnostic.
 const (
 	PermCompose      = "labauthor.compose"
 	PermManageBlocks = "labauthor.manage_blocks"
 )
 
-// New wires the lab-authoring dependency graph. aiProvider may be a no-op
-// provider; ticket drafting then reports ai_unavailable.
 func New(pool *pgxpool.Pool, rdb *redis.Client, aiProvider ai.LLMProvider, cfg *config.Config) *Handler {
 	drafter := NewDrafter(aiProvider, ratelimit.New(rdb), cfg.LabAuthorDraftRateMax, cfg.LabAuthorDraftRateWindow)
 	return NewHandler(NewService(NewRepo(pool), drafter))
 }
 
-// Service exposes the application service to the build/publish phase.
 func (h *Handler) Service() *Service { return h.svc }
 
-// RegisterRoutes mounts the authoring API. The caller applies RequireAuth and
-// RequireCSRF first; org scoping is enforced inside every query.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service, pool *pgxpool.Pool) {
 	compose := authz.RequirePermission(authzSvc, PermCompose)
 	manage := authz.RequirePermission(authzSvc, PermCompose, PermManageBlocks)

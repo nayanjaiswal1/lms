@@ -23,10 +23,6 @@ const MARKER_CLASSES: Record<DiffRowKind, string> = {
   context: "",
 }
 
-/**
- * One file's diff with line numbers. The +/- markers stay as text so colour is
- * never the only signal; long lines wrap, so nothing is clipped or scrolled sideways.
- */
 export function DebugDiffView({ rows, label, emptyMessage }: DebugDiffViewProps) {
   if (rows.length === 0) {
     return <p className="rounded-md border border-border p-3 text-sm text-muted-foreground">{emptyMessage}</p>
@@ -40,7 +36,6 @@ export function DebugDiffView({ rows, label, emptyMessage }: DebugDiffViewProps)
       {rows.map((row, i) => (
         <div
           className={cn("grid grid-cols-[3rem_1.25rem_minmax(0,1fr)]", ROW_CLASSES[row.kind])}
-          // Diff rows have no identity beyond their position.
           key={i}
         >
           <span aria-hidden className="select-none pr-2 text-right text-muted-foreground tabular-nums">

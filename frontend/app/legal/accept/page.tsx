@@ -19,7 +19,6 @@ interface LegalAcceptPageProps {
   searchParams: Promise<{ next?: string }>;
 }
 
-// Outside the component so the render stays pure (react-hooks/purity).
 function copyrightYear(): number {
   return new Date().getFullYear();
 }

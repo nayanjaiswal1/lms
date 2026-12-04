@@ -1,13 +1,3 @@
-// Client-side-only progress tracking for anonymous course browsing
-// (docs/anonymous.md). Nothing here ever reaches the server until the
-// visitor logs in — see components/courses/anon-progress-migrator.tsx, which
-// reads exactly this shape and posts it to
-// POST /api/courses/{courseID}/anon-progress/migrate.
-//
-// Storage key is per-course (`mf_anon_progress:{courseId}`) rather than one
-// blob for every course a visitor browsed — keeps each read/write small and
-// lets listAnonProgress() enumerate courses without parsing unrelated data.
-
 const KEY_PREFIX = "mf_anon_progress:";
 
 interface AnonCourseProgress {
@@ -43,8 +33,6 @@ function writeRaw(courseId: string, progress: AnonCourseProgress): void {
   try {
     window.localStorage.setItem(key(courseId), JSON.stringify(progress));
   } catch {
-    // Storage full or unavailable (private browsing) — the lesson still
-    // works, it just won't remember this change across reloads.
   }
 }
 
@@ -72,10 +60,6 @@ export function clearAnonProgress(courseId: string): void {
   window.localStorage.removeItem(key(courseId));
 }
 
-// Enumerates every course a visitor built up anonymous progress on, for the
-// post-login migrator to walk through. Skips a course with nothing worth
-// migrating (no completions, notes, or reflections) rather than making the
-// migrator re-derive that.
 export function listAnonProgress(): { courseId: string; progress: AnonCourseProgress }[] {
   if (typeof window === "undefined") return [];
   const out: { courseId: string; progress: AnonCourseProgress }[] = [];

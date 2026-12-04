@@ -1,18 +1,7 @@
-// Package mcpconnect lets a student connect their own Claude/ChatGPT client
-// to their MindForge account as a remote MCP (Model Context Protocol) server.
-// The external client authenticates via OAuth 2.1 + PKCE (no client secret —
-// MCP clients are public/native apps), then calls a handful of tools that
-// each delegate to the existing courses domain: read enrolled courses and
-// lesson content, read/write the student's personal lesson notes, and log
-// what the student understood or struggled with. MindForge never calls an
-// LLM itself here — the "AI" in the loop is the student's own client, so
-// there is no ai.LLMProvider dependency anywhere in this package.
 package mcpconnect
 
 import "time"
 
-// Scopes a connection can hold. A client requests a subset at /oauth/authorize;
-// every tool call checks the connection's granted scopes before acting.
 const (
 	ScopeCoursesRead    = "courses:read"
 	ScopeNotesWrite     = "notes:write"
@@ -25,22 +14,10 @@ const (
 	ScopeWikiRead       = "wiki:read"
 )
 
-// AllScopes is the full set offered on the consent screen — this MVP grants
-// all-or-nothing per connection rather than letting a client cherry-pick,
-// since every scope maps to the student's own data only. ScopeInterviewPrep
-// covers both reading and creating prep plans/rounds — like ScopeCalendarManage,
-// one combined scope rather than a read/write split, since every interview-prep
-// tool call is scoped to the connection's own plans only. ScopePaths is the
-// same one-combined-scope shape again: every paths tool only ever reads/writes
-// paths the connection's own user owns or subscribes to, or that user's own
-// cross-path problem progress.
 var AllScopes = []string{ScopeCoursesRead, ScopeNotesWrite, ScopeSignals, ScopeCalendarManage, ScopeInterviewPrep, ScopePaths, ScopeJournal, ScopeHabits, ScopeWikiRead}
 
-// DefaultScopes is what a client gets when it omits the scope parameter: the
-// least-privilege, read-only scope. Anything wider must be requested explicitly.
 var DefaultScopes = []string{ScopeCoursesRead}
 
-// ScopeDescriptions is shown on the consent screen, keyed by scope.
 var ScopeDescriptions = map[string]string{
 	ScopeCoursesRead:    "Read your enrolled courses and lesson content",
 	ScopeNotesWrite:     "Read and write your personal lesson notes",
@@ -53,8 +30,6 @@ var ScopeDescriptions = map[string]string{
 	ScopeWikiRead:       "Read your org's wiki spaces and pages, and the links between them",
 }
 
-// retiredScopes were offered before their tools were removed. An authorization request may still name
-// one, so it is dropped rather than rejected.
 var retiredScopes = []string{"system_design:manage", "wiki:write"}
 
 func validScope(s string) bool {
@@ -66,9 +41,6 @@ func validScope(s string) bool {
 	}
 }
 
-// Client is an external application registered via Dynamic Client Registration
-// (RFC 7591) — e.g. "Claude". Public client: no secret, PKCE substitutes for
-// client authentication at the token endpoint.
 type Client struct {
 	ClientID     string    `json:"client_id"`
 	ClientName   string    `json:"client_name"`
@@ -76,9 +48,6 @@ type Client struct {
 	CreatedAt    time.Time `json:"created_at"`
 }
 
-// Connection is one user's approval of one client — holds the long-lived
-// refresh token (hashed, compare-only, mirroring how the login refresh_tokens
-// table stores its hash) that mints new short-lived access tokens.
 type Connection struct {
 	ID         string     `json:"id"`
 	OrgID      string     `json:"-"`
@@ -91,9 +60,6 @@ type Connection struct {
 	CreatedAt  time.Time  `json:"created_at"`
 }
 
-// AuthCode is a single-use authorization code minted after user consent,
-// exchanged once at /oauth/token then deleted. Mirrors the existing
-// oauth_exchanges table's shape/TTL pattern used by social login.
 type AuthCode struct {
 	Code          string
 	ClientID      string
@@ -105,15 +71,8 @@ type AuthCode struct {
 	ExpiresAt     time.Time
 }
 
-// authCodeTTL is deliberately short — the code only has to survive one
-// redirect hop from our consent page back to the external client's backend.
 const authCodeTTL = 2 * time.Minute
 
-// accessTokenTTL bounds how long a stolen bearer token stays useful; the
-// client is expected to silently refresh well before this using its refresh
-// token, the same way the browser session refreshes access_token cookies.
 const accessTokenTTL = time.Hour
 
-// refreshTokenTTL matches the login refresh token's default lifetime —
-// no reason for an MCP connection to outlive a browser session by policy.
 const refreshTokenTTL = 720 * time.Hour

@@ -7,16 +7,10 @@ import ROUTES from "@/lib/routes";
 
 const BASE_MARK = "mfBase";
 
-/**
- * Mounted once in the root layout: keeps the browser back button inside the platform.
- * When a visit starts from outside (external link, typed URL) its first history entry
- * is marked; going back onto that entry pushes home instead of letting the next back leave the site.
- */
 export function BackGuard() {
   const router = useRouter();
 
   useEffect(() => {
-    // Browser history is an external system; no server or hook equivalent exists.
     if (!cameFromThisApp()) {
       window.history.replaceState({ ...window.history.state, [BASE_MARK]: true }, "");
     }

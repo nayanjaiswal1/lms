@@ -6,23 +6,16 @@ import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { cn } from "@/lib/utils";
 
 interface DatePickButtonProps {
-  /** `YYYY-MM-DD` the calendar opens on. */
   value: string;
   min?: string;
   max?: string;
   disabled?: boolean;
-  /** Names the button for screen readers (it is usually icon-only). */
   label: string;
   className?: string;
-  /** The date picked, as `YYYY-MM-DD`. */
   onPick: (date: string) => void;
   children: React.ReactNode;
 }
 
-/**
- * A button that opens the browser's calendar straight away and reports the picked date, with no field or
- * Save step in between. The date input is invisible and sits over the button, so the calendar opens right there.
- */
 export function DatePickButton({ value, min, max, disabled, label, className, onPick, children }: DatePickButtonProps) {
   const input = useRef<HTMLInputElement>(null);
   return (

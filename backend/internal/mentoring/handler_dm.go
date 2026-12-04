@@ -7,8 +7,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// CreateOrGetConversation starts (or resumes) a ticket-independent DM thread
-// between the caller and a mentor. Body: {"mentor_id": "..."}.
 func (h *Handler) CreateOrGetConversation(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -28,7 +26,6 @@ func (h *Handler) CreateOrGetConversation(w http.ResponseWriter, r *http.Request
 	httputil.WriteJSON(w, http.StatusOK, conv)
 }
 
-// ListMyConversations returns a page of the DM conversations the caller is a party to.
 func (h *Handler) ListMyConversations(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -46,8 +43,6 @@ func (h *Handler) ListMyConversations(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// ListConversationMessages returns the caller's DM thread for a conversation
-// — allowed only for that conversation's student or mentor.
 func (h *Handler) ListConversationMessages(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -65,7 +60,6 @@ func (h *Handler) ListConversationMessages(w http.ResponseWriter, r *http.Reques
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// SendConversationMessage posts a message on a DM thread. Body: {"body": "..."}.
 func (h *Handler) SendConversationMessage(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

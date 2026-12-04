@@ -11,12 +11,11 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/groups"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/rewards"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// Handler exposes the assessment domain over HTTP. It owns the service and repo.
 type Handler struct {
 	repo        *Repo
 	service     *Service
@@ -25,20 +24,13 @@ type Handler struct {
 	rewardsSvc  *rewards.Service
 	coursesSvc  *courses.Service
 	groupsSvc   *groups.Service
-	// authzSvc is set by RegisterRoutes; it flushes cached permission sets
-	// when a group invitation creates an org membership.
+
 	authzSvc *authz.Service
 }
 
-// NewHandler builds the assessment HTTP handler and its dependency graph.
-// coursesSvc completes the course module wrapping a passed assessment (if any) —
-// see courses.Service.CompleteModuleForAssessment. groupsSvc scopes mentors to
-// their groups.
 func NewHandler(repo *Repo, service *Service, pool *pgxpool.Pool, jobRegistry *jobs.Registry, rewardsSvc *rewards.Service, coursesSvc *courses.Service, groupsSvc *groups.Service) *Handler {
 	return &Handler{repo: repo, service: service, pool: pool, jobRegistry: jobRegistry, rewardsSvc: rewardsSvc, coursesSvc: coursesSvc, groupsSvc: groupsSvc}
 }
-
-// ─── shared helpers ──────────────────────────────────────────────────────────
 
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:            {Status: http.StatusNotFound, Message: "Not found."},
@@ -59,13 +51,10 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrSessionSuperseded:   {Status: http.StatusConflict, Message: "Your session moved to another device or tab. This window is no longer active."},
 }
 
-// writeDomainError maps domain/service errors to HTTP responses.
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong. Please try again.")
 
 var slugInvalid = regexp.MustCompile(`[^a-z0-9]+`)
 
-// slugify produces a URL-safe slug and appends a short random suffix to avoid
-// per-org collisions on similar titles.
 func slugify(s string) string {
 	base := slugInvalid.ReplaceAllString(strings.ToLower(strings.TrimSpace(s)), "-")
 	base = strings.Trim(base, "-")
@@ -78,8 +67,6 @@ func slugify(s string) string {
 	return base + "-" + shortID()
 }
 
-// chiURLParam reads a path parameter; thin wrapper kept for call-site brevity.
-
 func contains(list []string, v string) bool {
 	for _, x := range list {
 		if x == v {
@@ -88,8 +75,6 @@ func contains(list []string, v string) bool {
 	}
 	return false
 }
-
-// ─── Categories ──────────────────────────────────────────────────────────────
 
 type categoryRequest struct {
 	Name     string  `json:"name"`
@@ -130,9 +115,6 @@ func (h *Handler) ListCategories(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"categories": cats})
 }
 
-// ListQuestionUsage returns every (question, assessment) pin in the org, so the
-// question bank UI can group questions by the test/course they're actually
-// used in.
 func (h *Handler) ListQuestionUsage(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -146,8 +128,6 @@ func (h *Handler) ListQuestionUsage(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"usage": usage})
 }
 
-// ─── Questions ───────────────────────────────────────────────────────────────
-
 type questionRequest struct {
 	CategoryID    *string         `json:"category_id"`
 	Type          string          `json:"type"`
@@ -158,9 +138,6 @@ type questionRequest struct {
 	Content       json.RawMessage `json:"content"`
 }
 
-// validate checks the question request and normalises gradable content. For MCQ
-// it assigns option IDs and requires at least one correct answer; for coding it
-// requires at least one test case and assigns case IDs.
 func (req *questionRequest) validate() (json.RawMessage, map[string]string) {
 	fields := map[string]string{}
 	if strings.TrimSpace(req.Title) == "" {
@@ -308,7 +285,7 @@ func (h *Handler) UpdateQuestion(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	// Type cannot change after creation; load existing to fix it for validation.
+
 	existing, err := h.repo.GetQuestion(r.Context(), claims.OrgID, id)
 	if err != nil {
 		writeDomainError(w, err)

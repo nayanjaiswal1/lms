@@ -11,11 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/notifications"
 )
 
-// service_doc.go — the feature-spec review gate (contract-phase3.md "SubmitDoc"
-// / "ReviewDoc" / "Change request" / design review scheduling).
-
-// isFeatureActor reports whether pc may act as the feature's own
-// owner/developer/creator/manager+ (SubmitDoc's actor rule).
 func isFeatureActor(pc *ProjectCtx, item *WorkItem) bool {
 	if RoleAtLeast(pc.Role, RoleManager) {
 		return true
@@ -50,7 +45,6 @@ func isCurrentReviewer(assignees []Assignee, userID string) bool {
 	return false
 }
 
-// GetDoc is GET …/items/{itemID}/doc.
 func (s *Service) GetDoc(ctx context.Context, pc *ProjectCtx, itemID string) (*DocView, error) {
 	item, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, itemID)
 	if err != nil {
@@ -89,7 +83,6 @@ func (s *Service) GetDoc(ctx context.Context, pc *ProjectCtx, itemID string) (*D
 	return view, nil
 }
 
-// SubmitDoc moves a feature's spec into review (contract-phase3.md "SubmitDoc").
 func (s *Service) SubmitDoc(ctx context.Context, pc *ProjectCtx, itemID string) (*DocView, error) {
 	err := s.repo.InTx(ctx, func(tx pgx.Tx) error {
 		item, err := s.repo.LockWorkItem(ctx, tx, pc.ProjectID, itemID)
@@ -139,8 +132,6 @@ func (s *Service) SubmitDoc(ctx context.Context, pc *ProjectCtx, itemID string) 
 	return s.GetDoc(ctx, pc, itemID)
 }
 
-// ReviewDoc records one verdict on a feature's spec at its current wiki
-// version (contract-phase3.md "ReviewDoc").
 func (s *Service) ReviewDoc(ctx context.Context, pc *ProjectCtx, itemID string, req ReviewDocRequest) (*DocView, error) {
 	if !contains([]string{VerdictApproved, VerdictChangesRequested, VerdictCommented}, req.Verdict) {
 		return nil, fmt.Errorf("%w: verdict must be approved, changes_requested, or commented", ErrInvalidInput)
@@ -233,12 +224,6 @@ func (s *Service) ReviewDoc(ctx context.Context, pc *ProjectCtx, itemID string, 
 	return s.GetDoc(ctx, pc, itemID)
 }
 
-// RequestDocChange is wired to wiki.SetPageUpdateHook at startup
-// (internal/api/router.go): a feature spec page edited after its doc was
-// approved reopens the doc gate (contract-phase3.md "Change request", Flow
-// F). It runs inside the wiki page's own UpdatePage transaction, so a
-// notification insert here commits/rolls back atomically with the edit
-// itself rather than a separate best-effort pass.
 func (s *Service) RequestDocChange(ctx context.Context, tx pgx.Tx, pageID, userID string, newVersion int) error {
 	feature, err := s.repo.GetFeatureByDocPage(ctx, tx, pageID)
 	if errors.Is(err, ErrNotFound) {
@@ -287,8 +272,6 @@ func (s *Service) RequestDocChange(ctx context.Context, tx pgx.Tx, pageID, userI
 	return nil
 }
 
-// ScheduleDesignReview schedules a design_review meeting for a feature, with
-// its current reviewers as attendees (contract-phase3.md "Meetings").
 func (s *Service) ScheduleDesignReview(ctx context.Context, pc *ProjectCtx, itemID string, req ScheduleMeetingRequest) (*Meeting, error) {
 	item, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, itemID)
 	if err != nil {

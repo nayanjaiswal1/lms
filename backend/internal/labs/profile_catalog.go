@@ -2,13 +2,6 @@ package labs
 
 import "fmt"
 
-// ResolveImageProfiles maps LABS_IMAGE_PROFILES entries (image -> profile name)
-// to catalog profiles. Shared by the API server and the lab agent so both
-// size and harden an image identically.
-//
-// The in-code catalog today holds "nested-docker" and "debug-ide" (see
-// ImageProfileNestedDocker / docs/labs.md "Nested Docker labs"). Adding a
-// profile means adding one entry here.
 func ResolveImageProfiles(names map[string]string, nestedRuntime, nestedRuntimeClass string) (map[string]ImageProfile, error) {
 	mechanism := "rootless-dind"
 	if nestedRuntime == "sysbox-runc" {

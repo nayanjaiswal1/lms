@@ -27,11 +27,6 @@ function StatTile({ label, value, hint, highlighted = false, wide = false }: Sta
   );
 }
 
-// The "Professional Insights" card — three live-computed stats plus, when the
-// mentor has enough activity this month to rank, a percentile bar.
-// percentileRank is 0 (top) to 1 (bottom) from PERCENT_RANK(); omitted
-// entirely when null rather than showing a meaningless 0%. Page-specific
-// (not the shared StatCard grid) since only this page uses this compact layout.
 export function MentorInsightsPanel({
   menteeCount,
   avgRating,

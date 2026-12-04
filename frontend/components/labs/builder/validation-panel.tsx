@@ -19,7 +19,6 @@ interface ValidationPanelProps {
   recipe: RecipeRef;
 }
 
-/** Compact, collapsible validation summary above every wizard step (docs/debug-labs.md B4). */
 export function ValidationPanel({ analysis, updates, recipe }: ValidationPanelProps) {
   const issues = [...analysis.issues].sort(
     (a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity),

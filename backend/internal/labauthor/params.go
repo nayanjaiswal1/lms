@@ -14,31 +14,13 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
-// Parameter rules (docs/debug-labs.md §B1, §B7).
-//
-// A block's `params` is a JSON Schema object. On top of standard JSON Schema
-// the engine enforces:
-//
-//   - every property has a scalar type (string|integer|number|boolean); check
-//     blocks may additionally declare array/object properties (probe configuration);
-//   - a string property declares how it may be used via `x-mf-use`:
-//     "text" (markdown/ticket only, never reaches code, maxLength <= 2000) or
-//     "literal:<type>" (may be pasted into a `value` slot; maxLength <= 200;
-//     <type> is one of the labblock.Lit* constants). Nothing else may put a
-//     string param into source;
-//   - `randomize` is {choices:[...]} or {range:{min,max,step}} (numeric only);
-//     every choice/endpoint must itself satisfy the property schema;
-//   - the recipe may not supply keys the schema does not declare.
-
 const (
 	maxTextParamLen    = 2000
 	maxLiteralParamLen = 200
-	// maxRangeAxisValues bounds how many values a numeric range contributes
-	// to one variant axis (evenly spaced, endpoints included).
+
 	maxRangeAxisValues = 8
 )
 
-// stringLiterals are the literal types a string param may declare.
 var stringLiterals = map[string]bool{labblock.LitPythonStr: true, labblock.LitJSString: true, labblock.LitJSON: true}
 
 var scalarTypes = map[string]bool{"string": true, "integer": true, "number": true, "boolean": true}
@@ -49,13 +31,8 @@ var validLiterals = map[string]bool{
 	labblock.LitJSNumber: true, labblock.LitJSBool: true,
 }
 
-// schemaCache caches compiled schemas by the sha256 of their canonical JSON:
-// manifests are immutable per version, so the cache never goes stale.
-var schemaCache sync.Map // string -> *jsonschema.Schema
+var schemaCache sync.Map
 
-// normalize round-trips v through JSON so every number becomes json.Number and
-// every map/slice is a plain any-tree (the input shape jsonschema requires and
-// the canonical-hash step wants).
 func normalize(v any) (any, error) {
 	raw, err := json.Marshal(v)
 	if err != nil {
@@ -100,7 +77,6 @@ func compileSchema(schema map[string]any) (*jsonschema.Schema, error) {
 	return sch, nil
 }
 
-// schemaErrors flattens a jsonschema validation failure into "path: message" lines.
 func schemaErrors(err error) []string {
 	ve, ok := err.(*jsonschema.ValidationError)
 	if !ok {
@@ -130,7 +106,6 @@ func schemaErrors(err error) []string {
 	return out
 }
 
-// properties returns the schema's declared property schemas.
 func properties(m *labblock.Manifest) map[string]map[string]any {
 	out := map[string]map[string]any{}
 	props, _ := m.Params["properties"].(map[string]any)
@@ -151,7 +126,6 @@ func sortedNames[V any](m map[string]V) []string {
 	return names
 }
 
-// paramUse parses `x-mf-use`: ("text", "") or ("literal", "<lit>"); ("", "") if absent/invalid.
 func paramUse(p map[string]any) (use, lit string) {
 	s, _ := p["x-mf-use"].(string)
 	switch {
@@ -178,7 +152,6 @@ func numOf(v any) (float64, bool) {
 	return 0, false
 }
 
-// validateParamsSchema checks a manifest's params schema at sync/authoring time.
 func validateParamsSchema(m *labblock.Manifest) []labblock.Issue {
 	if len(m.Params) == 0 {
 		return nil
@@ -201,10 +174,7 @@ func validateParamsSchema(m *labblock.Manifest) []labblock.Issue {
 			issues = append(issues, labblock.Errf(labblock.CodeManifestInvalid, m.ID, prefix+msg))
 		}
 		typ, _ := p["type"].(string)
-		// A check block's params are a grader probe's JSON configuration (steps,
-		// expectations, SQL lists): structured values are allowed there. They
-		// only ever reach grader.json read by the root-owned probe library,
-		// never source code, so the string-use rules below do not apply.
+
 		if m.Kind == "check" && (typ == "array" || typ == "object") {
 			if _, ok := p["randomize"]; ok {
 				fail("structured check params cannot be randomized")
@@ -276,8 +246,6 @@ func parseRandomize(typ string, raw any) (*randomize, error) {
 	return &randomize{isRange: true, min: lo, max: hi, step: st}, nil
 }
 
-// values enumerates the axis values: the choices verbatim, or the range
-// discretised by step (evenly thinned to maxRangeAxisValues, endpoints kept).
 func (r *randomize) values(typ string) []any {
 	if !r.isRange {
 		return r.choices
@@ -305,7 +273,6 @@ func (r *randomize) values(typ string) []any {
 	return out
 }
 
-// validateRandomize returns problem descriptions (without prefix).
 func validateRandomize(name, typ string, prop map[string]any, raw any) []string {
 	r, err := parseRandomize(typ, raw)
 	if err != nil {
@@ -335,9 +302,6 @@ func validateRandomize(name, typ string, prop map[string]any, raw any) []string 
 	return out
 }
 
-// effectiveParams returns defaults <- preset values <- explicit params, with
-// every number normalised to json.Number. Unknown preset keys are ignored
-// here (validateParams rejects the merged object).
 func effectiveParams(m *labblock.Manifest, preset, explicit map[string]any) (map[string]any, error) {
 	out := map[string]any{}
 	for name, p := range properties(m) {
@@ -358,8 +322,6 @@ func effectiveParams(m *labblock.Manifest, preset, explicit map[string]any) (map
 	return n.(map[string]any), nil
 }
 
-// validateParamValues validates effective params against the block's schema
-// and rejects keys the schema does not declare.
 func validateParamValues(m *labblock.Manifest, eff map[string]any) []labblock.Issue {
 	if len(m.Params) == 0 {
 		if len(eff) > 0 {
@@ -386,8 +348,6 @@ func validateParamValues(m *labblock.Manifest, eff map[string]any) []labblock.Is
 	return issues
 }
 
-// axis is one variant dimension: a parameter of a block with `randomize` that
-// the recipe leaves unpinned.
 type axis struct {
 	BlockKey string
 	Param    string
@@ -408,7 +368,7 @@ func paramAxes(b *labblock.ResolvedBlock) []axis {
 		typ, _ := props[name]["type"].(string)
 		r, err := parseRandomize(typ, raw)
 		if err != nil {
-			continue // reported by validateParamsSchema at sync time
+			continue
 		}
 		axes = append(axes, axis{BlockKey: b.Key, Param: name, Values: r.values(typ)})
 	}

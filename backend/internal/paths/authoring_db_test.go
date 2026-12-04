@@ -40,7 +40,6 @@ func findItem(t *testing.T, ctx context.Context, repo *Repo, pathID, userID, ite
 	return PathItem{}
 }
 
-// Same title in two lists: each item is tagged by its own id, so progress is independent.
 func TestSameTitleItemsKeepIndependentProgress(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()
@@ -69,7 +68,6 @@ func TestSameTitleItemsKeepIndependentProgress(t *testing.T) {
 	}
 }
 
-// due_on = day start + offset-cur from the pointer; null when untracked or no offset.
 func TestItemDueOn(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()
@@ -102,7 +100,6 @@ func TestItemDueOn(t *testing.T) {
 	}
 }
 
-// An explicit null clears day_offset; an absent key leaves it alone.
 func TestUpdateItemClearsDayOffset(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()
@@ -123,7 +120,6 @@ func TestUpdateItemClearsDayOffset(t *testing.T) {
 		t.Fatalf("null: day_offset = %v, err %v; want nil", got.DayOffset, err)
 	}
 
-	// external_url and cue_text clear the same way
 	url, cue := "https://x.dev/a", "after lunch"
 	if _, err := repo.UpdateItem(ctx, p.ID, it.ID, UpdateItemRequest{
 		ExternalURL: Patch[string]{Set: true, Value: &url}, CueText: Patch[string]{Set: true, Value: &cue},
@@ -136,7 +132,6 @@ func TestUpdateItemClearsDayOffset(t *testing.T) {
 	}
 }
 
-// Type and group move together with the rest of the edit; an absent group leaves the item where it is.
 func TestUpdateItemTypeAndGroup(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()
@@ -163,7 +158,6 @@ func TestUpdateItemTypeAndGroup(t *testing.T) {
 	}
 }
 
-// Fork copies items under new tags and carries no progress.
 func TestForkListCopiesItemsWithoutProgress(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()
@@ -204,7 +198,6 @@ func TestForkListCopiesItemsWithoutProgress(t *testing.T) {
 	}
 }
 
-// Item writes are owner-only (403); PATCH /start by someone who does not track the path is 404.
 func TestAuthoringAuthz(t *testing.T) {
 	h := NewHandler(testdb.New(t), nil)
 	ctx := context.Background()
@@ -246,8 +239,6 @@ func TestAuthoringAuthz(t *testing.T) {
 	}
 }
 
-// A combine of one list is not a fork, the fork is race-free, and a source the caller can no longer see
-// does not hand back the old copy.
 func TestForkListIdempotencyScope(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()
@@ -257,7 +248,7 @@ func TestForkListIdempotencyScope(t *testing.T) {
 	if _, err := repo.pool.Exec(ctx, `UPDATE paths SET is_system = true, is_public = true WHERE id = $1`, p.ID); err != nil {
 		t.Fatal(err)
 	}
-	// a pre-existing combine of the same single list (source_path_ids set, forked_from NULL)
+
 	if _, err := repo.pool.Exec(ctx,
 		`INSERT INTO paths (name, slug, is_system, created_by, source_path_ids) VALUES ('combo', 'fork-scope-combo', false, $1, ARRAY[$2::uuid])`,
 		dst, p.ID); err != nil {
@@ -323,7 +314,6 @@ func TestAddItemEmptyURLStoresNull(t *testing.T) {
 	}
 }
 
-// A bulk edit is all-or-nothing: one unknown item rolls back the others, and a bulk add keeps order and the new fields.
 func TestBulkItemsAreAtomic(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()

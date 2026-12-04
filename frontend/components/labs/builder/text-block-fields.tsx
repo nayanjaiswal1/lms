@@ -13,7 +13,6 @@ interface TextBlockFieldsProps {
   control: Control<TextBlockValues>;
 }
 
-/** The kind-specific fields of the text block form. */
 export function TextBlockFields({ kind, control }: TextBlockFieldsProps) {
   switch (kind) {
     case "ticket":

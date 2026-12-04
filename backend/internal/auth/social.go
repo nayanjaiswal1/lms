@@ -21,25 +21,12 @@ import (
 	"golang.org/x/oauth2/google"
 )
 
-// oauthStateCookie namespaces the CSRF state cookie per provider. A single
-// shared "oauth_state" cookie meant a state issued by /api/auth/google was
-// accepted by /api/auth/github/callback and vice versa, so the state no longer
-// pinned the callback to the flow that started it.
 func oauthStateCookie(provider string) string { return "oauth_state_" + provider }
 
-// oauthAgeCookie carries the 18+ declaration made on the sign-in page across
-// the provider round trip, so it is on record before an account is created.
 func oauthAgeCookie(provider string) string { return "oauth_age_" + provider }
 
-// oauthNonceCookie binds the exchange token to the browser that started the
-// flow: only its hash is stored with the token, and the Next.js callback
-// forwards the cookie value on exchange. Without it an attacker could finish
-// their own OAuth flow and plant the resulting exchange token in a victim's
-// browser (login CSRF).
 const oauthNonceCookie = "oauth_nonce"
 
-// errAgeDeclarationRequired stops a first-time social sign-in that did not
-// declare 18+ before any account row is written.
 var errAgeDeclarationRequired = errors.New("age declaration required")
 
 func (h *Handler) setOAuthCookie(w http.ResponseWriter, name, value string, maxAge int) {
@@ -85,8 +72,6 @@ func (h *Handler) oauthConfig(provider string) (*oauth2.Config, error) {
 	}
 }
 
-// HandleOAuthRedirect starts the OAuth flow for the given provider.
-// Returns an http.HandlerFunc so it can be registered once per provider.
 func (h *Handler) HandleOAuthRedirect(provider string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		cfg, err := h.oauthConfig(provider)
@@ -97,8 +82,6 @@ func (h *Handler) HandleOAuthRedirect(provider string) http.HandlerFunc {
 
 		state := authtoken.RandomHex(16)
 
-		// The cookie name carries the provider so a state minted by one
-		// provider's redirect cannot satisfy another provider's callback.
 		h.setOAuthCookie(w, oauthStateCookie(provider), state, 300)
 		nonce := authtoken.RandomHex(16)
 		h.setOAuthCookie(w, oauthNonceCookie, nonce, 300)
@@ -108,22 +91,14 @@ func (h *Handler) HandleOAuthRedirect(provider string) http.HandlerFunc {
 
 		opts := []oauth2.AuthCodeOption{oauth2.AccessTypeOnline}
 		if r.URL.Query().Get("add") == "1" {
-			// Adding an account: force the provider's chooser so it does not
-			// silently re-pick the account that is already signed in.
 			opts = append(opts, oauth2.SetAuthURLParam("prompt", "select_account"))
 		}
 		http.Redirect(w, r, cfg.AuthCodeURL(state, opts...), http.StatusTemporaryRedirect)
 	}
 }
 
-// HandleOAuthCallback receives the provider redirect after user authorization,
-// exchanges the code for user info, finds or creates the MindForge account,
-// issues a short-lived exchange token, then redirects to the Next.js callback page.
 func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// The success redirect carries the one-time exchange token in its query
-		// string; suppress the Referer header so the token cannot leak to any
-		// third-party origin the destination page might contact.
 		w.Header().Set("Referrer-Policy", "no-referrer")
 
 		errRedirect := func(code string) {
@@ -143,8 +118,7 @@ func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 			errRedirect("state_mismatch")
 			return
 		}
-		// The nonce cookie must survive this redirect: the Next.js /auth/callback
-		// route reads it, forwards it on exchange, and clears it.
+
 		ageCookie, _ := r.Cookie(oauthAgeCookie(provider))
 		ageDeclared := ageCookie != nil && ageCookie.Value == "1"
 		h.setOAuthCookie(w, oauthAgeCookie(provider), "", -1)
@@ -219,8 +193,6 @@ func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 	}
 }
 
-// HandleSocialExchange consumes a one-time exchange token and issues full auth cookies.
-// Called server-to-server by Next.js after the OAuth callback redirect lands on the browser.
 func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Token string `json:"token"`
@@ -234,9 +206,6 @@ func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Claim the one-time token in the same statement that checks it. Selecting on
-	// used_at IS NULL and marking it used afterwards let two concurrent posts of
-	// the same token both pass the check and both mint a session.
 	var userID string
 	var payload []byte
 	err := h.pool.QueryRow(r.Context(),
@@ -264,7 +233,6 @@ func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 	}
 	onboardingCompleted := payloadFields.OnboardingCompleted
 
-	// Fetch user first so SessionVersion is available for the access token claim.
 	type userRow struct {
 		ID             string
 		Name           string
@@ -282,7 +250,6 @@ func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// A locked account cannot sign in, whichever provider vouched for it.
 	if msg := accountLockedMessage(u.Status); msg != "" {
 		httputil.WriteError(w, http.StatusForbidden, msg)
 		return
@@ -305,8 +272,6 @@ func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 
 	httputil.WriteJSON(w, http.StatusOK, body)
 }
-
-// ─── provider user fetching ───────────────────────────────────────────────────
 
 func (h *Handler) getProviderUser(ctx context.Context, provider string, cfg *oauth2.Config, token *oauth2.Token) (*providerUser, error) {
 	client := cfg.Client(ctx, token)
@@ -387,10 +352,6 @@ func getGitHubUser(ctx context.Context, client *http.Client) (*providerUser, err
 		name = g.Login
 	}
 
-	// Always resolve through /user/emails, which states verified explicitly, and
-	// ignore the public-profile email entirely. Since a verified address is what authorises linking into an
-	// existing account (findOrCreateSocialUser), it has to be read from the
-	// field that actually says so.
 	email, err := getGitHubPrimaryEmail(ctx, client)
 	if err != nil {
 		return nil, fmt.Errorf("auth.getGitHubUser: %w", err)
@@ -435,10 +396,7 @@ func getGitHubPrimaryEmail(ctx context.Context, client *http.Client) (string, er
 	return "", nil
 }
 
-// ─── user upsert ─────────────────────────────────────────────────────────────
-
 func (h *Handler) findOrCreateSocialUser(ctx context.Context, provider string, p *providerUser, ageDeclared bool) (userID string, onboardingCompleted bool, err error) {
-	// Social account already linked → fast path
 	err = h.pool.QueryRow(ctx,
 		`SELECT user_id FROM social_accounts WHERE provider = $1 AND provider_uid = $2`,
 		provider, p.ProviderUID,
@@ -449,24 +407,6 @@ func (h *Handler) findOrCreateSocialUser(ctx context.Context, provider string, p
 		return
 	}
 
-	// Email match → link social account to existing user.
-	//
-	// Two verification checks are required here, not one. The provider's
-	// email_verified proves the person in front of the provider owns the
-	// address. The *local* row's email_verified proves the MindForge account
-	// claiming that address was ever confirmed to belong to it.
-	//
-	// Checking only the provider side allowed account pre-hijacking: an attacker
-	// registers victim@domain with a password and never verifies it — no
-	// mailbox access needed — and when the victim later signs in with the
-	// provider, they are linked into the attacker's row, which still carries the
-	// attacker's password_hash. The attacker then triggers a verification mail
-	// the victim has every reason to click, and the password becomes live.
-	//
-	// So an unverified local row is not treated as belonging to the same person.
-	// The social identity is the stronger claim on the address, so it takes the
-	// row over: the unverified password is cleared, any sessions minted under it
-	// are invalidated, and the address is marked verified on the provider's word.
 	if p.Email != "" && p.EmailVerified {
 		var localVerified bool
 		err = h.pool.QueryRow(ctx,
@@ -519,9 +459,6 @@ func (h *Handler) findOrCreateSocialUser(ctx context.Context, provider string, p
 		}
 	}
 
-	// No existing user → create account, but only when sign-ups admit this
-	// email and once 18+ was declared. With sign-ups closed, an allowlist or
-	// invite match counts only for a provider-verified address.
 	closed, err := platformsettings.SignupClosed(ctx, h.pool, h.cfg.SignupMode)
 	if err != nil {
 		return "", false, fmt.Errorf("signup mode: %w", err)
@@ -569,7 +506,7 @@ func (h *Handler) findOrCreateSocialUser(ctx context.Context, provider string, p
 	); err != nil {
 		return "", false, fmt.Errorf("insert org_member: %w", err)
 	}
-	// Brand-new user ID, so no permission cache entry can exist to invalidate.
+
 	if err = sysrole.Sync(ctx, tx, h.cfg.DefaultOrgID, userID, "learner", ""); err != nil {
 		return "", false, fmt.Errorf("social user: %w", err)
 	}
@@ -582,8 +519,6 @@ func (h *Handler) findOrCreateSocialUser(ctx context.Context, provider string, p
 		return "", false, fmt.Errorf("insert social_account: %w", err)
 	}
 
-	// Signing up through a provider is acceptance of the Terms and Privacy
-	// Policy shown on the sign-in page; record it like the password path does.
 	if _, err = tx.Exec(ctx,
 		`INSERT INTO legal_acceptances (user_id, doc_type, version)
 		 VALUES ($1, 'terms', $2), ($1, 'privacy', $2)`,
@@ -599,11 +534,6 @@ func (h *Handler) findOrCreateSocialUser(ctx context.Context, provider string, p
 	return userID, false, nil
 }
 
-// backfillAvatarFromProvider fills avatar_url from the provider's picture
-// only while the user has never set one. Once set — by this backfill or by
-// a manual upload — it is never overwritten again, so a later profile
-// picture change on Google/GitHub is not pushed onto an account that has
-// customized its avatar.
 func (h *Handler) backfillAvatarFromProvider(ctx context.Context, userID, providerAvatarURL string) {
 	if providerAvatarURL == "" {
 		return

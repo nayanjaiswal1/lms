@@ -13,7 +13,6 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
-// the backend clamps this (feedback maxReviewLimit)
 const REVIEWS_LIMIT = 50;
 
 export async function generateMetadata({ params }: Props) {

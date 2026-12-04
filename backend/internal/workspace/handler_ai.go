@@ -8,7 +8,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// SuggestEpics is POST …/ai/epics.
 func (h *Handler) SuggestEpics(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -22,7 +21,6 @@ func (h *Handler) SuggestEpics(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, result)
 }
 
-// SuggestTaskBreakdown is POST …/items/{itemID}/ai/breakdown.
 func (h *Handler) SuggestTaskBreakdown(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -36,7 +34,6 @@ func (h *Handler) SuggestTaskBreakdown(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, result)
 }
 
-// SuggestAssignees is POST …/items/{itemID}/ai/assignees.
 func (h *Handler) SuggestAssignees(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -50,7 +47,6 @@ func (h *Handler) SuggestAssignees(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, result)
 }
 
-// ExplainLate is POST …/items/{itemID}/ai/why-late.
 func (h *Handler) ExplainLate(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -64,7 +60,6 @@ func (h *Handler) ExplainLate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, result)
 }
 
-// ChangeImpact is POST …/items/{itemID}/ai/change-impact.
 func (h *Handler) ChangeImpact(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -78,7 +73,6 @@ func (h *Handler) ChangeImpact(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, result)
 }
 
-// GetWeeklySummary is POST …/ai/weekly-summary?regenerate=.
 func (h *Handler) GetWeeklySummary(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

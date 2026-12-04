@@ -13,11 +13,6 @@ interface CertificateRuleFormProps {
   initial: CertificateRule | null;
 }
 
-// Threshold-based auto-issue is optional and independent of the final test
-// above — a course can award a certificate purely from completion percent
-// (paid courses additionally require a completed purchase, checked
-// server-side). Owns its own save button, same as FinalTestTab, since it's
-// a separate PUT saved independently of the rest of the wizard.
 export function CertificateRuleForm({ courseId, initial }: CertificateRuleFormProps) {
   const [threshold, setThreshold] = useState(initial?.threshold_percent ?? 100);
   const [pending, setPending] = useState(false);

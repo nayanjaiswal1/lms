@@ -17,12 +17,6 @@ interface CompressImageResult {
   originalSize: number;
 }
 
-/**
- * Resizes and re-encodes an image entirely in the browser (createImageBitmap
- * + canvas), stepping quality down until the target byte size is met or the
- * quality floor is hit. Prefers WebP; falls back to JPEG when a browser's
- * canvas implementation cannot encode WebP (toBlob returns null).
- */
 export async function compressImage(
   file: File,
   opts?: CompressImageOptions,
@@ -66,12 +60,6 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
   });
 }
 
-/**
- * Encodes the canvas at `quality`, stepping down by QUALITY_STEP until the
- * blob is under `targetBytes` or `minQuality` is reached. Returns null (no
- * throw) when the browser's canvas cannot encode `type` at all, so the
- * caller can fall back to a different mime type.
- */
 async function encodeAtDecreasingQuality(
   canvas: HTMLCanvasElement,
   type: string,

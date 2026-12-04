@@ -1,8 +1,5 @@
 import { apiGet } from "@/lib/server/api";
 
-// Mirrors backend/internal/learnhub/models.go Stats — one cheap count per
-// Learn hub card, computed server-side with COUNT(*)/SUM() queries instead
-// of 9 separate full-list fetches.
 export interface HubStats {
   enrollment_count: number;
   has_roadmap: boolean;

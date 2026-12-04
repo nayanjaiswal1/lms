@@ -10,7 +10,6 @@ export interface OrgSettingsNavItem {
   label: string;
   href: string;
   icon: LucideIcon;
-  /** Mirrors the page's own server guard — keep in sync with that page. */
   requiredPermission: string;
   exact?: boolean;
 }
@@ -18,9 +17,6 @@ export interface OrgSettingsNavItem {
 const { APPROVE } = PERMISSIONS.CONTENT;
 const { MANAGE_ORG, MANAGE_SECURITY, VIEW_AUDIT_LOG } = PERMISSIONS.ADMIN;
 
-// Domains, Authentication and Integrations decide who gets in and which
-// credentials the org holds, and Data lets the org take everything out, so only
-// owners (MANAGE_SECURITY) see them.
 const ORG_SETTINGS_NAV: OrgSettingsNavItem[] = [
   { label: "Overview",       href: ROUTES.ORG_SETTINGS,              icon: LayoutDashboard, requiredPermission: MANAGE_ORG, exact: true },
   { label: "Domains",        href: ROUTES.ORG_SETTINGS_DOMAINS,      icon: Globe,           requiredPermission: MANAGE_SECURITY },
@@ -34,7 +30,6 @@ const ORG_SETTINGS_NAV: OrgSettingsNavItem[] = [
   { label: "Jobs",           href: ROUTES.ORG_SETTINGS_JOBS,         icon: Cpu,             requiredPermission: MANAGE_ORG },
 ];
 
-// Any-of set the layout guard uses: holding none means no entry is visible.
 export const ORG_SETTINGS_ACCESS: readonly string[] = [
   ...new Set(ORG_SETTINGS_NAV.map((i) => i.requiredPermission)),
 ];

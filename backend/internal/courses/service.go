@@ -30,8 +30,6 @@ type Service struct {
 	quota      AssetQuota
 }
 
-// AssetQuota counts uploaded course files against the org's plan limit
-// (orgstorage.Ledger). Reserve returns an *orgstorage.LimitError over the limit.
 type AssetQuota interface {
 	Reserve(ctx context.Context, orgID, key string, size int64) error
 	Discard(ctx context.Context, orgID, key string) error
@@ -41,8 +39,6 @@ func NewService(repo *Repo, store storage.StorageClient, aiProvider ai.LLMProvid
 	return &Service{repo: repo, store: store, ai: aiProvider, cfg: cfg, rewardsSvc: rewardsSvc, quota: quota}
 }
 
-// DeleteAssetObject removes a released file from object storage. The quota is
-// already given back, so a failure only leaves an orphan object: it is logged.
 func (s *Service) DeleteAssetObject(ctx context.Context, key string) {
 	if key == "" {
 		return
@@ -52,12 +48,6 @@ func (s *Service) DeleteAssetObject(ctx context.Context, key string) {
 	}
 }
 
-// CompleteModule marks a module completed for a user and awards the module
-// (and, if this finishes the course, course-completion) XP. This is the single
-// path that writes a "completed" module_progress row — used both by the
-// client-facing progress endpoint (self-paced content: notes, video, pdf) and
-// by server-verified completion events (lab session finished, assessment
-// passed), so a client can never fabricate completion of verified work.
 func (s *Service) CompleteModule(ctx context.Context, userID, orgID, moduleID, courseID string) (ModuleProgress, *rewards.AwardResult, error) {
 	now := time.Now()
 	updated, wasAlreadyCompleted, err := s.repo.UpsertProgressCompleted(ctx, ModuleProgress{
@@ -71,9 +61,6 @@ func (s *Service) CompleteModule(ctx context.Context, userID, orgID, moduleID, c
 		return ModuleProgress{}, nil, fmt.Errorf("courses.CompleteModule: %w", err)
 	}
 
-	// A module already marked completed (student unmarked it, then remarked
-	// it complete) must not re-award XP/streak/badges — those are one-time
-	// per module, not per completion event.
 	if wasAlreadyCompleted || s.rewardsSvc == nil {
 		return updated, nil, nil
 	}
@@ -120,9 +107,6 @@ func (s *Service) CompleteModule(ctx context.Context, userID, orgID, moduleID, c
 	return updated, &result, nil
 }
 
-// CompleteModuleForAssessment completes the course module wrapping the given
-// assessment, if one exists. Standalone assessments (not embedded in a course)
-// are a no-op — there is no module to mark complete.
 func (s *Service) CompleteModuleForAssessment(ctx context.Context, orgID, userID, assessmentID string) (*rewards.AwardResult, error) {
 	module, err := s.repo.GetModuleByAssessmentID(ctx, orgID, assessmentID)
 	if err != nil {
@@ -135,24 +119,13 @@ func (s *Service) CompleteModuleForAssessment(ctx context.Context, orgID, userID
 	return result, err
 }
 
-// GetCourseDetailForViewer resolves a course by its URL slug and folds in
-// the caller's own relationship to it — enrollment, progress, and star
-// rating — into one response. Replaces the old frontend pattern of fetching
-// the whole catalog + full enrollment list just to find one course by slug,
-// then issuing two more separate per-course round trips for data that's
-// already scoped to (user, course).
 func (s *Service) GetCourseDetailForViewer(ctx context.Context, orgID, userID, slug string) (CourseDetailForViewer, error) {
 	tree, err := s.repo.GetCourseTreeBySlug(ctx, orgID, userID, slug)
 	if err != nil {
 		return CourseDetailForViewer{}, fmt.Errorf("courses.GetCourseDetailForViewer: %w", err)
 	}
 	detail := CourseDetailForViewer{CourseTree: tree}
-	// Redaction happens after the enrollment check below; until then the
-	// unredacted tree is only held in memory, never returned.
 
-	// Every read below is keyed by (user, course) only, so each stage runs
-	// concurrently — serially these six round trips made this endpoint the
-	// slowest call on every lesson navigation.
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() (err error) { detail.Bundles, err = s.repo.GetBundlesForCourse(gctx, orgID, tree.ID); return })
 	g.Go(func() error {
@@ -199,8 +172,6 @@ func (s *Service) GetCourseDetailForViewer(ctx context.Context, orgID, userID, s
 	return detail, nil
 }
 
-// GetCourseTree returns a course's tree as the viewer is entitled to see it
-// (see restrictTreeForViewer).
 func (s *Service) GetCourseTree(ctx context.Context, orgID, userID, courseID string) (CourseTree, error) {
 	tree, err := s.repo.GetCourseTree(ctx, orgID, userID, courseID)
 	if err != nil {
@@ -216,11 +187,6 @@ func (s *Service) GetCourseTree(ctx context.Context, orgID, userID, courseID str
 	return tree, nil
 }
 
-// restrictTreeForViewer enforces course entitlement on a loaded tree. Authors
-// (creator or org staff) and enrolled learners see everything. Everyone else
-// gets ErrNotFound for an unpublished course, and for a published one only the
-// structure plus free-preview lesson bodies: paid lesson content, storage keys,
-// knowledge-check answers and assessment/lab links are stripped.
 func (s *Service) restrictTreeForViewer(ctx context.Context, orgID, userID string, tree *CourseTree, enrolled bool) error {
 	staff := tree.CreatorID == userID
 	if !staff {
@@ -251,7 +217,6 @@ func (s *Service) restrictTreeForViewer(ctx context.Context, orgID, userID strin
 	return nil
 }
 
-// redactTreeForLearner removes every lesson's knowledge-check answer key.
 func redactTreeForLearner(tree *CourseTree) {
 	for si := range tree.Sections {
 		for mi := range tree.Sections[si].Modules {
@@ -260,9 +225,6 @@ func redactTreeForLearner(tree *CourseTree) {
 	}
 }
 
-// lockTree strips content from every module after the learner's first
-// incomplete required module when the course enforces order, so a locked day's
-// body, lab and assessment links never reach the client.
 func (s *Service) lockTree(ctx context.Context, userID string, tree *CourseTree) error {
 	if !tree.EnforceSequential {
 		return nil
@@ -291,7 +253,6 @@ func (s *Service) lockTree(ctx context.Context, userID string, tree *CourseTree)
 	return nil
 }
 
-// GetModuleContent verifies access and returns module content + presigned URL when needed.
 func (s *Service) GetModuleContent(ctx context.Context, orgID, userID, moduleID string) (ModuleContent, error) {
 	m, err := s.checkEnrolled(ctx, orgID, userID, moduleID)
 	if err != nil {
@@ -317,10 +278,6 @@ func (s *Service) GetModuleContent(ctx context.Context, orgID, userID, moduleID 
 	return mc, nil
 }
 
-// checkEnrolled returns ErrForbidden unless the user is enrolled in the
-// module's course (or the module is a free preview) — the same rule
-// GetModuleContent applies, factored out so other per-module student actions
-// (lesson notes, AI-logged understanding) share one authorization path.
 func (s *Service) checkEnrolled(ctx context.Context, orgID, userID, moduleID string) (CourseModule, error) {
 	m, err := s.repo.GetModule(ctx, orgID, moduleID)
 	if err != nil {
@@ -342,9 +299,6 @@ func (s *Service) checkEnrolled(ctx context.Context, orgID, userID, moduleID str
 	return m, nil
 }
 
-// checkUnlocked returns ModuleLockedError when the course enforces order and an
-// earlier required module is incomplete. Authors and org staff are exempt so
-// they can preview every day.
 func (s *Service) checkUnlocked(ctx context.Context, orgID, userID string, m CourseModule) error {
 	seq, err := s.repo.IsSequential(ctx, m.CourseID)
 	if err != nil || !seq {
@@ -364,14 +318,10 @@ func (s *Service) checkUnlocked(ctx context.Context, orgID, userID string, m Cou
 	return ModuleLockedError{BlockingModuleID: blocker}
 }
 
-// CheckModuleAccess is the exported gate for other packages (labs): enrolled
-// (or free preview) and unlocked.
 func (s *Service) CheckModuleAccess(ctx context.Context, orgID, userID, moduleID string) (CourseModule, error) {
 	return s.checkEnrolled(ctx, orgID, userID, moduleID)
 }
 
-// GetMyLessonNote returns the caller's personal note for a module, requiring
-// the same enrollment as viewing the lesson itself.
 func (s *Service) GetMyLessonNote(ctx context.Context, orgID, userID, moduleID string) (LessonNote, error) {
 	if _, err := s.checkEnrolled(ctx, orgID, userID, moduleID); err != nil {
 		return LessonNote{}, fmt.Errorf("courses.GetMyLessonNote: %w", err)
@@ -379,10 +329,6 @@ func (s *Service) GetMyLessonNote(ctx context.Context, orgID, userID, moduleID s
 	return s.repo.GetMyLessonNote(ctx, userID, moduleID)
 }
 
-// GetMyReflection returns the caller's existing reflection for a module, if
-// any, requiring the same enrollment as viewing the lesson itself — mirrors
-// GetMyLessonNote. Used to capture the before-state of an MCP
-// log_understanding call so it can be reverted.
 func (s *Service) GetMyReflection(ctx context.Context, orgID, userID, moduleID string) (LessonReflection, error) {
 	if _, err := s.checkEnrolled(ctx, orgID, userID, moduleID); err != nil {
 		return LessonReflection{}, fmt.Errorf("courses.GetMyReflection: %w", err)
@@ -390,9 +336,6 @@ func (s *Service) GetMyReflection(ctx context.Context, orgID, userID, moduleID s
 	return s.repo.GetMyReflection(ctx, userID, moduleID)
 }
 
-// SaveLessonNote creates or updates the caller's personal note for a module.
-// source is "manual" for the in-app Edit/Update button, "ai" when written by
-// the caller's connected MCP client via the save_my_lesson_note tool.
 func (s *Service) SaveLessonNote(ctx context.Context, orgID, userID, moduleID, content, source string) (LessonNote, error) {
 	if _, err := s.checkEnrolled(ctx, orgID, userID, moduleID); err != nil {
 		return LessonNote{}, fmt.Errorf("courses.SaveLessonNote: %w", err)
@@ -402,11 +345,6 @@ func (s *Service) SaveLessonNote(ctx context.Context, orgID, userID, moduleID, c
 	})
 }
 
-// LogUnderstanding records what the caller's connected MCP client observed
-// they understood (or struggled with) about a module, into the same
-// lesson_reflections row the in-app "Reflect" box writes to, tagged
-// source="ai" so revisionplan can weight it separately from a student's own
-// words.
 func (s *Service) LogUnderstanding(ctx context.Context, orgID, userID, moduleID, summary string) (LessonReflection, error) {
 	if _, err := s.checkEnrolled(ctx, orgID, userID, moduleID); err != nil {
 		return LessonReflection{}, fmt.Errorf("courses.LogUnderstanding: %w", err)
@@ -416,21 +354,12 @@ func (s *Service) LogUnderstanding(ctx context.Context, orgID, userID, moduleID,
 	})
 }
 
-// GetLearningContext builds the single pre-aggregated snapshot behind the
-// get_learning_context MCP tool (and the equivalent in-app endpoint): every
-// enrolled course's progress plus the student's most recent lesson
-// reflections. It exists so a connected AI client can front-load "where does
-// this student currently stand" in one call instead of piecing it together
-// from several, which in practice means it either doesn't bother and asks
-// the student to recap, or makes several round-trips before it can respond
-// usefully.
 func (s *Service) GetLearningContext(ctx context.Context, orgID, userID string) (LearningContext, error) {
 	enrollments, err := s.repo.AllMyEnrollments(ctx, userID, orgID, false)
 	if err != nil {
 		return LearningContext{}, fmt.Errorf("courses.GetLearningContext: %w", err)
 	}
-	// GetMyEnrollments already joins per-course progress in one query, so no
-	// need for a per-enrollment GetCourseProgress round trip here.
+
 	courses := make([]CourseProgressBrief, 0, len(enrollments))
 	for _, e := range enrollments {
 		courses = append(courses, CourseProgressBrief{
@@ -448,13 +377,8 @@ func (s *Service) GetLearningContext(ctx context.Context, orgID, userID string) 
 	return LearningContext{Courses: courses, RecentReflections: reflections}, nil
 }
 
-// MaxPresignedUploadBytes is the size ceiling enforced by the upload policy.
 const MaxPresignedUploadBytes = 2 * 1024 * 1024 * 1024
 
-// PresignedUploadURL returns a POST-policy upload target (url + form fields)
-// and the resulting storage key for a course asset.
-// sizeBytes is what the client will upload: it is reserved against the org's
-// storage limit now and caps the policy, so the object cannot exceed it.
 func (s *Service) PresignedUploadURL(ctx context.Context, orgID, courseID, moduleID, mimeType string, sizeBytes int64) (string, map[string]string, string, error) {
 	if _, err := CheckUploadMime(mimeType, nil); err != nil {
 		return "", nil, "", err
@@ -472,7 +396,6 @@ func (s *Service) PresignedUploadURL(ctx context.Context, orgID, courseID, modul
 	return url, fields, key, nil
 }
 
-// UploadAsset stores an uploaded file and returns its public URL and storage key.
 func (s *Service) UploadAsset(ctx context.Context, orgID, contentType string, size int64, r io.Reader) (string, string, error) {
 	ext := mimeExtension(contentType)
 	if ext == "" {
@@ -497,7 +420,6 @@ func (s *Service) reserve(ctx context.Context, orgID, key string, size int64) er
 	return s.quota.Reserve(ctx, orgID, key, size)
 }
 
-// discard undoes a reservation whose upload did not happen.
 func (s *Service) discard(ctx context.Context, orgID, key string) {
 	if s.quota == nil {
 		return
@@ -516,12 +438,8 @@ var mimeExtMap = map[string]string{
 	"image/webp":      ".webp",
 }
 
-// ErrUnsupportedMime means the declared or sniffed type is not in mimeExtMap.
 var ErrUnsupportedMime = errors.New("courses: unsupported file type")
 
-// CheckUploadMime allowlists claimed against mimeExtMap and, when head (the
-// first bytes of the file) is given, requires the sniffed type to match it.
-// Returns the canonical MIME type to store.
 func CheckUploadMime(claimed string, head []byte) (string, error) {
 	mt := strings.ToLower(claimed)
 	if _, ok := mimeExtMap[mt]; !ok {
@@ -542,7 +460,6 @@ func mimeExtension(mimeType string) string {
 
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
 
-// Slugify produces a URL-safe slug with a random suffix to avoid collisions.
 func Slugify(s string) string {
 	base := slugRe.ReplaceAllString(strings.ToLower(strings.TrimSpace(s)), "-")
 	base = strings.Trim(base, "-")

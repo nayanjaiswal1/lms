@@ -21,9 +21,6 @@ interface BoardTaskRowProps {
   projects: Project[];
 }
 
-// Checking a task strikes it through and keeps the row in place — never
-// removed or deleted. Local optimistic state so the strike is instant; the
-// prop resyncs it once the server action's revalidatePath lands.
 export function BoardTaskRow({ task, allTasks, diaryEntries, projects }: BoardTaskRowProps) {
   const [optimisticDone, setOptimisticDone] = useState(task.status === "done");
   const [expanded, setExpanded] = useState(false);

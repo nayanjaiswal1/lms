@@ -8,7 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// Old finished jobs go; recent ones and one-time idempotency keys stay.
 func TestRetentionPurgesOnlyOldFinishedJobs(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -37,7 +36,6 @@ func TestRetentionPurgesOnlyOldFinishedJobs(t *testing.T) {
 	}
 }
 
-// Raw AI usage rows and daily rollups are purged on their own windows.
 func TestRetentionPurgesAIUsageOnItsWindows(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

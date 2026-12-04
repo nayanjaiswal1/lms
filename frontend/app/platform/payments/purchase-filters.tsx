@@ -9,7 +9,6 @@ import { PAYMENT_PROVIDER_OPTIONS, PAYMENT_SEARCH_MAX, PURCHASE_STATUS_OPTIONS }
 const ANY = "any";
 const REFRESH = { shallow: false } as const;
 
-/** Search, status and provider filters; each lives in the URL so a refresh keeps the list. */
 export function PurchaseFilters() {
   const [search, setSearch] = useQueryState("search", parseAsString.withDefault("").withOptions({ ...REFRESH, throttleMs: 400 }));
   const [status, setStatus] = useQueryState("status", parseAsString.withDefault("").withOptions(REFRESH));

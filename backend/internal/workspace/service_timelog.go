@@ -10,14 +10,6 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// service_timelog.go — Phase 4 (contract-phase4.md 4b): per-person time logs
-// against a work item, with a per-person daily cap enforced under an advisory
-// lock and a 7-day edit window.
-
-// resolveTimeLogVisibility applies 02 §7.2's rule ("member own only, TL own
-// track, manager+ all") to a ListTimeLogs call: returns the effective user
-// filter to run the query with, or an error if the caller asked for
-// something outside what they may see.
 func (s *Service) resolveTimeLogVisibility(ctx context.Context, pc *ProjectCtx, itemID, userID string) (string, error) {
 	if RoleAtLeast(pc.Role, RoleManager) {
 		return userID, nil
@@ -25,9 +17,7 @@ func (s *Service) resolveTimeLogVisibility(ctx context.Context, pc *ProjectCtx, 
 	if userID == "" || userID == pc.UserID {
 		return pc.UserID, nil
 	}
-	// Requesting someone else's rows: only that item's track lead may (their
-	// own track's people), and only when itemID scopes the request to a
-	// track the caller actually leads.
+
 	if itemID != "" {
 		item, err := s.repo.GetWorkItemByID(ctx, s.pool, pc.ProjectID, itemID)
 		if err != nil {
@@ -46,8 +36,6 @@ func (s *Service) resolveTimeLogVisibility(ctx context.Context, pc *ProjectCtx, 
 	return "", ErrForbidden
 }
 
-// ListTimeLogs is GET …/time-logs?item=&user=&cursor= (viewer route; visibility
-// narrows what's actually returned per the rule above).
 func (s *Service) ListTimeLogs(ctx context.Context, pc *ProjectCtx, itemID, userID, cursor string, limit int) (Page[TimeLog], error) {
 	limit = clampLimit(limit)
 	effectiveUserID, err := s.resolveTimeLogVisibility(ctx, pc, itemID, userID)
@@ -71,9 +59,6 @@ func (s *Service) ListTimeLogs(ctx context.Context, pc *ProjectCtx, itemID, user
 	return page, nil
 }
 
-// validateTimeLogRequest checks the shared bounds (contract-phase4.md 4b):
-// 1-720 minutes, note under TimeLogNoteMaxLen, logged_on a real date that's
-// not in the future and not more than 7 days in the past.
 func validateTimeLogRequest(req TimeLogRequest, now time.Time) (loggedOn time.Time, fieldErr *FieldError) {
 	fields := map[string]string{}
 	if req.Minutes < 1 || req.Minutes > TimeLogMaxMinutes {
@@ -99,8 +84,6 @@ func validateTimeLogRequest(req TimeLogRequest, now time.Time) (loggedOn time.Ti
 	return day, nil
 }
 
-// LogTime is POST …/items/{itemID}/time-logs (member, StatusesWork): always
-// logs against the caller's own name.
 func (s *Service) LogTime(ctx context.Context, pc *ProjectCtx, itemID string, req TimeLogRequest) (*TimeLog, error) {
 	loggedOn, fieldErr := validateTimeLogRequest(req, s.now())
 	if fieldErr != nil {
@@ -136,8 +119,6 @@ func (s *Service) LogTime(ctx context.Context, pc *ProjectCtx, itemID string, re
 	return result, nil
 }
 
-// UpdateTimeLog is PATCH …/time-logs/{logID} (member, StatusesWork): own log
-// only, and only within TimeLogEditWindow of its own creation.
 func (s *Service) UpdateTimeLog(ctx context.Context, pc *ProjectCtx, logID string, req TimeLogRequest) (*TimeLog, error) {
 	loggedOn, fieldErr := validateTimeLogRequest(req, s.now())
 	if fieldErr != nil {
@@ -181,8 +162,6 @@ func (s *Service) UpdateTimeLog(ctx context.Context, pc *ProjectCtx, logID strin
 	return result, nil
 }
 
-// DeleteTimeLog is DELETE …/time-logs/{logID} (member, StatusesWork): own
-// log only, same edit window as UpdateTimeLog.
 func (s *Service) DeleteTimeLog(ctx context.Context, pc *ProjectCtx, logID string) error {
 	err := s.repo.InTx(ctx, func(tx pgx.Tx) error {
 		ownerID, _, _, createdAt, err := s.repo.LockTimeLogRow(ctx, tx, pc.ProjectID, logID)

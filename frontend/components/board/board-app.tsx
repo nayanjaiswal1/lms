@@ -19,9 +19,6 @@ interface BoardAppProps {
   initialDiaryEntries: DiaryEntryPreview[];
 }
 
-// Root of the Linked Task Board: flat list by default, a matrix tab
-// switched in-page (local state, not a route), quick-capture, and template
-// controls. Minimal chrome per requirement 7.
 export function BoardApp({ initialTasks, initialTemplates, initialProjects, initialDiaryEntries }: BoardAppProps) {
   const [draft, setDraft] = useState("");
   const [, startTransition] = useTransition();

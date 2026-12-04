@@ -6,18 +6,12 @@ import (
 	"regexp"
 )
 
-// secretPathSegments matches routes whose last path segment is a bearer
-// credential: public attempt tokens and calendar invite tokens.
 var secretPathSegments = regexp.MustCompile(`^(/api/p/[^/]+/(?:submit|result)/)[^/?]+|^(/api/calendar/invites/)[^/?]+|^(/preview/)[^/?]+|^(/api/invitations/preview/)[^/?]+|^(/api/public/workspaces/)[^/?]+`)
 
-// secretQueryParams are query parameters that carry credentials (the ICS feed
-// URL token, OAuth authorization code and state, lab preview token "t").
 var secretQueryParams = []string{"token", "code", "state", "t"}
 
 const redacted = "REDACTED"
 
-// RedactedURI returns requestURI with credential path segments and query
-// parameters masked, for access logs.
 func RedactedURI(requestURI string) string {
 	u, err := url.ParseRequestURI(requestURI)
 	if err != nil {
@@ -37,8 +31,6 @@ func RedactedURI(requestURI string) string {
 	return out
 }
 
-// RedactRequestURI must run before chimiddleware.Logger, which logs
-// r.RequestURI: downstream handlers route on r.URL and are unaffected.
 func RedactRequestURI(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r2 := r.Clone(r.Context())

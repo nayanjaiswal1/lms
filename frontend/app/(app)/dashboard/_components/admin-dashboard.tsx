@@ -28,8 +28,6 @@ const ROLE_LABEL: Record<string, string> = {
 const LAB_WINDOW_DAYS = 30;
 const LAB_STUDENT_LIMIT = 50;
 
-// One KPI row; each tile is fetched in parallel and silently dropped when its
-// backend call fails or the caller lacks the permission.
 async function OrgStats({ orgId, canOrg, canModerate }: { orgId: string; canOrg: boolean; canModerate: boolean }) {
   const [members, invites, reports, labs] = await Promise.all([
     getOrgMembersAll(orgId).catch(() => null),

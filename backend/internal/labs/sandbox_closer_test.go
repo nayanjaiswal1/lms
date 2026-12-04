@@ -19,8 +19,6 @@ func gitIn(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// The debrief diff must show new (untracked) files such as the regression
-// test the student wrote, not only edits to tracked files.
 func TestStudentDiffScriptIncludesUntrackedFiles(t *testing.T) {
 	bash, err := exec.LookPath("bash")
 	if err != nil {

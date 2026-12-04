@@ -13,8 +13,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// groupSelect lists the columns scanned by scanGroup. $1 is the org id; the
-// counts are per-row subqueries (hundreds of groups per org, see subtree.go).
 const groupSelect = `g.id, g.org_id, g.parent_id, p.name, g.name, g.slug, g.description, g.level_label,
 	g.image_url, g.starts_at, g.ends_at, g.status, g.created_by, g.created_at, g.updated_at,
 	(SELECT m.user_id FROM group_members m WHERE m.group_id = g.id AND m.is_lead),
@@ -36,7 +34,6 @@ func scanGroup(row pgx.Row, extra ...any) (Group, error) {
 	return g, nil
 }
 
-// GroupInput is the editable part of a group.
 type GroupInput struct {
 	Name        string
 	Description *string
@@ -47,8 +44,6 @@ type GroupInput struct {
 
 var slugInvalid = regexp.MustCompile(`[^a-z0-9]+`)
 
-// slugify makes a URL-safe slug with a short random suffix so similar names do
-// not collide on UNIQUE(org_id, slug).
 func slugify(name string) (string, error) {
 	base := strings.Trim(slugInvalid.ReplaceAllString(strings.ToLower(strings.TrimSpace(name)), "-"), "-")
 	if base == "" {
@@ -64,8 +59,6 @@ func slugify(name string) (string, error) {
 	return base + "-" + hex.EncodeToString(suffix), nil
 }
 
-// Create inserts a group under parentID (nil for a root), optionally with a
-// lead mentor, in one transaction. parentID must belong to orgID.
 func (s *Service) Create(ctx context.Context, orgID, createdBy string, parentID *string, in GroupInput, leadMentorID *string) (Group, error) {
 	slug, err := slugify(in.Name)
 	if err != nil {
@@ -96,8 +89,6 @@ func (s *Service) Create(ctx context.Context, orgID, createdBy string, parentID 
 	return s.Get(ctx, orgID, id)
 }
 
-// Get returns one group of the org with its counts. Access is left empty; the
-// caller fills it from Access.
 func (s *Service) Get(ctx context.Context, orgID, id string) (Group, error) {
 	g, err := scanGroup(s.pool.QueryRow(ctx,
 		`SELECT `+groupSelect+` FROM groups g LEFT JOIN groups p ON p.id = g.parent_id
@@ -111,10 +102,6 @@ func (s *Service) Get(ctx context.Context, orgID, id string) (Group, error) {
 	return g, nil
 }
 
-// List returns the active groups the caller can see. Managers get the whole
-// org. Everyone else gets the groups they belong to, every descendant of the
-// ones they mentor, and the ancestors of all of those (access "none") so the
-// tree keeps its breadcrumb.
 func (s *Service) List(ctx context.Context, orgID, userID string, manager bool) ([]Group, error) {
 	rows, err := s.pool.Query(ctx,
 		`WITH RECURSIVE
@@ -162,7 +149,6 @@ func (s *Service) List(ctx context.Context, orgID, userID string, manager bool) 
 	return out, rows.Err()
 }
 
-// ListMine returns the active groups the user is a direct member of, newest first.
 func (s *Service) ListMine(ctx context.Context, orgID, userID string) ([]Group, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT `+groupSelect+`
@@ -186,7 +172,6 @@ func (s *Service) ListMine(ctx context.Context, orgID, userID string) ([]Group, 
 	return out, rows.Err()
 }
 
-// Update replaces a group's editable fields. Scoped to orgID.
 func (s *Service) Update(ctx context.Context, orgID, id string, in GroupInput) (Group, error) {
 	tag, err := s.pool.Exec(ctx,
 		`UPDATE groups SET name = $3, description = $4, level_label = $5, starts_at = $6, ends_at = $7, updated_at = now()
@@ -201,11 +186,6 @@ func (s *Service) Update(ctx context.Context, orgID, id string, in GroupInput) (
 	return s.Get(ctx, orgID, id)
 }
 
-// Move re-parents a group (parentID nil makes it a root). It runs in a
-// transaction under a per-org advisory lock, so two concurrent opposite moves
-// serialize and the second sees the first's tree and fails the cycle check.
-// Members of the moved subtree are enrolled in the courses the new ancestors
-// carry.
 func (s *Service) Move(ctx context.Context, orgID, id string, parentID *string) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('groups.move:' || $1::text, 0))`, orgID); err != nil {
@@ -247,7 +227,6 @@ func (s *Service) Move(ctx context.Context, orgID, id string, parentID *string) 
 	})
 }
 
-// Archive soft-deletes a group and everything below it.
 func (s *Service) Archive(ctx context.Context, orgID, id string) error {
 	tag, err := s.pool.Exec(ctx,
 		`WITH RECURSIVE `+SubtreeCTE("sub", "$1")+`
@@ -262,7 +241,6 @@ func (s *Service) Archive(ctx context.Context, orgID, id string) error {
 	return nil
 }
 
-// ImageURL returns a group's cover image URL (nil when it has none).
 func (s *Service) ImageURL(ctx context.Context, orgID, id string) (*string, error) {
 	var url *string
 	err := s.pool.QueryRow(ctx, `SELECT image_url FROM groups WHERE id = $1 AND org_id = $2`, id, orgID).Scan(&url)
@@ -275,7 +253,6 @@ func (s *Service) ImageURL(ctx context.Context, orgID, id string) (*string, erro
 	return url, nil
 }
 
-// SetImageURL stores (or clears, when url is nil) a group's cover image URL.
 func (s *Service) SetImageURL(ctx context.Context, orgID, id string, url *string) error {
 	tag, err := s.pool.Exec(ctx,
 		`UPDATE groups SET image_url = $3, updated_at = now() WHERE id = $1 AND org_id = $2`, id, orgID, url)
@@ -288,5 +265,4 @@ func (s *Service) SetImageURL(ctx context.Context, orgID, id string, url *string
 	return nil
 }
 
-// Slug returns a URL-safe, collision-resistant slug for a new group named name.
 func Slug(name string) (string, error) { return slugify(name) }

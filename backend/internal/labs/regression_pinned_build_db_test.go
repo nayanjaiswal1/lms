@@ -11,11 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestSessionBuildID_RepublishDoesNotRepointInFlightSession guards the debug-lab
-// republish bug: a session pinned to a task version must keep resolving the
-// build that version was published from, while a session started after the
-// republish resolves the new build — even though lab_definitions.build_id has
-// already moved on.
 func TestSessionBuildID_RepublishDoesNotRepointInFlightSession(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -31,8 +26,6 @@ func TestSessionBuildID_RepublishDoesNotRepointInFlightSession(t *testing.T) {
 		`INSERT INTO users (email, name) VALUES ('student@`+testdomain.Domain+`', 'Student') RETURNING id`,
 	).Scan(&otherUserID))
 
-	// publish mirrors labbuild's publishLab: new build -> new task version
-	// carrying build_id -> lab_definitions points at both.
 	publish := func(version int, hash string) (buildID, versionID string) {
 		require.NoError(t, pool.QueryRow(ctx,
 			`INSERT INTO lab_builds (recipe_id, recipe_hash, spec_snapshot, status, created_by) VALUES ($1,$2,'{}'::jsonb,'verified',$3) RETURNING id`,

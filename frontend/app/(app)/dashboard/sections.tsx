@@ -19,8 +19,6 @@ import type { CalendarEvent } from "@/lib/calendar/types";
 
 const DASHBOARD_LEADERBOARD_SIZE = 5;
 
-// getLeaderboard's response already embeds the caller's own rank (`me`) —
-// no separate getMyRank call needed just to show it alongside the preview.
 async function fetchLeaderboardPreview(scope: LeaderboardScope, scopeId?: string) {
   const leaderboard = await getLeaderboard(scope, scopeId, undefined, DASHBOARD_LEADERBOARD_SIZE, 0);
 
@@ -81,11 +79,6 @@ function formatDueDate(endsAt: string | null): string {
   return `Due ${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 }
 
-// ─── Streamed sections ─────────────────────────────────────────────────────────
-// Each section fetches its own data behind its own <Suspense> in page.tsx, so
-// the dashboard paints as soon as the header is ready and every section fills
-// in independently instead of all waiting on the slowest backend call.
-
 export async function AIConnectorNudgeSection() {
   const hasConnection = await apiGet<{ id: string }[] | null>("/api/mcp-connections")
     .then((c) => Boolean(c?.length))
@@ -128,14 +121,10 @@ interface StandingSectionProps {
 export async function StandingSection({ userId, scope, scopeId }: StandingSectionProps) {
   const [rewardProfile, myGroups] = await Promise.all([getMyRewardProfile(), getMyGroups()]);
 
-  // "Your standing" scope: global by default, or one of the user's groups, or
-  // the parent a group sits under (Class above Section), which rolls up every
-  // group beneath it.
   const activeGroup =
     scope === "group" ? myGroups.find((g) => g.id === scopeId || g.parent_id === scopeId) : undefined;
   const standingScope: LeaderboardScope = activeGroup ? "group" : "global";
   const standingScopeId = activeGroup ? scopeId : undefined;
-  // Leaderboard only matters inside a group; others keep just their own XP/level.
   const leaderboardPreview =
     myGroups.length > 0 ? await fetchLeaderboardPreview(standingScope, standingScopeId) : { entries: [], myRank: undefined };
 
@@ -174,8 +163,6 @@ export async function StandingSection({ userId, scope, scopeId }: StandingSectio
         <p className="text-xs text-muted-foreground">{formatGroupWindow(activeGroup.starts_at, activeGroup.ends_at)}</p>
       )}
 
-      {/* Progress-to-next-level and achievements render inline inside your
-          own highlighted row in the list below — no separate block needed. */}
       {leaderboardPreview.entries.length > 0 ? (
         <LeaderboardTable
           entries={leaderboardPreview.entries}
@@ -195,8 +182,6 @@ export async function StandingSection({ userId, scope, scopeId }: StandingSectio
     </section>
   );
 }
-
-// ─── Sub-components ────────────────────────────────────────────────────────────
 
 interface UpcomingEventRowProps {
   event: CalendarEvent;

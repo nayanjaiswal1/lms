@@ -11,7 +11,6 @@ import { joinBuddyLinkAction } from "@/lib/paths/actions";
 import ROUTES from "@/lib/routes";
 import type { BuddyInvitePreview } from "@/lib/server/paths";
 
-/** Opens from a shared join link: who invited you and to what, then join (sends the request) and go to the path. */
 export function BuddyJoinDialog({ token, preview }: { token: string; preview: BuddyInvitePreview }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);

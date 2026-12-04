@@ -23,7 +23,6 @@ interface PlanningPageProps {
 export default async function PlanningPage({ params }: PlanningPageProps) {
   await requireAccess(FEATURES.GITLAB_INTEGRATION);
   const [board, { view: segments = [] }] = await Promise.all([getPlanningBoard(), params]);
-  // /gitlab/planning = matrix; /gitlab/planning/task[/<section>] = the task pane. Mobile shows one pane at a time; xl shows both.
   const [pane, section, ...extra] = segments;
   const tabIndex = section ? board.task.tabs.findIndex((t) => tabSlug(t.label) === section) : 0;
   if (extra.length > 0 || (pane && pane !== "task") || (section && tabIndex < 0)) notFound();
@@ -53,9 +52,6 @@ export default async function PlanningPage({ params }: PlanningPageProps) {
           </Link>
         </nav>
 
-        {/* Below xl the left column dissolves (`contents`) so the task panel
-            can slot between the matrix and the assistant, as in the Stitch
-            mobile layout. "Active Task" view hides everything but the task. */}
         <div className={cn("xl:col-span-7 xl:block xl:space-y-6", showTask ? "hidden" : "contents")}>
           <EisenhowerMatrix quadrants={board.quadrants} selectedTaskId={board.task.id} />
           <div className="order-3 xl:order-none">

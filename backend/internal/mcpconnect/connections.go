@@ -10,8 +10,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ListMyConnections handles GET /api/mcp-connections — the settings page's
-// list of currently-approved external clients.
 func (rt *Router) ListMyConnections(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -25,13 +23,8 @@ func (rt *Router) ListMyConnections(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, conns)
 }
 
-// maxRevokeBatch caps one bulk revoke; the settings page lists far fewer connections than this.
 const maxRevokeBatch = 100
 
-// RevokeConnections handles POST /api/mcp-connections/revoke {"ids": [...]} — immediately invalidates each
-// connection's refresh token and current access token: GetConnectionByAccessHash joins on mc.status = 'active',
-// so a revoked connection's in-flight access token stops authorizing /mcp requests right away rather than
-// lingering for the rest of its 1h TTL.
 func (rt *Router) RevokeConnections(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

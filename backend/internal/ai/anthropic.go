@@ -34,8 +34,6 @@ func (p *AnthropicProvider) Available() bool {
 	return p.apiKey != ""
 }
 
-// Content is a string for a plain text message, or []anthropicContentBlock
-// when an image is attached — Anthropic's API accepts either shape.
 type anthropicMessage struct {
 	Role    string `json:"role"`
 	Content any    `json:"content"`
@@ -48,7 +46,7 @@ type anthropicContentBlock struct {
 }
 
 type anthropicImageSource struct {
-	Type      string `json:"type"` // "base64"
+	Type      string `json:"type"`
 	MediaType string `json:"media_type"`
 	Data      string `json:"data"`
 }
@@ -169,7 +167,6 @@ type anthropicCountResponse struct {
 	} `json:"error"`
 }
 
-// CountTokens asks POST /v1/messages/count_tokens for req's input size on p.model.
 func (p *AnthropicProvider) CountTokens(ctx context.Context, req CompletionRequest) (int, error) {
 	raw, err := json.Marshal(anthropicCountRequest{
 		Model:    p.model,

@@ -25,16 +25,13 @@ interface ResetProgressDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** Warns what a sheet reset loses, downloads a backup of it, then clears this sheet's progress in one request. Other sheets keep theirs. */
 export function ResetProgressDialog({ pathId, slug, items, open, onOpenChange }: ResetProgressDialogProps) {
   const queue = useProgressQueue();
   const [pending, setPending] = useState(false);
 
   async function reset() {
     setPending(true);
-    // the backup is taken from what is on screen, queued changes included, so it is never a step behind
     downloadExport(slug, items);
-    // changes still waiting would be saved after the reset and bring ticks back
     await queue.flush();
     const result = await resetPathProgressAction(pathId);
     setPending(false);
@@ -68,7 +65,7 @@ export function ResetProgressDialog({ pathId, slug, items, open, onOpenChange }:
           <AlertDialogAction
             disabled={pending}
             onClick={(e) => {
-              e.preventDefault(); // stay open until the request settles
+              e.preventDefault();
               void reset();
             }}
           >

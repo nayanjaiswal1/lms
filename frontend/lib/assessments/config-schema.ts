@@ -1,14 +1,9 @@
-// Shared zod schema + option lists for the assessment config form — used by
-// both the create form and the edit-settings form so the two never drift.
 import { z } from "zod";
 import { ASSESSMENT_PARENT_TYPE } from "@/lib/constants";
 import type { ProctoringConfig } from "@/lib/assessments/types";
 
 const numeric = z.string().refine((v) => v !== "" && !Number.isNaN(Number(v)), "Enter a number.");
 
-// Only the two parent types a user picks directly when creating a test from
-// this generic form. course/module/roadmap/group (see ValidParentTypes on the
-// backend) are set programmatically by their own builders — never chosen here.
 export const ASSESSMENT_SCOPE_OPTIONS = [
   {
     value: ASSESSMENT_PARENT_TYPE.STANDALONE,
@@ -74,8 +69,6 @@ export const PROCTOR_TOGGLES: { name: keyof AssessmentConfigFormData; label: str
   { name: "allow_secondary_camera", label: "Allow secondary phone camera", description: "Permit a second camera angle streamed from a paired phone." },
 ];
 
-// A record with any proctoring flag on is treated as "proctored" mode for the
-// initial radio selection — the persisted data has no separate mode field.
 export function modeFromProctoring(p: ProctoringConfig): "practice" | "proctored" {
   return p.require_fullscreen ||
     p.block_copy_paste ||

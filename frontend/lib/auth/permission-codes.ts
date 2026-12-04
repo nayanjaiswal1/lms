@@ -52,7 +52,6 @@ export const PERMISSIONS = {
     INTERVIEW_EXP:   "content.interview_exp",
     ENTRIES:         "content.entries",
     CAPTURES:         "content.captures",
-    // Approve or reject imported course releases before learners are served them.
     APPROVE:          "content.approve",
   },
   ADMIN: {
@@ -61,12 +60,9 @@ export const PERMISSIONS = {
     MANAGE_ROLES:       "admin.manage_roles",
     MANAGE_PERMISSIONS: "admin.manage_permissions",
     VIEW_AUDIT_LOG:     "admin.view_audit_log",
-    // Learner progress reports and their CSV export (/org/reports).
     VIEW_REPORTS:       "admin.view_reports",
-    // Assign courses/paths to groups or people with due dates (/org/assignments).
     MANAGE_ASSIGNMENTS: "admin.manage_assignments",
     MANAGE_ORG:         "admin.manage_org",
-    // Owner-only: domains, sign-in, integrations, activation (org_owner role).
     MANAGE_SECURITY:    "admin.manage_security",
   },
   PAYMENTS: {
@@ -82,29 +78,19 @@ export const PERMISSIONS = {
   PROJECTS: {
     VIEW:    "projects.view",
     MANAGE:  "projects.manage",
-    // Project Workspace (corporate-style project lifecycle) — distinct from
-    // the GitLab-assignment VIEW/MANAGE pair above. CREATE grants workspace
-    // creation (becomes owner); OVERSEE lets tenant_admin act as owner on
-    // every workspace in the org without being a member (see 02-auth-security.md §1).
     CREATE:  "projects.create",
     OVERSEE: "projects.oversee",
   },
   CALENDAR: {
     MANAGE_EVENTS: "calendar.events.manage",
   },
-  // Lab-authoring engine (composed labs: block library + recipes). Publishing a
-  // built lab reuses COURSES.PUBLISH.
   LABAUTHOR: {
     COMPOSE:       "labauthor.compose",
     MANAGE_BLOCKS: "labauthor.manage_blocks",
   },
 } as const
 
-
-// Any-of permission sets shared by a nav item and the server guard on the page
-// it links to, so the two cannot disagree. Mirror the backend route gates.
 export const ACCESS = {
-  // Labs catalog is author-only; learners reach labs via courses/paths/assignments.
   LABS:     [PERMISSIONS.COURSES.EDIT, PERMISSIONS.LABAUTHOR.COMPOSE],
   CALENDAR: [
     PERMISSIONS.PRACTICE.USE,

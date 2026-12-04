@@ -9,14 +9,9 @@ import { LabWorkspaceContent } from "@/components/labs/lab-workspace-content"
 import { useLessonLab } from "@/components/courses/lesson-lab-provider"
 import ROUTES from "@/lib/routes"
 
-// Running-lab counterpart to LessonLabHero: the terminal, docked to the bottom
-// of the window under the lesson, with the lab's timer and End Lab in its
-// header so they stay usable however far the lesson is scrolled.
 export function LessonLabWorkspacePane() {
   const router = useRouter()
   const { lab, initialSession, isEnding, handleEnd, setVerifyBridge, verifyBridge } = useLessonLab()
-  // The lesson docks every lab's terminal and lists its tasks inline in the lesson body, so whatever workspace
-  // layout the lab authored (the default is the split Tasks + terminal one) must not decide the look here.
   const dockedLab = useMemo(() => ({ ...lab, layout: "console" as const }), [lab])
 
   if (!initialSession) return null

@@ -7,17 +7,8 @@ import { cn } from "@/lib/utils";
 
 interface SocialLoginButtonsProps {
   disabled?: boolean;
-  // Register page only: the 18+ declaration, owned by the form. `false` locks the
-  // providers until it is ticked, `true` sends it along so the backend may create
-  // the account. Omitted on login, where a provider can only sign into an existing one.
   ageDeclared?: boolean;
-  // Adding another account while signed in: the backend asks the provider to show its account chooser.
   adding?: boolean;
-  // Fired the instant a provider link is followed, so the caller can lock
-  // the rest of the form (email/password submit, the other provider button)
-  // for the moment before the full-page OAuth redirect takes over — an <a>
-  // has no native "disabled" behavior, so without this a second click can
-  // fire before navigation unloads the page.
   onProviderSelect?: () => void;
 }
 
@@ -36,7 +27,6 @@ function GithubIcon() {
   );
 }
 
-// GoogleIcon — minimal inline SVG matching Google brand guidelines.
  
 function GoogleIcon() {
   return (
@@ -67,16 +57,6 @@ function GoogleIcon() {
 }
 
 export function SocialLoginButtons({ disabled, ageDeclared, adding, onProviderSelect }: SocialLoginButtonsProps) {
-  // Same-origin /api/... hrefs ride next.config.ts's rewrites() proxy to the
-  // backend — a cross-site NEXT_PUBLIC_API_URL link would drop the auth
-  // cookie (SameSite=Lax). NEXT_PUBLIC_API_URL is intentionally empty in the
-  // Caddy same-origin setup (see frontend/.env.local) — that is not
-  // "unconfigured," so it must not gate these buttons. Whether a provider is
-  // actually usable depends on whether the backend has that provider's OAuth
-  // app credentials, which these two flags mirror (the client ID itself isn't
-  // secret — it rides in the redirect URL — but a plain enabled/disabled flag
-  // avoids keeping a duplicate copy of the ID in sync between backend/.env
-  // and here).
   const query = new URLSearchParams();
   if (ageDeclared) query.set("age_declared", "1");
   if (adding) query.set(ADD_ACCOUNT_PARAM, "1");
@@ -85,9 +65,6 @@ export function SocialLoginButtons({ disabled, ageDeclared, adding, onProviderSe
   const googleDisabled = locked || process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== "true";
   const githubDisabled = locked || process.env.NEXT_PUBLIC_GITHUB_OAUTH_ENABLED !== "true";
 
-  // <a> ignores the "disabled" attribute and the disabled: Tailwind variant
-  // (it only matches real form controls), so locking a provider link takes
-  // pointer-events-none + aria-disabled + a click guard, not just a prop.
   function handleClick(providerDisabled: boolean) {
     return (e: MouseEvent) => {
       if (providerDisabled) {

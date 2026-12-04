@@ -2,13 +2,11 @@ package rewards
 
 import "time"
 
-// ─── XP level definitions (hardcoded — not in DB) ────────────────────────────
-
 type xpLevelDef struct {
 	Level int
 	Name  string
 	MinXP int
-	MaxXP int // -1 for the final level
+	MaxXP int
 }
 
 var xpLevels = []xpLevelDef{
@@ -24,8 +22,6 @@ var xpLevels = []xpLevelDef{
 	{10, "Legend", 100000, -1},
 }
 
-// ─── XP award constants ───────────────────────────────────────────────────────
-
 const (
 	XPProblemSolved     = 50
 	XPQuizPassedFirst   = 30
@@ -39,14 +35,11 @@ const (
 	XPStreak100Days     = 5000
 )
 
-// StreakMilestones maps streak day threshold → XP bonus. Used by CheckStreakMilestones.
 var StreakMilestones = map[int]int{
 	7:   XPStreak7Days,
 	30:  XPStreak30Days,
 	100: XPStreak100Days,
 }
-
-// ─── Public types ─────────────────────────────────────────────────────────────
 
 type RewardDefinition struct {
 	ID               string    `json:"id"`
@@ -103,25 +96,21 @@ type LeaderboardEntry struct {
 	LevelName string  `json:"level_name"`
 }
 
-// AwardResult is returned by AwardXP and piggybacked on API responses.
 type AwardResult struct {
 	XPGained        int               `json:"xp_gained"`
 	NewLevel        *UserLevel        `json:"new_level,omitempty"`
 	NewAchievements []UserAchievement `json:"new_achievements"`
 }
 
-// AwardXPRequest bundles all context for a single XP award event.
 type AwardXPRequest struct {
 	UserID   string
 	OrgID    string
-	CourseID *string // non-nil when the event happens inside a course
+	CourseID *string
 	Reason   string
 	RefID    *string
 	RefType  *string
 	XP       int
 }
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 func ComputeLevel(totalXP int) UserLevel {
 	cur := xpLevels[0]

@@ -7,9 +7,6 @@ import (
 	"time"
 )
 
-// TestTestTemplate_CreateAndList exercises the reusable offline-test
-// template repo methods end to end: creating a template, listing it back for
-// the org, and confirming it stays org-scoped.
 func TestTestTemplate_CreateAndList(t *testing.T) {
 	repo, orgID := seedGroupOrg(t)
 	ctx := context.Background()
@@ -37,7 +34,6 @@ func TestTestTemplate_CreateAndList(t *testing.T) {
 		t.Fatalf("created template %s not found in list %+v", tmpl.ID, templates)
 	}
 
-	// A second, unrelated org must never see the first org's templates.
 	otherOrgID := seedOrg(t, repo.pool)
 	otherTemplates, err := repo.ListTestTemplates(ctx, otherOrgID)
 	if err != nil {
@@ -50,8 +46,6 @@ func TestTestTemplate_CreateAndList(t *testing.T) {
 	}
 }
 
-// TestTestTemplate_InvalidMaxScoreRejected proves the max_score > 0 CHECK
-// constraint (007_offline_test_templates.sql) surfaces as ErrInvalidScore.
 func TestTestTemplate_InvalidMaxScoreRejected(t *testing.T) {
 	repo, orgID := seedGroupOrg(t)
 	ctx := context.Background()
@@ -62,10 +56,6 @@ func TestTestTemplate_InvalidMaxScoreRejected(t *testing.T) {
 	}
 }
 
-// TestCreateOfflineTestScores_WithTemplateID proves a valid templateID is
-// recorded on the newly created offline assessment, and that a templateID
-// from another org is rejected rather than silently ignored or cross-tenant
-// leaked.
 func TestCreateOfflineTestScores_WithTemplateID(t *testing.T) {
 	repo, orgID := seedGroupOrg(t)
 	ctx := context.Background()
@@ -96,7 +86,6 @@ func TestCreateOfflineTestScores_WithTemplateID(t *testing.T) {
 		t.Fatalf("expected test_template_id %s, got %v", tmpl.ID, gotTemplateID)
 	}
 
-	// A template from a different org must be rejected, not silently linked.
 	otherOrgID := seedOrg(t, repo.pool)
 	otherCreator := seedUser(t, repo.pool, otherOrgID)
 	otherTmpl, err := repo.CreateTestTemplate(ctx, otherOrgID, "Other Org Template", 100, otherCreator)

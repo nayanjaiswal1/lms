@@ -7,8 +7,6 @@ import { VoteButtons } from "@/components/interview-exp/vote-buttons";
 import { AddCommentForm } from "@/components/interview-exp/add-comment-form";
 import type { Comment } from "@/lib/server/interview-exp";
 
-// Nesting is unlimited in the data model, but indentation is capped at 6
-// levels so a very deep thread doesn't push content off-screen on mobile.
 const INDENT_CLASS = ["ml-0", "ml-3", "ml-6", "ml-9", "ml-12", "ml-14", "ml-16"];
 
 interface CommentNodeProps {

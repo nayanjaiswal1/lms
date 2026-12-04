@@ -3,7 +3,6 @@ import ROUTES from "@/lib/routes";
 import { DashboardSectionHeader } from "../section-header";
 import { loadDueCards, loadStrugglingCards, loadTracks } from "./learner-data";
 
-// One launcher into /review: flashcards due plus solved problems whose spaced revision is due today.
 export async function LearnerReviews() {
   const [cards, struggling, tracks] = await Promise.all([loadDueCards(), loadStrugglingCards(), loadTracks()]);
   const problems = tracks?.revisions ?? [];

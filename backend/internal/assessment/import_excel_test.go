@@ -105,7 +105,7 @@ func TestValidateAndStatusRows_RequiredFieldsAndDuplicates(t *testing.T) {
 
 	dupRows := []MemberDetailRow{
 		{FullName: "Dup One", Email: "dup@" + testdomain.Domain},
-		{FullName: "Dup Two", Email: "DUP@" + testdomain.Domain}, // case-insensitive duplicate
+		{FullName: "Dup Two", Email: "DUP@" + testdomain.Domain},
 	}
 	out, err = r.ValidateAndStatusRows(ctx, nilUUID, nilUUID, dupRows)
 	if err != nil {

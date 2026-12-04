@@ -14,13 +14,11 @@ const QUICK_PICKS = [
   { label: "Last 30 days", days: 30 },
 ] as const;
 
-/** "Solved on" chip: one day or a from-to range, kept in the URL (`?solved=`) so a refresh or shared link keeps it. */
 export function SolvedFilter({ range }: { range: SolvedRange | null }) {
   const [, setSolved] = useQueryState("solved", parseAsString);
   const apply = (next: SolvedRange | null) => void setSolved(next ? formatSolvedRange(next) : null, { history: "replace", scroll: false });
   const from = range?.from ?? "";
   const to = range?.to ?? "";
-  // one date picked fills the other, so the range is never half-open
   const edit = (next: Partial<SolvedRange>) => {
     const merged = parseSolvedRange(`${next.from ?? from}..${next.to ?? to}`) ?? parseSolvedRange(next.from ?? next.to ?? null);
     apply(merged);

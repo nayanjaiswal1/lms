@@ -10,10 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// maxDueRevisions bounds a due-revision list; the rest surface once these are done.
 const maxDueRevisions = 50
 
-// DueRevision is a path item whose spaced revision date has arrived.
 type DueRevision struct {
 	TopicTag   string    `json:"topic_tag"`
 	Title      string    `json:"title"`
@@ -22,8 +20,6 @@ type DueRevision struct {
 	RevisionAt time.Time `json:"revision_at"`
 }
 
-// DueRevisions lists the caller's path items due for revision at now, oldest first, from paths the caller
-// tracks; pathID narrows to one path. Items opted out of revision are skipped.
 func (r *Repo) DueRevisions(ctx context.Context, userID string, pathID *string, now time.Time) ([]DueRevision, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT DISTINCT ON (due.due_at, upp.topic_tag, p.id)
@@ -53,12 +49,10 @@ func (r *Repo) DueRevisions(ctx context.Context, userID string, pathID *string, 
 	return out, rows.Err()
 }
 
-// TodayPlan is TodayAndOverdue over the repo's pool.
 func (r *Repo) TodayPlan(ctx context.Context, orgID, userID string, now time.Time) ([]DayPlan, error) {
 	return TodayAndOverdue(ctx, r.pool, orgID, userID, now)
 }
 
-// TrackedPathTitle returns the title of a live path userID tracks, or ErrNotFound.
 func (r *Repo) TrackedPathTitle(ctx context.Context, userID, pathID string) (string, error) {
 	var title string
 	err := r.pool.QueryRow(ctx,

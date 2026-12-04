@@ -13,7 +13,6 @@ import { HIGHLIGHT_ADDED_TO_QUEUE_TOAST } from "@/lib/constants"
 import { isMeaningfulSelection } from "@/lib/highlights/stop-words"
 import type { Highlight, ExplainResponse, HighlightSourceType } from "@/lib/server/highlights"
 
-// Viewport-relative anchor for popup positioning + context captured at selection time.
 interface Anchor {
   text: string
   top: number
@@ -21,11 +20,6 @@ interface Anchor {
   width: number
   contextSnippet: string
   sourceUrl: string
-  // Which lesson segment the selection was made in, and which occurrence
-  // (0-based) of `text` within that segment it was — lets a highlight on a
-  // sentence that repeats elsewhere in the lesson be told apart from its
-  // duplicates. Null when the selection couldn't be anchored to a segment
-  // (e.g. selection spans outside any [data-segment-index] element).
   positionStart: number | null
   positionEnd: number | null
 }
@@ -34,8 +28,6 @@ type IdleState = { phase: "idle" }
 type SelectedState = {
   phase: "selected"
   anchor: Anchor
-  // Set when this exact text was already highlighted on this page — lets the
-  // popup show a distinct "already saved" state instead of a plain Save button.
   existing: Highlight | null
 }
 type ExplainedState = {
@@ -84,12 +76,6 @@ function findExisting(
     h.position_end === positionEnd
   const matchesText = (h: Highlight) => h.selected_text.trim().toLowerCase() === normalized
 
-  // Prefer a highlight already saved for revision over one only created by a
-  // past "Explain" click, since that's the state most worth surfacing.
-  // Position match takes priority so a repeated sentence elsewhere in the
-  // lesson isn't reported as "already saved". Highlights created before
-  // position tracking existed (position_start === null) have no anchor to
-  // match on, so they fall back to text-only.
   return (
     highlights.find((h) => h.saved_for_revision && matchesPosition(h)) ??
     highlights.find((h) => matchesPosition(h)) ??
@@ -162,8 +148,6 @@ export function useHighlightFlow(
 
     startTransition(async () => {
       if (current) {
-        // Already highlighted on this page — update it in place instead of
-        // creating a duplicate row for the same selected text.
         const result = await toggleRevisionAction(current.id, true, trimmedNote)
         if (result.ok && result.data) {
           upsertHighlight(result.data)

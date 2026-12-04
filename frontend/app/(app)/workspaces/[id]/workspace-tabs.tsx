@@ -26,8 +26,6 @@ export function WorkspaceTabs({ workspaceId, sprintsEnabled, hasProject }: Works
     { href: ROUTES.workspaceTracks(workspaceId), label: "Tracks", Icon: GitBranch, exact: false, show: true },
     { href: ROUTES.workspaceBoard(workspaceId), label: "Backlog board", Icon: KanbanSquare, exact: false, show: true },
     { href: ROUTES.workspaceList(workspaceId), label: "List", Icon: List, exact: false, show: true },
-    // Phase 5 — Sprints only shows once the project has sprints turned on
-    // (redirect-to-home is the page's own guard for a direct link visit).
     { href: ROUTES.workspaceSprints(workspaceId), label: "Sprints", Icon: Rocket, exact: false, show: sprintsEnabled },
     { href: ROUTES.workspaceReleases(workspaceId), label: "Releases", Icon: Package, exact: false, show: true },
     { href: ROUTES.workspaceOnboarding(workspaceId), label: "Onboarding", Icon: ListChecks, exact: false, show: true },

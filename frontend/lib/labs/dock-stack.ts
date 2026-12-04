@@ -1,7 +1,3 @@
-// The panels docked to the viewport's bottom and right edges (LabFixedConsole). Panels on the same
-// edge stack in the order they first docked; each edge's total size is published on <html> as
-// --lab-console-bottom / --lab-console-right so the page can scroll its content out from under them.
-
 export type DockEdge = "bottom" | "right";
 
 interface Dock {
@@ -26,10 +22,6 @@ function publish(): void {
   for (const l of listeners) l();
 }
 
-/**
- * Docks (or re-sizes / re-edges) panel id; a no-op when nothing changed, so it is safe to call every render.
- * A panel moved to another edge stacks outermost there, like a newly docked one.
- */
 export function setDock(id: string, edge: DockEdge, size: number): void {
   const prev = docks.get(id);
   if (prev && prev.edge === edge && prev.size === size) return;
@@ -46,7 +38,6 @@ export function subscribeDocks(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** How far panel id sits from its edge: the summed sizes of panels docked to that edge before it. */
 export function dockOffset(id: string): number {
   const me = docks.get(id);
   if (!me) return 0;

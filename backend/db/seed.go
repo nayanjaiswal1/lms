@@ -16,36 +16,19 @@ import (
 //go:embed fixtures/dev_seed.sql fixtures/path_icons.sql fixtures/leetcode-150-roadmap.sql fixtures/*.generated.sql
 var devSeedFS embed.FS
 
-// seedRank buckets a fixture filename into its load-order group. Lower loads
-// first. Files within a bucket load in alphabetical order (deterministic, and
-// order truly doesn't matter within a bucket today).
-//
-// A new fixture only needs a matching go:embed pattern above to be picked up
-// automatically — nothing else in this file needs to change. That's the whole
-// point: the previous version hardcoded a filename list that silently drifted
-// out of sync with the actual fixtures/ directory (renamed/consolidated files
-// left stale entries pointing at nothing), and SeedDev failed on the first
-// missing name — logged as non-fatal, so dev seeding silently no-opped for
-// days before anyone noticed. Discovering files from the embed FS instead of
-// a hand-maintained list makes that whole failure mode structurally
-// impossible: there is no second place to remember to update.
 func seedRank(name string) int {
 	switch {
 	case name == "dev_seed.sql":
 		return 0
 	case strings.HasSuffix(name, ".generated.sql"):
-		// The generated lab-block library (`coursegen blocks sync`) is
-		// self-contained and idempotent but loads after dev_seed.sql, which seeds
-		// the org/users it references.
+
 		return 1
 	default:
-		// Anything else may reference IDs from the generated files above, so
-		// it loads last.
+
 		return 2
 	}
 }
 
-// sortSeedFiles orders fixture filenames by seedRank, then alphabetically.
 func sortSeedFiles(names []string) {
 	sort.SliceStable(names, func(i, j int) bool {
 		ri, rj := seedRank(names[i]), seedRank(names[j])
@@ -56,9 +39,6 @@ func sortSeedFiles(names []string) {
 	})
 }
 
-// SeedDev applies every embedded dev fixture file on every startup, ordered by
-// seedRank. All statements are idempotent (ON CONFLICT DO NOTHING / UPDATE).
-// Only called in development against a local database (cfg.IsLocalDB).
 func SeedDev(ctx context.Context, pool *pgxpool.Pool) error {
 	entries, err := fs.ReadDir(devSeedFS, "fixtures")
 	if err != nil {

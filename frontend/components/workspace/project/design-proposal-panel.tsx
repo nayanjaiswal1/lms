@@ -34,9 +34,6 @@ interface DesignProposalPanelProps {
   currentUserId: string;
 }
 
-// Team-member view of a design/architecture review checkpoint: submit a
-// proposal, vote on teammates' proposals, see which one staff accepted.
-// Accepting itself is staff-only (design-proposal-staff-panel.tsx).
 export function DesignProposalPanel({ proposals, checkpointId, workspaceId, currentUserId }: DesignProposalPanelProps) {
   const [pendingId, setPendingId] = React.useState<string | null>(null);
   const form = useForm<FormData>({ resolver: zodResolver(Schema), defaultValues: { title: "", description: "", link: "" } });

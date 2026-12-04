@@ -8,7 +8,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ListSprints is GET …/sprints.
 func (h *Handler) ListSprints(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -22,7 +21,6 @@ func (h *Handler) ListSprints(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, sprints)
 }
 
-// CreateSprint is POST …/sprints.
 func (h *Handler) CreateSprint(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -40,7 +38,6 @@ func (h *Handler) CreateSprint(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, sprint)
 }
 
-// StartSprint is POST …/sprints/{sprintID}/start.
 func (h *Handler) StartSprint(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -54,7 +51,6 @@ func (h *Handler) StartSprint(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, sprint)
 }
 
-// CloseSprint is POST …/sprints/{sprintID}/close.
 func (h *Handler) CloseSprint(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -72,7 +68,6 @@ func (h *Handler) CloseSprint(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, sprint)
 }
 
-// SetItemSprint is PUT …/items/{itemID}/sprint.
 func (h *Handler) SetItemSprint(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {

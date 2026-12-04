@@ -8,8 +8,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/nayanjaiswal1/kit/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
@@ -18,7 +18,6 @@ const (
 	searchMax = 100
 )
 
-// validStatuses are the org statuses the list may filter on.
 var validStatuses = map[string]bool{
 	"pending_verification": true, "onboarding": true, "active": true, "suspended": true, "archived": true,
 }
@@ -31,7 +30,6 @@ var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	ErrOrgHeld:         {Status: http.StatusConflict, Message: "Restore the organization before transferring ownership."},
 }, "Something went wrong.")
 
-// Router mounts the owner-only org management endpoints.
 type Router struct {
 	pool *pgxpool.Pool
 	svc  *Service
@@ -39,8 +37,6 @@ type Router struct {
 
 func NewRouter(pool *pgxpool.Pool, svc *Service) *Router { return &Router{pool: pool, svc: svc} }
 
-// RegisterPlatformRoutes mounts the endpoints. Caller must already be inside an
-// authenticated group (RequireAuth + RequireCSRF).
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/platform/orgs", func(r chi.Router) {
 		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
@@ -79,7 +75,6 @@ func (rt *Router) list(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// target validates the {orgID} path segment and the caller's claims.
 func target(w http.ResponseWriter, r *http.Request) (actorID, orgID string, ok bool) {
 	claims, ok := auth.GetClaims(r.Context())
 	if !ok {
@@ -107,7 +102,6 @@ func (rt *Router) get(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, d)
 }
 
-// reasonBody decodes {"reason": "..."} and enforces the length cap.
 func reasonBody(w http.ResponseWriter, r *http.Request) (string, bool) {
 	var req struct {
 		Reason string `json:"reason"`

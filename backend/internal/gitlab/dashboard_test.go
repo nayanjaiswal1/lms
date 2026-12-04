@@ -9,11 +9,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// seedDashboardTestTeam creates an org/instructor/group/assignment/team via
-// the existing team_test.go helpers (seedTeamTestOrg/seedTeamTestUser/
-// seedTeamTestGroup, same package) and adds three student members to the
-// team, so a contribution/free-rider test has a real roster to aggregate
-// against.
 func seedDashboardTestTeam(t *testing.T, pool *pgxpool.Pool, repo *Repo) (teamID string, students [3]string) {
 	t.Helper()
 	ctx := context.Background()
@@ -52,10 +47,6 @@ func seedDashboardTestTeam(t *testing.T, pool *pgxpool.Pool, repo *Repo) (teamID
 	return team.ID, students
 }
 
-// seedCommit inserts one gitlab_commits row attributed to userID via
-// Repo.UpsertCommit, then backfills additions/deletions the same way the
-// commit_stats job would (UpsertCommit itself always leaves them NULL on
-// first insert, matching the real webhook->stats-fetch flow).
 func seedCommit(t *testing.T, pool *pgxpool.Pool, repo *Repo, orgID, teamID, userID string, sha string, additions, deletions int) {
 	t.Helper()
 	ctx := context.Background()
@@ -74,12 +65,6 @@ func seedCommit(t *testing.T, pool *pgxpool.Pool, repo *Repo, orgID, teamID, use
 	}
 }
 
-// TestGetTeamContributions_AggregatesPerUserAndFlagsFreeRider seeds a known
-// number of commits for two of three team members and asserts the direct
-// GROUP BY-style aggregation (Repo.GetTeamContributions — no rollup table,
-// per kind-herding-cookie.md §0.6) returns the exact per-user commit counts,
-// and that the third member (zero seeded commits) is correctly flagged
-// IsFreeRider — the "zero commits" MVP signal §7's batch-4 scope calls for.
 func TestGetTeamContributions_AggregatesPerUserAndFlagsFreeRider(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -92,7 +77,6 @@ func TestGetTeamContributions_AggregatesPerUserAndFlagsFreeRider(t *testing.T) {
 	}
 	orgID := team.OrgID
 
-	// Student 0: 3 commits. Student 1: 1 commit. Student 2: 0 commits (free rider).
 	suffix := time.Now().UnixNano()
 	seedCommit(t, pool, repo, orgID, teamID, students[0], fmt.Sprintf("sha-%d-a1", suffix), 10, 2)
 	seedCommit(t, pool, repo, orgID, teamID, students[0], fmt.Sprintf("sha-%d-a2", suffix), 5, 1)
@@ -140,10 +124,6 @@ func TestGetTeamContributions_AggregatesPerUserAndFlagsFreeRider(t *testing.T) {
 	}
 }
 
-// TestGetAssignmentLeaderboard_RanksByCommitCount proves the assignment-wide
-// leaderboard query (widened from GetTeamContributions to every team under
-// an assignment) ranks students by descending commit count and includes a
-// zero-commit member at the bottom rather than omitting them.
 func TestGetAssignmentLeaderboard_RanksByCommitCount(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -175,11 +155,6 @@ func TestGetAssignmentLeaderboard_RanksByCommitCount(t *testing.T) {
 	}
 }
 
-// TestGetTeamMembersByAssignment_GroupsByTeam proves the batched
-// (one-query-for-the-whole-assignment) member lookup returns the same
-// roster ListTeamMembers would for the team, keyed under the right team_id —
-// the query the assignment detail page's dashboard now uses instead of a
-// per-team ListTeamMembers/getProjectTeamMembers round trip.
 func TestGetTeamMembersByAssignment_GroupsByTeam(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -213,11 +188,6 @@ func TestGetTeamMembersByAssignment_GroupsByTeam(t *testing.T) {
 	}
 }
 
-// TestGetTeamActivityByAssignment_ReturnsCommitsAndLatestPipeline proves the
-// batched LATERAL json_agg activity query returns the same per-team shape
-// GetTeamActivity does — recent commits newest-first and the latest
-// pipeline — for the whole assignment in one query, and that a team with no
-// pipeline yet gets a nil Pipeline (not a zero-valued struct).
 func TestGetTeamActivityByAssignment_ReturnsCommitsAndLatestPipeline(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)

@@ -2,16 +2,10 @@ import { cn } from "@/lib/utils"
 import type { UiPreferences } from "@/lib/constants"
 
 interface InterfacePreviewProps {
-  /** Larger text sizes give the rows more air. */
   roomy: boolean
   nav: UiPreferences["nav"]
 }
 
-/**
- * A miniature of the app that follows the choices beside it: navigation moves
- * between the side and the top, density tightens or loosens the rows, and the
- * accent and theme come for free because it is drawn with the real tokens.
- */
 export function InterfacePreview({ roomy, nav }: InterfacePreviewProps) {
   const top = nav === "top"
   return (

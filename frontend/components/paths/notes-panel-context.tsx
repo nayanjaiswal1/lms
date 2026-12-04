@@ -12,9 +12,6 @@ interface NotesPanelContextValue {
 
 const NotesPanelContext = createContext<NotesPanelContextValue | null>(null);
 
-// Lets "Edit notes" / "Hide notes" live in the path-settings menu in the
-// header while the panel itself is owned by PathSplitView deep in a
-// sibling subtree — same coordination problem GroupExpandContext solves.
 export function NotesPanelProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState({ open: false, editing: false });
 

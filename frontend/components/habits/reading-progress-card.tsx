@@ -8,8 +8,6 @@ interface ReadingProgressCardProps {
   metadata: MetadataByKey;
 }
 
-// Real data only — the most recent logged entry plus this month's page total
-// for the user's "reading"-type habit, never sample numbers.
 export function ReadingProgressCard({ habits, month, metadata }: ReadingProgressCardProps) {
   const habit = habits.find((h) => h.type === "reading");
   const entry = habit ? latestMetadataEntry(habit, month, metadata) : null;

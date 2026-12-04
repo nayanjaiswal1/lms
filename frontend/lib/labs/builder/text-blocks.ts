@@ -2,10 +2,6 @@ import { z } from "zod";
 import { HINT_LEVELS, TEXT_BLOCK_KINDS } from "@/lib/labs/builder/options";
 import type { BlockManifest, TextBlockKind, TextBlockManifest } from "@/lib/labs/builder/types";
 
-// Form <-> manifest mapping for org text blocks (labauthor prepareTextManifest).
-// Every list is edited as one block of text, one entry per line.
-
-/** Mirrors labauthor maxTemplateLen / maxLadderItem. */
 const MAX_TEMPLATE = 20000;
 const MAX_LADDER_ITEM = 2000;
 
@@ -38,7 +34,6 @@ function parseValues(raw: string): Record<string, unknown> | null {
   }
 }
 
-/** The schema for one kind: the shared fields plus that kind's required content. */
 export function textBlockSchema(kind: TextBlockKind) {
   return TextBlockBase.superRefine((v, ctx) => {
     const need = (ok: boolean, path: string, message: string) => {

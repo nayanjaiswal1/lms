@@ -40,12 +40,10 @@ export default async function LabResultPage({ params }: PageProps) {
   const requiredPassed = required.filter((t) => completions.get(t.task_id)?.status === "passed").length
   const didPass = required.length > 0 && requiredPassed === required.length
 
-  // Kind labs (debug, ...) add a debrief once the session is completed.
   const Debrief = session.status === "completed" ? LAB_KIND_DEBRIEFS[lab.lab_type] : undefined
 
   const origin = await getResultOrigin(session.module_id)
   const myFeedback = await getMyFeedback("lab", session.lab_id).catch(() => null)
-  // Mission attempts (new debug UI) also show what was recorded about them.
   const activity =
     lab_ui === DEBUG_UI_MODE.NEW && session.mission_started_at
       ? await apiGet<ActivitySummary>(`/api/labs/sessions/${sessionId}/activity`).catch(() => null)

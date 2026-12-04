@@ -18,10 +18,6 @@ type Outcome =
   | { kind: "affected"; count: number }
   | { kind: "error"; message: string };
 
-// Runs entirely client-side against an in-browser SQLite engine (sql.js) —
-// the w3schools-style "Try it Yourself" box for the SQL Mastery course. No
-// backend round-trip, no container: each instance owns its own isolated,
-// seeded database so edits in one box never affect another on the page.
 export function LessonSqlRunner({ initialQuery }: LessonSqlRunnerProps) {
   const [query, setQuery] = useState(initialQuery);
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });

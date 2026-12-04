@@ -12,9 +12,7 @@ import { cn } from "@/lib/utils";
 interface ReviewFormProps {
   courseId: string;
   initialRating: number | null;
-  /** The review text saved earlier. */
   initialComment?: string;
-  /** The learner has finished every lesson; shapes the suggested sentences. */
   courseComplete?: boolean;
   onSubmitted?: (rating: number) => Promise<void> | void;
   className?: string;
@@ -24,7 +22,6 @@ export function ReviewForm({ courseId, initialRating, initialComment = "", cours
   const [rating, setRating] = useState(initialRating ?? 0);
   const [comment, setComment] = useState(initialComment);
 
-  // a star choice puts a fitting sentence in the box, unless the learner has written their own
   function pick(n: number) {
     setRating(n);
     setComment((current) => (!current.trim() || isSuggestion(current) ? nextSuggestion(n, courseComplete, "") : current));

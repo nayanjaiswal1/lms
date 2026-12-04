@@ -33,7 +33,6 @@ interface ResultConsoleProps {
   dirty: boolean;
   total: number;
   linesRun: number;
-  /** Every line the full run prints; lines past `printed` are not reached yet. */
   lines: string[];
   printed: number;
   locals: Record<string, unknown>;
@@ -66,7 +65,6 @@ function Block({
   );
 }
 
-// LeetCode-style run result: status headline + run stats, then Output / Variables tabs.
 export function ResultConsole({
   error,
   dirty,

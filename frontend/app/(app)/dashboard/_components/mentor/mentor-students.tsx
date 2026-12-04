@@ -16,7 +16,6 @@ function initials(name: string): string {
   return name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 }
 
-// Who to check in with: every not-on-track student, each with the reason and a direct way in.
 export async function MentorStudents({ canList }: { canList: boolean }) {
   const pulse = await loadGroupPulse(canList, true);
   const students = atRiskStudents(pulse);

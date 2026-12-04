@@ -16,7 +16,6 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// minLabTokenSecretBytes matches the backend's requireSecret floor.
 const minLabTokenSecretBytes = 32
 
 func main() {
@@ -60,8 +59,7 @@ func main() {
 
 	handler := NewProxyHandler(pool, rdb, jwtSecret, jwtIssuer, previewDomain, allowedOrigins)
 	handler.publicPathPrefix = strings.TrimRight(os.Getenv("LABPROXY_PUBLIC_PATH_PREFIX"), "/")
-	// Path-mode IDE shares the app origin; enable only on hosts with no
-	// wildcard preview DNS (dev boxes), never alongside real preview subdomains.
+
 	idePathMode, err := strconv.ParseBool(getEnv("LABPROXY_IDE_PATH_MODE", "false"))
 	if err != nil {
 		fatal("labproxy: invalid LABPROXY_IDE_PATH_MODE", "error", err)
@@ -71,7 +69,7 @@ func main() {
 	srv := &http.Server{
 		Addr:    ":" + port,
 		Handler: newRootHandler(handler, previewDomain),
-		// No ReadTimeout/WriteTimeout: they would cut the terminal WebSocket relay.
+
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
@@ -89,14 +87,11 @@ func main() {
 	os.Exit(0)
 }
 
-// fatal logs and exits non-zero; used for startup and listener failures.
 func fatal(msg string, args ...any) {
 	slog.Error(msg, args...)
 	os.Exit(1)
 }
 
-// newRootHandler sends preview-subdomain Hosts to the preview handlers and every
-// other Host to the ordinary mux.
 func newRootHandler(handler *ProxyHandler, previewDomain string) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/ws", handler)
@@ -104,16 +99,12 @@ func newRootHandler(handler *ProxyHandler, previewDomain string) http.Handler {
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprint(w, "ok")
 	})
-	// Live app preview entry point: validates the token and 302s to the
-	// preview subdomain (see preview.go's ServePreview doc comment). Once
-	// there, every request is dispatched by the host-based router below —
-	// this mux never sees them.
+
 	mux.HandleFunc("/preview/", handler.ServePreview)
-	// Path-mode IDE for hosts without wildcard preview DNS (see ide_path.go).
+
 	mux.HandleFunc("/ide/", handler.ServeIDEPath)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// The ws-token rides in /preview/<token>/... — never leak it via Referer.
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		previewPort, sessionID, ok := splitPreviewHost(r.Host, previewDomain)
 		if !ok {
@@ -128,7 +119,6 @@ func newRootHandler(handler *ProxyHandler, previewDomain string) http.Handler {
 	})
 }
 
-// drain refuses new requests, waits up to 90s for live relays, then shuts down srv.
 func drain(handler *ProxyHandler, srv *http.Server) {
 	handler.beginDrain()
 

@@ -42,7 +42,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// Create handles POST /api/habits
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -60,7 +59,6 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, habit)
 }
 
-// Delete handles DELETE /api/habits/{habitID}
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -74,8 +72,6 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Update handles PATCH /api/habits/{habitID} — a partial update of color,
-// icon, and/or tags (whichever fields the body includes).
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -93,8 +89,6 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// List handles GET /api/habits?from=YYYY-MM-DD&to=YYYY-MM-DD — the caller's
-// habits plus every completion whose period overlaps the range.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -109,7 +103,6 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, view)
 }
 
-// SetCompletion handles PUT /api/habits/{habitID}/completions/{period}
 func (h *Handler) SetCompletion(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -124,7 +117,6 @@ func (h *Handler) SetCompletion(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ClearCompletion handles DELETE /api/habits/{habitID}/completions/{period}
 func (h *Handler) ClearCompletion(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -139,7 +131,6 @@ func (h *Handler) ClearCompletion(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// SetCompletionMetadata handles PUT /api/habits/{habitID}/completions/{period}/metadata
 func (h *Handler) SetCompletionMetadata(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

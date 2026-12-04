@@ -9,10 +9,6 @@ interface LabReadinessInlineProps {
   onFailed: () => void
 }
 
-// Course-page counterpart to <LabReadinessWait> — same useLabReadiness SSE
-// wait, but scoped to the lab card's own footprint instead of a fixed
-// full-screen takeover, so the rest of the lesson (nav, header, article)
-// stays visible while the session provisions.
 export function LabReadinessInline({ sessionId, onReady, onFailed }: LabReadinessInlineProps) {
   useLabReadiness(sessionId, { onReady, onFailed })
 

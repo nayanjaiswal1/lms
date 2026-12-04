@@ -15,45 +15,32 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// MaxApprovalCommentBytes bounds an approval or rejection comment.
 const MaxApprovalCommentBytes = 1000
 
-// Org setting org_settings.content_approval.
 const (
 	ApprovalRequired = "required"
 	ApprovalOff      = "off"
 )
 
 var (
-	// ErrNotApproved: the org requires approval and this release has no approval
-	// for its exact digest. HTTP 409.
 	ErrNotApproved = errors.New("contentrelease: release is not approved")
-	// ErrSelfApproval: a submitter may not approve their own release unless they
-	// are the org's only content.approve holder. HTTP 409.
+
 	ErrSelfApproval = errors.New("contentrelease: cannot approve your own submission")
 )
 
-// Notifier writes in-app notifications inside the caller's transaction.
 type Notifier interface {
 	NotifyMany(ctx context.Context, tx pgx.Tx, base notifications.New, userIDs []string) error
 }
 
-// WithNotifier makes Submit and the decisions notify the people involved.
 func (s *Service) WithNotifier(n Notifier) *Service {
 	s.notifier = n
 	return s
 }
 
-// approvalOKSQL is the one definition of "may be served under the org's approval
-// policy", over a content_releases row r joined to its course c: first-party
-// releases (no id namespace) are exempt, so is an org that switched approval
-// off, otherwise an approved row for this release's exact digest must exist.
 const approvalOKSQL = `(COALESCE(r.manifest->>'id_namespace', '') = ''
 	OR COALESCE((SELECT s.content_approval FROM org_settings s WHERE s.org_id = c.org_id), 'required') = 'off'
 	OR EXISTS (SELECT 1 FROM content_release_approvals a WHERE a.release_id = r.id AND a.state = 'approved' AND a.digest = r.digest))`
 
-// approvedOrNotRequired returns ErrNotApproved unless the org's policy lets
-// the release be served (see approvalOKSQL).
 func approvedOrNotRequired(ctx context.Context, q querier, orgID, releaseID string) error {
 	var ok bool
 	err := q.QueryRow(ctx, `SELECT `+approvalOKSQL+` FROM content_releases r JOIN courses c ON c.id = r.course_id
@@ -111,9 +98,6 @@ func without(ids []string, id string) []string {
 	return out
 }
 
-// Submit asks the org's approvers to approve a verified release. Re-submitting
-// a pending or rejected release refreshes the request; an approved one is left
-// as is. Approvers (content.approve holders other than the submitter) are notified.
 func (s *Service) Submit(ctx context.Context, orgID, releaseID, userID string) error {
 	if _, err := uuid.Parse(releaseID); err != nil {
 		return ErrNotFound
@@ -144,7 +128,7 @@ func (s *Service) Submit(ctx context.Context, orgID, releaseID, userID string) e
 		return fmt.Errorf("contentrelease.Submit: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return nil // already approved (or yanked in between): nothing to request
+		return nil
 	}
 	evt, err := addEvent(ctx, tx, orgID, releaseID, rel.Digest, userID, "submit", "")
 	if err != nil {
@@ -160,10 +144,6 @@ func (s *Service) Submit(ctx context.Context, orgID, releaseID, userID string) e
 	return nil
 }
 
-// Approve approves the pending request of a verified release and, for an org
-// tracking latest, serves it. The submitter may not approve their own request
-// unless they are the org's only content.approve holder. Approving an
-// already-approved release only retries serving it.
 func (s *Service) Approve(ctx context.Context, orgID, releaseID, userID, comment string) error {
 	comment, err := validComment(comment, false)
 	if err != nil {
@@ -179,7 +159,6 @@ func (s *Service) Approve(ctx context.Context, orgID, releaseID, userID, comment
 	return nil
 }
 
-// Reject declines the pending request; a comment says why.
 func (s *Service) Reject(ctx context.Context, orgID, releaseID, userID, comment string) error {
 	comment, err := validComment(comment, true)
 	if err != nil {
@@ -189,7 +168,6 @@ func (s *Service) Reject(ctx context.Context, orgID, releaseID, userID, comment 
 	return err
 }
 
-// decide records an approve or reject under a row lock and returns the course id.
 func (s *Service) decide(ctx context.Context, orgID, releaseID, userID, action, comment string) (string, error) {
 	if _, err := uuid.Parse(releaseID); err != nil {
 		return "", ErrNotFound
@@ -248,7 +226,6 @@ func (s *Service) decide(ctx context.Context, orgID, releaseID, userID, action, 
 	return courseID, nil
 }
 
-// PendingApproval is one request awaiting a decision.
 type PendingApproval struct {
 	Release       Release   `json:"release"`
 	CourseSlug    string    `json:"course_slug"`
@@ -257,7 +234,6 @@ type PendingApproval struct {
 	SubmittedAt   time.Time `json:"submitted_at"`
 }
 
-// ListPending pages the org's pending approval requests, newest first.
 func (s *Service) ListPending(ctx context.Context, orgID string, p pagination.Params) (pagination.Page[PendingApproval], error) {
 	page, err := pagination.Query(ctx, s.pool, p, pagination.Keyset[PendingApproval]{
 		Select: `SELECT r.id, r.course_id, r.seq, r.digest, r.status, r.created_at, c.slug, a.submitted_by::text, u.name, a.submitted_at

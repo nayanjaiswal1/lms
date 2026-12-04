@@ -11,18 +11,12 @@ import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { cn } from "@/lib/utils";
 
 interface ExpandableCourseCardProps {
-  /** The card's normal content. */
   children: ReactNode;
-  /** What the enlarged card shows; rendered on the server and passed through. */
   popover: ReactNode;
   className?: string;
   courseId: string;
 }
 
-/**
- * Netflix-style card shell: a hover (after a short intent delay) or keyboard focus opens an enlarged copy of the
- * card over the grid. The popover is a child of the article, so moving onto it keeps the card hovered.
- */
 export function ExpandableCourseCard({
   children,
   popover,
@@ -33,7 +27,6 @@ export function ExpandableCourseCard({
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // One pending timer at a time: entering and leaving each replace whatever the other scheduled.
   const schedule = (next: boolean, delay: number) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setOpen(next), delay);

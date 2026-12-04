@@ -17,13 +17,9 @@ interface Assignable {
 interface ItemFiltersProps {
   tracks: Track[];
   members: Assignable[];
-  /** List view also filters by status; the board is already split into status columns. */
   showStatus: boolean;
 }
 
-/** URL-driven filter bar shared by the Backlog board and the List view
- * (frontend/CLAUDE.md "URL-Driven UI State") — each page's server component
- * reads the same searchParams and refetches. */
 export function ItemFilters({ tracks, members, showStatus }: ItemFiltersProps) {
   const [filters, setFilters] = useQueryStates({
     type: parseAsStringEnum<ItemType>([...TYPE_VALUES]),

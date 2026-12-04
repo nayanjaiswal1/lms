@@ -17,7 +17,6 @@ interface LabTaskPanelProps {
   hints: string[];
 }
 
-// Task checklist + 3-level hint ladder shared by every demo lab workspace.
 export function LabTaskPanel({ tasks, passed, hints }: LabTaskPanelProps) {
   const [hintLevel, setHintLevel] = useState(0);
 

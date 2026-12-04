@@ -11,9 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Row status values computed by ValidateAndStatusRows for the review/preview
-// step. These describe what an import will DO with a row, distinct from
-// group_member_details.status which tracks what the background job DID.
 const (
 	RowStatusNew             = "new"
 	RowStatusExistingActive  = "existing_active"
@@ -22,7 +19,6 @@ const (
 	RowStatusInvalid         = "invalid"
 )
 
-// MemberDetailRow is one parsed/validated row of an Excel roster upload.
 type MemberDetailRow struct {
 	FullName    string            `json:"full_name"`
 	Email       string            `json:"email"`
@@ -34,10 +30,6 @@ type MemberDetailRow struct {
 	Errors      []string          `json:"errors,omitempty"`
 }
 
-// ValidateAndStatusRows checks required fields/email format, flags duplicate
-// emails within the file, and classifies every remaining row as new /
-// existing_active / pending_invite against the org and group. Used for both
-// the initial parse-preview and re-checks after the admin edits rows.
 func (r *Repo) ValidateAndStatusRows(ctx context.Context, orgID, groupID string, rows []MemberDetailRow) ([]MemberDetailRow, error) {
 	seen := make(map[string]bool, len(rows))
 	emails := make([]string, 0, len(rows))
@@ -101,8 +93,6 @@ func (r *Repo) ValidateAndStatusRows(ctx context.Context, orgID, groupID string,
 	return rows, nil
 }
 
-// ActiveMemberUserIDs returns a map of email -> user_id for every email in
-// emails that belongs to an active member of orgID.
 func (r *Repo) ActiveMemberUserIDs(ctx context.Context, orgID string, emails []string) (map[string]string, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT u.email, u.id FROM org_members m JOIN users u ON u.id = m.user_id
@@ -144,9 +134,6 @@ func (r *Repo) pendingInvitationEmails(ctx context.Context, groupID string, emai
 	return out, rows.Err()
 }
 
-// ExistingInvitationEmails reports which of emails already have a
-// group_invitations row for groupID (used to label a re-upload as "resent"
-// rather than "invited").
 func (r *Repo) ExistingInvitationEmails(ctx context.Context, groupID string, emails []string) (map[string]bool, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT email FROM group_invitations WHERE group_id = $1 AND email = ANY($2::text[])`,
@@ -166,10 +153,6 @@ func (r *Repo) ExistingInvitationEmails(ctx context.Context, groupID string, ema
 	return out, rows.Err()
 }
 
-// UpsertGroupMemberDetails persists the reviewed rows as pending import work.
-// Rows still marked invalid or duplicate_in_file are skipped — the caller
-// must have resolved those before confirming. A per-row roll-number conflict
-// (partial unique index) surfaces as ErrConflict.
 func (r *Repo) UpsertGroupMemberDetails(ctx context.Context, groupID string, rows []MemberDetailRow, lockedFields []string) error {
 	if len(rows) == 0 {
 		return nil
@@ -210,14 +193,11 @@ func (r *Repo) UpsertGroupMemberDetails(ctx context.Context, groupID string, row
 	})
 }
 
-// PendingImportRow is the minimal projection the background job needs to act
-// on a row queued by UpsertGroupMemberDetails.
 type PendingImportRow struct {
 	Email    string
 	FullName string
 }
 
-// GetPendingImportRows returns rows awaiting processing by the group_import.students job.
 func (r *Repo) GetPendingImportRows(ctx context.Context, groupID string) ([]PendingImportRow, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT email, full_name FROM group_member_details WHERE group_id = $1 AND status = 'pending'`,
@@ -237,8 +217,6 @@ func (r *Repo) GetPendingImportRows(ctx context.Context, groupID string) ([]Pend
 	return out, rows.Err()
 }
 
-// MarkImportRowStatus updates the outcome status (and optional error) for a
-// set of group_member_details rows by email.
 func (r *Repo) MarkImportRowStatus(ctx context.Context, groupID string, emails []string, status string, errMsg *string) error {
 	if len(emails) == 0 {
 		return nil
@@ -253,8 +231,6 @@ func (r *Repo) MarkImportRowStatus(ctx context.Context, groupID string, emails [
 	return nil
 }
 
-// GetGroupOrgAndName resolves the org and display name for a group, used by
-// the import job to scope queries and build the invitation email.
 func (r *Repo) GetGroupOrgAndName(ctx context.Context, groupID string) (orgID, name string, err error) {
 	err = r.pool.QueryRow(ctx, `SELECT org_id, name FROM groups WHERE id = $1`, groupID).Scan(&orgID, &name)
 	if err != nil {
@@ -266,9 +242,6 @@ func (r *Repo) GetGroupOrgAndName(ctx context.Context, groupID string) (orgID, n
 	return orgID, name, nil
 }
 
-// ImportReport summarizes a group's current roster import outcome for the
-// completion screen — it reflects the whole group, not a single run, since
-// group_member_details rows are upserted by (group_id, email).
 type ImportReport struct {
 	Counts     map[string]int    `json:"counts"`
 	FailedRows []FailedImportRow `json:"failed_rows"`

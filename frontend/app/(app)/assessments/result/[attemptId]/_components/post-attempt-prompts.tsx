@@ -11,11 +11,6 @@ interface PostAttemptPromptsProps {
   alreadyRatedFeedback: boolean;
 }
 
-// Colocated with the result page (not under components/) because it crosses
-// the assessments/feedback feature boundary: it shows the experience report
-// ("did anything go wrong with this attempt") first, then the star-rating
-// feedback prompt ("how would you rate this assessment") — never both
-// dialogs at once.
 export function PostAttemptPrompts({
   attemptId,
   assessmentId,

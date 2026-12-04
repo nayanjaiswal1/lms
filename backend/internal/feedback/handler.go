@@ -23,9 +23,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// SubmitFeedback handles POST /api/feedback (body: SubmitRequest) — creates or
-// updates the caller's rating or experience report, or an explicit skip, for
-// a course, assessment, lab, mentor or mentor session.
 func (h *Handler) SubmitFeedback(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -43,9 +40,6 @@ func (h *Handler) SubmitFeedback(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, f)
 }
 
-// ListFeedback returns recent public reviews (rating + comment) for a
-// subject — e.g. the "Recent feedback" list on a mentor profile page.
-// Optional ?limit= query param, clamped server-side.
 func (h *Handler) ListFeedback(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -67,10 +61,6 @@ func (h *Handler) ListFeedback(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"reviews": reviews})
 }
 
-// GetMyFeedback handles GET /api/feedback/{subjectType}/{subjectID}/me?kind=
-// (kind defaults to rating) — the caller's own answer. Responds 200 with a
-// null feedback field (not 404) when they haven't answered or skipped yet,
-// the frontend's signal to show the prompt.
 func (h *Handler) GetMyFeedback(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

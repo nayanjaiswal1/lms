@@ -7,11 +7,9 @@ import { cn } from "@/lib/utils";
 interface BuilderStepperProps {
   recipeId: string;
   current: string;
-  /** Keys of steps that already hold what they need. */
   done: ReadonlySet<string>;
 }
 
-/** Horizontal wizard navigation, scrollable on small screens; every step stays reachable. */
 export function BuilderStepper({ recipeId, current, done }: BuilderStepperProps) {
   return (
     <nav aria-label="Builder steps" className="table-responsive border-b border-border">

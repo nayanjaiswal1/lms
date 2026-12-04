@@ -5,12 +5,10 @@ const WEEKS = 26;
 const LEVEL_CLASS = ["bg-muted", "bg-success/25", "bg-success/50", "bg-success/75", "bg-success"] as const;
 
 interface InsightActivityProps {
-  /** Problems solved plus revisions done, by local day (`YYYY-MM-DD`). */
   activity: Map<string, number>;
   today: Date;
 }
 
-/** The last 26 weeks, one square per day, darker = more done that day. Weeks run left to right, Sunday at the top. */
 export function InsightActivity({ activity, today }: InsightActivityProps) {
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay() - (WEEKS - 1) * 7);
   const peak = Math.max(1, ...activity.values());

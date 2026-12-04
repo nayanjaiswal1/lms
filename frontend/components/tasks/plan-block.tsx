@@ -1,9 +1,6 @@
 "use client";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-// One scheduled task's time block on the Plan Day timeline. Presentational —
-// PlanTimeline owns the pixel math and resize/drag commit logic, mirroring
-// calendar/event-block.tsx's "time" variant.
 
 import type { CSSProperties } from "react";
 import type { PlanTask } from "@/lib/server/tasks";
@@ -12,7 +9,6 @@ interface ResizeHandlers {
   onPointerDown: (e: React.PointerEvent) => void;
   onPointerMove: (e: React.PointerEvent) => void;
   onPointerUp: (e: React.PointerEvent) => void;
-  /** Pointer was lost (e.g. touch cancelled) — abandon the resize without committing. */
   onPointerCancel: (e: React.PointerEvent) => void;
 }
 

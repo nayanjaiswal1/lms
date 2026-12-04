@@ -10,15 +10,11 @@ const STATUS_LABEL: Record<ChangeRequestStatus, string> = {
 };
 
 interface ChangeRequestHistoryProps {
-  /** Already-decided requests, newest first. */
   requests: ChangeRequest[];
-  /** Prefix each row with the organisation (platform inbox). */
   showOrg?: boolean;
-  /** Section heading; null for a page that already has one. */
   heading?: string | null;
 }
 
-/** Recent decisions, including the platform team's note on a rejection. */
 export function ChangeRequestHistory({ requests, showOrg = false, heading = "Recent decisions" }: ChangeRequestHistoryProps) {
   if (requests.length === 0) return null;
   return (

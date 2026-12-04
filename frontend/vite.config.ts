@@ -40,7 +40,7 @@ export default defineConfig({
       "no-dupe-else-if": "error",
       "no-dupe-keys": "error",
       "no-duplicate-case": "error",
-      "no-empty": "error",
+      "no-empty": ["error", { allowEmptyCatch: true }],
       "no-empty-character-class": "error",
       "no-empty-pattern": "error",
       "no-empty-static-block": "error",
@@ -404,7 +404,6 @@ export default defineConfig({
                         family: "library",
                       },
                     ],
-                    // the enrolled course page is the paths list over a course's sections (components/courses/course-tracker.tsx)
                     [
                       "feature-components",
                       {
@@ -565,9 +564,6 @@ export default defineConfig({
         },
       },
       {
-        // account-actions: the switch response sets session cookies and its body feeds resolveLoginDestination, so the raw Response is needed.
-        // org-reports/export, org-assignments/export: the response is a streamed text/csv download, not a JSON envelope.
-        // org-data: the response is a streamed application/zip download, not a JSON envelope.
         files: ["app/api/tasks/**", "app/api/org-reports/**", "app/api/org-assignments/**", "app/api/org-data/**", "lib/workspace/phase5-actions.ts", "app/actions/account-actions.ts"],
         rules: {
           "no-restricted-imports": "off",

@@ -8,8 +8,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ─── project_originality_reports ───────────────────────────────────────────
-
 const originalityReportColumns = `
 	id, org_id, assignment_id, status, teams_scanned, files_scanned, error,
 	requested_by, requested_at, completed_at`
@@ -27,9 +25,6 @@ func scanOriginalityReport(row pgx.Row) (*ProjectOriginalityReport, error) {
 	return &rpt, nil
 }
 
-// CreateOriginalityReport inserts a new pending scan run for an assignment —
-// the synchronous half of RequestOriginalityScan; the actual scan runs in
-// the gitlab.originality_scan job (see RunOriginalityScan).
 func (r *Repo) CreateOriginalityReport(ctx context.Context, orgID, assignmentID, requestedBy string) (*ProjectOriginalityReport, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO project_originality_reports (org_id, assignment_id, requested_by)
@@ -44,15 +39,11 @@ func (r *Repo) CreateOriginalityReport(ctx context.Context, orgID, assignmentID,
 	return report, nil
 }
 
-// GetOriginalityReportByID loads a report by id alone — used internally by
-// the job handler, which only carries a report_id payload (see
-// GetAssignmentByID's own doc comment for the same org-scoping reasoning).
 func (r *Repo) GetOriginalityReportByID(ctx context.Context, id string) (*ProjectOriginalityReport, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+originalityReportColumns+` FROM project_originality_reports WHERE id = $1`, id)
 	return scanOriginalityReport(row)
 }
 
-// ListOriginalityReports lists every scan run for an assignment, newest first.
 func (r *Repo) ListOriginalityReports(ctx context.Context, assignmentID string) ([]ProjectOriginalityReport, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+originalityReportColumns+` FROM project_originality_reports WHERE assignment_id = $1 ORDER BY requested_at DESC`,
@@ -74,10 +65,6 @@ func (r *Repo) ListOriginalityReports(ctx context.Context, assignmentID string) 
 	return out, rows.Err()
 }
 
-// SetOriginalityReportStatus transitions a report's status without touching
-// its progress counters — used for the pending->running and any->failed
-// transitions (see CompleteOriginalityReport for the success path, which
-// also records the final counts).
 func (r *Repo) SetOriginalityReportStatus(ctx context.Context, id, status string, errMsg *string) error {
 	_, err := r.pool.Exec(ctx, `UPDATE project_originality_reports SET status = $2, error = $3 WHERE id = $1`, id, status, errMsg)
 	if err != nil {
@@ -86,7 +73,6 @@ func (r *Repo) SetOriginalityReportStatus(ctx context.Context, id, status string
 	return nil
 }
 
-// CompleteOriginalityReport marks a scan run complete with its final counts.
 func (r *Repo) CompleteOriginalityReport(ctx context.Context, id string, teamsScanned, filesScanned int) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE project_originality_reports
@@ -100,12 +86,6 @@ func (r *Repo) CompleteOriginalityReport(ctx context.Context, id string, teamsSc
 	return nil
 }
 
-// ─── project_originality_matches ───────────────────────────────────────────
-
-// DeleteOriginalityMatches clears a report's prior matches — called at the
-// start of RunOriginalityScan so a retried job (e.g. after a transient
-// archive-download failure mid-run) never leaves duplicate rows from its
-// first, incomplete attempt.
 func (r *Repo) DeleteOriginalityMatches(ctx context.Context, reportID string) error {
 	_, err := r.pool.Exec(ctx, `DELETE FROM project_originality_matches WHERE report_id = $1`, reportID)
 	if err != nil {
@@ -114,8 +94,6 @@ func (r *Repo) DeleteOriginalityMatches(ctx context.Context, reportID string) er
 	return nil
 }
 
-// InsertOriginalityMatch persists one file-pair whose similarity crossed
-// originalityMatchThreshold.
 func (r *Repo) InsertOriginalityMatch(ctx context.Context, m ProjectOriginalityMatch) error {
 	_, err := r.pool.Exec(ctx,
 		`INSERT INTO project_originality_matches
@@ -129,7 +107,6 @@ func (r *Repo) InsertOriginalityMatch(ctx context.Context, m ProjectOriginalityM
 	return nil
 }
 
-// ListOriginalityMatches lists a report's matches, most similar first.
 func (r *Repo) ListOriginalityMatches(ctx context.Context, reportID string) ([]ProjectOriginalityMatch, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, report_id, team_a_id, team_b_id, file_path_a, file_path_b, similarity, matched_lines, sample
@@ -152,8 +129,6 @@ func (r *Repo) ListOriginalityMatches(ctx context.Context, reportID string) ([]P
 	return out, rows.Err()
 }
 
-// ─── project_handoffs ───────────────────────────────────────────────────────
-
 const handoffColumns = `
 	id, org_id, team_id, user_id, mode, target_namespace_id, target_namespace_path,
 	new_project_id, new_web_url, status, error, requested_at, completed_at`
@@ -171,12 +146,6 @@ func scanHandoff(row pgx.Row) (*ProjectHandoff, error) {
 	return &h, nil
 }
 
-// UpsertHandoff creates a new handoff request, or resets an existing one
-// back to pending — UNIQUE(team_id, user_id) means a student can only ever
-// have one handoff record on file per team; retriggering (e.g. after a
-// failure, or picking a different mode/target) intentionally resets
-// mode/target/status/result rather than erroring, since "try again" is the
-// expected use of a second call here.
 func (r *Repo) UpsertHandoff(ctx context.Context, h ProjectHandoff) (*ProjectHandoff, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO project_handoffs (org_id, team_id, user_id, mode, target_namespace_id, target_namespace_path)
@@ -201,15 +170,11 @@ func (r *Repo) UpsertHandoff(ctx context.Context, h ProjectHandoff) (*ProjectHan
 	return handoff, nil
 }
 
-// GetHandoffByID loads a handoff by id alone — used internally by the job
-// handler (see GetAssignmentByID's own doc comment for why).
 func (r *Repo) GetHandoffByID(ctx context.Context, id string) (*ProjectHandoff, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+handoffColumns+` FROM project_handoffs WHERE id = $1`, id)
 	return scanHandoff(row)
 }
 
-// SetHandoffStatus transitions a handoff's status (pending->running,
-// any->failed) without touching its result fields.
 func (r *Repo) SetHandoffStatus(ctx context.Context, id, status string, errMsg *string) error {
 	_, err := r.pool.Exec(ctx, `UPDATE project_handoffs SET status = $2, error = $3 WHERE id = $1`, id, status, errMsg)
 	if err != nil {
@@ -218,8 +183,6 @@ func (r *Repo) SetHandoffStatus(ctx context.Context, id, status string, errMsg *
 	return nil
 }
 
-// CompleteHandoff records the resulting GitLab project's identity and marks
-// the handoff complete.
 func (r *Repo) CompleteHandoff(ctx context.Context, id string, newProjectID int64, newWebURL string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE project_handoffs SET status = 'complete', new_project_id = $2, new_web_url = $3, error = NULL, completed_at = now() WHERE id = $1`,

@@ -61,23 +61,15 @@ interface TestRunnerProps {
 type Stage = "camera" | "active";
 type Confirming = "none" | "submit" | "exit" | "rules" | "superseded";
 
-// Proctor window duration: seconds left to expires_at (min 1), else the
-// attempt's minutes. Stands at module scope so the impure Date.now()/new
-// Date() calls never run in render (React Compiler purity rule).
 function proctorDurationSeconds(expiresAt: string | null, fallbackMinutes: number): number {
   if (!expiresAt) return fallbackMinutes * 60;
   return Math.max(1, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000));
 }
 
-// All UI state lives in two useState calls; answer/nav/timing state in hooks.
 export function TestRunner({ payload }: TestRunnerProps) {
   const { attempt, questions: rawQuestions, proctoring, meta, session_token: sessionToken } = payload;
   const router = useRouter();
 
-  // Group questions by type (MCQ / Coding / Subjective) so the take page can
-  // present them as jumpable sections, like a leetcode-style test runner.
-  // Stable grouping by type, preserving each type's original position order —
-  // no backend change needed since `type` already exists per question.
   const orderedQuestions = React.useMemo(() => {
     const groups = new Map<StudentQuestion["type"], StudentQuestion[]>();
     for (const q of rawQuestions) {
@@ -117,9 +109,6 @@ export function TestRunner({ payload }: TestRunnerProps) {
     [router, resultHref],
   );
 
-  // Every mutating action can come back superseded (another device/tab opened
-  // this same attempt). Once that happens, lock the UI — nothing further
-  // should be written from this window — and never let it be dismissed.
   const markSupersededIfNeeded = React.useCallback((error: string | undefined) => {
     if (error !== SESSION_SUPERSEDED_MESSAGE || supersededRef.current) return false;
     supersededRef.current = true;
@@ -136,7 +125,6 @@ export function TestRunner({ payload }: TestRunnerProps) {
       ),
   );
 
-  // goto() fires and forgets this; a failed save stays in answerSync and is retried before submit.
   const flush = React.useCallback(
     async (qid: string, value: AnswerValue | undefined) => {
       if (!value) return;
@@ -157,15 +145,11 @@ export function TestRunner({ payload }: TestRunnerProps) {
     async (reason: string, automatic = false) => {
       if (submittedRef.current || supersededRef.current) return;
       submittedRef.current = true;
-      // Flush the currently-displayed answer first — without this, an answer
-      // entered on the last question and submitted without navigating away
-      // was never persisted to the server before grading.
       if (current) {
         await flush(current.assessment_question_id, state.answers[current.assessment_question_id]);
       }
       const unsaved = await answerSync.settle();
       if (supersededRef.current) return;
-      // Time-up and policy submits cannot wait: the server closes the attempt either way.
       if (unsaved > 0 && !automatic) {
         submittedRef.current = false;
         toast.error(
@@ -231,12 +215,6 @@ export function TestRunner({ payload }: TestRunnerProps) {
     );
   }
 
-  // Coding questions get a full-bleed, non-scrolling column so the resizable
-  // panels (see CodingQuestion) can claim the entire available viewport height
-  // instead of being boxed into page-container's centered max-w-7xl column —
-  // that centering makes sense for a reading-width MCQ/subjective card, but
-  // for a LeetCode-style editor it just wastes width and forces a small fixed
-  // panel height inside an outer page scroll.
   const isCoding = !isMCQQuestion(current) && !isSubjectiveQuestion(current);
 
   const progressPct = orderedQuestions.length > 0 ? (answeredCount / orderedQuestions.length) * 100 : 0;
@@ -250,9 +228,6 @@ export function TestRunner({ payload }: TestRunnerProps) {
   return (
     <div className="fixed inset-0 z-modal bg-background">
 
-      {/* Superseded-session lock — another device/tab opened this attempt.
-          Covers everything, including the exit/submit dialogs, and is never
-          dismissible: this window can no longer write to the attempt. */}
       {confirming === "superseded" && (
         <div className="fixed inset-0 z-toast flex items-center justify-center bg-background p-4">
           <div className="w-full max-w-sm card-raised text-center shadow-raised">
@@ -339,7 +314,6 @@ export function TestRunner({ payload }: TestRunnerProps) {
               </div>
             )}
 
-            {/* Proctoring rules overlay — opened from the help icon in the banner */}
             {confirming === "rules" && (
               <div className="absolute inset-0 z-overlay flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
                 <div className="w-full max-w-sm card-raised shadow-raised">
@@ -381,7 +355,6 @@ export function TestRunner({ payload }: TestRunnerProps) {
               </div>
             )}
 
-            {/* Submit confirmation overlay — covers question area + palette */}
             {confirming === "submit" && (
               <div className="absolute inset-0 z-overlay flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
                 <div className="w-full max-w-sm card-raised shadow-raised">
@@ -429,25 +402,18 @@ export function TestRunner({ payload }: TestRunnerProps) {
 
             <SectionSidebar currentType={current.type} sections={sectionsWithProgress} onJump={goto} />
 
-            {/* Scrollable question content — coding gets a full-bleed, non-scrolling
-                column (its resizable panels scroll internally); MCQ/subjective keep
-                the centered, page-scrolling reading column. */}
             <div className={cn("flex-1", isCoding ? "flex flex-col overflow-hidden" : "overflow-y-auto")}>
               <div
                 className={
                   isCoding
                     ? "flex h-full flex-col px-3 pb-3 pt-4 sm:px-4 lg:px-6"
-                    : // This is the fixed full-screen exam takeover, not a page rendered
-                      // inside .app-shell/.app-content, so there is no ambient page padding
-                      // to double up on.
+                    :
                       // eslint-disable-next-line no-restricted-syntax -- see comment above
                       "page-container py-6"
                 }
               >
                 <SectionTabs currentType={current.type} sections={sectionsWithProgress} onJump={goto} />
 
-                {/* Question meta — select-none prevents students from copy-pasting
-                    the question title and type labels out of the test. */}
                 <div className={cn("flex select-none flex-col gap-2", isCoding ? "mb-3 shrink-0" : "mb-5")}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-baseline gap-1.5">
@@ -592,8 +558,6 @@ export function TestRunner({ payload }: TestRunnerProps) {
             />
           </div>
 
-          {/* Zone 3: Previous/Next navigation — Submit lives in the top banner now,
-              so this line is just prev/next (no position count, per design). */}
           <div className="shrink-0 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-sm sm:px-6">
             <div className="flex-between gap-3">
               <Button
@@ -618,9 +582,6 @@ export function TestRunner({ payload }: TestRunnerProps) {
             </div>
           </div>
 
-          {/* Fullscreen-exit overlay — fully opaque so questions are never visible
-              while the student is outside fullscreen. Content and timer behaviour
-              vary by the assessment's configured fullscreen_exit_action. */}
           {proctoring.require_fullscreen && proctor.isFullscreenViolation && (
             <div className="absolute inset-0 z-overlay flex items-center justify-center bg-background p-4">
               <div className="w-full max-w-sm card-raised text-center shadow-raised">
@@ -663,9 +624,6 @@ export function TestRunner({ payload }: TestRunnerProps) {
             </div>
           )}
 
-          {/* DevTools blocking overlay — fully opaque so question content cannot
-              be read in the Elements panel. Appears on top of the pause overlay
-              (later in DOM) so both violations are handled simultaneously. */}
           {proctoring.block_devtools && proctor.devToolsOpen && (
             <div className="absolute inset-0 z-overlay flex items-center justify-center bg-background p-4">
               <div className="w-full max-w-sm card-raised border-destructive/30 text-center shadow-raised">

@@ -36,11 +36,9 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
   const isEnrolled = course.is_enrolled;
 
   const [faqs, wikiSpaces, finalTest, myCertificate, currency, archivedEnrollments] = await Promise.all([
-    // visitors read the FAQ on this page; enrolled learners have it as a tab
     isEnrolled ? Promise.resolve([]) : getCourseFAQs(courseId).catch(() => []),
     isEnrolled ? getWikiSpaces().catch(() => []) : Promise.resolve([]),
     isEnrolled ? getFinalTest(courseId) : Promise.resolve(null),
-    // best-effort auto-issue, only while there is no certificate yet
     isEnrolled ? getMyCertificateForCourse(courseId).then((cert) => cert ?? checkThresholdCertificate(courseId)) : Promise.resolve(null),
     getPaymentsCurrency(),
     isEnrolled ? getEnrollments({ archived: true }).catch(() => []) : Promise.resolve([]),

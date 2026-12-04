@@ -18,15 +18,11 @@ import (
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
 
-// hashEmail is the rate-limit key for InterestPerEmailDay — never the raw
-// address (02 §4.3).
 func hashEmail(email string) string {
 	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(email))))
 	return hex.EncodeToString(sum[:])
 }
 
-// rateLimited checks key and, if exhausted, writes the 429 + Retry-After
-// response and returns true so the caller can `if h.rateLimited(...) { return }`.
 func (h *Handler) rateLimited(w http.ResponseWriter, r *http.Request, key string, max int, window time.Duration) bool {
 	allowed, retryAfter := h.limiter.Allow(r.Context(), key, max, window)
 	if allowed {
@@ -37,18 +33,12 @@ func (h *Handler) rateLimited(w http.ResponseWriter, r *http.Request, key string
 	return true
 }
 
-// publicHeaders sets the no-index/no-cache headers every public workspace
-// route must carry (02 §4.2).
 func publicHeaders(w http.ResponseWriter) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Robots-Tag", "noindex")
 	w.Header().Set("Cache-Control", "no-store")
 }
 
-// GetPublicProject is GET /api/public/workspaces/{shareToken} — no auth. An
-// unknown/draft/closed/rotated token gets the exact same 404 body as any
-// other not-shown case, at the same rate limit, so a scanner can't
-// distinguish "token never existed" from "token exists but isn't public".
 func (h *Handler) GetPublicProject(w http.ResponseWriter, r *http.Request) {
 	if h.rateLimited(w, r, "rl:pw:view:ip:"+kitmw.ClientIP(r), h.cfg.Workspace.PublicViewPerIPMinute, time.Minute) {
 		return
@@ -63,10 +53,6 @@ func (h *Handler) GetPublicProject(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, p)
 }
 
-// SubmitInterest is POST /api/public/workspaces/{shareToken}/interest — no
-// auth. Every accepted-shape body gets the same 202 (D14); only a malformed
-// body (empty name, bad email, oversize fields) gets a 422, so the form
-// itself can still show real validation errors.
 func (h *Handler) SubmitInterest(w http.ResponseWriter, r *http.Request) {
 	publicHeaders(w)
 	r.Body = http.MaxBytesReader(w, r.Body, InterestBodyMaxBytes)
@@ -92,13 +78,12 @@ func (h *Handler) SubmitInterest(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusNotFound, "Not found.")
 			return
 		}
-		writeDomainError(w, err) // *FieldError -> 422
+		writeDomainError(w, err)
 		return
 	}
 	httputil.WriteJSON(w, http.StatusAccepted, map[string]string{"message": InterestAckMessage})
 }
 
-// ListInterests is GET /api/workspaces/{workspaceID}/interests (manager+).
 func (h *Handler) ListInterests(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -115,7 +100,6 @@ func (h *Handler) ListInterests(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// ReviewInterest is PATCH .../interests/{interestID} (manager+).
 func (h *Handler) ReviewInterest(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -133,7 +117,6 @@ func (h *Handler) ReviewInterest(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, result)
 }
 
-// RankInterest is POST .../interests/{interestID}/rank (manager+).
 func (h *Handler) RankInterest(w http.ResponseWriter, r *http.Request) {
 	pc, ok := projectCtxOr500(w, r)
 	if !ok {
@@ -147,8 +130,6 @@ func (h *Handler) RankInterest(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, i)
 }
 
-// Discover is GET /api/workspaces/discover — open recruiting workspaces in
-// the caller's org they are not yet a member of.
 func (h *Handler) Discover(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -163,9 +144,6 @@ func (h *Handler) Discover(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// ApplyInterest is POST /api/workspaces/{id}/interest — logged-in apply.
-// Body is optional (skills, portfolio_url, message); name/email come from the
-// user row.
 func (h *Handler) ApplyInterest(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -187,7 +165,6 @@ func (h *Handler) ApplyInterest(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, map[string]string{"message": InterestAckMessage})
 }
 
-// WithdrawInterest is DELETE /api/workspaces/{id}/interest.
 func (h *Handler) WithdrawInterest(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -200,7 +177,6 @@ func (h *Handler) WithdrawInterest(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListMyInterests is GET /api/my/workspace-interests.
 func (h *Handler) ListMyInterests(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

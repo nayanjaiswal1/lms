@@ -6,7 +6,6 @@ import (
 	"github.com/mindforge/backend/internal/middleware"
 )
 
-// Role constants
 const (
 	RoleOwner      = "owner"
 	RoleAdmin      = "admin"
@@ -15,7 +14,6 @@ const (
 	RoleLearner    = "learner"
 )
 
-// Org status constants
 const (
 	StatusPendingVerification = "pending_verification"
 	StatusOnboarding          = "onboarding"
@@ -24,15 +22,12 @@ const (
 	StatusArchived            = "archived"
 )
 
-// Member status constants
 const (
 	MemberActive    = "active"
 	MemberSuspended = "suspended"
 	MemberRemoved   = "removed"
 )
 
-// Org type constants — drive the frontend terminology map (Teacher vs
-// Mentor, Class vs Batch, etc). A nil OrgType keeps the app's generic wording.
 const (
 	OrgTypeSchool     = "school"
 	OrgTypeCollege    = "college"
@@ -51,8 +46,6 @@ func IsValidOrgType(t string) bool {
 	return ok
 }
 
-// CanGrantRole returns true if actorRole can assign granteeRole.
-// Owner can assign any role. Others can only assign roles strictly below their own.
 func CanGrantRole(actorRole, granteeRole string) bool {
 	if actorRole == RoleOwner {
 		return true
@@ -60,7 +53,6 @@ func CanGrantRole(actorRole, granteeRole string) bool {
 	return middleware.OrgRoleRank[actorRole] > middleware.OrgRoleRank[granteeRole]
 }
 
-// reservedSlugs is enforced at application layer before DB insert.
 var reservedSlugs = map[string]struct{}{
 	"api": {}, "admin": {}, "app": {}, "www": {}, "auth": {},
 	"static": {}, "assets": {}, "login": {}, "signup": {}, "billing": {},
@@ -72,7 +64,6 @@ func IsReservedSlug(slug string) bool {
 	return ok
 }
 
-// publicEmailDomains is a blocklist for org domain verification.
 var publicEmailDomains = map[string]struct{}{
 	"gmail.com": {}, "outlook.com": {}, "yahoo.com": {}, "hotmail.com": {},
 	"icloud.com": {}, "protonmail.com": {}, "live.com": {}, "msn.com": {},
@@ -82,8 +73,6 @@ func IsPublicEmailDomain(domain string) bool {
 	_, ok := publicEmailDomains[domain]
 	return ok
 }
-
-// Domain types
 
 type Org struct {
 	ID                    string     `json:"id"`
@@ -109,9 +98,6 @@ type OrgSummary struct {
 	Role string `json:"role"`
 }
 
-// AdminOrgSummary is one row of the platform admin's cross-tenant org
-// picker (GET /api/admin/orgs) — no membership role, since the caller isn't
-// necessarily a member of the org they're looking up.
 type AdminOrgSummary struct {
 	ID     string `json:"id"`
 	Slug   string `json:"slug"`
@@ -131,8 +117,6 @@ type Member struct {
 	JoinedAt  time.Time `json:"joined_at"`
 }
 
-// MemberBrief is the directory view of a member for view_members-only callers:
-// no email, status or join date.
 type MemberBrief struct {
 	ID        string  `json:"id"`
 	UserID    string  `json:"user_id"`
@@ -146,7 +130,6 @@ type MemberBriefPage struct {
 	NextCursor string        `json:"next_cursor,omitempty"`
 }
 
-// directory strips a full page down to the fields a view_members caller may see.
 func (p *MemberPage) directory() MemberBriefPage {
 	out := MemberBriefPage{Members: make([]MemberBrief, 0, len(p.Members)), NextCursor: p.NextCursor}
 	for _, m := range p.Members {
@@ -170,12 +153,10 @@ type Invite struct {
 	AcceptedAt  *time.Time `json:"accepted_at"`
 	RevokedAt   *time.Time `json:"revoked_at"`
 	CreatedAt   time.Time  `json:"created_at"`
-	// EmailStatus is the delivery result of the invite email: pending|sent|failed.
+
 	EmailStatus string  `json:"email_status"`
 	EmailError  *string `json:"email_error,omitempty"`
-	// InactiveProjects lists project workspaces this invite was issued for
-	// that were no longer recruiting/active at Join time: the user joined the
-	// org but not those projects. Set only by Join.
+
 	InactiveProjects []string `json:"inactive_projects,omitempty"`
 }
 
@@ -185,7 +166,6 @@ type InvitePage struct {
 	Total      int      `json:"total"`
 }
 
-// BatchCreateResult is returned by POST /api/orgs/{id}/invites/batch.
 type BatchCreateResult struct {
 	Queued   int             `json:"queued"`
 	JobCount int             `json:"job_count"`
@@ -194,7 +174,7 @@ type BatchCreateResult struct {
 
 type SkippedInvite struct {
 	Email  string `json:"email"`
-	Reason string `json:"reason"` // "invalid_email" | "duplicate" | "already_member"
+	Reason string `json:"reason"`
 }
 
 type BatchResendItem struct {
@@ -229,8 +209,6 @@ type OnboardingState struct {
 	Org                   *Org           `json:"org"`
 	AuthConfig            *OrgAuthConfig `json:"auth_config"`
 }
-
-// Request types
 
 type CreateOrgRequest struct {
 	Name        string  `json:"name"`
@@ -271,17 +249,15 @@ type VerifyDomainRequest struct {
 }
 
 type SaveOnboardingRequest struct {
-	// Step 1 — Identity
 	Name        *string `json:"name"`
 	Slug        *string `json:"slug"`
 	Description *string `json:"description"`
 	LogoURL     *string `json:"logo_url"`
 	OrgType     *string `json:"org_type"`
-	// Step 2 — Auth config
+
 	AllowedDomains *[]string `json:"allowed_domains"`
 	SSOEnabled     *bool     `json:"sso_enabled"`
 	SSOProvider    *string   `json:"sso_provider"`
-	// Step 3 — Plan
+
 	SeatLimit *int `json:"seat_limit"`
-	// Step 4 — Invites (handled via POST /invites, not stored here)
 }

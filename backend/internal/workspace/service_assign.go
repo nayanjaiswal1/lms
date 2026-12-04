@@ -12,10 +12,6 @@ import (
 
 type assigneeKey struct{ userID, role string }
 
-// SetAssignees replaces an item's full assignee set (contract-phase2.md
-// "Assignees"): manager+/the item's track lead may set anything; a plain
-// member may only add themselves as owner (when unassigned, in-track,
-// onboarding complete) or remove themselves.
 func (s *Service) SetAssignees(ctx context.Context, pc *ProjectCtx, itemID string, req SetAssigneesRequest) ([]Assignee, error) {
 	if err := ValidateAssigneeRoles(req.Assignees); err != nil {
 		return nil, err
@@ -161,8 +157,6 @@ func (s *Service) SetAssignees(ctx context.Context, pc *ProjectCtx, itemID strin
 			}
 		}
 
-		// contract-phase3.md "Reviewer removed": the last reviewer disappearing
-		// while the spec is in_review needs a human to notice and re-assign one.
 		if item.Type == ItemTypeFeature && item.DocStatus != nil && *item.DocStatus == DocInReview {
 			hadReviewer, hasReviewer := false, false
 			for k := range currentSet {

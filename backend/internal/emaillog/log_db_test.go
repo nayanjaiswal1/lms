@@ -36,7 +36,6 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-// sent seeds a log row the way the worker leaves it after a successful send.
 func (f *fixture) sent(t *testing.T, jobID, to, msgID string) string {
 	t.Helper()
 	id, err := f.log.Begin(context.Background(), Entry{JobID: jobID, To: to, Category: CategoryTransactional, TemplateKey: "notification"})
@@ -77,8 +76,6 @@ func (f *fixture) post(auth, body string) *httptest.ResponseRecorder {
 	return rec
 }
 
-// A forged or missing credential is rejected before anything is recorded, and
-// an unconfigured secret never leaves the endpoint open.
 func TestWebhookAuth(t *testing.T) {
 	f := newFixture(t)
 	body := `{"event":"hard_bounce","email":"a@example.com","message-id":"<m1>","ts_event":1}`
@@ -99,8 +96,6 @@ func TestWebhookAuth(t *testing.T) {
 	}
 }
 
-// A hard bounce bounces the log row and suppresses the address globally; the
-// same delivery again is a 200 no-op.
 func TestHardBounceSuppressesAndIsIdempotent(t *testing.T) {
 	f := newFixture(t)
 	id := f.sent(t, "job-1", "Bounce@Example.com", "<m1>")
@@ -123,7 +118,6 @@ func TestHardBounceSuppressesAndIsIdempotent(t *testing.T) {
 	}
 }
 
-// Webhooks arrive out of order and twice; status only moves forward.
 func TestStatusNeverRegresses(t *testing.T) {
 	f := newFixture(t)
 	id := f.sent(t, "job-2", "late@example.com", "<m2>")
@@ -134,7 +128,7 @@ func TestStatusNeverRegresses(t *testing.T) {
 		}
 	}
 	apply("e1", EventHardBounce)
-	apply("e2", EventDelivered) // arrives after the bounce
+	apply("e2", EventDelivered)
 	if got := f.status(t, id); got != StatusBounced {
 		t.Fatalf("after late delivered: %s, want bounced", got)
 	}
@@ -148,7 +142,6 @@ func TestStatusNeverRegresses(t *testing.T) {
 	}
 }
 
-// Soft bounces only suppress on the third.
 func TestSoftBouncesSuppressOnThird(t *testing.T) {
 	f := newFixture(t)
 	for i, e := range []string{"s1", "s2", "s3"} {
@@ -165,7 +158,6 @@ func TestSoftBouncesSuppressOnThird(t *testing.T) {
 	}
 }
 
-// An unsubscribe blocks marketing mail but never a password reset; a bounce blocks both.
 func TestSuppressionScopeByCategory(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -191,7 +183,6 @@ func TestSuppressionScopeByCategory(t *testing.T) {
 	}
 }
 
-// Only a failed email can be resent, and the resend is audited and re-queues its job.
 func TestResendOnlyFailed(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()

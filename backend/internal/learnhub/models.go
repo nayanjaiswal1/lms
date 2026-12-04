@@ -1,8 +1,5 @@
 package learnhub
 
-// Stats is the payload for GET /api/learn/hub-stats — one cheap count per
-// Learn hub card, computed with COUNT(*)/SUM() queries instead of the
-// per-domain full-list fetches the hub page used to make.
 type Stats struct {
 	EnrollmentCount        int  `json:"enrollment_count"`
 	HasRoadmap             bool `json:"has_roadmap"`
@@ -12,7 +9,7 @@ type Stats struct {
 	PendingAssessmentCount int  `json:"pending_assessment_count"`
 	SavedHighlightCount    int  `json:"saved_highlight_count"`
 	DueCardCount           int  `json:"due_card_count"`
-	PathTotalCount        int  `json:"path_total_count"`
-	PathSolvedCount       int  `json:"path_solved_count"`
+	PathTotalCount         int  `json:"path_total_count"`
+	PathSolvedCount        int  `json:"path_solved_count"`
 	InterviewExpPostCount  int  `json:"interview_exp_post_count"`
 }

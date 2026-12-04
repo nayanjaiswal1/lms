@@ -13,8 +13,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// TestSubmitNotifiesActiveSuperAdminsOnce: only active super_admins who have not
-// opted out get the notice, and a refresh of the same pending request does not re-notify them.
 func TestSubmitNotifiesActiveSuperAdminsOnce(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -66,8 +64,6 @@ func TestSubmitNotifiesActiveSuperAdminsOnce(t *testing.T) {
 	}
 }
 
-// TestSignupModeSavedValueWinsOverEnv: SIGNUP_MODE is only the starting value;
-// a mode saved from the UI replaces it, and the CHECK rejects anything else.
 func TestSignupModeSavedValueWinsOverEnv(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -92,14 +88,12 @@ func TestSignupModeSavedValueWinsOverEnv(t *testing.T) {
 	if err := platformsettings.SetSignupMode(ctx, pool, "wide-open", adminID); err == nil {
 		t.Fatal("an unknown mode should be rejected by the CHECK")
 	}
-	// Only the accepted change is audited, with the mode it replaced.
+
 	if got, want := auditassert.Rows(t, pool, adminID), []string{"signup_mode.set setting:signup_mode"}; !slices.Equal(got, want) {
 		t.Fatalf("audit = %v, want %v", got, want)
 	}
 }
 
-// Approving and declining a request are audited with the reviewer as actor; the
-// approve also needs the reviewer to be able to invite into the default org.
 func TestReviewIsAudited(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -127,7 +121,7 @@ func TestReviewIsAudited(t *testing.T) {
 	if err := repo.Decline(ctx, decline, owner); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.Decline(ctx, decline, owner); !errors.Is(err, ErrNotFound) { // already decided: no second row
+	if err := repo.Decline(ctx, decline, owner); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("repeat decline: %v", err)
 	}
 	want := []string{"access_request.approved access_request:" + approve, "access_request.declined access_request:" + decline}

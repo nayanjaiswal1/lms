@@ -18,23 +18,20 @@ import (
 )
 
 const (
-	// MaxContextTokens is the hard cap of one session-plan response.
 	MaxContextTokens = 1200
 	bytesPerToken    = 3.5
-	// maxCandidates bounds the ranking input; the query returns due and open points only.
+
 	maxCandidates = 200
 	maxClusters   = 8
 	keepClusters  = 3
 	keepSections  = 10
 	maxVetQ       = 20
 	dateLayout    = "2006-01-02"
-	// ModeNormal and ModeReturning are the two plan shapes.
+
 	ModeNormal    = "normal"
 	ModeReturning = "returning"
 )
 
-// Target is one point of the session plan. R..M is the cheap tier every target
-// carries; E, S and Ru are the error detail, kept only for the targets.
 type Target struct {
 	R  int    `json:"r"`
 	C  string `json:"c"`
@@ -46,7 +43,6 @@ type Target struct {
 	Ru string `json:"ru,omitempty"`
 }
 
-// Cluster summarises one cluster for a returning learner.
 type Cluster struct {
 	K        string `json:"k"`
 	NPts     int    `json:"n_pts"`
@@ -55,57 +51,47 @@ type Cluster struct {
 	LastSeen string `json:"last_seen"`
 }
 
-// TopicInfo is what the learner already has under the requested topic: the
-// canonical concept, the titles of its sections (so the AI sends only the delta)
-// and the latest live miss.
 type TopicInfo struct {
 	C   string       `json:"c"`
 	Sec []string     `json:"sec"`
 	Lm  *LastMistake `json:"lm,omitempty"`
 }
 
-// Vet flags one planned question the learner has already been asked.
 type Vet struct {
-	I       int    `json:"i"` // index into the vet_questions the caller sent
+	I       int    `json:"i"`
 	Rep     bool   `json:"rep"`
 	Last    string `json:"last"`
 	LvlNext int    `json:"lvl_next"`
 }
 
-// Context is the session plan an AI client gets: a few targets, never the history.
 type Context struct {
 	Etag  string     `json:"etag,omitempty"`
-	NC    int        `json:"nc,omitempty"` // 1: nothing changed since the caller's etag
+	NC    int        `json:"nc,omitempty"`
 	Mode  string     `json:"mode,omitempty"`
 	T     []Target   `json:"t"`
 	Cl    []Cluster  `json:"cl,omitempty"`
 	Topic *TopicInfo `json:"topic,omitempty"`
 	Vet   []Vet      `json:"vet,omitempty"`
-	// Pat is the weekly snapshot cut to contextPatternCap per list; omitted when empty.
+
 	Pat  *Patterns `json:"patterns,omitempty"`
 	Next string    `json:"next,omitempty"`
-	// Empty: the learner has no points at all (not serialized; the caller may fall back).
+
 	Empty bool `json:"-"`
 }
 
-// ContextRequest is get_learning_context's input.
 type ContextRequest struct {
 	UserID string
-	Topic  string   // concept key or prefix
-	Since  string   // etag of the caller's last plan
-	Cursor int      // offset into the ranked list
-	Vet    []string // question texts the AI plans to ask
+	Topic  string
+	Since  string
+	Cursor int
+	Vet    []string
 }
 
-// EstimateTokens approximates the tokens of v's JSON (bytes / 3.5).
 func EstimateTokens(v any) int {
 	b, _ := json.Marshal(v)
 	return int(math.Ceil(float64(len(b)) / bytesPerToken))
 }
 
-// fit drops detail in a fixed order until the plan is within MaxContextTokens:
-// rollups, then error detail from the lowest-ranked target up, then clusters
-// beyond keepClusters, and last the lowest-ranked targets themselves.
 func (c *Context) fit(start int) {
 	over := func() bool { return EstimateTokens(c) > MaxContextTokens }
 	if !over() {
@@ -132,8 +118,6 @@ func (c *Context) fit(start int) {
 	}
 }
 
-// Context builds the session plan: due and open points ranked by the pure rules,
-// at most Room of them, plus a repeat check of the questions the AI plans to ask.
 func (s *Service) Context(ctx context.Context, req ContextRequest) (Context, error) {
 	now := s.now()
 	prefs, err := s.repo.prefs(ctx, req.UserID)
@@ -166,7 +150,7 @@ func (s *Service) Context(ctx context.Context, req ContextRequest) (Context, err
 	if err != nil {
 		return Context{}, err
 	}
-	// ponytail: importance and goal date are not wired (a point has no path), so rank is overdueness plus gap bonus.
+
 	byRef := make(map[int]PointState, len(pts))
 	cands := make([]Candidate, 0, len(pts))
 	for _, p := range pts {
@@ -214,8 +198,6 @@ func (s *Service) Context(ctx context.Context, req ContextRequest) (Context, err
 	return out, nil
 }
 
-// vet reports which of the planned questions were asked before. Only repeats are
-// returned: it warns, it never rejects.
 func (s *Service) vet(ctx context.Context, userID string, qs []string) ([]Vet, error) {
 	if len(qs) > maxVetQ {
 		return nil, fmt.Errorf("%w: at most %d vet_questions", ErrInvalid, maxVetQ)
@@ -243,7 +225,6 @@ type askedAt struct {
 	at    time.Time
 }
 
-// prefs reads the learner's review preferences (user_profiles.learning), defaults when unset.
 func (r *Repo) prefs(ctx context.Context, userID string) (Prefs, error) {
 	var raw []byte
 	err := r.pool.QueryRow(ctx, `SELECT learning FROM user_profiles WHERE user_id = $1`, userID).Scan(&raw)
@@ -259,7 +240,6 @@ func (r *Repo) prefs(ctx context.Context, userID string) (Prefs, error) {
 	return p.WithDefaults(), nil
 }
 
-// summary is the learner's point count and the last time any point was seen.
 func (r *Repo) summary(ctx context.Context, userID string) (int, time.Time, error) {
 	var n int
 	var last *time.Time
@@ -273,11 +253,8 @@ func (r *Repo) summary(ctx context.Context, userID string) (int, time.Time, erro
 	return n, *last, nil
 }
 
-// likeEscaper makes a user string literal inside a LIKE pattern.
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
-// dueCandidates returns the points that are due or open (gap, stuck), most overdue
-// first, optionally under one concept (or its sub-concepts). Bounded by maxCandidates.
 func (r *Repo) dueCandidates(ctx context.Context, userID, topic string) ([]PointState, error) {
 	topic = likeEscaper.Replace(strings.ToLower(strings.TrimSpace(topic)))
 	rows, err := r.pool.Query(ctx, pointSelect+`
@@ -295,7 +272,6 @@ func (r *Repo) dueCandidates(ctx context.Context, userID, topic string) ([]Point
 	return pts, nil
 }
 
-// reviewedToday counts the distinct points answered since UTC midnight, in any channel.
 func (r *Repo) reviewedToday(ctx context.Context, userID string) (int, error) {
 	var n int
 	if err := r.pool.QueryRow(ctx,
@@ -307,7 +283,6 @@ func (r *Repo) reviewedToday(ctx context.Context, userID string) (int, error) {
 	return n, nil
 }
 
-// clusters is the top limit clusters, open gaps first then most recent.
 func (r *Repo) clusters(ctx context.Context, userID string, now time.Time, limit int) ([]Cluster, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT cluster_key, count(*), count(*) FILTER (WHERE status = 'mastered'),
@@ -333,7 +308,6 @@ func (r *Repo) clusters(ctx context.Context, userID string, now time.Time, limit
 	return out, rows.Err()
 }
 
-// lastAsked maps a question fingerprint to the most recent live attempt at it.
 func (r *Repo) lastAsked(ctx context.Context, userID string, fps []string) (map[string]askedAt, error) {
 	out := map[string]askedAt{}
 	if len(fps) == 0 {
@@ -358,9 +332,6 @@ func (r *Repo) lastAsked(ctx context.Context, userID string, fps []string) (map[
 	return out, rows.Err()
 }
 
-// topicInfo snaps the topic to the learner's concept and reads its sections and
-// last miss; nil when the learner has nothing under it (the topic stays a plain
-// prefix filter).
 func (s *Service) topicInfo(ctx context.Context, userID, topic string) (*TopicInfo, error) {
 	concept, err := s.repo.snapConcept(ctx, s.repo.pool, userID, topic)
 	if err != nil {

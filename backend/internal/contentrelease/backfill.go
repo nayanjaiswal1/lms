@@ -25,23 +25,18 @@ const (
 	backfillStmtTimeout = "120s"
 )
 
-// BackfillResult reports what Backfill did. Counts are the pre-backfill row
-// counts of the tables the course owns; After may only be larger (learner
-// traffic during the run), never smaller, or Backfill aborts.
 type BackfillResult struct {
 	Release  Release
-	Created  bool             // this call inserted the release (false: reused, or already backfilled)
-	Already  bool             // course was already served from this release: nothing changed
-	Counts   map[string]int64 // before
-	After    map[string]int64 // after (never smaller than Counts)
-	Enrolled int64            // enrollments pinned to the release
-	Sessions int64            // lab sessions pinned to the release
-	Adopted  []string         // module_translations rows replaced by the bundle text (AdoptBundle only), as locale/moduleID
-	Rewrote  string           // AdoptBundle only: the rows whose columns differed and were rewritten from the bundle
+	Created  bool
+	Already  bool
+	Counts   map[string]int64
+	After    map[string]int64
+	Enrolled int64
+	Sessions int64
+	Adopted  []string
+	Rewrote  string
 }
 
-// countQueries are the learner- and content-owned tables Backfill must leave
-// untouched; each takes the course id as $1.
 var countQueries = []struct{ name, sql string }{
 	{"course_modules", `SELECT count(*) FROM course_modules WHERE course_id = $1`},
 	{"module_progress", `SELECT count(*) FROM module_progress WHERE course_id = $1`},
@@ -71,8 +66,6 @@ func countRows(ctx context.Context, q querier, courseID string) (map[string]int6
 	return out, nil
 }
 
-// checkNoShrink fails when any owned table lost rows. Growth is allowed:
-// learners keep enrolling and progressing while Backfill runs.
 func checkNoShrink(before, after map[string]int64) error {
 	var bad []string
 	for _, c := range countQueries {
@@ -86,38 +79,10 @@ func checkNoShrink(before, after map[string]int64) error {
 	return nil
 }
 
-// Backfill moves a legacy first-party course onto release #1 of its bundle
-// without touching a single content or learner row. tree is the course's
-// converted bundle built with NO id namespace, so every id equals the legacy id.
-//
-// In one transaction under the course lock (FOR NO KEY UPDATE, so enrollments
-// keep flowing; lock and statement timeouts bound the wait) it:
-//  1. proves the DB EQUALS the bundle (proveEquals): the course is owned by the
-//     platform org, the live id sets of sections, modules, labs, lab tasks and
-//     quiz questions are exactly the bundle's, no bundle row is soft-deleted,
-//     and every column of every rendered INSERT matches the DB row. The
-//     content SQL is never applied;
-//  2. stores and verifies the blobs, records the release as verified and its
-//     blob refs (first-party content is verified by CI `coursegen blocks
-//     verify`; the schema has no verified-by column, so status 'verified' is
-//     the record);
-//  3. inserts bundle translations that are absent (existing ones must already
-//     equal the bundle, else abort, unless AdoptBundle says the bundle wins) and sets courses.source='bundle' and
-//     active_release_id;
-//  4. re-counts every owned table (none may shrink; the pre-existing
-//     module_progress ids must all remain) and, last, pins enrollments and lab
-//     sessions that still have no release. A session keeps its own
-//     task_version_id, so running sessions are unchanged.
-//
-// Any mismatch rolls everything back. A course already served from this
-// release is a no-op. Unbackfill reverses it (releases are kept).
 func (s *Service) Backfill(ctx context.Context, slug string, tree bundle.Tree) (BackfillResult, error) {
 	return s.backfill(ctx, slug, tree, false)
 }
 
-// BackfillDryRun runs every check and write of Backfill but rolls the
-// transaction back and uploads no blob: nothing persists. The result describes
-// what a real run would do.
 func (s *Service) BackfillDryRun(ctx context.Context, slug string, tree bundle.Tree) (BackfillResult, error) {
 	return s.backfill(ctx, slug, tree, true)
 }
@@ -138,7 +103,6 @@ func (s *Service) backfill(ctx context.Context, slug string, tree bundle.Tree, d
 	blobs := planBlobs(tree)
 	var res BackfillResult
 
-	// Cheap pre-check so a missing or foreign course never uploads blobs.
 	var orgID string
 	if err := s.pool.QueryRow(ctx, `SELECT org_id::text FROM courses WHERE id = $1 AND slug = $2`, courseID, slug).Scan(&orgID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -178,8 +142,7 @@ func (s *Service) backfill(ctx context.Context, slug string, tree bundle.Tree, d
 
 	var creator, source string
 	var active *string
-	// NO KEY UPDATE: conflicts with other writers of the course row but not with
-	// the FOR KEY SHARE every enrollment insert takes through its foreign key.
+
 	if err := tx.QueryRow(ctx, `SELECT org_id::text, creator_id::text, source, active_release_id::text FROM courses WHERE id = $1 AND slug = $2 FOR NO KEY UPDATE`,
 		courseID, slug).Scan(&orgID, &creator, &source, &active); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -194,7 +157,7 @@ func (s *Service) backfill(ctx context.Context, slug string, tree bundle.Tree, d
 	rel, err := scanRelease(tx.QueryRow(ctx, `SELECT id, course_id, seq, digest, status, created_at FROM content_releases WHERE course_id = $1 AND digest = $2`, courseID, b.Digest))
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		// inserted below, once the proof passed
+
 	case err != nil:
 		return res, fmt.Errorf("contentrelease.Backfill: release: %w", err)
 	case rel.Status != "verified":
@@ -223,8 +186,7 @@ func (s *Service) backfill(ctx context.Context, slug string, tree bundle.Tree, d
 		if !s.adoptBundle || !errors.Is(err, errColumnsDiffer) {
 			return res, err
 		}
-		// The bundle wins over a stale legacy seed: rewrite the differing rows with the additive
-		// render (an upsert Activate also uses), then prove again so extra or deleted rows still abort.
+
 		res.Rewrote = err.Error()
 		if _, err := tx.Exec(ctx, script); err != nil {
 			return res, fmt.Errorf("contentrelease.Backfill: adopt bundle rows: %w", err)
@@ -277,13 +239,12 @@ func (s *Service) backfill(ctx context.Context, slug string, tree bundle.Tree, d
 		return res, fmt.Errorf("contentrelease.Backfill: %s: %d of %d module_progress rows disappeared", slug, len(progressIDs)-kept, len(progressIDs))
 	}
 
-	// Last, so rows inserted by traffic that slipped in during the run are pinned too.
 	tag, err := tx.Exec(ctx, `UPDATE enrollments SET release_id = $2 WHERE course_id = $1 AND release_id IS NULL`, courseID, rel.ID)
 	if err != nil {
 		return res, fmt.Errorf("contentrelease.Backfill: pin enrollments: %w", err)
 	}
 	res.Enrolled = tag.RowsAffected()
-	// Only release_id is written: task_version_id of a running session stays.
+
 	tag, err = tx.Exec(ctx, `UPDATE lab_sessions s SET release_id = $2 FROM lab_definitions d
 		WHERE d.id = s.lab_id AND d.course_id = $1 AND s.release_id IS NULL`, courseID, rel.ID)
 	if err != nil {
@@ -293,7 +254,7 @@ func (s *Service) backfill(ctx context.Context, slug string, tree bundle.Tree, d
 
 	res.Release = rel
 	if dry {
-		return res, nil // deferred Rollback discards everything
+		return res, nil
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return res, fmt.Errorf("contentrelease.Backfill: commit: %w", err)
@@ -301,8 +262,6 @@ func (s *Service) backfill(ctx context.Context, slug string, tree bundle.Tree, d
 	return res, nil
 }
 
-// checkPlatformOrg refuses a course that is not owned by the platform org:
-// Backfill renders with first-party defaults and must never claim a tenant's course.
 func checkPlatformOrg(slug, orgID string) error {
 	if orgID != generator.PlatformOrgID {
 		return fmt.Errorf("contentrelease.Backfill: course %s belongs to org %s, not the platform org: %w", slug, orgID, ErrInvalid)
@@ -310,8 +269,6 @@ func checkPlatformOrg(slug, orgID string) error {
 	return nil
 }
 
-// verifyBlobs reads every uploaded blob back and checks its size and sha256, so
-// a release is never committed over a missing or truncated object.
 func (s *Service) verifyBlobs(ctx context.Context, blobs []blob) error {
 	for _, b := range blobs {
 		got, err := s.store.Download(ctx, b.key)
@@ -326,28 +283,19 @@ func (s *Service) verifyBlobs(ctx context.Context, blobs []blob) error {
 	return nil
 }
 
-// errColumnsDiffer marks proveEquals failures that are only differing column values (fixable by AdoptBundle).
 var errColumnsDiffer = errors.New("column values differ")
 
-// liveSets scope the rows the course owns right now, per table the bundle
-// renders; $1 is the course id. Soft-deleted rows are not live.
 var liveSets = []struct{ table, sql string }{
 	{"course_sections", `SELECT id::text FROM course_sections t WHERE course_id = $1 AND to_jsonb(t)->>'deleted_at' IS NULL`},
 	{"course_modules", `SELECT id::text FROM course_modules t WHERE course_id = $1 AND to_jsonb(t)->>'deleted_at' IS NULL`},
 	{"lab_definitions", `SELECT id::text FROM lab_definitions t WHERE course_id = $1 AND to_jsonb(t)->>'deleted_at' IS NULL`},
-	// A debug (recipe) lab's tasks are published by the platform lab import (`coursegen blocks import`), not by the
-	// bundle, so a live course legitimately holds tasks the bundle does not render for them.
+
 	{"lab_tasks", `SELECT id::text FROM lab_tasks WHERE lab_id IN (SELECT id FROM lab_definitions WHERE course_id = $1 AND lab_type <> 'debug')`},
 	{"coding_problems", `SELECT id::text FROM coding_problems WHERE retired_at IS NULL AND module_id IN (SELECT id FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL)`},
 	{"assessment_questions", `SELECT id::text FROM assessment_questions WHERE assessment_id IN (SELECT assessment_id FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL)`},
 	{"questions", `SELECT id::text FROM questions WHERE id IN (SELECT question_id FROM assessment_questions WHERE assessment_id IN (SELECT assessment_id FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL))`},
 }
 
-// lifecycleColumns are rendered as initial values only and then owned by the
-// platform (publishing a lab sets them), so a live course legitimately differs.
-// recipeLabColumns are the lab_definitions columns the platform lab import
-// (labbuild publish) writes for a debug (recipe) lab, so they are not compared
-// for one: the bundle never owns them.
 var recipeLabColumns = map[string]bool{
 	"lab_definitions.environment":  true,
 	"lab_definitions.setup_script": true,
@@ -360,7 +308,6 @@ var lifecycleColumns = map[string]bool{
 	"lab_definitions.published_version_id": true,
 }
 
-// isRecipeLab reports whether a rendered row is a debug (recipe) lab_definitions row.
 func isRecipeLab(t baseline.Tuple) bool {
 	if t.Table != "lab_definitions" {
 		return false
@@ -373,24 +320,12 @@ func isRecipeLab(t baseline.Tuple) bool {
 	return false
 }
 
-// tupleGroup is the rendered rows of one table that share one column list.
 type tupleGroup struct {
 	table string
-	cols  []string // compared columns: every INSERT column except now()
+	cols  []string
 	tuple []baseline.Tuple
 }
 
-// proveEquals proves the DB already holds exactly what the rendered additive
-// script describes, without applying it:
-//   - the course row and its modules are rendered at all;
-//   - live id sets (liveSets) equal the bundle's: an extra DB row (say a module
-//     an admin added) aborts with the ids listed;
-//   - no rendered row is soft-deleted in the DB;
-//   - every column of every rendered tuple equals the DB column. The tuples are
-//     loaded into a constraint-free temp copy of the target's type (rolled back with the
-//     savepoint), so values are compared as the database types them. A column
-//     whose value is now(), or that is a lifecycle column, is skipped:
-//     it is time or runtime state, not content.
 func proveEquals(ctx context.Context, tx pgx.Tx, courseID, slug, script string) error {
 	tuples, err := baseline.ExtractTuples(slug, script)
 	if err != nil {
@@ -459,7 +394,7 @@ func proveEquals(ctx context.Context, tx pgx.Tx, courseID, slug, script string) 
 		}
 	}
 
-	sp, err := tx.Begin(ctx) // savepoint: drops the temp tables
+	sp, err := tx.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("contentrelease.Backfill: savepoint: %w", err)
 	}
@@ -521,7 +456,6 @@ func proveEquals(ctx context.Context, tx pgx.Tx, courseID, slug, script string) 
 	return nil
 }
 
-// anyDiffers is the SQL condition "some column of t differs from r".
 func anyDiffers(cols []string) string {
 	parts := make([]string, len(cols))
 	for i, c := range cols {
@@ -531,7 +465,6 @@ func anyDiffers(cols []string) string {
 	return strings.Join(parts, " OR ")
 }
 
-// difference returns the members of a that are not in b, sorted.
 func difference(a, b []string) []string {
 	in := make(map[string]bool, len(b))
 	for _, x := range b {
@@ -547,7 +480,6 @@ func difference(a, b []string) []string {
 	return out
 }
 
-// sample renders at most five items for an error message.
 func sample(items []string) string {
 	if len(items) > 5 {
 		return strings.Join(items[:5], ", ") + ", ..."
@@ -555,10 +487,6 @@ func sample(items []string) string {
 	return strings.Join(items, ", ")
 }
 
-// proveTranslations checks the course's module_translations against the bundle
-// and returns the ones to insert and, when adopt is set, the differing ones to
-// replace. A row already present must equal the bundle; without adopt a
-// different one is a hand edit Backfill must never overwrite, so it aborts.
 func proveTranslations(ctx context.Context, tx pgx.Tx, want []translation, adopt bool) (missing, differing []translation, err error) {
 	mods := make([]string, 0, len(want))
 	for _, t := range want {
@@ -600,8 +528,6 @@ func proveTranslations(ctx context.Context, tx pgx.Tx, want []translation, adopt
 	return missing, differing, nil
 }
 
-// IsLegacy reports whether the first-party course still serves from the legacy
-// tables (it exists and has no bundle release yet), i.e. Backfill has work to do.
 func (s *Service) IsLegacy(ctx context.Context, slug string) (bool, error) {
 	var source string
 	err := s.pool.QueryRow(ctx, `SELECT source FROM courses WHERE id = $1 AND slug = $2`, canonical.ID(slug, "course"), slug).Scan(&source)
@@ -614,16 +540,6 @@ func (s *Service) IsLegacy(ctx context.Context, slug string) (bool, error) {
 	return source == "legacy", nil
 }
 
-// Unbackfill reverses Backfill for a first-party course: it serves the legacy
-// tables again (source='legacy', no active release) and clears the release pins
-// of its enrollments and lab sessions. Releases and blobs are kept, so a later
-// Backfill reuses them. A course that is not a bundle course is a no-op.
-//
-// It is exact only before release #2: once a later release exists, enrollments
-// and sessions may be pinned to it and the legacy tables may no longer match,
-// so Unbackfill refuses (ErrInvalid). Translations Backfill inserted equal the
-// bundle's and are left in place: they are the content the legacy seed carries.
-// dry runs every check and write, then rolls back.
 func (s *Service) Unbackfill(ctx context.Context, slug string, dry bool) (enrollments, sessions int64, err error) {
 	courseID := canonical.ID(slug, "course")
 	tx, err := s.pool.Begin(ctx)
@@ -670,11 +586,6 @@ func (s *Service) Unbackfill(ctx context.Context, slug string, dry bool) (enroll
 	return enrollments, tag.RowsAffected(), nil
 }
 
-// insertVerifiedRelease records b as a verified release of a first-party course
-// with its blob refs. First-party content is verified by CI (`coursegen blocks
-// verify`), not by the tenant verify queue; the schema has no verified-by
-// column, so status 'verified' is the record. The row is inserted as draft and
-// promoted so the guard trigger stamps verified_at.
 func insertVerifiedRelease(ctx context.Context, tx pgx.Tx, courseID, creator string, b release.Bundle, blobs []blob) (Release, error) {
 	manifestJSON, err := json.Marshal(b.Manifest)
 	if err != nil {
@@ -694,9 +605,6 @@ func insertVerifiedRelease(ctx context.Context, tx pgx.Tx, courseID, creator str
 	return rel, nil
 }
 
-// BackfillOrder is the M7 order in which first-party courses move onto
-// bundles: smallest first, largest and labs-heaviest last. Defined once for the
-// `mf backfill` CLI and its test.
 var BackfillOrder = []string{
 	"git", "docker", "linux", "sql-mastery", "advanced-python-interview",
 	"java-mastery", "engineering-playbook", "production-debugging",

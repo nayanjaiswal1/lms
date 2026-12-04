@@ -16,16 +16,10 @@ interface Props {
   status: string;
   accountStatus: string;
   orgRole: OrgRole | null;
-  /** Server-computed: the caller outranks this member (never themselves). */
   manageable: boolean;
-  /** Org roles the caller may assign, from the same API response. */
   grantableOrgRoles: OrgRole[];
 }
 
-// Per-person controls shared by the users table and the user detail page.
-// Shown only for rows the backend would accept the write for: the caller needs
-// manage_members and must outrank the member, so a plain admin never sees
-// actions on an owner or a peer admin.
 export function UserRowControls({
   orgId, userId, memberId, name, email, status, accountStatus, orgRole, manageable, grantableOrgRoles,
 }: Props) {

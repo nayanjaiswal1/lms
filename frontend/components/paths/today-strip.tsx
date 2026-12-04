@@ -15,19 +15,13 @@ import type { PathItem } from "@/lib/server/paths";
 
 interface TodayStripProps {
   pathId: string;
-  /** The server's current day (1-based); it waits on an unfinished day. */
   currentDay: number;
-  /** The path is waiting on currentDay (server `paused_since` is set). */
   paused: boolean;
-  /** Today's saved log text. */
   initialLog: string;
-  /** The items as the page shows them right now (queued ticks applied). */
   items: PathItem[];
-  /** The owner is editing the plan: warn about days that are too full. */
   authoring: boolean;
 }
 
-/** Today's slice of a planned path: what to do, a tick and a recall line each, a log, and a gentle catch-up. */
 export function TodayStrip({ pathId, currentDay, paused, initialLog, items, authoring }: TodayStripProps) {
   const today = useToday();
   const queue = useProgressQueue();
@@ -36,7 +30,6 @@ export function TodayStrip({ pathId, currentDay, paused, initialLog, items, auth
   const saveLog = useCallback((text: string) => saveDailyLogAction(pathId, todayIso, text), [pathId, todayIso]);
   if (!today) return null;
 
-  // the server owns which day is current: its items are due today, earlier open ones are carried over
   const due = items
     .filter((i) => (i.day_offset === currentDay - 1 && i.due_on && i.due_on <= todayIso) || (typeof i.day_offset === "number" && i.day_offset < currentDay - 1 && i.status !== "done"))
     .sort((a, b) => (a.day_offset ?? 0) - (b.day_offset ?? 0));

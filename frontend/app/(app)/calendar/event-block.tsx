@@ -8,9 +8,6 @@ import type { CalendarEvent, CalendarLayer } from "@/lib/calendar/types";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
-/** Picks the first matching layer's swatch/badge so an event that belongs to
- * more than one layer (e.g. a mentor session that's also "mine") still gets
- * one consistent, legible color instead of blending several. */
 export function primaryLayerFor(event: CalendarEvent, currentUserId: string): CalendarLayer {
   if (event.event_type === "mentor_session") return "mentor";
   if (event.is_virtual) return "assessment";
@@ -38,8 +35,6 @@ interface EventBlockProps {
   onClick: () => void;
   onDragStart?: (e: React.DragEvent) => void;
   resizeHandlers?: ResizeHandlers;
-  // Task events only — presence of this prop (rather than event_type) is what
-  // decides whether a checkbox renders, so non-task callers never pass it.
   onToggleComplete?: (completed: boolean) => void;
 }
 
@@ -68,8 +63,6 @@ export function EventBlock({
   };
 
   if (variant === "agenda") {
-    // Checkbox sits beside (not inside) the row button so the two controls
-    // are separate tab stops and the checkbox gets its own 44px hit area.
     return (
       <div className="flex items-center gap-1 rounded-md transition-colors duration-fast ease-smooth hover:bg-muted">
         {onToggleComplete ? (
@@ -135,7 +128,6 @@ export function EventBlock({
     );
   }
 
-  // variant === "time" — absolutely positioned inside a day column.
   return (
     <div
       className={cn(
@@ -154,10 +146,6 @@ export function EventBlock({
         variant="unstyled"
         onClick={handleClick}
       >
-        {/* shrink-0 on both lines: without it, a flex-col button shorter than
-            two line-heights (any event under ~30min at this PX_PER_HOUR)
-            squeezes each span's box toward zero instead of just clipping the
-            overflow, rendering the title as a near-invisible sliver. */}
         <span className="w-full shrink-0 truncate font-semibold">{event.title}</span>
         <span className="shrink-0 tabular-nums opacity-80">
           {formatTimeLabel(start)}

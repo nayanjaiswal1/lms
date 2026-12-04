@@ -12,14 +12,12 @@ const GOAL_SLIDER_MAX = 40
 
 interface SchedulePanelProps {
   values: PreferenceValues
-  /** IANA names, built on the server. */
   timezones: readonly string[]
   onChange: (changes: Partial<PreferenceValues>) => void
 }
 
 export function SchedulePanel({ values, timezones, onChange }: SchedulePanelProps) {
   const goal = values.weekly_goal_hrs
-  // A goal saved above the slider range stays editable instead of being clamped silently.
   const sliderMax = Math.max(GOAL_SLIDER_MAX, goal ?? 0)
   const device = Intl.DateTimeFormat().resolvedOptions().timeZone
   const zones = values.timezone && !timezones.includes(values.timezone) ? [values.timezone, ...timezones] : timezones

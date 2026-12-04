@@ -16,10 +16,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// Reading another member's full profile needs admin.manage_members in the
-// caller's org: owner and admin (both tenant_admin) pass, instructor and
-// mentor stay denied as under the old admin-only rule, and a cross-org target
-// is a 404 so admins cannot probe other tenants.
 func TestHandleGetUserProfile_MemberPermission(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -90,8 +86,6 @@ func TestHandleGetUserProfile_MemberPermission(t *testing.T) {
 		}
 	}
 
-	// platform_role grants nothing here: a super_admin who is only a learner
-	// in the org is denied like any learner (no platform-wide bypass).
 	super := seedUser("super@a.test")
 	if _, err := pool.Exec(ctx, `UPDATE users SET platform_role = 'super_admin' WHERE id = $1`, super); err != nil {
 		t.Fatalf("seed super_admin: %v", err)

@@ -16,7 +16,6 @@ interface PracticeTabsProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** Flat panel-header tabs separated by thin dividers. */
 export function PracticeTabs<T extends string>({ tabs, value, onChange }: PracticeTabsProps<T>) {
   return tabs.map(({ value: tab, label, icon: Icon, iconClassName }, i) => (
     <Fragment key={tab}>

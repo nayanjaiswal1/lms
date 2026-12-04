@@ -124,7 +124,6 @@ function tokenizeLineContent(content: string, line: number, tokens: PyToken[]): 
   }
 }
 
-// Triple-quoted strings (docstrings) span lines but the lexer is line-based: collapse each to "" and keep its newlines so line numbers stay put.
 const TRIPLE_QUOTED = /("""|''')([\s\S]*?)\1/g;
 
 export function tokenizePython(source: string): PyToken[] {

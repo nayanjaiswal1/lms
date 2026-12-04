@@ -23,10 +23,6 @@ var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	ErrDuplicate: {Status: http.StatusConflict, Message: "Another section of this concept already says this."},
 }, "Something went wrong.")
 
-// RegisterRoutes mounts the knowledge page endpoints under the caller's
-// authenticated group, guarded by perm (the caller passes practice.PermUse;
-// practice imports this package, so it cannot be named here) and applies the
-// knowledge_memory feature gate.
 func (s *Service) RegisterRoutes(r chi.Router, authzSvc *authz.Service, perm string) {
 	r.Group(func(r chi.Router) {
 		r.Use(authz.RequirePermission(authzSvc, perm))
@@ -136,8 +132,6 @@ func (s *Service) handleConcepts(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
 
-// writeNotFound answers ErrNotFound with the missing resource's name, else defers
-// to writeDomainError.
 func writeNotFound(w http.ResponseWriter, err error, what string) {
 	if errors.Is(err, ErrNotFound) {
 		httputil.WriteError(w, http.StatusNotFound, what+" not found.")
@@ -146,10 +140,6 @@ func writeNotFound(w http.ResponseWriter, err error, what string) {
 	writeDomainError(w, err)
 }
 
-// conceptKey reads the {key} path segment. Concept keys contain "/" and "%", so
-// clients percent-encode them once and chi then routes on RawPath and leaves
-// the param encoded; decode exactly once. Without RawPath chi already decoded
-// it, and decoding again would corrupt keys such as "100% coverage".
 func conceptKey(w http.ResponseWriter, r *http.Request) (string, bool) {
 	key := chi.URLParam(r, "key")
 	if r.URL.RawPath != "" {

@@ -21,11 +21,6 @@ function ChartTooltip({ active, payload }: ChartTooltipProps) {
   );
 }
 
-// Two series (open vs closed) per checkpoint — a status pair, not a
-// categorical set, so this reads off the semantic success/warning tokens
-// rather than a generic categorical ramp. Grouped bars (not a trend line):
-// checkpoints are discrete milestones here, not a continuous time axis, so a
-// line would imply a trend the data doesn't actually carry.
 export default function AssignmentBurndownInner({ checkpoints }: { checkpoints: BurndownCheckpoint[] }) {
   return (
     <div className="flex flex-col gap-2">

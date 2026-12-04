@@ -25,7 +25,6 @@ interface StatusControlProps {
   suspended: boolean;
 }
 
-/** Suspends the account in every org (with an optional reason), or restores it. */
 export function StatusControl({ userId, name, suspended }: StatusControlProps) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");

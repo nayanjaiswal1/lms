@@ -23,11 +23,6 @@ interface MissionRailProps {
   className?: string
 }
 
-/**
- * Right rail of the mission workspace, replacing the classic Ticket / Checks /
- * Write-up tabs with one scroll of dense cards: the alert, the mission and its
- * checks, live status, and the write-up (collapsed until needed).
- */
 export function MissionRail({ lab, brief, sessionId, debug, className }: MissionRailProps) {
   const [writeupOpen, setWriteupOpen] = useState(false)
   const { check, hint, writeup, passedCount, hintsUsedByTask } = debug

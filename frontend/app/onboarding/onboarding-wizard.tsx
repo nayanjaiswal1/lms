@@ -13,11 +13,6 @@ import { BrandMark } from "@/components/shared/brand-mark";
 import { SelectionCard, LEARNING_GOAL_OPTIONS, SKILL_OPTIONS } from "@/app/onboarding/onboarding-parts";
 import { cn } from "@/lib/utils";
 
-// ─── Schema ───────────────────────────────────────────────────────────────────
-// Only fields an existing feature actually reads back (roadmap-creation defaults)
-// are asked here — everything else can be collected later, in context, when a
-// feature needs it.
-
 const schema = z.object({
   learning_goal: z.enum(["get_promotion", "switch_careers", "build_project", "stay_current", "compliance"]),
   skill_level: z.enum(["beginner", "some_experience", "intermediate", "advanced"]),
@@ -25,10 +20,7 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
-// Not asked: the browser already knows it, and every local-hour feature (nightly digest, reminders, streaks) needs it.
 const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-// ─── StatusPill ───────────────────────────────────────────────────────────────
 
 function StatusPill({ label, done }: { label: string; done: boolean }) {
   const Icon = done ? CheckCircle2 : Circle;
@@ -39,8 +31,6 @@ function StatusPill({ label, done }: { label: string; done: boolean }) {
     </span>
   );
 }
-
-// ─── Wizard ───────────────────────────────────────────────────────────────────
 
 export function OnboardingWizard() {
   const [isPending, startTransition] = useTransition();
@@ -66,11 +56,7 @@ export function OnboardingWizard() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      {/* overflow-x-hidden is required: overflow-y-auto forces overflow-x from
-          `visible` to `auto`, so the bleeding decorative flame below would
-          otherwise open a horizontal scrollbar on every viewport. */}
       <div className="relative flex flex-1 flex-col items-center overflow-y-auto overflow-x-hidden px-4 pb-4 pt-6 sm:px-6">
-        {/* Decorative forge flame — same signature mark used on the auth pages */}
         <Flame aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 text-primary/5 sm:h-72 sm:w-72" />
 
         <div className="relative flex w-full max-w-3xl flex-col gap-8">
@@ -133,7 +119,6 @@ export function OnboardingWizard() {
         </div>
       </div>
 
-      {/* Sticky action bar — always visible, independent of how tall the content is */}
       <div className="safe-bottom sticky bottom-0 border-t border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Button className="text-sm text-muted-foreground underline-offset-4 hover:underline disabled:opacity-50"

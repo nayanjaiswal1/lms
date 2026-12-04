@@ -9,7 +9,6 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// AssessmentAnalytics summarises performance across all attempts of an assessment.
 type AssessmentAnalytics struct {
 	AssessmentID    string         `json:"assessment_id"`
 	TotalAttempts   int            `json:"total_attempts"`
@@ -24,7 +23,6 @@ type AssessmentAnalytics struct {
 	FlaggedAttempts int            `json:"flagged_attempts"`
 }
 
-// QuestionStat is the correctness rate for one question in an assessment.
 type QuestionStat struct {
 	QuestionID  string  `json:"question_id"`
 	Title       string  `json:"title"`
@@ -34,11 +32,9 @@ type QuestionStat struct {
 	AvgPoints   float64 `json:"avg_points"`
 }
 
-// AssessmentAnalytics computes aggregate stats for one assessment within the org.
 func (r *Repo) AssessmentAnalytics(ctx context.Context, orgID, assessmentID string) (AssessmentAnalytics, error) {
 	out := AssessmentAnalytics{AssessmentID: assessmentID, ScoreBuckets: map[string]int{}}
 
-	// Guard org ownership.
 	var owns bool
 	if err := r.pool.QueryRow(ctx,
 		`SELECT EXISTS(SELECT 1 FROM assessments WHERE id = $1 AND org_id = $2)`,
@@ -66,7 +62,6 @@ func (r *Repo) AssessmentAnalytics(ctx context.Context, orgID, assessmentID stri
 		return out, fmt.Errorf("assessment: analytics aggregate: %w", err)
 	}
 
-	// Score distribution buckets (0-20 … 80-100).
 	bucketRows, err := r.pool.Query(ctx,
 		`SELECT width_bucket(percentage, 0, 100, 5) AS b, count(*)
 		 FROM assessment_attempts
@@ -89,7 +84,6 @@ func (r *Repo) AssessmentAnalytics(ctx context.Context, orgID, assessmentID stri
 		return out, fmt.Errorf("assessment.AssessmentAnalytics: %w", err)
 	}
 
-	// Per-question correctness.
 	qRows, err := r.pool.Query(ctx,
 		`SELECT q.id, q.title, q.type,
 		        count(ans.*) FILTER (WHERE ans.evaluated_at IS NOT NULL),
@@ -118,7 +112,6 @@ func (r *Repo) AssessmentAnalytics(ctx context.Context, orgID, assessmentID stri
 		return out, fmt.Errorf("assessment.AssessmentAnalytics: %w", err)
 	}
 
-	// Attempts with any critical proctoring event.
 	if err := r.pool.QueryRow(ctx,
 		`SELECT count(DISTINCT at.id)
 		 FROM assessment_attempts at
@@ -131,7 +124,6 @@ func (r *Repo) AssessmentAnalytics(ctx context.Context, orgID, assessmentID stri
 	return out, nil
 }
 
-// StudentAnalytics is a learner's personal performance summary.
 type StudentAnalytics struct {
 	Completed     int     `json:"completed"`
 	Passed        int     `json:"passed"`
@@ -156,7 +148,6 @@ func (r *Repo) StudentAnalytics(ctx context.Context, orgID, userID string) (Stud
 	return out, nil
 }
 
-// OrgAnalytics is the organisation-wide assessment overview.
 type OrgAnalytics struct {
 	TotalAssessments int     `json:"total_assessments"`
 	TotalQuestions   int     `json:"total_questions"`
@@ -165,8 +156,6 @@ type OrgAnalytics struct {
 	ActiveGroups     int     `json:"active_groups"`
 }
 
-// mentorGroupIDs, when non-nil, scopes every figure to those groups: their
-// assigned assessments, their students' attempts and the groups themselves.
 func (r *Repo) OrgAnalytics(ctx context.Context, orgID string, mentorGroupIDs []string) (OrgAnalytics, error) {
 	var out OrgAnalytics
 	const memberAttempts = `at.org_id = $1 AND ($2::text[] IS NULL OR EXISTS (
@@ -191,22 +180,20 @@ func (r *Repo) OrgAnalytics(ctx context.Context, orgID string, mentorGroupIDs []
 	return out, nil
 }
 
-// AttemptRow is a compact attempt record for staff result tables.
 type AttemptRow struct {
-	ID            string    `json:"id"`
-	UserID        string    `json:"user_id"`
-	UserName      string    `json:"user_name"`
-	UserEmail     string    `json:"user_email"`
-	Status        string    `json:"status"`
-	AttemptNumber int       `json:"attempt_number"`
-	Percentage    *float64  `json:"percentage"`
-	Passed        *bool     `json:"passed"`
-	DurationSec   int       `json:"duration_sec"`
-	Flags         int       `json:"flags"`
-	createdAt     time.Time // page cursor key; not serialised
+	ID            string   `json:"id"`
+	UserID        string   `json:"user_id"`
+	UserName      string   `json:"user_name"`
+	UserEmail     string   `json:"user_email"`
+	Status        string   `json:"status"`
+	AttemptNumber int      `json:"attempt_number"`
+	Percentage    *float64 `json:"percentage"`
+	Passed        *bool    `json:"passed"`
+	DurationSec   int      `json:"duration_sec"`
+	Flags         int      `json:"flags"`
+	createdAt     time.Time
 }
 
-// ListAssessmentAttempts returns one page of an assessment's attempts, newest first (staff view).
 func (r *Repo) ListAssessmentAttempts(ctx context.Context, orgID, assessmentID string, p pagination.Params) (pagination.Page[AttemptRow], error) {
 	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[AttemptRow]{
 		Select: `SELECT at.id, at.user_id, u.name, u.email, at.status, at.attempt_number,

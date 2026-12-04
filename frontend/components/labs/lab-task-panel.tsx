@@ -14,10 +14,7 @@ interface LabTaskPanelProps {
   maxScore: number
   selectedTaskId: string | null
   onTaskSelect: (taskId: string) => void
-  /** AI hint button for the selected pending task — same contract as
-   *  LabTaskChecklist's onHint; omit for no hint affordance. */
   onHint?: (taskId: string) => void
-  /** hints_used per task_id, drives the "Hint (n/max)" label. */
   hintsUsedByTask?: Record<string, number>
   maxHints?: number
 }

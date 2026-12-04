@@ -10,31 +10,20 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Canonical field name -> bundle field name. Every entity keeps its original
-// id_key, spelled stable_key on disk.
 const (
 	canonicalKey = "id_key"
 	bundleKey    = "stable_key"
 )
 
-// opts controls how much of a zero value is left out of the written yaml.
-// Absent keys decode to zero values, so omission is lossless except for
-// pointers and free-form maps, which callers keep by choosing narrow opts.
 type opts struct {
-	zero bool // also drop zero scalars (0, false, "")
-	deep bool // prune nested mappings, not just the top-level one
-	raw  bool // free-form document: do not rename id_key
-	// keep names a key whose empty values are never pruned, so an explicit
-	// `key: []` survives. Caveat: nil and empty both encode as `[]` here, so
-	// callers that must tell absent from empty (see encodeQuiz, encodeRecipe)
-	// drop the key themselves in pre when the Go value is nil.
+	zero bool
+	deep bool
+	raw  bool
+
 	keep string
-	pre  func(*yaml.Node) // runs on the encoded node before pruning
+	pre  func(*yaml.Node)
 }
 
-// encode renders v as deterministic yaml: struct field order, sorted map
-// keys, 2-space indent. Null and empty collections at the top level are
-// always omitted.
 func encode(v any, o opts) ([]byte, error) {
 	var n yaml.Node
 	if err := n.Encode(v); err != nil {
@@ -59,14 +48,13 @@ func encode(v any, o opts) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// decode strictly parses yaml written by encode into v; unknown keys fail.
 func decode(raw []byte, v any, o opts) error {
 	var n yaml.Node
 	if err := yaml.Unmarshal(raw, &n); err != nil {
 		return fmt.Errorf("decode yaml: %w", err)
 	}
 	if n.Kind == 0 {
-		return nil // empty document: leave v at its zero value
+		return nil
 	}
 	if !o.raw {
 		rename(&n, bundleKey, canonicalKey)

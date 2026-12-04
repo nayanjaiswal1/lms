@@ -15,24 +15,18 @@ import (
 	"time"
 )
 
-// AgentClient implements ContainerRuntime by calling the lab agent on the lab
-// host over mTLS, so the app host never holds a Docker socket.
 type AgentClient struct {
 	base     string
 	http     *http.Client
 	profiles map[string]ImageProfile
 }
 
-// AgentClientConfig holds the agent URL and mTLS material paths.
 type AgentClientConfig struct {
 	URL, CAFile, CertFile, KeyFile string
 }
 
-// agentRequestSlack is HTTP headroom beyond an exec's own timeout.
 const agentRequestSlack = 30 * time.Second
 
-// NewAgentClient builds a client trusting only CAFile for the server and
-// presenting CertFile/KeyFile as its identity.
 func NewAgentClient(cfg AgentClientConfig, profiles map[string]ImageProfile) (*AgentClient, error) {
 	if cfg.URL == "" || cfg.CAFile == "" || cfg.CertFile == "" || cfg.KeyFile == "" {
 		return nil, errors.New("labs.NewAgentClient: LABS_AGENT_URL, LABS_AGENT_CA_FILE, LABS_AGENT_CERT_FILE and LABS_AGENT_KEY_FILE are all required")
@@ -190,15 +184,13 @@ func (a *AgentClient) List(ctx context.Context, namePrefix string) ([]ContainerI
 	for _, c := range raw {
 		t, err := time.Parse(time.RFC3339Nano, c.CreatedAt)
 		if err != nil {
-			t = time.Now() // same fail-toward-"just created" rule as DockerContainerService.List
+			t = time.Now()
 		}
 		out = append(out, ContainerInfo{ID: c.ID, Name: c.Name, CreatedAt: t})
 	}
 	return out, nil
 }
 
-// Classify resolves locally: profiles are config both sides share, and the
-// agent re-resolves them itself when it builds the container.
 func (a *AgentClient) Classify(image string) ImageProfile { return a.profiles[image] }
 
 var _ ContainerRuntime = (*AgentClient)(nil)

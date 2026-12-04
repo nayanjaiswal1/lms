@@ -19,13 +19,11 @@ export async function listPracticeSubmissionsAction(problemId: string): Promise<
   return apiAction<PracticeSubmission[]>("GET", problemPath(problemId, "submissions"));
 }
 
-/** Only the changed keys are sent; the server merges them into the account's preferences. */
 export async function savePracticeSettingsAction(changes: Partial<PracticeSettings>): Promise<{ ok: boolean; error?: string }> {
   const result = await apiAction("POST", "/api/user/onboarding", { ui_prefs: changes });
   return { ok: Boolean(result.ok), error: result.error };
 }
 
-/** Problem id → bookmarked, for the ones that changed. */
 export async function savePracticeBookmarksAction(changes: Partial<Record<string, boolean>>): Promise<{ ok: boolean; error?: string }> {
   const result = await apiAction("PUT", "/api/problems/bookmarks", { bookmarks: changes });
   return { ok: Boolean(result.ok), error: result.error };

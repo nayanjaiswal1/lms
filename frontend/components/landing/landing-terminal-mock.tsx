@@ -33,7 +33,6 @@ const GROUP = { hidden: {}, show: { transition: { delayChildren: 0.2, staggerChi
 const LINE = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.2 } } } as const;
 
 interface TerminalMockProps {
-  // Reveal the lines one by one when scrolled into view (once). Off for the hero so LCP stays calm.
   animated?: boolean;
 }
 

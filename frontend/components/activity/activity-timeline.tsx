@@ -18,8 +18,6 @@ function dayHeading(day: string): string {
   return date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
-// Entries arrive newest-first from the API and grouping-by-day preserves
-// that order — no re-sort needed here.
 function groupByDay(entries: ActivityEntry[]): { day: string; entries: ActivityEntry[] }[] {
   const groups: { day: string; entries: ActivityEntry[] }[] = [];
   for (const entry of entries) {

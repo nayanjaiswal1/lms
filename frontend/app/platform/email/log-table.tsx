@@ -12,7 +12,6 @@ import { loadMoreEmailLogAction, resendEmailAction } from "./actions";
 
 interface LogTableProps {
   page: Page<PlatformEmail>;
-  /** The filter query string, so later pages match the first. */
   query: string;
 }
 

@@ -93,8 +93,6 @@ export async function changePasswordAction(
 ): Promise<ActionResult<undefined>> {
   const parsed = changePasswordSchema.safeParse({ currentPassword, newPassword, confirmPassword: newPassword });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-  // The backend revokes every session and answers with fresh cookies for this
-  // one; apiAction forwards them to the browser.
   const result = await apiAction("POST", "/api/auth/change-password", {
     current_password: currentPassword,
     new_password: newPassword,
@@ -102,7 +100,6 @@ export async function changePasswordAction(
   return result.ok ? { ok: true } : { error: result.error, fieldErrors: result.fieldErrors, status: result.status };
 }
 
-/** Signs out one device. Revoking the current device ends this session, so go to login. */
 export async function revokeSessionAction(id: string): Promise<ActionResult<{ revoked_current: boolean }>> {
   const result = await apiAction<{ revoked_current: boolean }>("DELETE", `/api/auth/sessions/${id}`);
   if (result.ok && result.data?.revoked_current) redirect(ROUTES.LOGIN);

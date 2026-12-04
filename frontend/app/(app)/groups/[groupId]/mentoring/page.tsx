@@ -9,13 +9,8 @@ interface Props {
   params: Promise<{ groupId: string }>;
 }
 
-// Mentoring tab: the viewer's sessions held for this group, plus the schedule
-// flow. Group scheduling is gated server-side (mentoring.manage_session_booking
-// + group access), and the tab itself only shows when groupTabs allows it.
 export default async function GroupMentoringPage({ params }: Props) {
   const { groupId } = await params;
-  // Either read failing must not take the tab down; without a mentor list
-  // there is nobody to schedule against.
   const [config, mentors, sessions] = await Promise.all([
     getBookingConfig().catch(() => null),
     getMentors().catch(() => []),

@@ -7,9 +7,6 @@ interface TeamSectionProps {
   people: PersonMetrics[];
 }
 
-// D15 visibility: `people` may already be narrowed (own track / own row) or
-// empty (viewer) by the time it reaches this component — no client-side
-// filtering happens here, the server already decided what this caller sees.
 export function TeamSection({ tracks, people }: TeamSectionProps) {
   return (
     <div className="flex flex-col gap-4">

@@ -1,4 +1,3 @@
-/** Session date/time formatting shared by the session list card and detail page. */
 export function formatSessionRange(
   startsAt: string,
   endsAt: string,
@@ -12,7 +11,6 @@ export function formatSessionRange(
   return `${date} · ${startTime}–${endTime}`;
 }
 
-/** Month/day/weekday pieces for the date tile on session cards. */
 export function formatSessionDateTile(startsAt: string): { month: string; day: string; weekday: string } {
   const start = new Date(startsAt);
   return {
@@ -22,7 +20,6 @@ export function formatSessionDateTile(startsAt: string): { month: string; day: s
   };
 }
 
-/** "10:00 AM – 10:45 AM · 45 min" */
 export function formatSessionTimeSpan(startsAt: string, endsAt: string): string {
   const start = new Date(startsAt);
   const end = new Date(endsAt);

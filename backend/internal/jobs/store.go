@@ -17,8 +17,6 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// ─── scan helper ─────────────────────────────────────────────────────────────
-
 func scanJob(row pgx.Row) (Job, error) {
 	var j Job
 	err := row.Scan(
@@ -48,10 +46,6 @@ const jobColumns = `id, handler, status, priority, payload, job_type, schedule,
 	max_retries, retry_count, timeout_ms, idempotency_key,
 	org_id, created_by, worker_id, claimed_at, created_at, updated_at, deleted_at`
 
-// ─── Core queue operations ────────────────────────────────────────────────────
-
-// Enqueue inserts a new job. When params.OrgID is set, quota rules are enforced
-// first. Returns ErrDuplicateKey (and the existing job) on idempotency collision.
 func Enqueue(ctx context.Context, pool *pgxpool.Pool, registry *Registry, params EnqueueParams) (Job, error) {
 	if params.OrgID != nil {
 		if _, ok := registry.Get(params.Handler); !ok {
@@ -123,7 +117,6 @@ func Enqueue(ctx context.Context, pool *pgxpool.Pool, registry *Registry, params
 	job, err := scanJob(row)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			// Conflict — idempotency key already exists; fetch existing row.
 			var existing Job
 			fetchErr := pool.QueryRow(ctx,
 				`SELECT `+jobColumns+` FROM jobs WHERE idempotency_key = $1 AND deleted_at IS NULL`,
@@ -146,8 +139,6 @@ func Enqueue(ctx context.Context, pool *pgxpool.Pool, registry *Registry, params
 	return job, nil
 }
 
-// ActivateDue transitions all due pending jobs to queued status.
-// Returns the number of rows updated.
 func ActivateDue(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
 	tag, err := pool.Exec(ctx,
 		`UPDATE jobs
@@ -163,22 +154,10 @@ func ActivateDue(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
 	return tag.RowsAffected(), nil
 }
 
-// ClaimOne atomically claims the highest-priority available job for a worker.
-// Returns nil, nil when no job is available. It applies no per-handler caps;
-// the worker pool uses ClaimOneCapped.
 func ClaimOne(ctx context.Context, pool *pgxpool.Pool, workerID string) (*ClaimedJob, error) {
 	return ClaimOneCapped(ctx, pool, workerID, nil)
 }
 
-// ClaimOneCapped is ClaimOne honouring the registry's per-handler concurrency
-// caps (Registry.SetMaxConcurrent): a job whose handler already has its cap of
-// running jobs is skipped, so other handlers' jobs are claimed instead.
-// registry may be nil (no caps).
-//
-// The cap is exact across replicas: the claim's count filter is only a fast
-// pre-check, so a claimed job of a capped handler is re-counted under that
-// handler's advisory lock before its transaction commits; a claim that would
-// exceed the cap is rolled back and the claim retried without that handler.
 func ClaimOneCapped(ctx context.Context, pool *pgxpool.Pool, workerID string, registry *Registry) (*ClaimedJob, error) {
 	capKeys, capVals := []string{}, []int32{}
 	if registry != nil {
@@ -207,10 +186,6 @@ func ClaimOneCapped(ctx context.Context, pool *pgxpool.Pool, workerID string, re
 	return nil, nil
 }
 
-// claimTx claims one job (never of a handler in skip) in its own transaction.
-// For a capped handler it re-counts that handler's running jobs under the
-// handler's advisory lock — held to commit, so a concurrent claimer of the same
-// handler counts this claim — and rolls back with overCap when the cap is full.
 func claimTx(ctx context.Context, pool *pgxpool.Pool, workerID string, capKeys []string, capVals []int32, skip []string, caps map[string]int32) (job *Job, runID int64, overCap bool, err error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
@@ -268,11 +243,10 @@ func claimTx(ctx context.Context, pool *pgxpool.Pool, workerID string, capKeys [
 			return nil, 0, false, fmt.Errorf("recount handler cap: %w", err)
 		}
 		if running >= limit {
-			return &claimed, 0, true, nil // deferred rollback puts the job back
+			return &claimed, 0, true, nil
 		}
 	}
-	// Same transaction as the claim: a job is never 'running' without a run row,
-	// which is what the orphan reaper looks at.
+
 	claimed.Attempt = claimed.RetryCount + 1
 	runID, err = InsertJobRun(ctx, tx, claimed.ID, workerID, claimed.Attempt)
 	if err != nil {
@@ -284,8 +258,6 @@ func claimTx(ctx context.Context, pool *pgxpool.Pool, workerID string, capKeys [
 	return &claimed, runID, false, nil
 }
 
-// InsertJobRun records a new job_runs row for the current attempt.
-// Returns the generated run ID.
 func InsertJobRun(ctx context.Context, db interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }, jobID, workerID string, attempt int) (int64, error) {
@@ -302,7 +274,6 @@ func InsertJobRun(ctx context.Context, db interface {
 	return runID, nil
 }
 
-// Heartbeat refreshes the heartbeat timestamp for a running job_run.
 func Heartbeat(ctx context.Context, pool *pgxpool.Pool, runID int64) error {
 	_, err := pool.Exec(ctx,
 		`UPDATE job_runs SET heartbeat_at = NOW() WHERE id = $1 AND status = 'running'`,
@@ -314,7 +285,6 @@ func Heartbeat(ctx context.Context, pool *pgxpool.Pool, runID int64) error {
 	return nil
 }
 
-// Complete marks a job and its run row as successfully finished.
 func Complete(ctx context.Context, pool *pgxpool.Pool, jobID string, runID int64, durationMS int) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
@@ -349,15 +319,8 @@ func Complete(ctx context.Context, pool *pgxpool.Pool, jobID string, runID int64
 	return nil
 }
 
-// deferralLookback is the run history a RetryAfterLimited limit is counted in.
 const deferralLookback = "48 hours"
 
-// Fail handles a job execution failure. If retries remain the job is re-queued
-// with exponential backoff; otherwise it is moved to dead status and, if a
-// DeadLetterHook is registered for this job's handler, the hook fires
-// asynchronously so the owning domain can react (see Registry.OnDead).
-// registry may be nil (e.g. in tests that don't exercise hooks) — dead-letter
-// notification is then simply skipped.
 func Fail(ctx context.Context, pool *pgxpool.Pool, registry *Registry, jobID string, runID int64, jobErr error, durationMS int) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
@@ -378,8 +341,7 @@ func Fail(ctx context.Context, pool *pgxpool.Pool, registry *Registry, jobID str
 
 	errMsg := jobErr.Error()
 	var permErr *PermanentError
-	// A RetryAfter deferral (throttle, open breaker, quota) never goes dead
-	// and does not consume a retry; it only lengthens the backoff.
+
 	var deferErr *RetryAfterError
 	deferred := errors.As(jobErr, &deferErr)
 	if deferred && deferErr.Limit > 0 {
@@ -395,7 +357,6 @@ func Fail(ctx context.Context, pool *pgxpool.Pool, registry *Registry, jobID str
 	wentDead := !deferred && (retryCount+1 >= maxRetries || errors.As(jobErr, &permErr))
 
 	if !wentDead {
-		// Exponential backoff: 2^retryCount * 2s, capped at 5 minutes.
 		backoffSeconds := 1 << retryCount * 2
 		const maxBackoffSeconds = 5 * 60
 		if backoffSeconds > maxBackoffSeconds {
@@ -454,10 +415,6 @@ func Fail(ctx context.Context, pool *pgxpool.Pool, registry *Registry, jobID str
 	return nil
 }
 
-// Requeue puts a running job that was interrupted by a worker shutdown back
-// on the queue immediately, WITHOUT incrementing retry_count, and closes its
-// run as failed. Only for handlers marked Registry.SetResumable (the worker
-// decides); the status guard makes it a no-op if the job already moved on.
 func Requeue(ctx context.Context, pool *pgxpool.Pool, jobID string, runID int64, reason string) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
@@ -485,9 +442,6 @@ func Requeue(ctx context.Context, pool *pgxpool.Pool, jobID string, runID int64,
 	return nil
 }
 
-// runDeadHook executes a DeadLetterHook on its own goroutine and timeout,
-// isolated from the job/worker lifecycle that triggered it — a hook that
-// panics or hangs must not affect the worker that called Fail.
 func runDeadHook(hook DeadLetterHook, job Job) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -499,8 +453,6 @@ func runDeadHook(hook DeadLetterHook, job Job) {
 	hook(ctx, job)
 }
 
-// Cancel transitions a pending or queued job to cancelled status.
-// If orgID is non-nil it is used as an additional ownership filter.
 func Cancel(ctx context.Context, pool execQuerier, jobID string, orgID *string) error {
 	tag, err := pool.Exec(ctx,
 		`UPDATE jobs
@@ -527,14 +479,11 @@ func Cancel(ctx context.Context, pool execQuerier, jobID string, orgID *string) 
 	return nil
 }
 
-// execQuerier is satisfied by *pgxpool.Pool and pgx.Tx, so a platform-admin call
-// can run inside the transaction that also writes its audit row.
 type execQuerier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// ForceRetry re-queues a failed or dead job, resetting its retry counter.
 func ForceRetry(ctx context.Context, pool execQuerier, jobID string) error {
 	tag, err := pool.Exec(ctx,
 		`UPDATE jobs
@@ -560,8 +509,6 @@ func ForceRetry(ctx context.Context, pool execQuerier, jobID string) error {
 	return nil
 }
 
-// List returns a cursor-paginated slice of jobs matching the given filter.
-// Results are ordered by created_at DESC, id DESC. Max page size is 50.
 func List(ctx context.Context, pool *pgxpool.Pool, filter ListFilter) ([]Job, string, error) {
 	limit := filter.Limit
 	if limit <= 0 || limit > 50 {
@@ -570,7 +517,6 @@ func List(ctx context.Context, pool *pgxpool.Pool, filter ListFilter) ([]Job, st
 
 	cursorCreatedAt, cursorID, err := pagination.DecodeCursor(filter.After, "jobs")
 	if err != nil {
-		// Treat a malformed cursor as no cursor rather than hard-failing.
 		cursorCreatedAt = time.Time{}
 		cursorID = ""
 	}
@@ -640,7 +586,6 @@ func List(ctx context.Context, pool *pgxpool.Pool, filter ListFilter) ([]Job, st
 	return jobs, nextCursor, nil
 }
 
-// GetByID returns a single job by ID, optionally scoped to an org.
 func GetByID(ctx context.Context, pool *pgxpool.Pool, jobID string, orgID *string) (Job, error) {
 	row := pool.QueryRow(ctx,
 		`SELECT `+jobColumns+`
@@ -658,7 +603,6 @@ func GetByID(ctx context.Context, pool *pgxpool.Pool, jobID string, orgID *strin
 	return job, nil
 }
 
-// GetRuns returns the most recent job_runs rows for the given job.
 func GetRuns(ctx context.Context, pool *pgxpool.Pool, jobID string, limit int) ([]JobRun, error) {
 	if limit <= 0 {
 		limit = 20
@@ -694,7 +638,6 @@ func GetRuns(ctx context.Context, pool *pgxpool.Pool, jobID string, limit int) (
 	return out, nil
 }
 
-// OrgStats returns job counts by status for an org, plus its quota.
 func OrgStats(ctx context.Context, pool *pgxpool.Pool, orgID string) (OrgJobStats, error) {
 	rows, err := pool.Query(ctx,
 		`SELECT status, COUNT(*) FROM jobs WHERE org_id = $1 AND deleted_at IS NULL GROUP BY status`,
@@ -736,7 +679,6 @@ func OrgStats(ctx context.Context, pool *pgxpool.Pool, orgID string) (OrgJobStat
 	return stats, nil
 }
 
-// PlatformStats returns per-org job counts for the admin dashboard.
 func PlatformStats(ctx context.Context, pool *pgxpool.Pool) ([]OrgJobStats, error) {
 	rows, err := pool.Query(ctx,
 		`SELECT o.id, o.name,
@@ -768,9 +710,6 @@ func PlatformStats(ctx context.Context, pool *pgxpool.Pool) ([]OrgJobStats, erro
 	return out, nil
 }
 
-// ─── Quota ────────────────────────────────────────────────────────────────────
-
-// GetQuota returns the job quota for an org, falling back to safe platform defaults.
 func GetQuota(ctx context.Context, pool execQuerier, orgID string) (Quota, error) {
 	var q Quota
 	err := pool.QueryRow(ctx,
@@ -790,7 +729,6 @@ func GetQuota(ctx context.Context, pool execQuerier, orgID string) (Quota, error
 	return q, nil
 }
 
-// UpdateQuota upserts the jobs namespace of org_settings for an org.
 func UpdateQuota(ctx context.Context, pool execQuerier, orgID string, q Quota) error {
 	_, err := pool.Exec(ctx,
 		`INSERT INTO org_settings (org_id, jobs, updated_at)
@@ -806,9 +744,6 @@ func UpdateQuota(ctx context.Context, pool execQuerier, orgID string, q Quota) e
 	return nil
 }
 
-// ─── Cron ─────────────────────────────────────────────────────────────────────
-
-// SetNextCronRun updates the next_run_at field for a recurring job.
 func SetNextCronRun(ctx context.Context, pool *pgxpool.Pool, jobID string, nextRunAt time.Time) error {
 	_, err := pool.Exec(ctx,
 		`UPDATE jobs SET next_run_at = $2, updated_at = NOW() WHERE id = $1`,
@@ -820,10 +755,6 @@ func SetNextCronRun(ctx context.Context, pool *pgxpool.Pool, jobID string, nextR
 	return nil
 }
 
-// ─── Redis ────────────────────────────────────────────────────────────────────
-
-// RegisterWorker publishes a worker's slot usage into Redis with a 30-second TTL.
-// Called by each worker instance on every heartbeat cycle.
 func RegisterWorker(ctx context.Context, rdb *redis.Client, instanceID string, busy, total int) error {
 	payload, err := json.Marshal(map[string]any{
 		"instance_id": instanceID,
@@ -841,8 +772,6 @@ func RegisterWorker(ctx context.Context, rdb *redis.Client, instanceID string, b
 	return nil
 }
 
-// ListWorkers returns all currently registered workers from Redis.
-// Workers whose TTL has expired are naturally absent.
 func ListWorkers(ctx context.Context, rdb *redis.Client) ([]WorkerInfo, error) {
 	keys, err := rdb.Keys(ctx, "jobs:worker:*").Result()
 	if err != nil {
@@ -853,7 +782,6 @@ func ListWorkers(ctx context.Context, rdb *redis.Client) ([]WorkerInfo, error) {
 	for _, key := range keys {
 		val, err := rdb.Get(ctx, key).Result()
 		if err != nil {
-			// Key expired between KEYS and GET — skip it.
 			if errors.Is(err, redis.Nil) {
 				continue
 			}
@@ -864,7 +792,7 @@ func ListWorkers(ctx context.Context, rdb *redis.Client) ([]WorkerInfo, error) {
 		if err := json.Unmarshal([]byte(val), &w); err != nil {
 			return nil, fmt.Errorf("jobs.ListWorkers: unmarshal %s: %w", key, err)
 		}
-		// Derive InstanceID from the key suffix in case the JSON field is missing.
+
 		if w.InstanceID == "" {
 			w.InstanceID = strings.TrimPrefix(key, "jobs:worker:")
 		}
@@ -873,8 +801,6 @@ func ListWorkers(ctx context.Context, rdb *redis.Client) ([]WorkerInfo, error) {
 	return out, nil
 }
 
-// GetSchedulerLeader returns the instance ID of the current scheduler leader,
-// or "" when no leader lock is held (not an error).
 func GetSchedulerLeader(ctx context.Context, rdb *redis.Client) (string, error) {
 	val, err := rdb.Get(ctx, "jobs:scheduler:leader").Result()
 	if err != nil {

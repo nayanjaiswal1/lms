@@ -24,14 +24,11 @@ type OrgCtx struct {
 	CallerRole string
 }
 
-// GetOrgCtx retrieves the OrgCtx injected by RequireOrgMember.
 func GetOrgCtx(ctx context.Context) (*OrgCtx, bool) {
 	v, ok := ctx.Value(orgKey).(*OrgCtx)
 	return v, ok
 }
 
-// OrgCtxOr403 returns the OrgCtx RequireOrgMember injected, or writes a 403
-// and reports false when the chain did not run it.
 func OrgCtxOr403(w http.ResponseWriter, r *http.Request) (*OrgCtx, bool) {
 	orgCtx, ok := GetOrgCtx(r.Context())
 	if !ok {
@@ -41,13 +38,6 @@ func OrgCtxOr403(w http.ResponseWriter, r *http.Request) (*OrgCtx, bool) {
 	return orgCtx, true
 }
 
-// RequireOrgMember validates that the authenticated user is an active member of
-// the target organization. It must be chained after RequireAuth.
-//
-// Org resolution order:
-//  1. Chi URL param {id} — used for /orgs/{id}/... routes.
-//  2. X-Org-Id header.
-//  3. OrgID embedded in the JWT claims.
 func RequireOrgMember(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -57,7 +47,6 @@ func RequireOrgMember(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 				return
 			}
 
-			// Resolve the target org ID.
 			orgID := chi.URLParam(r, "id")
 			if orgID == "" {
 				orgID = r.Header.Get("X-Org-Id")
@@ -114,8 +103,6 @@ func RequireOrgMember(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 	}
 }
 
-// orgBlockedMessage is the 403 text for an org the platform has suspended or
-// deleted, or "" when the org may be used. One place so the two gates agree.
 func orgBlockedMessage(status string) string {
 	switch status {
 	case "suspended":
@@ -126,9 +113,6 @@ func orgBlockedMessage(status string) string {
 	return ""
 }
 
-// RequireActiveOrg blocks every request from a user whose JWT org is suspended
-// or archived. Orgs still onboarding or pending verification pass so they can
-// finish setup. Chain after RequireAuth; users with no org pass through.
 func RequireActiveOrg(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

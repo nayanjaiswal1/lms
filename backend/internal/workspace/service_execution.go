@@ -8,13 +8,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// transitionInput is transitionTx's own input struct (contract-phase2.md
-// leaves its exact shape to this agent). PC carries the already-resolved
-// project role/status the public TransitionItem path got from
-// RequireProjectRole; internal callers (duplicate-close today, GitLab
-// automation in Phase 4) build or reuse a ProjectCtx of their own and set
-// SkipRoleCheck so the actor/ownership checks don't apply — SoD checks below
-// are never skipped regardless (agent-hard-rules.md).
 type transitionInput struct {
 	PC              *ProjectCtx
 	ItemID          string
@@ -26,8 +19,6 @@ type transitionInput struct {
 	SkipRoleCheck   bool
 }
 
-// TransitionItem is the public entry point for a status change — it always
-// checks the caller's optimistic version and never skips role checks.
 func (s *Service) TransitionItem(ctx context.Context, pc *ProjectCtx, itemID string, req TransitionRequest) (*WorkItem, error) {
 	var updated *WorkItem
 	err := s.repo.InTx(ctx, func(tx pgx.Tx) error {
@@ -48,10 +39,6 @@ func (s *Service) TransitionItem(ctx context.Context, pc *ProjectCtx, itemID str
 	return updated, nil
 }
 
-// transitionTx is the single status-change path (contract-phase2.md):
-// TransitionItem, the duplicates-close path (service_links.go), and Phase 4's
-// GitLab automation all funnel through here so the machine/role/SoD/WIP/doc
-// rules are enforced exactly once.
 func (s *Service) transitionTx(ctx context.Context, tx pgx.Tx, t transitionInput) (*WorkItem, error) {
 	item, err := s.repo.LockWorkItem(ctx, tx, t.PC.ProjectID, t.ItemID)
 	if err != nil {
@@ -123,12 +110,6 @@ func (s *Service) transitionTx(ctx context.Context, tx pgx.Tx, t transitionInput
 	return updated, nil
 }
 
-// checkTransitionGate runs every role/precondition/SoD check for moving item
-// to `to`, without writing anything — shared verbatim by transitionTx (the
-// real write) and GetWorkItem's legal/locked transition preview
-// (contract-phase2.md: "computed by the same rule code the transition
-// uses"). skipRoleCheck bypasses only the actor/ownership checks; SoD checks
-// (testing, done, reopened-from-testing) always run.
 func (s *Service) checkTransitionGate(ctx context.Context, db DBTX, pc *ProjectCtx, item *WorkItem, to string, skipRoleCheck bool) error {
 	if IsRollupType(item.Type) {
 		if to != ItemWontDo {
@@ -278,8 +259,6 @@ func (s *Service) checkTransitionGate(ctx context.Context, db DBTX, pc *ProjectC
 	return nil
 }
 
-// rollupAncestors recomputes the feature then epic status after a leaf
-// changes (01 §4: "lock feature then epic after the child").
 func (s *Service) rollupAncestors(ctx context.Context, tx pgx.Tx, projectID string, item *WorkItem) error {
 	if item.FeatureID != nil {
 		if err := s.rollupOne(ctx, tx, projectID, *item.FeatureID); err != nil {
@@ -294,9 +273,6 @@ func (s *Service) rollupAncestors(ctx context.Context, tx pgx.Tx, projectID stri
 	return nil
 }
 
-// rollupOne recomputes one epic/feature's status from its direct non-archived
-// children. A parent already explicitly set to wont_do is left alone
-// (contract-phase2.md).
 func (s *Service) rollupOne(ctx context.Context, tx pgx.Tx, projectID, parentID string) error {
 	parent, err := s.repo.LockWorkItem(ctx, tx, projectID, parentID)
 	if err != nil {
@@ -323,8 +299,6 @@ func (s *Service) rollupOne(ctx context.Context, tx pgx.Tx, projectID, parentID 
 	})
 }
 
-// computeRollupStatus applies contract-phase2.md's roll-up rule to a set of
-// direct child statuses.
 func computeRollupStatus(children []string) string {
 	if len(children) == 0 {
 		return ItemTodo

@@ -15,8 +15,6 @@ interface ReleaseNotesButtonProps {
   releaseId: string;
 }
 
-/** Fetches on click (never a useEffect-on-open) — the dialog's own open
- * state is derived from whether a fetch is in flight or has data. */
 export function ReleaseNotesButton({ workspaceId, releaseId }: ReleaseNotesButtonProps) {
   const { atLeast } = useProjectRole();
   const [notes, setNotes] = useState<ReleaseNotes | null>(null);

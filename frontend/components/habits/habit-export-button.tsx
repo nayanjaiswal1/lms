@@ -3,10 +3,6 @@
 import { Download } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 
-// Native browser "Save as PDF" print destination — same pattern as
-// CertificateActions, no PDF library needed. journal-theme.css's
-// .habit-print-page rule breaks each chart in HabitPrintExport onto its
-// own page.
 export function HabitExportButton() {
   return (
     <Button

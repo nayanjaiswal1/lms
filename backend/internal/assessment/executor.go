@@ -12,30 +12,24 @@ import (
 	"github.com/mindforge/backend/internal/config"
 )
 
-// maxStdoutBytes and maxStderrBytes cap the amount of output stored per test
-// case to prevent oversized payloads from filling the DB or response body.
 const (
 	maxStdoutBytes = 4000
 	maxStderrBytes = 2000
 )
 
-// ─── Executor contract ───────────────────────────────────────────────────────
-
-// CaseResult is the outcome of running one test case.
 type CaseResult struct {
 	CaseID    string  `json:"case_id"`
 	Passed    bool    `json:"passed"`
 	Hidden    bool    `json:"hidden"`
 	Weight    float64 `json:"weight"`
-	Stdout    string  `json:"stdout,omitempty"` // omitted for hidden cases by the caller
+	Stdout    string  `json:"stdout,omitempty"`
 	Stderr    string  `json:"stderr,omitempty"`
-	Status    string  `json:"status"` // accepted | wrong_answer | runtime_error | compile_error | tle
+	Status    string  `json:"status"`
 	RuntimeMs int     `json:"runtime_ms"`
 }
 
-// RunResult aggregates a full execution across all test cases.
 type RunResult struct {
-	Status        string       `json:"status"` // passed | failed | error
+	Status        string       `json:"status"`
 	CompileOutput string       `json:"compile_output,omitempty"`
 	TestsTotal    int          `json:"tests_total"`
 	TestsPassed   int          `json:"tests_passed"`
@@ -44,18 +38,11 @@ type RunResult struct {
 	Cases         []CaseResult `json:"cases"`
 }
 
-// CodeExecutor runs a source submission against a set of test cases and reports
-// per-case pass/fail. Implementations must be safe for concurrent use.
 type CodeExecutor interface {
-	// Available reports whether the executor is wired to a backing engine.
 	Available() bool
 	Run(ctx context.Context, lang, source string, content CodingContent) (RunResult, error)
 }
 
-// NewExecutor selects the executor implementation from configuration.
-// Piston takes priority when PISTON_URL is set; Judge0 is used when only
-// JUDGE0_URL is set. When neither is configured, coding grading is deferred
-// to manual instructor review — MCQ grading is unaffected.
 func NewExecutor(cfg *config.Config) CodeExecutor {
 	if cfg.PistonURL != "" {
 		return &pistonExecutor{
@@ -73,8 +60,6 @@ func NewExecutor(cfg *config.Config) CodeExecutor {
 	return unavailableExecutor{}
 }
 
-// ─── Unavailable executor ────────────────────────────────────────────────────
-
 type unavailableExecutor struct{}
 
 func (unavailableExecutor) Available() bool { return false }
@@ -84,10 +69,6 @@ func (unavailableExecutor) Run(context.Context, string, string, CodingContent) (
 
 var errExecutorUnavailable = fmt.Errorf("assessment: code executor not configured")
 
-// ─── Judge0 executor ─────────────────────────────────────────────────────────
-
-// judge0LanguageIDs maps MindForge language keys to Judge0 CE language IDs.
-// These are stable IDs in the Judge0 community edition image.
 var judge0LanguageIDs = map[string]int{
 	"python":     71,
 	"python3":    71,
@@ -136,8 +117,6 @@ type judge0Response struct {
 	} `json:"status"`
 }
 
-// Run executes the submission once per test case (wait=true) and tallies the
-// weighted pass count. A compile error short-circuits the whole run.
 func (e *judge0Executor) Run(ctx context.Context, lang, source string, content CodingContent) (RunResult, error) {
 	langID, ok := judge0LanguageIDs[strings.ToLower(strings.TrimSpace(lang))]
 	if !ok {
@@ -163,7 +142,6 @@ func (e *judge0Executor) Run(ctx context.Context, lang, source string, content C
 			return RunResult{Status: "error"}, fmt.Errorf("assessment.Run: %w", err)
 		}
 
-		// Judge0 compile error (status 6) aborts the whole submission.
 		if out.Status.ID == 6 {
 			res.Status = "error"
 			res.CompileOutput = strings.TrimSpace(out.CompileOutput + out.Message)
@@ -178,7 +156,7 @@ func (e *judge0Executor) Run(ctx context.Context, lang, source string, content C
 			res.MemoryKb = out.Memory
 		}
 
-		passed := out.Status.ID == 3 // 3 = Accepted (stdout matches expected_output)
+		passed := out.Status.ID == 3
 		if passed {
 			res.TestsPassed++
 		} else {
@@ -233,8 +211,6 @@ func (e *judge0Executor) submit(ctx context.Context, body judge0Request) (judge0
 	return out, nil
 }
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
 func cpuLimitSeconds(ms int) string {
 	if ms <= 0 {
 		return ""
@@ -275,8 +251,6 @@ func truncate(s string, max int) string {
 	return s[:max] + "…(truncated)"
 }
 
-// RunDeadline derives a context deadline from the executor's per-run budget so a
-// hung engine cannot block an HTTP handler indefinitely.
 func RunDeadline(parent context.Context, d time.Duration) (context.Context, context.CancelFunc) {
 	if d <= 0 {
 		d = 30 * time.Second
@@ -284,10 +258,6 @@ func RunDeadline(parent context.Context, d time.Duration) (context.Context, cont
 	return context.WithTimeout(parent, d)
 }
 
-// ─── Piston executor ─────────────────────────────────────────────────────────
-
-// pistonLanguages maps MindForge language keys to Piston runtime names.
-// Piston uses language name + version "*" to select the latest installed runtime.
 var pistonLanguages = map[string]string{
 	"python":     "python",
 	"python3":    "python",
@@ -332,7 +302,7 @@ type pistonRunOutput struct {
 	Output string `json:"output"`
 	Code   int    `json:"code"`
 	Signal string `json:"signal"`
-	// Piston's own classification, e.g. "TO" (time limit), "RE", "SG", "OL"; empty on success.
+
 	Status string `json:"status"`
 }
 
@@ -366,7 +336,6 @@ func (e *pistonExecutor) Run(ctx context.Context, lang, source string, content C
 			return RunResult{Status: "error"}, fmt.Errorf("assessment.Run: %w", err)
 		}
 
-		// A non-zero compile exit code means compile error.
 		if out.Compile != nil && out.Compile.Code != 0 {
 			res.Status = "error"
 			res.CompileOutput = strings.TrimSpace(out.Compile.Stderr + out.Compile.Output)
@@ -386,7 +355,6 @@ func (e *pistonExecutor) Run(ctx context.Context, lang, source string, content C
 
 		status := "accepted"
 		switch {
-		// A timeout also arrives as a SIGKILL with no exit code, so it is checked first.
 		case out.Run.Status == pistonStatusTimeout:
 			status = "tle"
 		case out.Run.Signal != "" && out.Run.Signal != "null":
@@ -405,7 +373,7 @@ func (e *pistonExecutor) Run(ctx context.Context, lang, source string, content C
 			Stdout:    stdout,
 			Stderr:    truncate(out.Run.Stderr, maxStderrBytes),
 			Status:    status,
-			RuntimeMs: 0, // Piston does not expose per-run timing
+			RuntimeMs: 0,
 		})
 	}
 

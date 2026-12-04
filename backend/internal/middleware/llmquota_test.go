@@ -8,8 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 )
 
-// SSE handlers (lab readiness) assert w.(http.Flusher) at runtime; the quota
-// wrapper must keep that working and reach the underlying writer's Flush.
 func TestQuotaWriter_FlushReachesUnderlyingWriter(t *testing.T) {
 	rec := httptest.NewRecorder()
 	var w http.ResponseWriter = &quotaWriter{ResponseWriter: rec, trip: &ai.QuotaTrip{}}
@@ -24,8 +22,6 @@ func TestQuotaWriter_FlushReachesUnderlyingWriter(t *testing.T) {
 	}
 }
 
-// A 500 from a handler whose calls were not rejected by the quota must pass
-// through unchanged: no 429 rewrite and no Retry-After header.
 func TestQuotaWriter_UntrippedServerErrorPassesThrough(t *testing.T) {
 	rec := httptest.NewRecorder()
 	w := &quotaWriter{ResponseWriter: rec, trip: &ai.QuotaTrip{}}

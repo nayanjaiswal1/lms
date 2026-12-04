@@ -36,9 +36,6 @@ interface UpdateCouponInput {
   course_ids: string[];
 }
 
-// discount_type/discount_value are deliberately absent — the discount itself
-// is never mutated on a coupon that may already have redemptions (see
-// coupons.Repo.Update's own comment); only scope/caps/description change.
 export async function updateCouponAction(couponId: string, input: UpdateCouponInput): Promise<ActionResult<Coupon>> {
   const result = await apiAction<Coupon>("PATCH", `/api/coupons/${couponId}`, input);
   if (result.ok) revalidatePath(ROUTES.ADMIN_COUPONS);

@@ -13,9 +13,6 @@ interface TicketPropertiesSelectProps {
   priority: TicketPriority;
 }
 
-// Staff-only triage control, support tickets only — autosaves on change,
-// same pattern as TicketStatusSelect. Category and priority always update
-// together since the backend endpoint takes both at once.
 export function TicketPropertiesSelect({ ticketId, category, priority }: TicketPropertiesSelectProps) {
   const [pending, setPending] = useState(false);
 

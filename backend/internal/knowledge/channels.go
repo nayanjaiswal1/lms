@@ -6,11 +6,8 @@ import (
 	"time"
 )
 
-// fixedWindow is how far back "fixed this week" looks.
 const fixedWindow = 7 * 24 * time.Hour
 
-// DueLabels is the point list a channel outside the AI client (revision mail,
-// digest) may remind about: the same ranked, capped selection as the session plan.
 func (s *Service) DueLabels(ctx context.Context, userID string) ([]string, error) {
 	if on, err := s.Enabled(ctx, userID); err != nil || !on {
 		return []string{}, err
@@ -41,8 +38,6 @@ func (s *Service) DueLabels(ctx context.Context, userID string) ([]string, error
 	return out, nil
 }
 
-// FixedLabels lists up to limit points the learner got wrong and then fixed in the
-// last week, newest first. Read from the cache; no AI call.
 func (s *Service) FixedLabels(ctx context.Context, userID string, limit int) ([]string, error) {
 	if on, err := s.Enabled(ctx, userID); err != nil || !on {
 		return []string{}, err

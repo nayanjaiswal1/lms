@@ -36,8 +36,8 @@ type legacyEnv struct {
 	courseID string
 	student  string
 	other    string
-	session  string // running lab session
-	taskVer  string // its task_version_id
+	session  string
+	taskVer  string
 	cert     string
 }
 
@@ -52,12 +52,6 @@ func courseOf(t *testing.T, slug string) bundle.Course {
 
 func gitCourse(t *testing.T) bundle.Course { return courseOf(t, "git") }
 
-// seedLegacy puts a disposable database into the state of a database seeded
-// before bundles existed: dev_seed.sql, then each course rendered the way the
-// retired *.generated.sql fixtures were (zero Options: seeded org and author,
-// dev-student enrollment, pruning, in-place lab version 1, no id namespace,
-// not additive). Bundles reproduce the old fixtures' ids and row hashes
-// (drift.TestBundlesMatchBaseline), so this is the legacy state.
 func seedLegacy(t *testing.T, pool *pgxpool.Pool, slugs ...string) {
 	t.Helper()
 	ctx := context.Background()
@@ -81,9 +75,6 @@ func treeOf(t *testing.T, c bundle.Course) bundle.Tree {
 	return tr
 }
 
-// legacyGit loads the legacy state of the git course (seedLegacy) into a
-// disposable database and adds learner rows: progress, an extra enrollment, a running lab session and a
-// certificate.
 func legacyGit(t *testing.T) legacyEnv {
 	t.Helper()
 	pool := testdb.New(t)
@@ -91,9 +82,6 @@ func legacyGit(t *testing.T) legacyEnv {
 	return seedLearners(t, pool, contentrelease.New(pool, &memStore{objs: map[string][]byte{}}), "git")
 }
 
-// seedLearners adds learner rows to an already seeded course: progress for two
-// users, enrollments, a certificate and (when the course has labs) a running
-// lab session.
 func seedLearners(t *testing.T, pool *pgxpool.Pool, svc *contentrelease.Service, slug string) legacyEnv {
 	t.Helper()
 	ctx := context.Background()
@@ -120,7 +108,6 @@ func seedLearners(t *testing.T, pool *pgxpool.Pool, svc *contentrelease.Service,
 	return e
 }
 
-// state is everything Backfill must leave identical.
 func (e legacyEnv) state(t *testing.T) map[string]string {
 	t.Helper()
 	q := map[string]string{
@@ -153,7 +140,6 @@ func (e legacyEnv) pinned(t *testing.T) (enrollments, sessions int) {
 	return
 }
 
-// publish releases tree as the course's next release with a passing attestation for its digest.
 func (e legacyEnv) publish(t *testing.T, tree bundle.Tree) contentrelease.PublishResult {
 	t.Helper()
 	res, err := e.svc.PublishFirstParty(context.Background(), e.slug, tree, attestFor(t, tree), contentrelease.PublishOptions{})
@@ -175,9 +161,6 @@ func (e legacyEnv) backfill(t *testing.T) contentrelease.BackfillResult {
 	return res
 }
 
-// M6 pilot: moving the legacy git course to release #1 touches no content or
-// learner row; it only flips the source, sets the active release and pins
-// existing enrollments and sessions. A running session keeps its task version.
 func TestBackfillLegacyCourseChangesNoRows(t *testing.T) {
 	e := legacyGit(t)
 	ctx := context.Background()
@@ -203,15 +186,12 @@ func TestBackfillLegacyCourseChangesNoRows(t *testing.T) {
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT count(*) FROM content_blob_refs WHERE release_id = $1`, res.Release.ID).Scan(&refs))
 	require.Positive(t, refs)
 
-	// Top-10 #1: running it again changes nothing.
 	again := e.backfill(t)
 	require.True(t, again.Already)
 	require.Equal(t, res.Release.ID, again.Release.ID)
 	require.Equal(t, before, e.state(t))
 }
 
-// A DB whose rows differ from the bundle (a stale legacy seed) aborts the whole
-// backfill: nothing is pinned, no release is recorded.
 func TestBackfillAbortsWhenDBDiffersFromBundle(t *testing.T) {
 	e := legacyGit(t)
 	ctx := context.Background()
@@ -230,8 +210,6 @@ func TestBackfillAbortsWhenDBDiffersFromBundle(t *testing.T) {
 	require.Zero(t, enr+sess)
 }
 
-// Top-10 #3: a later release without a module soft-deletes it; its progress
-// rows stay, and an enrollment pinned to release #1 still counts it.
 func TestBackfilledCourseRemovedModuleKeepsProgress(t *testing.T) {
 	e := legacyGit(t)
 	ctx := context.Background()
@@ -263,11 +241,6 @@ func TestBackfilledCourseRemovedModuleKeepsProgress(t *testing.T) {
 	require.Equal(t, 100.0, cp.Pct, "pinned to release #1, whose module set still has it")
 }
 
-// PublishFirstParty: editing a lesson and adding a module of a backfilled course
-// makes release #2 active with the new content, while the certificate, progress,
-// a learner pinned to release #1 (still 100%) and a running lab session's task
-// version are untouched. Republishing the same bundle is a no-op; a missing or
-// wrong attestation releases nothing.
 func TestPublishFirstPartyEditAndAddModule(t *testing.T) {
 	e := legacyGit(t)
 	ctx := context.Background()
@@ -342,8 +315,6 @@ func TestPublishFirstPartyEditAndAddModule(t *testing.T) {
 	require.Equal(t, 2, again.Release.Seq)
 }
 
-// Rollback: Unbackfill serves the legacy tables again, keeps the releases, and
-// a later Backfill reuses release #1.
 func TestUnbackfillRestoresLegacyBehaviour(t *testing.T) {
 	e := legacyGit(t)
 	ctx := context.Background()
@@ -368,9 +339,6 @@ func TestUnbackfillRestoresLegacyBehaviour(t *testing.T) {
 	require.EqualValues(t, 2, again.Enrolled)
 }
 
-// M7 for all 11 courses, seeded in the legacy state (seedLegacy): the backfill of each course in
-// plan order changes no content or learner row, every course ends on a bundle,
-// a second pass reports Already everywhere and Unbackfill restores legacy.
 func TestBackfillAllCoursesInPlanOrder(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
@@ -412,7 +380,6 @@ func TestBackfillAllCoursesInPlanOrder(t *testing.T) {
 	}
 }
 
-// --dry-run proves the whole backfill and persists nothing.
 func TestBackfillDryRunPersistsNothing(t *testing.T) {
 	e := legacyGit(t)
 	ctx := context.Background()
@@ -447,9 +414,6 @@ func (e legacyEnv) requireNotBackfilled(t *testing.T) {
 	require.Zero(t, releases)
 }
 
-// The DB must EQUAL the bundle: a module an admin added (not in the bundle), a
-// rendered row that is soft-deleted, and a column the upsert would never touch
-// (courses.is_free) each abort with nothing recorded.
 func TestBackfillProofRequiresDBEqualsBundle(t *testing.T) {
 	cases := []struct {
 		name, sql, want string
@@ -472,8 +436,6 @@ func TestBackfillProofRequiresDBEqualsBundle(t *testing.T) {
 	}
 }
 
-// Backfill inserts missing translations, never overwrites a different one
-// (abort), and Unbackfill leaves the inserted ones (identical to the bundle).
 func TestBackfillTranslations(t *testing.T) {
 	ctx := context.Background()
 	withI18n := func(t *testing.T) (bundle.Tree, string) {
@@ -529,8 +491,6 @@ func TestBackfillTranslations(t *testing.T) {
 	})
 }
 
-// A stale legacy title is rewritten from the bundle only when the bundle is
-// authoritative; otherwise the backfill aborts.
 func TestBackfillAdoptBundleRewritesDifferingColumns(t *testing.T) {
 	e := legacyGit(t)
 	ctx := context.Background()
@@ -547,8 +507,6 @@ func TestBackfillAdoptBundleRewritesDifferingColumns(t *testing.T) {
 	require.NotEqual(t, "stale title", title)
 }
 
-// A debug lab's tasks come from the platform lab import, so tasks the bundle
-// does not render for them do not block Backfill.
 func TestBackfillIgnoresPlatformImportedDebugLabTasks(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
@@ -561,7 +519,6 @@ func TestBackfillIgnoresPlatformImportedDebugLabTasks(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// A course not owned by the platform org is never backfilled.
 func TestBackfillRefusesTenantOwnedCourse(t *testing.T) {
 	e := legacyGit(t)
 	ctx := context.Background()
@@ -575,7 +532,6 @@ func TestBackfillRefusesTenantOwnedCourse(t *testing.T) {
 	e.requireNotBackfilled(t)
 }
 
-// Unbackfill is exact only before release #2, and --dry-run changes nothing.
 func TestUnbackfillRefusesAfterLaterReleaseAndDryRun(t *testing.T) {
 	e := legacyGit(t)
 	ctx := context.Background()
@@ -599,9 +555,6 @@ func TestUnbackfillRefusesAfterLaterReleaseAndDryRun(t *testing.T) {
 	require.Equal(t, "bundle", source)
 }
 
-// CheckDrift reads only bundle courses: a legacy course is not checked, a
-// backfilled or published one is clean, and a hand edit of a live row (or a
-// legacy re-seed overwriting it) is reported.
 func TestCheckDriftReportsLiveRowsThatDifferFromActiveRelease(t *testing.T) {
 	e := legacyGit(t)
 	ctx := context.Background()
@@ -636,10 +589,6 @@ func TestCheckDriftReportsLiveRowsThatDifferFromActiveRelease(t *testing.T) {
 	require.Contains(t, rep.Mismatch[0], "content_body")
 }
 
-// Replaces the old blank-database fixture test. A fresh database has no legacy seed: bootstrap creates every first-party
-// course as release #1 through the normal activation. The result must equal what
-// the legacy fixtures plus Backfill produce (same content and version rows, drift
-// check clean), carry the platform lab recipes, and a second run is a no-op.
 func TestPublishBootstrapEmptyDatabaseEqualsLegacyBaseline(t *testing.T) {
 	ctx := context.Background()
 	legacy := testdb.New(t)

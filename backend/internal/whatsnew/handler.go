@@ -45,8 +45,6 @@ func toEntryResponse(e Entry) entryResponse {
 	}
 }
 
-// List returns the published entries for the sidebar panel — any
-// authenticated user.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	entries, err := h.service.ListPublished(r.Context())
 	if err != nil {
@@ -60,8 +58,6 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"entries": out})
 }
 
-// AdminList returns every entry, published and draft, for the platform
-// admin editor.
 func (h *Handler) AdminList(w http.ResponseWriter, r *http.Request) {
 	entries, err := h.service.ListAll(r.Context())
 	if err != nil {

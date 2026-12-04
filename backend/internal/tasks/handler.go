@@ -29,12 +29,8 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrTemplateNoFields:  {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"fields": "at least one field is required."}},
 }
 
-// writeDomainError maps domain errors to HTTP responses.
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// decodeJSON decodes r.Body into dst. Writes 400 and returns false on error.
-
-// GetNow handles GET /api/tasks/now.
 func (h *Handler) GetNow(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -63,7 +59,6 @@ func (h *Handler) GetNow(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, res)
 }
 
-// GetInbox handles GET /api/tasks/inbox.
 func (h *Handler) GetInbox(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -77,7 +72,6 @@ func (h *Handler) GetInbox(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, tasks)
 }
 
-// GetPlanToday handles GET /api/tasks/plan/today.
 func (h *Handler) GetPlanToday(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -91,7 +85,6 @@ func (h *Handler) GetPlanToday(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, plan)
 }
 
-// GetDecayed handles GET /api/tasks/archive/decayed.
 func (h *Handler) GetDecayed(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -105,7 +98,6 @@ func (h *Handler) GetDecayed(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, tasks)
 }
 
-// GetWeeklyRecap handles GET /api/tasks/recap/weekly.
 func (h *Handler) GetWeeklyRecap(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -119,14 +111,12 @@ func (h *Handler) GetWeeklyRecap(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, recap)
 }
 
-// GetDayPlan handles GET /api/tasks/plan/day.
 func (h *Handler) GetDayPlan(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	// ?tz= is the client's UTC offset in minutes east of UTC; malformed or
-	// out-of-range (beyond UTC±14:00) values fall back to a UTC day window.
+
 	tzOffsetMin, tzErr := strconv.Atoi(r.URL.Query().Get("tz"))
 	if tzErr != nil || tzOffsetMin < -14*60 || tzOffsetMin > 14*60 {
 		tzOffsetMin = 0
@@ -139,7 +129,6 @@ func (h *Handler) GetDayPlan(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, plan)
 }
 
-// CaptureTask handles POST /api/tasks.
 func (h *Handler) CaptureTask(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -175,7 +164,6 @@ func (h *Handler) CaptureTask(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, task)
 }
 
-// GetOpen handles GET /api/tasks/open - every not-yet-done task, oldest first.
 func (h *Handler) GetOpen(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -189,7 +177,6 @@ func (h *Handler) GetOpen(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"tasks": open})
 }
 
-// PostPlanToday handles POST /api/tasks/plan/today.
 func (h *Handler) PostPlanToday(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -213,7 +200,6 @@ func (h *Handler) PostPlanToday(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, plan)
 }
 
-// StuckTask handles POST /api/tasks/{id}/stuck.
 func (h *Handler) StuckTask(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -240,7 +226,6 @@ func (h *Handler) StuckTask(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, res)
 }
 
-// ProposeBreakdown handles POST /api/tasks/{id}/breakdown.
 func (h *Handler) ProposeBreakdown(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -255,7 +240,6 @@ func (h *Handler) ProposeBreakdown(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, proposal)
 }
 
-// ConfirmBreakdown handles POST /api/tasks/{id}/breakdown/confirm.
 func (h *Handler) ConfirmBreakdown(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -274,7 +258,6 @@ func (h *Handler) ConfirmBreakdown(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, tasks)
 }
 
-// PatchTask handles PATCH /api/tasks/{id}.
 func (h *Handler) PatchTask(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -293,7 +276,6 @@ func (h *Handler) PatchTask(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, task)
 }
 
-// PutEnergy handles PUT /api/tasks/me/energy.
 func (h *Handler) PutEnergy(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -316,7 +298,6 @@ func (h *Handler) PutEnergy(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"energy": string(req.Energy)})
 }
 
-// GetBoard handles GET /api/tasks/board.
 func (h *Handler) GetBoard(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -330,7 +311,6 @@ func (h *Handler) GetBoard(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, board)
 }
 
-// CreateLink handles POST /api/tasks/{id}/links.
 func (h *Handler) CreateLink(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -349,7 +329,6 @@ func (h *Handler) CreateLink(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, link)
 }
 
-// DeleteLink handles DELETE /api/tasks/links/{linkID}.
 func (h *Handler) DeleteLink(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -363,7 +342,6 @@ func (h *Handler) DeleteLink(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListTemplates handles GET /api/tasks/templates.
 func (h *Handler) ListTemplates(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -377,7 +355,6 @@ func (h *Handler) ListTemplates(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, templates)
 }
 
-// CreateTemplate handles POST /api/tasks/templates.
 func (h *Handler) CreateTemplate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -395,7 +372,6 @@ func (h *Handler) CreateTemplate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, tpl)
 }
 
-// InstantiateTemplate handles POST /api/tasks/templates/{id}/instantiate.
 func (h *Handler) InstantiateTemplate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

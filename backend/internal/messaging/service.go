@@ -41,7 +41,7 @@ func (s *Service) React(ctx context.Context, orgID, msgID, userID string, reacti
 	if reaction != ReactionUpvote && reaction != ReactionHelpful {
 		return false, fmt.Errorf("%w: invalid reaction", ErrForbidden)
 	}
-	// Org-scoped lookup: reacting to another tenant's message is a not-found.
+
 	if _, err := s.repo.GetMessage(ctx, orgID, msgID); err != nil {
 		return false, fmt.Errorf("messaging.React: %w", err)
 	}

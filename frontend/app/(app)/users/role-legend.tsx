@@ -5,11 +5,6 @@ import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ROLE_ICONS } from "@/app/(app)/users/role-badges";
 
-// Sits right next to the "Roles" column header, since that's where the
-// icon-only stack that needs decoding actually lives. Hover, not click —
-// it's a passive hint, not an action, so it shouldn't look or behave like
-// a button. The trigger is still a real <Button variant="unstyled"> (unstyled) so it stays
-// keyboard-focusable and announced to screen readers.
 export function RoleLegend() {
   return (
     <Tooltip>

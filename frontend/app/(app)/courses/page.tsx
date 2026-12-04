@@ -20,9 +20,6 @@ export const metadata = { title: "Courses" };
 
 type SearchParams = Promise<Record<string, string | undefined>>;
 
-// Instructors/admins manage the full catalog here. Students see only their
-// enrolled courses, with a way out to the catalog; none enrolled -> straight
-// to the catalog.
 export default function CoursesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <ViewerSwitch
@@ -51,7 +48,6 @@ async function MemberCoursesPage({ searchParams }: { searchParams: SearchParams 
   const raw = await searchParams;
   const filters = parseCourseFilters(raw);
   const byCourse = new Map(enrollments.map((e) => [e.course_id, e]));
-  // Default order is last activity; an explicit ?sort= switches to course ordering.
   const matched = filterAndSortCourses(
     enrollments.map((e) => e.course),
     filters,

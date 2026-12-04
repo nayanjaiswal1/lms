@@ -9,17 +9,12 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// ─── hintCacheKey ────────────────────────────────────────────────────────────
-
 func TestHintCacheKey_Format(t *testing.T) {
-	// sha256("session-1task-11") hex
 	const want = "ff4d71895a99170a9c5825f99177837564b96f9e3a54f9701cb783ba35dd3df4"
 	if got := hintCacheKey("session-1", "task-1", 1); got != want {
 		t.Fatalf("hintCacheKey = %q, want %q", got, want)
 	}
 }
-
-// ─── buildHintUserPrompt ─────────────────────────────────────────────────────
 
 func TestBuildHintUserPrompt_IncludesContextAndNeverLeaksScript(t *testing.T) {
 	task := &TaskSnapshot{
@@ -49,11 +44,6 @@ func TestBuildHintUserPrompt_OmitsEmptyHintContext(t *testing.T) {
 	}
 }
 
-// ─── AI circuit breaker (docs/labs.md "Runaway AI retry storms") ────────────
-
-// fakeRedis is a minimal in-memory stand-in for the 5 redisClient methods
-// the circuit breaker uses — no real Redis needed to test the breaker's
-// pure state-transition logic.
 type fakeRedis struct {
 	counters map[string]int64
 	exists   map[string]bool
@@ -122,7 +112,7 @@ func TestAICircuitBreaker_OpensAfterThreshold(t *testing.T) {
 			t.Fatalf("circuit opened after only %d failures, threshold is %d", i+1, AICircuitFailureThreshold)
 		}
 	}
-	recordAIFailure(ctx, rdb) // Nth failure trips it
+	recordAIFailure(ctx, rdb)
 	if !aiCircuitOpen(ctx, rdb) {
 		t.Fatalf("circuit did not open after %d consecutive failures", AICircuitFailureThreshold)
 	}
@@ -134,7 +124,7 @@ func TestAICircuitBreaker_SuccessResetsFailureCount(t *testing.T) {
 
 	recordAIFailure(ctx, rdb)
 	recordAIFailure(ctx, rdb)
-	recordAISuccess(ctx, rdb) // resets the consecutive counter
+	recordAISuccess(ctx, rdb)
 	recordAIFailure(ctx, rdb)
 	recordAIFailure(ctx, rdb)
 
@@ -143,16 +133,14 @@ func TestAICircuitBreaker_SuccessResetsFailureCount(t *testing.T) {
 	}
 }
 
-// ─── penalizedPoints ─────────────────────────────────────────────────────────
-
 func TestPenalizedPoints(t *testing.T) {
 	cases := []struct{ points, hints, pct, want int }{
-		{100, 0, 10, 100}, // no hints, no penalty
-		{100, 2, 0, 100},  // authored default: hints are free
+		{100, 0, 10, 100},
+		{100, 2, 0, 100},
 		{100, 1, 10, 90},
 		{100, 3, 10, 70},
 		{50, 2, 25, 25},
-		{100, 3, 50, 0}, // floors at zero, never negative
+		{100, 3, 50, 0},
 	}
 	for _, c := range cases {
 		if got := penalizedPoints(c.points, c.hints, c.pct); got != c.want {

@@ -11,8 +11,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Notebook sections are knowledge data: the feed omits them while the
-// knowledge_memory feature is off for the user, and shows them once it is on.
 func TestGet_SectionsFollowKnowledgeFeature(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

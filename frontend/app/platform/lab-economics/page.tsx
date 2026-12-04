@@ -8,7 +8,6 @@ import { getLabEconomics } from "@/lib/server/lab-economics";
 
 export const metadata: Metadata = { title: "Lab economics" };
 
-// the backend fields are explicitly paise
 const rupees = (paise: number) => formatMoney(paise, "INR", "en-IN");
 const seconds = (n: number) => `${n.toFixed(n < 10 ? 1 : 0)}s`;
 const count = (n: number) => n.toLocaleString("en-IN");

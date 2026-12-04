@@ -23,12 +23,6 @@ import { FormTextareaField } from "@/components/ui/form-textarea-field";
 import { logTimeAction, updateTimeLogAction } from "@/lib/workspace/phase4-actions";
 import type { TimeLog } from "@/lib/workspace/types";
 
-// Mirrors backend/internal/workspace/models_phase4.go's TimeLogMaxMinutes (720)
-// and TimeLogNoteMaxLen (1000) — the client-side bound is a UX nicety, the
-// server re-validates regardless. Minutes stays a string field (same
-// string-then-Number()-at-submit pattern as checkpoint-dialog.tsx) rather
-// than z.coerce.number(), which react-hook-form's generic resolver typing
-// can't reconcile with a plain <input type="number"> value.
 const Schema = z.object({
   minutes: z.string().refine((v) => {
     const n = Number(v);
@@ -46,7 +40,6 @@ function todayISO(): string {
 interface LogTimeDialogProps {
   workspaceId: string;
   itemId: string;
-  /** Set to edit an existing (still-editable) log instead of creating one. */
   editing?: TimeLog;
   trigger?: ReactNode;
 }

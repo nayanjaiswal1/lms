@@ -14,17 +14,11 @@ import (
 	"github.com/mindforge/backend/internal/weeklyrecap"
 )
 
-// recapRecipient is one active user with an email and their earliest active
-// org (the activity feed is org-scoped; see activity.eventsCTE).
 type recapRecipient struct {
 	UserID, OrgID, Email, Name string
 	Notifications              map[string]any
 }
 
-// WeeklyRecapHandler is the fan-out half of the weekly recap email: one
-// weekly_recap.user job per active user who has not opted out. It runs on a
-// weekly UTC cron (cmd/server/main.go) - unlike digest.nightly it does not
-// honor per-user local hours, since a once-a-week send does not need them.
 type WeeklyRecapHandler struct {
 	pool *pgxpool.Pool
 }
@@ -93,16 +87,12 @@ func (h *WeeklyRecapHandler) recipients(ctx context.Context) ([]recapRecipient, 
 	return out, rows.Err()
 }
 
-// WeeklyRecapUserPayload is the JSON payload of weekly_recap.user jobs.
 type WeeklyRecapUserPayload struct {
 	UserID string `json:"user_id"`
 	OrgID  string `json:"org_id"`
-	Week   string `json:"week"` // weeklyrecap.WeekKey
+	Week   string `json:"week"`
 }
 
-// WeeklyRecapUserHandler builds and queues one user's recap email, or sends
-// nothing when the week had no activity and no habit streak is running. The
-// email.send job honors cfg.ShouldSendRealEmail like every other email.
 type WeeklyRecapUserHandler struct {
 	pool     *pgxpool.Pool
 	recap    *weeklyrecap.Service

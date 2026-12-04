@@ -12,8 +12,6 @@ interface Props {
   active: (typeof TABS)[number]["key"];
 }
 
-// Three lenses on the same highlight-analytics data, consolidated under one
-// sidebar entry (Highlights) with in-page tabs instead of three separate nav rows.
 export function HighlightsTabs({ active }: Props) {
   return (
     <div aria-label="Highlights view" className="flex gap-1 border-b border-border mb-6" role="tablist">

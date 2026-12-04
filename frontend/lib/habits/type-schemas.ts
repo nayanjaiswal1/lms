@@ -2,12 +2,6 @@ import { BookOpen, Dumbbell, ListChecks, Moon, Sparkles } from "lucide-react";
 import { z } from "zod";
 import type { CustomField, Habit, HabitType } from "@/lib/server/habits";
 
-// Single source of truth for the habit-type system: which types exist, what
-// their entry form looks like, and how to build a zod schema for it. Used by
-// both the create-habit type picker (add-habit-inline.tsx) and the dynamic
-// entry form rendered below the grid (habit-entry-form.tsx) — mirrors the
-// backend's builtinMetadataFields in internal/habit/service.go, so a field
-// added here must be added there too.
 type FieldKind = "text" | "number" | "textarea" | "time" | "slider";
 
 export interface FieldDef {
@@ -33,7 +27,6 @@ export const HABIT_TYPE_ICON: Record<HabitType, typeof Dumbbell> = {
   custom: Sparkles,
 };
 
-// Built-in field sets — keys must match backend's builtinMetadataFields.
 const BUILTIN_FIELDS: Partial<Record<HabitType, FieldDef[]>> = {
   gym: [
     { key: "workout_type", label: "Workout Type", kind: "text", placeholder: "e.g., Strength, Cardio, Yoga" },
@@ -58,9 +51,6 @@ const BUILTIN_FIELDS: Partial<Record<HabitType, FieldDef[]>> = {
   ],
 };
 
-// A custom habit's fields come from the habit itself (user-defined at
-// creation), everything else from the fixed BUILTIN_FIELDS map above.
-// Generic habits have no fields — fieldsForHabit returns [].
 export function fieldsForHabit(habit: Pick<Habit, "type" | "custom_fields">): FieldDef[] {
   if (habit.type === "custom") {
     return habit.custom_fields.map((f) => ({ key: f.key, label: f.label, kind: f.kind }));
@@ -72,11 +62,6 @@ export function hasEntryForm(habit: Pick<Habit, "type" | "custom_fields">): bool
   return fieldsForHabit(habit).length > 0;
 }
 
-// Every field is optional — a day's journal entry can be filled in partially,
-// same as the mockup (some fields pre-filled, others blank).
-// A blank number/slider input preprocesses to undefined (field omitted from
-// the saved entry) rather than coercing "" -> 0, which would silently record
-// "0 sets"/"0 quality" for a field the user never touched.
 function zodForKind(kind: FieldKind) {
   const blankToUndefined = (v: unknown) => (v === "" || v === undefined ? undefined : v);
   switch (kind) {
@@ -95,9 +80,6 @@ export function schemaForFields(fields: FieldDef[]) {
   return z.object(shape);
 }
 
-// Slug a custom field's label into a stable metadata key — e.g. "Mood Today"
-// -> "mood_today". Collisions (two fields with the same slug) are rejected
-// by the caller before submit.
 export function slugifyFieldKey(label: string): string {
   return label
     .trim()

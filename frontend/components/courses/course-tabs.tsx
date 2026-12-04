@@ -14,12 +14,10 @@ const TABS: { value: CourseTab; label: string; href: (slug: string) => string }[
 interface CourseTabsProps {
   slug: string;
   active: CourseTab;
-  /** A group the learner came from; carried along so "Ask a question" keeps working on the FAQ tab. */
   groupId?: string;
   className?: string;
 }
 
-/** Content, Revision, FAQ and Reviews of an enrolled course: one page each, so a refresh or a shared link keeps the tab. */
 export function CourseTabs({ slug, active, groupId, className }: CourseTabsProps) {
   const query = groupId ? `?groupId=${encodeURIComponent(groupId)}` : "";
   return (

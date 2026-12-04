@@ -17,28 +17,21 @@ import (
 )
 
 const (
-	// srsDailyHourLocal is the student's local hour new cards are created at,
-	// so they are waiting when the day starts.
 	srsDailyHourLocal = 5
-	// srsDailyLookbackDays is how far back "what they studied" reaches; more
-	// than one day so a quiet day still has material.
+
 	srsDailyLookbackDays = 3
-	// srsDailyActivityLimit caps the study entries sent to the AI.
+
 	srsDailyActivityLimit = 40
 	srsDailyMaxTokens     = 1500
 )
 
-// SRSDailyUserPayload is the JSON payload for srs.daily_cards_user jobs.
 type SRSDailyUserPayload struct {
 	UserID   string    `json:"user_id"`
 	OrgID    string    `json:"org_id"`
-	Date     string    `json:"date"`      // YYYY-MM-DD, the user's local date
-	DayStart time.Time `json:"day_start"` // local midnight of Date
+	Date     string    `json:"date"`
+	DayStart time.Time `json:"day_start"`
 }
 
-// SRSDailyFanoutHandler enqueues one srs.daily_cards_user job per
-// flashcards-entitled user whose local clock reads srsDailyHourLocal.
-// Registered on an hourly cron, like DigestNightlyHandler.
 type SRSDailyFanoutHandler struct {
 	pool     *pgxpool.Pool
 	features *features.Repo
@@ -74,8 +67,7 @@ func (h *SRSDailyFanoutHandler) Handle(ctx context.Context, _ jobs.Job) error {
 		if err != nil {
 			return fmt.Errorf("handlers.srs_daily: marshal payload (user %s): %w", u.UserID, err)
 		}
-		// Deduped on "srs_daily:{date}:{user}" so a re-run fan-out never
-		// double-enqueues the same user's same day.
+
 		tag, err := h.pool.Exec(ctx,
 			`INSERT INTO jobs (handler, status, priority, payload, idempotency_key)
 			 VALUES ($1, 'queued', $2, $3, $4)
@@ -91,8 +83,6 @@ func (h *SRSDailyFanoutHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	return nil
 }
 
-// SRSDailyUserHandler creates one student's cards for one day: reads what they
-// studied, makes at most one AI call, and stores the batch.
 type SRSDailyUserHandler struct {
 	srs      *srs.Repo
 	activity *activity.Repo
@@ -113,7 +103,6 @@ func (h *SRSDailyUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 		return fmt.Errorf("handlers.srs_daily_user: payload missing user_id/org_id/day_start")
 	}
 
-	// AI is called once per day: a retry after the cards were stored stops here.
 	already, err := h.srs.CountBySourceSince(ctx, p.UserID, srs.SourceAIDaily, p.DayStart)
 	if err != nil {
 		return fmt.Errorf("handlers.srs_daily_user: already generated (user %s): %w", p.UserID, err)
@@ -131,7 +120,7 @@ func (h *SRSDailyUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 		return err
 	}
 	if len(studied) == 0 {
-		return nil // nothing studied recently, nothing to make cards from
+		return nil
 	}
 
 	existing, err := h.srs.RecentFronts(ctx, p.UserID, srs.DailyDedupeWindow)
@@ -169,8 +158,6 @@ func (h *SRSDailyUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 	return nil
 }
 
-// studied lists the user's recent non-review activity as "title: summary"
-// lines — the material the cards are written from.
 func (h *SRSDailyUserHandler) studied(ctx context.Context, p SRSDailyUserPayload) ([]string, error) {
 	entries, err := h.activity.ListWindow(ctx, p.UserID, p.OrgID,
 		p.DayStart.AddDate(0, 0, -srsDailyLookbackDays), p.DayStart, srsDailyActivityLimit)

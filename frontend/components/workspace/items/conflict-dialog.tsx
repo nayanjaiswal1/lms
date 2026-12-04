@@ -21,19 +21,14 @@ interface ConflictField {
 interface ConflictDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The current row the backend returned on the 409 (ActionResult.conflict). */
   current: WorkItem | null;
-  /** Only the fields the caller was actually editing — see 04-frontend.md §7 "Stale edit". */
   fields: ConflictField[];
-  /** Owner/manager only — resubmits with `current.version`. */
   canOverwrite: boolean;
   pending: boolean;
   onReload: () => void;
   onOverwrite: (currentVersion: number) => void;
 }
 
-/** Shown whenever an update/move/transition 409s because someone else changed
- * the item first (D17: ActionResult.conflict carries the current row). */
 export function ConflictDialog({ open, onOpenChange, current, fields, canOverwrite, pending, onReload, onOverwrite }: ConflictDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>

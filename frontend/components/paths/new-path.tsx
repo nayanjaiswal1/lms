@@ -1,4 +1,3 @@
-
 import ROUTES from "@/lib/routes";
 import { ACCESS } from "@/lib/auth/permission-codes";
 import { requireAnyPermission } from "@/lib/server/permissions";
@@ -18,7 +17,6 @@ import { isGenerated } from "@/lib/paths/generated";
 
 async function NewPathPanel() {
   const [userPaths, publicPaths] = await Promise.all([getUserPaths(), getPublicPaths()]);
-  // Combine merges item lists, so a generated path (with its phases) is not offered.
   const ownLists = userPaths.filter((s) => !isGenerated(s));
   const trackedIds = new Set(userPaths.map((s) => s.id));
   const startablePaths = publicPaths.filter((s) => !trackedIds.has(s.id) && !isGenerated(s));
@@ -34,7 +32,6 @@ async function NewPathPanel() {
 }
 
 async function NewGeneratedPathPanel() {
-  // AI generation spends LLM quota: practice.use on top of content.paths
   await requireAnyPermission(ACCESS.PRACTICE);
   const defaults = await getGenerateProfileDefaults().catch(() => null);
   return <NewGeneratedPathForm defaults={defaults} />;
@@ -45,7 +42,6 @@ const MODE_OPTIONS: SegmentedOption<"manual" | "generate">[] = [
   { value: "generate", label: "Generate with AI", href: ROUTES.PATHS_GENERATE },
 ];
 
-/** The create flow: build a path by hand or have AI generate one from a goal; each mode is its own route. */
 export function NewPath({ generate }: { generate: boolean }) {
   return (
     <main className="page-container-sm">

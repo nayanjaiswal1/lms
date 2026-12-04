@@ -19,16 +19,12 @@ import {
 import ROUTES from "@/lib/routes";
 import type { OrgRole } from "@/lib/orgs/types";
 
-// ─── Role options ──────────────────────────────────────────────────────────────
-
 const ROLE_OPTIONS: { value: OrgRole; label: string }[] = [
   { value: "admin", label: "Admin" },
   { value: "instructor", label: "Instructor" },
   { value: "mentor", label: "Mentor" },
   { value: "learner", label: "Learner" },
 ];
-
-// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface InviteRow {
   id: number;
@@ -38,8 +34,6 @@ interface InviteRow {
 
 const INITIAL_STATE: SaveStepState = {};
 let nextId = 1;
-
-// ─── Component ────────────────────────────────────────────────────────────────
 
 interface Step4TeamProps {
   orgId: string;

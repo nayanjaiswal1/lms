@@ -1,6 +1,3 @@
-// Types mirroring backend/internal/library — see docs/courses.md "Course
-// library ('Add from library')".
-
 export type LibraryKind = "lab" | "quiz" | "notes";
 
 export interface LibraryItem {

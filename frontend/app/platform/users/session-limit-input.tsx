@@ -13,7 +13,6 @@ interface SessionLimitInputProps {
   override: number | null;
 }
 
-/** Per-user device limit, saved on blur. Blank follows the plan. */
 export function SessionLimitInput({ userId, userName, override }: SessionLimitInputProps) {
   const [isPending, startTransition] = useTransition();
   const saved = useRef(override);

@@ -15,9 +15,6 @@ interface MessageMentorButtonProps {
   className?: string;
 }
 
-// Starts (or resumes) a ticket-independent DM with any mentor — unlike
-// ticket chat, this works regardless of whether the caller is currently
-// assigned to this mentor.
 export function MessageMentorButton({
   mentorId,
   size = "default",

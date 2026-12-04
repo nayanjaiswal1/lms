@@ -1,9 +1,6 @@
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 
-// Mirrors backend/internal/systemdesign/models.go Scene — round-tripped
-// verbatim through the API, so the element/appState types come straight
-// from Excalidraw rather than being redeclared here.
 export interface DesignScene {
   elements: readonly ExcalidrawElement[];
   appState: Partial<AppState>;

@@ -14,8 +14,6 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 )
 
-// rankFailHook serves a one-row leaderboard page and fails ZREVRANK, so only
-// the caller's own rank lookup errors. No network connection is ever made.
 type rankFailHook struct{}
 
 func (rankFailHook) DialHook(next redis.DialHook) redis.DialHook { return next }

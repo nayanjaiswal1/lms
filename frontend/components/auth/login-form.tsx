@@ -24,7 +24,6 @@ const INITIAL_STATE: LoginState = {};
 interface LoginFormProps {
   oauthError?: string;
   next?: string;
-  /** Adding another account to a signed-in browser: providers must show their account chooser. */
   adding?: boolean;
   captchaSiteKey: string;
 }
@@ -47,9 +46,6 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
 
 export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFormProps) {
   const [state, formAction, isPending] = useActionState(loginAction, INITIAL_STATE);
-  // Set the instant a provider link is followed — the OAuth redirect takes
-  // over the page shortly after, but until it does every other control
-  // (submit, the other provider, the fields) should be locked too.
   const [socialPending, setSocialPending] = useState(false);
   const locked = isPending || socialPending;
 
@@ -89,9 +85,6 @@ export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFor
             disabled={locked}
             inputMode="email"
             label="Email"
-            // "webauthn" alongside the normal token turns on conditional UI —
-            // the browser lists matching passkeys in this field's own
-            // autofill dropdown (see components/auth/passkey-autofill.tsx).
             name="email"
             placeholder={`you@${PLACEHOLDER_DOMAIN}`}
             serverError={state.fieldErrors?.email}

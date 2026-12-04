@@ -1,12 +1,3 @@
-// Package leetcode links a user's LeetCode account and imports the problems they solved there into
-// their path progress (paths.MarkSolved), so every sheet containing those problems shows them as solved elsewhere until the user confirms them there.
-//
-// Two sources:
-//   - public GraphQL (username only): the 20 most recent accepted submissions, with dates. Used on
-//     link, on "Sync now" and by the hourly auto-sync job (handlers.HandlerLeetcodeSync).
-//   - /api/problems/all/ with the user's LEETCODE_SESSION cookie: every solved problem, undated. Used
-//     once by a full import. The cookie is sent to leetcode.com in that one request and never stored
-//     or logged; it also proves which account it belongs to, which becomes the linked username.
 package leetcode
 
 import (
@@ -29,7 +20,7 @@ const (
 	baseURL          = "https://leetcode.com"
 	userAgent        = "MindForge/1.0 (+progress sync)"
 	requestTimeout   = 20 * time.Second
-	maxResponseBytes = 8 << 20 // /api/problems/all/ is ~2 MB for ~4,000 problems
+	maxResponseBytes = 8 << 20
 	maxImportedSlugs = 10000
 	sessionCookie    = "LEETCODE_SESSION"
 )
@@ -40,13 +31,10 @@ var (
 	ErrUpstream       = errors.New("leetcode: unavailable")
 	errSignedOut      = fmt.Errorf("%w: signed out", ErrUpstream)
 
-	// usernameRe matches what LeetCode allows plus "." for old accounts; kept in step with
-	// leetcode_accounts_username_check.
 	usernameRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,40}$`)
-	// sessionRe is the JWT alphabet: no ';', ',', spaces or CR/LF, so the value cannot smuggle other
-	// cookies or headers into the request.
+
 	sessionRe = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
-	// slugRe filters upstream data before it becomes a topic_tag.
+
 	slugRe = regexp.MustCompile(`^[a-z0-9-]{1,120}$`)
 )
 
@@ -55,12 +43,10 @@ const recentACQuery = `query recentAc($username: String!, $limit: Int!) {
   recentAcSubmissionList(username: $username, limit: $limit) { titleSlug timestamp }
 }`
 
-// validSession reports whether s can be a LEETCODE_SESSION value (a JWT, a few hundred bytes).
 func validSession(s string) bool {
 	return len(s) >= 20 && len(s) <= 4096 && sessionRe.MatchString(s)
 }
 
-// recentACLimit is LeetCode's cap for the public recent-accepted list.
 const recentACLimit = 20
 
 type client struct {
@@ -73,15 +59,13 @@ func newClient() *client {
 		http: &http.Client{
 			Timeout:   requestTimeout,
 			Transport: netguard.GuardedTransport(requestTimeout),
-			// LeetCode answers a bad session with a redirect to the login page; never follow one, so
-			// the cookie only ever reaches the URL we built.
+
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 		base: baseURL,
 	}
 }
 
-// recent returns the canonical username and the user's most recent accepted solves (dated).
 func (c *client) recent(ctx context.Context, username string) (string, []paths.ExternalSolve, error) {
 	body, err := json.Marshal(map[string]any{
 		"query":     recentACQuery,
@@ -124,7 +108,6 @@ func (c *client) recent(ctx context.Context, username string) (string, []paths.E
 	return out.Data.MatchedUser.Username, solves, nil
 }
 
-// allSolved returns the session owner's username and every problem they solved (undated).
 func (c *client) allSolved(ctx context.Context, session string) (string, []paths.ExternalSolve, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/api/problems/all/", nil)
 	if err != nil {
@@ -157,8 +140,6 @@ func (c *client) allSolved(ctx context.Context, session string) (string, []paths
 	return out.UserName, solves, nil
 }
 
-// do sends req and decodes a 200 JSON answer into dst. A redirect, 401 or 403 is errSignedOut (what
-// LeetCode answers a bad session with); anything else is ErrUpstream.
 func (c *client) do(req *http.Request, dst any) error {
 	req.Header.Set("User-Agent", userAgent)
 	req.Header.Set("Referer", c.base)

@@ -28,7 +28,6 @@ interface PathTableRowProps {
   isOwner: boolean;
   isEditMode: boolean;
   isActive?: boolean;
-  /** The group header already names the category, so the row skips it. */
   hideCategory?: boolean;
   onSelect?: (itemId: string) => void;
 }
@@ -65,7 +64,6 @@ export function PathTableRow({
   const [editing, setEditing] = useState(false);
   const today = useToday();
   const synced = useOptimisticItem(serverItem);
-  // an owner's edit shows at once; it falls back to the server's copy if the save fails
   const [item, applyEdit] = useOptimistic(synced, (current, patch: Partial<PathItem>) => applyItemPatch(current, patch));
   const { tracked } = usePathCaps();
   const { intervals } = useRevisionSchedule();
@@ -198,8 +196,6 @@ export function PathTableRow({
             <Badge className="w-fit" variant="outline">{item.resource_title}</Badge>
           ))}
         {(showCategory || tracked) && (
-          // the revision text ends the category line, under the difficulty badge. min-h-3 keeps the line when the text
-          // appears or goes (ticking a problem), so the row never changes height; leading-none keeps the gaps even.
           <div className="mt-1.5 flex min-h-3 items-center justify-between gap-2 leading-none">
             {showCategory ? <p className="min-w-0 truncate text-xs text-muted-foreground">{item.category}</p> : <span />}
             {showRevision && <RevisionChip item={item} />}

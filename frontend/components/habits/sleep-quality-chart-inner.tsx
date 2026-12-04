@@ -27,9 +27,6 @@ export default function SleepQualityChartInner({ points }: { points: SleepPoint[
           width={28}
           yAxisId="hours"
         />
-        {/* Night-wake count on its own right-side axis — a separate scale
-            (0-5 wakes) from sleep duration, plotted as light bars behind the
-            hours line rather than crowding the same axis. */}
         <YAxis
           hide
           domain={[0, 5]}

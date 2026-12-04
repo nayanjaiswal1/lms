@@ -9,10 +9,8 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// maxRevisionContentBytes bounds the stored document (images and PDFs are links, so text stays small).
 const maxRevisionContentBytes = 1 << 20
 
-// validRevisionContent requires a TipTap document: a JSON object of type "doc", within the size cap.
 func validRevisionContent(raw json.RawMessage) string {
 	if len(raw) > maxRevisionContentBytes {
 		return "Keep the revision content under 1 MB."
@@ -26,8 +24,6 @@ func validRevisionContent(raw json.RawMessage) string {
 	return ""
 }
 
-// GetRevisionContent handles GET /api/courses/{courseID}/revision-content.
-// Enrolled learners and course staff read it; 404 means nothing written yet.
 func (h *Handler) GetRevisionContent(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -54,7 +50,6 @@ func (h *Handler) GetRevisionContent(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, rc)
 }
 
-// PutRevisionContent handles PUT /api/courses/{courseID}/revision-content (courses.edit).
 func (h *Handler) PutRevisionContent(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

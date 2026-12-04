@@ -19,10 +19,6 @@ interface AnswerFormProps {
   onAnswered: (question: RequirementQuestion) => void;
 }
 
-/** Owner answers any time, or can defer straight to "you decide" (an
- * assumption, no answer text needed). A non-owner manager can only mark a
- * question as an assumption, and only once it's sat unanswered ≥5 days
- * (contract-phase3.md AnswerQuestion — ErrTooEarly otherwise). */
 export function AnswerForm({ workspaceId, question, onAnswered }: AnswerFormProps) {
   const { isOwner, atLeast } = useProjectRole();
   const [answer, setAnswer] = useState("");

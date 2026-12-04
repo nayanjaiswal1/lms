@@ -36,10 +36,6 @@ interface GridState {
   events: CalendarEvent[];
   error?: string;
   interaction: Interaction;
-  // GET /events (list) never includes attendees, so the side panel fetches
-  // the attendee-enriched detail separately (see handleEventClick) and it
-  // lives here, keyed by event id, rather than being assumed present on the
-  // list-loaded CalendarEvent.
   eventDetail: CalendarEventDetail | null;
 }
 
@@ -77,10 +73,6 @@ function gridReducer(state: GridState, action: GridAction): GridState {
         ...state,
         eventDetail: {
           ...state.eventDetail,
-          // Merge rather than replace: the RSVP endpoint only returns
-          // {event_id, user_id, role, rsvp_status} — no name/email — so a
-          // full replace would blank out the name already loaded from
-          // GET /events/{id}.
           attendees: exists
             ? state.eventDetail.attendees.map((a) =>
                 a.user_id === action.attendee.user_id ? { ...a, ...action.attendee } : a,
@@ -161,13 +153,6 @@ export function CalendarGrid({ currentUserId, initialAnchor, initialEvents, init
     eventDetail: null,
   });
 
-  // Tracks which event id the attendee-enriched detail has already been
-  // fetched for. selectedEventId can become non-null two ways — a grid
-  // click (handleEventClick) or the URL already carrying ?event=<id> on
-  // first load (e.g. the dashboard's "Upcoming" widget link) — so the fetch
-  // is triggered here, once per id, rather than only from the click handler,
-  // otherwise a direct link would open the panel with attendees stuck on
-  // "loading" forever.
   const detailFetchedForRef = React.useRef<string | null>(null);
 
   function handleEventClick(id: string) {
@@ -209,9 +194,6 @@ export function CalendarGrid({ currentUserId, initialAnchor, initialEvents, init
     void setActiveLayers(next);
   }
 
-  // The task list only renders in agenda view (see AgendaView's tasksOnly
-  // prop below) — turning the filter on also switches there so the toggle
-  // always shows something.
   function handleToggleTasksOnly() {
     const next = !tasksOnly;
     void setTasksOnly(next);
@@ -314,10 +296,6 @@ export function CalendarGrid({ currentUserId, initialAnchor, initialEvents, init
   const selectedEvent = selectedEventId ? state.events.find((e) => e.id === selectedEventId) ?? null : null;
 
   async function handleExportIcs() {
-    // Open the tab synchronously, in the same tick as the click, then
-    // navigate it once the token URL resolves — window.open() called after
-    // an await has crossed the async gap and loses the click's user-gesture
-    // status, so popup blockers silently swallow it in most browsers.
     const tab = window.open("", "_blank");
     const result = await getIcsFeedUrlAction();
     if (!result.ok || !result.data) {

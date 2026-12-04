@@ -54,8 +54,6 @@ export default async function HabitsPage({ searchParams }: HabitsPageProps) {
         <div className="print:hidden">
           <PageHeader title="Habit Tracker" />
         </div>
-        {/* Keyed by month so switching months remounts with fresh state instead
-            of a stale local edit from the previous month leaking through. */}
         <HabitBoard initialCompletions={view.completions} initialHabits={view.habits} key={month} month={month} />
       </main>
     </div>

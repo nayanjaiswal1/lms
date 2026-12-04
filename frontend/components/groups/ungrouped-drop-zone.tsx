@@ -7,8 +7,6 @@ import { moveGroupAction } from "@/app/(app)/groups/actions";
 
 const DROP_HIGHLIGHT = ["ring-2", "ring-primary", "bg-primary/5"];
 
-// Drop target for pulling a group out to the top level — the tree itself
-// has no "top level" node to drop on.
 export function UngroupedDropZone() {
   const ref = useRef<HTMLDivElement>(null);
 

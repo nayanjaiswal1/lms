@@ -18,7 +18,7 @@ Frontend rules: [frontend/CLAUDE.md](frontend/CLAUDE.md) (tokens, `lib/server/ap
 6. Multi-table writes in a transaction
 7. No streaming unless explicitly needed
 8. Track phases with `TaskCreate/TaskUpdate`
-9. Permission codes only: nav items, route guards, handlers check codes (`requiredPermission`, `authz.RequirePermission`), never `org_members.role` strings. Nav item without `requiredPermission` needs a `// public` comment saying why
+9. Permission codes only: nav items, route guards, handlers check codes (`requiredPermission`, `authz.RequirePermission`), never `org_members.role` strings. Nav item without `requiredPermission` needs a `publicReason` saying why (`lib/nav.test.ts` enforces it)
 10. Tests only for logic that can break (rules, date/schedule math, state machines, DB invariants, authz). Grep for existing coverage first; one test per behaviour; no trivial, duplicate or markup-snapshot tests
 11. User-driven writes (toggles, checkboxes, settings) are debounced and batched into one request with optimistic UI, never one request per click; the batch is one transaction (rule 6)
 12. A user's preferences (view, grouping, anything to remember) live on their account (backend), not only in `localStorage`; precedence URL → saved → default
@@ -33,10 +33,10 @@ All code is production code. No phases, no "fix later". Banned:
 - Hardcoded fallback secrets (`"change_me"`)
 - Unwired feature-flag branches
 - `sync.Map` for shared state (use Redis; breaks at 2 replicas)
-- `// TODO`, `// FIXME`, `// HACK`
+- Comments in Go or TypeScript (`// TODO`, `// FIXME`, `// HACK` included). The why behind code goes in `docs/` (feature doc, or `docs/code-notes/` keyed by file and line). Only tool directives stay: `//go:`, `//nolint`, `eslint-`/`oxlint-disable`, `@ts-`
 - `panic("not implemented")`
 
-Not banned: comment recording a deliberate shipped simplification (`ponytail:` marker naming its ceiling), or note that a route is intentionally absent until it ships (e.g. `frontend/lib/nav.ts`).
+A deliberate shipped simplification is recorded in `docs/code-notes/` with a `ponytail:` marker naming its ceiling; a route intentionally absent until it ships is noted in the feature doc. Change code, update its note in the same PR.
 
 Rule: if proper implementation takes longer, do it anyway. On request to bypass/workaround: refuse, implement correctly; if unclear, ask. External dependency (Redis, SMTP) → wire now.
 

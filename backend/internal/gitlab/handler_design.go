@@ -9,10 +9,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// ListAllDesignProposals handles GET
-// /api/group-projects/checkpoints/{checkpointID}/proposals — staff-only, every
-// team's proposals against the checkpoint (the view AcceptDesignProposal
-// decides from).
 func (h *Handler) ListAllDesignProposals(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -26,8 +22,6 @@ func (h *Handler) ListAllDesignProposals(w http.ResponseWriter, r *http.Request)
 	httputil.WriteJSON(w, http.StatusOK, proposals)
 }
 
-// AcceptDesignProposal handles POST
-// /api/group-projects/proposals/{proposalID}/accept — staff-only.
 func (h *Handler) AcceptDesignProposal(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

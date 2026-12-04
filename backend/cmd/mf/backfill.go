@@ -46,7 +46,7 @@ func runBackfill(args []string) error {
 	if *unbackfill != "" && !slices.Contains(slugs, *unbackfill) {
 		return fmt.Errorf("unknown course %q (known: %v)", *unbackfill, slugs)
 	}
-	// Read and build every bundle before the first DB write.
+
 	trees := map[string]bundle.Tree{}
 	if *unbackfill == "" {
 		for _, slug := range slugs {
@@ -128,6 +128,6 @@ func printBackfill(slug string, res contentrelease.BackfillResult, dry bool) {
 	}
 	sort.Strings(names)
 	for _, k := range names {
-		fmt.Printf("  %-22s pre=%d post=%d\n", k, res.Counts[k], res.After[k]) // Backfill aborts if post < pre
+		fmt.Printf("  %-22s pre=%d post=%d\n", k, res.Counts[k], res.After[k])
 	}
 }

@@ -7,18 +7,15 @@ import ROUTES from "@/lib/routes";
 import type { GitlabInstallationOption } from "@/lib/workspace/types";
 
 interface NewProjectViewProps {
-  /** Preselects this group in the picker (the per-group "New project" entry). */
   defaultGroupId?: string;
 }
 
-// Body of both /groups/projects/new and /groups/[groupId]/projects/new.
 export async function NewProjectView({ defaultGroupId }: NewProjectViewProps) {
   const [groups, installations, allowInstallationOverride] = await Promise.all([
     getGroups(),
     apiGet<GitlabInstallationOption[]>("/api/gitlab/installations"),
     getAllowInstallationOverride(),
   ]);
-  // Only groups the viewer can run a project in; the ancestors the API adds for context carry access "none".
   const groupOptions = flattenGroupOptions(buildGroupTree(groups.filter((g) => g.access !== "none" && g.status === "active")));
 
   return (

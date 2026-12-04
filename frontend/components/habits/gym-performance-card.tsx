@@ -9,8 +9,6 @@ interface GymPerformanceCardProps {
   metadata: MetadataByKey;
 }
 
-// Real data only — the most recent logged entry for the user's "gym"-type
-// habit (see habit-entry-form.tsx), never sample numbers.
 export function GymPerformanceCard({ habits, month, metadata }: GymPerformanceCardProps) {
   const habit = habits.find((h) => h.type === "gym");
   const entry = habit ? latestMetadataEntry(habit, month, metadata) : null;

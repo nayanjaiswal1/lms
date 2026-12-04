@@ -182,7 +182,7 @@ func TestValidPreviewPort(t *testing.T) {
 		{3000, true},
 		{1, true},
 		{65535, true},
-		{ttydPort, false}, // ttyd must never be proxied as an app preview
+		{ttydPort, false},
 		{0, false},
 		{65536, false},
 		{-80, false},

@@ -13,9 +13,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// A bundle course without a verified active release (its release was yanked)
-// takes no new lab sessions, while a session that was already running keeps
-// its row untouched (invariant: yank never kills in-flight learner work).
 func TestStartSession_RefusedForUnservableBundleCourse(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -30,7 +27,6 @@ func TestStartSession_RefusedForUnservableBundleCourse(t *testing.T) {
 		 VALUES ($1,$2,$3,$4,NULL,'running', now() + interval '1 hour') RETURNING id`,
 		labID, versionID, userID, orgID).Scan(&runningID))
 
-	// The course becomes a bundle course with nothing verified active.
 	_, err := pool.Exec(ctx, `UPDATE lab_definitions SET course_id = (SELECT course_id FROM course_modules WHERE id=$2) WHERE id=$1`, labID, moduleID)
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `UPDATE courses SET source='bundle' WHERE id=(SELECT course_id FROM course_modules WHERE id=$1)`, moduleID)
@@ -46,8 +42,6 @@ func TestStartSession_RefusedForUnservableBundleCourse(t *testing.T) {
 	require.Equal(t, "running", status)
 }
 
-// A session on a bundle course is pinned to the release active at start, and a
-// tenant (org-namespaced) release may only run platform images.
 func TestStartSession_PinsReleaseAndEnforcesTenantImages(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -71,7 +65,6 @@ func TestStartSession_PinsReleaseAndEnforcesTenantImages(t *testing.T) {
 	_, err = svc.StartSession(ctx, labID, userID, orgID, false, "", &moduleID)
 	require.ErrorIs(t, err, ErrImageNotAllowed)
 
-	// The pin is written by CreateSession from the release servable.Resolve returns.
 	rel, err := servable.Resolve(ctx, pool, courseID)
 	require.NoError(t, err)
 	require.Equal(t, releaseID, *rel)

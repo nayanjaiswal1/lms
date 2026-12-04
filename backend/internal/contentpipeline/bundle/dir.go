@@ -12,9 +12,6 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 )
 
-// ReadDir reads every regular file under root into a Tree. Symlinks and other
-// special files are rejected (lstat semantics, never followed), and the size
-// caps are enforced before a file is read.
 func ReadDir(root string) (Tree, error) {
 	t := Tree{}
 	var total int64
@@ -58,8 +55,6 @@ func ReadDir(root string) (Tree, error) {
 	return t, nil
 }
 
-// Diff lists every difference between two courses (nil when deep-equal).
-// Documents are matched by id_key, so order is irrelevant.
 func Diff(want, got Course) []string {
 	var out []string
 	if !reflect.DeepEqual(want.Meta, got.Meta) {

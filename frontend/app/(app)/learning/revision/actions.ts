@@ -13,8 +13,6 @@ interface ReviewResult {
   error?: string;
 }
 
-// submitReviewAction records a card review with a quality rating.
-// quality: 0=Again, 1=Hard, 2=Good, 3=Easy. attempt is the option picked / text typed, when there was one.
 export async function submitReviewAction(
   cardId: string,
   quality: number,

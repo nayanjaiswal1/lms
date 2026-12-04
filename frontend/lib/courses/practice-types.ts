@@ -38,7 +38,6 @@ export const PRACTICE_VERDICT_LABEL: Record<PracticeVerdict, string> = {
   tle: "Time Limit Exceeded",
 };
 
-/** LeetCode's names and colors for the course difficulty levels. */
 export const PRACTICE_DIFFICULTY: Record<string, { label: string; className: string }> = {
   beginner: { label: "Easy", className: "text-success" },
   intermediate: { label: "Medium", className: "text-warning" },

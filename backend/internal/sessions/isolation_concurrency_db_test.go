@@ -14,8 +14,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// failingProjector makes every calendar projection fail; Book tolerates that
-// (the booking stays), which keeps these tests about the booking transaction.
 type failingProjector struct{}
 
 func (failingProjector) CreateEvent(context.Context, calendar.Event, []string) (calendar.Event, error) {
@@ -100,7 +98,6 @@ func runConcurrently(n int, fn func(i int)) {
 	wg.Wait()
 }
 
-// Tenant B must not read or modify tenant A's session by id.
 func TestSessions_TenantIsolation(t *testing.T) {
 	f := newBookingFixture(t, false)
 	ctx := context.Background()
@@ -111,7 +108,6 @@ func TestSessions_TenantIsolation(t *testing.T) {
 	}
 	orgB := newOrg(t, f.repo, "other-org")
 
-	// Even the real participants, asking through org B, learn nothing.
 	for _, caller := range []string{f.mentorID, student} {
 		if _, err := f.repo.GetSession(ctx, orgB, sess.ID, caller); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("GetSession via org B as %s: err=%v, want ErrNotFound", caller, err)
@@ -128,7 +124,6 @@ func TestSessions_TenantIsolation(t *testing.T) {
 		t.Fatalf("Reschedule via org B: err=%v, want ErrNotFound", err)
 	}
 
-	// Org A's row is untouched.
 	got, err := f.repo.GetSession(ctx, f.orgID, sess.ID, f.mentorID)
 	if err != nil {
 		t.Fatalf("GetSession org A: %v", err)
@@ -138,8 +133,6 @@ func TestSessions_TenantIsolation(t *testing.T) {
 	}
 }
 
-// Credit spend: 10 concurrent bookings against a balance of 3 -> exactly 3
-// succeed, the rest are ErrInsufficientCredits, and the ledger lands on 0.
 func TestBook_ConcurrentCreditSpendNeverOverdraws(t *testing.T) {
 	f := newBookingFixture(t, true)
 	ctx := context.Background()
@@ -178,7 +171,6 @@ func TestBook_ConcurrentCreditSpendNeverOverdraws(t *testing.T) {
 	}
 }
 
-// Double-book: 8 students race for the same mentor slot -> exactly one wins.
 func TestBook_ConcurrentSameSlotExactlyOneWins(t *testing.T) {
 	f := newBookingFixture(t, false)
 	const racers = 8
@@ -213,8 +205,6 @@ func TestBook_ConcurrentSameSlotExactlyOneWins(t *testing.T) {
 	}
 }
 
-// Transaction rollback: Book inserts the session, then the credit-ledger row.
-// A trigger makes the ledger insert fail; the session row must not survive.
 func TestBook_LedgerFailureRollsBackSession(t *testing.T) {
 	f := newBookingFixture(t, true)
 	ctx := context.Background()

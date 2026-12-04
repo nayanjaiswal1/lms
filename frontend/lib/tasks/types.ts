@@ -1,5 +1,3 @@
-// What Now? contract types — the single source of truth for everything the UI renders.
-
 export type Energy = "sharp" | "tired";
 
 type ChipKind = "deadline" | "category" | "duration" | "vague";
@@ -8,7 +6,6 @@ interface Chip {
   id: string;
   kind: ChipKind;
   label: string;
-  /** machine value: ISO date for deadline, minutes for duration, etc. */
   value?: string;
 }
 
@@ -43,7 +40,6 @@ export interface NowResponse {
   rationale: string;
 }
 
-/** PATCH /tasks/{id} response: the task, plus the tasks a completion unblocked. */
 export type PatchResult = Task & { unlocked_tasks?: Task[] };
 
 export type StuckReason =
@@ -54,7 +50,6 @@ export type StuckReason =
 
 export interface StuckResolution {
   message: string;
-  /** optional replacement/adjusted task the backend proposes */
   task?: Task;
 }
 
@@ -72,7 +67,6 @@ export interface BreakdownProposal {
 export interface PlanToday {
   tasks: Task[];
   cap: number;
-  /** how many the user typically finishes in a day */
   throughput: number;
 }
 
@@ -96,6 +90,5 @@ export type TaskPatch = Partial<
     | "resume_note"
   >
 > & {
-  /** promote (true) or un-promote (false) this task as the hard "do this now" override */
   pinned?: boolean;
 };

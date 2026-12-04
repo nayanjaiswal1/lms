@@ -31,12 +31,6 @@ interface TeamHandoffDialogProps {
   memberCount: number;
 }
 
-// Owner-triggered capstone handoff: fork (new project, team's own repo
-// untouched) or transfer (moves the team's project itself) into a target
-// namespace, selectable per action (kind-herding-cookie.md §0.5). Default
-// mode follows team size — fork for multi-member teams (a solo transfer
-// would strand the rest of the team without their repo), transfer for solo
-// teams — but the radio group always lets the caller override it.
 export function TeamHandoffDialog({ workspaceId, title, memberCount }: TeamHandoffDialogProps) {
   const [open, setOpen] = useQueryState("handoff", parseAsBoolean);
   const isOpen = open === true;

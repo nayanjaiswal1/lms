@@ -14,7 +14,6 @@ interface LandingLoopProps {
   steps: readonly LoopStep[];
 }
 
-// Steps follow the loop clockwise from the top-left, so each caption sits beside its node on sm+.
 const SLOT = [
   "sm:col-start-1 sm:row-start-1",
   "sm:col-start-2 sm:row-start-1",
@@ -22,7 +21,6 @@ const SLOT = [
   "sm:col-start-1 sm:row-start-3",
 ] as const;
 
-// Phones: the SVG is hidden and the steps become a railed vertical list. sm+: SVG above a 4-column caption row.
 export function LandingLoop({ eyebrow, title, body, steps }: LandingLoopProps) {
   return (
     <section aria-labelledby="how-heading" className="scroll-mt-16 px-4 py-10 sm:px-6 sm:py-12" id="how">

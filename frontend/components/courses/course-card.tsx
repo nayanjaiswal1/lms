@@ -29,8 +29,6 @@ interface CourseCardProps {
   href?: string;
 }
 
-// Async only to read the deployment's currency — getPaymentsCurrency is
-// React-cached, so a grid of cards still resolves it once per render.
 export async function CourseCard({
   course,
   enrolled,
@@ -44,7 +42,6 @@ export async function CourseCard({
   const currency = await getPaymentsCurrency();
   const showProgress = enrolled && progressPct !== undefined;
   const showPrice = !owned && !enrolled;
-  // Netflix-style: a learner's own enrolled cards open into a larger card on hover.
   const expandable = enrolled && !owned;
 
   const cardClass = cn(
@@ -125,7 +122,6 @@ export async function CourseCard({
           </p>
         )}
 
-        {/* Spacer so footers align across the grid regardless of title length */}
         <div className="flex-1" />
 
         <div className="flex items-center gap-3 text-xs text-muted-foreground">

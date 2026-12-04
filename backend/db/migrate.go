@@ -17,14 +17,11 @@ import (
 //go:embed migrations/*.sql
 var migrationFS embed.FS
 
-// migrationLockID is the Postgres advisory-lock key serialising RunMigrations ("MFMIGRAT" in hex).
-const migrationLockID int64 = 0x4D464D4947524154 // = 5568222966414721364, repeated in migrate_lock_db_test.go
+const migrationLockID int64 = 0x4D464D4947524154
 
-// MigrationsHash returns a hex digest of every embedded migration's path and
-// contents, so callers can key caches (e.g. test templates) on the schema.
 func MigrationsHash() string {
 	h := sha256.New()
-	// fs.WalkDir visits files in lexical order, so the digest is stable.
+
 	_ = fs.WalkDir(migrationFS, "migrations", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
@@ -40,12 +37,7 @@ func MigrationsHash() string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// RunMigrations creates the schema_migrations tracking table if it does not
-// exist, then applies every *.sql file in db/migrations/ that has not yet been
-// recorded, in alphabetical order. Down migrations (*down.sql) are skipped.
 func RunMigrations(ctx context.Context, pool *pgxpool.Pool) error {
-	// One runner at a time: the pre-upgrade migrate Job and replicas booting together would otherwise race
-	// on the same pending file. The session lock lives on this connection and is released with it.
 	lock, err := pool.Acquire(ctx)
 	if err != nil {
 		return fmt.Errorf("migrate: acquire lock connection: %w", err)
@@ -108,11 +100,6 @@ func RunMigrations(ctx context.Context, pool *pgxpool.Pool) error {
 	return nil
 }
 
-// divergedMigrations returns applied versions this release does not ship but that sort at or
-// below its newest migration: the database was built from a different chain (for example the
-// pre-baseline 002_backfill_roadmap_ids against today's 002_leetcode_...), so "already applied"
-// no longer means what the file names say. Versions above the newest known one are fine: they come
-// from a newer release and an older binary may still run against them after a rollback.
 func divergedMigrations(applied, known []string) []string {
 	if len(known) == 0 {
 		return nil
@@ -132,7 +119,6 @@ func divergedMigrations(applied, known []string) []string {
 	return diverged
 }
 
-// checkChainMatches fails startup when the database was built from a different migration chain.
 func checkChainMatches(ctx context.Context, pool *pgxpool.Pool, known []string) error {
 	rows, err := pool.Query(ctx, `SELECT version FROM schema_migrations`)
 	if err != nil {
@@ -156,7 +142,6 @@ func checkChainMatches(ctx context.Context, pool *pgxpool.Pool, known []string) 
 	return nil
 }
 
-// applyMigration runs one migration and its schema_migrations row in one transaction.
 func applyMigration(ctx context.Context, pool *pgxpool.Pool, name string) error {
 	sql, err := migrationFS.ReadFile("migrations/" + name)
 	if err != nil {
@@ -168,14 +153,11 @@ func applyMigration(ctx context.Context, pool *pgxpool.Pool, name string) error 
 		return fmt.Errorf("migrate: begin tx for %s: %w", name, err)
 	}
 
-	// A backfill or index build may legitimately outlast the app's statement timeout.
 	if _, err := tx.Exec(ctx, `SET LOCAL statement_timeout = 0`); err != nil {
 		_ = tx.Rollback(ctx)
 		return fmt.Errorf("migrate: clear statement_timeout for %s: %w", name, err)
 	}
 
-	// DDL waiting for a table lock queues every later query on that table behind
-	// it. Give up and fail the deploy instead of stalling the live app.
 	if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '10s'`); err != nil {
 		_ = tx.Rollback(ctx)
 		return fmt.Errorf("migrate: set lock_timeout for %s: %w", name, err)

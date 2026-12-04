@@ -19,7 +19,6 @@ interface WikiSidebarTreeProps {
   templates: WikiTemplate[];
   currentPath: string[];
   canManage: boolean;
-  /** Closes the mobile drawer after a page link is clicked. */
   onNavigate?: () => void;
 }
 

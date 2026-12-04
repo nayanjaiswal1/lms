@@ -8,14 +8,12 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/groups"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-const maxImportBytes = 10 << 20 // 10MB
+const maxImportBytes = 10 << 20
 
-// HandleImportParse handles POST /api/groups/{groupID}/import/parse — a
-// multipart Excel upload. Parses and validates only; nothing is persisted.
 func (h *Handler) HandleImportParse(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -49,8 +47,6 @@ func (h *Handler) HandleImportParse(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows})
 }
 
-// HandleImportValidate handles POST /api/groups/{groupID}/import/validate —
-// re-runs validation/status-detection on admin-edited rows (JSON body).
 func (h *Handler) HandleImportValidate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -73,7 +69,6 @@ func (h *Handler) HandleImportValidate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows})
 }
 
-// groupImportConfirmRequest is the body for POST /import/confirm.
 type groupImportConfirmRequest struct {
 	Rows         []MemberDetailRow `json:"rows"`
 	CourseIDs    []string          `json:"course_ids"`
@@ -81,10 +76,6 @@ type groupImportConfirmRequest struct {
 	LockedFields []string          `json:"locked_fields"`
 }
 
-// HandleImportConfirm handles POST /api/groups/{groupID}/import/confirm.
-// Assigns the group-level courses/mentors synchronously, queues the reviewed
-// rows as pending import work, and enqueues the background job that creates
-// invitations / adds existing members.
 func (h *Handler) HandleImportConfirm(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -151,7 +142,6 @@ func (h *Handler) HandleImportConfirm(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusAccepted, map[string]string{"job_id": job.ID})
 }
 
-// HandleImportReport handles GET /api/groups/{groupID}/import/report.
 func (h *Handler) HandleImportReport(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

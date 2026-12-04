@@ -15,7 +15,6 @@ interface AvailabilityDayRowProps {
   label: string;
 }
 
-/** One weekday's row in the weekly grid: enable toggle, start/end time, slot length. */
 export function AvailabilityDayRow({ control, index, label }: AvailabilityDayRowProps) {
   return (
     <div className="grid grid-cols-1 items-start gap-3 rounded-md border border-border p-4 sm:grid-cols-[3rem_6rem_1fr_1fr_9rem] sm:items-center">

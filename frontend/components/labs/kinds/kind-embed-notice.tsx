@@ -7,7 +7,6 @@ interface KindEmbedNoticeProps {
   sessionId: string
 }
 
-/** Shown where a kind lab is embedded inline: the IDE workspace needs the full screen. */
 export function KindEmbedNotice({ sessionId }: KindEmbedNoticeProps) {
   return (
     <div className="empty-state flex-1">

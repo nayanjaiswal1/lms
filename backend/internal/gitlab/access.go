@@ -13,7 +13,6 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
-// URL parameters that identify a project, directly or through a child row.
 const (
 	paramProject    = "projectID"
 	paramTeam       = "teamID"
@@ -21,8 +20,6 @@ const (
 	paramProposal   = "proposalID"
 )
 
-// projectGroupSQL resolves the owning project's group (NULL for a
-// workspace-origin project) from each URL parameter kind. $1 = id, $2 = org.
 var projectGroupSQL = map[string]string{
 	paramProject: `SELECT group_id::text FROM project_assignments WHERE id = $1 AND org_id = $2`,
 	paramTeam: `SELECT a.group_id::text FROM project_teams t
@@ -34,8 +31,6 @@ var projectGroupSQL = map[string]string{
 		JOIN project_assignments a ON a.id = c.assignment_id WHERE p.id = $1 AND p.org_id = $2`,
 }
 
-// projectGroup returns the group of the project that the URL parameter kind
-// and id belong to, or ErrNotFound when it is not in the org.
 func (r *Repo) projectGroup(ctx context.Context, kind, id, orgID string) (*string, error) {
 	var groupID *string
 	err := r.pool.QueryRow(ctx, projectGroupSQL[kind], id, orgID).Scan(&groupID)
@@ -48,7 +43,6 @@ func (r *Repo) projectGroup(ctx context.Context, kind, id, orgID string) (*strin
 	return groupID, nil
 }
 
-// groupInOrg reports whether the group exists in the org.
 func (r *Repo) groupInOrg(ctx context.Context, groupID, orgID string) (bool, error) {
 	var ok bool
 	if err := r.pool.QueryRow(ctx,
@@ -58,8 +52,6 @@ func (r *Repo) groupInOrg(ctx context.Context, groupID, orgID string) (bool, err
 	return ok, nil
 }
 
-// requireGroupStudents fails with ErrNotGroupStudent unless every user is a
-// student in the subtree rooted at groupID.
 func requireGroupStudents(ctx context.Context, q interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }, groupID string, userIDs []string) error {
@@ -79,9 +71,6 @@ func requireGroupStudents(ctx context.Context, q interface {
 	return nil
 }
 
-// authorizeProjectGroup applies the group rule to a project whose group is
-// groupID: a group-less project is manager-only, otherwise the caller needs
-// at least min on the group (managers pass everywhere).
 func (s *Service) authorizeProjectGroup(ctx context.Context, claims *auth.Claims, groupID *string, min groups.Level) error {
 	if groupID == nil {
 		manager, err := s.groups.IsManager(ctx, claims)
@@ -103,10 +92,6 @@ func (s *Service) authorizeProjectGroup(ctx context.Context, claims *auth.Claims
 	return nil
 }
 
-// RequireProjectAccess guards a route whose URL carries param (projectID,
-// teamID, checkpointID or proposalID): the caller needs at least min on the
-// owning project's group. Unknown ids, other orgs' ids and malformed ids are
-// 404; group-less (workspace-origin) projects are manager-only.
 func (s *Service) RequireProjectAccess(param string, min groups.Level) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -132,8 +117,6 @@ func (s *Service) RequireProjectAccess(param string, min groups.Level) func(http
 	}
 }
 
-// isInvalidID reports Postgres rejecting a malformed uuid (22P02), a client
-// error rather than a server fault.
 func isInvalidID(err error) bool {
 	var pgErr interface{ SQLState() string }
 	return errors.As(err, &pgErr) && pgErr.SQLState() == "22P02"

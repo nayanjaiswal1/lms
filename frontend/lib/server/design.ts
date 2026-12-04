@@ -2,12 +2,6 @@ import "server-only";
 import { apiGet } from "@/lib/server/api";
 import type { DesignAttempt, DesignAttemptSummary, DesignChatMessage } from "@/lib/design";
 
-/**
- * The caller's attempts for a system_design module (may be empty — the
- * student hasn't started yet) plus the full scene for whichever attempt
- * should be shown first: the one named by `attemptId` if given and valid,
- * otherwise the most recently updated one.
- */
 export async function getModuleDesign(
   moduleId: string,
   attemptId?: string,

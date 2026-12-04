@@ -12,7 +12,6 @@ import (
 	"github.com/mindforge/backend/internal/paths"
 )
 
-// Section headings ("## " is rendered as a heading by the email's HTML body).
 const (
 	headingRecall   = "## Recall before you read"
 	headingDone     = "## Done today"
@@ -24,7 +23,6 @@ const (
 	headingStreak   = "## Streak"
 )
 
-// User-visible copy.
 const (
 	subjectFormat     = "Today: %d done · tomorrow: %d planned"
 	recallCheckLine   = "Open MindForge to check your answer."
@@ -70,14 +68,11 @@ const (
 	routeLessonFormat = "/courses/%s/learn/%s"
 )
 
-// Annotation kinds (activity feed "annotation:<type>") grouped under Notes.
 const (
 	kindAnnotationNote  = "annotation:highlight"
 	kindAnnotationError = "annotation:mistake"
 )
 
-// Areas a finished activity entry is grouped under in "Done today", in
-// display order.
 const (
 	areaCourses  = "Courses"
 	areaPaths    = "Paths"
@@ -101,7 +96,6 @@ var kindArea = map[string]string{
 	kindAnnotationError:          areaNotes,
 }
 
-// location is the user's timezone, UTC when none was gathered.
 func (s Sources) location() *time.Location {
 	if s.Loc == nil {
 		return time.UTC
@@ -109,13 +103,10 @@ func (s Sources) location() *time.Location {
 	return s.Loc
 }
 
-// todayStart is local midnight of the digest's day (WindowEnd is "now").
 func (s Sources) todayStart() time.Time {
 	return LocalMidnight(s.WindowEnd, s.location())
 }
 
-// todayActivity is the activity entries that happened today (the window can
-// reach further back for periodic cadences).
 func (s Sources) todayActivity() []activity.Entry {
 	start := s.todayStart()
 	var out []activity.Entry
@@ -127,10 +118,6 @@ func (s Sources) todayActivity() []activity.Entry {
 	return out
 }
 
-// PromptContext renders sources into the plain-text context handed to the AI
-// provider as ai.CompletionRequest.UserPrompt — mirrors internal/revisionplan's
-// rule that the generator only ever reasons from data actually gathered
-// here, never invents activity.
 func PromptContext(sources Sources) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Window: %s to %s\n\n", sources.WindowStart.Format(dateLayout), sources.WindowEnd.Format(dateLayout))
@@ -198,15 +185,6 @@ func PromptContext(sources Sources) string {
 	return b.String()
 }
 
-// Render builds the final email subject/body as a daily learning recap.
-// ai is the grounded AI output (see ParseAISections) — its zero value
-// whenever ai_status isn't "generated" (budget cap, provider outage, or an
-// unusable reply). Every section is deterministic without it and always
-// renders: dropping the email on an AI failure would break a student's streak
-// habit at the worst possible moment (see internal/digest package doc), so
-// Render always produces a sendable body. appURL, when set, adds deep links;
-// empty sections are omitted. The corrected text of a mistake and a flashcard's
-// Back are never printed: they would spoil the recall the email asks for.
 func Render(sources Sources, ai AISections, appURL string) (subject, body string) {
 	var sections []string
 	add := func(heading string, lines ...string) {
@@ -229,7 +207,6 @@ func Render(sources Sources, ai AISections, appURL string) (subject, body string
 	sections = append(sections, headline)
 
 	if c := sources.RecallCard; c != nil {
-		// Front (the question) only — Back is the answer.
 		lines := []string{c.Front, ""}
 		if l := link(recallLinkFormat, routeReview); l != nil {
 			lines = append(lines, l...)
@@ -280,10 +257,6 @@ func fallbackHeadline(done int) string {
 	}
 }
 
-// mistakeSection builds "Fix your recurring mistake" and returns the drill
-// that leads tomorrow's plan. The pattern is the one the AI picked, else the
-// most frequent; without an AI drill the drill is "practice this card" /
-// "review this lesson", whichever the pattern can link to.
 func mistakeSection(s Sources, ai AISections, link func(format, route string) []string) (lines []string, drill string) {
 	if len(s.Mistakes) == 0 {
 		return nil, ""
@@ -334,10 +307,6 @@ func bullets(lines []string) []string {
 	return out
 }
 
-// doneToday lists today's finished work by area (≤ maxDoneLines lines), naming
-// the items (≤ maxDoneTitles each, then "+N more"), and returns the total
-// number of things done. Card reviews collapse into one "N cards" line (their
-// titles would spoil the recall); habits come from today's completions.
 func doneToday(s Sources) (lines []string, total int) {
 	titles := map[string][]string{}
 	counts := map[string]int{}
@@ -382,7 +351,6 @@ func doneToday(s Sources) (lines []string, total int) {
 	return lines, total
 }
 
-// countCards formats n as "1 card" / "N cards".
 func countCards(n int) string {
 	if n == 1 {
 		return "1 " + cardSingular
@@ -390,7 +358,6 @@ func countCards(n int) string {
 	return fmt.Sprintf("%d %s", n, cardPlural)
 }
 
-// todayNotes are today's notes and reflections (not logged mistakes).
 func todayNotes(s Sources) []activity.Entry {
 	var out []activity.Entry
 	for _, e := range s.todayActivity() {
@@ -401,8 +368,6 @@ func todayNotes(s Sources) []activity.Entry {
 	return out
 }
 
-// learnedFallback is the "What you learned" body without AI: the titles of
-// today's notes and reflections (≤ maxLearnedLines).
 func learnedFallback(s Sources) []string {
 	notes := todayNotes(s)
 	if len(notes) > maxLearnedLines {
@@ -415,9 +380,6 @@ func learnedFallback(s Sources) []string {
 	return bullets(titles)
 }
 
-// dueHabits are the habits expected on a day with weekday wd: every daily
-// habit, and weekly habits pinned to specific weekdays that include wd.
-// "Any N times a week" and monthly habits have no fixed day, so never appear.
 func dueHabits(habits []HabitDay, wd time.Weekday) []HabitDay {
 	var out []HabitDay
 	for _, h := range habits {
@@ -436,9 +398,6 @@ func dueHabits(habits []HabitDay, wd time.Weekday) []HabitDay {
 	return out
 }
 
-// buildTomorrow lists tomorrow's plan (≤ maxTomorrowItems), in priority
-// order: timed calendar events, due path revisions, "N cards due", scheduled
-// tasks, habits due, then the next to-do of each path in turn.
 func buildTomorrow(s Sources) []string {
 	loc := s.location()
 	var items []string
@@ -496,9 +455,6 @@ func buildTomorrow(s Sources) []string {
 	return items
 }
 
-// interleaveByPath orders items round-robin across their paths (paths in
-// first-seen order, items in given order within each), so a cap keeps one
-// item from each path before a second from any.
 func interleaveByPath(items []paths.PathItem) []paths.PathItem {
 	var order []string
 	byPath := map[string][]paths.PathItem{}
@@ -520,9 +476,6 @@ func interleaveByPath(items []paths.PathItem) []paths.PathItem {
 	return out
 }
 
-// streakLine is the gentle streak footer: a plain acknowledgement when
-// something was done today, otherwise the smallest action that keeps it
-// going. Empty when there is no streak to speak of.
 func streakLine(s Sources, doneCount int) string {
 	if s.StreakDays <= 0 {
 		return ""
@@ -540,8 +493,6 @@ func streakLine(s Sources, doneCount int) string {
 	return fmt.Sprintf(streakQuietFormat, s.StreakDays, action)
 }
 
-// pathDayLines renders one path's block: planned vs done today, the student's notes, today's study log, items
-// carried over (never a reset or a broken streak), revisions due and tomorrow's preview.
 func pathDayLines(d PathDay) []string {
 	var lines []string
 	done := 0

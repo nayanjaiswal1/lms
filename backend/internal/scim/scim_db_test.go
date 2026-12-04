@@ -58,7 +58,6 @@ func must(t *testing.T, err error) {
 	}
 }
 
-// call sends a SCIM request and decodes the JSON body (nil for 204).
 func (w *world) call(t *testing.T, token, method, path, body string) (int, map[string]any) {
 	t.Helper()
 	req := httptest.NewRequest(method, Root+path, strings.NewReader(body))
@@ -98,7 +97,7 @@ func TestBearerAuth(t *testing.T) {
 			t.Errorf("%s token = %d, want 401", name, code)
 		}
 	}
-	// Rotation revokes the old token at once; only a hash is stored.
+
 	old := w.a.token
 	fresh, _, err := w.tokens.Issue(context.Background(), w.a.id, w.a.owner)
 	must(t, err)
@@ -125,25 +124,24 @@ func TestUserLifecycle(t *testing.T) {
 	w := seed(t)
 	id := w.newUser(t, w.a, "ada", "acme")
 
-	// Lookup by the filter IdPs use.
 	code, res := w.call(t, w.a.token, "GET", `/Users?filter=userName%20eq%20%22ADA@acme.test%22`, "")
 	if code != 200 || res["totalResults"].(float64) != 1 {
 		t.Fatalf("filter = %d %v", code, res)
 	}
-	// A domain the org has not verified is refused: a token cannot pull in arbitrary platform users.
+
 	if code, _ := w.call(t, w.a.token, "POST", "/Users", `{"userName":"x@other.test"}`); code != 400 {
 		t.Errorf("unverified domain = %d, want 400", code)
 	}
-	// Re-creating an existing member is a conflict (IdPs then look it up and PATCH).
+
 	if code, _ := w.call(t, w.a.token, "POST", "/Users", `{"userName":"ada@acme.test"}`); code != 409 {
 		t.Errorf("duplicate = %d, want 409", code)
 	}
-	// Entra deactivates with a string "False" and a capitalised op.
+
 	code, u := w.call(t, w.a.token, "PATCH", "/Users/"+id, `{"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[{"op":"Replace","path":"active","value":"False"}]}`)
 	if code != 200 || u["active"] != false || w.memberStatus(t, id) != "suspended" {
 		t.Fatalf("deactivate = %d %v status=%s", code, u, w.memberStatus(t, id))
 	}
-	// Reactivate by PUT, then delete: deprovisioning suspends and never removes the row.
+
 	if code, u = w.call(t, w.a.token, "PUT", "/Users/"+id, `{"userName":"ada@acme.test","active":true}`); code != 200 || u["active"] != true {
 		t.Fatalf("reactivate = %d %v", code, u)
 	}
@@ -153,7 +151,7 @@ func TestUserLifecycle(t *testing.T) {
 	if s := w.memberStatus(t, id); s != "suspended" {
 		t.Errorf("after DELETE status = %s, want suspended", s)
 	}
-	// The owner cannot be deprovisioned away: an org must keep one.
+
 	var ownerMember string
 	must(t, w.pool.QueryRow(context.Background(), `SELECT id FROM org_members WHERE org_id=$1 AND user_id=$2`, w.a.id, w.a.owner).Scan(&ownerMember))
 	if code, _ = w.call(t, w.a.token, "DELETE", "/Users/"+ownerMember, ""); code != 409 {
@@ -183,7 +181,7 @@ func TestGroupMapsToOrgGroup(t *testing.T) {
 	if code, _ = w.call(t, w.a.token, "PATCH", "/Groups/"+gid, `{"Operations":[{"op":"remove","path":"members[value eq \"`+u1+`\"]"}]}`); code != 200 || count() != 1 {
 		t.Fatalf("remove member = %d, count %d", code, count())
 	}
-	// A member id from another org is rejected, not silently linked.
+
 	other := w.newUser(t, w.b, "bob", "globex")
 	if code, _ = w.call(t, w.a.token, "PATCH", "/Groups/"+gid, `{"Operations":[{"op":"add","path":"members","value":[{"value":"`+other+`"}]}]}`); code != 400 {
 		t.Errorf("foreign member = %d, want 400", code)
@@ -198,7 +196,6 @@ func TestGroupMapsToOrgGroup(t *testing.T) {
 	}
 }
 
-// A token sees and can change only its own org.
 func TestTenantIsolation(t *testing.T) {
 	w := seed(t)
 	aUser := w.newUser(t, w.a, "ada", "acme")

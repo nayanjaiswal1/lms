@@ -17,9 +17,7 @@ import (
 
 var (
 	ErrNotFound = errors.New("tickets: not found")
-	// ErrForbidden is returned when a caller tries to view/reply to a ticket
-	// that isn't theirs (not the requester, not the assignee) and they don't
-	// hold its kind's manage permission.
+
 	ErrForbidden = errors.New("tickets: forbidden")
 )
 
@@ -31,8 +29,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// tx runs fn inside a transaction, committing on success and rolling back on
-// any error fn returns.
 func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -48,20 +44,13 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return nil
 }
 
-// RowScanner is satisfied by both pgx.Row (QueryRow) and pgx.Rows (Query).
 type RowScanner interface {
 	Scan(dest ...any) error
 }
 
-// TicketColumns is the column list (in scan order) for a conversations row —
-// exported so internal/mentoring can reuse it in the bespoke UPDATE ...
-// RETURNING queries backing claim/hand-assign/close, which have precondition
-// semantics (must currently be 'open', etc.) too specific to live here.
 const TicketColumns = `id, org_id, kind, requester_id, course_id, purchase_id, subject, category, priority, status,
 	assigned_to, escalation_level, resolved_at, closed_at, created_at`
 
-// ScanTicket scans a single conversations row (in TicketColumns order) into
-// a Ticket.
 func ScanTicket(row RowScanner) (Ticket, error) {
 	var t Ticket
 	err := row.Scan(&t.ID, &t.OrgID, &t.Kind, &t.RequesterID, &t.CourseID, &t.PurchaseID,
@@ -78,9 +67,6 @@ func scanMessage(row RowScanner) (Message, error) {
 	return m, err
 }
 
-// CreateWithMessage opens a new 'open' ticket and posts its first message
-// (the reporter's own description) atomically. Used by the support-ticket
-// creation path, where the reporter always supplies a first message.
 func (r *Repo) CreateWithMessage(ctx context.Context, t Ticket, body string) (Ticket, error) {
 	t.Status = StatusOpen
 	var created Ticket
@@ -110,11 +96,6 @@ func (r *Repo) CreateWithMessage(ctx context.Context, t Ticket, body string) (Ti
 	return created, nil
 }
 
-// CreateTx opens a new 'open' ticket within an externally-managed
-// transaction and posts no first message — used by mentorship ticket
-// creation, which is either auto-triggered inside the purchase-confirmation
-// tx (no reporter-authored message exists yet) or student-initiated via
-// RequestMentor (same shape, no message either).
 func (r *Repo) CreateTx(ctx context.Context, tx pgx.Tx, t Ticket) (Ticket, error) {
 	t.Status = StatusOpen
 	row := tx.QueryRow(ctx,
@@ -130,9 +111,6 @@ func (r *Repo) CreateTx(ctx context.Context, tx pgx.Tx, t Ticket) (Ticket, error
 	return created, nil
 }
 
-// Get returns a single ticket by ID, scoped to orgID. Excludes kind='direct'
-// (ticket-independent mentor DMs) even though that kind lives in the same
-// table — this package's ticket CRUD must never reach those rows.
 func (r *Repo) Get(ctx context.Context, orgID, ticketID string) (Ticket, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT `+TicketColumns+` FROM conversations WHERE id = $1 AND org_id = $2 AND kind IN ('support','mentorship')`,
@@ -147,8 +125,6 @@ func (r *Repo) Get(ctx context.Context, orgID, ticketID string) (Ticket, error) 
 	return t, nil
 }
 
-// List returns tickets for orgID matching f — the staff queue. f.Kind is
-// required.
 func (r *Repo) List(ctx context.Context, orgID string, f Filter, p pagination.Params) (pagination.Page[Ticket], error) {
 	args := []any{orgID, f.Kind}
 	where := "WHERE org_id = $1 AND kind = $2"
@@ -175,7 +151,6 @@ func (r *Repo) List(ctx context.Context, orgID string, f Filter, p pagination.Pa
 	return page, nil
 }
 
-// queryTickets pages the ticket query sel (which must end in a WHERE) newest first.
 func queryTickets(ctx context.Context, db pagination.Querier, sel string, args []any, p pagination.Params) (pagination.Page[Ticket], error) {
 	return pagination.Query(ctx, db, p, pagination.Keyset[Ticket]{
 		Select:  sel,
@@ -187,9 +162,6 @@ func queryTickets(ctx context.Context, db pagination.Querier, sel string, args [
 	})
 }
 
-// ListMine returns every ticket userID has raised in orgID, most recent
-// first. kind nil returns both support and mentorship tickets together (the
-// merged "my tickets" view) — 'direct' is always excluded either way.
 func (r *Repo) ListMine(ctx context.Context, orgID, userID string, kind *string, p pagination.Params) (pagination.Page[Ticket], error) {
 	args := []any{orgID, userID}
 	where := "WHERE org_id = $1 AND requester_id = $2"
@@ -206,11 +178,6 @@ func (r *Repo) ListMine(ctx context.Context, orgID, userID string, kind *string,
 	return page, nil
 }
 
-// UpdateStatus transitions a support ticket's status within orgID.
-// assignedTo is self-assigned to the acting staff member the first time
-// anyone touches an unclaimed ticket's status. resolved_at/closed_at are
-// stamped when the new status is resolved/closed respectively, and cleared
-// on any other status. Support-only — see Service.SetStatus.
 func (r *Repo) UpdateStatus(ctx context.Context, orgID, ticketID, status, actorID string) (Ticket, error) {
 	resolved := status == StatusResolved || status == StatusClosed
 	closed := status == StatusClosed
@@ -233,8 +200,6 @@ func (r *Repo) UpdateStatus(ctx context.Context, orgID, ticketID, status, actorI
 	return t, nil
 }
 
-// UpdateProperties sets a support ticket's category and priority within
-// orgID — the triage step a staff member performs after reading a ticket.
 func (r *Repo) UpdateProperties(ctx context.Context, orgID, ticketID, category, priority string) (Ticket, error) {
 	row := r.pool.QueryRow(ctx,
 		`UPDATE conversations
@@ -252,7 +217,6 @@ func (r *Repo) UpdateProperties(ctx context.Context, orgID, ticketID, category, 
 	return t, nil
 }
 
-// CreateMessage posts a new message on ticketID's reply thread.
 func (r *Repo) CreateMessage(ctx context.Context, orgID, ticketID, kind, senderID, body string) (Message, error) {
 	var m Message
 	err := r.tx(ctx, func(tx pgx.Tx) error {
@@ -274,14 +238,12 @@ func (r *Repo) CreateMessage(ctx context.Context, orgID, ticketID, kind, senderI
 	return m, nil
 }
 
-// contact is an email notification recipient resolved from users/org_roles.
 type contact struct {
 	ID    string
 	Email string
 	Name  string
 }
 
-// userContact resolves userID's email/name for notification purposes.
 func (r *Repo) userContact(ctx context.Context, userID string) (contact, error) {
 	c := contact{ID: userID}
 	if err := r.pool.QueryRow(ctx, `SELECT email, name FROM users WHERE id = $1`, userID).
@@ -291,9 +253,6 @@ func (r *Repo) userContact(ctx context.Context, userID string) (contact, error) 
 	return c, nil
 }
 
-// manageContacts returns every emailable user in orgID holding permission
-// code perm, resolved through authz's effective_permissions view (roles,
-// overrides, active membership only).
 func (r *Repo) manageContacts(ctx context.Context, orgID, perm string) ([]contact, error) {
 	ids, err := authz.NewRepo(r.pool).OrgPermissionHolders(ctx, orgID, perm)
 	if err != nil {
@@ -316,17 +275,8 @@ func (r *Repo) manageContacts(ctx context.Context, orgID, perm string) ([]contac
 	return contacts, rows.Err()
 }
 
-// emailSendHandler mirrors handlers.HandlerEmailSend (internal/jobs/handlers)
-// — duplicated as a literal rather than importing that package, same
-// reasoning mentor_escalation.go gives for mentoringAssignTicketsPermission:
-// a cross-domain import for one constant isn't worth it, and jobs/handlers
-// doesn't (and shouldn't) depend back on tickets.
 const emailSendHandler = "email.send"
 
-// enqueueEmail inserts an email.send notification job, deduplicated by
-// idempKey so a retried request never double-sends. messageID/inReplyTo are
-// RFC 5322 header values (already wrapped in "<...>") threading this email
-// into the ticket's conversation — see rootMessageID/childMessageID.
 func (r *Repo) enqueueEmail(ctx context.Context, idempKey, to, toName, subject, body, messageID, inReplyTo string) error {
 	payload, err := json.Marshal(map[string]any{
 		"type":        "notification",
@@ -353,7 +303,6 @@ func (r *Repo) enqueueEmail(ctx context.Context, idempKey, to, toName, subject, 
 	return nil
 }
 
-// ListMessages returns every message on ticketID's thread, oldest first.
 func (r *Repo) ListMessages(ctx context.Context, orgID, ticketID, kind string) ([]Message, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+messageColumns+` FROM messages

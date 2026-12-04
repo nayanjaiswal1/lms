@@ -19,11 +19,9 @@ const FILTER_PARSERS = {
 };
 
 interface AuditFiltersProps {
-  /** Action names that exist in the log, fetched server-side. */
   actions: string[];
 }
 
-/** Filters live in the URL (shallow: false re-runs the server page); any change returns to the newest page. */
 export function AuditFilters({ actions }: AuditFiltersProps) {
   const [filters, setFilters] = useQueryStates(FILTER_PARSERS, { shallow: false, throttleMs: 400 });
   const set = (patch: Partial<Record<keyof typeof FILTER_PARSERS, string | null>>) =>

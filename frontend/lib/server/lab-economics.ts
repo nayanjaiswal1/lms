@@ -2,7 +2,6 @@ import "server-only";
 
 import { apiGet } from "@/lib/server/api";
 
-// Mirrors labs.LabEconomics (backend/internal/labs/handler_platform_economics.go). Money in paise.
 export interface LabEconomics {
   window_days: number;
   host_monthly_cost_paise: number;

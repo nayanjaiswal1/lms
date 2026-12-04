@@ -12,7 +12,6 @@ export const RSVP_BADGE: Record<RsvpStatus, "default" | "secondary" | "destructi
 
 interface EventAttendeesProps {
   eventId: string;
-  // null while GET /events/{id} is still loading.
   attendees: Attendee[] | null;
   pendingInvites: EventInvite[] | null;
   onInvited: (invite: EventInvite) => void;

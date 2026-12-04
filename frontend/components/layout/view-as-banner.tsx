@@ -11,7 +11,6 @@ interface ViewAsBannerProps {
   expiresAt: string;
 }
 
-/** Permanent strip across the app while a platform owner views an account read-only. */
 export function ViewAsBanner({ userId, name, email, reason, expiresAt }: ViewAsBannerProps) {
   return (
     <output

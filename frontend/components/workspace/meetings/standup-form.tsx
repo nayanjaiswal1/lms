@@ -10,14 +10,10 @@ import type { Standup } from "@/lib/workspace/types";
 
 interface StandupFormProps {
   workspaceId: string;
-  /** Today's own standup, if already posted — prefills for editing (PostStandup upserts). */
   mine: Standup | null;
   onPosted: (standup: Standup) => void;
 }
 
-/** Own-standup composer — raw state + a single submit, same convention as
- * the sibling clarify/question-composer.tsx and comments-panel.tsx (short,
- * unvalidated-beyond-length text, no multi-field schema worth a react-hook-form). */
 export function StandupForm({ workspaceId, mine, onPosted }: StandupFormProps) {
   const [yesterday, setYesterday] = useState(mine?.yesterday ?? "");
   const [today, setToday] = useState(mine?.today ?? "");

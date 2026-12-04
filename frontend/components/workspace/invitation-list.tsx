@@ -13,8 +13,6 @@ interface InvitationListProps {
   invitations: ProjectSummary[];
 }
 
-/** Pending "someone added you as a member" invites — distinct from the
- * public share-link interest flow (that goes through /join/[token]). */
 export function InvitationList({ invitations }: InvitationListProps) {
   const [items, setItems] = useState(invitations);
   const [pendingId, setPendingId] = useState<string | null>(null);

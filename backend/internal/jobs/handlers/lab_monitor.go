@@ -19,9 +19,6 @@ const (
 	monitorParallelism         = 8
 )
 
-// LabMonitorHandler kills hosted lab containers that sit at high CPU with no
-// student activity — the crypto-miner / runaway-process guard that keeps a
-// free tier from becoming free compute for strangers.
 type LabMonitorHandler struct {
 	pool    *pgxpool.Pool
 	rdb     *redis.Client
@@ -39,14 +36,7 @@ type monitoredSession struct {
 	idle                                  bool
 }
 
-// Handle samples every running session's CPU once per tick. A sample at or
-// above the session image profile's AbuseCPUPercent on an idle session adds a strike; any other
-// sample resets it. labs.AbuseStrikeLimit consecutive strikes terminate the
-// session. Student activity (terminal, verify, edits bump last_active_at)
-// keeps a legitimate long build or test run alive.
 func (h *LabMonitorHandler) Handle(ctx context.Context, _ jobs.Job) error {
-	// The idle check below reads last_active_at; flush Redis heartbeats first
-	// so a student typing right now is never struck as idle.
 	if _, err := labheartbeat.Flush(ctx, h.rdb, h.pool); err != nil {
 		slog.Error("lab.monitor_resources: flush heartbeats failed", "error", err)
 	}
@@ -75,8 +65,6 @@ func (h *LabMonitorHandler) Handle(ctx context.Context, _ jobs.Job) error {
 		return fmt.Errorf("lab.monitor_resources: rows: %w", err)
 	}
 
-	// docker stats --no-stream takes ~1-2s per container, so sample in parallel
-	// to stay inside the job timeout.
 	var g errgroup.Group
 	g.SetLimit(monitorParallelism)
 	for _, s := range sessions {
@@ -89,11 +77,10 @@ func (h *LabMonitorHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	return nil
 }
 
-// sample takes one CPU reading for s and applies the strike rules.
 func (h *LabMonitorHandler) sample(ctx context.Context, s monitoredSession) {
 	cpu, err := h.runtime.CPUPercent(ctx, s.containerID)
 	if errors.Is(err, labs.ErrStatsUnsupported) {
-		return // runtime-wide: this runtime never reports CPU
+		return
 	}
 	if err != nil {
 		slog.Warn("lab.monitor_resources: sample failed", "session_id", s.id, "error", err)
@@ -119,9 +106,6 @@ func (h *LabMonitorHandler) sample(ctx context.Context, s monitoredSession) {
 	}
 }
 
-// terminate marks the session terminated_abuse and writes the flag row in one
-// transaction, then kills the container. Kill failure is safe: with no active
-// session row, lab.cleanup_containers reaps the orphan.
 func (h *LabMonitorHandler) terminate(ctx context.Context, s monitoredSession, cpu float64) error {
 	tx, err := h.pool.Begin(ctx)
 	if err != nil {
@@ -139,7 +123,7 @@ func (h *LabMonitorHandler) terminate(ctx context.Context, s monitoredSession, c
 		return fmt.Errorf("mark terminated: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return nil // closed by another path since the SELECT
+		return nil
 	}
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO lab_abuse_flags (session_id, user_id, org_id, reason, cpu_pct)

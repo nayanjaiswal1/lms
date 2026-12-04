@@ -8,8 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// Saving a highlight for revision creates exactly one card; un-saving removes
-// the never-reviewed card again, and saving twice never duplicates it.
 func TestToggleRevision_CreatesAndRemovesCard(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -51,9 +49,6 @@ func TestToggleRevision_CreatesAndRemovesCard(t *testing.T) {
 	}
 }
 
-// Re-highlighting the same passage (any case/whitespace) returns the stored
-// highlight instead of adding a second one, and a repeat that asks for revision
-// upgrades it with exactly one card.
 func TestCreate_SamePassageIsIdempotent(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)

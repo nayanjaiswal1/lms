@@ -9,25 +9,20 @@ import ROUTES from "@/lib/routes";
 const COVER_COUNT = 3;
 const CHIP_COUNT = 4;
 
-// Fanned left / centre / right; each spreads a little further on hover.
 const FAN = [
   "-rotate-6 group-hover:-rotate-12 group-hover:-translate-x-2",
   "z-raised scale-110",
   "rotate-6 group-hover:rotate-12 group-hover:translate-x-2",
 ] as const;
 
-/** "SQL Mastery: From Scratch to Interview-Ready" -> "SQL Mastery". */
 const topicOf = (title: string) => title.split(":")[0]?.trim() || title;
 
 interface BrowseMoreCardProps {
-  /** Catalog courses the learner is not enrolled in (active or archived). */
   courses: Course[];
 }
 
-/** Last tile of My Courses: shows how much more the catalog holds and links to it. Renders nothing when there is nothing left to browse. */
 export function BrowseMoreCard({ courses }: BrowseMoreCardProps) {
   if (courses.length === 0) return null;
-  // Real covers first so the fan looks like the catalog, initials only fill the gaps.
   const covers = [...courses]
     .sort((a, b) => Number(Boolean(b.cover_url)) - Number(Boolean(a.cover_url)))
     .slice(0, COVER_COUNT);
@@ -41,7 +36,6 @@ export function BrowseMoreCard({ courses }: BrowseMoreCardProps) {
         aria-hidden
         className="relative flex aspect-[5/2] w-full items-center justify-center -space-x-5 overflow-hidden bg-muted px-6"
       >
-        {/* Backdrop: the lead cover blurred for colour, a soft glow, and rings radiating behind the fan. */}
         {covers[0]?.cover_url && (
           // oxlint-disable-next-line @next/next/no-img-element -- decorative blurred copy of a dynamic remote cover
           <img

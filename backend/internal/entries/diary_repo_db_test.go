@@ -15,10 +15,6 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// TestGetOrCreateDiaryDay_Idempotent exercises the ON CONFLICT upsert: calling
-// it twice for the same user+date must return the same row, never a
-// duplicate — the exact behavior UpdateContent's handler relies on to
-// upsert-then-patch without a separate "does today's entry exist" check.
 func TestGetOrCreateDiaryDay_Idempotent(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -48,12 +44,6 @@ func TestGetOrCreateDiaryDay_Idempotent(t *testing.T) {
 	}
 }
 
-// TestServiceApplyHighlights_HabitAndDedup exercises Service.applyHighlights
-// (the core of Service.Apply) against a real database: a "habit"
-// span resolves against the caller's own habit and marks it complete for the
-// entry's day, and re-running the same detected span a second time (as a
-// later analysis pass on an edited entry would) must NOT create a second
-// diary-owned task for a "task_new" sentence the writer only lightly reworded.
 func TestServiceApplyHighlights_HabitAndDedup(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -107,9 +97,6 @@ func TestServiceApplyHighlights_HabitAndDedup(t *testing.T) {
 		t.Fatalf("expected exactly 1 captured task after first pass, got %d: %+v", len(tasksAfterFirst), tasksAfterFirst)
 	}
 
-	// Second pass: the task sentence was reworded, and entry.Highlights now
-	// carries the first pass's resolved output — the dedup path a real
-	// re-analysis after a content edit would take.
 	entry.Highlights = first
 	reworded := []Highlight{detected[0], {Start: 25, End: 50, Text: "pick up some fresh coffee beans", Kind: HighlightTaskNew}}
 	second, err := applyInTx(t, svc, ctx, entry, reworded, []habit.Habit{h}, nil, false)
@@ -129,10 +116,6 @@ func TestServiceApplyHighlights_HabitAndDedup(t *testing.T) {
 	}
 }
 
-// TestServicePreview_AIUnavailable covers Preview's guard clause: with no AI
-// provider configured (NoopProvider, the same "LLM_PROVIDER=disabled"
-// fallback production uses), Preview must fail fast with ErrAIUnavailable
-// rather than touching the DB or the frontend showing a stuck loading state.
 func TestServicePreview_AIUnavailable(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -145,12 +128,6 @@ func TestServicePreview_AIUnavailable(t *testing.T) {
 	}
 }
 
-// TestServiceApply_HabitWithMetadata exercises the public Apply entry point
-// end to end (vocabulary load + applyHighlights + SaveAnalysis): a "habit"
-// span for a Sleep-type habit carrying extracted metadata must both mark the
-// day's completion AND write the metadata onto that same completion, with an
-// unknown/hallucinated field key silently dropped rather than failing the
-// whole apply.
 func TestServiceApply_HabitWithMetadata(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -212,11 +189,6 @@ func TestServiceApply_HabitWithMetadata(t *testing.T) {
 	}
 }
 
-// TestServiceApplyHighlights_GoalCreatesHabit exercises the "goal" highlight
-// path: a stated new recurring intention with no matching existing habit
-// creates one with the detected cadence, and a second detection whose title
-// closely matches an existing habit name is a no-op (the cheap
-// substring-match safety net in matchExistingHabit) rather than a duplicate.
 func TestServiceApplyHighlights_GoalCreatesHabit(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -242,8 +214,6 @@ func TestServiceApplyHighlights_GoalCreatesHabit(t *testing.T) {
 		t.Errorf("expected a daily 'Stretching' habit, got %+v", created)
 	}
 
-	// A second detection whose title closely matches the habit just created
-	// must not create a duplicate.
 	again, err := applyInTx(t, svc, ctx, Entry{UserID: userID, EntryDate: "2026-08-12"}, []Highlight{
 		{Start: 0, End: 20, Text: "Stretched again today.", Kind: HighlightGoal, Title: "stretching", Cadence: "daily"},
 	}, []habit.Habit{created}, nil, false)
@@ -255,9 +225,6 @@ func TestServiceApplyHighlights_GoalCreatesHabit(t *testing.T) {
 	}
 }
 
-// A "learned" span files one journal entry dated the diary day; re-analysing
-// the same sentence links the existing entry instead of adding another, and a
-// writer without the journal permission gets no entry at all.
 func TestServiceApplyHighlights_LearnedFilesJournalEntry(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -309,8 +276,6 @@ func TestServiceApplyHighlights_LearnedFilesJournalEntry(t *testing.T) {
 	}
 }
 
-// availableProvider is an LLMProvider that reports available but must never be
-// called: the consent gate has to refuse before any text reaches a model.
 type availableProvider struct{ t *testing.T }
 
 func (availableProvider) Available() bool { return true }
@@ -323,8 +288,6 @@ func (p availableProvider) CountTokens(context.Context, ai.CompletionRequest) (i
 	return 0, nil
 }
 
-// Without per-user AI consent, Preview and FixEnglish refuse and send nothing
-// to the provider.
 func TestServiceAI_RefusesWithoutConsent(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -339,8 +302,6 @@ func TestServiceAI_RefusesWithoutConsent(t *testing.T) {
 	}
 }
 
-// applyInTx runs Service.applyHighlights inside a committed transaction, the
-// way Service.Apply does.
 func applyInTx(t *testing.T, svc *Service, ctx context.Context, entry Entry, detected []Highlight, habits []habit.Habit, openTasks []tasks.Task, withLearned bool) ([]Highlight, error) {
 	t.Helper()
 	var resolved []Highlight

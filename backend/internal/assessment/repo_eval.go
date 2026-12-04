@@ -10,10 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ─── Evaluation writes ────────────────────────────────────────────────────────
-
-// SaveEvaluation persists a single per-question or overall EvaluationResult.
-// Uses ON CONFLICT DO NOTHING so retried jobs skip already-written rows safely.
 func (r *Repo) SaveEvaluation(ctx context.Context, attemptID string, e EvaluationResult) error {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -55,16 +51,12 @@ func (r *Repo) SaveEvaluation(ctx context.Context, attemptID string, e Evaluatio
 	return nil
 }
 
-// ─── Evaluation reads ─────────────────────────────────────────────────────────
-
-// EvaluationStatus is the lightweight poll response returned to the client.
 type EvaluationStatus struct {
 	AttemptID string `json:"attempt_id"`
-	Status    string `json:"status"` // evaluating | evaluated | eval_failed
+	Status    string `json:"status"`
 	HasResult bool   `json:"has_result"`
 }
 
-// GetEvaluationStatus returns the attempt's current eval state for client polling.
 func (r *Repo) GetEvaluationStatus(ctx context.Context, attemptID string) (EvaluationStatus, error) {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -90,14 +82,12 @@ func (r *Repo) GetEvaluationStatus(ctx context.Context, attemptID string) (Evalu
 	return EvaluationStatus{AttemptID: attemptID, Status: status, HasResult: hasResult}, nil
 }
 
-// FullEvaluation is the complete evaluation for one attempt returned to the client.
 type FullEvaluation struct {
 	Status      string          `json:"status"`
 	Overall     *EvaluationRow  `json:"overall,omitempty"`
 	PerQuestion []EvaluationRow `json:"per_question"`
 }
 
-// EvaluationRow is a single row from interview_evaluations, client-facing.
 type EvaluationRow struct {
 	ID                  string    `json:"id"`
 	QuestionID          *string   `json:"question_id,omitempty"`
@@ -123,7 +113,6 @@ type EvaluationRow struct {
 	CreatedAt           time.Time `json:"created_at"`
 }
 
-// GetEvaluation returns the full evaluation for an attempt (all scopes).
 func (r *Repo) GetEvaluation(ctx context.Context, attemptID string) (FullEvaluation, error) {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -196,8 +185,6 @@ func (r *Repo) GetEvaluation(ctx context.Context, attemptID string) (FullEvaluat
 	return fe, nil
 }
 
-// SavedQuestionResults returns the per-question evaluations an earlier run of
-// this attempt already saved, by question id, so a retry does not pay for them again.
 func (r *Repo) SavedQuestionResults(ctx context.Context, attemptID string) (map[string]EvaluationResult, error) {
 	full, err := r.GetEvaluation(ctx, attemptID)
 	if err != nil {
@@ -224,9 +211,6 @@ func (r *Repo) SavedQuestionResults(ctx context.Context, attemptID string) (map[
 	return out, nil
 }
 
-// ─── Skill scores ─────────────────────────────────────────────────────────────
-
-// SkillScore is one row in interview_skill_scores.
 type SkillScore struct {
 	Skill          string    `json:"skill"`
 	CompositeScore float64   `json:"composite_score"`
@@ -234,8 +218,6 @@ type SkillScore struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
-// SaveSkillScores persists one row per skill per attempt.
-// ON CONFLICT DO NOTHING guards against retries re-writing rows.
 func (r *Repo) SaveSkillScores(ctx context.Context, attemptID, userID, orgID string, scores []SkillScore) error {
 	if len(scores) == 0 {
 		return nil
@@ -260,7 +242,6 @@ func (r *Repo) SaveSkillScores(ctx context.Context, attemptID, userID, orgID str
 	return err
 }
 
-// SkillTrend is the per-skill trend returned to the student dashboard.
 type SkillTrend struct {
 	Skill         string    `json:"skill"`
 	LatestScore   float64   `json:"latest_score"`
@@ -271,8 +252,6 @@ type SkillTrend struct {
 	LastAttemptAt time.Time `json:"last_attempt_at"`
 }
 
-// GetSkillTrends returns the rolling avg + latest score for each skill for a user.
-// Weak: rolling avg < 60 over last 10 attempts. Strong: rolling avg > 80.
 func (r *Repo) GetSkillTrends(ctx context.Context, userID, orgID string) ([]SkillTrend, error) {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -318,16 +297,10 @@ func (r *Repo) GetSkillTrends(ctx context.Context, userID, orgID string) ([]Skil
 	return out, rows.Err()
 }
 
-// ─── Anomaly detection (Layer 4) ─────────────────────────────────────────────
-
-// FlagIfAnomaly sets review_required=true on the evaluation row when the score is
-// more than 40 points above the user's rolling average AND the response was flagged
-// for injection. Both conditions must be true to prevent false positives.
 func (r *Repo) FlagIfAnomaly(ctx context.Context, attemptID, questionVersionID, userID string, compositeScore float64) error {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	// Rolling avg over last 10 evaluated attempts for this user.
 	var avg float64
 	err := r.pool.QueryRow(dbCtx,
 		`SELECT COALESCE(AVG(composite_score), 0)
@@ -359,9 +332,6 @@ func (r *Repo) FlagIfAnomaly(ctx context.Context, attemptID, questionVersionID, 
 	return nil
 }
 
-// ─── Review queue (staff) ─────────────────────────────────────────────────────
-
-// ReviewQueueItem is one row in the instructor's flagged-attempts list.
 type ReviewQueueItem struct {
 	AttemptID       string    `json:"attempt_id"`
 	UserID          string    `json:"user_id"`
@@ -373,9 +343,6 @@ type ReviewQueueItem struct {
 	CreatedAt       time.Time `json:"created_at"`
 }
 
-// GetReviewQueue returns attempts with at least one review_required=true
-// evaluation. When groupIDs is non-nil only attempts by students of those
-// groups are returned (the mentor scope); an empty non-nil slice yields none.
 func (r *Repo) GetReviewQueue(ctx context.Context, orgID string, groupIDs []string, limit, offset int) ([]ReviewQueueItem, error) {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -413,9 +380,6 @@ func (r *Repo) GetReviewQueue(ctx context.Context, orgID string, groupIDs []stri
 	return out, rows.Err()
 }
 
-// ─── Progress ─────────────────────────────────────────────────────────────────
-
-// StudentProgress is the readiness summary for the student's progress dashboard.
 type StudentProgress struct {
 	TotalEvaluated  int          `json:"total_evaluated"`
 	LatestReadiness *float64     `json:"latest_readiness_score"`
@@ -423,7 +387,6 @@ type StudentProgress struct {
 	SkillTrends     []SkillTrend `json:"skill_trends"`
 }
 
-// GetStudentProgress loads readiness trend data for the student dashboard.
 func (r *Repo) GetStudentProgress(ctx context.Context, userID, orgID string) (StudentProgress, error) {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -455,10 +418,6 @@ func (r *Repo) GetStudentProgress(ctx context.Context, userID, orgID string) (St
 	return sp, nil
 }
 
-// ─── Evaluation questions loader (N+1 prevention) ────────────────────────────
-
-// LoadSubjectiveAnswers loads all subjective questions + transcripts for an attempt
-// in one query. Returns evalQuestionRow slice ready for the evaluator.
 func (r *Repo) LoadSubjectiveAnswers(ctx context.Context, attemptID string) ([]evalQuestionRow, error) {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -495,8 +454,6 @@ func (r *Repo) LoadSubjectiveAnswers(ctx context.Context, attemptID string) ([]e
 	return out, rows.Err()
 }
 
-// LoadCandidateContext loads the non-PII profile data for the LLM prompt.
-// Returns empty struct when no onboarding profile exists.
 func (r *Repo) LoadCandidateContext(ctx context.Context, userID string) (candidateContext, error) {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -513,7 +470,7 @@ func (r *Repo) LoadCandidateContext(ctx context.Context, userID string) (candida
 	).Scan(&cc.ExperienceLevel, &cc.TargetRole, &cc.TargetLevel, &cc.Skills)
 	if err != nil {
 		cc.Skills = []string{}
-		return cc, nil // non-fatal: eval proceeds without candidate context
+		return cc, nil
 	}
 	if cc.Skills == nil {
 		cc.Skills = []string{}
@@ -521,9 +478,6 @@ func (r *Repo) LoadCandidateContext(ctx context.Context, userID string) (candida
 	return cc, nil
 }
 
-// ─── Status updates ───────────────────────────────────────────────────────────
-
-// SetAttemptEvalStatus transitions an attempt to evaluating, evaluated, or eval_failed.
 func (r *Repo) SetAttemptEvalStatus(ctx context.Context, attemptID, status string) error {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -541,8 +495,6 @@ func (r *Repo) SetAttemptEvalStatus(ctx context.Context, attemptID, status strin
 	return nil
 }
 
-// RecoverStuckAttempts finds attempts stuck in 'evaluating' older than stuckAfter,
-// resets them to 'submitted', and returns their IDs for re-queuing.
 func (r *Repo) RecoverStuckAttempts(ctx context.Context, stuckAfter time.Duration) ([]string, error) {
 	rows, err := r.pool.Query(ctx,
 		`UPDATE assessment_attempts
@@ -567,9 +519,6 @@ func (r *Repo) RecoverStuckAttempts(ctx context.Context, stuckAfter time.Duratio
 	return ids, rows.Err()
 }
 
-// GetEvalEmailInfo returns the user email, display name, and assessment title
-// needed for the evaluation-complete notification. Non-fatal caller — always
-// log-and-skip on error rather than failing the eval pipeline.
 func (r *Repo) GetEvalEmailInfo(ctx context.Context, attemptID string) (email, name, assessmentTitle string, err error) {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -585,8 +534,6 @@ func (r *Repo) GetEvalEmailInfo(ctx context.Context, attemptID string) (email, n
 	}
 	return
 }
-
-// ─── helpers ─────────────────────────────────────────────────────────────────
 
 func nullIfZero(v float64) interface{} {
 	if v == 0 {

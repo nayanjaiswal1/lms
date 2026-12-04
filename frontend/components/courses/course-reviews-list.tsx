@@ -6,11 +6,9 @@ import { formatDate } from "@/lib/tickets/format";
 interface CourseReviewsListProps {
   reviews: PublicReview[];
   avgRating: number | null;
-  /** Every rating, written or not; the list below holds only the written ones. */
   reviewCount: number;
 }
 
-/** What every learner wrote about the course, newest first, under its average rating. */
 export function CourseReviewsList({ reviews, avgRating, reviewCount }: CourseReviewsListProps) {
   if (reviews.length === 0) {
     return (

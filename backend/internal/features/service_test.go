@@ -14,12 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newTestService builds a features.Service backed by a real entitlements.Service
-// over the same pool — defaultOrgID "" means every test org here resolves to
-// the org axis (never the individual/DefaultOrgID axis), matching what these
-// tests actually exercise (org_feature_flags/user_feature_flags/grants).
 func newTestService(pool *pgxpool.Pool) *features.Service {
-	// An unreachable Redis exercises the uncached path: every Resolve reads the database.
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	return features.NewService(features.NewRepo(pool), entitlements.NewService(entitlements.NewRepo(pool), ""), rdb)
 }
@@ -29,7 +24,6 @@ func setupTestDB(t *testing.T) *pgxpool.Pool {
 	return testdb.New(t)
 }
 
-// createTestOrg inserts a minimal org and registers cleanup. Returns the org UUID.
 func createTestOrg(t *testing.T, pool *pgxpool.Pool, slug string) string {
 	t.Helper()
 	var id string
@@ -45,7 +39,6 @@ func createTestOrg(t *testing.T, pool *pgxpool.Pool, slug string) string {
 	return id
 }
 
-// createTestUser inserts a minimal user and registers cleanup. Returns the user UUID.
 func createTestUser(t *testing.T, pool *pgxpool.Pool, email string) string {
 	t.Helper()
 	var id string
@@ -61,8 +54,6 @@ func createTestUser(t *testing.T, pool *pgxpool.Pool, email string) string {
 	return id
 }
 
-// grantFeature inserts a "features.<key>" permission override for userID,
-// mirroring what the RBAC admin UI does for what_now/revision_digest grants.
 func grantFeature(t *testing.T, pool *pgxpool.Pool, orgID, userID, featureKey string) {
 	t.Helper()
 	var permissionID string
@@ -192,7 +183,6 @@ func TestSetUserFeatureFlag_RejectsFeatureOrgHasNotEnabled(t *testing.T) {
 	require.ErrorIs(t, err, features.ErrFeatureNotOrgEnabled)
 }
 
-// The admin list reports each key's no-override state, so Reset shows what the org really falls back to.
 func TestListOrgFeatureFlags_ReportsDefaultAndRejectsUnknownOrg(t *testing.T) {
 	pool := setupTestDB(t)
 	ctx := context.Background()

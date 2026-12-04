@@ -14,10 +14,8 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
-// exportBatch is how many recipients one keyset page of the CSV export reads.
 const exportBatch = 500
 
-// Recipient is one person's progress on one assignment.
 type Recipient struct {
 	UserID   string `json:"user_id"`
 	Name     string `json:"name"`
@@ -29,7 +27,6 @@ type Recipient struct {
 	joinedAt time.Time
 }
 
-// Get returns one assignment of the org with its progress totals.
 func (s *Service) Get(ctx context.Context, orgID, id string) (Assignment, error) {
 	page, err := s.listWhere(ctx, orgID, id, pagination.Params{Limit: 1})
 	if err != nil {
@@ -41,8 +38,6 @@ func (s *Service) Get(ctx context.Context, orgID, id string) (Assignment, error)
 	return page.Items[0], nil
 }
 
-// Recipients returns one keyset page of the people an assignment covers with
-// their progress, newest member first. An assignment of another org is not found.
 func (s *Service) Recipients(ctx context.Context, orgID, id string, p pagination.Params) (pagination.Page[Recipient], error) {
 	if _, err := s.Get(ctx, orgID, id); err != nil {
 		return pagination.Page[Recipient]{}, err
@@ -73,9 +68,6 @@ func (s *Service) Recipients(ctx context.Context, orgID, id string, p pagination
 
 var csvHeader = []string{"Name", "Email", "Status", "Items done", "Items total", "Overdue"}
 
-// ExportCSV streams an assignment's recipients as CSV, one keyset page at a
-// time. The assignment is checked before the first byte; a later error can only
-// truncate the stream.
 func (s *Service) ExportCSV(ctx context.Context, orgID, id string, w io.Writer) error {
 	cw := csv.NewWriter(w)
 	if err := cw.Write(csvHeader); err != nil {
@@ -112,7 +104,6 @@ func (s *Service) ExportCSV(ctx context.Context, orgID, id string, w io.Writer) 
 	}
 }
 
-// Mine is one assignment as its recipient sees it.
 type Mine struct {
 	AssignmentID string     `json:"assignment_id"`
 	ContentType  string     `json:"content_type"`
@@ -126,8 +117,6 @@ type Mine struct {
 	Overdue      bool       `json:"overdue"`
 }
 
-// MyAssignments lists the open (not completed) course and path assignments of
-// the user in the org, due soonest first, undated ones last.
 func (s *Service) MyAssignments(ctx context.Context, orgID, userID string) ([]Mine, error) {
 	rows, err := s.pool.Query(ctx,
 		`WITH RECURSIVE ug(id) AS (

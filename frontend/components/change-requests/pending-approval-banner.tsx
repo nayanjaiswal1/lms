@@ -9,7 +9,6 @@ interface PendingApprovalBannerProps {
   requests: ChangeRequest[];
 }
 
-/** Lists the org's requests that are waiting on the platform team, each cancellable. */
 export function PendingApprovalBanner({ orgId, requests }: PendingApprovalBannerProps) {
   if (requests.length === 0) return null;
   return (

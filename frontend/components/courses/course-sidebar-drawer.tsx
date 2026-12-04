@@ -17,9 +17,6 @@ interface CourseSidebarDrawerProps {
   isEnrolled: boolean;
 }
 
-// The full course tree lives in a right-anchored drawer on mobile — kept
-// distinct from the app's own left-anchored nav drawer (mobile-nav.tsx) so
-// the two never look interchangeable.
 export function CourseSidebarDrawer({
   course,
   currentModuleId,

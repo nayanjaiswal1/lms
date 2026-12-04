@@ -6,9 +6,6 @@ import type { LabUsageResponse } from "@/lib/server/lab-usage"
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { PageHeader } from "@/components/shared/page-header";
 
-// Compute cost is billed in seconds (lab_usage_events.quantity), but nobody
-// reading this page thinks in seconds — h/m matches how the rest of the app
-// already shows lab duration (e.g. the in-session timer).
 function formatHoursMinutes(totalSeconds: number): string {
   const totalMinutes = Math.round(totalSeconds / 60)
   const hours = Math.floor(totalMinutes / 60)

@@ -12,17 +12,6 @@ import (
 	"github.com/mindforge/backend/internal/notifications"
 )
 
-// seedCheckpointTest seeds an org/instructor/group/assignment(requiredApprovals)/
-// team/checkpoint(requires_ci_pass=false, so the CI gate never interferes
-// with this test's sole focus: the approvals arithmetic)/project_team_checkpoints
-// row (mr_iid set, approvals_count as given) — everything
-// Service.TryMergeCheckpoint reads before ever calling GitLab, and
-// deliberately nothing beyond that (no gitlab_installations row). That
-// absence is what lets the "enough approvals" test below prove the gate was
-// passed without a real or mocked GitLab API: the next thing
-// TryMergeCheckpoint touches past the approvals/CI checks is s.clientFor,
-// which fails with ErrNotFound precisely because no installation exists — a
-// clearly different error from ErrInsufficientApprovals.
 func seedCheckpointTest(t *testing.T, pool *pgxpool.Pool, repo *Repo, requiredApprovals, approvalsCount int) (orgID, teamID, checkpointID string) {
 	t.Helper()
 	ctx := context.Background()
@@ -76,13 +65,6 @@ func seedCheckpointTest(t *testing.T, pool *pgxpool.Pool, repo *Repo, requiredAp
 	return orgID, team.ID, cp.ID
 }
 
-// TestTryMergeCheckpoint_RejectsInsufficientApprovals proves the merge-gate
-// arithmetic (approvals_count >= required_approvals) rejects a merge attempt
-// when there aren't enough approvals yet — and, critically, that
-// client.MergeMergeRequest is never reached (there is no gitlab_installations
-// row seeded at all, so any code path that tried to call GitLab would fail
-// with a *different* error than ErrInsufficientApprovals) and no state
-// changes (status stays 'submitted', never flips to 'merged').
 func TestTryMergeCheckpoint_RejectsInsufficientApprovals(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -92,7 +74,7 @@ func TestTryMergeCheckpoint_RejectsInsufficientApprovals(t *testing.T) {
 	svc := NewService(pool, &config.Config{BackendURL: "http://localhost:8080"}, vault, registry, notifSvc, nil)
 	ctx := context.Background()
 
-	orgID, teamID, checkpointID := seedCheckpointTest(t, pool, repo, 2, 1) // 1 of 2 required
+	orgID, teamID, checkpointID := seedCheckpointTest(t, pool, repo, 2, 1)
 
 	_, err := svc.TryMergeCheckpoint(ctx, orgID, teamID, checkpointID)
 	if !errors.Is(err, ErrInsufficientApprovals) {
@@ -111,15 +93,6 @@ func TestTryMergeCheckpoint_RejectsInsufficientApprovals(t *testing.T) {
 	}
 }
 
-// TestTryMergeCheckpoint_EnoughApprovalsProceedsPastTheGate proves the
-// opposite arithmetic direction: with approvals_count >= required_approvals,
-// TryMergeCheckpoint does NOT reject on ErrInsufficientApprovals — it
-// proceeds to the next step (resolving a GitLab client), which in this test
-// environment fails with ErrNotFound because no gitlab_installations row was
-// seeded (this package's own test convention never calls a real GitLab API —
-// see webhook_test.go's own seeded-team pattern). That specific failure mode
-// is exactly the proof the arithmetic passed: had the approvals check failed
-// first, the error would be ErrInsufficientApprovals instead.
 func TestTryMergeCheckpoint_EnoughApprovalsProceedsPastTheGate(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -129,7 +102,7 @@ func TestTryMergeCheckpoint_EnoughApprovalsProceedsPastTheGate(t *testing.T) {
 	svc := NewService(pool, &config.Config{BackendURL: "http://localhost:8080"}, vault, registry, notifSvc, nil)
 	ctx := context.Background()
 
-	orgID, teamID, checkpointID := seedCheckpointTest(t, pool, repo, 2, 2) // 2 of 2 required
+	orgID, teamID, checkpointID := seedCheckpointTest(t, pool, repo, 2, 2)
 
 	_, err := svc.TryMergeCheckpoint(ctx, orgID, teamID, checkpointID)
 	if err == nil {
@@ -143,12 +116,6 @@ func TestTryMergeCheckpoint_EnoughApprovalsProceedsPastTheGate(t *testing.T) {
 	}
 }
 
-// TestListCheckpoints_EmbedsSubmissions proves Repo.ListCheckpoints' LATERAL
-// json_agg query embeds each team's submission row directly onto its
-// checkpoint (CheckpointWithSubmissions) — the shape the assignment detail
-// page now reads instead of a separate GetCheckpointSubmissions call per
-// checkpoint — and that the embedded row round-trips through JSON with the
-// same values UpsertTeamCheckpointMR wrote (mr_iid, mr_state, approvals_count).
 func TestListCheckpoints_EmbedsSubmissions(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -189,9 +156,6 @@ func TestListCheckpoints_EmbedsSubmissions(t *testing.T) {
 	}
 }
 
-// TestGradeSubmission_LatePenaltyFromRaw proves the penalty is applied once
-// from raw_score and that a regrade recomputes from raw (never from the
-// already-penalised score), with an explicit 0% penalty staying 0.
 func TestGradeSubmission_LatePenaltyFromRaw(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)
@@ -222,7 +186,7 @@ func TestGradeSubmission_LatePenaltyFromRaw(t *testing.T) {
 		}
 	}
 	assertGrade(80, 64, 20)
-	assertGrade(80, 64, 20) // regrade: not 51.2
+	assertGrade(80, 64, 20)
 	if _, err := pool.Exec(ctx, `UPDATE project_checkpoints SET late_penalty_percent = 0 WHERE id = $1`, checkpointID); err != nil {
 		t.Fatalf("zero penalty: %v", err)
 	}
@@ -233,8 +197,6 @@ func TestGradeSubmission_LatePenaltyFromRaw(t *testing.T) {
 	}
 }
 
-// TestTryMergeCheckpoint_RejectsLateWhenNotAllowed proves a past-due merge is
-// refused when allow_late=false, before any GitLab call.
 func TestTryMergeCheckpoint_RejectsLateWhenNotAllowed(t *testing.T) {
 	pool := testPool(t)
 	repo := NewRepo(pool)

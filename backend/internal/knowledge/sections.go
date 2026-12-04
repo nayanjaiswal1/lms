@@ -13,39 +13,31 @@ import (
 )
 
 const (
-	// MaxSections is the most sections one record_knowledge call may carry.
 	MaxSections = 10
-	// MaxSectionTitleRunes and MaxSectionBodyRunes bound one section's text.
+
 	MaxSectionTitleRunes = 120
 	MaxSectionBodyRunes  = 4000
-	// coveredLimit bounds the titles returned for a concept (newest first).
+
 	coveredLimit = 30
-	// MaxSubjectRunes bounds a subject label.
+
 	MaxSubjectRunes = 60
 )
 
-// SectionKinds are the allowed concept_sections.kind values.
 var SectionKinds = []string{"explanation", "example", "gotcha", "qa", "problem", "session"}
 
-// Section is one piece of knowledge about a concept.
 type Section struct {
 	Kind  string
 	Title string
 	Body  string
 }
 
-// SectionsRequest writes sections under one concept. Subject is optional: it
-// defaults to the concept's existing cluster, else the concept itself.
 type SectionsRequest struct {
 	UserID, ConnID, Source, Subject, Concept string
 	Sections                                 []Section
-	// Exact stores under Concept as given; unset, the concept snaps to the
-	// learner's most similar existing one (agent-written keys drift).
+
 	Exact bool
 }
 
-// SectionsResult says what the concept page now holds, so the caller sends only
-// the delta next time.
 type SectionsResult struct {
 	Concept           string   `json:"c"`
 	Subject           string   `json:"subject"`
@@ -78,9 +70,6 @@ func (r SectionsRequest) validate() error {
 	return nil
 }
 
-// AddSections snaps the concept to the learner's existing one (trigram, same
-// threshold as points; skipped when req.Exact) and inserts the sections that are new, in one transaction.
-// A section whose body repeats or nearly repeats a stored one is skipped.
 func (s *Service) AddSections(ctx context.Context, req SectionsRequest) (SectionsResult, error) {
 	if err := req.validate(); err != nil {
 		return SectionsResult{}, err
@@ -130,15 +119,11 @@ func (s *Service) AddSections(ctx context.Context, req SectionsRequest) (Section
 	return res, nil
 }
 
-// querier is what pgxpool.Pool and pgx.Tx share.
 type querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// snapConcept returns the learner's existing concept key (from points or
-// sections) equal to concept ignoring case, else the most similar one at
-// snapSimilarity or above; "" when there is none.
 func (r *Repo) snapConcept(ctx context.Context, q querier, userID, concept string) (string, error) {
 	var key string
 	err := q.QueryRow(ctx,
@@ -157,7 +142,6 @@ func (r *Repo) snapConcept(ctx context.Context, q querier, userID, concept strin
 	return key, nil
 }
 
-// conceptSubject is the cluster the concept's points already sit in, else the concept itself.
 func (r *Repo) conceptSubject(ctx context.Context, q querier, userID, concept string) (string, error) {
 	var subject string
 	err := q.QueryRow(ctx,
@@ -174,8 +158,6 @@ func (r *Repo) conceptSubject(ctx context.Context, q querier, userID, concept st
 	return subject, nil
 }
 
-// insertSection stores one section unless the concept already has the same or a
-// near-identical body (similarity at snapSimilarity or above); ok says it was stored.
 func (r *Repo) insertSection(ctx context.Context, tx pgx.Tx, req SectionsRequest, subject, concept, kind, title, body string) (bool, error) {
 	var id string
 	err := tx.QueryRow(ctx,
@@ -197,8 +179,6 @@ func (r *Repo) insertSection(ctx context.Context, tx pgx.Tx, req SectionsRequest
 	return true, nil
 }
 
-// sectionTitles lists the newest coveredLimit titles of a concept; withChildren
-// also takes its sub-concepts (concept/...), for a topic prefix. Never nil.
 func (r *Repo) sectionTitles(ctx context.Context, q querier, userID, concept string, withChildren bool) ([]string, error) {
 	rows, err := q.Query(ctx,
 		`SELECT title FROM concept_sections
@@ -218,14 +198,12 @@ func (r *Repo) sectionTitles(ctx context.Context, q querier, userID, concept str
 	return titles, nil
 }
 
-// LastMistake is the learner's latest live miss under a concept.
 type LastMistake struct {
 	Sig  string `json:"s,omitempty"`
 	Type string `json:"e,omitempty"`
 	Date string `json:"d"`
 }
 
-// lastMistake reads the newest live miss of a concept or its sub-concepts; nil when none.
 func (r *Repo) lastMistake(ctx context.Context, q querier, userID, concept string) (*LastMistake, error) {
 	var m LastMistake
 	var at time.Time

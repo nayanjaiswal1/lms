@@ -14,7 +14,6 @@ import { FormTextareaField } from "@/components/ui/form-textarea-field";
 import { getAffectedLabsAction, yankVersionAction } from "@/lib/labs/builder/actions";
 import type { AffectedLab } from "@/lib/labs/builder/types";
 
-/** Mirrors labauthor maxYankReason. */
 const YankSchema = z.object({ reason: z.string().trim().min(1, "Say why it is being yanked").max(500) });
 type YankValues = z.infer<typeof YankSchema>;
 
@@ -24,7 +23,6 @@ interface YankVersionButtonProps {
   version: string;
 }
 
-/** Platform super_admin only: blocks new builds from a version. Published labs keep running; the dialog lists them first. */
 export function YankVersionButton({ blockId, versionId, version }: YankVersionButtonProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

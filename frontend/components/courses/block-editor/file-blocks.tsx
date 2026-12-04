@@ -11,7 +11,6 @@ import { CODE_LANGUAGE_OPTIONS } from "@/lib/constants";
 import type { PdfBlock, DownloadBlock, CodeBlock } from "@/lib/courses/draft-types";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-// ─── Shared: upload-or-url input ─────────────────────────────────────────────
 
 interface AssetInputProps {
   url:    string;
@@ -62,8 +61,6 @@ function AssetInput({ url, accept, label, onUrl, onFile }: AssetInputProps) {
   );
 }
 
-// ─── PDF block ────────────────────────────────────────────────────────────────
-
 interface PdfProps { block: PdfBlock; onChange: (b: PdfBlock) => void; onFile: (blockId: string, file: File) => void }
 
 export function PdfBlockEditor({ block, onChange, onFile }: PdfProps) {
@@ -94,8 +91,6 @@ export function PdfBlockEditor({ block, onChange, onFile }: PdfProps) {
     </div>
   );
 }
-
-// ─── Download block ───────────────────────────────────────────────────────────
 
 interface DownloadProps { block: DownloadBlock; onChange: (b: DownloadBlock) => void; onFile: (blockId: string, file: File) => void }
 
@@ -133,8 +128,6 @@ export function DownloadBlockEditor({ block, onChange, onFile }: DownloadProps) 
     </div>
   );
 }
-
-// ─── Code block ───────────────────────────────────────────────────────────────
 
 interface CodeProps { block: CodeBlock; onChange: (b: CodeBlock) => void }
 

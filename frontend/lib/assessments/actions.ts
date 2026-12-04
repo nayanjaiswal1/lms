@@ -4,7 +4,6 @@ import { apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import type { ExperienceValue } from "@/lib/server/feedback";
 
-/** The post-attempt "did anything go wrong?" report (feedback kind experience). */
 export async function submitExperienceReportAction(input: {
   subjectId: string;
   experience?: ExperienceValue;

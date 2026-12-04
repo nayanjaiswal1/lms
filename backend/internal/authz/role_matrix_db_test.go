@@ -14,7 +14,6 @@ import (
 
 const roleMatrixGolden = "testdata/role_matrix.golden.json"
 
-// systemRoleMatrix loads every system role's granted permission codes.
 func systemRoleMatrix(t *testing.T, pool *pgxpool.Pool) map[string][]string {
 	t.Helper()
 	rows, err := pool.Query(context.Background(),
@@ -42,10 +41,6 @@ func systemRoleMatrix(t *testing.T, pool *pgxpool.Pool) map[string][]string {
 	return got
 }
 
-// TestSystemRoleMatrix_Golden pins the full system role -> permission matrix
-// of a fully migrated database. Any grant change in a migration must update
-// testdata/role_matrix.golden.json (UPDATE_GOLDEN=1 go test -run
-// TestSystemRoleMatrix_Golden ./internal/authz rewrites it) and docs/rbac.md §3.
 func TestSystemRoleMatrix_Golden(t *testing.T) {
 	got := systemRoleMatrix(t, testdb.New(t))
 	if os.Getenv("UPDATE_GOLDEN") == "1" {

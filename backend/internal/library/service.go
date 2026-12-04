@@ -15,11 +15,6 @@ import (
 	"github.com/mindforge/backend/internal/labs"
 )
 
-// Service implements Attach (the one shared insert path — docs/debug-labs.md
-// L3) plus the read paths (List/Preview/Try) behind it. It holds its own
-// Repo for the union search query, and reuses courses/labs/assessment's own
-// repos/service directly for everything else rather than re-implementing
-// their access rules.
 type Service struct {
 	pool           *pgxpool.Pool
 	repo           *Repo
@@ -30,8 +25,6 @@ type Service struct {
 	images         imagePolicy
 }
 
-// imagePolicy is the part of labs.Service placement needs: the org's lab
-// image allowlist.
 type imagePolicy interface {
 	CheckImageAllowed(ctx context.Context, orgID, image string) error
 }
@@ -43,9 +36,6 @@ func NewService(pool *pgxpool.Pool, repo *Repo, coursesRepo *courses.Repo, labsR
 	}
 }
 
-// List returns the paginated library listing for orgID, validating the
-// requested kinds (empty/invalid entries are dropped rather than erroring —
-// a stale filter chip in the UI shouldn't 400 the whole search).
 func (s *Service) List(ctx context.Context, orgID string, f ListFilter) (ItemPage, error) {
 	kinds := make([]string, 0, len(f.Kinds))
 	for _, k := range f.Kinds {
@@ -57,8 +47,6 @@ func (s *Service) List(ctx context.Context, orgID string, f ListFilter) (ItemPag
 	return s.repo.List(ctx, orgID, f)
 }
 
-// Preview returns the student-safe projection for one item — the same shape
-// its normal "view" endpoint would return (docs/debug-labs.md L4).
 func (s *Service) Preview(ctx context.Context, orgID, kind, itemID string) (any, error) {
 	switch kind {
 	case KindLab, KindDebug:
@@ -101,10 +89,6 @@ func (s *Service) Preview(ctx context.Context, orgID, kind, itemID string) (any,
 	}
 }
 
-// Try starts a student ("is_test") session for a lab/debug item, reusing the
-// exact StartSession path an instructor's own lab test button already goes
-// through — no separate try-session code (docs/debug-labs.md L4). Quiz/notes
-// have no "session" concept, so Try only applies to kind=lab.
 func (s *Service) Try(ctx context.Context, orgID, userID, kind, itemID string) (*labs.LabSession, error) {
 	if !isLabKind(kind) {
 		return nil, ErrInvalidKind
@@ -119,11 +103,6 @@ func (s *Service) Try(ctx context.Context, orgID, userID, kind, itemID string) (
 	return session, nil
 }
 
-// Attach runs docs/debug-labs.md L3's one shared insert path: lock the
-// section, check the actor can edit the course (same org — the rule
-// CreateModule's route middleware + org-scoped queries already apply),
-// check the item is eligible for its kind, shift positions, insert, audit
-// log, commit.
 func (s *Service) Attach(ctx context.Context, orgID, actorUserID string, req AttachReq) (courses.CourseModule, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -140,32 +119,21 @@ func (s *Service) Attach(ctx context.Context, orgID, actorUserID string, req Att
 	return inserted, nil
 }
 
-// AttachTx is the single insert path, run inside the caller's transaction (and
-// not committed here). Attach wraps it in its own transaction; build publish
-// calls it inside the transaction that creates the lab, so a lab is published
-// and placed atomically.
 func (s *Service) AttachTx(ctx context.Context, tx pgx.Tx, orgID, actorUserID string, req AttachReq) (courses.CourseModule, error) {
 	if !validKinds[req.Kind] {
 		return courses.CourseModule{}, ErrInvalidKind
 	}
 
-	// 1+2. Lock the section; its own org-scoped query IS the "actor can edit
-	// this course" check (the same rule CreateModule's route already applies
-	// via GetSectionForOrg — org membership + the instructor route guard).
 	section, err := s.coursesRepo.LockSectionForOrg(ctx, tx, orgID, req.SectionID)
 	if err != nil {
 		return courses.CourseModule{}, fmt.Errorf("library.AttachTx: %w", err)
 	}
 
-	// 3. Per-kind eligibility + build the module to insert.
 	mod, err := s.resolveAttachModule(ctx, tx, orgID, section, req)
 	if err != nil {
 		return courses.CourseModule{}, fmt.Errorf("library.AttachTx: %w", err)
 	}
 
-	// Position: append after the section's current last module when the
-	// caller didn't ask for a specific index (Phase A's course-builder
-	// integration always appends — see AttachReq.Position's doc comment).
 	position := req.Position
 	if position == nil {
 		var count int
@@ -179,19 +147,15 @@ func (s *Service) AttachTx(ctx context.Context, tx pgx.Tx, orgID, actorUserID st
 	}
 	mod.Position = *position
 
-	// 4. Shift positions >= the insert point (safe: course_modules_section_id_position_key is DEFERRABLE INITIALLY DEFERRED).
 	if err := s.coursesRepo.ShiftModulePositionsTx(ctx, tx, section.ID, *position); err != nil {
 		return courses.CourseModule{}, fmt.Errorf("library.AttachTx: %w", err)
 	}
 
-	// 5. Insert through the shared column-list path.
 	inserted, err := s.coursesRepo.InsertModuleTx(ctx, tx, mod)
 	if err != nil {
 		return courses.CourseModule{}, fmt.Errorf("library.AttachTx: %w", err)
 	}
 
-	// 6. Audit log, same table/shape orgs.writeAuditLog uses, written inside
-	// this tx so it commits atomically with the insert.
 	afterState, _ := json.Marshal(map[string]any{
 		"kind": req.Kind, "item_id": req.ItemID, "section_id": section.ID, "position": inserted.Position,
 	})
@@ -206,10 +170,6 @@ func (s *Service) AttachTx(ctx context.Context, tx pgx.Tx, orgID, actorUserID st
 	return inserted, nil
 }
 
-// resolveAttachModule runs the per-kind eligibility check (docs/debug-labs.md
-// L3 step 3) and returns the course_modules row to insert, with
-// CourseID/SectionID/Type set and Position left zero (Attach fills it in
-// after computing/shifting).
 func (s *Service) resolveAttachModule(ctx context.Context, tx pgx.Tx, orgID string, section courses.CourseSection, req AttachReq) (courses.CourseModule, error) {
 	base := courses.CourseModule{CourseID: section.CourseID, SectionID: section.ID}
 
@@ -222,8 +182,7 @@ func (s *Service) resolveAttachModule(ctx context.Context, tx pgx.Tx, orgID stri
 		if !lab.IsPublished {
 			return courses.CourseModule{}, ErrItemNotEligible
 		}
-		// The same allowlist StartSession enforces, so the instructor learns
-		// at placement that students could never launch it.
+
 		if err := s.images.CheckImageAllowed(ctx, orgID, lab.Environment); err != nil {
 			return courses.CourseModule{}, err
 		}
@@ -273,9 +232,6 @@ func titleOr(override *string, fallback string) string {
 	return fallback
 }
 
-// mapNotFound normalizes courses/labs/assessment's own ErrNotFound into
-// library's, so handler.go only has one sentinel to map to 404 regardless of
-// which domain's lookup missed.
 func mapNotFound(err error) error {
 	if errors.Is(err, courses.ErrNotFound) || errors.Is(err, labs.ErrNotFound) || errors.Is(err, assessment.ErrNotFound) {
 		return ErrNotFound

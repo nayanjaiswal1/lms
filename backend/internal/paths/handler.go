@@ -19,9 +19,9 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/entries"
-	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
+	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 type Handler struct {
@@ -32,13 +32,10 @@ type Handler struct {
 	journal *entries.Repo
 }
 
-// GuestForgetter drops a guest's anonymous community-stats row once they import their progress into an
-// account (presence.Service).
 type GuestForgetter interface {
 	ForgetGuest(ctx context.Context, kind, subjectID, signedID string) error
 }
 
-// SetGuestForgetter wires the presence service; without it an import simply leaves the guest row to expire.
 func (h *Handler) SetGuestForgetter(g GuestForgetter) { h.guests = g }
 
 func NewHandler(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Handler {
@@ -46,7 +43,6 @@ func NewHandler(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Handler {
 	return &Handler{repo: repo, service: NewService(repo, pool, jobsRegistry), buddies: NewBuddies(pool, notifications.NewService(pool, jobsRegistry)), journal: entries.NewRepo(pool)}
 }
 
-// maxDiscoverPageSize caps the Discover gallery page size.
 const maxDiscoverPageSize = 50
 
 var domainErrors = map[error]httputil.ErrSpec{
@@ -74,7 +70,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// requireOwner answers 403 (or the domain error) and returns false unless userID owns pathID.
 func (h *Handler) requireOwner(w http.ResponseWriter, r *http.Request, userID, pathID string) bool {
 	isOwner, err := h.repo.IsOwner(r.Context(), userID, pathID)
 	if err != nil {
@@ -88,7 +83,6 @@ func (h *Handler) requireOwner(w http.ResponseWriter, r *http.Request, userID, p
 	return true
 }
 
-// ListAnonymousPaths handles GET /api/paths/catalog: the public system lists, no authentication.
 func (h *Handler) ListAnonymousPaths(w http.ResponseWriter, r *http.Request) {
 	paths, err := h.repo.ListAnonymousPaths(r.Context())
 	if err != nil {
@@ -98,7 +92,6 @@ func (h *Handler) ListAnonymousPaths(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, paths)
 }
 
-// ListPublicPaths handles GET /api/paths/public.
 func (h *Handler) ListPublicPaths(w http.ResponseWriter, r *http.Request) {
 	paths, err := h.repo.ListPublicPaths(r.Context())
 	if err != nil {
@@ -108,10 +101,6 @@ func (h *Handler) ListPublicPaths(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, paths)
 }
 
-// GetPathItems handles GET /api/paths/:slug/items. It is mounted with optional auth (see
-// RegisterOptionalAuthRoutes): an anonymous caller may only read a path published to Discover or a public system list;
-// a signed-in caller reads what they track plus published paths (read-only, nothing of the
-// owner's progress). A path that isn't the caller's and isn't published is 404, never 403.
 func (h *Handler) GetPathItems(w http.ResponseWriter, r *http.Request) {
 	var userID string
 	if claims, ok := auth.GetClaims(r.Context()); ok {
@@ -172,7 +161,6 @@ func (h *Handler) GetPathItems(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, resp)
 }
 
-// ListUserPaths handles GET /api/user/paths; generated paths carry pace.
 func (h *Handler) ListUserPaths(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -186,7 +174,6 @@ func (h *Handler) ListUserPaths(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, paths)
 }
 
-// CreatePath handles POST /api/paths.
 func (h *Handler) CreatePath(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -225,8 +212,6 @@ func (h *Handler) CreatePath(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, status, res)
 }
 
-// GetPathPreview handles GET /api/paths/:slug — minimal metadata for the
-// share/join flow, visible to any authenticated user.
 func (h *Handler) GetPathPreview(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -242,7 +227,6 @@ func (h *Handler) GetPathPreview(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, preview)
 }
 
-// UpdatePath handles PATCH /api/paths/:id (name, description; roadmaps also status and is_public).
 func (h *Handler) UpdatePath(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -307,7 +291,6 @@ func (h *Handler) UpdatePath(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, path)
 }
 
-// DeletePath handles DELETE /api/paths/:id.
 func (h *Handler) DeletePath(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -326,7 +309,6 @@ func (h *Handler) DeletePath(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// CombinePaths handles POST /api/paths/combine.
 func (h *Handler) CombinePaths(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -369,7 +351,6 @@ func (h *Handler) CombinePaths(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, path)
 }
 
-// AddItem handles POST /api/paths/:id/items.
 func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -398,7 +379,6 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, item)
 }
 
-// Item field limits; the frontend mirrors them in PATH_ITEM_LIMITS.
 const (
 	maxItemTitleLen    = 200
 	maxItemCueLen      = 200
@@ -410,9 +390,6 @@ const (
 
 var validDifficulties = []string{"easy", "medium", "hard"}
 
-// ValidateItemFields is the one check for the fields AddItem and UpdateItem share (the HTTP handlers and the
-// MCP tools), run before any DB call.
-// A nil argument is "not being set" (title is nil on a partial update); it returns field -> message.
 func ValidateItemFields(title, difficulty, externalURL, cue, category, description *string, dayOffset, minutes *int) map[string]string {
 	fields := map[string]string{}
 	if title != nil {
@@ -449,7 +426,6 @@ func ValidateItemFields(title, difficulty, externalURL, cue, category, descripti
 	return fields
 }
 
-// ValidateAddItem checks every field of a new item (HTTP handler and MCP bulk add); it returns field -> message.
 func ValidateAddItem(req AddItemRequest) map[string]string {
 	fields := ValidateItemFields(&req.Title, req.Difficulty, req.ExternalURL, req.CueText, req.Category, req.Description, req.DayOffset, req.EstimatedMinutes)
 	validateItemPlacement(fields, req.ItemType, req.GroupPath)
@@ -459,14 +435,12 @@ func ValidateAddItem(req AddItemRequest) map[string]string {
 	return fields
 }
 
-// ValidateUpdateItem checks the fields an item update sets (HTTP handler and MCP bulk update); it returns field -> message.
 func ValidateUpdateItem(req UpdateItemRequest) map[string]string {
 	fields := ValidateItemFields(req.Title, req.Difficulty, req.ExternalURL.Value, req.CueText.Value, req.Category, req.Description, req.DayOffset.Value, req.EstimatedMinutes.Value)
 	validateItemPlacement(fields, req.ItemType, req.GroupPath)
 	return fields
 }
 
-// validateItemPlacement adds to fields the errors of an item's type and group (phase, milestone).
 func validateItemPlacement(fields map[string]string, itemType *string, groupPath *[]string) {
 	if itemType != nil && !validItemTypes[*itemType] {
 		fields["item_type"] = "item_type must be one of: course, lab, dsa_problem, project, reading, quiz."
@@ -486,7 +460,6 @@ func validateItemPlacement(fields map[string]string, itemType *string, groupPath
 	}
 }
 
-// SetStart handles PATCH /api/paths/:id/start — the caller's own start date; 404 when they don't track the path.
 func (h *Handler) SetStart(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -515,8 +488,6 @@ func (h *Handler) SetStart(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, path)
 }
 
-// AdvancePath handles POST /api/paths/:id/advance — the caller leaves the day their path is paused on and gets
-// the refreshed plan; 409 when the path is not paused, 404 when they don't track it.
 func (h *Handler) AdvancePath(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -530,7 +501,6 @@ func (h *Handler) AdvancePath(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, plan)
 }
 
-// UpdateItem handles PATCH /api/paths/:id/items/:itemId.
 func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -560,7 +530,6 @@ func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, item)
 }
 
-// DeleteItem handles DELETE /api/paths/:id/items/:itemId.
 func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -580,7 +549,6 @@ func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Subscribe handles POST /api/paths/:id/subscribe.
 func (h *Handler) Subscribe(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -595,7 +563,6 @@ func (h *Handler) Subscribe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Unsubscribe handles DELETE /api/paths/:id/subscribe.
 func (h *Handler) Unsubscribe(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -610,11 +577,8 @@ func (h *Handler) Unsubscribe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-const maxImportBytes = 10 << 20 // 10MB
+const maxImportBytes = 10 << 20
 
-// ImportExcel handles POST /api/paths/import/excel — a multipart .xlsx
-// upload. Parses only; nothing is persisted until the client later submits
-// the path with these rows as custom items.
 func (h *Handler) ImportExcel(w http.ResponseWriter, r *http.Request) {
 	if _, ok := auth.RequireClaims(w, r); !ok {
 		return
@@ -640,8 +604,6 @@ func (h *Handler) ImportExcel(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, items)
 }
 
-// reviewTarget reads the path_id every revision-history endpoint needs to
-// resolve the schedule, answering 422 when it is missing.
 func reviewTarget(w http.ResponseWriter, pathID string) bool {
 	if pathID == "" {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
@@ -652,9 +614,6 @@ func reviewTarget(w http.ResponseWriter, pathID string) bool {
 	return true
 }
 
-// RecordReview handles POST /api/progress/{topic_tag}/reviews — "I revised
-// this": records a dated revision (default today) of an already-solved
-// problem and dates the next step per the given path's schedule.
 func (h *Handler) RecordReview(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -676,8 +635,6 @@ func (h *Handler) RecordReview(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, item)
 }
 
-// UpdateReviewDate handles PATCH /api/progress/{topic_tag}/reviews/{review_no}
-// — correct the date of one revision already made.
 func (h *Handler) UpdateReviewDate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -704,7 +661,6 @@ func (h *Handler) UpdateReviewDate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, item)
 }
 
-// UndoLastReview handles DELETE /api/progress/{topic_tag}/reviews/last?path_id=.
 func (h *Handler) UndoLastReview(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok || !reviewTarget(w, r.URL.Query().Get("path_id")) {
@@ -718,8 +674,6 @@ func (h *Handler) UndoLastReview(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, item)
 }
 
-// ResetReviews handles DELETE /api/progress/{topic_tag}/reviews?path_id= —
-// clears the revision history and restarts the schedule from the solve date.
 func (h *Handler) ResetReviews(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok || !reviewTarget(w, r.URL.Query().Get("path_id")) {
@@ -733,7 +687,6 @@ func (h *Handler) ResetReviews(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, item)
 }
 
-// GetPathSettings handles GET /api/paths/settings?path_id=...
 func (h *Handler) GetPathSettings(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -755,7 +708,6 @@ func (h *Handler) GetPathSettings(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, settings)
 }
 
-// UpdatePathSettings handles PUT /api/paths/settings.
 func (h *Handler) UpdatePathSettings(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -786,16 +738,10 @@ func (h *Handler) UpdatePathSettings(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, settings)
 }
 
-// maxProgressNotesBytes caps a topic note (TipTap JSON).
 const maxProgressNotesBytes = 100 << 10
 
 var validProgressStatuses = map[string]bool{"todo": true, "done": true, "revisit": true}
 
-// PatchProgress handles PATCH /api/progress/{topic_tag} — a partial update of
-// the caller's progress on one topic (shared by every path that tracks it):
-// any of status, revision_at, notes, starred, no_revision. Marking "done" without an
-// explicit revision_at, or switching no_revision off, needs path_id, whose
-// schedule dates the next revision; revision_at alone reschedules a done/revisit item.
 func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -841,18 +787,14 @@ func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, item)
 }
 
-// bulkLimits caps one bulk request: updates (problems), ops per problem and ops overall.
 type bulkLimits struct{ updates, opsPerTopic, ops int }
 
 var (
-	// a few seconds of clicking, never a bulk edit of a whole path
 	clickLimits = bulkLimits{updates: 100, opsPerTopic: 50, ops: 300}
-	// a restored backup: every problem of a sheet in one transaction
+
 	importLimits = bulkLimits{updates: 2000, opsPerTopic: 50, ops: 20000}
 )
 
-// validateBulk checks the shape of a bulk request (each op carries the fields its type needs); the first
-// problem found is returned as a field-error map, empty when the request is well formed.
 func validateBulk(req BulkProgressRequest, lim bulkLimits) map[string]string {
 	fail := func(field, msg string) map[string]string { return map[string]string{field: msg} }
 	if req.PathID == "" {
@@ -923,20 +865,14 @@ func validateOp(op ProgressOp) string {
 	return ""
 }
 
-// BulkProgress handles POST /api/progress/bulk — many progress changes (status, star, revisions...) to many
-// problems, applied in order in one transaction. It is what the path page's debounced save sends, so a burst
-// of clicks costs one request and lands all or nothing.
 func (h *Handler) BulkProgress(w http.ResponseWriter, r *http.Request) {
 	h.serveBulk(w, r, "", clickLimits)
 }
 
-// ImportProgress handles POST /api/paths/:id/progress/import — a restored backup: the same body as the bulk
-// endpoint, with limits sized for a whole sheet, applied in one transaction.
 func (h *Handler) ImportProgress(w http.ResponseWriter, r *http.Request) {
 	h.serveBulk(w, r, chi.URLParam(r, "id"), importLimits)
 }
 
-// serveBulk applies a bulk request under lim; a non-empty pathID overrides the one in the body.
 func (h *Handler) serveBulk(w http.ResponseWriter, r *http.Request, pathID string, lim bulkLimits) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -957,7 +893,6 @@ func (h *Handler) serveBulk(w http.ResponseWriter, r *http.Request, pathID strin
 	if err != nil {
 		var bulkErr *BulkError
 		if errors.As(err, &bulkErr) {
-			// name the problem whose change failed, so the page can tell the user which one
 			for sentinel, spec := range domainErrors {
 				if errors.Is(bulkErr.Err, sentinel) {
 					httputil.WriteError(w, spec.Status, fmt.Sprintf("%s (%s)", spec.Message, bulkErr.TopicTag))
@@ -968,7 +903,7 @@ func (h *Handler) serveBulk(w http.ResponseWriter, r *http.Request, pathID strin
 		writeDomainError(w, err)
 		return
 	}
-	// Best effort: the import already succeeded, and the guest row expires on its own if this fails.
+
 	if req.GuestID != "" && h.guests != nil {
 		if err := h.guests.ForgetGuest(r.Context(), PresenceKind, req.PathID, req.GuestID); err != nil {
 			slog.WarnContext(r.Context(), "paths: forget guest after import failed", "error", err)
@@ -977,8 +912,6 @@ func (h *Handler) serveBulk(w http.ResponseWriter, r *http.Request, pathID strin
 	httputil.WriteJSON(w, http.StatusOK, BulkProgressResponse{Items: items})
 }
 
-// ResetPathProgress handles POST /api/paths/:id/progress/reset — resets the caller's progress on this sheet: wipes the problems that
-// belong to this sheet and hides the shared ones on it only (see Repo.ResetPathProgress).
 func (h *Handler) ResetPathProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -993,7 +926,6 @@ func (h *Handler) ResetPathProgress(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, ResetProgressResponse{KeptShared: kept})
 }
 
-// GetPathPreferences handles GET /api/paths/preferences — the caller's saved view and grouping (null = never chosen).
 func (h *Handler) GetPathPreferences(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -1007,7 +939,6 @@ func (h *Handler) GetPathPreferences(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, prefs)
 }
 
-// UpdatePathPreferences handles PUT /api/paths/preferences — saves the fields sent, keeps the rest.
 func (h *Handler) UpdatePathPreferences(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -1045,7 +976,6 @@ func (h *Handler) UpdatePathPreferences(w http.ResponseWriter, r *http.Request) 
 	httputil.WriteJSON(w, http.StatusOK, prefs)
 }
 
-// Generate handles POST /api/paths/generate — creates a roadmap shell (status generating) and enqueues the AI job.
 func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -1067,7 +997,6 @@ func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, path)
 }
 
-// Generate request limits; the frontend mirrors them in ROADMAP_LIMITS.
 const (
 	maxGoalLen      = 2000
 	maxRoleLen      = 200
@@ -1078,7 +1007,6 @@ const (
 
 var validSkillLevels = []string{"beginner", "intermediate", "advanced"}
 
-// validateGenerateRequest checks the generate body before any DB or AI call; it returns field -> message.
 func validateGenerateRequest(req GenerateRequest) map[string]string {
 	fields := map[string]string{}
 	if n := utf8.RuneCountInString(strings.TrimSpace(req.GoalDescription)); n == 0 {
@@ -1106,7 +1034,6 @@ func validateGenerateRequest(req GenerateRequest) map[string]string {
 	return fields
 }
 
-// Regenerate handles POST /api/paths/{id}/regenerate — owner only (404 otherwise), 409 while generating.
 func (h *Handler) Regenerate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -1120,7 +1047,6 @@ func (h *Handler) Regenerate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, path)
 }
 
-// Replan handles POST /api/paths/{id}/replan — re-estimates a behind-schedule roadmap (deterministic, no AI).
 func (h *Handler) Replan(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -1134,7 +1060,6 @@ func (h *Handler) Replan(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, path)
 }
 
-// Fork handles POST /api/paths/{id}/fork — copies a viewable list, or a public roadmap, into a new one owned by the caller: 201 for a new copy, 200 when the caller already had one.
 func (h *Handler) Fork(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -1152,7 +1077,6 @@ func (h *Handler) Fork(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, status, path)
 }
 
-// ListDiscover handles GET /api/paths/discover — public, no auth: one page of the published roadmaps gallery.
 func (h *Handler) ListDiscover(w http.ResponseWriter, r *http.Request) {
 	limit := min(httputil.QueryIntPositive(r, "limit", maxDiscoverPageSize), maxDiscoverPageSize)
 	offset := httputil.QueryIntNonNegative(r, "offset", 0)

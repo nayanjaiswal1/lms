@@ -11,11 +11,9 @@ function isActiveItem(item: SettingsNavItem, pathname: string): boolean {
   return item.exact ? pathname === item.href : pathname.startsWith(item.href)
 }
 
-/** Mobile: scrollable segmented control — hidden on lg+ */
 export function SettingsMobileNav({ groups = SETTINGS_NAV }: { groups?: NavGroup[] }) {
   const pathname = usePathname()
   const items = groups.flatMap((group) => group.items)
-  // A nav with a single destination is pure chrome — both variants hide it.
   if (items.length <= 1) return null
 
   return (
@@ -48,7 +46,6 @@ export function SettingsMobileNav({ groups = SETTINGS_NAV }: { groups?: NavGroup
   )
 }
 
-/** Desktop: sticky left sidebar — hidden below lg */
 export function SettingsDesktopNav({ groups = SETTINGS_NAV }: { groups?: NavGroup[] }) {
   const pathname = usePathname()
   if (groups.flatMap((group) => group.items).length <= 1) return null

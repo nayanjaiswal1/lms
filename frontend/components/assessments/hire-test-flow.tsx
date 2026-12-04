@@ -13,8 +13,6 @@ import { FormInputField } from "@/components/ui/form-input-field";
 import { startPublicAttemptAction, submitPublicAttemptAction } from "@/lib/public/actions";
 import type { PublicTestInfo, PublicQuestion, PublicSubmitResult } from "@/lib/server/public";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
 interface Props {
   code: string;
   testInfo: PublicTestInfo;
@@ -32,8 +30,6 @@ interface SessionMeta {
   total_points: number;
   pass_percentage: number;
 }
-
-// ─── Landing form ─────────────────────────────────────────────────────────────
 
 const LandingSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
@@ -86,8 +82,6 @@ function LandingForm({
   );
 }
 
-// ─── Test runner ──────────────────────────────────────────────────────────────
-
 function TestRunner({
   code,
   token,
@@ -101,7 +95,6 @@ function TestRunner({
   meta: SessionMeta;
   onDone: (result: PublicSubmitResult) => void;
 }) {
-  // answers: {assessment_question_id: selected_option_ids[]}
   const [answers, setAnswers] = React.useState<Record<string, string[]>>({});
   const [submitting, setSubmitting] = React.useState(false);
   const [index, setIndex] = React.useState(0);
@@ -243,8 +236,6 @@ function TestRunner({
   );
 }
 
-// ─── Result view ──────────────────────────────────────────────────────────────
-
 function ResultView({ name, result }: { name: string; result: PublicSubmitResult }) {
   const passed = result.show_results && result.passed;
   return (
@@ -292,8 +283,6 @@ function ResultView({ name, result }: { name: string; result: PublicSubmitResult
     </main>
   );
 }
-
-// ─── Root flow orchestrator ───────────────────────────────────────────────────
 
 export function HireTestFlow({ code, testInfo }: Props) {
   const [flow, setFlow] = React.useState<FlowState>({ stage: "landing" });
