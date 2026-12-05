@@ -264,11 +264,12 @@ reversible, since nothing ever needs to recover the raw token server-side.
 
 ## Duplicate detection
 
-`add_path_items` and `save_journal_entry` (on create) compare what the AI is writing against the student's own path items, enrolled-course lessons and journal entries (`internal/mcpconnect/related.go`). Each source is read only when the connection holds its scope, and every query starts from the caller's own rows.
+`add_path_items` and `save_journal_entry` (on create) compare what the AI is writing against the student's own path items, enrolled-course lessons and journal entries through the shared matcher (`internal/dedupe`, see `docs/knowledge-dedupe.md`). Each source is read only when the connection holds its scope, and every query starts from the caller's own rows.
 
-- Always: pg_trgm title similarity (`> 0.3`), reported as `match: "related"`.
+- Always: pg_trgm title similarity (`> 0.3`), reported as `match: "related"`; without embeddings, similarity >= 0.6 or the same title key is `duplicate`.
 - With `EMBED_BASE_URL` set: the title plus the first 500 characters of the body are embedded and compared by cosine in Go. A hit is `duplicate` at cosine >= `EMBED_DUP_THRESHOLD`, or at title similarity >= 0.6 with cosine >= `EMBED_RELATED_THRESHOLD`; it is `related` at cosine >= `EMBED_RELATED_THRESHOLD`.
-- `add_path_items` checks before writing: a `duplicate` fails the call and adds nothing unless `allow_duplicate=true`; `related` hits come back as warnings. `save_journal_entry` never blocks; its `related` hits carry `match`.
+- `add_path_items`: a certain match in the same path is folded into it, a certain match in another path is added linked to it (one topic); any other `duplicate` fails the call and adds nothing unless `allow_duplicate=true`, which adds it and queues the pair in the student's review inbox. `related` hits come back as warnings.
+- `save_journal_entry` (create): a duplicate journal entry fails the call naming it; the AI rewrites it with `entry_id` (the old text is kept as a version) or passes `allow_duplicate=true`. Categories snap to the student's existing spelling.
 - `create_path` and `POST /api/paths` share `paths.Repo.CreatePathUnique`: a title with trigram similarity >= 0.6 to a path the caller owns returns that path (`created=false`, HTTP 200) plus `similar_paths` instead of inserting; `force_new` skips the check (the web form always sends it). The slug's random suffix means slug uniqueness never catches repeats. `scripts/similar-paths-report.sql` lists existing near-duplicate pairs (title similarity or shared item titles) read-only, for merging by hand.
 - Vectors are cached in `content_embeddings` (`real[]`, no pgvector), keyed by source and model, and refreshed lazily when the content hash changes: up to 100 rows per call, over the caller's newest 2000 rows.
 - An embedder error or timeout falls back to the trigram result; it never fails the tool.

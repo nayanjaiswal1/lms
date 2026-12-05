@@ -9,6 +9,7 @@ import ROUTES from "@/lib/routes";
 import type { ProgressUpdate } from "@/lib/paths/progress-ops";
 import type {
   AddItemInput,
+  AddPathItemResult,
   BuddyAction,
   BuddyInvitePreview,
   BuddyLink,
@@ -53,8 +54,8 @@ export async function combinePathsAction(input: CombinePathsInput): Promise<Acti
 export async function addPathItemAction(
   pathId: string,
   input: AddItemInput,
-): Promise<ActionResult<PathItem>> {
-  const result = await apiAction<PathItem>("POST", `/api/paths/${pathId}/items`, input);
+): Promise<ActionResult<AddPathItemResult>> {
+  const result = await apiAction<AddPathItemResult>("POST", `/api/paths/${pathId}/items`, input);
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
   return result;
 }

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PlanFields } from "@/components/paths/path-item-fields";
 import { DIFFICULTY_OPTIONS, PATH_PLAN_COPY } from "@/lib/constants";
 import { addPathItemAction } from "@/lib/paths/actions";
+import { announceAddOutcome } from "@/lib/paths/add-outcome";
 import { readItemForm, type FieldErrors } from "@/lib/paths/plan";
 import type { Difficulty } from "@/lib/server/paths";
 
@@ -43,6 +44,7 @@ export function AddItemInlineRow({ pathId, cancelHref }: AddItemInlineRowProps) 
         estimated_minutes: values.estimated_minutes ?? undefined,
       });
       if (!result.ok) return { error: result.error, fieldErrors: result.fieldErrors };
+      announceAddOutcome(result.data);
       router.push(cancelHref);
       return null;
     },

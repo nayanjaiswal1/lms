@@ -33,3 +33,9 @@ Saves the review; returns false (after a toast) when it could not be saved.
 ### `interface RatingButtonProps {`
 
 ─── Sub-components ────────────────────────────────────────────────────────────
+
+## duplicate-inbox.tsx
+
+### `const [resolved, setResolved] = useState(0);`
+
+Resolved pairs leave the server's pending list, so the next page starts that many rows earlier.

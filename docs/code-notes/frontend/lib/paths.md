@@ -930,3 +930,9 @@ One Date per calendar day, so the snapshot is stable between renders.
 
 The visitor's current day, or null on the server and during hydration. Anything shown as "due in 2d" depends on
 the visitor's timezone, which the server does not know, so it renders after hydration instead of mismatching.
+
+## add-outcome.ts
+
+### `export function announceAddOutcome(result: AddPathItemResult | undefined) {`
+
+Tells the student when an added item was folded into or linked to one they already had.

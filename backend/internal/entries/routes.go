@@ -23,6 +23,8 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Get("/api/entries/{id}", h.GetEntry)
 		r.Patch("/api/entries/{id}", h.UpdateEntry)
 		r.Post("/api/entries/{id}/merge", h.MergeEntries)
+		r.Get("/api/entries/{id}/versions", h.ListVersions)
+		r.Post("/api/entries/{id}/versions/{version}/restore", h.RestoreVersion)
 		r.Delete("/api/entries/{id}", h.DeleteEntry)
 
 		r.Get("/api/entries/diary", h.ListDiary)

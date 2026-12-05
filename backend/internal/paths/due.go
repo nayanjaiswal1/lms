@@ -22,7 +22,7 @@ type DueRevision struct {
 
 func (r *Repo) DueRevisions(ctx context.Context, userID string, pathID *string, now time.Time) ([]DueRevision, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT DISTINCT ON (due.due_at, upp.topic_tag, p.id)
+		`SELECT DISTINCT ON (due.due_at, upp.topic_tag) -- a topic in two paths is one revision
 		        upp.topic_tag, si.title, p.id::text, p.name, due.due_at
 		   FROM user_problem_progress upp
 		   JOIN srs_items due ON due.user_id = upp.user_id AND due.subject_type = 'problem' AND due.subject_id = upp.topic_tag

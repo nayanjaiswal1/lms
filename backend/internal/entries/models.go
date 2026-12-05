@@ -39,6 +39,8 @@ type CreateEntryRequest struct {
 	Content     string  `json:"content"`
 
 	PathID *string `json:"path_id,omitempty"`
+
+	AllowDuplicate bool `json:"allow_duplicate,omitempty"`
 }
 
 type UpdateEntryRequest struct {
@@ -82,8 +84,8 @@ type MergeEntriesRequest struct {
 }
 
 type MergeEntriesResponse struct {
-	Entry   Entry `json:"entry"`
-	Removed Entry `json:"removed"`
+	Entry Entry  `json:"entry"`
+	Batch string `json:"batch"`
 }
 
 type StructureRequest struct {

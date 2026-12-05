@@ -1646,3 +1646,21 @@ A shared argument must not show one action the other action rules.
 ### `func TestActionLogKeepsArgumentsForRevert`
 
 A revert runs in a later request from the logged row alone, so the call's arguments must survive it.
+
+## related.go
+
+### `func relatedKinds(id mcpIdentity, skipKind string) []string {`
+
+relatedKinds is what the caller's scopes let them see, minus skipKind.
+
+### `func (rt *Router) matcher() *dedupe.Matcher {`
+
+matcher is built per call so tests can swap rt.embedder and rt.cfg.
+
+### `func duplicateError(key string, hits [][]dedupe.Hit, selfResolved string) error {`
+
+duplicateError refuses a write when an item duplicates existing content, except duplicates of kind the write resolves by itself (a path item that is certainly the same topic merges or links instead).
+
+### `func onlyKind(hits [][]dedupe.Hit, kind string) [][]dedupe.Hit {`
+
+onlyKind keeps the hits of one kind, per title.

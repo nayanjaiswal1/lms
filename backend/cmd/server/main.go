@@ -22,6 +22,7 @@ import (
 	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/courses"
 	idb "github.com/mindforge/backend/internal/db"
+	"github.com/mindforge/backend/internal/dedupe"
 	"github.com/mindforge/backend/internal/gitlab"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/jobs/handlers"
@@ -244,6 +245,7 @@ func main() {
 	jobsRegistry.SetResumable(orgdata.HandlerExport)
 	jobsRegistry.OnDead(orgdata.HandlerExport, orgdata.MarkFailedHook(pool))
 	jobsRegistry.Register(orgdata.HandlerHousekeeping, orgdata.NewHousekeepingHandler(pool, privateStore))
+	jobsRegistry.Register(dedupe.HandlerScan, dedupe.NewScanJob(dedupe.NewMatcher(pool, embedder, dedupe.ConfigFrom(cfg))))
 	jobsRegistry.Register(handlers.HandlerLabBundleGC, handlers.NewLabBundleGCHandler(pool, privateStore))
 
 	labBuildSvc := labbuild.New(pool, rdb, labsRuntime, privateStore,
@@ -398,6 +400,7 @@ func cronJobs() []jobs.CronJobDef {
 		{Handler: handlers.HandlerLabCleanup, Schedule: "*/10 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 
 		{Handler: orgdata.HandlerHousekeeping, Schedule: "45 3 * * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
+		{Handler: dedupe.HandlerScan, Schedule: "30 2 * * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
 		{Handler: handlers.HandlerLabBundleGC, Schedule: "30 3 * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
 
 		{Handler: handlers.HandlerLabBuildGC, Schedule: "45 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},

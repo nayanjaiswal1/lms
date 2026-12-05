@@ -118,7 +118,13 @@ export interface PathItem {
   is_starred: boolean;
   no_revision: boolean;
   solved_elsewhere: boolean;
+  also_in?: { slug: string; name: string }[];
   created_at: string;
+}
+
+export interface AddPathItemResult extends PathItem {
+  outcome: "added" | "merged" | "linked";
+  match?: { id: string; title: string; in: string };
 }
 
 interface PathItemsResponse {

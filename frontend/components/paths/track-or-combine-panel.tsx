@@ -17,6 +17,7 @@ import {
 } from "@/lib/paths/actions";
 import type { LearningPath, PathItem, UserPathSummary } from "@/lib/server/paths";
 import { usePathBuilder } from "@/lib/paths/use-path-builder";
+import { announceAddOutcome } from "@/lib/paths/add-outcome";
 import { useFocusCheck } from "@/lib/learning-load/use-focus-check";
 import { DurationField } from "@/components/paths/duration-field";
 import { AddCustomQuestionRow } from "@/components/paths/add-custom-question-row";
@@ -65,6 +66,7 @@ export function TrackOrCombinePanel({ startablePaths, userPaths, itemsByPathId }
           difficulty: item.difficulty,
         });
         if (!result.ok) return result.error;
+        announceAddOutcome(result.data);
       }
       return undefined;
     }

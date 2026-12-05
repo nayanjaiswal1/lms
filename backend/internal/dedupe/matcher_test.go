@@ -1,4 +1,4 @@
-package mcpconnect
+package dedupe
 
 import (
 	"reflect"
@@ -12,14 +12,14 @@ func TestClassifyRelated_ThresholdEdges(t *testing.T) {
 		trigram, cosine float64
 		want            string
 	}{
-		{"cosine at dup threshold", 0, 0.88, matchDuplicate},
-		{"cosine just under dup, no title overlap", 0, 0.879, matchRelated},
-		{"strong title overlap lifts a related cosine to duplicate", 0.6, 0.78, matchDuplicate},
-		{"title overlap just under the lift", 0.599, 0.78, matchRelated},
-		{"strong title overlap alone never blocks", 0.95, 0.779, matchRelated},
-		{"cosine at related threshold", 0, 0.78, matchRelated},
+		{"cosine at dup threshold", 0, 0.88, MatchDuplicate},
+		{"cosine just under dup, no title overlap", 0, 0.879, MatchRelated},
+		{"strong title overlap lifts a related cosine to duplicate", 0.6, 0.78, MatchDuplicate},
+		{"title overlap just under the lift", 0.599, 0.78, MatchRelated},
+		{"strong title overlap alone never blocks", 0.95, 0.779, MatchRelated},
+		{"cosine at related threshold", 0, 0.78, MatchRelated},
 		{"trigram at its threshold is not a match", 0.3, 0.779, ""},
-		{"trigram just over its threshold", 0.31, 0, matchRelated},
+		{"trigram just over its threshold", 0.31, 0, MatchRelated},
 		{"unrelated", 0.1, 0.5, ""},
 	}
 	for _, c := range cases {
@@ -31,7 +31,7 @@ func TestClassifyRelated_ThresholdEdges(t *testing.T) {
 
 func TestStaleCandidates(t *testing.T) {
 	v := []float32{1, 0}
-	cands := []relatedCandidate{
+	cands := []candidate{
 		{hash: "a", storedHash: "a", vec: v},
 		{hash: "b2", storedHash: "b", vec: v},
 		{hash: "c"},
@@ -46,13 +46,13 @@ func TestStaleCandidates(t *testing.T) {
 }
 
 func TestRankRelated(t *testing.T) {
-	cand := func(id string, vec []float32) relatedCandidate {
-		return relatedCandidate{relatedHit: relatedHit{ID: id}, vec: vec}
+	cand := func(id string, vec []float32) candidate {
+		return candidate{Hit: Hit{ID: id}, vec: vec}
 	}
-	cands := []relatedCandidate{cand("lookalike", []float32{0, 1}), cand("same", []float32{1, 0}), cand("resized", []float32{1, 0, 0})}
-	trig := []relatedHit{{ID: "lookalike", Score: 0.95, Match: matchRelated}}
+	cands := []candidate{cand("lookalike", []float32{0, 1}), cand("same", []float32{1, 0}), cand("resized", []float32{1, 0, 0})}
+	trig := []Hit{{ID: "lookalike", Score: 0.95, Match: MatchRelated}}
 	got := rankRelated([]float32{1, 0}, cands, trig, 0.88, 0.78)
-	if len(got) != 2 || got[0].ID != "same" || got[0].Match != matchDuplicate || got[1].ID != "lookalike" || got[1].Match != matchRelated {
+	if len(got) != 2 || got[0].ID != "same" || got[0].Match != MatchDuplicate || got[1].ID != "lookalike" || got[1].Match != MatchRelated {
 		t.Errorf("got %+v, want [same duplicate, lookalike related]", got)
 	}
 }

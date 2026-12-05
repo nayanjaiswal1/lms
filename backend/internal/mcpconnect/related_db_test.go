@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/dedupe"
 	"github.com/mindforge/backend/internal/paths"
 )
 
@@ -98,11 +99,11 @@ func TestRelatedContent_ScopedToCallerAndScopes(t *testing.T) {
 	const title = "Binary Search Trees Explained"
 
 	all := hitKinds(t, f, allScopesIdentity(f.orgID, me), title)
-	if len(all) != 3 || all[relatedPathItem+":related"] != 1 || all[relatedCourseModule+":related"] != 1 || all[relatedJournalEntry+":related"] != 1 {
-		t.Errorf("all scopes: got %v, want one related path item, enrolled lesson and own journal entry", all)
+	if len(all) != 3 || all[dedupe.KindPathItem+":duplicate"] != 1 || all[dedupe.KindCourseModule+":duplicate"] != 1 || all[dedupe.KindJournalEntry+":duplicate"] != 1 {
+		t.Errorf("all scopes: got %v, want one duplicate path item, enrolled lesson and own journal entry", all)
 	}
 	pathsOnly := hitKinds(t, f, mcpIdentity{OrgID: f.orgID, UserID: me, Scopes: map[string]bool{ScopePaths: true}}, title)
-	if len(pathsOnly) != 1 || pathsOnly[relatedPathItem+":related"] != 1 {
+	if len(pathsOnly) != 1 || pathsOnly[dedupe.KindPathItem+":duplicate"] != 1 {
 		t.Errorf("paths-only scope: got %v, want only the path item", pathsOnly)
 	}
 }
@@ -115,11 +116,11 @@ func TestRelatedContent_Semantic(t *testing.T) {
 	const title = "BST fundamentals"
 
 	all := hitKinds(t, f, allScopesIdentity(f.orgID, me), title)
-	if len(all) != 3 || all[relatedPathItem+":duplicate"] != 1 || all[relatedCourseModule+":duplicate"] != 1 || all[relatedJournalEntry+":duplicate"] != 1 {
+	if len(all) != 3 || all[dedupe.KindPathItem+":duplicate"] != 1 || all[dedupe.KindCourseModule+":duplicate"] != 1 || all[dedupe.KindJournalEntry+":duplicate"] != 1 {
 		t.Errorf("all scopes: got %v, want one duplicate path item, enrolled lesson and own journal entry", all)
 	}
 	pathsOnly := hitKinds(t, f, mcpIdentity{OrgID: f.orgID, UserID: me, Scopes: map[string]bool{ScopePaths: true}}, title)
-	if len(pathsOnly) != 1 || pathsOnly[relatedPathItem+":duplicate"] != 1 {
+	if len(pathsOnly) != 1 || pathsOnly[dedupe.KindPathItem+":duplicate"] != 1 {
 		t.Errorf("paths-only scope: got %v, want only the path item", pathsOnly)
 	}
 
@@ -136,8 +137,8 @@ func TestRelatedContent_Semantic(t *testing.T) {
 
 	e.err = errors.New("embedder down")
 	fallback := hitKinds(t, f, allScopesIdentity(f.orgID, me), "Binary Search Trees Explained")
-	if len(fallback) != 3 || fallback[relatedJournalEntry+":related"] != 1 {
-		t.Errorf("embedder error: got %v, want the three trigram matches as related", fallback)
+	if len(fallback) != 3 || fallback[dedupe.KindJournalEntry+":duplicate"] != 1 || fallback[dedupe.KindPathItem+":related"] != 1 {
+		t.Errorf("embedder error: got %v, want trigram matches (the retitled path item only related)", fallback)
 	}
 }
 

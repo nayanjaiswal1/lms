@@ -201,3 +201,23 @@ and JournalQuickAdd (typed then blurred).
 Shared "call AI structure -> open floating panel -> prefill the entry
 form" flow: nothing saves until the user reviews the still-fully-editable
 prefilled JournalEntryForm and hits Save.
+
+## journal-entry-form.tsx
+
+### `const [duplicate, setDuplicate] = useState<DuplicateHit | null>(null);`
+
+Set when saving would repeat an entry the student already has; they choose update or save as new.
+
+### `async function updateDuplicate(target: DuplicateHit) {`
+
+Rewrites the existing entry with this text; the server keeps its previous text as a version.
+
+## journal-entry-history.tsx
+
+### `export function JournalEntryHistory({ entryId, versions }: { entryId: string; versions: JournalEntryVersion[] }) {`
+
+Earlier texts of an entry, newest first. Restoring keeps the current text as a version too.
+
+### `window.location.reload();`
+
+The form holds the old values; reload so it shows the restored text.

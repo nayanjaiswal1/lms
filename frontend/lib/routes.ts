@@ -53,6 +53,7 @@ const ROUTES = {
   LEARNING_IMPROVING:  "/learning/improving",
   LEARNING_RESOLVED:   "/learning/resolved",
   LEARNING_KNOWLEDGE:  "/learning/knowledge",
+  LEARNING_DUPLICATES: "/learning/duplicates",
   LEARNING_SUBJECTS:   "/learning/subjects",
   learningSubject:     (subject: string) => `/learning/subjects/${encodeURIComponent(subject)}`,
   learningConcept:     (subject: string, concept: string) => `/learning/subjects/${encodeURIComponent(subject)}/${encodeURIComponent(concept)}`,

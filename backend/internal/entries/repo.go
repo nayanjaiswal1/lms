@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/nayanjaiswal1/kit/db"
+	"github.com/mindforge/backend/internal/dedupe"
 )
 
 type Repo struct {
@@ -36,6 +36,7 @@ const entryColumns = `id, user_id, entry_type, entry_date, category, subcategory
 type dbtx interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
 type scanner interface {
@@ -169,8 +170,6 @@ func (r *Repo) FindSimilarEntries(ctx context.Context, userID, title, excludeID 
 	return out, rows.Err()
 }
 
-const similarPairsLimit = 500
-
 func (r *Repo) CreateEntry(ctx context.Context, userID string, req CreateEntryRequest) (Entry, error) {
 	return createEntry(ctx, r.pool, userID, req)
 }
@@ -187,6 +186,11 @@ func createEntry(ctx context.Context, db dbtx, userID string, req CreateEntryReq
 		}
 		req.EntryDate = &today
 	}
+	category, err := dedupe.CanonicalCategory(ctx, db, userID, req.Category)
+	if err != nil {
+		return Entry{}, err
+	}
+	req.Category = category
 	row := db.QueryRow(ctx,
 		`INSERT INTO entries (user_id, entry_type, entry_date, category, subcategory, title, content, path_id)
 		 SELECT $1, 'journal', $2::date, $3, $4, $5, $6, $7::uuid
@@ -247,80 +251,6 @@ func (r *Repo) UpsertPathDayEntry(ctx context.Context, userID, pathID, pathTitle
 	return r.CreateEntry(ctx, userID, CreateEntryRequest{
 		EntryDate: &date, Category: StudyLogCategory, Subcategory: pathTitle, Title: *title, Content: content, PathID: &pathID,
 	})
-}
-
-func (r *Repo) UpdateEntry(ctx context.Context, userID, id string, req UpdateEntryRequest) (Entry, error) {
-	row := r.pool.QueryRow(ctx,
-		`UPDATE entries
-		 SET entry_date  = COALESCE($3::date, entry_date),
-		     category    = COALESCE($4, category),
-		     subcategory = COALESCE($5, subcategory),
-		     title       = COALESCE($6, title),
-		     content     = COALESCE($7, content),
-		     updated_at  = now()
-		 WHERE id = $1 AND user_id = $2 AND entry_type = 'journal'
-		 RETURNING `+entryColumns,
-		id, userID, req.EntryDate, req.Category, req.Subcategory, req.Title, req.Content,
-	)
-	e, err := scanEntry(row)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return Entry{}, ErrNotFound
-		}
-		if db.IsUniqueViolation(err) {
-			return Entry{}, ErrDuplicate
-		}
-		return Entry{}, fmt.Errorf("entries: update entry: %w", err)
-	}
-	return e, nil
-}
-
-func (r *Repo) MergeEntries(ctx context.Context, userID, keepID, otherID string) (kept Entry, removed Entry, err error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return Entry{}, Entry{}, fmt.Errorf("entries: begin merge tx: %w", err)
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // no-op after commit
-
-	keepRow := tx.QueryRow(ctx, `SELECT `+entryColumns+` FROM entries WHERE id = $1 AND user_id = $2 AND entry_type = 'journal' FOR UPDATE`, keepID, userID)
-	keepBefore, err := scanEntry(keepRow)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return Entry{}, Entry{}, ErrNotFound
-		}
-		return Entry{}, Entry{}, fmt.Errorf("entries: lock kept entry: %w", err)
-	}
-
-	otherRow := tx.QueryRow(ctx, `SELECT `+entryColumns+` FROM entries WHERE id = $1 AND user_id = $2 AND entry_type = 'journal' FOR UPDATE`, otherID, userID)
-	removed, err = scanEntry(otherRow)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return Entry{}, Entry{}, ErrNotFound
-		}
-		return Entry{}, Entry{}, fmt.Errorf("entries: lock merged-away entry: %w", err)
-	}
-
-	mergedContent := keepBefore.Content + "\n\n---\n\n" + removed.Content
-	updatedRow := tx.QueryRow(ctx,
-		`UPDATE entries SET content = $3, updated_at = now() WHERE id = $1 AND user_id = $2 AND entry_type = 'journal' RETURNING `+entryColumns,
-		keepID, userID, mergedContent)
-	kept, err = scanEntry(updatedRow)
-	if err != nil {
-		return Entry{}, Entry{}, fmt.Errorf("entries: update kept entry: %w", err)
-	}
-
-	tag, err := tx.Exec(ctx, `DELETE FROM entries WHERE id = $1 AND user_id = $2 AND entry_type = 'journal'`, otherID, userID)
-	if err != nil {
-		return Entry{}, Entry{}, fmt.Errorf("entries: delete merged-away entry: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return Entry{}, Entry{}, ErrNotFound
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return Entry{}, Entry{}, fmt.Errorf("entries: commit merge: %w", err)
-	}
-	return kept, removed, nil
 }
 
 func (r *Repo) DeleteEntry(ctx context.Context, userID, id string) error {

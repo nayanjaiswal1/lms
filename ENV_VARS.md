@@ -314,6 +314,11 @@ has under different words (`docs/ai-connector.md`, "Duplicate detection"). Unset
 | `EMBED_DIMS` | `0` | Requested vector size (`dimensions`); `0` keeps the model's own |
 | `EMBED_DUP_THRESHOLD` | `0.88` | Cosine at or above this is a duplicate (`add_path_items` refuses it). Uncalibrated default: tune per model |
 | `EMBED_RELATED_THRESHOLD` | `0.78` | Cosine at or above this is reported as related. Must be <= the duplicate threshold |
+| `EMBED_AUTO_THRESHOLD` | `0.93` | Cosine at or above this makes a match certain: a new path item folds into or links to it without asking. `0` = only identical titles are certain. Must be in [duplicate threshold, 1] |
+| `DEDUPE_AUTO_LINK` | `true` | A path item certainly matching an item in another path shares its topic (progress, notes, revisions). `false` = add it separately and queue the pair for review |
+| `DEDUPE_TERM_OVERLAP` | `0.4` | Score in (0, 1] at which titles sharing rare words ("JWT") are suggested as duplicates by the review scan |
+
+See `docs/knowledge-dedupe.md`.
 
 ### Nightly AI Revision Digest cost caps (backend only)
 

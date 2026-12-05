@@ -20,6 +20,7 @@ import { useToday } from "@/lib/paths/use-today";
 import { checkClickOp, checkState, type CheckState } from "@/lib/paths/check-state";
 import { pathRowId } from "@/lib/paths/row-id";
 import { PATH_SOLVED_ELSEWHERE } from "@/lib/constants";
+import ROUTES from "@/lib/routes";
 import type { PathItem } from "@/lib/server/paths";
 
 interface PathTableRowProps {
@@ -178,6 +179,16 @@ export function PathTableRow({
         {item.description && <p className="text-xs text-muted-foreground">{item.description}</p>}
         {item.solved_elsewhere && (
           <Badge className="mt-1 w-fit" variant="outline">{PATH_SOLVED_ELSEWHERE.badge}</Badge>
+        )}
+        {item.also_in && item.also_in.length > 0 && (
+          <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+            <span>Also in</span>
+            {item.also_in.map((p) => (
+              <Link className="rounded border px-1.5 py-0.5 hover:text-foreground" href={ROUTES.learningPath(p.slug)} key={p.slug}>
+                {p.name}
+              </Link>
+            ))}
+          </p>
         )}
         {(typeof item.day_offset === "number" || item.cue_text) && (
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">

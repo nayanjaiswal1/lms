@@ -6,11 +6,6 @@ import { toast } from "sonner";
 import { mergeJournalEntriesAction, undoJournalMergeAction } from "@/app/(app)/journal/actions";
 import type { JournalEntry } from "@/lib/server/entries";
 
-interface PendingUndo {
-  keepId: string;
-  keepContentBeforeMerge: string;
-  removed: JournalEntry;
-}
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -20,7 +15,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 export function useJournalMerge(entries: JournalEntry[]) {
   const [mergeDay, setMergeDay] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [pendingUndo, setPendingUndo] = useState<PendingUndo | null>(null);
+  const [pendingUndo, setPendingUndo] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   function toggleMergeDay(date: string) {
@@ -44,8 +39,7 @@ export function useJournalMerge(entries: JournalEntry[]) {
   function confirmMerge() {
     const [keepId, otherId] = selectedIds;
     if (!keepId || !otherId) return;
-    const keepEntry = entries.find((e) => e.id === keepId);
-    if (!keepEntry) return;
+    if (!entries.some((e) => e.id === keepId)) return;
 
     startTransition(async () => {
       const result = await mergeJournalEntriesAction(keepId, otherId);
@@ -53,7 +47,7 @@ export function useJournalMerge(entries: JournalEntry[]) {
         toast.error(result.error ?? "Couldn't merge these entries.");
         return;
       }
-      setPendingUndo({ keepId, keepContentBeforeMerge: keepEntry.content, removed: result.data.removed });
+      setPendingUndo(result.data.batch);
       toast.success("Entries merged. Press Ctrl+Z to undo.");
       cancel();
     });
@@ -64,13 +58,13 @@ export function useJournalMerge(entries: JournalEntry[]) {
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
       if (isEditableTarget(e.target) || !pendingUndo) return;
       e.preventDefault();
-      const snapshot = pendingUndo;
+      const batch = pendingUndo;
       setPendingUndo(null);
       startTransition(async () => {
-        const result = await undoJournalMergeAction(snapshot.keepId, snapshot.keepContentBeforeMerge, snapshot.removed);
+        const result = await undoJournalMergeAction(batch);
         if (!result.ok) {
           toast.error(result.error ?? "Couldn't undo the merge.");
-          setPendingUndo(snapshot);
+          setPendingUndo(batch);
           return;
         }
         toast.success("Merge undone.");

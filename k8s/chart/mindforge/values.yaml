@@ -97,9 +97,11 @@ config:
   LLM_MODEL: claude-sonnet-5-5
   LLM_BASE_URL: ""
   LLM_TIMEOUT: 30s
-  # Embeddings (AI connector duplicate detection): empty base URL = disabled. EMBED_API_KEY goes in the Secret.
+  # Embeddings (duplicate detection, docs/knowledge-dedupe.md): empty base URL = title-only matching.
+  # Any OpenAI-compatible /embeddings endpoint works. EMBED_API_KEY goes in the Secret.
   EMBED_BASE_URL: ""
   EMBED_MODEL: ""
+  DEDUPE_AUTO_LINK: "true"
   PISTON_TIMEOUT: 30s
   MINIO_BUCKET: mindforge
   ACCESS_TOKEN_TTL: 15m

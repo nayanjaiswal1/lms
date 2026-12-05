@@ -32,6 +32,7 @@ import (
 	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/mindforge/backend/internal/dedupe"
 	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/emaillog"
 	"github.com/mindforge/backend/internal/entitlements"
@@ -227,6 +228,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	presenceSvc := paths.NewPresenceService(pool, rdb, cfg.PresenceIDSecret)
 	pathsRouter.SetGuestForgetter(presenceSvc)
 	entriesRouter := entries.New(pool, aiProvider)
+	dedupeSvc := dedupe.NewService(pool, dedupe.NewMatcher(pool, embedder, dedupe.ConfigFrom(cfg)))
+	entriesRouter.SetDedupe(dedupeSvc)
+	pathsRouter.SetMatcher(dedupeSvc.M)
+	dedupeRouter := dedupe.NewHandler(dedupeSvc, authzHandler.Service())
 	capturesRouter := captures.New(pool, store, jobsRegistry, cfg.CaptureStorageQuotaBytes)
 	interviewExpRouter := interviewexp.New(pool)
 
@@ -449,6 +454,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		codingpractice.New(pool, rdb, coursesSvc, cfg).RegisterRoutes(r, authzHandler.Service())
 
 		entriesRouter.RegisterRoutes(r, authzHandler.Service())
+		dedupeRouter.RegisterRoutes(r)
 
 		r.Group(func(r chi.Router) {
 			r.Use(featuresRouter.RequireFeature("captures"))

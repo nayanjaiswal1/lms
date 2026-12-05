@@ -69,6 +69,12 @@ func scanPath(row pgx.Row) (Path, error) {
 	return s, nil
 }
 
+const alsoInSQL = `COALESCE((SELECT jsonb_agg(DISTINCT jsonb_build_object('slug', p2.slug, 'name', p2.name))
+	  FROM path_items o
+	  JOIN paths p2 ON p2.id = o.path_id AND p2.deleted_at IS NULL
+	  JOIN user_paths u2 ON u2.path_id = o.path_id AND u2.user_id = $2
+	 WHERE o.topic_tag = si.topic_tag AND o.path_id <> si.path_id), '[]'::jsonb)`
+
 const itemColumnsTpl = `{a}id, {a}path_id, {a}title, {a}topic_tag, {a}category, {a}difficulty, {a}external_url, {a}order_index, {a}created_at,
 	{a}group_path, {a}description, {a}item_type, {a}resource_type, {a}resource_id::text, {a}estimated_minutes,
 	{a}day_offset, {a}cue_text`
@@ -435,7 +441,7 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string)
 		        COALESCE(upp.is_starred, false), si.metadata,
 		        CASE WHEN `+solvedElsewhereSQL+` THEN '{}' ELSE `+srs.ProblemReviewsSQL+` END,
 		        COALESCE(upp.no_revision, false) AND NOT `+solvedElsewhereSQL+`,
-		        `+solvedElsewhereSQL+`
+		        `+solvedElsewhereSQL+`, `+alsoInSQL+`
 		 FROM path_items si
 		 LEFT JOIN user_problem_progress upp
 		   ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
@@ -452,7 +458,7 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string)
 		var it PathItem
 		if err := rows.Scan(append(it.dest(),
 			&it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.Notes, &it.IsStarred,
-			&it.Metadata, &it.Reviews, &it.NoRevision, &it.SolvedElsewhere,
+			&it.Metadata, &it.Reviews, &it.NoRevision, &it.SolvedElsewhere, &it.AlsoIn,
 		)...); err != nil {
 			return nil, fmt.Errorf("paths: scan item: %w", err)
 		}
@@ -494,7 +500,8 @@ func (r *Repo) NextTasks(ctx context.Context, userID string, limit int) ([]PathI
 	}
 	rows, err := r.pool.Query(ctx,
 		`WITH due AS (
-			SELECT si.id, si.path_id, si.title, si.topic_tag, si.category, si.difficulty,
+			SELECT DISTINCT ON (si.topic_tag) -- a topic in two paths is one revision
+			       si.id, si.path_id, si.title, si.topic_tag, si.category, si.difficulty,
 			       si.external_url, si.order_index, si.created_at,
 			       upp.status, upp.solved_at, d.due_at AS revision_at, `+srs.ProblemReviewCountSQL+` AS review_count, upp.notes, upp.is_starred
 			  FROM user_paths us
@@ -504,6 +511,7 @@ func (r *Repo) NextTasks(ctx context.Context, userID string, limit int) ([]PathI
 			  `+ackJoinSQL("us.user_id")+`
 			  JOIN srs_items d ON d.user_id = upp.user_id AND d.subject_type = 'problem' AND d.subject_id = upp.topic_tag
 			 WHERE us.user_id = $1 AND d.due_at::date <= $3::date + 1 AND `+doneOnSheetSQL+`
+			 ORDER BY si.topic_tag, si.created_at
 		),
 		next_todo AS (
 			SELECT DISTINCT ON (si.path_id)
@@ -766,24 +774,6 @@ func (r *Repo) AddItem(ctx context.Context, pathID, topicTag string, req AddItem
 	return out, err
 }
 
-func (r *Repo) AddItems(ctx context.Context, pathID string, reqs []AddItemRequest) ([]PathItem, error) {
-	out := make([]PathItem, 0, len(reqs))
-	err := r.inItemTx(ctx, "add items", pathID, func(tx pgx.Tx) error {
-		for _, req := range reqs {
-			it, err := addItemTx(ctx, tx, pathID, "", req)
-			if err != nil {
-				return err
-			}
-			out = append(out, it)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (r *Repo) RestoreItems(ctx context.Context, pathID string, items []PathItem) error {
 	return r.inItemTx(ctx, "restore items", pathID, func(tx pgx.Tx) error {
 		for _, it := range items {
@@ -937,11 +927,10 @@ func deleteItemTx(ctx context.Context, tx pgx.Tx, pathID, itemID string) (*strin
 	}
 	var topicTag string
 	var ownerID *string
-	var ownTag bool
 	err := tx.QueryRow(ctx,
 		`DELETE FROM path_items si USING paths s
 		  WHERE si.id = $1 AND si.path_id = $2 AND s.id = si.path_id
-		  RETURNING si.topic_tag, s.created_by::text, si.topic_tag = si.id::text`, itemID, pathID).Scan(&topicTag, &ownerID, &ownTag)
+		  RETURNING si.topic_tag, s.created_by::text`, itemID, pathID).Scan(&topicTag, &ownerID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
@@ -952,7 +941,14 @@ func deleteItemTx(ctx context.Context, tx pgx.Tx, pathID, itemID string) (*strin
 		return nil, fmt.Errorf("paths: delete item confirmations: %w", err)
 	}
 
-	if ownTag || strings.HasPrefix(topicTag, roadmapTagPrefix) {
+	if _, err := uuid.Parse(topicTag); err == nil || strings.HasPrefix(topicTag, roadmapTagPrefix) {
+		var stillUsed bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM path_items WHERE topic_tag = $1)`, topicTag).Scan(&stillUsed); err != nil {
+			return nil, fmt.Errorf("paths: delete item: %w", err)
+		}
+		if stillUsed {
+			return ownerID, nil
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM user_problem_progress WHERE topic_tag = $1`, topicTag); err != nil {
 			return nil, fmt.Errorf("paths: delete item progress: %w", err)
 		}

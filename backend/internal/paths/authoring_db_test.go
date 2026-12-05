@@ -320,10 +320,14 @@ func TestBulkItemsAreAtomic(t *testing.T) {
 	u := seedRoadmapUser(t, ctx, repo, "bulk")
 	p := newList(t, ctx, repo, u, "bulk-list")
 	desc, typ, grp := "why", "reading", []string{"Week 1"}
-	added, err := repo.AddItems(ctx, p.ID, []AddItemRequest{
+	outs, err := repo.AddItemsResolved(ctx, nil, u, p.ID, []AddItemRequest{
 		{Title: "a", Description: &desc, ItemType: &typ, GroupPath: &grp},
 		{Title: "b"},
-	})
+	}, nil)
+	added := make([]PathItem, len(outs))
+	for i, o := range outs {
+		added[i] = o.Item
+	}
 	if err != nil || len(added) != 2 || added[0].Title != "a" || added[1].Title != "b" || added[0].Status != "todo" {
 		t.Fatalf("AddItems = %+v, err %v", added, err)
 	}

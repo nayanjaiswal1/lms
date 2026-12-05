@@ -839,3 +839,67 @@ resolve against, then the entry content verbatim — content is NOT
 sanitized/transformed here (unlike most other AI prompts in this
 codebase) because the model's returned start/end offsets must index into
 exactly this same string on the way back out.
+
+## dedupe_db_test.go
+
+### `func TestDedupe_InterviewReviewRewrite(t *testing.T) {`
+
+Reported: the 12 Nov interview review was rewritten on 23 Nov and saved as a second entry. Expected: the rewrite is caught as a duplicate before it is stored; rewriting the entry keeps the old text recoverable; and a legacy pair already stored can be merged and the merge undone.
+
+### `hits, err := svc.M.Find(ctx, userID, []string{dedupe.KindJournalEntry}, []string{"Razorpay Interview Review"}, []string{`
+
+The rewrite on 23 Nov is caught before insert (this is what the API and MCP check).
+
+### `rewrite := "Asked about idempotency keys and retries. Should have mentioned outbox."`
+
+The right move is to rewrite the entry; the 12 Nov text stays recoverable.
+
+### `legacy, err := repo.CreateEntry(ctx, userID, CreateEntryRequest{EntryDate: &nov23, Category: "Interview Prep", Subcatego`
+
+A legacy duplicate already stored on 23 Nov: suggested, merged, undone.
+
+### `func TestDedupe_CategoryVariants(t *testing.T) {`
+
+Reported: "Interview Prep" vs "Interview Preparation", "Project" vs "Projects", "Finance" vs "Personal Finance".
+
+### `if e := create("projects", "LMS refactor"); e.Category != "Project" {`
+
+Written as a variant of an existing name: snapped on write.
+
+### `if e := create("interview preparation", "Behavioural round"); e.Category != "Interview Prep" {`
+
+The merged spelling now snaps to the kept one.
+
+## handler.go
+
+### `func (h *Handler) SetDedupe(svc *dedupe.Service) { h.dedupe = svc }`
+
+SetDedupe turns on duplicate checks on create and server-side merges with undo.
+
+### `func (h *Handler) duplicateOf(r *http.Request, userID string, req CreateEntryRequest) (*dedupe.Hit, error) {`
+
+duplicateOf returns the journal entry req repeats, or nil. allow_duplicate skips the check.
+
+## models.go
+
+### `AllowDuplicate bool `json:"allow_duplicate,omitempty"``
+
+AllowDuplicate saves the entry even when it looks like one already in the journal.
+
+## versions.go
+
+### `type entrySnapshot struct {`
+
+entrySnapshot is what an entry looked like before an edit; restoring it puts these fields back.
+
+### `func (r *Repo) updateEntry(ctx context.Context, userID, id string, req UpdateEntryRequest, action string) (Entry, error)`
+
+updateEntry keeps the state it replaces as a version: "edit" versions coalesce while someone keeps typing, "restore" always keeps the replaced state so a restore can itself be undone.
+
+### `func (r *Repo) ListVersions(ctx context.Context, userID, id string) ([]dedupe.Version, error) {`
+
+ListVersions returns an entry's earlier states, newest first.
+
+### `func (r *Repo) RestoreVersion(ctx context.Context, userID, id, versionID string) (Entry, error) {`
+
+RestoreVersion puts an entry back to an earlier state; the state it replaces becomes a version too.

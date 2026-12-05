@@ -220,8 +220,12 @@ type Config struct {
 	EmbedModel   string
 	EmbedDims    int
 
-	EmbedDupThreshold float64
-	EmbedRelThreshold float64
+	EmbedDupThreshold  float64
+	EmbedRelThreshold  float64
+	EmbedAutoThreshold float64
+
+	DedupeAutoLink    bool
+	DedupeTermOverlap float64
 
 	LLMCostInputPerMTok          float64
 	LLMCostOutputPerMTok         float64
@@ -482,6 +486,15 @@ func Load() *Config {
 
 	cfg.EmbedDupThreshold = getEnvFloat("EMBED_DUP_THRESHOLD", 0.88)
 	cfg.EmbedRelThreshold = getEnvFloat("EMBED_RELATED_THRESHOLD", 0.78)
+	cfg.EmbedAutoThreshold = getEnvFloat("EMBED_AUTO_THRESHOLD", 0.93)
+	cfg.DedupeAutoLink = getEnvBool("DEDUPE_AUTO_LINK", true)
+	cfg.DedupeTermOverlap = getEnvFloat("DEDUPE_TERM_OVERLAP", 0.4)
+	if (cfg.EmbedAutoThreshold != 0 && (cfg.EmbedAutoThreshold < cfg.EmbedDupThreshold || cfg.EmbedAutoThreshold > 1)) ||
+		cfg.DedupeTermOverlap <= 0 || cfg.DedupeTermOverlap > 1 {
+		slog.Error("dedupe config invalid: need EMBED_AUTO_THRESHOLD 0 or in [EMBED_DUP_THRESHOLD, 1] and 0 < DEDUPE_TERM_OVERLAP <= 1",
+			"auto", cfg.EmbedAutoThreshold, "term_overlap", cfg.DedupeTermOverlap)
+		os.Exit(1)
+	}
 	if cfg.EmbedBaseURL != "" && cfg.EmbedModel == "" {
 		slog.Error("EMBED_MODEL is required when EMBED_BASE_URL is set")
 		os.Exit(1)

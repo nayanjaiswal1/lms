@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/dedupe"
 	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
@@ -30,7 +31,10 @@ type Handler struct {
 	guests  GuestForgetter
 	buddies *Buddies
 	journal *entries.Repo
+	matcher *dedupe.Matcher
 }
+
+func (h *Handler) SetMatcher(m *dedupe.Matcher) { h.matcher = m }
 
 type GuestForgetter interface {
 	ForgetGuest(ctx context.Context, kind, subjectID, signedID string) error
@@ -371,12 +375,18 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	item, err := h.repo.AddItem(r.Context(), pathID, "", req)
+	out, err := h.repo.AddItemsResolved(dedupe.WithSource(r.Context(), dedupe.SourceWeb), h.matcher, claims.UserID, pathID, []AddItemRequest{req}, nil)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, item)
+	httputil.WriteJSON(w, http.StatusCreated, addItemResponse{PathItem: out[0].Item, Outcome: out[0].Outcome, Match: out[0].Match})
+}
+
+type addItemResponse struct {
+	PathItem
+	Outcome string      `json:"outcome"`
+	Match   *dedupe.Hit `json:"match,omitempty"`
 }
 
 const (

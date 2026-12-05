@@ -114,7 +114,24 @@ export interface CreateJournalEntryResult {
 
 export interface MergeJournalEntriesResult {
   entry: JournalEntry;
-  removed: JournalEntry;
+  batch: string;
+}
+
+export interface DuplicateHit {
+  kind: string;
+  id: string;
+  title: string;
+  in: string;
+  score: number;
+  match: "duplicate" | "related";
+}
+
+export interface JournalEntryVersion {
+  id: string;
+  action: "edit" | "restore";
+  source: "web" | "mcp";
+  created_at: string;
+  snapshot: { entry_date: string; category: string; subcategory: string; title: string; content: string };
 }
 
 export interface CreateJournalEntryInput {
@@ -123,6 +140,7 @@ export interface CreateJournalEntryInput {
   subcategory: string;
   title: string;
   content: string;
+  allow_duplicate?: boolean;
 }
 
 export interface UpdateJournalEntryInput {
@@ -168,4 +186,8 @@ export async function getJournalCategories(): Promise<JournalCategoryNode[]> {
 
 export async function getJournalEntry(id: string): Promise<JournalEntry> {
   return apiGet<JournalEntry>(`/api/entries/${encodeURIComponent(id)}`);
+}
+
+export async function getJournalEntryVersions(id: string): Promise<JournalEntryVersion[]> {
+  return apiGet<JournalEntryVersion[]>(`/api/entries/${encodeURIComponent(id)}/versions`);
 }

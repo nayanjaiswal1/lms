@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/mindforge/backend/internal/dedupe"
 	"github.com/mindforge/backend/internal/paths"
 )
 
@@ -175,7 +176,9 @@ const allowDuplicateArg = "allow_duplicate"
 var addPathItemsTool = mcpTool{
 	Name: "add_path_items",
 	Description: fmt.Sprintf("Append 1 to %d items in the order given; returns their ids. For a day-by-day plan set day_offset, else items show under \"Unspecified\". Items cannot be reordered. "+
-		"If an item duplicates the student's paths, lessons or journal the call fails, names that item and adds nothing: point the student to it, and retry with allow_duplicate=true only if they want a copy. "+
+		"An item that is certainly already in this path is folded into the existing one (its description is appended; it is reported in warnings, not items). "+
+		"One that is certainly the same topic as an item in another of the student's paths is added linked to it: both share progress, notes and revisions. "+
+		"If an item otherwise duplicates the student's paths, lessons or journal the call fails, names that item and adds nothing: point the student to it, and retry with allow_duplicate=true only if they want a copy. "+
 		"Looser look-alikes come back as warnings to relay.", paths.MaxBatchItems),
 	Scope:      ScopePaths,
 	Permission: paths.PermUse,
@@ -219,19 +222,36 @@ var addPathItemsTool = mcpTool{
 			return nil, err
 		}
 		if allow, _ := args[allowDuplicateArg].(bool); !allow {
-			if err := duplicateError("items", hits); err != nil {
+			if err := duplicateError("items", hits, dedupe.KindPathItem); err != nil {
 				return nil, err
 			}
 		}
-		added, err := rt.pathsRepo.AddItems(ctx, pathID, reqs)
+		outs, err := rt.pathsRepo.AddItemsResolved(ctx, rt.matcher(), id.UserID, pathID, reqs, onlyKind(hits, dedupe.KindPathItem))
 		if err != nil {
 			return nil, err
+		}
+		added := []paths.PathItem{}
+		notes := []string{}
+		var openTitles []string
+		var openHits [][]dedupe.Hit
+		for i, o := range outs {
+			switch o.Outcome {
+			case paths.OutcomeMerged:
+				notes = append(notes, fmt.Sprintf("%q was already in this path as %q (id %s); its description was added there instead of a copy.", titles[i], o.Item.Title, o.Item.ID))
+				continue
+			case paths.OutcomeLinked:
+				notes = append(notes, fmt.Sprintf("%q is the same topic as %q in %s, so it shares that item's progress, notes and revisions.", titles[i], o.Match.Title, o.Match.In))
+			default:
+				openTitles, openHits = append(openTitles, titles[i]), append(openHits, hits[i])
+			}
+			added = append(added, o.Item)
 		}
 		all, _, err := itemsByID(ctx, rt, pathID, id.UserID)
 		if err != nil {
 			return nil, err
 		}
-		return pathItemsResult{Items: mcpPathItems(added), Warnings: append(undatedWarning(all, added), relatedWarnings(titles, hits)...)}, nil
+		warnings := append(append(notes, undatedWarning(all, added)...), relatedWarnings(openTitles, openHits)...)
+		return pathItemsResult{Items: mcpPathItems(added), Warnings: warnings}, nil
 	},
 	Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 		pathID, err := revertPathID(ctx, rt, id, entry)

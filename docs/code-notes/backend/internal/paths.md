@@ -2517,3 +2517,41 @@ distinct local days in the window with at least one item done
 ### `func (Repo) WeekSummaries`
 
 WeekSummaries recaps every path userID tracks with a start date over the 7 local days ending at now.
+
+## dedupe_db_test.go
+
+### `func (f dedupeFixture) legacy(pathID, title, desc string) PathItem {`
+
+legacy inserts an item the way old writes did, with no duplicate check.
+
+### `func TestDedupe_JWTSplitItemsMergeAndUndo(t *testing.T) {`
+
+Reported: two JWT items with different titles, in different sections, each holding half the notes. Expected: suggested as one topic; merging gives one item, one revision schedule and both sets of notes, and undo puts both back exactly.
+
+### `func TestDedupe_PathCountsDistinctTopicsAfterMerge(t *testing.T) {`
+
+Reported: a path showing 147 items for 144 distinct topics. Scaled down: 10 rows, 7 topics.
+
+### `func TestDedupe_AddResolvesRepeatsAndLinks(t *testing.T) {`
+
+Writes never store the same topic twice: a repeat in the same path folds in, the same topic in another path links (one progress, one revision), and deleting one copy keeps the other's progress.
+
+### `func TestDedupe_PossibleDuplicateIsQueuedNotMerged(t *testing.T) {`
+
+A look-alike that is not certainly the same is added, never merged, and queued for the user.
+
+## models.go
+
+### `type PathRef struct {`
+
+PathRef names another path, for "also in" links.
+
+## resolve.go
+
+### `func (r *Repo) AddItemsResolved(ctx context.Context, m *dedupe.Matcher, userID, pathID string, reqs []AddItemRequest, hi`
+
+AddItemsResolved adds reqs to pathID, never storing the same topic twice: a certain match in this path absorbs the new item, a certain match in another path lends it its topic (so progress and revisions are shared), and a possible match is added but queued for the user to decide. hits may be precomputed (same order as reqs); nil runs the matcher.
+
+### `func foldInto(ctx context.Context, tx pgx.Tx, itemID string, req AddItemRequest) (PathItem, error) {`
+
+foldInto appends req's description to an existing item instead of adding a second copy.

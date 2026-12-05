@@ -47,27 +47,22 @@ export async function mergeJournalEntriesAction(
   return result;
 }
 
-export async function undoJournalMergeAction(
-  keepId: string,
-  keepContentBeforeMerge: string,
-  removed: JournalEntry,
-): Promise<ActionResult> {
-  const restoreKept = await apiAction("PATCH", `/api/entries/${encodeURIComponent(keepId)}`, {
-    content: keepContentBeforeMerge,
-  });
-  if (!restoreKept.ok) return restoreKept;
+export async function undoJournalMergeAction(batch: string): Promise<ActionResult> {
+  const result = await apiAction("POST", `/api/review/merges/${encodeURIComponent(batch)}/undo`);
+  if (result.ok) revalidatePath(ROUTES.JOURNAL);
+  return result;
+}
 
-  const recreateRemoved = await apiAction("POST", "/api/entries", {
-    entry_date: removed.entry_date,
-    category: removed.category,
-    subcategory: removed.subcategory,
-    title: removed.title,
-    content: removed.content,
-  });
-  if (!recreateRemoved.ok) return recreateRemoved;
-
-  revalidatePath(ROUTES.JOURNAL);
-  return { ok: true };
+export async function restoreJournalEntryVersionAction(id: string, versionId: string): Promise<ActionResult<JournalEntry>> {
+  const result = await apiAction<JournalEntry>(
+    "POST",
+    `/api/entries/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/restore`,
+  );
+  if (result.ok) {
+    revalidatePath(ROUTES.JOURNAL);
+    revalidatePath(ROUTES.journalEdit(id));
+  }
+  return result;
 }
 
 export async function structureJournalEntryAction(text: string): Promise<ActionResult<StructureJournalEntryResult>> {

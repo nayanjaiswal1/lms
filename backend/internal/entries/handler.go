@@ -15,6 +15,7 @@ import (
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/dedupe"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/tasks"
@@ -28,7 +29,10 @@ type Handler struct {
 	tasks    *tasks.Repo
 	service  *Service
 	habits   *habit.Service
+	dedupe   *dedupe.Service
 }
+
+func (h *Handler) SetDedupe(svc *dedupe.Service) { h.dedupe = svc }
 
 func NewHandler(pool *pgxpool.Pool, provider llm.LLMProvider) *Handler {
 	repo := NewRepo(pool)
@@ -198,6 +202,15 @@ func (h *Handler) CreateEntry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if dup, err := h.duplicateOf(r, claims.UserID, req); err != nil {
+		writeDomainError(w, err)
+		return
+	} else if dup != nil {
+		httputil.WriteErrorCodeWithData(w, http.StatusConflict, "duplicate",
+			"This looks like an entry you already have. Update it, or save this as a new entry.", dup)
+		return
+	}
+
 	entry, err := h.repo.CreateEntry(r.Context(), claims.UserID, req)
 	if err != nil {
 		writeDomainError(w, err)
@@ -285,29 +298,21 @@ func (h *Handler) MergeEntries(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	keep, err := h.repo.GetEntry(r.Context(), claims.UserID, keepID)
+	if h.dedupe == nil {
+		writeDomainError(w, ErrNotFound)
+		return
+	}
+	res, err := h.dedupe.MergeEntries(dedupe.WithSource(r.Context(), dedupe.SourceWeb), claims.UserID, keepID, req.OtherID)
+	if err != nil {
+		writeMergeError(w, err)
+		return
+	}
+	kept, err := h.repo.GetEntry(r.Context(), claims.UserID, keepID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	other, err := h.repo.GetEntry(r.Context(), claims.UserID, req.OtherID)
-	if err != nil {
-		writeDomainError(w, err)
-		return
-	}
-	if keep.EntryDate != other.EntryDate {
-		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
-			"other_id": "Both entries must be on the same day to merge.",
-		})
-		return
-	}
-
-	kept, removed, err := h.repo.MergeEntries(r.Context(), claims.UserID, keepID, req.OtherID)
-	if err != nil {
-		writeDomainError(w, err)
-		return
-	}
-	httputil.WriteJSON(w, http.StatusOK, MergeEntriesResponse{Entry: kept, Removed: removed})
+	httputil.WriteJSON(w, http.StatusOK, MergeEntriesResponse{Entry: kept, Batch: res.Batch})
 }
 
 func (h *Handler) DeleteEntry(w http.ResponseWriter, r *http.Request) {
@@ -420,4 +425,47 @@ func ClampField(s string, maxLen int) string {
 		s = strings.TrimSpace(s[:maxLen])
 	}
 	return s
+}
+
+func (h *Handler) duplicateOf(r *http.Request, userID string, req CreateEntryRequest) (*dedupe.Hit, error) {
+	if h.dedupe == nil || req.AllowDuplicate {
+		return nil, nil
+	}
+	hits, err := h.dedupe.M.Find(r.Context(), userID, []string{dedupe.KindJournalEntry}, []string{req.Title}, []string{req.Content}, nil)
+	if err != nil {
+		return nil, err
+	}
+	return dedupe.TopDuplicate(hits[0], dedupe.KindJournalEntry), nil
+}
+
+var writeMergeError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
+	dedupe.ErrCandidateNotFound: {Status: http.StatusNotFound, Message: "Not found."},
+	dedupe.ErrNothingToMerge:    {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"other_id": "other_id must differ from the entry being kept."}},
+	dedupe.ErrTooLong:           {Status: http.StatusUnprocessableEntity, Message: "Together these are over 20,000 characters. Trim one first."},
+}, "Something went wrong.")
+
+func (h *Handler) ListVersions(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	versions, err := h.repo.ListVersions(r.Context(), claims.UserID, chi.URLParam(r, "id"))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]any{"versions": versions})
+}
+
+func (h *Handler) RestoreVersion(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	entry, err := h.repo.RestoreVersion(dedupe.WithSource(r.Context(), dedupe.SourceWeb), claims.UserID, chi.URLParam(r, "id"), chi.URLParam(r, "version"))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, entry)
 }

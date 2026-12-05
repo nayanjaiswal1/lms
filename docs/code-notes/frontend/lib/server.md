@@ -1659,3 +1659,25 @@ Published entries for the /platform/whats-new admin editor's live preview contex
 Resolves a `[...path]` URL segment chain (page slugs from the space root)
 against an already-fetched tree to the target page ID — avoids a dedicated
 "resolve by path" backend endpoint. Returns null if the path doesn't match.
+
+## dedupe.ts
+
+### `export interface DuplicateCandidate {`
+
+A pair the scanner thinks may be the same knowledge, waiting for the student to merge or dismiss.
+
+## entries.ts
+
+### `export interface DuplicateHit {`
+
+The existing item a write repeats (409 `duplicate` conflict data).
+
+## paths.ts
+
+### `also_in?: { slug: string; name: string }[];`
+
+The caller's other paths holding the same topic (shared progress).
+
+### `export interface AddPathItemResult extends PathItem {`
+
+POST /api/paths/{id}/items: a repeat folds into the existing item or links to the same topic elsewhere.

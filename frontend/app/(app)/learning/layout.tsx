@@ -7,6 +7,7 @@ import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { FEATURES } from "@/lib/features";
 import ROUTES from "@/lib/routes";
+import { getDuplicateCount } from "@/lib/server/dedupe";
 import { getFeatureConfig } from "@/lib/server/features";
 import { getMyPermissions } from "@/lib/server/permissions";
 
@@ -28,8 +29,18 @@ const RECAP_TAB = { label: "Weekly recap", href: ROUTES.WEEKLY_RECAP };
 export default async function LearningLayout({ children }: { children: React.ReactNode }) {
   const { orgFeatures, entitlements } = await getFeatureConfig();
   const showKnowledge = orgFeatures.includes(FEATURES.KNOWLEDGE_MEMORY) && entitlements.includes(FEATURES.KNOWLEDGE_MEMORY);
-  const canRevise = (await getMyPermissions()).includes(PERMISSIONS.CONTENT.SRS);
-  const tabs = [...TABS, ...(canRevise ? [REVISION_TAB] : []), ...(showKnowledge ? KNOWLEDGE_TABS : []), ...(canRevise ? [RECAP_TAB] : [])];
+  const permissions = await getMyPermissions();
+  const canRevise = permissions.includes(PERMISSIONS.CONTENT.SRS);
+  const canDedupe = permissions.includes(PERMISSIONS.CONTENT.ENTRIES) || permissions.includes(PERMISSIONS.CONTENT.PATHS);
+  const duplicates = canDedupe ? await getDuplicateCount().catch(() => 0) : 0;
+  const duplicatesTab = { label: duplicates > 0 ? `Duplicates (${duplicates})` : "Duplicates", href: ROUTES.LEARNING_DUPLICATES };
+  const tabs = [
+    ...TABS,
+    ...(canRevise ? [REVISION_TAB] : []),
+    ...(showKnowledge ? KNOWLEDGE_TABS : []),
+    ...(canRevise ? [RECAP_TAB] : []),
+    ...(canDedupe ? [duplicatesTab] : []),
+  ];
   return (
     <LearningMain>
       <PageHeader

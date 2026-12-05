@@ -137,6 +137,7 @@ type PathItem struct {
 	IsStarred       bool            `json:"is_starred"`
 	NoRevision      bool            `json:"no_revision"`
 	SolvedElsewhere bool            `json:"solved_elsewhere"`
+	AlsoIn          []PathRef       `json:"also_in,omitempty"`
 	CreatedAt       time.Time       `json:"created_at"`
 
 	GroupPath        []string `json:"group_path"`
@@ -314,4 +315,9 @@ type UpdatePathPreferencesRequest struct {
 	ShowBuddies *bool   `json:"show_buddies"`
 
 	DismissNotice *string `json:"dismiss_notice"`
+}
+
+type PathRef struct {
+	Slug string `json:"slug"`
+	Name string `json:"name"`
 }

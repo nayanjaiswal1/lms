@@ -12,6 +12,7 @@ import (
 
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/mindforge/backend/internal/dedupe"
 	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/interviewprep"
@@ -1754,18 +1755,19 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "save_journal_entry",
-		Description: "Without entry_id create an entry (category, subcategory, title and content required; free-typed category -> subcategory such as \"DSA\" / \"Graphs\"; entry_date defaults to today). The result lists similar_entries (look-alike titles) and related (look-alikes in paths, lessons and journal, match related or duplicate): mention them instead of logging a silent duplicate; on a duplicate entry fold the content into it with entry_id and delete the new one. With entry_id only the given fields of that entry change.",
+		Description: "Without entry_id create an entry (category, subcategory, title and content required; free-typed category -> subcategory such as \"DSA\" / \"Graphs\"; entry_date defaults to today; a category spelled like an existing one is saved as the existing one). If the student already has a journal entry on the same thing the call fails and names it: rewrite that entry by calling again with its entry_id (earlier versions stay recoverable), or pass allow_duplicate=true only if the student wants a second entry. The result lists related look-alikes in paths, lessons and journal: mention them. With entry_id only the given fields of that entry change.",
 		Scope:       ScopeJournal,
 		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"entry_id":    map[string]any{"type": "string", "description": "Omit to create; set to edit that entry."},
-				"entry_date":  map[string]any{"type": "string", "description": "YYYY-MM-DD, defaults to today on create."},
-				"category":    map[string]any{"type": "string"},
-				"subcategory": map[string]any{"type": "string"},
-				"title":       map[string]any{"type": "string"},
-				"content":     map[string]any{"type": "string"},
+				"entry_id":        map[string]any{"type": "string", "description": "Omit to create; set to edit that entry."},
+				"entry_date":      map[string]any{"type": "string", "description": "YYYY-MM-DD, defaults to today on create."},
+				"category":        map[string]any{"type": "string"},
+				"subcategory":     map[string]any{"type": "string"},
+				"title":           map[string]any{"type": "string"},
+				"content":         map[string]any{"type": "string"},
+				allowDuplicateArg: map[string]any{"type": "boolean", "description": "Create even when the journal already has this entry. Set it only after the student confirmed they want a second one."},
 			},
 		},
 		TargetType: "journal_entry",
@@ -1803,6 +1805,15 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
+			hits, err := relatedContent(ctx, rt, id, []string{title}, []string{content}, nil, "")
+			if err != nil {
+				return nil, err
+			}
+			if allow, _ := args[allowDuplicateArg].(bool); !allow {
+				if dup := dedupe.TopDuplicate(hits[0], dedupe.KindJournalEntry); dup != nil {
+					return nil, fmt.Errorf("nothing was saved: the student already has %s. Rewrite it by calling save_journal_entry again with entry_id %q (the old text stays recoverable), or pass allow_duplicate=true only if they want a second entry", describeHits([]dedupe.Hit{*dup}), dup.ID)
+				}
+			}
 			entry, err := rt.journalRepo.CreateEntry(ctx, id.UserID, entries.CreateEntryRequest{
 				EntryDate: optString(args, "entry_date"), Category: category, Subcategory: subcategory, Title: title, Content: content,
 			})
@@ -1810,15 +1821,6 @@ var tools = []mcpTool{
 				return nil, err
 			}
 			similar, err := rt.journalRepo.FindSimilarEntries(ctx, id.UserID, entry.Title, entry.ID)
-			if err != nil {
-				return nil, err
-			}
-
-			skip := relatedJournalEntry
-			if rt.embedder != nil {
-				skip = ""
-			}
-			hits, err := relatedContent(ctx, rt, id, []string{entry.Title}, []string{entry.Content}, []string{entry.ID}, skip)
 			if err != nil {
 				return nil, err
 			}
@@ -2432,7 +2434,7 @@ func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, arg
 		}
 	}
 
-	result, err := tool.Call(ctx, rt, id, args)
+	result, err := tool.Call(dedupe.WithSource(ctx, dedupe.SourceMCP), rt, id, args)
 	if err != nil {
 		return nil, fmt.Errorf("mcpconnect.callTool: %w", err)
 	}
