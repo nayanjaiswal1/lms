@@ -49,7 +49,10 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
         <Tabs defaultValue="answer">
           <TabsList>
             <TabsTrigger value="answer">Answer</TabsTrigger>
-            <TabsTrigger value="attempts">My attempts ({q.attempts.length})</TabsTrigger>
+            <TabsTrigger value="attempts">
+              Attempts
+              {q.attempts.length > 0 && <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{q.attempts.length}</span>}
+            </TabsTrigger>
             <TabsTrigger value="related">Related</TabsTrigger>
             <TabsTrigger value="notes">Notes</TabsTrigger>
           </TabsList>
