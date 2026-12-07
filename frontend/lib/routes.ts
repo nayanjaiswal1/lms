@@ -95,6 +95,10 @@ const ROUTES = {
 
   INTERVIEW_PREP:      "/interview-prep",
   INTERVIEW_PREP_NEW:  "/interview-prep/new",
+  INTERVIEW_OVERVIEW:  "/interview-prep/overview",
+  INTERVIEW_QUESTIONS: "/interview-prep/questions",
+  WEAK_AREAS:          "/interview-prep/weak-areas",
+  JD_PREP:             "/interview-prep/jd",
 
   INTERVIEW_PROGRESS:  "/interview/progress",
   INTERVIEW_SKILLS:    "/interview/skills",
@@ -228,6 +232,8 @@ const ROUTES = {
   platformFeatureGroup:     (slug: string)                      => `/platform/feature-groups/${slug}`,
   practiceSession:          (id: string)                        => `/practice/${id}`,
   interviewPrepPlan:        (id: string)                        => `/interview-prep/${id}`,
+  bankQuestion:             (id: string)                        => `/interview-prep/questions/${id}`,
+  jdAnalysis:               (id: string)                        => `/interview-prep/jd/${id}`,
   interviewPrepCoding:      (id: string)                        => `/interview-prep/${id}/coding`,
   interviewPrepReport:      (id: string)                        => `/interview-prep/${id}/report`,
   certificate:              (uuid: string)                      => `/certificates/${uuid}`,

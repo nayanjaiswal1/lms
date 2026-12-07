@@ -100,6 +100,10 @@ and the system-design whiteboard are web-only: their former scopes
 | `list_habits` | `habits:manage` | any active member | `habit.Service.MonthView` — the connection's own habits plus every completion for one month, `month` defaults to the current one |
 | `get_interview_prep` `plan` | `interview_prep:manage` | `practice.use` | `get_interview_prep_plan`: `interviewprep.Service.ListPlans` (no `plan_id`), `GetPlan` (plan + rounds, but not a conceptual/behavioral round's question text, see the `round` action) or `GetReport` (`report=true`, readiness report) |
 | `get_interview_prep` `round` | `interview_prep:manage` | `practice.use` | `get_interview_prep_round`: `interviewprep.Service.GetRoundSession` → `practice.Service.GetSession` — every plan's round 1 (conceptual or behavioral) is a practice session; this is the only way to read its actual question text/answers/AI feedback, since the `plan` action only returns the opaque `practice_session_id` |
+| `get_question_bank` `overview` | `interview_prep:manage` | `practice.use` | `get_bank_overview`: `qbank.Service.Overview` — totals, readiness, per-topic mastery, top 5 to study next |
+| `get_question_bank` `list` | `interview_prep:manage` | `practice.use` | `list_bank_questions`: `qbank.Service.List` — filter by q/topic/status/importance, most important first |
+| `get_question_bank` `question` | `interview_prep:manage` | `practice.use` | `get_bank_question`: `qbank.Service.Detail` — answer, takeaways, notes, attempts, related questions |
+| `get_question_bank` `jd` | `interview_prep:manage` | `practice.use` | `get_jd_analysis`: `qbank.Service.Analyses` / `qbank.Service.Analysis` — JD readiness, coverage, gaps, mapped questions |
 | `get_wiki` `spaces` | `wiki:read` | `content.wiki` or project-workspace member | `get_wiki_space`: `wiki.Service.ListSpaces` (no `slug`) or `GetSpace` (with `slug` — metadata plus the nested page tree, titles/slugs only) |
 | `get_wiki` `search` | `wiki:read` | `content.wiki` or project-workspace member | `search_wiki`: `wiki.Service.Search` — full-text over published pages, optional space filter|
 | `get_wiki` `page` | `wiki:read` | `content.wiki` or project-workspace member | `get_wiki_page`: `wiki.Service.GetPageOKF` — the page as an OKF markdown document |
@@ -127,6 +131,9 @@ and the system-design whiteboard are web-only: their former scopes
 | `run_interview_prep` `create` | `interview_prep:manage` | `practice.use` | `create_interview_prep_plan`: `interviewprep.Service.CreatePlan` — quick or targeted, same validation and 5/day rate limit (`interviewprep.MaxPlansPerDay`) as the in-app form, since both go through the same `Service.CreatePlan` |
 | `run_interview_prep` `answer` | `interview_prep:manage` | `practice.use` | `submit_interview_prep_round_answer`: `interviewprep.Service.SubmitRoundAnswer` → `practice.Service.SubmitAnswer` |
 | `run_interview_prep` `code` | `interview_prep:manage` | `practice.use` | `submit_interview_prep_coding_item`: `interviewprep.Service.SubmitCodingItem` — round 2 (technical targeted plans only) |
+| `save_question_bank` `question` | `interview_prep:manage` | `practice.use` | `save_bank_question`: `qbank.Service.Save` (deduped by fingerprint + trigram title match; a match is enriched, not duplicated) or `qbank.Service.Update` with question_id |
+| `save_question_bank` `attempt` | `interview_prep:manage` | `practice.use` | `record_bank_attempt`: `qbank.Service.Attempt` — Claude's own score, or AI-graded without one; also noted in knowledge memory |
+| `save_question_bank` `analyze_jd` | `interview_prep:manage` | `practice.use` | `analyze_jd`: `qbank.Service.AnalyzeJD` — maps a JD onto the bank, creates only missing questions; 5/day |
 | `delete` `calendar_event` | `calendar:manage` | any active member | `delete_calendar_event`: `calendar.Service.DeleteEvent` |
 | `delete` `journal_entry` | `journal:manage` | `content.entries` | `delete_journal_entry`: `journal.Repo.DeleteEntry` |
 | `delete` `habit` | `habits:manage` | any active member | `delete_habit`: `habit.Service.Delete` |

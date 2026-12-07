@@ -237,7 +237,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, sessionID, userID string, po
 	if err != nil {
 		return item, nil
 	}
-	feedback, err := s.reviewAnswer(ctx, item.QuestionText, answerText, session.Category)
+	feedback, err := s.ReviewAnswer(ctx, item.QuestionText, answerText, session.Category)
 	if err != nil {
 		return item, nil
 	}
@@ -302,7 +302,7 @@ func limitPoints(labels []string) []string {
 	return out
 }
 
-func (s *Service) reviewAnswer(ctx context.Context, question, answer, category string) (AIFeedback, error) {
+func (s *Service) ReviewAnswer(ctx context.Context, question, answer, category string) (AIFeedback, error) {
 	userPrompt := fmt.Sprintf("Question: %s\n\nCandidate's answer: %s",
 		question, llm.SanitizeAnswer(answer))
 

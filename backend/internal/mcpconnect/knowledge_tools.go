@@ -26,6 +26,7 @@ const serverInstructions = `MindForge keeps a durable memory of what this studen
 5. Before writing notes on a concept, call get_learning_context with topic: topic.sec lists the section titles already stored. Send only new ones in record_knowledge sections (concept, subject, [{kind,title,body}]); the server snaps the concept and skips repeats.
 6. Mistakes in written work still go through log_mistake.
 7. To save a whole session at once, send every write as one apply call: ops [{op, args}] with op record_knowledge, log_mistake, save_path_items, save_lesson or link_concept. If it returns a link, the student can review the session there.
+8. Interview prep: whenever the conversation (or a Claude Code session) covers an interview question, keep the question bank in sync without being asked. Search it first (get_question_bank list with q); save_question_bank question adds a missing one or, on a match (duplicate=true), returns the existing one: read it and send an improved full answer with its question_id only when you learned something new. When the student answered or solved it, save_question_bank attempt with your score 0-100, gaps and, from Claude Code, the code. For a job description use save_question_bank analyze_jd. get_question_bank overview lists what to revise next.
 Keep labels under 60 characters and never paste the student's text into sig.`
 
 func (rt *Router) sessionContext(ctx context.Context, id mcpIdentity, args map[string]any) (any, error) {

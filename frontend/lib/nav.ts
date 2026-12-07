@@ -106,7 +106,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   interview_prep: {
     label:               "Interview",
     description:         "Mock interviews, answer review and real interview experiences",
-    href:                ROUTES.INTERVIEW_PREP,
+    href:                ROUTES.INTERVIEW_OVERVIEW,
     icon:                ClipboardCheck,
     feature:             FEATURES.PRACTICE_AI,
     requiredPermission:  PERMISSIONS.PRACTICE.USE,
