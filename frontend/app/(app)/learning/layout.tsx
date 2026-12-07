@@ -15,13 +15,12 @@ export default async function LearningLayout({ children }: { children: React.Rea
   const canRevise = perms.includes(PERMISSIONS.CONTENT.SRS);
   const tabs = [
     ...(access.questions
-      ? [
-          { label: "Overview", href: ROUTES.LEARNING, exact: true, also: [ROUTES.LEARNING_MISTAKES, ROUTES.WEEKLY_RECAP] },
-          { label: "Questions", href: ROUTES.LEARNING_QUESTIONS, also: [ROUTES.LEARNING_JD] },
-        ]
+      ? [{ label: "Overview", href: ROUTES.LEARNING, exact: true, also: [ROUTES.LEARNING_MISTAKES, ROUTES.WEEKLY_RECAP] }]
       : [{ label: "Mistakes", href: ROUTES.LEARNING_MISTAKES }]),
     ...(canRevise ? [{ label: "Revision", href: ROUTES.REVIEW }] : []),
-    { label: "Notebook", href: access.knowledge ? ROUTES.LEARNING_SUBJECTS : ROUTES.HIGHLIGHTS, also: [ROUTES.HIGHLIGHTS] },
+    ...(access.questions
+      ? [{ label: "Notebook", href: ROUTES.LEARNING_SUBJECTS, also: ["/learning/questions", ROUTES.LEARNING_JD, ROUTES.HIGHLIGHTS] }]
+      : [{ label: "Highlights", href: ROUTES.HIGHLIGHTS }]),
     ...(canRevise && !access.questions ? [{ label: "Weekly recap", href: ROUTES.WEEKLY_RECAP }] : []),
   ];
   return (

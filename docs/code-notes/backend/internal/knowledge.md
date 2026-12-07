@@ -136,9 +136,6 @@ the cluster of its first point, as conceptSubject picks)
 
 finishPage trims the extra look-ahead row and sets the cursor of the last kept one.
 
-### `func (Service) Subjects`
-
-Subjects lists the learner's subjects alphabetically after cursor.
 
 ### `func (Service) Concepts`
 
@@ -981,17 +978,11 @@ fixed order so two opposite merges cannot deadlock
 
 mergeTx folds from into into inside tx. The caller holds both point locks.
 
-### `func (Service) List`
-
-List pages a user's points (limit 1-200).
 
 ### `func ValidErrType`
 
 ValidErrType reports whether t is "" or one of the Err* classes.
 
-### `func (Service) Clusters`
-
-Clusters lists the user's clusters with mastery counts, open gaps first.
 
 ## questions.go
 

@@ -1,5 +1,5 @@
 export const IMPORTANCES = ["critical", "high", "medium", "low"] as const;
-export const STATES = ["new", "learning", "weak", "due", "mastered"] as const;
+export const STATES = ["new", "learning", "weak", "due", "mastered", "hidden"] as const;
 
 export type Importance = (typeof IMPORTANCES)[number];
 export type State = (typeof STATES)[number];
@@ -11,6 +11,7 @@ export const STATE_LABEL: Record<State, string> = {
   weak: "Weak",
   due: "Due",
   mastered: "Mastered",
+  hidden: "Hidden",
 };
 
 export const STATUS_LABEL: Record<PointStatus, string> = {

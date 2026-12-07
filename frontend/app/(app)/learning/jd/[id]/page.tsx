@@ -60,7 +60,7 @@ export default async function JDAnalysisPage({ params }: { params: Promise<{ id:
             <ul className="flex flex-col gap-3">
               {a.gaps.map((g) => (
                 <li key={g.concept}>
-                  <Link className="flex items-start justify-between gap-3 hover:text-primary" href={`${ROUTES.LEARNING_QUESTIONS}?topic=${encodeURIComponent(g.concept)}`}>
+                  <Link className="flex items-start justify-between gap-3 hover:text-primary" href={`${ROUTES.LEARNING_SUBJECTS}?topic=${encodeURIComponent(g.concept)}`}>
                     <span>
                       <span className="block text-sm font-medium">{g.concept}</span>
                       <span className="text-xs text-muted-foreground">{g.coverage}% coverage · {g.missing} not attempted</span>

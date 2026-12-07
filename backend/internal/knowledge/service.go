@@ -315,15 +315,4 @@ func (s *Service) mergeTx(ctx context.Context, tx pgx.Tx, userID, concept, from,
 	return s.repo.getPoint(ctx, tx, userID, concept, into)
 }
 
-func (s *Service) List(ctx context.Context, userID string, f PointFilter, limit, offset int) ([]PointState, error) {
-	if limit < 1 || limit > maxPageSize || offset < 0 {
-		return nil, fmt.Errorf("%w: limit must be 1-%d and offset >= 0", ErrInvalid, maxPageSize)
-	}
-	return s.repo.ListPoints(ctx, userID, f, limit, offset)
-}
-
 func ValidErrType(t string) bool { return slices.Contains(validErr, t) }
-
-func (s *Service) Clusters(ctx context.Context, userID string) ([]Cluster, error) {
-	return s.repo.clusters(ctx, userID, s.now(), maxPageSize)
-}

@@ -13,7 +13,7 @@ Each question is linked to one knowledge point (learning_questions.(user_id, con
 
 ### `const State*`
 
-List filter states derived from the point: weak = gap/stuck, due = srs due_at ≤ now, mastered = mastered/known, learning = learning/taught/fixed, new = new.
+List filter states derived from the point: weak = gap/stuck, due = srs due_at ≤ now, mastered = mastered/known, learning = learning/taught/fixed, new = new, hidden = suppressed. Lists, topics and counts start from user_concept_state and LEFT JOIN learning_questions, so every point shows up: a point without a question has an empty id, its label as title and medium importance. Suppressed points are left out unless state=hidden. This is the one list behind the merged Notebook; the knowledge points/clusters/subjects reads were removed.
 
 ### `func Mastery`
 

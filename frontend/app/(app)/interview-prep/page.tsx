@@ -92,7 +92,7 @@ export default function InterviewPrepPage() {
     <main className="page-container">
       <PageHeader title="Interview Prep">
         <Button asChild variant="outline">
-          <Link href={ROUTES.LEARNING_QUESTIONS}>My questions</Link>
+          <Link href={ROUTES.LEARNING_SUBJECTS}>My questions</Link>
         </Button>
         <Button asChild variant="outline">
           <Link href={ROUTES.INTERVIEW_PROGRESS}>Progress</Link>

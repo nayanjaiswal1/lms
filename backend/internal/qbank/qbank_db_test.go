@@ -149,9 +149,9 @@ func TestMergePoints_MovesQuestions(t *testing.T) {
 	if err != nil || got.PointKey != b.Question.PointKey {
 		t.Fatalf("question left on a merged-away point: %+v %v", got, err)
 	}
-	pts, err := know.List(ctx, u, knowledge.PointFilter{Concept: "PostgreSQL"}, 10, 0)
-	if err != nil || len(pts) != 1 || pts[0].QuestionID == "" {
-		t.Fatalf("point does not link its question: %+v %v", pts, err)
+	d, err := know.Concept(ctx, u, "PostgreSQL")
+	if err != nil || len(d.Points) != 1 || d.Points[0].QuestionID == "" {
+		t.Fatalf("point does not link its question: %+v %v", d.Points, err)
 	}
 }
 
@@ -174,5 +174,45 @@ func TestSummarize(t *testing.T) {
 	if len(d.Gaps) != 2 || d.Gaps[0].Concept != "System Design" || d.Gaps[0].Coverage != 25 || d.Gaps[0].Missing != 1 ||
 		d.Gaps[0].Importance != "critical" || d.Gaps[1].Concept != "React" {
 		t.Fatalf("gaps: %+v", d.Gaps)
+	}
+}
+
+func TestList_IncludesPointsWithoutQuestionAndHidesSuppressed(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	know := knowledge.NewService(pool)
+	svc := &Service{pool: pool, repo: NewRepo(pool), know: know}
+	u := seedUser(t, pool, "qb-points")
+	saved, err := svc.Save(ctx, u, nil, SaveInput{Topic: "Go", Title: "How do channels work?"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := know.Record(ctx, knowledge.RecordInput{UserID: u, Concept: "Go", Point: "nil map write panics", Outcome: knowledge.OutcomeMiss, Level: 1, Source: knowledge.SourceMCP}); err != nil {
+		t.Fatal(err)
+	}
+	all, err := svc.List(ctx, u, ListFilter{Limit: 10})
+	if err != nil || len(all) != 2 {
+		t.Fatalf("want the question and the bare point: %+v %v", all, err)
+	}
+	var bare Question
+	for _, q := range all {
+		if q.ID == "" {
+			bare = q
+		}
+	}
+	if bare.Title != "nil map write panics" || bare.Importance != "medium" || bare.Takeaways == nil {
+		t.Fatalf("bare point row: %+v", bare)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE user_concept_state SET status = 'suppressed' WHERE user_id = $1 AND point_key = $2`, u, bare.PointKey); err != nil {
+		t.Fatal(err)
+	}
+	if vis, _ := svc.List(ctx, u, ListFilter{Limit: 10}); len(vis) != 1 || vis[0].ID != saved.Question.ID {
+		t.Fatalf("hidden point listed by default: %+v", vis)
+	}
+	if hid, _ := svc.List(ctx, u, ListFilter{State: StateHidden, Limit: 10}); len(hid) != 1 || hid[0].ID != "" {
+		t.Fatalf("hidden filter: %+v", hid)
+	}
+	if o, _ := svc.repo.Counts(ctx, u); o.Total != 1 {
+		t.Fatalf("hidden point counted: %+v", o)
 	}
 }

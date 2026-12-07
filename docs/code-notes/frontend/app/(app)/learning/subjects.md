@@ -33,4 +33,10 @@ Sidebar of every concept beside the page; stacks on a phone.
 
 ### `export default async function NotebookPage({ searchParams }`
 
-The Notebook home: the interview/event timeline, then every knowledge point with a status filter and per-point edits (I know this, Start over, Hide, Rename), then the daily review cap. It replaced the separate Knowledge tab; the sidebar already lists subjects and concepts, so the subject and cluster cards were dropped. /learning/knowledge redirects here (next.config).
+The Notebook home, which replaced the separate Questions and Knowledge pages: timeline, search, state/starred/importance filters and every point as a collapsible row. A row opens to its saved answer and takeaways; `?view=answers` opens them all. Rows without a question link to their concept's notes. The concept sidebar comes from the layout, which shows it only when knowledge memory is on.
+
+## actions.ts
+
+### `export async function editKnowledgePointsAction`
+
+Applies a debounced batch of point edits (I know this, Start over, Hide, Rename) in one request, one transaction on the server.

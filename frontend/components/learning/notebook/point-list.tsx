@@ -10,7 +10,7 @@ import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import type { KnowledgePoint, PointStatus } from "@/lib/server/knowledge";
 import ROUTES from "@/lib/routes";
-import { editKnowledgePointsAction, type PointEdit } from "./actions";
+import { editKnowledgePointsAction, type PointEdit } from "@/app/(app)/learning/subjects/actions";
 
 type Queue = Record<string, PointEdit>;
 type Shown = { status?: PointStatus; label?: string };

@@ -20,12 +20,13 @@ const (
 	StateWeak     = "weak"
 	StateDue      = "due"
 	StateMastered = "mastered"
+	StateHidden   = "hidden"
 )
 
 var (
 	importances = []string{"low", "medium", "high", "critical"}
 	sources     = []string{SourceApp, SourceSelf, SourceClaude, SourceClaudeCode}
-	states      = []string{StateNew, StateLearning, StateWeak, StateDue, StateMastered}
+	states      = []string{StateNew, StateLearning, StateWeak, StateDue, StateMastered, StateHidden}
 )
 
 type Question struct {

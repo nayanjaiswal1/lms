@@ -19,8 +19,3 @@ Questions have no status of their own: the badge shows the linked knowledge poin
 
 One form, two paths. "Grade with AI" posts to /grade (needs practice_ai); the self-rating buttons post a score to /attempts, which works without AI and with an empty answer. Either way the attempt is recorded on the knowledge point and reschedules its review.
 
-## concept-questions.tsx
-
-### `export async function ConceptQuestions`
-
-The notebook concept page lists the questions saved on that concept, so notes and questions sit on one page.

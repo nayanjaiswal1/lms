@@ -28,7 +28,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
     <>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-3">
-          <Link aria-label="Back to questions" className="mt-1 text-muted-foreground hover:text-foreground" href={ROUTES.LEARNING_QUESTIONS}>
+          <Link aria-label="Back to questions" className="mt-1 text-muted-foreground hover:text-foreground" href={ROUTES.LEARNING_SUBJECTS}>
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div className="flex min-w-0 flex-col gap-2">

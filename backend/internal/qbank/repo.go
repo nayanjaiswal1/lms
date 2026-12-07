@@ -26,17 +26,21 @@ type Repo struct{ pool *pgxpool.Pool }
 
 func NewRepo(pool *pgxpool.Pool) *Repo { return &Repo{pool: pool} }
 
-const qSelect = `SELECT q.id, q.concept_key, s.cluster_key, q.point_key, q.title, q.answer, q.takeaways, q.importance,
-	s.status, s.level, s.hits + s.misses, s.last_seen_at, i.due_at, q.starred, q.notes, q.created_at, q.updated_at
-	FROM learning_questions q
-	JOIN user_concept_state s ON s.user_id = q.user_id AND s.concept_key = q.concept_key AND s.point_key = q.point_key
-	LEFT JOIN srs_items i ON i.user_id = q.user_id AND i.subject_type = 'point' AND i.subject_id = q.concept_key || '/' || q.point_key`
+const pointsFrom = ` FROM user_concept_state s
+	LEFT JOIN learning_questions q ON q.user_id = s.user_id AND q.concept_key = s.concept_key AND q.point_key = s.point_key
+	LEFT JOIN srs_items i ON i.user_id = s.user_id AND i.subject_type = 'point' AND i.subject_id = s.concept_key || '/' || s.point_key`
+
+const qSelect = `SELECT COALESCE(q.id::text, ''), s.concept_key, s.cluster_key, s.point_key, COALESCE(q.title, s.label),
+	COALESCE(q.answer, ''), COALESCE(q.takeaways, '{}'), COALESCE(q.importance, 'medium'),
+	s.status, s.level, s.hits + s.misses, s.last_seen_at, i.due_at, COALESCE(q.starred, false), COALESCE(q.notes, ''),
+	COALESCE(q.created_at, s.updated_at), COALESCE(q.updated_at, s.updated_at)` + pointsFrom
 
 const (
-	importanceRank = `array_position(ARRAY['low','medium','high','critical'], q.importance)`
+	importanceRank = `array_position(ARRAY['low','medium','high','critical'], COALESCE(q.importance, 'medium'))`
 	weakCond       = `s.status IN ('gap','stuck')`
 	dueCond        = `(i.due_at IS NOT NULL AND i.due_at <= now() AND s.status <> 'suppressed')`
 	masteredCond   = `s.status IN ('mastered','known')`
+	visibleCond    = `s.status <> 'suppressed'`
 	attemptedCond  = `s.status <> 'new'`
 	levelPct       = `100 / ` + "4"
 )
@@ -47,6 +51,7 @@ var stateCond = map[string]string{
 	StateWeak:     weakCond,
 	StateDue:      dueCond,
 	StateMastered: masteredCond,
+	StateHidden:   `s.status = 'suppressed'`,
 }
 
 func Mastery(level int) int { return min(100, max(0, level*100/knowledge.LevelMax)) }
@@ -93,7 +98,9 @@ func get(ctx context.Context, db querier, userID, id string) (Question, error) {
 	return q, err
 }
 
-func (r *Repo) Get(ctx context.Context, userID, id string) (Question, error) { return get(ctx, r.pool, userID, id) }
+func (r *Repo) Get(ctx context.Context, userID, id string) (Question, error) {
+	return get(ctx, r.pool, userID, id)
+}
 
 const similarTitle = 0.6
 
@@ -152,17 +159,20 @@ type ListFilter struct {
 }
 
 func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Question, error) {
-	where := []string{"q.user_id = $1"}
+	where := []string{"s.user_id = $1"}
 	args := []any{userID}
 	add := func(cond string, v any) {
 		args = append(args, v)
 		where = append(where, strings.ReplaceAll(cond, "?", fmt.Sprintf("$%d", len(args))))
 	}
 	if f.Topic != "" {
-		add("lower(q.concept_key) = lower(?)", f.Topic)
+		add("lower(s.concept_key) = lower(?)", f.Topic)
 	}
 	if c, ok := stateCond[f.State]; ok {
 		where = append(where, c)
+	}
+	if f.State != StateHidden {
+		where = append(where, visibleCond)
 	}
 	if f.Importance != "" {
 		add("q.importance = ?", f.Importance)
@@ -171,11 +181,11 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Questio
 		where = append(where, "q.starred")
 	}
 	if f.Query != "" {
-		add("(q.title ILIKE '%' || ? || '%' OR q.concept_key ILIKE '%' || ? || '%')", f.Query)
+		add("(COALESCE(q.title, s.label) ILIKE '%' || ? || '%' OR s.concept_key ILIKE '%' || ? || '%')", f.Query)
 	}
 	args = append(args, f.Limit, f.Offset)
 	sql := qSelect + ` WHERE ` + strings.Join(where, " AND ") +
-		fmt.Sprintf(` ORDER BY %s DESC, %s DESC, q.updated_at DESC, q.id LIMIT $%d OFFSET $%d`, importanceRank, weakCond, len(args)-1, len(args))
+		fmt.Sprintf(` ORDER BY %s DESC, %s DESC, s.updated_at DESC, s.concept_key, s.point_key, q.id LIMIT $%d OFFSET $%d`, importanceRank, weakCond, len(args)-1, len(args))
 	qs, err := collectQuestions(r.pool.Query(ctx, sql, args...))
 	if err != nil {
 		return nil, fmt.Errorf("qbank: list: %w", err)
@@ -184,13 +194,10 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Questio
 }
 
 func (r *Repo) Topics(ctx context.Context, userID string) ([]TopicStat, error) {
-	rows, err := r.pool.Query(ctx, `SELECT q.concept_key, min(s.cluster_key), count(*),
+	rows, err := r.pool.Query(ctx, `SELECT s.concept_key, min(s.cluster_key), count(*),
 		count(*) FILTER (WHERE `+attemptedCond+`), count(*) FILTER (WHERE `+weakCond+`), count(*) FILTER (WHERE `+dueCond+`),
-		round(avg(s.level) * `+levelPct+`)::int
-		FROM learning_questions q
-		JOIN user_concept_state s ON s.user_id = q.user_id AND s.concept_key = q.concept_key AND s.point_key = q.point_key
-		LEFT JOIN srs_items i ON i.user_id = q.user_id AND i.subject_type = 'point' AND i.subject_id = q.concept_key || '/' || q.point_key
-		WHERE q.user_id = $1 GROUP BY q.concept_key ORDER BY count(*) DESC, q.concept_key`, userID)
+		round(avg(s.level) * `+levelPct+`)::int`+pointsFrom+`
+		WHERE s.user_id = $1 AND `+visibleCond+` GROUP BY s.concept_key ORDER BY count(*) DESC, s.concept_key`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("qbank: topics: %w", err)
 	}
@@ -210,11 +217,8 @@ func (r *Repo) Counts(ctx context.Context, userID string) (o Overview, err error
 	err = r.pool.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE q.created_at > now() - interval '7 days'),
 		count(*) FILTER (WHERE `+attemptedCond+`), count(*) FILTER (WHERE `+weakCond+`),
 		count(*) FILTER (WHERE `+dueCond+`), count(*) FILTER (WHERE `+masteredCond+`),
-		COALESCE(round(avg(s.level) * `+levelPct+`)::int, 0)
-		FROM learning_questions q
-		JOIN user_concept_state s ON s.user_id = q.user_id AND s.concept_key = q.concept_key AND s.point_key = q.point_key
-		LEFT JOIN srs_items i ON i.user_id = q.user_id AND i.subject_type = 'point' AND i.subject_id = q.concept_key || '/' || q.point_key
-		WHERE q.user_id = $1`, userID).
+		COALESCE(round(avg(s.level) * `+levelPct+`)::int, 0)`+pointsFrom+`
+		WHERE s.user_id = $1 AND `+visibleCond, userID).
 		Scan(&o.Total, &o.AddedThisWeek, &o.Attempted, &o.Weak, &o.Due, &o.Mastered, &o.Readiness)
 	if err != nil {
 		return Overview{}, fmt.Errorf("qbank: counts: %w", err)
@@ -224,8 +228,8 @@ func (r *Repo) Counts(ctx context.Context, userID string) (o Overview, err error
 
 func (r *Repo) Priority(ctx context.Context, userID string, limit int) ([]Question, error) {
 	qs, err := collectQuestions(r.pool.Query(ctx, qSelect+`
-		WHERE q.user_id = $1 AND NOT (`+masteredCond+`) AND s.status <> 'suppressed'
-		ORDER BY `+dueCond+` DESC, `+weakCond+` DESC, `+importanceRank+` DESC, s.level, q.updated_at DESC LIMIT $2`, userID, limit))
+		WHERE s.user_id = $1 AND NOT (`+masteredCond+`) AND `+visibleCond+`
+		ORDER BY `+dueCond+` DESC, `+weakCond+` DESC, `+importanceRank+` DESC, s.level, s.updated_at DESC LIMIT $2`, userID, limit))
 	if err != nil {
 		return nil, fmt.Errorf("qbank: priority: %w", err)
 	}

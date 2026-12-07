@@ -5,7 +5,7 @@ import { apiAction, apiGet } from "@/lib/server/api";
 import { fetchAllPages, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { fetchMyProfile } from "@/lib/profile/server";
 import { NOTEBOOK_DEFAULTS, NOTEBOOK_GROUPS, NOTEBOOK_VIEWS, type NotebookPrefs } from "@/lib/learning/notebook";
-import type { PointStatus } from "@/lib/server/knowledge";
+import type { KnowledgePoint, PointStatus } from "@/lib/server/knowledge";
 
 export interface ConceptSummary {
   subject: string;
@@ -62,24 +62,14 @@ interface MistakeGroup {
   trend: "worsening" | "stable" | "improving";
 }
 
-interface ConceptPoint {
-  point_key: string;
-  label: string;
-  status: PointStatus;
-  level: number;
-  hits: number;
-  misses: number;
-  due_at: string | null;
-}
-
 export interface ConceptDetail {
   concept: string;
   subject: string;
   status: PointStatus;
   level: number;
   sections: SectionView[];
-  points: ConceptPoint[];
-  due: ConceptPoint[];
+  points: KnowledgePoint[];
+  due: KnowledgePoint[];
   clients: ClientStats[];
   attempts: AttemptView[];
   mistakes: MistakeGroup[];

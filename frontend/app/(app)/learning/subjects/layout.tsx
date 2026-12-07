@@ -1,13 +1,12 @@
 import { ACCESS } from "@/lib/auth/permission-codes";
-import { FEATURES } from "@/lib/features";
 import { NotebookSidebar } from "@/components/learning/notebook/notebook-sidebar";
 import { getConcepts, getNotebookPrefs } from "@/lib/server/concepts";
-import { requireAccess } from "@/lib/server/features";
 import { requireAnyPermission } from "@/lib/server/permissions";
+import { learningAccess } from "@/lib/server/questions";
 
 export default async function SubjectsLayout({ children }: { children: React.ReactNode }) {
   await requireAnyPermission([...ACCESS.PRACTICE]);
-  await requireAccess(FEATURES.KNOWLEDGE_MEMORY);
+  if (!(await learningAccess()).knowledge) return children;
   const [concepts, prefs] = await Promise.all([getConcepts(), getNotebookPrefs()]);
   return (
     <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
