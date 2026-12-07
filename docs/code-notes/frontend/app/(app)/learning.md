@@ -7,7 +7,7 @@ Update the entry when you change the code it describes.
 
 ### `export default async function LearningLayout`
 
-One "My learning" area. Tabs: Overview, Questions, Revision, Mistakes, Notebook, Knowledge, JD prep, Highlights. Questions are learning content, not a separate interview bank: each one is a knowledge point. The weekly recap is linked from Overview and gets a tab only when Overview is hidden (no practice.use). Revision and the recap need the revision permission their pages' APIs check.
+One "My learning" area. Tabs: Overview, Questions, Revision, Mistakes, Notebook, Knowledge, JD prep, Highlights. Questions are learning content, not a separate interview bank: each one is a knowledge point. The weekly recap is linked from Overview and gets a tab only when Overview is hidden (no practice.use). Every tab shares one page-container width so switching tabs never shifts the layout. Revision and the recap need the revision permission their pages' APIs check.
 
 ### `learningAccess` (lib/server/questions.ts)
 

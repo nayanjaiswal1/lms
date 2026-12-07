@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Target } from "lucide-react";
 
-import { LearningMain } from "./_components/learning-main";
 import { RouteTabs } from "@/components/layout/route-tabs";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
@@ -24,7 +23,7 @@ export default async function LearningLayout({ children }: { children: React.Rea
     ...(canRevise && !access.questions ? [{ label: "Weekly recap", href: ROUTES.WEEKLY_RECAP }] : []),
   ];
   return (
-    <LearningMain>
+    <main className="page-container">
       <PageHeader
         description="Your questions, mistakes, revision and notes in one place."
         icon={<Target aria-hidden className="size-6 text-primary" />}
@@ -32,6 +31,6 @@ export default async function LearningLayout({ children }: { children: React.Rea
       />
       <RouteTabs tabs={tabs} />
       {children}
-    </LearningMain>
+    </main>
   );
 }
