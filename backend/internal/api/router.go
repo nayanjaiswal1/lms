@@ -427,8 +427,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 			practiceRouter.RegisterRoutes(r, authzHandler.Service())
 
 			interviewPrepRouter.RegisterRoutes(r, authzHandler.Service())
-			qbankRouter.RegisterRoutes(r, authzHandler.Service())
 		})
+
+		qbankRouter.RegisterRoutes(r, authzHandler.Service(), featuresRouter.RequireFeature("practice_ai"))
 
 		orgsHandler.RegisterRoutes(r, authzHandler.Service())
 		orgstorage.RegisterRoutes(r, storageLedger, authzHandler.Service())

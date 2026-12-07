@@ -11,7 +11,7 @@ import (
 
 const maxApplyOps = 10
 
-var applyOps = []string{"record_knowledge", "log_mistake", "save_path_items", "save_lesson", "link_concept"}
+var applyOps = []string{"record_knowledge", "log_mistake", "save_questions", "save_path_items", "save_lesson", "link_concept"}
 
 var applyTool = mcpTool{
 	Name: "apply",

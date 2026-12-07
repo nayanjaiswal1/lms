@@ -22,7 +22,7 @@ const EMPTY_COPY: Record<WeakSpotView, string> = {
 const formatDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 function pageHref(basePath: string, offset: number) {
-  return offset > 0 ? `${basePath}?offset=${offset}` : basePath;
+  return offset > 0 ? `${basePath}${basePath.includes("?") ? "&" : "?"}offset=${offset}` : basePath;
 }
 
 function SpotCard({ spot }: { spot: WeakSpot }) {

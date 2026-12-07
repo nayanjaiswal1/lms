@@ -58,6 +58,8 @@ const nextConfig: NextConfig = {
       { source: "/teach/debug-labs/:path*", destination: "/teach/labs/:path*", permanent: true },
       { source: "/weekly-recap", destination: "/learning/recap", permanent: true },
       { source: "/highlights", destination: "/learning/highlights", permanent: true },
+      { source: "/learning/improving", destination: "/learning/mistakes?view=improving", permanent: true },
+      { source: "/learning/resolved", destination: "/learning/mistakes?view=resolved", permanent: true },
       { source: "/journal", destination: "/diary/journal", permanent: true },
       { source: "/mistakes", destination: "/learning/revision", permanent: true },
       { source: "/review", destination: "/learning/revision", permanent: true },

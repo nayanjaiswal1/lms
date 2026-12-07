@@ -7,16 +7,10 @@ Update the entry when you change the code it describes.
 
 ### `export function LearningMain({ children }: { children: React.ReactNode }) {`
 
-The notebook needs room for its sidebar and rail; the other tabs stay narrow.
-
-## view-page.tsx
-
-### `export async function ViewPage({ view, basePath, searchParams }: { view: WeakSpotView; ...`
-
-Shared body of the three /learning tabs; each page only names its view.
+Overview, Questions, JD prep and the notebook need room for sidebars and rails; the other tabs stay narrow.
 
 ## weak-spot-list.tsx
 
 ### `export async function WeakSpotList({ view, basePath, offset }: { view: WeakSpotView; ba...`
 
-One tab of the learning page: the user's mistakes grouped by kind, one page at a time.
+The Mistakes tab body: the user's mistakes grouped by kind, one page at a time. basePath may already carry ?view=.

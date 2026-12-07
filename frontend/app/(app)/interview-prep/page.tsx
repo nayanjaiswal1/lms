@@ -10,7 +10,6 @@ import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { InterviewHubTabs } from "@/components/interview/interview-hub-tabs";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
-import { PrepTabs } from "@/components/interview-bank/prep-tabs";
 
 export const metadata = { title: "Interview Prep" };
 
@@ -91,8 +90,10 @@ async function PlanList() {
 export default function InterviewPrepPage() {
   return (
     <main className="page-container">
-      <PrepTabs />
-      <PageHeader title="Mock Interviews">
+      <PageHeader title="Interview Prep">
+        <Button asChild variant="outline">
+          <Link href={ROUTES.LEARNING_QUESTIONS}>My questions</Link>
+        </Button>
         <Button asChild variant="outline">
           <Link href={ROUTES.INTERVIEW_PROGRESS}>Progress</Link>
         </Button>

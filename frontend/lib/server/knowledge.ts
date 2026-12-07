@@ -16,6 +16,7 @@ export interface KnowledgePoint {
   concept_key: string;
   point_key: string;
   label: string;
+  question_id?: string;
   cluster_key: string;
   status: PointStatus;
   level: number;

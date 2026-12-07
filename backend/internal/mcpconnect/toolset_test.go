@@ -16,7 +16,7 @@ var pinnedTools = []string{
 	"list_journal_entries",
 	"list_habits",
 	"get_interview_prep: plan=get_interview_prep_plan round=get_interview_prep_round",
-	"get_question_bank: overview=get_bank_overview list=list_bank_questions question=get_bank_question jd=get_jd_analysis",
+	"get_questions: overview=get_questions_overview list=list_questions question=get_question jd=get_jd_analysis",
 	"get_wiki: spaces=get_wiki_space search=search_wiki page=get_wiki_page graph=get_wiki_knowledge_graph",
 	"record_knowledge",
 	"log_mistake",
@@ -31,7 +31,7 @@ var pinnedTools = []string{
 	"save_journal: entry=save_journal_entry study_day=log_study_day",
 	"track_habits: habit=save_habit check=set_habit_completion",
 	"run_interview_prep: create=create_interview_prep_plan answer=submit_interview_prep_round_answer code=submit_interview_prep_coding_item",
-	"save_question_bank: question=save_bank_question attempt=record_bank_attempt analyze_jd=analyze_jd",
+	"save_questions: question=save_question attempt=record_question_attempt analyze_jd=analyze_jd",
 	"delete: calendar_event=delete_calendar_event journal_entry=delete_journal_entry habit=delete_habit habit_check=clear_habit_completion",
 	"delete_paths: path=delete_path items=delete_path_items",
 }

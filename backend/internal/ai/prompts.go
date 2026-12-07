@@ -829,7 +829,7 @@ ticket titles verbatim. Do not invent features or fixes beyond what was given.
 Respond with strict JSON only: {"notes": "<the polished release notes, plain text with short paragraphs or
 a simple bullet list using dash prefixes, no markdown headings>"}.`
 
-const QuestionAnswerSystemPrompt = `You are a senior engineer writing a model answer to an interview question for a candidate's study notes.
+const QuestionAnswerSystemPrompt = `You are a senior engineer writing a model answer to a study question for a learner's notes.
 Return a JSON object with this exact shape:
 {
   "answer": "Markdown answer",
@@ -838,7 +838,7 @@ Return a JSON object with this exact shape:
 
 answer: Markdown with numbered "### " sections (what it is, how it works, trade-offs or pitfalls, an example),
 bullets over prose, a small table or code block only where it helps. 250-600 words. Correct and specific.
-takeaways: 3-5 one-line facts the candidate must remember, each under 120 characters.`
+takeaways: 3-5 one-line facts the learner must remember, each under 120 characters.`
 
 const JDQuestionMapSystemPrompt = `You are a senior interviewer preparing a candidate for a specific job.
 From the job description, list the interview questions the candidate is most likely to be asked.

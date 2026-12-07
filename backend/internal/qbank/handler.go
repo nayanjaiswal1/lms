@@ -33,20 +33,22 @@ func New(pool *pgxpool.Pool, cfg *config.Config, provider llm.LLMProvider, pract
 	return &Handler{Service: NewService(pool, cfg, provider, practiceSvc, know)}
 }
 
-func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
+func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service, requireAI func(http.Handler) http.Handler) {
 	r = r.With(authz.RequirePermission(authzSvc, practice.PermUse))
 	idem := middleware.Idempotency(h.Service.pool)
-	r.Get("/api/question-bank", h.list)
-	r.With(idem).Post("/api/question-bank", h.save)
-	r.Get("/api/question-bank/overview", h.overview)
-	r.Get("/api/question-bank/jd", h.listAnalyses)
-	r.With(idem).Post("/api/question-bank/jd", h.analyze)
-	r.Get("/api/question-bank/jd/{id}", h.analysis)
-	r.Get("/api/question-bank/{id}", h.detail)
-	r.Patch("/api/question-bank/{id}", h.update)
-	r.Delete("/api/question-bank/{id}", h.delete)
-	r.With(idem).Post("/api/question-bank/{id}/attempts", h.attempt)
-	r.Post("/api/question-bank/{id}/answer", h.generate)
+	ai := r.With(requireAI)
+	r.Get("/api/learning/questions", h.list)
+	r.With(idem).Post("/api/learning/questions", h.save)
+	r.Get("/api/learning/questions/overview", h.overview)
+	r.Get("/api/learning/questions/{id}", h.detail)
+	r.Patch("/api/learning/questions/{id}", h.update)
+	r.Delete("/api/learning/questions/{id}", h.delete)
+	r.With(idem).Post("/api/learning/questions/{id}/attempts", h.selfAttempt)
+	ai.With(idem).Post("/api/learning/questions/{id}/grade", h.gradedAttempt)
+	ai.Post("/api/learning/questions/{id}/answer", h.generate)
+	r.Get("/api/learning/jd", h.listAnalyses)
+	ai.With(idem).Post("/api/learning/jd", h.analyze)
+	r.Get("/api/learning/jd/{id}", h.analysis)
 }
 
 func WriteError(w http.ResponseWriter, err error) {
@@ -58,7 +60,7 @@ func WriteError(w http.ResponseWriter, err error) {
 	case errors.Is(err, ErrDuplicateTitle):
 		httputil.WriteError(w, http.StatusConflict, "Another question already has this title.")
 	case errors.Is(err, ErrTooMany):
-		httputil.WriteError(w, http.StatusConflict, "Your question bank is full. Delete some questions first.")
+		httputil.WriteError(w, http.StatusConflict, "You have reached the question limit. Delete some questions first.")
 	case errors.Is(err, ErrDailyLimit):
 		httputil.WriteError(w, http.StatusTooManyRequests, "You've reached today's limit for JD analyses. Please try again tomorrow.")
 	case errors.Is(err, ErrAIUnavailable):
@@ -97,7 +99,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	if limit < 1 || limit > maxPageSize {
 		limit = defaultPageSize
 	}
-	f := ListFilter{Topic: q.Get("topic"), Status: q.Get("status"), Importance: q.Get("importance"),
+	f := ListFilter{Topic: q.Get("topic"), State: q.Get("state"), Importance: q.Get("importance"),
 		Query: q.Get("q"), Starred: q.Get("starred") == "true", Limit: limit + 1, Offset: max(0, offset)}
 	qs, err := h.Service.List(r.Context(), c.UserID, f)
 	if err != nil {
@@ -171,20 +173,34 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *Handler) attempt(w http.ResponseWriter, r *http.Request) {
+type attemptBody struct {
+	Answer string  `json:"answer"`
+	Code   *string `json:"code"`
+	Score  *int    `json:"score"`
+}
+
+func (h *Handler) selfAttempt(w http.ResponseWriter, r *http.Request) {
+	h.attempt(w, r, SourceSelf)
+}
+
+func (h *Handler) gradedAttempt(w http.ResponseWriter, r *http.Request) {
+	h.attempt(w, r, SourceApp)
+}
+
+func (h *Handler) attempt(w http.ResponseWriter, r *http.Request, source string) {
 	c, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	var body struct {
-		Answer string  `json:"answer"`
-		Code   *string `json:"code"`
-	}
+	var body attemptBody
 	if !httputil.DecodeJSON(w, r, &body) {
 		return
 	}
-	q, a, err := h.Service.Attempt(r.Context(), c.UserID, chi.URLParam(r, "id"),
-		AttemptInput{Answer: body.Answer, Code: body.Code, Source: SourceApp})
+	in := AttemptInput{Answer: body.Answer, Code: body.Code, Source: source}
+	if source == SourceSelf {
+		in.Score = body.Score
+	}
+	q, a, err := h.Service.Attempt(r.Context(), c.UserID, chi.URLParam(r, "id"), in)
 	respond(w, http.StatusCreated, map[string]any{"question": q, "attempt": a}, err)
 }
 

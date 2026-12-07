@@ -41,6 +41,7 @@ type Target struct {
 	E  string `json:"e,omitempty"`
 	S  string `json:"s,omitempty"`
 	Ru string `json:"ru,omitempty"`
+	Q  string `json:"q,omitempty"`
 }
 
 type Cluster struct {
@@ -162,7 +163,7 @@ func (s *Service) Context(ctx context.Context, req ContextRequest) (Context, err
 	end := min(start+Room(prefs, reviewed), len(ranked))
 	for _, c := range ranked[start:end] {
 		p := byRef[c.Ref]
-		out.T = append(out.T, Target{R: p.Ref, C: p.ConceptKey, P: p.Label, L: p.Level, M: p.Status, E: p.LastErrType, S: p.LastErrSig, Ru: p.Rollup})
+		out.T = append(out.T, Target{R: p.Ref, C: p.ConceptKey, P: p.Label, L: p.Level, M: p.Status, E: p.LastErrType, S: p.LastErrSig, Ru: p.Rollup, Q: p.QuestionID})
 	}
 	if end < len(ranked) && reviewed+end < prefs.DailyReviewCap {
 		out.Next = strconv.Itoa(end)

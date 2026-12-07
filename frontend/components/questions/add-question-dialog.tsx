@@ -10,11 +10,11 @@ import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@nayanjaiswal1/kit/ui/dialog";
 import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key";
-import { saveQuestionAction } from "@/lib/interview-bank/actions";
-import { IMPORTANCES, formText } from "@/lib/interview-bank/types";
+import { saveQuestionAction } from "@/lib/questions/actions";
+import { IMPORTANCES, formText } from "@/lib/questions/types";
 import ROUTES from "@/lib/routes";
 
-export function AddQuestionDialog({ topics }: { topics: string[] }) {
+export function AddQuestionDialog({ topics, topic }: { topics: string[]; topic?: string }) {
   const router = useRouter();
   const withKey = useIdempotencyKey();
   const [open, setOpen] = useState(false);
@@ -24,12 +24,12 @@ export function AddQuestionDialog({ topics }: { topics: string[] }) {
       topic: formText(fd, "topic"),
       importance: formText(fd, "importance") || "medium",
     };
-    if (!input.title || !input.topic) return "Question and topic are required.";
+    if (!input.title || !input.topic) return "Question and concept are required.";
     const res = await withKey((key) => saveQuestionAction(input, key));
     if (!res.ok || !res.data) return res.error ?? "Couldn't save the question.";
     if (res.data.duplicate) toast.info("You already have this question. Opening it.");
     setOpen(false);
-    router.push(ROUTES.bankQuestion(res.data.question.id));
+    router.push(ROUTES.learningQuestion(res.data.question.id));
     return null;
   }, null);
 
@@ -47,8 +47,8 @@ export function AddQuestionDialog({ topics }: { topics: string[] }) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="qb-topic">Topic</Label>
-              <Input autoComplete="off" id="qb-topic" list="qb-topics" maxLength={80} name="topic" required />
+              <Label htmlFor="qb-topic">Concept</Label>
+              <Input autoComplete="off" defaultValue={topic} id="qb-topic" list="qb-topics" maxLength={80} name="topic" required />
               <datalist id="qb-topics">{topics.map((t) => <option key={t} value={t} />)}</datalist>
             </div>
             <div className="flex flex-col gap-1.5">

@@ -1,27 +1,45 @@
-export const STATUSES = ["not_attempted", "in_progress", "needs_revision", "mastered"] as const;
 export const IMPORTANCES = ["critical", "high", "medium", "low"] as const;
+export const STATES = ["new", "learning", "weak", "due", "mastered"] as const;
 
-export type Status = (typeof STATUSES)[number];
 export type Importance = (typeof IMPORTANCES)[number];
+export type State = (typeof STATES)[number];
+export type PointStatus = "new" | "learning" | "gap" | "stuck" | "taught" | "fixed" | "mastered" | "known" | "suppressed";
 
-export const STATUS_LABEL: Record<Status, string> = {
-  not_attempted: "Not attempted",
-  in_progress: "In progress",
-  needs_revision: "Needs revision",
+export const STATE_LABEL: Record<State, string> = {
+  new: "Not attempted",
+  learning: "Learning",
+  weak: "Weak",
+  due: "Due",
   mastered: "Mastered",
+};
+
+export const STATUS_LABEL: Record<PointStatus, string> = {
+  new: "Not attempted",
+  learning: "Learning",
+  taught: "Learning",
+  fixed: "Improving",
+  gap: "Weak",
+  stuck: "Stuck",
+  mastered: "Mastered",
+  known: "Mastered",
+  suppressed: "Hidden",
 };
 
 export interface Question {
   id: string;
-  topic: string;
+  concept: string;
+  subject: string;
+  point_key: string;
   title: string;
   answer: string;
   takeaways: string[];
   importance: Importance;
-  status: Status;
+  status: PointStatus;
+  level: number;
   mastery: number;
   attempt_count: number;
-  last_attempt_at: string | null;
+  last_seen_at: string | null;
+  due_at: string | null;
   starred: boolean;
   notes: string;
   created_at: string;
@@ -35,7 +53,7 @@ export interface Attempt {
   score: number;
   feedback: string;
   gaps: string[];
-  source: "app" | "claude" | "claude_code";
+  source: "app" | "self" | "claude" | "claude_code";
   created_at: string;
 }
 
@@ -45,32 +63,13 @@ export interface QuestionDetail extends Question {
 }
 
 export interface TopicStat {
-  topic: string;
+  concept: string;
+  subject: string;
   total: number;
   attempted: number;
-  needs_revision: number;
+  weak: number;
+  due: number;
   mastery: number;
-}
-
-export interface Overview {
-  total: number;
-  added_this_week: number;
-  attempted: number;
-  needs_revision: number;
-  mastered_topics: number;
-  readiness: number;
-  topics: TopicStat[];
-  priority: Question[];
-}
-
-export interface QuestionFilter {
-  q?: string;
-  topic?: string;
-  status?: string;
-  importance?: string;
-  starred?: string;
-  offset?: number;
-  limit?: number;
 }
 
 export interface Analysis {
@@ -81,14 +80,40 @@ export interface Analysis {
   created_at: string;
 }
 
+export interface Overview {
+  total: number;
+  added_this_week: number;
+  attempted: number;
+  weak: number;
+  due: number;
+  mastered: number;
+  readiness: number;
+  topics: TopicStat[];
+  priority: Question[];
+  latest_jd: Analysis | null;
+}
+
+export interface QuestionFilter {
+  q?: string;
+  topic?: string;
+  state?: string;
+  importance?: string;
+  starred?: string;
+  offset?: number;
+  limit?: number;
+}
+
 export interface AnalysisDetail extends Analysis {
   readiness: number;
   matched: number;
   created: number;
   topics: TopicStat[];
-  gaps: { topic: string; coverage: number; missing: number; importance: Importance }[];
+  gaps: { concept: string; coverage: number; missing: number; importance: Importance }[];
   questions: (Question & { kind: "matched" | "created" })[];
 }
+
+export const isDue = (q: Pick<Question, "due_at" | "status">) =>
+  q.status !== "suppressed" && q.due_at !== null && new Date(q.due_at).getTime() <= Date.now();
 
 export function formText(fd: FormData, key: string): string {
   const v = fd.get(key);

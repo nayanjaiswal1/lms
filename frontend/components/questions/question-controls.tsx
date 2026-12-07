@@ -7,8 +7,8 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key";
-import { attemptAction, generateAnswerAction, updateQuestionAction } from "@/lib/interview-bank/actions";
-import { type Attempt, formText } from "@/lib/interview-bank/types";
+import { attemptAction, generateAnswerAction, updateQuestionAction } from "@/lib/questions/actions";
+import { type Attempt, formText } from "@/lib/questions/types";
 import { cn } from "@/lib/utils";
 
 export function StarButton({ id, starred }: { id: string; starred: boolean }) {
@@ -52,30 +52,57 @@ export function GenerateAnswerButton({ id }: { id: string }) {
   );
 }
 
-export function AttemptForm({ id }: { id: string }) {
+const SELF_RATINGS = [
+  { label: "Got it", score: 90 },
+  { label: "Partly", score: 60 },
+  { label: "Missed it", score: 20 },
+] as const;
+
+type PracticeState = { error?: string; attempt?: Attempt; self?: boolean } | null;
+
+export function PracticeForm({ id, ai }: { id: string; ai: boolean }) {
   const withKey = useIdempotencyKey();
-  const [state, action, pending] = useActionState(
-    async (_: { error?: string; attempt?: Attempt } | null, fd: FormData) => {
-      const answer = formText(fd, "answer");
-      if (!answer) return { error: "Write your answer first." };
-      const res = await withKey((key) => attemptAction(id, answer, key));
-      if (!res.ok || !res.data) return { error: res.error ?? "Couldn't grade the answer." };
-      return { attempt: res.data.attempt };
-    },
-    null,
-  );
+  const [state, action, pending] = useActionState(async (_: PracticeState, fd: FormData): Promise<PracticeState> => {
+    const answer = formText(fd, "answer");
+    const rating = formText(fd, "rating");
+    const score = rating ? Number(rating) : undefined;
+    if (score === undefined && !answer) return { error: "Write your answer first." };
+    const res = await withKey((key) => attemptAction(id, { answer, score }, key));
+    if (!res.ok || !res.data) return { error: res.error ?? "Couldn't save the attempt." };
+    return { attempt: res.data.attempt, self: score !== undefined };
+  }, null);
   return (
     <form action={action} className="form-stack">
-      <Label htmlFor="qb-answer">Answer it now</Label>
-      <Textarea id="qb-answer" maxLength={20000} name="answer" placeholder="Answer as you would in the interview. It is AI-graded." rows={6} />
+      <Label htmlFor="q-answer">Practise it</Label>
+      <Textarea
+        id="q-answer"
+        maxLength={20000}
+        name="answer"
+        placeholder={ai ? "Answer from memory, then grade it with AI or rate yourself." : "Answer from memory (optional), then rate yourself."}
+        rows={5}
+      />
       {state?.error && <p className="text-sm text-destructive" role="alert">{state.error}</p>}
       {state?.attempt && (
         <p aria-live="polite" className="text-sm">
-          Scored <strong className="tabular-nums">{state.attempt.score}%</strong>.
-          {state.attempt.gaps.length > 0 && ` Missing: ${state.attempt.gaps.join("; ")}`}
+          {state.self ? "Saved. " : <>Scored <strong className="tabular-nums">{state.attempt.score}%</strong>. </>}
+          {state.attempt.gaps.length > 0 && `Missing: ${state.attempt.gaps.join("; ")}. `}
+          Your next review is scheduled from this.
         </p>
       )}
-      <Button className="self-start" disabled={pending} type="submit">{pending ? "Grading…" : "Submit attempt"}</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        {ai && (
+          <Button disabled={pending} type="submit">
+            <Sparkles aria-hidden className="mr-2 h-4 w-4" />
+            {pending ? "Saving…" : "Grade with AI"}
+          </Button>
+        )}
+        <span className="text-xs text-muted-foreground">{ai ? "or rate yourself:" : "Rate yourself:"}</span>
+        {SELF_RATINGS.map((r) => (
+          <Button disabled={pending} key={r.label} name="rating" size="sm" type="submit" value={String(r.score)} variant="outline">
+            {r.label}
+          </Button>
+        ))}
+      </div>
     </form>
   );
 }
@@ -87,8 +114,8 @@ export function NotesEditor({ id, notes }: { id: string; notes: string }) {
   }, null);
   return (
     <form action={action} className="form-stack">
-      <Label className="sr-only" htmlFor="qb-notes">Notes</Label>
-      <Textarea defaultValue={notes} id="qb-notes" maxLength={20000} name="notes" placeholder="Your own notes, examples, links…" rows={10} />
+      <Label className="sr-only" htmlFor="q-notes">Notes</Label>
+      <Textarea defaultValue={notes} id="q-notes" maxLength={20000} name="notes" placeholder="Your own notes, examples, links…" rows={10} />
       <div className="flex items-center gap-3">
         <Button disabled={pending} type="submit">{pending ? "Saving…" : "Save notes"}</Button>
         {state && <span aria-live="polite" className="text-sm text-muted-foreground">{state}</span>}

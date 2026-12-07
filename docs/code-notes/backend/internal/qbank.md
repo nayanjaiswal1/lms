@@ -3,43 +3,49 @@
 Design notes moved out of code comments. Keyed by file and declaration.
 Update the entry when you change the code it describes.
 
+## models.go
+
+### `package qbank`
+
+Package qbank holds a learner's saved questions: one deduplicated copy of each question, every attempt at it, and JD analyses that map a job description onto the existing questions instead of generating a fresh duplicate set. It is part of My learning, not a separate interview feature.
+
+Each question is linked to one knowledge point (learning_questions.(user_id, concept_key, point_key) → user_concept_state). The point owns status, level and the revision schedule; qbank keeps only the text knowledge deliberately does not store (question, model answer, takeaways, notes, attempt answers).
+
+### `const State*`
+
+List filter states derived from the point: weak = gap/stuck, due = srs due_at ≤ now, mastered = mastered/known, learning = learning/taught/fixed, new = new.
+
+### `func Mastery`
+
+Mastery is the point level as a percentage (level × 25), so readiness and coverage read the same number the knowledge view shows.
+
+## service.go
+
+### `func (*Service) Save`
+
+Serialised per user with an advisory lock ('lq:' + user) so two concurrent saves of the same question cannot both miss the match and insert twice. A match merges the new answer, takeaways and the higher importance into the existing row; otherwise knowledge.LinkPoint snaps the concept and label onto an existing point or creates one.
+
+### `func (*Service) Update`
+
+Changing the topic relinks the question to a point on the new concept; changing only the title keeps its point and history.
+
+### `func (*Service) Attempt`
+
+One transaction: knowledge.RecordTx records the attempt on the point (hit when SM-2 quality ≥ 2, at the point's current level so repeated hits can climb to mastery), then the attempt text is stored with its concept_attempt_id. The idem key is prefixed 'lq:' so it cannot collide with record_knowledge keys. App attempts without a score are AI-graded; every other source must send a score. Self-rated attempts may have an empty answer.
+
+### `func summarize`
+
+Readiness is mean mastery of the JD's questions; a gap is a concept under 75% mastery, ranked by importance then mastery.
+
 ## handler.go
 
 ### `func WriteError`
 
 WriteError maps service errors to HTTP; exported so the MCP layer reports the same messages.
 
-### `q, a, err := h.Service.Attempt(r.Context(), c.UserID, chi.URLParam(r, "id"),`
+### `func (*Handler) RegisterRoutes`
 
-The app is always AI-graded; only Claude (via MCP) may supply its own score.
-
-## models.go
-
-### `package qbank`
-
-Package qbank is the interview question bank: one deduplicated copy of each question a user prepares, every attempt at it, and JD analyses that map a job description onto the bank instead of generating a fresh, duplicate set.
-
-## qbank_db_test.go
-
-### `again, err := svc.Save(ctx, u, nil, SaveInput{Topic: "postgresql", Title: "what `
-
-Same question, different case/punctuation, lower-cased topic, now with an answer and higher importance.
-
-### `near, err := svc.Save(ctx, u, nil, SaveInput{Topic: "PostgreSQL", Title: "What i`
-
-Near-identical wording is matched by trigram similarity; the existing answer is kept.
-
-### `diff, err := svc.Save(ctx, u, nil, SaveInput{Topic: "postgresql", Title: "Explai`
-
-A different question in a reused topic keeps the existing topic spelling.
-
-### `theirs, err := svc.Save(ctx, other, nil, SaveInput{Topic: "PostgreSQL", Title: "`
-
-Another user's bank is separate.
-
-### `{100, StatusMastered, 90},`
-
-mean of the last three only
+Only the AI routes (/grade, /answer, POST /jd) sit behind practice_ai; listing, saving, self-rated attempts and reading analyses need only practice.use, so revision works without AI.
 
 ## repo.go
 
@@ -55,68 +61,12 @@ similarTitle is the pg_trgm similarity at or above which two titles are the same
 
 findMatch returns the user's question with the same fingerprint, else the most similar title.
 
-### `func canonicalTopic`
+## qbank_db_test.go
 
-canonicalTopic reuses the user's existing spelling of a topic ("postgresql" -> "PostgreSQL").
+### `near, err := svc.Save(...`
 
-### `func mergeInto`
+Near-identical wording is matched by trigram similarity; the existing answer is kept.
 
-mergeInto fills what the existing question lacks: an empty answer, new takeaways, a higher importance.
+### `TestMergePoints_MovesQuestions`
 
-### `func Priority`
-
-Priority is what to study next: unmastered questions, most important and weakest first.
-
-### `func AddAttempt`
-
-AddAttempt stores one attempt and refreshes the question's derived fields in one transaction. duplicate is true when idemKey was already used; nothing changes then.
-
-### `q, err = r.Get(ctx, userID, questionID)`
-
-Either the question isn't the user's, or the idem key was seen before.
-
-### `q, err = scanQuestion(tx.QueryRow(ctx, 'WITH recent AS (`
-
-mastery = mean of the last three scores; status follows the latest score.
-
-## service.go
-
-### `func Fingerprint`
-
-Fingerprint is the dedupe key of a title: case, punctuation and spacing don't make a new question.
-
-### `func Save`
-
-Save adds a question unless the user already has it (same fingerprint or a near-identical title); then the existing one is enriched with what it lacks and returned with Duplicate set.
-
-### `if _, err := db.Exec(ctx, 'SELECT pg_advisory_xact_lock(hashtext('iq:' || $1))',`
-
-Serialise saves of one user so two concurrent near-duplicates can't both insert.
-
-### `_ = in.clean()`
-
-only normalises takeaways here; topic/title are placeholders
-
-### `func Attempt`
-
-Attempt records an answer. From the app (no score given) the answer is AI-graded; Claude, which already assessed it in conversation, passes its own score and feedback.
-
-### `func noteKnowledge`
-
-noteKnowledge feeds the attempt into the learning memory so weak concepts show up in get_learning_context and revision plans too, not only on this page.
-
-### `func GenerateAnswer`
-
-GenerateAnswer writes a model answer for a question that has none yet.
-
-### `func AnalyzeJD`
-
-AnalyzeJD maps a job description onto the bank: the AI lists the questions the role needs, each is matched against the bank, and only genuinely new ones are created.
-
-### `continue`
-
-skip a malformed AI item rather than failing the whole analysis
-
-### `func summarize`
-
-summarize derives readiness, per-topic coverage and the weakest topics from the linked questions.
+Merging two knowledge points must carry their questions along, or the FK would block the merge.

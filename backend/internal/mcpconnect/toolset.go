@@ -38,8 +38,8 @@ var toolSpecs = []toolSpec{
 	{Name: "get_interview_prep", ReadOnly: true, Description: "Read the student's interview-prep plans.", Actions: []toolAction{
 		{"plan", "get_interview_prep_plan"}, {"round", "get_interview_prep_round"},
 	}},
-	{Name: "get_question_bank", ReadOnly: true, Description: "Read the student's interview question bank: one deduplicated copy of each question with answers, attempts and mastery.", Actions: []toolAction{
-		{"overview", "get_bank_overview"}, {"list", "list_bank_questions"}, {"question", "get_bank_question"}, {"jd", "get_jd_analysis"},
+	{Name: "get_questions", ReadOnly: true, Description: "Read the student's saved questions: one deduplicated copy of each, with answer, attempts and the knowledge status of its point.", Actions: []toolAction{
+		{"overview", "get_questions_overview"}, {"list", "list_questions"}, {"question", "get_question"}, {"jd", "get_jd_analysis"},
 	}},
 	{Name: "get_wiki", ReadOnly: true, Description: "Read the org wiki.", Actions: []toolAction{
 		{"spaces", "get_wiki_space"}, {"search", "search_wiki"}, {"page", "get_wiki_page"}, {"graph", "get_wiki_knowledge_graph"},
@@ -72,8 +72,8 @@ var toolSpecs = []toolSpec{
 		{"create", "create_interview_prep_plan"}, {"answer", "submit_interview_prep_round_answer"}, {"code", "submit_interview_prep_coding_item"},
 	}},
 
-	{Name: "save_question_bank", Description: "Write the student's interview question bank. Every question discussed, solved or prepared for goes here once; repeats are matched, never duplicated.", Actions: []toolAction{
-		{"question", "save_bank_question"}, {"attempt", "record_bank_attempt"}, {"analyze_jd", "analyze_jd"},
+	{Name: "save_questions", Description: "Write the student's saved questions. Every question discussed, solved or prepared for goes here once; repeats are matched, never duplicated, and attempts update the learning memory.", Actions: []toolAction{
+		{"question", "save_question"}, {"attempt", "record_question_attempt"}, {"analyze_jd", "analyze_jd"},
 	}},
 
 	{Name: "delete", Description: "Permanently delete the student's calendar events, journal entries or habits. Ask the user first, then call with confirm=true; one confirmation covers a whole batch. Each deletion can be undone from the AI connector activity log.", Actions: []toolAction{

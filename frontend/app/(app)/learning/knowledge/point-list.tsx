@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { CircleCheck, EyeOff, Pencil, RotateCcw, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
@@ -8,6 +9,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import type { KnowledgePoint, PointStatus } from "@/lib/server/knowledge";
+import ROUTES from "@/lib/routes";
 import { editKnowledgePointsAction, type PointEdit } from "./actions";
 
 type Queue = Record<string, PointEdit>;
@@ -58,7 +60,7 @@ export function PointList({ points }: { points: KnowledgePoint[] }) {
           <li className="card-base flex flex-col gap-2 p-3" key={id}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="break-words font-medium">{view.label}</p>
+                <p className="break-words font-medium">{p.question_id ? <Link className="hover:text-primary hover:underline" href={ROUTES.learningQuestion(p.question_id)}>{view.label}</Link> : view.label}</p>
                 <p className="truncate text-xs text-muted-foreground">{p.cluster_key} · {p.hits} right, {p.misses} wrong</p>
               </div>
               <Badge className={BADGE[view.status] ?? "badge-muted"}>{view.status}</Badge>

@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
 )
@@ -26,7 +27,7 @@ func score(n int) *int { return &n }
 func TestSave_DedupesAndEnriches(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
-	svc := &Service{pool: pool, repo: NewRepo(pool)}
+	svc := &Service{pool: pool, repo: NewRepo(pool), know: knowledge.NewService(pool)}
 	u, other := seedUser(t, pool, "qb-a"), seedUser(t, pool, "qb-b")
 
 	first, err := svc.Save(ctx, u, nil, SaveInput{Topic: "PostgreSQL", Title: "What is database indexing? How does it work in PostgreSQL?"})
@@ -47,7 +48,7 @@ func TestSave_DedupesAndEnriches(t *testing.T) {
 		t.Fatalf("near duplicate: %+v %v", near, err)
 	}
 	diff, err := svc.Save(ctx, u, nil, SaveInput{Topic: "postgresql", Title: "Explain MVCC and VACUUM."})
-	if err != nil || diff.Duplicate || diff.Question.Topic != "PostgreSQL" {
+	if err != nil || diff.Duplicate || diff.Question.Concept != "PostgreSQL" {
 		t.Fatalf("distinct question: %+v %v", diff, err)
 	}
 	theirs, err := svc.Save(ctx, other, nil, SaveInput{Topic: "PostgreSQL", Title: "What is database indexing? How does it work in PostgreSQL?"})
@@ -65,22 +66,25 @@ func TestSave_DedupesAndEnriches(t *testing.T) {
 func TestAttempt_MasteryStatusAndIdempotency(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
-	svc := &Service{pool: pool, repo: NewRepo(pool)}
+	svc := &Service{pool: pool, repo: NewRepo(pool), know: knowledge.NewService(pool)}
 	u := seedUser(t, pool, "qb-att")
 	q, err := svc.Save(ctx, u, nil, SaveInput{Topic: "Django", Title: "Explain the flow of a request in Django."})
 	if err != nil {
 		t.Fatal(err)
 	}
 	id := q.Question.ID
+	if q.Question.Status != knowledge.StatusNew || q.Question.PointKey == "" {
+		t.Fatalf("new question not linked to a fresh point: %+v", q.Question)
+	}
 	steps := []struct {
 		score       int
-		wantStatus  string
+		wantStatus  knowledge.Status
 		wantMastery int
 	}{
-		{40, StatusNeedsRevision, 40},
-		{70, StatusInProgress, 55},
-		{100, StatusMastered, 70},
-		{100, StatusMastered, 90},
+		{40, knowledge.StatusGap, 0},
+		{70, knowledge.StatusGap, 25},
+		{100, knowledge.StatusFixed, 50},
+		{100, knowledge.StatusFixed, 75},
 	}
 	for i, s := range steps {
 		got, _, err := svc.Attempt(ctx, u, id, AttemptInput{Answer: "answer", Score: score(s.score), Source: SourceClaude})
@@ -97,29 +101,78 @@ func TestAttempt_MasteryStatusAndIdempotency(t *testing.T) {
 		}
 	}
 	d, err := svc.Detail(ctx, u, id)
-	if err != nil || d.AttemptCount != 5 || len(d.Attempts) != 5 {
-		t.Fatalf("idem retry counted twice: count=%d attempts=%d %v", d.AttemptCount, len(d.Attempts), err)
+	if err != nil || d.AttemptCount != 5 || len(d.Attempts) != 5 || d.Status != knowledge.StatusGap {
+		t.Fatalf("idem retry counted twice: count=%d attempts=%d status=%s %v", d.AttemptCount, len(d.Attempts), d.Status, err)
+	}
+	var linked int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM learning_question_attempts a JOIN concept_attempts c ON c.id = a.concept_attempt_id
+		WHERE a.question_id = $1 AND c.concept_key = $2 AND c.point_key = $3`, id, d.Concept, d.PointKey).Scan(&linked); err != nil || linked != 5 {
+		t.Fatalf("attempts not mirrored to knowledge: %d %v", linked, err)
 	}
 	if _, _, err := svc.Attempt(ctx, u, id, AttemptInput{Answer: "x", Score: score(101), Source: SourceClaude}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("score 101 accepted: %v", err)
 	}
+	if _, _, err := svc.Attempt(ctx, u, id, AttemptInput{Answer: "x", Source: SourceClaude}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("Claude attempt without score accepted: %v", err)
+	}
+	self, _, err := svc.Attempt(ctx, u, id, AttemptInput{Score: score(90), Source: SourceSelf})
+	if err != nil || self.AttemptCount != 6 {
+		t.Fatalf("self-rated attempt without answer: %+v %v", self, err)
+	}
+	weak, err := svc.List(ctx, u, ListFilter{State: StateWeak, Limit: 10})
+	if err != nil || len(weak) != 1 || weak[0].ID != id {
+		t.Fatalf("weak filter: %+v %v", weak, err)
+	}
+	if _, err := svc.List(ctx, u, ListFilter{State: "bogus", Limit: 10}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("bogus state accepted: %v", err)
+	}
+}
+
+func TestMergePoints_MovesQuestions(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	know := knowledge.NewService(pool)
+	svc := &Service{pool: pool, repo: NewRepo(pool), know: know}
+	u := seedUser(t, pool, "qb-merge")
+	a, err := svc.Save(ctx, u, nil, SaveInput{Topic: "PostgreSQL", Title: "Explain MVCC and VACUUM."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := svc.Save(ctx, u, nil, SaveInput{Topic: "PostgreSQL", Title: "What is the write-ahead log?"})
+	if err != nil || a.Question.PointKey == b.Question.PointKey {
+		t.Fatalf("distinct questions share a point: %+v %+v %v", a.Question, b.Question, err)
+	}
+	if _, err := know.Merge(ctx, u, "PostgreSQL", a.Question.PointKey, b.Question.PointKey); err != nil {
+		t.Fatal(err)
+	}
+	got, err := svc.repo.Get(ctx, u, a.Question.ID)
+	if err != nil || got.PointKey != b.Question.PointKey {
+		t.Fatalf("question left on a merged-away point: %+v %v", got, err)
+	}
+	pts, err := know.List(ctx, u, knowledge.PointFilter{Concept: "PostgreSQL"}, 10, 0)
+	if err != nil || len(pts) != 1 || pts[0].QuestionID == "" {
+		t.Fatalf("point does not link its question: %+v %v", pts, err)
+	}
 }
 
 func TestSummarize(t *testing.T) {
-	q := func(topic, imp string, mastery, attempts int, kind string) LinkedQuestion {
-		return LinkedQuestion{Question: Question{Topic: topic, Importance: imp, Mastery: mastery, AttemptCount: attempts}, Kind: kind}
+	q := func(concept, imp string, mastery int, status knowledge.Status, kind string) LinkedQuestion {
+		return LinkedQuestion{Question: Question{Concept: concept, Importance: imp, Mastery: mastery, Status: status}, Kind: kind}
 	}
 	d := summarize(Analysis{}, []LinkedQuestion{
-		q("Python", "low", 90, 1, KindMatched),
-		q("System Design", "critical", 0, 0, KindCreated),
-		q("System Design", "medium", 40, 1, KindMatched),
-		q("React", "high", 60, 1, KindMatched),
+		q("Python", "low", 100, knowledge.StatusMastered, KindMatched),
+		q("System Design", "critical", 0, knowledge.StatusNew, KindCreated),
+		q("System Design", "medium", 50, knowledge.StatusGap, KindMatched),
+		q("React", "high", 50, knowledge.StatusLearning, KindMatched),
 	})
-	if d.Readiness != 47 || d.Matched != 3 || d.Created != 1 || len(d.Topics) != 3 {
+	if d.Readiness != 50 || d.Matched != 3 || d.Created != 1 || len(d.Topics) != 3 {
 		t.Fatalf("summary: %+v", d)
 	}
-	if len(d.Gaps) != 2 || d.Gaps[0].Topic != "System Design" || d.Gaps[0].Coverage != 20 || d.Gaps[0].Missing != 1 ||
-		d.Gaps[0].Importance != "critical" || d.Gaps[1].Topic != "React" {
+	if d.Questions[0].Importance != "critical" {
+		t.Fatalf("questions not ordered by importance: %+v", d.Questions)
+	}
+	if len(d.Gaps) != 2 || d.Gaps[0].Concept != "System Design" || d.Gaps[0].Coverage != 25 || d.Gaps[0].Missing != 1 ||
+		d.Gaps[0].Importance != "critical" || d.Gaps[1].Concept != "React" {
 		t.Fatalf("gaps: %+v", d.Gaps)
 	}
 }

@@ -1,6 +1,7 @@
 package qbank
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/ai"
@@ -20,26 +22,25 @@ import (
 )
 
 const (
-	masteredScore = 80
-	revisionScore = 50
+	masteredMastery = 75
 
 	maxQuestionsPerUser = 5000
 	maxAnalysesPerDay   = 5
 	maxJDQuestions      = 30
 	maxTakeaways        = 10
 	maxTitleRunes       = 500
-	maxTopicRunes       = 80
 	maxAnswerRunes      = 40000
 	maxAttemptRunes     = 20000
 	maxCodeRunes        = 50000
 	maxNotesRunes       = 20000
 	maxJDRunes          = 10000
 	maxJDPromptChars    = 6000
+	maxIdemRunes        = 100
 	priorityLimit       = 5
 	relatedLimit        = 5
 	attemptHistoryLimit = 50
 	gapLimit            = 3
-	attemptLevel        = 2
+	hitQuality          = 2
 )
 
 var (
@@ -71,6 +72,7 @@ func NewService(pool *pgxpool.Pool, cfg *config.Config, provider llm.LLMProvider
 
 type SaveInput struct {
 	Topic      string   `json:"topic"`
+	Subject    string   `json:"subject"`
 	Title      string   `json:"title"`
 	Answer     string   `json:"answer"`
 	Takeaways  []string `json:"takeaways"`
@@ -79,21 +81,28 @@ type SaveInput struct {
 
 func runes(s string) int { return utf8.RuneCountInString(s) }
 
+func cleanTakeaways(in []string) []string {
+	out := []string{}
+	for _, t := range in {
+		if t = strings.TrimSpace(t); t != "" && runes(t) <= knowledge.MaxLabelRunes && len(out) < maxTakeaways && !slices.Contains(out, t) {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
 func (in *SaveInput) clean() error {
-	in.Topic, in.Title, in.Answer = strings.TrimSpace(in.Topic), strings.TrimSpace(in.Title), strings.TrimSpace(in.Answer)
+	in.Topic, in.Subject = strings.TrimSpace(in.Topic), strings.TrimSpace(in.Subject)
+	in.Title, in.Answer = strings.TrimSpace(in.Title), strings.TrimSpace(in.Answer)
 	if in.Importance == "" {
 		in.Importance = "medium"
 	}
-	tk := []string{}
-	for _, t := range in.Takeaways {
-		if t = strings.TrimSpace(t); t != "" && runes(t) <= knowledge.MaxLabelRunes && len(tk) < maxTakeaways {
-			tk = append(tk, t)
-		}
-	}
-	in.Takeaways = tk
+	in.Takeaways = cleanTakeaways(in.Takeaways)
 	switch {
-	case in.Topic == "" || runes(in.Topic) > maxTopicRunes:
-		return fmt.Errorf("%w: topic must be 1-%d characters", ErrInvalid, maxTopicRunes)
+	case in.Topic == "" || runes(in.Topic) > knowledge.MaxConceptRunes:
+		return fmt.Errorf("%w: topic must be 1-%d characters", ErrInvalid, knowledge.MaxConceptRunes)
+	case runes(in.Subject) > knowledge.MaxConceptRunes:
+		return fmt.Errorf("%w: subject cannot exceed %d characters", ErrInvalid, knowledge.MaxConceptRunes)
 	case in.Title == "" || runes(in.Title) > maxTitleRunes || Fingerprint(in.Title) == "":
 		return fmt.Errorf("%w: title must be 1-%d characters with letters or digits", ErrInvalid, maxTitleRunes)
 	case runes(in.Answer) > maxAnswerRunes:
@@ -104,48 +113,8 @@ func (in *SaveInput) clean() error {
 	return nil
 }
 
-func (s *Service) Save(ctx context.Context, userID string, orgID *string, in SaveInput) (SaveResult, error) {
-	if err := in.clean(); err != nil {
-		return SaveResult{}, err
-	}
-	var res SaveResult
-	err := pgxTx(ctx, s.pool, func(db querier) error {
-		var err error
-		res, err = save(ctx, db, userID, orgID, in)
-		return err
-	})
-	return res, err
-}
-
-func save(ctx context.Context, db querier, userID string, orgID *string, in SaveInput) (SaveResult, error) {
-	fp := Fingerprint(in.Title)
-	if _, err := db.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('iq:' || $1))`, userID); err != nil {
-		return SaveResult{}, fmt.Errorf("qbank: lock: %w", err)
-	}
-	existing, err := findMatch(ctx, db, userID, fp, in.Title)
-	if err == nil {
-		q, err := mergeInto(ctx, db, userID, existing.ID, in)
-		return SaveResult{Question: q, Duplicate: true}, err
-	}
-	if !errors.Is(err, ErrNotFound) {
-		return SaveResult{}, err
-	}
-	n, err := countQuestions(ctx, db, userID)
-	if err != nil {
-		return SaveResult{}, fmt.Errorf("qbank: count: %w", err)
-	}
-	if n >= maxQuestionsPerUser {
-		return SaveResult{}, ErrTooMany
-	}
-	if in.Topic, err = canonicalTopic(ctx, db, userID, in.Topic); err != nil {
-		return SaveResult{}, err
-	}
-	q, err := insertQuestion(ctx, db, userID, orgID, in, fp)
-	return SaveResult{Question: q}, err
-}
-
-func pgxTx(ctx context.Context, pool *pgxpool.Pool, fn func(querier) error) error {
-	tx, err := pool.Begin(ctx)
+func (s *Service) inTx(ctx context.Context, fn func(pgx.Tx) error) error {
+	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("qbank: begin: %w", err)
 	}
@@ -154,6 +123,67 @@ func pgxTx(ctx context.Context, pool *pgxpool.Pool, fn func(querier) error) erro
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+func lockUser(ctx context.Context, tx pgx.Tx, userID string) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('lq:' || $1))`, userID); err != nil {
+		return fmt.Errorf("qbank: lock: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) Save(ctx context.Context, userID string, orgID *string, in SaveInput) (SaveResult, error) {
+	if err := in.clean(); err != nil {
+		return SaveResult{}, err
+	}
+	var res SaveResult
+	err := s.inTx(ctx, func(tx pgx.Tx) error {
+		if err := lockUser(ctx, tx, userID); err != nil {
+			return err
+		}
+		var err error
+		res, err = s.save(ctx, tx, userID, orgID, in)
+		return err
+	})
+	return res, err
+}
+
+func (s *Service) save(ctx context.Context, tx pgx.Tx, userID string, orgID *string, in SaveInput) (SaveResult, error) {
+	fp := Fingerprint(in.Title)
+	id, err := findMatch(ctx, tx, userID, fp, in.Title)
+	switch {
+	case err == nil:
+		if err := mergeInto(ctx, tx, userID, id, in); err != nil {
+			return SaveResult{}, err
+		}
+		q, err := get(ctx, tx, userID, id)
+		return SaveResult{Question: q, Duplicate: true}, err
+	case !errors.Is(err, ErrNotFound):
+		return SaveResult{}, err
+	}
+	n, err := countQuestions(ctx, tx, userID)
+	if err != nil {
+		return SaveResult{}, fmt.Errorf("qbank: count: %w", err)
+	}
+	if n >= maxQuestionsPerUser {
+		return SaveResult{}, ErrTooMany
+	}
+	concept, point, err := s.know.LinkPoint(ctx, tx, userID, in.Topic, in.Subject, in.Title)
+	if err != nil {
+		return SaveResult{}, mapKnowledgeErr(err)
+	}
+	if id, err = insertQuestion(ctx, tx, userID, orgID, concept, point, fp, in); err != nil {
+		return SaveResult{}, err
+	}
+	q, err := get(ctx, tx, userID, id)
+	return SaveResult{Question: q}, err
+}
+
+func mapKnowledgeErr(err error) error {
+	if errors.Is(err, knowledge.ErrInvalid) {
+		return fmt.Errorf("%w: %s", ErrInvalid, strings.TrimPrefix(err.Error(), knowledge.ErrInvalid.Error()+": "))
+	}
+	return err
 }
 
 func (s *Service) Update(ctx context.Context, userID, id string, p Patch) (Question, error) {
@@ -168,14 +198,10 @@ func (s *Service) Update(ctx context.Context, userID, id string, p Patch) (Quest
 	}
 	if p.Topic != nil {
 		t := strings.TrimSpace(*p.Topic)
-		if t == "" || runes(t) > maxTopicRunes {
-			return Question{}, fmt.Errorf("%w: topic must be 1-%d characters", ErrInvalid, maxTopicRunes)
+		if t == "" || runes(t) > knowledge.MaxConceptRunes {
+			return Question{}, fmt.Errorf("%w: topic must be 1-%d characters", ErrInvalid, knowledge.MaxConceptRunes)
 		}
-		c, err := canonicalTopic(ctx, s.pool, userID, t)
-		if err != nil {
-			return Question{}, err
-		}
-		p.Topic = &c
+		p.Topic = &t
 	}
 	if p.Importance != nil && !slices.Contains(importances, *p.Importance) {
 		return Question{}, fmt.Errorf("%w: importance must be one of %s", ErrInvalid, strings.Join(importances, ", "))
@@ -187,11 +213,34 @@ func (s *Service) Update(ctx context.Context, userID, id string, p Patch) (Quest
 		return Question{}, fmt.Errorf("%w: notes cannot exceed %d characters", ErrInvalid, maxNotesRunes)
 	}
 	if p.Takeaways != nil {
-		in := SaveInput{Topic: "x", Title: "x", Takeaways: *p.Takeaways}
-		_ = in.clean()
-		p.Takeaways = &in.Takeaways
+		t := cleanTakeaways(*p.Takeaways)
+		p.Takeaways = &t
 	}
-	return s.repo.Update(ctx, userID, id, p, fp)
+	var out Question
+	err := s.inTx(ctx, func(tx pgx.Tx) error {
+		cur, err := get(ctx, tx, userID, id)
+		if err != nil {
+			return err
+		}
+		var concept, point *string
+		if p.Topic != nil && !strings.EqualFold(*p.Topic, cur.Concept) {
+			title := cur.Title
+			if p.Title != nil {
+				title = *p.Title
+			}
+			c, pt, err := s.know.LinkPoint(ctx, tx, userID, *p.Topic, "", title)
+			if err != nil {
+				return mapKnowledgeErr(err)
+			}
+			concept, point = &c, &pt
+		}
+		if err := update(ctx, tx, userID, id, p, fp, concept, point); err != nil {
+			return err
+		}
+		out, err = get(ctx, tx, userID, id)
+		return err
+	})
+	return out, err
 }
 
 func (s *Service) Detail(ctx context.Context, userID, id string) (QuestionDetail, error) {
@@ -218,13 +267,15 @@ func (s *Service) Overview(ctx context.Context, userID string) (Overview, error)
 	if o.Topics, err = s.repo.Topics(ctx, userID); err != nil {
 		return Overview{}, err
 	}
-	for _, t := range o.Topics {
-		if t.Mastery >= masteredScore {
-			o.MasteredTopics++
-		}
-	}
 	if o.Priority, err = s.repo.Priority(ctx, userID, priorityLimit); err != nil {
 		return Overview{}, err
+	}
+	jds, err := s.repo.ListAnalyses(ctx, userID, 1)
+	if err != nil {
+		return Overview{}, err
+	}
+	if len(jds) > 0 {
+		o.LatestJD = &jds[0]
 	}
 	return o, nil
 }
@@ -239,83 +290,108 @@ type AttemptInput struct {
 	IdemKey  string   `json:"idem_key"`
 }
 
-func (s *Service) Attempt(ctx context.Context, userID, questionID string, in AttemptInput) (Question, Attempt, error) {
-	in.Answer = strings.TrimSpace(in.Answer)
-	if in.Source == "" {
-		in.Source = SourceApp
-	}
+func (in *AttemptInput) clean() error {
+	in.Answer, in.Feedback = strings.TrimSpace(in.Answer), strings.TrimSpace(in.Feedback)
+	in.Gaps = cleanTakeaways(in.Gaps)
 	switch {
-	case in.Answer == "" || runes(in.Answer) > maxAttemptRunes:
-		return Question{}, Attempt{}, fmt.Errorf("%w: answer must be 1-%d characters", ErrInvalid, maxAttemptRunes)
+	case runes(in.Answer) > maxAttemptRunes:
+		return fmt.Errorf("%w: answer cannot exceed %d characters", ErrInvalid, maxAttemptRunes)
+	case in.Answer == "" && in.Source != SourceSelf:
+		return fmt.Errorf("%w: answer is required", ErrInvalid)
 	case in.Code != nil && runes(*in.Code) > maxCodeRunes:
-		return Question{}, Attempt{}, fmt.Errorf("%w: code cannot exceed %d characters", ErrInvalid, maxCodeRunes)
+		return fmt.Errorf("%w: code cannot exceed %d characters", ErrInvalid, maxCodeRunes)
 	case !slices.Contains(sources, in.Source):
-		return Question{}, Attempt{}, fmt.Errorf("%w: source must be one of %s", ErrInvalid, strings.Join(sources, ", "))
+		return fmt.Errorf("%w: source must be one of %s", ErrInvalid, strings.Join(sources, ", "))
+	case in.Source != SourceApp && in.Score == nil:
+		return fmt.Errorf("%w: score 0-100 is required", ErrInvalid)
 	case in.Score != nil && (*in.Score < 0 || *in.Score > 100):
-		return Question{}, Attempt{}, fmt.Errorf("%w: score must be 0-100", ErrInvalid)
-	case runes(in.IdemKey) > 120:
-		return Question{}, Attempt{}, fmt.Errorf("%w: idem_key too long", ErrInvalid)
+		return fmt.Errorf("%w: score must be 0-100", ErrInvalid)
+	case runes(in.IdemKey) > maxIdemRunes:
+		return fmt.Errorf("%w: idem_key cannot exceed %d characters", ErrInvalid, maxIdemRunes)
+	}
+	return nil
+}
+
+func knowledgeSource(a Attempt) string {
+	switch {
+	case a.Source == SourceApp:
+		return knowledge.SourcePractice
+	case a.Source == SourceSelf:
+		return knowledge.SourceManual
+	case a.Source == SourceClaudeCode && a.Code != nil:
+		return knowledge.SourceCoding
+	default:
+		return knowledge.SourceMCP
+	}
+}
+
+func (s *Service) Attempt(ctx context.Context, userID, questionID string, in AttemptInput) (Question, Attempt, error) {
+	if err := in.clean(); err != nil {
+		return Question{}, Attempt{}, err
 	}
 	q, err := s.repo.Get(ctx, userID, questionID)
 	if err != nil {
 		return Question{}, Attempt{}, err
 	}
-	a := Attempt{Answer: in.Answer, Code: in.Code, Feedback: strings.TrimSpace(in.Feedback), Gaps: in.Gaps, Source: in.Source}
+	a := Attempt{Answer: in.Answer, Code: in.Code, Feedback: in.Feedback, Gaps: in.Gaps, Source: in.Source}
 	if in.Score != nil {
 		a.Score = *in.Score
-	} else {
-		if !s.ai.Available() {
-			return Question{}, Attempt{}, ErrAIUnavailable
-		}
-		llmCtx, cancel := context.WithTimeout(ctx, s.cfg.LLMTimeout)
-		defer cancel()
-		fb, err := s.practice.ReviewAnswer(llmCtx, q.Title, in.Answer, practice.CategoryTechnical)
-		if err != nil {
-			return Question{}, Attempt{}, fmt.Errorf("qbank: grade attempt: %w", err)
-		}
-		outOf := fb.MaxScore
-		if outOf <= 0 {
-			outOf = 10
-		}
-		a.Score = min(100, max(0, fb.Score*100/outOf))
-		a.Feedback = strings.Join(fb.Strengths, "\n")
-		a.Gaps = fb.Gaps
-	}
-	if a.Gaps == nil {
-		a.Gaps = []string{}
+	} else if a, err = s.grade(ctx, q, a); err != nil {
+		return Question{}, Attempt{}, err
 	}
 	var idem *string
 	if in.IdemKey != "" {
 		idem = &in.IdemKey
 	}
-	q, dup, err := s.repo.AddAttempt(ctx, userID, questionID, a, idem)
+	err = s.inTx(ctx, func(tx pgx.Tx) error {
+		quality := knowledge.QualityFromScore(a.Score)
+		outcome := knowledge.OutcomeMiss
+		if quality >= hitQuality {
+			outcome = knowledge.OutcomeHit
+		}
+		rec := knowledge.RecordInput{
+			UserID: userID, Concept: q.Concept, Point: knowledge.TruncateRunes(q.Title, knowledge.MaxLabelRunes), PointKey: q.PointKey,
+			Cluster: q.Subject, Outcome: outcome, Level: min(q.Level, knowledge.LevelMax), Quality: quality,
+			Source: knowledgeSource(a), QFP: knowledge.Fingerprint(q.Title),
+		}
+		if idem != nil {
+			rec.IdemKey = "lq:" + *idem
+		}
+		if outcome == knowledge.OutcomeMiss && len(a.Gaps) > 0 {
+			rec.ErrSig = a.Gaps[0]
+		}
+		res, err := s.know.RecordTx(ctx, tx, rec)
+		if err != nil {
+			return mapKnowledgeErr(err)
+		}
+		a, _, err = insertAttempt(ctx, tx, userID, q.ID, res.AttemptID, a, idem)
+		return err
+	})
 	if err != nil {
 		return Question{}, Attempt{}, err
 	}
-	if !dup {
-		s.noteKnowledge(ctx, userID, q, a, in.IdemKey)
-	}
-	return q, a, nil
+	q, err = s.repo.Get(ctx, userID, questionID)
+	return q, a, err
 }
 
-func (s *Service) noteKnowledge(ctx context.Context, userID string, q Question, a Attempt, idem string) {
-	outcome, quality := knowledge.OutcomeMiss, 1
-	if a.Score >= masteredScore {
-		outcome, quality = knowledge.OutcomeHit, 3
+func (s *Service) grade(ctx context.Context, q Question, a Attempt) (Attempt, error) {
+	if !s.ai.Available() {
+		return Attempt{}, ErrAIUnavailable
 	}
-	source := knowledge.SourcePractice
-	if a.Source != SourceApp {
-		source = knowledge.SourceMCP
+	llmCtx, cancel := context.WithTimeout(ctx, s.cfg.LLMTimeout)
+	defer cancel()
+	fb, err := s.practice.ReviewAnswer(llmCtx, q.Title, a.Answer, practice.CategoryTechnical)
+	if err != nil {
+		return Attempt{}, fmt.Errorf("qbank: grade attempt: %w", err)
 	}
-	if idem == "" {
-		idem = knowledge.Fingerprint(q.ID + a.Answer)[:16]
+	outOf := fb.MaxScore
+	if outOf <= 0 {
+		outOf = 10
 	}
-	s.know.Note(ctx, knowledge.RecordInput{
-		UserID: userID, Concept: knowledge.TruncateRunes(q.Topic, knowledge.MaxConceptRunes),
-		Point:   knowledge.TruncateRunes(q.Title, knowledge.MaxLabelRunes),
-		Outcome: outcome, Level: attemptLevel, Quality: quality, Source: source,
-		IdemKey: "iq:" + knowledge.TruncateRunes(idem, 100),
-	})
+	a.Score = min(100, max(0, fb.Score*100/outOf))
+	a.Feedback = strings.Join(fb.Strengths, "\n")
+	a.Gaps = cleanTakeaways(fb.Gaps)
+	return a, nil
 }
 
 type generatedAnswer struct {
@@ -336,14 +412,17 @@ func (s *Service) GenerateAnswer(ctx context.Context, userID, id string) (Questi
 	}
 	var g generatedAnswer
 	if err := s.completeJSON(ctx, "qbank.generateAnswer", ai.QuestionAnswerSystemPrompt,
-		"Topic: "+q.Topic+"\nQuestion: "+llm.SanitizeTopic(q.Title, maxTitleRunes), 3000, &g); err != nil {
+		"Topic: "+q.Concept+"\nQuestion: "+llm.SanitizeTopic(q.Title, maxTitleRunes), 3000, &g); err != nil {
 		return Question{}, err
 	}
-	in := SaveInput{Topic: q.Topic, Title: q.Title, Answer: g.Answer, Takeaways: g.Takeaways, Importance: q.Importance}
+	in := SaveInput{Topic: q.Concept, Title: q.Title, Answer: g.Answer, Takeaways: g.Takeaways, Importance: q.Importance}
 	if err := in.clean(); err != nil || in.Answer == "" {
 		return Question{}, fmt.Errorf("qbank: AI returned an unusable answer")
 	}
-	return mergeInto(ctx, s.pool, userID, id, in)
+	if err := mergeInto(ctx, s.pool, userID, id, in); err != nil {
+		return Question{}, err
+	}
+	return s.repo.Get(ctx, userID, id)
 }
 
 func (s *Service) completeJSON(ctx context.Context, feature, system, user string, maxTokens int, out any) error {
@@ -398,26 +477,22 @@ func (s *Service) AnalyzeJD(ctx context.Context, userID string, orgID *string, i
 	}
 	names := make([]string, len(topics))
 	for i, t := range topics {
-		names[i] = t.Topic
+		names[i] = t.Concept
 	}
 	var m jdMap
 	prompt := "Existing topics: " + strings.Join(names, ", ") + "\n\nJob description:\n" + llm.SanitizeTopic(in.JDText, maxJDPromptChars)
 	if err := s.completeJSON(ctx, "qbank.analyzeJD", ai.JDQuestionMapSystemPrompt, prompt, 4096, &m); err != nil {
 		return AnalysisDetail{}, err
 	}
-	if in.Title == "" {
-		in.Title = knowledge.TruncateRunes(strings.TrimSpace(m.Title), 200)
-	}
-	if in.Title == "" {
-		in.Title = "Untitled role"
-	}
-	if in.Company == "" {
-		in.Company = knowledge.TruncateRunes(strings.TrimSpace(m.Company), 120)
-	}
+	in.Title = cmp.Or(in.Title, knowledge.TruncateRunes(strings.TrimSpace(m.Title), 200), "Untitled role")
+	in.Company = cmp.Or(in.Company, knowledge.TruncateRunes(strings.TrimSpace(m.Company), 120))
 
 	var id string
-	err = pgxTx(ctx, s.pool, func(db querier) error {
-		if err := db.QueryRow(ctx, `INSERT INTO iq_jd_analyses (user_id, org_id, title, company, jd_text)
+	err = s.inTx(ctx, func(tx pgx.Tx) error {
+		if err := lockUser(ctx, tx, userID); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `INSERT INTO learning_jd_analyses (user_id, org_id, title, company, jd_text)
 			VALUES ($1, $2, $3, $4, $5) RETURNING id`, userID, orgID, in.Title, in.Company, in.JDText).Scan(&id); err != nil {
 			return fmt.Errorf("qbank: insert analysis: %w", err)
 		}
@@ -428,9 +503,12 @@ func (s *Service) AnalyzeJD(ctx context.Context, userID string, orgID *string, i
 			if q.clean() != nil {
 				continue
 			}
-			res, err := save(ctx, db, userID, orgID, q)
+			res, err := s.save(ctx, tx, userID, orgID, q)
 			if errors.Is(err, ErrTooMany) {
 				break
+			}
+			if errors.Is(err, ErrInvalid) {
+				continue
 			}
 			if err != nil {
 				return err
@@ -439,7 +517,7 @@ func (s *Service) AnalyzeJD(ctx context.Context, userID string, orgID *string, i
 			if res.Duplicate {
 				kind = KindMatched
 			}
-			if _, err := db.Exec(ctx, `INSERT INTO iq_jd_questions (analysis_id, question_id, kind) VALUES ($1, $2, $3)
+			if _, err := tx.Exec(ctx, `INSERT INTO learning_jd_questions (analysis_id, question_id, kind) VALUES ($1, $2, $3)
 				ON CONFLICT DO NOTHING`, id, res.Question.ID, kind); err != nil {
 				return fmt.Errorf("qbank: link question: %w", err)
 			}
@@ -460,7 +538,12 @@ func (s *Service) Analysis(ctx context.Context, userID, id string) (AnalysisDeta
 	return summarize(a, qs), nil
 }
 
+func importanceRankOf(i string) int { return slices.Index(importances, i) }
+
 func summarize(a Analysis, qs []LinkedQuestion) AnalysisDetail {
+	slices.SortStableFunc(qs, func(x, y LinkedQuestion) int {
+		return cmp.Or(importanceRankOf(y.Importance)-importanceRankOf(x.Importance), x.Mastery-y.Mastery)
+	})
 	d := AnalysisDetail{Analysis: a, Questions: qs, Topics: []TopicStat{}, Gaps: []Gap{}}
 	type acc struct {
 		TopicStat
@@ -476,21 +559,21 @@ func summarize(a Analysis, qs []LinkedQuestion) AnalysisDetail {
 			d.Created++
 		}
 		total += q.Mastery
-		t := byTopic[q.Topic]
+		t := byTopic[q.Concept]
 		if t == nil {
-			t = &acc{TopicStat: TopicStat{Topic: q.Topic}}
-			byTopic[q.Topic] = t
-			order = append(order, q.Topic)
+			t = &acc{TopicStat: TopicStat{Concept: q.Concept, Subject: q.Subject}, rank: -1}
+			byTopic[q.Concept] = t
+			order = append(order, q.Concept)
 		}
 		t.Total++
 		t.sum += q.Mastery
-		if q.AttemptCount > 0 {
+		if q.Status != knowledge.StatusNew {
 			t.Attempted++
 		}
-		if q.Status == StatusNeedsRevision {
-			t.NeedsRevision++
+		if q.Status == knowledge.StatusGap || q.Status == knowledge.StatusStuck {
+			t.Weak++
 		}
-		t.rank = max(t.rank, slices.Index(importances, q.Importance))
+		t.rank = max(t.rank, importanceRankOf(q.Importance))
 	}
 	if len(qs) > 0 {
 		d.Readiness = total / len(qs)
@@ -501,18 +584,26 @@ func summarize(a Analysis, qs []LinkedQuestion) AnalysisDetail {
 		d.Topics = append(d.Topics, t.TopicStat)
 	}
 	gaps := slices.Clone(d.Topics)
-	slices.SortStableFunc(gaps, func(x, y TopicStat) int { return x.Mastery - y.Mastery })
+	slices.SortStableFunc(gaps, func(x, y TopicStat) int {
+		return cmp.Or(byTopic[y.Concept].rank-byTopic[x.Concept].rank, x.Mastery-y.Mastery)
+	})
 	for _, t := range gaps {
-		if len(d.Gaps) == gapLimit || t.Mastery >= masteredScore {
+		if len(d.Gaps) == gapLimit {
 			break
 		}
-		d.Gaps = append(d.Gaps, Gap{Topic: t.Topic, Coverage: t.Mastery, Missing: t.Total - t.Attempted,
-			Importance: importances[max(0, byTopic[t.Topic].rank)]})
+		if t.Mastery >= masteredMastery {
+			continue
+		}
+		d.Gaps = append(d.Gaps, Gap{Concept: t.Concept, Coverage: t.Mastery, Missing: t.Total - t.Attempted,
+			Importance: importances[max(0, byTopic[t.Concept].rank)]})
 	}
 	return d
 }
 
 func (s *Service) List(ctx context.Context, userID string, f ListFilter) ([]Question, error) {
+	if f.State != "" && !slices.Contains(states, f.State) {
+		return nil, fmt.Errorf("%w: state must be one of %s", ErrInvalid, strings.Join(states, ", "))
+	}
 	return s.repo.List(ctx, userID, f)
 }
 
