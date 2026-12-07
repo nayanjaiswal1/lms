@@ -124,7 +124,7 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 		{"delete", "habit", all},
 		{"log_mistake", "", learners},
 		{"get_interview_prep", "plan", learners},
-		{"run_interview_prep", "create", learners},
+		{"run_interview_prep", "answer", learners},
 		{"get_due_revisions", "", learners},
 		{"record_knowledge", "", learners},
 		{"get_paths", "list", learners},

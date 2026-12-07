@@ -93,7 +93,6 @@ const ROUTES = {
   ASSESSMENTS:         "/assessments",
 
   INTERVIEW_PREP:      "/interview-prep",
-  INTERVIEW_PREP_NEW:  "/interview-prep/new",
 
   INTERVIEW_PROGRESS:  "/interview/progress",
   INTERVIEW_SKILLS:    "/interview/skills",

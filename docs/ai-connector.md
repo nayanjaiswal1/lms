@@ -128,7 +128,6 @@ and the system-design whiteboard are web-only: their former scopes
 | `save_journal` `study_day` | `journal:manage` | `content.entries` | `log_study_day`: `journal.Repo.FindPathDayEntry` + create/append — one study-log entry per path day, linked by `path_id` |
 | `track_habits` `habit` | `habits:manage` | any active member | `save_habit`: `habit.Service.Create` (no `habit_id`; revert deletes it) or `Get` + `Update` (with `habit_id`; color/icon/tags only, the only attributes changeable after creation; revert restores them) |
 | `track_habits` `check` | `habits:manage` | any active member | `set_habit_completion`: `habit.Service.SetCompletion` — checks off one period, capped at `target_count` for an "any N times a week" habit |
-| `run_interview_prep` `create` | `interview_prep:manage` | `practice.use` | `create_interview_prep_plan`: `interviewprep.Service.CreatePlan` — quick or targeted, same validation and 5/day rate limit (`interviewprep.MaxPlansPerDay`) as the in-app form, since both go through the same `Service.CreatePlan` |
 | `run_interview_prep` `answer` | `interview_prep:manage` | `practice.use` | `submit_interview_prep_round_answer`: `interviewprep.Service.SubmitRoundAnswer` → `practice.Service.SubmitAnswer` |
 | `run_interview_prep` `code` | `interview_prep:manage` | `practice.use` | `submit_interview_prep_coding_item`: `interviewprep.Service.SubmitCodingItem` — round 2 (technical targeted plans only) |
 | `save_questions` `question` | `signals:write` | `practice.use` | `save_question`: `qbank.Service.Save` (deduped by fingerprint + trigram title match; a match is enriched, not duplicated; a new one is linked to a knowledge point via `knowledge.Service.LinkPoint`) or `qbank.Service.Update` with question_id |
@@ -185,7 +184,7 @@ Tests: `internal/mcpconnect/permissions_db_test.go`.
 
 ### `interview_prep:manage` — one combined scope, no revert on generation
 
-Every interview-prep tool shares one scope rather than splitting read/write, mirroring `calendar:manage` — every call is already scoped to the connection's own plans. `create_interview_prep_plan` and both submit tools have no `Revert`: `CreatePlan` is capped at `interviewprep.MaxPlansPerDay` (5/day) via `CountRecentPlans`, and deleting a plan on revert would let a connected client bypass that cap by looping create+revert; the two submit tools have already run AI grading (and, for coding items, executed the code) by the time they return, so there's no meaningful undo for the stored answer alone.
+Every interview-prep tool shares one scope rather than splitting read/write, mirroring `calendar:manage` — every call is already scoped to the connection's own plans. New plans can no longer be created (in the app or through MCP): question practice moved to My learning, where Claude drives it on the student's own subscription. The two submit tools have no `Revert`: they have already run AI grading (and, for coding items, executed the code) by the time they return, so there's no meaningful undo for the stored answer alone.
 
 ### `paths:manage` — the problem-path tracker, one scope like `calendar:manage`
 

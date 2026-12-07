@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Briefcase, Plus } from "lucide-react";
+import { Briefcase } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
@@ -34,10 +34,10 @@ async function PlanList() {
       <div className="empty-state py-16">
         <Briefcase aria-hidden className="h-12 w-12 text-muted-foreground" />
         <p className="mt-3 text-sm text-muted-foreground">
-          No sessions yet. Start a quick practice drill or paste a job description for a scored mock test.
+          No mock tests here. Practise with your saved questions, or analyze a job description in JD prep.
         </p>
         <Button asChild className="mt-4">
-          <Link href={ROUTES.INTERVIEW_PREP_NEW}>Get started</Link>
+          <Link href={ROUTES.LEARNING_JD}>Analyze a JD</Link>
         </Button>
       </div>
     );
@@ -101,10 +101,7 @@ export default function InterviewPrepPage() {
           <Link href={ROUTES.INTERVIEW_SKILLS}>Skills</Link>
         </Button>
         <Button asChild>
-          <Link href={ROUTES.INTERVIEW_PREP_NEW}>
-            <Plus aria-hidden className="mr-2 h-4 w-4" />
-            New plan
-          </Link>
+          <Link href={ROUTES.LEARNING_JD}>Analyze a JD</Link>
         </Button>
       </PageHeader>
       <InterviewHubTabs />

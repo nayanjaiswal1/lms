@@ -68,8 +68,8 @@ var toolSpecs = []toolSpec{
 	{Name: "track_habits", Description: "Create or change the student's habits, or check one off.", Actions: []toolAction{
 		{"habit", "save_habit"}, {"check", "set_habit_completion"},
 	}},
-	{Name: "run_interview_prep", Description: "Start or take the student's interview-prep plans; plans and answers are AI-graded like in the app.", Actions: []toolAction{
-		{"create", "create_interview_prep_plan"}, {"answer", "submit_interview_prep_round_answer"}, {"code", "submit_interview_prep_coding_item"},
+	{Name: "run_interview_prep", Description: "Take the student's existing interview-prep plans; answers are AI-graded like in the app.", Actions: []toolAction{
+		{"answer", "submit_interview_prep_round_answer"}, {"code", "submit_interview_prep_coding_item"},
 	}},
 
 	{Name: "save_questions", Description: "Write the student's saved questions. Every question discussed, solved or prepared for goes here once; repeats are matched, never duplicated, and attempts update the learning memory.", Actions: []toolAction{

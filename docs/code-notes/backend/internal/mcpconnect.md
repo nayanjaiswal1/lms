@@ -1501,7 +1501,7 @@ optIntPtr returns args[key] as an int, or nil if absent or not a number (JSON nu
 
 optInt returns args[key] as an int, or def if absent — JSON-RPC numeric
 arguments decode as float64, so this is the numeric counterpart to
-optStringOr (e.g. create_interview_prep_plan's question_count).
+optStringOr.
 
 ### `func (Router) callerPermissions`
 

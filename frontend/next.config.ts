@@ -60,6 +60,7 @@ const nextConfig: NextConfig = {
       { source: "/highlights", destination: "/learning/highlights", permanent: true },
       { source: "/learning/knowledge", destination: "/learning/subjects", permanent: true },
       { source: "/learning/questions", destination: "/learning/subjects", permanent: true },
+      { source: "/interview-prep/new", destination: "/learning/jd", permanent: true },
       { source: "/learning/improving", destination: "/learning/mistakes?view=improving", permanent: true },
       { source: "/learning/resolved", destination: "/learning/mistakes?view=resolved", permanent: true },
       { source: "/journal", destination: "/diary/journal", permanent: true },

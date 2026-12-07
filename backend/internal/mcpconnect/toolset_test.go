@@ -30,7 +30,7 @@ var pinnedTools = []string{
 	"save_calendar_event",
 	"save_journal: entry=save_journal_entry study_day=log_study_day",
 	"track_habits: habit=save_habit check=set_habit_completion",
-	"run_interview_prep: create=create_interview_prep_plan answer=submit_interview_prep_round_answer code=submit_interview_prep_coding_item",
+	"run_interview_prep: answer=submit_interview_prep_round_answer code=submit_interview_prep_coding_item",
 	"save_questions: question=save_question attempt=record_question_attempt analyze_jd=analyze_jd",
 	"delete: calendar_event=delete_calendar_event journal_entry=delete_journal_entry habit=delete_habit habit_check=clear_habit_completion",
 	"delete_paths: path=delete_path items=delete_path_items",
