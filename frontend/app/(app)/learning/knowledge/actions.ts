@@ -27,7 +27,7 @@ export async function editKnowledgePointsAction(edits: PointEdit[]): Promise<{ o
   if (!parsed.success) return { ok: false, error: "Those changes are not valid." };
   const result = await apiAction("PATCH", "/api/knowledge/points", { edits: parsed.data });
   if (!result.ok) return { ok: false, error: result.error ?? "Couldn't save your changes." };
-  revalidatePath(ROUTES.LEARNING_KNOWLEDGE);
+  revalidatePath(ROUTES.LEARNING_SUBJECTS);
   return { ok: true };
 }
 
@@ -36,6 +36,6 @@ export async function saveReviewCapAction(cap: number): Promise<{ ok: boolean; e
   const profile = await apiGet<{ learning: Record<string, number> }>("/api/profile/me");
   const result = await apiAction("PATCH", "/api/profile/me", { learning: { ...profile.learning, daily_review_cap: cap } });
   if (!result.ok) return { ok: false, error: result.error ?? "Couldn't save your review limit." };
-  revalidatePath(ROUTES.LEARNING_KNOWLEDGE);
+  revalidatePath(ROUTES.LEARNING_SUBJECTS);
   return { ok: true };
 }

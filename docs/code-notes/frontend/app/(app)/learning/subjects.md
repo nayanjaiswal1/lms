@@ -31,6 +31,6 @@ Sidebar of every concept beside the page; stacks on a phone.
 
 ## page.tsx
 
-### `export default async function SubjectsPage() {`
+### `export default async function NotebookPage({ searchParams }`
 
-The interview/event timeline, then every subject with how much of it is due or weak.
+The Notebook home: the interview/event timeline, then every knowledge point with a status filter and per-point edits (I know this, Start over, Hide, Rename), then the daily review cap. It replaced the separate Knowledge tab; the sidebar already lists subjects and concepts, so the subject and cluster cards were dropped. /learning/knowledge redirects here (next.config).

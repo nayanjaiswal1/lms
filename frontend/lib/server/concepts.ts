@@ -7,14 +7,6 @@ import { fetchMyProfile } from "@/lib/profile/server";
 import { NOTEBOOK_DEFAULTS, NOTEBOOK_GROUPS, NOTEBOOK_VIEWS, type NotebookPrefs } from "@/lib/learning/notebook";
 import type { PointStatus } from "@/lib/server/knowledge";
 
-export interface SubjectSummary {
-  subject: string;
-  concept_count: number;
-  due_count: number;
-  weak_count: number;
-  last_activity: string | null;
-}
-
 export interface ConceptSummary {
   subject: string;
   concept: string;
@@ -93,7 +85,6 @@ export interface ConceptDetail {
   mistakes: MistakeGroup[];
 }
 
-export const getSubjects = () => fetchAllPages((p) => apiGet<Page<SubjectSummary>>(p), "/api/concepts/subjects");
 export const getConcepts = () => fetchAllPages((p) => apiGet<Page<ConceptSummary>>(p), "/api/concepts");
 export async function getConcept(concept: string): Promise<ConceptDetail> {
   const res = await apiAction<ConceptDetail>("GET", `/api/concepts/${encodeURIComponent(concept)}`);

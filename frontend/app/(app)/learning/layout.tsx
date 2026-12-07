@@ -14,12 +14,14 @@ export default async function LearningLayout({ children }: { children: React.Rea
   const [access, perms] = await Promise.all([learningAccess(), getMyPermissions()]);
   const canRevise = perms.includes(PERMISSIONS.CONTENT.SRS);
   const tabs = [
-    ...(access.questions ? [{ label: "Overview", href: ROUTES.LEARNING, exact: true }, { label: "Questions", href: ROUTES.LEARNING_QUESTIONS }] : []),
+    ...(access.questions
+      ? [
+          { label: "Overview", href: ROUTES.LEARNING, exact: true, also: [ROUTES.LEARNING_MISTAKES, ROUTES.WEEKLY_RECAP] },
+          { label: "Questions", href: ROUTES.LEARNING_QUESTIONS, also: [ROUTES.LEARNING_JD] },
+        ]
+      : [{ label: "Mistakes", href: ROUTES.LEARNING_MISTAKES }]),
     ...(canRevise ? [{ label: "Revision", href: ROUTES.REVIEW }] : []),
-    { label: "Mistakes", href: ROUTES.LEARNING_MISTAKES },
-    ...(access.knowledge ? [{ label: "Notebook", href: ROUTES.LEARNING_SUBJECTS }, { label: "Knowledge", href: ROUTES.LEARNING_KNOWLEDGE }] : []),
-    ...(access.questions ? [{ label: "JD prep", href: ROUTES.LEARNING_JD }] : []),
-    { label: "Highlights", href: ROUTES.HIGHLIGHTS },
+    { label: "Notebook", href: access.knowledge ? ROUTES.LEARNING_SUBJECTS : ROUTES.HIGHLIGHTS, also: [ROUTES.HIGHLIGHTS] },
     ...(canRevise && !access.questions ? [{ label: "Weekly recap", href: ROUTES.WEEKLY_RECAP }] : []),
   ];
   return (

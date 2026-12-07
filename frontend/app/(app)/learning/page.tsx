@@ -82,7 +82,7 @@ export default async function LearningOverviewPage() {
         </section>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-3">
         {o.latest_jd ? (
           <Link className="card-base flex items-center justify-between gap-3 p-4 hover:border-primary/40" href={ROUTES.learningJD(o.latest_jd.id)}>
             <span className="flex items-center gap-3">
@@ -100,6 +100,10 @@ export default async function LearningOverviewPage() {
             <ArrowRight aria-hidden className="size-4" />
           </Link>
         )}
+        <Link className="card-base flex items-center justify-between gap-3 p-4 hover:border-primary/40" href={ROUTES.LEARNING_MISTAKES}>
+          <span className="text-sm">Mistakes: weak spots from your written work and how they are improving.</span>
+          <ArrowRight aria-hidden className="size-4" />
+        </Link>
         <Link className="card-base flex items-center justify-between gap-3 p-4 hover:border-primary/40" href={ROUTES.WEEKLY_RECAP}>
           <span className="text-sm">Weekly recap: what you learned and fixed this week.</span>
           <ArrowRight aria-hidden className="size-4" />

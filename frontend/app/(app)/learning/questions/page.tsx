@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookOpen, Search } from "lucide-react";
+import { BookOpen, FileText, Search } from "lucide-react";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { EmptyState } from "@nayanjaiswal1/kit/ui/empty-state";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
@@ -76,6 +77,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
             <Input aria-label="Search questions" className="pl-9" defaultValue={p.q} name="q" placeholder="Search questions…" type="search" />
           </form></search>
           <AddQuestionDialog topic={p.topic} topics={o.topics.map((t) => t.concept)} />
+          <Button asChild variant="outline"><Link href={ROUTES.LEARNING_JD}><FileText aria-hidden className="size-4" />JD prep</Link></Button>
         </div>
 
         {current && (

@@ -8,6 +8,7 @@ interface RouteTab {
   label: string;
   href: string;
   exact?: boolean;
+  also?: string[];
 }
 
 export function RouteTabs({ tabs }: { tabs: RouteTab[] }) {
@@ -15,7 +16,7 @@ export function RouteTabs({ tabs }: { tabs: RouteTab[] }) {
   return (
     <nav className="mb-4 flex flex-wrap gap-1 border-b">
       {tabs.map((t) => {
-        const active = t.exact ? pathname === t.href : pathname.startsWith(t.href);
+        const active = (t.exact ? pathname === t.href : pathname.startsWith(t.href)) || Boolean(t.also?.some((p) => pathname.startsWith(p)));
         return (
           <Link
             key={t.href}

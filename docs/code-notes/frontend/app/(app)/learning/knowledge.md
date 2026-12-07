@@ -1,6 +1,6 @@
 # frontend/app/(app)/learning/knowledge
 
-Design notes moved out of code comments. Keyed by file and the line of code each note sat above.
+There is no page here any more: the Notebook home (subjects/page.tsx) renders these components. Design notes moved out of code comments. Keyed by file and the line of code each note sat above.
 Update the entry when you change the code it describes.
 
 ## actions.ts
@@ -24,16 +24,6 @@ Saves the daily review cap on the account; the other learning preferences stay a
 ### `const profile = await apiGet<{ learning: Record<string, number> }>("/api/profile/me");`
 
 The backend replaces the whole learning object, so send the current one with the cap changed.
-
-## page.tsx
-
-### `const STATUSES = [`
-
-knowledge.DefaultPrefs
-
-### `export default async function KnowledgePage({ searchParams }: { searchParams: Params }) {`
-
-What the learner knows: mastery per topic, then the points behind it with per-point edits.
 
 ## point-list.tsx
 
