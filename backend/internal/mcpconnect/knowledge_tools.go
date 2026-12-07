@@ -18,15 +18,10 @@ const (
 	defaultMistakeLimit = 20
 )
 
-const serverInstructions = `MindForge keeps a durable memory of what this student knows.
-1. At the start of a learning session call get_learning_context (no arguments). It returns a short plan of 3-5 targets: points to review or fix. Pass the returned etag as "since" next time; {"nc":1} means nothing changed.
-2. Before asking a question, you may send it in vet_questions; entries with rep=true were already asked, so ask something new at lvl_next.
-3. After you assess an answer, call record_knowledge once per exchange with every point: outcome hit, miss or taught, level 0-5, and for misses an err_type and a short sig. Reuse one idem_key per call so a retry is safe; undo=true with the same idem_key reverts it.
-4. Teach the targets in order; do not re-explain a point whose m is mastered or known.
-5. Before writing notes on a concept, call get_learning_context with topic: topic.sec lists the section titles already stored. Send only new ones in record_knowledge sections (concept, subject, [{kind,title,body}]); the server snaps the concept and skips repeats.
-6. Mistakes in written work still go through log_mistake.
-7. To save a whole session at once, send every write as one apply call: ops [{op, args}] with op record_knowledge, log_mistake, save_path_items, save_lesson or link_concept. If it returns a link, the student can review the session there.
-8. Questions are part of this memory. Whenever a conversation (or a Claude Code session) covers a question worth keeping, save it without being asked: search first (get_questions list with q), then save_questions question; on a match (duplicate=true) read it and send an improved full answer with its question_id only when you learned something new. A target with q is a saved question: quiz with get_questions question. When the student answers a saved question, use save_questions attempt (score 0-100, gaps, code from Claude Code) instead of record_knowledge for that point. For a job description use save_questions analyze_jd.
+const serverInstructions = `MindForge keeps a durable memory of what this student knows. Three calls make a session:
+1. START with ONE get_learning_context call (no arguments). It returns 3-5 targets to review or fix; a target with q is a saved question and p is its text. Pass the returned etag as "since" next time; {"nc":1} means nothing changed. You may send the questions you plan to ask in vet_questions; rep=true means already asked, so ask something new at lvl_next. With topic, topic.sec lists the note sections already stored.
+2. Work from that context. Teach targets in order; do not re-explain a point whose m is mastered or known. Call get only for something the context lacks; get action help (tool, op) shows any action's arguments.
+3. END with ONE apply call holding every write as ops [{op, args}]: attempt for each answered saved question (question_id, score 0-100, gaps); knowledge for other points (outcome hit, miss or taught, level 0-5, misses with err_type and a short sig, sections for new notes); question for each new question worth keeping (repeats are matched, never duplicated); mistake for mistakes in written work; analyze_jd for a job description. Reuse one idem_key per op so a retry is safe. If it returns a link, the student can review the session there.
 Keep labels under 60 characters and never paste the student's text into sig.`
 
 func (rt *Router) sessionContext(ctx context.Context, id mcpIdentity, args map[string]any) (any, error) {

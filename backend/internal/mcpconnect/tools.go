@@ -2353,6 +2353,17 @@ func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, arg
 	if err != nil {
 		return nil, err
 	}
+	if tool.Call == nil {
+		out, err := rt.apply(ctx, id, args)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(out)
+	}
+	return rt.callOp(ctx, id, tool, args)
+}
+
+func (rt *Router) callOp(ctx context.Context, id mcpIdentity, tool mcpTool, args map[string]any) (json.RawMessage, error) {
 	if !id.hasScope(tool.Scope) {
 		return nil, errMissingScope
 	}
