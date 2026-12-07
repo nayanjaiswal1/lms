@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BookOpen, Check } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@nayanjaiswal1/kit/ui/tabs";
 import { CopyButton } from "@nayanjaiswal1/kit/ui/copy-button";
 import { askClaudePrompt, DueBadge, ImportanceBadge, MasteryBar, StatusBadge, topicHref } from "@/components/questions/bits";
 import { GenerateAnswerButton, NotesEditor, PracticeForm, StarButton } from "@/components/questions/question-controls";
@@ -49,43 +48,33 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <Tabs defaultValue="answer">
-          <TabsList>
-            <TabsTrigger value="answer">Answer</TabsTrigger>
-            <TabsTrigger value="attempts">
-              Attempts
-              {q.attempts.length > 0 && <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{q.attempts.length}</span>}
-            </TabsTrigger>
-            <TabsTrigger value="related">Related</TabsTrigger>
-            <TabsTrigger value="notes">Notes</TabsTrigger>
-          </TabsList>
-
-          <TabsContent className="mt-4 flex flex-col gap-4" value="answer">
-            <section aria-label="Practice" className="card-base p-5">
-              <PracticeForm ai={access.ai} id={q.id} />
-            </section>
-            <details className="card-base group p-5" open={!due}>
-              <summary className="cursor-pointer text-sm font-semibold">Model answer</summary>
-              <div className="mt-4">
-                {q.answer ? (
-                  <JournalMarkdown content={q.answer} />
-                ) : (
-                  <div className="flex flex-col items-start gap-3">
-                    <p className="text-sm text-muted-foreground">No answer yet. {access.ai ? "Generate one, or a" : "A"}sk Claude to write it in.</p>
-                    {access.ai && <GenerateAnswerButton id={q.id} />}
-                  </div>
-                )}
+        <div className="flex min-w-0 flex-col gap-4">
+          <section aria-labelledby="ans" className="card-base p-5">
+            <h2 className="mb-4 font-semibold" id="ans">Answer</h2>
+            {q.answer ? (
+              <JournalMarkdown content={q.answer} />
+            ) : (
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-sm text-muted-foreground">No answer yet. {access.ai ? "Generate one, or a" : "A"}sk Claude to write it in.</p>
+                {access.ai && <GenerateAnswerButton id={q.id} />}
               </div>
-            </details>
-          </TabsContent>
+            )}
+          </section>
 
-          <TabsContent className="mt-4" value="attempts">
+          <section aria-label="Practice" className="card-base p-5">
+            <PracticeForm ai={access.ai} id={q.id} />
+          </section>
+
+          <section aria-labelledby="att" className="card-base p-5">
+            <h2 className="mb-4 font-semibold" id="att">
+              Attempts {q.attempts.length > 0 && <span className="text-sm font-normal tabular-nums text-muted-foreground">{q.attempts.length}</span>}
+            </h2>
             {q.attempts.length === 0 ? (
               <p className="text-sm text-muted-foreground">No attempts yet.</p>
             ) : (
-              <ol className="flex flex-col gap-3">
+              <ol className="flex flex-col divide-y">
                 {q.attempts.map((a) => (
-                  <li className="card-base flex flex-col gap-2 p-4" key={a.id}>
+                  <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0" key={a.id}>
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <span>{day(a.created_at)} · {SOURCE_LABEL[a.source]}</span>
                       <span className="text-sm font-semibold tabular-nums text-foreground">{a.score}%</span>
@@ -98,29 +87,13 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
                 ))}
               </ol>
             )}
-          </TabsContent>
+          </section>
 
-          <TabsContent className="mt-4" value="related">
-            {q.related.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No other questions on {q.concept}.</p>
-            ) : (
-              <ul className="card-base divide-y">
-                {q.related.map((r) => (
-                  <li key={r.id}>
-                    <Link className="flex items-center justify-between gap-3 p-3 text-sm hover:bg-muted/50" href={ROUTES.learningQuestion(r.id)}>
-                      <span>{r.title}</span>
-                      <StatusBadge status={r.status} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </TabsContent>
-
-          <TabsContent className="card-base mt-4 p-5" value="notes">
+          <section aria-labelledby="notes" className="card-base p-5">
+            <h2 className="mb-4 font-semibold" id="notes">Notes</h2>
             <NotesEditor id={q.id} notes={q.notes} />
-          </TabsContent>
-        </Tabs>
+          </section>
+        </div>
 
         <aside className="flex flex-col gap-4">
           <section aria-labelledby="ls" className="card-base flex flex-col gap-3 p-5 text-sm">
@@ -146,6 +119,23 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
               </ul>
             </section>
           )}
+          <section aria-labelledby="rel" className="card-base p-5">
+            <h2 className="mb-2 text-sm font-semibold" id="rel">Related questions</h2>
+            {q.related.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No other questions on {q.concept}.</p>
+            ) : (
+              <ul className="flex flex-col divide-y">
+                {q.related.map((r) => (
+                  <li key={r.id}>
+                    <Link className="flex items-start justify-between gap-2 py-2 text-sm hover:text-primary" href={ROUTES.learningQuestion(r.id)}>
+                      <span className="line-clamp-2">{r.title}</span>
+                      <StatusBadge status={r.status} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </aside>
       </div>
     </>
