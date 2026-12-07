@@ -112,3 +112,11 @@ export function groupConcepts(concepts: ConceptSummary[], group: NotebookGroup, 
 }
 
 export const hasDate = (iso: string | null | undefined): iso is string => !!iso && !iso.startsWith("0001-");
+
+export function routeParam(v: string): string {
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    return v;
+  }
+}
