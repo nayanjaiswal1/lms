@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"slices"
 	"strings"
 
 	"github.com/mindforge/backend/internal/ai"
@@ -15,15 +14,7 @@ import (
 	"github.com/nayanjaiswal1/kit/llm"
 )
 
-const (
-	questionBankMaxAgeDays = 30
-
-	questionBankCanonicalSize = 10
-
-	maxPointsPerAnswer = 5
-)
-
-var difficulties = []string{"beginner", "intermediate", "advanced", "expert"}
+const maxPointsPerAnswer = 5
 
 type Service struct {
 	repo     *Repo
@@ -37,172 +28,6 @@ func NewService(repo *Repo, provider llm.LLMProvider, know *knowledge.Service) *
 
 func (s *Service) GetSession(ctx context.Context, sessionID, userID string) (PracticeSession, error) {
 	return s.repo.GetSession(ctx, sessionID, userID)
-}
-
-func (s *Service) CreateSession(ctx context.Context, userID string, orgID *string, technology, difficulty, category string, questionCount int, modelName string) (PracticeSession, error) {
-	if !s.provider.Available() {
-		return PracticeSession{}, fmt.Errorf("practice: AI provider not available")
-	}
-	if category == "" {
-		category = CategoryTechnical
-	}
-
-	questions, modelUsed, err := s.pickQuestions(ctx, userID, technology, difficulty, category, questionCount)
-	if err != nil {
-		return PracticeSession{}, err
-	}
-
-	session := PracticeSession{
-		UserID:        userID,
-		OrgID:         orgID,
-		Technology:    technology,
-		Difficulty:    difficulty,
-		Category:      category,
-		QuestionCount: questionCount,
-		AIModel:       &modelUsed,
-	}
-	created, err := s.repo.CreateSession(ctx, session)
-	if err != nil {
-		return PracticeSession{}, err
-	}
-
-	items, err := s.repo.InsertItems(ctx, created.ID, questions)
-	if err != nil {
-		return PracticeSession{}, err
-	}
-	created.Items = items
-	return created, nil
-}
-
-func questionBankKey(technology string) string {
-	return strings.ToLower(strings.TrimSpace(technology))
-}
-
-func nextDifficulty(d string) string {
-	if i := slices.Index(difficulties, strings.ToLower(d)); i >= 0 && i < len(difficulties)-1 {
-		return difficulties[i+1]
-	}
-	return d
-}
-
-func unseen(cands []Question, seen map[string]bool) []Question {
-	out := []Question{}
-	for _, q := range cands {
-		fp := knowledge.Fingerprint(q.Text)
-		if !seen[fp] {
-			seen[fp] = true
-			out = append(out, q)
-		}
-	}
-	return out
-}
-
-func (s *Service) unseenFromBanks(ctx context.Context, key, difficulty, category string, seen map[string]bool) (qs []Question, model string, hadBank bool, err error) {
-	banks, err := s.repo.LookupQuestionBanks(ctx, key, difficulty, category, questionBankMaxAgeDays)
-	if err != nil {
-		return nil, "", false, err
-	}
-	qs = []Question{}
-	for _, bank := range banks {
-		fresh := unseen(bank.Questions, seen)
-		if len(fresh) == 0 {
-			continue
-		}
-		qs = append(qs, fresh...)
-		if bank.AIModel != nil {
-			model = *bank.AIModel
-		}
-		if incErr := s.repo.IncrementQuestionBankUse(ctx, bank.ID); incErr != nil {
-			slog.WarnContext(ctx, "practice: increment question bank use failed", "error", incErr)
-		}
-	}
-	return qs, model, len(banks) > 0, nil
-}
-
-func (s *Service) pickQuestions(ctx context.Context, userID, technology, difficulty, category string, count int) ([]Question, string, error) {
-	key := questionBankKey(technology)
-
-	seen, err := s.repo.SeenFingerprints(ctx, userID)
-	if err != nil {
-		return nil, "", err
-	}
-
-	qs, model, hadBank, err := s.unseenFromBanks(ctx, key, difficulty, category, seen)
-	if err != nil {
-		return nil, "", err
-	}
-	genDifficulty := difficulty
-	if len(qs) < count && hadBank {
-		genDifficulty = nextDifficulty(difficulty)
-		if genDifficulty != difficulty {
-			more, m, _, err := s.unseenFromBanks(ctx, key, genDifficulty, category, seen)
-			if err != nil {
-				return nil, "", err
-			}
-			qs = append(qs, more...)
-			if m != "" {
-				model = m
-			}
-		}
-	}
-	if len(qs) < count {
-		generated, m, err := s.generateQuestionsFromLLM(ctx, technology, genDifficulty, category, questionBankCanonicalSize)
-		if err != nil {
-			if len(qs) > 0 {
-				slog.WarnContext(ctx, "practice: top-up generation failed, serving fewer questions", "error", err)
-				return qs, model, nil
-			}
-			return nil, "", err
-		}
-		if insErr := s.repo.InsertQuestionBank(ctx, key, genDifficulty, category, generated, m); insErr != nil {
-			slog.WarnContext(ctx, "practice: insert question bank failed", "error", insErr)
-		}
-		qs = append(qs, unseen(generated, seen)...)
-		model = m
-	}
-	if len(qs) > count {
-		qs = qs[:count]
-	}
-	return qs, model, nil
-}
-
-func (s *Service) generateQuestionsFromLLM(ctx context.Context, technology, difficulty, category string, count int) (questions []Question, model string, err error) {
-	userPrompt := fmt.Sprintf("Technology: %s\nDifficulty: %s\nNumber of questions: %d",
-		llm.SanitizeTopic(technology, 100), difficulty, count)
-
-	systemPrompt := ai.InterviewQuestionSystemPrompt
-	if category == CategoryBehavioral {
-		systemPrompt = ai.BehavioralQuestionSystemPrompt
-	}
-
-	resp, err := s.provider.Complete(ctx, llm.CompletionRequest{
-		Feature:      "practice.generateQuestionsFromLLM",
-		SystemPrompt: systemPrompt,
-		UserPrompt:   userPrompt,
-		MaxTokens:    2048,
-		Temperature:  0.7,
-		JSONMode:     true,
-	})
-	if err != nil {
-		return nil, "", fmt.Errorf("practice: generate questions: %w", err)
-	}
-
-	var items []Question
-	if err := json.Unmarshal([]byte(resp.Content), &items); err != nil {
-		return nil, "", fmt.Errorf("practice: parse questions: %w", err)
-	}
-
-	result := make([]Question, 0, len(items))
-	for _, item := range items {
-		if item.Text != "" {
-			item.Level = min(max(item.Level, 0), knowledge.LevelMax)
-			result = append(result, item)
-		}
-	}
-	if len(result) == 0 {
-		return nil, "", fmt.Errorf("practice: AI returned no questions")
-	}
-	return result, resp.Model, nil
 }
 
 func (s *Service) SubmitAnswer(ctx context.Context, sessionID, userID string, position int, answerText, source string) (PracticeItem, error) {
