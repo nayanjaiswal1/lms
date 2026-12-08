@@ -30,6 +30,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
   -e HOME=/tmp -e BUN_INSTALL_CACHE_DIR=/bun-cache "${kit[@]}" \
   "$image" sh -c '
     bun install --frozen-lockfile
+    rm -f tsconfig.tsbuildinfo   # git-ignored, so it survives checkouts: a stale one made tsc report false errors (build 288)
     rc=0
     bun run type-check & t=$!
     bun run lint & l=$!
