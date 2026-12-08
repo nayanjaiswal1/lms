@@ -20,6 +20,10 @@
 // Runs cmd with IMAGE_REGISTRY = this build's PUSH_REGISTRY (blank = import into local k3s, nothing leaves the LAN);
 // when that is ghcr.io/..., logged in first with a throwaway docker config
 def registrySh(String cmd) {
+  withKit { registryShInner(cmd) }
+}
+
+def registryShInner(String cmd) {
   withEnv(["IMAGE_REGISTRY=${env.PUSH_REGISTRY}"]) {
     if (env.PUSH_REGISTRY.startsWith('ghcr.io')) {
       withCredentials([usernamePassword(credentialsId: 'ghcr-token', usernameVariable: 'GHCR_USER', passwordVariable: 'GHCR_TOKEN')]) {
@@ -54,6 +58,12 @@ def usableBuildAgent(String label) {
     echo "BUILD_AGENT '${label}' is unavailable (${err.message}): building on built-in"
   }
   return 'built-in'
+}
+
+// The pipeline-level KIT_DEPLOY_KEY_FILE is a file on the built-in node only; a stage on another agent (the laptop)
+// must bind the key there itself, or kit-env.sh finds no key, falls back to HTTPS and the private kit fetch fails.
+def withKit(Closure body) {
+  withCredentials([sshUserPrivateKey(credentialsId: 'kit-deploy-key', keyFileVariable: 'KIT_DEPLOY_KEY_FILE')]) { body() }
 }
 
 // Restores a stash made by a stage that may have been skipped (RUN_LAB_VERIFY=false); a missing one is an empty dir,
@@ -119,6 +129,12 @@ pipeline {
     string(name: 'PUBLIC_HOST', defaultValue: 'sadhaklab.in', description: 'Internet hostname published through the Cloudflare Tunnel (chart value public.host); baked into the frontend image. Blank = LAN only. See docs/public-domain.md')
     string(name: 'ALERT_EMAIL', defaultValue: 'nayan.jaiswal.dev@gmail.com', description: 'Recipient of failed / unstable / recovered build emails (sent with the app SMTP account); blank = no email')
     booleanParam(name: 'GOOGLE_OAUTH_ENABLED', defaultValue: true, description: 'Show Google sign-in (needs the host registered in the Google OAuth client)')
+    // Skip switches for a manual "Build with Parameters". Polled builds keep the defaults (nothing skipped). Backup,
+    // migrations and the deploy itself can never be skipped.
+    booleanParam(name: 'SKIP_TESTS', defaultValue: false, description: 'Skip Backend test and Frontend check (use when GitHub Actions CI is already green for this commit)')
+    booleanParam(name: 'SKIP_LABS', defaultValue: false, description: 'Skip every lab/content stage: Lab runtime, Lab artifacts, Bundle verify, Check labs, Lab images, Publish content, Import labs, Content drift. Deploys the app only; the served labs and courses stay as they are')
+    booleanParam(name: 'SKIP_MONITORING', defaultValue: false, description: 'Skip the Monitoring stage (Prometheus/Grafana/Loki)')
+    booleanParam(name: 'SKIP_POST_CHECKS', defaultValue: false, description: 'Skip Post-deploy checks (Public smoke, Verify, Content drift)')
   }
   stages {
     stage('Prepare') {
@@ -149,6 +165,10 @@ pipeline {
             }
             if (proven) { env.RUN_BACKEND_TEST = 'false'; env.RUN_FRONTEND_CHECK = 'false' }
           }
+          if (params.SKIP_TESTS) { env.RUN_BACKEND_TEST = 'false'; env.RUN_FRONTEND_CHECK = 'false' }
+          if (params.SKIP_LABS) { env.RUN_LAB_VERIFY = 'false'; env.RUN_BUNDLE_VERIFY = 'false' }
+          def skipped = ['SKIP_TESTS', 'SKIP_LABS', 'SKIP_MONITORING', 'SKIP_POST_CHECKS'].findAll { params[it] }
+          if (skipped) { currentBuild.description = "skipped: ${skipped.join(', ')}" }
           if (env.SKIP_BUILD == 'true') { currentBuild.description = 'docs/CI-only change: nothing built or deployed' }
         }
       }
@@ -203,7 +223,7 @@ pipeline {
     // are verified on exactly that image: an agent other than built-in gets it shipped (docker save | stash) unless it
     // already has the same layers. The stage also forces the verify stages when what they would vouch for is out of date.
     stage('Lab runtime') {
-      when { expression { env.SKIP_BUILD != 'true' } }
+      when { expression { env.SKIP_BUILD != 'true' && !params.SKIP_LABS } }
       steps {
         sh 'rm -rf lab-debug-image'
         script {
@@ -239,7 +259,7 @@ pipeline {
             stage('Test') {
               when { expression { env.RUN_BACKEND_TEST == 'true' } } // unchanged since the last green build: already proven
               agent { label env.CHECK_NODE } // the 16-core laptop; internal/testdb needs that agent's Docker daemon
-              steps { sh 'bash scripts/ci-backend-test.sh' }
+              steps { withKit { sh 'bash scripts/ci-backend-test.sh' } }
             }
             stage('Image') {
               when { expression { isLocal() } }
@@ -253,7 +273,7 @@ pipeline {
             stage('Check') {
               when { expression { env.RUN_FRONTEND_CHECK == 'true' } }
               agent { label env.CHECK_NODE }
-              steps { sh 'bash scripts/ci-frontend-check.sh' } // type-check + lint in a throwaway bun container
+              steps { withKit { sh 'bash scripts/ci-frontend-check.sh' } } // type-check + lint in a throwaway bun container
             }
             stage('Image') {
               when { expression { isLocal() } }
@@ -285,7 +305,7 @@ pipeline {
           environment { LAB_VERIFY_PARALLEL = "${env.CHECK_NODE == 'built-in' ? '1' : '3'}" }
           steps {
             unstashIfPresent('lab-debug-image')
-            script {
+            script { withKit {
               def cacheEnv = env.CHECK_NODE == 'built-in' ? ["LAB_CACHE_DIR=${env.LAB_VERIFY_CACHE}"] : []
               withEnv(cacheEnv) {
                 // a wiped host restores the lab image + verify cache from ghcr.io (this stage only); no credential = local state only
@@ -307,7 +327,7 @@ pipeline {
                   sh 'bash scripts/ci-lab-artifacts.sh'
                 }
               }
-            }
+            } }
             stash name: 'lab-cache-new', includes: 'lab-cache-new/**', allowEmpty: true
             archiveArtifacts artifacts: 'lab-reports/**', allowEmptyArchive: true // reports only; NEVER labset/ or the cache
             sh 'rm -rf lab-cache-new'
@@ -344,7 +364,7 @@ pipeline {
         // what the registry serves now), and that every recorded image can be pushed. A missing or stale artifact fails here,
         // so a backend is never rolled out while its labs cannot be published (no in-app fallback). Nothing is verified here.
         stage('Check labs') {
-          when { expression { isLocal() } }
+          when { expression { isLocal() && !params.SKIP_LABS } }
           steps {
             unstashIfPresent('lab-cache-new')
             sh '''
@@ -388,7 +408,7 @@ pipeline {
         // content error stops the build before any tag moves. Pushes exactly the ids in VERIFIED_IMAGES_FILE (from this
         // build or the last one that verified these lab-images/ and content/bundles trees).
         stage('Lab images') {
-          when { expression { isLocal() } }
+          when { expression { isLocal() && !params.SKIP_LABS } }
           steps {
             unstashIfPresent('bundle-verify')
             sh 'DRY_RUN=1 SEED_TARGET=k8s VERIFY_DIR=bundle-verify SERVED_IMAGES="$VERIFIED_IMAGES_FILE" MF_BLOCKS_VERIFIED=1 BACKFILL_LEGACY=1 bash scripts/db-seed-courses.sh'
@@ -402,7 +422,7 @@ pipeline {
         // Platform lab recipes stay platform-owned: the labset import below only updates recipes that already exist as platform
         // recipes, which the published bundles create.
         stage('Publish content') {
-          when { expression { isLocal() } }
+          when { expression { isLocal() && !params.SKIP_LABS } }
           steps {
             sh 'SEED_TARGET=k8s VERIFY_DIR=bundle-verify SERVED_IMAGES="$VERIFIED_IMAGES_FILE" MF_BLOCKS_VERIFIED=1 BACKFILL_LEGACY=1 bash scripts/db-seed-courses.sh'
             sh 'rm -rf bundle-verify'
@@ -412,6 +432,7 @@ pipeline {
         // For a local target the cache was already proved complete by 'Check labs'; a remote target has no pre-deploy gate
         // (deploy-remote-k3s.sh ships the lab images from this host), so a missing artifact fails here, after the rollout.
         stage('Import labs') {
+          when { expression { !params.SKIP_LABS } }
           steps {
             unstashIfPresent('lab-cache-new')
             sh '''
@@ -427,12 +448,12 @@ pipeline {
     }
     // Prometheus/Grafana + Loki/Alloy (logs outlive pods). Idempotent; a failure here marks the build unstable but never blocks a deploy.
     stage('Monitoring') {
-      when { expression { env.SKIP_BUILD != 'true' && isLocal() } }
+      when { expression { env.SKIP_BUILD != 'true' && isLocal() && !params.SKIP_MONITORING } }
       steps { catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') { sh 'bash scripts/setup-monitoring.sh' } }
     }
     // Independent of each other (one hits the public host, one the cluster), so they run side by side.
     stage('Post-deploy checks') {
-      when { expression { env.SKIP_BUILD != 'true' } }
+      when { expression { env.SKIP_BUILD != 'true' && !params.SKIP_POST_CHECKS } }
       parallel {
         // What a visitor and a student hit on the published host: pages, redirects, Google redirect_uri, content, labs.
         stage('Public smoke') {
@@ -446,7 +467,7 @@ pipeline {
         // Read-only: every bundle course's live rows must equal its active release (a re-seed or hand edit shows here).
         // The offline bundle-vs-baseline drift check runs inside `go test ./...` (internal/contentpipeline/drift).
         stage('Content drift') {
-          when { expression { isLocal() } }
+          when { expression { isLocal() && !params.SKIP_LABS } }
           steps { sh 'kubectl -n mindforge exec deploy/backend -- /app/mf drift --db' }
         }
       }
@@ -456,7 +477,8 @@ pipeline {
     success {
       script {
         // Record the green commit, the base of the next build's change detection (scripts/ci-changed.sh).
-        sh 'git rev-parse HEAD > "$JENKINS_HOME/mindforge-last-green-sha"'
+        // A build that skipped tests or labs proved nothing about them: keep the old base so the next build still runs them.
+        if (!params.SKIP_TESTS && !params.SKIP_LABS) { sh 'git rev-parse HEAD > "$JENKINS_HOME/mindforge-last-green-sha"' }
         echo env.SKIP_BUILD == 'true' ? 'Nothing to deploy: docs/CI-only change' : "Deployed ${env.APP_VERSION}: https://${env.APP_DOMAIN}"
       }
     }
