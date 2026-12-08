@@ -47,6 +47,19 @@ feature branch ──PR──▶ CI (ci.yml, pr-title.yml) ──squash-merge─
 - **Every master merge is deployed** (beta policy). A release is a named checkpoint: the point you can roll back to and talk about. When a staging environment exists, switch to deploying only tagged releases to production (section 7).
 - **Version** lives in `.release-please-manifest.json` and is mirrored into `frontend/package.json` and `k8s/chart/mindforge/Chart.yaml` (`version`, `appVersion`). `CHANGELOG.md` is generated, never hand-edited.
 
+### Skipping stages on a manual build
+
+"Build with Parameters" on the `mindforge` job has four switches, all off by default (polled builds never skip):
+
+| Parameter | Skips | Use when |
+|---|---|---|
+| `SKIP_TESTS` | Backend test, Frontend check | GitHub Actions CI is already green for the commit |
+| `SKIP_LABS` | Lab runtime, Lab artifacts, Bundle verify, Check labs, Lab images, Publish content, Import labs, Content drift | shipping app code only; served labs and courses stay as they are |
+| `SKIP_MONITORING` | Monitoring | the monitoring stack is unchanged |
+| `SKIP_POST_CHECKS` | Public smoke, Verify, Content drift | you will check the deploy by hand |
+
+DB backup, migrations and the deploy itself always run. A build with `SKIP_TESTS` or `SKIP_LABS` does not become the "last green" base, so the next polled build still runs what it skipped.
+
 ### How a build is named (so testers can say which one they are on)
 
 | Commit | Build name | Parts |
