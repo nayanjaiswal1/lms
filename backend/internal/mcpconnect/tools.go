@@ -14,7 +14,6 @@ import (
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/habit"
-	"github.com/mindforge/backend/internal/interviewprep"
 	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/mistakes"
@@ -1149,45 +1148,6 @@ var tools = []mcpTool{
 				return rt.interviewPrepSvc.GetReport(ctx, *planID, id.UserID)
 			}
 			return rt.interviewPrepSvc.GetPlan(ctx, *planID, id.UserID)
-		},
-	},
-	{
-		Name:        "create_interview_prep_plan",
-		Description: "Start a plan: mode quick (a drill on one technology) or targeted (from a job title and optional description: conceptual and coding rounds, then a readiness report). At most 5 new plans a day.",
-		Scope:       ScopeInterviewPrep,
-		Permission:  practice.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"mode":           map[string]any{"type": "string", "description": "One of: quick, targeted."},
-				"technology":     map[string]any{"type": "string", "description": "Quick mode only, required — the technology/topic to practice, e.g. \"Go concurrency\"."},
-				"difficulty":     map[string]any{"type": "string", "description": "Quick mode only — one of: beginner, intermediate, advanced. Defaults to intermediate."},
-				"category":       map[string]any{"type": "string", "description": "Quick mode only — one of: technical, behavioral. Defaults to technical."},
-				"question_count": map[string]any{"type": "integer", "description": "Quick mode only — number of questions, 1-20. Defaults to 5."},
-				"job_title":      map[string]any{"type": "string", "description": "Targeted mode only, required — the role to prep for, e.g. \"Senior Backend Engineer\"."},
-				"jd_text":        map[string]any{"type": "string", "description": "Targeted mode only, optional — the full job description text, used to extract role/seniority/skills and tailor the rounds. Up to 10,000 characters."},
-			},
-			"required": []string{"mode"},
-		},
-		TargetType: "interview_prep_plan",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			mode, err := argString(args, "mode")
-			if err != nil {
-				return nil, err
-			}
-			var orgID *string
-			if id.OrgID != "" {
-				orgID = &id.OrgID
-			}
-			return rt.interviewPrepSvc.CreatePlan(ctx, id.UserID, orgID, interviewprep.CreatePlanInput{
-				Mode:          mode,
-				JobTitle:      optStringOr(args, "job_title", ""),
-				JDText:        optStringOr(args, "jd_text", ""),
-				Technology:    optStringOr(args, "technology", ""),
-				Difficulty:    optStringOr(args, "difficulty", ""),
-				Category:      optStringOr(args, "category", ""),
-				QuestionCount: optInt(args, "question_count", 0),
-			})
 		},
 	},
 	{
@@ -2393,6 +2353,17 @@ func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, arg
 	if err != nil {
 		return nil, err
 	}
+	if tool.Call == nil {
+		out, err := rt.apply(ctx, id, args)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(out)
+	}
+	return rt.callOp(ctx, id, tool, args)
+}
+
+func (rt *Router) callOp(ctx context.Context, id mcpIdentity, tool mcpTool, args map[string]any) (json.RawMessage, error) {
 	if !id.hasScope(tool.Scope) {
 		return nil, errMissingScope
 	}

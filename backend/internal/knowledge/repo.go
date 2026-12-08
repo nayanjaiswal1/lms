@@ -33,6 +33,7 @@ type PointState struct {
 	Label      string `json:"label"`
 	ClusterKey string `json:"cluster_key"`
 	Ref        int    `json:"ref"`
+	QuestionID string `json:"question_id,omitempty"`
 	State
 }
 
@@ -231,6 +232,8 @@ func (r *Repo) mergePoints(ctx context.Context, tx pgx.Tx, userID, concept, from
 			               AND t.point_key = $4 AND t.idem_key = f.idem_key)`, []any{userID, concept, from, into}},
 		{"move attempts", `UPDATE concept_attempts SET point_key = $4
 			WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, []any{userID, concept, from, into}},
+		{"move questions", `UPDATE learning_questions SET point_key = $4, updated_at = now()
+			WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, []any{userID, concept, from, into}},
 		{"drop schedule", `DELETE FROM srs_items WHERE user_id = $1 AND subject_type = 'point' AND subject_id = $2`,
 			[]any{userID, concept + "/" + from}},
 		{"drop state", `DELETE FROM user_concept_state WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`,
@@ -270,16 +273,20 @@ func (r *Repo) getPoint(ctx context.Context, q pgx.Tx, userID, concept, point st
 }
 
 const pointSelect = `SELECT s.concept_key, s.point_key, s.label, s.cluster_key, s.ref, s.level, s.status, s.miss_streak, s.hits, s.misses,
-       COALESCE(s.last_err_type, ''), COALESCE(s.last_err_sig, ''), s.rollup, s.last_seen_at, COALESCE(i.interval_days, 1), i.due_at
+       COALESCE(s.last_err_type, ''), COALESCE(s.last_err_sig, ''), s.rollup, s.last_seen_at, COALESCE(i.interval_days, 1), i.due_at,
+       COALESCE(lq.id::text, '')
   FROM user_concept_state s
-  LEFT JOIN srs_items i ON i.user_id = s.user_id AND i.subject_type = 'point' AND i.subject_id = s.concept_key || '/' || s.point_key`
+  LEFT JOIN srs_items i ON i.user_id = s.user_id AND i.subject_type = 'point' AND i.subject_id = s.concept_key || '/' || s.point_key
+  LEFT JOIN LATERAL (SELECT q.id FROM learning_questions q
+                      WHERE q.user_id = s.user_id AND q.concept_key = s.concept_key AND q.point_key = s.point_key
+                      ORDER BY q.created_at LIMIT 1) lq ON true`
 
 func scanPoint(row pgx.CollectableRow) (PointState, error) {
 	var p PointState
 	var status string
 	var seen, due *time.Time
 	if err := row.Scan(&p.ConceptKey, &p.PointKey, &p.Label, &p.ClusterKey, &p.Ref, &p.Level, &status,
-		&p.MissStreak, &p.Hits, &p.Misses, &p.LastErrType, &p.LastErrSig, &p.Rollup, &seen, &p.IntervalDays, &due); err != nil {
+		&p.MissStreak, &p.Hits, &p.Misses, &p.LastErrType, &p.LastErrSig, &p.Rollup, &seen, &p.IntervalDays, &due, &p.QuestionID); err != nil {
 		return PointState{}, fmt.Errorf("scan point: %w", err)
 	}
 	p.Status = Status(status)

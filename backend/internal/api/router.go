@@ -86,6 +86,7 @@ import (
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/profile"
 	"github.com/mindforge/backend/internal/project"
+	"github.com/mindforge/backend/internal/qbank"
 	"github.com/mindforge/backend/internal/revisionplan"
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/scim"
@@ -211,6 +212,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	knowledgeSvc := knowledge.NewService(pool)
 	practiceRouter := practice.New(pool, aiProvider, knowledgeSvc)
 	interviewPrepRouter := interviewprep.New(pool, cfg, aiProvider, practiceRouter.Service, knowledgeSvc)
+	qbankRouter := qbank.New(pool, cfg, aiProvider, practiceRouter.Service, knowledgeSvc)
 
 	orgPolicy := orgpolicy.NewStore(pool, rdb)
 	orgsHandler := orgs.NewHandler(cfg, pool, cache, secretsVault, jobsRegistry, orgPolicy)
@@ -258,7 +260,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	privacyRouter := privacy.New(pool, cache, store, authHandler.VerifyStepUp)
 
-	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder, knowledgeSvc, ratelimit.New(rdb))
+	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, qbankRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder, knowledgeSvc, ratelimit.New(rdb))
 
 	notificationsRouter := notifications.NewRouter(pool, jobsRegistry)
 
@@ -426,6 +428,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 			interviewPrepRouter.RegisterRoutes(r, authzHandler.Service())
 		})
+
+		qbankRouter.RegisterRoutes(r, authzHandler.Service(), featuresRouter.RequireFeature("practice_ai"))
 
 		orgsHandler.RegisterRoutes(r, authzHandler.Service())
 		orgstorage.RegisterRoutes(r, storageLedger, authzHandler.Service())

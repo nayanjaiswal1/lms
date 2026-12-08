@@ -136,9 +136,6 @@ the cluster of its first point, as conceptSubject picks)
 
 finishPage trims the extra look-ahead row and sets the cursor of the last kept one.
 
-### `func (Service) Subjects`
-
-Subjects lists the learner's subjects alphabetically after cursor.
 
 ### `func (Service) Concepts`
 
@@ -981,14 +978,30 @@ fixed order so two opposite merges cannot deadlock
 
 mergeTx folds from into into inside tx. The caller holds both point locks.
 
-### `func (Service) List`
-
-List pages a user's points (limit 1-200).
 
 ### `func ValidErrType`
 
 ValidErrType reports whether t is "" or one of the Err* classes.
 
-### `func (Service) Clusters`
 
-Clusters lists the user's clusters with mastery counts, open gaps first.
+## questions.go
+
+### `func (*Service) LinkPoint`
+
+LinkPoint finds or creates the point a saved question belongs to, inside the caller's transaction: the concept is snapped like record_knowledge does, the label is snapped onto an existing point of that concept, else a new point is created. qbank stores the question text; knowledge never does.
+
+## service.go (questions)
+
+### `func (*Service) RecordTx`
+
+RecordTx is Record inside a caller's transaction, so a question attempt and its knowledge attempt commit together. RecordInput.PointKey, when set, skips label snapping.
+
+## repo.go (questions)
+
+### `func mergePoints` (move questions)
+
+Questions on the merged-away point move to the kept one before its state row is dropped.
+
+### `PointState.QuestionID`
+
+The oldest saved question on the point, so the knowledge list and get_learning_context targets (`q`) can link to it.

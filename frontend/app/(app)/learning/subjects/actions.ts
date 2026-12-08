@@ -9,6 +9,31 @@ import { EVENT_STATUSES } from "@/lib/learning/timeline";
 
 type Result = { ok: boolean; error?: string };
 
+const MAX_EDITS = 100;
+
+const editsSchema = z
+  .array(
+    z.strictObject({
+      concept: z.string().min(1),
+      point: z.string().min(1),
+      op: z.enum(["reset", "known", "suppress", "relabel"]),
+      label: z.string().trim().min(1).max(200).optional(),
+    }),
+  )
+  .min(1)
+  .max(MAX_EDITS);
+
+export type PointEdit = z.infer<typeof editsSchema>[number];
+
+export async function editKnowledgePointsAction(edits: PointEdit[]): Promise<{ ok: boolean; error?: string }> {
+  const parsed = editsSchema.safeParse(edits);
+  if (!parsed.success) return { ok: false, error: "Those changes are not valid." };
+  const result = await apiAction("PATCH", "/api/knowledge/points", { edits: parsed.data });
+  if (!result.ok) return { ok: false, error: result.error ?? "Couldn't save your changes." };
+  revalidatePath(ROUTES.LEARNING_SUBJECTS, "layout");
+  return { ok: true };
+}
+
 const kind = z.enum(SECTION_KINDS.map((k) => k.value) as [string, ...string[]]);
 const title = z.string().trim().min(1).max(MAX_TITLE);
 const body = z.string().trim().min(1).max(MAX_BODY);

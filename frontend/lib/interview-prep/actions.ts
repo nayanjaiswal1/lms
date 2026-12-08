@@ -1,47 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { apiAction, idempotencyHeader } from "@/lib/server/api";
+import { apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
-import { classifyPrepInput, type PrepMode } from "@/lib/interview-prep/classify";
-import type { CodingItem, PrepPlan } from "@/lib/server/interview-prep";
-
-const TITLE_MAX_CHARS = 200;
-const JD_MAX_CHARS = 10000;
-
-export async function createPrepPlanAction(
-  input: {
-    text: string;
-    modeOverride?: PrepMode;
-    difficulty?: string;
-    questionCount?: number;
-    category?: "technical" | "behavioral";
-  },
-  idempotencyKey: string,
-): Promise<ActionResult<PrepPlan>> {
-  const text = input.text.trim();
-  const mode = input.modeOverride ?? classifyPrepInput(text);
-
-  const body =
-    mode === "quick"
-      ? {
-          mode,
-          technology: text,
-          difficulty: input.difficulty || "intermediate",
-          category: input.category || "technical",
-          question_count: input.questionCount || 5,
-        }
-      : {
-          mode,
-          job_title: (text.split("\n")[0] || text).slice(0, TITLE_MAX_CHARS).trim() || "Untitled role",
-          jd_text: text.length > TITLE_MAX_CHARS || text.includes("\n") ? text.slice(0, JD_MAX_CHARS) : undefined,
-        };
-
-  const result = await apiAction<PrepPlan>("POST", "/api/interview-prep", body, idempotencyHeader(idempotencyKey));
-  if (result.ok) revalidatePath(ROUTES.INTERVIEW_PREP);
-  return result;
-}
+import type { CodingItem } from "@/lib/server/interview-prep";
 
 export async function submitCodingItemAction(
   planId: string,

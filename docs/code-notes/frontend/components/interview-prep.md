@@ -3,22 +3,7 @@
 Design notes moved out of code comments. Keyed by file and the line of code each note sat above.
 Update the entry when you change the code it describes.
 
-## new-plan-form.tsx
 
-### `export function NewPlanForm() {`
-
-One field: quick vs targeted is
-auto-classified from what the user typed (see lib/interview-prep/classify),
-with a one-click override if the guess is wrong. Advanced options only
-apply to quick mode — targeted mode's difficulty/skills come from AI
-extraction on the pasted text, not a manual picker.
-
-## practice-again-button.tsx
-
-### `modeOverride: "targeted" as const,`
-
-Force targeted — a short job title alone could otherwise misclassify
-as quick, and "practice again" must always regenerate a full mock test.
 
 ## round-list.tsx
 

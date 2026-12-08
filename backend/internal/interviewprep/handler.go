@@ -26,16 +26,6 @@ func writeError(w http.ResponseWriter, err error) {
 		httputil.WriteError(w, http.StatusConflict, "Both rounds must be completed before viewing the report.")
 	case errors.Is(err, ErrNoReportForQuickPlan):
 		httputil.WriteError(w, http.StatusBadRequest, "Quick sessions don't generate a readiness report.")
-	case errors.Is(err, ErrDailyLimitReached):
-		httputil.WriteError(w, http.StatusTooManyRequests, "You've reached today's limit for new prep plans. Please try again tomorrow.")
-	case errors.Is(err, ErrInvalidMode):
-		httputil.WriteError(w, http.StatusBadRequest, "mode must be 'quick' or 'targeted'.")
-	case errors.Is(err, ErrJobTitleRequired):
-		httputil.WriteError(w, http.StatusBadRequest, "job_title is required.")
-	case errors.Is(err, ErrJDTextTooLong):
-		httputil.WriteError(w, http.StatusBadRequest, "jd_text cannot exceed 10,000 characters.")
-	case errors.Is(err, ErrTechnologyRequired):
-		httputil.WriteError(w, http.StatusBadRequest, "technology is required.")
 	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
 		httputil.WriteError(w, http.StatusServiceUnavailable, "AI response timed out. Please try again.")
 	default:
@@ -47,46 +37,6 @@ func writeError(w http.ResponseWriter, err error) {
 		slog.Error("interviewprep: unhandled error", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Something went wrong.")
 	}
-}
-
-func (h *Handler) CreatePlan(w http.ResponseWriter, r *http.Request) {
-	claims, ok := auth.RequireClaims(w, r)
-	if !ok {
-		return
-	}
-
-	var body struct {
-		Mode          string `json:"mode"`
-		JobTitle      string `json:"job_title"`
-		JDText        string `json:"jd_text"`
-		Technology    string `json:"technology"`
-		Difficulty    string `json:"difficulty"`
-		Category      string `json:"category"`
-		QuestionCount int    `json:"question_count"`
-	}
-	if !httputil.DecodeJSON(w, r, &body) {
-		return
-	}
-
-	var orgID *string
-	if claims.OrgID != "" {
-		orgID = &claims.OrgID
-	}
-
-	plan, err := h.Service.CreatePlan(r.Context(), claims.UserID, orgID, CreatePlanInput{
-		Mode:          body.Mode,
-		JobTitle:      body.JobTitle,
-		JDText:        body.JDText,
-		Technology:    body.Technology,
-		Difficulty:    body.Difficulty,
-		Category:      body.Category,
-		QuestionCount: body.QuestionCount,
-	})
-	if err != nil {
-		writeError(w, err)
-		return
-	}
-	httputil.WriteJSON(w, http.StatusCreated, plan)
 }
 
 func (h *Handler) ListPlans(w http.ResponseWriter, r *http.Request) {

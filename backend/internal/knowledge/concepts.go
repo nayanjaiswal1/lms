@@ -56,14 +56,6 @@ func statusUrgencyStrings() []string {
 	return out
 }
 
-type SubjectSummary struct {
-	Subject      string     `json:"subject"`
-	ConceptCount int        `json:"concept_count"`
-	DueCount     int        `json:"due_count"`
-	WeakCount    int        `json:"weak_count"`
-	LastActivity *time.Time `json:"last_activity"`
-}
-
 type ConceptSummary struct {
 	Subject      string     `json:"subject"`
 	Concept      string     `json:"concept"`
@@ -200,26 +192,6 @@ func finishPage[T any](items []T, limit int, cursorOf func(T) string) ConceptPag
 		page.NextCursor = cursorOf(items[limit-1])
 	}
 	return page
-}
-
-func (s *Service) Subjects(ctx context.Context, userID, cursor string, limit int) (ConceptPage[SubjectSummary], error) {
-	after, err := decodeCursor(cursor, 1)
-	if err != nil {
-		return ConceptPage[SubjectSummary]{}, err
-	}
-	limit = clampLimit(limit)
-	rows, err := s.pool.Query(ctx, conceptsCTE+`
-SELECT subject, count(*)::int, COALESCE(sum(due), 0)::int, COALESCE(sum(weak), 0)::int, max(last_activity)
-  FROM c WHERE subject > $4 GROUP BY subject ORDER BY subject LIMIT $5`,
-		userID, s.now(), statusUrgencyStrings(), after[0], limit+1)
-	if err != nil {
-		return ConceptPage[SubjectSummary]{}, fmt.Errorf("knowledge subjects: %w", err)
-	}
-	items, err := pgx.CollectRows(rows, pgx.RowToStructByPos[SubjectSummary])
-	if err != nil {
-		return ConceptPage[SubjectSummary]{}, fmt.Errorf("knowledge subjects: %w", err)
-	}
-	return finishPage(items, limit, func(x SubjectSummary) string { return encodeCursor(x.Subject) }), nil
 }
 
 func (s *Service) Concepts(ctx context.Context, userID, subject, q, cursor string, limit int) (ConceptPage[ConceptSummary], error) {

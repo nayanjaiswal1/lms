@@ -8,7 +8,6 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/knowledge"
-	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/nayanjaiswal1/kit/llm"
 )
@@ -23,7 +22,6 @@ func New(pool *pgxpool.Pool, cfg *config.Config, aiProvider llm.LLMProvider, pra
 
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r = r.With(authz.RequirePermission(authzSvc, practice.PermUse))
-	r.With(middleware.Idempotency(h.repo.pool)).Post("/api/interview-prep", h.CreatePlan)
 	r.Get("/api/interview-prep", h.ListPlans)
 	r.Get("/api/interview-prep/{planID}", h.GetPlan)
 	r.Get("/api/interview-prep/{planID}/report", h.GetReport)

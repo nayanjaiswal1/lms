@@ -3,6 +3,7 @@ package mcpconnect
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -15,45 +16,41 @@ func TestToolsList_FeaturePreview(t *testing.T) {
 		`INSERT INTO feature_group_features (group_slug, feature_key) VALUES ('dev', 'knowledge_memory')`); err != nil {
 		t.Fatalf("preview knowledge_memory: %v", err)
 	}
-	applyOffers := func(tools map[string]map[string]any, op string) bool {
+	offers := func(tools map[string]map[string]any, tool, action string) bool {
 		t.Helper()
-		schema := tools["apply"]
-		ops, _ := schema["properties"].(map[string]any)["ops"].(map[string]any)
-		items, _ := ops["items"].(map[string]any)
-		enum, _ := items["properties"].(map[string]any)["op"].(map[string]any)["enum"].([]any)
+		props, _ := tools[tool]["properties"].(map[string]any)
+		key := props[actionArg]
+		if ops, ok := props["ops"].(map[string]any); ok {
+			key = ops["items"].(map[string]any)["properties"].(map[string]any)["op"]
+		}
+		m, _ := key.(map[string]any)
+		enum, _ := m["enum"].([]any)
 		for _, v := range enum {
-			if v == op {
+			if v == action {
 				return true
 			}
 		}
 		return false
 	}
 
-	gated := []string{"get_interview_prep", "link_concept", "record_knowledge"}
-	outside := listTools(t, f.rt, id)
-	for _, name := range gated {
-		if _, ok := outside[name]; ok {
-			t.Errorf("outside the group, tools/list still offers %s", name)
-		}
-		if _, err := f.rt.callTool(ctx, id, name, map[string]any{actionArg: "plan"}); !errors.Is(err, errFeatureDisabled) {
-			t.Errorf("%s: callTool err = %v, want errFeatureDisabled", name, err)
+	enabled := map[string]bool{"get/prep_plan": false, "apply/link_concept": false, "apply/knowledge": false, "apply/mistake": true}
+	check := func(tools map[string]map[string]any, inGroup bool) {
+		t.Helper()
+		for k, always := range enabled {
+			tool, action, _ := strings.Cut(k, "/")
+			if got := offers(tools, tool, action); got != (always || inGroup) {
+				t.Errorf("inGroup=%v: %s offered=%v", inGroup, k, got)
+			}
 		}
 	}
-	if applyOffers(outside, "record_knowledge") || !applyOffers(outside, "log_mistake") {
-		t.Errorf("outside the group, apply must offer log_mistake but not record_knowledge")
+	check(listTools(t, f.rt, id), false)
+	if _, err := f.rt.callTool(ctx, id, "get", map[string]any{actionArg: "prep_plan"}); !errors.Is(err, errFeatureDisabled) {
+		t.Errorf("get prep_plan: err = %v, want errFeatureDisabled", err)
 	}
 
 	if _, err := f.pool.Exec(ctx,
 		`INSERT INTO feature_group_members (group_slug, user_id) VALUES ('dev', $1)`, userID); err != nil {
 		t.Fatalf("join group: %v", err)
 	}
-	inside := listTools(t, f.rt, id)
-	for _, name := range gated {
-		if _, ok := inside[name]; !ok {
-			t.Errorf("group member does not see %s", name)
-		}
-	}
-	if !applyOffers(inside, "record_knowledge") {
-		t.Error("group member: apply must offer record_knowledge")
-	}
+	check(listTools(t, f.rt, id), true)
 }

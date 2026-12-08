@@ -50,16 +50,7 @@ Report is the once-generated, cached-forever aggregate readiness summary.
 
 ## repo.go
 
-### `func (Repo) CountRecentPlans`
 
-CountRecentPlans returns how many plans the user created in the last 24h,
-for the handler's rate limit (5/day, same lightweight COUNT-based cap used
-by the practice and labs packages).
-
-### `func (Repo) CreatePlanWithRounds`
-
-CreatePlanWithRounds inserts a plan and its rounds in a single transaction —
-a plan is never useful without its rounds, so partial creation must not persist.
 
 ### `func (Repo) GetPlan`
 
@@ -166,27 +157,9 @@ burns the same LLM and code-executor quota the practice domain does.
 
 ## service.go
 
-### `const conceptualQuestionCount, behavioralQuestionCount, maxJDChars, ...`
+### `const codingTimeLimitMs, codingMemoryLimitKb`
 
-behavioralQuestionCount is larger than the technical conceptual round —
-a non-technical plan has no coding round, so its single round carries
-the full assessment on its own.
-
-maxJDInputChars bounds the raw jd_text a caller may submit, before
-extractProfile truncates it further (maxJDChars) for the prompt itself.
-
-MaxPlansPerDay caps how many prep plans a user can generate per day —
-each creation is 1-2 AI calls plus a practice-session creation, same
-cost class as the per-day caps already used by labs/practice creation
-flows. Enforced once here so every caller (the HTTP handler and the MCP
-tool) gets the same limit, rather than each entry point re-implementing it.
-
-### `var ErrInvalidMode, ErrJobTitleRequired, ErrJDTextTooLong, ...`
-
-Sentinel errors for CreatePlan's input validation and rate limiting — kept
-as errors.Is-checkable values (rather than ad-hoc fmt.Errorf strings) so
-every caller (HTTP handler, MCP tool) can map them to its own user-facing
-message without parsing error text.
+Limits for running a coding item's submitted code. Plans can no longer be created (the create endpoint, MCP action and generation code were removed); existing plans stay readable and answerable.
 
 ### `type Service`
 
@@ -205,17 +178,7 @@ repo — the same pattern already used by the assessment package.
 
 codingLevel is the ladder rung a solved coding item evidences: apply.
 
-### `type extractedProfile`
 
-─── Plan creation ────────────────────────────────────────────────────────────
-
-### `type CreatePlanInput`
-
-CreatePlanInput carries both modes' fields. Quick plans use Technology/
-Difficulty/Category/QuestionCount; targeted plans use JobTitle/JDText (role
-type and therefore category is derived from JD extraction, not passed in).
-The caller (handler.go) is responsible for validating the fields required
-by Mode.
 
 ### `func (Service) ListPlans`
 
@@ -236,38 +199,9 @@ reaches the practice package directly for this (components/interview-prep/
 round-list.tsx -> getPracticeSession); this gives the same access to
 callers (like the MCP tools) that only ever go through interviewprep.Service.
 
-### `func (Service) createQuickPlan`
 
-createQuickPlan skips JD extraction and the coding round entirely — it's
-the direct replacement for the old standalone practice.CreateSession flow,
-just wrapped in a Plan so quick and targeted sessions share one list/detail
-UI. Costs exactly one LLM call (question generation), same as before.
 
-### `func (Service) createTargetedPlan`
 
-createTargetedPlan builds a plan from a job title/JD. Technical roles get
-the original two-round shape (conceptual + coding). Non-technical roles
-get a single, larger behavioral round instead — there's no honest coding-
-round equivalent for a role that doesn't involve writing code, so a fake
-second round would just be padding.
-
-Round 1 — delegates entirely to the existing practice engine. technology
-is the joined skill list; difficulty is the extracted seniority.
-
-Round 2 (coding) — technical roles only.
-
-### `type generatedCodingItem`
-
-─── Coding round generation ──────────────────────────────────────────────────
-
-### `func (Service) generateCodingItems`
-
-2-3 problems, each with a full prompt, starter code, and 3+ test
-cases, as strict JSON easily exceeds 2048 tokens for verbose
-languages (Java, C++) — a tight budget here doesn't error, it
-silently truncates the JSON mid-array, so generateCodingItems below
-either fails to parse or (worse) silently returns fewer/thinner
-problems than intended. 4096 gives real headroom.
 
 ### `func (Service) SubmitCodingItem`
 

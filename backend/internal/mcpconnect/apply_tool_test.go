@@ -2,29 +2,22 @@ package mcpconnect
 
 import "testing"
 
-func TestApplyOpsAreRegisteredWriteTools(t *testing.T) {
-	for _, name := range applyOps {
-		spec, ok := findSpec(name)
-		if !ok || spec.ReadOnly {
-			t.Errorf("apply op %q is not a registered write tool", name)
-			continue
-		}
-		for _, a := range spec.actions() {
-			if op, _ := findTool(a.Op); op.Destructive {
-				t.Errorf("apply op %q can reach destructive %s", name, a.Op)
-			}
+func TestApplyNeverReachesDestructiveOps(t *testing.T) {
+	s, _ := findSpec("apply")
+	for _, a := range s.Actions {
+		if op, _ := findTool(a.Op); op.Destructive {
+			t.Errorf("apply %s reaches destructive %s", a.Key, a.Op)
 		}
 	}
 }
 
 func TestParseApplyOpsRejectsBadPayloads(t *testing.T) {
-	good := map[string]any{"op": "record_knowledge", "args": map[string]any{}}
+	good := map[string]any{"op": "knowledge", "args": map[string]any{}}
 	cases := map[string]map[string]any{
 		"no ops":       {},
-		"unknown op":   {"ops": []any{good, map[string]any{"op": "delete_path", "args": map[string]any{}}}},
-		"missing args": {"ops": []any{map[string]any{"op": "log_mistake"}}},
-		"not object":   {"ops": []any{"log_mistake"}},
-		"no action":    {"ops": []any{good, map[string]any{"op": "save_lesson", "args": map[string]any{}}}},
+		"unknown op":   {"ops": []any{good, map[string]any{"op": "path", "args": map[string]any{}}}},
+		"missing args": {"ops": []any{map[string]any{"op": "mistake"}}},
+		"not object":   {"ops": []any{"mistake"}},
 	}
 	for name, args := range cases {
 		if _, err := parseApplyOps(args); err == nil {
@@ -32,7 +25,7 @@ func TestParseApplyOpsRejectsBadPayloads(t *testing.T) {
 		}
 	}
 	steps, err := parseApplyOps(map[string]any{"ops": []any{good}})
-	if err != nil || len(steps) != 1 || steps[0].op != "record_knowledge" {
+	if err != nil || len(steps) != 1 || steps[0].tool.Name != "record_knowledge" {
 		t.Errorf("valid payload: steps=%v err=%v", steps, err)
 	}
 }

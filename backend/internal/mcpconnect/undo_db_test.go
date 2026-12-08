@@ -23,11 +23,12 @@ func TestActionLogKeepsArgumentsForRevert(t *testing.T) {
 		t.Fatalf("create habit: %v", err)
 	}
 	period := time.Now().UTC().Format("2006-01-02")
-	if _, err := f.rt.callTool(ctx, id, "track_habits", map[string]any{actionArg: "check", "habit_id": h.ID, "period": period}); err != nil {
+	check := map[string]any{"op": "habit_check", "args": map[string]any{"habit_id": h.ID, "period": period}}
+	if _, err := f.rt.callTool(ctx, id, "apply", map[string]any{"ops": []any{check, check}}); err != nil {
 		t.Fatalf("check habit: %v", err)
 	}
 
-	listed, err := f.rt.repo.ListActionLog(ctx, id.UserID, time.Time{}, "", 1)
+	listed, err := f.rt.repo.ListActionLog(ctx, id.UserID, time.Time{}, "", 10)
 	if err != nil || len(listed) != 1 {
 		t.Fatalf("action log = %v, %v", listed, err)
 	}
