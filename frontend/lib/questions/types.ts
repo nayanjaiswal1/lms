@@ -63,7 +63,7 @@ export interface QuestionDetail extends Question {
   related: Question[];
 }
 
-export interface TopicStat {
+interface TopicStat {
   concept: string;
   subject: string;
   total: number;

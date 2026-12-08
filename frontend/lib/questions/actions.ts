@@ -46,12 +46,6 @@ export async function generateAnswerAction(id: string): Promise<ActionResult<Que
   return res;
 }
 
-export async function deleteQuestionAction(id: string): Promise<ActionResult<null>> {
-  const res = await apiAction<null>("DELETE", `${BASE}/${encodeURIComponent(id)}`);
-  if (res.ok) refresh();
-  return res;
-}
-
 export async function analyzeJDAction(
   input: { jd_text: string; title?: string; company?: string },
   idempotencyKey: string,

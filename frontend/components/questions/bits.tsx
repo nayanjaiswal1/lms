@@ -72,7 +72,7 @@ export function TopicRow({ concept, mastery, sub }: { concept: string; mastery: 
   );
 }
 
-export function QuestionMeta({ q }: { q: Question }) {
+function QuestionMeta({ q }: { q: Question }) {
   return (
     <span className="text-xs text-muted-foreground">
       {q.concept} · {q.attempt_count ? `${q.attempt_count} ${q.attempt_count === 1 ? "attempt" : "attempts"}` : "Not attempted"}
