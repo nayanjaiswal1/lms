@@ -221,10 +221,10 @@ describe("sidebar per role", () => {
 
 describe("filterNavGroups", () => {
   it("lists a feature item only when its page opens or can be unlocked", () => {
-    const { knowledge } = ALL_NAV_ITEMS;
+    const { notebook } = ALL_NAV_ITEMS;
     const feature = FEATURES.KNOWLEDGE_MEMORY;
     const listed = (org: boolean, entitled: boolean, unlockable: boolean) =>
-      filterNavGroups([{ items: [knowledge] }], new Set(ROLES.member), resolveTerminology(null), {
+      filterNavGroups([{ items: [notebook] }], new Set(ROLES.member), resolveTerminology(null), {
         orgFeatures: new Set(org ? [feature] : []),
         entitlements: new Set(entitled ? [feature] : []),
         lockedInfo: unlockable ? { [feature]: { reason: "r", cta_label: "c", unlock_via: "plan" } } : {},

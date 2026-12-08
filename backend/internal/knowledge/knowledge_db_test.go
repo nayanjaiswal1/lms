@@ -175,7 +175,7 @@ func TestRecord_ConcurrentWritersKeepEveryAttempt(t *testing.T) {
 			t.Fatalf("concurrent record: %v", err)
 		}
 	}
-	pts, err := svc.List(ctx, u, PointFilter{Concept: testConcept}, 10, 0)
+	pts, err := svc.repo.ListPoints(ctx, u, PointFilter{Concept: testConcept}, 10, 0)
 	if err != nil || len(pts) != 1 || pts[0].Hits != writers+1 {
 		t.Fatalf("every attempt must count once: %+v %v", pts, err)
 	}
@@ -223,7 +223,7 @@ func TestEdit_AllOrNothingAndUserScoped(t *testing.T) {
 	if !errors.Is(err, ErrNotFound) {
 		t.Fatalf("want ErrNotFound, got %v", err)
 	}
-	pts, _ := svc.List(ctx, u, PointFilter{Concept: testConcept}, 10, 0)
+	pts, _ := svc.repo.ListPoints(ctx, u, PointFilter{Concept: testConcept}, 10, 0)
 	if len(pts) != 1 || pts[0].Status != StatusGap {
 		t.Fatalf("failed batch must change nothing: %+v", pts)
 	}

@@ -6,13 +6,14 @@ import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import ROUTES from "@/lib/routes";
 import { getConcepts } from "@/lib/server/concepts";
+import { routeParam } from "@/lib/learning/notebook";
 import { requireAccess } from "@/lib/server/features";
 import { requireAnyPermission } from "@/lib/server/permissions";
 
 export default async function SubjectPage({ params }: { params: Promise<{ subject: string }> }) {
   await requireAnyPermission([...ACCESS.PRACTICE]);
   await requireAccess(FEATURES.KNOWLEDGE_MEMORY);
-  const { subject } = await params;
+  const subject = routeParam((await params).subject);
   const concepts = (await getConcepts()).filter((c) => c.subject === subject);
   if (concepts.length === 0) notFound();
   return (

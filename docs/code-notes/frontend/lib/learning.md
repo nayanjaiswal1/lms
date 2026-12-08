@@ -106,3 +106,9 @@ A change shows at once in the URL and goes to the account in one debounced reque
 ### `}`
 
 each field is a primitive, so the saver skips one the account already holds
+
+## notebook.ts
+
+### `export function routeParam`
+
+Next 16 hands dynamic params over still URL-encoded when they hold an encoded slash ("AI%20%2F%20LLM"), so subject and concept names like "AI / LLM" matched nothing and the page 404ed. Decode once; a value that is not valid percent-encoding is returned as is.

@@ -57,6 +57,7 @@ type RecordInput struct {
 	OrgID      string
 	Concept    string
 	Point      string
+	PointKey   string
 	Cluster    string
 	Outcome    Outcome
 	Level      int
@@ -127,13 +128,6 @@ func (s *Service) Record(ctx context.Context, in RecordInput) (RecordResult, err
 	if err := in.validate(); err != nil {
 		return RecordResult{}, err
 	}
-	recorded := s.now()
-	label := strings.TrimSpace(in.Point)
-	cluster := strings.TrimSpace(in.Cluster)
-	if cluster == "" {
-		cluster = in.Concept
-	}
-
 	var prior askedAt
 	var repeat bool
 	if in.QFP != "" {
@@ -143,41 +137,10 @@ func (s *Service) Record(ctx context.Context, in RecordInput) (RecordResult, err
 		}
 		prior, repeat = asked[in.QFP], len(asked) > 0
 	}
-
 	var res RecordResult
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
-		key, err := s.repo.snap(ctx, tx, in.UserID, in.Concept, label)
-		if err != nil {
-			return err
-		}
-		if key == "" {
-			if key = pointKey(label); key == "" {
-				return fmt.Errorf("%w: point has no letters or digits", ErrInvalid)
-			}
-		}
-		if err := lockPoint(ctx, tx, in.UserID, in.Concept, key); err != nil {
-			return err
-		}
-		if err := s.repo.ensurePoint(ctx, tx, in.UserID, in.Concept, key, label, cluster); err != nil {
-			return err
-		}
-		id, err := s.repo.insertAttempt(ctx, tx, newAttempt{
-			UserID: in.UserID, OrgID: in.OrgID, Concept: in.Concept, Point: key,
-			Outcome: in.Outcome, Level: in.Level, Quality: in.Quality, Source: in.Source,
-			ConnID: in.ConnID, IdemKey: in.IdemKey, QFP: in.QFP, ErrType: in.ErrType,
-			ErrSig:     TruncateRunes(strings.TrimSpace(in.ErrSig), maxSigRunes),
-			OccurredAt: occurredAt(in, recorded),
-		})
-		if err != nil {
-			return err
-		}
-		res.AttemptID, res.Duplicate = id, id == ""
-		if !res.Duplicate {
-			if err := s.recompute(ctx, tx, in.UserID, in.Concept, key); err != nil {
-				return err
-			}
-		}
-		res.Point, err = s.repo.getPoint(ctx, tx, in.UserID, in.Concept, key)
+		var err error
+		res, err = s.recordTx(ctx, tx, in)
 		return err
 	})
 	if err != nil {
@@ -190,6 +153,65 @@ func (s *Service) Record(ctx context.Context, in RecordInput) (RecordResult, err
 		}
 	}
 	return res, nil
+}
+
+func (s *Service) RecordTx(ctx context.Context, tx pgx.Tx, in RecordInput) (RecordResult, error) {
+	if err := in.validate(); err != nil {
+		return RecordResult{}, err
+	}
+	res, err := s.recordTx(ctx, tx, in)
+	if err != nil {
+		return RecordResult{}, fmt.Errorf("knowledge record: %w", err)
+	}
+	if !res.Duplicate {
+		metrics.KnowledgeRecorded(in.Source)
+	}
+	return res, nil
+}
+
+func (s *Service) recordTx(ctx context.Context, tx pgx.Tx, in RecordInput) (RecordResult, error) {
+	recorded := s.now()
+	label := strings.TrimSpace(in.Point)
+	cluster := strings.TrimSpace(in.Cluster)
+	if cluster == "" {
+		cluster = in.Concept
+	}
+	key := in.PointKey
+	if key == "" {
+		var err error
+		if key, err = s.repo.snap(ctx, tx, in.UserID, in.Concept, label); err != nil {
+			return RecordResult{}, err
+		}
+		if key == "" {
+			if key = pointKey(label); key == "" {
+				return RecordResult{}, fmt.Errorf("%w: point has no letters or digits", ErrInvalid)
+			}
+		}
+	}
+	if err := lockPoint(ctx, tx, in.UserID, in.Concept, key); err != nil {
+		return RecordResult{}, err
+	}
+	if err := s.repo.ensurePoint(ctx, tx, in.UserID, in.Concept, key, label, cluster); err != nil {
+		return RecordResult{}, err
+	}
+	id, err := s.repo.insertAttempt(ctx, tx, newAttempt{
+		UserID: in.UserID, OrgID: in.OrgID, Concept: in.Concept, Point: key,
+		Outcome: in.Outcome, Level: in.Level, Quality: in.Quality, Source: in.Source,
+		ConnID: in.ConnID, IdemKey: in.IdemKey, QFP: in.QFP, ErrType: in.ErrType,
+		ErrSig:     TruncateRunes(strings.TrimSpace(in.ErrSig), maxSigRunes),
+		OccurredAt: occurredAt(in, recorded),
+	})
+	if err != nil {
+		return RecordResult{}, err
+	}
+	res := RecordResult{AttemptID: id, Duplicate: id == ""}
+	if !res.Duplicate {
+		if err := s.recompute(ctx, tx, in.UserID, in.Concept, key); err != nil {
+			return RecordResult{}, err
+		}
+	}
+	res.Point, err = s.repo.getPoint(ctx, tx, in.UserID, in.Concept, key)
+	return res, err
 }
 
 func occurredAt(in RecordInput, recorded time.Time) time.Time {
@@ -293,15 +315,4 @@ func (s *Service) mergeTx(ctx context.Context, tx pgx.Tx, userID, concept, from,
 	return s.repo.getPoint(ctx, tx, userID, concept, into)
 }
 
-func (s *Service) List(ctx context.Context, userID string, f PointFilter, limit, offset int) ([]PointState, error) {
-	if limit < 1 || limit > maxPageSize || offset < 0 {
-		return nil, fmt.Errorf("%w: limit must be 1-%d and offset >= 0", ErrInvalid, maxPageSize)
-	}
-	return s.repo.ListPoints(ctx, userID, f, limit, offset)
-}
-
 func ValidErrType(t string) bool { return slices.Contains(validErr, t) }
-
-func (s *Service) Clusters(ctx context.Context, userID string) ([]Cluster, error) {
-	return s.repo.clusters(ctx, userID, s.now(), maxPageSize)
-}

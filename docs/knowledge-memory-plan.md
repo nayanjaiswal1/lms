@@ -146,8 +146,7 @@ Feature flag `knowledge_memory` (existing features middleware; tool visibility f
 
 All routes sit behind the `knowledge_memory` flag (404 when off) and `practice.PermUse`; every query is scoped to the caller.
 
-- `GET /api/knowledge/clusters` returns `[{k, n_pts, mastered, gaps, last_seen}]`.
-- `GET /api/knowledge/points?cluster=&status=&limit=&offset=` returns points (`concept_key, point_key, label, cluster_key, status, level, hits, misses, last_seen_at, due_at, ...`); default limit 50, max 200.
+- Points are listed through `GET /api/learning/questions` (every visible point, with its question text when it has one; `state=hidden` lists suppressed ones) and `GET /api/concepts/{key}` (the points of one concept). The old `/api/knowledge/clusters`, `GET /api/knowledge/points` and `/api/concepts/subjects` were removed when Questions and the Notebook merged.
 - `PATCH /api/knowledge/points` takes `{"edits":[{concept, point, op, label?, into?}]}` with `op` one of `reset`, `known`, `suppress`, `relabel`, `merge`. Up to 100 edits apply in ONE transaction (all or nothing; an unknown point returns 404) and the touched points come back. The page queues clicks and sends one batch per burst.
 - The daily review cap is `learning.daily_review_cap` on `PATCH /api/profile/me` (account level, no new endpoint).
 - Metrics: `mindforge_knowledge_repeat_total{same_level}`, `mindforge_vet_repeat_warn_total`, `mindforge_knowledge_record_total{source}`, `mindforge_context_tokens` (histogram), `mindforge_stuck_resolved_ratio` (gauge, cached 1 min).

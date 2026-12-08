@@ -1,6 +1,7 @@
 package mcpconnect
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -8,30 +9,9 @@ import (
 
 var pinnedTools = []string{
 	"get_learning_context",
-	"get_courses: list=list_my_courses lesson=get_lesson note=get_my_lesson_note next=get_next_topic",
-	"get_paths: list=list_paths preview=get_path_preview items=get_path_items today=get_today_plan buddies=get_buddy_progress settings=get_path_settings",
-	"get_due_revisions",
-	"get_mistake_history",
-	"get_calendar: events=list_calendar_events timeline=get_timeline",
-	"list_journal_entries",
-	"list_habits",
-	"get_interview_prep: plan=get_interview_prep_plan round=get_interview_prep_round",
-	"get_wiki: spaces=get_wiki_space search=search_wiki page=get_wiki_page graph=get_wiki_knowledge_graph",
-	"record_knowledge",
-	"log_mistake",
-	"apply",
-	"link_concept",
-	"mark_revision_result",
-	"update_problem_progress",
-	"save_lesson: note=save_my_lesson_note understanding=log_understanding",
-	"save_path: create=create_path update=update_path combine=combine_paths subscribe=set_path_subscription settings=update_path_settings",
-	"save_path_items: add=add_path_items update=update_path_items",
-	"save_calendar_event",
-	"save_journal: entry=save_journal_entry study_day=log_study_day",
-	"track_habits: habit=save_habit check=set_habit_completion",
-	"run_interview_prep: create=create_interview_prep_plan answer=submit_interview_prep_round_answer code=submit_interview_prep_coding_item",
-	"delete: calendar_event=delete_calendar_event journal_entry=delete_journal_entry habit=delete_habit habit_check=clear_habit_completion",
-	"delete_paths: path=delete_path items=delete_path_items",
+	"get: help=describe_action questions_overview=get_questions_overview questions=list_questions question=get_question jd=get_jd_analysis revisions_due=get_due_revisions mistakes=get_mistake_history courses=list_my_courses lesson=get_lesson lesson_note=get_my_lesson_note next_topic=get_next_topic paths=list_paths path_preview=get_path_preview path_items=get_path_items today=get_today_plan buddies=get_buddy_progress path_settings=get_path_settings calendar=list_calendar_events timeline=get_timeline journal=list_journal_entries habits=list_habits prep_plan=get_interview_prep_plan prep_round=get_interview_prep_round wiki_spaces=get_wiki_space wiki_search=search_wiki wiki_page=get_wiki_page wiki_graph=get_wiki_knowledge_graph",
+	"apply: attempt=record_question_attempt question=save_question analyze_jd=analyze_jd knowledge=record_knowledge mistake=log_mistake link_concept=link_concept revision_result=mark_revision_result problem_progress=update_problem_progress lesson_note=save_my_lesson_note understanding=log_understanding path_create=create_path path_update=update_path path_combine=combine_paths path_subscribe=set_path_subscription path_settings=update_path_settings path_items_add=add_path_items path_items_update=update_path_items calendar_event=save_calendar_event journal=save_journal_entry study_day=log_study_day habit=save_habit habit_check=set_habit_completion prep_answer=submit_interview_prep_round_answer prep_code=submit_interview_prep_coding_item",
+	"delete: calendar_event=delete_calendar_event journal_entry=delete_journal_entry habit=delete_habit habit_check=clear_habit_completion path=delete_path path_items=delete_path_items",
 }
 
 func TestToolSpecsPinned(t *testing.T) {
@@ -94,34 +74,17 @@ func TestToolSpecsCoverEveryOperation(t *testing.T) {
 	}
 }
 
-func TestGroupArgumentsAgree(t *testing.T) {
-	for _, s := range toolSpecs {
-		types := map[string]any{}
-		for _, a := range s.Actions {
-			op, _ := findTool(a.Op)
-			props, _ := advertisedSchema(op)["properties"].(map[string]any)
-			for k, v := range props {
-				typ := v.(map[string]any)["type"]
-				if prev, ok := types[k]; ok && prev != typ {
-					t.Errorf("%s: argument %s is %v in one action and %v in another", s.Name, k, prev, typ)
-				}
-				types[k] = typ
-			}
-		}
-	}
-}
-
 func TestResolveOp(t *testing.T) {
-	args := map[string]any{actionArg: "items", "slug": "x"}
-	op, err := resolveOp("get_paths", args)
+	args := map[string]any{actionArg: "path_items", "slug": "x"}
+	op, err := resolveOp("get", args)
 	if err != nil || op.Name != "get_path_items" {
-		t.Fatalf("get_paths items = %s, %v", op.Name, err)
+		t.Fatalf("get path_items = %s, %v", op.Name, err)
 	}
 	if _, kept := args[actionArg]; kept {
 		t.Error("action must not reach the operation")
 	}
 	for _, bad := range []map[string]any{{}, {actionArg: "nope"}} {
-		if _, err := resolveOp("get_paths", bad); err == nil || !strings.Contains(err.Error(), "list, preview") {
+		if _, err := resolveOp("get", bad); err == nil || !strings.Contains(err.Error(), "help, questions_overview") {
 			t.Errorf("action %v: err = %v, want the valid actions listed", bad[actionArg], err)
 		}
 	}
@@ -136,10 +99,9 @@ func TestResolveOp(t *testing.T) {
 
 func TestToolDefinitionAnnotations(t *testing.T) {
 	cases := map[string]map[string]any{
-		"get_paths":   {"readOnlyHint": true},
-		"save_path":   {"readOnlyHint": false, "destructiveHint": false},
-		"delete":      {"readOnlyHint": false, "destructiveHint": true},
-		"log_mistake": {"readOnlyHint": false, "destructiveHint": false},
+		"get":    {"readOnlyHint": true},
+		"apply":  {"readOnlyHint": false, "destructiveHint": false},
+		"delete": {"readOnlyHint": false, "destructiveHint": true},
 	}
 	for name, want := range cases {
 		s, _ := findSpec(name)
@@ -157,11 +119,13 @@ func TestToolDefinitionAnnotations(t *testing.T) {
 	}
 }
 
-func TestGroupArgumentDescriptionsAreLabelled(t *testing.T) {
-	s, _ := findSpec("track_habits")
-	props, _ := s.definition(s.actions())["inputSchema"].(map[string]any)["properties"].(map[string]any)
-	got, _ := props["habit_id"].(map[string]any)["description"].(string)
-	if !strings.HasPrefix(got, "habit: Omit to create") {
-		t.Errorf("habit_id description = %q", got)
+func TestToolListStaysSmall(t *testing.T) {
+	defs := make([]map[string]any, 0, len(toolSpecs))
+	for _, s := range toolSpecs {
+		defs = append(defs, s.definition(s.actions()))
+	}
+	b, _ := json.Marshal(defs)
+	if len(b) > 16000 {
+		t.Errorf("tools/list is %d bytes; keep it under 16000", len(b))
 	}
 }

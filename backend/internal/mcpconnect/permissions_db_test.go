@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"maps"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -114,29 +114,29 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 		tool, action string
 		allowed      []string
 	}{
-		{"get_courses", "list", all},
-		{"save_lesson", "note", all},
-		{"save_lesson", "understanding", all},
-		{"get_calendar", "events", all},
-		{"get_calendar", "timeline", all},
-		{"list_habits", "", all},
-		{"track_habits", "check", all},
+		{"get", "courses", all},
+		{"apply", "lesson_note", all},
+		{"apply", "understanding", all},
+		{"get", "calendar", all},
+		{"get", "timeline", all},
+		{"get", "habits", all},
+		{"apply", "habit_check", all},
 		{"delete", "habit", all},
-		{"log_mistake", "", learners},
-		{"get_interview_prep", "plan", learners},
-		{"run_interview_prep", "create", learners},
-		{"get_due_revisions", "", learners},
-		{"record_knowledge", "", learners},
-		{"get_paths", "list", learners},
-		{"save_path", "create", learners},
-		{"save_path_items", "add", learners},
-		{"delete_paths", "items", learners},
-		{"update_problem_progress", "", learners},
-		{"list_journal_entries", "", learners},
-		{"save_journal", "entry", learners},
-		{"save_journal", "study_day", learners},
+		{"apply", "mistake", learners},
+		{"get", "prep_plan", learners},
+		{"apply", "prep_answer", learners},
+		{"get", "revisions_due", learners},
+		{"apply", "knowledge", learners},
+		{"get", "paths", learners},
+		{"apply", "path_create", learners},
+		{"apply", "path_items_add", learners},
+		{"delete", "path_items", learners},
+		{"apply", "problem_progress", learners},
+		{"get", "journal", learners},
+		{"apply", "journal", learners},
+		{"apply", "study_day", learners},
 		{"delete", "journal_entry", learners},
-		{"get_wiki", "spaces", wikiRoles},
+		{"get", "wiki_spaces", wikiRoles},
 	}
 	args := func(action string) map[string]any {
 		if action == "" {
@@ -145,7 +145,11 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 		return map[string]any{actionArg: action}
 	}
 	for _, c := range cases {
-		tool, err := resolveOp(c.tool, args(c.action))
+		tool, ok := specOp(c.tool, c.action)
+		var err error
+		if !ok {
+			tool, err = resolveOp(c.tool, args(c.action))
+		}
 		if err != nil {
 			t.Fatalf("%s %s: %v", c.tool, c.action, err)
 		}
@@ -163,7 +167,11 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 				t.Errorf("%s %s as %s: allowed=%v, want %v", c.tool, c.action, role, got, want)
 			}
 			if !got {
-				if _, err := f.rt.callTool(ctx, id, c.tool, args(c.action)); !errors.Is(err, errMissingPermission) {
+				call := args(c.action)
+				if c.tool == "apply" {
+					call = map[string]any{"ops": []any{map[string]any{"op": c.action, "args": map[string]any{}}}}
+				}
+				if _, err := f.rt.callTool(ctx, id, c.tool, call); !errors.Is(err, errMissingPermission) {
 					t.Errorf("%s %s as %s: callTool err = %v, want errMissingPermission", c.tool, c.action, role, err)
 				}
 			}
@@ -176,15 +184,15 @@ func TestGroupedTool_PerActionScopeAndConfirm(t *testing.T) {
 	ctx := context.Background()
 	id := mcpIdentity{OrgID: f.orgID, UserID: f.users["member"], Scopes: map[string]bool{ScopeCoursesRead: true}}
 
-	schema, ok := listTools(t, f.rt, id)["get_courses"]
+	schema, ok := listTools(t, f.rt, id)["get"]
 	if !ok {
-		t.Fatal("courses:read connection is not offered get_courses")
+		t.Fatal("courses:read connection is not offered get")
 	}
 	enum, _ := schema["properties"].(map[string]any)[actionArg].(map[string]any)["enum"].([]any)
-	if slices.Contains(enum, any("note")) || !slices.Contains(enum, any("lesson")) {
-		t.Errorf("get_courses actions = %v, want lesson offered and note withheld", enum)
+	if slices.Contains(enum, any("lesson_note")) || !slices.Contains(enum, any("lesson")) {
+		t.Errorf("get actions = %v, want lesson offered and lesson_note withheld", enum)
 	}
-	if _, err := f.rt.callTool(ctx, id, "get_courses", map[string]any{actionArg: "note", "module_id": "x"}); !errors.Is(err, errMissingScope) {
+	if _, err := f.rt.callTool(ctx, id, "get", map[string]any{actionArg: "lesson_note", "module_id": "x"}); !errors.Is(err, errMissingScope) {
 		t.Errorf("note without notes:write: err = %v, want errMissingScope", err)
 	}
 
@@ -193,7 +201,7 @@ func TestGroupedTool_PerActionScopeAndConfirm(t *testing.T) {
 		t.Errorf("delete without confirm: err = %v, want errConfirmationRequired", err)
 	}
 
-	if _, err := f.rt.callTool(ctx, all, "delete_paths", map[string]any{actionArg: "path", "path_id": "x"}); !errors.Is(err, errConfirmationRequired) {
+	if _, err := f.rt.callTool(ctx, all, "delete", map[string]any{actionArg: "path", "path_id": "x"}); !errors.Is(err, errConfirmationRequired) {
 		t.Errorf("delete_habit without confirm: err = %v, want errConfirmationRequired", err)
 	}
 }
@@ -234,7 +242,7 @@ func TestToolGate_FeatureFlagOffHidesTool(t *testing.T) {
 	if err := f.rt.features.SetOrgFeatureFlag(ctx, f.orgID, "wiki", false, admin); err != nil {
 		t.Fatalf("disable wiki: %v", err)
 	}
-	if _, err := f.rt.callTool(ctx, id, "get_wiki", map[string]any{actionArg: "spaces"}); !errors.Is(err, errFeatureDisabled) {
+	if _, err := f.rt.callTool(ctx, id, "get", map[string]any{actionArg: "wiki_spaces"}); !errors.Is(err, errFeatureDisabled) {
 		t.Fatalf("err = %v, want errFeatureDisabled", err)
 	}
 	entitled, err := f.rt.callerEntitlements(ctx, id)
@@ -249,7 +257,7 @@ func TestToolGate_FeatureFlagOffHidesTool(t *testing.T) {
 func TestToolGate_InactiveMemberDenied(t *testing.T) {
 	f := newPermFixture(t)
 	uid := seedPermUser(t, f.pool, f.orgID, "suspended", "suspended", "member")
-	_, err := f.rt.callTool(context.Background(), allScopesIdentity(f.orgID, uid), "list_habits", map[string]any{})
+	_, err := f.rt.callTool(context.Background(), allScopesIdentity(f.orgID, uid), "get", map[string]any{actionArg: "habits"})
 	if !errors.Is(err, errNotOrgMember) {
 		t.Fatalf("err = %v, want errNotOrgMember", err)
 	}
@@ -257,17 +265,31 @@ func TestToolGate_InactiveMemberDenied(t *testing.T) {
 
 func TestToolsList_FiltersByPermissionAndScope(t *testing.T) {
 	f := newPermFixture(t)
-	list := func(id mcpIdentity) []string { return slices.Collect(maps.Keys(listTools(t, f.rt, id))) }
+	list := func(id mcpIdentity) []string {
+		var out []string
+		for name, schema := range listTools(t, f.rt, id) {
+			props, _ := schema["properties"].(map[string]any)
+			key, _ := props[actionArg].(map[string]any)
+			if ops, ok := props["ops"].(map[string]any); ok {
+				key = ops["items"].(map[string]any)["properties"].(map[string]any)["op"].(map[string]any)
+			}
+			enum, _ := key["enum"].([]any)
+			for _, a := range enum {
+				out = append(out, name+"/"+a.(string))
+			}
+		}
+		return out
+	}
 
 	admin := list(allScopesIdentity(f.orgID, f.users["tenant_admin"]))
-	if slices.Contains(admin, "list_journal_entries") || slices.Contains(admin, "log_mistake") || slices.Contains(admin, "save_journal") {
+	if slices.Contains(admin, "get/journal") || slices.Contains(admin, "apply/mistake") || slices.Contains(admin, "apply/journal") {
 		t.Errorf("tenant_admin sees journal/practice tools: %v", admin)
 	}
-	if !slices.Contains(admin, "get_wiki") || !slices.Contains(admin, "list_habits") {
+	if !slices.Contains(admin, "get/wiki_spaces") || !slices.Contains(admin, "get/habits") {
 		t.Errorf("tenant_admin missing wiki/habit tools: %v", admin)
 	}
 	member := list(allScopesIdentity(f.orgID, f.users["member"]))
-	if !slices.Contains(member, "list_journal_entries") || !slices.Contains(member, "save_journal") {
+	if !slices.Contains(member, "get/journal") || !slices.Contains(member, "apply/journal") {
 		t.Errorf("member missing journal tools: %v", member)
 	}
 	coursesOnly := listTools(t, f.rt, mcpIdentity{OrgID: f.orgID, UserID: f.users["member"], Scopes: map[string]bool{ScopeCoursesRead: true}})
@@ -277,7 +299,11 @@ func TestToolsList_FiltersByPermissionAndScope(t *testing.T) {
 			actions, _ = p["enum"].([]any)
 		}
 		for _, a := range actions {
-			if tool, _ := resolveOp(name, map[string]any{actionArg: a}); tool.Scope != ScopeCoursesRead {
+			tool, ok := specOp(name, fmt.Sprint(a))
+			if !ok {
+				tool, _ = resolveOp(name, map[string]any{})
+			}
+			if tool.Scope != ScopeCoursesRead {
 				t.Errorf("courses:read-only connection offers %s %v (scope %s)", name, a, tool.Scope)
 			}
 		}

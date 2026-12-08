@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SectionView } from "@/lib/server/concepts";
-import { applyChanges, dropFailed, hasDate, NO_CHANGES, toBatch } from "./notebook";
+import { applyChanges, dropFailed, hasDate, NO_CHANGES, routeParam, toBatch } from "./notebook";
 
 const sec = (id: string): SectionView => ({ id, kind: "example", title: id, body: id }) as SectionView;
 
@@ -42,5 +42,13 @@ describe("dropFailed", () => {
     const c = { fields: { a: { title: "A2", body: "B2" }, b: { title: "B1" } }, removed: ["x"], order: ["b", "a"] };
     const next = dropFailed(c, [{ op: "field", id: "a", field: "title", value: "A2" }, { op: "delete", id: "x" }]);
     expect(next).toEqual({ fields: { a: { body: "B2" }, b: { title: "B1" } }, removed: [], order: ["b", "a"] });
+  });
+});
+
+describe("routeParam", () => {
+  it("decodes a param Next leaves encoded and keeps an already-decoded one", () => {
+    expect(routeParam("AI%20%2F%20LLM")).toBe("AI / LLM");
+    expect(routeParam("System Design")).toBe("System Design");
+    expect(routeParam("100% coverage")).toBe("100% coverage");
   });
 });

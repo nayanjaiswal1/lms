@@ -31,6 +31,12 @@ Sidebar of every concept beside the page; stacks on a phone.
 
 ## page.tsx
 
-### `export default async function SubjectsPage() {`
+### `export default async function NotebookPage({ searchParams }`
 
-The interview/event timeline, then every subject with how much of it is due or weak.
+The Notebook home, which replaced the separate Questions and Knowledge pages: timeline, search, state/starred/importance filters and every point as a collapsible row. A row opens to its saved answer and takeaways; `?view=answers` opens them all. Rows without a question link to their concept's notes. The concept sidebar comes from the layout, which shows it only when knowledge memory is on.
+
+## actions.ts
+
+### `export async function editKnowledgePointsAction`
+
+Applies a debounced batch of point edits (I know this, Start over, Hide, Rename) in one request, one transaction on the server.

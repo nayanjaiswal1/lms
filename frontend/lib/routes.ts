@@ -50,9 +50,8 @@ const ROUTES = {
   REVIEW:              "/learning/revision",
   WEEKLY_RECAP:        "/learning/recap",
   LEARNING:            "/learning",
-  LEARNING_IMPROVING:  "/learning/improving",
-  LEARNING_RESOLVED:   "/learning/resolved",
-  LEARNING_KNOWLEDGE:  "/learning/knowledge",
+  LEARNING_MISTAKES:   "/learning/mistakes",
+  LEARNING_JD:         "/learning/jd",
   LEARNING_SUBJECTS:   "/learning/subjects",
   learningSubject:     (subject: string) => `/learning/subjects/${encodeURIComponent(subject)}`,
   learningConcept:     (subject: string, concept: string) => `/learning/subjects/${encodeURIComponent(subject)}/${encodeURIComponent(concept)}`,
@@ -94,7 +93,6 @@ const ROUTES = {
   ASSESSMENTS:         "/assessments",
 
   INTERVIEW_PREP:      "/interview-prep",
-  INTERVIEW_PREP_NEW:  "/interview-prep/new",
 
   INTERVIEW_PROGRESS:  "/interview/progress",
   INTERVIEW_SKILLS:    "/interview/skills",
@@ -228,6 +226,8 @@ const ROUTES = {
   platformFeatureGroup:     (slug: string)                      => `/platform/feature-groups/${slug}`,
   practiceSession:          (id: string)                        => `/practice/${id}`,
   interviewPrepPlan:        (id: string)                        => `/interview-prep/${id}`,
+  learningQuestion:         (id: string)                        => `/learning/questions/${id}`,
+  learningJD:               (id: string)                        => `/learning/jd/${id}`,
   interviewPrepCoding:      (id: string)                        => `/interview-prep/${id}/coding`,
   interviewPrepReport:      (id: string)                        => `/interview-prep/${id}/report`,
   certificate:              (uuid: string)                      => `/certificates/${uuid}`,

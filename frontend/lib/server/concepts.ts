@@ -5,15 +5,7 @@ import { apiAction, apiGet } from "@/lib/server/api";
 import { fetchAllPages, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { fetchMyProfile } from "@/lib/profile/server";
 import { NOTEBOOK_DEFAULTS, NOTEBOOK_GROUPS, NOTEBOOK_VIEWS, type NotebookPrefs } from "@/lib/learning/notebook";
-import type { PointStatus } from "@/lib/server/knowledge";
-
-export interface SubjectSummary {
-  subject: string;
-  concept_count: number;
-  due_count: number;
-  weak_count: number;
-  last_activity: string | null;
-}
+import type { KnowledgePoint, PointStatus } from "@/lib/server/knowledge";
 
 export interface ConceptSummary {
   subject: string;
@@ -70,30 +62,19 @@ interface MistakeGroup {
   trend: "worsening" | "stable" | "improving";
 }
 
-interface ConceptPoint {
-  point_key: string;
-  label: string;
-  status: PointStatus;
-  level: number;
-  hits: number;
-  misses: number;
-  due_at: string | null;
-}
-
 export interface ConceptDetail {
   concept: string;
   subject: string;
   status: PointStatus;
   level: number;
   sections: SectionView[];
-  points: ConceptPoint[];
-  due: ConceptPoint[];
+  points: KnowledgePoint[];
+  due: KnowledgePoint[];
   clients: ClientStats[];
   attempts: AttemptView[];
   mistakes: MistakeGroup[];
 }
 
-export const getSubjects = () => fetchAllPages((p) => apiGet<Page<SubjectSummary>>(p), "/api/concepts/subjects");
 export const getConcepts = () => fetchAllPages((p) => apiGet<Page<ConceptSummary>>(p), "/api/concepts");
 export async function getConcept(concept: string): Promise<ConceptDetail> {
   const res = await apiAction<ConceptDetail>("GET", `/api/concepts/${encodeURIComponent(concept)}`);

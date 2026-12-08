@@ -2,17 +2,15 @@ import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { PracticeAgainButton } from "@/components/interview-prep/practice-again-button";
 import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message";
 import type { PrepReport } from "@/lib/server/interview-prep";
 import ROUTES from "@/lib/routes";
 
 interface ReportCardProps {
-  jobTitle: string;
   report: PrepReport;
 }
 
-export function ReportCard({ jobTitle, report }: ReportCardProps) {
+export function ReportCard({ report }: ReportCardProps) {
   return (
     <div className="flex flex-col gap-6">
       <div className="card-raised flex flex-col items-center gap-2 p-8 text-center">
@@ -92,7 +90,6 @@ export function ReportCard({ jobTitle, report }: ReportCardProps) {
         </section>
       )}
 
-      <PracticeAgainButton jobTitle={jobTitle} weakSkills={report.weak_skills} />
     </div>
   );
 }

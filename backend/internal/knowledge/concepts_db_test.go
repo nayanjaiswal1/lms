@@ -92,10 +92,6 @@ func TestConcepts_OneRowPerConceptAcrossClusters(t *testing.T) {
 	if err != nil || len(page.Items) != 1 || page.Items[0].SectionCount != 1 || page.Items[0].Subject != "Go" {
 		t.Fatalf("want one concept row with one section under Go: %+v %v", page.Items, err)
 	}
-	subs, err := svc.Subjects(ctx, u, "", 50)
-	if err != nil || len(subs.Items) != 1 || subs.Items[0].ConceptCount != 1 {
-		t.Fatalf("subjects must count the concept once: %+v %v", subs.Items, err)
-	}
 }
 
 func TestRecordBatch_FailureLeavesNothingSaved(t *testing.T) {

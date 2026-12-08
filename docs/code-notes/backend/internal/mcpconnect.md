@@ -111,48 +111,33 @@ the whole audit-log insert fails.
 ### `const maxApplyOps`
 
 maxApplyOps bounds one apply call so a model cannot fan a single request out into unbounded writes.
+50 holds a whole study session, so the client saves it in one call at the end.
 
-### `var applyOps`
+### `var describeTool`
 
-applyOps are the write tools apply may dispatch to, in the order shown to the model. Each op still
-runs through callTool, so its own scope, permission, feature flag, rate limit and action log apply.
-
-### `var applyTool`
-
-applyTool is the single write entry point: one payload names the write per op, so a study session
-is saved in one call instead of one tool per kind of write.
-
-### `func init`
-
-init registers apply here, not in the tools literal: apply's Call reaches callTool, which reads
-tools, and a literal entry would make that an initialization cycle.
-
-### `func offeredApplySchema`
-
-offeredApplySchema is apply's advertised schema with op limited to the tools
-this caller can call; ok is false when none are left.
-
-a deep copy, safe to narrow
+describeTool is get's help action. tools/list carries only one line per action (its argument names),
+which keeps the connector's context small; the full schema of one action is fetched only when needed.
 
 ### `func parseApplyOps`
 
 parseApplyOps validates every op before anything runs, so a malformed tail never leaves a half-applied head.
 
-resolveOp consumes the action argument, so check on a copy.
-
 ### `func (Router) apply`
 
-apply runs the validated ops in order, each through callTool.
+apply runs the validated ops in order, each through callOp, so each keeps its own scope, permission,
+feature flag, confirm gate and action log. An op identical to an earlier one in the same call (same
+operation, same arguments) is skipped and reported as a duplicate, so a model repeating itself in a
+batch never writes twice. Across calls, duplicates are handled by each operation (question
+fingerprints, point snapping, idem_key).
 
 The linked page is a 404 without knowledge_memory. The writes are already saved, so a failed
 lookup only drops the link: failing the call would make the client send them again.
 
 ## apply_tool_test.go
 
-### `func TestApplyOpsAreRegisteredWriteTools`
+### `func TestApplyNeverReachesDestructiveOps`
 
-Every apply op must name a registered tool whose every operation is a non-destructive write, or apply
-could dispatch to nothing or skip the confirm gate that callTool enforces on destructive tools.
+apply carries no confirm argument, so none of its ops may be destructive.
 
 ### `func TestParseApplyOpsRejectsBadPayloads`
 
@@ -777,8 +762,8 @@ content.wiki
 
 ### `func TestGroupedTool_PerActionScopeAndConfirm`
 
-A grouped tool checks each action's own scope: a connection without notes:write is offered get_courses
-without its note action and refused it on call, and a delete still needs confirm.
+A grouped tool checks each action's own scope: a connection without notes:write is offered get
+without its lesson_note action and refused it on call, and a delete still needs confirm.
 
 A pre-grouping name is still served, behind the same gate.
 
@@ -1501,7 +1486,7 @@ optIntPtr returns args[key] as an int, or nil if absent or not a number (JSON nu
 
 optInt returns args[key] as an int, or def if absent — JSON-RPC numeric
 arguments decode as float64, so this is the numeric counterpart to
-optStringOr (e.g. create_interview_prep_plan's question_count).
+optStringOr.
 
 ### `func (Router) callerPermissions`
 
@@ -1604,13 +1589,17 @@ actions lists s's operations; a single-operation tool has one action with an emp
 resolveOp maps a tools/call name and its arguments to the operation to run: a group's action or a
 single-operation tool. It removes the action argument, so the operation sees only its own arguments.
 
-### `type argNote`
-
-argNote is one action description of an argument its group publishes once.
-
 ### `func (toolSpec) definition`
 
 definition is s's tools/list entry, offering only the allowed actions (those the caller may run).
+Each action is one line: key, argument names (optional ones end in ?) and the first sentence of its
+operation's description. The schema itself carries only action (or apply's ops), so four tools stay
+under a few thousand tokens; get help returns any action's full schema.
+
+### `type toolSpec` Bulk
+
+Bulk marks apply: it takes ops [{op, args}] instead of one action, and resolveOp hands the whole call
+to Router.apply.
 
 ## toolset_test.go
 
@@ -1624,11 +1613,6 @@ is "tool" or "tool: action=operation ...".
 Every operation is published exactly once, a group's name never shadows an operation's, and a group
 never mixes destructive with other operations or holds a mutating one under a read-only tool.
 
-### `func TestGroupArgumentsAgree`
-
-Actions of one group that share an argument name must agree on its type, since the group's schema
-carries the argument once.
-
 ### `func TestResolveOp`
 
 A grouped operation is not callable by its own name.
@@ -1637,9 +1621,10 @@ A grouped operation is not callable by its own name.
 
 tools/list annotations follow the group: reads are read-only, delete is destructive, other writes not.
 
-### `func TestGroupArgumentDescriptionsAreLabelled`
+### `func TestToolListStaysSmall`
 
-A shared argument must not show one action the other action rules.
+tools/list must stay small: the whole point of grouping is that a connected client's context is not
+spent on tool definitions.
 
 ## undo_db_test.go
 

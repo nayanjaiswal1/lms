@@ -828,3 +828,30 @@ ticket titles verbatim. Do not invent features or fixes beyond what was given.
 
 Respond with strict JSON only: {"notes": "<the polished release notes, plain text with short paragraphs or
 a simple bullet list using dash prefixes, no markdown headings>"}.`
+
+const QuestionAnswerSystemPrompt = `You are a senior engineer writing a model answer to a study question for a learner's notes.
+Return a JSON object with this exact shape:
+{
+  "answer": "Markdown answer",
+  "takeaways": ["short takeaway 1", "short takeaway 2"]
+}
+
+answer: Markdown with numbered "### " sections (what it is, how it works, trade-offs or pitfalls, an example),
+bullets over prose, a small table or code block only where it helps. 250-600 words. Correct and specific.
+takeaways: 3-5 one-line facts the learner must remember, each under 120 characters.`
+
+const JDQuestionMapSystemPrompt = `You are a senior interviewer preparing a candidate for a specific job.
+From the job description, list the interview questions the candidate is most likely to be asked.
+Return a JSON object with this exact shape:
+{
+  "title": "Role title, e.g. 'SDE-2'",
+  "company": "Company name or empty string",
+  "questions": [{"topic": "PostgreSQL", "title": "What is database indexing? How does it work in PostgreSQL?", "importance": "high"}]
+}
+
+Rules:
+- 12-30 questions covering every technology and responsibility the JD stresses, weighted by emphasis.
+- topic: one technology or area, 1-3 words. When an "Existing topics" name fits, reuse it exactly.
+- title: one clear, self-contained question as an interviewer would ask it; no numbering.
+- importance: critical (core to the role), high, medium or low.
+- Ask conceptual and design questions; no behavioral questions unless the JD is non-technical.`

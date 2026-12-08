@@ -14,12 +14,6 @@ import (
 
 var ErrNotFound = errors.New("practice: not found")
 
-type QuestionBank struct {
-	ID        string
-	Questions []Question
-	AIModel   *string
-}
-
 type Repo struct {
 	pool *pgxpool.Pool
 }
@@ -290,98 +284,6 @@ func (r *Repo) GetItemByPosition(ctx context.Context, sessionID, userID string, 
 		return PracticeItem{}, fmt.Errorf("practice: get item: %w", err)
 	}
 	return item, nil
-}
-
-const maxBanksPerLookup = 20
-
-func (r *Repo) LookupQuestionBanks(ctx context.Context, technology, difficulty, category string, maxAgeDays int) ([]QuestionBank, error) {
-	rows, err := r.pool.Query(ctx,
-		`SELECT id, questions, tags, ai_model FROM practice_question_bank
-		 WHERE technology = $1 AND difficulty = $2 AND category = $3
-		   AND created_at > now() - make_interval(days => $4)
-		 ORDER BY use_count ASC, created_at DESC
-		 LIMIT $5`,
-		technology, difficulty, category, maxAgeDays, maxBanksPerLookup,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("practice: lookup question banks: %w", err)
-	}
-	defer rows.Close()
-
-	out := []QuestionBank{}
-	for rows.Next() {
-		var b QuestionBank
-		var texts []string
-		var tags []byte
-		if err := rows.Scan(&b.ID, &texts, &tags, &b.AIModel); err != nil {
-			return nil, fmt.Errorf("practice: scan question bank: %w", err)
-		}
-		var parsed []Question
-		if err := json.Unmarshal(tags, &parsed); err != nil {
-			return nil, fmt.Errorf("practice: parse bank tags: %w", err)
-		}
-		b.Questions = make([]Question, len(texts))
-		for i, t := range texts {
-			b.Questions[i].Text = t
-			if i < len(parsed) {
-				b.Questions[i].Concept, b.Questions[i].Point, b.Questions[i].Level = parsed[i].Concept, parsed[i].Point, parsed[i].Level
-			}
-		}
-		out = append(out, b)
-	}
-	return out, rows.Err()
-}
-
-func (r *Repo) InsertQuestionBank(ctx context.Context, technology, difficulty, category string, questions []Question, model string) error {
-	texts := make([]string, len(questions))
-	for i, q := range questions {
-		texts[i] = q.Text
-	}
-	tags, err := json.Marshal(questions)
-	if err != nil {
-		return fmt.Errorf("practice: marshal bank tags: %w", err)
-	}
-	if _, err := r.pool.Exec(ctx,
-		`INSERT INTO practice_question_bank (technology, difficulty, category, questions, tags, ai_model)
-		 VALUES ($1, $2, $3, $4, $5, $6)`,
-		technology, difficulty, category, texts, tags, model,
-	); err != nil {
-		return fmt.Errorf("practice: insert question bank: %w", err)
-	}
-	return nil
-}
-
-const maxSeenFingerprints = 5000
-
-func (r *Repo) SeenFingerprints(ctx context.Context, userID string) (map[string]bool, error) {
-	rows, err := r.pool.Query(ctx,
-		`(SELECT content_fingerprint(aa.answer->>'question_text')
-		    FROM attempt_answers aa JOIN assessment_attempts at ON at.id = aa.attempt_id
-		   WHERE at.user_id = $1 AND aa.answer ? 'question_text')
-		 UNION
-		 (SELECT q_fp FROM concept_attempts WHERE user_id = $1 AND q_fp IS NOT NULL)
-		 LIMIT $2`, userID, maxSeenFingerprints)
-	if err != nil {
-		return nil, fmt.Errorf("practice: seen fingerprints: %w", err)
-	}
-	defer rows.Close()
-	seen := map[string]bool{}
-	for rows.Next() {
-		var fp string
-		if err := rows.Scan(&fp); err != nil {
-			return nil, fmt.Errorf("practice: scan fingerprint: %w", err)
-		}
-		seen[fp] = true
-	}
-	return seen, rows.Err()
-}
-
-func (r *Repo) IncrementQuestionBankUse(ctx context.Context, id string) error {
-	_, err := r.pool.Exec(ctx, `UPDATE practice_question_bank SET use_count = use_count + 1 WHERE id = $1`, id)
-	if err != nil {
-		return fmt.Errorf("practice: increment question bank use: %w", err)
-	}
-	return nil
 }
 
 const (

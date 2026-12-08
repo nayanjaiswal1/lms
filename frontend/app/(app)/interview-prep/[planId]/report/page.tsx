@@ -36,7 +36,7 @@ export default async function InterviewPrepReportPage({ params }: Props) {
       </div>
 
       {report ? (
-        <ReportCard jobTitle={plan.job_title} report={report} />
+        <ReportCard report={report} />
       ) : (
         <div className="empty-state py-16">
           <p className="text-sm text-muted-foreground">

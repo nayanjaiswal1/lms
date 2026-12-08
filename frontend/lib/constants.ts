@@ -346,26 +346,6 @@ export const COURSE_DIFFICULTY_OPTIONS = [
   { label: "Advanced",     value: COURSE_DIFFICULTY.ADVANCED },
 ] as const;
 
-export const PRACTICE_CATEGORY_OPTIONS = [
-  { label: "Technical",  value: "technical" },
-  { label: "Behavioral", value: "behavioral" },
-] as const;
-
-export const PRACTICE_DIFFICULTY_OPTIONS = [
-  { label: "Beginner",     value: "beginner" },
-  { label: "Intermediate", value: "intermediate" },
-  { label: "Advanced",     value: "advanced" },
-  { label: "Expert",       value: "expert" },
-] as const;
-
-export const PRACTICE_QUESTION_COUNT_OPTIONS = [
-  { label: "1 question",   value: 1 },
-  { label: "5 questions",  value: 5 },
-  { label: "10 questions", value: 10 },
-  { label: "15 questions", value: 15 },
-  { label: "20 questions", value: 20 },
-] as const;
-
 export const MENTOR_REPORT_REASON = {
   UNRESPONSIVE:            "unresponsive",
   INAPPROPRIATE_BEHAVIOR:  "inappropriate_behavior",

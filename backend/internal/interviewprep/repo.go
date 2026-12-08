@@ -20,67 +20,6 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-func (r *Repo) CountRecentPlans(ctx context.Context, userID string) (int, error) {
-	var n int
-	err := r.pool.QueryRow(ctx,
-		`SELECT COUNT(*) FROM interview_prep_plans
-		 WHERE user_id = $1 AND created_at > now() - interval '1 day'`,
-		userID,
-	).Scan(&n)
-	if err != nil {
-		return 0, fmt.Errorf("interviewprep: count recent plans: %w", err)
-	}
-	return n, nil
-}
-
-func (r *Repo) CreatePlanWithRounds(ctx context.Context, plan Plan, rounds []Round) (Plan, error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return Plan{}, fmt.Errorf("interviewprep: begin tx: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	err = tx.QueryRow(ctx,
-		`INSERT INTO interview_prep_plans
-		   (user_id, org_id, plan_type, category, job_title, jd_text, technology, difficulty,
-		    extracted_role, extracted_seniority, extracted_skills, status, ai_model)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-		 RETURNING id, created_at`,
-		plan.UserID, plan.OrgID, plan.PlanType, plan.Category, plan.JobTitle, plan.JDText, plan.Technology, plan.Difficulty,
-		plan.ExtractedRole, plan.ExtractedSeniority, plan.ExtractedSkills, plan.Status, plan.AIModel,
-	).Scan(&plan.ID, &plan.CreatedAt)
-	if err != nil {
-		return Plan{}, fmt.Errorf("interviewprep: create plan: %w", err)
-	}
-
-	out := make([]Round, 0, len(rounds))
-	for _, rnd := range rounds {
-		rnd.PlanID = plan.ID
-		itemsRaw, err := json.Marshal(rnd.Items)
-		if err != nil {
-			return Plan{}, fmt.Errorf("interviewprep: marshal round items: %w", err)
-		}
-		err = tx.QueryRow(ctx,
-			`INSERT INTO interview_prep_rounds
-			   (plan_id, round_type, order_index, practice_session_id, items, status)
-			 VALUES ($1, $2, $3, $4, $5, $6)
-			 RETURNING id, created_at`,
-			rnd.PlanID, rnd.RoundType, rnd.OrderIndex, rnd.PracticeSessionID, itemsRaw, rnd.Status,
-		).Scan(&rnd.ID, &rnd.CreatedAt)
-		if err != nil {
-			return Plan{}, fmt.Errorf("interviewprep: create round %d: %w", rnd.OrderIndex, err)
-		}
-		out = append(out, rnd)
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return Plan{}, fmt.Errorf("interviewprep: commit tx: %w", err)
-	}
-
-	plan.Rounds = out
-	return plan, nil
-}
-
 func scanPlan(row pgx.Row) (Plan, error) {
 	var p Plan
 	var reportRaw []byte
