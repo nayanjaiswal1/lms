@@ -20,7 +20,9 @@ docker image inspect "$image" >/dev/null 2>&1 || printf '%s\n' 'FROM oven/bun:1.
   docker build -q -t "$image" - >/dev/null
 kit=()
 if [[ -n "$KIT_KEY_FILE" ]]; then
-  kit=(-v "$KIT_KEY_FILE:/kit/key:ro" -v "$PWD/scripts/github_known_hosts:/kit/known_hosts:ro"
+  # ssh refuses to run for a uid with no passwd entry ("No user exists for uid 1001"): lend it the host's.
+  kit=(-v /etc/passwd:/etc/passwd:ro -v /etc/group:/etc/group:ro
+    -v "$KIT_KEY_FILE:/kit/key:ro" -v "$PWD/scripts/github_known_hosts:/kit/known_hosts:ro"
     -e "GIT_SSH_COMMAND=ssh -i /kit/key -o IdentitiesOnly=yes -o UserKnownHostsFile=/kit/known_hosts")
 fi
 docker run --rm --user "$(id -u):$(id -g)" \
