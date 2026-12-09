@@ -16,7 +16,7 @@ export const metadata = { title: "Notebook" };
 
 const PAGE = 50;
 
-type Params = { q?: string; topic?: string; state?: string; importance?: string; starred?: string; view?: string; offset?: string };
+type Params = { q?: string; topic?: string; subject?: string; state?: string; importance?: string; starred?: string; view?: string; offset?: string };
 
 function href(p: Params, change: Partial<Params>) {
   const next = new URLSearchParams();
@@ -44,7 +44,7 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
   const open = p.view === "answers";
   const [o, page] = await Promise.all([
     getQuestionsOverview(),
-    listQuestions({ q: p.q, topic: p.topic, state: p.state, importance: p.importance, starred: p.starred, offset, limit: PAGE }),
+    listQuestions({ q: p.q, topic: p.topic, subject: p.subject, state: p.state, importance: p.importance, starred: p.starred, offset, limit: PAGE }),
   ]);
   const current = o.topics.find((t) => t.concept === p.topic);
 
@@ -54,6 +54,7 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <search className="flex-1"><form action={ROUTES.LEARNING_SUBJECTS} className="relative">
           {p.topic && <input name="topic" type="hidden" value={p.topic} />}
+          {p.subject && <input name="subject" type="hidden" value={p.subject} />}
           {p.state && <input name="state" type="hidden" value={p.state} />}
           {p.view && <input name="view" type="hidden" value={p.view} />}
           <Search aria-hidden className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
