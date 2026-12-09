@@ -23,7 +23,8 @@ CACHE_DIRS="${PRUNE_CACHE_DIRS:-$HOME/.cache/go-build $HOME/.cache/pip $HOME/.np
 # Go marks a cache entry each time a build uses it (mtime), so busy CI never ages entries past TOOL_CACHE_DAYS, and many
 # branches fill it with fresh entries faster than any age rule frees: cap by size, evicting least recently used first.
 GO_CACHE_MAX_GB="${PRUNE_GO_CACHE_MAX_GB:-15}"
-GO_CACHES="${PRUNE_GO_CACHES:-/root/.cache/go-build /home/gh-runner/.cache/go-build /home/jenkins-agent/.cache/go-build}"
+# unquoted on use, so the globs expand: every user's cache, plus Jenkins' on the k3s box (its home is /var/lib/jenkins)
+GO_CACHES="${PRUNE_GO_CACHES:-/root/.cache/go-build /home/*/.cache/go-build /var/lib/jenkins/.cache/go-build}"
 WORKSPACE_ROOTS="${PRUNE_WORKSPACE_ROOTS:-/var/lib/jenkins/workspace /home/jenkins-agent/jenkins/workspace}"
 # cron has no WSL interop env, so Docker Desktop's CLI may be missing or unreachable: skip the docker steps then, prune the rest
 have_docker() { command -v docker >/dev/null && docker info >/dev/null 2>&1; }
@@ -95,6 +96,8 @@ done
 for w in $WORKSPACE_ROOTS; do
   sudo -n find "$w" -maxdepth 1 -name '*@*' -not -name '*@tmp' -mtime "+$WORKSPACE_DAYS" -exec rm -rf {} + 2>/dev/null || true
 done
+# work dirs a killed go build left behind (an interrupted whole-program deadcode leaves GBs); live builds are minutes old
+find /tmp -maxdepth 1 -name "go-build*" -mmin +360 -exec rm -rf {} + 2>/dev/null || true
 fstrim / 2>/dev/null || true   # hand freed blocks back so the sparse VHDX on Windows shrinks too
 sudo -n journalctl --vacuum-size="$JOURNAL_MAX" 2>/dev/null || echo "journal vacuum skipped (needs passwordless sudo)"
 echo "== disk after: $(df --output=pcent / | tail -1 | tr -d ' ')"
