@@ -24,7 +24,7 @@ var toolSpecs = []toolSpec{
 	{Name: "get_learning_context", ReadOnly: true},
 	{Name: "get", ReadOnly: true, Description: "Read anything get_learning_context did not already give you. Arguments sit next to action; action help (tool, op) returns any action's full arguments.", Actions: []toolAction{
 		{"help", "describe_action"},
-		{"questions_overview", "get_questions_overview"}, {"questions", "list_questions"}, {"question", "get_question"}, {"jd", "get_jd_analysis"},
+		{"questions_overview", "get_questions_overview"}, {"questions", "list_questions"}, {"question", "get_question"}, {"jd", "get_jd_analysis"}, {"notebook", "get_notebook"},
 		{"revisions_due", "get_due_revisions"}, {"mistakes", "get_mistake_history"},
 		{"courses", "list_my_courses"}, {"lesson", "get_lesson"}, {"lesson_note", "get_my_lesson_note"}, {"next_topic", "get_next_topic"},
 		{"paths", "list_paths"}, {"path_preview", "get_path_preview"}, {"path_items", "get_path_items"}, {"today", "get_today_plan"},
@@ -34,7 +34,7 @@ var toolSpecs = []toolSpec{
 		{"wiki_spaces", "get_wiki_space"}, {"wiki_search", "search_wiki"}, {"wiki_page", "get_wiki_page"}, {"wiki_graph", "get_wiki_knowledge_graph"},
 	}},
 	{Name: "apply", Bulk: true, Description: "Save the whole session in ONE call at the end: every write as ops [{op, args}], run in order. args are that op's own arguments; get action help (tool apply, op) shows them.", Actions: []toolAction{
-		{"attempt", "record_question_attempt"}, {"question", "save_question"}, {"analyze_jd", "analyze_jd"},
+		{"attempt", "record_question_attempt"}, {"question", "save_question"}, {"analyze_jd", "analyze_jd"}, {"organize", "organize_notebook"},
 		{"knowledge", "record_knowledge"}, {"mistake", "log_mistake"}, {"link_concept", "link_concept"},
 		{"revision_result", "mark_revision_result"}, {"problem_progress", "update_problem_progress"},
 		{"lesson_note", "save_my_lesson_note"}, {"understanding", "log_understanding"},
