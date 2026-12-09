@@ -8,7 +8,8 @@
 //
 // Stages (shell lives in scripts/, this file only describes the flow):
 //   Prepare            secrets file, image tag, public host, what changed since the last green build (scripts/ci-changed.sh:
-//                      a polled docs/CI-only commit skips everything below; unchanged backend/frontend skip their tests)
+//                      a polled docs/CI-only commit skips everything below; unchanged backend/frontend skip their tests and
+//                      image build, unchanged content skips the lab/content stages, unchanged monitoring config skips Monitoring)
 //   Lab runtime        resolve the lab-debug image recipes run in (and ship it to the 'Lab artifacts' agent)
 //   Build & Test       parallel, failFast: Backend (Test > Image) | Frontend (Check > Image) | Cluster setup | Lab artifacts | Bundle verify
 //   Resolve version    vX.Y.Z when this commit is a tagged release, else <last release>-dev.<build>+<sha>
@@ -167,6 +168,9 @@ pipeline {
           }
           if (params.SKIP_TESTS) { env.RUN_BACKEND_TEST = 'false'; env.RUN_FRONTEND_CHECK = 'false' }
           if (params.SKIP_LABS) { env.RUN_LAB_VERIFY = 'false'; env.RUN_BUNDLE_VERIFY = 'false' }
+          env.RUN_LABS = (!params.SKIP_LABS && (!polled || changed.contains('content=true'))).toString()
+          env.RUN_MONITORING = (!params.SKIP_MONITORING && (!polled || changed.contains('monitoring=true'))).toString()
+          env.POLLED = polled.toString()
           def skipped = ['SKIP_TESTS', 'SKIP_LABS', 'SKIP_MONITORING', 'SKIP_POST_CHECKS'].findAll { params[it] }
           if (skipped) { currentBuild.description = "skipped: ${skipped.join(', ')}" }
           if (env.SKIP_BUILD == 'true') { currentBuild.description = 'docs/CI-only change: nothing built or deployed' }
@@ -205,6 +209,8 @@ pipeline {
           env.CHECK_NODE = usableBuildAgent(params.BUILD_AGENT)
           env.BUILD_NODE = env.PUSH_REGISTRY ? env.CHECK_NODE : 'built-in'
           env.LOCAL_IMAGES = env.PUSH_REGISTRY ? '' : '1'
+          // A polled dev build reuses an image whose inputs are identical (scripts/build-k3s-local-images.sh).
+          env.REUSE_IMAGES = (env.POLLED == 'true' && !env.RELEASE_VERSION) ? '1' : ''
           if (env.RELEASE_VERSION && env.PUSH_REGISTRY) {
             env.BUILT_TAG = sha // the commit sha the images are pushed under
             env.IMAGE_TAG = env.RELEASE_VERSION
@@ -223,7 +229,7 @@ pipeline {
     // are verified on exactly that image: an agent other than built-in gets it shipped (docker save | stash) unless it
     // already has the same layers. The stage also forces the verify stages when what they would vouch for is out of date.
     stage('Lab runtime') {
-      when { expression { env.SKIP_BUILD != 'true' && !params.SKIP_LABS } }
+      when { expression { env.SKIP_BUILD != 'true' && env.RUN_LABS == 'true' } }
       steps {
         sh 'rm -rf lab-debug-image'
         script {
@@ -364,7 +370,7 @@ pipeline {
         // what the registry serves now), and that every recorded image can be pushed. A missing or stale artifact fails here,
         // so a backend is never rolled out while its labs cannot be published (no in-app fallback). Nothing is verified here.
         stage('Check labs') {
-          when { expression { isLocal() && !params.SKIP_LABS } }
+          when { expression { isLocal() && env.RUN_LABS == 'true' } }
           steps {
             unstashIfPresent('lab-cache-new')
             sh '''
@@ -408,7 +414,7 @@ pipeline {
         // content error stops the build before any tag moves. Pushes exactly the ids in VERIFIED_IMAGES_FILE (from this
         // build or the last one that verified these lab-images/ and content/bundles trees).
         stage('Lab images') {
-          when { expression { isLocal() && !params.SKIP_LABS } }
+          when { expression { isLocal() && env.RUN_LABS == 'true' } }
           steps {
             unstashIfPresent('bundle-verify')
             sh 'DRY_RUN=1 SEED_TARGET=k8s VERIFY_DIR=bundle-verify SERVED_IMAGES="$VERIFIED_IMAGES_FILE" MF_BLOCKS_VERIFIED=1 BACKFILL_LEGACY=1 bash scripts/db-seed-courses.sh'
@@ -422,7 +428,7 @@ pipeline {
         // Platform lab recipes stay platform-owned: the labset import below only updates recipes that already exist as platform
         // recipes, which the published bundles create.
         stage('Publish content') {
-          when { expression { isLocal() && !params.SKIP_LABS } }
+          when { expression { isLocal() && env.RUN_LABS == 'true' } }
           steps {
             sh 'SEED_TARGET=k8s VERIFY_DIR=bundle-verify SERVED_IMAGES="$VERIFIED_IMAGES_FILE" MF_BLOCKS_VERIFIED=1 BACKFILL_LEGACY=1 bash scripts/db-seed-courses.sh'
             sh 'rm -rf bundle-verify'
@@ -432,7 +438,7 @@ pipeline {
         // For a local target the cache was already proved complete by 'Check labs'; a remote target has no pre-deploy gate
         // (deploy-remote-k3s.sh ships the lab images from this host), so a missing artifact fails here, after the rollout.
         stage('Import labs') {
-          when { expression { !params.SKIP_LABS } }
+          when { expression { env.RUN_LABS == 'true' } }
           steps {
             unstashIfPresent('lab-cache-new')
             sh '''
@@ -448,7 +454,7 @@ pipeline {
     }
     // Prometheus/Grafana + Loki/Alloy (logs outlive pods). Idempotent; a failure here marks the build unstable but never blocks a deploy.
     stage('Monitoring') {
-      when { expression { env.SKIP_BUILD != 'true' && isLocal() && !params.SKIP_MONITORING } }
+      when { expression { env.SKIP_BUILD != 'true' && isLocal() && env.RUN_MONITORING == 'true' } }
       steps { catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') { sh 'bash scripts/setup-monitoring.sh' } }
     }
     // Independent of each other (one hits the public host, one the cluster), so they run side by side.
@@ -467,7 +473,7 @@ pipeline {
         // Read-only: every bundle course's live rows must equal its active release (a re-seed or hand edit shows here).
         // The offline bundle-vs-baseline drift check runs inside `go test ./...` (internal/contentpipeline/drift).
         stage('Content drift') {
-          when { expression { isLocal() && !params.SKIP_LABS } }
+          when { expression { isLocal() && env.RUN_LABS == 'true' } }
           steps { sh 'kubectl -n mindforge exec deploy/backend -- /app/mf drift --db' }
         }
       }

@@ -108,6 +108,16 @@ for input in docs/ai-connector.md frontend/lib/paths/skill-template.ts scripts/l
   echo "$green" >"$tmp/jenkins/mindforge-last-green-sha"
 done
 
+# a code-only change publishes no content and leaves monitoring alone; a fixture change publishes
+git rev-parse HEAD >"$tmp/jenkins/mindforge-last-green-sha"
+commit backend/internal/x/x.go code >/dev/null
+got="$(JENKINS_HOME="$tmp/jenkins" bash "$scripts/ci-changed.sh")"
+expect "ci-changed: code only skips content" content=false "$got"
+expect "ci-changed: code only skips monitoring" monitoring=false "$got"
+commit backend/db/fixtures/roadmaps.sql fixture >/dev/null
+expect "ci-changed: a fixture publishes content" content=true "$(JENKINS_HOME="$tmp/jenkins" bash "$scripts/ci-changed.sh")"
+echo "$green" >"$tmp/jenkins/mindforge-last-green-sha"
+
 # ── lab images: a fake docker (local image store + registry in files) and the real lib with its own image list ──
 export FAKE="$tmp/fake" FAKE_LOG="$tmp/docker.log"
 cat >"$tmp/bin/docker" <<'SH'

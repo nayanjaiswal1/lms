@@ -6,6 +6,8 @@
 #              scripts); 'Lab runtime' (scripts/ci-lab-runtime.sh) also forces it when the verified-images record is stale
 #   frontend   frontend/ changed, so 'Frontend / Check' must run
 #   labs       content/, lab-images/, lab recipes or the lab/bundle scripts changed, so 'Lab artifacts' must run
+#   content    anything the lab/content release stages publish changed (labs, bundles, fixtures, their scripts)
+#   monitoring the monitoring stack's config changed, so 'Monitoring' must run
 #   docs_only  every changed file is docs/CI config with no runtime effect, so the whole build can be skipped
 # No recorded green sha, an unknown sha (force-push) or an empty diff (manual rebuild) means everything runs.
 # Run from the repo root.
@@ -31,6 +33,10 @@ out frontend has '^(frontend/|scripts/ci-frontend-check\.sh$|Jenkinsfile$)'
 release=false
 git log -1 --pretty=%s | grep -qE '^chore(\(.*\))?: release ' && release=true
 [[ -z "$(git tag --points-at HEAD 'v*')" ]] || release=true
+# A release publishes and applies everything.
+either() { [[ "$release" == true ]] || has "$1"; }
+out content either '^(content/|lab-images/|backend/(go\.(mod|sum)$|internal/(labs|labblock|labbuild|labimages|labkinds|labauthor|contentpipeline)/|cmd/(mf|coursegen)/|db/fixtures/)|scripts/(checker-id|ci-lab-[a-z]+|ci-bundle-verify|lib-lab-images|lab-verify-local|import-lab-artifacts|push-lab-images|db-seed-courses|content-publish|ensure-go)\.sh$|Jenkinsfile$)'
+out monitoring either '^(k8s/local-cluster-setup/monitoring/|scripts/setup-monitoring\.sh$|Jenkinsfile$)'
 docs_only=false
 if [[ "$files" != ALL && "$release" == false ]] && ! grep -qvE '^(docs/|\.github/|\.claude/|[^/]+\.md$)' <<<"$files"; then docs_only=true; fi
 echo "docs_only=$docs_only"
