@@ -172,13 +172,16 @@ func (s *Service) RecordTx(ctx context.Context, tx pgx.Tx, in RecordInput) (Reco
 func (s *Service) recordTx(ctx context.Context, tx pgx.Tx, in RecordInput) (RecordResult, error) {
 	recorded := s.now()
 	label := strings.TrimSpace(in.Point)
-	cluster := strings.TrimSpace(in.Cluster)
-	if cluster == "" {
-		cluster = in.Concept
+	// A concept keeps the subject it already has; a new one takes the caller's.
+	cluster, err := s.repo.conceptSubject(ctx, tx, in.UserID, in.Concept)
+	if err != nil {
+		return RecordResult{}, err
+	}
+	if given := strings.TrimSpace(in.Cluster); given != "" && cluster == in.Concept {
+		cluster = given
 	}
 	key := in.PointKey
 	if key == "" {
-		var err error
 		if key, err = s.repo.snap(ctx, tx, in.UserID, in.Concept, label); err != nil {
 			return RecordResult{}, err
 		}
