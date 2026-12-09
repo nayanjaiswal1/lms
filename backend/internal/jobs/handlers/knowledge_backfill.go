@@ -29,8 +29,9 @@ func NewKnowledgeBackfillHandler(pool *pgxpool.Pool) *KnowledgeBackfillHandler {
 }
 
 type backfillRow struct {
-	id, userID, orgID, category, subTopic, concept, text, corrected string
-	createdAt                                                       time.Time
+	id, userID, orgID, corrected string
+	mistake                      knowledge.Mistake
+	createdAt                    time.Time
 }
 
 func (h *KnowledgeBackfillHandler) Handle(ctx context.Context, _ jobs.Job) error {
@@ -61,18 +62,19 @@ func (h *KnowledgeBackfillHandler) nextBatch(ctx context.Context, cursor string)
 	rows, err := h.pool.Query(ctx, `
 		SELECT id::text, user_id::text, COALESCE(org_id::text, ''),
 		       COALESCE(meta->>'category', ''), COALESCE(meta->>'sub_topic', ''),
-		       COALESCE(NULLIF(meta->>'topic_tag', ''), NULLIF(meta->>'subject', ''), ''),
+		       COALESCE(meta->>'topic_tag', ''), COALESCE(meta->>'subject', ''),
 		       text, COALESCE(meta->>'corrected_text', ''), created_at
-		FROM learning_annotations
+		FROM learning_annotations la
 		WHERE annotation_type = 'mistake' AND ($1::uuid IS NULL OR id > $1::uuid)
+		  AND NOT EXISTS (SELECT 1 FROM concept_attempts a WHERE a.user_id = la.user_id AND a.idem_key = $3 || la.id::text)
 		ORDER BY id
-		LIMIT $2`, nullIfEmpty(cursor), knowledgeBackfillBatch)
+		LIMIT $2`, nullIfEmpty(cursor), knowledgeBackfillBatch, knowledge.IdemMistake)
 	if err != nil {
 		return nil, fmt.Errorf("handlers.knowledge_backfill: query: %w", err)
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (backfillRow, error) {
 		var b backfillRow
-		err := r.Scan(&b.id, &b.userID, &b.orgID, &b.category, &b.subTopic, &b.concept, &b.text, &b.corrected, &b.createdAt)
+		err := r.Scan(&b.id, &b.userID, &b.orgID, &b.mistake.Category, &b.mistake.SubTopic, &b.mistake.TopicTag, &b.mistake.Subject, &b.mistake.Text, &b.corrected, &b.createdAt)
 		return b, err
 	})
 	if err != nil {
@@ -82,14 +84,18 @@ func (h *KnowledgeBackfillHandler) nextBatch(ctx context.Context, cursor string)
 }
 
 func (h *KnowledgeBackfillHandler) record(ctx context.Context, b backfillRow) error {
-	concept, label := knowledge.MistakePoint(b.concept, b.category, b.subTopic, b.text)
+	concept, subject, label, err := h.svc.PlaceMistake(ctx, b.userID, b.mistake)
+	if err != nil {
+		return fmt.Errorf("handlers.knowledge_backfill: %w", err)
+	}
 	if label == "" {
 		return nil
 	}
-	_, err := h.svc.Record(ctx, knowledge.RecordInput{
+	_, err = h.svc.Record(ctx, knowledge.RecordInput{
 		UserID:     b.userID,
 		OrgID:      b.orgID,
 		Concept:    concept,
+		Cluster:    subject,
 		Point:      label,
 		Outcome:    knowledge.OutcomeMiss,
 		Source:     knowledge.SourceBackfill,

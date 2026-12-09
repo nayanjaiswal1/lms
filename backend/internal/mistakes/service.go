@@ -3,6 +3,7 @@ package mistakes
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/jobs"
@@ -92,18 +93,23 @@ func (s *Service) LogMistakes(ctx context.Context, userID string, reqs []LogRequ
 
 func (s *Service) noteMistakes(ctx context.Context, userID string, reqs []LogRequest, entries []Entry) {
 	for i, e := range entries {
-		topic := ""
+		m := knowledge.Mistake{Category: e.Category, SubTopic: e.SubTopic, Text: e.OriginalText}
 		if e.TopicTag != nil {
-			topic = *e.TopicTag
-		} else if e.Subject != nil {
-			topic = *e.Subject
+			m.TopicTag = *e.TopicTag
 		}
-		concept, label := knowledge.MistakePoint(topic, e.Category, e.SubTopic, e.OriginalText)
+		if e.Subject != nil {
+			m.Subject = *e.Subject
+		}
+		concept, subject, label, err := s.know.PlaceMistake(ctx, userID, m)
+		if err != nil {
+			slog.WarnContext(ctx, "knowledge: placement failed", "annotation", e.ID, "err", err)
+			continue
+		}
 		if label == "" {
 			continue
 		}
 		s.know.Note(ctx, knowledge.RecordInput{
-			UserID: userID, Concept: concept, Point: label, Outcome: knowledge.OutcomeMiss,
+			UserID: userID, Concept: concept, Cluster: subject, Point: label, Outcome: knowledge.OutcomeMiss,
 			Source: knowledge.SourceMistake, IdemKey: knowledge.IdemMistake + e.ID,
 			ErrType: reqs[i].ErrType, ErrSig: e.CorrectedText,
 		})
