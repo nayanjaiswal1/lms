@@ -42,20 +42,33 @@ IMAGES=()
 # Stamp every image with the build it came from (OCI labels); APP_VERSION / GIT_COMMIT come from Jenkins, empty locally.
 LABELS=(--label "org.opencontainers.image.version=${APP_VERSION:-dev}" --label "org.opencontainers.image.revision=${GIT_COMMIT:-unknown}")
 
+# build <image> <source dir> <docker build args...>: with REUSE_IMAGES=1 an image already built from the same source
+# tree, host settings and build script is kept (the frontend would otherwise rebuild for its version stamp alone).
+build() {
+  local image="$1" dir="$2" key
+  shift 2
+  key="$(git rev-parse "HEAD:$dir" "HEAD:scripts/build-k3s-local-images.sh" | tr '\n' ' ')${DOMAIN} ${GOOGLE_OAUTH_ENABLED:-false}"
+  if [[ "${REUSE_IMAGES:-}" == 1 && "$(docker image inspect -f '{{index .Config.Labels "mindforge.inputs"}}' "$image:local" 2>/dev/null)" == "$key" ]]; then
+    info "Reusing $image:local (inputs unchanged)"
+    return
+  fi
+  docker build "${LABELS[@]}" --label "mindforge.inputs=$key" "${KIT_DOCKER_SECRET[@]}" -t "$image:local" "$@" "$dir/"
+}
+
 if [[ "$TARGET" != frontend ]]; then
   IMAGES+=(mindforge-backend mindforge-labproxy)
   info "Building backend..."
-  docker build "${LABELS[@]}" "${KIT_DOCKER_SECRET[@]}" -t mindforge-backend:local -f backend/Dockerfile backend/
+  build mindforge-backend backend -f backend/Dockerfile
 
   info "Building labproxy..."
-  docker build "${LABELS[@]}" "${KIT_DOCKER_SECRET[@]}" -t mindforge-labproxy:local -f backend/Dockerfile.labproxy backend/
+  build mindforge-labproxy backend -f backend/Dockerfile.labproxy
 fi
 
 if [[ "$TARGET" != backend ]]; then
   IMAGES+=(mindforge-frontend)
 
   info "Building frontend (NEXT_PUBLIC_* baked in for https://${DOMAIN})..."
-  docker build "${LABELS[@]}" "${KIT_DOCKER_SECRET[@]}" -t mindforge-frontend:local -f frontend/Dockerfile \
+  build mindforge-frontend frontend -f frontend/Dockerfile \
     --build-arg NEXT_PUBLIC_APP_VERSION="${APP_VERSION:-}" \
     --build-arg NEXT_PUBLIC_API_URL="" \
     --build-arg NEXT_PUBLIC_APP_URL="https://${DOMAIN}" \
@@ -63,8 +76,7 @@ if [[ "$TARGET" != backend ]]; then
     --build-arg NEXT_PUBLIC_LAB_PROXY_URL="wss://${DOMAIN}/lab-ws" \
     --build-arg NEXT_PUBLIC_LAB_IDE_PATH_MODE="1" \
     --build-arg NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED="${GOOGLE_OAUTH_ENABLED:-false}" \
-    --build-arg NEXT_PUBLIC_GITHUB_OAUTH_ENABLED="false" \
-    frontend/
+    --build-arg NEXT_PUBLIC_GITHUB_OAUTH_ENABLED="false"
 fi
 
 if [[ "${BUILD_ONLY:-}" == 1 ]]; then
