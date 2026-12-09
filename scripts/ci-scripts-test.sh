@@ -114,7 +114,7 @@ commit backend/internal/x/x.go code >/dev/null
 got="$(JENKINS_HOME="$tmp/jenkins" bash "$scripts/ci-changed.sh")"
 expect "ci-changed: code only skips content" content=false "$got"
 expect "ci-changed: code only skips monitoring" monitoring=false "$got"
-commit backend/db/fixtures/roadmaps.sql fixture >/dev/null
+commit backend/db/fixtures/platform-author.sql fixture >/dev/null
 expect "ci-changed: a fixture publishes content" content=true "$(JENKINS_HOME="$tmp/jenkins" bash "$scripts/ci-changed.sh")"
 echo "$green" >"$tmp/jenkins/mindforge-last-green-sha"
 
