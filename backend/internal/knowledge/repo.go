@@ -221,19 +221,19 @@ func (r *Repo) attemptPoint(ctx context.Context, tx pgx.Tx, userID, attemptID st
 	return concept, point, nil
 }
 
-func (r *Repo) mergePoints(ctx context.Context, tx pgx.Tx, userID, concept, from, into string) error {
+func (r *Repo) mergePoints(ctx context.Context, tx pgx.Tx, userID, concept, from, intoConcept, into string) error {
 	stmts := []struct {
 		name, sql string
 		args      []any
 	}{
 		{"drop duplicate attempts", `DELETE FROM concept_attempts f
 			WHERE f.user_id = $1 AND f.concept_key = $2 AND f.point_key = $3 AND f.idem_key IS NOT NULL
-			  AND EXISTS (SELECT 1 FROM concept_attempts t WHERE t.user_id = f.user_id AND t.concept_key = f.concept_key
-			               AND t.point_key = $4 AND t.idem_key = f.idem_key)`, []any{userID, concept, from, into}},
-		{"move attempts", `UPDATE concept_attempts SET point_key = $4
-			WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, []any{userID, concept, from, into}},
-		{"move questions", `UPDATE learning_questions SET point_key = $4, updated_at = now()
-			WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, []any{userID, concept, from, into}},
+			  AND EXISTS (SELECT 1 FROM concept_attempts t WHERE t.user_id = f.user_id AND t.concept_key = $5
+			               AND t.point_key = $4 AND t.idem_key = f.idem_key)`, []any{userID, concept, from, into, intoConcept}},
+		{"move attempts", `UPDATE concept_attempts SET point_key = $4, concept_key = $5
+			WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, []any{userID, concept, from, into, intoConcept}},
+		{"move questions", `UPDATE learning_questions SET point_key = $4, concept_key = $5, updated_at = now()
+			WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, []any{userID, concept, from, into, intoConcept}},
 		{"drop schedule", `DELETE FROM srs_items WHERE user_id = $1 AND subject_type = 'point' AND subject_id = $2`,
 			[]any{userID, concept + "/" + from}},
 		{"drop state", `DELETE FROM user_concept_state WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`,

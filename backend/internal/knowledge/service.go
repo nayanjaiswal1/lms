@@ -309,7 +309,7 @@ func (s *Service) mergeTx(ctx context.Context, tx pgx.Tx, userID, concept, from,
 			return PointState{}, ErrNotFound
 		}
 	}
-	if err := s.repo.mergePoints(ctx, tx, userID, concept, from, into); err != nil {
+	if err := s.repo.mergePoints(ctx, tx, userID, concept, from, concept, into); err != nil {
 		return PointState{}, err
 	}
 	if err := s.recompute(ctx, tx, userID, concept, into); err != nil {

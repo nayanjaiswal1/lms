@@ -1,0 +1,209 @@
+package knowledge
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+)
+
+const (
+	MaxMoves          = 500
+	maxNotebookPoints = 2000
+)
+
+// Notebook is every point of a learner, compact: subject -> concept -> [ref, label, status].
+type Notebook struct {
+	Subjects  map[string]map[string][][3]any `json:"subjects"`
+	Points    int                            `json:"points"`
+	Truncated bool                           `json:"truncated,omitempty"`
+}
+
+// Notebook returns the whole notebook, or one subject of it.
+func (s *Service) Notebook(ctx context.Context, userID, subject string) (Notebook, error) {
+	out := Notebook{Subjects: map[string]map[string][][3]any{}}
+	rows, err := s.pool.Query(ctx,
+		`SELECT cluster_key, concept_key, ref, label, status FROM user_concept_state
+		  WHERE user_id = $1 AND ($2 = '' OR cluster_key = $2)
+		  ORDER BY cluster_key, concept_key, ref LIMIT $3`, userID, subject, maxNotebookPoints+1)
+	if err != nil {
+		return out, fmt.Errorf("knowledge notebook: %w", err)
+	}
+	var sub, concept, label, status string
+	var ref int
+	_, err = pgx.ForEachRow(rows, []any{&sub, &concept, &ref, &label, &status}, func() error {
+		if out.Points == maxNotebookPoints {
+			out.Truncated = true
+			return nil
+		}
+		if out.Subjects[sub] == nil {
+			out.Subjects[sub] = map[string][][3]any{}
+		}
+		out.Subjects[sub][concept] = append(out.Subjects[sub][concept], [3]any{ref, label, status})
+		out.Points++
+		return nil
+	})
+	if err != nil {
+		return out, fmt.Errorf("knowledge notebook: %w", err)
+	}
+	return out, nil
+}
+
+// Move changes where one point lives or what it is called; empty fields stay.
+type Move struct {
+	Ref     int    `json:"r"`
+	Subject string `json:"subject,omitempty"`
+	Concept string `json:"concept,omitempty"`
+	Label   string `json:"label,omitempty"`
+}
+
+type Organized struct {
+	Changed int `json:"changed"`
+	Merged  int `json:"merged"`
+}
+
+type placed struct{ concept, point, subject string }
+
+// Organize applies every move in one transaction. History, review schedule and
+// saved questions follow the point; a point that lands on its twin is merged.
+func (s *Service) Organize(ctx context.Context, userID string, moves []Move) (Organized, error) {
+	var out Organized
+	if userID == "" || len(moves) == 0 || len(moves) > MaxMoves {
+		return out, fmt.Errorf("%w: 1-%d moves required", ErrInvalid, MaxMoves)
+	}
+	for i, m := range moves {
+		m.Subject, m.Concept, m.Label = strings.TrimSpace(m.Subject), strings.TrimSpace(m.Concept), strings.TrimSpace(m.Label)
+		if utf8.RuneCountInString(m.Subject) > MaxConceptRunes || utf8.RuneCountInString(m.Concept) > MaxConceptRunes ||
+			utf8.RuneCountInString(m.Label) > MaxLabelRunes {
+			return out, fmt.Errorf("%w: moves[%d]: subject and concept take %d characters, label %d", ErrInvalid, i, MaxConceptRunes, MaxLabelRunes)
+		}
+		moves[i] = m
+	}
+	err := s.inTx(ctx, func(tx pgx.Tx) error {
+		out = Organized{}
+		from := make([]placed, len(moves))
+		var locks [][2]string
+		for i, m := range moves {
+			p := &from[i]
+			if err := tx.QueryRow(ctx,
+				`SELECT concept_key, point_key, cluster_key FROM user_concept_state WHERE user_id = $1 AND ref = $2`,
+				userID, m.Ref).Scan(&p.concept, &p.point, &p.subject); err != nil {
+				return fmt.Errorf("%w: no point with r=%d (%v)", ErrNotFound, m.Ref, err)
+			}
+			locks = append(locks, [2]string{p.concept, p.point})
+			if m.Concept != "" {
+				locks = append(locks, [2]string{m.Concept, p.point})
+			}
+		}
+		slices.SortFunc(locks, func(a, b [2]string) int { return slices.Compare(a[:], b[:]) })
+		for _, k := range slices.Compact(locks) {
+			if err := lockPoint(ctx, tx, userID, k[0], k[1]); err != nil {
+				return err
+			}
+		}
+		emptied := map[string]string{}
+		for i, m := range moves {
+			p := from[i]
+			concept, subject := p.concept, m.Subject
+			if m.Concept != "" && m.Concept != p.concept {
+				concept = m.Concept
+				emptied[p.concept] = concept
+				if subject == "" {
+					home, err := s.repo.conceptSubject(ctx, tx, userID, concept)
+					if err != nil {
+						return err
+					}
+					if subject = home; home == concept {
+						subject = p.subject
+					}
+				}
+				merged, err := s.movePoint(ctx, tx, userID, p, concept)
+				if err != nil {
+					return err
+				}
+				if merged {
+					out.Merged++
+				}
+			}
+			if m.Label != "" {
+				if _, err := tx.Exec(ctx, `UPDATE user_concept_state SET label = $4, version = version + 1, updated_at = now()
+					WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, userID, concept, p.point, m.Label); err != nil {
+					return fmt.Errorf("relabel: %w", err)
+				}
+			}
+			// A concept has one subject, so the change covers all of it.
+			if subject != "" {
+				for _, q := range []string{
+					`UPDATE user_concept_state SET cluster_key = $3, version = version + 1, updated_at = now()
+					  WHERE user_id = $1 AND concept_key = $2 AND cluster_key <> $3`,
+					`UPDATE concept_sections SET subject = $3 WHERE user_id = $1 AND concept_key = $2 AND subject <> $3`,
+				} {
+					if _, err := tx.Exec(ctx, q, userID, concept, subject); err != nil {
+						return fmt.Errorf("set subject: %w", err)
+					}
+				}
+			}
+			out.Changed++
+		}
+		for old, into := range emptied {
+			if err := s.repo.followConcept(ctx, tx, userID, old, into); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return Organized{}, fmt.Errorf("knowledge organize: %w", err)
+	}
+	return out, nil
+}
+
+func (s *Service) movePoint(ctx context.Context, tx pgx.Tx, userID string, p placed, concept string) (merged bool, err error) {
+	if merged, err = s.repo.pointExists(ctx, tx, userID, concept, p.point); err != nil {
+		return false, err
+	}
+	if merged {
+		if err := s.repo.mergePoints(ctx, tx, userID, p.concept, p.point, concept, p.point); err != nil {
+			return false, err
+		}
+		return true, s.recompute(ctx, tx, userID, concept, p.point)
+	}
+	// learning_questions follows user_concept_state by ON UPDATE CASCADE.
+	for _, q := range []struct {
+		sql  string
+		args []any
+	}{
+		{`UPDATE user_concept_state SET concept_key = $4, version = version + 1, updated_at = now()
+		   WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, []any{userID, p.concept, p.point, concept}},
+		{`UPDATE concept_attempts SET concept_key = $4 WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`,
+			[]any{userID, p.concept, p.point, concept}},
+		{`UPDATE srs_items SET subject_id = $3 WHERE user_id = $1 AND subject_type = 'point' AND subject_id = $2`,
+			[]any{userID, p.concept + "/" + p.point, concept + "/" + p.point}},
+	} {
+		if _, err := tx.Exec(ctx, q.sql, q.args...); err != nil {
+			return false, fmt.Errorf("move point: %w", err)
+		}
+	}
+	return false, nil
+}
+
+// followConcept moves notes and course links once a concept has no points left.
+func (r *Repo) followConcept(ctx context.Context, tx pgx.Tx, userID, old, into string) error {
+	const empty = ` AND NOT EXISTS (SELECT 1 FROM user_concept_state WHERE user_id = $1 AND concept_key = $2)`
+	for _, q := range []string{
+		`UPDATE concept_sections o SET concept_key = $3,
+		        subject = COALESCE((SELECT cluster_key FROM user_concept_state WHERE user_id = $1 AND concept_key = $3 LIMIT 1), o.subject)
+		  WHERE user_id = $1 AND concept_key = $2
+		    AND NOT EXISTS (SELECT 1 FROM concept_sections n WHERE n.user_id = $1 AND n.concept_key = $3 AND n.fingerprint = o.fingerprint)` + empty,
+		`UPDATE concept_links o SET concept_key = $3 WHERE user_id = $1 AND concept_key = $2
+		    AND NOT EXISTS (SELECT 1 FROM concept_links n WHERE n.user_id = $1 AND n.concept_key = $3 AND n.ref_type = o.ref_type AND n.ref_id = o.ref_id)` + empty,
+	} {
+		if _, err := tx.Exec(ctx, q, userID, old, into); err != nil {
+			return fmt.Errorf("follow concept: %w", err)
+		}
+	}
+	return nil
+}
