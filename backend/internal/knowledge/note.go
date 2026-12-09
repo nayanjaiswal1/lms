@@ -39,13 +39,24 @@ type Mistake struct {
 	TopicTag, Subject, Category, SubTopic, Text string
 }
 
-// PlaceMistake files a mistake in the notebook. A tagged mistake goes under the
-// problem or lesson title; an untagged one joins the same point if the subject
+// PlaceMistake files a mistake in the notebook. A tagged mistake goes where the
+// earlier ones with that tag live, else under the problem or lesson title; an untagged one joins the same point if the subject
 // already has it, else the subject's own page.
 func (s *Service) PlaceMistake(ctx context.Context, userID string, m Mistake) (concept, subject, label string, err error) {
 	label = mistakeLabel(m.Category, m.SubTopic, m.Text)
 	subject = TruncateRunes(strings.TrimSpace(m.Subject), MaxConceptRunes)
 	if tag := strings.TrimSpace(m.TopicTag); tag != "" {
+		err = s.pool.QueryRow(ctx, `
+			SELECT a.concept_key FROM learning_annotations la
+			  JOIN concept_attempts a ON a.user_id = la.user_id AND a.idem_key = $3 || la.id::text
+			 WHERE la.user_id = $1 AND la.annotation_type = 'mistake' AND la.meta->>'topic_tag' = $2
+			 ORDER BY a.recorded_at DESC LIMIT 1`, userID, tag, IdemMistake).Scan(&concept)
+		if err == nil {
+			return concept, subject, label, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", "", "", fmt.Errorf("place mistake: tag history: %w", err)
+		}
 		var title, category string
 		err = s.pool.QueryRow(ctx, `
 			SELECT i.title, COALESCE(p.category, '')
