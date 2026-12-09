@@ -878,7 +878,7 @@ var tools = []mcpTool{
 				"context_tag":      map[string]any{"type": "string", "description": "Free label grouping the activity, e.g. image-description, presentation-practice, journal-writing, interview-prep."},
 				"source_module_id": map[string]any{"type": "string", "description": "Optional — set only if this happened while working through a specific lesson."},
 				"path_id":          map[string]any{"type": "string", "description": "Optional — the learning path (from get_paths) this mistake belongs to."},
-				"subject":          map[string]any{"type": "string", "description": "Optional free-text subject, e.g. \"English\", \"Calculus\", \"Go\"."},
+				"subject":          map[string]any{"type": "string", "description": "Broad subject the notebook files this under, e.g. \"English\", \"DSA\", \"Django\". Reuse an existing one; never combine two or use an activity such as \"Interview prep + English\"."},
 				"topic_tag":        map[string]any{"type": "string", "description": "Optional — the path item (problem/lesson) topic_tag these mistakes belong to; shared by every mistake in the call."},
 				"mistakes": map[string]any{
 					"type":        "array",
