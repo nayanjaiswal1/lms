@@ -75,6 +75,7 @@ type Context struct {
 	Vet   []Vet      `json:"vet,omitempty"`
 
 	Pat  *Patterns `json:"patterns,omitempty"`
+	Lrn  *Learner  `json:"learner,omitempty"`
 	Next string    `json:"next,omitempty"`
 
 	Empty bool `json:"-"`
@@ -99,6 +100,9 @@ func (c *Context) fit(start int) {
 		return
 	}
 	c.Pat = nil
+	if c.Lrn != nil {
+		c.Lrn.Behavior = Behavior{ActiveDays: c.Lrn.Behavior.ActiveDays}
+	}
 	for i := range c.T {
 		c.T[i].Ru = ""
 	}
@@ -182,13 +186,19 @@ func (s *Service) Context(ctx context.Context, req ContextRequest) (Context, err
 		capped := pat.capped(contextPatternCap)
 		out.Pat = &capped
 	}
+	if l, err := s.Learner(ctx, req.UserID, now); err != nil {
+		return Context{}, err
+	} else if !l.isEmpty() {
+		out.Lrn = &l
+	}
 	sum, _ := json.Marshal(struct {
 		M  string
 		T  []Target
 		Cl []Cluster
 		Tp *TopicInfo
 		Pt *Patterns
-	}{out.Mode, out.T, out.Cl, out.Topic, out.Pat})
+		Ln *Learner
+	}{out.Mode, out.T, out.Cl, out.Topic, out.Pat, out.Lrn})
 	h := sha256.Sum256(sum)
 	out.Etag = hex.EncodeToString(h[:6])
 	if req.Since != "" && req.Since == out.Etag {

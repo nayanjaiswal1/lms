@@ -11,6 +11,15 @@ export async function getQuestionsOverview(): Promise<Overview> {
   return apiGet<Overview>("/api/learning/questions/overview");
 }
 
+export interface Learner {
+  behavior: { active_days: number; peak_hour?: number; avg_session_min?: number; hit_rate?: number; hit_rate_7d?: number; top_err?: string; top_err_pct?: number };
+  notes: string[];
+}
+
+export async function getLearner(): Promise<Learner> {
+  return apiGet<Learner>("/api/knowledge/learner");
+}
+
 export async function listQuestions(f: QuestionFilter): Promise<{ questions: Question[]; has_more: boolean }> {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== "") params.set(k, String(v));

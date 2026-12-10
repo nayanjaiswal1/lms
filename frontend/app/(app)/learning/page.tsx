@@ -6,7 +6,7 @@ import { EmptyState } from "@nayanjaiswal1/kit/ui/empty-state";
 import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
 import { askClaudePrompt, MasteryBar, QuestionLink, TopicRow } from "@/components/questions/bits";
 import { NewJDDialog } from "@/components/questions/jd-form";
-import { getQuestionsOverview, learningAccess } from "@/lib/server/questions";
+import { getLearner, getQuestionsOverview, learningAccess, type Learner } from "@/lib/server/questions";
 import ROUTES from "@/lib/routes";
 
 export const metadata = { title: "Overview" };
@@ -23,10 +23,34 @@ function Stat({ icon, label, value, href, sub }: { icon: React.ReactNode; label:
   );
 }
 
+const ERR_LABEL: Record<string, string> = { forgot: "forgetting", misconception: "misconceptions", confused: "mixing things up", syntax: "syntax slips", edge_case: "edge cases", other: "other" };
+
+function LearnerCard({ learner }: { learner: Learner }) {
+  const b = learner.behavior;
+  const trend = b.hit_rate != null && b.hit_rate_7d != null ? b.hit_rate_7d - b.hit_rate : null;
+  const facts = [
+    `${b.active_days} active ${b.active_days === 1 ? "day" : "days"} in the last 4 weeks`,
+    b.peak_hour != null && `Most active around ${b.peak_hour}:00`,
+    b.avg_session_min ? `Sessions average ${b.avg_session_min} min` : null,
+    b.hit_rate != null && `${b.hit_rate}% answered right${trend ? ` (${trend > 0 ? "+" : ""}${trend} this week)` : ""}`,
+    b.top_err && `Most slips: ${ERR_LABEL[b.top_err] ?? b.top_err} (${b.top_err_pct}%)`,
+  ].filter(Boolean) as string[];
+  return (
+    <section aria-labelledby="learner" className="card-base p-5">
+      <h2 className="mb-3 font-semibold" id="learner">How you learn</h2>
+      <ul className="grid gap-1.5 text-sm sm:grid-cols-2">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
+      {learner.notes.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-1 border-t pt-3 text-sm text-muted-foreground">{learner.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+      )}
+      <p className="mt-3 text-xs text-muted-foreground">Claude reads this at the start of every session and keeps the notes current.</p>
+    </section>
+  );
+}
+
 export default async function LearningOverviewPage() {
   const access = await learningAccess();
   if (!access.questions) redirect(ROUTES.LEARNING_MISTAKES);
-  const o = await getQuestionsOverview();
+  const [o, learner] = await Promise.all([getQuestionsOverview(), access.knowledge ? getLearner() : null]);
   const q = (state: string) => `${ROUTES.LEARNING_SUBJECTS}?state=${state}`;
 
   if (o.total === 0) {
@@ -59,6 +83,8 @@ export default async function LearningOverviewPage() {
           <Stat href={q("mastered")} icon={<CheckCircle2 className="size-5" />} label="Mastered" sub={`${o.attempted} attempted`} value={o.mastered} />
         </div>
       </div>
+
+      {learner && learner.behavior.active_days > 0 && <LearnerCard learner={learner} />}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="perf" className="card-base p-5">

@@ -24,6 +24,7 @@ type PlanItem struct {
 	Cue       string `json:"cue,omitempty"`
 	Minutes   *int   `json:"estimated_minutes,omitempty"`
 	Skill     string `json:"skill,omitempty"`
+	Section   string `json:"section,omitempty"`
 	DayOffset int    `json:"day_offset"`
 	Done      bool   `json:"done"`
 	Notes     string `json:"notes,omitempty"`
@@ -114,7 +115,7 @@ func planItems(ctx context.Context, q Querier, userID string, ids []string, curs
 	}
 	rows, err := q.Query(ctx,
 		`SELECT t.path_id::text, si.id::text, si.topic_tag, si.title, COALESCE(si.cue_text, ''), si.estimated_minutes,
-		        COALESCE(si.metadata->>'skill', ''), si.day_offset, `+doneOnSheetSQL+`,
+		        COALESCE(si.metadata->>'skill', ''), array_to_string(si.group_path, ' / '), si.day_offset, `+doneOnSheetSQL+`,
 		        COALESCE(upp.notes::text, '')
 		   FROM unnest($2::uuid[], $3::int[]) AS t(path_id, cur)
 		   JOIN path_items si ON si.path_id = t.path_id AND si.day_offset IS NOT NULL AND si.day_offset <= t.cur
@@ -129,7 +130,7 @@ func planItems(ctx context.Context, q Querier, userID string, ids []string, curs
 	for rows.Next() {
 		var pathID, notes string
 		var it PlanItem
-		if err := rows.Scan(&pathID, &it.ItemID, &it.TopicTag, &it.Title, &it.Cue, &it.Minutes, &it.Skill, &it.DayOffset, &it.Done, &notes); err != nil {
+		if err := rows.Scan(&pathID, &it.ItemID, &it.TopicTag, &it.Title, &it.Cue, &it.Minutes, &it.Skill, &it.Section, &it.DayOffset, &it.Done, &notes); err != nil {
 			return nil, fmt.Errorf("paths: scan today plan: %w", err)
 		}
 		it.Notes = tiptapText(notes)
