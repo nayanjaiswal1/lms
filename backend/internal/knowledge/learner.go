@@ -38,6 +38,53 @@ type Behavior struct {
 type Learner struct {
 	Behavior Behavior `json:"behavior"`
 	Notes    []string `json:"notes"`
+	// Insights are rule-derived from Behavior on every read, so the profile stays
+	// useful even when the AI never writes a note.
+	Insights []string `json:"insights"`
+}
+
+const (
+	trendDelta       = 10
+	longSessionMin   = 50
+	shortSessionMin  = 10
+	dominantErrShare = 40
+	fewActiveDays    = 3
+)
+
+var errAdvice = map[string]string{
+	ErrForgot:        "Mostly forgetting: more spaced recall, fewer new topics per session.",
+	ErrMisconception: "Mostly misconceptions: re-teach with a different example before testing again.",
+	ErrSyntax:        "Mostly syntax slips: add short typing practice.",
+	ErrEdgeCase:      "Mostly edge cases: ask for tricky inputs.",
+	ErrConfused:      "Mixing similar things up: contrast them side by side.",
+}
+
+func insights(b Behavior) []string {
+	out := []string{}
+	if b.ActiveDays == 0 {
+		return out
+	}
+	if b.HitRate != nil && b.HitRate7d != nil {
+		switch d := *b.HitRate7d - *b.HitRate; {
+		case d <= -trendDelta:
+			out = append(out, fmt.Sprintf("Accuracy fell this week (%d%% vs %d%% over 4 weeks): revise before adding new material.", *b.HitRate7d, *b.HitRate))
+		case d >= trendDelta:
+			out = append(out, fmt.Sprintf("Accuracy is up this week (%d%% vs %d%%): raise the difficulty.", *b.HitRate7d, *b.HitRate))
+		}
+	}
+	switch {
+	case b.AvgSessMin >= longSessionMin:
+		out = append(out, fmt.Sprintf("Sessions run long (~%d min): split them with a recall check halfway.", b.AvgSessMin))
+	case b.AvgSessMin > 0 && b.AvgSessMin <= shortSessionMin && b.ActiveDays >= fewActiveDays:
+		out = append(out, fmt.Sprintf("Sessions are short (~%d min): there is room for one more topic.", b.AvgSessMin))
+	}
+	if a, ok := errAdvice[b.TopErr]; ok && b.TopErrShare >= dominantErrShare {
+		out = append(out, a)
+	}
+	if b.ActiveDays < fewActiveDays {
+		out = append(out, "Few active days: short daily sessions beat long gaps.")
+	}
+	return out
 }
 
 func (l Learner) isEmpty() bool { return l.Behavior.ActiveDays == 0 && len(l.Notes) == 0 }
@@ -59,7 +106,7 @@ func (s *Service) Learner(ctx context.Context, userID string, now time.Time) (Le
 	if err != nil {
 		return Learner{}, err
 	}
-	return Learner{Behavior: b, Notes: notes}, nil
+	return Learner{Behavior: b, Notes: notes, Insights: insights(b)}, nil
 }
 
 func (s *Service) behavior(ctx context.Context, userID string, now time.Time) (Behavior, error) {

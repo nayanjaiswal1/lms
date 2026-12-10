@@ -52,3 +52,17 @@ func TestLearner_BehaviorAndNotes(t *testing.T) {
 		t.Error("expected cap error")
 	}
 }
+
+func TestInsights(t *testing.T) {
+	v := func(n int) *int { return &n }
+	if got := insights(Behavior{}); len(got) != 0 {
+		t.Errorf("no activity: %v", got)
+	}
+	got := insights(Behavior{ActiveDays: 12, HitRate: v(80), HitRate7d: v(60), AvgSessMin: 55, TopErr: ErrForgot, TopErrShare: 60})
+	if len(got) != 3 {
+		t.Errorf("want trend, long session, error advice: %v", got)
+	}
+	if got := insights(Behavior{ActiveDays: 12, TopErr: ErrForgot, TopErrShare: 30}); len(got) != 0 {
+		t.Errorf("minor error share must not advise: %v", got)
+	}
+}

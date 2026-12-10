@@ -14,6 +14,7 @@ export async function getQuestionsOverview(): Promise<Overview> {
 export interface Learner {
   behavior: { active_days: number; peak_hour?: number; avg_session_min?: number; hit_rate?: number; hit_rate_7d?: number; top_err?: string; top_err_pct?: number };
   notes: string[];
+  insights: string[];
 }
 
 export async function getLearner(): Promise<Learner> {

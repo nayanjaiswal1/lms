@@ -242,6 +242,7 @@ var learningTools = []mcpTool{
 				},
 				"idem_key": map[string]any{"type": "string", "description": "Unique per call (max 100 characters); reuse it to retry or undo."},
 				"undo":     map[string]any{"type": "boolean", "description": "Revert every item recorded under idem_key."},
+				"done": map[string]any{"type": "array", "maxItems": 20, "description": "apply only: path items to mark done once the points are recorded, so no separate problem_progress op is needed. Needs the paths scope; undo does not reopen them.", "items": map[string]any{"type": "object", "required": []string{"topic_tag", "path_id"}, "properties": map[string]any{"topic_tag": map[string]any{"type": "string"}, "path_id": map[string]any{"type": "string"}}}},
 			},
 			"required": []string{"idem_key"},
 		},

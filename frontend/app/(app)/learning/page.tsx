@@ -39,6 +39,9 @@ function LearnerCard({ learner }: { learner: Learner }) {
     <section aria-labelledby="learner" className="card-base p-5">
       <h2 className="mb-3 font-semibold" id="learner">How you learn</h2>
       <ul className="grid gap-1.5 text-sm sm:grid-cols-2">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
+      {learner.insights.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-1 border-t pt-3 text-sm">{learner.insights.map((n) => <li key={n}>{n}</li>)}</ul>
+      )}
       {learner.notes.length > 0 && (
         <ul className="mt-3 flex flex-col gap-1 border-t pt-3 text-sm text-muted-foreground">{learner.notes.map((n) => <li key={n}>{n}</li>)}</ul>
       )}
