@@ -20,6 +20,7 @@ var Platform = []string{
 	"mindforge/lab-docker-static:1",
 	"mindforge/lab-ci:1",
 	"mindforge/lab-sre:1",
+	"mindforge/lab-netsec:1",
 }
 
 func Allowed(image string) bool { return slices.Contains(Platform, image) }
