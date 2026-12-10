@@ -1,0 +1,36 @@
+lesson: networking-hands-on/routing-firewalls/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 40
+max_resets: 3
+files:
+  - path: routes.txt
+  - path: rules.v4
+  - path: .gen/make_pcap.py
+tasks:
+  - stable_key: route
+    title: Longest prefix wins
+    points: 20
+    hint_context: Find every route that contains 10.50.7.9 and pick the most specific (longest prefix).
+    explanation_context: Both 10.50.0.0/16 and 10.50.7.0/24 match, and /24 is longer, so traffic goes via 10.0.0.253.
+  - stable_key: nat
+    title: Translate the address
+    points: 20
+    hint_context: tshark -r nat.pcap -T fields -e ip.src -e tcp.srcport -e ip.dst -e tcp.dstport
+    explanation_context: The router rewrote 192.168.1.23:51515 to 198.51.100.7:40001 on the way out and reversed it for the reply. That mapping is the NAT table entry.
+  - stable_key: exposed
+    title: Find the exposed service
+    points: 20
+    hint_context: Look for an ACCEPT rule with a --dport and no -s source restriction, other than the public web port.
+    explanation_context: MySQL 3306 is accepted from anywhere. Databases should only accept connections from the app servers.
+  - stable_key: policy
+    title: Default deny
+    points: 20
+    hint_context: Change the :INPUT chain policy in rules.v4 from ACCEPT to DROP.
+    explanation_context: With a DROP default, anything not explicitly allowed is refused - new services aren't exposed by accident.
+  - stable_key: fix
+    title: Restrict MySQL
+    points: 20
+    hint_context: Make the 3306 rule only accept -s 10.0.0.0/24, keeping 22, 443 and the ESTABLISHED rule.
+    explanation_context: Allowlisting the source network keeps the app working and closes the database to the internet.

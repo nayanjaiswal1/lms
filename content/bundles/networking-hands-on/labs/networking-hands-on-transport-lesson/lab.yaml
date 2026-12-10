@@ -1,0 +1,35 @@
+lesson: networking-hands-on/transport/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 40
+max_resets: 3
+files:
+  - path: .gen/make_pcap.py
+tasks:
+  - stable_key: open
+    title: Which port is open?
+    points: 20
+    hint_context: Open ports answer SYN with SYN-ACK - tshark -r probe.pcap -Y "tcp.flags.syn==1 && tcp.flags.ack==1" -T fields -e tcp.srcport
+    explanation_context: Port 80 replied SYN-ACK. The scanner then sent RST to tear down the half-open connection - exactly what nmap -sS does.
+  - stable_key: closed
+    title: Which port is closed?
+    points: 20
+    hint_context: Closed ports answer with RST - filter tcp.flags.reset==1 and look at packets coming from the server 10.0.5.80.
+    explanation_context: Port 23 answered RST/ACK - the host is up, no telnet listener.
+  - stable_key: filtered
+    title: Which port is filtered?
+    points: 20
+    hint_context: Look for a destination port that received SYNs but never any reply. tshark -r probe.pcap -Y "tcp.flags.syn==1 && tcp.flags.ack==0" -T fields -e tcp.dstport | sort | uniq -c
+    explanation_context: 3306 got three SYNs (the original and two retransmissions, 1s then 2s apart) and silence - a firewall dropped them.
+  - stable_key: retransmits
+    title: Count the SYNs to the filtered port
+    points: 20
+    hint_context: Same filter as before, count the lines for port 3306.
+    explanation_context: The OS retransmits an unanswered SYN with exponential backoff. Three SYNs and no reply is how scanners and humans recognise "filtered".
+  - stable_key: listen
+    title: Start your own listener
+    points: 20
+    is_stateful: true
+    hint_context: nohup nc -lk 9090 >/dev/null 2>&1 & then check with ss -tln | grep 9090
+    explanation_context: nc -l binds and listens; -k keeps it listening after a client disconnects. ss shows it in LISTEN state on 0.0.0.0:9090 - every interface.

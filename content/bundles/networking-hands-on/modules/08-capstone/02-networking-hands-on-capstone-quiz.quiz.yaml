@@ -1,0 +1,102 @@
+kind: quiz
+stable_key: networking-hands-on/capstone/quiz
+course: networking-hands-on
+section: capstone
+section_title: 'Chapter 8: Capstone - Investigate a Network Incident'
+section_position: 8
+section_group: ""
+title: 'Final Quiz: Networking for Security'
+position: 2
+estimated_minutes: 10
+source:
+  - Chapter 8 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which tshark option prints who-talked-to-whom statistics?
+    multiple: false
+    options:
+      - text: -q -z conv,ip
+        correct: true
+      - text: -Y dns
+        correct: false
+      - text: -T fields
+        correct: false
+      - text: -c 10
+        correct: false
+    explanation: conv,ip summarises IP conversations.
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: A database server sends DNS TXT queries with long random labels to a new domain. Which control would have blocked it?
+    multiple: false
+    options:
+      - text: Forcing servers to use only the internal resolver, which filters and logs queries
+        correct: true
+      - text: HSTS
+        correct: false
+      - text: SYN cookies
+        correct: false
+      - text: A longer DHCP lease
+        correct: false
+    explanation: Egress control for DNS plus resolver monitoring stops direct tunnelling.
+  - stable_key: q3
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: Which of these sends credentials in clear text?
+    multiple: false
+    options:
+      - text: FTP
+        correct: true
+      - text: SFTP
+        correct: false
+      - text: HTTPS
+        correct: false
+      - text: SSH
+        correct: false
+    explanation: FTP has no encryption; SFTP runs over SSH.
+  - stable_key: q4
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: An internal host scans 22 ports on the database. What does it most likely indicate?
+    multiple: false
+    options:
+      - text: That host is compromised or misused, and an attacker is doing internal recon
+        correct: true
+      - text: Normal monitoring
+        correct: false
+      - text: A DNS outage
+        correct: false
+      - text: A broken switch
+        correct: false
+    explanation: Unless it's an approved scanner, internal scanning is a strong lateral-movement signal.
+  - stable_key: q5
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which segmentation change limits the damage in this incident most?
+    multiple: false
+    options:
+      - text: Only the app tier may reach the database, and the database has no direct internet or DNS egress
+        correct: true
+      - text: A bigger subnet
+        correct: false
+      - text: Moving the database to IPv6
+        correct: false
+      - text: Disabling ARP
+        correct: false
+    explanation: Least-privilege flows contain both recon and exfiltration.
+  - stable_key: q6
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: 'Write a short incident summary for ShopX management: what happened, the evidence, the impact and the three most important fixes.'
+    multiple: false
+    explanation: ""
