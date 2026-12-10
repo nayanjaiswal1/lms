@@ -1,0 +1,102 @@
+kind: quiz
+stable_key: white-hat-hacking/auth-attacks/quiz
+course: white-hat-hacking
+section: auth-attacks
+section_title: 'Chapter 6: Passwords, Sessions and Tokens'
+section_position: 6
+section_group: ""
+title: 'Quiz: Passwords, Sessions and Tokens'
+position: 4
+estimated_minutes: 10
+source:
+  - Chapter 6 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: Which is the right way to store user passwords?
+    multiple: false
+    options:
+      - text: Argon2id, scrypt or bcrypt with a per-user salt
+        correct: true
+      - text: SHA-256 of the password
+        correct: false
+      - text: AES-encrypted with a key in the config file
+        correct: false
+      - text: MD5 with a global salt
+        correct: false
+    explanation: Slow, salted KDFs make offline cracking expensive. Encryption is reversible by anyone who gets the key.
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: A login page says "user not found" for unknown usernames and "wrong password" for known ones. What is the issue?
+    multiple: false
+    options:
+      - text: Username enumeration - attackers learn which accounts exist before spraying
+        correct: true
+      - text: SQL injection
+        correct: false
+      - text: Nothing, it's helpful UX
+        correct: false
+      - text: CSRF
+        correct: false
+    explanation: Use one generic message (and similar timing) for both cases.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: What can anyone holding a JWT do without knowing the secret?
+    multiple: false
+    options:
+      - text: Read its payload, because it is only base64url-encoded
+        correct: true
+      - text: Change the role claim and keep it valid
+        correct: false
+      - text: Nothing, JWTs are encrypted
+        correct: false
+      - text: Extend its expiry
+        correct: false
+    explanation: Signed JWTs (JWS) are readable; only JWE encrypts. Never store secrets in claims.
+  - stable_key: q4
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: A server verifies tokens with the algorithm named in the token header and uses its RSA public key as "the key". What attack works?
+    multiple: false
+    options:
+      - text: Algorithm confusion - sign an HS256 token using the public key as the HMAC secret
+        correct: true
+      - text: SQL injection in the kid header only
+        correct: false
+      - text: Session fixation
+        correct: false
+      - text: None, RSA is secure
+        correct: false
+    explanation: The public key is public; if HS256 is accepted with it as secret, anyone can sign. Pin the algorithm.
+  - stable_key: q5
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which detection best catches password spraying?
+    multiple: false
+    options:
+      - text: Alerting on failed logins spread across many accounts from the same source in a short time
+        correct: true
+      - text: Per-account lockout after 5 failures
+        correct: false
+      - text: Checking password length
+        correct: false
+      - text: Logging successful logins only
+        correct: false
+    explanation: Spraying is designed to stay under per-account thresholds, so you must correlate across accounts.
+  - stable_key: q6
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: You cracked 40% of a client's Active Directory password hashes in two hours. Write the finding's recommendation section in 4-6 sentences (no passwords in the report).
+    multiple: false
+    explanation: ""

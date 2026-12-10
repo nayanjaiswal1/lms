@@ -1,0 +1,102 @@
+kind: quiz
+stable_key: white-hat-hacking/recon/quiz
+course: white-hat-hacking
+section: recon
+section_title: 'Chapter 2: Reconnaissance and Scanning'
+section_position: 2
+section_group: ""
+title: 'Quiz: Recon and Scanning'
+position: 4
+estimated_minutes: 10
+source:
+  - Chapter 2 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: Which command finds live hosts in 10.10.0.0/24 without scanning their ports?
+    multiple: false
+    options:
+      - text: nmap -sn 10.10.0.0/24
+        correct: true
+      - text: nmap -p- 10.10.0.0/24
+        correct: false
+      - text: nmap -sV 10.10.0.0/24
+        correct: false
+      - text: nmap -sU 10.10.0.0/24
+        correct: false
+    explanation: -sn is host discovery only ("ping scan").
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Why does a SYN scan (-sS) need root while a connect scan (-sT) does not?
+    multiple: false
+    options:
+      - text: SYN scan crafts raw packets and never completes the handshake, which requires raw sockets
+        correct: true
+      - text: SYN scan scans more ports
+        correct: false
+      - text: Connect scan is illegal for root
+        correct: false
+      - text: SYN scan uses UDP
+        correct: false
+    explanation: The kernel only lets privileged users send hand-crafted packets. connect() is an ordinary system call.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which source most quickly reveals forgotten subdomains like jenkins.target.com without touching the target?
+    multiple: false
+    options:
+      - text: Certificate transparency logs (crt.sh)
+        correct: true
+      - text: nmap -sV
+        correct: false
+      - text: Directory brute forcing
+        correct: false
+      - text: The target's robots.txt
+        correct: false
+    explanation: Every publicly trusted TLS certificate is logged, including those for internal-looking hostnames.
+  - stable_key: q4
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: A UDP scan shows many ports as "open|filtered". Why?
+    multiple: false
+    options:
+      - text: UDP has no handshake, so silence can mean either an open service that ignored the probe or a firewall drop
+        correct: true
+      - text: The target is down
+        correct: false
+      - text: nmap does not support UDP
+        correct: false
+      - text: All of them are open
+        correct: false
+    explanation: Only an ICMP port-unreachable proves closed; only a reply proves open. Silence is ambiguous.
+  - stable_key: q5
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: The banner on port 21 says "220 (vsFTPd 2.3.4)". What is the significance?
+    multiple: false
+    options:
+      - text: That release was backdoored (CVE-2011-2523) - a username ending in ":)" spawns a root shell on port 6200
+        correct: true
+      - text: It allows anonymous login by default
+        correct: false
+      - text: It is the latest secure version
+        correct: false
+      - text: It only matters on Windows
+        correct: false
+    explanation: A compromised source tarball shipped the backdoor; it is a classic exam and lab box.
+  - stable_key: q6
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: Explain the difference between open, closed and filtered ports, and what each tells you about the target's firewall.
+    multiple: false
+    explanation: ""

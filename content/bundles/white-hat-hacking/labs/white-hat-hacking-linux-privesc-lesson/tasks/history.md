@@ -1,0 +1,1 @@
+You are auditing a ShopX server; copies of its key files are in `~/work/box/`. Find the database password the `dev` user exposed on the command line and write it into `~/work/answers/db-password.txt` (for the report; it must then be rotated).

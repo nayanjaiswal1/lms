@@ -1,0 +1,37 @@
+lesson: white-hat-hacking/client-side/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 60
+max_resets: 3
+files:
+  - path: .lab/start.sh
+  - path: .lab/app.py
+  - path: fixme/render.py
+  - path: fixme/notes.py
+tasks:
+  - stable_key: idor
+    title: Read someone else's note (IDOR)
+    points: 20
+    hint_context: curl -s -c jar -d username=priya -d password=chai4ever http://127.0.0.1:8080/login saves the session cookie in jar. Then curl -s -b jar http://127.0.0.1:8080/api/notes/2 shows your own note. Change the number.
+    explanation_context: The API checks that you are logged in (authentication) but not that the note is yours (authorization). Sequential ids make the whole table enumerable.
+  - stable_key: stored-xss
+    title: Plant a stored XSS payload
+    points: 20
+    hint_context: POST name and text to /guestbook with curl --data-urlencode with a text value holding a script tag that calls alert(document.domain). Then curl the guestbook and see your tag arrive unescaped.
+    explanation_context: The page drops your text into HTML without encoding, so every visitor's browser runs your script in ShopX's origin - it can read the page, act as the victim, and steal non-HttpOnly cookies.
+  - stable_key: csrf
+    title: Write a CSRF proof of concept
+    points: 20
+    hint_context: A form with method="post" and action="http://127.0.0.1:8080/account/email", a hidden input name="email" value="attacker@evil.test", and a script tag that calls document.forms[0].submit().
+    explanation_context: The endpoint changes state with only the session cookie as proof, so any site the victim visits can submit this form and the browser attaches the cookie. Tokens or SameSite cookies stop it.
+  - stable_key: fix-xss
+    title: Fix the XSS with output encoding
+    points: 20
+    hint_context: import html and wrap both values in html.escape(...) - it turns < > & " ' into entities.
+    explanation_context: Encode on output, for the context you write into (HTML body here). The data stays intact; the browser just shows it as text.
+  - stable_key: fix-idor
+    title: Fix the IDOR with an ownership check
+    points: 20
+    hint_context: After looking up the note, if note["owner"] != current_user_id raise Forbidden().
+    explanation_context: Every object access must check the object belongs to (or is shared with) the current user, on the server, every time.
