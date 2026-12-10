@@ -1,0 +1,102 @@
+kind: quiz
+stable_key: blue-team/log-analysis/quiz
+course: blue-team
+section: log-analysis
+section_title: 'Chapter 2: Log Analysis on Linux and the Web'
+section_position: 2
+section_group: ""
+title: 'Quiz: Log Analysis'
+position: 3
+estimated_minutes: 10
+source:
+  - Chapter 2 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: On Ubuntu, which file records SSH logins?
+    multiple: false
+    options:
+      - text: /var/log/auth.log
+        correct: true
+      - text: /var/log/nginx/access.log
+        correct: false
+      - text: /etc/passwd
+        correct: false
+      - text: /var/log/dpkg.log
+        correct: false
+    explanation: RHEL uses /var/log/secure.
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which field of an nginx combined log shows the tool a client claims to be?
+    multiple: false
+    options:
+      - text: The user agent (last quoted field)
+        correct: true
+      - text: The status code
+        correct: false
+      - text: The referer
+        correct: false
+      - text: The response size
+        correct: false
+    explanation: User agents are self-reported and can be faked, but tools often keep the default.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Many 500 errors on /product?id= with quotes and UNION in the URLs suggest what?
+    multiple: false
+    options:
+      - text: SQL injection attempts
+        correct: true
+      - text: A DDoS
+        correct: false
+      - text: Normal browsing
+        correct: false
+      - text: A broken CDN
+        correct: false
+    explanation: Errors from injected SQL syntax are a classic signal.
+  - stable_key: q4
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: auth.log has no entries for the hour after a known compromise. What should you suspect?
+    multiple: false
+    options:
+      - text: Log tampering or deletion - check other sources like the SIEM copy and journal
+        correct: true
+      - text: No activity
+        correct: false
+      - text: Clock drift only
+        correct: false
+      - text: Logrotate
+        correct: false
+    explanation: Attackers clear local logs; forwarding logs off-host defeats that.
+  - stable_key: q5
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which hardening stops the SSH brute force in this lab from succeeding?
+    multiple: false
+    options:
+      - text: Disable password authentication and use keys only
+        correct: true
+      - text: Change the SSH banner
+        correct: false
+      - text: Disable IPv6
+        correct: false
+      - text: Increase log verbosity
+        correct: false
+    explanation: PasswordAuthentication no makes guessing pointless.
+  - stable_key: q6
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: Write a timeline (time, source, event, evidence) of the web01 intrusion from the lab.
+    multiple: false
+    explanation: ""

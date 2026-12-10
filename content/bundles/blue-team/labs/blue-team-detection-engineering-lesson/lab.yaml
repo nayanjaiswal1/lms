@@ -1,0 +1,36 @@
+lesson: blue-team/detection-engineering/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 50
+max_resets: 3
+files:
+  - path: .gen/make_events.py
+  - path: fixme/__init__.py
+  - path: fixme/detect.py
+tasks:
+  - stable_key: naive
+    title: The naive count
+    points: 20
+    hint_context: jq -r .CommandLine events.jsonl | grep -ci -- "-enc"
+    explanation_context: A plain "-enc" search finds four events but misses "-e" and "-EC", which PowerShell also accepts - and it includes the SCCM noise. Both problems come next.
+  - stable_key: sigma
+    title: Write a Sigma rule
+    points: 20
+    hint_context: 'Sigma YAML needs title, logsource (product: windows, category: process_creation), detection with a selection such as Image|endswith: \powershell.exe and CommandLine|contains with the flag variants, a filter for CcmExec.exe parents, condition: selection and not filter, level and an attack.t1059.001 tag.'
+    explanation_context: Sigma is a vendor-neutral format; tools such as sigma-cli convert one rule into Splunk SPL, Sentinel KQL or Elastic queries.
+  - stable_key: detector
+    title: Implement the detection in code
+    points: 20
+    hint_context: Lower-case the CommandLine and match the regex \s-(e|ec|enc|encodedcommand)\s on PowerShell images, then return False when ParentImage ends with ccmexec.exe.
+    explanation_context: Matching every abbreviation that PowerShell accepts closes the easy evasions. Excluding a known-good parent tunes away the noise without hiding attackers who use other parents.
+  - stable_key: alerts
+    title: Run it
+    points: 20
+    hint_context: python3 -c "import json,sys; sys.path.insert(0,'.'); from fixme.detect import match; [print(e['record_id']) for e in map(json.loads, open('events.jsonl')) if match(e)]"
+    explanation_context: Three alerts, all real - from Word, WMI and Explorer - and none from SCCM. A detection with that precision gets acted on.
+  - stable_key: hosts
+    title: Scope
+    points: 20
+    hint_context: Which hosts do your alerts come from?
+    explanation_context: ws-17 (two events, one spawned by Word - a malicious document) and ws-22. Both go into the incident.

@@ -1,0 +1,35 @@
+lesson: blue-team/soc-fundamentals/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 40
+max_resets: 3
+files:
+  - path: alerts.jsonl
+  - path: assets.csv
+tasks:
+  - stable_key: benign
+    title: Explain the approved activity
+    points: 20
+    hint_context: Match each alert's source IP or host against assets.csv notes, and check the times.
+    explanation_context: A2 is the approved scanner inside its window, and A4 is the scheduled backup to the backup store. Asset context closes alerts in seconds.
+  - stable_key: true-positives
+    title: Find the true positives
+    points: 20
+    hint_context: A1 and A3 share an attacker IP; follow neha from the VPN to her laptop and on to dc01. A7 and A8 have documented explanations.
+    explanation_context: A1, A3, A5 and A6 form one intrusion - password guessing, VPN access as neha, encoded PowerShell on her laptop, then a new admin on the domain controller from that laptop's IP.
+  - stable_key: technique
+    title: Map to ATT&CK
+    points: 20
+    hint_context: 'Encoded PowerShell is Command and Scripting Interpreter: PowerShell.'
+    explanation_context: T1059.001. Mapping alerts to ATT&CK gives a shared language and shows where in the kill chain the attacker is.
+  - stable_key: priority
+    title: What first?
+    points: 20
+    hint_context: Which alert touches tier 0?
+    explanation_context: A6 - a new administrator on the domain controller means the attacker may control the whole domain. Escalate immediately.
+  - stable_key: ticket
+    title: Write the triage note
+    points: 20
+    hint_context: Use headings Summary, Severity, ATT&CK, Affected and Next steps. Mention neha, dc01 and 185.220.101.4.
+    explanation_context: A good note lets the next analyst act without redoing your work.

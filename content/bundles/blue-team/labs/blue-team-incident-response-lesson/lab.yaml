@@ -1,0 +1,34 @@
+lesson: blue-team/incident-response/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 50
+max_resets: 3
+files:
+  - path: .gen/make_box.sh
+tasks:
+  - stable_key: iocs
+    title: Collect indicators
+    points: 20
+    hint_context: Read box/ir/ps.txt and box/ir/ss.txt, then search box/ for the C2 IP and odd files - grep -r 45.77.10.9 box/
+    explanation_context: The C2 address, the implant path, the web shell and the backdoor account are the indicators to search for across every other server.
+  - stable_key: evidence
+    title: Preserve evidence first
+    points: 20
+    hint_context: sha256sum box/tmp/.x/kworkerd - record it before you delete anything.
+    explanation_context: A hash lets you search other hosts and threat-intel sources for the same file, and proves later what you removed. Collect before you clean.
+  - stable_key: persistence
+    title: Find the persistence
+    points: 20
+    hint_context: 'Three mechanisms: a scheduled job, an extra SSH key and an extra account with UID 0. Write the file path of each.'
+    explanation_context: Attackers rarely rely on one way back in. Miss one and they return the day after cleanup.
+  - stable_key: eradicate
+    title: Eradicate
+    points: 20
+    hint_context: Use sed -i to delete the malicious lines (cron entry, kali key, sysupdate in passwd and shadow), then rm the web shell and box/tmp/.x. Keep the legitimate cron job, CI key and users.
+    explanation_context: Surgical removal keeps the service working. In real life you would usually rebuild the server from a known-good image and rotate every credential it held - clean-up alone can miss things.
+  - stable_key: report
+    title: Write the IR report
+    points: 20
+    hint_context: Use the NIST phases as headings and include the IOCs.
+    explanation_context: The report drives the fixes (keys only for SSH, upload hardening, egress filtering) and is what management, auditors and possibly regulators see.
