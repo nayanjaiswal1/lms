@@ -1,0 +1,37 @@
+lesson: white-hat-hacking/mindset/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 45
+max_resets: 3
+files:
+  - path: .lab/start.sh
+  - path: .lab/app.py
+  - path: scope.txt
+  - path: candidates.txt
+tasks:
+  - stable_key: scope
+    title: Stay inside the scope
+    points: 25
+    hint_context: Read scope.txt. 10.10.0.0/24 covers 10.10.0.0-10.10.0.255. Explicit out-of-scope entries win over a wider in-scope range. shopx.test.evil.com is evil.com's host, not a shopx.test subdomain.
+    explanation_context: In scope are 10.10.0.7, api.shopx.test and 10.10.0.250. 10.10.1.7 is another /24, 10.10.0.5 and status.shopx.test are explicitly excluded, and shopx.test.evil.com only looks related. Testing anything else is unauthorised access, whatever you find.
+  - stable_key: robots
+    title: Read robots.txt
+    points: 20
+    hint_context: curl -s http://127.0.0.1:8080/robots.txt lists paths the site asks crawlers to skip. Visit the interesting one.
+    explanation_context: robots.txt is a public request to well-behaved crawlers, not access control. It often points attackers straight at admin panels.
+  - stable_key: comment
+    title: Read the page source
+    points: 20
+    hint_context: curl -s http://127.0.0.1:8080/ and look for HTML comments (<!-- -->). The browser hides them; curl does not.
+    explanation_context: Developers leave credentials, internal hostnames and TODOs in comments. Viewing source is step one of every web recon.
+  - stable_key: dotenv
+    title: Find the leaked config file
+    points: 25
+    hint_context: Common leaked files are /.env, /.git/config, /backup.zip, /config.php.bak. Try /.env with curl.
+    explanation_context: A deployed .env exposes database and API credentials. Report it as critical; never log in with the credentials unless the scope explicitly allows it.
+  - stable_key: fingerprint
+    title: Fingerprint the stack
+    points: 10
+    hint_context: curl -sI http://127.0.0.1:8080/ shows response headers. Look at X-Powered-By.
+    explanation_context: Headers advertise software versions (PHP/7.2.24 is end-of-life), which narrows the CVEs to research. Defenders should strip them.

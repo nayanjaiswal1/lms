@@ -19,6 +19,7 @@ LAB_IMAGE_SPECS=(
   "lab-images/lab-docker-static/Dockerfile|mindforge/lab-docker-static:1|lab-images"
   "lab-images/lab-ci/Dockerfile|mindforge/lab-ci:1|lab-images"
   "lab-images/lab-sre/Dockerfile|mindforge/lab-sre:1|lab-images"
+  "lab-images/lab-netsec/Dockerfile|mindforge/lab-netsec:1|lab-images"
 )
 
 # Where lab_image_resolve and push-lab-images.sh remember what was built and served from which inputs. Jenkins keeps it
