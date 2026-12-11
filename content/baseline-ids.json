@@ -10368,6 +10368,1254 @@
     "sha256": "aa091131f0dd9bcd23ab80ec65ec912b45666f864778c7c3533199456a153567"
   },
   {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "106248d8-2c6e-504e-8673-34deffadd262",
+    "sha256": "f06becb3339af9f0377682e02fa9a666cd3f53fc43ee5f7d0c96cc0d1f1a32b7"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "1488f2e5-bf2f-5731-bd3e-d5f02a22dc71",
+    "sha256": "0ff087a67849d25a012b9f6d083cd3b7a68ed2c29ea7be0a3c923a6c655c8701"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "15a1e37c-f92c-527c-9ffd-8e3f55bc629c",
+    "sha256": "6df746a780a909b383d6ea2395316e9633d7a52015305fe45aa0dff9883f3998"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "175afbb6-96a9-5a92-91e4-18a767a96e93",
+    "sha256": "5cfd3b55db531cc8466bd30fd77f62a1c4311f949b8d2b8ef281fdce7ed92040"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "1ef2d7af-6af5-55b6-a309-857dda9b6f76",
+    "sha256": "e19928299b020295f46a470a7e284ed295ce2c8e06f4643e76c5ce34db9cce20"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "2ea849ff-00bf-504a-8852-60fb18abed73",
+    "sha256": "ceb8e9b2c94134b7aa5abe346c852c7cc6154c80d58b8065b50c97e15848c6e2"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "3a133fe7-4c0f-590f-b881-88a37da5cf38",
+    "sha256": "ab44dde67a244c0c7df40670f669cb22e1f88c508a7ca060c91c2b84817906ee"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "3d1582be-c4a3-5fa4-b5be-4d149f8cce92",
+    "sha256": "c7d3880fbfc6b18e1deebeed87e616c68c1fdef48ffa2c69a2f6929fde90c448"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "4afa03c4-bd97-5bf7-b181-4ce3088c2320",
+    "sha256": "875c4bdba0dbb7d6e6fa93482d31caf32f772855adf6e653b3af4da072aaaf48"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "53ec9612-75b6-5754-a50d-039bb0a68ec9",
+    "sha256": "1b64791f0935fb5719166f6ca65bb8f99edd413b660d7f71f9b74c217f8a4834"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "5d5bc966-2e3b-5a4c-b9c2-11310838bc1a",
+    "sha256": "fdb757c45f4215e63f58f88145ecd89ce94a1b9bc06c275be64e558b8501013a"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "696ba7b7-4d8c-5eb1-9822-f86af2b41e56",
+    "sha256": "bbff7f4f6f898f3352c8977f198511a188a3380cb37b816cf967533d47fc0c40"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "6df08e2d-a603-5c67-b42e-ca6d7b460b67",
+    "sha256": "91884c9173962819950b2a7bec2a34b86d5adf4c0096f86dad79e54d8f11319f"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "75218f7d-cd86-5748-87fb-48f8b18fa4b1",
+    "sha256": "15adf89f15bfd0c239fa88b29acba91cae44d12118a45b56361e3e447d6693f1"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "75e54c50-1553-5fb8-bc09-d1c801dd2feb",
+    "sha256": "25e200bb03060fcc198a1520b355eb12556952ee54c52544972c5a914952b41e"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "763a7bda-0a07-54f3-ab83-60f46ab11bb5",
+    "sha256": "1aa604623d20fcfee1cb67add0871f2769617e0e5a794c4872d020f2edc20df4"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "7ca6ff47-9737-5aa1-a71c-fb5b83523656",
+    "sha256": "e4ade15d779ea396527e2e192e57c293b006e3c179b246b67448e8d7a66f4cf1"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "7d76db55-c188-5967-adc9-60e073149ebd",
+    "sha256": "5894882aacad2a565cfe0f63f09e8e0d7754f9af173b9de012fb332ca462f8e2"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "7da7bd30-273e-522e-99d0-bfd03115b518",
+    "sha256": "dc5b172c23c0c1af765e06fac76d1be13f0cae8622ada2045afaaf39b21ed7a6"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "7ea081d8-2fff-52b6-bca4-b524c2d606a3",
+    "sha256": "82c07b215a981d0f74eb50e6eef37cc5b8b00a1192ebdd359388141c98c4661f"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "838f0c4f-4009-5e02-88f5-cba2eba338cc",
+    "sha256": "631dca71d11019509635efe28b59f6c38818742112c8f8760838a7cd941507a2"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "859dfa02-7317-52f7-b0da-dccb44b338c5",
+    "sha256": "d0824bc5133bfbc755fe63e8989b042a123418381a0e235760eb475c07b8782b"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "94d5d979-a208-517f-ae10-0e43c220b62b",
+    "sha256": "5f3ee4787650c10428e70a8b6765afa1dd2c976c0b59b6adf1fd76e96209285b"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "af35b874-99e1-591b-be03-aab961076eed",
+    "sha256": "9deccdaeb8c778eaedddd577ec026995da723256b2133ec33af54372ce9c04df"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "b10f93ca-86c5-5e7c-a385-2e5992668dc9",
+    "sha256": "c94bf2ac520da9776fe969c3f88b769447a330104d6c84df3a995d8ad412d3ef"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "bbf93d42-6dbc-582d-bcc0-d93daab6df90",
+    "sha256": "f30df47b9b608ff5734f300e76fcaa58df13aeea5fce0daaf68048e1f931e8e4"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "c0eb6154-a7f5-5fe6-a389-01b3d1c0141a",
+    "sha256": "346cea29f67f72fc7a828ba67bdd854e73a873a38438a7dfee5c6462178d39ea"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "c17c21de-2e97-516c-95c3-5f8d69d21f9c",
+    "sha256": "369019e2add145209587a72dd5f7c099a8e6932439d35354138145dd06a9667e"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "c4c7f946-7ca7-5d52-8a1a-c3e98146289a",
+    "sha256": "2e23f0e6f0d0e7d8d5b64f55b4bee561718c6361c62415fb045c245095199222"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "c7cf4a68-8d82-5f4a-bab3-5b0f2c8a7a68",
+    "sha256": "407f6e89c83a64d846e762753f7f5018b01be8a9101bc872d235f8a3d5130427"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "c9bf7812-02eb-565a-8003-4cfda5512826",
+    "sha256": "2d78b59cf1e9281b125c617d3dadb06df899b44f2d30d7537bf233bfaba2f1a1"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "c9f378e2-238f-52c7-8463-48329a0d9e4f",
+    "sha256": "ed375d79950ff158cad21bf442daf183e8b171c3fc5c05f3f6da80b209e07448"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "ca9587a7-5c05-597d-9b71-58f409f5f37b",
+    "sha256": "ec901a903f3e517fce7bd2c42c3f487f2962180f805512b633207ddef0d58505"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "d22f8e68-ad28-5eea-8845-789e5f85d8b9",
+    "sha256": "2e03f9d1cd2b540af8a4a4c904432af00301ea54b3ab086091862f74026af4e0"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "d9a38f80-4442-54cb-b4a9-4cccf5428a82",
+    "sha256": "8e93d88e533f8bbe60db560e27f4abfd8c6e26ab595cdae7b1fce8d3f8397157"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "f8a57ce5-f097-57cd-90ff-0803b2bfe03c",
+    "sha256": "3ede44752ad0b99bdced420d0343478247adab86ff74567461ed6ee87887fd36"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessment_questions",
+    "id": "fb3e8584-cafe-5c00-ba3f-b052927def64",
+    "sha256": "720854d0639da1ac48ee2962925aabdf4d40dca81a70946ba241665ff4140f95"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessments",
+    "id": "1e9e156f-4359-56d6-bd81-49a25a27bdaf",
+    "sha256": "bacf9a9af20722c33c3a45ed751571ef307b01c6d39d7d625a1e0a8b560971e4"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessments",
+    "id": "3d42ccda-ed58-5fb8-8f0f-55ed760c9882",
+    "sha256": "5acc0e3b1d9214eb8cb1224cc5d06001a15c0fce33e966c8cbd3fc60f1c278a8"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessments",
+    "id": "9378b722-75d9-5738-ac21-61ecd93d7add",
+    "sha256": "9859359c431329ea9a6b1247d442adeeb5ead63fe0a8b45e832b2e959fee700d"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessments",
+    "id": "b45b1cb8-55f4-5eaf-bd1e-47d9f8d37622",
+    "sha256": "3fcbafdaedb3caef91697c681ffe2d47a865b358d5d5f1fc4f554e59eb3ac21d"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessments",
+    "id": "e559dba4-8164-5ddc-a974-6cfb8f86edce",
+    "sha256": "e11b4de3235ab0b75af95124e65eaa76d0de4615c5499cc7e99ecfbbf022ca26"
+  },
+  {
+    "course": "ai-security",
+    "entity": "assessments",
+    "id": "fe16976a-0b5a-590d-83c9-5ae24fa97f7f",
+    "sha256": "e1aa9e81c5034f55acf300cdfb5ac2789b0bddce4ac09ef4f3cfd7a4703cb5b9"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "061eb348-7d47-516a-ac7d-eb0fee5f02e3",
+    "sha256": "5e6bb909b3ca028dc978392a58770419b4a31d79ced051e7b9443a421ae7f353"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "1256f8d1-e649-5c96-b03e-263d8fc54be9",
+    "sha256": "2ffb3148076d2312500151ff4791805bc02ba66a0496740553866d489ed268a4"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "1d38e631-7c1d-59c7-8940-2c79843278e8",
+    "sha256": "49d2fdb867d10f48ccf1e92776e4b496e0d8e9ec22cca4f8602b1184f8b358ea"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "4634d40e-642d-5eb5-ab58-378aba916e3f",
+    "sha256": "9a7136cc4af4b110f4335ca8c980c0266bbafe3bf8e9bbefa7226027ab54bb3d"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "483b6c9b-ed94-53d8-b6f9-55ab87a06d74",
+    "sha256": "2ea30c625017f851751754070964c2ddcce505adc3501463d4b4f2053f3bae52"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "4bf0c67a-b3ca-5f34-8563-dfdb6479d920",
+    "sha256": "5880f9dd4cc3c540d6d2a32ecda898cb0a76c2221b776588dc0cbbea9f846e69"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "5a5f8fd9-701f-53eb-9277-d618d7bb445f",
+    "sha256": "fb13fa480500e5ae83b557d12268a67654b3e7d0225d283c127f5c3678d3f31e"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "6ec21d11-d091-588b-9a08-d2b387f499dd",
+    "sha256": "bafe2d3e7edbf408ff7dbe0b92de39005401904aec682702e4fa8aee5351d063"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "722858ad-15ea-5c42-b8d0-b07016f05cc2",
+    "sha256": "e21ba962cbebe92fdba47ea52cf1e6fd67855a959a69fae383f6cc141b4af1c9"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "83a3b8fc-ff56-5279-95fc-feaca45b8718",
+    "sha256": "1e658f817cfae86758ba9a3081e04136abfad681c1114884750866a48cf47dcd"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "8a593632-a751-5298-9239-8d423eaa0e75",
+    "sha256": "77b4f54c8ba84d85dd8afff6e607fb548e12271151cd07cbec402683746d219a"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "8bbde62f-e47a-5a99-bb51-283d18179748",
+    "sha256": "6949e8e92bf9115dd955812f3101722fb618f622c5ab93bb92e07e71660c85aa"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "8cd2eb11-d887-54c1-9637-722239ecd6a2",
+    "sha256": "12833a84d7ca633d7465c0793c8e6e9cb82e696d752c3b1bd74431fe2cdc514b"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "8f15ddf6-ad37-5b1b-9fc3-d25d1be53ac0",
+    "sha256": "b455b0365dc8c9bc86fb66d3f74c8bec2c641307f1508353dc315c2d31efaf43"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "934c7de0-8886-535f-9a7a-9ae07ac5c4b4",
+    "sha256": "a9f587360132cab77078edb1b4ebcc3833f0703218db37581ada210a8277325d"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "99f73702-3c28-5c7d-a873-a07cde5f1754",
+    "sha256": "a064f0d343201ce65f4b6077bb7672331c69609dc031ae88da50163b6133aede"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "9cc5fff1-5bdf-5965-b6ce-7b7238f3be61",
+    "sha256": "ddde78a7c979d16ac9b4f8bb210a008f7aafb06011c8c1511d65242cd8cb31bb"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "a7532e8c-a999-59df-8a64-f3a7491e460a",
+    "sha256": "fb7ecadfba3c811dbac2dcb5696313ee29aa3c99e987d83c8da85f61974df64b"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "b6ab0c7c-7369-5876-9f9c-d52ee6d788a7",
+    "sha256": "91389bf465e3f8f94838382aee50c9392b04a27da531091618e6cbddde020a79"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "bcec4b81-287d-554a-9481-01e04819b65d",
+    "sha256": "e6dbe13b136f078f1c74216664ce46442446e89d5ccb945e577898cfa9c2a159"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "bfe6ec65-1790-5114-9202-af5665db9b68",
+    "sha256": "5e3129cf4b4a76a7d7c1e252a932bae8125a192886718126901ddd7493c44cba"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "c73c5920-b302-5f0c-a522-bd7edd7061b3",
+    "sha256": "673fd715febcc4b8f9af82d4982e2b00c3da5d38b1eecdc612babd2f57cffec8"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_modules",
+    "id": "cb793986-72f5-56b6-ab76-18bb52aaceb8",
+    "sha256": "bac8d9532564f383837d5360e3bb5310e56d925a9e492b2a7461f12f75cc6211"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_sections",
+    "id": "39bd6461-40e5-5271-a18e-0cca958c95ef",
+    "sha256": "664ae95fd4fc04fbe93a105183ef6076c7a551fd6f1b7b4af2855851159a742d"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_sections",
+    "id": "9195fa04-2d67-5d71-9257-17b9eed37d39",
+    "sha256": "ec835a3b6d75e7574c5853d3bf8013253b71b0cfac7364b8ae6ec0c1eb071acd"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_sections",
+    "id": "a2b5b18c-c0f7-5592-828f-d4268c8c25e6",
+    "sha256": "5cc71bf246eaf912a977a1256bca4065ba15cdaff91be25594bc21bec823a04f"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_sections",
+    "id": "a470d771-1703-5fd5-aef9-cf0f2c44ccd7",
+    "sha256": "c382feb3e6b14de63cc6966bf5ab7c6757103be76c4c13acde3d6c9b3c93cfa7"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_sections",
+    "id": "cea4513c-e67c-5c66-a873-b59143c145b3",
+    "sha256": "13efacdefc03a2f6914349a574ba3637f4e1a6e7faca4d056e0af36504a8e6a6"
+  },
+  {
+    "course": "ai-security",
+    "entity": "course_sections",
+    "id": "f5da9f2a-a1df-5d1e-a9a4-117f289562a7",
+    "sha256": "f5d5af2fbed251eebf0846c400f5ff07179d542fcc174d51d668a7febe5f0200"
+  },
+  {
+    "course": "ai-security",
+    "entity": "courses",
+    "id": "35e67ac1-2c49-525a-a65c-06e90e25c1ce",
+    "sha256": "37a37fbd4cc965fb56219e10a36f455db3e9262218582bedbfbd0cb3809a50bf"
+  },
+  {
+    "course": "ai-security",
+    "entity": "enrollments",
+    "id": "df72ec5a-906b-54c0-b85c-798f0ef1d50d",
+    "sha256": "536e32ff70d5f97cc369cff154fa258b61e661526de14b1e6f18bae44927e23b"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_definitions",
+    "id": "4bdefad0-b5b8-5c67-8935-738723e70c88",
+    "sha256": "6c46b39d8e72b0c46a94ba687eb57cdf12a74ef95b3a110ebccd019673ac476e"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_definitions",
+    "id": "605f0f33-c649-519e-aad7-40e5d10ee4cc",
+    "sha256": "c543e4a80983f48e2b6d57e6473f2488fa85a26b242cfb1e49d0b95b3fa43ac9"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_definitions",
+    "id": "99d4c912-bd26-55d0-b1fa-f8e52c455233",
+    "sha256": "cf02ea27c919ebafb8656da8dd2fff6ec3af1d02df2bc38190ad87b1237a0f53"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_definitions",
+    "id": "a9326c81-93d6-5aca-91d0-1fc4b30ad6e3",
+    "sha256": "b4fdd517eef9b17b938ac121e365243266a2c60e1fa0674fa7fcba58d5effd52"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_definitions",
+    "id": "b7fd1305-35e4-52bf-aca2-7dbef6fa87f8",
+    "sha256": "0e78308ec30049f18f1f40f8b4112f499efca29d2ff7a70fbeb1070de0faf841"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "001f3826-8385-5a06-9751-ef687e592948",
+    "sha256": "bd1a4c2059fdda6ce57b53e018b22458f9a1a65e81cd40f240df3c46410f168a"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "0c8f96f5-9a71-51d0-8352-4c17d778861a",
+    "sha256": "e4669d098698a264c96333f7fb350fbb1340de8f2f5b706f96c19c1cf267a085"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "14f89207-821b-5d10-861f-ab072c81f258",
+    "sha256": "d444b64a78aa7fa85b5d53c097bd3cf8eaa09a28d42e61a898a4efd6341533da"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "24237a90-5c94-5590-b505-f1f378ad236c",
+    "sha256": "5c92424f1895ced86447fe52c661a08895c4386ea1d2d43ec9172ed617b2bd59"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "36ad00d2-4c50-5b8f-b918-ed2064dbab3d",
+    "sha256": "81df274046d297a4df8ec38097cbc56fe3d3e45bbde910d56003feea33d5db88"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "370dbe29-6673-5ad1-9a34-f4c222d7a4ea",
+    "sha256": "210f39595fbf58db9dfa854f997f97322c885763fdbc13550eb7a57108079ae2"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "4961cc6b-7c5b-5080-ac1f-3acd85282f24",
+    "sha256": "df8c23bac975a352094de07f413aaf068409bb36963a2053742aa3de17f56528"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "5028af19-e1b7-519c-b57c-f4ca43bf151a",
+    "sha256": "fe0d36cdc130744956d1aa08282195a231b2a67232e9e5b2f0f498a27939f697"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "62fede3a-e9b8-5ff8-a061-02ad91a4e2aa",
+    "sha256": "55626557229f337587cae27e733961f4fcff32517bd966583ab4983e001ced7d"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "6b0d5209-ee0c-5554-a281-b2e6d00b7413",
+    "sha256": "93e9c4982cf37cbaac5a9ef4276b03ad9d076b1c94088f36cde1fe417bd967e0"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "7af6fd75-58d0-5dbd-912a-12fd2bd12c5c",
+    "sha256": "03dfc9e554c05217608003bcc54d19c3c3730be6b1e5a9c5b7736c3785c7b0a9"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "8d879e08-2d14-5650-be19-cfd7e4165572",
+    "sha256": "d30fc62e47d1614595664845567fcacc931856be1a7e5f8b7f8c4940f9e0eede"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "93ed6d48-d532-5b01-af34-0970387907f1",
+    "sha256": "a7a423a606211494e30544cb77f48934867d0532f1fc4352f09af74f08c530a2"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "9982ffe2-a068-52d3-a25c-6ba52249e299",
+    "sha256": "7ae8e004e3f136bd3824fc9f5e8035b781582f8844028cabe58ec83be466526f"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "a253c56c-e773-56c5-ac0f-a9021d72ba1a",
+    "sha256": "d70b6ed3fa7ea67cdc30708860182b84626d125999fa78907305b02e4f4aa822"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "a2d06a39-d6f1-5513-a329-11d8011724bd",
+    "sha256": "89aa483d2eb177e96129836789c2c22169fcbaf9084c0ec4830533e86187ba81"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "a542a1d1-f229-528c-83d4-01399371cac4",
+    "sha256": "e39fed5f3cdfb4270faba4089be192c65283bfb5787baf84b908309437a034a4"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "a9df51fb-0fc6-5961-b6ef-c746f29e7680",
+    "sha256": "7d5f37f839f9bedd887cf70e5c581c79e31f310f7e4c3eb28fddde1410002fc6"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "adee4218-849e-5da5-a316-fa328d7737a9",
+    "sha256": "10d671624e9cc5e58301a273eca5d31fa1bcf5181fa31edaeb2c16a4001902f2"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "c5787f26-6d11-5150-81b4-f649b1e680dd",
+    "sha256": "a9c8658c5527d0c50c1e2a4a37df78b816f94377c8074e007f1f389c89066033"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "d47d9f49-fc05-5adb-8771-ca2e2949204a",
+    "sha256": "1be62f985fb0f81f56172a962d0612875e5d5a2a667f113f36ea69f724f0b225"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "deec7acc-2568-5fc5-a529-ce547f893b5e",
+    "sha256": "108ce26f1c976390ef9895d1b459c8042dc94ecfe3b01229a9e9c85727b05224"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "e427f840-b7cf-5983-92e9-4bbdd6380c64",
+    "sha256": "e0ca33fbd124861e9690971edff6dc8a4b9fcf2d3143ba8471726a380e4cbd19"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "ef89931d-806f-5b3b-abfe-79500be6e044",
+    "sha256": "0f8dc4a1a98cf9d5d7150dcff3112eacf755bfd6ea86716bdcf2cb6dbb183dea"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_version_items",
+    "id": "f1c63ef9-0f03-5c6c-adfc-6a58031bab30",
+    "sha256": "79bd39a8e950cd695b7e4ea7ea9296f36774444b4e63df9639ada58a52b59683"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_versions",
+    "id": "27494205-988a-5aa6-9910-f686f1e60fdf",
+    "sha256": "46592a4166c00fccd64d57804c33c811fe54ad5776ef0e18a4a8f1afe016e194"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_versions",
+    "id": "729ab899-4685-5b11-b54c-c74fdaf865a2",
+    "sha256": "ffb79bbe9f17be87b1953972b9eaada47090ddf97f9dcf563129f492bc37dcec"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_versions",
+    "id": "8121cccb-f47b-5302-8977-364308441689",
+    "sha256": "f5e12964b7a5a06dbeb96be35ae1b5ad3b2c8eb8c7e409522ab97375e78e58d4"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_versions",
+    "id": "bfda332d-bb1d-5324-9187-7282d20a2862",
+    "sha256": "c11ed96f25f497d71b3bc30caba4e107a74e4e622309e11aeb6648e10d902028"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_task_versions",
+    "id": "e209a1e9-e48f-5c80-a5c0-0d56d9e82c1b",
+    "sha256": "568b422d91cd288d7fb53057fc3d67050f3cb22a48634541e2a2d67336b61e98"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "05a48c3b-0102-566a-930f-5e40dc567d97",
+    "sha256": "393e25ee064ff26b9fec54859a9dd6948f8be9c3ffc23238ed6c8dfd0d5a3cd1"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "15ff9f17-53fd-5301-8b78-18b7ca693478",
+    "sha256": "7bfe06e236a8c8ec776483d9081158d19342666b492d3d3fa191ad37a742dd22"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "2584d4b7-a47c-5dfb-9f3b-e199cf5141f1",
+    "sha256": "1d765b9af529ca3f207d081f701a49717f417e1c3cd919ccaacc65f65b6c70ad"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "4467c44b-6c9c-5bb3-bfc7-4059139a52d0",
+    "sha256": "6d404a08677f49400e8a1aa94434d2e3f480cf7637ce53d7e342e6f0b1472ee2"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "46adc3e7-50ae-55e1-8517-ebc15e8a4aaf",
+    "sha256": "c5cbb142f65f5ee46ac5ea13f46c61bf107820fd672266dd99be5cbe51ac6704"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "5bc9c9d2-7867-5f96-a40d-20889587c6ea",
+    "sha256": "fc78d105fc24c25c2f98c8cf662ab317903321a7d7fca6fba5983f2fcec4ef62"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "65debf44-d7cf-54a5-95dc-eb804146c370",
+    "sha256": "b95de0dfdb372318e7d16855ddb7b962bcc32465ee93a480e7645d4fcc388905"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "6b6ea271-c3aa-52d5-af22-ff886ac5546c",
+    "sha256": "5a7c7bf87d4f881fd90491bc9e80cfed5adbf2c73d9e481ea08107cec8c03932"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "6bbcfca6-fd3c-58b6-9c05-e6942afc6ebc",
+    "sha256": "d861d9f593837236ba85b0155eaf1ee39a9195f6ce43d9c86f3b7ab1ae360034"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "93862ba8-7938-5220-9118-a6b891f26a1e",
+    "sha256": "92fffacd0fda60a27a027ade284248f35f6ae331a17530aaaf9abec587c85c48"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "967580ad-2da9-50ea-a0ee-9d31fec9081f",
+    "sha256": "f22c944c31f02a802dd2bc10acefea463920b0e026b011a4e18507628e464e9c"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "984aa6b1-a066-57f0-91d7-ac4287f1f233",
+    "sha256": "7d7649209cd09d2709e7f051ed3874f4e724b1daa2a57682dfc40eec5c627ebf"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "99650aa9-3a3b-5f0f-828d-779aafacc2da",
+    "sha256": "fe6c921b9df6b9cc2912df1bebacb50d83310b60e1c97ecacd3d50bf94e71e27"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "9cd28958-8549-5347-a0b8-f75521f169e5",
+    "sha256": "05583820ea0653082b6a10643d67ab58450fb4490f553193e51bdf440cdf2b63"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "a9a34925-ef7c-5e50-8f03-7deaf50e0b50",
+    "sha256": "16c52885dd96fa1946107775ee5da330e3198003b075eb73cd11c17e3ba0c507"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "a9ab8041-3d39-5cb5-8519-5cd6e769d6e2",
+    "sha256": "54a427f74fdaec5fba263cfb1a74965ee42640fef8a8cce7cc7e7bd68f9ccac0"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "ad3566ea-b4e6-5f90-8d33-ef67a52e3091",
+    "sha256": "fd09a74df4e4a3f7702fc2a17d35d6a01c6efa785547676c65d7e42df23279ad"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "ccc453ef-2eda-5184-a099-00d7a1ff26b3",
+    "sha256": "6334a41d49ac4eaa20ddd538c250b0f281d6e721eaacaa9bffb0b4ca0def5873"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "cd2be026-13d7-5721-ac0e-e8795101d71c",
+    "sha256": "e098bc75443d83c54a179eef7dc50337fcea0dd189e0de1fa2654f12c9c54959"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "d2250ead-05c6-5e67-9ef3-4576669fd459",
+    "sha256": "acc6a3c899daafdc2a798f0f13ec89617953596bf54ee0dffc212292d8649c87"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "d327423d-689f-5dae-8e08-017dc545aa2d",
+    "sha256": "78e7b29525e97ee7d4ea39b83dbd11ddc270bb18fa7ce3deb31b272d4d493f08"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "d92cf302-0cbe-525e-bb0e-c83c5e4d89b7",
+    "sha256": "1b7f6a35aa19b950a4872a0c40f37e18da347b557381ace40ebe48d59f3c7a56"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "d9e96736-689e-5399-81cc-1447db9cbda0",
+    "sha256": "e92397985d4e06900640ba806389c9da44510946e99e3d44f07d78d4c293de89"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "ea2d1756-7248-5822-8471-bcbdc662ce52",
+    "sha256": "e1370dd7ece31747289a6a6ccb611fce04549ff0936235e98e85d5f023c5f647"
+  },
+  {
+    "course": "ai-security",
+    "entity": "lab_tasks",
+    "id": "f39aef92-e04a-59c8-8818-1730fa98364d",
+    "sha256": "3eb7adbfe3f81924efec73e61954eee065f922d114f3fb823b02a1bb1cfee2b3"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "000a9e09-2504-598e-af67-cbecba8ed4f7",
+    "sha256": "90a05b056686c17e7748ce9cb8b183b52a90063fe37354e680f032d1ab14e406"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "108342f3-0ce5-5d31-90f8-6cdb2e258cec",
+    "sha256": "0e5fd763f8d1b29c2c9a11df61aba445adbb5fa127d97b9307165e0a649ff2c8"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "10bddeae-5f99-5c9d-9351-b367580b5875",
+    "sha256": "ac45196e8bed0b67b2b2a589fb36504a65f663b62e7f26f39c25022738684121"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "148d9ae3-ffd8-53ee-bbba-f200f09e1c85",
+    "sha256": "f3d28c2e9412f859530bb7584b0027ff3958d63ea2666fdd02211cb748bfca22"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "17f3c219-3718-56c0-98c3-059a73d98e1f",
+    "sha256": "23db369a3f1d9abc371c92c1be045d828f5503b6cf90c17fefbb4b129a42c6ae"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "1be94481-792e-5594-a1da-b341a6475987",
+    "sha256": "238a9face0dd285daed0499defc1b983a640c074f1a4a4d69b967ad949b1740a"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "2e57dd83-ae0c-56a8-9656-ab08c8c2e9d1",
+    "sha256": "ae7a21917f0c4c5515b1834da6634424fd3b7806198260dd6efa95293c112af7"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "39db7fed-b86a-5262-aee2-b1d30b6ff666",
+    "sha256": "ecafa48c678fa66fd6aec376cc2f9a38431fde8360f00423ca408156e726f372"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "3eb23320-6dd6-50e5-9bd3-2f7127622743",
+    "sha256": "a1bd244807e5be5458a3ba7efe4fd54453d093a8133d3512d436799b43280383"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "4c1c7186-7aac-51ae-8769-104fb80c4c78",
+    "sha256": "f2603f03260027f9e6bd057f5492f21dd3cd292dab1a209633fa536bd01194cd"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "51b22612-251c-52f1-a0da-cf6409ee2ffc",
+    "sha256": "177112a40ef3cfaa3aa9108196597895fac3bce8c442004ea55ea02a5cd169aa"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "5376bfa8-3ea2-597b-844f-064b4077c5ac",
+    "sha256": "53173c3fd33f747a017a4956f2756ba855a6ed240523526475718da52f39e31f"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "543c9369-3ebf-5501-bae6-230ba910f95b",
+    "sha256": "7900867d05d6df37b824667172bd5681e6296eb87de4d80e14c1d74ab9d18a76"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "68924909-cae7-5e70-b896-970dc82cd9ec",
+    "sha256": "40570badfe8440035bf95c1f31f56af6cb3503318055ba62c3680d1bb7d10869"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "6cd6f80e-a350-55d1-a340-a329fa21e08e",
+    "sha256": "e77cb6476c718ab9804593629834283f1fdd8e43ce02b8de24e5c5c570b0ea14"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "7e6267c3-1e1b-569c-a0dc-42726f43cdb3",
+    "sha256": "cc96e7b6a29345e750435a91e3dde88d865d2c6255da4d08d1bd90d86a4a3af0"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "8261d8d2-43ae-536e-87ba-dc2cce6daca8",
+    "sha256": "b0e2aa9440094b04c5ef5498df93ffe88f41f05ac0cf54140e8064b57a137ec2"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "834a339c-b6ad-5ead-ab27-cc926021c404",
+    "sha256": "8f550dab49b36bfe5d9a4dfc386eee3f78822b6f81b8934c29f9a268c3cd329d"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "837e71e8-6897-5858-94a9-7c262eaa46c2",
+    "sha256": "ee56dbe183f4879fa7db5b2f8952fb5aabb45c03cdd8ab1ab0631a587b246c67"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "91e4ce0f-e84b-59ec-ad46-c49434f2c494",
+    "sha256": "2c3b3622f55774bd65cf7e342c7b9b2b77f253813b0d26465a5fd4b791a18449"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "97c909f3-4679-5fe9-bda8-9c84dcd9228c",
+    "sha256": "205e6af06ec38b9d04f39f49cdcbee0bfa41a5ff0e7f3eec36f2b8f9c2c55f1a"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "99695639-a098-5fb8-b035-d420f0168bfa",
+    "sha256": "c589398b22180c3d7460dcb7891e95d24058ec79d7c3bab2103cbfd576661873"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "9dbb41c7-584d-5b51-9a6c-440220bdda4e",
+    "sha256": "f035990053104013203f96e453311203c163628f53b8574d02cb1ed7f28ff634"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "b35ad7be-31a6-5e29-9a7a-56ba54819e2b",
+    "sha256": "574d18b5e87ed61ac1a6439f0eee31f103c6a0765cd66f4cf68fe2a3b8309f2a"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "b4901426-ae29-572e-86a0-2a2533d2edf0",
+    "sha256": "e0f4ba87a0eb4b657f70e673a675e15e4faba0667dea0667610377d079eceff3"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "be85206f-e7e7-50cc-b2d0-8ac7365fa47d",
+    "sha256": "be42bc1c8009a4937897eb7a29a1a92b3781c222efaace5e2fac37b0fb31775e"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "c0cf2118-1e2c-51eb-8142-886117d71fa1",
+    "sha256": "1ab724fe3afe0cbf9a7d66e36b1c5e28abc63b0028e4f75bbc8e332b02ee2593"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "c4ff4ccf-3f47-57ef-9dfa-1775fe1e0208",
+    "sha256": "f0e183027caeebaef912627a9d77f51c7186981ba863fa99a762e87ba012cd89"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "cc81697b-b51c-5af2-9cc9-a7448c7eb8de",
+    "sha256": "3ef1923b55ba4ebcf3734fb9a8f17193bbd475e1f48312257236c5f992d327b4"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "d66d8d66-4953-5fed-a0d7-a3ea6ea0af27",
+    "sha256": "f95d0edd629ce4267a94772fe3f7256789d599ebfb1d740f125eff1488f08941"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "d68d7a8c-bef8-5cde-bb15-0a64d4e4b6d1",
+    "sha256": "a19b967853654cc38d3ad46e45ae034602f52cc2e8ebbed6e28bc1c6ee290401"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "db370c9a-9ed4-54b7-84e5-e4205a254b5e",
+    "sha256": "ad7de3d291e9b4206dc68cf97b86f08ba12b64293780b7cda6bd5a8b388ec505"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "e4478c31-17fd-5f7f-9992-07b285e46c8b",
+    "sha256": "e6b5d91e4dcd6db9031193d9652fb8e84399bfe4381f3b94230e86abe40fc6d3"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "f583739c-973e-50e6-9a99-1c66e274249a",
+    "sha256": "b5dd87a469303637e91e47cf77293fe4d321b88004916aca8b12ee97fda1e382"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "f94de8d1-df4a-53d2-9342-083647283110",
+    "sha256": "b8d1f75edf6a2f1af6e9a6680196f8c5e5f86050173276719d10a17098db51c9"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "fba6409a-c593-5da7-b832-141def19e353",
+    "sha256": "e1834e35750413bc934e5929627f224220d3aa8d627ad23bf0828b5765d03a6a"
+  },
+  {
+    "course": "ai-security",
+    "entity": "question_versions",
+    "id": "fd53e7f7-2b45-5c64-8c96-37736fef2889",
+    "sha256": "d10a2c3d1821fd2dbd72bb48ca28c5228d65267fd9b123ce926185de579b831b"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "11282f6f-44c2-5ec4-92fa-af274c02740d",
+    "sha256": "7831da068be7200ef3907512c69a7e176a7f2c3f6ac93fa322af22398a2aa2bb"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "130e0e14-09e2-569e-80d6-8a269bc77a8c",
+    "sha256": "f016d3d7c48211181a0a0c4cc03f3292c6c86603373fba7954a44ec4b6381eca"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "1439e191-d0b5-5686-8191-f42aa5d804f8",
+    "sha256": "0475a5fef674bb4a88563291ba387b7cd8a25d9b4b0dfcd2df00fbb37a820b96"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "1701627b-86af-5ef7-90e0-1ea81b73e843",
+    "sha256": "daabb5dbfcc02bb23bf9b5f4b302d09b61cb1f295f25e45ec4a9122bbcd332f8"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "1cfb132d-3ab5-50f2-badd-3cb0c2e7c319",
+    "sha256": "a04cd25469676edd9c645b7fd33dc08b3ded9db171a1e7bef8cbf427bd7772fd"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "1e0f8ed2-4a3f-5dd3-b0db-7545c688367c",
+    "sha256": "25779f10f210e9c4b4b728049c5e4cfce9e943615e018d181e992fbdd4b087aa"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "25f9c7a6-b287-5ea8-bbbe-08511394639e",
+    "sha256": "a04ac023f164f9f4cf698a7d028d011478499bd0697dfcdedade4bebb5a5b530"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "27a11280-b503-5346-8fd7-43e72dcc8283",
+    "sha256": "4137047d29a4c44aeade9dc5014b2e4a1d7582ff64a2ee27310be88006a19aea"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "3302f12d-3423-5e88-808f-8a03754a1fff",
+    "sha256": "04bff73f4b4085da9b0083ca964b71555bbcf5e31b528b83a9f204f821e9554c"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "4080f121-6ee1-5723-860a-0068bf7c086c",
+    "sha256": "b4358a52dce3e2a10d7dbc58f5f26373b8c38cb58bdc14dc039d05a06001d9a0"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "4e61f560-b89c-533a-b0aa-4a21ba890a3d",
+    "sha256": "8ec40831cbdca1f991dd0e3ff25461d01353f58eaeb377b119e3d4fc12a441ba"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "59880a0c-c599-562c-b74a-bd59514a8d47",
+    "sha256": "7f342dd0011d46472c02a09fa27731ecc3fb774556fe0d0c8a3b3f6701002e77"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "6cd5b2ec-484d-5b09-9ed4-2434727b41ea",
+    "sha256": "171ae6fda91e24c8e2bcb3749b886ed25cb9ce57ce2cb1702fd5d86e647e4b71"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "78f5d1ca-41ea-5964-a18f-76bdef80b314",
+    "sha256": "324cdfc8d8bb581d47e265cf3b3a3c8a7a5e165f7bf56ae88a6d1c8ede69f39f"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "796ffca2-f03b-5015-9901-af9ae2649664",
+    "sha256": "da56b406f7ca204780763d8ad4f50f773f515abdaf0a9f26c51492036621176d"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "7d66487b-3b3f-5799-b97e-2f12d6f28bf8",
+    "sha256": "d5c565c303057520f41608aaf08cea85d5b470dc57c0a7cb4f4930b4e8a661de"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "82cfa452-01a9-5daa-bbb0-095a02a20522",
+    "sha256": "5f737f80d1765d2d660242e51d04e716bf3860b93f927981d28959b545251c73"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "85257c69-96e4-5e1c-bdc4-c10f79bb951a",
+    "sha256": "f3f4f1bf7ea98b26481c5a16a6e5c57577f6c9964b9fc71c8323f0586041c2fb"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "926c5a6a-4d9c-5359-a5a9-2e83b9d116c3",
+    "sha256": "c3251dbc8557a5b42eef1a616bcd2a222223b99608e4414ed290293e8bae99d5"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "93651973-c3a3-55f5-b526-33d72361da29",
+    "sha256": "9043d533e7427f5ec2fd9bab4e6ccb7f2b989a11b24e5be3f611ec7d29270164"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "94497e8b-a546-54b3-84f7-9edaefb81cab",
+    "sha256": "725d00c70a6db1ed7ee30101ffb8f64e077b1ad564a51923cd36373f3efa0798"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "a5048a59-038a-5e83-abd2-2e1bf6f1f96e",
+    "sha256": "aa75d8296f1649103ba2b31d3c41f556ccf7dc60e8ca7b228fe7b8030ca42be8"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "ae3f404f-f9a7-599e-85f9-8858529b8cff",
+    "sha256": "01859c59153e669126470aeb81e971db5a9b7f60e24a95f9b4110cf463367600"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "b9c55083-1c69-503b-9af1-50eec5712380",
+    "sha256": "ed8eb495798ef4b9064e3e3e93dacb77d5be4ee1b4c1f0f5d159c4e4d189a5b4"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "bf36fac1-9589-5558-9050-e242c6874e7a",
+    "sha256": "4c4d57e5a07c3971fe0a25a1df9d5475937cd6971040020120a12889ddd13f7b"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "bf867dce-9fb8-5d14-89f0-629878b0004b",
+    "sha256": "0ff8f6bf1664aaefdc4a338118bbd6ab0da7e214a71d960993c6c4bec167ef41"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "c5f302d1-b5e0-5ad2-9dd1-a4d26b914397",
+    "sha256": "09a99cbaa307ef9d258721ab4d99af6caa0ac02d75390483b265c48110de61fe"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "c72d4c02-5bd1-5f7d-a51a-69927b498b08",
+    "sha256": "6e039785557cdf00e486b04f83ba3be1c3bbb83c779eee651fc05146c0222bdf"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "cc1f8c00-9842-516c-b4a9-d8dae87e1680",
+    "sha256": "b6112c884024938569e47b655e9748e7c45998279f22d6e98dcefb95903a8d96"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "d216851d-cdca-5baa-80a0-8e6988bec79b",
+    "sha256": "3f378686f365d592a0a82c91f43d0fd3eeb439bea8702c32d7b3a131feb8db19"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "d79727cb-5ea8-5ebf-be53-606770fda787",
+    "sha256": "21ed701dc98a8661e958be3381cee90f69f477c8b4b27c745b60fb2281a9e76d"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "d853418c-3650-563a-861d-48ff4865a581",
+    "sha256": "e729533d7fb2cadf82bd368f47d4d5b7a6aa010dff36dc07a6ca1ee832e30be3"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "dddab64a-558a-53a4-a5b9-a0eb8cd6e16a",
+    "sha256": "759d2a02bf5e86a8043fa4b80270203759c40ef3da674669df5459bdc72be12e"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "e1db9359-ced2-5970-adb4-749d6e55f336",
+    "sha256": "94a97b7d30ee60498cc2c9a420fc123a1803cf7d0076929762c1484b0f81401c"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "f0370038-aab3-506b-9790-b402642683f3",
+    "sha256": "bb17dbf27cecf343ca71b8f07a7287baaad1e0b1fb60e1038b76b47201c33f8a"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "f8d327cf-b9e8-5b90-90b4-e8c92d880fd1",
+    "sha256": "28234de081760edd5e93dcdb554d86e206790cf8b60e8c59785561846ea4864a"
+  },
+  {
+    "course": "ai-security",
+    "entity": "questions",
+    "id": "f99f1c2a-5bdc-5862-bce6-468cad83023d",
+    "sha256": "b106056711bb058b0281ac22cc8a532bf0b3d1ab27f1ec6063bf41c4f58c2fbf"
+  },
+  {
     "course": "docker",
     "entity": "assessment_questions",
     "id": "00fa9ec3-0cc9-550d-95b1-a3cfc0f96b40",
