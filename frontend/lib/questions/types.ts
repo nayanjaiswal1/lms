@@ -97,6 +97,7 @@ export interface Overview {
 export interface QuestionFilter {
   q?: string;
   topic?: string;
+  subject?: string;
   state?: string;
   importance?: string;
   starred?: string;

@@ -99,7 +99,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	if limit < 1 || limit > maxPageSize {
 		limit = defaultPageSize
 	}
-	f := ListFilter{Topic: q.Get("topic"), State: q.Get("state"), Importance: q.Get("importance"),
+	f := ListFilter{Topic: q.Get("topic"), Subject: q.Get("subject"), State: q.Get("state"), Importance: q.Get("importance"),
 		Query: q.Get("q"), Starred: q.Get("starred") == "true", Limit: limit + 1, Offset: max(0, offset)}
 	qs, err := h.Service.List(r.Context(), c.UserID, f)
 	if err != nil {
