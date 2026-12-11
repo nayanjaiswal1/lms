@@ -43,7 +43,7 @@ for i in range(60):
     s += 1
     acc(s, "198.51.100.23", "GET /product?id=%d%s" % (i, r.choice(["%27%20AND%201=1--", "%20UNION%20SELECT%20NULL--", "%27%20OR%20SLEEP(5)--"])), r.choice([200, 500]), r.randint(200, 900), "sqlmap/1.8.11#stable (https://sqlmap.org)")
 acc(s + 300, "198.51.100.23", "POST /admin/upload", 200, 120, UA)
-for c in ["id", "whoami", "cat%20/etc/passwd", "uname%20-a"]:
+for c in ["id", "whoami", "cat%20/etc/passwd", "uname%20-a"]:  # ggignore: fake attack-log payload, not a secret
     s += 20
     acc(s + 300, "198.51.100.23", "GET /uploads/img.php?cmd=%s" % c, 200, r.randint(30, 900), UA)
 open("logs/access.log", "w").write("\n".join(l for _, l in sorted(web)) + "\n")
