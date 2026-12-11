@@ -145,6 +145,7 @@ VALUES (
     'mindforge/lab-k8s:1.31',
     'mindforge/lab-linux:24.04',
     'mindforge/lab-sec:1',
+    'mindforge/lab-netsec:1',
     'mindforge/lab-obs:1',
     'mindforge/lab-node-web:22',
     'mindforge/lab-python-web:3.12',
