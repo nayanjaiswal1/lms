@@ -1,0 +1,15 @@
+schema_version: 1
+slug: ai-security
+title: 'AI Security: Attacking and Defending LLM Applications'
+description: 'Hands-on security for applications built on large language models: threat modelling, prompt injection, agents and excessive agency, model supply chain, data leakage, red teaming and evaluations, and AI governance. Every chapter has a lab against a deliberately vulnerable LLM app that you attack and then fix.'
+difficulty: intermediate
+tags:
+  - security
+  - ai-security
+  - llm
+  - prompt-injection
+  - owasp
+is_free: true
+is_public: true
+cover_url: ""
+enforce_sequential: false

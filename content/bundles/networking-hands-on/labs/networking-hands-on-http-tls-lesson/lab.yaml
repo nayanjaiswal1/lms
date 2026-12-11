@@ -1,0 +1,35 @@
+lesson: networking-hands-on/http-tls/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 40
+max_resets: 3
+files:
+  - path: .lab/start.sh
+  - path: .lab/srv.py
+tasks:
+  - stable_key: issuer
+    title: Who signed the certificate?
+    points: 20
+    hint_context: openssl s_client -connect 127.0.0.1:8443 </dev/null 2>/dev/null | openssl x509 -noout -issuer
+    explanation_context: The certificate was issued by ShopX Lab CA, a private CA. Browsers don't trust it until its certificate (ca.pem) is added as a trust anchor.
+  - stable_key: trusted-fetch
+    title: Fetch securely
+    points: 20
+    hint_context: curl --cacert ca.pem https://localhost:8443/ - never use -k to make an error go away.
+    explanation_context: With the right trust anchor curl verifies the chain and the host name, so the connection is both encrypted and authenticated.
+  - stable_key: tls-version
+    title: Negotiated protocol
+    points: 20
+    hint_context: curl -v --cacert ca.pem https://localhost:8443/ 2>&1 | grep -i "SSL connection" - or openssl s_client and look for Protocol.
+    explanation_context: Both sides support TLS 1.3, so that is what was negotiated. TLS 1.0 and 1.1 are deprecated; servers should refuse them.
+  - stable_key: self-signed
+    title: Why does 8444 fail?
+    points: 20
+    hint_context: curl --cacert ca.pem https://localhost:8444/ and compare the certificate's subject and issuer with openssl x509 -noout -subject -issuer.
+    explanation_context: On 8444 subject and issuer are the same (CN=admin.shopx.test) - a self-signed certificate that chains to no trusted CA, so verification fails.
+  - stable_key: hsts
+    title: The missing header
+    points: 20
+    hint_context: curl -sI --cacert ca.pem https://localhost:8443/ - which header tells browsers to always use HTTPS?
+    explanation_context: Strict-Transport-Security is missing, so a first visit over plain HTTP can be downgraded by a man in the middle (SSL stripping).

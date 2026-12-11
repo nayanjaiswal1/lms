@@ -1,0 +1,34 @@
+lesson: networking-hands-on/link-layer/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 40
+max_resets: 3
+files:
+  - path: .gen/make_pcap.py
+tasks:
+  - stable_key: requests
+    title: Count ARP requests
+    points: 20
+    hint_context: tshark -r lan.pcap -Y "arp.opcode == 1" | wc -l
+    explanation_context: Opcode 1 is a request (who has?), 2 is a reply (is at). Four requests - one for the gateway and three for neighbours - were broadcast.
+  - stable_key: gateway-mac
+    title: The gateway's real MAC
+    points: 20
+    hint_context: Look at the first ARP reply for 192.168.1.1, answering the victim's request - tshark -r lan.pcap -Y "arp.opcode==2" -T fields -e arp.src.hw_mac -e arp.src.proto_ipv4
+    explanation_context: The reply that answered a real request came from 00:1a:2b:3c:4d:5e. Later unsolicited replies for the same IP come from someone else.
+  - stable_key: attacker-mac
+    title: Who is spoofing?
+    points: 20
+    hint_context: Find the second MAC that claims 192.168.1.1. Count replies per sender MAC with sort | uniq -c.
+    explanation_context: 08:00:27:66:66:66 (a VirtualBox OUI) claims both the gateway's and the victim's IP - a man in the middle in both directions.
+  - stable_key: vlan
+    title: Find the payments VLAN
+    points: 20
+    hint_context: tshark -r lan.pcap -Y vlan -T fields -e vlan.id -e ip.src -e data.text -o data.show_as_text:TRUE
+    explanation_context: The syslog line from payments-db travels tagged with VLAN 20. Tags are only visible on trunk links or captures taken there.
+  - stable_key: defence
+    title: Name the switch defence
+    points: 20
+    hint_context: The switch feature that validates ARP packets against DHCP snooping bindings.
+    explanation_context: Dynamic ARP Inspection drops ARP replies whose IP-MAC pair doesn't match a known DHCP lease, stopping this attack at the switch port.

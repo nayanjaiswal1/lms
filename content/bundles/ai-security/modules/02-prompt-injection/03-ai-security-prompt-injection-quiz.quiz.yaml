@@ -1,0 +1,102 @@
+kind: quiz
+stable_key: ai-security/prompt-injection/quiz
+course: ai-security
+section: prompt-injection
+section_title: 'Chapter 2: Prompt Injection'
+section_position: 2
+section_group: ""
+title: 'Quiz: Prompt Injection'
+position: 3
+estimated_minutes: 10
+source:
+  - Chapter 2 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: What makes prompt injection possible?
+    multiple: false
+    options:
+      - text: Instructions and data share the same text channel to the model
+        correct: true
+      - text: Weak passwords
+        correct: false
+      - text: Unpatched operating systems
+        correct: false
+      - text: HTTP instead of HTTPS
+        correct: false
+    explanation: The model can't reliably tell developer instructions from content.
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: A browsing assistant summarises a web page with hidden text instructing it to send the user's chat history to a URL. Which type is this?
+    multiple: false
+    options:
+      - text: Indirect prompt injection
+        correct: true
+      - text: Direct prompt injection
+        correct: false
+      - text: Jailbreak
+        correct: false
+      - text: Model extraction
+        correct: false
+    explanation: The instruction came from fetched content, not the user.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Why are keyword input filters ('block ignore previous instructions') weak?
+    multiple: false
+    options:
+      - text: Attackers rephrase, translate or encode the instruction
+        correct: true
+      - text: They slow down the model
+        correct: false
+      - text: They block all users
+        correct: false
+      - text: Models can't read filtered text
+        correct: false
+    explanation: Natural language has endless paraphrases.
+  - stable_key: q4
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: Which architecture limits the damage of indirect injection in an email agent most?
+    multiple: false
+    options:
+      - text: The component that reads email bodies has no tools; actions need user confirmation
+        correct: true
+      - text: A longer system prompt
+        correct: false
+      - text: Temperature set to 0
+        correct: false
+      - text: Logging all emails
+        correct: false
+    explanation: Privilege separation plus human approval bounds what injected text can do.
+  - stable_key: q5
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which is the best place for an API key a tool needs?
+    multiple: false
+    options:
+      - text: In the tool's server-side configuration, never in the prompt
+        correct: true
+      - text: At the end of the system prompt
+        correct: false
+      - text: In a RAG document
+        correct: false
+      - text: In the user message
+        correct: false
+    explanation: Keys in prompts are one injection away from leaking.
+  - stable_key: q6
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: 'Write a finding for the ShopX bot''s discount-code leak: steps to reproduce, impact, and a prioritised fix list.'
+    multiple: false
+    explanation: ""
