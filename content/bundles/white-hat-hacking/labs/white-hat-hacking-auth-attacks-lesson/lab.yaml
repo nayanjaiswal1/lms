@@ -1,0 +1,39 @@
+lesson: white-hat-hacking/auth-attacks/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 60
+max_resets: 3
+files:
+  - path: .lab/start.sh
+  - path: .lab/app.py
+  - path: wordlist.txt
+  - path: fixme/passwords.py
+tasks:
+  - stable_key: crack-shadow
+    title: Crack a Linux password hash
+    points: 20
+    hint_context: john --wordlist=wordlist.txt shadow.txt, then john --show shadow.txt prints user:password for what it cracked.
+    explanation_context: $6$ is sha512crypt with a salt, slow by design, yet a common password still falls in seconds because the attacker only tries likely words. Only one of the two users was crackable - length and randomness beat hashing tricks.
+    verify_timeout_seconds: 30
+  - stable_key: hydra
+    title: Brute force the login form
+    points: 20
+    hint_context: hydra -l neha -P wordlist.txt -s 8080 127.0.0.1 http-post-form "/login:username=^USER^&password=^PASS^:F=Invalid" - F= is text that appears on a failed login.
+    explanation_context: No lockout, no rate limit, no MFA - so ~120 guesses found the password. Rate limiting, lockouts with backoff, MFA and breached-password checks stop this.
+    verify_timeout_seconds: 30
+  - stable_key: jwt-crack
+    title: Crack the JWT signing secret
+    points: 20
+    hint_context: In python3, try jwt.decode(token, word, algorithms=["HS256"]) for each word of wordlist.txt; the one that does not raise is the secret.
+    explanation_context: An HS256 token is signed with a shared secret. Anyone holding one token can guess secrets offline, as fast as their CPU allows. Secrets must be long random bytes, not words.
+  - stable_key: jwt-forge
+    title: Forge an admin token
+    points: 20
+    hint_context: 'jwt.encode({"sub":"priya","role":"admin"}, SECRET, algorithm="HS256"), then curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/admin'
+    explanation_context: With the secret you can mint any claims. The server trusts whatever a valid signature covers, so role in the token became admin.
+  - stable_key: fix-hashing
+    title: Store passwords properly
+    points: 20
+    hint_context: Use hashlib.scrypt (or pbkdf2_hmac with 600000 iterations) with a random 16-byte salt from os.urandom, store salt and hash together (e.g. hex joined with $), and compare with hmac.compare_digest.
+    explanation_context: Unsalted MD5 is cracked at billions of guesses per second and identical passwords share a hash. A salted, slow KDF (bcrypt, scrypt, Argon2id, PBKDF2) makes every guess expensive and every hash unique.

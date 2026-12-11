@@ -1,0 +1,1 @@
+cd ~/work && grep -v '^#' zeek/conn.log | awk -F'\t' '$5=="45.77.10.9"{print $1}' | python3 -c "import sys,statistics; t=sorted(map(float,sys.stdin)); print(round(statistics.median([b-a for a,b in zip(t,t[1:])])))" > answers/interval.txt

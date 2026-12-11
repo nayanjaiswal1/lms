@@ -1,0 +1,31 @@
+lesson: white-hat-hacking/sql-injection/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 60
+max_resets: 3
+files:
+  - path: .lab/start.sh
+  - path: .lab/app.py
+  - path: fixme/accounts.py
+tasks:
+  - stable_key: detect
+    title: Prove the login is injectable
+    points: 15
+    hint_context: Send a single quote as the username - curl -s -X POST -d "username='&password=x" http://127.0.0.1:8080/login. A database error message means your input reached the SQL query unescaped.
+    explanation_context: A lone quote breaks the string literal and the database complains. Verbose SQL errors are a finding on their own - they confirm injection and leak the query shape.
+  - stable_key: bypass
+    title: Log in as admin without the password
+    points: 25
+    hint_context: Make the WHERE clause true and comment out the password check - username admin'-- (two dashes then a space, URL-encode with --data-urlencode).
+    explanation_context: admin'-- turns the query into WHERE username = 'admin'-- ' AND password = ..., and everything after -- is a comment. The password is never checked.
+  - stable_key: union
+    title: Steal the admin API key with UNION
+    points: 30
+    hint_context: The search query returns 2 columns (name, price). q=x' UNION SELECT username, api_key FROM users-- makes the product list show users. Use curl -G --data-urlencode.
+    explanation_context: UNION SELECT appends rows from any table, as long as the column count matches. One injectable search box exposed every user's secret.
+  - stable_key: fix
+    title: Patch the code with a parameterized query
+    points: 30
+    hint_context: Replace the f-string with placeholders - conn.execute("SELECT username, role FROM users WHERE username = ? AND password = ?", (username, password)).
+    explanation_context: With placeholders the driver sends data separately from the SQL text, so a quote is just a character in a value, never code. This is the only real fix; escaping and blocklists get bypassed.

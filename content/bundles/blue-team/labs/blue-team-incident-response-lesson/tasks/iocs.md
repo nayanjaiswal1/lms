@@ -1,0 +1,1 @@
+`~/work/box/` is a snapshot of the compromised server `web01`, with live-response output in `box/ir/`. Write the indicators of compromise into `~/work/answers/iocs.txt`: the C2 IP, the implant's full path, the web shell's full path and the backdoor account name (paths as they would be on the server, e.g. `/tmp/...`).

@@ -1,0 +1,34 @@
+lesson: blue-team/log-analysis/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 45
+max_resets: 3
+files:
+  - path: .gen/make_logs.py
+tasks:
+  - stable_key: brute-ip
+    title: Who is guessing passwords?
+    points: 20
+    hint_context: grep "Failed password" logs/auth.log | grep -oE "from [0-9.]+" | sort | uniq -c | sort -rn | head
+    explanation_context: 203.0.113.77 produced 180 failures in a few minutes across many user names - automated password guessing.
+  - stable_key: compromised
+    title: Did it work?
+    points: 20
+    hint_context: grep Accepted logs/auth.log | grep 203.0.113.77
+    explanation_context: The deploy account accepted a password from the attacker. Accounts with passwords on internet-facing SSH are the usual victims - use keys only.
+  - stable_key: first-success
+    title: Timeline anchor
+    points: 20
+    hint_context: The time field of that Accepted line.
+    explanation_context: The first successful login is the start of the compromise window; everything after it on this host is suspect.
+  - stable_key: sqlmap
+    title: The web attacker
+    points: 20
+    hint_context: awk -F'"' '{print $6}' logs/access.log | sort | uniq -c - then find which IP used the odd user agent.
+    explanation_context: 198.51.100.23 announced sqlmap in its user agent. Real attackers often change it, so also look for SQL keywords in URLs and bursts of 500 errors.
+  - stable_key: webshell
+    title: Find the web shell
+    points: 20
+    hint_context: grep "cmd=" logs/access.log
+    explanation_context: After uploading through /admin/upload, the attacker ran commands through /uploads/img.php?cmd=... - a web shell. Remove it, find how upload was allowed, and check for persistence.

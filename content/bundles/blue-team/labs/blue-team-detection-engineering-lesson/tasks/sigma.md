@@ -1,0 +1,1 @@
+Write a Sigma rule in `~/work/rules/encoded_powershell.yml` that detects encoded PowerShell (all of `-e`, `-ec`, `-enc`, `-encodedcommand`), excludes the SCCM agent `CcmExec.exe` as parent, has `level` and the ATT&CK tag `attack.t1059.001`.
