@@ -24,12 +24,30 @@ func Fingerprint(text string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// genericCategories name the kind of slip, not what it was about, so they make
+// poor notebook titles ("wrong concept: X" should just read "X").
+var genericCategories = map[string]bool{
+	"wrong concept": true, "missed key point": true, "concept gap": true, "interview gap": true,
+	"code bug": true, "bug": true, "concept": true, "mistake": true, "other": true, "gap": true,
+}
+
+func dropGenericPrefix(s string) string {
+	if head, rest, ok := strings.Cut(s, ":"); ok && genericCategories[strings.ToLower(strings.TrimSpace(head))] {
+		return strings.TrimSpace(rest)
+	}
+	return s
+}
+
 func mistakeLabel(category, subTopic, text string) string {
-	label := strings.TrimSpace(category)
-	if label == "" {
-		label = strings.TrimSpace(text)
-	} else if st := strings.TrimSpace(subTopic); st != "" {
-		label += ": " + st
+	category, subTopic = strings.TrimSpace(category), dropGenericPrefix(strings.TrimSpace(subTopic))
+	label := category
+	switch {
+	case genericCategories[strings.ToLower(category)] && subTopic != "":
+		label = subTopic
+	case label == "":
+		label = dropGenericPrefix(strings.TrimSpace(text))
+	case subTopic != "":
+		label += ": " + subTopic
 	}
 	return TruncateRunes(label, MaxLabelRunes)
 }

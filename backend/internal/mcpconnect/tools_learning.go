@@ -242,7 +242,7 @@ var learningTools = []mcpTool{
 				},
 				"idem_key": map[string]any{"type": "string", "description": "Unique per call (max 100 characters); reuse it to retry or undo."},
 				"undo":     map[string]any{"type": "boolean", "description": "Revert every item recorded under idem_key."},
-				"done": map[string]any{"type": "array", "maxItems": 20, "description": "apply only: path items to mark done once the points are recorded, so no separate problem_progress op is needed. Needs the paths scope; undo does not reopen them.", "items": map[string]any{"type": "object", "required": []string{"topic_tag", "path_id"}, "properties": map[string]any{"topic_tag": map[string]any{"type": "string"}, "path_id": map[string]any{"type": "string"}}}},
+				"done":     map[string]any{"type": "array", "maxItems": 20, "description": "apply only: path items to mark done once the points are recorded, so no separate problem_progress op is needed. Needs the paths scope; undo does not reopen them.", "items": map[string]any{"type": "object", "required": []string{"topic_tag", "path_id"}, "properties": map[string]any{"topic_tag": map[string]any{"type": "string"}, "path_id": map[string]any{"type": "string"}}}},
 			},
 			"required": []string{"idem_key"},
 		},
@@ -260,8 +260,8 @@ var learningTools = []mcpTool{
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"category":         map[string]any{"type": "string", "description": "Free-text label for the kind of mistake, up to 60 characters, in whatever language the student uses (e.g. \"tense\", \"off-by-one\", \"unit conversion\")."},
-				"sub_topic":        map[string]any{"type": "string", "description": "The specific rule, e.g. \"present perfect vs simple past\"."},
+				"category":         map[string]any{"type": "string", "description": "Short topic of the mistake, up to 60 characters, in whatever language the student uses (e.g. \"tense\", \"off-by-one\", \"unit conversion\"). Name the topic, never the kind of slip: do not use \"wrong concept\", \"missed key point\", \"code bug\" or \"other\"."},
+				"sub_topic":        map[string]any{"type": "string", "description": "The specific rule, e.g. \"present perfect vs simple past\". This becomes the notebook title, so write it as a short topic without a \"category:\" prefix."},
 				"err_type":         map[string]any{"type": "string", "enum": []string{"misconception", "forgot", "confused", "syntax", "edge_case", "other"}, "description": "Optional — why it went wrong; feeds the knowledge ledger."},
 				"original_text":    map[string]any{"type": "string", "description": "What the student wrote or said."},
 				"corrected_text":   map[string]any{"type": "string", "description": "The corrected version."},
@@ -269,7 +269,7 @@ var learningTools = []mcpTool{
 				"source_module_id": map[string]any{"type": "string", "description": "Optional — set only if this happened while working through a specific lesson."},
 				"path_id":          map[string]any{"type": "string", "description": "Optional — the learning path (from get_paths) this mistake belongs to."},
 				"subject":          map[string]any{"type": "string", "description": "Broad subject the notebook files this under, e.g. \"English\", \"DSA\", \"Django\". Reuse an existing one; never combine two or use an activity such as \"Interview prep + English\"."},
-				"topic_tag":        map[string]any{"type": "string", "description": "Optional — the path item (problem/lesson) topic_tag these mistakes belong to; shared by every mistake in the call."},
+				"topic_tag":        map[string]any{"type": "string", "description": "Optional — the path item (problem/lesson) topic_tag these mistakes belong to; shared by every mistake in the call. With no path item, pass the concept name here (e.g. \"Decorators\", \"Django ORM\", \"Car Fleet\") so the mistake is filed under that concept and not under a catch-all named like its subject."},
 				"mistakes": map[string]any{
 					"type":        "array",
 					"description": "Several mistakes in one call, across any number of problems (give each its own topic_tag); the top-level category/sub_topic/original_text/corrected_text are then not needed. context_tag, source_module_id, path_id, subject and topic_tag apply to every item that does not set its own.",
