@@ -3,7 +3,7 @@ from flask import Flask, request, session, jsonify, redirect
 app = Flask(__name__)
 app.secret_key = "lab-only-not-secret"
 USERS = {"priya": {"id": 2, "password": "chai4ever", "email": "priya@shopx.test"},
-         "admin": {"id": 1, "password": "N0t-Guessable-91!", "email": "admin@shopx.test"}}
+         "admin": {"id": 1, "password": "N0t-Guessable-91!", "email": "admin@shopx.test"}}  # ggignore: fake lab credential, not a secret
 NOTES = {1: {"owner": 1, "text": "Q3 vendor list. FLAG{ids-are-not-authorization}"},
          2: {"owner": 2, "text": "Buy more cardamom"}}
 COMMENTS = ["<b>Ravi</b>: Love the chai!"]

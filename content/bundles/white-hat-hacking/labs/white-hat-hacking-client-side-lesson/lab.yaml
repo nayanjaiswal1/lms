@@ -13,7 +13,7 @@ tasks:
   - stable_key: idor
     title: Read someone else's note (IDOR)
     points: 20
-    hint_context: curl -s -c jar -d username=priya -d password=chai4ever http://127.0.0.1:8080/login saves the session cookie in jar. Then curl -s -b jar http://127.0.0.1:8080/api/notes/2 shows your own note. Change the number.
+    hint_context: curl -s -c jar -d username=priya -d password=chai4ever http://127.0.0.1:8080/login saves the session cookie in jar. Then curl -s -b jar http://127.0.0.1:8080/api/notes/2 shows your own note. Change the number.  # ggignore: fake lab credential, not a secret
     explanation_context: The API checks that you are logged in (authentication) but not that the note is yours (authorization). Sequential ids make the whole table enumerable.
   - stable_key: stored-xss
     title: Plant a stored XSS payload

@@ -25,6 +25,6 @@ def old_admin():
 
 @app.get("/.env")
 def env():
-    return Response("APP_ENV=production\nDB_HOST=10.10.0.12\nDB_USER=shopx\nDB_PASSWORD=Tr1cky-Masala-77\n", mimetype="text/plain")
+    return Response("APP_ENV=production\nDB_HOST=10.10.0.12\nDB_USER=shopx\nDB_PASSWORD=Tr1cky-Masala-77\n", mimetype="text/plain")  # ggignore: fake lab credential, not a secret
 
 app.run(host="127.0.0.1", port=8080)
