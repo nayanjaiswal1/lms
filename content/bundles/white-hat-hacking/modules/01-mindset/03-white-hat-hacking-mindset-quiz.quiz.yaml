@@ -1,0 +1,86 @@
+kind: quiz
+stable_key: white-hat-hacking/mindset/quiz
+course: white-hat-hacking
+section: mindset
+section_title: 'Chapter 1: The White Hat Mindset, Law and Method'
+section_position: 1
+section_group: ""
+title: 'Quiz: Law, Scope and Method'
+position: 3
+estimated_minutes: 10
+source:
+  - Chapter 1 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: A friend who works at a startup says "go ahead and hack our app, I'm a developer there". Is that enough authorisation?
+    multiple: false
+    options:
+      - text: No - you need written permission from someone with authority over the systems, with a defined scope
+        correct: true
+      - text: Yes, verbal permission from any employee is enough
+        correct: false
+      - text: Yes, as long as you do not change any data
+        correct: false
+      - text: Yes, if you use a VPN
+        correct: false
+    explanation: A developer usually cannot authorise testing, and verbal permission proves nothing later. Get a signed letter from the system owner with scope and rules.
+  - stable_key: q2
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: During a test you find you can read the production database. How much data should you extract as proof?
+    multiple: false
+    options:
+      - text: The minimum - ideally a record from your own test account, or row counts and column names
+        correct: true
+      - text: The full users table so the client sees the impact
+        correct: false
+      - text: Nothing, and you should not mention it in the report
+        correct: false
+      - text: As much as fits in your report appendix
+        correct: false
+    explanation: Prove impact with the least sensitive data possible. Dumping real personal data creates a data breach of your own.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: robots.txt contains "Disallow /old-admin/". What does that tell you as a tester?
+    multiple: false
+    options:
+      - text: The path exists and the owner wants crawlers to skip it - worth visiting, it is not protected by robots.txt
+        correct: true
+      - text: The path is blocked for everyone
+        correct: false
+      - text: Visiting it is illegal even inside scope
+        correct: false
+      - text: Nothing, robots.txt is only for SEO
+        correct: false
+    explanation: robots.txt is advisory and public. It is a map of what the owner considers interesting.
+  - stable_key: q4
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which ATT&CK tactic does password spraying against a VPN portal belong to?
+    multiple: false
+    options:
+      - text: Credential Access
+        correct: true
+      - text: Exfiltration
+        correct: false
+      - text: Impact
+        correct: false
+      - text: Collection
+        correct: false
+    explanation: Brute force and spraying (T1110) are Credential Access techniques.
+  - stable_key: q5
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: You compromised an in-scope web server and find it can reach a database subnet that is not in your scope. Describe what you do next and why, in 3-5 sentences.
+    multiple: false
+    explanation: ""

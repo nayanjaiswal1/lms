@@ -1,0 +1,35 @@
+lesson: white-hat-hacking/reporting/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 45
+max_resets: 3
+files:
+  - path: findings.md
+  - path: evidence.json
+tasks:
+  - stable_key: cvss-f1
+    title: Score F1 with CVSS 3.1
+    points: 20
+    hint_context: Network, low complexity, no privileges, no user interaction, scope unchanged, and High for confidentiality, integrity and availability. Format CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+    explanation_context: That vector scores 9.8, Critical. Every metric is chosen from the facts in the notes, which is what makes CVSS repeatable between testers.
+  - stable_key: cvss-f2
+    title: Score F2 with CVSS 3.1
+    points: 20
+    hint_context: Like F1, but an ordinary account is needed (PR:L) and only confidentiality is affected (C:H/I:N/A:N).
+    explanation_context: CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N is 6.5, Medium. Business context may still push it higher in your narrative (every customer's notes), but the base score stays factual.
+  - stable_key: severity
+    title: Map scores to severity ratings
+    points: 15
+    hint_context: CVSS 3.1 ratings - 0.1-3.9 Low, 4.0-6.9 Medium, 7.0-8.9 High, 9.0-10.0 Critical.
+    explanation_context: Reports group findings by these ratings so management can see the critical ones at a glance.
+  - stable_key: report
+    title: Write the client report
+    points: 25
+    hint_context: Use headings - '# Executive Summary', then one '## F1 ...' style heading per finding, each with lines starting 'Severity:', 'Evidence:', 'Impact:' and 'Remediation:'.
+    explanation_context: The executive summary is for managers (risk in business terms); each finding is for engineers (how to reproduce and fix). Both audiences must be served.
+  - stable_key: redact
+    title: Redact the evidence
+    points: 20
+    hint_context: jq '.leaked_row.api_key = "[REDACTED]"' evidence.json > answers/evidence-redacted.json
+    explanation_context: Reports travel by email and sit in ticket systems. Never paste live secrets or personal data - show enough to prove the finding (first characters, or [REDACTED]) and tell the client to rotate.

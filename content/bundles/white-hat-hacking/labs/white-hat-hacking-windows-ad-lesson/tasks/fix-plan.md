@@ -1,0 +1,1 @@
+Write `~/work/answers/remediation.md`: at least four remediation steps covering the compromised account, service-account passwords (mention **gMSA**), Kerberos encryption (mention **RC4** or **AES**), and detection or **MFA**.

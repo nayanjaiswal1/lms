@@ -1,0 +1,86 @@
+kind: quiz
+stable_key: white-hat-hacking/linux-privesc/quiz
+course: white-hat-hacking
+section: linux-privesc
+section_title: 'Chapter 7: Linux Privilege Escalation Audits'
+section_position: 7
+section_group: ""
+title: 'Quiz: Linux Privilege Escalation Audits'
+position: 3
+estimated_minutes: 10
+source:
+  - Chapter 7 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: What does the SUID bit on a program do?
+    multiple: false
+    options:
+      - text: The program runs with the privileges of its owner rather than the user who started it
+        correct: true
+      - text: It hides the program
+        correct: false
+      - text: It makes the program read-only
+        correct: false
+      - text: It encrypts the program
+        correct: false
+    explanation: That's why passwd needs it, and why unnecessary SUID root binaries are dangerous.
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: root's crontab runs /usr/local/bin/backup.sh. The script is root-owned with mode 755, but /usr/local/bin is writable by the 'ops' group. Is it a finding?
+    multiple: false
+    options:
+      - text: Yes - members of ops can replace the file, because writing a directory allows renaming and creating entries in it
+        correct: true
+      - text: No, the file itself is 755
+        correct: false
+      - text: Only if ops has sudo
+        correct: false
+      - text: Only on Windows
+        correct: false
+    explanation: Check permissions of the whole path, not just the file.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which sudo rule is the safest?
+    multiple: false
+    options:
+      - text: web ALL=(root) /opt/tools/restart-nginx.sh (root-owned, takes no arguments)
+        correct: true
+      - text: web ALL=(root) NOPASSWD /usr/bin/vim /etc/nginx/nginx.conf
+        correct: false
+      - text: web ALL=(root) NOPASSWD /usr/bin/python3
+        correct: false
+      - text: web ALL=(root) /usr/bin/*
+        correct: false
+    explanation: Editors, interpreters and wildcards all grant full root. A fixed, root-owned script with no arguments is narrow.
+  - stable_key: q4
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: What is the purpose of comparing a server's SUID list to a clean install of the same distribution?
+    multiple: false
+    options:
+      - text: To spot binaries that gained SUID later, which are likely misconfigurations or backdoors
+        correct: true
+      - text: To speed up the server
+        correct: false
+      - text: To update packages
+        correct: false
+      - text: To find open ports
+        correct: false
+    explanation: A baseline makes the unusual stand out; monitoring tools can alert on changes.
+  - stable_key: q5
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: Write a short finding (title, evidence, impact, recommendation) for "the script /opt/scripts/backup.sh, run by root every 5 minutes, is world-writable".
+    multiple: false
+    explanation: ""

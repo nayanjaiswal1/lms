@@ -1,0 +1,32 @@
+lesson: white-hat-hacking/linux-privesc/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 45
+max_resets: 3
+tasks:
+  - stable_key: history
+    title: Find a secret in shell history
+    points: 20
+    hint_context: grep -rn -- '-p' box/home/*/.bash_history - a password passed with -p on the command line is saved in history.
+    explanation_context: Secrets typed on the command line land in history files and process listings. Audits always check history files and app config files, and the finding is fixed by rotating the secret and using a credentials file or vault.
+  - stable_key: cron
+    title: Spot the writable root cron job
+    points: 20
+    hint_context: Read box/etc/crontab for jobs run as root, then ls -l each script they call. One has rwxrwxrwx permissions.
+    explanation_context: A script that root runs on a schedule must be writable only by root. If any user can edit it, any user effectively controls root.
+  - stable_key: sudo
+    title: Flag the risky sudo rule
+    points: 20
+    hint_context: Read box/etc/sudoers.d/dev. Which program can dev run as root without a password? Check it against the GTFOBins list of programs that can start other commands.
+    explanation_context: Granting sudo on a general-purpose tool that can run other programs (find, vim, less, awk, tar, interpreters) is equivalent to granting full root. Sudo rules should name narrow, purpose-built scripts.
+  - stable_key: suid
+    title: Spot the unexpected SUID binary
+    points: 20
+    hint_context: Most entries are standard (passwd, sudo, mount, su...). One is a language interpreter, which should never carry the SUID bit.
+    explanation_context: SUID makes a program run with its owner's privileges. An interpreter with SUID root lets any user run arbitrary code as root. Compare SUID lists to a known-good baseline on every audit.
+  - stable_key: harden
+    title: Fix the findings
+    points: 20
+    hint_context: 'chmod 755 box/opt/scripts/backup.sh, remove the mysql line from box/home/dev/.bash_history (sed -i ''/mysql/d'' ...), and replace the sudoers rule with one for a specific script, e.g. dev ALL=(root) NOPASSWD: /opt/scripts/rotate.sh'
+    explanation_context: Remediation removes write access for others on anything root executes, removes secrets from history (and rotates them), and narrows sudo to single-purpose commands.
