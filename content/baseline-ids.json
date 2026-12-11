@@ -37152,6 +37152,1746 @@
     "sha256": "4c1a1aac371e8eb4e52d2f69234d8a1c8000f8625bbafd28fdb6d9f8bb77451f"
   },
   {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "0e75446c-dd70-5023-81dc-77f0a98e570b",
+    "sha256": "314baf6990954732e943c8a5e52306e632f95984fd947654309722cc2692f6ec"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "10246149-1553-5e1f-be9d-49dc253d9561",
+    "sha256": "53fc0bcb02f1b7aa5912e5be874e3d87b6e805359b602247cc238630845843b8"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "10d62b37-e8bf-5cfc-80ae-2f0b1d6d8982",
+    "sha256": "d33df6502b7dc43c48cad42ed9559c1c5301e2be08b90b64599b35dcddef6c22"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "15262b7b-aba8-561d-b4c4-b92bf0647828",
+    "sha256": "8c6d44787de3026aa8cb5747431cb954843ddf53fe0b699e3eb5fdf6c9fd2f2a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "185ca232-c91f-528a-8fff-ea9e383b1972",
+    "sha256": "dac35a83bf0ad106dc113bac79814964cb83b66376674ec24b22e5e7be6f70fe"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "19c4b1df-5859-5d3a-b2e4-ce1a92418fdc",
+    "sha256": "b5db079868b3dc85785185249406e4ef810296dd6a31b6de597e5fc10d88d27c"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "203a73ef-c79c-51f8-877c-1170f772526a",
+    "sha256": "e12d522b4507f3e55e89e355b406eb8a36406d153a96eec0c74fc4963747fa01"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "31e6f709-b73d-5ab9-8356-c62bce6d2605",
+    "sha256": "8abef833d3dc0c1b4e52151527afdda61f2d90afdd88b914b6891a8926d722fe"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "32eacc26-1ae4-508d-b74b-cfe47bd1e767",
+    "sha256": "399b336c22ecdbac0e93a41315588029e27f55b89a3fad8ca10aa7112bd3d95f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "33479053-18b8-5797-a589-064b915cf87a",
+    "sha256": "a040274f3f69f6befdd930e5bae477da6a6699029e81fb29ffb6487e36affb5c"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "3544c2e0-4012-52c5-b69f-bb8b30dbaecd",
+    "sha256": "5505a5cdef2690660e135f460864c2ce74ad8ba549b006451533f311c057412f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "3fc601b6-3693-5682-a0dc-6f950c600924",
+    "sha256": "7aebe8e36cd4f119a1cb45d6ffa705700005a5eb0ca9027a77e2f4201f5be8b1"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "4b66abbb-269a-5a1a-87b9-a7ec41e7a326",
+    "sha256": "4614a130851929d30f8354e110160c2783a046ea63e55fb15dbaa881b7388079"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "52183dee-9c03-5098-8784-717ed5d92370",
+    "sha256": "e715354294f0741847936385fb4bc10a459371a8627791038033458ed76209d0"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "53b209d0-4725-5a93-8e67-5aba847ed372",
+    "sha256": "42fdbb9c11d6ad5594a10a7de6fabe392e3ad003edb62abfb417650e1f27f4da"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "5c2c844c-d594-5ceb-9711-058507e442cd",
+    "sha256": "baf3afbdd1e2ff5a3f24fe7d2e8dcd220df28fd1f991cb2bf24289f41404d24f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "66f98843-78f3-501f-9bf2-72959be73876",
+    "sha256": "5f3724905040de370a257556743a323118885526a0bc3f1c3785b2855ba9c4ef"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "67d6bfe3-87bf-531a-8958-7ab0cb75c9fe",
+    "sha256": "7afaf17d49bbeca26fa77a06cc3724ba338dc917971f3607f9600f0ae509d786"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "6925b482-6e52-5db4-ac7b-6b0cd936a6da",
+    "sha256": "da9da6c8adc3e3848280a00d2e8ce1b52cd5fc701c02842151af72c819cb2241"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "6d9647cd-183f-57a1-b64a-bc0021eff779",
+    "sha256": "0b07885a642aab564342acf1b996a3475b51015dfab16d626da55210847f5379"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "7caf682e-9c18-5433-9bc4-8b322d39223f",
+    "sha256": "115d9b8256c25d3b031f6fe23a96d8e7464adf430b7f1ded4b59266dd1ac1440"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "86fc214c-e083-55b6-8349-9f39bfb8b930",
+    "sha256": "533726c54872553f2d6be35e6fea57f1fdc6d30050fbc26494c6c72b4f67d497"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "8a7790a7-eccb-5ede-8165-14cad2267783",
+    "sha256": "858b49bc936626764a4f0d2b5ec6b1b49a2dd02257064a6f032d7fd63b1720f5"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "8e6a10ce-836c-53f1-b061-221861f274a8",
+    "sha256": "1dd95d0a58f119647e68ef47ef7d0529ca3e5d947f5a44c7d9987721d31c112e"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "92ef9974-d381-5349-8c66-0bfebb9cefbb",
+    "sha256": "6c0ddef7279b993f5e6df0fb812f68063b387f11075dfea82020509e554611ee"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "98ac87a0-6167-59b1-8207-231855fe0146",
+    "sha256": "0c2d963644a40cf764fe9a14acec861bba42adf02f581c1d8df0cc6fdab25cca"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "9c3febb5-8e9a-5ce6-9c35-93d6a6e264c9",
+    "sha256": "e63b1db29ea050aa93f905303b8550b7c10a320b2a3cf7a692c2d02b02179a90"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "9c5b640c-6000-50b5-b7bf-323636e4ca9f",
+    "sha256": "a4728fe2468eaf5948086e9da86453829080757b2c50944e6cbedacae4eef464"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "aab95b62-a95a-5b4a-a828-055858bb77fa",
+    "sha256": "c7c0e18ec72ac99d0bade9dafc24143370336bcc8ffd57153b7d7f23e18d3547"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "b8fb5d09-f048-55c2-9ae7-4dc503f114d1",
+    "sha256": "e9870eaa63955b79abb7e4326de9886e53baab97785e18b300b9d27e0f265a9a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "bd26a1f4-ecac-59d8-9a94-183b6e48e290",
+    "sha256": "b182f0cd62f15fa3602b280d0fe55e43a4abb37a56d48274b8c1d1990122ec5d"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "be042b04-5afb-52ee-9ead-0dda9197750a",
+    "sha256": "2daf1df425c5257d575c517fc0136f3d4add253f6c9702bdb78b69b50df8f931"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "be78700c-0bb2-5c8e-ae0b-83f2732bdfc5",
+    "sha256": "bf855b4e9305a393894d81929592c1e529efe9aacb203f0c62f0e03b7d040a00"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "bec00df5-24f6-5257-9be9-9062de06c45f",
+    "sha256": "8c514258420e32b86416f4a2fd631082c41bae59e05e73712341e5ea66a4473a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "bfae36ce-a6db-5c20-a500-d22cb975251e",
+    "sha256": "f08d70264aedbe37463d2089b19d850935d1b9fc1521041993b530b29c531746"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "c18e2590-8921-55e9-9303-5110d6a8f55e",
+    "sha256": "3515570d94935f42f49c4954c59a60fda00ee129304ee4b5027e8f183ee581f0"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "c1c8c8cd-93bc-55b7-9b80-a7c44c052d9f",
+    "sha256": "b889c7c605170d089a599d9461f0ec786e5033478394d195a3cb9af6bf608056"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "ca82eb7b-6b0d-52da-8431-4ac3836d66df",
+    "sha256": "96e25be1cdb37a99946441800c280a75df62f9afe1225cf5369dd4eb0a6ac1de"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "cc232fbf-778e-51b6-ac09-e0c9f737fdfa",
+    "sha256": "d77fabed22a64998c0818aa25b1799d7b5dd079fddcb31ff8a7b2adbe9b9fc9c"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "cdbdc0c0-8877-5c7b-aa14-bdaeaf87d8da",
+    "sha256": "170d8befb876f89f65af20e1167dd6a37db7ca5d1b13b4c8ae0cdf735e84e41e"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "d601861c-818d-513c-9821-2562af4d75db",
+    "sha256": "5dcb54491708d26d80071663b41bc5cbbbbf83f4d0ec8eb064712364bbba3a18"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "e1ffcfc4-1273-536c-a26e-4d69fc717d37",
+    "sha256": "25bc48050269a1aa0bda7bee62cac13b62d37aece34f146126e616759454f69c"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "e7aa1a69-4b69-5c34-887d-a1017b9b8d99",
+    "sha256": "f1def81c0ae9223f269d242e43a6ca9f7fbd2f5ba8f01c01a4da1991494d9dd7"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "e9a7431e-3dbe-5c86-bb40-16e7a16a7463",
+    "sha256": "9b48aec55f14b9166fb53deafcc5fcd9108635c18583a3aef4c92ae143d47ea9"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "ede1c79f-974f-523d-8289-98a9657e8b2c",
+    "sha256": "a39b18873136047cac27da0d57b0c8842ce71af77b0247df595f03e5bf2eda8c"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "f16a40a7-fef5-53f0-825c-1f4042f6f456",
+    "sha256": "f03755e12b2c2736f89ab97c4a58c06040a3a585e488d0c1f9d6af6bee7cf382"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "f3be2792-871c-5250-a2f4-bb106f0015ca",
+    "sha256": "bf8aaca2e4f7036c19111868a578ba9f01c80d27d130e76488fdc8bde8b9f68f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessment_questions",
+    "id": "fea21955-5e8a-5a68-b4bc-467b18e41f56",
+    "sha256": "86ffbe9968d45d51b621a5ea210ea14088abd5c7d1a0979229bb04b676d35af3"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessments",
+    "id": "05625573-73e4-562c-b6d0-71435fc7fd07",
+    "sha256": "27c46272aaae4cd8322e52b1a0755cb9796f5997175eaf821d872ba74918491e"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessments",
+    "id": "1450e7a5-0e76-51d2-80a6-b0ddb5de2f91",
+    "sha256": "cdaeed010494a024c891cb472c13d8f21815f84d955aaac68ac3e0a7ff30412a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessments",
+    "id": "2c390977-50e3-546b-b767-03b5d524ceeb",
+    "sha256": "837fea57e037e9869a7247cdb89109f4d2709681644e3fcaae1e9314eb4ae355"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessments",
+    "id": "43c70aed-3d85-5bd0-9d02-aff67b1a00ab",
+    "sha256": "53ad5294e18161d772dbe9da9bb7c585d34d12a0e799c1694d0013dfe0dd591d"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessments",
+    "id": "77fd7c44-7409-5744-aa2d-0195d55ed357",
+    "sha256": "74a1cc8ffaf63d7b50187e0b34b6d1fbf7ab40c0152b56ffa31f576d3a3a8a8f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessments",
+    "id": "86e03d9f-f2a7-5b87-899c-1c0fc3ad15b7",
+    "sha256": "6fb712d77951b5e9ce0108b37d8b00db2a8489c620654e00569ac0bc1427ae90"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessments",
+    "id": "962400ba-fc5f-53f4-aa28-0101769fc253",
+    "sha256": "478dd657054068f7bcd166dba36b2ba76ba41e2f7256a61f5c419f8c82714306"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "assessments",
+    "id": "a56c88dc-dd50-5a00-8d0e-c136d97c317e",
+    "sha256": "d2d925bba54d00cb0aa8d3c7c225367d6c05d66d4610b0fd814f4852a5d52284"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "01329253-eb91-5ce2-8148-c6340129b000",
+    "sha256": "fa1c5ad18f7fdbae90b7678a63fe21d82aa20a8cb2c63af63966c04c8bbf30fa"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "16b6040b-03d5-5bbd-8a42-7322fe496669",
+    "sha256": "0db223b784ababc9a6f43890365c0e7543f848109fc52809ccc505c711dc7f13"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "3ae82c40-1e43-5524-976c-6fde6d279578",
+    "sha256": "25a6cd12a217e3ba9226155222fa2eeed2c10fec04fcd519993e1a10a2ab0c60"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "3d26758b-a47d-5e5b-83e7-68f0c9f54e7a",
+    "sha256": "f4909f43e40309f19fd6218c04729ea115369f367cc0bea40879c85530b6e78c"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "415eee35-b259-577e-8685-3f92ad1c4741",
+    "sha256": "1ad110b1a2fbabec4ea80731765756463cf45359ec7cafda25bb8f986e512e96"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "47b5f4b4-420d-5181-acbe-8981930b7e56",
+    "sha256": "53794e58d40e7c378db3abd363cf7f422008143a963e5ad403f3775efe158413"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "47d45ddd-4bed-5bbd-9c62-5a7b0e4e19a5",
+    "sha256": "bed23469fc3ccc164c467e1101fd13f55bf29bba7255c833b6d44c2b5e7541eb"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "520a2289-8e59-5333-b2f9-3cdd604d6c47",
+    "sha256": "cf2b1ab9539c4e9561e02dc95c8acd319c21b35d8ea153ad771a36bff871f11f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "52bfcd70-f3c3-5b62-aae1-937737373d64",
+    "sha256": "006680029c0842307257cbef1423fa6ac9f14afadc8e8dbc153f8f77eafe8395"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "6019c596-4834-5738-ae8b-237190aa8409",
+    "sha256": "3a8f3d55a1ef66c2933963990b70c3af3976c6dd5744ec93e4b7850099c709a3"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "67d2b1db-911b-59c6-ac4f-b5a046c925c9",
+    "sha256": "23151d5e7a758b7519e4209db00ea027ea6d010b8ff65123953ad5b8332b9ee0"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "68f6dc78-0db7-5f74-ad47-6435c414ad49",
+    "sha256": "57edf6a9fe93b5819497638bc0111788a676b8385a203e8ba8b06facbe6fa908"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "6abfbad5-5dbc-5617-ab67-3e3471f9e477",
+    "sha256": "6e55f9c8b0f79ce6e78578e87a1425aa0c912bf554651f508a5f082bcb0d1a61"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "70998b17-fb43-5e84-874b-cb00109c6bf9",
+    "sha256": "2ee51219c389cd04b92969f3b9941df2d9c1afe26f7f2c1504601cd726da6db2"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "7e385a62-2e60-5905-bb30-cec8d4e6d2fa",
+    "sha256": "1d4b6e6f905b8d57bbc964c08cbdb99d0e03cae815928d337fb61025540d17a8"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "80cef821-b5f9-5dbf-ad02-136d27dc60e5",
+    "sha256": "b2765f1332a80606edcdd8a70ae9240a24c8006d2eca458c9622d0e64e9812d1"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "942c3c85-99cc-518c-b373-28ac8844cc8a",
+    "sha256": "e3cb5721c07de36c74397e5a2b908d6564c21542be7ee5deecf926984f94206b"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "943e68d8-2201-5dc5-9ae8-681f1f218bb0",
+    "sha256": "7aee4570700ec499b6d854a995bbeda52df5828be4251de5500e194acefee8b6"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "a532d515-6f73-5ab0-8aea-a14dcbd7fe2f",
+    "sha256": "2eb90b15f0eb520a7c2f378095d8b89fd0216f06d197c3260927fe59cd0369a1"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "a7a24a73-97ab-5b43-896e-73e696a61c42",
+    "sha256": "720833071878f4d27eb92cbd087799448f5ea9ea9f4b4dba0ecdf289c10ca9e8"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "b12ad2b9-dd23-5bc5-ae96-59650ce1e9d9",
+    "sha256": "2ed7e134040c2ca31c7715d116ae63867af97e75ca2b24289c1d82daa0a42818"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "bbb5c72f-a337-5df7-b357-b22e6d1d353c",
+    "sha256": "a8f2c6852a6653c43dbd620a9b6d289df46820798e22e8d27d35e0147a1e0fda"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "be09a386-ec35-5be2-82ad-76ca8036ab4e",
+    "sha256": "61e5068fc044f8977c075018b7daba3439836c3dfd4ca342fe40b5cd20d5dd95"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "c6144d85-b091-5187-a6ff-59b4ce02babd",
+    "sha256": "f5330397dbc2f3bcc45061e83ce36befd4175be0a896c323fcf02cb4df5ff1c3"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "d27ec0c4-5ea6-51e3-a132-aecd6424cd5e",
+    "sha256": "23c3e9d0af3fe6e60ce58725a1e10c7c851410781ca0670c82951297a4516951"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "d3746c16-cfc0-5093-81c0-002483c6a2a3",
+    "sha256": "5d0ff8ce146d63e05c7eec6fb5416df8abf045fd8432a71991d01dfcd8e5e7a2"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "d3924150-5037-5382-a93a-1874dc01df0c",
+    "sha256": "ba8c18094b19c290d6544cc9ff42643ec5d23711d036def4472c82b837bdee74"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "d698dfad-81c5-5411-9308-4998f26bc1dd",
+    "sha256": "d2df667ab433d5e70e9197f4ee8d808cc6e37d76af90fb7dd8b61b38553fad8a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "e1d8a52a-4553-597a-b176-bd06c2564cea",
+    "sha256": "49e57fa17bc7721111d2e7cdbe4aa28317c5180e9591222b18294026d030ea6e"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "ea68c6c1-87ab-56d6-a9ad-4454f5751dc3",
+    "sha256": "4005827c8b545376c8681c0355c6d70cf3975caf2946c9f7553ef20783269812"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "ee09ddfe-658a-5dc3-9584-62a3e47f504b",
+    "sha256": "0282cee29708dcac3f7955d6b614a3d32da88f0da5fa655db25ec95929026a6f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_modules",
+    "id": "f7bacd27-1d80-56f7-9cf5-13ed347d13ff",
+    "sha256": "d3e1aaa7914c0adb0fc3e6235c51cc72b500312b0051f5f9cd9f27c0ad2b05e8"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_sections",
+    "id": "695d0398-fbc8-5db6-88ed-d16be26a5dd9",
+    "sha256": "935e88befce88da871dd9d74a96260b6acb77ea2ed0262c52560d5a7d61c7c5c"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_sections",
+    "id": "6a37f884-2a51-5856-937c-bb749f9db039",
+    "sha256": "ed2274602e6f62e6e25e97bb962c15c098ce43e5b5e8ac22ff2dc752b26d34e7"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_sections",
+    "id": "8ca14314-b5f5-540b-af3e-bf6c9ad4089c",
+    "sha256": "b6040bdb6015d76fd93e0a94ab978f65ef6eebc363a6ac0c24bad83e1fb4daa6"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_sections",
+    "id": "b42ab8d1-b2a6-5a79-a30a-ba13d34a7ef3",
+    "sha256": "946fe284d7201500a8180a143e538e663db967cc0dc4f8fcfed9718b9edf7b75"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_sections",
+    "id": "b4cee720-e317-539a-8989-42fcb2cab751",
+    "sha256": "55eb24529b62717cc4af5c202dc2f4f44584f738e12c6743f681bccd9bd5018d"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_sections",
+    "id": "d4576991-4af2-55d8-8841-5cc400865da5",
+    "sha256": "b9cf83a95d65cfcb73fd3aa52a1ea6234cb3c97be8ed65f37ce7bf4824e04f78"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_sections",
+    "id": "dd252ca4-533d-52a7-8c45-9251539885d8",
+    "sha256": "dc85147e898b9d0f0e164c839bbab14d65b1e71b1ce9612a3c012f5d6d60a848"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "course_sections",
+    "id": "e66090b6-d1ec-5141-9d7e-c29bef4ceacb",
+    "sha256": "c920b19f0881d62b671a73451f73f2946c7091461a6c784693b6a292002e6d38"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "courses",
+    "id": "b9707fc4-84fb-5efd-97c2-534d7698900e",
+    "sha256": "ceb1598eb29c883cbcb3bbd0f0971f5536395ab169e6fe642bb5999ae9673864"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "enrollments",
+    "id": "d0e7037f-cedd-53c1-ba63-5e9250144529",
+    "sha256": "09a3c7446de67c8b08405bb841cc06f1f00356441de9a01bc0a651e1689926bf"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_definitions",
+    "id": "01d55be1-0088-5932-a53e-cbf38d68b036",
+    "sha256": "63965d97ec35f20c19491480f7441304fa7f1bab1694d07aae85cb0b7ebee419"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_definitions",
+    "id": "1fe599b9-688e-5fb5-9ea7-4dd3d6816f98",
+    "sha256": "08df4599a000ffbc4381398d2d713979b602a67e7141699c45cfc30954cc504a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_definitions",
+    "id": "6e76f4d1-99b7-581d-a890-7399e21029ee",
+    "sha256": "90fb8d9f46ed9791bb5e14859e0148ecdcee0d8b10e6b1887f8482b5f35844c9"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_definitions",
+    "id": "94907271-cc16-5c78-ae53-8e434309a916",
+    "sha256": "f2281b1dcf7d9a4087766f49ef7711cf626d896b185ff35c645ec5416d70c4b4"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_definitions",
+    "id": "e81b49f2-d6a4-55b0-97b4-062d55a63b94",
+    "sha256": "62a21523bd71fa7798b02931260c05ad23ceb03c7821424e2b5dd48c7fca9af3"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_definitions",
+    "id": "ecddb3b5-20f7-52c7-89f1-1c1e96be7477",
+    "sha256": "de32d1d946f98296fba6658394ac6dfa9e53aaafa7d88fb7c960f72455db9baa"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_definitions",
+    "id": "f5345827-e930-5de6-a7de-6898576fe13b",
+    "sha256": "9c2f5ab3e9fdd3504f9edf9e8785c62dc135b18aeb2c2f0ee86819a9b5cb8016"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_definitions",
+    "id": "fb68d004-612d-5e68-a325-92bc9e692c68",
+    "sha256": "58eefcd3c57b019597f12dc44427e71f8cf72d9eceaada6fb54b420daf82c918"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "01a2b4ef-d34e-5041-bb76-c4dfe7df7223",
+    "sha256": "338dae86b26829bf8e9062dc4a1ff4d96847fc25b7074fda338c91613a4b9781"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "030a2af3-00ce-5dcd-8aa0-7e22e50f5c40",
+    "sha256": "5294f1f58dc315a9bf9b9d03d75876f41dfaba75b3251ddbdda638f78a7f6186"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "1e1f0f14-b1af-5b6b-8e7a-066459d81bd4",
+    "sha256": "b3cde16716115deb6590f363f392377c84fd6fa3e9d3d7cba3b17a60bd7d4ea1"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "20c9132f-7d6d-5b94-8ad4-359c99b30eeb",
+    "sha256": "d8bd3d7a6347a9e56086d45aa31c441ee0de0d8c60de16979ecf782205100062"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "30ab8b3b-8f0d-5a81-93dc-f5de97c02d64",
+    "sha256": "d3d9c4f9da98deb29756b7161b402cbce0fabdd54d7597e211b36096ad665f3b"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "30f4f7f8-512d-5c92-8a85-64807250b5f4",
+    "sha256": "571afe811baf8c272565e506188ee2b9f77982082f399e05ae438ed96bf2fead"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "37bbc3ce-b9e8-563e-bc32-89ce12372910",
+    "sha256": "71b0c0210d550db07600ad602ebd718e6db72071fbdc5b56eb6455ae1c3bf60f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "4316a691-1e27-52d0-be20-d3e2dc58f2ab",
+    "sha256": "be8d9d8fd184ba045cf425ea750fa217c42b2ef1a4e091f00feaaf1f03d8947d"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "465b4b4c-94b8-5244-bf70-654c43a645a0",
+    "sha256": "8ffb2402c71986d9e7759111fbf59de1044190c448528361461b38f3b573d9f2"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "49761f7a-18f6-5035-8cd9-c5cb8c352498",
+    "sha256": "f4ad481d7af0b1d142ef136b6690e95b4eb8208ea11f6d21ca3aabe42994bb43"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "4fad5cac-5a51-5185-946f-3a34424f5b30",
+    "sha256": "c4c9c7437d0e0635ee85de55150489c0ce603189494b4a41271ec809615f68a4"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "541fa676-6514-587c-a7a5-38dcbb67f64b",
+    "sha256": "3b0199dec357dee69b0d558a86ba91f4c67e5b4f5b90c3440413c608dfbaa041"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "5a2456ba-2937-5b89-99c6-9a9fe0601431",
+    "sha256": "0c446b77f0a3ffd1889514666ebd292dbd37cf714c905f98be658c354667dc24"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "5feb6543-07cb-52c6-af41-385f48e9b686",
+    "sha256": "66a7363de690b25d90def12363d5f79bb54abfb940dbd2ef401246f431b3b202"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "6438bad5-793a-55f3-886d-a461d7c6f0e6",
+    "sha256": "5663248313a668cda77f8fc64b6c649f7d45843a576af043837540f2821d3b0b"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "70230748-c264-5839-a5d7-4214880142db",
+    "sha256": "aa1cb6856b1e66713aa22adec1d9261df2de1f89e7c3b88afebf9eb445fee60d"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "71926a70-120f-59a4-ad7d-089608cbb1d6",
+    "sha256": "55f05030abc6c4889fb5626a13c6ebcd3678c1ec7b1af2c3298cd5511634a6c3"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "7ee19b78-ab08-5912-b937-05c491fee11a",
+    "sha256": "701bc51c0afe75143041919eede43b9de01101b0d342fba4a155cd6427cd6a6b"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "85ef9e96-ee66-596d-a525-a18804917491",
+    "sha256": "cf846b63a2cd2a3c0e4a473c02aa40450acf5a6e4b5fd4eafd0c9360b514792b"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "87653e17-ba10-54ea-b72d-cac397fdac85",
+    "sha256": "0a90041cbfa44319822f30c12ba98f1122e4e8060fac38e30075aae95f02ed9b"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "8aa41798-bbd2-50af-98ca-7abba9a6aa02",
+    "sha256": "c9345dc6518d77100aa0b99a315c6dd10a697a7b41c036115526c8f60b4ea63b"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "8ebaa905-c413-5897-8d49-9b75a99622ff",
+    "sha256": "4b0007f79372a27bed7fc1fb12f5610380c92fc946dc880fc056246f5b2fd3a3"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "912774d2-ff0e-5f0f-83c1-2ffc57a9a43a",
+    "sha256": "5d47a42804fb187ec464be3df149e55a112cea044f610dd041e6603acd3d2ff5"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "94114b2f-a191-545e-802a-4d8938a4b78f",
+    "sha256": "39b9ef01a89d836ba575b8ffae623de9502be3bb95584e04cf8d0b36555a990f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "9651716f-7773-597e-9477-13b8c7afce95",
+    "sha256": "ab7cbc7a0647d2a181d2e0a58ad51ba77e0c8d6eace2f3e4afa55871305cd167"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "9a63e62f-1fde-5bc8-b0ca-78226003034a",
+    "sha256": "61506c37a770e9a7afbc0172168cb781d2694bf666d6602a46e7c54a638eabd2"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "9bd967c3-903b-5d86-b247-099ca722eada",
+    "sha256": "0c8e9a49074770d48d380d08b84538ad282a7be167fea5150bc5a5c9545f34cf"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "9e0e091f-2b90-5d5a-99ae-e314288e240f",
+    "sha256": "cdc6e202914cea9a2068539de9b636e6a0b717e8f7fdf80996db18de4f034a77"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "9f7d46c1-98c8-54e3-8bb2-0ddaeaf327af",
+    "sha256": "4c5e5dc05a49805b3b48db21f752b1c0c2c9f416dac99a8ac17e38cba30693ee"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "a43fe6d5-2003-5f34-92b8-7014cb4c2cf7",
+    "sha256": "8b43a692f824757952fa3269aed23fc4de6213644660c4c21165e36307433c40"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "c7c29013-6819-5ee9-8db8-39d4e1d38b43",
+    "sha256": "030d820ca668cb5500629a5b19cb6c11837bc386334c203e8329e21f296389f4"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "ce36e0dc-8708-5e4b-8b69-b787f2c23558",
+    "sha256": "24615f3dd3b74ae06d2fd148adc9a18343fb999fe5c5b509214bc3b7329972af"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "d1eb298f-5f38-5ec0-8608-7559f1f8acad",
+    "sha256": "ba074210694affe4401cd40928c7994a531f2f8e057a48dea460c7a22ef1f995"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "d96beb14-f392-5a37-813c-d212fafd084e",
+    "sha256": "26acfde4b249b88c2db6f37431c3d78930251134ff0798babaaad06fe7ea8407"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "e53f6a9e-5cae-58d5-92b6-8290c40260ff",
+    "sha256": "7ffe03ed8b0a456c1314a4452e1b0a63f3fae9a9d38194744f6d0ded2c722b25"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "f0a672e4-9e89-5c57-aab5-3c4c7414be6a",
+    "sha256": "8eb59d5f96683eacce3520af35dfc1b71b3f94060974e08189a951b463fec67b"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "f58bb2cc-50f3-55da-9fdd-304f5d1fadb9",
+    "sha256": "46e31d3c342729566e8b5ede196d2dc43dcc962f1ea001c3f16b9d42966b15fe"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "f88b89bc-27a9-5955-bfc8-4e1dbf01af26",
+    "sha256": "6ffd60c9e54b4685801e45e78ee4b252523a4f163946bf67359b408fab382f0f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "f9dfcb74-50f1-56dc-815c-85875dbb1793",
+    "sha256": "129ebf939ad792681da66dde012f92ec2a5eebe80d3a1e949a1aeb10f271b201"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_version_items",
+    "id": "fa5a44fe-35fb-52aa-b3dc-03a4f6c7522b",
+    "sha256": "936e1e074f6aa20a626b4d98e26f5a77ccfc6c075915d314e55fb3b36cfbaa49"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_versions",
+    "id": "0685c9c5-f74f-5af9-9a1f-02f2b9864495",
+    "sha256": "ec0f227261c8a314188212457f7ac72a79fbcd2870fa948742662f64d9c478f8"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_versions",
+    "id": "1fd47186-dd89-57e3-98da-628a395bdbcc",
+    "sha256": "b3c636a91daf40e7888ae789f05d33108582acee6f67b2cadb8c831f4f132698"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_versions",
+    "id": "28c6b480-7e22-575f-8a3a-958410dee986",
+    "sha256": "2e3179b30f72e7438d4e27a524560ab72b2590dea30177dae72a3998ec482387"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_versions",
+    "id": "3752bda2-0eec-5770-971f-e882064b0a0e",
+    "sha256": "b0749702f1dd66239ffd1e34438d2d26ed0ab129107417af5881f6cc7811facc"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_versions",
+    "id": "4bced3d0-9294-5ab3-9958-2ddc88dd8949",
+    "sha256": "76ff93e8db750fb169b3374d0d0878d497a2751354207ba253332af722c94476"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_versions",
+    "id": "5335491b-e1aa-5fb1-ad4e-cf13b7ad6093",
+    "sha256": "a06e6dbc5570aa32a20397c39eca33183a18a988a4d419fc0e3843f8561bbc95"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_versions",
+    "id": "7c381657-92fd-5e7a-aecb-de97f8e56340",
+    "sha256": "783668793897d6e0bd89d6bfaa3d59cf072147630e307e3779ed47cc414eea74"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_task_versions",
+    "id": "c1c420d3-5b16-5e79-a48b-d9abf6b6cd18",
+    "sha256": "4a74b5a9985625c8a9f9e4c673144eb1f5faa2a04e786f023395ec3dfdca0cd9"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "0274bf0b-7454-5d27-87ac-faeab02173cb",
+    "sha256": "a3fa8b0bb350b40f55075311dd97ccf122ec2df855051b79449100bf8882ceaf"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "0964da29-ae0c-5d62-920d-6cafa1bd27d7",
+    "sha256": "dd787822c3d63cf92a6fee40ab89716d701ed8750897cbd4bdea52ca66a403df"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "0b0544b5-6909-5cab-b59a-c6c8bbee8569",
+    "sha256": "e0a3e0bdde16d5d7a26396698408bc39e7e95e9bfe0944dcbdb118a5a26849ab"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "0d895678-a0b6-56b7-96bb-1f4a0481aa68",
+    "sha256": "49d9641feac3abd151b8a8382e3801528d2a19f893493c4a6514cdc10f9d84c8"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "128f438a-be2c-59e8-b96d-0194b4f637dc",
+    "sha256": "2dd936f80cc5fe4a863a01380d3821c6443298cef09d05c0ec63415928fcced5"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "26c9de5d-b02a-593c-bd7c-dac7e64f6c25",
+    "sha256": "9c1aef626a085025edd555c7bc1b96b2a0019f82d0cf86fcf10faa6d712e9c71"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "293edf66-d922-5f1c-8ccb-8c8f230117d7",
+    "sha256": "7a821c707798903dd9b72d953982ed0fef11d34325d7c70a5c16e159029fa051"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "2b491b50-21fd-515a-9a3a-34742502f7f3",
+    "sha256": "670a0865f00b6b51fd6a5d9dc09877fc33adcb79bfe4eff51c150495cf372529"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "33098343-1b77-57d9-8b78-57c96ac7020f",
+    "sha256": "bbad3dcbdadd97fcfeea60244e554fccc3a343745e049436ea18ee00f86f5907"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "3c1873cd-f3a9-527d-8240-d79cb1594368",
+    "sha256": "64fd1abea2641d8301628588c951fb143933f6b8e704bee833cfd956c904f3ae"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "574512f1-b20a-5efb-ad49-38872dabc1a6",
+    "sha256": "527f083b10eac29bea936b433e553d6ec9ccd919272c953492986cac5727f59e"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "5f5e3fdc-fed7-5a7a-9bd0-9c183b0e1ce8",
+    "sha256": "49831a162ef91e53f25843641dda953443e0b839fb3d048b2e24c785c7400ad5"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "6794ea6b-f511-5734-bb9b-46fbaade02a3",
+    "sha256": "65ba3b1f1c5f710a04576ddff8ef22e94f43507293e38f4556927759fc90c2ba"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "69a6df03-13f8-5a2a-b77d-f2b43630a816",
+    "sha256": "3637ff6c7620fd67207e9f5af78f7195b7e3fac03ccac1887c176c693d2d6986"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "6cdd9e00-01df-5d46-bc79-6bd90047ebcb",
+    "sha256": "4bd6d4d0f57be6375d3a82f558b6019bb519d1f54cb329225d2ae69c9cdc8f3a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "736aeba4-3b56-598a-9ccf-4c52d6b8e53c",
+    "sha256": "dde4c3226464c5a534a343322f94e8f40bcafa14fa61fae60848443c23590f00"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "7383515f-09b9-5033-8a2b-2baecd29e37d",
+    "sha256": "281a5791a907f89e324100dbdbf851cf5ccd4b078b22353a9df19b51fc1d0f50"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "7e857cff-542a-5968-9963-ca52ba16e982",
+    "sha256": "8e231440553c977b96737e0503528fa73cc37f0d28ecf79f9412614e051285b6"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "8d4c1e53-0ae5-5048-924b-2b5f86f0aeb4",
+    "sha256": "7a319839476941af5336d92b25e9821228d4480f4922d52bf78ffc72b665d615"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "9a7e4340-3b7f-55d1-9811-d6fb6ab11fdd",
+    "sha256": "709da7f18963a0031e5839a813681271b9763cff267cb1abf2bb31b53a1f79b0"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "a05edbc0-21bf-5c11-ad10-66a06f9b3a13",
+    "sha256": "eea54674fad097bfb88b0739a9014a36b44c662531100ab18814b5451de75b15"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "a3ceac90-2551-592a-bad5-dd8dcf042c91",
+    "sha256": "362fe5480812325be35e5ec60da96d5f30c6ad9d31fd4d26b518810f2025febe"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "a49b9eb8-d6fe-5bef-af43-45d25cc890a4",
+    "sha256": "8bed37c6ab9d8cc7a21990a18836eabe542b7385568f265dfc392db000e9bb26"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "a653f4e4-b4fd-551b-bcf8-7b7ff50b364b",
+    "sha256": "390cbeb6b6b3fcca125f3ed0a4943e6c6a9beeff34b34f61fb1f441ee3446beb"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "aa94f4dc-3ea9-5806-be81-c1bdbd2846a7",
+    "sha256": "c0298ce65def75116d8db564bb2fce9203adc0a7039037717888d2ee6044ccca"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "b59ec339-39c6-5572-b617-58828ee1b85e",
+    "sha256": "4f2398df3f442a6fd25dda6bc18835985e9b17f75abb4ba0f3c3842c21c7ca11"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "b5d19386-8ac6-5840-b86e-d74bafd7c9e5",
+    "sha256": "b5b8da211d8c823f714f80869d5d889d9eccee13b5a79f407bb6e394dfd0d3ad"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "b9387bb6-e1fe-547a-a0f6-64f2403c0234",
+    "sha256": "4c56816e6bb8987ae177239603b9faebf6aca618a72119f9c989f9ff23f0ad9f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "bb9e232c-5121-54db-8a73-29c57354343c",
+    "sha256": "fabdea7a36f45aab4abcbb25972363fcdb70e2916fff1dbedf4d2b3a25a0a52a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "be4154fd-67bb-53e2-9299-49cc4aabc448",
+    "sha256": "14110100c2934b3a7f5934f05b7becf8c383d6fb76bd504ce52b0e141c9f54b3"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "bffdd2f4-baa4-546c-8ebc-2a75529b5863",
+    "sha256": "2d6ac4ef7c8b5a88f2f94780c73490ac6bacfe7d5f7440620d69cc3d600de2d3"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "c3db7985-4dbb-5d5c-ab2d-bf2f58e10d42",
+    "sha256": "2dcb8f6edfd1f0507bf2bae09f6db9a9c708b33892f6d52dc0d2ccabf09b12e9"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "c615db5d-1274-5ad6-b188-f1e902a37cfb",
+    "sha256": "944ef0637ff2652b545b0e918de82dc26f1dae2a581079d96a0f052358c6a5bb"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "cd8de5a9-bbfc-5781-b824-99fade0ffa11",
+    "sha256": "d8caf2ad709c1259f0ea47d619ba6d593794b2e5c7036c2c5739aa66abe22d82"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "d0bdfe6c-53e5-5f4c-b7f0-6d72af338ef3",
+    "sha256": "b307744413a6778a4b082dbc2d027c677858087190db2b488991427d74bbdb5c"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "d792403f-d56b-5471-bcfb-c05d044f0e61",
+    "sha256": "8b9d032288d65ad946ac5a24a7afee4dea8aca74d1a4659b15795322ceb596ad"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "db12da04-f736-551f-a52c-3546eb61716f",
+    "sha256": "700e884f0af2f5ba03e8e81ca5956805c168baf844c24fd8316c0872493adfc8"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "dddfa7c2-b355-5f9a-b0d2-21d34d8337ed",
+    "sha256": "e73042a69d274aea8009e0799ead17b2f56706e3e644fd2dfaaa248e2f957328"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "e9a4cd14-67b9-5958-8878-8ef7121ac3c8",
+    "sha256": "a2e40791be69579774a0c66ed51bed767eb05301fbb16cc876b0fb63c3d624fe"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "lab_tasks",
+    "id": "f597962c-b760-5264-83dc-edeeb6d1db27",
+    "sha256": "9f2fecbc58c6245d2f82b23bc09c0134b679d210cc8de062defba0fa18ea3a28"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "09ad2927-d08b-5447-80c6-ba235ca990dc",
+    "sha256": "ed0d4ed53aee537f03e5bba5f51408f88fd9af174c96cd48853f1373e47c4739"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "153322c7-0231-52ed-b5cf-3b65e449067d",
+    "sha256": "c3b745caeb8ea897f5f421f6219187cc55bb4ee1091bacce65d72f7e8711032a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "18dfdcfb-bb39-50eb-a661-ea8dcab72fdb",
+    "sha256": "f1fd8726bb0cb73554890b6f434e0b67151682f0a8f5e13e9bcb96476cd67b99"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "1b917927-227f-511e-be2e-14bfb749c5e5",
+    "sha256": "772f8b56cfd08162b0c36ba004f7539b910ceda41156bc92e5c7e5909fda1bdf"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "207706db-724d-5ded-8040-9a6cd57dfffd",
+    "sha256": "85cd217ac02a7b91a0257c1875536fdb0d1b18cdc87d75a321ac8bed0cc4c8bf"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "215666e9-0526-5e07-af0a-70d85a083bc4",
+    "sha256": "505ab09573560947f6edf7083fd700c0270f3f694e8d55ccfa0a7cc24ee93f3a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "303aafe6-5b24-5df7-94be-7df7397c4463",
+    "sha256": "d021237d61eae34c0afee79f3e8827cb611dae065b5c78d57747fcbc6cb4a024"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "3c8e3bd7-4a60-5f34-9e93-878efed4bb2b",
+    "sha256": "67fd1a34d448137105e25beab44ffb5aa9a5c3a00422abe8dca818c6e4c58b81"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "499ffb03-f2be-5ce4-828e-7e52b68c85e6",
+    "sha256": "15b25d25774fa534641a5d4aa33d855150868301d1e851c9e44dd4fd0a78dc05"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "4c955e9f-a6ff-5393-b2da-ab7afa6999d2",
+    "sha256": "23856ce79d46816b9976fc4780ac8e981f2ef51e784b02e8c94ca55e4037b85c"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "4f610d62-2b69-51cd-907c-6107e3863c80",
+    "sha256": "d4b8484fe89bde819bb526cd9d920b32eea19829d37649d96a0e50acc9f1c52f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "57e12476-8021-54e4-a2c8-97780af7f1b6",
+    "sha256": "f0df846d702c8bd46f475e0b000b0c260c00aa170a5cbbd9765847e6dd279ea3"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "5dee430f-5d8a-584b-85c6-1e713bdda31a",
+    "sha256": "78b0aae66d8a5688873c10f4efadf897fa23eed5b04694a8c52d224d97129c1c"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "657f5370-7204-5122-98df-0e1aaf3680e6",
+    "sha256": "1f50b29baf270b1492d8ab3a285219f1337b1548730ceda48317fffbcded8c64"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "7b6a0814-569c-5e0e-ab9b-048c6870160e",
+    "sha256": "f9cdf2ca073dc526611b57cffd0513971ba7d05ffd0d924799511f7c81b903bb"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "7ef605af-631d-5797-a81b-de5a96dd9c6b",
+    "sha256": "3afcaa8dea96ef8ab9f91c39ca91c60a4f75e2512a6585ebe914f7ab49dffa46"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "8b21ac77-300a-5d80-ba4d-f7ce8876a763",
+    "sha256": "6e33cbc770376c2d6cb312a1c71f571e60fe5a742b273d07e001a10cd609dfd5"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "8ba3a4a7-483e-5432-8ac8-b7af73ca6166",
+    "sha256": "c1615e0b9823c9f64c62aaf9c8f4b45698f64905ab40a06700d66e5d66d40ef4"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "8e74380c-eff4-5a3a-90c3-679c03d1029b",
+    "sha256": "024375fa35bfae847dcd6d633702dd81b725dd547df8c6a038651ce0d141fb9e"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "93cd039c-d4fd-5415-871f-8da15079653a",
+    "sha256": "775b05a284864812309c0334dc90946b66dc4bd3f85f4ab62e24b72b3f026b63"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "94b0f86e-36b5-5199-91cf-38eaf22f466c",
+    "sha256": "a558cc3027d51b4157d20290b1a16a7f68d873bedaaef379c4b7e5f04f059740"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "95a5e402-36eb-5f61-b16f-97ef492e086d",
+    "sha256": "902828c06afbd56b2f94fbb63bed34ebcd32abd8ffc6bf1667d588bb110ee560"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "973997da-1d1f-51ef-982f-1882590efa33",
+    "sha256": "d1625ff71b55f0889bc199d4d2861cd85508e27d540fdf9787cdf8009a22697a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "9ef04d46-bc55-5547-af71-a60ef5904241",
+    "sha256": "5ae78c632e4d4b86dfd8048bb11126ea7f7c5ef698bfd39de2fa691f60b299e2"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "a94027e4-52c5-5e66-ac35-8551b2809213",
+    "sha256": "7054ecde8615e9398d54eae85d72498884d0e61d8ca00f4ab0946c0a428aa3c6"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "b29fb974-af42-5201-9bef-86e1563d050f",
+    "sha256": "46f77a4635e0dc124d23b9b68bd57b28407af223e01557a454cb0b83dc57abdd"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "b4e38adf-3036-5973-9ed8-d7f7b321e069",
+    "sha256": "98afeb6efc67b67e58fd29c88efc1071eae3c2bce73f064792adac213896c58a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "b5843046-8289-5857-aaa6-0a2e886a7be4",
+    "sha256": "7e02b035d942d3c49a2321b6d039d82fe16ec465ffeb6268127ca0649413b181"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "bafbb965-ea18-58da-acba-1eb5c4f5ba7e",
+    "sha256": "4e425875284cfa8afb394319ed1a23542d7f77beb6260ad370238f7a648ac0b8"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "c41441ef-af67-54ef-b0c8-88a2d2c05e95",
+    "sha256": "906d6a56d1efca127156c2314926649d68993819e8945acf3d28fd67fab33e19"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "cecb0c03-bbc6-52aa-93db-56cb9262de2a",
+    "sha256": "e7547548469d4589601313e29a91f3eef5c6a7e6cf03a648b6c5b404ace22e6b"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "d3425226-067a-555f-93d7-f4c6c457452d",
+    "sha256": "0260e701c3641e8d3c8a1cf61b2a9ffc7d87e8df2ea52276bd44b715f6251878"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "d7a6a582-e7a1-5edb-bca8-e4536cb895eb",
+    "sha256": "5f0e69a4e17695cfdea7df173562b1b45eb92932fb68071c5439fb07699eb314"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "d8005b27-bca7-5729-8410-cd0c9fe6fee9",
+    "sha256": "38f68235b5cdf81edb930e991d680885f97653f56acd953d37defa808ec178d9"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "da0cfe85-b403-5145-b8da-59a459718a35",
+    "sha256": "f22df3f26f91cc41b3d6cde2ab8029c1d5d2816f1b2fcb71683184c3b9db8ad2"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "df421b3c-3286-5e29-bc5e-8c6880bdc97d",
+    "sha256": "35e595e184abd0555d32bf8d8d54b210f9d97fa05c9ecde01a3d76aba953185d"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "e39a986a-2b44-568a-a367-e3a982f7dfa3",
+    "sha256": "2b7809268722e21fd96838e65bbd1e84eeeb4b809c8c2325d4fb1e328c6be3d4"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "e50f22ab-3cf1-5fcd-8533-1f679648d5a1",
+    "sha256": "a23f2582bba4d62d00413dcfa72bba1cdb36323d8d7e8e1b6e6388b2905a7d26"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "e52e337d-149a-5e16-ac1a-b78caaf629e5",
+    "sha256": "f6ad8db9578a358f06f3a131b9675171527c77540f1fdfae3829cd2361515049"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "e5cc4ec7-6bb2-5673-a6cf-a55fee2ac504",
+    "sha256": "f65145b2a0012bfdfe2c4a17d2d72c64f040f331bda18383a23b03c8f7111ed7"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "ee347084-45f1-57a9-a4a7-f6abdd8f0b7b",
+    "sha256": "6e8b79a1b6427e47ae710091b7b07822794ca80b55b937043780bec691f6ad81"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "ef2c9528-6675-5de6-b867-040dff1b8e4d",
+    "sha256": "920fdb313db0df7b648f68006268834894187b5be5393aef278979747db43729"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "f52c4a30-f23a-5650-abe3-ca311dfdd55f",
+    "sha256": "7a455ff1f58e1739404f9cb3e9421a6f156047331e6420b7588c57f89b380865"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "f5463688-9f85-5ab3-b452-32d6e33e58e9",
+    "sha256": "e5dfe7ae26147e99f84d3722eec77d83189df42e7f5117af23e0094a05ce3f46"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "f6db8e75-2700-5c03-b9b2-79d949f539b7",
+    "sha256": "b4afcd6ef52269f20cffddb1a5571cd7e0c660ce2fe747a24d88aa496c11b413"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "f84a25bb-2f17-5165-893d-afbacf0d6407",
+    "sha256": "451526e999ec7f0594991b141cefd378aeb1bc5585f11ed74221dee4b2211f79"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "fc004593-fe30-59e0-97c2-487b8c45e765",
+    "sha256": "b2639d77adbe49f634749dd03a9a1a1a9ce5620433ff73e303033d4a4608f721"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "question_versions",
+    "id": "fc67677c-7737-5960-8e0f-37d0c5046baf",
+    "sha256": "762833a2206ff33f2193474dd0b113040c36ff2bb94be8bf04b568d1718232b4"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "05123680-ce09-5ef2-a4c4-a3cf8e371a74",
+    "sha256": "8846bfd795af252f99af0766c5f64b92b287445e795fce4c78a67e4b8a5e8dcb"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "073e510a-8cae-5e87-9cf3-b34e3e27f31d",
+    "sha256": "924abf7ff513aa5bcea701d3915f17f5d5bec1d724265680581a78d1c8aec137"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "0c996958-6d73-5371-81c0-3990a543b110",
+    "sha256": "a413ce7e1ea09c1ce7c1cd9baaaf7b8deece9025a75eb745a41eb38b9f6c6b15"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "0e720d04-c970-5950-8126-b603f8dd9275",
+    "sha256": "c2a50acf89d880ba561b94cfe3e62f0010b1d4027e83496e6459e18e48fc0bd1"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "132f3b59-202d-55a6-bc3c-dee9c2093a08",
+    "sha256": "094bd0909715896fc27b00fda7e5cbf28282bfc34a3f11d490fa010b1b510b3b"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "184a9e0a-a40c-5e1c-af97-efa5851656fe",
+    "sha256": "1ae1643aabad538f413f27eca9f3f6c83770849a5c78f8f39943b6fd7371e9ab"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "1a5a0f11-a1d7-5642-b8ba-3d4a57a89932",
+    "sha256": "4f5edc73ad01764a84cf05b9a312c893a4e3a96ed3934bb4e9a622f8f25a2227"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "1db957ee-2729-56fb-ad43-b6a550e3dc78",
+    "sha256": "26e9878ff4c71d4296ea7049eca7571b4a3133f7fa52f163df5a2c1022868577"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "2400f389-dd9c-53ce-a7eb-9073a5b061ff",
+    "sha256": "637861e8079aa74a44211128dde2af16e8972ef1fbf73d088bfd2644414940dd"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "24d4fb9f-c026-5424-841d-382816726889",
+    "sha256": "432c6652c69ea03b0d2672cbb21efc0c5498db30945689a08761a653c752e6bc"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "25b1bf18-e29a-5595-b5ff-7f11cd0e644b",
+    "sha256": "539f9ac7a7f7d91973b6deb8aca6715d2af750a0ee6c55bba2507ecdbc74d7e9"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "35f181b6-b4e1-5c1e-ac45-002f7520aab4",
+    "sha256": "0969fe5d1220346c1e56b025e3ee95638269f5646b2cfa470321c184d7edf9c5"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "37630fd4-e751-54a3-90ae-944006d8bb83",
+    "sha256": "6ffe853fb7b41ac80cacca4e41ee8d83741231a3caa08be5c719888d1f2efbd0"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "3b8211a6-230a-531e-83c8-5e971a40df66",
+    "sha256": "e625029327db03a23ea1d329e7d858acd3897d524bd7418f689d1cfa87d2d214"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "40e221cc-97cc-59ce-825f-8f1612c9519a",
+    "sha256": "c9536bee34ceea9cfa338617d89a9b8a9fff41ac60214af731da75fa4f17ec0e"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "42bb2c70-31f2-5bce-9001-efc4d8c3c908",
+    "sha256": "cd5c584a6c787043a94f84b465d0ade743477a433f190e03323c82a792666954"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "489679ec-02d8-5137-a370-8787d7d5b449",
+    "sha256": "4414fb397ac581bdfa96b37818e8a1d3999501ed5e5ddc382b517f62517c3835"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "4dd490a7-d935-5b69-abd3-e304e6417941",
+    "sha256": "40275097aa849642c14acbe46811e540aa8ec6441e7f231cbb695ad9ac12d358"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "50f3cdd1-db8e-551b-862d-52238d7b5300",
+    "sha256": "88c84fed521581f71d2d2c8f2baefbe83bdc408a220c1d85ea981e57d5bec378"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "51b33427-3be3-5fe7-a740-f3b5e4b27fb5",
+    "sha256": "d5ff2c5e94e2b96a187804a0a7041e6ff7ecb82902d4e33a2023434d2fe839ac"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "54100d48-8e07-5abb-a628-35debed1b99a",
+    "sha256": "cb5d096759cbb0fea0a9623f69ada9c0bdb7bdf801c096f08657d9af28e4172b"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "6022fe4c-71a4-5ce0-885f-e220bc5bfaf8",
+    "sha256": "32c284202f6b56bb6551bcb8446186e57d3305e5383489c5895987b5bc6cc810"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "66e24323-c3e2-5864-8e07-ee8127e7977a",
+    "sha256": "049345a0590ca83e9a1fb821911c02eb7e6232055a05be617096f742807d9c72"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "68093017-3d11-527a-ad1f-e48a8aa1b96e",
+    "sha256": "b4a78b84acf96ec52266bd24bf7c1dbb3fc3e70244c7dde8eb006d310f8e0e83"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "73944d14-f49b-5bf1-8b97-bba68c3b902c",
+    "sha256": "95e79ce5872caaae03ad31ccc36cb03ff3904d0687d9d2ad9e80ffe6668529b0"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "7cab40b2-e3f0-5b7f-8c58-4b75e7651051",
+    "sha256": "ae380ecc93ee38c606a5634abeefd501928788731d4c5a0a341863bb5129b026"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "7e5964bc-9adc-5bc4-8d4a-2ea51565bb53",
+    "sha256": "0457497f9bea9dafe38a263671ce3e14e4c90b80cf904affccd60f88d480086d"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "899e4ac6-ba12-563d-a51b-c0b5d2e5a67c",
+    "sha256": "246dfac5d784eb44e415971c50fd35e34e6cc038eb2bddae28dc592ae8681e78"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "8cb91b9c-f9fc-57d7-a289-2b1cc519d443",
+    "sha256": "667059e180f90ed1111b4227fbc504cda919dfdffaaf92139445cf35c5310020"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "8f611a4e-3622-51d3-96b0-b89db4ac1495",
+    "sha256": "07e9b4f9612c323ab7ccd7cb311132ebc1da0632344fc4b4518a61772690b169"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "9b1be66c-3962-57cf-9f3d-e4766ca1883f",
+    "sha256": "2edf6238d0ae9cd7b6168d15cba28745b3f4eb2dd91fccc90af164b797153332"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "9d9e758d-bd75-5216-84b4-d02cb2f80ee5",
+    "sha256": "4d1d602e874e87ee373fe952f92d106c8f3cb76cceb056c6c2475d762221bc44"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "a15882f8-b34a-5ed5-a4b4-a156bb23b322",
+    "sha256": "caa278fabac74dc2c83d3850fa09d57c14daf000cacecd9cac2bcf7f9412d8cb"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "a5a8cbb5-7368-533b-aa07-3762421e56ea",
+    "sha256": "5277d5d75487d83b43b993bd4dc3cbc40a6d33f3471cb74569ddbb0be79e7c7e"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "acb3c0ee-2295-5350-a0b5-e95a5efaa79c",
+    "sha256": "3ec4d9baaa016ce0ff005716e5431920b4331b3328d266fd84782d32b80344b0"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "ae87f294-7d98-54e6-b593-a7961f83b9f5",
+    "sha256": "2711cd4889c707302148fc8d0459e9e57312879d33c1932fd5cb7c70678eb334"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "b263d3a9-52d6-5ef2-8401-494849880617",
+    "sha256": "08fdc012813624623443d757b7dbcfed0034db6242218d1aab265f7e2090178c"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "b30635c8-f9e2-5016-8f47-a23538ee0cce",
+    "sha256": "3e48bbe7b8b1b305af22e6c4edad9298302046475de95837390137a5eb278ebe"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "b60b74f5-0aff-5c86-99c9-65b44e0a314c",
+    "sha256": "3239e4e75d4f0b08cfd6cb02b26acc9df16f66cbe8f7d305965bb72d83ff5eb9"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "bd35df84-e9a0-5c72-9aa5-9e5b9555513f",
+    "sha256": "aaa7460a11137ab0448d4d4be69909f69c7a3688eb1956281d5f96412b653e90"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "bd741c4d-87bc-5df7-8d4f-a1c29b74becf",
+    "sha256": "7eaee40fd1dbbb0531fdc4ec089fe235d26bd7c79baf915fa9244a61ab426f13"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "bfb3d0a8-6e97-58d9-80d8-d36e77fdfcaa",
+    "sha256": "509bddbc7e65b9cb5e280c49dafaf4b4b91373bf82441d0617f12bff76d662c0"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "c06e4725-96ec-59dd-998c-2c277d15a4f5",
+    "sha256": "959fd8f2535ff2f8dccce780e8d4167e9e808880b034458f376fe3d030ac4b7f"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "c4206e6e-5fd5-5d66-8832-8296d3c3efde",
+    "sha256": "1c6d7c0589b64fe4ee9d77df7785400f06c71bfef08928cb7c46811f5516d892"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "d195828a-1802-5e39-8fd4-266816d64fa4",
+    "sha256": "089e6b9d0ca1380073d89b254deb821111a8a89d03387980ff0aa0d9f4363e8a"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "d24c9073-c06c-54dc-ba25-b79ea6766f48",
+    "sha256": "aace139a922f77d4e3130b8b9023e7dde9a2913a0a6b592e92d0967cd0fb2d88"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "f13d5fa1-4a6d-5ed1-9b22-9943faad58b2",
+    "sha256": "8d7d44770104ff5cf217d83d2171ec72b437f223166d8a6967f3b2dcf550b675"
+  },
+  {
+    "course": "networking-hands-on",
+    "entity": "questions",
+    "id": "f8a6c095-38f3-54e9-bc83-fb208584d240",
+    "sha256": "820bcdcc0eb7af3685e5d417a5274ea6e391c2362ac08f4e5a9bd4f337e773d3"
+  },
+  {
     "course": "production-debugging",
     "entity": "course_modules",
     "id": "0339708c-c52d-5c88-9f1a-3c998f99afa5",
