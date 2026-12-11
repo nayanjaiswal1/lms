@@ -1,0 +1,102 @@
+kind: quiz
+stable_key: networking-hands-on/addressing/quiz
+course: networking-hands-on
+section: addressing
+section_title: 'Chapter 2: IP Addressing and Subnetting'
+section_position: 2
+section_group: ""
+title: 'Quiz: Addressing and Subnetting'
+position: 3
+estimated_minutes: 10
+source:
+  - Chapter 2 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: How many usable host addresses does a /28 provide?
+    multiple: false
+    options:
+      - text: "14"
+        correct: true
+      - text: "16"
+        correct: false
+      - text: "30"
+        correct: false
+      - text: "28"
+        correct: false
+    explanation: 16 addresses minus network and broadcast.
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which subnet mask matches /22?
+    multiple: false
+    options:
+      - text: 255.255.252.0
+        correct: true
+      - text: 255.255.255.252
+        correct: false
+      - text: 255.255.240.0
+        correct: false
+      - text: 255.255.254.0
+        correct: false
+    explanation: '22 bits: 8+8+6, and 6 ones in the third octet is 252.'
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: A database listens on 0.0.0.0:5432. What does that mean?
+    multiple: false
+    options:
+      - text: It accepts connections on every interface of the machine
+        correct: true
+      - text: It is disabled
+        correct: false
+      - text: It only accepts local connections
+        correct: false
+      - text: It listens on a random address
+        correct: false
+    explanation: 0.0.0.0 as a bind address means all interfaces; 127.0.0.1 would be local only.
+  - stable_key: q4
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which range is used by carrier-grade NAT and tools like Tailscale?
+    multiple: false
+    options:
+      - text: 100.64.0.0/10
+        correct: true
+      - text: 169.254.0.0/16
+        correct: false
+      - text: 10.0.0.0/8
+        correct: false
+      - text: 224.0.0.0/4
+        correct: false
+    explanation: RFC 6598 shared address space.
+  - stable_key: q5
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: Two hosts 10.1.1.10/25 and 10.1.1.140/25 are on the same switch with no router. Can they talk directly?
+    multiple: false
+    options:
+      - text: No - they are in different /25 subnets (0-127 and 128-255), so each sends traffic for the other to its gateway
+        correct: true
+      - text: Yes, same /24
+        correct: false
+      - text: Yes, switches ignore IP
+        correct: false
+      - text: Only over IPv6
+        correct: false
+    explanation: Hosts decide 'local or via router' by comparing networks with their own prefix.
+  - stable_key: q6
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: Explain how you would check whether an IP address from a log is inside a client's in-scope range 10.10.0.0/23, and why getting this wrong matters legally.
+    multiple: false
+    explanation: ""
