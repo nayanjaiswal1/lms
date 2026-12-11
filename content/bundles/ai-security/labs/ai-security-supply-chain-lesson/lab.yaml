@@ -1,0 +1,37 @@
+lesson: ai-security/supply-chain/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 45
+max_resets: 3
+files:
+  - path: .gen/make_models.py
+  - path: fixme/__init__.py
+  - path: fixme/scan.py
+  - path: fixme/redact.py
+tasks:
+  - stable_key: malicious
+    title: Find the booby-trapped model
+    points: 20
+    hint_context: python3 -m pickletools models/X.pkl disassembles without loading. REDUCE alone is normal (OrderedDict uses it) - what matters is which module and function GLOBAL or STACK_GLOBAL imports.
+    explanation_context: tokenizer.pkl imports a function and calls it (REDUCE) during loading - pickle.load would have run a shell command.
+  - stable_key: callable
+    title: What would it run?
+    points: 20
+    hint_context: The GLOBAL opcode names module and function, e.g. 'os system'.
+    explanation_context: os.system with a command string. In a real attack that is a reverse shell or credential stealer that runs the moment a data scientist loads the model.
+  - stable_key: tampered
+    title: Verify integrity
+    points: 20
+    hint_context: cd models && sha256sum -c MANIFEST.sha256
+    explanation_context: ner.pkl doesn't match its published hash - it was modified (here with a backdoor trigger). Pin and check hashes for every model artefact.
+  - stable_key: scanner
+    title: Write a pickle scanner
+    points: 20
+    hint_context: Walk pickletools.genops(data). GLOBAL's arg is "module name". For STACK_GLOBAL remember the last two string arguments pushed before it. Return False for any global not in ALLOWED.
+    explanation_context: Static scanning (what picklescan and model hubs do) blocks most malicious pickles; the real fix is formats that cannot execute code, like safetensors.
+  - stable_key: redact
+    title: Redact PII before logging
+    points: 20
+    hint_context: Emails - [\w.+-]+@[\w-]+(\.[\w-]+)+ ; cards - 13 to 16 digits that may be split by spaces or dashes, e.g. \b(?:\d[ -]?){12,15}\d\b
+    explanation_context: Prompts often contain personal data. Redact before logs or training sets store it, and keep retention short (LLM02).

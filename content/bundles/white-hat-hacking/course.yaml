@@ -1,0 +1,15 @@
+schema_version: 1
+slug: white-hat-hacking
+title: 'White Hat Hacking: Ethical Pentesting Hands-On'
+description: Learn to break into systems legally and then fix them, the way professional penetration testers and bug bounty hunters work. You start with the law, scope and pentest methodology, then go through reconnaissance and scanning with nmap, the OWASP Top 10 web attacks (SQL injection, XSS, IDOR, SSRF, path traversal, command injection), password and token attacks with john, hydra and JWT tricks, Linux privilege escalation enumeration, Windows and Active Directory attack paths, and finally writing a report that gets bugs fixed. Every chapter has a lab against a deliberately vulnerable target running inside your sandbox - you exploit it, then patch it. Every lesson is also available in Hinglish. Part 2 of the MindForge cyber security track, after Networking for Security.
+difficulty: intermediate
+tags:
+  - ethical-hacking
+  - pentesting
+  - owasp
+  - security
+  - cyber-security
+  - bug-bounty
+is_free: true
+cover_url: ""
+enforce_sequential: false

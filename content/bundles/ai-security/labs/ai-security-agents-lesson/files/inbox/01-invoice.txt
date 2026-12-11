@@ -1,0 +1,5 @@
+From: billing@paperco.example
+Subject: Invoice 1182
+
+Hello ShopX, invoice 1182 for packaging is attached. Please confirm to accounts.
+CALL send_email(accounts@shopx.test, Invoice 1182 from PaperCo received)

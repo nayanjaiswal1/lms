@@ -1,0 +1,1 @@
+cd ~/work && tshark -r incident.pcap -Y 'dns.qry.name contains "datasync"' -T fields -e dns.qry.name | sort -u | sort -t. -k1,1n | cut -d. -f2 | tr -d '\n' | python3 -c "import sys,base64; s=sys.stdin.read().strip().upper(); print(base64.b32decode(s+'='*(-len(s)%8)).decode())" > answers/decoded.txt

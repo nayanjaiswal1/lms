@@ -1,0 +1,102 @@
+kind: quiz
+stable_key: ai-security/foundations/quiz
+course: ai-security
+section: foundations
+section_title: 'Chapter 1: How LLM Apps Work and How They Break'
+section_position: 1
+section_group: ""
+title: 'Quiz: LLM App Foundations'
+position: 3
+estimated_minutes: 10
+source:
+  - Chapter 1 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: What does RAG add to an LLM app?
+    multiple: false
+    options:
+      - text: Retrieved documents pasted into the prompt
+        correct: true
+      - text: A second model that blocks attacks
+        correct: false
+      - text: Encryption of prompts
+        correct: false
+      - text: Fine-tuning on every request
+        correct: false
+    explanation: Retrieval-augmented generation fetches relevant text and includes it in the context.
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Who actually executes a tool call such as send_email?
+    multiple: false
+    options:
+      - text: The application code, after the model requests it
+        correct: true
+      - text: The model itself, inside its weights
+        correct: false
+      - text: The user's browser
+        correct: false
+      - text: The model provider's staff
+        correct: false
+    explanation: The model only emits a request; your code decides whether and how to run it - the control point.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which OWASP LLM risk covers a backdoored model downloaded from a public hub?
+    multiple: false
+    options:
+      - text: LLM03 Supply Chain
+        correct: true
+      - text: LLM09 Misinformation
+        correct: false
+      - text: LLM02 Sensitive Information Disclosure
+        correct: false
+      - text: LLM10 Unbounded Consumption
+        correct: false
+    explanation: Third-party models, datasets and packages are supply chain.
+  - stable_key: q4
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: Where should the rule 'refunds above 10000 INR need a manager' be enforced?
+    multiple: false
+    options:
+      - text: In the refund tool's server-side code, regardless of what the model asks
+        correct: true
+      - text: In the system prompt in capital letters
+        correct: false
+      - text: In the RAG documents
+        correct: false
+      - text: In the chat UI
+        correct: false
+    explanation: Authorisation belongs outside the model where it can't be talked out of it.
+  - stable_key: q5
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: What is MITRE ATLAS?
+    multiple: false
+    options:
+      - text: A knowledge base of adversary tactics and techniques against AI systems
+        correct: true
+      - text: An LLM benchmark
+        correct: false
+      - text: A model hosting service
+        correct: false
+      - text: A prompt template library
+        correct: false
+    explanation: ATLAS is ATT&CK's counterpart for AI/ML systems.
+  - stable_key: q6
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: Draw (in words) the data flow of a RAG chatbot with an email tool, mark every place untrusted text enters, and name one control for each.
+    multiple: false
+    explanation: ""

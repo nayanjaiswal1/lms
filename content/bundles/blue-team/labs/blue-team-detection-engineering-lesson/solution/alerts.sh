@@ -1,0 +1,1 @@
+cd ~/work && python3 -c "import json,sys; sys.path.insert(0,'.'); from fixme.detect import match; [print(e['record_id']) for e in map(json.loads, open('events.jsonl')) if match(e)]" > answers/alerts.txt

@@ -1,0 +1,102 @@
+kind: quiz
+stable_key: blue-team/soc-fundamentals/quiz
+course: blue-team
+section: soc-fundamentals
+section_title: 'Chapter 1: SOC Fundamentals and Alert Triage'
+section_position: 1
+section_group: ""
+title: 'Quiz: SOC Fundamentals'
+position: 3
+estimated_minutes: 10
+source:
+  - Chapter 1 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: The approved vulnerability scanner triggers a port-scan alert during its window. What is the verdict?
+    multiple: false
+    options:
+      - text: Benign true positive
+        correct: true
+      - text: False negative
+        correct: false
+      - text: True positive
+        correct: false
+      - text: Critical incident
+        correct: false
+    explanation: The rule worked; the activity is authorised.
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which asset makes an alert most urgent?
+    multiple: false
+    options:
+      - text: A domain controller (tier 0)
+        correct: true
+      - text: A printer
+        correct: false
+      - text: A test VM
+        correct: false
+      - text: A kiosk
+        correct: false
+    explanation: Control of identity infrastructure means control of the domain.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: What does a SIEM do?
+    multiple: false
+    options:
+      - text: Collects and correlates logs and raises alerts
+        correct: true
+      - text: Blocks malware on laptops
+        correct: false
+      - text: Encrypts disks
+        correct: false
+      - text: Hosts websites
+        correct: false
+    explanation: EDR is the endpoint tool; SIEM is central log analysis.
+  - stable_key: q4
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which ATT&CK tactic covers an attacker creating a new admin account to keep access?
+    multiple: false
+    options:
+      - text: Persistence
+        correct: true
+      - text: Discovery
+        correct: false
+      - text: Exfiltration
+        correct: false
+      - text: Reconnaissance
+        correct: false
+    explanation: Create Account (T1136) sits under Persistence.
+  - stable_key: q5
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: Why record a verdict and reasoning on every closed alert?
+    multiple: false
+    options:
+      - text: It tunes detections, supports audits and helps when the same pattern recurs
+        correct: true
+      - text: Tickets need text
+        correct: false
+      - text: To slow attackers
+        correct: false
+      - text: It is a legal requirement for every alert
+        correct: false
+    explanation: Documented triage builds tuning data and institutional memory.
+  - stable_key: q6
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: Write the escalation message you would send the on-call incident responder for this morning's alerts.
+    multiple: false
+    explanation: ""

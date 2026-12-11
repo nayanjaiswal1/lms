@@ -1,6 +1,6 @@
 module github.com/mindforge/backend
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/go-chi/chi/v5 v5.5.0
@@ -19,8 +19,8 @@ require (
 	github.com/stripe/stripe-go/v82 v82.5.1
 	github.com/xuri/excelize/v2 v2.11.1
 	github.com/yuin/goldmark v1.8.7
-	golang.org/x/crypto v0.59.0
-	golang.org/x/net v0.63.0
+	golang.org/x/crypto v0.60.0
+	golang.org/x/net v0.64.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/text v0.44.0
 	gopkg.in/yaml.v3 v3.0.1

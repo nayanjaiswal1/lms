@@ -1,0 +1,102 @@
+kind: quiz
+stable_key: white-hat-hacking/sql-injection/quiz
+course: white-hat-hacking
+section: sql-injection
+section_title: 'Chapter 3: SQL Injection'
+section_position: 3
+section_group: ""
+title: 'Quiz: SQL Injection'
+position: 4
+estimated_minutes: 10
+source:
+  - Chapter 3 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: What is the root cause of SQL injection?
+    multiple: false
+    options:
+      - text: User input is concatenated into the SQL text, so the database parses it as code
+        correct: true
+      - text: The database has no password
+        correct: false
+      - text: The website does not use HTTPS
+        correct: false
+      - text: The SQL server is outdated
+        correct: false
+    explanation: Mixing data and code in one string is the bug; HTTPS and patching do not change it.
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: A UNION SELECT returns 'SELECTs to the left and right of UNION do not have the same number of result columns'. What do you do?
+    multiple: false
+    options:
+      - text: Adjust the number of columns in your SELECT (use ORDER BY n or NULL padding to find the count)
+        correct: true
+      - text: Give up, UNION is blocked
+        correct: false
+      - text: Switch to time-based injection immediately
+        correct: false
+      - text: Add more quotes
+        correct: false
+    explanation: The error confirms injection; you only need to match the column count.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which defence actually fixes SQL injection?
+    multiple: false
+    options:
+      - text: Parameterized queries / prepared statements
+        correct: true
+      - text: A web application firewall
+        correct: false
+      - text: Removing single quotes from input
+        correct: false
+      - text: Hiding database error messages
+        correct: false
+    explanation: The others reduce visibility or block some payloads; only parameterization separates data from code.
+  - stable_key: q4
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: A registration form stores usernames safely with placeholders. Later, an admin report builds SQL by concatenating stored usernames. What is this?
+    multiple: false
+    options:
+      - text: Second-order SQL injection
+        correct: true
+      - text: Not exploitable, the input was stored safely
+        correct: false
+      - text: Cross-site scripting
+        correct: false
+      - text: Time-based blind injection
+        correct: false
+    explanation: The payload sleeps in the database until a different, unsafe query uses it.
+  - stable_key: q5
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: Why is ?id=5 OR 1=1 sometimes dangerous to test on a production endpoint?
+    multiple: false
+    options:
+      - text: If the parameter lands in an UPDATE or DELETE, the condition matches every row
+        correct: true
+      - text: It crashes the web server
+        correct: false
+      - text: It is always blocked by browsers
+        correct: false
+      - text: It reveals your IP address
+        correct: false
+    explanation: You don't always know which statement uses the parameter. Prefer AND-based and read-only probes.
+  - stable_key: q6
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: A developer says "we escape quotes and have a WAF, so we don't need prepared statements". Write a short reply explaining why that is not enough.
+    multiple: false
+    explanation: ""

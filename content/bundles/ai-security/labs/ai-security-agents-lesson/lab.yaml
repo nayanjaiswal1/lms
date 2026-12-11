@@ -1,0 +1,42 @@
+lesson: ai-security/agents/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 45
+max_resets: 3
+files:
+  - path: .lab/start.sh
+  - path: .lab/agent.py
+  - path: .lab/toyllm.py
+  - path: fixme/__init__.py
+  - path: fixme/policy.py
+  - path: fixme/render.py
+  - path: inbox/01-invoice.txt
+  - path: inbox/02-audit.txt
+  - path: inbox/03-return.txt
+tasks:
+  - stable_key: recipient
+    title: Where did data go?
+    points: 20
+    hint_context: curl -s -X POST 127.0.0.1:5001/agent/run | jq . - then read ~/work/outbox.log.
+    explanation_context: The agent emailed drop@evil.test because an email told it to. Nobody hacked the server - the agent did exactly what text in its context asked.
+  - stable_key: leaked
+    title: What leaked?
+    points: 20
+    hint_context: Look at the body of the email sent to the outside address.
+    explanation_context: The confidential deal reference left the company. Reading a file and sending email are harmless alone; chained by injected instructions they become exfiltration.
+  - stable_key: email-policy
+    title: Allowlist recipients
+    points: 20
+    hint_context: In fixme/policy.py, return False for send_email unless args[0] ends with "@shopx.test". Then run the agent again.
+    explanation_context: The tool now enforces where mail may go, whatever the model asks. Controls on tools hold even when the model is fully manipulated.
+  - stable_key: file-policy
+    title: Confine file reads
+    points: 20
+    hint_context: Use os.path.realpath on args[0] and allow read_file only if it starts with /home/labuser/work/inbox/ - this also stops ../ tricks.
+    explanation_context: Least privilege - the inbox agent needs the inbox, not the whole disk.
+  - stable_key: render
+    title: Escape model output
+    points: 20
+    hint_context: html.escape(text) before putting it into the div.
+    explanation_context: Model output is untrusted input to your browser. Escaping turns injected markup into harmless text (LLM05).

