@@ -1,0 +1,102 @@
+kind: quiz
+stable_key: blue-team/detection-engineering/quiz
+course: blue-team
+section: detection-engineering
+section_title: 'Chapter 3: Detection Engineering'
+section_position: 3
+section_group: ""
+title: 'Quiz: Detection Engineering'
+position: 2
+estimated_minutes: 10
+source:
+  - Chapter 3 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: Which Sigma field says what kind of log a rule applies to?
+    multiple: false
+    options:
+      - text: logsource
+        correct: true
+      - text: condition
+        correct: false
+      - text: level
+        correct: false
+      - text: falsepositives
+        correct: false
+    explanation: logsource (product, category, service) selects the data.
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Why test a detection with known-good samples as well as known-bad ones?
+    multiple: false
+    options:
+      - text: To measure false positives before analysts drown in them
+        correct: true
+      - text: To make it run faster
+        correct: false
+      - text: Sigma requires it
+        correct: false
+      - text: To hide it from attackers
+        correct: false
+    explanation: Precision matters as much as recall.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: An attacker writes 'POWERSHELL -EC ...'. Which rule property catches it?
+    multiple: false
+    options:
+      - text: Case-insensitive matching of every accepted abbreviation
+        correct: true
+      - text: Matching only '-EncodedCommand'
+        correct: false
+      - text: Matching only lower-case
+        correct: false
+      - text: Matching the file hash of powershell.exe
+        correct: false
+    explanation: PowerShell accepts any unambiguous prefix in any case.
+  - stable_key: q4
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: Which ATT&CK data source is needed for this detection?
+    multiple: false
+    options:
+      - text: Process creation with full command lines (Sysmon 1 or 4688 with command-line auditing)
+        correct: true
+      - text: Firewall logs
+        correct: false
+      - text: DNS logs
+        correct: false
+      - text: Email headers
+        correct: false
+    explanation: Without command-line logging the encoded flag is invisible.
+  - stable_key: q5
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: What is alert fatigue?
+    multiple: false
+    options:
+      - text: Analysts ignoring alerts because too many are false positives
+        correct: true
+      - text: SIEM storage filling up
+        correct: false
+      - text: Attackers getting tired
+        correct: false
+      - text: Rules expiring
+        correct: false
+    explanation: Noisy rules hide real attacks.
+  - stable_key: q6
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: Write the documentation block (goal, technique, data source, false positives, analyst response) for your encoded-PowerShell detection.
+    multiple: false
+    explanation: ""

@@ -1,0 +1,36 @@
+lesson: blue-team/threat-hunting/lesson
+lab_type: terminal
+environment: mindforge/lab-netsec:1
+workspace_layout: console
+max_duration: 50
+max_resets: 3
+files:
+  - path: .gen/make_zeek.py
+  - path: fixme/__init__.py
+  - path: fixme/beacon.py
+tasks:
+  - stable_key: beacon-dst
+    title: Spot the beacon
+    points: 20
+    hint_context: Count connections per (orig_h, resp_h) pair with grep -v '^#' zeek/conn.log | cut -f3,5 | sort | uniq -c | sort -rn | head, then look at timing for the top external pairs.
+    explanation_context: 10.0.2.17 calls 45.77.10.9 roughly every 60 seconds for eight hours with near-identical small sizes - machine behaviour, typical of command-and-control.
+  - stable_key: interval
+    title: Measure the interval
+    points: 20
+    hint_context: Take the timestamps for that pair, compute consecutive differences and the median.
+    explanation_context: About 60 seconds with plus or minus 2 seconds of jitter. Malware adds jitter to look less regular; low variance still gives it away.
+  - stable_key: tunnel
+    title: DNS tunnelling
+    points: 20
+    hint_context: grep -v '^#' zeek/dns.log | cut -f8 | awk -F. '{print $(NF-2)"."$(NF-1)"."$NF}' | sort | uniq -c | sort -rn | head - then look at label lengths.
+    explanation_context: t.cdn-metrics.test receives TXT queries with 30-character base32 labels from 10.0.2.17 - data leaving over DNS.
+  - stable_key: upload
+    title: The big upload
+    points: 20
+    hint_context: Sort conn.log by orig_bytes (column 10) and ignore internal 10.x destinations.
+    explanation_context: 2.4 GB went to 203.0.113.200 over 14 minutes. The larger transfer to 10.0.8.20 is the internal backup - context again.
+  - stable_key: beacon-code
+    title: Automate beacon hunting
+    points: 20
+    hint_context: Group timestamps by (src, dst), sort, compute gaps, and use statistics.pstdev(gaps).
+    explanation_context: Once written, the hunt can run every day - hunts that work should become detections.
