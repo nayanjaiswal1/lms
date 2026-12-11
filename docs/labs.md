@@ -128,6 +128,7 @@ JWT — only the scoped `session_token`.
   - `mindforge/lab-ci:1` — Gitea + host-mode runner with actionlint/yamllint/shellcheck; `ci-up` starts it (see `docs/100-days-devops-spikes.md` S1).
   - `mindforge/lab-sec:1` — trivy (trimmed offline DB), conftest/OPA, cosign 2.x, gitleaks, semgrep, kubeconform.
   - `mindforge/lab-sre:1` — PostgreSQL 16, ApacheBench, python3, make, for backup/restore, load and capstone days.
+  - `mindforge/lab-netsec:1` — nmap, tshark/tcpdump (read pcaps only), john, hydra, sqlmap, scapy, Flask; for the networking, ethical-hacking, blue-team and AI-security courses. No raw sockets: scans are `nmap -sT` against 127.0.0.1.
   - `mindforge/lab-docker:27` — Docker-in-Docker, rootless (see "Nested Docker labs" below — NOT privileged; requires operator + org opt-in, off by default)
   - `mindforge/lab-terraform:1.9` — Terraform, cloud CLIs
   - `mindforge/lab-python:3.12` — Python with common packages
