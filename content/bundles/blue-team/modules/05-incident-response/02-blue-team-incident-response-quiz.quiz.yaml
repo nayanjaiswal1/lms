@@ -1,0 +1,102 @@
+kind: quiz
+stable_key: blue-team/incident-response/quiz
+course: blue-team
+section: incident-response
+section_title: 'Chapter 5: Incident Response'
+section_position: 5
+section_group: ""
+title: 'Quiz: Incident Response'
+position: 2
+estimated_minutes: 10
+source:
+  - Chapter 5 lessons
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: Which is a containment action?
+    multiple: false
+    options:
+      - text: Isolating the compromised host from the network
+        correct: true
+      - text: Writing the lessons-learned report
+        correct: false
+      - text: Buying a new SIEM
+        correct: false
+      - text: Deleting all logs
+        correct: false
+    explanation: Containment limits damage while you investigate.
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Why hash a malware sample before deleting it?
+    multiple: false
+    options:
+      - text: To identify it elsewhere and prove what was found
+        correct: true
+      - text: Hashing removes the malware
+        correct: false
+      - text: It is faster than deleting
+        correct: false
+      - text: To encrypt it
+        correct: false
+    explanation: Hashes support scoping, threat intel and chain of custody.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which /etc/passwd entry is a red flag?
+    multiple: false
+    options:
+      - text: A second account with UID 0
+        correct: true
+      - text: www-data with nologin
+        correct: false
+      - text: daemon with UID 1
+        correct: false
+      - text: root with /bin/bash
+        correct: false
+    explanation: Any UID 0 account is root.
+  - stable_key: q4
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: After cleaning a compromised server, what is the safest recovery approach?
+    multiple: false
+    options:
+      - text: Rebuild from a known-good image and rotate all its credentials
+        correct: true
+      - text: Reboot it
+        correct: false
+      - text: Run an antivirus scan only
+        correct: false
+      - text: Change the hostname
+        correct: false
+    explanation: You can't prove a cleaned host has no remaining backdoor.
+  - stable_key: q5
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Under CERT-In directions, how quickly must many cyber incidents be reported in India?
+    multiple: false
+    options:
+      - text: Within 6 hours of noticing
+        correct: true
+      - text: Within 30 days
+        correct: false
+      - text: Within 1 year
+        correct: false
+      - text: No requirement
+        correct: false
+    explanation: CERT-In's 2022 directions set a 6-hour window.
+  - stable_key: q6
+    type: subjective
+    difficulty: intermediate
+    points: 4
+    prompt: List the lessons learned and concrete fixes from the web01 incident, mapping each to the phase of the attack it would have stopped.
+    multiple: false
+    explanation: ""
