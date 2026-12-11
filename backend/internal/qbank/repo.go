@@ -153,9 +153,9 @@ func mergeInto(ctx context.Context, db querier, userID, id string, in SaveInput)
 }
 
 type ListFilter struct {
-	Topic, State, Importance, Query string
-	Starred                         bool
-	Limit, Offset                   int
+	Topic, Subject, State, Importance, Query string
+	Starred                                  bool
+	Limit, Offset                            int
 }
 
 func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Question, error) {
@@ -167,6 +167,9 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Questio
 	}
 	if f.Topic != "" {
 		add("lower(s.concept_key) = lower(?)", f.Topic)
+	}
+	if f.Subject != "" {
+		add("lower(s.cluster_key) = lower(?)", f.Subject)
 	}
 	if c, ok := stateCond[f.State]; ok {
 		where = append(where, c)

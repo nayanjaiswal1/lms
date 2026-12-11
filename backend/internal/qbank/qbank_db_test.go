@@ -216,3 +216,23 @@ func TestList_IncludesPointsWithoutQuestionAndHidesSuppressed(t *testing.T) {
 		t.Fatalf("hidden point counted: %+v", o)
 	}
 }
+
+func TestList_FiltersBySubject(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.New(t)
+	know := knowledge.NewService(pool)
+	svc := &Service{pool: pool, repo: NewRepo(pool), know: know}
+	u := seedUser(t, pool, "subjectfilter")
+	for _, c := range []struct{ cluster, concept, point string }{
+		{"English", "Grammar", "articles"},
+		{"DSA", "Car Fleet", "sort key"},
+	} {
+		if _, err := know.Record(ctx, knowledge.RecordInput{UserID: u, Concept: c.concept, Cluster: c.cluster, Point: c.point, Outcome: knowledge.OutcomeMiss, Level: 1, Source: knowledge.SourceMCP}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := svc.List(ctx, u, ListFilter{Subject: "english", Limit: 10})
+	if err != nil || len(got) != 1 || got[0].Concept != "Grammar" {
+		t.Fatalf("subject filter: %+v %v", got, err)
+	}
+}
