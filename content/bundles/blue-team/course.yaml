@@ -1,0 +1,15 @@
+schema_version: 1
+slug: blue-team
+title: 'Blue Team: SOC Analysis, Detection and Incident Response'
+description: 'Hands-on defensive security for SOC analyst and incident responder roles: alert triage with MITRE ATT&CK, Linux, web and Windows log analysis, writing Sigma and code detections, network threat hunting, incident response on a compromised server, and threat intelligence. Every chapter has a lab with realistic logs.'
+difficulty: intermediate
+tags:
+  - security
+  - blue-team
+  - soc
+  - incident-response
+  - detection-engineering
+is_free: true
+is_public: true
+cover_url: ""
+enforce_sequential: false

@@ -11616,6 +11616,1236 @@
     "sha256": "b106056711bb058b0281ac22cc8a532bf0b3d1ab27f1ec6063bf41c4f58c2fbf"
   },
   {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "08d6fadd-14b8-5649-a32a-f533f523129a",
+    "sha256": "751069e6401696bc07320def649078eaf8c62c2cd2e624893c64b8c681666f97"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "0ebc2682-aefa-53e2-8d72-b7c84585d1e6",
+    "sha256": "3a204214bb6f3e1326a1d7e29a668b7e78092f1f1fcd06ba15c4823573f9708c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "15cf0262-b94d-58c5-a8d3-4f0853d88bf4",
+    "sha256": "4abe3b1cbe248d3039eed3870b13941f3db22a6055a97275296354db002077fe"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "16b9a70d-e755-56e8-8cfc-312b89d0f4c0",
+    "sha256": "c5061d72c54a04c09815cf1a8be28f48fc0e58797bbd69e5f71786b7b15ea90d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "1825a7e9-2313-5ed0-ac27-a8a1cd01da36",
+    "sha256": "fb8e6a41ce836b79e879570a89a21025d0ffa2663d51cc3cb08d0b0371f2408a"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "257e1093-52be-5741-a155-7b2c052f3ed3",
+    "sha256": "c62be1e553d4117f6c76e0533beb6e82e396ab2825c8a7a0ba936a1f77672edc"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "2892ce1f-5bf5-5f94-b1ed-66e16fdcb8ca",
+    "sha256": "ab3de7221f85464f3708e3f44c20511f8d0dcf7b04758c61bb26eed7e242f4fb"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "2905eef0-ec72-5b2c-bcbf-8a6860a31759",
+    "sha256": "32dca0aca5e896bcb236a2e4be03f6a874fff9ae9781210d851016cc2e8fd4e5"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "414f251b-32d6-58a7-acfd-169f97a57227",
+    "sha256": "b2118b2ad296fc68dd1c1c405f1ac2a4f54ff3851b27a44484a4f5e86d4c732c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "426ec343-6b45-503c-9c0e-256ca2c6ed8c",
+    "sha256": "12051d3271c43d28ff1611025a41b21db12d875d7c29146af7eabb5b1977a87a"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "544d5ef8-0375-5cb2-ac21-d24e6c4d3bc3",
+    "sha256": "ef8e13de7b1732b49e798dd15f9e28907860a99b9c6c5022766ad950ceb13a06"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "5480ebc8-3e36-5d2f-9c1a-f3988af5a1c7",
+    "sha256": "0978fb78bda6b751494472b755be2b4d336531815f4664eb38f4897caeedd743"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "5a3f1173-3f9c-5541-944a-5ef5ce471994",
+    "sha256": "487e23f7ce007630da93710f4e7370a9e42d0c1b9d60b928a3bf5311280b9842"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "60502c3c-8e4f-55a9-8a4d-a6cf87d0c22e",
+    "sha256": "7ee7255b66214b9f2d5b404a7fece46c728ee285e97195b838dd09a4db183365"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "657a35f7-1fb2-596b-bc12-4dc9ffde3516",
+    "sha256": "5c44605901daa085e045656095baef2e9b895a1a35e3266fe69099c133acfc95"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "6ff94e97-345b-54b3-9e5f-ca991eff9963",
+    "sha256": "3f5955175d61e65412429e8f60d4b9dd3efaa2c1ae1f6e58c37cf8b8354028fb"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "7ee90224-0d0e-5aaa-97fc-7200c4cefe04",
+    "sha256": "88393ccf20096e2f287a93c43163714a8ed2d5b9cc9f67e1f283df3756ae7b4c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "85e6d83d-ab3a-5eda-9ebe-24d9dd0d782c",
+    "sha256": "590fd798d0623a5e7c4a67f180615ae239dddb68563c577215f3ccf0d4ac9f5c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "868db85f-ebe3-5e81-a66d-110879253be0",
+    "sha256": "9f7cef21a364e333240d3a3112c751756478152477fb647e363ab58fbda271f2"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "8f93d20a-26fd-556e-b28d-71cdc0383e9e",
+    "sha256": "b0b38cfab3d4169f61833f61febf7183fec6a5ac8710155176daf58168f67832"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "92b96800-f4d4-5270-8763-353b77885851",
+    "sha256": "1e7b632b064457035fa07aed90927b7598ce4c5b64c1ab6c944fc5c3d2d254b3"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "970dde55-8280-54c4-9da0-e21f68b99a61",
+    "sha256": "7aa25274e6302c657d598dc26606e847f21eb86529d347fc0cc7068b4f087b10"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "9f1c3648-dfca-5f78-b177-efe55e9ceb19",
+    "sha256": "174154a1574664028d3aae48703b193761165297ef9298541def2c72e5800229"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "a0e5d5fb-dbc6-5539-a806-452baf8cff8c",
+    "sha256": "6275f8f5d810e27e34c5d2cf0d08e1ca5d3a3adf0055196c40d4c3fade7e3a5b"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "a22a83d2-5ae2-5cc8-aca7-e0e02b65e4b6",
+    "sha256": "e06fe84674a70deb1daa13c9782ef972d57d295f25c25345da5499fb0d8481b9"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "b1629fff-2069-5975-a14a-c1d0d9a4ec5b",
+    "sha256": "1cc91eca431202682ca499160d6ce57aad26b296fa95f977fec46534b3f72c04"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "bbae2115-04a6-5d00-bd6a-0525761b722d",
+    "sha256": "6213b25c889b8acd9dce099d4d19407bd8ce810784113edf3d197e648cc0aeb1"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "bdb2678b-5469-57bb-af61-d0862abb3b4f",
+    "sha256": "ce45e4bfad16b1d68f280ef53fd7b825a7ab1537413f32581ed1624f5be10188"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "bec14220-e81c-5a12-8aec-82d7d6555358",
+    "sha256": "1b896eea312a0af8feb538ae74909b82a8c32b9b394f6560deb620cf11097268"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "cb20abcd-16b6-567c-ad03-30d7dac5180c",
+    "sha256": "4a0829f26cf50eeef39465d3662f3b222aec8b6494c1fc9f218aea879d482e3f"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "ce0c7bc9-59d8-5bad-b52f-e3da13350377",
+    "sha256": "695d73a69d67ab27cf9e9082b5a5e6c8a2332566df2457182dca4c47d2bc786a"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "d38babba-cd89-5e01-957d-4117512e0674",
+    "sha256": "d76794b8e27b558f2c8d84f32e22c805fc99fd6114e712ebc52a3e40bbe66073"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "eef00cea-c9ca-524c-bee2-197f6fdfac5d",
+    "sha256": "cda050f592c32149423f0493a249b27620b58273819f619017d68e1cf65f788d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "f3c9020e-3bbb-51bd-875e-37553aaaa4a3",
+    "sha256": "9d59670edc1b22fe53311a6679e7ed96517c3017ae59489e7f311594f655add9"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "f897b0fc-c8f6-55ff-8b0f-1069910a2986",
+    "sha256": "cf3b5874b0b9bd4639808e7b76e02f7139a44fc0fee1f0817175481dbd4ce7cd"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "f9bd2d2d-ca3f-5749-9212-711f8bc8f311",
+    "sha256": "848f15214189bff2e0303a4f074fed90deab7d8b71df3db5f3afd433e950ccf8"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessment_questions",
+    "id": "ff1d1a36-cf98-5164-aef8-8ff946cb32b5",
+    "sha256": "aebfe48fcb2db87fa83c30c3bdfb1e7445fa51c4d797275c5f3722045f94b4c5"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessments",
+    "id": "14f077dd-822a-50e8-940d-b1fbd91b808e",
+    "sha256": "1ff98dad360c8e174fe540eda0fc112ab8fd47afd2198005bbc90d2dc93bf1da"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessments",
+    "id": "7316af33-cabd-5c52-8e8e-d6856cfd2915",
+    "sha256": "1c6527518c843fdb8617f9889f06a0b2d0bc185e1d6ee780a63eca4ffbea72ae"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessments",
+    "id": "b3bf039e-9e27-5cf5-ac43-bfdea0092ec7",
+    "sha256": "c8aac92b380b1e08b11c904909208e5ede4c14291fa0dde14f4fd135ec30cafa"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessments",
+    "id": "d34b7750-dd62-51e4-9ee4-5fa83a8f1732",
+    "sha256": "477a61aaa18f06e279f1a62a793ef18b74dd61e9ba049556dec8df8f0b1768fc"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessments",
+    "id": "e0296892-c2ea-5b46-a150-09c4816c7d3c",
+    "sha256": "1e733a2fc7c295e5ae3940af7866ccc5fee3b0283b3c3a965151fc7522641cb8"
+  },
+  {
+    "course": "blue-team",
+    "entity": "assessments",
+    "id": "e077cc90-47eb-56a1-ab97-7337745843e6",
+    "sha256": "2d2ce5d0a7feff13d1227a06370bb81f6c1d954b01b709d040e946ce2f612136"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "15c54eb1-dded-5f61-b4e0-3a51f574b2f1",
+    "sha256": "01ebc572369ca79e961181343c478b2d1b19a986c6daa2f76509994a53f7250e"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "16e7659f-9ffc-5648-8c38-784a794ecfec",
+    "sha256": "5e3d936a2043efe7c27558489179bd297532f4b5307f0f85081a4b038f1c9583"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "20c8253c-9a4a-54e2-b46d-819a3c184042",
+    "sha256": "03e8f00f34edeb1ce6e21fd09e501e7ca0fbc1ed2dd627ed9179554a59b1c803"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "4e019a3c-acd5-576f-b5ed-75d4b16b6aa3",
+    "sha256": "5b36b7c2bd2d42316b766bd3fc71a18fa156074e9444b5a38fc3ecae9fd5dd01"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "4e8ecb69-fddc-5c31-81b0-107dd1d2b10b",
+    "sha256": "7257c31d6564198dbe9b46cab98e06f2f12cc855733c0401606bc62bfd72477c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "5479c688-21f1-515f-b440-86a21be28145",
+    "sha256": "269f38432499690662ffbf9696749c874be425bc2c87f614bf4230f4055e08cb"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "5bc6ef64-47d3-5192-8b89-e4b4e032da44",
+    "sha256": "4b4e5ca59ddfd3dc610d2a5c2ff7024efafa993d02dc006e761288e0469cca3d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "764c829d-643a-5478-b301-763b7d7226b3",
+    "sha256": "908e082ab8e603ed53bceb4e2e2425bb9454bf0e67c2b528481fb4f2a49d7af7"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "8385c581-9b08-540b-ad68-3e739bbd4ea1",
+    "sha256": "c1661f72dae3cee3d4b43f443278d9f18e14db00877f7b4ed96c885950de465d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "9f4cc6a5-84da-5c2a-92a0-ede76a931769",
+    "sha256": "1a442b0301caf80b9fdcdbcdaca3d12bbc48ed678ad761c23f19776157ac80b6"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "c39bf255-d720-5327-9648-a11afa34d20f",
+    "sha256": "b612a03743b3766775554cc2ccd9986277d643292f231bbebfe7b361f38a2cd8"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "c592e5fb-0ca5-5da5-a75e-51e139727eac",
+    "sha256": "d0d8bf21c6166ed67ebba3a58cc7ef5c6d8d22186737beab1b0b1e71b6e46aab"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "c5ada975-7f75-5a9d-ac79-911b730f6e7a",
+    "sha256": "8a5dadf3883a115f1f5ad2f8a303dee8086d23a7c5b98ec012c2afe6fe17f4b4"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "cfcc9ae9-4aca-501d-9b95-8b6e58b6cc7f",
+    "sha256": "6b2f155aa1b8cca62f97966df24862ad16d696dbb0ba6f5ff44f5ac181b264cb"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "d8d1aba6-dff5-5c48-a6b3-1ffad58532f0",
+    "sha256": "089bb7ff70ae17dd6ebc50e34f8a0b9d579e9cab1793583fb4cef54d4acbbebe"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "d9c4b090-7a19-5566-abe9-4da195bb686f",
+    "sha256": "13d39831baa51b4a44cc01560135cd54a67b7733db2491800c645336298dc214"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "db86224a-9fbb-5327-bfce-27329fe1b94f",
+    "sha256": "6efd2f68eced7e5a271b4c56930fef04ea04632024708c1c297d532f92840024"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "dc84d525-375b-57dd-b156-63257b6899bb",
+    "sha256": "c3e405993e2435f776563a2985d81165d0673db1f75aafcc0c7c56a838301576"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "ebb197d6-978e-52e0-83de-ba8105010d2d",
+    "sha256": "a1ab15e5cbf4aa6ee253afc85d1116941b17bfb50c1a7e83d781198af3977564"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_modules",
+    "id": "fc95b933-fc77-555d-8a73-9b3e2a5c9ac5",
+    "sha256": "3e0795df6450468bd46dfa16a0237c5bc34fff31863bd804d436b4d4990fa9fa"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_sections",
+    "id": "479a6aae-d178-5ee3-91d3-d86e190bb3e3",
+    "sha256": "fbe6807553b8a59bfd9dce51722a9eaef9d3b2856bb69c6aabf5d352743f1378"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_sections",
+    "id": "90dbf33e-faf4-5bdf-8fc5-7cd2245e69c5",
+    "sha256": "f3b18a8aa40a1ae0a7f73843989f68e88e13c4da063429f45e700e18c2016886"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_sections",
+    "id": "90dfb0ef-7cbc-5752-a99c-355fae1a2dbe",
+    "sha256": "a30af7f50059f113995968bb52ba22e04427e28874f54c65c148ed4a42f91c66"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_sections",
+    "id": "954f7192-c578-5d27-b8ad-5ac5186ad8a0",
+    "sha256": "1280904b2e461ed2f800368ed620777b28d061b3ec03377844329635d4ddc96d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_sections",
+    "id": "b613ab8b-414d-52f3-8540-e20a5f0aa50f",
+    "sha256": "d37e70387d544d63959d6873bc116d0cc715e4bc4d58de4afb6d7fff9da284dd"
+  },
+  {
+    "course": "blue-team",
+    "entity": "course_sections",
+    "id": "ec836a68-19ec-5211-b6ec-55c4095da694",
+    "sha256": "64309467271b0ae5801ab3d31c335057cae99aa2c75c272f21149476caa289ec"
+  },
+  {
+    "course": "blue-team",
+    "entity": "courses",
+    "id": "99c906ed-3242-5327-abbb-cc4847004db7",
+    "sha256": "19ea12c88e509cf5b6837689ad6d3574b8f717b70704d7173f70648119d4dfe5"
+  },
+  {
+    "course": "blue-team",
+    "entity": "enrollments",
+    "id": "a7ce06db-d575-5296-b6d7-81a4c9ad770f",
+    "sha256": "5df32c0fd42fff8ab5e05c65353e9ca0431c944e42ed4c6b3110320593a7d39b"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_definitions",
+    "id": "040febfd-d0d8-5dec-969f-d0b1e98de888",
+    "sha256": "c8c57bbf21bf717ebcb69b7d180d9a36d4be93728acd7c55c1a461e68ebbbb5d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_definitions",
+    "id": "04af1135-deb7-54d6-b6f1-ef87bfefc5b7",
+    "sha256": "c4440458d31afbbf4277b94b41a772d4ea202b980ef2f74a7b51f3ea86152322"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_definitions",
+    "id": "6070d278-722a-5ded-81d6-b5bf15a5ec26",
+    "sha256": "e2626591442aeae16005dfc606139fd640a6d3cd71b639d0266489d3963a8315"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_definitions",
+    "id": "8c7bdbfe-8ee3-5b62-a807-e44e1991975d",
+    "sha256": "8662ceb030b8f7e4c1f8344ec5de0c4bfbd84e545e1c8e93926f7f5234f8ebf3"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_definitions",
+    "id": "b1c64ad8-6c81-5cb6-be1f-6938181bbe96",
+    "sha256": "84ab38caf4a68e99357931307acf1fa1118443ff6a6aa5795a1214e2ac7f3c14"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "1431dfd3-38bd-516a-a34a-7870740a1bc2",
+    "sha256": "6d72ff9232c71505f463a981d00bb140f6fe19f3d36db6ecd881956ce6545f75"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "154e2a1d-9171-5b21-9f3e-d41f541bd5e7",
+    "sha256": "5c32a7c5d6fb351be87b3ff518b46c3927539b99383f8077b122beb2fe5e13bb"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "202818b8-b2ca-5237-91e6-4a19e610de5a",
+    "sha256": "303b0a4378553aea29e206610db6d5d5aed5cf176a22667d8802a735160e78e2"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "22012006-bd10-543e-b14f-e8fadca89083",
+    "sha256": "8289d3948e82f29dd77cbae66537f69283463aca74a99b93792b61cd9caaf186"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "3c5bd9cc-c202-5c1a-bd24-0327cf54f61f",
+    "sha256": "d672e1a663a37bb011c6f70d38d71f8f4324ec87599ba81d840f1c4c21399cb1"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "4d48e34c-5b98-5dde-8f3d-a54f07f83152",
+    "sha256": "2edfa52dc9e51a743cf1c0fc3965daa42d499bd58ecd7b1158ead23ccce54d52"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "4f2df82c-1cdf-5041-866b-93e5b9e400c8",
+    "sha256": "88cfb42be5a72349bc5061b96183190c642329756bb3f2a01c1fca0d55b48b7e"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "76c2a09f-c959-541e-b81c-4786e2505d32",
+    "sha256": "f3ee9f1f2bdcc8d2da7b423c0880c29c4d3901c6ce36aac4e81e36481018178d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "793f1e83-b2dd-5dc1-9b75-cc5f5d38fe8b",
+    "sha256": "44783e2b196d2e7023870b65f7125ae8fde435bbadffb8144775526e2b8b3d7c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "7fea5173-b9d1-559c-b8b0-92869dbbe813",
+    "sha256": "02ce0d6bc45526f5984b6fe6bad1419d858d77d38e54d99d71e2a8a0bd37716c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "865a52b7-713a-5edb-bc23-43459df449f7",
+    "sha256": "76a4236fb95043acb978e257199953fcd2b5cab86e1e6518ccbc0a15cc153d6d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "8fe5ea71-cfa7-57df-a192-6d5a54c9efc4",
+    "sha256": "0fdb62261b0dc6b4748c2c675ae285310d885709940dfdadfbf4969c033f41bb"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "90067de6-5d5f-5c72-a583-a65e5a3ed7a7",
+    "sha256": "b28222194d454af8f52fa2f91b852465b9f93331c0ab1ca6e1b4efe4a87c136a"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "95c50999-6075-5a31-bb82-357eb77c660b",
+    "sha256": "0ebc92d9a9be4b04c71d8f4c642ef0093d0a1fbb94614823657547c994612756"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "a0ad6f60-420d-5f1d-ac38-62b738a992cf",
+    "sha256": "d9955916392b87df1a54ce404903b26674d4bb2db5627f7706ec74c75e05c5e3"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "a4cf4f91-4767-5c5e-9606-b276d76ea6f6",
+    "sha256": "66780c802a0fb317912126fd1dc79e8438abe3de75deeaa03e3ff61f040a5755"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "a63b6060-6226-5396-adf2-40f186a8a290",
+    "sha256": "eb40e7937bbf6b0819741225b0414daa68ab8d8fa22d99589141019e489c84ad"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "a812314d-70a9-5df2-bc41-aec44d4eabca",
+    "sha256": "8147aa0db5d60c54a259cdfb7675e0e1cf5079ad1653f06b52435aba9bce7590"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "c5aefe50-8095-59a5-9530-f2d0790299ad",
+    "sha256": "6132e3e43031a0bc1cf506b556593341fa93bdabc3680ac961f4e5128d926132"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "c64100b1-6f75-505a-a2c1-9a4e23a9a693",
+    "sha256": "c559c5e0e0ee67f34282dc72edcf0bcb82abdb8f6f2a14d2bef4b5f6f5f0911a"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "c99bd6ce-03cd-5a57-8b2f-34bc2e29ca66",
+    "sha256": "3b948a353146d49f8025cbb828613440a92b12ab5622358ed325498a14df707d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "ce7ac1a3-e3e4-5581-8fb1-35e2c31283b3",
+    "sha256": "34a12cdef4b099ede709c57bde795d91a16a39708b69216f9de3242333aa8cab"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "d68e0593-bdb4-506c-a73a-09b882cc6897",
+    "sha256": "e639481c88ed1f4ac071793767a91eff642ad81c577113c202d50122d48f4e26"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "f8641c0e-012f-5f93-9442-73c36857e516",
+    "sha256": "fa39313ae1b2703116354b75cbbb4a82666bd8ab04d8306f6d78b3966821e28e"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_version_items",
+    "id": "ffdb0a58-0f62-54e0-87d1-d39d031a4ca2",
+    "sha256": "df4f22ec57df61e493d1168fa0122668f2c1aa74e0bfe4dc1fb024965d0aa144"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_versions",
+    "id": "1474a7b2-52d2-5852-ab92-d525e6d6c949",
+    "sha256": "5fe348a2a7128c9733724105642dff8d242aceaf601d47718c1e15e9306fca72"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_versions",
+    "id": "3a02f3d6-6ced-5629-8df5-c3c7aecc6b84",
+    "sha256": "bdf2eef7a4ad651c2914a6ae40b344ae8866ed8e3ac492ce0dd6323df65b18be"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_versions",
+    "id": "7e430f3a-19b9-5b58-ab5a-998fb5f603a6",
+    "sha256": "c5c3269978544aa022e4f87332b0d76d5d837956e0c65a4a82ed32bc79fc8965"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_versions",
+    "id": "c4642d67-6c1b-50d2-818a-00353103d09d",
+    "sha256": "fae28b8b21699f04bd222782d51d4eb74e1e3c279e544b69e0aa1c7e4747329a"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_task_versions",
+    "id": "ded4830b-e8a1-5fcb-8301-cc8c30896e77",
+    "sha256": "4b6543be1cdb96aed6010fd862e31818e64e2591fe487ee1faba8752c42a510d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "0cc7af5d-c4e5-5b1c-b482-c33ce83db2c1",
+    "sha256": "d79dbe8a541a5993e0152d9981d15ce59900901f19658fb3fa4cc3e47b3ac7f8"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "0f7eed53-7708-5dbb-9577-8cfd334f90bc",
+    "sha256": "1e91ca34b6f55608ae01b39d029aecab29639771f4f1e0e639b57dc3eb20b82c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "210028e7-a1ae-53b2-a5f2-514eec59bc20",
+    "sha256": "6327c695e3091825857867dbea30e8d686f040a0c5ce025a3f69427df9024241"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "26dcf4db-9221-54f7-821a-f47535b42215",
+    "sha256": "47108290ae379b465bcab088a7177c3e6db1831d26f152f9bb3dd2346e02b8e5"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "28d279fe-503c-5e75-ada5-dc4c0026dba4",
+    "sha256": "f2b13a5fcb054e6c9e0e17a9fc023adce5eb551616b6879336e90f5ad2ae8eb9"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "31bbfedf-643f-5003-a57b-93080f68804a",
+    "sha256": "adb1ca2ded515cc881a0ed6651c3c0052c144b0f0c1ff62367a9cbd62656c2f9"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "37a2f198-5bfb-5ef5-91fc-bac45d5952d8",
+    "sha256": "c229ef8357313dca7a80668e9d4bb93b5a8a1a06ac2136482bdee4c2d13b020a"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "45a34e82-2849-541b-a7ca-d219436461ec",
+    "sha256": "7334a76e6410e5b061b6c590636719a151778bdfce64414619a7cbc2232196ea"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "4d7ea29a-cb28-5598-a307-b27e6293ae28",
+    "sha256": "33837fce48e41d9f6281f49b68db4f7421ffa616ccbada9962af789e53b8933f"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "4e71932b-619a-5bf4-a56d-d159d2d36b4e",
+    "sha256": "c10539895403f9028c8f0852244edc1f062530625529e774478773e91d36e643"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "4f61e8f2-fe13-5aa8-8f21-ed8491fe4efe",
+    "sha256": "9fa02288e17e4d63ea65ef2146b191a0e6231c2fe5db33b1e2c757a39baf33cb"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "6625a0e3-2bc1-55fd-a85a-8786f57c5e01",
+    "sha256": "6623fa06ada630336469bb678c10381b39c64ea89ef097f291978d0d4bf46733"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "6e987dd1-e093-5f60-a778-9501b5ccffc3",
+    "sha256": "5c1fdf869570c225afeca6a8b5ba0eb0a6da843baadb3bdd650d336dda595a2c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "76212add-bb44-536d-9f73-a2fb3787a871",
+    "sha256": "698fbe84ba6481cfc2a7ab76ae080a778d56dc951b1b0ddda9de637ed80ca3f4"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "7882c88c-decc-51a8-ae79-37686438051e",
+    "sha256": "44c63b835d7dedd6d7a884b4698979a0b02cc37acbabcace880cf38967e74737"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "8165e815-4d1f-5242-849c-7c893feeb730",
+    "sha256": "8c6b8eca1e5872cced771e2e7e39319a1c11d61ee8bf4935d0604bd3058cc9fe"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "8df5791c-ad35-5ea5-b7c9-adc3a723c2c1",
+    "sha256": "7211c24b2eefaeab60c9b434d2db653ae24993b5a2c62065fec78d113ed8ac01"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "9d8c3e39-9fa8-5171-85d0-5636666b323f",
+    "sha256": "a8ad58bda40a9975030e72281abd01b60ad29580269906859c6895edfb9c18fb"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "ab97ce54-b68a-5c32-8a20-44dde5357cd8",
+    "sha256": "c65b3027062b549dea039f6b2a4261e6887ed7f6a8b0a9a6b551a77d51ab94d7"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "d2c2fa33-b9a3-5f9c-9a34-421ce3c3828e",
+    "sha256": "489161019b791a27a9dc787fdaab0f7b1b5ce8d7777dbd17568a7f882ef0e363"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "e70f4da0-8902-5cc5-a595-82821b9529a7",
+    "sha256": "00c6379f449de869dbe24ac81327f8f377fff66406006f51309cd2927e2b78f6"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "f6820cf6-fa59-5ab3-bb24-a1b8aef5c95b",
+    "sha256": "3dea1eac4700307cfe7caad8b8e9fd30c93eb7361703d2fa16f310d4ca9d8d26"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "f807555c-4dc2-5f11-bcbe-d0f03c82d716",
+    "sha256": "ca1f25dafc5eef49ea5f2a3b8474018974497157b86facd69478f7e062e294f6"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "faf8db40-d3a5-506d-bd0e-2d60bf3c1368",
+    "sha256": "5b0d6fc7a5c146bd0c6947fe70e0590f4e6a6514346468f60b2295de385c36de"
+  },
+  {
+    "course": "blue-team",
+    "entity": "lab_tasks",
+    "id": "ff453cce-f277-56da-b701-5b381879b0cd",
+    "sha256": "256b9f40a561c8639d0b8c576ee2c56074e1ead1f939980f20599a4d72e49479"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "03319c3a-606e-5673-b919-b22b0dc20ee3",
+    "sha256": "5224f1aba0e62f38731bf139d0116efea90fc97e8254540eea31c32d56f372fc"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "03f1a4fa-19a5-5d6a-9711-3ea5a3242eec",
+    "sha256": "98c2a9f37350455b878e4506916cb4d59daba5eddb2f42107726cc0fd7a364cd"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "193f1b91-54c8-5793-9fa1-e452174079d3",
+    "sha256": "205f9dd46e7d5521976961068eb6b291db971ac2195f9f9917ebe1cdcb6532cb"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "1f80db42-22cb-5230-89f3-d9b2cde88b1e",
+    "sha256": "15f026ee37289d7429047bd8212b43cd72c6a0ab74bc447f68a2e4f67947f193"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "28460e5c-6ba8-5886-9ef1-c8ab3df765bb",
+    "sha256": "b4abb942865eabc1a03207f0e0832adfc8b8a6dd9431bbed0bfa0c0f436fd10f"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "3c61e6f5-6c8b-55e3-86dc-a9c9879ee923",
+    "sha256": "7db7265d1cf6a806df62c2e6af56ce53d219da8d978b7b0de72237b106f80b2e"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "4391849e-d9f0-54b7-af4c-b7cedd1e753f",
+    "sha256": "c02ef10d2445158318732f59c2449a217a500b550ad75af137525c3ce0a3fba4"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "52a32185-86a5-56b9-98e3-79a317cc8814",
+    "sha256": "4d495299e2658a7251cdc735dc62325d70987ce492ac4f1a69613f1f01e9f211"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "5320df81-aa73-5ae8-aaae-a1ea012d79a4",
+    "sha256": "08c6f90c4aa05353f37e5cecfb3f337593cf7cfd49df36fce05a1e3202a19dab"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "540bfec3-9fde-53cb-a664-25a650cc1fbb",
+    "sha256": "712ed98bbe83da549a1629c581fc40baffa270c295ea02cb8e27ca0fee5ec20d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "5701caf0-dd83-5845-a3ba-6044d6904869",
+    "sha256": "171f8d433a8fa08923c80398e77193e28417124602a4eca851fca9d8a88641fb"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "6214c73a-e85c-5747-9c5e-2932c354f77f",
+    "sha256": "bc84da65496e4121671bece72a01be738dda5d37e6a0da40ca5afe44eb9d927e"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "672c8121-5969-5da7-a9ca-5a964f15350d",
+    "sha256": "8e3191b987e7a1cc12d55c9f132a25bb22e79556f226cc0031b2ca91af6febf6"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "8d82677d-26ae-5527-9e11-45a27cb0c434",
+    "sha256": "203bbf0282560a5eec5bb7af163af4e0f3678496d1b9b895a9020b689535b38a"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "9c2ce71c-c202-5405-bc0e-1d39f2a97a1f",
+    "sha256": "f5b461bfcf85e5df881373e3d63503a3318381370898a9724bb8bb5296d5b293"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "9c527760-e77d-5728-bbd5-2aa798d31e7a",
+    "sha256": "3c3c9ca14f7ba88059e07a2aabe57958ce3e6c33d55ebf94afeaaa8376d6df3f"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "9e34655d-67df-5091-8d96-eb986df2dcd2",
+    "sha256": "5783d7845745905f1f287053206549c7a25469e906b56f3e17038ec6d33c9ce8"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "9fe5c6fd-e485-5442-9f22-ac975197334e",
+    "sha256": "2a96033c255fe51674c29eb1fe6aa5bebc4ed9404ebf2f6681c3fd6439ba27e4"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "a905de07-0e6c-5607-a887-fe6f7c12a07d",
+    "sha256": "fa3bc4330796170479e074bef142853f278e0ad9f0a408b0b8405faf2e4de08c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "af753e90-bd27-5e43-b003-7a49ca22a572",
+    "sha256": "4c43c024108d6b2ccc7ac0896e6ed67375303f8b7c579080d1eac3e47b9d5bcc"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "b3ba19dd-51b2-5421-a1f2-9640dbda2923",
+    "sha256": "2227629bd1c2448a193d64db1df0a0b595ce7d61d776439284e7ea430eae46b4"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "b601855f-e4d4-568f-a797-5fa2fb11b5e2",
+    "sha256": "60fd61ee39debd6c01dedf702bf6a424ca9a666b113e1e2f5c0493aae71d1d65"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "b80e9cbc-f964-5029-b39d-20e95d6b3b04",
+    "sha256": "5c72304bff43bfdabca9286f6322b8fc90f7156ee0e28b2b81dde72afa94f275"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "bd60efc8-6261-531c-ab30-64957caf0fc8",
+    "sha256": "66f0def76d888aad1329c6333d2d627b0ba12290e4e8588e4351b10e1728873e"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "bdeb68a2-8960-5b6d-90b9-7784f5b2ab1c",
+    "sha256": "415a19c381b860ff3c88bef95bbac48ce7d3ec11678f0da6c9cfa1a94fd0ece6"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "c1a4b4e3-f231-5f39-975b-85ef6d3eb56b",
+    "sha256": "0d822b885f2217d0498cb2059f9f34a1b607ce87929bd698c7bb4b7b9555ee4c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "c22eb296-0c2c-573b-9653-57642c287fff",
+    "sha256": "ec4b8d76d733fb5a40fb8d66f6901a25b37f337ee14827a112b9049e8c732d4d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "c282562f-51ae-54d0-b1f7-6af5e45fe206",
+    "sha256": "068acfd49f92e629e6136217135102cc02800ed146c09bf927641001c7f80c0f"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "c597ec35-282a-5f57-8454-26668dc464c0",
+    "sha256": "8476c1511bf374f6f8751d0a304285c5a0b61e273c096f5f6024c90638d66b45"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "d8d6f77b-19f4-5f29-bfdb-3617255048b7",
+    "sha256": "76b6f70c01bd99e73a54cc47da5b76d7572c662677f17b5adf3ea5bf3d2783ce"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "e920f4c8-963f-5b3d-924f-5e8e11f0c9fc",
+    "sha256": "7be5c025bd138ccf53371c51436eedfabcb80423e51637d24c6cbe6020a26e40"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "eaf12026-ae3d-590f-bb5a-e18767212513",
+    "sha256": "f80d48096f35c6d997ba936fadbe766b35a757942dad0974851b817c5f4e1850"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "edcb9a4a-9e02-5f52-b0f4-a026f39066e4",
+    "sha256": "b4a9716e9ca00046d1178b629230ea759a7c12ca7a2594a49df48ae36358520c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "efc741be-193a-5d1d-a4f3-640ca0f67404",
+    "sha256": "e6145a236db049275944d9109f1181c0b5eac54f71445feabbbfd994c99ffccd"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "fbb2b8a9-9efb-5bf1-adc4-af10110e1011",
+    "sha256": "fb84d8526100057c686f08250ad3d6fd8ada93a287600920c096cd8da662a557"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "feacdcea-1f5f-5d39-b0c3-567111270b97",
+    "sha256": "11b94625916161ab7baf409bc6fe24be7a53c91bb7155218aaff421a97c2d903"
+  },
+  {
+    "course": "blue-team",
+    "entity": "question_versions",
+    "id": "ff506bc6-23a8-585c-a7b0-93197b487b0c",
+    "sha256": "da38ab21c1cd96c4a40eeed6fce8f80e28453ca9c44d520960b403f80ac325e5"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "0834037f-36d3-5807-a052-26a5b87bd17f",
+    "sha256": "f5688b462ea2ac07eb3cadbffbf177ac3800b471aabc7954876e25bde1043421"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "0e924c8b-f713-5535-a944-233f5c0c6f8c",
+    "sha256": "5d1d5644e26489a9c882726a35fc0137cdf10650f628f2f2b5bd0ddaaa53b3a5"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "0f121421-3461-54e2-bc93-403185ea39d7",
+    "sha256": "32eb72fe6d07250ef7a36ee3208406cccd8d52ea2d14bcc63a4d49e6b74f6d1e"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "12f8ffc8-b473-5b41-93f6-607b4e4324cf",
+    "sha256": "1dbd79cc0a1e59b7582662b1b01f4b38a96be9e1be17a23c787331b8f3e625ed"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "1f0743ac-223c-5384-8dc4-ec54b508f10b",
+    "sha256": "caf3e1f0afe12d1e7a43aa6d98039abb86b61d1c005ace1cf8630235a55f6209"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "2ae35707-627a-5b8f-a9b2-69fe90153942",
+    "sha256": "d7634d5802632dc6998d33b2057b05f65406e24488b22c492a9792a416d835b7"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "321a3833-6453-53fd-ba07-fb0976b50779",
+    "sha256": "723e862b9a4d00732e8eb53c245fac8bf44ea70cc2a5bb40e3c78e041738b60e"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "39e3ee61-902a-521c-a55b-aeadee16ef41",
+    "sha256": "c3584825a8f27307fb5824cfdfd64f50edb1372f4fb0ce8dc8b881e82fa87366"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "3d230c60-93b1-5a0d-9b84-98a37aee0648",
+    "sha256": "87277e145512fcbd2ee10ece21656b5e6e4ed31886a40ff695cb10edaff31a27"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "48fb3c31-5fdf-5681-9ce5-355555fcf843",
+    "sha256": "0af62ddf6ef8eb5942784fcc2fe7ede55f44bf0eb7c021a94aec98f55f82b83c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "4c230aea-8a1e-5098-8204-7e47a768fcf6",
+    "sha256": "0c05c5c5ab7eedbac69978d046f05bd12687f59116da1eedca8925c07bd3119e"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "53ae7ed7-1a12-5d05-847e-2a79a63f7215",
+    "sha256": "0393d1c2b82b6a18d1cff564764a3db8b8b2b1d178a33a8f8310907f2a2ebe42"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "56337c81-34e6-5e99-b9fa-588a2fff363a",
+    "sha256": "9ea5c3834c30c43ba1f86b72ce435c63c39e37a0f520462a7b25ff2f3cfdf8f9"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "65f23b15-a872-5ed2-9b40-1df3a15e6023",
+    "sha256": "7cdb282ba66eacbc891b7eed8863dbccbdea6db24464c35f8f37b36be27b1ad7"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "687fcbae-0fbb-5ffe-8361-02f36108e19e",
+    "sha256": "6045c312c6dba1ddba2cc84be624f390113ca6d0499fe217cb1243ba4f486525"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "6cace8bb-87ee-5543-b2c5-6576109a286e",
+    "sha256": "c4d38651b714d9924469e6cf7be96a8d2635131edc0954d09603a001020c4114"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "6faf7784-a4c9-50c9-8de9-daadd25f245a",
+    "sha256": "8868aad3c0f36fe228310e5b9adc6fb075978c7f9a81f2aabc30ce7707a5c5ff"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "750af6ac-8241-5201-9570-c94d7a5736f3",
+    "sha256": "7160e00ca3bcd6e2c5b96c882011be42cf7e267db23bbc8f6ed2d73bed0d9b6d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "844f9687-2267-59f3-9020-30fe6eacf4cb",
+    "sha256": "8646f5f930fcb3b7bf3023582936d85e30ce3eb44a328398b7db31066f4432f7"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "8525b59d-117a-503a-b227-0b27b4ce47e6",
+    "sha256": "ec180e1c42d128f96297c6914bc00bdf520c903b6f1aae787ab2dd5378d2bf35"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "90148907-7ee5-5c76-83f6-a0185e0db59f",
+    "sha256": "e7d90bf02d23caf7292bc4902032f1aead0abcf337a1ae3081740c1856d38378"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "9149e3b1-8841-5fc7-82eb-2e6fd1559fe2",
+    "sha256": "87ce7d7783e563e15550c8e52958a555e96a617b65601a825af6b3bacab8f31e"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "91abb863-0e37-56b2-9d38-9108d1033683",
+    "sha256": "ea693b01858954fe82dafbaf07a80f7f9649cc70da267ed1f0908f0d11737492"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "92c14499-f731-5126-8269-67731e803ab4",
+    "sha256": "fe017df3630564677009b3b2e19a1becc863f53bb2f8cb94336024c1208a4ae1"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "9f3e4ae4-265e-5a23-abc2-13f2c7322d1a",
+    "sha256": "c50e013c70e8aa392eeac9da49f730cc7656f7226bc6fa9c67d4f5ac5d22eb08"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "a316232f-d525-5b69-a8f6-6b833e67037f",
+    "sha256": "2b8d1c0ad92a1cb855b748c7c69fe6f95e42519f9dff1abd85000f3cade719b4"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "ac51f194-6ccd-5f56-a650-d35e65c7019c",
+    "sha256": "46def8ae933b6b77bd2d8f10d83885e5f976c7ce350e1f644eb614784817d00b"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "ad13759d-ebec-5c9e-b305-b2bbc8f1e39b",
+    "sha256": "490fdf0914d5514666439cf7c84246bd9d361842f9cc0c65237fe7ed721f50cf"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "b2ef9ea1-1310-53f0-8cb3-c6cc61d8aac2",
+    "sha256": "d8c2ecd4f6234e504d769af10b4b0ac4493fedde52df52cccd98f349ea1e81fb"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "bc6e5931-e5fd-5989-9849-1f0498afc78f",
+    "sha256": "5ae54564e0f93dc82908bffe1e409cbc30ac7bfded44238827e049ebd8e37d0e"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "c0df8d6b-332e-5da3-b7cd-86224af6307a",
+    "sha256": "77eb414b022e2cc52c9e2de22351903835517fd092f3786ccdd836e870507380"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "d4e4c62f-0e8a-543c-85b3-bf039a3f54ad",
+    "sha256": "b9efc3c080e5b42ab393da6fc5994d99613acef5f77df618fb888e92d639698c"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "df8b4566-ce4b-5606-b834-2e35d4c0bf5c",
+    "sha256": "26d7a607957dcb774e2ac57ead04b1cdccf499723eb101627c613c80f5d59b04"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "e2d5f09d-bea0-5506-be99-93a05518d7b3",
+    "sha256": "118794f954a348ef29624e9d1cc626e7babd3fbd7eb262751baa2dd7c9c2eb4e"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "e5cf47be-7fd0-5816-810e-8af87fb13a95",
+    "sha256": "243e4c563ee58339a30f3619d35ce78212f8679c28fcc2d49ebfe98eacfedc3d"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "f77d0b3b-c174-5812-839d-c812b0d218a4",
+    "sha256": "919b8eef719f39b58e603bd5a56fb024dcf09f37e2b6950d7ed3708f379dcff7"
+  },
+  {
+    "course": "blue-team",
+    "entity": "questions",
+    "id": "f7f9016b-f247-52ef-ac26-12f82ddd1ef4",
+    "sha256": "63ae2f4fd46a7548af5d288c833be5700fb494b3fd78c3d2d0ab6f09b621f1cf"
+  },
+  {
     "course": "docker",
     "entity": "assessment_questions",
     "id": "00fa9ec3-0cc9-550d-95b1-a3cfc0f96b40",

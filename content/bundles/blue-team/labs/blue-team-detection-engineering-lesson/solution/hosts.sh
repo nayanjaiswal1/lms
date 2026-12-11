@@ -1,0 +1,1 @@
+cd ~/work && python3 -c "import json,sys; sys.path.insert(0,'.'); from fixme.detect import match; [print(h) for h in sorted({e['host'] for e in map(json.loads, open('events.jsonl')) if match(e)})]" > answers/hosts.txt
