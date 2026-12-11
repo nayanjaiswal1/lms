@@ -27,12 +27,12 @@ const ERR_LABEL: Record<string, string> = { forgot: "forgetting", misconception:
 
 function LearnerCard({ learner }: { learner: Learner }) {
   const b = learner.behavior;
-  const trend = b.hit_rate != null && b.hit_rate_7d != null ? b.hit_rate_7d - b.hit_rate : null;
+  const trend = b.hit_rate !== undefined && b.hit_rate_7d !== undefined ? b.hit_rate_7d - b.hit_rate : null;
   const facts = [
     `${b.active_days} active ${b.active_days === 1 ? "day" : "days"} in the last 4 weeks`,
-    b.peak_hour != null && `Most active around ${b.peak_hour}:00`,
+    b.peak_hour !== undefined && `Most active around ${b.peak_hour}:00`,
     b.avg_session_min ? `Sessions average ${b.avg_session_min} min` : null,
-    b.hit_rate != null && `${b.hit_rate}% answered right${trend ? ` (${trend > 0 ? "+" : ""}${trend} this week)` : ""}`,
+    b.hit_rate !== undefined && `${b.hit_rate}% answered right${trend ? ` (${trend > 0 ? "+" : ""}${trend} this week)` : ""}`,
     b.top_err && `Most slips: ${ERR_LABEL[b.top_err] ?? b.top_err} (${b.top_err_pct}%)`,
   ].filter(Boolean) as string[];
   return (
