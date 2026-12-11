@@ -25,6 +25,7 @@ func (s *Service) RegisterRoutes(r chi.Router, authzSvc *authz.Service, perm str
 		r.Use(authz.RequirePermission(authzSvc, perm))
 		r.Patch("/api/knowledge/points", s.handleEdit)
 		r.Get("/api/knowledge/patterns", s.handlePatterns)
+		r.Get("/api/knowledge/learner", s.handleLearner)
 		r.Put("/api/concepts/preferences", s.handlePrefs)
 		r.Get("/api/concepts", s.handleConcepts)
 		r.Get("/api/concepts/{key}", s.handleConcept)
@@ -40,6 +41,19 @@ func (s *Service) handlePatterns(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, err := s.Patterns(r.Context(), claims.UserID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (s *Service) handleLearner(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	out, err := s.Learner(r.Context(), claims.UserID, s.now())
 	if err != nil {
 		writeDomainError(w, err)
 		return

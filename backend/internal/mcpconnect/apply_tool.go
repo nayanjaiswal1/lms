@@ -77,6 +77,11 @@ func (rt *Router) apply(ctx context.Context, id mcpIdentity, args map[string]any
 		if err != nil {
 			return nil, fmt.Errorf("ops[%d] %s failed after %d applied: %w", i, s.tool.Name, len(results), err)
 		}
+		if undo, _ := s.args["undo"].(bool); s.tool.Name == "record_knowledge" && !undo {
+			if err := rt.applyDone(ctx, id, s.args); err != nil {
+				return nil, fmt.Errorf("ops[%d] done failed after %d applied: %w", i, len(results), err)
+			}
+		}
 		results = append(results, out)
 	}
 	out := map[string]any{"results": results}
