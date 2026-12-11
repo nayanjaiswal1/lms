@@ -6,3 +6,6 @@ secret:
     - content/bundles/interview-prep-45/modules/100-code-comeback/08-interview-prep-45-code-comeback-django-drf.quiz.yaml   # fake JWTs signed with a dummy secret in the JWT-verify exercise
     - backend/internal/contentpipeline/lint/lint_test.go   # fake tokens the secret-lint rules must catch
     - backend/cmd/labproxy/redact_test.go   # fake credentials the redaction tests must catch
+    - content/bundles/white-hat-hacking/labs/white-hat-hacking-mindset-lesson/**   # planted fake credentials students find and fix
+    - content/bundles/white-hat-hacking/labs/white-hat-hacking-client-side-lesson/**   # fake app logins for the XSS/CSRF/IDOR lab
+    - content/bundles/white-hat-hacking/labs/white-hat-hacking-linux-privesc-lesson/**   # fake password planted in shell history
