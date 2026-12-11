@@ -21,10 +21,7 @@ export function WikiSearch({ spaceSlug }: WikiSearchProps) {
   const [results, setResults] = useState<WikiSearchResult[] | null>(null);
 
   useEffect(() => {
-    if (query.trim().length < 2) {
-      setResults(null);
-      return;
-    }
+    if (query.trim().length < 2) return;
     let stale = false;
     const t = setTimeout(async () => {
       const params = new URLSearchParams({ q: query });
@@ -37,6 +34,8 @@ export function WikiSearch({ spaceSlug }: WikiSearchProps) {
       clearTimeout(t);
     };
   }, [query, spaceSlug]);
+  // A short query hides the list without clearing state inside the effect.
+  const shown = query.trim().length < 2 ? null : results;
 
   async function openResult(result: WikiSearchResult) {
     const detail = await apiFetch<WikiPageDetail>(`/wiki/pages/${result.page_id}`);
@@ -49,10 +48,10 @@ export function WikiSearch({ spaceSlug }: WikiSearchProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      {results !== null && (
+      {shown !== null && (
         <ul className="flex flex-col gap-2">
-          {results.length === 0 && <p className="text-sm text-muted-foreground">No pages found.</p>}
-          {results.map((r) => (
+          {shown.length === 0 && <p className="text-sm text-muted-foreground">No pages found.</p>}
+          {shown.map((r) => (
             <li key={r.page_id}>
               <Button className="card-base card-interactive block w-full p-4 text-left" type="button" variant="unstyled" onClick={() => void openResult(r)}>
                 <p className="font-medium text-foreground">{r.title}</p>

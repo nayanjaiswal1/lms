@@ -35,7 +35,7 @@ var toolSpecs = []toolSpec{
 	}},
 	{Name: "apply", Bulk: true, Description: "Save the whole session in ONE call at the end: every write as ops [{op, args}], run in order. args are that op's own arguments; get action help (tool apply, op) shows them.", Actions: []toolAction{
 		{"attempt", "record_question_attempt"}, {"question", "save_question"}, {"analyze_jd", "analyze_jd"}, {"organize", "organize_notebook"},
-		{"knowledge", "record_knowledge"}, {"mistake", "log_mistake"}, {"link_concept", "link_concept"},
+		{"knowledge", "record_knowledge"}, {"learner", "save_learner_notes"}, {"mistake", "log_mistake"}, {"link_concept", "link_concept"},
 		{"revision_result", "mark_revision_result"}, {"problem_progress", "update_problem_progress"},
 		{"lesson_note", "save_my_lesson_note"}, {"understanding", "log_understanding"},
 		{"path_create", "create_path"}, {"path_update", "update_path"}, {"path_combine", "combine_paths"},
