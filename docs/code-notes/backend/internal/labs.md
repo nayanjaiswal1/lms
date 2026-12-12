@@ -3202,6 +3202,31 @@ podPollInterval bounds how often Start polls for a lab Pod to reach Running
 with an assigned IP. The overall wait is bounded by the caller's ctx
 (labs.ProvisionTimeoutSeconds).
 
+### `const sessionPodDeadline`, `warmPodDeadline` (pod activeDeadlineSeconds)
+
+A backstop so a lab pod cannot outlive its session if LabExpireHandler and
+LabCleanupHandler never run (backend outage, bug). Kubernetes counts
+activeDeadlineSeconds from the pod's status.startTime (image pull and init
+included), lets it be lowered but never raised on a live pod, and on expiry
+marks the pod Failed with reason DeadlineExceeded without deleting it. So the
+value is set once at create from the hard maximum a session can ever reach:
+
+- session pods: 2 x MaxSessionDurationCap (240 min, clamped in StartSession
+  and enforced by the content lint) because StartMission can re-base
+  expires_at to now + full duration just before the original deadline, plus
+  30 min grace = 8h30m. Pause does not move expires_at, and a reset starts a
+  fresh pod whose clock starts later, so neither raises the bound.
+- warm pods: warmReadyMaxAge (6h) + the session value, because a warm pod
+  becomes a session pod at claim. ClaimWarmContainer only claims rows younger
+  than warmReadyMaxAge and retireStale kills older ready ones, so a claimed
+  pod always has at least the full session value left.
+- validation pods: none; LabCleanupHandler already caps them at 15 min.
+
+The backstop only fires after expires_at has passed, so when the backend
+recovers hardExpireOverdue closes the session with EndReasonTimeLimit as
+usual: Snapshot fails fast on the dead pod (best effort), and Kill deletes the
+Failed pod (NotFound is ignored), removing the leftover object.
+
 ### `var apiRetryBackoff`
 
 apiRetryBackoff rides out a Kubernetes API server that is briefly saturated (a deploy or image build

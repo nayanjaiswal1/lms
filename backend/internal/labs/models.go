@@ -8,6 +8,7 @@ import (
 const (
 	MaxConcurrentSessionsDefault = 20
 	MaxSessionDurationDefault    = 120
+	MaxSessionDurationCap        = 240
 	MaxHintsPerTask              = 3
 	VerifyRateLimitSeconds       = 3
 

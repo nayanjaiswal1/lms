@@ -266,7 +266,7 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 		}
 	}
 
-	sessionMinutes := min(lab.MaxDuration, orgCfg.MaxSessionDuration)
+	sessionMinutes := min(lab.MaxDuration, orgCfg.MaxSessionDuration, MaxSessionDurationCap)
 	now := time.Now()
 	expiresAt := now.Add(time.Duration(sessionMinutes) * time.Minute)
 
