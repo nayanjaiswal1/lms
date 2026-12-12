@@ -360,6 +360,9 @@ func (s *Service) provisionContainer(ctx context.Context, session *LabSession, l
 		slog.Error("labs.Service.provisionContainer: "+stage, "session_id", session.ID, "error", err)
 		endReason, errText := provisionFailure(err)
 		if updateErr := s.repo.UpdateSessionFailed(ctx, session.ID, endReason, &errText); updateErr != nil {
+			if errors.Is(updateErr, ErrSessionTerminal) {
+				return
+			}
 			slog.Error("labs.Service.provisionContainer: mark failed", "session_id", session.ID, "error", updateErr)
 		}
 
@@ -384,6 +387,12 @@ func (s *Service) provisionContainer(ctx context.Context, session *LabSession, l
 	}
 
 	if err := s.repo.UpdateSessionRunning(ctx, session.ID, containerID, containerHost); err != nil {
+		if errors.Is(err, ErrSessionTerminal) {
+			if killErr := s.container.Kill(context.Background(), containerID); killErr != nil {
+				slog.Error("labs.Service.provisionContainer: kill sandbox of ended session", "session_id", session.ID, "error", killErr)
+			}
+			return
+		}
 		slog.Error("labs.Service.provisionContainer: update running", "session_id", session.ID, "error", err)
 	}
 	s.runRepoClone(ctx, session, containerID)
@@ -649,9 +658,7 @@ func (s *Service) EndSession(ctx context.Context, sessionID, userID string) erro
 	if err != nil {
 		return fmt.Errorf("labs.EndSession: %w", err)
 	}
-
-	switch session.Status {
-	case SessionStatusCompleted, SessionStatusExpired, SessionStatusFailed, SessionStatusTerminatedAbuse:
+	if !isNonTerminalStatus(session.Status) {
 		return ErrSessionTerminal
 	}
 
@@ -659,26 +666,11 @@ func (s *Service) EndSession(ctx context.Context, sessionID, userID string) erro
 	if err != nil {
 		return fmt.Errorf("labs.Service.EndSession: get task version: %w", err)
 	}
-
 	nonOptionalIDs := make([]string, 0, len(tasks))
 	for _, t := range tasks {
 		if !t.IsOptional {
 			nonOptionalIDs = append(nonOptionalIDs, t.ID)
 		}
-	}
-
-	passedCount, err := s.repo.CountPassedNonOptionalTasks(ctx, s.pool, sessionID, nonOptionalIDs)
-	if err != nil {
-		return fmt.Errorf("labs.Service.EndSession: count passed: %w", err)
-	}
-
-	terminalStatus := SessionStatusExpired
-	if len(nonOptionalIDs) == 0 || passedCount >= len(nonOptionalIDs) {
-		terminalStatus = SessionStatusCompleted
-	}
-
-	if terminalStatus == SessionStatusCompleted {
-		s.closer.Snapshot(ctx, session)
 	}
 
 	tx, err := s.pool.Begin(ctx)
@@ -687,14 +679,27 @@ func (s *Service) EndSession(ctx context.Context, sessionID, userID string) erro
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if terminalStatus == SessionStatusCompleted {
-		if _, err := s.repo.UpdateSessionCompleted(ctx, tx, sessionID); err != nil {
+	lockedStatus, err := s.repo.LockSessionStatus(ctx, tx, sessionID)
+	if err != nil {
+		return fmt.Errorf("labs.Service.EndSession: %w", err)
+	}
+	if !isNonTerminalStatus(lockedStatus) {
+		return ErrSessionTerminal
+	}
+	session.Status = lockedStatus
+
+	passedCount, err := s.repo.CountPassedNonOptionalTasks(ctx, tx, sessionID, nonOptionalIDs)
+	if err != nil {
+		return fmt.Errorf("labs.Service.EndSession: count passed: %w", err)
+	}
+	completed := len(nonOptionalIDs) == 0 || passedCount >= len(nonOptionalIDs)
+
+	if completed {
+		if _, err := s.repo.UpdateSessionCompleted(ctx, tx, sessionID, EndReasonUserEnded); err != nil {
 			return fmt.Errorf("labs.Service.EndSession: update completed: %w", err)
 		}
-	} else {
-		if _, err := tx.Exec(ctx, "UPDATE lab_sessions SET status='expired' WHERE id=$1", sessionID); err != nil {
-			return fmt.Errorf("labs.Service.EndSession: update expired: %w", err)
-		}
+	} else if err := s.repo.EndSessionEarly(ctx, tx, sessionID); err != nil {
+		return fmt.Errorf("labs.Service.EndSession: update expired: %w", err)
 	}
 
 	if err := tx.Commit(ctx); err != nil {
@@ -705,6 +710,9 @@ func (s *Service) EndSession(ctx context.Context, sessionID, userID string) erro
 		slog.Error("labs.Service.EndSession: record usage", "session_id", sessionID, "error", err)
 	}
 
+	if completed {
+		s.closer.Snapshot(ctx, session)
+	}
 	if session.ContainerID != nil {
 		go s.container.Kill(context.Background(), *session.ContainerID)
 	}
@@ -1030,9 +1038,12 @@ func (s *Service) finalizeTaskPass(ctx context.Context, session *LabSession, lab
 		return nil, fmt.Errorf("labs.Service.finalizeTaskPass: mark passed: %w", err)
 	}
 
-	var lockedID string
-	if err := tx.QueryRow(ctx, "SELECT id FROM lab_sessions WHERE id=$1 FOR UPDATE", session.ID).Scan(&lockedID); err != nil {
-		return nil, fmt.Errorf("labs.Service.finalizeTaskPass: lock session: %w", err)
+	lockedStatus, err := s.repo.LockSessionStatus(ctx, tx, session.ID)
+	if err != nil {
+		return nil, fmt.Errorf("labs.Service.finalizeTaskPass: %w", err)
+	}
+	if !isNonTerminalStatus(lockedStatus) {
+		return nil, ErrSessionTerminal
 	}
 
 	nonOptionalIDs := make([]string, 0, len(tasks))
@@ -1059,7 +1070,7 @@ func (s *Service) finalizeTaskPass(ctx context.Context, session *LabSession, lab
 		creditModule = first
 	}
 	if sessionCompleted {
-		if _, err := s.repo.UpdateSessionCompleted(ctx, tx, session.ID); err != nil {
+		if _, err := s.repo.UpdateSessionCompleted(ctx, tx, session.ID, ""); err != nil {
 			return nil, fmt.Errorf("labs.Service.finalizeTaskPass: complete session: %w", err)
 		}
 	}

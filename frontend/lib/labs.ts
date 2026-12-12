@@ -26,7 +26,7 @@ export type SessionStatus =
 
 export type TaskStatus = 'pending' | 'passed' | 'skipped'
 
-type SessionEndReason = 'time_limit' | 'idle_timeout' | 'no_capacity'
+type SessionEndReason = 'time_limit' | 'idle_timeout' | 'no_capacity' | 'user_ended'
 
 type LabTaskGrader = 'script' | 'writeup_review'
 

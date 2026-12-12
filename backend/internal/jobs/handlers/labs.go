@@ -87,7 +87,7 @@ func (h *LabExpireHandler) closeSessions(ctx context.Context, sessions []session
 		 SET status = CASE WHEN required_passed_at IS NOT NULL THEN $4 ELSE $2 END,
 		     completed_at = CASE WHEN required_passed_at IS NOT NULL THEN now() ELSE completed_at END,
 		     end_reason=$3, paused_at=NULL
-		 WHERE id = ANY($1)`,
+		 WHERE id = ANY($1) AND `+labs.NonTerminalStatusSQL,
 		ids, labs.SessionStatusExpired, endReason, labs.SessionStatusCompleted,
 	); err != nil {
 		return fmt.Errorf("batch update status: %w", err)
@@ -160,8 +160,8 @@ func (h *LabExpireHandler) pauseIdleRunning(ctx context.Context) error {
 			ids[i] = s.id
 		}
 		if _, err := h.pool.Exec(ctx,
-			`UPDATE lab_sessions SET status=$2, paused_at=now() WHERE id = ANY($1)`,
-			ids, labs.SessionStatusPaused,
+			`UPDATE lab_sessions SET status=$2, paused_at=now() WHERE id = ANY($1) AND status=$3`,
+			ids, labs.SessionStatusPaused, labs.SessionStatusRunning,
 		); err != nil {
 			return fmt.Errorf("batch update paused: %w", err)
 		}
@@ -245,19 +245,23 @@ func (h *LabExpireHandler) reapStuckProvisioning(ctx context.Context) error {
 	affectedLabs := map[string]string{}
 
 	for _, s := range stuck {
+		tag, err := h.pool.Exec(ctx,
+			`UPDATE lab_sessions SET status=$2, end_reason=$3, provision_error=$4 WHERE id=$1 AND status=$5`,
+			s.id, labs.SessionStatusFailed, labs.EndReasonProvisionTimeout, reason, labs.SessionStatusProvisioning,
+		)
+		if err != nil {
+			slog.Error("lab.expire_sessions: mark stuck provisioning failed",
+				"session_id", s.id, "error", err)
+			continue
+		}
+		if tag.RowsAffected() == 0 {
+			continue
+		}
 		if s.containerID != nil && *s.containerID != "" {
 			if rmErr := h.runtime.Kill(ctx, *s.containerID); rmErr != nil {
 				slog.Error("lab.expire_sessions: kill stuck-provisioning sandbox failed",
 					"container", *s.containerID, "error", rmErr)
 			}
-		}
-		if _, err := h.pool.Exec(ctx,
-			`UPDATE lab_sessions SET status=$2, end_reason=$3, provision_error=$4 WHERE id=$1`,
-			s.id, labs.SessionStatusFailed, labs.EndReasonProvisionTimeout, reason,
-		); err != nil {
-			slog.Error("lab.expire_sessions: mark stuck provisioning failed",
-				"session_id", s.id, "error", err)
-			continue
 		}
 		affectedLabs[s.labID] = s.orgID
 	}

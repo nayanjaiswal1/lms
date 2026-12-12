@@ -187,6 +187,8 @@ const (
 
 	EndReasonCPUAbuse = "cpu_abuse"
 
+	EndReasonUserEnded = "user_ended"
+
 	TaskStatusPending = "pending"
 	TaskStatusPassed  = "passed"
 	TaskStatusSkipped = "skipped"
