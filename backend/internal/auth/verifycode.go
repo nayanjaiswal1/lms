@@ -37,6 +37,19 @@ type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
+func consumeAuthToken(ctx context.Context, db rowQuerier, purpose, tokenHash string) (userID string, payload []byte, err error) {
+	err = db.QueryRow(ctx,
+		`UPDATE auth_tokens SET consumed_at = now()
+		 WHERE purpose = $1 AND token_hash = $2 AND consumed_at IS NULL AND expires_at > now()
+		 RETURNING user_id, payload`,
+		purpose, tokenHash,
+	).Scan(&userID, &payload)
+	if err != nil {
+		return "", nil, fmt.Errorf("auth: consume %s token: %w", purpose, err)
+	}
+	return userID, payload, nil
+}
+
 func issueEmailVerification(ctx context.Context, db Execer, userID string, linkTTL time.Duration) (token, code string, err error) {
 	token, tokenHash := authtoken.New()
 	code, err = newVerifyCode()
@@ -68,8 +81,8 @@ func issueEmailVerification(ctx context.Context, db Execer, userID string, linkT
 	return token, code, nil
 }
 
-func checkVerifyCode(ctx context.Context, db rowQuerier, email, code string) (evID, userID string, ok bool, err error) {
-	var tokenHash, codeHash string
+func checkVerifyCode(ctx context.Context, db rowQuerier, email, code string) (tokenHash, userID string, ok bool, err error) {
+	var codeHash string
 	err = db.QueryRow(ctx,
 		`UPDATE auth_tokens t
 		    SET payload = jsonb_set(t.payload, '{attempts}',
@@ -81,9 +94,9 @@ func checkVerifyCode(ctx context.Context, db rowQuerier, email, code string) (ev
 		    AND t.payload ? 'code_hash'
 		    AND COALESCE((t.payload->>'code_exp')::bigint, 0) > extract(epoch FROM now())
 		    AND COALESCE((t.payload->>'attempts')::int, 0) < $2
-		RETURNING t.id, t.user_id, t.token_hash, t.payload->>'code_hash'`,
+		RETURNING t.user_id, t.token_hash, t.payload->>'code_hash'`,
 		email, maxVerifyCodeAttempts,
-	).Scan(&evID, &userID, &tokenHash, &codeHash)
+	).Scan(&userID, &tokenHash, &codeHash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", false, nil
 	}
@@ -94,5 +107,5 @@ func checkVerifyCode(ctx context.Context, db rowQuerier, email, code string) (ev
 	if subtle.ConstantTimeCompare(want, []byte(codeHash)) != 1 {
 		return "", "", false, nil
 	}
-	return evID, userID, true, nil
+	return tokenHash, userID, true, nil
 }

@@ -787,7 +787,7 @@ func (h *Handler) verifyEmailByCode(w http.ResponseWriter, r *http.Request, emai
 	if h.limitByAccount(w, r, "verify-email-code", email) {
 		return
 	}
-	evID, userID, ok, err := checkVerifyCode(r.Context(), h.pool, email, code)
+	tokenHash, _, ok, err := checkVerifyCode(r.Context(), h.pool, email, code)
 	if err != nil {
 		slog.Error("auth: verify-email code", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Verification failed.")
@@ -797,7 +797,12 @@ func (h *Handler) verifyEmailByCode(w http.ResponseWriter, r *http.Request, emai
 		httputil.WriteError(w, http.StatusBadRequest, invalidVerifyCode)
 		return
 	}
-	if err := h.completeEmailVerification(r.Context(), evID, userID); err != nil {
+	err = h.completeEmailVerification(r.Context(), tokenHash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httputil.WriteError(w, http.StatusBadRequest, invalidVerifyCode)
+		return
+	}
+	if err != nil {
 		slog.Error("auth: verify-email code complete", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Verification failed.")
 		return
@@ -810,13 +815,8 @@ func (h *Handler) verifyEmailByCode(w http.ResponseWriter, r *http.Request, emai
 func (h *Handler) verifyEmailByToken(w http.ResponseWriter, r *http.Request, token string) {
 	tokenHash := authtoken.Hash(token)
 
-	var evID, userID string
-	err := h.pool.QueryRow(r.Context(),
-		`SELECT id, user_id FROM auth_tokens
-		 WHERE purpose = 'email_verify' AND token_hash = $1 AND consumed_at IS NULL AND expires_at > now()`,
-		tokenHash,
-	).Scan(&evID, &userID)
-	if err != nil {
+	err := h.completeEmailVerification(r.Context(), tokenHash)
+	if errors.Is(err, pgx.ErrNoRows) {
 		var alreadyVerified bool
 		if h.pool.QueryRow(r.Context(),
 			`SELECT u.email_verified FROM auth_tokens t JOIN users u ON u.id = t.user_id
@@ -831,8 +831,7 @@ func (h *Handler) verifyEmailByToken(w http.ResponseWriter, r *http.Request, tok
 		httputil.WriteError(w, http.StatusBadRequest, "Invalid or expired token.")
 		return
 	}
-
-	if err := h.completeEmailVerification(r.Context(), evID, userID); err != nil {
+	if err != nil {
 		slog.Error("auth: verify-email complete", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Verification failed.")
 		return
@@ -842,23 +841,17 @@ func (h *Handler) verifyEmailByToken(w http.ResponseWriter, r *http.Request, tok
 	})
 }
 
-func (h *Handler) completeEmailVerification(ctx context.Context, evID, userID string) error {
-	tx, err := h.pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("begin tx: %w", err)
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-
-	if _, err := tx.Exec(ctx, `UPDATE auth_tokens SET consumed_at = now() WHERE id = $1`, evID); err != nil {
-		return fmt.Errorf("consume token: %w", err)
-	}
-	if _, err := tx.Exec(ctx, `UPDATE users SET email_verified = true WHERE id = $1`, userID); err != nil {
-		return fmt.Errorf("mark verified: %w", err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit: %w", err)
-	}
-	return nil
+func (h *Handler) completeEmailVerification(ctx context.Context, tokenHash string) error {
+	return pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		userID, _, err := consumeAuthToken(ctx, tx, "email_verify", tokenHash)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE users SET email_verified = true WHERE id = $1`, userID); err != nil {
+			return fmt.Errorf("mark verified: %w", err)
+		}
+		return nil
+	})
 }
 
 func (h *Handler) HandleResendVerification(w http.ResponseWriter, r *http.Request) {
@@ -1026,6 +1019,17 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(r.Context()) //nolint:errcheck
+
+	consumedFor, _, err := consumeAuthToken(r.Context(), tx, "password_reset", tokenHash)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && consumedFor != userID) {
+		httputil.WriteError(w, http.StatusBadRequest, "Invalid or expired reset token.")
+		return
+	}
+	if err != nil {
+		slog.Error("auth: reset-password consume token", "error", err)
+		httputil.WriteError(w, http.StatusInternalServerError, "Password reset failed.")
+		return
+	}
 
 	if _, err := tx.Exec(r.Context(),
 		`UPDATE users SET password_hash = $1, updated_at = now(),

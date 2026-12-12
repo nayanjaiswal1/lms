@@ -781,12 +781,12 @@ func (r *Repo) GetInviteByTokenHash(ctx context.Context, tokenHash string) (Even
 func (r *Repo) ConsumeInviteTokenTx(ctx context.Context, tx pgx.Tx, tokenHash string) error {
 	tag, err := tx.Exec(ctx,
 		`UPDATE auth_tokens SET consumed_at = now()
-		 WHERE purpose = 'calendar_invite' AND token_hash = $1 AND consumed_at IS NULL`, tokenHash)
+		 WHERE purpose = 'calendar_invite' AND token_hash = $1 AND consumed_at IS NULL AND expires_at > now()`, tokenHash)
 	if err != nil {
 		return fmt.Errorf("calendar: consume invite token: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("%w: invite already accepted", ErrInvalid)
+		return fmt.Errorf("%w: invite already accepted or expired", ErrInvalid)
 	}
 	return nil
 }

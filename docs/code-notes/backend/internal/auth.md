@@ -562,6 +562,21 @@ completeEmailVerification consumes the verification row and flips
 email_verified in one transaction. It is the only place that does so, for
 both the link and the code.
 
+The consume is the guarded `consumeAuthToken` UPDATE (`consumed_at IS NULL
+AND expires_at > now() RETURNING user_id`), not a SELECT followed by an
+UPDATE by id, so two concurrent requests with the same link or code cannot
+both pass. The loser gets `pgx.ErrNoRows` and is answered like any other
+spent token.
+
+### `func consumeAuthToken`
+
+consumeAuthToken is the one way a single-use `auth_tokens` row
+(`password_reset`, `email_verify`, `oauth_exchange`) is redeemed: one
+conditional UPDATE ... RETURNING, so Postgres' row lock makes the check and
+the consume a single step (no TOCTOU window). Zero rows returns a wrapped
+`pgx.ErrNoRows`; callers map it to their generic "invalid or expired"
+message and never say whether the token was used or expired.
+
 ### `func (Handler) HandleResendVerification`
 
 ─── HandleResendVerification ─────────────────────────────────────────────────
@@ -607,8 +622,19 @@ alone stranded anyone who reset before verifying: they held a valid
 password and still got "Please verify your email" at login, with the
 verification mail sitting in the same inbox they had just proven they own.
 
+The token is looked up first only to read the account for the lock and
+password-policy checks and to run bcrypt outside the transaction; it is
+redeemed inside the transaction with `consumeAuthToken`, before the
+password is written (ticket #433). Two concurrent requests with one token
+used to both pass the initial SELECT and both reset the password; now
+only the first UPDATE gets the row and the others return "Invalid or
+expired reset token." A lock or policy rejection returns before the
+transaction, so the token stays usable for a corrected retry.
+
 Consume every outstanding reset token for the account, not just the one
 presented, so a second link mailed earlier cannot be redeemed afterwards.
+The same transaction bumps session_version and revokes refresh tokens and
+MCP connections, so every other session dies with the old password.
 
 ### `func (Handler) HandleMe`
 
