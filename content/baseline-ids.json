@@ -13419,7 +13419,7 @@
     "course": "docker",
     "entity": "course_modules",
     "id": "2531d509-05f1-5c52-93d5-e38ad14e08ba",
-    "sha256": "b4239a6d6189d41e7e84662ec756a088c058f8260684744079e4b7b774eac530"
+    "sha256": "688b8dc0546be2143685e8986dd3973af9913cb14e615508f1329d6c82ae13ee"
   },
   {
     "course": "docker",
@@ -13431,7 +13431,7 @@
     "course": "docker",
     "entity": "course_modules",
     "id": "30ffb6ba-46a7-53e9-bf63-7635c7939d8a",
-    "sha256": "d4f109cf4d3fd8ec0e825a0e5753cfbf842df5525318cbb7c448360e67dd25d8"
+    "sha256": "c9cc08eec6bf944e5ed8af1ebbf2671a4e3f4458acad2b71c620129bbeaed1a1"
   },
   {
     "course": "docker",
@@ -13569,7 +13569,7 @@
     "course": "docker",
     "entity": "course_modules",
     "id": "8c756c3f-1a2d-5c2d-bd4c-d85c4f772575",
-    "sha256": "0f6b81287551a365f7823a7a26008dc66c0d6cba7d5ba1c7110ba435495c2455"
+    "sha256": "7bc0ca44efdfdaec8a74561a29005a76a7c25ffb632c7de5ee778c0998ff2206"
   },
   {
     "course": "docker",
@@ -14996,6 +14996,72 @@
   {
     "course": "engineering-playbook",
     "entity": "course_modules",
+    "id": "091a2daf-aacd-52ca-a795-c3f2aa96b033",
+    "sha256": "c31e1b158c0440941cbeb2cccfd470c318d8098db84483b5a6283fe7e8fe010f"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "205fb313-c3c1-50ac-910a-74b664c3f43f",
+    "sha256": "0f886bc0bc67fc69d46a58d18cff35c6d94c67d7ba00df3a0bcf0abae6d8bbdd"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "24f2d8f7-5623-5628-9065-1a9cba0cfdf6",
+    "sha256": "c4f1ca0ecb7e3f0e392a3ae91a1b94d2564a678b8852faaa2f1c99fb9a744658"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "2bf3bda4-4790-57d1-ae53-a395d92353ce",
+    "sha256": "0b7575d43bf0624a04eafef5634e58c16fb1aa7ef85e4dcd3573d71d15bd250e"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "2cac7b01-aaa9-57fb-a46a-e27c5678e0bd",
+    "sha256": "bde46269be6436c6ad65eb086eda4a055daa562cf0ecd90f0f7cbb9d3cfe5b07"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "319f5a63-e651-589d-b292-aa11c0d009ec",
+    "sha256": "c0f69827539d72ba29c87e63f8a98a4a34df24c242bf059dd22c721eb1c801a0"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "368bd0ba-494b-583c-8569-468c949d6fc2",
+    "sha256": "b06bf4db35089554316c822ed08227c0003c491a74b5356dc958612dbe12971e"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "42d23799-bca2-5bb3-ab88-ed32b2bf648a",
+    "sha256": "7f81fc3ae2ee410b456df3e77250065b4038b3d3b166eea5ebc1844bbe77da98"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "57368a68-087b-59d7-8d9e-07c8ba8c0ad7",
+    "sha256": "4f1292378acc11d78c93694c45e567b23b47addea3c3dcf8a9bc50cc2ed1280a"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "6563683b-a6d6-56ce-a058-95532522bfc1",
+    "sha256": "72a804cd473dcf3ea970af7bf1143fd4874c85882a6ba1523f8bd2754d962bb6"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "77df1c6b-c19a-5876-a345-4ae5ca790c2e",
+    "sha256": "8ec39bd7584c63c82dddfe999c513946203a9a73fbca2a78db5011149d97ccc1"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
     "id": "7a72cbb9-675d-54fb-8cb2-5b893666658f",
     "sha256": "d66eab995332b38475ce35ab6fd6b8a0cb379f95c3a0f22185e7c18d54449bbc"
   },
@@ -15014,8 +15080,32 @@
   {
     "course": "engineering-playbook",
     "entity": "course_modules",
+    "id": "a2ffd760-6625-563a-badb-c1ee86f01455",
+    "sha256": "8ab15df5196ad8bbd7db3239b54e65919d78609b9606e9a7d1e3d6a0246f2f75"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "a5005ec0-136e-5244-baf4-7b2bcc10ff44",
+    "sha256": "ed5c26688264215e1b08e5912eefa221aa63a3d838b370905c72bb38eeb39eaf"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "a7dd93f6-255c-5c3c-97f2-24eb65c86f73",
+    "sha256": "c4cb235ee79e94acd29f6d58eb94c60e5a881f8b8433d407cd628c9ad0dcf777"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
     "id": "b6ab2dcb-d89a-5bd2-80de-dbad8ce23d3a",
     "sha256": "14b2c559b04c3f156d3f43a0dc2e581076ddde24600a82447939c5eb26015fd3"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "c6dba5f3-c248-5b35-90ca-8a4a91a43181",
+    "sha256": "947032c816cd72aed75c84bd45ca09e6f4c76353f4efa7307cba4eac00872bb0"
   },
   {
     "course": "engineering-playbook",
@@ -15025,9 +15115,51 @@
   },
   {
     "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "ca086a08-d9c5-5e6f-b889-a13891ea1d74",
+    "sha256": "c075b39957325fd3a3a35f07805972b72fe344e6c88fd348e25135c5cd327e22"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "ca84ff75-f638-59b1-8acf-dc53fb57e32d",
+    "sha256": "fb6ae33d532cd265e2efe4d7345f13ac1ca0afa8c42e804a56104569d6463ba2"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "f5beef3b-abf3-5cb4-b4e5-f08879269720",
+    "sha256": "65b44a0ac33e1076c4e82d68ac2e76de8a41de72a8b11689b5212f2678244046"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "f68aedcc-1050-5eb4-92dd-a58bcfe502c4",
+    "sha256": "8103e31571a5e6bb22771eaa69f9e807d9f1f47881dd27843867d83b5e005941"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "f6f1e0d4-a04b-5a50-bbcb-edb9baaee701",
+    "sha256": "4aaa95be64acad5d1b692615ffd415927881829087939c0b3f00fa15ce9502fe"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_modules",
+    "id": "fe62b8d9-3527-5438-8d3b-1b235d56515a",
+    "sha256": "5d1798054c2c33e033cefe84c057caf61378c335726cf1ddc000539a59d51791"
+  },
+  {
+    "course": "engineering-playbook",
     "entity": "course_sections",
     "id": "40d127c8-f913-5144-93b6-65a4e379c0c4",
     "sha256": "a0e3cf252409b720f1c95ff589e2a2004fb2ca0f6c6ab17d0a04127b87ce2db6"
+  },
+  {
+    "course": "engineering-playbook",
+    "entity": "course_sections",
+    "id": "59fee77a-058e-5e5a-89f6-c7aece4ab396",
+    "sha256": "6a1c42f652946eebb0c22993ddc66578d81f500ebaf5394b6388bda9f3502477"
   },
   {
     "course": "engineering-playbook",
@@ -15039,7 +15171,7 @@
     "course": "engineering-playbook",
     "entity": "courses",
     "id": "42cbe755-2969-5b7b-a4d1-bd3063987435",
-    "sha256": "cf92ca3a51c63c7504200139934c31cadea7d25e0a09d235c5eb89414e401f11"
+    "sha256": "813d9a2600ede87061f6448c202d9692ffed49503adb00ae9f093d8bab84e168"
   },
   {
     "course": "engineering-playbook",
@@ -15633,7 +15765,7 @@
     "course": "fast-kubernetes",
     "entity": "course_modules",
     "id": "21b32b81-f51b-5566-9ed3-ed9d5bebaefe",
-    "sha256": "8546e741c70c498e2dc8017a4b25642abb66bfb15775bb09f1365cefc4c13a5d"
+    "sha256": "5cb74c296bad12b48b0dee1960113c75caaf0fa02d30e8c932bc0de452622501"
   },
   {
     "course": "fast-kubernetes",
@@ -15669,7 +15801,7 @@
     "course": "fast-kubernetes",
     "entity": "course_modules",
     "id": "75e5690e-cdcb-5a0f-befa-1e97e0d99175",
-    "sha256": "dc78d1d9ec628c470223a12fd6325edcf9ab1c82238668ea061646f1877a0e96"
+    "sha256": "28fc50bf022d0e7ea7e5a0ed649f4df5eceaabaf016e5cb592015ba463ef0939"
   },
   {
     "course": "fast-kubernetes",
@@ -25394,6 +25526,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "031f07c7-ae83-5623-adca-a85c38e89e38",
+    "sha256": "c1f2c7533f8c7a5a048d02897976ac0297be05754c5104ecc7b8c6e9330c5850"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "03a57ca7-a277-582f-b949-1a89278ed025",
     "sha256": "02003de48632dbc554ea5e058aa6372a4a5a6ed4fb4d29db43ccf6c98b35c8d7"
   },
@@ -25420,6 +25558,18 @@
     "entity": "course_modules",
     "id": "05dd7fa4-0008-5e04-8e14-91fc3dc56244",
     "sha256": "bd9f8746920d030be053480c504e56b45f750d7a0fa9dfccd96d231f983210bb"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "0682e7cd-5fc3-562f-9cef-da79f84a2361",
+    "sha256": "7ff07348586d20ae7defbeb03aca475faed705cf42cdee822d8b3fc8c90ad6b9"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "0796de07-d888-5e18-8ce7-2fc83b7edc0c",
+    "sha256": "86388e44db12cba7606d6d59dc958a919ad69b99a29fb2d8df40b0d5076406a7"
   },
   {
     "course": "interview-prep-45",
@@ -25460,8 +25610,32 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "0dbdf2dd-d0b5-5773-8647-4cd1f565ae01",
+    "sha256": "58e04e6a019e75cb099ee5b22f44c856df13684d65d88ceadb36212d6a0029b6"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "0e2ba706-7495-52ac-bea2-5a7bf874becf",
     "sha256": "900ce2944ed3809019bfef8cd17f7c4e3bd210accabeed3b3eac286d5e69aeab"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "0f0fb101-c0b1-5085-91a5-d2ceac5ed5c6",
+    "sha256": "25d20bee48dc9be5d8925ed27de361438c59a2a4d6e0a61a9e1b0455c760e5a1"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "0f6617ff-4307-53fb-84f7-75c79c5bd511",
+    "sha256": "5a4d77366080b4f8efa9c67ba4297f8f8a425ff775f70c1b770a3b6da63fb705"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "1172a8a6-108c-50af-98c6-ef3086be5c08",
+    "sha256": "ec1c889232cd621a84a34f477c3cc1afc82fd5b2aefdc41f576703824e105dde"
   },
   {
     "course": "interview-prep-45",
@@ -25484,6 +25658,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "1389acac-1ec5-5859-99b4-c77ed092d3c2",
+    "sha256": "22896cabf2d3a34a329d084e05f9ac6172d57c10a029af19f3bc7cf6e3d198b2"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "14c83729-b33f-5563-9524-0ffd07d39c31",
     "sha256": "8f15afb6d2997891ecbd93329f484f1801cb6bcc3030e0d1d6d8bee83fae5167"
   },
@@ -25496,8 +25676,20 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "15875365-9bb5-5c72-92f5-42101077b230",
+    "sha256": "3241096972eeb04dd1865fdf75bd637edf543582d8f1a41f2ca47c1069c0a3dc"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "168c6b50-7989-59d5-97d4-b7a2b45edf63",
+    "sha256": "babab006de585be8cf8cae697d95950f9806c9e6bba386990ed90b65c96ac1c8"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "16a5749f-979d-504f-a88f-967c66d3274f",
-    "sha256": "4119c9edaffd12a6d8a05576fbfa93b113118a507e3d4cd8924cba8f653db2ba"
+    "sha256": "f82eb2da4718e91e1ca8619f7f7b6444f1ff7f76ac6b4c730be5241deed52e52"
   },
   {
     "course": "interview-prep-45",
@@ -25532,6 +25724,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "1f86dd5f-b40e-5535-aa55-60a79b972fff",
+    "sha256": "1d367903f1642aad33c1f7e230086496ac1d776388e29d911e231fe133f8b6b0"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "210e5e75-f519-5270-aa1a-a12855f8b089",
     "sha256": "fa68954cf5c6450e233c0d8eac7dde235f2fa0cd7aeb3fa67cc454cc63e6578e"
   },
@@ -25540,6 +25738,12 @@
     "entity": "course_modules",
     "id": "21459acf-e889-542e-9c30-c163c45843b9",
     "sha256": "caf3e06fd01b44da0cf53bc460b4dd9623b78e0c99a1a8308f000c4376aae4ac"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "21f17bd8-1edd-50be-803f-65eb90ad5bbc",
+    "sha256": "6aeb9e068e2e3c57e6cd2829fdced5df7e4d603a866346d46b37fabf160e7dd3"
   },
   {
     "course": "interview-prep-45",
@@ -25586,6 +25790,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "27c31c65-6a37-5373-a6c0-77c9c2f83f72",
+    "sha256": "98ec1e09e30bcf4f7b3ad83666ecdab244487a970a8cb111563337e9fd1a19f6"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "27d70b83-447d-5317-9774-f0ddc61fab0b",
     "sha256": "9a6bdd072d898084fc1bfd65d61d620b04f3b5af273d2386e1b40587e52aa4ae"
   },
@@ -25599,7 +25809,7 @@
     "course": "interview-prep-45",
     "entity": "course_modules",
     "id": "29132054-6a6d-5232-98cc-3f91b25a8da9",
-    "sha256": "1c041507d108dda44bd6e9263e2bb84856ec489a05e9bd152b73baea8a729de1"
+    "sha256": "a7fadb85d7e2f7d056598129392302cb0f379321fe40ec61222237a375ddfdf0"
   },
   {
     "course": "interview-prep-45",
@@ -25612,6 +25822,12 @@
     "entity": "course_modules",
     "id": "2c49feae-ec5c-56e2-a8b9-433ed7089c3b",
     "sha256": "a6dfe1609733e84358ec679c2b49fcdb95ac8567761d721f4c3089fac0e2a108"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "2fdd81bb-82ee-5dbd-9a70-1f1db8d16762",
+    "sha256": "895eee48700f9f02e380da137893287191a40a842d6f257e96f1a4d20f18898a"
   },
   {
     "course": "interview-prep-45",
@@ -25664,8 +25880,26 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "3b69a420-67c8-5149-bf0c-bc2ad344c5a8",
+    "sha256": "3cdb4467aa4ebc625102b74edb2ad7839525e9d4794978e4710ad1790490a2bc"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "3b802874-47ee-5bef-928b-3ec3251e437c",
+    "sha256": "94e386f4f5c31a2f0805d7fdb17a5e85f99f5feae502e5b2426d5763fe85c6a1"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "3f7cd1b4-9a8f-5117-b154-b885c86ffd92",
     "sha256": "5728040da6e1aecb3b1472204f783e2a6faa5288edea688ae31915cfeecd3b4a"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "3fb5fb3f-c76a-5798-a63a-fd6786934053",
+    "sha256": "bf317ad0707578908a0f882e76f2293555a1cf741f3a8ad61d236ffb4a0ce2be"
   },
   {
     "course": "interview-prep-45",
@@ -25760,6 +25994,18 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "4dba2d76-d599-5da1-9b5c-c3ef89c84b90",
+    "sha256": "65df5883fe08c73206d4d49d51dac3c3445d1225bcfe43322f29a56400eea5ca"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "4dd13d6c-bdee-52bc-81f0-751b02928c53",
+    "sha256": "13ff8dad0a3264543acf3d46cf4ef1b6be08add62b71c2ecd0e7f00da11d7260"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "4fd70054-622b-54b4-b4b0-e1c3200d7a03",
     "sha256": "7f2d375b18db1fbf775013e07e4f046f5e72cd70b9db638611c43c579113d8a9"
   },
@@ -25779,7 +26025,7 @@
     "course": "interview-prep-45",
     "entity": "course_modules",
     "id": "52066bde-c6e6-59dd-9fbc-514d86e28a3c",
-    "sha256": "3ea3dcfaa2a99e0897aed024b2d8766b23a089e42eacb90feeb4706ffde50390"
+    "sha256": "bd654181fb41a7b8ca74d9461a7b30a1b0277d8c9b972f7c31f8be38657fed9e"
   },
   {
     "course": "interview-prep-45",
@@ -25808,6 +26054,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "5645dad9-114e-56eb-8b5d-27bce30ea506",
+    "sha256": "70181b7d4d2789a17e4e50d769e921b2dc421fabc12ebb3fb2cb519842cf231a"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "56c063b5-3e16-5ae3-905c-d174062ce840",
     "sha256": "ee70e8c8882765c61f32dba753c9a995f9f480d32facb9a87b781468906e1393"
   },
@@ -25832,6 +26084,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "5ad116b8-d09e-58b0-8b4d-7404d42a335d",
+    "sha256": "ad24322e56b20916bc2a65e05b34dcdd8980ed1bd74c1e611adebb1739ebca59"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "5c5453a3-5eb8-52e7-809a-731dfb646cbe",
     "sha256": "7f6301c13625211e9f08eec229a09b8b554322eab8292abf4adb53839614ccb9"
   },
@@ -25840,6 +26098,12 @@
     "entity": "course_modules",
     "id": "5d8f50f9-2161-5b46-a699-75d661289f8e",
     "sha256": "485ef6939c2788d21e0e78ff78a63cbf0b53001ad3d02909627fdcc8cfd6e54a"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "5dc80bb1-c09b-5d05-9500-ac922b8fb2e0",
+    "sha256": "78d4882e8fd68f05a267ffb2d1907dd4918d7d2c89f37e1419533c22c06be36b"
   },
   {
     "course": "interview-prep-45",
@@ -25856,6 +26120,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "5f87b7dc-82eb-5f00-8040-53d92311b2e6",
+    "sha256": "ad905d11858efdb132bd68d1f01601daaa54cc915ae4bedf2173e9a5da6a0849"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "5fee674b-6ba1-57ff-a02a-998d900855ff",
     "sha256": "f8585d22adc1916a590ac445631957a854c0b14a2111a1dd3e5e038d8a76fa71"
   },
@@ -25864,6 +26134,12 @@
     "entity": "course_modules",
     "id": "609a4163-ff01-5127-9f96-f151b48a99f0",
     "sha256": "44d0611e6bac885b030f556ba910abcb43343b871bf14370041f12c69206783a"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "61161a97-13b8-5c61-9445-70907eb2b71a",
+    "sha256": "aeeb897631f790697a77ff94881ea09f31d7096aadd5c4622898bc3cee38e81c"
   },
   {
     "course": "interview-prep-45",
@@ -25894,6 +26170,12 @@
     "entity": "course_modules",
     "id": "6904c7a4-3409-5381-a58b-c39ce4e8d6e7",
     "sha256": "837b2087fe72714fd7592a66402835b33c361d5ce99ebaec1873c5c8ca87b33f"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "694121b8-fcaf-5a80-8068-d274de224d52",
+    "sha256": "2fda64e0b06ea259fc617672945c225449e15e9755f4ac1871a803561ce3308c"
   },
   {
     "course": "interview-prep-45",
@@ -25970,6 +26252,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "79820adf-57dc-5ef2-9dae-a978717a9057",
+    "sha256": "7b30fbb4b43b83e64020f8ed506103fd52814bec9a54c1cf72d797c575b96efb"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "79e3cb88-1308-57c4-8154-85ee38c52691",
     "sha256": "2d6d46efdace1e3c86e1905a8003d0085173b3400805e4801930b74c69d6046c"
   },
@@ -25982,8 +26270,26 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "7adb8dc6-71a1-56e9-bcef-4d90c0287a24",
+    "sha256": "bbc91ff01d5c2d31f230009e43a427695416f17aefb7dd71c8b715dee6a7cc77"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "7b42f38d-e435-5e0c-a9f3-edb81b366007",
     "sha256": "74afc0ced6434ffbc05bd324a03bf26e20a46f73a7c784b889444dd8a558a355"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "7daebebc-f5b4-5c3a-b957-585c00ce5a32",
+    "sha256": "3630af199500aa2002ae69b2086550233271855b7c267c2f810d762acaccc587"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "7e1a3f09-a32f-5d96-9e35-41d4d6172306",
+    "sha256": "ffbe31c931d800e97923236cc3bd27aa8a9eac50934ae5c4fdb4a0e0eff70970"
   },
   {
     "course": "interview-prep-45",
@@ -26030,6 +26336,18 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "8609b855-0723-59f9-b489-90ef32ef1152",
+    "sha256": "6775aec73bf20d0b0b5624441cdcdda567f6c4bca2b86239dcb5a929cfd94b36"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "86180dd7-407a-5763-b05e-ae2fbb02df83",
+    "sha256": "7c45d28ef0d9352fb84435d840d1e403f049ae13eb7bbf1b576c852a8dd870b1"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "870700f3-372b-5b3b-9f74-c8c07db892f9",
     "sha256": "6c59fc4f7f555767bd8ca72faf3971279a504ff76dd5fed148bcc76022fe55ac"
   },
@@ -26038,6 +26356,18 @@
     "entity": "course_modules",
     "id": "87676dd7-0d30-51f5-9b50-a444341e632f",
     "sha256": "f1f66f849c2a788065f0d8b23ec0dba799660eb857c6d6d19909a95e6458f970"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "87a94c48-741c-570d-baa8-ac90fc766e53",
+    "sha256": "4f66475987d46bc355592781f73b840478c0697e1b7743500a50f51f3fdf7588"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "87aed0a8-8ec0-51f5-8fca-ce6df32991ad",
+    "sha256": "d3374237dece47836793687d51c2699cbfad976236be69c78045d5eebe060d04"
   },
   {
     "course": "interview-prep-45",
@@ -26054,8 +26384,20 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "89f6272f-9bf0-5810-a7be-1bd25ab1ac61",
+    "sha256": "ec736874620bb48c6fa9a56b090613546250577ef9cce3acba9094d270a70c99"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "8a40b8f6-f776-5aad-9a73-5bd377a5d7b3",
     "sha256": "1c2850d1339f4a82d220eb6bb5bd1e7a10f99e384c054a2aaf415868555bd99a"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "8a419310-1cb5-57e3-bd50-bd62e0401ff6",
+    "sha256": "c1944e099ef0b6bbfb90af26814803256de15b9723f9e84c9fd4000d559a3dae"
   },
   {
     "course": "interview-prep-45",
@@ -26114,6 +26456,18 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "941aeccc-35d6-511c-9f6d-6d958a7751b2",
+    "sha256": "0aa2b8150f26f2d88ba9fe17ac742056cec007a24034be505773499a92cfb706"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "95b3074e-9f30-5375-8fc3-2e0c421fa1a4",
+    "sha256": "ab37747d2faf75b2b67e766cd987d7180f16088f9eea7f455af8b85d4870c7c7"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "95ee42d5-2f94-59be-976d-c5f9177bbabd",
     "sha256": "7e1190e560bbdd3c6e8550792ede45b0f64462b423fb79b834beeb31928128d9"
   },
@@ -26126,8 +26480,26 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "97187fdf-05f1-53af-bf66-ede65458bc1f",
+    "sha256": "eab02d5cfa14f15a65bbb49d06b5e8bea1558e0e6c21074cb92a1f9abb546222"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "9720e012-e474-5933-be77-647ad10d7b1f",
+    "sha256": "6d868977ffcd230d243e70f1b904471c78b78bc89479d4feab7e5de52c0a626f"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "973900bd-3fdd-5294-abeb-a3022b7731e9",
     "sha256": "fa59b7bc1f6bd7c382d7ed14b52c6646a2ee7fa4cffdb954d63deeeda7bf8bfc"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "97659309-4e79-564a-abb2-81f2869071e7",
+    "sha256": "2cc46a715758380550b891d7dba2bbb7f01d8eb2cf3e21711487b4c17539b47b"
   },
   {
     "course": "interview-prep-45",
@@ -26140,6 +26512,12 @@
     "entity": "course_modules",
     "id": "98888140-7ac3-5862-9453-9e6902914a61",
     "sha256": "9028dfc08cc57ecd827bc4ff418caca4664aa2d90967b002147d5fa5c3c50df7"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "9932d5cd-d8e4-52f0-9c56-49a3efb675f2",
+    "sha256": "b8fbea7cf56c19e338edf0a6e60e72fbc669c77126ae8a9f9ed18a4eac8d3b1e"
   },
   {
     "course": "interview-prep-45",
@@ -26175,7 +26553,7 @@
     "course": "interview-prep-45",
     "entity": "course_modules",
     "id": "a1040ce2-65bd-50ee-83b0-fff619a21e6f",
-    "sha256": "31f3ebe601d916fee54b38b28d81d80b5e8c1521802d39f295375665096d6c02"
+    "sha256": "e2188cfb2ddcae76f307342a52112bd1d8a97a7edf2c1179c27af8d9e94aa3ba"
   },
   {
     "course": "interview-prep-45",
@@ -26216,6 +26594,18 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "a83d224e-a78a-57ce-aa69-c951f9215ed0",
+    "sha256": "24d0b20a2c8f4cf1850065f1a050a895455dee328426a7b2ab688cacb0773135"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "a86409a6-6465-5030-a438-9333c6f6da13",
+    "sha256": "e4bd5a03f1b54256780460ad9182aa74aa4f24efa1cc894084388cb2ecdf0c9a"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "a9113e20-92e1-5853-be43-05f3d3dafb7c",
     "sha256": "9e51e925e97b66e6eb3fae147bf83b3a2ef0886eddd5c257a085c908cba09863"
   },
@@ -26240,14 +26630,32 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "ab258e9d-6133-56bb-9090-1cd456be3121",
+    "sha256": "41bc795865ac91d12ff833f2ebb64a4501f3ef5aa9b9421b1c638e8e225bf502"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "ab4e2103-c014-5e00-9336-d51c973e9409",
     "sha256": "79afa92e35f3fc870bf978085e8938455d5ba2b7d45a9c22d4e92b62dc629670"
   },
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "ab84e23e-1f5b-5225-b7d8-e83a9bf89a15",
+    "sha256": "599afb97e549c672028b994edc3c73ad29a8b4cdee34f9dcd1ef5e847c0e5461"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "acc10df9-554c-5869-8629-6268341c725a",
     "sha256": "b47b2510e7e76e70e55e8662bd8480d1355cecdae7f236e62cfd5783f0c519cb"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "ad7bc586-621d-58b5-929f-9be2ce056ce0",
+    "sha256": "cbb77df040444cea2e13b84e5890c99ea37deb6e32f42e37876ccc22bfe1dc51"
   },
   {
     "course": "interview-prep-45",
@@ -26270,8 +26678,20 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "b31f6328-8cff-52c3-a720-c703a146855a",
+    "sha256": "3adaee939621bb9d108893de65cfc991df9a3249754107ccbffe17b78b00fb00"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "b331064f-1c8e-5a11-ba9a-89fce92b98b5",
     "sha256": "ef15c4f8c37743c7d5aba35023fae1484944f13fad26ca1b5c99a837b7bf73da"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "b4120b84-3352-5c05-98b6-040b85913dcc",
+    "sha256": "35f27b036f249e284e48570f82770c25a290711d16675a4c63d267ac0daaab15"
   },
   {
     "course": "interview-prep-45",
@@ -26302,6 +26722,12 @@
     "entity": "course_modules",
     "id": "b7371cfe-84f8-50c6-83d8-4fb00056f3cf",
     "sha256": "40891cdc248ce2df4a4138f2d12387734842400d4bf3221b63a990d6ae311acd"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "b94a3d00-3b89-5e28-833f-cda1e926a48a",
+    "sha256": "1571216bc7f11f76bfa7f188e5ab9a9bdb6d974b2f4b614258b8d2e47fe0c636"
   },
   {
     "course": "interview-prep-45",
@@ -26378,6 +26804,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "c2031955-adf5-58dd-91c0-4e07f954d1f0",
+    "sha256": "9b6b39ac110d340f3a08dbfef567d1c207ed95daeb890f1dc32d46d5c45c725f"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "c269d721-0e65-5201-bb7b-bd0f147a34cf",
     "sha256": "53917cc15ea929b8edb6a231d887eb3f577a958e98f1d533407ad291176d5539"
   },
@@ -26414,8 +26846,20 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "c5a8c2a5-c38f-516f-82dd-10d27b941876",
+    "sha256": "f8c8c406bbb40f03a663de1e2e0c42c5d32bbbbef6da7c821a1c2888b263e3d6"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "c5acb82c-319c-554a-ac49-eb65213cafd2",
+    "sha256": "8c9fe8e72c4f2c9885a0ca5f0a795f79a3d0c12f4596c744e6c41d35e4c45bd6"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "c5c7325b-5383-5658-ad01-38ea3601bfcb",
-    "sha256": "7cf0e65f90205dc02eebbb3649ee20fb8c4d1b1bec7a15aecf10de1b685fbaed"
+    "sha256": "86fa6bcb3208e6ce5c786c994477bcee0982aeb351ddd8bd7e001406c5d39c61"
   },
   {
     "course": "interview-prep-45",
@@ -26426,8 +26870,32 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "c7df1ad9-6435-53bc-a0ba-5772c0ffd78e",
+    "sha256": "1822db9202500a6c46416861b6fd3ae2e978d6c585c566dcb9799dbc4a2dbfd8"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "c9a597bb-86d4-5f7d-8ddd-7ff08fd8e0f9",
     "sha256": "89160b3f63a3088b70134fc04850e3fd9b61aecaad450f151b9f82a5d227a8dd"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "ca406a20-afdd-55ae-a064-ce1755a84bba",
+    "sha256": "4e916546991d81008499394a21c193b4441c886fd02527887de2e18e52fd6d8a"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "cbd1b897-a0ec-5e32-94ca-6bd641bbf41c",
+    "sha256": "f5149f2cf7012f1fb940548630926bdd49c328c53521ee8f7fa013eea355cfa8"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "cc2ee52d-4fe6-52c7-9b71-c38c689c6e2e",
+    "sha256": "5b2687b3ff0b877365881ba1710b7779dc6a4b713fdea9b85917968bfdaaa194"
   },
   {
     "course": "interview-prep-45",
@@ -26474,6 +26942,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "cfe6f39b-d6a4-57e4-8e94-14da18472d3b",
+    "sha256": "29ace6b9b9f1d51d48a9e6283c76933fa3f9b5de6d67798656b5eb471490c027"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "d025a979-e1d9-5814-8038-48e0451e6845",
     "sha256": "978c13874da36819092ab7678ac90fbe4dbebb1ad11a776503165407e9569ecb"
   },
@@ -26482,6 +26956,12 @@
     "entity": "course_modules",
     "id": "d15371fb-0538-5524-b944-597caa3c34a0",
     "sha256": "b297f74e96ea3106821cc3d6e62006e43a23cc7b687ad4fd1ebfcc139056cc22"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "d1667546-2c22-57bb-a2aa-1f822c85a78c",
+    "sha256": "2dd1369dadaec27220d922f65dc6055a9e4d25d4928bf603539944a3a0e69551"
   },
   {
     "course": "interview-prep-45",
@@ -26522,6 +27002,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "d8a6fa61-94c2-55f1-94d7-5eec70c66531",
+    "sha256": "f6574b220309d354e6bf946cc1de6356aebcf6968f99231347695e81db64d5fb"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "d8abdf4f-39a8-59aa-9c5f-5b25d6006161",
     "sha256": "aac142d5c82d997e9e837421beab246054a9733645f757a0023b6189e472e719"
   },
@@ -26530,6 +27016,12 @@
     "entity": "course_modules",
     "id": "d8cc2394-d056-5efb-a660-8e13ecad4b11",
     "sha256": "e28d1c6789ff88b1067da52f5f8476620b983a860e656c1f600904da51d95c35"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "d97edf72-7172-5159-a485-b1eeb52f9560",
+    "sha256": "58442ef412d355896948602e3c77613eb0deeff06d3d7028ab15fc677efd86ea"
   },
   {
     "course": "interview-prep-45",
@@ -26552,6 +27044,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "de999015-2dee-5067-b946-f57a8ca6681d",
+    "sha256": "b45439192ddc7a76e88e68859bfc0f2000e4ef12fc20bccbd26cc1629c500646"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "df4078ed-0a20-5307-8498-6a0203da4c0f",
     "sha256": "19ca2893a024fc31330cb53f1c3a406da447a5cdca63f7a8f6e2166c425e8ca7"
   },
@@ -26566,6 +27064,12 @@
     "entity": "course_modules",
     "id": "e0956222-3618-5272-b225-344b7cea0d59",
     "sha256": "e68b23e99b8438a4a031ad598aa8c1770765217c6dcb443e0db6eb7b8838a5b6"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "e199af35-8e32-51fa-bd87-4dd68114bb7a",
+    "sha256": "f7ec1cb080080ce846588201276308770be98c702955e94c6a166c106bc1c044"
   },
   {
     "course": "interview-prep-45",
@@ -26618,6 +27122,18 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "e8272b7b-2aa7-5255-89db-160d1cafce4f",
+    "sha256": "5465cab163f03e156d4386b13aebb10f2de768805098a03fa73b3dc0b037048e"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "ea40d334-82dc-5399-8409-23ad62cc1694",
+    "sha256": "3195097d920dee42d802f6e99f74350c81050017230e7346ca3458d301f90b84"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "ec22fa7a-f6b7-5d68-a769-966cb0f27096",
     "sha256": "0935adae2572a7b9427f1503bee1efbf9d087a4bf80cb2bd4ed7a3dcbad36620"
   },
@@ -26654,6 +27170,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "f344d962-3f57-5797-832e-80ad1813fb2b",
+    "sha256": "96c174b95ac707012c6c1b73633c6fefc80e7d2d374e8f2bb8dd703df83836ca"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "f36f1f59-d782-554d-bc16-0c403560512b",
     "sha256": "b58f0942cc3929363e902ead07a9f71484804ed8fc80a93f470416e4ec33ed50"
   },
@@ -26684,6 +27206,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "f7d10c34-d66d-53ab-89e9-68923005e45f",
+    "sha256": "19816ae44daa5a9f62aa33a814c46fe1bf088a37015eb48414c774237b53b59c"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "fa4f26e0-a0a9-5808-8f34-15c701f41500",
     "sha256": "33a41b06947df6609fd5039679139a5daf1d56e6880cc6113173f3a63a101ef0"
   },
@@ -26708,6 +27236,12 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "fc6eec8d-2068-5d01-98c3-10af611e1512",
+    "sha256": "42d940fb18058709bdccab31af13a1e3020bb8e3eb5d5f1d43d6d0d3c7024b9b"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "fc90127b-8146-575d-b2f6-3c1a7f3bb906",
     "sha256": "03ad0d96010aec7a028135bf287c69288c84c38474c57db4de08c012397b0e9d"
   },
@@ -26720,8 +27254,20 @@
   {
     "course": "interview-prep-45",
     "entity": "course_modules",
+    "id": "fd47ce5c-f32c-57ee-b4cf-5a1368cf82a8",
+    "sha256": "c361d5f770786a2211db37335109fc0f0dcd9fb71938cc10a215167c56562d86"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
     "id": "fe790ece-f400-5480-b959-c7221499c148",
     "sha256": "a97661aed993b8a44c1f6f669fc3638c7b240944a570a903894820edb01af50a"
+  },
+  {
+    "course": "interview-prep-45",
+    "entity": "course_modules",
+    "id": "ff99a2d0-4e89-5052-9bd1-216855b9f2bd",
+    "sha256": "5727ac7e0119341f3fcb9b0e03bff03df88ced93eb6e42182f2c21547448a6fe"
   },
   {
     "course": "interview-prep-45",
@@ -26811,7 +27357,7 @@
     "course": "interview-prep-45",
     "entity": "courses",
     "id": "57f5e0f7-67b7-55ab-a3e7-469947105cd5",
-    "sha256": "ffc3865531c0338d99f0c47ae0cbf26fba143c478c3ccd2435c1bdcc1ae22471"
+    "sha256": "0dd7fd5262416b9c3d99568f978bcdfd94f98702c4ef277050906bcd6f8613c6"
   },
   {
     "course": "interview-prep-45",
