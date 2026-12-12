@@ -12,9 +12,12 @@ source:
   - 45-day-interview-roadmap.md
 ---
 
+
 Chat, live dashboards, collaborative editors, notifications: real-time features are a staple "build this" interview prompt. The follow-up questions almost always probe whether you understand why WebSockets exist instead of just polling, and what happens the moment the connection drops.
 
 ## Four transports, one decision
+
+![HTTP, HTTP/3, HTTPS and WebSocket compared](/course-media/interview-prep-45/protocols-http-http3-https-websocket.png "HTTP, HTTP/3 (QUIC), HTTPS and WebSocket: how each works and where it fits (Namaste Frontend)")
 
 | | How it works | Direction | Use when |
 |---|---|---|---|

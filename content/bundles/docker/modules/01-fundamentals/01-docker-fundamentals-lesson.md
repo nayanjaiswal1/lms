@@ -14,6 +14,7 @@ source:
   - 4855175-docker-cheatsheet-r4v2.pdf (Docker CLI Cheat Sheet)
 ---
 
+
 ## Why this matters
 
 Almost every Docker confusion comes from mixing up three words: **image**,
@@ -21,6 +22,8 @@ Almost every Docker confusion comes from mixing up three words: **image**,
 reads like plain English.
 
 ## Mental model: recipe, cake, cookbook shop
+
+![Dockerfile to image to registry to environments](/course-media/docker/simple-docker-flow.png "Build once, push to a registry, run the same image in dev, test and prod (TechTutorialsWithPiyush)")
 
 | Docker word | Kitchen analogy | What it really is |
 |---|---|---|

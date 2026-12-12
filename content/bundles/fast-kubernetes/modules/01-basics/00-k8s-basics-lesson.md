@@ -11,6 +11,7 @@ source:
   - README.md
 ---
 
+
 Kubernetes (often written **K8s**, because there are 8 letters between the K and the s) is a system that runs containers for you across many machines. You tell it *what* you want running, and it keeps making that true.
 
 This lesson covers the ideas every later lesson depends on. Read it once carefully, and the rest of the course becomes much easier. You do not need any prior Kubernetes knowledge to start. Basic comfort with a terminal, running a command and reading its output, is enough.
@@ -95,6 +96,8 @@ Doing all of this by hand with scripts is slow and fragile. Kubernetes is the st
 
 ## The cluster: control plane and worker nodes
 
+![Control plane and worker nodes](/course-media/fast-kubernetes/control-plane-worker-nodes.png "Control plane (API server, scheduler, controller manager, etcd) and worker nodes (kubelet, kube-proxy, pods)")
+
 A Kubernetes **cluster** is a group of machines (physical or virtual) that work together. They have two roles.
 
 Think of a school. The **principal's office** decides what should happen (which class runs where, who teaches what) but does not teach itself. The **classrooms** are where the actual work happens. The control plane is the principal's office; worker nodes are the classrooms.
@@ -144,6 +147,8 @@ You almost never talk to nodes directly. You talk to the API server, and the res
 ```
 
 ## Desired state and the reconcile loop
+
+![Kubelet replacing a failed pod](/course-media/fast-kubernetes/kubelet-instruction-flow.png "The kubelet reports to the API server and replaces a failed pod to restore desired state")
 
 This is the most important idea in Kubernetes.
 
@@ -326,6 +331,8 @@ Always check your context before deleting anything. Running a delete against the
 ```
 
 ## Imperative vs declarative
+
+![Imperative vs declarative](/course-media/fast-kubernetes/imperative-vs-declarative.png "Imperative (kubectl run) vs declarative (YAML/JSON manifests) reach the same pod")
 
 There are two ways to make changes.
 

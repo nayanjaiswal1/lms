@@ -13,6 +13,7 @@ source:
   - 45-day-interview-roadmap.md
 ---
 
+
 Every arrow you draw between two boxes on a system design diagram is really a phone call between two computers. Interviewers like to poke at those arrows: how does the client find the right server, how does the server push an update to the browser, why pick one protocol over another. You don't need a networking degree for this. You need to know, for each arrow, which protocol carries it and what that choice costs you.
 
 ## From URL to first byte
@@ -57,6 +58,8 @@ Three facts that pay off in interviews.
 ```
 
 ## TCP vs UDP, and what QUIC changed
+
+![TCP, UDP, SMTP and FTP compared](/course-media/interview-prep-45/protocols-tcp-udp-smtp-ftp.png "TCP, UDP, SMTP and FTP: handshake, delivery model and use cases (Namaste Frontend)")
 
 TCP and UDP are the two basic ways computers send data to each other over a network.
 

@@ -12,6 +12,7 @@ source:
   - K8s-Ingress.md
 ---
 
+
 Pods get a new IP address every time they are recreated, and a Deployment may have many of them. So how does a frontend find its backend, and how do users on the internet reach your app? This lesson answers both: **Services** inside the cluster and **Ingress** (or Gateway API) at the edge.
 
 ## The Kubernetes network model
@@ -40,6 +41,8 @@ The problem is that pod IPs are **not stable**. Scale, update, or crash, and pod
 ```
 
 ## What a Service is
+
+![ClusterIP service in front of changing pod IPs](/course-media/fast-kubernetes/clusterip-static-ip-diagram.png "Pods get new IPs when recreated; a ClusterIP Service gives a stable address")
 
 Think of a company's single reception phone number. Callers always dial the same number, but the receptionist forwards each call to whichever employee is free right now. Employees can change desks or go on leave; the number in front of them never changes. A Service is that number for a group of pods.
 
@@ -105,6 +108,8 @@ kubectl describe svc backend
 
 ## Service DNS names
 
+![Cross-namespace calls by FQDN](/course-media/fast-kubernetes/pod-to-pod-namespace-diagram.png "Across namespaces, call a Service by its FQDN (svc.namespace.svc.cluster.local)")
+
 Every cluster runs a DNS server (CoreDNS). Each Service gets a name:
 
 ```
@@ -140,6 +145,12 @@ This is why apps in Kubernetes use Service names in their config (`DB_HOST=postg
 ```
 
 ## Service types
+
+![Services connecting frontend, backend and database pods](/course-media/fast-kubernetes/clusterip-vs-nodeport-vs-loadbalancer.png "Services wire each tier: users → frontend, frontend → backend, backend → db")
+
+![NodePort to port to targetPort](/course-media/fast-kubernetes/frontend-backend-db-pods-diagram.png "NodePort: nodePort (30001) → Service port (80) → container targetPort (80)")
+
+![LoadBalancer in front of NodePorts on each node](/course-media/fast-kubernetes/loadbalancer-diagram.png "LoadBalancer: one external address spreading traffic over every node's NodePort")
 
 **ClusterIP** (default): reachable only from inside the cluster. Use it for internal parts: backends, databases, caches.
 

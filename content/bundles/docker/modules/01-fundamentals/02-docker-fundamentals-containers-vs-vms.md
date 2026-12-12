@@ -12,6 +12,7 @@ source:
   - Docker Command Cheat Sheet.pdf
 ---
 
+
 ## Why this matters
 
 Interviewers love "how is a container different from a VM?". More importantly,
@@ -20,6 +21,8 @@ milliseconds, why it can see only its own processes, and why one container can
 starve the host of memory if you do not set limits.
 
 ## Mental model: an apartment building
+
+![Containers vs virtual machine](/course-media/docker/docker-vs-vm.png "Containers share one OS; a VM carries its own (TechTutorialsWithPiyush)")
 
 A **virtual machine** is a separate house. It has its own foundation, plumbing
 and power plant (its own **kernel**, the core of the operating system).
@@ -103,6 +106,8 @@ docker rm -f sleeper
 you would see it inside that VM, not on your Mac.)
 
 ## Containers vs VMs at a glance
+
+![Hypervisor stack vs container engine stack](/course-media/docker/containers-share-kernel.png "VM stack (hypervisor + guest OS per app) vs container stack (one engine, one OS)")
 
 | | Container | Virtual machine |
 |---|---|---|
