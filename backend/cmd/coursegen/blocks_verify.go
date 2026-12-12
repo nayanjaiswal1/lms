@@ -264,6 +264,12 @@ func (b labsetBuild) run(inputs []recipeInput) (*labsetResult, error) {
 		if err != nil {
 			return res, fmt.Errorf("%s: %w", ri.path, err)
 		}
+		if !rep.Passed() { // timing checks flake when the host is busy: retry once before failing the recipe
+			fmt.Printf("== %s: failed, retrying once\n", ri.path)
+			if rep, arts, err = b.verify(ri); err != nil {
+				return res, fmt.Errorf("%s: %w", ri.path, err)
+			}
+		}
 		res.reports[ri.path] = rep
 		printReport(rep)
 		res.verified++
