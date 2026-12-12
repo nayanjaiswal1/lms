@@ -480,15 +480,15 @@ func (s *Service) notifyRepeatedProvisionFailures(ctx context.Context, labID, or
 		return
 	}
 
-	lab, err := s.repo.GetLab(ctx, labID, orgID)
+	lab, err := s.repo.GetLabForPlacement(ctx, labID, orgID)
 	if err != nil {
 		slog.Error("labs.Service.notifyRepeatedProvisionFailures: get lab", "lab_id", labID, "error", err)
 		return
 	}
 
-	recipients, err := s.repo.OrgOwnersAndAdmins(ctx, orgID)
+	recipients, err := s.repo.OrgOwnersAndAdmins(ctx, lab.OrgID)
 	if err != nil {
-		slog.Error("labs.Service.notifyRepeatedProvisionFailures: get recipients", "org_id", orgID, "error", err)
+		slog.Error("labs.Service.notifyRepeatedProvisionFailures: get recipients", "org_id", lab.OrgID, "error", err)
 		return
 	}
 	if len(recipients) == 0 {
@@ -509,7 +509,7 @@ func (s *Service) notifyRepeatedProvisionFailures(ctx context.Context, labID, or
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	err = s.notifications.NotifyMany(ctx, tx, notifications.New{
-		OrgID:      orgID,
+		OrgID:      lab.OrgID,
 		Type:       "lab_provisioning_unstable",
 		Title:      fmt.Sprintf("Lab \"%s\" is repeatedly failing to start", lab.Title),
 		Body:       &body,

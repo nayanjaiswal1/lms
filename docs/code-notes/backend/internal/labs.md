@@ -1061,6 +1061,11 @@ HandleGetLab returns lab metadata and a student-safe task list.
 
 	GET /api/labs/{labID}
 
+Looks the lab up with GetLabForPlacement so a learner's session and result
+pages can load a platform lab owned by another org; CanAccessLab (enrollment,
+path, project or courses.edit/labauthor.compose in the caller's org) still
+gates the read. The response is the student-safe projection, never authoring data.
+
 A session is pinned to the task version it started on; its pages ask for that
 version so a later republish does not orphan the session's completions.
 
@@ -2157,7 +2162,12 @@ every path acting for a session must read its config through here.
 ### `func (Repo) GetLabForSession`
 
 GetLabForSession loads the session's lab with the runtime config of the task
-version the session pinned at start, never the lab's current copy.
+version the session pinned at start, never the lab's current copy. It reads
+through getLabForPlacement (owned by session.OrgID OR library_visibility=
+'platform'), the same visibility StartSession used, so a platform lab owned by
+another org stays readable for reset, verify, files and sandbox calls on a
+session it started (ticket #552). Read-only: authoring and admin paths keep
+GetLab (own org only).
 
 ### `func (Repo) TaskVersionBelongsToLab`
 
@@ -3573,8 +3583,10 @@ NewService wires up the labs service. coursesSvc completes the course module
 wrapping a lab (if any) once its session finishes — see VerifyTask.
 repoPreparer may be nil (GitLab integration not configured for this
 deploy) — see RepoPreparer's own doc comment. notifSvc backs
-notifyRepeatedProvisionFailures (org owners/admins, in-app + email on a
-lab's provisioning circuit breaker tripping). entitlementsSvc backs the
+notifyRepeatedProvisionFailures (owners/admins of the org that OWNS the lab,
+in-app + email on a lab's provisioning circuit breaker tripping; for a
+platform lab started from another org that is the owning org, the only one
+able to fix its image or setup_script). entitlementsSvc backs the
 individual-tier lab_sessions_concurrent/lab_hours quota checks in
 StartSession and the usage accrual in RecordSessionContainerUsage(Batch).
 jwtSecret is LABPROXY_JWT_SECRET — see Service.labJWTSecret's doc comment.

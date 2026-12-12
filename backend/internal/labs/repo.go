@@ -118,7 +118,7 @@ func (r *Repo) WithVersionConfig(ctx context.Context, q rowQuerier, lab *LabDefi
 }
 
 func (r *Repo) GetLabForSession(ctx context.Context, session *LabSession) (*LabDefinition, error) {
-	lab, err := r.GetLab(ctx, session.LabID, session.OrgID)
+	lab, err := r.getLabForPlacement(ctx, r.pool, session.LabID, session.OrgID)
 	if err != nil {
 		return nil, err
 	}
