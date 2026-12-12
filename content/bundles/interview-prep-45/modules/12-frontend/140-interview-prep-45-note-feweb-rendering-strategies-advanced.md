@@ -12,6 +12,7 @@ source:
   - knowledge/frontend/rendering-strategies.md
 ---
 
+
 "SSR and Next.js" already teaches the four strategies (CSR, SSR, SSG, ISR), hydration mismatches, Islands Architecture, streaming SSR, edge functions and where a Django backend sits. This lesson covers the follow-up questions that come after those basics: how each strategy tends to score on Core Web Vitals, how Server Components differ from SSR, Partial Prerendering, Qwik's resumability, the SSR data waterfall and how to debug it with `Server-Timing`, the gap between ISR and a CDN in front of SSR, A/B testing and i18n on static pages, framework defaults, and a 60-second spoken answer.
 
 ## One mental model: when is the HTML built?
@@ -85,6 +86,8 @@ export function AddToCart({ productId }: { productId: string }) {
 Props passed from a Server Component to a Client Component must be serializable. You cannot pass a function or a class instance across that boundary.
 
 ## Partial Prerendering and resumability
+
+![Partial Prerendering static shell with dynamic holes](/course-media/interview-prep-45/partial-prerendering-shell.png "Partial Prerendering: a static shell with dynamic holes streamed in")
 
 **Partial Prerendering (PPR)** removes the per-route choice between "static" and "dynamic". The static shell of a route is prerendered and served instantly from the CDN. Dynamic holes wrapped in `<Suspense>` (a cart count, a personalized greeting) are rendered per request and streamed into the same response. You get SSG speed for the static parts and SSR freshness for the dynamic parts, on one route, in one deploy.
 

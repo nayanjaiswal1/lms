@@ -14,6 +14,7 @@ source:
   - 4855175-docker-cheatsheet-r4v2.pdf (Docker CLI Cheat Sheet)
 ---
 
+
 ## Why this matters
 
 When you type `docker run`, the `docker` program does **not** run your
@@ -22,6 +23,8 @@ errors like *"Cannot connect to the Docker daemon"* and why access to Docker
 is as powerful as root access.
 
 ## Mental model: a restaurant
+
+![Docker client, daemon and registry](/course-media/docker/docker-architecture.png "Docker architecture: client, daemon on the Docker host, and registry (TechTutorialsWithPiyush)")
 
 - **You** order from a **waiter** (the `docker` **client**, the CLI you type into).
 - The waiter passes the order to the **kitchen** (the Docker **daemon**, `dockerd`).

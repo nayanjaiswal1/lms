@@ -13,6 +13,7 @@ source:
   - knowledge/frontend/react/react-ecosystem.md
 ---
 
+
 SSR and Next.js explains the rendering strategies (SSG, ISR, SSR, CSR), hydration, streaming and edge functions as concepts. This lesson is the hands-on part: how an App Router project is laid out, the special files and what each one does, how the old Pages Router APIs map onto the new model, server versus client components, `next/font` and `next/image`, avoiding fetch waterfalls, what makes a route dynamic, streaming with `loading.tsx` and route groups, search state in the URL, Server Actions, auth in middleware, and `error.tsx`.
 
 ## Project layout and special files
@@ -221,6 +222,8 @@ Three gotchas:
 - After a mutation, call `revalidatePath` (or `revalidateTag`), or users keep seeing cached data.
 
 ## Auth in middleware, not in a layout
+
+![Next.js middleware between client and server](/course-media/interview-prep-45/middleware-client-server.png "Middleware runs between the client and the server, before any route renders")
 
 Don't put the auth check only in `layout.tsx`. Layouts don't re-render when the user navigates between pages under them, so the check wouldn't run on each page. `middleware.ts` at the project root runs before every matching request. That covers pages, route handlers and server actions in one place:
 

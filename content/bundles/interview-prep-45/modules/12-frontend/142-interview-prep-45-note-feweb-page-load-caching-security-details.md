@@ -13,9 +13,24 @@ source:
   - knowledge/frontend/performance.md
 ---
 
+
 This lesson fills in details that the existing lessons mention only briefly. "The Event Loop and Browser Rendering Pipeline" and "CSS and Rendering Performance" cover the render pipeline and critical CSS. "HTTP and Caching" covers `Cache-Control`, ETag and CDNs. "Network Performance and Web Vitals" covers LCP/INP/CLS thresholds and preload. "Web Security" covers XSS types, CSRF, CORS, token storage and a baseline CSP. Here you get exact script-loading order, how CSS blocks scripts, the remaining `Cache-Control` directives and validator rules, the full list of Web Vitals with cause-and-fix pairs, what an XSS payload actually does, how to roll out CSP safely, and iframe and Subresource Integrity protections. (TCP, TLS, HTTP/2 and HTTP/3 are covered in the HLD networking lesson.)
 
 ## From bytes to pixels: the parsing details
+
+![Critical rendering path overview](/course-media/interview-prep-45/critical-rendering-path-overview.png "The critical rendering path end to end: loading, scripting, rendering, painting")
+
+![Step 1: parse the HTML into DOM nodes](/course-media/interview-prep-45/1-parse-html.png "Step 1: parse the HTML into DOM nodes")
+
+![Step 2: fetch external resources (CSS blocks rendering, JS blocks the parser unless defer/async)](/course-media/interview-prep-45/2-fetch-external-resources.png "Step 2: fetch external resources (CSS blocks rendering, JS blocks the parser unless defer/async)")
+
+![Step 3: parse the CSS and build the CSSOM](/course-media/interview-prep-45/3-build-cssom.png "Step 3: parse the CSS and build the CSSOM")
+
+![Step 4: execute JavaScript (sync, async, deferred)](/course-media/interview-prep-45/4-execute-javascript.png "Step 4: execute JavaScript (sync, async, deferred)")
+
+![Step 5: merge DOM and CSSOM into the render tree](/course-media/interview-prep-45/5-render-tree.png "Step 5: merge DOM and CSSOM into the render tree")
+
+![Step 6: calculate layout, then paint](/course-media/interview-prep-45/6-layout-and-paint.png "Step 6: calculate layout, then paint")
 
 1. **HTML → tokens → DOM nodes.** The parser streams: it builds the DOM while bytes are still arriving.
 2. **CSS is render-blocking.** The CSSOM cannot be finished until every stylesheet has loaded, because a later rule can override an earlier one. Nothing paints until the CSSOM is ready.
@@ -105,6 +120,10 @@ FID measured only the input delay of the first interaction. INP measures the ful
 A related small detail: `<meta name="theme-color" content="#1a73e8">` tints the mobile browser's address bar to match your brand. Add a second tag with `media="(prefers-color-scheme: dark)"` for dark mode.
 
 ## What an XSS payload actually does
+
+![XSS impacts with example payloads](/course-media/interview-prep-45/xss-impacts-payloads.png "What XSS can do: session hijacking, unauthorized actions, keylogging, phishing")
+
+![XSS payload exfiltrating cookies and page HTML](/course-media/interview-prep-45/xss-steal-info-payload.png "An onerror payload that ships document.cookie and the page HTML to an attacker")
 
 "Web Security" explains XSS types and sinks. Interviewers sometimes ask "so what is the worst that can happen?" Once attacker script runs in your origin, it has your user's full power on that page:
 

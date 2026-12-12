@@ -14,6 +14,7 @@ source:
   - knowledge/frontend/javascript/08-language-reference.md
 ---
 
+
 "The Event Loop and Browser Rendering Pipeline" gave you the micro/macrotask rule, and "Promises From Scratch" built a working promise. This note goes one level lower. It covers what the engine does before your first line runs, how V8 turns source into machine code, the four classic memory leaks, how a `.then` callback actually reaches the microtask queue, and how `async`/`await` breaks down into a generator plus a driver. It finishes with the harder promise-chain output puzzles that need all of that to answer.
 
 ## Execution context: creation phase, then execution phase
@@ -37,6 +38,8 @@ function sum(x, y) { return x + y; }
 > **Remember:** hoisting is the creation pass of an execution context. Declarations get memory before any line executes.
 
 ## How V8 runs your code
+
+![V8 script streamer thread parsing off the main thread](/course-media/interview-prep-45/v8-script-streamer-thread.png "V8 parses scripts on a streamer thread while the main thread keeps working")
 
 ```text
 Source -> Parser -> AST -> Ignition (interpreter, bytecode) -> TurboFan (optimizing JIT) -> machine code

@@ -13,9 +13,16 @@ source:
   - interview-prep-notes.md
 ---
 
+
 Every Next.js interview eventually asks "when do you use each rendering strategy, and why?" It's really testing whether you understand the trade-off between doing work at build time, at request time, or in the browser. This lesson covers the four strategies, hydration, the gap Islands Architecture closes, streaming, edge functions, and where a plain server-rendered backend like Django actually sits once React enters the picture.
 
 ## Four strategies, picked per page
+
+![CSR timeline](/course-media/interview-prep-45/csr-react-timeline.png "CSR: blank screen until the JS bundle downloads, then the client fetches data (Piyush Garg)")
+
+![SSR timeline with hydration](/course-media/interview-prep-45/ssr-pages-router-timeline.png "SSR (Pages Router): HTML arrives early, but the page is interactive only after hydration (Piyush Garg)")
+
+![App Router RSC timeline](/course-media/interview-prep-45/app-router-rsc-timeline.png "App Router with Server Components: smaller client bundle, so interactive sooner (Piyush Garg)")
 
 Next.js's App Router picks a strategy per route or component, not for the whole app at once.
 
@@ -125,6 +132,8 @@ There's a second cost, separate from the mismatch bug above: even a *correct* hy
 ```
 
 ## Streaming SSR
+
+![Sequential vs streamed data fetching](/course-media/interview-prep-45/streaming-waterfall-timeline.png "Streaming: each section renders as its data arrives instead of waiting for the slowest")
 
 Traditional SSR waits for the *slowest* data dependency before sending any HTML at all. Streaming SSR (React 18 and later, through `Suspense`) sends the page shell immediately and streams in the slower sections as their data becomes ready.
 

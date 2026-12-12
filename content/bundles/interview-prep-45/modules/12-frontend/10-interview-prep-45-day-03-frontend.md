@@ -12,9 +12,16 @@ source:
   - 45-day-interview-roadmap.md
 ---
 
+
 "What's the output order?" questions involving `setTimeout`, `Promise.then`, and `async/await` show up in nearly every frontend interview loop, and they are really testing whether you understand the event loop, not JavaScript syntax. The Promises lesson traced one example of this; this lesson generalizes the rule, then covers how the browser turns JS and CSS into actual pixels, so you can answer both "explain the event loop" and "why is my animation janky" with the same underlying model.
 
 ## Two queues, and one rule that resolves almost everything
+
+![Call stack, microtask queue and callback queue](/course-media/interview-prep-45/call-stack-and-queues.png "Call stack, microtask queue and callback queue")
+
+![setTimeout callback waiting in the task queue](/course-media/interview-prep-45/jsv9000-settimeout-task-queue.png "setTimeout(…, 0) waits in the task queue until the script finishes (JS Visualizer 9000)")
+
+![Event loop draining every microtask](/course-media/interview-prep-45/jsv9000-run-all-microtasks.png "After each task the loop drains every microtask before rendering (JS Visualizer 9000)")
 
 JavaScript is single-threaded: one call stack, one thing executing at a time. The event loop's job is deciding what runs next once that stack empties.
 

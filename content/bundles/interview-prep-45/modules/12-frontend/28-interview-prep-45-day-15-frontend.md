@@ -12,9 +12,16 @@ source:
   - 45-day-interview-roadmap.md
 ---
 
+
 Security questions show up in almost every senior frontend interview, because shipping a comment box or a login form without understanding XSS, CSRF, and CORS is exactly how real breaches happen. This lesson covers the three attacks interviewers ask about most, how React defends against each one, and the "where should the auth token live" question that trips up most candidates who've never had to answer it for real.
 
 ## XSS: getting your JavaScript to run in someone else's page
+
+![Escaping < and > before writing to innerHTML](/course-media/interview-prep-45/mitigation-escape-lt-gt.png "Mitigation 1: escape < and > before writing user input into innerHTML")
+
+![DOMPurify sanitize plus textContent](/course-media/interview-prep-45/mitigation-dompurify-textcontent.png "Mitigation 2: sanitize with DOMPurify and write with textContent")
+
+![React JSX escaping interpolated values](/course-media/interview-prep-45/mitigation-react-jsx-escaping.png "Mitigation 3: React escapes values interpolated in JSX by default")
 
 Cross-site scripting is what happens when an attacker's JavaScript ends up running inside your page, inside your user's own logged-in session. There are three flavors: stored (the payload is saved on the server, a comment, a username, and shown to every viewer), reflected (the payload comes straight from the URL and gets echoed back into the page), and DOM-based (client-side code takes untrusted data and writes it into the page with no server round trip at all).
 
