@@ -20,6 +20,40 @@ var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	ErrDuplicate: {Status: http.StatusConflict, Message: "Another section of this concept already says this."},
 }, "Something went wrong.")
 
+func (s *Service) RegisterDaysRoute(r chi.Router, authzSvc *authz.Service, perm string) {
+	r.With(authz.RequirePermission(authzSvc, perm)).Get("/api/knowledge/days", s.handleDays)
+}
+
+func (s *Service) RegisterPathRoutes(r chi.Router, authzSvc *authz.Service, perm string) {
+	r.Group(func(r chi.Router) {
+		r.Use(authz.RequirePermission(authzSvc, perm))
+		r.Use(s.requirePathTopic)
+		r.Get("/api/paths/{pid}/topics/{key}", s.handleConcept)
+		r.Post("/api/paths/{pid}/topics/{key}/sections", s.handleAddSection)
+		r.Patch("/api/paths/{pid}/topics/{key}/sections", s.handleEditSections)
+		r.Delete("/api/paths/{pid}/topics/{key}/sections/{id}", s.handleDeleteSection)
+	})
+}
+
+func (s *Service) requirePathTopic(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		claims, ok := auth.RequireClaims(w, r)
+		if !ok {
+			return
+		}
+		key, ok := conceptKey(w, r)
+		if !ok {
+			return
+		}
+		linked, err := s.repo.pathHasTopic(r.Context(), claims.UserID, chi.URLParam(r, "pid"), key)
+		if err != nil || !linked {
+			writeNotFound(w, ErrNotFound, "Path topic")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func (s *Service) RegisterRoutes(r chi.Router, authzSvc *authz.Service, perm string) {
 	r.Group(func(r chi.Router) {
 		r.Use(authz.RequirePermission(authzSvc, perm))
@@ -87,6 +121,19 @@ func (s *Service) handleConcepts(w http.ResponseWriter, r *http.Request) {
 	}
 	out, err := s.Concepts(r.Context(), claims.UserID, httputil.QueryStr(r, "subject"), httputil.QueryStr(r, "q"),
 		httputil.QueryStr(r, "cursor"), httputil.QueryLimit(r, defaultPageSize, maxPageSize))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (s *Service) handleDays(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	out, err := s.Days(r.Context(), claims.UserID, httputil.QueryStr(r, "before"), httputil.QueryLimit(r, defaultDays, maxDays))
 	if err != nil {
 		writeDomainError(w, err)
 		return

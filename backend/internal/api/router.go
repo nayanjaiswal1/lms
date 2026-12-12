@@ -466,9 +466,12 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 			wikiRouter.RegisterRoutes(r, authzHandler.Service())
 		})
 
+		knowledgeSvc.RegisterDaysRoute(r, authzHandler.Service(), practice.PermUse)
+
 		r.Group(func(r chi.Router) {
 			r.Use(featuresRouter.RequireFeature(knowledge.FeatureKey))
 			knowledgeSvc.RegisterRoutes(r, authzHandler.Service(), practice.PermUse)
+			knowledgeSvc.RegisterPathRoutes(r, authzHandler.Service(), practice.PermUse)
 		})
 
 		tasksRouter.RegisterRoutes(r, authzHandler.Service())

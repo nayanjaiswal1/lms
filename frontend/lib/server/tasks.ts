@@ -136,7 +136,6 @@ interface BoardTaskPatch {
 
 function revalidateTaskViews() {
   revalidatePath(ROUTES.BOARD);
-  revalidatePath(ROUTES.DIARY);
 }
 
 export async function patchBoardTaskAction(id: string, patch: BoardTaskPatch): Promise<ActionResult<BoardTask>> {

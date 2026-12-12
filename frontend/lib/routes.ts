@@ -58,11 +58,9 @@ const ROUTES = {
   PATHS:               "/paths",
   PATHS_NEW:           "/paths/new",
   PATHS_GENERATE:      "/paths/new/generate",
-  JOURNAL:             "/diary/journal",
+  JOURNAL:             "/journal",
   JOURNAL_NEW:         "/journal/new",
   CAPTURES:            "/captures",
-  DIARY:               "/diary",
-  diaryEntry:          (date: string) => `/diary/${date}`,
 
   MENTORING:               "/mentoring",
   TICKETS:                 "/tickets",

@@ -2,6 +2,8 @@
 
 A personal, day-by-day log of what the user learned — free-typed category/subcategory tags, full CRUD, own MCP scope.
 
+> **Storage (migration 075).** A journal entry is a `concept_sections` row (`source='journal'`, `kind='session'`), id unchanged: `category` is `subject`, `subcategory` is `concept_key`, plus `entry_date` and `path_id`. `entries` holds diary pages only. The `/api/entries` journal routes and MCP tools keep their shape and read the notebook table, so `/learning/subjects` shows every journal entry as a session section. The topics view that used to live on the journal page is gone; the journal page links to the notebook instead. Section bodies are capped at 20000 characters (journal entries and notebook sections share the cap).
+
 ---
 
 ## Overview
@@ -79,3 +81,7 @@ Three tools under the `journal:manage` scope — `list_journal_entries`, `save_j
 ## Search & Filter
 
 `q` is a plain `ILIKE '%term%'` scan over `title`/`content` — no full-text search infra (`tsvector`/`pg_trgm` beyond the title-similarity index above) since this is a personal-scale table with no volume problem to justify one. `category` and `subcategory` are both exact matches; `subcategory` is only applied alongside `category` (the frontend never sends one without the other). All AND-combine when present together.
+
+## Paths and the notebook share one key
+
+A path item's `topic_tag` is the notebook's `concept_key`. `GET /api/concepts/{key}` returns `paths`: every followed path that holds an item with that tag, with the user's done state (acked and `done`/`revisit`). A tag with a followed path item but no notes or points still opens as a topic named after the path. No table changed: path progress stays in `path_item_acks` and `user_problem_progress`, so nothing moved or was copied. Migration 076 only adds `idx_path_items_topic_tag` for the lookup.

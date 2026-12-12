@@ -6,6 +6,8 @@ import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
 import { DueBadge, ImportanceBadge, MasteryBar, questionHref, StatusBadge } from "@/components/questions/bits";
 import { JournalMarkdown } from "@/components/journal/journal-markdown";
+import { DaysView } from "@/components/learning/days/days-view";
+import { NotebookViewSwitch } from "@/components/learning/notebook/notebook-view-switch";
 import { TimelineStrip } from "@/components/learning/timeline/timeline-strip";
 import { getQuestionsOverview, learningAccess, listQuestions } from "@/lib/server/questions";
 import { IMPORTANCES, STATES, STATE_LABEL, isDue } from "@/lib/questions/types";
@@ -16,7 +18,7 @@ export const metadata = { title: "Notebook" };
 
 const PAGE = 50;
 
-type Params = { q?: string; topic?: string; subject?: string; state?: string; importance?: string; starred?: string; view?: string; offset?: string };
+type Params = { q?: string; topic?: string; subject?: string; state?: string; importance?: string; starred?: string; view?: string; offset?: string; before?: string };
 
 function href(p: Params, change: Partial<Params>) {
   const next = new URLSearchParams();
@@ -40,6 +42,14 @@ function Chip({ active, to, children }: { active: boolean; to: string; children:
 export default async function NotebookPage({ searchParams }: { searchParams: Promise<Params> }) {
   const access = await learningAccess();
   const p = await searchParams;
+  if (access.knowledge && p.view === "days") {
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
+        <NotebookViewSwitch value="days" />
+        <DaysView before={p.before} />
+      </div>
+    );
+  }
   const offset = Math.max(0, Number(p.offset) || 0);
   const open = p.view === "answers";
   const [o, page] = await Promise.all([
@@ -51,6 +61,7 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <TimelineStrip />
+      {access.knowledge && <NotebookViewSwitch value="questions" />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <search className="flex-1"><form action={ROUTES.LEARNING_SUBJECTS} className="relative">
           {p.topic && <input name="topic" type="hidden" value={p.topic} />}
