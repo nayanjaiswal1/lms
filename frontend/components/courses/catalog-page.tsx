@@ -30,6 +30,19 @@ import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 const CONTINUE_LIMIT = 3;
 
+function catalogSplit(courses: Course[]): string[] {
+  const published = courses.filter((c) => c.status === "published");
+  const open = published.filter((c) => c.is_public).length;
+  const membersOnly = published.length - open;
+  const drafts = courses.length - published.length;
+  if (membersOnly === 0 && drafts === 0) return [];
+  return [
+    `${open} public`,
+    membersOnly > 0 ? `${membersOnly} members only` : "",
+    drafts > 0 ? `${drafts} not published` : "",
+  ].filter(Boolean);
+}
+
 async function ContinueLearning({
   enrollments,
 }: {
@@ -152,6 +165,9 @@ async function CourseGrid({
           {merged.length} course{merged.length === 1 ? "" : "s"}
           {filters.q && <> for “{filters.q}”</>}
         </span>
+        {catalogSplit(merged).map((part) => (
+          <span key={part}>{part}</span>
+        ))}
         {filtered && (
           <Link className="text-primary hover:underline" href={basePath}>
             Clear filters

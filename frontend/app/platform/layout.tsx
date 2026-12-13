@@ -18,7 +18,7 @@ export default async function PlatformLayout({ children }: { children: React.Rea
       <div className="app-main">
         <MobileNav user={user} />
         <div className="nav-side-only contents">
-          <TopBar />
+          <TopBar user={user} />
         </div>
         <div className="nav-top-only contents">
           <TopNavBar user={user} />

@@ -6,7 +6,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, Loader2, Search, X } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Command, CommandEmpty, CommandItem, CommandList } from "@nayanjaiswal1/kit/ui/command";
-import { useAllVisibleNavItems } from "@/lib/nav";
+import { useSearchablePages } from "@/lib/nav";
+import { fuzzyScore } from "@/lib/finder/fuzzy";
+import type { AuthUser } from "@/lib/server/auth";
 import { isCourseLearnRoute } from "@/lib/routes";
 import { useBreadcrumbTrail } from "@/lib/use-breadcrumb-trail";
 
@@ -31,10 +33,10 @@ const PAGE_SEARCH: [RegExp, PageSearch][] = [
 ];
 export const findPageSearch = (pathname: string) => PAGE_SEARCH.find(([re]) => re.test(pathname))?.[1];
 
-function SearchBar({ pathname }: { pathname: string }) {
+function SearchBar({ pathname, user }: { pathname: string; user: AuthUser | null }) {
   const router = useRouter();
   const params = useSearchParams();
-  const items = useAllVisibleNavItems();
+  const items = useSearchablePages(user);
   const inputRef = useRef<HTMLInputElement>(null);
   const pageSearch = findPageSearch(pathname);
   const current = pageSearch ? (params.get(pageSearch.param) ?? "") : "";
@@ -42,7 +44,11 @@ function SearchBar({ pathname }: { pathname: string }) {
   const [focused, setFocused] = useState(false);
   const [pending, startTransition] = useTransition();
   const busy = pageSearch ? pending || value.trim() !== current : false;
-  const matches = items.filter((i) => i.label.toLowerCase().includes(value.trim().toLowerCase()));
+  const matches = items
+    .map((item) => ({ item, score: Math.max(fuzzyScore(value, item.label) * 2, item.description ? fuzzyScore(value, item.description) : 0) }))
+    .filter((m) => m.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((m) => m.item);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -135,7 +141,7 @@ function SearchBar({ pathname }: { pathname: string }) {
   );
 }
 
-export function TopBar() {
+export function TopBar({ user }: { user: AuthUser | null }) {
   const pathname = usePathname();
   const trail = useBreadcrumbTrail(pathname);
 
@@ -166,7 +172,7 @@ export function TopBar() {
           ))}
         </ol>
       </nav>
-      <SearchBar key={pathname} pathname={pathname} />
+      <SearchBar key={pathname} pathname={pathname} user={user} />
     </div>
   );
 }

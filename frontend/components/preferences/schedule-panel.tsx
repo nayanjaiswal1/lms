@@ -9,6 +9,7 @@ import { DEFAULT_LANDING_PAGE_OPTIONS, LANGUAGE_OPTIONS } from "@/lib/constants"
 import type { PreferenceValues } from "@/lib/preferences/types"
 
 const GOAL_SLIDER_MAX = 40
+const GOAL_STARTING_HOURS = 5
 
 interface SchedulePanelProps {
   values: PreferenceValues
@@ -30,19 +31,28 @@ export function SchedulePanel({ values, timezones, onChange }: SchedulePanelProp
     <SettingsSection description="Your weekly target, time zone, language and starting page." id="schedule" title="Schedule & region">
       <div className="divide-y divide-border">
         <PrefRow description="Hours of learning you aim for each week." label="Weekly goal" labelId="pref-goal-hrs">
-          <div className="flex items-center gap-4 sm:w-72">
-            <Slider
-              max={sliderMax}
-              min={1}
-              step={1}
-              thumbLabel="Weekly goal in hours"
-              value={[goal ?? 1]}
-              onValueChange={([hrs]) => onChange({ weekly_goal_hrs: hrs })}
-            />
-            <output aria-live="off" className="w-16 shrink-0 text-right text-sm font-medium tabular-nums" htmlFor="pref-goal-hrs">
-              {goal === null || goal === undefined ? "Not set" : `${goal} h`}
-            </output>
-          </div>
+          {goal === null || goal === undefined ? (
+            <div className="flex items-center gap-4 sm:w-72">
+              <span className="flex-1 text-sm text-muted-foreground">Not set</span>
+              <Button size="sm" type="button" variant="outline" onClick={() => onChange({ weekly_goal_hrs: GOAL_STARTING_HOURS })}>
+                Set a goal
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-4 sm:w-72">
+              <Slider
+                max={sliderMax}
+                min={1}
+                step={1}
+                thumbLabel="Weekly goal in hours"
+                value={[goal]}
+                onValueChange={([hrs]) => onChange({ weekly_goal_hrs: hrs })}
+              />
+              <output aria-live="off" className="w-16 shrink-0 text-right text-sm font-medium tabular-nums" htmlFor="pref-goal-hrs">
+                {`${goal} h`}
+              </output>
+            </div>
+          )}
         </PrefRow>
 
         <PrefRow description="Where the logo takes you." label="Start page" labelId="pref-landing">

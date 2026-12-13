@@ -7,11 +7,24 @@ import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import type { ActivityEntry } from "@/lib/server/activity";
 
-function dayHeading(day: string): string {
+function knownZone(timeZone: string | null): string | undefined {
+  if (!timeZone) return undefined;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone });
+    return timeZone;
+  } catch {
+    return undefined;
+  }
+}
+
+function isoDay(date: Date, timeZone: string | undefined): string {
+  return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).format(date);
+}
+
+function dayHeading(day: string, timeZone: string | undefined): string {
   const date = new Date(`${day}T00:00:00Z`);
-  const today = new Date();
-  const todayUTC = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-  const diffDays = Math.round((date.getTime() - todayUTC) / 86_400_000);
+  const today = new Date(`${isoDay(new Date(), timeZone)}T00:00:00Z`);
+  const diffDays = Math.round((date.getTime() - today.getTime()) / 86_400_000);
 
   if (diffDays === 0) return "Today";
   if (diffDays === -1) return "Yesterday";
@@ -31,7 +44,8 @@ function groupByDay(entries: ActivityEntry[]): { day: string; entries: ActivityE
   return groups;
 }
 
-export function ActivityTimeline({ page }: { page: Page<ActivityEntry> }) {
+export function ActivityTimeline({ page, timeZone }: { page: Page<ActivityEntry>; timeZone: string | null }) {
+  const zone = knownZone(timeZone);
   const { items, hasMore, loading, fetchNext } = useInfinitePage(page, loadMoreActivityAction);
   const groups = groupByDay(items);
 
@@ -40,10 +54,10 @@ export function ActivityTimeline({ page }: { page: Page<ActivityEntry> }) {
       <div className="flex flex-col gap-8">
       {groups.map((group) => (
         <section key={group.day}>
-          <h2 className="subsection-title mb-3">{dayHeading(group.day)}</h2>
+          <h2 className="subsection-title mb-3">{dayHeading(group.day, zone)}</h2>
           <div className="flex flex-col gap-2">
             {group.entries.map((entry) => (
-              <ActivityRow entry={entry} key={entry.key} />
+              <ActivityRow entry={entry} key={entry.key} timeZone={zone} />
             ))}
           </div>
         </section>

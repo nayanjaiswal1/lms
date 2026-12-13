@@ -13,6 +13,7 @@ import { formString } from "@nayanjaiswal1/kit/lib/form-data";
 
 export interface LoginState {
   error?: string;
+  email?: string;
   fieldErrors?: { email?: string; password?: string };
 }
 
@@ -52,7 +53,7 @@ export async function loginAction(
     apiUrl = baseURL();
   } catch {
     console.error("[login] BACKEND_URL is not set");
-    return { error: AUTH_COPY.configMissing };
+    return { error: AUTH_COPY.configMissing, email: parsed.data.email };
   }
 
   let response: Response;
@@ -64,11 +65,11 @@ export async function loginAction(
     response = result.response;
     body = result.body;
   } catch {
-    return { error: AUTH_COPY.network };
+    return { error: AUTH_COPY.network, email: parsed.data.email };
   }
 
   if (!response.ok) {
-    return { error: resolveError(response.status, body) };
+    return { error: resolveError(response.status, body), email: parsed.data.email };
   }
 
   const next = safeNextPath(formString(formData, "next"));

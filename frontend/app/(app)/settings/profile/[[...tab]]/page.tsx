@@ -164,7 +164,7 @@ export default async function SettingsProfilePage({
                   </div>
                 </div>
               ) : (
-                <ActivityTimeline page={activityPage} />
+                <ActivityTimeline page={activityPage} timeZone={profile.timezone} />
               )
             )}
           </>

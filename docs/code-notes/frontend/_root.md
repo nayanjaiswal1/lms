@@ -291,7 +291,13 @@ Token present and not expired — let through immediately.
 
 ### `if (!refreshToken) {`
 
-No refresh token — redirect to login.
+No refresh token. A public view route renders as a guest; a known app path redirects to login; an unknown path
+renders the 404 instead of asking a visitor to sign in to a page that does not exist.
+
+### `function guestView(request: NextRequest): NextResponse {`
+
+Drops the stale auth cookies from the request so the page renders the guest view, used when a public view route's
+session is missing or its refresh failed.
 
 ### `const backendUrl = process.env.BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL`
 

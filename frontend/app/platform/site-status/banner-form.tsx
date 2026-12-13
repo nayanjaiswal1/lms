@@ -6,9 +6,9 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { Form, FormField, FormItem, FormMessage } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
-import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
+import { Segmented } from "@nayanjaiswal1/kit/ui/segmented";
 import { FormSwitchField } from "@nayanjaiswal1/kit/ui/form-switch-field";
 import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { BANNER_MESSAGE_MAX, BANNER_SEVERITY_OPTIONS, type AdminBanner } from "@/lib/site-status";
@@ -85,7 +85,17 @@ export function BannerForm({ banner }: BannerFormProps) {
       <Form {...form}>
         <form className="form-stack mt-4" onSubmit={form.handleSubmit(onSubmit)}>
           <FormTextareaField control={form.control} label="Message" maxLength={BANNER_MESSAGE_MAX} name="message" rows={3} />
-          <FormSelectField control={form.control} label="Severity" name="severity" options={BANNER_SEVERITY_OPTIONS} />
+          <FormField
+            control={form.control}
+            name="severity"
+            render={({ field }) => (
+              <FormItem>
+                <p className="text-sm font-medium">Severity</p>
+                <Segmented ariaLabel="Severity" options={BANNER_SEVERITY_OPTIONS} showLabels value={field.value} onChange={field.onChange} />
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <div className="grid gap-4 sm:grid-cols-2">
             <FormInputField control={form.control} description="Empty: shown right away." label="Starts" name="starts_at" type="datetime-local" />
             <FormInputField control={form.control} description="Empty: stays until you remove it." label="Ends" name="ends_at" type="datetime-local" />

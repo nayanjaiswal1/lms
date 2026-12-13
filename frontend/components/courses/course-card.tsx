@@ -71,6 +71,9 @@ export async function CourseCard({
               {course.status}
             </Badge>
           )}
+          {course.status === "published" && !course.is_public && (
+            <Badge variant="outline">Members only</Badge>
+          )}
         </div>
         <Link
           className="line-clamp-2 text-base font-semibold leading-snug text-foreground no-underline after:absolute after:inset-0 after:content-['']"

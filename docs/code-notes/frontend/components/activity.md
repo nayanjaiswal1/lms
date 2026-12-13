@@ -16,3 +16,7 @@ renders as a plain "Activity" row instead of crashing the timeline.
 
 Entries arrive newest-first from the API and grouping-by-day preserves
 that order — no re-sort needed here.
+
+### `function knownZone(timeZone: string | null): string | undefined {`
+
+Times and day headings use the profile's time zone (QA #592); an empty or unknown zone falls back to the browser's.

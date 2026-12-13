@@ -105,6 +105,10 @@ IANA names, built on the server.
 
 A goal saved above the slider range stays editable instead of being clamped silently.
 
+### `{goal === null || goal === undefined ? (`
+
+No goal shows "Not set" with a button to start one, instead of a slider that looks like a saved 0 h (QA #626).
+
 ## segmented-option.tsx
 
 ### `value: string | null | undefined`

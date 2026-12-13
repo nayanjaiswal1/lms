@@ -88,5 +88,5 @@ export const FEATURE_META: Record<Feature, { label: string; description: string 
   session_booking:  { label: 'Session Booking',     description: 'Book 1:1 and group mentor sessions against published availability, with session credits and cancellation rules' },
   lesson_compiler_bottom_dock: { label: 'Code runner at the bottom', description: 'Allow the lesson scratch compiler to dock to the bottom of the screen, not just the right side' },
   path_list_view:   { label: 'Path split view',     description: 'The list view of a path (split view with notes). Off by default: paths open in the table view' },
-  multi_account:    { label: 'Multiple Accounts',   description: 'Stay signed in to several accounts in one browser and switch between them after signing in to each one once' },
+  multi_account:    { label: 'Multiple Accounts',   description: 'Stay signed in to several accounts in one browser. Each account is added by signing in to it, and anyone using that browser can switch between them until they sign out' },
 };

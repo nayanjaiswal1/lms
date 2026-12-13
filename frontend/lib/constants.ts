@@ -9,6 +9,7 @@ export const DEFAULT_LANDING_PAGE_OPTIONS = [
 
 export const LAST_PAGE_COOKIE = "last_page";
 export const GUEST_SHELL_HEADER = "x-mf-guest-shell";
+export const REQUEST_PATH_HEADER = "x-mf-request-path";
 export const SIGNED_IN_REDIRECT_PATHS: ReadonlySet<string> = new Set([ROUTES.HOME, ROUTES.ORG_LANDING, ROUTES.LOGIN, ROUTES.REGISTER]);
 export const LAST_PAGE_SYNC_COOKIE = "last_page_sync";
 export const LAST_PAGE_SYNC_INTERVAL_MS = 60_000;
