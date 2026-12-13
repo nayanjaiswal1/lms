@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/authz/sysrole"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/platformaudit/auditassert"
 	"github.com/mindforge/backend/internal/testdb"
@@ -51,6 +52,9 @@ func (f fixture) member(t *testing.T, orgID, userID, role string) {
 	if _, err := f.pool.Exec(context.Background(),
 		`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, $3)`, orgID, userID, role); err != nil {
 		t.Fatalf("seed member: %v", err)
+	}
+	if err := sysrole.Sync(context.Background(), f.pool, orgID, userID, role, ""); err != nil {
+		t.Fatalf("seed member roles: %v", err)
 	}
 }
 
@@ -184,6 +188,16 @@ func TestTransferOwnership(t *testing.T) {
 	rows.Close()
 	if roles[admin] != "owner" || roles[oldOwner] != "admin" || roles[coOwner] != "admin" {
 		t.Errorf("roles = %v, want the admin promoted and both old owners demoted", roles)
+	}
+	holdsOwnerRole := func(userID string) bool {
+		var held bool
+		_ = f.pool.QueryRow(ctx,
+			`SELECT EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+			  WHERE ur.user_id = $1 AND ur.org_id = $2 AND r.name = 'org_owner')`, userID, org).Scan(&held)
+		return held
+	}
+	if !holdsOwnerRole(admin) || holdsOwnerRole(oldOwner) || holdsOwnerRole(coOwner) {
+		t.Errorf("org_owner role: new=%v old=%v co=%v, want only the new owner", holdsOwnerRole(admin), holdsOwnerRole(oldOwner), holdsOwnerRole(coOwner))
 	}
 	if err := f.svc.TransferOwnership(ctx, staff, org, admin); !errors.Is(err, ErrAlreadyOwner) {
 		t.Errorf("repeat: err=%v, want ErrAlreadyOwner", err)

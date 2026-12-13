@@ -34,6 +34,7 @@ interface Props {
   canReport: boolean;
   ticketId?: string;
   bookingAction?: React.ReactNode;
+  isSelf?: boolean;
 }
 
 
@@ -47,6 +48,7 @@ export function MentorHero({
   canReport,
   ticketId,
   bookingAction,
+  isSelf = false,
 }: Props) {
   const headline = formatMentorHeadline(mentor.current_role, mentor.years_of_experience);
   const socials = [
@@ -137,7 +139,9 @@ export function MentorHero({
 
         <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
           {bookingAction}
-          <MessageMentorButton className="min-h-11" mentorId={mentor.user_id} variant={bookingAction ? "outline" : "default"} />
+          {!isSelf && (
+            <MessageMentorButton className="min-h-11" mentorId={mentor.user_id} variant={bookingAction ? "outline" : "default"} />
+          )}
           {ticketId && (
             <Button asChild className="min-h-11" variant="outline">
               <Link href={ROUTES.mentoringTicketChat(ticketId)}>

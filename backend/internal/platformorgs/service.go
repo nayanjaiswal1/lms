@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/authz/sysrole"
 	"github.com/mindforge/backend/internal/platformaudit"
 	"github.com/nayanjaiswal1/kit/pagination"
 )
@@ -338,11 +339,19 @@ func (s *Service) TransferOwnership(ctx context.Context, actorID, orgID, newOwne
 			orgID, newOwnerID); err != nil {
 			return fmt.Errorf("promote owner: %w", err)
 		}
+		if err := sysrole.Sync(ctx, tx, orgID, newOwnerID, "owner", role); err != nil {
+			return fmt.Errorf("grant owner roles: %w", err)
+		}
 		if _, err := tx.Exec(ctx,
 			`UPDATE org_members SET role = 'admin', updated_at = now()
 			  WHERE org_id = $1 AND role = 'owner' AND status = 'active' AND user_id <> $2`,
 			orgID, newOwnerID); err != nil {
 			return fmt.Errorf("demote owners: %w", err)
+		}
+		for _, userID := range previous {
+			if err := sysrole.Sync(ctx, tx, orgID, userID, "admin", "owner"); err != nil {
+				return fmt.Errorf("move owner roles to admin: %w", err)
+			}
 		}
 		if previous == nil {
 			previous = []string{}

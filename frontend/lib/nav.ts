@@ -159,6 +159,14 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:               Presentation,
     requiredPermission: [...ACCESS.TEACH_HUB],
   },
+  mentor_availability: {
+    label:              "My availability",
+    description:         "Hours learners can book with you",
+    href:               ROUTES.SESSION_AVAILABILITY,
+    icon:               Calendar,
+    feature:            FEATURES.SESSION_BOOKING,
+    requiredPermission: PERMISSIONS.MENTORING.VIEW_STUDENTS,
+  },
   calendar: {
     label:              "Calendar",
     description:         "Sessions, deadlines and events",
@@ -513,6 +521,7 @@ export const MAIN_NAV_GROUPS: NavGroup[] = [
     items: [
       ALL_NAV_ITEMS.teach_hub,
       ALL_NAV_ITEMS.groups,
+      ALL_NAV_ITEMS.mentor_availability,
     ],
   },
   {
