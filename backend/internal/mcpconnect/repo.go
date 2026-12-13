@@ -245,6 +245,31 @@ func (r *Repo) RevokeOnRefreshReuse(ctx context.Context, hash string) (bool, err
 	return tag.RowsAffected() > 0, nil
 }
 
+func (r *Repo) RevokeByTokenHash(ctx context.Context, hash string) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("mcpconnect: revoke by token: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx,
+		`UPDATE mcp_connections SET status = 'revoked', revoked_at = now()
+		 WHERE (refresh_token_hash = $1 OR previous_refresh_token_hash = $1) AND status = 'active'`,
+		hash,
+	); err != nil {
+		return fmt.Errorf("mcpconnect: revoke by token: connection: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM auth_tokens WHERE purpose = 'mcp_access_token' AND token_hash = $1`,
+		hash,
+	); err != nil {
+		return fmt.Errorf("mcpconnect: revoke by token: access token: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("mcpconnect: revoke by token: commit: %w", err)
+	}
+	return nil
+}
+
 func (r *Repo) InsertAccessToken(ctx context.Context, connectionID, tokenHash string, expiresAt time.Time) error {
 	payloadJSON, err := json.Marshal(map[string]interface{}{
 		"connection_id": connectionID,

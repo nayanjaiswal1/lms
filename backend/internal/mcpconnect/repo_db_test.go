@@ -177,3 +177,51 @@ func TestRevokeConnectionsOwnerScoped(t *testing.T) {
 		t.Fatalf("foreign connection status = %q, %v; want active", status, err)
 	}
 }
+
+func TestRevokeByTokenHash(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	repo := NewRepo(pool)
+
+	var orgID, userID string
+	if err := pool.QueryRow(ctx, `INSERT INTO organizations (name, slug) VALUES ('Revoke Org', 'revoke-org') RETURNING id`).Scan(&orgID); err != nil {
+		t.Fatalf("insert org: %v", err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('revoke@`+testdomain.Domain+`', 'Revoke User') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatalf("insert user: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO org_members (org_id, user_id, role, status) VALUES ($1, $2, 'learner', 'active')`, orgID, userID); err != nil {
+		t.Fatalf("insert member: %v", err)
+	}
+	if _, err := repo.RegisterClient(ctx, "rcid", "Client", []string{"https://client." + testdomain.Domain + "/cb"}); err != nil {
+		t.Fatalf("RegisterClient: %v", err)
+	}
+	exp := time.Now().Add(time.Hour)
+	connID, err := repo.UpsertConnection(ctx, orgID, userID, "rcid", []string{ScopeCoursesRead}, "refresh-h", exp)
+	if err != nil {
+		t.Fatalf("UpsertConnection: %v", err)
+	}
+	if err := repo.InsertAccessToken(ctx, connID, "access-h", exp); err != nil {
+		t.Fatalf("InsertAccessToken: %v", err)
+	}
+
+	if err := repo.RevokeByTokenHash(ctx, "access-h"); err != nil {
+		t.Fatalf("revoke access token: %v", err)
+	}
+	if _, err := repo.GetConnectionByAccessHash(ctx, "access-h"); !errors.Is(err, ErrInvalidGrant) {
+		t.Fatalf("revoked access token must not resolve, got %v", err)
+	}
+	if _, err := repo.GetConnectionByRefreshHash(ctx, "refresh-h"); err != nil {
+		t.Fatalf("revoking an access token must leave the connection: %v", err)
+	}
+
+	if err := repo.RevokeByTokenHash(ctx, "refresh-h"); err != nil {
+		t.Fatalf("revoke refresh token: %v", err)
+	}
+	if _, err := repo.GetConnectionByRefreshHash(ctx, "refresh-h"); !errors.Is(err, ErrInvalidGrant) {
+		t.Fatalf("revoked refresh token must end the connection, got %v", err)
+	}
+	if err := repo.RevokeByTokenHash(ctx, "unknown"); err != nil {
+		t.Fatalf("unknown token is not an error (RFC 7009): %v", err)
+	}
+}
