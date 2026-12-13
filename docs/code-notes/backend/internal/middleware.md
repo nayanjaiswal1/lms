@@ -399,6 +399,18 @@ authenticated user's platform_role (stored in the users table) is one of the
 permitted roles. It must be chained after RequireAuth. Because platform_role
 is not embedded in the JWT, this middleware performs a single DB lookup.
 
+## trustedip.go
+
+### `func TrustedClientIPHeader`
+
+TrustedClientIPHeader runs before kit's RealIP. When TRUSTED_CLIENT_IP_HEADER
+is set and the direct peer is a trusted proxy, a single IP literal in that
+header becomes RemoteAddr; RealIP then sees a public address and leaves it.
+An untrusted peer's header, a list or garbage is ignored, so a client that
+reaches the backend without passing the edge cannot pick its address. Unset
+header name = no-op. ponytail: generic (rule 13) and belongs in the shared
+kit's RealIP; move it there with the next kit release.
+
 ## view_as_db_test.go
 
 ### `func TestRequireAuthViewAs`

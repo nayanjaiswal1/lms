@@ -12,6 +12,19 @@ set (CAPTCHA on: the frontend renders the widget and the API demands a token)
 or both empty (off: neither does), so the two can never disagree. Outside
 development a missing key is a startup error unless CAPTCHA_DISABLED=true.
 
+## llm.go
+
+### `func resolveLLMModel`
+
+resolveLLMModel picks the model sent to the AI provider. Empty LLM_MODEL means
+the provider's own current default (anthropic: claude-sonnet-4-6, gemini:
+gemini-3.8-flash), so switching LLM_PROVIDER never sends one vendor's model
+name to the other. The chart's ConfigMap carries LLM_MODEL while the provider
+usually comes from the Secret, so a mismatch (a claude-* model with
+LLM_PROVIDER=gemini) is logged and replaced with the provider default instead
+of every AI call failing at runtime. With LLM_BASE_URL set (a gateway that renames models) the name is
+not checked.
+
 ## config.go
 
 ### `type Config`
@@ -31,6 +44,12 @@ TrustedProxyCIDRs lists the networks whose X-Forwarded-For / X-Real-IP
 headers may be believed. Any other peer's forwarding headers are ignored
 and RemoteAddr is used instead — otherwise a client could mint an
 unlimited number of rate-limit buckets just by varying the header.
+
+TrustedClientIPHeader (TRUSTED_CLIENT_IP_HEADER) names the header the edge
+writes with the browser's IP (CF-Connecting-IP behind Cloudflare). Behind the
+tunnel, Traefik rewrites X-Forwarded-For to the cloudflared pod's address, so
+without it every direct /api request looks like it came from 10.42.x. Only
+believed from a TrustedProxyCIDRs peer (middleware/trustedip.go).
 
 Database / Redis
 

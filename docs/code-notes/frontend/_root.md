@@ -259,12 +259,16 @@ POSTs /api/auth/refresh, retrying only on a network error or 5xx: a backend
 restart (dev live-reload, rolling deploy) takes a few seconds, and treating
 that as a rejected session logs the user out. A 2xx/4xx is returned as-is,
 since a 401 is the backend's real "session is dead" answer. Throws after the
-last attempt fails.
+last attempt fails. Entry pages (/, /org, /login, /register) get one attempt: there a
+failed refresh only means the page renders signed out, and the proxy holds the
+navigation with nothing on screen while it waits, so the retries' 1.5 s gaps
+kept /login blank for seconds after a redirect (QA #593).
 
-### `...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}),`
+### `...clientHeaders,`
 
-Preserve the browser's address so the backend's auth rate limiter
-does not bucket every user behind this server's own IP.
+Preserve the browser's address and user agent (lib/forwarded-client.ts) so
+the backend's auth rate limiter does not bucket every user behind this
+server's own IP and the rotated session keeps the real device.
 
 ### `signal: AbortSignal.timeout(5000),`
 

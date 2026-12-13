@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiGet, apiAction } from "@/lib/server/api";
-import type { Job, JobRun, OrgJobStats, WorkerInfo } from "@/lib/jobs/types";
+import type { Job, JobCounts, JobRun, OrgJobStats, WorkerInfo } from "@/lib/jobs/types";
 
 export interface AdminJobsFilter {
   org_id?: string;
@@ -28,6 +28,7 @@ export interface WorkerHealthResponse {
 
 interface PlatformStatsResponse {
   per_org: OrgJobStats[];
+  platform: JobCounts;
 }
 
 interface OrgQuota {

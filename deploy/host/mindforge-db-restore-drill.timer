@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly mindforge restore drill (after the Sunday 02:30 dump)
+
+[Timer]
+OnCalendar=Sun *-*-* 03:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

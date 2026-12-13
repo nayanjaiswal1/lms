@@ -5,6 +5,7 @@ import { cache } from "react";
 import ROUTES from "@/lib/routes";
 import { entriesToPage, withCursor, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { forwardSetCookies } from "@/lib/server/set-cookie";
+import { forwardedClientHeaders } from "@/lib/forwarded-client";
 
 export interface ActionResult<T = undefined> {
   ok?: boolean;
@@ -20,13 +21,7 @@ export interface ActionResult<T = undefined> {
 export async function clientIpHeaders(): Promise<Record<string, string>> {
   try {
     const h = await headers();
-    const trustedHeader = process.env.TRUSTED_CLIENT_IP_HEADER?.toLowerCase();
-    const forwarded = (trustedHeader && h.get(trustedHeader)) || h.get("x-forwarded-for") || h.get("x-real-ip");
-    const userAgent = h.get("user-agent");
-    return {
-      ...(forwarded && { "X-Forwarded-For": forwarded }),
-      ...(userAgent && { "User-Agent": userAgent }),
-    };
+    return forwardedClientHeaders((name) => h.get(name));
   } catch {
     return {};
   }

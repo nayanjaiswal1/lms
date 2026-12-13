@@ -23,15 +23,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
 
   const adding = params.add === "1";
-  const user = await getCurrentUser();
+  const [user, captchaSiteKey] = await Promise.all([getCurrentUser(), getCaptchaSiteKey()]);
   if (!adding && user) {
     redirect(safeNextPath(params.next) ?? ROUTES.DASHBOARD);
   }
 
   const verified = params.verified === "1";
   const reset = params.reset === "1";
-
-  const captchaSiteKey = await getCaptchaSiteKey();
 
   return (
     <AuthPageShell

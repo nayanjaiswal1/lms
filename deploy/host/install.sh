@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install the disk-hardening units on the k3s host. Idempotent; run with sudo from anywhere:
 #   sudo bash deploy/host/install.sh
-# Installs: docker prune timers (weekly + disk>80%), registry mirror sync timer, nightly mindforge DB dump timer,
+# Installs: docker prune timers (weekly + disk>80%), registry mirror sync timer, nightly mindforge DB dump timer, weekly restore drill timer,
 # kubelet GC/eviction settings and containerd registry mirrors. k3s is restarted only when its config changed
 # (pods keep running: the unit uses KillMode=process).
 set -euo pipefail
@@ -28,6 +28,6 @@ if ! cmp -s "$tmp" "$RANCHER/registries.yaml"; then
 fi
 
 systemctl daemon-reload
-systemctl enable --now mindforge-docker-prune.timer mindforge-docker-prune-disk.timer mindforge-sync-registry.timer mindforge-db-backup.timer
+systemctl enable --now mindforge-docker-prune.timer mindforge-docker-prune-disk.timer mindforge-sync-registry.timer mindforge-db-backup.timer mindforge-db-restore-drill.timer
 if $restart_k3s; then echo "k3s config changed: restarting k3s"; systemctl restart k3s; fi
 systemctl list-timers 'mindforge-*' --no-pager

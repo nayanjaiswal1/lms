@@ -530,6 +530,9 @@ func List(ctx context.Context, pool *pgxpool.Pool, filter ListFilter) ([]Job, st
 		conds = append(conds, fmt.Sprintf("org_id = $%d", argIdx))
 		argIdx++
 	}
+	if filter.PlatformOnly {
+		conds = append(conds, "org_id IS NULL")
+	}
 	if filter.Status != nil {
 		args = append(args, *filter.Status)
 		conds = append(conds, fmt.Sprintf("status = $%d", argIdx))
@@ -712,6 +715,20 @@ func PlatformStats(ctx context.Context, pool *pgxpool.Pool) ([]OrgJobStats, erro
 		return nil, fmt.Errorf("jobs.PlatformStats: rows error: %w", err)
 	}
 	return out, nil
+}
+
+func PlatformJobCounts(ctx context.Context, pool *pgxpool.Pool) (JobCounts, error) {
+	var c JobCounts
+	if err := pool.QueryRow(ctx,
+		`SELECT COUNT(*) FILTER (WHERE status = 'running'),
+		        COUNT(*) FILTER (WHERE status = 'queued'),
+		        COUNT(*) FILTER (WHERE status = 'failed'),
+		        COUNT(*) FILTER (WHERE status = 'dead')
+		 FROM jobs WHERE org_id IS NULL AND deleted_at IS NULL`,
+	).Scan(&c.Running, &c.Queued, &c.Failed, &c.Dead); err != nil {
+		return JobCounts{}, fmt.Errorf("jobs.PlatformJobCounts: %w", err)
+	}
+	return c, nil
 }
 
 func GetQuota(ctx context.Context, pool execQuerier, orgID string) (Quota, error) {

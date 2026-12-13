@@ -5,6 +5,7 @@ import ROUTES from "@/lib/routes"
 import { GUEST_SHELL_HEADER } from "@/lib/constants"
 import { isPublicViewRoute } from "@/lib/public-view"
 import { buildCsp, generateNonce } from "@/lib/csp"
+import { forwardedClientHeaders } from "@/lib/forwarded-client"
 
 const UNTRACKED_PATHS = new Set<string>([ROUTES.LAST_VISITED, ROUTES.LAST_VISITED_RESET, ROUTES.ONBOARDING, ROUTES.ORG_SELECT])
 const LAST_PAGE_MAX_AGE = 60 * 60 * 24 * 365
@@ -132,10 +133,11 @@ async function refreshWithRetry(
   backendUrl: string,
   refreshToken: string,
   csrfToken: string | undefined,
-  forwardedFor: string | null,
+  clientHeaders: Record<string, string>,
+  attempts: number,
 ): Promise<Response> {
   let lastError: unknown = new Error("refresh failed")
-  for (let attempt = 0; attempt < REFRESH_ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_DELAY_MS))
     try {
       const res = await fetch(`${backendUrl}/api/auth/refresh`, {
@@ -144,7 +146,7 @@ async function refreshWithRetry(
           // eslint-disable-next-line no-restricted-syntax -- Proxy runs before Server Components render; lib/server/api.ts is server-only (next/headers-backed) and can't be imported here. Both cookies are needed: refresh_token authenticates the rotation, csrf_token satisfies the CSRF guard now applied to /api/auth/refresh.
           Cookie: `refresh_token=${refreshToken}; csrf_token=${csrfToken ?? ""}`,
           "X-CSRF-Token": csrfToken ?? "",
-          ...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}),
+          ...clientHeaders,
         },
         cache: "no-store",
         signal: AbortSignal.timeout(5000),
@@ -186,7 +188,7 @@ async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<N
   }
 
   try {
-    const refreshRes = await refreshWithRetry(backendUrl, refreshToken, csrfToken, request.headers.get("x-forwarded-for"))
+    const refreshRes = await refreshWithRetry(backendUrl, refreshToken, csrfToken, forwardedClientHeaders((name) => request.headers.get(name)), isEntryPage ? 1 : REFRESH_ATTEMPTS)
 
     if (!refreshRes.ok) {
       const denied = isEntryPage ? NextResponse.next({ request }) : loginRedirect(request)

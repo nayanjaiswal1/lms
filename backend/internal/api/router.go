@@ -118,6 +118,12 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	r.Use(kitmw.RequestID)
 	r.Use(chimiddleware.Recoverer)
+	edgeIP, err := apimiddleware.TrustedClientIPHeader(cfg.TrustedClientIPHeader, cfg.TrustedProxyCIDRs)
+	if err != nil {
+		slog.Error("router: TRUSTED_PROXY_CIDRS", "error", err)
+		os.Exit(1)
+	}
+	r.Use(edgeIP)
 	realIP, err := kitmw.RealIP(cfg.TrustedProxyCIDRs)
 	if err != nil {
 		slog.Error("router: TRUSTED_PROXY_CIDRS", "error", err)

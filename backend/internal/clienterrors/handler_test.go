@@ -28,6 +28,12 @@ func TestCleanStripsIdentifiers(t *testing.T) {
 	require.LessOrEqual(t, len([]rune(rep.Stack)), maxStack)
 }
 
+func TestCleanDescribesMinifiedReactErrors(t *testing.T) {
+	rep, ok := Clean(Report{Message: "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."})
+	require.True(t, ok)
+	require.Equal(t, "React error #418 (hydration mismatch: the server HTML did not match the first client render)", rep.Message)
+}
+
 func TestCleanRejectsBadInput(t *testing.T) {
 	_, ok := Clean(Report{Message: "  "})
 	require.False(t, ok)

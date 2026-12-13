@@ -8,6 +8,7 @@ import { WorkersClient } from "@/app/platform/jobs/workers-client";
 import { OrgStatsTable } from "@/app/platform/jobs/org-stats-table";
 import { JobsTable } from "@/app/platform/jobs/jobs-table";
 import { JOBS_PAGE_SIZE, jobsToPage } from "@/lib/jobs/jobs-page";
+import { PLATFORM_JOBS_ORG_FILTER } from "@/lib/jobs/types";
 import ROUTES from "@/lib/routes";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
@@ -36,9 +37,9 @@ export default async function PlatformJobsPage({ searchParams }: PageProps) {
     }),
   ]);
 
-  const activeOrgName = statsData.per_org.find(
-    (o) => o.org_id === params.org_id,
-  )?.org_name;
+  const activeOrgName = params.org_id === PLATFORM_JOBS_ORG_FILTER
+    ? "Platform jobs"
+    : statsData.per_org.find((o) => o.org_id === params.org_id)?.org_name;
 
   return (
     <div className="page-container">
@@ -50,7 +51,7 @@ export default async function PlatformJobsPage({ searchParams }: PageProps) {
 
       <section className="mt-8">
         <h2 className="section-title mb-4">Organization Stats</h2>
-        <OrgStatsTable activeOrgId={params.org_id} orgs={statsData.per_org} />
+        <OrgStatsTable activeOrgId={params.org_id} orgs={statsData.per_org} platform={statsData.platform} />
       </section>
 
       <section className="mt-8">

@@ -57,7 +57,7 @@ Typical causes seen: dangling anonymous volumes from lab sandbox containers (63 
 
 ## Backups
 
-- `mindforge`: `mindforge-db-backup.timer` runs `scripts/backup-db.sh` daily 02:30 (keeps the newest 7 in `~/mindforge-db-backups`). Jenkins also runs it before every deploy.
+- `mindforge`: `mindforge-db-backup.timer` runs `scripts/backup-db.sh` daily 02:30 (keeps the newest 7 in `~/mindforge-db-backups`). Jenkins also runs it before every deploy. `mindforge-db-restore-drill.timer` runs `scripts/restore-drill-k8s.sh` Sundays 03:30 against the newest dump.
 - `fms`: CronJob `postgres-backup` (daily 03:00, PVC `postgres-backups`, keeps 7).
 - MinIO data has no scheduled backup yet.
 - Restore dry-run, fms: restore the newest `/backup/fms-*.dump` into a throwaway database (`CREATE DATABASE restore_dryrun`, `pg_restore --no-owner --exit-on-error`), compare table counts, drop it.

@@ -1,0 +1,10 @@
+[Unit]
+Description=Restore the newest mindforge Postgres dump into a scratch database and record the drill (scripts/restore-drill-k8s.sh)
+After=k3s.service
+
+[Service]
+Type=oneshot
+User=nayan
+WorkingDirectory=/home/nayan/mindforge
+Environment=KUBECONFIG=/home/nayan/.kube/config
+ExecStart=/usr/bin/bash scripts/restore-drill-k8s.sh

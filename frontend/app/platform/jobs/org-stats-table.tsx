@@ -2,27 +2,40 @@ import Link from "next/link";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { pauseOrgJobsAction } from "@/app/platform/jobs/actions";
 import ROUTES from "@/lib/routes";
-import type { OrgJobStats } from "@/lib/jobs/types";
+import { PLATFORM_JOBS_ORG_FILTER, type JobCounts, type OrgJobStats } from "@/lib/jobs/types";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 interface Props {
   orgs: OrgJobStats[];
+  platform: JobCounts;
   activeOrgId?: string;
 }
 
-export function OrgStatsTable({ orgs, activeOrgId }: Props) {
-  if (orgs.length === 0) {
-    return (
-      <div className="empty-state">
-        <p className="text-muted-foreground">No organizations with jobs found.</p>
-      </div>
-    );
-  }
+function rowClass(active: boolean): string {
+  return `whitespace-nowrap border-b border-border last:border-0 transition-colors ${active ? "bg-accent/40" : "hover:bg-muted/50"}`;
+}
 
+function ProblemCount({ count, orgFilter, status }: { count: number; orgFilter: string; status: "failed" | "dead" }) {
+  if (count === 0) return <span className="text-muted-foreground">{count}</span>;
+  return (
+    <Link
+      className="text-destructive font-medium hover:underline"
+      href={`${ROUTES.PLATFORM_JOBS}?org_id=${orgFilter}&status=${status}`}
+    >
+      {count}
+    </Link>
+  );
+}
+
+function RunningCount({ count }: { count: number }) {
+  return <span className={count > 0 ? "text-primary font-medium" : "text-muted-foreground"}>{count}</span>;
+}
+
+export function OrgStatsTable({ orgs, platform, activeOrgId }: Props) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs text-muted-foreground">
-        Current totals per organization. Platform jobs that belong to no organization are only in the job list below.
+        Current totals. Each row counts exactly the jobs its links list; platform jobs belong to no organization.
       </p>
       <ResponsiveTable>
         <table className="w-full text-sm">
@@ -38,13 +51,21 @@ export function OrgStatsTable({ orgs, activeOrgId }: Props) {
             </tr>
           </thead>
           <tbody>
+            <tr className={rowClass(activeOrgId === PLATFORM_JOBS_ORG_FILTER)}>
+              <td className="py-3 pr-6">
+                <Link className="font-medium hover:underline" href={`${ROUTES.PLATFORM_JOBS}?org_id=${PLATFORM_JOBS_ORG_FILTER}`}>
+                  Platform jobs
+                </Link>
+              </td>
+              <td className="py-3 pr-4"><RunningCount count={platform.running} /></td>
+              <td className="py-3 pr-4">{platform.queued}</td>
+              <td className="py-3 pr-4"><ProblemCount count={platform.failed} orgFilter={PLATFORM_JOBS_ORG_FILTER} status="failed" /></td>
+              <td className="py-3 pr-4"><ProblemCount count={platform.dead} orgFilter={PLATFORM_JOBS_ORG_FILTER} status="dead" /></td>
+              <td className="py-3 pr-4 text-muted-foreground">No quota</td>
+              <td className="py-3" />
+            </tr>
             {orgs.map((org) => (
-              <tr
-                className={`whitespace-nowrap border-b border-border last:border-0 transition-colors ${
-                  activeOrgId === org.org_id ? "bg-accent/40" : "hover:bg-muted/50"
-                }`}
-                key={org.org_id}
-              >
+              <tr className={rowClass(activeOrgId === org.org_id)} key={org.org_id}>
                 <td className="py-3 pr-6">
                   <Link
                     className="font-medium hover:underline"
@@ -53,38 +74,10 @@ export function OrgStatsTable({ orgs, activeOrgId }: Props) {
                     {org.org_name}
                   </Link>
                 </td>
-                <td className="py-3 pr-4">
-                  {org.running > 0 ? (
-                    <span className="text-primary font-medium">{org.running}</span>
-                  ) : (
-                    <span className="text-muted-foreground">{org.running}</span>
-                  )}
-                </td>
+                <td className="py-3 pr-4"><RunningCount count={org.running} /></td>
                 <td className="py-3 pr-4">{org.queued}</td>
-                <td className="py-3 pr-4">
-                  {org.failed > 0 ? (
-                    <Link
-                      className="text-destructive font-medium hover:underline"
-                      href={`${ROUTES.PLATFORM_JOBS}?org_id=${org.org_id}&status=failed`}
-                    >
-                      {org.failed}
-                    </Link>
-                  ) : (
-                    <span className="text-muted-foreground">{org.failed}</span>
-                  )}
-                </td>
-                <td className="py-3 pr-4">
-                  {org.dead > 0 ? (
-                    <Link
-                      className="text-destructive font-medium hover:underline"
-                      href={`${ROUTES.PLATFORM_JOBS}?org_id=${org.org_id}&status=dead`}
-                    >
-                      {org.dead}
-                    </Link>
-                  ) : (
-                    <span className="text-muted-foreground">{org.dead}</span>
-                  )}
-                </td>
+                <td className="py-3 pr-4"><ProblemCount count={org.failed} orgFilter={org.org_id} status="failed" /></td>
+                <td className="py-3 pr-4"><ProblemCount count={org.dead} orgFilter={org.org_id} status="dead" /></td>
                 <td className="py-3 pr-4 text-muted-foreground">
                   {org.quota.max_concurrent} / {org.quota.max_queued}
                   <Link

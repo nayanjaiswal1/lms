@@ -37,3 +37,32 @@ func TestPlatformStatsIncludesQuota(t *testing.T) {
 		t.Fatalf("default quota = %+v", q)
 	}
 }
+
+func TestPlatformJobCountsMatchPlatformList(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+
+	var orgID string
+	if err := pool.QueryRow(ctx, `INSERT INTO organizations (name, slug) VALUES ('Dead A', 'dead-a') RETURNING id`).Scan(&orgID); err != nil {
+		t.Fatalf("seed org: %v", err)
+	}
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO jobs (org_id, handler, status, payload)
+		 VALUES (NULL, 'analytics.task', 'dead', '{}'), (NULL, 'analytics.task', 'dead', '{}'), ($1, 'llm.task', 'dead', '{}')`,
+		orgID); err != nil {
+		t.Fatalf("seed jobs: %v", err)
+	}
+
+	counts, err := PlatformJobCounts(ctx, pool)
+	if err != nil {
+		t.Fatalf("counts: %v", err)
+	}
+	dead := string(StatusDead)
+	listed, _, err := List(ctx, pool, ListFilter{PlatformOnly: true, Status: &dead})
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if counts.Dead != 2 || len(listed) != counts.Dead {
+		t.Fatalf("platform dead = %d, listed = %d, want 2 each", counts.Dead, len(listed))
+	}
+}

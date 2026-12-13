@@ -11,6 +11,8 @@ type Priority = int
 
 const HandlerLLM = "llm.task"
 
+const PlatformJobsOrgFilter = "platform"
+
 const (
 	PriorityCritical   Priority = 1
 	PriorityHigh       Priority = 2
@@ -99,11 +101,19 @@ type EnqueueParams struct {
 }
 
 type ListFilter struct {
-	OrgID   *string
-	Status  *string
-	Handler *string
-	After   string
-	Limit   int
+	OrgID        *string
+	PlatformOnly bool
+	Status       *string
+	Handler      *string
+	After        string
+	Limit        int
+}
+
+type JobCounts struct {
+	Running int `json:"running"`
+	Queued  int `json:"queued"`
+	Failed  int `json:"failed"`
+	Dead    int `json:"dead"`
 }
 
 type OrgJobStats struct {
