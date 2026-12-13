@@ -22,12 +22,13 @@ import (
 const (
 	actionPromoted = "platform_admin.promoted"
 	actionDemoted  = "platform_admin.demoted"
+	actionOwnerOff = "platform_owner.demoted"
 )
 
 var (
 	ErrNotFound        = errors.New("user not found")
 	ErrSelf            = errors.New("cannot change your own platform role")
-	ErrOwner           = errors.New("cannot change the platform owner")
+	ErrOwner           = errors.New("cannot demote the last platform owner")
 	ErrNotActive       = errors.New("user is not active")
 	ErrEmailUnverified = errors.New("user has not verified their email")
 )
@@ -35,7 +36,7 @@ var (
 var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	ErrNotFound:        {Status: http.StatusNotFound, Message: "User not found."},
 	ErrSelf:            {Status: http.StatusForbidden, Message: "You cannot change your own platform role."},
-	ErrOwner:           {Status: http.StatusForbidden, Message: "The platform owner's role cannot be changed."},
+	ErrOwner:           {Status: http.StatusConflict, Message: "The platform needs at least one other active owner first."},
 	ErrNotActive:       {Status: http.StatusConflict, Message: "That account is not active."},
 	ErrEmailUnverified: {Status: http.StatusConflict, Message: "That user must verify their email before becoming a platform admin."},
 }, "Something went wrong.")
@@ -153,10 +154,20 @@ func (rt *Router) SetRole(ctx context.Context, actorID, targetID, role string) (
 	if err != nil {
 		return nil, fmt.Errorf("platformstaff: lock user: %w", err)
 	}
+	if m.PlatformRole == apimiddleware.PlatformRoleSuperAdmin {
+		var others int
+		if err := tx.QueryRow(ctx,
+			`SELECT count(*) FROM (SELECT id FROM users WHERE platform_role = 'super_admin' AND status = 'active' AND id <> $1 FOR UPDATE) o`,
+			targetID,
+		).Scan(&others); err != nil {
+			return nil, fmt.Errorf("platformstaff: count owners: %w", err)
+		}
+		if others == 0 {
+			return nil, ErrOwner
+		}
+	}
 	switch {
-	case m.PlatformRole == apimiddleware.PlatformRoleSuperAdmin:
-		return nil, ErrOwner
-	case status != "active":
+	case status != "active" && m.PlatformRole != apimiddleware.PlatformRoleSuperAdmin:
 		return nil, ErrNotActive
 	case role == apimiddleware.PlatformRoleAdmin && !verified:
 		return nil, ErrEmailUnverified
@@ -164,7 +175,10 @@ func (rt *Router) SetRole(ctx context.Context, actorID, targetID, role string) (
 
 	if m.PlatformRole != role {
 		action := actionPromoted
-		if role == apimiddleware.PlatformRoleUser {
+		switch {
+		case m.PlatformRole == apimiddleware.PlatformRoleSuperAdmin:
+			action = actionOwnerOff
+		case role == apimiddleware.PlatformRoleUser:
 			action = actionDemoted
 		}
 		if _, err := tx.Exec(ctx,

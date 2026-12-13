@@ -40,7 +40,6 @@ func TestSetRole_Rules(t *testing.T) {
 		want   error
 	}{
 		"cannot change self":          {owner, "user", ErrSelf},
-		"cannot change another owner": {otherOwner, "user", ErrOwner},
 		"target must be active":       {suspended, "platform_admin", ErrNotActive},
 		"promotion needs verified":    {unverified, "platform_admin", ErrEmailUnverified},
 		"target must exist":           {"00000000-0000-0000-0000-00000000dead", "platform_admin", ErrNotFound},
@@ -67,6 +66,14 @@ func TestSetRole_Rules(t *testing.T) {
 	if got := version(); got != before+2 {
 		t.Errorf("session_version = %d, want %d (bumped on promote and demote)", got, before+2)
 	}
+	if m, err := rt.SetRole(ctx, owner, otherOwner, "user"); err != nil || m.PlatformRole != "user" {
+		t.Fatalf("demote other owner: %+v err=%v", m, err)
+	}
+	var ownerAudits int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM platform_audit_logs WHERE target_user_id = $1 AND action = $2`, otherOwner, actionOwnerOff).Scan(&ownerAudits); err != nil || ownerAudits != 1 {
+		t.Errorf("owner demotion audit rows = %d err=%v, want 1", ownerAudits, err)
+	}
+
 	var audits int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM platform_audit_logs WHERE target_user_id = $1`, learner).Scan(&audits); err != nil || audits != 2 {
 		t.Errorf("audit rows = %d err=%v, want 2", audits, err)

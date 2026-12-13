@@ -15,7 +15,7 @@ export async function StaffSection({ ownerId }: StaffSectionProps) {
     <section className="mt-10">
       <h2 className="section-title">Platform staff</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Staff can review change requests, access requests, pricing and features. Only the Platform owner manages this list.
+        Staff can review change requests, access requests, pricing and features. Only Platform owners manage this list. An owner can remove another owner, but never themselves.
       </p>
       <div className="mt-4">
         <AddStaffForm />
@@ -29,8 +29,8 @@ export async function StaffSection({ ownerId }: StaffSectionProps) {
             </div>
             <div className="flex shrink-0 items-center gap-3">
               <span className="text-sm text-muted-foreground">{PLATFORM_ROLE_LABEL[member.platform_role]}</span>
-              {member.platform_role === "platform_admin" && member.id !== ownerId && (
-                <DemoteStaffButton name={member.name} userId={member.id} />
+              {member.id !== ownerId && (
+                <DemoteStaffButton isOwner={member.platform_role === "super_admin"} name={member.name} userId={member.id} />
               )}
             </div>
           </li>

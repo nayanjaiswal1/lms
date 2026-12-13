@@ -20,9 +20,10 @@ import { setPlatformStaffRoleAction } from "./staff-actions";
 interface DemoteStaffButtonProps {
   userId: string;
   name: string;
+  isOwner?: boolean;
 }
 
-export function DemoteStaffButton({ userId, name }: DemoteStaffButtonProps) {
+export function DemoteStaffButton({ userId, name, isOwner = false }: DemoteStaffButtonProps) {
   const [isPending, startTransition] = useTransition();
 
   function demote() {
@@ -42,9 +43,11 @@ export function DemoteStaffButton({ userId, name }: DemoteStaffButtonProps) {
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Remove {name} from platform staff?</AlertDialogTitle>
+          <AlertDialogTitle>{isOwner ? `Remove ${name} as Platform owner?` : `Remove ${name} from platform staff?`}</AlertDialogTitle>
           <AlertDialogDescription>
-            They keep their account and organisation memberships but lose access to the platform console.
+            {isOwner
+              ? "They lose the owner role and all platform console access, and are signed out everywhere. They keep their account and organization memberships. This is recorded in the audit log."
+              : "They keep their account and organization memberships but lose access to the platform console."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

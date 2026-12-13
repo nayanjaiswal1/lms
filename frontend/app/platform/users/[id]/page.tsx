@@ -82,7 +82,7 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
         <h2 className="section-title">Account actions</h2>
         {isOwnerRow ? (
           <p className="mt-2 text-sm text-muted-foreground">
-            Your own account and other platform owners cannot be changed from here.
+            Your own account and other platform owners cannot be changed from here. To remove another owner, use Remove in the Platform staff list.
           </p>
         ) : (
           <div className="mt-3 flex flex-wrap gap-2">

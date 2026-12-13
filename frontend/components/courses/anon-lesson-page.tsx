@@ -78,7 +78,7 @@ export function AnonLessonPage({ course, currentModuleId, translations, activeLo
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-      <CourseSidebarRail course={course} currentModuleId={currentModuleId} isEnrolled={false} progress={progress} />
+      <CourseSidebarRail back={{ href: ROUTES.course(course.slug), label: "Back to course overview" }} course={course} currentModuleId={currentModuleId} isEnrolled={false} progress={progress} />
 
       <div className="min-w-0 flex-1">
         <CourseSidebarDrawer
