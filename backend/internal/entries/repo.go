@@ -2,10 +2,10 @@ package entries
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/mindforge/backend/internal/usertz"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -31,7 +31,13 @@ const journalMatchThreshold = 0.3
 
 const similarEntriesLimit = 5
 
-const entryColumns = `id, user_id, entry_type, entry_date, category, subcategory, title, content, path_id::text, ai_analysis, analyzed_hash, analyzed_at, created_at, updated_at`
+const entryColumns = `id, user_id, entry_date, subject, concept_key, title, body, path_id::text, created_at, updated_at`
+
+const journalWhere = `source = 'journal'`
+
+func qualified(cols string) string {
+	return "s." + strings.ReplaceAll(cols, ", ", ", s.")
+}
 
 type dbtx interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
@@ -45,42 +51,31 @@ type scanner interface {
 func scanEntry(row scanner) (Entry, error) {
 	var e Entry
 	var entryDate time.Time
-	var aiRaw []byte
-	var analyzedHash *string
-	err := row.Scan(&e.ID, &e.UserID, &e.EntryType, &entryDate, &e.Category, &e.Subcategory, &e.Title, &e.Content, &e.PathID,
-		&aiRaw, &analyzedHash, &e.AnalyzedAt, &e.CreatedAt, &e.UpdatedAt)
+	err := row.Scan(&e.ID, &e.UserID, &entryDate, &e.Category, &e.Subcategory, &e.Title, &e.Content, &e.PathID, &e.CreatedAt, &e.UpdatedAt)
 	if err != nil {
 		return Entry{}, fmt.Errorf("entries.scanEntry: %w", err)
 	}
+	e.EntryType = TypeJournal
 	e.EntryDate = entryDate.Format("2006-01-02")
 	e.Source = "entry"
-	if analyzedHash != nil {
-		e.AnalyzedHash = *analyzedHash
-	}
 	e.Highlights = []Highlight{}
-	if len(aiRaw) > 0 {
-		var a aiAnalysis
-		if err := json.Unmarshal(aiRaw, &a); err == nil && a.Highlights != nil {
-			e.Highlights = a.Highlights
-		}
-	}
 	return e, nil
 }
 
 func (r *Repo) ListEntries(ctx context.Context, userID string, filter ListEntriesFilter) ([]Entry, error) {
-	query := `SELECT ` + entryColumns + ` FROM entries WHERE entry_type = 'journal' AND user_id = $1`
+	query := `SELECT ` + entryColumns + ` FROM concept_sections WHERE ` + journalWhere + ` AND user_id = $1`
 	args := []any{userID}
 	if filter.Category != "" {
 		args = append(args, filter.Category)
-		query += fmt.Sprintf(" AND category = $%d", len(args))
+		query += fmt.Sprintf(" AND subject = $%d", len(args))
 	}
 	if filter.Subcategory != "" {
 		args = append(args, filter.Subcategory)
-		query += fmt.Sprintf(" AND subcategory = $%d", len(args))
+		query += fmt.Sprintf(" AND concept_key = $%d", len(args))
 	}
 	if filter.Search != "" {
 		args = append(args, "%"+filter.Search+"%")
-		query += fmt.Sprintf(" AND (title ILIKE $%d OR content ILIKE $%d)", len(args), len(args))
+		query += fmt.Sprintf(" AND (title ILIKE $%d OR body ILIKE $%d)", len(args), len(args))
 	}
 	limit := filter.Limit
 	if limit <= 0 || limit > MaxListLimit {
@@ -108,8 +103,8 @@ func (r *Repo) ListEntries(ctx context.Context, userID string, filter ListEntrie
 
 func (r *Repo) ListCategories(ctx context.Context, userID string) ([]CategoryNode, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT DISTINCT category, subcategory FROM entries
-		 WHERE entry_type = 'journal' AND user_id = $1 ORDER BY category, subcategory`, userID)
+		`SELECT DISTINCT subject, concept_key FROM concept_sections
+		 WHERE `+journalWhere+` AND user_id = $1 ORDER BY subject, concept_key`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("entries: list categories: %w", err)
 	}
@@ -130,7 +125,7 @@ func (r *Repo) ListCategories(ctx context.Context, userID string) ([]CategoryNod
 }
 
 func (r *Repo) GetEntry(ctx context.Context, userID, id string) (Entry, error) {
-	row := r.pool.QueryRow(ctx, `SELECT `+entryColumns+` FROM entries WHERE id = $1 AND user_id = $2 AND entry_type = 'journal'`, id, userID)
+	row := r.pool.QueryRow(ctx, `SELECT `+entryColumns+` FROM concept_sections WHERE id = $1 AND user_id = $2 AND `+journalWhere, id, userID)
 	e, err := scanEntry(row)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -142,8 +137,8 @@ func (r *Repo) GetEntry(ctx context.Context, userID, id string) (Entry, error) {
 }
 
 func (r *Repo) FindSimilarEntries(ctx context.Context, userID, title, excludeID string) ([]Entry, error) {
-	query := `SELECT ` + entryColumns + ` FROM entries
-		WHERE entry_type = 'journal' AND user_id = $1 AND similarity(title, $2) > $3`
+	query := `SELECT ` + entryColumns + ` FROM concept_sections
+		WHERE ` + journalWhere + ` AND user_id = $1 AND similarity(title, $2) > $3`
 	args := []any{userID, title, journalMatchThreshold}
 	if excludeID != "" {
 		args = append(args, excludeID)
@@ -188,8 +183,10 @@ func createEntry(ctx context.Context, db dbtx, userID string, req CreateEntryReq
 		req.EntryDate = &today
 	}
 	row := db.QueryRow(ctx,
-		`INSERT INTO entries (user_id, entry_type, entry_date, category, subcategory, title, content, path_id)
-		 SELECT $1, 'journal', $2::date, $3, $4, $5, $6, $7::uuid
+		`INSERT INTO concept_sections (user_id, kind, source, entry_date, subject, concept_key, title, body, path_id, fingerprint, position)
+		 SELECT $1, 'session', 'journal', $2::date, $3, $4, $5, $6, $7::uuid,
+		        'j:' || $2::date::text || ':' || $3 || ':' || content_fingerprint($5 || E'\n' || $6),
+		        (SELECT COALESCE(max(position) + 1, 0) FROM concept_sections WHERE user_id = $1 AND concept_key = $4)
 		  WHERE $7::uuid IS NULL OR EXISTS (SELECT 1 FROM user_paths WHERE user_id = $1 AND path_id = $7::uuid)
 		 ON CONFLICT DO NOTHING
 		 RETURNING `+entryColumns,
@@ -204,10 +201,10 @@ func createEntry(ctx context.Context, db dbtx, userID string, req CreateEntryReq
 	}
 
 	existing, err := scanEntry(db.QueryRow(ctx,
-		`SELECT `+entryColumns+` FROM entries
-		  WHERE entry_type = 'journal' AND user_id = $1 AND entry_date = $2::date
-		    AND category = $3 AND body_fp = content_fingerprint($4 || E'\n' || $5)`,
-		userID, req.EntryDate, req.Category, req.Title, req.Content))
+		`SELECT `+entryColumns+` FROM concept_sections
+		  WHERE `+journalWhere+` AND user_id = $1 AND concept_key = $4
+		    AND fingerprint = 'j:' || $2::date::text || ':' || $3 || ':' || content_fingerprint($5 || E'\n' || $6)`,
+		userID, req.EntryDate, req.Category, req.Subcategory, req.Title, req.Content))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Entry{}, ErrNotFound
@@ -219,8 +216,8 @@ func createEntry(ctx context.Context, db dbtx, userID string, req CreateEntryReq
 
 func (r *Repo) FindPathDayEntry(ctx context.Context, userID, pathID, date string) (Entry, error) {
 	e, err := scanEntry(r.pool.QueryRow(ctx,
-		`SELECT `+entryColumns+` FROM entries
-		  WHERE entry_type = 'journal' AND user_id = $1 AND path_id = $2::uuid AND entry_date = $3::date
+		`SELECT `+entryColumns+` FROM concept_sections
+		  WHERE `+journalWhere+` AND user_id = $1 AND path_id = $2::uuid AND entry_date = $3::date
 		  ORDER BY created_at DESC LIMIT 1`, userID, pathID, date))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -251,15 +248,19 @@ func (r *Repo) UpsertPathDayEntry(ctx context.Context, userID, pathID, pathTitle
 
 func (r *Repo) UpdateEntry(ctx context.Context, userID, id string, req UpdateEntryRequest) (Entry, error) {
 	row := r.pool.QueryRow(ctx,
-		`UPDATE entries
-		 SET entry_date  = COALESCE($3::date, entry_date),
-		     category    = COALESCE($4, category),
-		     subcategory = COALESCE($5, subcategory),
-		     title       = COALESCE($6, title),
-		     content     = COALESCE($7, content),
+		`UPDATE concept_sections s
+		 SET entry_date  = n.entry_date,
+		     subject     = n.subject,
+		     concept_key = n.concept_key,
+		     title       = n.title,
+		     body        = n.body,
+		     fingerprint = 'j:' || n.entry_date::text || ':' || n.subject || ':' || content_fingerprint(n.title || E'\n' || n.body),
 		     updated_at  = now()
-		 WHERE id = $1 AND user_id = $2 AND entry_type = 'journal'
-		 RETURNING `+entryColumns,
+		 FROM (SELECT COALESCE($3::date, entry_date) AS entry_date, COALESCE($4, subject) AS subject,
+		              COALESCE($5, concept_key) AS concept_key, COALESCE($6, title) AS title, COALESCE($7, body) AS body
+		         FROM concept_sections WHERE id = $1 AND user_id = $2 AND `+journalWhere+`) n
+		 WHERE s.id = $1 AND s.user_id = $2 AND s.`+journalWhere+`
+		 RETURNING `+qualified(entryColumns),
 		id, userID, req.EntryDate, req.Category, req.Subcategory, req.Title, req.Content,
 	)
 	e, err := scanEntry(row)
@@ -282,7 +283,7 @@ func (r *Repo) MergeEntries(ctx context.Context, userID, keepID, otherID string)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op after commit
 
-	keepRow := tx.QueryRow(ctx, `SELECT `+entryColumns+` FROM entries WHERE id = $1 AND user_id = $2 AND entry_type = 'journal' FOR UPDATE`, keepID, userID)
+	keepRow := tx.QueryRow(ctx, `SELECT `+entryColumns+` FROM concept_sections WHERE id = $1 AND user_id = $2 AND `+journalWhere+` FOR UPDATE`, keepID, userID)
 	keepBefore, err := scanEntry(keepRow)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -291,7 +292,7 @@ func (r *Repo) MergeEntries(ctx context.Context, userID, keepID, otherID string)
 		return Entry{}, Entry{}, fmt.Errorf("entries: lock kept entry: %w", err)
 	}
 
-	otherRow := tx.QueryRow(ctx, `SELECT `+entryColumns+` FROM entries WHERE id = $1 AND user_id = $2 AND entry_type = 'journal' FOR UPDATE`, otherID, userID)
+	otherRow := tx.QueryRow(ctx, `SELECT `+entryColumns+` FROM concept_sections WHERE id = $1 AND user_id = $2 AND `+journalWhere+` FOR UPDATE`, otherID, userID)
 	removed, err = scanEntry(otherRow)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -302,14 +303,17 @@ func (r *Repo) MergeEntries(ctx context.Context, userID, keepID, otherID string)
 
 	mergedContent := keepBefore.Content + "\n\n---\n\n" + removed.Content
 	updatedRow := tx.QueryRow(ctx,
-		`UPDATE entries SET content = $3, updated_at = now() WHERE id = $1 AND user_id = $2 AND entry_type = 'journal' RETURNING `+entryColumns,
+		`UPDATE concept_sections
+		 SET body = $3, updated_at = now(),
+		     fingerprint = 'j:' || entry_date::text || ':' || subject || ':' || content_fingerprint(title || E'\n' || $3)
+		 WHERE id = $1 AND user_id = $2 AND `+journalWhere+` RETURNING `+entryColumns,
 		keepID, userID, mergedContent)
 	kept, err = scanEntry(updatedRow)
 	if err != nil {
 		return Entry{}, Entry{}, fmt.Errorf("entries: update kept entry: %w", err)
 	}
 
-	tag, err := tx.Exec(ctx, `DELETE FROM entries WHERE id = $1 AND user_id = $2 AND entry_type = 'journal'`, otherID, userID)
+	tag, err := tx.Exec(ctx, `DELETE FROM concept_sections WHERE id = $1 AND user_id = $2 AND `+journalWhere, otherID, userID)
 	if err != nil {
 		return Entry{}, Entry{}, fmt.Errorf("entries: delete merged-away entry: %w", err)
 	}
@@ -324,7 +328,7 @@ func (r *Repo) MergeEntries(ctx context.Context, userID, keepID, otherID string)
 }
 
 func (r *Repo) DeleteEntry(ctx context.Context, userID, id string) error {
-	tag, err := r.pool.Exec(ctx, `DELETE FROM entries WHERE id = $1 AND user_id = $2 AND entry_type = 'journal'`, id, userID)
+	tag, err := r.pool.Exec(ctx, `DELETE FROM concept_sections WHERE id = $1 AND user_id = $2 AND `+journalWhere, id, userID)
 	if err != nil {
 		return fmt.Errorf("entries: delete entry: %w", err)
 	}

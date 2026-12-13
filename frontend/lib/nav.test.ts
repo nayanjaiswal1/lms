@@ -206,7 +206,7 @@ describe("sidebar per role", () => {
     );
     expect(l).not.toContain("Mentors");
     const learn = hub("tenant_admin", LEARN_HUB_GROUPS);
-    for (const tool of ["Revision", "Diary", "Captures", "Saved Highlights", "Algorithm Visualizer", "Paths", "Interview Experiences"]) {
+    for (const tool of ["Revision", "Journal", "Captures", "Saved Highlights", "Algorithm Visualizer", "Paths", "Interview Experiences"]) {
       expect(learn).not.toContain(tool);
     }
   });

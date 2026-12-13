@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Target } from "lucide-react";
 
+import { NotebookViewSwitch } from "@/components/learning/notebook/notebook-view-switch";
 import { RouteTabs } from "@/components/layout/route-tabs";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
@@ -30,7 +32,14 @@ export default async function LearningLayout({ children }: { children: React.Rea
         icon={<Target aria-hidden className="size-6 text-primary" />}
         title="My learning"
       />
-      <RouteTabs tabs={tabs} />
+      <RouteTabs
+        tabs={tabs}
+        trailing={
+          <Suspense>
+            <NotebookViewSwitch />
+          </Suspense>
+        }
+      />
       {children}
     </div>
   );

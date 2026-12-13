@@ -516,22 +516,6 @@ export default defineConfig({
                 },
                 {
                   from: {
-                    type: "feature-components",
-                    captured: {
-                      family: "diary",
-                    },
-                  },
-                  allow: [
-                    [
-                      "feature-components",
-                      {
-                        family: "habits",
-                      },
-                    ],
-                  ],
-                },
-                {
-                  from: {
                     type: "shared-lib",
                   },
                   allow: ["shared-lib"],

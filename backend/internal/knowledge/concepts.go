@@ -127,6 +127,7 @@ type ConceptDetail struct {
 	Clients  []ClientStats  `json:"clients"`
 	Attempts []AttemptView  `json:"attempts"`
 	Mistakes []MistakeGroup `json:"mistakes"`
+	Paths    []ConceptPath  `json:"paths"`
 }
 
 func trendOf(recent, previous int) string {
@@ -231,12 +232,20 @@ func (s *Service) Concept(ctx context.Context, userID, concept string) (ConceptD
 	if err != nil {
 		return ConceptDetail{}, err
 	}
-	if len(points) == 0 && len(sections) == 0 {
+	linked, err := s.repo.conceptPaths(ctx, s.pool, userID, concept)
+	if err != nil {
+		return ConceptDetail{}, err
+	}
+	if len(points) == 0 && len(sections) == 0 && len(linked) == 0 {
 		return ConceptDetail{}, ErrNotFound
 	}
-	d := ConceptDetail{Concept: concept, Status: StatusNew, Sections: sections, Points: points, Due: []PointState{}}
-	if d.Subject, err = s.repo.conceptSubject(ctx, s.pool, userID, concept); err != nil {
-		return ConceptDetail{}, err
+	d := ConceptDetail{Concept: concept, Status: StatusNew, Sections: sections, Points: points, Due: []PointState{}, Paths: linked}
+	if len(points) > 0 || len(sections) > 0 {
+		if d.Subject, err = s.repo.conceptSubject(ctx, s.pool, userID, concept); err != nil {
+			return ConceptDetail{}, err
+		}
+	} else {
+		d.Subject = linked[0].Name
 	}
 	now, sum := s.now(), 0
 	for i, p := range points {

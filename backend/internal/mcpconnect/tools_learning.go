@@ -240,7 +240,7 @@ var learningTools = []mcpTool{
 						"properties": map[string]any{
 							"kind":  map[string]any{"type": "string", "enum": knowledge.SectionKinds},
 							"title": map[string]any{"type": "string", "description": "Short title, max 120 characters."},
-							"body":  map[string]any{"type": "string", "description": "The note, max 4000 characters."},
+							"body":  map[string]any{"type": "string", "description": "The note, max 20000 characters."},
 						},
 						"required": []string{"kind", "title", "body"},
 					},

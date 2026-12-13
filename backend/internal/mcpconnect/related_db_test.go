@@ -44,7 +44,7 @@ func seedRelated(t *testing.T, f permFixture) string {
 		t.Fatalf("seed item: %v", err)
 	}
 	for _, u := range []string{me, other} {
-		if _, err := f.pool.Exec(ctx, `INSERT INTO entries (user_id, entry_type, category, subcategory, title, content) VALUES ($1, 'journal', 'DSA', 'Trees', 'Binary Search Trees', 'c')`, u); err != nil {
+		if _, err := f.pool.Exec(ctx, `INSERT INTO concept_sections (user_id, kind, source, subject, concept_key, title, body, fingerprint, entry_date) VALUES ($1, 'session', 'journal', 'DSA', 'Trees', 'Binary Search Trees', 'c', 'j:bst', CURRENT_DATE)`, u); err != nil {
 			t.Fatalf("seed entry: %v", err)
 		}
 	}

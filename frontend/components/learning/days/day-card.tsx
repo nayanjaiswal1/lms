@@ -1,0 +1,99 @@
+import Link from "next/link";
+import { ChevronRight, GraduationCap, Route, StickyNote, type LucideIcon } from "lucide-react";
+
+import ROUTES from "@/lib/routes";
+import type { DayItem, LearningDay } from "@/lib/server/days";
+
+interface DayCardProps {
+  day: LearningDay;
+}
+
+const TYPE: Record<DayItem["type"], { label: string; icon: LucideIcon }> = {
+  note: { label: "Notes", icon: StickyNote },
+  path: { label: "Path", icon: Route },
+  course: { label: "Course", icon: GraduationCap },
+};
+
+const parse = (date: string) => new Date(`${date}T00:00:00`);
+
+const hrefFor = (item: DayItem) => {
+  if (item.type === "path") return ROUTES.learningPath(item.slug);
+  if (item.type === "course") return ROUTES.course(item.slug);
+  return ROUTES.learningConcept(item.subject, item.concept);
+};
+
+const groupBy = (items: DayItem[], key: (item: DayItem) => string) => {
+  const groups = new Map<string, DayItem[]>();
+  for (const item of items) {
+    const k = key(item);
+    groups.set(k, [...(groups.get(k) ?? []), item]);
+  }
+  return [...groups.values()];
+};
+
+function ItemRow({ item }: { item: DayItem }) {
+  return (
+    <li className="min-w-0">
+      <details className="group rounded-md open:bg-muted/50">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md px-3 text-sm text-foreground transition-colors duration-fast ease-smooth hover:bg-muted focus-visible:bg-muted [&::-webkit-details-marker]:hidden">
+          <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90" />
+          <span className="min-w-0 truncate">{item.title}</span>
+        </summary>
+        <div className="flex flex-col gap-2 px-3 pb-3 pl-9 text-sm">
+          {item.detail ? <p className="line-clamp-6 whitespace-pre-line text-muted-foreground">{item.detail}</p> : null}
+          <Link className="w-fit font-medium text-primary underline-offset-4 hover:underline" href={hrefFor(item)}>
+            Open {TYPE[item.type].label.toLowerCase()}
+          </Link>
+        </div>
+      </details>
+    </li>
+  );
+}
+
+export function DayCard({ day }: DayCardProps) {
+  const date = parse(day.date);
+  const weekday = date.toLocaleDateString(undefined, { weekday: "long" });
+  const rest = date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  const total = day.items.length;
+  return (
+    <section aria-label={`${weekday}, ${rest}`} className="grid gap-3 border-t border-border pt-5 md:grid-cols-[10rem_minmax(0,1fr)] md:gap-8">
+      <header className="md:sticky md:top-20 md:self-start">
+        <h2 className="section-title">{weekday}</h2>
+        <p className="text-sm text-muted-foreground">{rest}</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {total} {total === 1 ? "item" : "items"}
+        </p>
+      </header>
+      <div className="flex min-w-0 flex-col gap-5">
+        {groupBy(day.items, (i) => `${i.type}|${i.context}`).map((group) => {
+          const { label, icon: Icon } = TYPE[group[0].type];
+          return (
+            <div className="flex min-w-0 flex-col gap-2" key={`${group[0].type}|${group[0].context}`}>
+              <h3 className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground">
+                <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                <span className="sr-only">{label}: </span>
+                <span className="min-w-0 truncate">{group[0].context}</span>
+                <span className="shrink-0 text-xs font-normal text-muted-foreground">{group.length}</span>
+              </h3>
+              {groupBy(group, (i) => i.sub).map((subgroup) => (
+                <div className="flex min-w-0 flex-col border-l border-border pl-3" key={subgroup[0].sub}>
+                  {subgroup[0].sub ? (
+                    <h4 className="flex min-w-0 items-baseline gap-1.5 px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">
+                      <span className="min-w-0 truncate">{subgroup[0].sub}</span>
+                      <span className="shrink-0 font-normal">{subgroup.length}</span>
+                    </h4>
+                  ) : null}
+                  <ul className="flex flex-col">
+                    {subgroup.map((item) => (
+                      <ItemRow item={item} key={`${item.type}-${item.id}`} />
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

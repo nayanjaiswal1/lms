@@ -1,7 +1,6 @@
 import {
   Award,
   Binary,
-  BookText,
   ClipboardCheck,
   Gauge,
   Highlighter,
@@ -131,7 +130,6 @@ export const PRACTICE_TILES: FeatureShowcaseItem[] = [
 export const NOTEBOOK_TILES: FeatureShowcaseItem[] = [
   { icon: NotebookPen, label: "Learning journal", description: "Log what you learned each day, filed by topic. It tells you when an entry repeats an older one.", href: ROUTES.JOURNAL },
   { icon: Inbox, label: "Captures", description: "Drop in a screenshot, PDF or link. Keep it as a note or turn it into a flashcard.", href: ROUTES.CAPTURES },
-  { icon: BookText, label: "Diary", description: "Write about your day. It spots habits you did and tasks you finished, and you confirm before anything is ticked.", href: ROUTES.DIARY },
   { icon: Highlighter, label: "Highlights", description: "Select text in a lesson and get a plain explanation, saved for later.", href: ROUTES.HIGHLIGHTS },
   { icon: TriangleAlert, label: "Mistake log", description: "Write down what you got wrong. It comes back on a schedule until you get it right." },
 ];
