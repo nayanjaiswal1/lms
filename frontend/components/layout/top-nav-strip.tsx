@@ -24,6 +24,7 @@ interface Menu {
 const ALL_LEARN_LABEL = ALL_NAV_ITEMS.learn_hub.label;
 
 const OFF_STRIP = new Set<string>([ROUTES.GROUPS, ROUTES.USERS, ROUTES.TEACH]);
+const MAX_STRIP_ENTRIES = 5;
 
 export function TopNavStrip({ user, children }: { user: AuthUser | null; children?: ReactNode }) {
   const pathname = usePathname();
@@ -64,15 +65,20 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
     else links.unshift(dashboard);
   }
 
+  const stripMenus = menus.filter((menu) => menu !== learn);
+  const linkRoom = Math.max(0, MAX_STRIP_ENTRIES - stripMenus.length);
+  const overflow = links.length > linkRoom + 1 ? links.splice(linkRoom) : [];
+  if (overflow.length > 0) stripMenus.push({ label: "More", sections: [{ items: overflow }] });
+
   return (
-    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
-      <div className="flex min-w-0 items-center gap-4">
+    <div className="flex min-w-0 flex-1 items-center gap-4">
+      <div className="flex shrink-0 items-center gap-4">
       <Link className="shrink-0" href={homeHref(user?.default_landing_page)}>
         <BrandMark showName />
       </Link>
       <nav aria-label="Main navigation" className="shrink-0">
         <ul className="flex items-center gap-1">
-          {menus.filter((menu) => menu !== learn).map((menu) => (
+          {stripMenus.map((menu) => (
             <li key={menu.label}>
               <TopNavDropdown current={menuItems(menu).some(onPath)} label={menu.label} onPath={onPath} sections={menu.sections} />
             </li>
@@ -92,8 +98,10 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
       </nav>
       <TopBackButton />
       </div>
-      <TopNavFinder allItems={allItems} onPath={onPath} sections={learn?.sections ?? [{ items: allItems }]} />
-      <div className="flex min-w-0 items-center justify-end gap-3">
+      <div className="flex min-w-0 flex-1 justify-center">
+        <TopNavFinder allItems={allItems} onPath={onPath} sections={learn?.sections ?? [{ items: allItems }]} />
+      </div>
+      <div className="flex shrink-0 items-center justify-end gap-3">
         {user && <NotificationBell />}
         {children}
       </div>
