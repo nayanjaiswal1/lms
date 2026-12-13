@@ -167,7 +167,7 @@ func rpcInitialize(w http.ResponseWriter, req rpcRequest) {
 		"protocolVersion": "2025-03-26",
 		"capabilities":    map[string]any{"tools": map[string]any{}},
 		"instructions":    serverInstructions,
-		"serverInfo":      map[string]any{"name": "mindforge", "version": "1.0.0"},
+		"serverInfo":      map[string]any{"name": "sadhaklab", "version": "1.0.0"},
 	})
 }
 
