@@ -1,4 +1,5 @@
 {{- with .Values.labs.prepullImages }}
+# The init and hold commands need `sh` in each listed image (lab images ship one).
 # Keeps the listed lab images on every node so a student's first lab start does
 # not wait for a pull and unpack (#594). Each image runs once as an init
 # container that exits at once; the main container then sleeps on the first
@@ -33,6 +34,14 @@ spec:
         runAsGroup: 65534
         seccompProfile:
           type: RuntimeDefault
+      {{- with $.Values.labs.prepullNodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $.Values.labs.prepullTolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       initContainers:
         {{- range $i, $img := . }}
         - name: pull-{{ $i }}

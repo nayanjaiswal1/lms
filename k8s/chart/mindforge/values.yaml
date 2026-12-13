@@ -115,3 +115,6 @@ labs:
   # templates/labs-prepull.yaml, so a first lab start skips the pull. Empty = no DaemonSet.
   # Listed images are pinned on disk (image GC cannot remove them): list only the most-used ones.
   prepullImages: []
+  # Where the prepull DaemonSet runs: label selector and tolerations for the lab nodes.
+  prepullNodeSelector: {}
+  prepullTolerations: []

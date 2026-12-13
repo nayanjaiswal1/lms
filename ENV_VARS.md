@@ -138,7 +138,7 @@ not the address of the proxy in front of the app.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TRUSTED_PROXY_CIDRS` | `127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16` | Backend: peers whose `X-Forwarded-For` / `X-Real-IP` are believed. Any other peer's headers are ignored |
+| `TRUSTED_PROXY_CIDRS` | `127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16` | Backend: peers whose `X-Forwarded-For` / `X-Real-IP` are believed. Any other peer's headers are ignored. The default trusts all private ranges, so in a cluster set it to the ingress/proxy Pod CIDR; lab Pods cannot reach the backend (labs NetworkPolicy denies RFC1918 egress) |
 | `TRUSTED_CLIENT_IP_HEADER` | unset | Header the edge sets to the browser's IP, e.g. `CF-Connecting-IP` behind Cloudflare. The frontend server forwards its value (one IP literal, else ignored) to the backend as `X-Forwarded-For`; the backend also reads it on direct `/api` calls, but only from a peer in `TRUSTED_PROXY_CIDRS`. Unset = `X-Forwarded-For` only, so nothing changes and no client can choose its address through this header. Set it only where every public request passes the edge that writes it: anyone who can reach the origin directly could send their own. Production (k3s, values-ideapad.yaml): `CF-Connecting-IP` |
 
 The frontend server also forwards the browser's `User-Agent` on every backend call it makes (sign-in, token refresh,
