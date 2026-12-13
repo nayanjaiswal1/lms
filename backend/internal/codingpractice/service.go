@@ -251,7 +251,7 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 	).Scan(&out.Solved, &allSolved); err != nil {
 		return SubmitResult{}, fmt.Errorf("codingpractice.submit: progress: %w", err)
 	}
-	if verdict == statusAccepted {
+	if verdict == statusAccepted && s.rewards != nil {
 		refType := "coding_problem"
 		s.rewards.AwardXP(ctx, rewards.AwardXPRequest{
 			UserID:    l.userID,

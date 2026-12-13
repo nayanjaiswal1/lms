@@ -166,6 +166,20 @@ type courseCreateReq struct {
 	EnforceSequential     bool       `json:"enforce_sequential"`
 }
 
+// maxPriceCents keeps price_cents far from int4 overflow.
+const maxPriceCents = 10_000_000
+
+func checkPrice(priceCents int, isFree bool, fields map[string]string) {
+	switch {
+	case priceCents < 0:
+		fields["price_cents"] = "Price can't be negative."
+	case priceCents > maxPriceCents:
+		fields["price_cents"] = "Price is too high."
+	case isFree && priceCents > 0:
+		fields["price_cents"] = "A free course can't have a price."
+	}
+}
+
 func (h *Handler) CreateCourse(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -190,9 +204,7 @@ func (h *Handler) CreateCourse(w http.ResponseWriter, r *http.Request) {
 	if req.DurationDays != nil && (*req.DurationDays < 0 || *req.DurationDays > 1095) {
 		fields["duration_days"] = "Duration must be between 0 and 1095 days."
 	}
-	if req.PriceCents < 0 {
-		fields["price_cents"] = "Price can't be negative."
-	}
+	checkPrice(req.PriceCents, req.IsFree, fields)
 	if len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
@@ -332,9 +344,7 @@ func (h *Handler) UpdateCourse(w http.ResponseWriter, r *http.Request) {
 	if req.DurationDays != nil && (*req.DurationDays < 0 || *req.DurationDays > 1095) {
 		fields["duration_days"] = "Duration must be between 0 and 1095 days."
 	}
-	if req.PriceCents < 0 {
-		fields["price_cents"] = "Price can't be negative."
-	}
+	checkPrice(req.PriceCents, req.IsFree, fields)
 	if len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
