@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Loader2 } from "lucide-react";
 
-import { createOrgAction, type CreateOrgState } from "@/app/org/create/actions";
+import { createOrgAction, type CreateOrgState } from "@/app/(app)/org/create/actions";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
@@ -89,7 +89,9 @@ export function CreateOrgForm() {
                   onChange={(e) => {
                     field.onChange(e);
                     if (!form.formState.touchedFields.slug) {
-                      form.setValue("slug", slugify(e.target.value));
+                      form.setValue("slug", slugify(e.target.value), {
+                        shouldValidate: form.formState.isSubmitted || Boolean(form.formState.errors.slug),
+                      });
                     }
                   }}
                 />
@@ -108,8 +110,8 @@ export function CreateOrgForm() {
           placeholder="acme-corp"
           serverError={state.fieldErrors?.slug}
         />
-        <p className="text-xs text-muted-foreground -mt-2">
-          Your org URL: <span className="font-mono">mindforge.app/<span className="text-foreground">{slug || "your-slug"}</span></span>
+        <p className="-mt-2 text-xs text-muted-foreground">
+          A short ID for your organization: <span className="font-mono text-foreground">{slug || "your-slug"}</span>
         </p>
 
         <FormField
