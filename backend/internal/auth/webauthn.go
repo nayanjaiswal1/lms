@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -15,11 +16,14 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/authevents"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
 const webAuthnSessionTTL = 5 * time.Minute
+
+var errWebAuthnStore = errors.New("auth: webauthn user store unavailable")
 
 type webAuthnUser struct {
 	userID string
@@ -44,7 +48,10 @@ func (h *Handler) loadWebAuthnUser(ctx context.Context, userID string) (*webAuth
 	if err := h.pool.QueryRow(ctx,
 		`SELECT name, email FROM users WHERE id = $1`, userID,
 	).Scan(&name, &email); err != nil {
-		return nil, fmt.Errorf("auth: webauthn load user: %w", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, fmt.Errorf("auth: webauthn load user: %w", err)
+		}
+		return nil, fmt.Errorf("auth: webauthn load user: %w: %w", errWebAuthnStore, err)
 	}
 
 	rows, err := h.pool.Query(ctx,
@@ -54,7 +61,7 @@ func (h *Handler) loadWebAuthnUser(ctx context.Context, userID string) (*webAuth
 		userID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("auth: webauthn load credentials: %w", err)
+		return nil, fmt.Errorf("auth: webauthn load credentials: %w: %w", errWebAuthnStore, err)
 	}
 	defer rows.Close()
 
@@ -68,7 +75,7 @@ func (h *Handler) loadWebAuthnUser(ctx context.Context, userID string) (*webAuth
 			&c.Authenticator.AAGUID, &c.Authenticator.SignCount,
 			&c.Flags.BackupEligible, &c.Flags.BackupState,
 		); err != nil {
-			return nil, fmt.Errorf("auth: webauthn scan credential: %w", err)
+			return nil, fmt.Errorf("auth: webauthn scan credential: %w: %w", errWebAuthnStore, err)
 		}
 		for _, t := range transports {
 			c.Transport = append(c.Transport, protocol.AuthenticatorTransport(t))
@@ -76,7 +83,7 @@ func (h *Handler) loadWebAuthnUser(ctx context.Context, userID string) (*webAuth
 		creds = append(creds, c)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("auth: webauthn credentials rows: %w", err)
+		return nil, fmt.Errorf("auth: webauthn credentials rows: %w: %w", errWebAuthnStore, err)
 	}
 
 	return &webAuthnUser{
@@ -86,6 +93,11 @@ func (h *Handler) loadWebAuthnUser(ctx context.Context, userID string) (*webAuth
 		name:   name,
 		creds:  creds,
 	}, nil
+}
+
+func writeWebAuthnStoreUnavailable(w http.ResponseWriter, err error) {
+	slog.Error("auth: webauthn login finish load user", "error", err)
+	httputil.WriteError(w, http.StatusServiceUnavailable, "Sign-in is temporarily unavailable. Please try again.")
 }
 
 func parseWebAuthnUserID(raw []byte) (string, error) {
@@ -499,6 +511,10 @@ func (h *Handler) HandleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Reque
 			return
 		}
 		loaded, lerr := h.loadWebAuthnUser(r.Context(), knownUserID)
+		if errors.Is(lerr, errWebAuthnStore) {
+			writeWebAuthnStoreUnavailable(w, lerr)
+			return
+		}
 		if lerr != nil {
 			httputil.WriteError(w, http.StatusUnauthorized, "Invalid or expired passkey session.")
 			return
@@ -519,6 +535,10 @@ func (h *Handler) HandleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Reque
 		}
 	}
 
+	if errors.Is(err, errWebAuthnStore) {
+		writeWebAuthnStoreUnavailable(w, err)
+		return
+	}
 	if err != nil || u == nil {
 		slog.Error("auth: webauthn login finish validate", "error", err)
 		httputil.WriteError(w, http.StatusUnauthorized, "Passkey sign-in failed.")

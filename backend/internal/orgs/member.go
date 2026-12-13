@@ -204,6 +204,11 @@ func (s *MemberService) Update(ctx context.Context, orgID, actorUserID, actorRol
 			return nil, fmt.Errorf("orgs: update member: bump session_version: %w", err)
 		}
 	}
+	if statusChanged && updated.Status != MemberActive {
+		if err := session.RevokeMCPConnections(ctx, tx, updated.UserID, orgID); err != nil {
+			return nil, fmt.Errorf("orgs: update member: %w", err)
+		}
+	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("orgs: update member: commit: %w", err)
@@ -280,6 +285,9 @@ func (s *MemberService) Remove(ctx context.Context, orgID, actorUserID, actorRol
 	}
 
 	if err := session.RevokeUserSessions(ctx, tx, target.UserID); err != nil {
+		return fmt.Errorf("orgs: remove member: %w", err)
+	}
+	if err := session.RevokeMCPConnections(ctx, tx, target.UserID, orgID); err != nil {
 		return fmt.Errorf("orgs: remove member: %w", err)
 	}
 

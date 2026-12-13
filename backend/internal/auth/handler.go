@@ -752,8 +752,8 @@ func revokeAllSessions(ctx context.Context, pool *pgxpool.Pool, userID string) e
 	if _, err := tx.Exec(ctx, `DELETE FROM device_accounts WHERE user_id = $1`, userID); err != nil {
 		return fmt.Errorf("auth: unlink device accounts: %w", err)
 	}
-	if err := revokeMCPConnections(ctx, tx, userID); err != nil {
-		return err
+	if err := session.RevokeMCPConnections(ctx, tx, userID, ""); err != nil {
+		return fmt.Errorf("auth: logout-all: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("auth: commit logout-all tx: %w", err)
@@ -1057,7 +1057,7 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusInternalServerError, "Password reset failed.")
 		return
 	}
-	if err := revokeMCPConnections(r.Context(), tx, userID); err != nil {
+	if err := session.RevokeMCPConnections(r.Context(), tx, userID, ""); err != nil {
 		slog.Error("auth: reset-password revoke mcp connections", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Password reset failed.")
 		return

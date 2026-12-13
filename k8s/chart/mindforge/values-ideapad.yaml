@@ -28,7 +28,8 @@ postgres:
 config:
   ENV: production
   # CAPTCHA on sign-in, sign-up, forgot-password and access requests. The backend serves this public
-  # key to the frontend; the secret key is in the Jenkins credential. To turn it off: CAPTCHA_DISABLED: "true".
+  # key to the frontend; the secret key is in the Jenkins credential. It cannot be turned off here:
+  # CAPTCHA_DISABLED=true is refused at startup when ENV=production.
   TURNSTILE_SITE_KEY: 0x4AAAAAAFQ4eyVYHDUAahGd
   NEXT_PUBLIC_API_URL: ""
   # Every public request arrives through the Cloudflare Tunnel, which sets CF-Connecting-IP to the browser's

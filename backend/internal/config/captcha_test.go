@@ -5,6 +5,7 @@ import "testing"
 func TestResolveCaptcha(t *testing.T) {
 	cases := []struct {
 		name           string
+		env            string
 		prod, disabled bool
 		site, secret   string
 		on, wantErr    bool
@@ -20,7 +21,7 @@ func TestResolveCaptcha(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			site, secret, err := resolveCaptcha(tc.prod, tc.disabled, tc.site, tc.secret)
+			site, secret, err := resolveCaptcha(tc.env, tc.prod, tc.disabled, tc.site, tc.secret)
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("err = %v, wantErr %v", err, tc.wantErr)
 			}
