@@ -15,16 +15,39 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/usertz"
 )
 
 type Repo struct {
-	pool *pgxpool.Pool
+	pool    *pgxpool.Pool
+	rewards *rewards.Service
 }
 
 func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
+}
+
+func (r *Repo) WithRewards(svc *rewards.Service) *Repo {
+	r.rewards = svc
+	return r
+}
+
+func (r *Repo) awardSolves(ctx context.Context, userID string, topicTags []string) {
+	if r.rewards == nil {
+		return
+	}
+	refType := "path_problem"
+	for _, tag := range topicTags {
+		r.rewards.AwardXP(ctx, rewards.AwardXPRequest{
+			UserID:    userID,
+			Reason:    "problem_solved",
+			RefType:   &refType,
+			XP:        rewards.XPProblemSolved,
+			DedupeKey: "path:" + tag,
+		})
+	}
 }
 
 var (

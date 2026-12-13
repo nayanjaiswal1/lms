@@ -103,13 +103,14 @@ type AwardResult struct {
 }
 
 type AwardXPRequest struct {
-	UserID   string
-	OrgID    string
-	CourseID *string
-	Reason   string
-	RefID    *string
-	RefType  *string
-	XP       int
+	UserID    string
+	OrgID     string
+	CourseID  *string
+	Reason    string
+	RefID     *string
+	RefType   *string
+	XP        int
+	DedupeKey string
 }
 
 func ComputeLevel(totalXP int) UserLevel {

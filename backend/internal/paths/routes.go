@@ -11,12 +11,13 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/practice"
+	"github.com/mindforge/backend/internal/rewards"
 )
 
 const PermUse = "content.paths"
 
-func New(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Handler {
-	return NewHandler(pool, jobsRegistry)
+func New(pool *pgxpool.Pool, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service) *Handler {
+	return NewHandler(pool, jobsRegistry, rewardsSvc)
 }
 
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {

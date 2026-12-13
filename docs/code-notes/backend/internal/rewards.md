@@ -102,6 +102,10 @@ AwardXPRequest bundles all context for a single XP award event.
 
 non-nil when the event happens inside a course
 
+DedupeKey makes an award once-per-user: it is stored as xp_events.ref_key under a partial unique index
+(user_id, ref_key), so a repeat is a no-op. Solves use "cp:<problem_id>" (coding practice) and
+"path:<topic_tag>" (path problems).
+
 ### `func ComputeLevel`
 
 ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -129,8 +133,9 @@ Repo handles all DB and Redis operations for the rewards domain.
 ─── PostgreSQL: XP ──────────────────────────────────────────────────────────
 
 AddXPAndGetTotal inserts an xp_event and atomically increments user_stats.total_xp.
-Returns (newTotalXP, currentLevelInDB, error). The level in DB is the value
-BEFORE this call updates it — used to detect a level-up.
+Returns (newTotalXP, currentLevelInDB, awarded, error). The level in DB is the value
+BEFORE this call updates it — used to detect a level-up. awarded is false when the
+DedupeKey was already used; user_stats is then left untouched.
 
 UPSERT user_stats — returns new total_xp and the CURRENT (pre-level-update) xp_level.
 
@@ -164,6 +169,13 @@ already earned — ON CONFLICT returned no row
 
 GetCountForBadgeCheck returns the current stat value for a given trigger event.
 Counts are derived from their source tables; only course/streak use user_stats.
+
+problem_solved = topics marked done on paths (user_problem_progress) + distinct coding-practice problems
+with an accepted submission. Counting the source tables (not xp_events) means solves from before XP was
+awarded for them still count toward the problem badges.
+
+ponytail: solves made before migration 079 got no XP and are not backfilled; their badges catch up on the
+next solve. Backfill xp_events with ref_keys if historical XP is ever wanted.
 
 ### `func (Repo) CheckAndGrantBadges`
 
@@ -321,7 +333,7 @@ user's level, and checks for newly earned badges. Always returns a valid
 AwardResult — reward failures are logged but never propagated to the caller,
 so a reward bug can never break the primary action.
 
-1. Persist XP event and increment user_stats.total_xp.
+1. Persist XP event and increment user_stats.total_xp. A repeated DedupeKey stops here with an empty result.
 
 2. Compute new level and persist if changed.
 
