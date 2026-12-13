@@ -30,10 +30,12 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, cla
     checkPending && "answer the knowledge check",
     labPending && "complete the attached lab",
   ].filter((x): x is string => Boolean(x));
-  const lockedReason = missing.length > 0 ? `Please ${missing.join(" and ")} first.` : undefined;
+  const lockedReason = missing.length > 0 ? `To finish this lesson, ${missing.join(" and ")}.` : undefined;
 
+  const reasonId = `complete-reason-${moduleId}`;
   const button = (
     <Button
+      aria-describedby={locked ? reasonId : undefined}
       aria-disabled={locked || undefined}
       className={cn("w-full sm:w-fit", locked && "cursor-not-allowed text-muted-foreground", className)}
       size="sm"
@@ -60,9 +62,14 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, cla
   if (!locked) return button;
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent>{lockedReason}</TooltipContent>
-    </Tooltip>
+    <div className="flex flex-col gap-1">
+      <Tooltip>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipContent>{lockedReason}</TooltipContent>
+      </Tooltip>
+      <p className="text-xs text-muted-foreground" id={reasonId}>
+        {lockedReason}
+      </p>
+    </div>
   );
 }
