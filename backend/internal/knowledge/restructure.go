@@ -15,6 +15,9 @@ import (
 
 const undoWindow = 15 * time.Minute
 
+// undoDepth is how many restructures a user can step back through.
+const undoDepth = 5
+
 const (
 	OpRenameSubject = "rename_subject"
 	OpRenameTopic   = "rename_topic"
@@ -262,11 +265,16 @@ func (s *Service) saveUndo(ctx context.Context, tx pgx.Tx, userID, label string,
 		WHERE path_id = `+learnPathID+` AND topic_tag = ANY($2)), '[]'::jsonb)`)
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO notebook_undo (user_id, label, concepts, snapshot, created_at)
-		 SELECT $1, $3, $2, jsonb_build_object(`+strings.Join(parts, ",")+`), now()
-		 ON CONFLICT (user_id) DO UPDATE SET label = EXCLUDED.label, concepts = EXCLUDED.concepts,
-		   snapshot = EXCLUDED.snapshot, created_at = EXCLUDED.created_at`,
+		 SELECT $1, $3, $2, jsonb_build_object(`+strings.Join(parts, ",")+`), now()`,
 		userID, concepts, label); err != nil {
 		return fmt.Errorf("save undo: %w", err)
+	}
+	// Keep a short stack: the newest undoDepth snapshots per user.
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM notebook_undo WHERE user_id = $1 AND id NOT IN
+		   (SELECT id FROM notebook_undo WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2)`,
+		userID, undoDepth); err != nil {
+		return fmt.Errorf("trim undo: %w", err)
 	}
 	return nil
 }
@@ -276,9 +284,11 @@ func (s *Service) UndoRestructure(ctx context.Context, userID string) (string, e
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		var concepts []string
 		var snap json.RawMessage
+		var undoID int64
 		var at time.Time
-		err := tx.QueryRow(ctx, `SELECT label, concepts, snapshot, created_at FROM notebook_undo WHERE user_id = $1 FOR UPDATE`, userID).
-			Scan(&label, &concepts, &snap, &at)
+		err := tx.QueryRow(ctx, `SELECT id, label, concepts, snapshot, created_at FROM notebook_undo
+			WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1 FOR UPDATE`, userID).
+			Scan(&undoID, &label, &concepts, &snap, &at)
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && time.Since(at) > undoWindow) {
 			return fmt.Errorf("%w: nothing to undo", ErrNotFound)
 		}
@@ -318,7 +328,7 @@ func (s *Service) UndoRestructure(ctx context.Context, userID string) (string, e
 				return fmt.Errorf("restore %s: %w", t.table, err)
 			}
 		}
-		_, err = tx.Exec(ctx, `DELETE FROM notebook_undo WHERE user_id = $1`, userID)
+		_, err = tx.Exec(ctx, `DELETE FROM notebook_undo WHERE id = $1`, undoID)
 		return err
 	})
 	if err != nil {
