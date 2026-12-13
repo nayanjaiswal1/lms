@@ -152,6 +152,14 @@ func (s *Service) MergeQuestions(ctx context.Context, userID string, merges []Qu
 		}
 		ids = append(append(ids, m.Keep), m.Drop...)
 	}
+	// An id may appear once: a row that is both dropped and kept, or dropped twice, makes a chained merge fold a deleted row.
+	seen := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		if _, dup := seen[id]; dup {
+			return out, fmt.Errorf("%w: question %s appears more than once", ErrInvalid, id)
+		}
+		seen[id] = struct{}{}
+	}
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		if err := lockUser(ctx, tx, userID); err != nil {
 			return err
@@ -236,11 +244,15 @@ func writeMerged(ctx context.Context, tx pgx.Tx, userID string, k mergeRow) erro
 	if k.takeaways == nil {
 		k.takeaways = []string{}
 	}
-	if _, err := tx.Exec(ctx,
+	tag, err := tx.Exec(ctx,
 		`UPDATE learning_questions SET answer = $3, takeaways = $4, notes = $5, starred = $6, importance = $7, updated_at = now()
 		  WHERE user_id = $1 AND id = $2`,
-		userID, k.id, k.answer, k.takeaways, k.notes, k.starred, k.importance); err != nil {
+		userID, k.id, k.answer, k.takeaways, k.notes, k.starred, k.importance)
+	if err != nil {
 		return fmt.Errorf("write merged question: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return fmt.Errorf("%w: kept question %s is gone", ErrNotFound, k.id)
 	}
 	return nil
 }

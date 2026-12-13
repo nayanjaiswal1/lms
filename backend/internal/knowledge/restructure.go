@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -45,7 +46,7 @@ var snapshotTables = []snapshotTable{
 	{"questions", "learning_questions", "user_id = $1 AND concept_key = ANY($2)"},
 	{"sections", "concept_sections", "user_id = $1 AND concept_key = ANY($2)"},
 	{"links", "concept_links", "user_id = $1 AND concept_key = ANY($2)"},
-	{"srs", "srs_items", "user_id = $1 AND subject_type = 'point' AND EXISTS (SELECT 1 FROM unnest($2::text[]) c WHERE subject_id LIKE c || '/%')"},
+	{"srs", "srs_items", "user_id = $1 AND subject_type = 'point' AND EXISTS (SELECT 1 FROM unnest($2::text[]) c WHERE starts_with(subject_id, c || '/'))"},
 	{"qattempts", "learning_question_attempts", "user_id = $1 AND question_id IN (SELECT id FROM learning_questions WHERE user_id = $1 AND concept_key = ANY($2))"},
 	{"jdq", "learning_jd_questions", "question_id IN (SELECT id FROM learning_questions WHERE user_id = $1 AND concept_key = ANY($2))"},
 }
@@ -120,6 +121,7 @@ func (s *Service) restructureIn(ctx context.Context, tx pgx.Tx, userID string, r
 	if len(concepts) == 0 {
 		return out, fmt.Errorf("%w: nothing under that name", ErrNotFound)
 	}
+	sort.Strings(concepts) // same order as UndoRestructure, so two operations cannot deadlock
 	for _, c := range concepts {
 		if err := lockConcept(ctx, tx, userID, c); err != nil {
 			return out, err
@@ -235,7 +237,7 @@ func (s *Service) repointPath(ctx context.Context, tx pgx.Tx, userID, from, to, 
 
 func (s *Service) deleteTopic(ctx context.Context, tx pgx.Tx, userID, topic string) error {
 	for _, q := range []string{
-		`DELETE FROM srs_items WHERE user_id = $1 AND subject_type = 'point' AND subject_id LIKE $2 || '/%'`,
+		`DELETE FROM srs_items WHERE user_id = $1 AND subject_type = 'point' AND starts_with(subject_id, $2 || '/')`,
 		`DELETE FROM learning_questions WHERE user_id = $1 AND concept_key = $2`,
 		`DELETE FROM concept_attempts WHERE user_id = $1 AND concept_key = $2`,
 		`DELETE FROM concept_links WHERE user_id = $1 AND concept_key = $2`,
@@ -287,6 +289,17 @@ func (s *Service) UndoRestructure(ctx context.Context, userID string) (string, e
 			if err := lockConcept(ctx, tx, userID, c); err != nil {
 				return err
 			}
+		}
+		var edited bool
+		if err := tx.QueryRow(ctx,
+			`SELECT EXISTS (SELECT 1 FROM user_concept_state WHERE user_id = $1 AND concept_key = ANY($2) AND updated_at > $3)
+			     OR EXISTS (SELECT 1 FROM concept_sections WHERE user_id = $1 AND concept_key = ANY($2) AND updated_at > $3)
+			     OR EXISTS (SELECT 1 FROM learning_questions WHERE user_id = $1 AND concept_key = ANY($2) AND updated_at > $3)`,
+			userID, concepts, at).Scan(&edited); err != nil {
+			return fmt.Errorf("check edits: %w", err)
+		}
+		if edited {
+			return fmt.Errorf("%w: notes changed after the restructure, undo would lose those edits", ErrInvalid)
 		}
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO path_items SELECT * FROM jsonb_populate_recordset(NULL::path_items, $1::jsonb -> 'items')

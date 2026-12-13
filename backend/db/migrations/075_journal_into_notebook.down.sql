@@ -12,14 +12,18 @@ BEGIN
     ADD COLUMN title text NOT NULL DEFAULT '',
     ADD COLUMN path_id uuid REFERENCES paths(id) ON DELETE SET NULL;
 
-  INSERT INTO entries (id, user_id, entry_type, entry_date, category, subcategory, title, content, path_id, created_at, updated_at)
+  INSERT INTO entries (id, user_id, entry_type, entry_date, category, subcategory, title, content, path_id, created_at, updated_at,
+                       ai_analysis, analyzed_hash, analyzed_at)
   SELECT id, user_id, 'journal', COALESCE(entry_date, created_at::date), left(subject, 60), left(concept_key, 60),
-         left(title, 200), left(body, 20000), path_id, created_at, updated_at
+         left(title, 200), left(body, 20000), path_id, created_at, updated_at, ai_analysis, analyzed_hash, analyzed_at
   FROM concept_sections WHERE source = 'journal';
 
   ALTER TABLE captures DROP CONSTRAINT IF EXISTS captures_journal_entry_id_fkey;
   ALTER TABLE captures
     ADD CONSTRAINT captures_journal_entry_id_fkey FOREIGN KEY (journal_entry_id) REFERENCES entries(id) ON DELETE SET NULL;
+
+  UPDATE tasks SET source_entry_id = source_section_id, source_section_id = NULL
+   WHERE source_section_id IN (SELECT id FROM entries);
 
   DELETE FROM concept_sections WHERE source = 'journal';
 
@@ -44,4 +48,6 @@ $$;
 DROP INDEX IF EXISTS idx_concept_sections_title_trgm;
 DROP INDEX IF EXISTS idx_concept_sections_journal_path;
 DROP INDEX IF EXISTS idx_concept_sections_journal_date;
-ALTER TABLE concept_sections DROP COLUMN IF EXISTS path_id, DROP COLUMN IF EXISTS entry_date;
+ALTER TABLE tasks DROP COLUMN IF EXISTS source_section_id;
+ALTER TABLE concept_sections DROP COLUMN IF EXISTS path_id, DROP COLUMN IF EXISTS entry_date,
+    DROP COLUMN IF EXISTS ai_analysis, DROP COLUMN IF EXISTS analyzed_hash, DROP COLUMN IF EXISTS analyzed_at;

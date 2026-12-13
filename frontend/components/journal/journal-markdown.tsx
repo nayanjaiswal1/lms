@@ -65,15 +65,19 @@ const components: Components = {
       {children}
     </code>
   ),
+  // Notes can come from the AI connector, so a remote image URL could carry data out or track the
+  // reader. Show a link the user must click instead of loading the image on render.
   img: ({ src, alt }) =>
     typeof src === "string" && src.startsWith("https://") ? (
-      // eslint-disable-next-line @next/next/no-img-element -- user-supplied remote URLs, no known host for next/image
-      <img
-        alt={alt ?? ""}
-        className="mt-2 h-auto max-w-full rounded-md border border-border first:mt-0"
-        loading="lazy"
-        src={src}
-      />
+      <a
+        className="mt-2 block text-sm text-foreground underline underline-offset-2 first:mt-0 hover:text-primary"
+        href={src}
+        referrerPolicy="no-referrer"
+        rel="noopener noreferrer nofollow"
+        target="_blank"
+      >
+        {alt || "External image"} (opens in a new tab)
+      </a>
     ) : null,
   pre: ({ children }) => {
     const chart = mermaidSource(children);

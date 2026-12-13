@@ -46,6 +46,9 @@ func init() {
 						"drop": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Question ids to fold into keep."},
 					}, "required": []string{"keep", "drop"}},
 				},
+				"confirm_merge_questions": map[string]any{
+					"type": "boolean", "description": "Required true to run merge_questions, because it deletes questions. Set it only after the student approved the exact groups.",
+				},
 				"moves": map[string]any{
 					"type": "array", "maxItems": knowledge.MaxMoves, "description": "Only the points that change.",
 					"items": map[string]any{"type": "object", "properties": map[string]any{
@@ -60,6 +63,7 @@ func init() {
 				var plan struct {
 					Moves          []knowledge.Move      `json:"moves"`
 					MergeQuestions []qbank.QuestionMerge `json:"merge_questions"`
+					Confirm        bool                  `json:"confirm_merge_questions"`
 				}
 				raw, err := json.Marshal(args)
 				if err != nil {
@@ -69,6 +73,9 @@ func init() {
 					return nil, fmt.Errorf("moves must be {r, subject, concept, label} and merge_questions {keep, drop}: %w", err)
 				}
 				out := map[string]any{}
+				if len(plan.MergeQuestions) > 0 && !plan.Confirm {
+					return nil, fmt.Errorf("merge_questions deletes questions: show the student the groups, then resend with confirm_merge_questions=true")
+				}
 				if len(plan.MergeQuestions) > 0 {
 					merged, err := rt.qbankSvc.MergeQuestions(ctx, id.UserID, plan.MergeQuestions)
 					if err != nil {

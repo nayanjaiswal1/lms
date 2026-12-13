@@ -6,7 +6,12 @@
 -- already-merged database is a no-op.
 ALTER TABLE concept_sections
     ADD COLUMN IF NOT EXISTS entry_date date,
-    ADD COLUMN IF NOT EXISTS path_id uuid REFERENCES paths(id) ON DELETE SET NULL;
+    ADD COLUMN IF NOT EXISTS path_id uuid REFERENCES paths(id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS ai_analysis jsonb,
+    ADD COLUMN IF NOT EXISTS analyzed_hash text,
+    ADD COLUMN IF NOT EXISTS analyzed_at timestamptz;
+ALTER TABLE tasks
+    ADD COLUMN IF NOT EXISTS source_section_id uuid REFERENCES concept_sections(id) ON DELETE SET NULL;
 
 DO $$
 BEGIN
@@ -14,18 +19,16 @@ BEGIN
     RETURN;
   END IF;
 
-  IF EXISTS (SELECT 1 FROM tasks t JOIN entries e ON e.id = t.source_entry_id WHERE e.entry_type = 'journal') THEN
-    RAISE EXCEPTION 'tasks reference journal entries; repoint tasks.source_entry_id before merging the journal';
-  END IF;
-
   INSERT INTO concept_sections (id, user_id, subject, concept_key, kind, title, body, fingerprint, source,
-                                created_at, updated_at, entry_date, path_id, position)
+                                created_at, updated_at, entry_date, path_id, position,
+                                ai_analysis, analyzed_hash, analyzed_at)
   SELECT e.id, e.user_id, e.category, e.subcategory, 'session', e.title, e.content,
          'j:' || e.entry_date::text || ':' || e.category || ':' || e.body_fp, 'journal',
          e.created_at, e.updated_at, e.entry_date, e.path_id,
          COALESCE((SELECT max(s.position) + 1 FROM concept_sections s
                     WHERE s.user_id = e.user_id AND s.concept_key = e.subcategory AND s.source <> 'journal'), 0)
-           + row_number() OVER (PARTITION BY e.user_id, e.subcategory ORDER BY e.entry_date, e.created_at, e.id) - 1
+           + row_number() OVER (PARTITION BY e.user_id, e.subcategory ORDER BY e.entry_date, e.created_at, e.id) - 1,
+         e.ai_analysis, e.analyzed_hash, e.analyzed_at
   FROM entries e
   WHERE e.entry_type = 'journal'
   ON CONFLICT (id) DO NOTHING;
@@ -34,6 +37,10 @@ BEGIN
      <> (SELECT count(*) FROM concept_sections s JOIN entries e ON e.id = s.id WHERE e.entry_type = 'journal') THEN
     RAISE EXCEPTION 'journal copy into concept_sections is incomplete';
   END IF;
+
+  -- Re-point tasks at the new section row; the old FK would null them when the entry is deleted.
+  UPDATE tasks t SET source_section_id = t.source_entry_id, source_entry_id = NULL
+   WHERE t.source_entry_id IN (SELECT id FROM concept_sections WHERE source = 'journal');
 
   ALTER TABLE captures DROP CONSTRAINT IF EXISTS captures_journal_entry_id_fkey;
   ALTER TABLE captures

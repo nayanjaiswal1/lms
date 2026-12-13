@@ -54,20 +54,23 @@ func (s *Service) Days(ctx context.Context, userID, before string, limit int) (D
 		          subject, concept_key AS concept, '' AS slug, left(body, 800) AS detail, concept_key AS sub, created_at AS ts,
 		          COALESCE(entry_date, (created_at AT TIME ZONE $2)::date) AS d
 		     FROM concept_sections WHERE user_id = $1
+		      AND (NULLIF($3, '') IS NULL OR COALESCE(entry_date, (created_at AT TIME ZONE $2)::date) < $3::date)
 		   UNION ALL
 		   SELECT a.path_id::text || ':' || a.topic_tag, 'path',
 		          COALESCE((SELECT pi.title FROM path_items pi WHERE pi.path_id = a.path_id AND pi.topic_tag = a.topic_tag LIMIT 1), a.topic_tag),
 		          p.name, '', '', p.slug,
 		          COALESCE((SELECT left(pi.description, 800) FROM path_items pi WHERE pi.path_id = a.path_id AND pi.topic_tag = a.topic_tag LIMIT 1), ''), COALESCE((SELECT array_to_string(pi.group_path, ' / ') FROM path_items pi WHERE pi.path_id = a.path_id AND pi.topic_tag = a.topic_tag LIMIT 1), ''), a.acked_at, (a.acked_at AT TIME ZONE $2)::date
 		     FROM path_item_acks a JOIN paths p ON p.id = a.path_id WHERE a.user_id = $1
+		      AND (NULLIF($3, '') IS NULL OR (a.acked_at AT TIME ZONE $2)::date < $3::date)
 		   UNION ALL
 		   SELECT mp.id::text, 'course', m.title, c.title, '', '', c.slug, COALESCE(left(m.content_body, 800), ''), COALESCE(cs.title, ''), mp.completed_at, (mp.completed_at AT TIME ZONE $2)::date
 		     FROM module_progress mp
 		     JOIN course_modules m ON m.id = mp.module_id
 		     JOIN courses c ON c.id = mp.course_id
 		     LEFT JOIN course_sections cs ON cs.id = m.section_id
-		    WHERE mp.user_id = $1 AND mp.status = 'completed' AND mp.completed_at IS NOT NULL),
-		 days AS (SELECT DISTINCT d FROM s WHERE NULLIF($3, '')::date IS NULL OR d < $3::date ORDER BY d DESC LIMIT $4)
+		    WHERE mp.user_id = $1 AND mp.status = 'completed' AND mp.completed_at IS NOT NULL
+		      AND (NULLIF($3, '') IS NULL OR (mp.completed_at AT TIME ZONE $2)::date < $3::date)),
+		 days AS (SELECT DISTINCT d FROM s ORDER BY d DESC LIMIT $4)
 		 SELECT s.d, s.id, s.type, s.title, s.context, s.subject, s.concept, s.slug, s.detail, s.sub
 		   FROM s JOIN days USING (d)
 		  ORDER BY s.d DESC, s.ts DESC, s.id`,

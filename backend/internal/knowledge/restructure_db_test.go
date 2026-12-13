@@ -82,3 +82,29 @@ func TestRestructure_RenameSubjectDeleteTopic(t *testing.T) {
 		t.Fatalf("undo delete: %+v", nb)
 	}
 }
+
+// "_" is a LIKE wildcard: deleting binary_search must not delete binary-search SRS items.
+func TestRestructure_DeleteTopicKeepsLookalikeSRS(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	svc := NewService(pool)
+	u := seedUser(t, pool, "rs3")
+	for _, c := range []string{"binary_search", "binary-search"} {
+		if _, err := svc.Record(ctx, RecordInput{UserID: u, Cluster: "DSA", Concept: c, Point: "mid", Outcome: OutcomeMiss, Source: SourceMistake}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count := func(prefix string) (n int) {
+		_ = pool.QueryRow(ctx, `SELECT count(*) FROM srs_items WHERE user_id = $1 AND starts_with(subject_id, $2)`, u, prefix).Scan(&n)
+		return
+	}
+	if count("binary-search/") == 0 {
+		t.Skip("record does not create SRS items")
+	}
+	if _, err := svc.Restructure(ctx, u, Restructure{Op: OpDeleteTopic, Topic: "binary_search"}); err != nil {
+		t.Fatal(err)
+	}
+	if count("binary_search/") != 0 || count("binary-search/") == 0 {
+		t.Fatalf("srs after delete: underscore=%d hyphen=%d", count("binary_search/"), count("binary-search/"))
+	}
+}
