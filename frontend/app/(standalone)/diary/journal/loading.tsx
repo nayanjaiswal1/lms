@@ -3,7 +3,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function JournalLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeaderSkeleton titleWidth="w-48" descriptionWidth="w-72" />
 
       <div className="mb-4 flex flex-col gap-3">
@@ -26,6 +26,6 @@ export default function JournalLoading() {
           <Skeleton className="h-16 w-full rounded-lg" />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

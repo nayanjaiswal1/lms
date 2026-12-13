@@ -25,7 +25,7 @@ export default async function BlockPage({ params }: BlockPageProps) {
   const latest = block.versions[0]?.manifest;
 
   return (
-    <main className="page-container-sm flex flex-col gap-6">
+    <div className="page-container-sm flex flex-col gap-6">
       <BackLink href={ROUTES.LAB_BUILDER_BLOCKS} label="Block library" />
       <PageHeader
         badge={
@@ -83,6 +83,6 @@ export default async function BlockPage({ params }: BlockPageProps) {
           ))}
         </ol>
       </section>
-    </main>
+    </div>
   );
 }

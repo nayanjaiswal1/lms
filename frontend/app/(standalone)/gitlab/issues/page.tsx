@@ -31,11 +31,11 @@ export default async function IssuesPage({ searchParams }: IssuesPageProps) {
   return (
     <div className="min-h-dvh bg-(--m-surface) text-foreground">
       <IssuesTopbar />
-      <main className="mx-auto flex w-full max-w-400 flex-col gap-3 p-3 sm:p-4">
+      <div className="mx-auto flex w-full max-w-400 flex-col gap-3 p-3 sm:p-4">
         <IssuesToolbar bulk={bulk} density={density} page={page} state={state} />
         <IssueList bulk={bulk} compact={density === "compact"} issues={issues} />
         <IssuesPagination pagination={page.pagination} shown={issues.length} />
-      </main>
+      </div>
     </div>
   );
 }

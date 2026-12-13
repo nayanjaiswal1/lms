@@ -71,7 +71,7 @@ export default async function ProctoringLogPage({ params, searchParams }: PagePr
   const startedAt = attempt.started_at ? new Date(attempt.started_at) : null;
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb
         items={[
           { label: "Assessments", href: ROUTES.ASSESSMENTS },
@@ -205,6 +205,6 @@ export default async function ProctoringLogPage({ params, searchParams }: PagePr
           </div>
         )}
       </section>
-    </main>
+    </div>
   );
 }

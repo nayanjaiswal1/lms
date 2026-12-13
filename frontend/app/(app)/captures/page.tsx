@@ -19,7 +19,7 @@ export default async function CapturesPage({
   const hasInFlight = all.some((c) => c.status === "pending" || c.status === "processing");
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader
         title="Captures"
         description={<p className="page-description">
@@ -33,6 +33,6 @@ export default async function CapturesPage({
       </div>
 
       <RefreshPoller active={hasInFlight} />
-    </main>
+    </div>
   );
 }

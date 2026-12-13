@@ -53,7 +53,7 @@ export default async function ResultPage({ params }: PageProps) {
     : [null, null];
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb
         items={[
           course ? { label: course.title, href: ROUTES.course(course.slug) } : { label: "Assessments", href: ROUTES.ASSESSMENTS },
@@ -145,7 +145,7 @@ export default async function ResultPage({ params }: PageProps) {
       {hasSubjectiveEval && evaluation && (
         <EvaluationCard evaluation={evaluation} />
       )}
-    </main>
+    </div>
   );
 }
 

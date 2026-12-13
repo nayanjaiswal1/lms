@@ -230,7 +230,7 @@ export default async function MentorsDirectoryPage() {
   const mentors = all.filter((m) => m.user_id !== me?.id);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Mentors" description="Your assigned mentor, and everyone else available in your organization.">
         <Button asChild className="min-h-11 lg:min-h-9" variant="outline">
           <Link href={ROUTES.MENTORING_CONVERSATIONS}>
@@ -247,6 +247,6 @@ export default async function MentorsDirectoryPage() {
         </div>
         <MentorDirectorySection mentors={mentors} />
       </div>
-    </main>
+    </div>
   );
 }

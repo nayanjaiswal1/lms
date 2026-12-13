@@ -14,13 +14,13 @@ export default async function CoursesV2Page() {
   );
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <h1 className="page-title">Your courses</h1>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         {mine.map((e) => (
           <CourseRowCardV2 course={e.course} key={e.id} progress={e.progress} />
         ))}
       </div>
-    </main>
+    </div>
   );
 }

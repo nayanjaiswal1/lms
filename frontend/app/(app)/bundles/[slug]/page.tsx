@@ -37,7 +37,7 @@ export default async function BundlePage({ params }: Props) {
   const paidCourseTitles = Object.fromEntries(bundle.courses.filter((c) => !c.is_free).map((c) => [c.id, c.title]));
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: bundle.title }]} />
 
       <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
@@ -120,6 +120,6 @@ export default async function BundlePage({ params }: Props) {
           })}
         </ol>
       )}
-    </main>
+    </div>
   );
 }

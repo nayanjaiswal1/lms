@@ -66,7 +66,7 @@ export async function ProjectDetail({ project, activeTab }: ProjectDetailProps) 
   const teamsById = Object.fromEntries(teams.map((t) => [t.id, t]));
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Projects", href: groupId ? ROUTES.groupProjects(groupId) : ROUTES.GROUP_PROJECTS }, { label: project.title }]} />
       <PageHeader
         title={project.title}
@@ -160,6 +160,6 @@ export async function ProjectDetail({ project, activeTab }: ProjectDetailProps) 
           </div>
         }
       />
-    </main>
+    </div>
   );
 }

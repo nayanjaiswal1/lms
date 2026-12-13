@@ -21,7 +21,7 @@ export default async function NewBlockPage({ searchParams }: NewBlockPageProps) 
   const chosen = isTextKind(kind) ? TEXT_BLOCK_KINDS.find((k) => k.kind === kind) : undefined;
 
   return (
-    <main className="page-container-sm flex flex-col gap-6">
+    <div className="page-container-sm flex flex-col gap-6">
       <BackLink href={ROUTES.LAB_BUILDER_BLOCKS} label="Block library" />
       <PageHeader
         description={chosen?.description ?? "Text blocks are written in the browser and shared with your organization."}
@@ -41,6 +41,6 @@ export default async function NewBlockPage({ searchParams }: NewBlockPageProps) 
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

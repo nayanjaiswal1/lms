@@ -33,7 +33,7 @@ export default async function JournalPage({ searchParams }: JournalPageProps) {
   ]);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Learning Journal" description="What you learned, day by day." />
 
       <div className="mb-4">
@@ -66,6 +66,6 @@ export default async function JournalPage({ searchParams }: JournalPageProps) {
           )}
         </>
       )}
-    </main>
+    </div>
   );
 }

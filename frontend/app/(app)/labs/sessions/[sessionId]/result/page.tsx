@@ -50,7 +50,7 @@ export default async function LabResultPage({ params }: PageProps) {
       : null
 
   return (
-    <main className="page-container flex max-w-4xl flex-col gap-6 pb-24">
+    <div className="page-container flex max-w-4xl flex-col gap-6 pb-24">
       <Breadcrumb items={[{ label: origin.label, href: origin.href }, { label: "Result" }]} />
       <ClearActiveLabSession sessionId={sessionId} />
       <ResultHeader
@@ -70,6 +70,6 @@ export default async function LabResultPage({ params }: PageProps) {
       {Debrief && <Debrief sessionId={sessionId} />}
       <FeedbackPrompt alreadyResponded={myFeedback !== null} subjectId={session.lab_id} subjectType="lab" />
       <ResultNext labId={session.lab_id} origin={origin} />
-    </main>
+    </div>
   )
 }

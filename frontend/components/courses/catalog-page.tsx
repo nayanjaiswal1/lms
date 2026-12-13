@@ -211,7 +211,7 @@ export async function CatalogPage({
   const gridKey = JSON.stringify(filters);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader
         description="Browse the catalog and pick up where you left off."
         title={title}
@@ -256,6 +256,6 @@ export async function CatalogPage({
           filters={filters}
         />
       </Suspense>
-    </main>
+    </div>
   );
 }

@@ -16,10 +16,10 @@ export default async function ProjectsPage() {
   const projects = await getProjects();
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Projects" description="GitLab-backed projects whose teams are workspaces, across every group." />
       <GroupsAreaSwitch area="projects" showProjects />
       <ProjectsOverview newHref={ROUTES.GROUP_PROJECTS_NEW} projects={projects} />
-    </main>
+    </div>
   );
 }

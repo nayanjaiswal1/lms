@@ -40,7 +40,7 @@ export default async function TeachAnalyticsPage({ searchParams }: Props) {
   ]);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Teach", href: ROUTES.TEACH }, { label: "Analytics" }]} />
 
       <PageHeader title="Course analytics" />
@@ -97,6 +97,6 @@ export default async function TeachAnalyticsPage({ searchParams }: Props) {
           </>
         )}
       </section>
-    </main>
+    </div>
   );
 }

@@ -22,7 +22,7 @@ export default async function InterviewPrepPlanPage({ params }: Props) {
   if (!plan) notFound();
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb
         items={[{ href: ROUTES.INTERVIEW_PREP, label: "Interview Prep" }, { label: plan.job_title }]}
       />
@@ -33,6 +33,6 @@ export default async function InterviewPrepPlanPage({ params }: Props) {
         </p>
       </div>
       <RoundList plan={plan} />
-    </main>
+    </div>
   );
 }

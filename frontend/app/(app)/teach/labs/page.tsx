@@ -15,7 +15,7 @@ export default async function DebugLabBuilderPage() {
   const recipes = await getRecipes();
 
   return (
-    <main className="page-container flex flex-col gap-4">
+    <div className="page-container flex flex-col gap-4">
       <PageHeader title="Labs">
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
@@ -88,6 +88,6 @@ export default async function DebugLabBuilderPage() {
           </table>
         </ResponsiveTable>
       )}
-    </main>
+    </div>
   );
 }

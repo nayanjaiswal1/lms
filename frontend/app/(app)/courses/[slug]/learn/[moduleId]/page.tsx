@@ -229,7 +229,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
         progress={progressModules}
       />
 
-      <main className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1">
         <CourseSidebarDrawer
           course={sidebarTree}
           currentModuleId={moduleId}
@@ -357,7 +357,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
           )}
         </LabProviderWrapper>
         </div>
-      </main>
+      </div>
     </div>
     </ModuleGateProvider>
     </CourseProgressProvider>

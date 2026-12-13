@@ -20,9 +20,9 @@ export default async function CalendarSessionsPage({ searchParams }: { searchPar
   if (!showSessions) notFound();
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <CalendarHeader active="sessions" showSessions />
       <SessionsSection currentUserId={currentUser?.id ?? ""} when={when === "past" ? "past" : "upcoming"} />
-    </main>
+    </div>
   );
 }

@@ -17,13 +17,13 @@ interface CourseTabPageProps {
 
 export function CourseTabPage({ course, currency, active, groupId, children }: CourseTabPageProps) {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: course.title, href: ROUTES.course(course.slug) }, { label: TAB_LABEL[active] }]} />
       <div className="flex max-w-3xl flex-col gap-2">
         <CourseHeader course={course} currency={currency} />
       </div>
       <CourseTabs active={active} groupId={groupId} className="my-6" slug={course.slug} />
       <div className="max-w-3xl">{children}</div>
-    </main>
+    </div>
   );
 }

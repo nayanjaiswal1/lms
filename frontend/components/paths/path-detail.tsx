@@ -119,7 +119,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
 
   return (
     <BuddyMarksProvider progress={tracked ? buddyProgress : []} saved={saved?.show_buddies ?? null}>
-    <main className="page-container">
+    <div className="page-container">
       {banner}
 
       {access !== "guest" && <Breadcrumb items={[{ href: ROUTES.PATHS, label: "Paths" }, { label: path.name }]} />}
@@ -163,7 +163,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
           />
         </div>
       )}
-    </main>
+    </div>
     </BuddyMarksProvider>
   );
 }

@@ -56,7 +56,7 @@ export default async function MentorProfilePage({ params }: Props) {
   const hasMentorshipHistory = myTickets.some((t) => t.assigned_to === mentorId);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Mentors", href: ROUTES.MENTORS }, { label: mentor.name }]} />
 
       <div className="flex flex-col gap-6">
@@ -133,6 +133,6 @@ export default async function MentorProfilePage({ params }: Props) {
         <ReportMentorDialog mentorId={mentor.user_id} showTrigger={false} ticketId={assignedTicket?.id} />
       )}
       {assignedTicket && <RequestMentorChangeDialog showTrigger={false} ticketId={assignedTicket.id} />}
-    </main>
+    </div>
   );
 }

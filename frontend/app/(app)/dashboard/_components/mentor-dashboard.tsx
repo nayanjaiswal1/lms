@@ -34,7 +34,7 @@ export function MentorDashboard({ firstName, userId, perms }: MentorDashboardPro
   };
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <DashboardHero firstName={firstName} roleLabel="Mentor" subtitle="Who needs you today, and how your groups are doing.">
         <Button asChild size="sm"><Link href={ROUTES.GROUPS}>Your groups</Link></Button>
         <Button asChild size="sm" variant="outline"><Link href={ROUTES.MENTORING_CONVERSATIONS}>Messages</Link></Button>
@@ -74,6 +74,6 @@ export function MentorDashboard({ firstName, userId, perms }: MentorDashboardPro
           </aside>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -57,7 +57,7 @@ export default async function GroupLayout({ params, children }: Props) {
   const trail = parentChain(allGroups, group);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <GroupBreadcrumb rootLabel={t.classPlural} testsLabel={testsLabel} trail={trail} />
       <div className="page-header">
         <div className="flex items-center gap-3">
@@ -88,6 +88,6 @@ export default async function GroupLayout({ params, children }: Props) {
       <GroupNameProvider name={group.name}>
         <div>{children}</div>
       </GroupNameProvider>
-    </main>
+    </div>
   );
 }

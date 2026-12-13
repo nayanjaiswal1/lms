@@ -25,7 +25,7 @@ export async function GuestCatalog({ basePath, searchParams, title }: GuestCatal
   const shown = filterAndSortCourses(courses, filters, new Set(), currency);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader description="Browse the catalog. Sign in to enroll and track progress." title={title} />
       <CourseFilters basePath={basePath} filters={filters} tags={collectTags(courses)} />
       {shown.length === 0 ? (
@@ -42,6 +42,6 @@ export async function GuestCatalog({ basePath, searchParams, title }: GuestCatal
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 }

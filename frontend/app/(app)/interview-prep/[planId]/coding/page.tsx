@@ -30,7 +30,7 @@ export default async function InterviewPrepCodingPage({ params, searchParams }: 
   const currentItem = items[itemIndex];
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb
         items={[
           { href: ROUTES.INTERVIEW_PREP, label: "Interview Prep" },
@@ -77,6 +77,6 @@ export default async function InterviewPrepCodingPage({ params, searchParams }: 
           />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

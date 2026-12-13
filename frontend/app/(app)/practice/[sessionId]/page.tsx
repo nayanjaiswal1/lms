@@ -28,7 +28,7 @@ export default async function PracticeSessionPage({ params, searchParams }: Prop
   const currentItem = items[position];
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <div className="flex flex-col gap-2 mb-6">
         <h1 className="page-title capitalize">{session.technology} Interview Practice</h1>
         <p className="text-sm text-muted-foreground capitalize">
@@ -55,6 +55,6 @@ export default async function PracticeSessionPage({ params, searchParams }: Prop
           )}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

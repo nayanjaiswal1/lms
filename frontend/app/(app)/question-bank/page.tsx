@@ -29,7 +29,7 @@ export default async function QuestionBankPage({ searchParams }: QuestionBankPag
   ]);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Question Bank" description={<p className="page-description">{total} reusable questions across your organisation.</p>}>
         <QuestionBankPanel categories={categories} />
       </PageHeader>
@@ -45,6 +45,6 @@ export default async function QuestionBankPage({ searchParams }: QuestionBankPag
           <QuestionList categories={categories} loadMore={loadMoreQuestionsAction.bind(null, query)} page={offsetPage(questions)} usage={usage} />
         </div>
       )}
-    </main>
+    </div>
   );
 }

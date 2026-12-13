@@ -17,10 +17,10 @@ export default async function NewDebugLabPage({ searchParams }: NewDebugLabPageP
   const placement = course && section ? { course_id: course, section_id: section } : null;
 
   return (
-    <main className="page-container-sm flex flex-col gap-2">
+    <div className="page-container-sm flex flex-col gap-2">
       <BackLink href={ROUTES.LAB_BUILDER} label="All labs" />
       <h1 className="page-title py-4">New lab</h1>
       <NewRecipeForm appOptions={options} placement={placement} />
-    </main>
+    </div>
   );
 }

@@ -83,7 +83,7 @@ export async function AdminDashboard({ firstName, perms }: { firstName: string; 
     { href: ROUTES.ADMIN_LABS_USAGE, label: "Lab usage", show: true },
   ].filter((l) => l.show);
   return (
-    <main className="page-container">
+    <div className="page-container">
       <DashboardHero firstName={firstName} roleLabel="Admin" subtitle="Organization overview.">
         <Button asChild size="sm"><Link href={ROUTES.ORG_SETTINGS_INVITES}>Invite people</Link></Button>
       </DashboardHero>
@@ -114,6 +114,6 @@ export async function AdminDashboard({ firstName, perms }: { firstName: string; 
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

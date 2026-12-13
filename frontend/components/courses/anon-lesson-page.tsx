@@ -80,7 +80,7 @@ export function AnonLessonPage({ course, currentModuleId, translations, activeLo
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
       <CourseSidebarRail course={course} currentModuleId={currentModuleId} isEnrolled={false} progress={progress} />
 
-      <main className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1">
         <CourseSidebarDrawer
           course={course}
           currentModuleId={currentModuleId}
@@ -157,7 +157,7 @@ export function AnonLessonPage({ course, currentModuleId, translations, activeLo
             )}
           </ModuleProgressRail>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

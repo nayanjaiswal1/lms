@@ -30,7 +30,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
   const lockedFeatures = Object.entries(lockedInfo) as [Feature, LockedFeatureInfo][];
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader description="Your plan, entitlements, and usage." title="Billing & Plans" />
 
       {highlighted && (
@@ -120,6 +120,6 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           </div>
         </section>
       )}
-    </main>
+    </div>
   );
 }

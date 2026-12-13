@@ -16,7 +16,7 @@ export function JournalTopicsView({ entries }: { entries: JournalEntry[] }) {
     <div className="flex flex-col items-start gap-6 lg:flex-row">
       <JournalTopicsNav currentTitle={selected?.title ?? "Topics"} entries={entries} />
 
-      <main className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1">
         {selected ? (
           <article className="mx-auto max-w-3xl py-2">
             <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
@@ -34,7 +34,7 @@ export function JournalTopicsView({ entries }: { entries: JournalEntry[] }) {
             <p className="text-sm text-muted-foreground">Add what you learned today to start building topics.</p>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

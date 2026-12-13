@@ -82,7 +82,7 @@ export function TeachDashboard({ firstName, perms }: TeachDashboardProps) {
   const canResults = can(PERMISSIONS.ASSESSMENTS.VIEW_RESULTS);
   const canAnalytics = can(PERMISSIONS.COURSES.VIEW_ANALYTICS);
   return (
-    <main className="page-container">
+    <div className="page-container">
       <DashboardHero firstName={firstName} roleLabel="Teach" subtitle="Your courses, learners and assessments.">
         <Button asChild variant="outline"><Link href={ROUTES.TEACH}><GraduationCap aria-hidden className="h-4 w-4" />Teaching hub<ArrowRight aria-hidden className="h-4 w-4" /></Link></Button>
       </DashboardHero>
@@ -130,6 +130,6 @@ export function TeachDashboard({ firstName, perms }: TeachDashboardProps) {
           </aside>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

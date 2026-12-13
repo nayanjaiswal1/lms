@@ -45,10 +45,10 @@ export default async function LearnHubPage() {
   const stats = await getHubStats();
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Learn" description="Courses, assessments, practice, teaching tools, and every learning tool in one place." />
 
       <NavHubGrid catalogue="learn" stats={stats} />
-    </main>
+    </div>
   );
 }

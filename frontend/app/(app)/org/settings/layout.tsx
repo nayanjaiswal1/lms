@@ -33,7 +33,7 @@ export default async function OrgSettingsLayout({
 
         <div className="lg:flex lg:gap-8">
           <OrgSettingsNav variant="desktop" />
-          <main className="flex-1 min-w-0">{children}</main>
+          <div className="flex-1 min-w-0">{children}</div>
         </div>
       </div>
     </div>

@@ -52,7 +52,7 @@ async function StaffAssessmentsView({ searchParams }: AssessmentsPageProps) {
   ]);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader
         title="Assessments"
         description={<p className="page-description">
@@ -78,7 +78,7 @@ async function StaffAssessmentsView({ searchParams }: AssessmentsPageProps) {
           <AssessmentList loadMore={loadMoreAssessmentsAction.bind(null, query)} page={offsetPage(assessments)} targetGroups={groups} />
         </div>
       )}
-    </main>
+    </div>
   );
 }
 
@@ -100,7 +100,7 @@ async function StudentAssessmentsView() {
   const [assessments, analytics] = await Promise.all([getMyAssessments(), getMyAnalytics()]);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Assessments" description="Tests assigned to you across your courses and groups." />
 
       <section className="grid-stats mt-4 grid gap-4">
@@ -170,7 +170,7 @@ async function StudentAssessmentsView() {
           })}
         </section>
       )}
-    </main>
+    </div>
   );
 }
 

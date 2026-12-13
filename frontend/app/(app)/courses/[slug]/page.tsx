@@ -48,10 +48,10 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
 
   if (!isEnrolled) {
     return (
-      <main className="page-container">
+      <div className="page-container">
         {breadcrumb}
         <PublicOverview course={course} currency={currency} faqs={faqs} />
-      </main>
+      </div>
     );
   }
 
@@ -61,7 +61,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
   const docsSpace = wikiSpaces.find((s) => s.course_id === courseId) ?? null;
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       {breadcrumb}
       <CourseTracker
         courseId={courseId}
@@ -86,6 +86,6 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
         hasFinalTest={Boolean(finalTest)}
         slug={course.slug}
       />
-    </main>
+    </div>
   );
 }

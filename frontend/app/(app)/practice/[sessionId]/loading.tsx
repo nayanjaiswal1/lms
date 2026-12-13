@@ -2,7 +2,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function PracticeSessionLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <div className="flex flex-col gap-2 mb-6">
         <Skeleton className="h-8 w-72" />
         <Skeleton className="h-4 w-56" />
@@ -19,6 +19,6 @@ export default function PracticeSessionLoading() {
           <Skeleton className="h-96 w-full rounded-lg" />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

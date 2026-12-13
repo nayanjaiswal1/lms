@@ -55,7 +55,7 @@ export default async function WikiPagePage({ params }: Props) {
   ];
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={breadcrumbItems} />
 
       <div className="flex flex-col items-start gap-6 lg:flex-row">
@@ -104,6 +104,6 @@ export default async function WikiPagePage({ params }: Props) {
           />
         </article>
       </div>
-    </main>
+    </div>
   );
 }

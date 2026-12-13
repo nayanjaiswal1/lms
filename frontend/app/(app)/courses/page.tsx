@@ -64,7 +64,7 @@ async function MemberCoursesPage({ searchParams }: { searchParams: SearchParams 
   }
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader description="Courses you are enrolled in." title="My Courses">
         <Button asChild className="border-primary text-primary hover:bg-primary/10" variant="outline">
           <Link href={ROUTES.COURSES_BROWSE}>
@@ -94,6 +94,6 @@ async function MemberCoursesPage({ searchParams }: { searchParams: SearchParams 
           {!hasActiveFilters(filters) && <BrowseMoreCard courses={notEnrolled} />}
         </div>
       )}
-    </main>
+    </div>
   );
 }

@@ -14,7 +14,7 @@ export default async function ArchivedCoursesPage() {
   const enrollments = await getEnrollments({ archived: true });
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader description={COPY.ARCHIVED_SUBTITLE} title={COPY.ARCHIVED_TITLE}>
         <Button asChild variant="outline">
           <Link href={ROUTES.COURSES}>
@@ -35,6 +35,6 @@ export default async function ArchivedCoursesPage() {
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 }

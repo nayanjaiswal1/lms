@@ -10,7 +10,7 @@ export const metadata = { title: "New Course" };
 export default async function NewCoursePage() {
   await requireAnyPermission([PERMISSIONS.COURSES.CREATE]);
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Teach", href: ROUTES.TEACH }, { label: "New" }]} />
 
       <PageHeader title="Create a New Course">
@@ -19,6 +19,6 @@ export default async function NewCoursePage() {
         </p>
       </PageHeader>
       <CourseWizard />
-    </main>
+    </div>
   );
 }

@@ -89,7 +89,7 @@ async function PlanList() {
 
 export default function InterviewPrepPage() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Interview Prep">
         <Button asChild variant="outline">
           <Link href={ROUTES.LEARNING_SUBJECTS}>My questions</Link>
@@ -108,6 +108,6 @@ export default function InterviewPrepPage() {
       <Suspense fallback={<Skeleton className="h-64 rounded-lg" />}>
         <PlanList />
       </Suspense>
-    </main>
+    </div>
   );
 }

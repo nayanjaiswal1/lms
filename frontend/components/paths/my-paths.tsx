@@ -46,7 +46,7 @@ export async function MyPaths({ layout, discover }: MyPathsProps) {
   };
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Paths" description="Track problem lists and AI-built learning paths, with notes and spaced revision on every item.">
         <PathsToolbar />
       </PageHeader>
@@ -127,6 +127,6 @@ export async function MyPaths({ layout, discover }: MyPathsProps) {
           )}
         </div>
       )}
-    </main>
+    </div>
   );
 }

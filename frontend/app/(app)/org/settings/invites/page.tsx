@@ -64,7 +64,7 @@ export default async function OrgInvitesPage({ searchParams }: Props) {
   );
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Organisation Settings", href: ROUTES.ORG_SETTINGS }, { label: "Invites" }]} />
 
       <PageHeader
@@ -79,6 +79,6 @@ export default async function OrgInvitesPage({ searchParams }: Props) {
         page={{ items: invitePage.invites ?? [], next_cursor: invitePage.next_cursor || undefined }}
         orgId={activeOrg.id}
       />
-    </main>
+    </div>
   );
 }

@@ -24,7 +24,7 @@ export default async function MentorConversationChatPage({ params }: Props) {
   if (page === null) notFound();
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb
         items={[
           { label: "Conversations", href: ROUTES.MENTORING_CONVERSATIONS },
@@ -39,6 +39,6 @@ export default async function MentorConversationChatPage({ params }: Props) {
       <MessageThread conversationId={conversationId} currentUserId={currentUser?.id} page={page} />
 
       <TicketComposer action={sendConversationMessageAction} placeholder="Write a message…" ticketId={conversationId} />
-    </main>
+    </div>
   );
 }

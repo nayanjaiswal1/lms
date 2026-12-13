@@ -40,7 +40,7 @@ export default async function PlanningPage({ params }: PlanningPageProps) {
     <>
       <DashboardHeader initial={board.user.initial} subtitle={board.subtitle} title={board.title} />
 
-      <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-3.5 py-4 sm:max-w-none sm:gap-6 sm:p-6 xl:grid xl:grid-cols-12 xl:items-start">
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-3.5 py-4 sm:max-w-none sm:gap-6 sm:p-6 xl:grid xl:grid-cols-12 xl:items-start">
         <nav aria-label="Board view" className="order-first flex items-center rounded-xl bg-muted p-1 shadow-card xl:hidden">
           <Link aria-current={!showTask ? "page" : undefined} className={segment(!showTask)} href={ROUTES.GITLAB_PLANNING} scroll={false}>
             <LayoutGrid aria-hidden className="size-3.5" />
@@ -69,7 +69,7 @@ export default async function PlanningPage({ params }: PlanningPageProps) {
           className="order-2 xl:order-none xl:col-span-5"
           task={board.task}
         />
-      </main>
+      </div>
     </>
   );
 }

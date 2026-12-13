@@ -3,13 +3,12 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import ROUTES from "@/lib/routes";
+import { MAIN_CONTENT_ID, SkipToContent } from "@/components/layout/skip-to-content";
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <a className="sr-only focus:not-sr-only focus:p-3" href="#main-content">
-        Skip to content
-      </a>
+      <SkipToContent />
       <header className="border-b border-border">
         <nav aria-label="Main" className="page-container flex items-center justify-between gap-3 py-3">
           <div className="flex items-center gap-4">
@@ -30,9 +29,9 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
       </header>
-      <div className="flex-1 pb-28 pt-6" id="main-content">
+      <main className="flex-1 pb-28 pt-6 focus:outline-none" id={MAIN_CONTENT_ID} tabIndex={-1}>
         {children}
-      </div>
+      </main>
       <LandingFooter />
     </div>
   );
