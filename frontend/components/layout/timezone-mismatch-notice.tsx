@@ -59,7 +59,7 @@ export function TimezoneMismatchNotice({ savedTimezone }: { savedTimezone: strin
       <p className="flex min-w-0 items-center gap-2">
         <Clock aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 break-words">
-          Your time zone is set to UTC, but this device is on {device}. Streaks, reminders and activity times follow
+          Your time zone is set to {savedTimezone}, but this device is on {device}. Streaks, reminders and activity times follow
           your saved time zone.
         </span>
       </p>
@@ -68,7 +68,7 @@ export function TimezoneMismatchNotice({ savedTimezone }: { savedTimezone: strin
           Use {device}
         </Button>
         <Button disabled={isPending} onClick={keep} size="sm" variant="ghost">
-          Keep UTC
+          Keep {savedTimezone}
         </Button>
       </span>
     </output>

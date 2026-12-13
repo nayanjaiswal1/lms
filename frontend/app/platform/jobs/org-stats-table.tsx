@@ -20,7 +20,7 @@ function ProblemCount({ count, orgFilter, status }: { count: number; orgFilter: 
   return (
     <Link
       className="text-destructive font-medium hover:underline"
-      href={`${ROUTES.PLATFORM_JOBS}?org_id=${orgFilter}&status=${status}`}
+      href={`${ROUTES.PLATFORM_JOBS}?org_id=${encodeURIComponent(orgFilter)}&status=${status}`}
     >
       {count}
     </Link>
