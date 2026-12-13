@@ -14,6 +14,7 @@ func (rt *Router) RegisterPublicRoutes(r chi.Router) {
 	r.Post("/oauth/register", rt.HandleRegister)
 	r.Get("/oauth/authorize", rt.HandleAuthorize)
 	r.Post("/oauth/token", rt.HandleToken)
+	r.Get("/oauth/verify", rt.HandleVerify)
 	r.Post("/mcp", rt.requireMCPAuth(rt.HandleMCP))
 
 	r.Get("/mcp", rt.requireMCPAuth(func(w http.ResponseWriter, _ *http.Request) {

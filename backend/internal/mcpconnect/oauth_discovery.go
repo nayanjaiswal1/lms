@@ -1,6 +1,9 @@
 package mcpconnect
 
-import "net/http"
+import (
+	"net/http"
+	"slices"
+)
 
 func (rt *Router) HandleAuthServerMetadata(w http.ResponseWriter, r *http.Request) {
 	base := rt.cfg.MCPPublicURL
@@ -9,7 +12,7 @@ func (rt *Router) HandleAuthServerMetadata(w http.ResponseWriter, r *http.Reques
 		"authorization_endpoint":                base + "/oauth/authorize",
 		"token_endpoint":                        base + "/oauth/token",
 		"registration_endpoint":                 base + "/oauth/register",
-		"scopes_supported":                      AllScopes,
+		"scopes_supported":                      append(slices.Clone(AllScopes), ExternalScopes...),
 		"response_types_supported":              []string{"code"},
 		"grant_types_supported":                 []string{"authorization_code", "refresh_token"},
 		"code_challenge_methods_supported":      []string{"S256"},

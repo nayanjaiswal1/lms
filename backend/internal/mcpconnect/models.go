@@ -12,9 +12,17 @@ const (
 	ScopeJournal        = "journal:manage"
 	ScopeHabits         = "habits:manage"
 	ScopeWikiRead       = "wiki:read"
+
+	// ScopeMemory is for the personal notes server (Basic Memory), not for lms tools:
+	// lms only issues it, and that server checks it through /oauth/verify.
+	ScopeMemory = "memory:manage"
 )
 
 var AllScopes = []string{ScopeCoursesRead, ScopeNotesWrite, ScopeSignals, ScopeCalendarManage, ScopeInterviewPrep, ScopePaths, ScopeJournal, ScopeHabits, ScopeWikiRead}
+
+// ExternalScopes are issued by lms for other resource servers; no lms tool accepts them,
+// and lms's own protected-resource metadata does not offer them.
+var ExternalScopes = []string{ScopeMemory}
 
 var DefaultScopes = []string{ScopeCoursesRead}
 
@@ -28,13 +36,14 @@ var ScopeDescriptions = map[string]string{
 	ScopeJournal:        "View, add, edit, and delete entries in your personal learning journal",
 	ScopeHabits:         "View, create, edit, and delete your habits, and check off completions",
 	ScopeWikiRead:       "Read your org's wiki spaces and pages, and the links between them",
+	ScopeMemory:         "Read and write your personal notes (Memory)",
 }
 
 var retiredScopes = []string{"system_design:manage", "wiki:write"}
 
 func validScope(s string) bool {
 	switch s {
-	case ScopeCoursesRead, ScopeNotesWrite, ScopeSignals, ScopeCalendarManage, ScopeInterviewPrep, ScopePaths, ScopeJournal, ScopeHabits, ScopeWikiRead:
+	case ScopeCoursesRead, ScopeNotesWrite, ScopeSignals, ScopeCalendarManage, ScopeInterviewPrep, ScopePaths, ScopeJournal, ScopeHabits, ScopeWikiRead, ScopeMemory:
 		return true
 	default:
 		return false

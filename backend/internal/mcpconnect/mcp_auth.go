@@ -32,44 +32,55 @@ func (rt *Router) setChallenge(w http.ResponseWriter) {
 		`Bearer realm="mindforge", resource_metadata="`+rt.cfg.MCPPublicURL+`/.well-known/oauth-protected-resource"`)
 }
 
+// authenticate resolves the request's bearer token to its live connection, writing the
+// 401/403/429/500 response itself when it cannot. Shared by /mcp and /oauth/verify so
+// lms and the resource servers it authorizes apply the same checks.
+func (rt *Router) authenticate(w http.ResponseWriter, r *http.Request) (connectionRow, bool) {
+	authHeader := r.Header.Get("Authorization")
+	token, ok := strings.CutPrefix(authHeader, "Bearer ")
+	if !ok || token == "" {
+		rt.setChallenge(w)
+		writeOAuthError(w, http.StatusUnauthorized, "invalid_token", "Missing or malformed bearer token.")
+		return connectionRow{}, false
+	}
+
+	conn, err := rt.repo.GetConnectionByAccessHash(r.Context(), authtoken.Hash(token))
+	if err != nil {
+		if errors.Is(err, ErrInvalidGrant) {
+			rt.setChallenge(w)
+			writeOAuthError(w, http.StatusUnauthorized, "invalid_token", "Access token is invalid, expired, or revoked.")
+			return connectionRow{}, false
+		}
+
+		writeOAuthError(w, http.StatusInternalServerError, "server_error", "Temporarily unable to verify the access token.")
+		return connectionRow{}, false
+	}
+
+	enabled, err := rt.repo.OrgAIConnectorEnabled(r.Context(), conn.OrgID)
+	if err != nil {
+		writeOAuthError(w, http.StatusInternalServerError, "server_error", "Failed to check AI connector status.")
+		return connectionRow{}, false
+	}
+	if !enabled {
+		writeOAuthError(w, http.StatusForbidden, "access_denied", "The AI Connector is turned off for your organization.")
+		return connectionRow{}, false
+	}
+
+	if rt.limiter != nil {
+		if ok, wait := rt.limiter.Allow(r.Context(), "mcp:conn:"+conn.ID, rt.cfg.PublicRateLimitMax, rt.cfg.PublicRateLimitWindow); !ok {
+			w.Header().Set("Retry-After", strconv.Itoa(ratelimit.RetryAfterSeconds(wait)))
+			writeOAuthError(w, http.StatusTooManyRequests, "rate_limited", "Too many requests. Please try again later.")
+			return connectionRow{}, false
+		}
+	}
+	return conn, true
+}
+
 func (rt *Router) requireMCPAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		authHeader := r.Header.Get("Authorization")
-		token, ok := strings.CutPrefix(authHeader, "Bearer ")
-		if !ok || token == "" {
-			rt.setChallenge(w)
-			writeOAuthError(w, http.StatusUnauthorized, "invalid_token", "Missing or malformed bearer token.")
+		conn, ok := rt.authenticate(w, r)
+		if !ok {
 			return
-		}
-
-		conn, err := rt.repo.GetConnectionByAccessHash(r.Context(), authtoken.Hash(token))
-		if err != nil {
-			if errors.Is(err, ErrInvalidGrant) {
-				rt.setChallenge(w)
-				writeOAuthError(w, http.StatusUnauthorized, "invalid_token", "Access token is invalid, expired, or revoked.")
-				return
-			}
-
-			writeOAuthError(w, http.StatusInternalServerError, "server_error", "Temporarily unable to verify the access token.")
-			return
-		}
-
-		enabled, err := rt.repo.OrgAIConnectorEnabled(r.Context(), conn.OrgID)
-		if err != nil {
-			writeOAuthError(w, http.StatusInternalServerError, "server_error", "Failed to check AI connector status.")
-			return
-		}
-		if !enabled {
-			writeOAuthError(w, http.StatusForbidden, "access_denied", "The AI Connector is turned off for your organization.")
-			return
-		}
-
-		if rt.limiter != nil {
-			if ok, wait := rt.limiter.Allow(r.Context(), "mcp:conn:"+conn.ID, rt.cfg.PublicRateLimitMax, rt.cfg.PublicRateLimitWindow); !ok {
-				w.Header().Set("Retry-After", strconv.Itoa(ratelimit.RetryAfterSeconds(wait)))
-				writeOAuthError(w, http.StatusTooManyRequests, "rate_limited", "Too many requests. Please try again later.")
-				return
-			}
 		}
 
 		scopeSet := make(map[string]bool, len(conn.Scopes))
