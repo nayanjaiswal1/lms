@@ -19,7 +19,7 @@ export default async function PlatformHighlightsPage() {
 
   return (
     <div className="page-container">
-      <PageHeader title="Confusing Content" description="Text snippets students ask AI to explain most often, across all organisations." />
+      <PageHeader title="Confusing Content" description="Text snippets students ask AI to explain most often, across all organizations." />
 
       <HighlightsTabs active="all" />
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { formatDate } from "@/lib/tickets/format";
 import { useState } from "react"
 import { Award, ExternalLink, Globe, Link2, Copy, Check } from "lucide-react"
 import Link from "next/link"
@@ -154,7 +155,7 @@ export function PublicProfileCard({ profile }: Props) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-foreground">{cert.course_title}</p>
                   <p className="text-xs text-muted-foreground">
-                    Issued {new Date(cert.issued_at).toLocaleDateString()}
+                    Issued {formatDate(cert.issued_at)}
                   </p>
                 </div>
               </Link>

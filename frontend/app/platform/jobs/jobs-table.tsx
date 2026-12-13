@@ -78,6 +78,7 @@ function StatusFilterPills({ current, orgId, handler }: {
         if (!isActive) p.set("status", s);
         return (
           <Link
+            aria-current={isActive ? "true" : undefined}
             className={cn(
               "text-xs px-2 py-0.5 rounded border transition-colors",
               isActive

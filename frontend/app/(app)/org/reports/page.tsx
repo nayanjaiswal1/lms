@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -43,7 +44,7 @@ export default async function LearnerReportsPage({ searchParams }: { searchParam
   return (
     <div className="page-container stack-lg">
       <PageHeader
-        description="Progress, scores and activity for every learner in your organisation."
+        description="Progress, scores and activity for every learner in your organization."
         title="Learner reports"
       >
         {filters.course_id && (
@@ -84,7 +85,7 @@ export default async function LearnerReportsPage({ searchParams }: { searchParam
                   <td className="py-2 pr-4 tabular-nums">{r.enrolled_courses}</td>
                   <td className="py-2 pr-4 tabular-nums">{r.percent_complete}%</td>
                   <td className="py-2 pr-4">
-                    {r.last_active_at ? new Date(r.last_active_at).toLocaleDateString() : "Never"}
+                    {r.last_active_at ? formatDate(r.last_active_at) : "Never"}
                   </td>
                   <td className="py-2 pr-4 tabular-nums">
                     {r.best_score_percent === null ? "—" : `${Math.round(r.best_score_percent)}%`}

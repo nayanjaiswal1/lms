@@ -20,8 +20,8 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
   const [selected, setSelected] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
   const [isPending, startTransition] = useTransition();
-  const { markPassed } = useModuleGate();
-  const solved = outcome.kind === "correct";
+  const { markPassed, passedIds } = useModuleGate();
+  const solved = outcome.kind === "correct" || passedIds.has(question.id);
 
   function submit() {
     if (!selected) return;
@@ -46,7 +46,7 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
         {index}. {question.prompt}
       </p>
 
-      <RadioGroup className="flex flex-col gap-0" disabled={solved} value={selected ?? undefined} onValueChange={setSelected}>
+      <RadioGroup className="flex flex-col gap-0" disabled={solved} value={selected ?? undefined} onValueChange={(v) => { setSelected(v); setOutcome({ kind: "idle" }); }}>
         {question.options?.map((option) => (
           <label
             className="flex cursor-pointer items-center gap-3 border-b border-border px-2 py-2.5 text-base last:border-b-0 text-foreground transition-colors duration-fast hover:bg-muted"
@@ -64,19 +64,21 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
           {outcome.kind === "incorrect" && (
             <p className="flex items-center gap-1.5 text-destructive">
               <XCircle aria-hidden className="h-4 w-4" />
-              Incorrect, try again
+              Not quite. Read the part above again and try another option.
             </p>
           )}
           {solved && (
             <p className="flex items-center gap-1.5 text-success">
               <CheckCircle2 aria-hidden className="h-4 w-4" />
-              Correct
+              {outcome.kind === "correct" ? "Correct" : "You answered this correctly"}
             </p>
           )}
         </div>
-        <Button disabled={!selected || isPending || solved} size="sm" onClick={submit}>
-          {isPending ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> : "Check answer"}
-        </Button>
+        {!solved && (
+          <Button disabled={!selected || isPending} size="sm" onClick={submit}>
+            {isPending ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> : "Check answer"}
+          </Button>
+        )}
       </div>
       {outcome.kind === "correct" && outcome.explanation && <p className="text-sm text-muted-foreground">{outcome.explanation}</p>}
     </div>

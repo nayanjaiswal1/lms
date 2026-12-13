@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Briefcase } from "lucide-react";
@@ -70,7 +71,7 @@ async function PlanList() {
                       <span>{plan.extracted_skills.slice(0, 4).join(", ")}</span>
                     </>
                   )}
-                  <span>{new Date(plan.created_at).toLocaleDateString()}</span>
+                  <span>{formatDate(plan.created_at)}</span>
                 </div>
               </div>
               {plan.report && (

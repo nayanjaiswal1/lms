@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/tickets/format";
 import { useState } from "react";
 import Link from "next/link";
 
@@ -57,7 +58,7 @@ export function MeetingList({ workspaceId, initialPage, members, wikiSpaceSlug }
                     <span className="truncate">{m.title}</span>
                   )}
                 </td>
-                <td className="px-3 py-2 text-muted-foreground">{new Date(m.starts_at).toLocaleString()}</td>
+                <td className="px-3 py-2 text-muted-foreground">{formatDateTime(m.starts_at)}</td>
                 <td className="px-3 py-2">
                   {m.notes_wiki_page_id && wikiSpaceSlug ? (
                     <Link className="text-primary hover:underline" href={ROUTES.wikiSpace(wikiSpaceSlug)}>Notes</Link>

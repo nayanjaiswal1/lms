@@ -12,7 +12,7 @@ import { formatBytes } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Usage · Organisation Settings",
+  title: "Usage · Organization Settings",
 };
 
 export default async function OrgUsagePage() {
@@ -25,7 +25,7 @@ export default async function OrgUsagePage() {
   return (
     <div className="card-base p-6">
       <SectionHeader
-        description={`What your organisation uses against the ${usage.tier_name} plan.`}
+        description={`What your organization uses against the ${usage.tier_name} plan.`}
         icon={Gauge}
         title="Usage"
       />

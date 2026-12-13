@@ -89,6 +89,13 @@ func TestResolveOp(t *testing.T) {
 		}
 	}
 
+	if _, err := resolveOp("get", map[string]any{actionArg: "revisions_due", "limit": 3}); err == nil || !strings.Contains(err.Error(), "limit") {
+		t.Errorf("unknown argument: err = %v, want it named", err)
+	}
+	if _, err := resolveOp("get", map[string]any{actionArg: "mistakes", "context_tag": "x"}); err != nil {
+		t.Errorf("known argument: err = %v", err)
+	}
+
 	if _, err := resolveOp("delete_path_items", map[string]any{}); err == nil {
 		t.Error("retired name delete_path_items must be unknown")
 	}

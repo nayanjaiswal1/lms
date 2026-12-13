@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/tickets/format";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -70,7 +71,7 @@ export function QuestionThread({ workspaceId, initialPage }: QuestionThreadProps
                 <div className="flex items-start justify-between gap-2">
                   <p className="min-w-0 flex-1 text-sm font-medium">{q.question}</p>
                   <span className="shrink-0 text-xs text-muted-foreground">
-                    {q.asker_name} · {new Date(q.created_at).toLocaleDateString()}
+                    {q.asker_name} · {formatDate(q.created_at)}
                   </span>
                 </div>
 
@@ -79,7 +80,7 @@ export function QuestionThread({ workspaceId, initialPage }: QuestionThreadProps
                     <div className="flex items-center gap-2">
                       {q.is_assumption && <Badge variant="outline">Assumption</Badge>}
                       {q.answered_at && (
-                        <span className="text-xs text-muted-foreground">Answered {new Date(q.answered_at).toLocaleDateString()}</span>
+                        <span className="text-xs text-muted-foreground">Answered {formatDate(q.answered_at)}</span>
                       )}
                     </div>
                     <p className="whitespace-pre-wrap">{q.answer}</p>

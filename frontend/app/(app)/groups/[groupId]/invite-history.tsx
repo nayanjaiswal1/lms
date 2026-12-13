@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/tickets/format";
 import { ChevronDown } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
@@ -73,12 +74,12 @@ function InviteRow({ groupId, invitation, indented }: InviteRowProps) {
         {statusBadge(status)}
         {invitation.resent_at && status === "pending" && (
           <span className="text-xs text-muted-foreground">
-            resent {new Date(invitation.resent_at).toLocaleDateString()}
+            resent {formatDate(invitation.resent_at)}
           </span>
         )}
       </span>
       <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">
-        {new Date(invitation.invited_at).toLocaleDateString()}
+        {formatDate(invitation.invited_at)}
       </span>
       <span className="w-16 shrink-0 text-right">
         {status === "pending" && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/tickets/format";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import type { WikiComment } from "@/lib/server/wiki";
@@ -56,7 +57,7 @@ export function WikiCommentRow({
 
         {!isEditing && (
           <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
-            <span>{new Date(comment.created_at).toLocaleString()}</span>
+            <span>{formatDateTime(comment.created_at)}</span>
             {!isReply && !comment.deleted && (
               <Button className="hover:text-foreground disabled:pointer-events-none disabled:opacity-50" disabled={pending} type="button" variant="unstyled" onClick={() => onSetActiveAction(isReplying ? null : { type: "reply", id: comment.id })}>
                 Reply

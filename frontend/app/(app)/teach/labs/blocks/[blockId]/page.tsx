@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Pencil } from "lucide-react";
@@ -66,7 +67,7 @@ export default async function BlockPage({ params }: BlockPageProps) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-sm font-semibold">{v.version}</span>
                 {v.yanked_at && <Badge className="badge-destructive" variant="outline">Yanked</Badge>}
-                <span className="text-xs text-muted-foreground">{new Date(v.created_at).toLocaleDateString()}</span>
+                <span className="text-xs text-muted-foreground">{formatDate(v.created_at)}</span>
                 {canYank && !v.yanked_at && (
                   <span className="ml-auto">
                     <YankVersionButton blockId={block.id} version={v.version} versionId={v.id} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/tickets/format";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { EnrollmentPoint } from "@/lib/server/course-analytics";
 
@@ -13,7 +14,7 @@ function ChartTooltip({ active, payload }: ChartTooltipProps) {
   const p = payload[0].payload;
   return (
     <div className="card-base px-3 py-2 text-xs shadow-raised">
-      <p className="font-medium text-foreground">{new Date(p.date).toLocaleDateString()}</p>
+      <p className="font-medium text-foreground">{formatDate(p.date)}</p>
       <p className="text-muted-foreground">{p.enrollments} enrollments</p>
     </div>
   );

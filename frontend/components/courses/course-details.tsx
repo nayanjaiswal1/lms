@@ -1,6 +1,6 @@
 import { BookOpen, CalendarDays, Clock, FileText, GraduationCap, Layers, Tag, type LucideIcon } from "lucide-react";
 import { MODULE_TYPE_ICON, MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
-import { formatMinutes } from "@/lib/courses/tracker";
+import { formatMinutes, formatHours } from "@/lib/courses/tracker";
 import { formatDuration as formatDays } from "@/lib/paths/duration";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
 
@@ -51,7 +51,7 @@ export function CourseDetails({ course }: { course: CourseDetailForViewer }) {
   const stats: { icon: LucideIcon; label: string; value: string }[] = [
     { icon: Layers, label: "Sections", value: String(course.sections.length) },
     { icon: BookOpen, label: "Lessons", value: String(modules.length) },
-    { icon: Clock, label: "Content", value: totalMinutes > 0 ? formatMinutes(totalMinutes) : course.estimated_hours ? `${course.estimated_hours}h` : "Self-paced" },
+    { icon: Clock, label: "Content", value: totalMinutes > 0 ? formatMinutes(totalMinutes) : course.estimated_hours ? formatHours(course.estimated_hours) : "Self-paced" },
     ...(course.duration_days ? [{ icon: CalendarDays, label: "Timeline", value: formatDays(course.duration_days) }] : []),
     { icon: GraduationCap, label: "Level", value: course.difficulty },
   ];

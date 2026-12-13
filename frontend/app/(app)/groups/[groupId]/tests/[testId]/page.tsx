@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
 import { ClipboardList } from "lucide-react";
@@ -27,7 +28,7 @@ export default async function OfflineTestDetailPage({ params }: Props) {
         <div>
           <h2 className="section-title">{test.test_name}</h2>
           <p className="text-sm text-muted-foreground">
-            {new Date(test.test_date).toLocaleDateString()} · Max {test.max_score} · Class average {avg.toFixed(1)}
+            {formatDate(test.test_date)} · Max {test.max_score} · Class average {avg.toFixed(1)}
           </p>
         </div>
       </div>

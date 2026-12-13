@@ -17,6 +17,7 @@ import { cn, pluralize } from "@/lib/utils";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import ROUTES from "@/lib/routes";
+import { formatHours } from "@/lib/courses/tracker";
 
 interface CourseCardProps {
   course: Course;
@@ -101,7 +102,7 @@ export async function CourseCard({
             {course.estimated_hours && (
               <span className="flex shrink-0 items-center gap-1">
                 <Clock aria-hidden className="h-3.5 w-3.5" />
-                {course.estimated_hours}h
+                {formatHours(course.estimated_hours)}
               </span>
             )}
             <DurationChip days={course.duration_days} />

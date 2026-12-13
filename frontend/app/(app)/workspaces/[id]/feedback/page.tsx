@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -32,8 +33,8 @@ export default async function WorkspaceFeedbackPage({ params }: PageProps) {
         {feedback.window_closes_at && (
           <p className="page-description">
             {feedback.open
-              ? `Open until ${new Date(feedback.window_closes_at).toLocaleDateString()}`
-              : `Closed on ${new Date(feedback.window_closes_at).toLocaleDateString()}`}
+              ? `Open until ${formatDate(feedback.window_closes_at)}`
+              : `Closed on ${formatDate(feedback.window_closes_at)}`}
           </p>
         )}
       </div>

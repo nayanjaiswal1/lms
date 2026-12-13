@@ -5,7 +5,7 @@ export default function ChangeRequestsLayout({ children }: { children: React.Rea
   return (
     <div className="page-container">
       <PageHeader
-        description="Organisation owners ask here before changing sign-in, domains, integrations or going live."
+        description="Organization owners ask here before changing sign-in, domains, integrations or going live."
         title="Change requests"
       />
       <ChangeRequestTabs />

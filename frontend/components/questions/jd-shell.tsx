@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import Link from "next/link";
 import { NewJDDialog } from "@/components/questions/jd-form";
 import type { Analysis } from "@/lib/questions/types";
@@ -18,7 +19,7 @@ export function JDShell({ analyses, active, ai, children }: { analyses: Analysis
                 href={ROUTES.learningJD(a.id)}
               >
                 <span className="block text-sm font-medium">{a.title}{a.company && ` · ${a.company}`}</span>
-                <span className="text-xs text-muted-foreground">{new Date(a.created_at).toLocaleDateString()}</span>
+                <span className="text-xs text-muted-foreground">{formatDate(a.created_at)}</span>
               </Link>
             </li>
           ))}

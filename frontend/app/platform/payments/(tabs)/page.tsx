@@ -31,7 +31,7 @@ export default async function PlatformPurchasesPage({
       <section className="mt-6">
         {page.items.length === 0 ? (
           <div className="empty-state">
-            <p className="text-muted-foreground">No purchases match.</p>
+            <p className="text-muted-foreground">{query ? "No purchases match these filters." : "No purchases yet."}</p>
           </div>
         ) : (
           <PurchasesTable page={page} query={query} />

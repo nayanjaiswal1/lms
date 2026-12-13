@@ -39,10 +39,10 @@ func TestSetRole_Rules(t *testing.T) {
 		role   string
 		want   error
 	}{
-		"cannot change self":          {owner, "user", ErrSelf},
-		"target must be active":       {suspended, "platform_admin", ErrNotActive},
-		"promotion needs verified":    {unverified, "platform_admin", ErrEmailUnverified},
-		"target must exist":           {"00000000-0000-0000-0000-00000000dead", "platform_admin", ErrNotFound},
+		"cannot change self":       {owner, "user", ErrSelf},
+		"target must be active":    {suspended, "platform_admin", ErrNotActive},
+		"promotion needs verified": {unverified, "platform_admin", ErrEmailUnverified},
+		"target must exist":        {"00000000-0000-0000-0000-00000000dead", "platform_admin", ErrNotFound},
 	} {
 		if _, err := rt.SetRole(ctx, owner, tc.target, tc.role); !errors.Is(err, tc.want) {
 			t.Errorf("%s: err=%v, want %v", name, err, tc.want)

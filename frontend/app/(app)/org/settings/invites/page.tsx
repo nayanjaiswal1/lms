@@ -65,7 +65,7 @@ export default async function OrgInvitesPage({ searchParams }: Props) {
 
   return (
     <div className="page-container">
-      <Breadcrumb items={[{ label: "Organisation Settings", href: ROUTES.ORG_SETTINGS }, { label: "Invites" }]} />
+      <Breadcrumb items={[{ label: "Organization Settings", href: ROUTES.ORG_SETTINGS }, { label: "Invites" }]} />
 
       <PageHeader
         title="Invite Members"

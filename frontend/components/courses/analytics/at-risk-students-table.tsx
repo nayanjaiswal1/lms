@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import { LoadMoreButton } from "@/components/shared/load-more-button";
 import { UserLink } from "@/components/shared/user-link";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
@@ -48,7 +49,7 @@ export function AtRiskStudentsTable({ data }: { data: CourseStudents }) {
                   </div>
                 </td>
                 <td className="py-3 pr-4 text-muted-foreground">
-                  {s.last_active_at ? `${new Date(s.last_active_at).toLocaleDateString()} (${s.days_inactive ?? 0}d ago)` : "Never"}
+                  {s.last_active_at ? `${formatDate(s.last_active_at)} (${s.days_inactive ?? 0}d ago)` : "Never"}
                 </td>
                 <td className="py-3">
                   <div className="flex flex-wrap gap-1">

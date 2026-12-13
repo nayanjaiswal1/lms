@@ -15,7 +15,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { OrgChangeRequests } from "@/components/change-requests/org-change-requests";
 
 export const metadata: Metadata = {
-  title: "Overview · Organisation Settings",
+  title: "Overview · Organization Settings",
 };
 
 
@@ -121,7 +121,7 @@ export default async function OrgSettingsPage() {
         {org.status === "onboarding" && canManageSecurity && (
           <div className="mt-5 p-4 rounded-lg bg-muted border border-border">
             <p className="text-sm text-muted-foreground mb-3">
-              Your organisation setup is almost complete. Activate to make it live for your members.
+              Your organization setup is almost complete. Activate to make it live for your members.
             </p>
             <Button asChild size="sm">
               <Link href={ROUTES.ORG_SETUP}>Complete Setup</Link>

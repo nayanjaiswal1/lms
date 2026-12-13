@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, PlusCircle } from "lucide-react";
@@ -28,7 +29,7 @@ export default async function JDAnalysisPage({ params }: { params: Promise<{ id:
     <JDShell active={a.id} ai={access.ai} analyses={analyses}>
       <div className="mb-4">
         <h2 className="text-xl font-semibold">{a.title}{a.company && ` at ${a.company}`}</h2>
-        <p className="text-sm text-muted-foreground">Analyzed {new Date(a.created_at).toLocaleDateString()}</p>
+        <p className="text-sm text-muted-foreground">Analyzed {formatDate(a.created_at)}</p>
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">

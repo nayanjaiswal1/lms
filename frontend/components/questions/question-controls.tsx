@@ -76,6 +76,7 @@ export function PracticeForm({ id, ai }: { id: string; ai: boolean }) {
       <Label htmlFor="q-answer">Practise it</Label>
       <Textarea
         id="q-answer"
+        key={state?.attempt?.id ?? "answer"}
         maxLength={20000}
         name="answer"
         placeholder={ai ? "Answer from memory, then grade it with AI or rate yourself." : "Answer from memory (optional), then rate yourself."}
@@ -86,7 +87,7 @@ export function PracticeForm({ id, ai }: { id: string; ai: boolean }) {
         <p aria-live="polite" className="text-sm">
           {state.self ? "Saved. " : <>Scored <strong className="tabular-nums">{state.attempt.score}%</strong>. </>}
           {state.attempt.gaps.length > 0 && `Missing: ${state.attempt.gaps.join("; ")}. `}
-          Your next review is scheduled from this.
+          Your next review is scheduled from this. Mastery goes up as you answer it well on later reviews.
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">

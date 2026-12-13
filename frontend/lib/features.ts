@@ -76,7 +76,7 @@ export const FEATURE_META: Record<Feature, { label: string; description: string 
   interview_exp:    { label: 'Interview Experiences', description: 'Crowd-sourced company/position interview Q&A with voting and nested discussion' },
   payments:         { label: 'Payments',            description: 'Paid course enrollment via Stripe / Razorpay' },
   anonymous_tests:  { label: 'Anonymous Tests',     description: 'Public tests with no login required' },
-  multi_org:        { label: 'Multiple organisations', description: 'Belong to and switch between multiple organizations' },
+  multi_org:        { label: 'Multiple organizations', description: 'Belong to and switch between multiple organizations' },
   profile:          { label: 'Learning Profile',    description: 'Public learning identity with skills, achievements, and statistics' },
   courses:          { label: 'Courses',             description: 'Video, PDF, and notes-based course content with progress tracking' },
   practice_ai:      { label: 'AI Interview Prep',  description: 'AI-generated interview questions with personalised feedback' },

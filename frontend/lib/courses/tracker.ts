@@ -121,6 +121,10 @@ export function formatMinutes(totalMinutes: number): string {
   return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
 }
 
+export function formatHours(hours: number): string {
+  return formatMinutes(Math.round(hours * 60));
+}
+
 export function answeredItem(courseId: string, moduleId: string, completed: boolean): PathItem {
   return {
     id: moduleId,

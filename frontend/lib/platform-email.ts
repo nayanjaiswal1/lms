@@ -12,9 +12,13 @@ export const EMAIL_STATUS_OPTIONS = [
 
 export const EMAIL_CATEGORY_OPTIONS = [
   { value: "transactional", label: "Transactional" },
-  { value: "marketing", label: "Marketing" },
+  { value: "marketing", label: "Opt-out allowed" },
   { value: "broadcast", label: "Broadcast" },
 ] as const;
+
+export function emailCategoryLabel(category: string): string {
+  return EMAIL_CATEGORY_OPTIONS.find((o) => o.value === category)?.label ?? category;
+}
 
 export function emailStatusLabel(status: string): string {
   return EMAIL_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status;

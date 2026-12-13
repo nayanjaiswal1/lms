@@ -28,8 +28,8 @@ export function LessonSqlCheckQuestion({
   const [query, setQuery] = useState(question.starter ?? "");
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
   const [isPending, startTransition] = useTransition();
-  const { markPassed } = useModuleGate();
-  const solved = outcome.kind === "correct";
+  const { markPassed, passedIds } = useModuleGate();
+  const solved = outcome.kind === "correct" || passedIds.has(question.id);
 
   function submit() {
     startTransition(async () => {
@@ -66,18 +66,16 @@ export function LessonSqlCheckQuestion({
         />
 
         <div className="flex items-center justify-end gap-2 border-t border-border px-3 py-1.5">
-          <Button disabled={isPending || solved} size="sm" onClick={submit}>
-            {solved ? (
-              <>
-                <CheckCircle2 aria-hidden className="mr-1 h-3.5 w-3.5" />
-                Correct
-              </>
-            ) : isPending ? (
-              <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              "Check answer"
-            )}
-          </Button>
+          {solved ? (
+            <p className="flex items-center gap-1.5 text-sm text-success">
+              <CheckCircle2 aria-hidden className="h-4 w-4" />
+              {outcome.kind === "correct" ? "Correct" : "You answered this correctly"}
+            </p>
+          ) : (
+            <Button disabled={isPending} size="sm" onClick={submit}>
+              {isPending ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> : "Check answer"}
+            </Button>
+          )}
         </div>
 
         {outcome.kind === "incorrect" && (

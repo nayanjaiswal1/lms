@@ -11,7 +11,7 @@ import { ImportLabsetButton } from "@/app/platform/labs/import-labset-button";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 
 export const metadata: Metadata = {
-  title: "Labs · Organisation Settings",
+  title: "Labs · Organization Settings",
 };
 
 export default async function OrgLabsSettingsPage() {
@@ -28,7 +28,7 @@ export default async function OrgLabsSettingsPage() {
     <div className="flex flex-col gap-6">
       <div className="card-base p-6">
         <SectionHeader
-          description="Choose how debug labs look and behave for your organisation."
+          description="Choose how debug labs look and behave for your organization."
           icon={FlaskConical}
           title="Labs"
         />

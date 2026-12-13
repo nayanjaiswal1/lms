@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import Link from "next/link";
 import { ClipboardList, Plus } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -63,7 +64,7 @@ export default async function OfflineTestsPage({ params }: Props) {
                     </Link>
                   </td>
                   <td className="py-2.5 pr-4 text-muted-foreground">
-                    {new Date(test.test_date).toLocaleDateString()}
+                    {formatDate(test.test_date)}
                   </td>
                   <td className="py-2.5 pr-4 tabular-nums">{test.max_score}</td>
                   <td className="py-2.5 pr-4 tabular-nums">{test.student_count}</td>

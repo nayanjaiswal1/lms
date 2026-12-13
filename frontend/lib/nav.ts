@@ -314,7 +314,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   admin_users: {
     label:               "Users",
-    description:         "People in your organisation",
+    description:         "People in your organization",
     href:                ROUTES.USERS,
     icon:                Users,
     requiredPermission:  PERMISSIONS.ADMIN.VIEW_MEMBERS,

@@ -42,14 +42,14 @@ export default async function PlatformJobsPage({ searchParams }: PageProps) {
 
   return (
     <div className="page-container">
-      <PageHeader title="Platform Jobs" description="Monitor and manage background jobs across all organisations." />
+      <PageHeader title="Platform Jobs" description="Monitor and manage background jobs across all organizations." />
 
       <section>
         <WorkersClient initialData={workerData} />
       </section>
 
       <section className="mt-8">
-        <h2 className="section-title mb-4">Organisation Stats</h2>
+        <h2 className="section-title mb-4">Organization Stats</h2>
         <OrgStatsTable activeOrgId={params.org_id} orgs={statsData.per_org} />
       </section>
 

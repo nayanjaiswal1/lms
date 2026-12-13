@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import { BookOpen } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import type { Enrollment } from "@/app/(app)/users/[id]/types";
@@ -42,8 +43,8 @@ function EnrollmentCard({ enrollment }: { enrollment: Enrollment }) {
 
         <p className="text-xs text-muted-foreground mt-1.5">
           {progress.last_activity_at
-            ? `Last activity ${new Date(progress.last_activity_at).toLocaleDateString()}`
-            : `Enrolled ${new Date(enrollment.enrolled_at).toLocaleDateString()}`}
+            ? `Last activity ${formatDate(progress.last_activity_at)}`
+            : `Enrolled ${formatDate(enrollment.enrolled_at)}`}
         </p>
       </div>
     </div>

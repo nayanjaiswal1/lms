@@ -14,11 +14,12 @@ interface RouteTab {
 export function RouteTabs({ tabs }: { tabs: RouteTab[] }) {
   const pathname = usePathname();
   return (
-    <nav className="mb-4 flex flex-wrap gap-1 border-b">
+    <nav aria-label="Sections" className="mb-4 flex flex-wrap gap-1 border-b">
       {tabs.map((t) => {
         const active = (t.exact ? pathname === t.href : pathname.startsWith(t.href)) || Boolean(t.also?.some((p) => pathname.startsWith(p)));
         return (
           <Link
+            aria-current={active ? "page" : undefined}
             key={t.href}
             href={t.href}
             className={cn(

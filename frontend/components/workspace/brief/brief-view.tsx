@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/tickets/format";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -103,7 +104,7 @@ export function BriefView({ workspaceId, wikiSpaceSlug, brief }: BriefViewProps)
                       <span className="text-xs text-muted-foreground">({APPROVER_ROLE_LABEL[a.approver_role]})</span>
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      v{a.wiki_version} · {new Date(a.created_at).toLocaleDateString()}
+                      v{a.wiki_version} · {formatDate(a.created_at)}
                     </span>
                   </li>
                 ))}

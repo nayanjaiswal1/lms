@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/tickets/format";
 import ROUTES from "@/lib/routes";
 import {
   getProjectBurndown,
@@ -81,7 +82,7 @@ export async function ProjectDetail({ project, activeTab }: ProjectDetailProps) 
             <span>{project.required_approvals} approval{project.required_approvals === 1 ? "" : "s"}</span>
             <span>Branch: {project.default_branch}{project.protect_default_branch ? " (protected)" : ""}</span>
             {project.template_project_path && <span>Template: {project.template_project_path}</span>}
-            {project.due_at && <span>Due {new Date(project.due_at).toLocaleString()}</span>}
+            {project.due_at && <span>Due {formatDateTime(project.due_at)}</span>}
           </div>
           </>}>
         <div className="flex shrink-0 flex-wrap gap-2">

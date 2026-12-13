@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/tickets/format";
 import { useState } from "react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ export function CommentNode({ comment, qnaId, depth = 0 }: CommentNodeProps) {
           </p>
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">
-              {new Date(comment.created_at).toLocaleDateString()}
+              {formatDate(comment.created_at)}
             </span>
             {!comment.deleted && (
               <Button

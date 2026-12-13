@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/tickets/format";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { ApplyInterestPanel } from "@/components/workspace/apply-interest-panel";
@@ -41,7 +42,7 @@ export function DiscoverList({ page }: DiscoverListProps) {
             <span className="text-xs text-muted-foreground">
               Team of {w.team_size_min}–{w.team_size_max}
               {w.interest_deadline &&
-                ` · closes ${new Date(w.interest_deadline).toLocaleDateString()}`}
+                ` · closes ${formatDate(w.interest_deadline)}`}
             </span>
             <ApplyInterestPanel hasApplied={w.has_applied} workspaceId={w.id} />
           </article>

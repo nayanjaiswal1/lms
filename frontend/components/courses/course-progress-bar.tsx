@@ -45,7 +45,7 @@ export function CourseProgressBar({ completed, total, className, label = "Course
           </svg>
           <span className="absolute text-xs font-bold tracking-tight text-primary">{pct}%</span>
         </div>
-        <span className="text-sm font-semibold text-foreground">{completed} of {pluralize(total, "module")} complete</span>
+        <span className="text-sm font-semibold text-foreground">{completed} of {pluralize(total, "lesson")} complete</span>
       </div>
     </div>
   );

@@ -30,7 +30,7 @@ export default async function QuestionBankPage({ searchParams }: QuestionBankPag
 
   return (
     <div className="page-container">
-      <PageHeader title="Question Bank" description={<p className="page-description">{total} reusable questions across your organisation.</p>}>
+      <PageHeader title="Question Bank" description={<p className="page-description">{total} reusable questions across your organization.</p>}>
         <QuestionBankPanel categories={categories} />
       </PageHeader>
 

@@ -88,7 +88,7 @@ export function ManageFeaturesDialog({ orgId, userId, userName }: Props) {
           </div>
         ) : flags.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            This organisation has no toggleable features enabled.
+            This organization has no toggleable features enabled.
           </p>
         ) : (
           <div className="divide-y divide-border">

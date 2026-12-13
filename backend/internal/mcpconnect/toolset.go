@@ -99,6 +99,9 @@ func resolveOp(name string, args map[string]any) (mcpTool, error) {
 			if a.Key == key {
 				delete(args, actionArg)
 				op, _ := findTool(a.Op)
+				if unknown := unknownArgs(op, args); len(unknown) > 0 {
+					return mcpTool{}, fmt.Errorf("%s %s does not take %s; call %s with action help to see its arguments", name, key, strings.Join(unknown, ", "), name)
+				}
 				return op, nil
 			}
 		}
@@ -109,6 +112,21 @@ func resolveOp(name string, args map[string]any) (mcpTool, error) {
 		return mcpTool{}, fmt.Errorf("unknown tool %q", name)
 	}
 	return op, nil
+}
+
+func unknownArgs(op mcpTool, args map[string]any) []string {
+	props, ok := advertisedSchema(op)["properties"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	var out []string
+	for k := range args {
+		if _, known := props[k]; !known {
+			out = append(out, k)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 func (s toolSpec) definition(allowed []toolAction) map[string]any {

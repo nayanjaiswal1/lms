@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { getCurrentOrgId } from "@/lib/server/claims";
 
 export const metadata: Metadata = {
-  title: "Jobs · Organisation Settings",
+  title: "Jobs · Organization Settings",
 };
 
 
@@ -84,7 +84,7 @@ export default async function JobsPage({
           <div>
             <h2 className="subsection-title text-foreground">Background Jobs</h2>
             <p className="text-sm text-muted-foreground">
-              Monitor and manage scheduled and one-time background tasks for your organisation.
+              Monitor and manage scheduled and one-time background tasks for your organization.
             </p>
           </div>
           {handler && (
