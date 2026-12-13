@@ -224,7 +224,7 @@ const ROUTES = {
   platformFeatureGroup:     (slug: string)                      => `/platform/feature-groups/${slug}`,
   practiceSession:          (id: string)                        => `/practice/${id}`,
   interviewPrepPlan:        (id: string)                        => `/interview-prep/${id}`,
-  learningQuestion:         (id: string)                        => `/learning/questions/${id}`,
+  learningQuestion:         (id: string)                        => `/learning/subjects?question=${id}`,
   learningJD:               (id: string)                        => `/learning/jd/${id}`,
   interviewPrepCoding:      (id: string)                        => `/interview-prep/${id}/coding`,
   interviewPrepReport:      (id: string)                        => `/interview-prep/${id}/report`,

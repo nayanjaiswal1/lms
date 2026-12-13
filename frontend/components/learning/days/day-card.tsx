@@ -78,8 +78,9 @@ export function DayCard({ day }: DayCardProps) {
               {groupBy(group, (i) => i.sub).map((subgroup) => (
                 <div className="flex min-w-0 flex-col border-l border-border pl-3" key={subgroup[0].sub}>
                   {subgroup[0].sub ? (
-                    <h4 className="px-3 pt-1 text-xs font-medium text-muted-foreground">
-                      <span className="truncate">{subgroup[0].sub}</span> · {subgroup.length}
+                    <h4 className="flex min-w-0 items-baseline gap-1.5 px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">
+                      <span className="min-w-0 truncate">{subgroup[0].sub}</span>
+                      <span className="shrink-0 font-normal">{subgroup.length}</span>
                     </h4>
                   ) : null}
                   <ul className="flex flex-col">

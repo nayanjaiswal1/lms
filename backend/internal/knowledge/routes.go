@@ -60,6 +60,8 @@ func (s *Service) RegisterRoutes(r chi.Router, authzSvc *authz.Service, perm str
 		r.Patch("/api/knowledge/points", s.handleEdit)
 		r.Get("/api/knowledge/patterns", s.handlePatterns)
 		r.Get("/api/knowledge/learner", s.handleLearner)
+		r.Post("/api/notebook/restructure", s.handleRestructure)
+		r.Post("/api/notebook/undo", s.handleUndoRestructure)
 		r.Put("/api/concepts/preferences", s.handlePrefs)
 		r.Get("/api/concepts", s.handleConcepts)
 		r.Get("/api/concepts/{key}", s.handleConcept)
@@ -259,4 +261,34 @@ func (s *Service) handlePrefs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (s *Service) handleRestructure(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req Restructure
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	out, err := s.Restructure(r.Context(), claims.UserID, req)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (s *Service) handleUndoRestructure(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	label, err := s.UndoRestructure(r.Context(), claims.UserID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]string{"undone": label})
 }

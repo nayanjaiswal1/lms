@@ -7,6 +7,7 @@ import (
 
 	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/practice"
+	"github.com/mindforge/backend/internal/qbank"
 )
 
 const notebookTarget = "notebook"
@@ -15,11 +16,21 @@ func init() {
 	tools = append(tools,
 		mcpTool{
 			Name:        "get_notebook",
-			Description: "The student's whole notebook in one read: subjects -> concepts -> [r, label, status]. Use it to review or tidy the notebook, then send every fix in one apply organize op.",
+			Description: "Read the notebook subject by subject. With no subject it returns only each subject's name, topic names and point count, plus duplicate_questions: groups of near-identical saved questions, best one first (keep). Pass a subject to get that subject's concepts -> [r, label, status]. Use it to review or tidy, then send every fix in one apply organize op.",
 			Scope:       ScopeSignals, Permission: practice.PermUse, TargetType: notebookTarget,
-			InputSchema: map[string]any{"type": "object", "properties": map[string]any{"subject": strProp("Optional: only this subject.")}},
+			InputSchema: map[string]any{"type": "object", "properties": map[string]any{"subject": strProp("Subject to read in full. Omit to get the outline of every subject.")}},
 			Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-				return knowledge.NewService(rt.pool).Notebook(ctx, id.UserID, optStringOr(args, "subject", ""))
+				svc := knowledge.NewService(rt.pool)
+				subject := optStringOr(args, "subject", "")
+				if subject == "" {
+					outline, err := svc.NotebookOutline(ctx, id.UserID)
+					if err != nil {
+						return nil, err
+					}
+					dups, err := rt.qbankSvc.Duplicates(ctx, id.UserID)
+					return map[string]any{"subjects": outline, "duplicate_questions": dups}, err
+				}
+				return svc.Notebook(ctx, id.UserID, subject)
 			},
 		},
 		mcpTool{
@@ -28,6 +39,13 @@ func init() {
 				"Read get notebook first and show the student the plan before a large change. Use a few broad subjects and never combine two in one name. To add an answer to a point, also send a question op with its concept and label as the title.",
 			Scope: ScopeSignals, Permission: practice.PermUse, TargetType: notebookTarget,
 			InputSchema: map[string]any{"type": "object", "properties": map[string]any{
+				"merge_questions": map[string]any{
+					"type": "array", "maxItems": 200, "description": "Duplicate questions to merge: keep this question, fold the others into it (attempts, notes, schedule) and delete them. Use the groups from get_notebook.",
+					"items": map[string]any{"type": "object", "properties": map[string]any{
+						"keep": strProp("Question id to keep."),
+						"drop": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Question ids to fold into keep."},
+					}, "required": []string{"keep", "drop"}},
+				},
 				"moves": map[string]any{
 					"type": "array", "maxItems": knowledge.MaxMoves, "description": "Only the points that change.",
 					"items": map[string]any{"type": "object", "properties": map[string]any{
@@ -37,17 +55,38 @@ func init() {
 						"label":   strProp("New label."),
 					}, "required": []string{"r"}},
 				},
-			}, "required": []string{"moves"}},
+			}},
 			Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-				raw, err := json.Marshal(args["moves"])
+				var plan struct {
+					Moves          []knowledge.Move      `json:"moves"`
+					MergeQuestions []qbank.QuestionMerge `json:"merge_questions"`
+				}
+				raw, err := json.Marshal(args)
 				if err != nil {
-					return nil, fmt.Errorf("moves: %w", err)
+					return nil, fmt.Errorf("plan: %w", err)
 				}
-				var moves []knowledge.Move
-				if err := json.Unmarshal(raw, &moves); err != nil {
-					return nil, fmt.Errorf("moves must be a list of {r, subject, concept, label}: %w", err)
+				if err := json.Unmarshal(raw, &plan); err != nil {
+					return nil, fmt.Errorf("moves must be {r, subject, concept, label} and merge_questions {keep, drop}: %w", err)
 				}
-				return knowledge.NewService(rt.pool).Organize(ctx, id.UserID, moves)
+				out := map[string]any{}
+				if len(plan.MergeQuestions) > 0 {
+					merged, err := rt.qbankSvc.MergeQuestions(ctx, id.UserID, plan.MergeQuestions)
+					if err != nil {
+						return nil, err
+					}
+					out["questions"] = merged
+				}
+				if len(plan.Moves) > 0 {
+					moved, err := knowledge.NewService(rt.pool).Organize(ctx, id.UserID, plan.Moves)
+					if err != nil {
+						return nil, err
+					}
+					out["points"] = moved
+				}
+				if len(out) == 0 {
+					return nil, fmt.Errorf("send moves, merge_questions or both")
+				}
+				return out, nil
 			},
 		},
 	)

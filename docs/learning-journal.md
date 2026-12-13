@@ -85,3 +85,15 @@ Three tools under the `journal:manage` scope — `list_journal_entries`, `save_j
 ## Paths and the notebook share one key
 
 A path item's `topic_tag` is the notebook's `concept_key`. `GET /api/concepts/{key}` returns `paths`: every followed path that holds an item with that tag, with the user's done state (acked and `done`/`revisit`). A tag with a followed path item but no notes or points still opens as a topic named after the path. No table changed: path progress stays in `path_item_acks` and `user_problem_progress`, so nothing moved or was copied. Migration 076 only adds `idx_path_items_topic_tag` for the lookup.
+
+## Restructuring the notebook, and undo
+
+`POST /api/notebook/restructure` renames or merges a subject (a subject is only a label on its topics, so renaming onto an existing name merges), renames or merges a topic, moves a topic to another subject, or deletes a topic. Topic renames reuse `Organize`, so a point that lands on its twin is merged the way it always was; the topic's notes follow once it has no points left, and its "Learn with AI" path item is repointed or dropped when the target already has one.
+
+Before any change the affected topics are snapshotted into `notebook_undo` (migration 078), one slot per user, as JSON of every table that carries them: points, attempts, saved questions and their attempts, JD links, notes, links, review schedules and the user's own "Learn with AI" path items. `POST /api/notebook/undo` clears those rows for the same topics and reinserts the snapshot, inside one transaction. The slot expires after 15 minutes and holds one change, because a snapshot goes stale as soon as the topics are edited by anything else. Progress ticked on a path item that a merge removed is not restored, since acks hang off the item rather than the topic.
+
+## Duplicate questions
+
+Saving a question already matches by title fingerprint and trigram similarity. Older data still holds copies (`… (2)`, `… (3)`) from the migration that gave each point its own question. `GET /api/learning/questions/duplicates` groups questions of one topic whose titles match once a trailing `(N)` is stripped; the copy with the most attempts, then the longest answer, is listed first as the one to keep. `POST /api/learning/questions/merge-duplicates` merges every group: attempts and JD links move to the kept question, answer, takeaways, notes, star and importance are combined, the copies are deleted and their points merge into the kept one. It uses the same undo slot.
+
+The MCP connector gets the same two things: `get_notebook` without a subject lists `duplicate_questions`, and `organize_notebook` accepts `merge_questions` alongside `moves`. The merges run first, then the moves, each in its own transaction.

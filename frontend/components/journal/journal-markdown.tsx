@@ -4,9 +4,9 @@ import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
 
 const components: Components = {
-  h1: ({ children }) => <p className="mt-3 text-sm font-semibold text-foreground first:mt-0">{children}</p>,
-  h2: ({ children }) => <p className="mt-3 text-sm font-semibold text-foreground first:mt-0">{children}</p>,
-  h3: ({ children }) => <p className="mt-2 text-sm font-semibold text-foreground first:mt-0">{children}</p>,
+  h1: ({ children }) => <p className="mt-5 text-sm font-semibold text-foreground first:mt-0">{children}</p>,
+  h2: ({ children }) => <p className="mt-5 text-sm font-semibold text-foreground first:mt-0">{children}</p>,
+  h3: ({ children }) => <p className="mt-4 text-sm font-semibold text-foreground first:mt-0">{children}</p>,
   p: ({ children }) => <p className="mt-2 text-sm leading-relaxed text-muted-foreground first:mt-0">{children}</p>,
   strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
@@ -58,8 +58,10 @@ interface JournalMarkdownProps {
 
 export function JournalMarkdown({ content }: JournalMarkdownProps) {
   return (
-    <ReactMarkdown components={components} remarkPlugins={[remarkGfm]}>
-      {content}
-    </ReactMarkdown>
+    <div className="min-w-0">
+      <ReactMarkdown components={components} remarkPlugins={[remarkGfm]}>
+        {content}
+      </ReactMarkdown>
+    </div>
   );
 }

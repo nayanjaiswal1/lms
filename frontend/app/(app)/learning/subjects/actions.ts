@@ -87,3 +87,34 @@ export async function setEventStatusAction(input: z.input<typeof statusSchema>):
   revalidatePath(ROUTES.LEARNING_SUBJECTS);
   return { ok: true, id: result.data?.id ?? eventId };
 }
+
+const restructureSchema = z.strictObject({
+  op: z.enum(["rename_subject", "rename_topic", "move_topic", "delete_topic"]),
+  subject: z.string().trim().max(80).optional(),
+  topic: z.string().trim().max(80).optional(),
+  to_subject: z.string().trim().max(80).optional(),
+  to_topic: z.string().trim().max(80).optional(),
+});
+
+export async function restructureNotebookAction(req: z.input<typeof restructureSchema>): Promise<Result & { label?: string }> {
+  const parsed = restructureSchema.safeParse(req);
+  if (!parsed.success) return { ok: false, error: "Give it a name first." };
+  const result = await apiAction<{ label: string }>("POST", "/api/notebook/restructure", parsed.data);
+  if (!result.ok) return { ok: false, error: result.error ?? "Couldn't change the notebook." };
+  revalidatePath(ROUTES.LEARNING_SUBJECTS, "layout");
+  return { ok: true, label: result.data?.label };
+}
+
+export async function undoNotebookAction(): Promise<Result> {
+  const result = await apiAction("POST", "/api/notebook/undo");
+  if (!result.ok) return { ok: false, error: result.error ?? "Nothing to undo." };
+  revalidatePath(ROUTES.LEARNING_SUBJECTS, "layout");
+  return { ok: true };
+}
+
+export async function mergeDuplicatesAction(): Promise<Result & { removed?: number }> {
+  const result = await apiAction<{ removed: number }>("POST", "/api/learning/questions/merge-duplicates");
+  if (!result.ok) return { ok: false, error: result.error ?? "Couldn't merge the duplicates." };
+  revalidatePath(ROUTES.LEARNING_SUBJECTS, "layout");
+  return { ok: true, removed: result.data?.removed ?? 0 };
+}
