@@ -70,12 +70,11 @@ func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string, p 
 				&aa.EvaluatingAttemptID); err != nil {
 				return aa, fmt.Errorf("assessment: scan assigned: %w", err)
 			}
-			aa.Proctoring = DefaultProctoring()
-			if len(proctoring) > 0 {
-				if err := json.Unmarshal(proctoring, &aa.Proctoring); err != nil {
-					return aa, fmt.Errorf("assessment: decode proctoring: %w", err)
-				}
+			p, err := decodeProctoring(aa.ParentType, proctoring)
+			if err != nil {
+				return aa, fmt.Errorf("assessment: %w", err)
 			}
+			aa.Proctoring = p
 			return aa, nil
 		},
 		Key: func(a AssignedAssessment) (time.Time, string) { return a.UpdatedAt, a.ID },

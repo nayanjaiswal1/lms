@@ -118,3 +118,33 @@ func TestToStudentView_HidesHiddenTestCases(t *testing.T) {
 		t.Fatalf("hidden_count should be 1, got %v", got["hidden_count"])
 	}
 }
+
+func TestDecodeProctoring(t *testing.T) {
+	tests := []struct {
+		name       string
+		parentType string
+		raw        string
+		want       ProctoringConfig
+	}{
+		{"course quiz with no config is practice", "course", "{}", PracticeProctoring()},
+		{"module quiz with null config is practice", "module", "null", PracticeProctoring()},
+		{"standalone with no config is locked down", "standalone", "", DefaultProctoring()},
+		{"stored config wins for course quiz", "course", `{"require_camera":false,"max_tab_switches":1}`, func() ProctoringConfig {
+			p := DefaultProctoring()
+			p.RequireCamera = false
+			p.MaxTabSwitches = 1
+			return p
+		}()},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := decodeProctoring(tc.parentType, []byte(tc.raw))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tc.want {
+				t.Fatalf("decodeProctoring = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}

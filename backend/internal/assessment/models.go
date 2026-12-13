@@ -1,7 +1,9 @@
 package assessment
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/mindforge/backend/internal/groups"
@@ -81,6 +83,29 @@ func DefaultProctoring() ProctoringConfig {
 		RequireCamera:         true,
 		AllowSecondaryCamera:  true,
 	}
+}
+
+func PracticeProctoring() ProctoringConfig {
+	return ProctoringConfig{FullscreenExitAction: FullscreenExitContinue, HeartbeatSeconds: 15}
+}
+
+func defaultProctoringFor(parentType string) ProctoringConfig {
+	if parentType == "course" || parentType == "module" {
+		return PracticeProctoring()
+	}
+	return DefaultProctoring()
+}
+
+func decodeProctoring(parentType string, raw []byte) (ProctoringConfig, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("{}")) || bytes.Equal(trimmed, []byte("null")) {
+		return defaultProctoringFor(parentType), nil
+	}
+	p := DefaultProctoring()
+	if err := json.Unmarshal(trimmed, &p); err != nil {
+		return ProctoringConfig{}, fmt.Errorf("decode proctoring: %w", err)
+	}
+	return p, nil
 }
 
 type MCQOption struct {
