@@ -45,7 +45,7 @@ export async function updateBasicInfoAction(
 export async function updatePrivacyAction(
   formData: FormData
 ): Promise<SaveResult> {
-  const toBool = (v: FormDataEntryValue | null) => v === 'on'
+  const toBool = (v: FormDataEntryValue | null) => v === 'on' || v === 'true' || v === '1'
   const result = await patchProfile({
     public_enabled: toBool(formData.get('public_enabled')),
     show_skills: toBool(formData.get('show_skills')),

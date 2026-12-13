@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { pauseOrgJobsAction } from "@/app/platform/jobs/actions";
+import { PauseOrgJobsButton } from "@/app/platform/jobs/pause-org-jobs-button";
 import ROUTES from "@/lib/routes";
 import { PLATFORM_JOBS_ORG_FILTER, type JobCounts, type OrgJobStats } from "@/lib/jobs/types";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
@@ -53,7 +52,7 @@ export function OrgStatsTable({ orgs, platform, activeOrgId }: Props) {
           <tbody>
             <tr className={rowClass(activeOrgId === PLATFORM_JOBS_ORG_FILTER)}>
               <td className="py-3 pr-6">
-                <Link className="font-medium hover:underline" href={`${ROUTES.PLATFORM_JOBS}?org_id=${PLATFORM_JOBS_ORG_FILTER}`}>
+                <Link className="font-medium hover:underline" href={`${ROUTES.PLATFORM_JOBS}?org_id=${encodeURIComponent(PLATFORM_JOBS_ORG_FILTER)}`}>
                   Platform jobs
                 </Link>
               </td>
@@ -69,7 +68,7 @@ export function OrgStatsTable({ orgs, platform, activeOrgId }: Props) {
                 <td className="py-3 pr-6">
                   <Link
                     className="font-medium hover:underline"
-                    href={`${ROUTES.PLATFORM_JOBS}?org_id=${org.org_id}`}
+                    href={`${ROUTES.PLATFORM_JOBS}?org_id=${encodeURIComponent(org.org_id)}`}
                   >
                     {org.org_name}
                   </Link>
@@ -88,17 +87,8 @@ export function OrgStatsTable({ orgs, platform, activeOrgId }: Props) {
                   </Link>
                 </td>
                 <td className="py-3">
-                  {(org.queued > 0 || org.running === 0) && (
-                    <form action={pauseOrgJobsAction.bind(null, org.org_id)}>
-                      <Button
-                        className="text-destructive hover:text-destructive h-7 px-2"
-                        size="sm"
-                        type="submit"
-                        variant="ghost"
-                      >
-                        Pause All
-                      </Button>
-                    </form>
+                  {org.queued > 0 && (
+                    <PauseOrgJobsButton orgId={org.org_id} orgName={org.org_name} queued={org.queued} />
                   )}
                 </td>
               </tr>
