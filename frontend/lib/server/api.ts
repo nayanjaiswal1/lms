@@ -20,8 +20,13 @@ export interface ActionResult<T = undefined> {
 export async function clientIpHeaders(): Promise<Record<string, string>> {
   try {
     const h = await headers();
-    const forwarded = h.get("x-forwarded-for") ?? h.get("x-real-ip");
-    return forwarded ? { "X-Forwarded-For": forwarded } : {};
+    const trustedHeader = process.env.TRUSTED_CLIENT_IP_HEADER?.toLowerCase();
+    const forwarded = (trustedHeader && h.get(trustedHeader)) || h.get("x-forwarded-for") || h.get("x-real-ip");
+    const userAgent = h.get("user-agent");
+    return {
+      ...(forwarded && { "X-Forwarded-For": forwarded }),
+      ...(userAgent && { "User-Agent": userAgent }),
+    };
   } catch {
     return {};
   }
