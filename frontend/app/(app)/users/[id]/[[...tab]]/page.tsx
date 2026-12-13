@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import { notFound, redirect } from "next/navigation"
 import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { Breadcrumb } from "@/components/shared/breadcrumb"
@@ -147,7 +148,7 @@ export default async function UserDetailPage({ params }: PageProps) {
           )}
 
           <span className="ml-auto text-sm text-muted-foreground">
-            Joined {new Date(user.joined_at).toLocaleDateString()}
+            Joined {formatDate(user.joined_at)}
           </span>
         </div>
       </div>

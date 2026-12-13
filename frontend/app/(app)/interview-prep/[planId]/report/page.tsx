@@ -22,7 +22,7 @@ export default async function InterviewPrepReportPage({ params }: Props) {
   const report = plan.plan_type === "quick" ? null : plan.report ?? (await getPrepReport(planId).catch(() => null));
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb
         items={[
           { href: ROUTES.INTERVIEW_PREP, label: "Interview Prep" },
@@ -49,6 +49,6 @@ export default async function InterviewPrepReportPage({ params }: Props) {
           </Button>
         </div>
       )}
-    </main>
+    </div>
   );
 }

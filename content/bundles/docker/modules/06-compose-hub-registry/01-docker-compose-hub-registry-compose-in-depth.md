@@ -203,6 +203,23 @@ Also make the API retry its connection: databases can restart later too.
 
 **Self-check:**
 
-1. What does `${DB_PASSWORD:?set DB_PASSWORD}` do when the variable is missing?
-2. Why is `depends_on: [db]` alone not enough for a database?
-3. Which file does Compose merge automatically on top of `compose.yaml`?
+<details>
+<summary>1. What does <code>${DB_PASSWORD:?set DB_PASSWORD}</code> do when the variable is missing?</summary>
+
+Compose stops with an error that shows the message ("set DB_PASSWORD") and starts nothing.
+
+</details>
+
+<details>
+<summary>2. Why is <code>depends_on: [db]</code> alone not enough for a database?</summary>
+
+It only waits for the database container to start, not for the database inside it to be ready to accept connections. Add a `healthcheck` and `condition: service_healthy`.
+
+</details>
+
+<details>
+<summary>3. Which file does Compose merge automatically on top of <code>compose.yaml</code>?</summary>
+
+`compose.override.yaml` (or `docker-compose.override.yml`), when it sits next to the main file.
+
+</details>

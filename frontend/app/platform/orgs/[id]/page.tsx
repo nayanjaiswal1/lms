@@ -19,8 +19,9 @@ import { requirePlatformOwner } from "@/lib/server/auth";
 import { formatDate, formatDateTime } from "@/lib/tickets/format";
 import { deleteOrgAction, restoreOrgAction, suspendOrgAction } from "./actions";
 import { TransferOwnership } from "./transfer-ownership";
+import { EmailText } from "@/components/shared/email-text";
 
-export const metadata: Metadata = { title: "Organization — Platform Console" };
+export const metadata: Metadata = { title: "Organization · Platform" };
 export const dynamic = "force-dynamic";
 
 function when(iso: string | null): string {
@@ -118,7 +119,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
                   <tr className="whitespace-nowrap border-b border-border last:border-0" key={m.user_id}>
                     <td className="min-w-0 py-3 pr-6">
                       <Link className="font-medium hover:underline" href={ROUTES.platformUser(m.user_id)}>{m.name}</Link>
-                      <span className="ml-2 break-all text-xs text-muted-foreground">{m.email}</span>
+                      <span className="ml-2 break-all text-xs text-muted-foreground"><EmailText email={m.email} /></span>
                     </td>
                     <td className="py-3 pr-6 capitalize">{m.role}</td>
                     <td className="py-3 pr-6 capitalize">{m.status}</td>
@@ -142,7 +143,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
         <div className="flex flex-wrap gap-3">
           {blocked ? (
             <ReasonActionButton
-              action={() => restoreOrgAction(org.id)}
+              action={restoreOrgAction.bind(null, org.id)}
               description={`${org.name} goes back to how it was before, and its members can use it again.`}
               label={pendingDeletion ? "Cancel deletion" : "Restore organization"}
               successMessage="Organization restored."
@@ -150,7 +151,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
             />
           ) : (
             <ReasonActionButton
-              action={(reason) => suspendOrgAction(org.id, reason)}
+              action={suspendOrgAction.bind(null, org.id)}
               askReason
               description={`Members of ${org.name} cannot use it until it is restored. Nothing is deleted.`}
               destructive
@@ -161,7 +162,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
           )}
           {!pendingDeletion && (
             <ReasonActionButton
-              action={(reason) => deleteOrgAction(org.id, reason)}
+              action={deleteOrgAction.bind(null, org.id)}
               askReason
               description={`${org.name} is blocked now and can be restored for ${ORG_DELETION_GRACE_DAYS} days. Nothing is erased in that time.`}
               destructive

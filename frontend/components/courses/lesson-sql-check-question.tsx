@@ -8,6 +8,8 @@ import { useModuleGate } from "@/components/courses/module-gate-provider";
 import { CodeEditor } from "@nayanjaiswal1/kit/ui/code-editor";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { KnowledgeCheckQuestion } from "@/lib/courses/markdown";
+import { InlineText } from "@/components/shared/prompt-renderer";
+import { SqlResultCompare } from "@/components/courses/sql-result-compare";
 
 interface LessonSqlCheckQuestionProps {
   index: number;
@@ -18,7 +20,7 @@ interface LessonSqlCheckQuestionProps {
 type Outcome =
   | { kind: "idle" }
   | { kind: "correct" }
-  | { kind: "incorrect"; reason?: string };
+  | { kind: "incorrect"; reason?: string; expected?: string[][]; actual?: string[][] };
 
 export function LessonSqlCheckQuestion({
   index,
@@ -28,8 +30,8 @@ export function LessonSqlCheckQuestion({
   const [query, setQuery] = useState(question.starter ?? "");
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
   const [isPending, startTransition] = useTransition();
-  const { markPassed } = useModuleGate();
-  const solved = outcome.kind === "correct";
+  const { markPassed, passedIds } = useModuleGate();
+  const solved = outcome.kind === "correct" || passedIds.has(question.id);
 
   function submit() {
     startTransition(async () => {
@@ -41,7 +43,7 @@ export function LessonSqlCheckQuestion({
         clientCorrect: graded.correct,
       });
       if (!graded.correct) {
-        setOutcome({ kind: "incorrect", reason: graded.reason });
+        setOutcome({ kind: "incorrect", reason: graded.reason, expected: graded.expected, actual: graded.actual });
         return;
       }
       setOutcome({ kind: "correct" });
@@ -54,7 +56,7 @@ export function LessonSqlCheckQuestion({
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         <div className="border-b border-border px-3 py-2">
           <p className="text-base text-foreground">
-            {index}. {question.prompt}
+            {index}. <InlineText text={question.prompt} />
           </p>
         </div>
 
@@ -66,26 +68,25 @@ export function LessonSqlCheckQuestion({
         />
 
         <div className="flex items-center justify-end gap-2 border-t border-border px-3 py-1.5">
-          <Button disabled={isPending || solved} size="sm" onClick={submit}>
-            {solved ? (
-              <>
-                <CheckCircle2 aria-hidden className="mr-1 h-3.5 w-3.5" />
-                Correct
-              </>
-            ) : isPending ? (
-              <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              "Check answer"
-            )}
-          </Button>
+          {solved ? (
+            <p className="flex items-center gap-1.5 text-sm text-success">
+              <CheckCircle2 aria-hidden className="h-4 w-4" />
+              {outcome.kind === "correct" ? "Correct" : "You answered this correctly"}
+            </p>
+          ) : (
+            <Button disabled={isPending} size="sm" onClick={submit}>
+              {isPending ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> : "Check answer"}
+            </Button>
+          )}
         </div>
 
         {outcome.kind === "incorrect" && (
           <div className="border-t border-border px-3 py-2">
             <p className="flex items-center gap-1.5 text-xs text-destructive">
               <XCircle aria-hidden className="h-3.5 w-3.5" />
-              {outcome.reason ?? "Not quite — try again."}
+              {outcome.reason ?? "Not quite. Try again."}
             </p>
+            {outcome.expected && outcome.actual && <SqlResultCompare actual={outcome.actual} expected={outcome.expected} />}
           </div>
         )}
       </div>

@@ -7,7 +7,7 @@ section_title: Merge Conflicts
 section_position: 6
 title: 'Lab: Resolve, Abort and Remember Conflicts'
 position: 3
-estimated_minutes: 30
+estimated_minutes: 40
 source:
   - Pro Git book, ch. 3.2 "Basic Merging" and ch. 7.8 "Rerere"
   - git-merge(1), git-rerere(1) manual pages

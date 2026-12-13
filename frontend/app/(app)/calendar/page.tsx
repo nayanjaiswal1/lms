@@ -43,7 +43,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
     features.entitlements.includes(FEATURES.SESSION_BOOKING);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <CalendarHeader active="calendar" showSessions={showSessions} />
       <CalendarGrid
         currentUserId={currentUser?.id ?? ""}
@@ -52,6 +52,6 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
         initialEvents={eventsResult.data ?? []}
         initialView={view}
       />
-    </main>
+    </div>
   );
 }

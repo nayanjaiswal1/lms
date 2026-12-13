@@ -24,7 +24,8 @@ export function AddQuestionDialog({ topics, topic }: { topics: string[]; topic?:
       topic: formText(fd, "topic"),
       importance: formText(fd, "importance") || "medium",
     };
-    if (!input.title || !input.topic) return "Question and concept are required.";
+    if (!input.title) return "Write the question first.";
+    if (!input.topic) return "Add a concept. Type any name, for example Arrays, and it's created for you.";
     const res = await withKey((key) => saveQuestionAction(input, key));
     if (!res.ok || !res.data) return res.error ?? "Couldn't save the question.";
     if (res.data.duplicate) toast.info("You already have this question. Opening it.");
@@ -43,12 +44,15 @@ export function AddQuestionDialog({ topics, topic }: { topics: string[]; topic?:
         <form action={action} className="form-stack">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="qb-title">Question</Label>
-            <Textarea className="resize-none" id="qb-title" maxLength={500} name="title" required rows={3} />
+            <Textarea aria-invalid={state ? true : undefined} className="resize-none" id="qb-title" maxLength={500} name="title" rows={3} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="qb-topic">Concept</Label>
-              <Input autoComplete="off" defaultValue={topic} id="qb-topic" list="qb-topics" maxLength={80} name="topic" required />
+              <Input aria-describedby="qb-topic-hint" autoComplete="off" defaultValue={topic} id="qb-topic" list="qb-topics" maxLength={80} name="topic" placeholder={topics.length > 0 ? "Pick or type a concept" : "Type a new concept"} />
+              <p className="text-xs text-muted-foreground" id="qb-topic-hint">
+                {topics.length > 0 ? "Pick one of yours or type a new one." : "Type any name. It's created when you save."}
+              </p>
               <datalist id="qb-topics">{topics.map((t) => <option key={t} value={t} />)}</datalist>
             </div>
             <div className="flex flex-col gap-1.5">

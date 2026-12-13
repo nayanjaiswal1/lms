@@ -17,7 +17,9 @@ datetime-local inputs hold local time with no zone; the API exchanges UTC ISO st
 
 ### `export function BannerForm({ banner }: BannerFormProps) {`
 
-Edits the one site banner: text, severity, optional window, and whether visitors can dismiss it.
+Edits the one site banner: text, severity, optional window, and whether visitors can dismiss it. Severity is a
+segmented control: a select inside a form also renders a hidden native select, which showed up as a second
+unlabelled combobox (QA #639).
 
 ## maintenance-card.tsx
 

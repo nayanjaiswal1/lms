@@ -1,1 +1,1 @@
-Stop the cache-warmer process with SIGTERM (not SIGKILL) and confirm it is gone.
+Stop the memory hog you found in the previous task with SIGTERM (not SIGKILL) and confirm it is gone.

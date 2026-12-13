@@ -15,7 +15,7 @@ export default async function InterviewProgressPage() {
   const avg = Math.round(progress.avg_readiness_score);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Interview Readiness" />
 
       <div className="grid-stats mb-8">
@@ -45,7 +45,7 @@ export default async function InterviewProgressPage() {
           </p>
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

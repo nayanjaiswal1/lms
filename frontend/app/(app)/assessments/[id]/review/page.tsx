@@ -11,7 +11,7 @@ import type { ReviewQueueItem } from "@/lib/assessments/types";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata: Metadata = { title: "Flagged Attempts — Review Queue" };
+export const metadata: Metadata = { title: "Flagged Attempts · Review Queue" };
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -23,7 +23,7 @@ export default async function ReviewQueuePage({ params }: PageProps) {
   const items = data.items;
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb
         items={[
           { label: "Assessments", href: ROUTES.ASSESSMENTS },
@@ -61,7 +61,7 @@ export default async function ReviewQueuePage({ params }: PageProps) {
           </table>
         </ResponsiveTable>
       )}
-    </main>
+    </div>
   );
 }
 

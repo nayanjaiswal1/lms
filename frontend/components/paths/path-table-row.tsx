@@ -120,7 +120,7 @@ export function PathTableRow({
       }
     >
       <Button
-        aria-label={item.solved_elsewhere ? PATH_SOLVED_ELSEWHERE.action : STATUS_LABEL[check]}
+        aria-label={`${item.title}: ${item.solved_elsewhere ? PATH_SOLVED_ELSEWHERE.action : STATUS_LABEL[check]}`}
         className={cn(
           "touch-target-dense lg:h-8 lg:w-8 rounded-full border shrink-0",
           STATUS_CLASS[check],

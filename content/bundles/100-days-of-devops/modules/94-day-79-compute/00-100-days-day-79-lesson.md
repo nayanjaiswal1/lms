@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-79/lesson
 course: 100-days-of-devops
 section: day-79-compute
-section_title: Compute
+section_title: 'Day 79: Compute'
 section_position: 94
+section_group: 'Block 8: Cloud (days 76 to 85)'
 title: 'Day 79: Launch instances, manage a fleet by tag, bake an image'
 estimated_minutes: 45
 source:

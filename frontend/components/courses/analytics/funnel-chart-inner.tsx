@@ -1,6 +1,7 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { pluralize } from "@/lib/utils";
 import type { FunnelCounts } from "@/lib/server/course-analytics";
 
 interface Stage {
@@ -19,7 +20,7 @@ function ChartTooltip({ active, payload }: ChartTooltipProps) {
   return (
     <div className="card-base px-3 py-2 text-xs shadow-raised">
       <p className="font-medium text-foreground">{s.stage}</p>
-      <p className="text-muted-foreground">{s.students} students</p>
+      <p className="text-muted-foreground">{pluralize(s.students, "student")}</p>
     </div>
   );
 }

@@ -21,7 +21,7 @@ async function fetchOrg(orgId: string): Promise<AdminOrgSummary | null> {
 }
 
 export const metadata: Metadata = {
-  title: "Organisation Features — Platform Console",
+  title: "Organization Features · Platform",
 };
 
 export default async function PlatformOrgFeaturesPage({ params }: PageProps) {
@@ -41,7 +41,7 @@ export default async function PlatformOrgFeaturesPage({ params }: PageProps) {
       <Breadcrumb items={[{ href: ROUTES.PLATFORM_FEATURES, label: "Features" }, { label: org.name }]} />
 
       <PageHeader
-        description="Turning a feature off here hides it for every member of this organisation, regardless of any per-member grant an org admin has set."
+        description="Turning a feature off here hides it for every member of this organization, regardless of any per-member grant an org admin has set."
         title={`Features — ${org.name}`}
       />
 

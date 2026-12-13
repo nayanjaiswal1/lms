@@ -48,7 +48,9 @@ You have seven subjects to work through:
 
 Each subject is graded with its own short tests along the way, so you always know where you stand.
 
-> **Remember:** this course is seven separate subjects. Start with whichever one you're weakest in and start there.
+At the end there is also an optional **Extra practice** section: large coding practice sets and build ideas for when you want more hands-on work in a topic.
+
+> **Remember:** this course is seven separate subjects. Start with whichever one you're weakest in.
 
 ```knowledge-check
 { "questions": [

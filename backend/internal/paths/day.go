@@ -104,7 +104,11 @@ func stateOf(t trackedPath, today time.Time, days dayStats) DayState {
 			s.Paused, s.PausedSince = true, next
 		}
 	}
-	s.DaysBehind = max(0, int(today.Sub(t.StartedOn).Hours()/24)-cur)
+	end := today
+	if s.Paused {
+		end = since
+	}
+	s.DaysBehind = max(0, int(end.Sub(t.StartedOn).Hours()/24)-cur)
 	return s
 }
 

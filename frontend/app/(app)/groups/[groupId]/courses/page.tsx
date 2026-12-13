@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { getGroupCourses } from "@/lib/server/groups";
@@ -53,7 +54,7 @@ export default async function GroupCoursesPage({ params }: Props) {
                 <span className="text-xs capitalize text-muted-foreground">{c.difficulty}</span>
               </Link>
               <span className="text-xs text-muted-foreground whitespace-nowrap">
-                {c.assigned_at ? `Assigned ${new Date(c.assigned_at).toLocaleDateString()}` : ""}
+                {c.assigned_at ? `Assigned ${formatDate(c.assigned_at)}` : ""}
               </span>
               <UnassignCourseButton groupId={id} courseId={c.course_id} courseTitle={c.title} />
             </li>

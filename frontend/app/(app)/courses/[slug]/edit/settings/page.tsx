@@ -41,7 +41,7 @@ export default async function CourseSettingsPage({ params }: Props) {
   }
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb
         items={[
           { label: "Teach", href: ROUTES.TEACH },
@@ -52,6 +52,6 @@ export default async function CourseSettingsPage({ params }: Props) {
 
       <PageHeader title="Course settings" description={<p className="page-description">{tree.title}</p>} />
       <CourseWizard certificateRule={certificateRule} course={tree} finalTest={finalTest} />
-    </main>
+    </div>
   );
 }

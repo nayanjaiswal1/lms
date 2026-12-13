@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import type { LeaderboardEntry, UserAchievement } from "@/lib/server/rewards";
 
 interface LeaderboardTableProps {
@@ -30,11 +30,7 @@ function RankCell({ rank }: { rank: number }) {
 }
 
 function Avatar({ name, avatarUrl, isMe }: { name: string; avatarUrl?: string; isMe: boolean }) {
-  const initials = name
-    .split(" ")
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
+  const initials = getInitials(name);
 
   return (
     <span

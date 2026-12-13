@@ -66,3 +66,16 @@ func TestAdvance(t *testing.T) {
 		})
 	}
 }
+
+func TestDaysBehindStopsWhilePaused(t *testing.T) {
+	start := time.Date(2026, 11, 13, 0, 0, 0, 0, time.UTC)
+	days := dayStats{Last: 5, By: map[int]dayStat{0: {Open: 2}, 1: {Open: 1}}}
+	tracked := trackedPath{StartedOn: start, Since: start, Cur: 0}
+
+	for _, today := range []time.Time{start.AddDate(0, 0, 3), start.AddDate(0, 0, 33)} {
+		s := stateOf(tracked, today, days)
+		if !s.Paused || s.DaysBehind != 0 {
+			t.Fatalf("on %s: paused=%v days_behind=%d, want paused with 0 behind", today.Format(time.DateOnly), s.Paused, s.DaysBehind)
+		}
+	}
+}

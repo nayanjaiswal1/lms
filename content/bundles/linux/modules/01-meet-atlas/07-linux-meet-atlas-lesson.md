@@ -102,5 +102,5 @@ Atlas online
 - `~/.bashrc` makes exports, aliases and PATH changes permanent.
 - An executable file in a PATH directory is a command.
 
-> **End of day 1.** Tom's note said RISTRETTO, and below it, in small letters:
-> "Tomorrow, unpack the boxes."
+> **End of day 1.** Below the codeword, Tom's note had one more line in small
+> letters: "Tomorrow, unpack the boxes."

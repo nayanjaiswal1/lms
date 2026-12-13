@@ -23,7 +23,7 @@ export function LabLauncher({ lab }: LabLauncherProps) {
             <Badge className="capitalize" variant="outline">
               {LAB_TYPE_LABELS[lab.lab_type]}
             </Badge>
-            <Badge variant="secondary">{lab.max_duration} min</Badge>
+            <Badge variant="secondary">{lab.max_duration} min limit</Badge>
             <Badge variant="secondary">
               {lab.tasks.length} task{lab.tasks.length !== 1 ? "s" : ""}
             </Badge>

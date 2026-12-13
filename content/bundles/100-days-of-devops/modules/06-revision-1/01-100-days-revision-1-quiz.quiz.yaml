@@ -2,12 +2,12 @@ kind: quiz
 stable_key: 100-days/revision-1/quiz
 course: 100-days-of-devops
 section: revision-1
-section_title: Revision & Test 1
+section_title: 'Revision & Test 1: days 1 to 5'
 section_position: 6
-section_group: ""
+section_group: 'Block 1: Linux (days 1 to 10)'
 title: 'Test 1: Linux foundations'
 position: 1
-estimated_minutes: 15
+estimated_minutes: 20
 source:
   - original
 pass_percentage: 70

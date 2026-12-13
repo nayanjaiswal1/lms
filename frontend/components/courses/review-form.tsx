@@ -1,10 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Sparkles, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
-import { isSuggestion, nextSuggestion } from "@/lib/courses/review-suggestions";
 import { submitReviewAction } from "@/lib/courses/actions";
 import type { ActionResult } from "@/lib/server/api";
 import { cn } from "@/lib/utils";
@@ -13,19 +12,13 @@ interface ReviewFormProps {
   courseId: string;
   initialRating: number | null;
   initialComment?: string;
-  courseComplete?: boolean;
   onSubmitted?: (rating: number) => Promise<void> | void;
   className?: string;
 }
 
-export function ReviewForm({ courseId, initialRating, initialComment = "", courseComplete = false, onSubmitted, className }: ReviewFormProps) {
+export function ReviewForm({ courseId, initialRating, initialComment = "", onSubmitted, className }: ReviewFormProps) {
   const [rating, setRating] = useState(initialRating ?? 0);
   const [comment, setComment] = useState(initialComment);
-
-  function pick(n: number) {
-    setRating(n);
-    setComment((current) => (!current.trim() || isSuggestion(current) ? nextSuggestion(n, courseComplete, "") : current));
-  }
 
   async function submit(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
     const courseId = formData.get("course_id") as string;
@@ -53,7 +46,7 @@ export function ReviewForm({ courseId, initialRating, initialComment = "", cours
             key={n}
             type="button"
             variant="unstyled"
-            onClick={() => pick(n)}
+            onClick={() => setRating(n)}
           >
             <Star aria-hidden className="h-5 w-5" fill={rating >= n ? "currentColor" : "none"} />
           </Button>
@@ -71,18 +64,6 @@ export function ReviewForm({ courseId, initialRating, initialComment = "", cours
             value={comment}
             onChange={(e) => setComment(e.target.value)}
           />
-          {(!comment.trim() || isSuggestion(comment)) && (
-            <Button
-              className="w-fit text-muted-foreground"
-              size="sm"
-              type="button"
-              variant="ghost"
-              onClick={() => setComment(nextSuggestion(rating, courseComplete, comment))}
-            >
-              <Sparkles aria-hidden className="h-4 w-4" />
-              Suggest another
-            </Button>
-          )}
         </div>
       )}
 

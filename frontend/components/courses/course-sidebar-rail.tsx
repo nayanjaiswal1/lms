@@ -15,6 +15,8 @@ interface Props {
   isEnrolled: boolean;
   progress: ModuleProgress[];
   defaultCollapsed?: boolean;
+  back?: { href: string; label: string };
+  anonymous?: boolean;
 }
 
 const MIN_WIDTH = 240;
@@ -28,6 +30,8 @@ export function CourseSidebarRail({
   isEnrolled,
   progress,
   defaultCollapsed = false,
+  back = { href: ROUTES.DASHBOARD, label: "Back to dashboard" },
+  anonymous = false,
 }: Props) {
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
@@ -69,9 +73,9 @@ export function CourseSidebarRail({
         <>
           <div className="flex shrink-0 items-center border-b border-sidebar-border">
             <Link
-              aria-label="Back to dashboard"
+              aria-label={back.label}
               className="flex min-w-0 flex-1 items-center gap-2 px-5 py-5 transition-colors duration-fast hover:bg-muted"
-              href={ROUTES.DASHBOARD}
+              href={back.href}
             >
               <ArrowLeft
                 aria-hidden
@@ -92,6 +96,7 @@ export function CourseSidebarRail({
 
           <div className="overflow-y-auto">
             <CourseSidebar
+              anonymous={anonymous}
               course={course}
               currentModuleId={currentModuleId}
               isEnrolled={isEnrolled}

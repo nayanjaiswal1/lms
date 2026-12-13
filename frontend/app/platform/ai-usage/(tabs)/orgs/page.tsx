@@ -7,7 +7,7 @@ import { isCurrentUserPlatformOwner, requirePlatformStaff } from "@/lib/server/a
 import { BudgetForm } from "../../budget-form";
 import { RangeFilter } from "../../range-filter";
 
-export const metadata: Metadata = { title: "AI usage by org — Platform Console" };
+export const metadata: Metadata = { title: "AI usage by org · Platform" };
 export const dynamic = "force-dynamic";
 
 export default async function PlatformAiUsageOrgsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {

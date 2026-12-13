@@ -8,7 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@nayanjaiswal1/kit/ui/dropdown-menu";
-import { setHideKnowledgeChecks, useHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings";
+import { useHideKnowledgeChecks, useSetHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings";
 import { ReportContentButton } from "@/components/shared/report-content-button";
 
 interface LessonMoreMenuProps {
@@ -18,6 +18,7 @@ interface LessonMoreMenuProps {
 
 export function LessonMoreMenu({ moduleId, hasKnowledgeChecks }: LessonMoreMenuProps) {
   const hidden = useHideKnowledgeChecks();
+  const setHideKnowledgeChecks = useSetHideKnowledgeChecks();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

@@ -24,4 +24,10 @@ func TestNormalizeNominee(t *testing.T) {
 	if _, err := normalizeNominee(&Nominee{Name: long, Relationship: "a", Contact: "b"}); !errors.Is(err, ErrInvalidNominee) {
 		t.Fatalf("too long: want ErrInvalidNominee, got %v", err)
 	}
+	if _, err := normalizeNominee(&Nominee{Name: "Asha", Relationship: "Sister", Contact: "not-an-email"}); !errors.Is(err, ErrInvalidNominee) {
+		t.Fatalf("bad contact: want ErrInvalidNominee, got %v", err)
+	}
+	if _, err := normalizeNominee(&Nominee{Name: "Asha", Relationship: "Sister", Contact: "+91 98765 43210"}); err != nil {
+		t.Fatalf("phone contact: got %v", err)
+	}
 }

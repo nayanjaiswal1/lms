@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-29/lesson
 course: 100-days-of-devops
 section: day-29-image-hardening
-section_title: Image security and hardening
+section_title: 'Day 29: Image security and hardening'
 section_position: 34
+section_group: 'Block 3: Docker (days 21 to 30)'
 title: 'Day 29: Audit an image, harden a Dockerfile and lock down the runtime'
 estimated_minutes: 55
 source:

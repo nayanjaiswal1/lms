@@ -44,7 +44,7 @@ const MODE_OPTIONS: SegmentedOption<"manual" | "generate">[] = [
 
 export function NewPath({ generate }: { generate: boolean }) {
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb items={[{ label: "Paths", href: ROUTES.PATHS }, { label: "New" }]} />
       <PageHeader
         title={generate ? "Generate a path" : "Create a path"}
@@ -56,6 +56,6 @@ export function NewPath({ generate }: { generate: boolean }) {
       />
       <Segmented ariaLabel="Create mode" className="mb-4" itemWidth="9rem" options={MODE_OPTIONS} showLabels value={generate ? "generate" : "manual"} />
       {generate ? <NewGeneratedPathPanel /> : <NewPathPanel />}
-    </main>
+    </div>
   );
 }

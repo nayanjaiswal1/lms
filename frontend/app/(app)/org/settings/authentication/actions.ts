@@ -10,7 +10,7 @@ export async function saveAuthConfigAction(formData: FormData): Promise<GatedSta
   const ssoEnabled = formData.get("sso_enabled") === "true";
   const ssoProvider = formData.get("sso_provider") as string | null;
 
-  if (!orgId) return { outcome: "error", error: "Missing organisation ID." };
+  if (!orgId) return { outcome: "error", error: "Missing organization ID." };
 
   const payload: Record<string, unknown> = {
     sso_enabled: ssoEnabled,

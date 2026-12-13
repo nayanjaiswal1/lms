@@ -33,6 +33,7 @@ const ROUTES = {
   DASHBOARD:           "/dashboard",
   LAST_VISITED:        "/last-visited",
   LAST_VISITED_RESET:  "/last-visited/reset",
+  UNAVAILABLE:         "/unavailable",
   LEARN:               "/learn",
   TEACH:               "/teach",
   TEACH_ANALYTICS:     "/teach/analytics",

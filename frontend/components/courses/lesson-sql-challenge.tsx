@@ -9,6 +9,7 @@ import { formatSqlCell } from "@/components/courses/format-sql-cell";
 import { showRewardToasts } from "@/components/shared/reward-toast";
 import { CodeEditor } from "@nayanjaiswal1/kit/ui/code-editor";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { SqlResultCompare } from "@/components/courses/sql-result-compare";
 
 interface LessonSqlChallengeProps {
   moduleId: string;
@@ -23,7 +24,7 @@ type Outcome =
   | { kind: "affected"; count: number }
   | { kind: "error"; message: string }
   | { kind: "correct" }
-  | { kind: "incorrect"; reason?: string };
+  | { kind: "incorrect"; reason?: string; expected?: string[][]; actual?: string[][] };
 
 export function LessonSqlChallenge({ moduleId, prompt, starter, solution }: LessonSqlChallengeProps) {
   const [query, setQuery] = useState(starter);
@@ -53,7 +54,7 @@ export function LessonSqlChallenge({ moduleId, prompt, starter, solution }: Less
     startTransition(async () => {
       const result = await gradeQuery(query, solution);
       if (!result.correct) {
-        setOutcome({ kind: "incorrect", reason: result.reason });
+        setOutcome({ kind: "incorrect", reason: result.reason, expected: result.expected, actual: result.actual });
         return;
       }
       setOutcome({ kind: "correct" });
@@ -97,7 +98,7 @@ export function LessonSqlChallenge({ moduleId, prompt, starter, solution }: Less
         <div className="border-t border-border px-3 py-2">
           <p className="flex items-center gap-1.5 text-xs text-success">
             <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />
-            Correct — module marked complete.
+            Correct — lesson marked complete.
           </p>
         </div>
       )}
@@ -106,8 +107,9 @@ export function LessonSqlChallenge({ moduleId, prompt, starter, solution }: Less
         <div className="border-t border-border px-3 py-2">
           <p className="flex items-center gap-1.5 text-xs text-destructive">
             <XCircle aria-hidden className="h-3.5 w-3.5" />
-            {outcome.reason ?? "Not quite — try again."}
+            {outcome.reason ?? "Not quite. Try again."}
           </p>
+          {outcome.expected && outcome.actual && <SqlResultCompare actual={outcome.actual} expected={outcome.expected} />}
         </div>
       )}
 

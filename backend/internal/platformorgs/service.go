@@ -5,12 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/authz/sysrole"
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/mindforge/backend/internal/session"
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
@@ -41,12 +44,32 @@ var (
 	ErrOrgHeld         = errors.New("organization is suspended or pending deletion; restore it first")
 )
 
+type PermissionInvalidator func(ctx context.Context, userID, orgID string) error
+
 type Service struct {
-	pool *pgxpool.Pool
-	now  func() time.Time
+	pool            *pgxpool.Pool
+	sessions        *session.Cache
+	invalidatePerms PermissionInvalidator
+	now             func() time.Time
 }
 
-func New(pool *pgxpool.Pool) *Service { return &Service{pool: pool, now: time.Now} }
+func New(pool *pgxpool.Pool, sessions *session.Cache, invalidatePerms PermissionInvalidator) *Service {
+	return &Service{pool: pool, sessions: sessions, invalidatePerms: invalidatePerms, now: time.Now}
+}
+
+func (s *Service) refreshAccess(ctx context.Context, orgID string, userIDs []string) {
+	for _, userID := range userIDs {
+		if s.sessions != nil {
+			s.sessions.InvalidateVersionCache(ctx, userID)
+		}
+		if s.invalidatePerms == nil {
+			continue
+		}
+		if err := s.invalidatePerms(ctx, userID, orgID); err != nil {
+			slog.Warn("platformorgs: invalidate permission cache", "user_id", userID, "org_id", orgID, "error", err)
+		}
+	}
+}
 
 type ListFilter struct {
 	Search string
@@ -305,7 +328,8 @@ func (s *Service) ScheduleDeletion(ctx context.Context, actorID, orgID, reason s
 }
 
 func (s *Service) TransferOwnership(ctx context.Context, actorID, orgID, newOwnerID string) error {
-	return s.inTx(ctx, orgID, func(tx pgx.Tx, o orgRow) error {
+	var changed []string
+	err := s.inTx(ctx, orgID, func(tx pgx.Tx, o orgRow) error {
 		if o.status == statusSuspended || o.status == statusArchived {
 			return ErrOrgHeld
 		}
@@ -338,14 +362,27 @@ func (s *Service) TransferOwnership(ctx context.Context, actorID, orgID, newOwne
 			orgID, newOwnerID); err != nil {
 			return fmt.Errorf("promote owner: %w", err)
 		}
+		if err := sysrole.Sync(ctx, tx, orgID, newOwnerID, "owner", role); err != nil {
+			return fmt.Errorf("grant owner roles: %w", err)
+		}
 		if _, err := tx.Exec(ctx,
 			`UPDATE org_members SET role = 'admin', updated_at = now()
 			  WHERE org_id = $1 AND role = 'owner' AND status = 'active' AND user_id <> $2`,
 			orgID, newOwnerID); err != nil {
 			return fmt.Errorf("demote owners: %w", err)
 		}
+		for _, userID := range previous {
+			if err := sysrole.Sync(ctx, tx, orgID, userID, "admin", "owner"); err != nil {
+				return fmt.Errorf("move owner roles to admin: %w", err)
+			}
+		}
 		if previous == nil {
 			previous = []string{}
+		}
+		changed = append([]string{newOwnerID}, previous...)
+		if _, err := tx.Exec(ctx,
+			`UPDATE users SET session_version = session_version + 1 WHERE id = ANY($1::uuid[])`, changed); err != nil {
+			return fmt.Errorf("bump session versions: %w", err)
 		}
 
 		beforeJSON, _ := json.Marshal(map[string]any{"owners": previous})
@@ -361,6 +398,11 @@ func (s *Service) TransferOwnership(ctx context.Context, actorID, orgID, newOwne
 			Before: map[string]any{"owners": previous}, After: map[string]any{"owners": []string{newOwnerID}},
 		})
 	})
+	if err != nil {
+		return err
+	}
+	s.refreshAccess(ctx, orgID, changed)
+	return nil
 }
 
 func isDomain(err error) bool {

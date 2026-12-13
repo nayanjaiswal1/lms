@@ -49,13 +49,13 @@ Save the name of the unit that failed to start into
 
 [[lab-task:2]]
 
-What you should see:
+What to look for: the app's own `FATAL` line (the cause), systemd's
+`Scheduled restart job` lines with their restart counter, and a final
+`Start request repeated too quickly`, where systemd gave up. Each systemd line
+names the unit it is about.
 
-```
-$ grep -E 'FATAL|counter|too quickly' night/journal.txt | tail -3
-Oct 14 02:00:18 atlas brewbot[1071]: FATAL cannot open /etc/brewbot/brewbot.conf: Permission denied
-Oct 14 02:00:18 atlas systemd[1]: brewbot.service: Scheduled restart job ...
-Oct 14 02:00:19 atlas systemd[1]: brewbot.service: Start request repeated too quickly.
+```bash
+grep -E 'FATAL|counter|too quickly' night/journal.txt
 ```
 
 On the real atlas, the fix at 2:15am was

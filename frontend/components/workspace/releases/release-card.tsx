@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/tickets/format";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -43,7 +44,7 @@ export function ReleaseCard({ workspaceId, release, canManage }: { workspaceId: 
             <Badge variant={STATUS_VARIANT[release.status]}>{release.status}</Badge>
           </div>
           {release.target_at && (
-            <p className="text-xs text-muted-foreground">Target: {new Date(release.target_at).toLocaleDateString()}</p>
+            <p className="text-xs text-muted-foreground">Target: {formatDate(release.target_at)}</p>
           )}
         </div>
         <div className="flex gap-2">

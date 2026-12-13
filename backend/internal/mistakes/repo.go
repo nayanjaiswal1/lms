@@ -155,8 +155,8 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Entry, 
 	if limit <= 0 || limit > MaxListLimit {
 		limit = DefaultListLimit
 	}
-	args = append(args, limit)
-	query += fmt.Sprintf(" ORDER BY created_at DESC LIMIT $%d", len(args))
+	args = append(args, limit, max(0, f.Offset))
+	query += fmt.Sprintf(" ORDER BY created_at DESC, id DESC LIMIT $%d OFFSET $%d", len(args)-1, len(args))
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {

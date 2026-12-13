@@ -54,7 +54,7 @@ export function CourseCompletionPrompt({ courseId }: CourseCompletionPromptProps
           </DialogDescription>
         </DialogHeader>
 
-        <ReviewForm courseComplete courseId={courseId} initialRating={null} onSubmitted={handleReviewed} />
+        <ReviewForm courseId={courseId} initialRating={null} onSubmitted={handleReviewed} />
 
         <DialogFooter>
           <Button disabled={isSkipping} type="button" variant="outline" onClick={handleSkip}>

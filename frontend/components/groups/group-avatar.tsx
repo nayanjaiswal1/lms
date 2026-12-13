@@ -3,7 +3,7 @@
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { toast } from "sonner";
 import { Camera, Trash2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import { useAvatarUpload } from "@/lib/use-avatar-upload";
 import { AvatarCropDialog } from "@nayanjaiswal1/kit/ui/avatar-crop-dialog";
 import { uploadGroupImageAction, deleteGroupImageAction } from "@/lib/groups/actions";
@@ -17,14 +17,6 @@ function hashHue(seed: string): number {
   return Math.abs(hash) % 360;
 }
 
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
-}
 
 const SIZE_MAP = {
   sm: { outer: "h-10 w-10", text: "text-sm", icon: 14 },

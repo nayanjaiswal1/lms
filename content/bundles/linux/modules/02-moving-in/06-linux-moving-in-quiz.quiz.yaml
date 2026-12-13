@@ -7,7 +7,7 @@ section_position: 2
 section_group: ""
 title: 'Quiz: Working with Files'
 position: 6
-estimated_minutes: 8
+estimated_minutes: 10
 source:
   - Chapter 2 lessons, plus one review question from chapter 1
 pass_percentage: 70

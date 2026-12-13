@@ -19,7 +19,7 @@ export default async function InterviewSkillsPage() {
       : 0;
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Skill Trends" />
 
       <div className="grid-stats mb-8">
@@ -46,7 +46,7 @@ export default async function InterviewSkillsPage() {
           </p>
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

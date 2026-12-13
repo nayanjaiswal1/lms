@@ -287,6 +287,8 @@ export interface ReviewItem {
   correct_answer?: { selected: string[] };
   explanation?: string;
   coding_result?: { status: string; tests_passed: number; tests_total: number };
+  options?: { id: string; text: string }[];
+  prompt?: string;
 }
 
 export interface AssessmentAnalytics {

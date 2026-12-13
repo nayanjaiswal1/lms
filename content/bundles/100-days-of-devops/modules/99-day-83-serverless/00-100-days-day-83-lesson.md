@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-83/lesson
 course: 100-days-of-devops
 section: day-83-serverless
-section_title: Serverless functions
+section_title: 'Day 83: Serverless functions'
 section_position: 99
+section_group: 'Block 8: Cloud (days 76 to 85)'
 title: 'Day 83: Package a function, ship versions behind an alias, trigger it from a queue'
 estimated_minutes: 50
 source:

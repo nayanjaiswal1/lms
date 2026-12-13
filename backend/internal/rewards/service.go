@@ -29,6 +29,7 @@ func (s *Service) AwardXP(ctx context.Context, req AwardXPRequest) AwardResult {
 		return empty
 	}
 	if !awarded {
+		empty.Repeat = req.DedupeKey != ""
 		return empty
 	}
 

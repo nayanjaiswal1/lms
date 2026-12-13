@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-66/lesson
 course: 100-days-of-devops
 section: day-66-metrics-concepts
-section_title: Metrics concepts
+section_title: 'Day 66: Metrics concepts'
 section_position: 79
+section_group: 'Block 7: Observability (days 66 to 75)'
 title: 'Day 66: Counters, gauges, histograms and the exposition format'
 estimated_minutes: 40
 source:

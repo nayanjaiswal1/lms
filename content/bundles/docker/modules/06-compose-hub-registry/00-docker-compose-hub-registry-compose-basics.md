@@ -154,6 +154,23 @@ you really need a fixed name; it prevents scaling).
 
 **Self-check:**
 
-1. Which `docker run` flags do `ports`, `environment` and `volumes` correspond to?
-2. What host name does `web` use to reach `db`?
-3. What is the difference between `docker compose down` and `down -v`?
+<details>
+<summary>1. Which <code>docker run</code> flags do <code>ports</code>, <code>environment</code> and <code>volumes</code> correspond to?</summary>
+
+`ports` = `-p`, `environment` = `-e`, `volumes` = `-v`.
+
+</details>
+
+<details>
+<summary>2. What host name does <code>web</code> use to reach <code>db</code>?</summary>
+
+The service name, `db`. Services on the project's default network resolve each other by service name.
+
+</details>
+
+<details>
+<summary>3. What is the difference between <code>docker compose down</code> and <code>down -v</code>?</summary>
+
+`down` removes the containers and the network. `down -v` also deletes the named volumes, and their data with them.
+
+</details>

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-35/lesson
 course: 100-days-of-devops
 section: day-35-labels-namespaces
-section_title: Labels, selectors and namespaces
+section_title: 'Day 35: Labels, selectors and namespaces'
 section_position: 41
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Day 35: Labels, selectors, namespaces and quotas'
 estimated_minutes: 45
 source:

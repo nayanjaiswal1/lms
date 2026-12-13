@@ -2,7 +2,7 @@ kind: lab
 stable_key: production-debugging/lab-fa-chain-double-charge-freeze
 course: production-debugging
 section: fastapi-config-security
-section_title: Configuration and security
+section_title: Proxy configuration and authorization
 section_position: 12
 section_group: FastAPI
 title: 'Expert lab: Double charges, then a frozen API, then a kill switch that does nothing'

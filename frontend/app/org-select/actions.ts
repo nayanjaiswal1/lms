@@ -17,7 +17,7 @@ export async function selectOrgAction(
 ): Promise<SelectOrgState> {
   const orgId = formData.get("org_id");
   if (!orgId || typeof orgId !== "string") {
-    return { error: "No organisation selected." };
+    return { error: "No organization selected." };
   }
 
   const cookieStore = await cookies();
@@ -50,7 +50,7 @@ export async function selectOrgAction(
   }
 
   if (!response.ok) {
-    return { error: body?.error ?? "Failed to switch organisation." };
+    return { error: body?.error ?? "Failed to switch organization." };
   }
 
   await forwardSetCookies(response.headers);

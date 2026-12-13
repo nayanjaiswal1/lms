@@ -16,7 +16,7 @@ SELECT cm.id, 'hi-Latn', $jwt_hi_body$# JWT, poori kahani
 
 ## 1. Problem kya tha? JWT aaya hi kyun?
 
-HTTP **stateless** hai. Har request ek nayi request hai, server ko yaad nahi rehta ki "ye wahi banda hai jisne abhi login kiya tha". Isliye har request ke saath kuch proof bhejna padta hai ki "main Nayan hoon, aur mujhe ye access hai".
+HTTP **stateless** hai. Har request ek nayi request hai, server ko yaad nahi rehta ki "ye wahi banda hai jisne abhi login kiya tha". Isliye har request ke saath kuch proof bhejna padta hai ki "main user 42 hoon, aur mujhe ye access hai".
 
 Iske do tareeke hain:
 

@@ -716,6 +716,15 @@ OrgStats returns job counts by status for an org, plus its quota.
 
 PlatformStats returns per-org job counts for the admin dashboard.
 
+### `func PlatformJobCounts`
+
+PlatformJobCounts counts the jobs that belong to no organization (cron and
+platform work such as analytics.task, ops.health, presence.rollup). They are
+invisible to PlatformStats, so /platform/jobs showed "Dead 1" for the org
+while the unfiltered list held 50+ dead platform jobs. The admin list takes
+org_id=platform (PlatformJobsOrgFilter) to list exactly these rows, so each
+stats row and its link agree.
+
 ### `func GetQuota`
 
 ─── Quota ────────────────────────────────────────────────────────────────────

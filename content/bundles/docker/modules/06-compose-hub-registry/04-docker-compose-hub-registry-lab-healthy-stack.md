@@ -101,5 +101,16 @@ docker compose exec api printenv APP_ENV     # staging
 
 **Self-check:**
 
-1. What would happen to `web` if `api`'s healthcheck never passed?
-2. Which command shows the YAML after variable substitution?
+<details>
+<summary>1. What would happen to <code>web</code> if <code>api</code>'s healthcheck never passed?</summary>
+
+Compose would keep `web` waiting. Once `api` was marked unhealthy, `up` would fail with a dependency error and `web` would never start.
+
+</details>
+
+<details>
+<summary>2. Which command shows the YAML after variable substitution?</summary>
+
+`docker compose config`.
+
+</details>

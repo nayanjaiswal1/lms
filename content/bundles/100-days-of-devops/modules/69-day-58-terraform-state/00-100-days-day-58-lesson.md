@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-58/lesson
 course: 100-days-of-devops
 section: day-58-terraform-state
-section_title: Terraform state
+section_title: 'Day 58: Terraform state'
 section_position: 69
+section_group: 'Block 6: Infrastructure as code (days 56 to 65)'
 title: 'Day 58: The state file is the memory'
 estimated_minutes: 45
 source:

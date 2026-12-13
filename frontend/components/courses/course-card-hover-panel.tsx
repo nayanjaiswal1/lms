@@ -6,8 +6,9 @@ import { DifficultyPill } from "@/components/courses/difficulty-pill";
 import { DurationChip } from "@/components/shared/duration-chip";
 import type { Course } from "@/lib/server/courses";
 import { COURSE_ENROLLMENT_COPY as COPY } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
+import { formatHours } from "@/lib/courses/tracker";
 
 const SEGMENT_CAP = 12;
 
@@ -98,7 +99,7 @@ export function CourseCardHoverPanel({
           {course.estimated_hours && (
             <span className="flex shrink-0 items-center gap-1">
               <Clock aria-hidden className="h-3.5 w-3.5" />
-              {course.estimated_hours}h
+              {formatHours(course.estimated_hours)}
             </span>
           )}
           <DurationChip days={course.duration_days} />
@@ -111,7 +112,7 @@ export function CourseCardHoverPanel({
               <span className="font-semibold text-foreground">
                 {course.avg_rating.toFixed(1)}
               </span>
-              <span aria-label={`${course.review_count} reviews`}>
+              <span aria-label={pluralize(course.review_count, "review")}>
                 ({course.review_count})
               </span>
             </span>

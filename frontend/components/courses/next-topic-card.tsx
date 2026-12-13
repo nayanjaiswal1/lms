@@ -9,6 +9,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { getNextTopicAction } from "@/lib/courses/actions";
 import type { NextTopic, NextTopicReason } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
+import { formatHours } from "@/lib/courses/tracker";
 
 interface NextTopicCardProps {
   initialTopic: NextTopic | null;
@@ -74,7 +75,7 @@ export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
           {course.estimated_hours && (
             <span className="flex items-center gap-1">
               <Clock aria-hidden className="h-3.5 w-3.5" />
-              {course.estimated_hours}h
+              {formatHours(course.estimated_hours)}
             </span>
           )}
           <DurationChip days={course.duration_days} />
@@ -89,7 +90,7 @@ export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
         {topic.progress && (
           <div className="progress-track">
             <span className="sr-only">{Math.round(topic.progress.pct)}% complete</span>
-            <div className="progress-fill" style={{ "--progress": `${topic.progress.pct}%` } as React.CSSProperties} />
+            <div className="progress-fill" style={{ "--progress": `${Math.round(topic.progress.pct)}%` } as React.CSSProperties} />
           </div>
         )}
       </div>

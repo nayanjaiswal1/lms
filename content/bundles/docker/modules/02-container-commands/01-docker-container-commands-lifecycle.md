@@ -168,6 +168,23 @@ docker inspect -f '{{.State.OOMKilled}}' <name>
 
 **Self-check:**
 
-1. What is the difference between `docker stop` and `docker kill`?
-2. What does exit code 143 tell you?
-3. Which restart policy keeps a container down after you stop it by hand?
+<details>
+<summary>1. What is the difference between <code>docker stop</code> and <code>docker kill</code>?</summary>
+
+`docker stop` sends SIGTERM, waits a grace period (10 seconds by default), then sends SIGKILL. `docker kill` sends SIGKILL immediately, so the app gets no chance to shut down cleanly.
+
+</details>
+
+<details>
+<summary>2. What does exit code 143 tell you?</summary>
+
+The process was killed by signal 15, SIGTERM (143 − 128 = 15), for example by `docker stop`.
+
+</details>
+
+<details>
+<summary>3. Which restart policy keeps a container down after you stop it by hand?</summary>
+
+`unless-stopped`. If you stopped the container yourself, it stays stopped, even after the daemon restarts.
+
+</details>

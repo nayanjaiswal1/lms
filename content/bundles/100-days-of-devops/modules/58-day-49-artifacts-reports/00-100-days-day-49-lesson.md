@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-49/lesson
 course: 100-days-of-devops
 section: day-49-artifacts-reports
-section_title: Artifacts and test reports
+section_title: 'Day 49: Artifacts and test reports'
 section_position: 58
+section_group: 'Block 5: CI/CD (days 46 to 55)'
 title: 'Day 49: Keep what a run produces and pass it between jobs'
 estimated_minutes: 50
 source:

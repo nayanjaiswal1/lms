@@ -7,7 +7,7 @@ section_title: 'Power Tools: Worktrees, Submodules and Large Repos'
 section_position: 12
 title: 'Lab: Hotfix in a Worktree, Add a Submodule, Shallow-Clone'
 position: 3
-estimated_minutes: 30
+estimated_minutes: 40
 source:
   - git-worktree(1), git-submodule(1), git-clone(1) manual pages
 ---

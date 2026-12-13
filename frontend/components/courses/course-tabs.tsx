@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getCourseFAQs } from "@/lib/server/messaging";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -12,17 +13,20 @@ const TABS: { value: CourseTab; label: string; href: (slug: string) => string }[
 ];
 
 interface CourseTabsProps {
+  courseId: string;
   slug: string;
   active: CourseTab;
   groupId?: string;
   className?: string;
 }
 
-export function CourseTabs({ slug, active, groupId, className }: CourseTabsProps) {
+export async function CourseTabs({ courseId, slug, active, groupId, className }: CourseTabsProps) {
   const query = groupId ? `?groupId=${encodeURIComponent(groupId)}` : "";
+  const showFaq = active === "faq" || Boolean(groupId) || (await getCourseFAQs(courseId).catch(() => [])).length > 0;
+  const tabs = showFaq ? TABS : TABS.filter((t) => t.value !== "faq");
   return (
     <nav aria-label="Course sections" className={cn("flex gap-6 border-b border-border", className)}>
-      {TABS.map((t) => (
+      {tabs.map((t) => (
         <Link
           aria-current={t.value === active ? "page" : undefined}
           className={cn(

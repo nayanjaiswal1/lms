@@ -1,1 +1,1 @@
-Without killing it, give the report-builder process the lowest possible CPU priority (niceness 19).
+Without killing it, give the CPU hog you found in the previous task the lowest possible CPU priority (niceness 19).

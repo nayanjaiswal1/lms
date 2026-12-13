@@ -3,7 +3,7 @@ kind: lesson
 stable_key: production-debugging/lesson-event-loop-and-races
 course: production-debugging
 section: fastapi-async
-section_title: Async and concurrency
+section_title: Event loop and concurrency
 section_position: 9
 section_group: FastAPI
 title: 'Debugging async code: the loop and the races between awaits'

@@ -7,7 +7,7 @@ section_position: 9
 section_group: ""
 title: 'Quiz: Undo and Recovery'
 position: 7
-estimated_minutes: 12
+estimated_minutes: 15
 source:
   - Pro Git book, ch. 2.4, 7.3, 7.7
 pass_percentage: 70
@@ -52,13 +52,13 @@ questions:
     prompt: Which of these can permanently lose work that Git cannot recover?
     multiple: false
     options:
-      - text: git reset --hard HEAD~2 on committed work
+      - text: git reset --hard HEAD~2 on work that was already committed
         correct: false
-      - text: git branch -D feature after committing on it
+      - text: git branch -D feature after committing several times on it
         correct: false
       - text: git restore app.py on edits that were never staged or committed
         correct: true
-      - text: Dropping a commit in interactive rebase
+      - text: Dropping a commit while editing the todo list of an interactive rebase
         correct: false
     explanation: Never-staged edits were never stored, so nothing can bring them back. The other three lose only refs; the commits are still in the reflog.
   - stable_key: q4
@@ -68,11 +68,11 @@ questions:
     prompt: You reverted a merge of feature/search last week. The team fixed the bug on feature/search and merged it again, but most of the search code is still missing on main. Why?
     multiple: false
     options:
-      - text: Git considers the old feature commits already merged, and the revert still undoes them; revert the revert first
+      - text: Git sees the old commits as merged, and the revert still undoes them; revert the revert
         correct: true
-      - text: Merges never bring back deleted files
+      - text: Merges never bring back files that an earlier commit deleted
         correct: false
-      - text: The second merge needed --no-ff
+      - text: The second merge needed --no-ff, otherwise Git does not record the feature commits again
         correct: false
       - text: rerere replayed an old resolution
         correct: false
@@ -84,11 +84,11 @@ questions:
     prompt: A security fix is on main as commit 9f2c1e7. Release branch release/1.4 needs only that fix. What do you run on release/1.4?
     multiple: false
     options:
-      - text: git merge main
+      - text: git merge main --no-ff
         correct: false
       - text: git cherry-pick -x 9f2c1e7
         correct: true
-      - text: git rebase main
+      - text: git rebase main release/1.4
         correct: false
       - text: git revert 9f2c1e7
         correct: false
@@ -100,7 +100,7 @@ questions:
     prompt: You need to switch branches urgently. You have edits to two tracked files and one new untracked file. Which command parks all three?
     multiple: false
     options:
-      - text: git stash
+      - text: git stash --keep-index
         correct: false
       - text: git stash push -u
         correct: true
@@ -138,6 +138,6 @@ questions:
         correct: false
       - text: git push --force on main
         correct: false
-      - text: git push --tags
+      - text: git push --tags --no-verify
         correct: false
     explanation: History was rewritten, so a plain push is rejected; the lease protects any commits you have not seen. Force-pushing main is never right, and --tags pushes tags only.

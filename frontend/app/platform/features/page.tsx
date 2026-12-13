@@ -9,7 +9,7 @@ import { OrgSearch } from "./org-search";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
-  title: "Features — Platform Console",
+  title: "Features · Platform",
 };
 
 export default async function PlatformFeaturesPage({
@@ -29,7 +29,7 @@ export default async function PlatformFeaturesPage({
         title="Features"
         description={
           <p className="page-description">
-            Pick an organisation to turn its features on or off. A feature in a{" "}
+            Pick an organization to turn its features on or off. A feature in a{" "}
             <Link href={ROUTES.PLATFORM_FEATURE_GROUPS}>feature group</Link> stays limited to that group&apos;s members.
           </p>
         }
@@ -40,7 +40,7 @@ export default async function PlatformFeaturesPage({
       <section className="mt-6">
         {orgs.length === 0 ? (
           <div className="empty-state">
-            <p className="text-muted-foreground">{searchTerm ? "No organisations match that search." : "No organisations found."}</p>
+            <p className="text-muted-foreground">{searchTerm ? "No organizations match that search." : "No organizations found."}</p>
           </div>
         ) : (
           <OrgFeatureTable key={searchTerm} page={page} search={searchTerm} />

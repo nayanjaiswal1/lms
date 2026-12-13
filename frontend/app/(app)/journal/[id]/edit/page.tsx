@@ -17,11 +17,11 @@ export default async function EditJournalEntryPage({ params }: EditJournalEntryP
   const [entry, categories] = await Promise.all([getJournalEntry(id), getJournalCategories()]);
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb items={[{ label: "Learning Journal", href: ROUTES.JOURNAL }, { label: "Edit" }]} />
       <PageHeader title="Edit Entry" />
 
       <JournalEntryForm categories={categories} entry={entry} />
-    </main>
+    </div>
   );
 }

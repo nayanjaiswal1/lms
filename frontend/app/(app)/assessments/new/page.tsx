@@ -10,13 +10,13 @@ export const metadata: Metadata = {
 
 export default function NewAssessmentPage() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Assessments", href: ROUTES.ASSESSMENTS }, { label: "New" }]} />
       <header className="mb-6 flex flex-col gap-1">
         <h1 className="page-title">New assessment</h1>
         <p className="page-description">Configure the test, then add questions and assign it.</p>
       </header>
       <CreateAssessmentForm />
-    </main>
+    </div>
   );
 }

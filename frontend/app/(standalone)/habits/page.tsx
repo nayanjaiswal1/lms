@@ -36,7 +36,7 @@ export default async function HabitsPage({ searchParams }: HabitsPageProps) {
         journalSerif.variable,
       )}
     >
-      <main className="page-container relative">
+      <div className="page-container relative">
         <div className="absolute right-4 top-4 z-raised flex items-center gap-2 print:hidden sm:right-6 sm:top-6">
           <HabitExportButton />
           <HabitViewSwitch />
@@ -55,7 +55,7 @@ export default async function HabitsPage({ searchParams }: HabitsPageProps) {
           <PageHeader title="Habit Tracker" />
         </div>
         <HabitBoard initialCompletions={view.completions} initialHabits={view.habits} key={month} month={month} />
-      </main>
+      </div>
     </div>
   );
 }

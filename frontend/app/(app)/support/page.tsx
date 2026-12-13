@@ -31,7 +31,7 @@ export default async function SupportPage({ searchParams }: SupportPageProps) {
   ]);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader
         description="Raise a ticket for anything — billing, a bug, your account, course content — or track a mentor request."
         title="Help & Support"
@@ -49,6 +49,6 @@ export default async function SupportPage({ searchParams }: SupportPageProps) {
       )}
 
       <TicketChatPanel basePath={ROUTES.SUPPORT} canManage={canManage} currentUserId={currentUser?.id} ticket={ticket} />
-    </main>
+    </div>
   );
 }

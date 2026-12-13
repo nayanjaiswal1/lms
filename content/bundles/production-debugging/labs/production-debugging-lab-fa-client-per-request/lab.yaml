@@ -3,7 +3,7 @@ stable_key: production-debugging/lab-fa-client-per-request
 course: production-debugging
 section: fastapi-latency
 section_title: Latency and slow APIs
-section_position: 21
+section_position: 13
 section_group: FastAPI
 title: 'Lab: A new connection for every charge'
 position: 4

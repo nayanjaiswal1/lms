@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/tickets/format";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -93,7 +94,7 @@ export function RequirementView({ workspaceId, requirement, canEdit }: Requireme
                 <li className="card-base" key={version.version}>
                   <details>
                     <summary className="cursor-pointer text-sm font-medium">
-                      v{version.version} — {new Date(version.created_at).toLocaleString()}
+                      v{version.version} — {formatDateTime(version.created_at)}
                     </summary>
                     <p className="prose-content mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
                       {version.raw_requirement}

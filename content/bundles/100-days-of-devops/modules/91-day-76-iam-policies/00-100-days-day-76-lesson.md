@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-76/lesson
 course: 100-days-of-devops
 section: day-76-iam-policies
-section_title: IAM policies
+section_title: 'Day 76: IAM policies'
 section_position: 91
+section_group: 'Block 8: Cloud (days 76 to 85)'
 title: 'Day 76: Users, groups, roles and least-privilege policies'
 estimated_minutes: 45
 source:

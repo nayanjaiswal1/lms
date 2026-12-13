@@ -61,7 +61,7 @@ func (req *assessmentRequest) normalise() map[string]string {
 
 func (req *assessmentRequest) proctoringConfig() ProctoringConfig {
 	if req.Proctoring == nil {
-		return DefaultProctoring()
+		return defaultProctoringFor(req.ParentType)
 	}
 	p := *req.Proctoring
 	validExitActions := []string{FullscreenExitPause, FullscreenExitContinue, FullscreenExitAutoSubmit}

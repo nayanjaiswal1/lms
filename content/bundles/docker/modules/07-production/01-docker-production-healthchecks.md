@@ -152,6 +152,23 @@ in the image, ship a tiny health binary, or build the check into the app
 
 **Self-check:**
 
-1. What does `--start-period` protect against?
-2. Does plain Docker restart a container that turns unhealthy?
-3. Which command shows the output of the last health checks?
+<details>
+<summary>1. What does <code>--start-period</code> protect against?</summary>
+
+Being marked unhealthy while the app is still starting up. Failed checks during the start period do not count towards `retries`.
+
+</details>
+
+<details>
+<summary>2. Does plain Docker restart a container that turns unhealthy?</summary>
+
+No. Plain Docker only reports the `unhealthy` status. Compose, Swarm or your monitoring has to act on it.
+
+</details>
+
+<details>
+<summary>3. Which command shows the output of the last health checks?</summary>
+
+`docker inspect -f '{{json .State.Health.Log}}' NAME`.
+
+</details>

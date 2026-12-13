@@ -12,6 +12,7 @@ import { GroupExpandProvider } from "@/components/paths/group-expand-context";
 import { GroupExpandToggle } from "@/components/paths/group-expand-toggle";
 import { CourseProgressProvider } from "@/components/courses/course-progress-provider";
 import { useOptimisticItems } from "@/components/paths/progress-sync-context";
+import { moduleKind } from "@/lib/courses/module-types";
 import { lockedIds, minutesLeft, nextUp, sectionGroups, toTrackerItems, trackerModules } from "@/lib/courses/tracker";
 import type { CourseSection, ModuleProgress } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
@@ -22,6 +23,7 @@ interface CourseTrackerProps {
   sections: CourseSection[];
   progress: ModuleProgress[];
   enforceSequential: boolean;
+  checksOn: boolean;
   header: ReactNode;
   cover: ReactNode;
   details: ReactNode;
@@ -38,13 +40,13 @@ export function CourseTracker(props: CourseTrackerProps) {
   );
 }
 
-function Body({ slug, sections, progress, courseId, enforceSequential, header, cover, details, tabs }: CourseTrackerProps) {
+function Body({ slug, sections, progress, courseId, enforceSequential, checksOn, header, cover, details, tabs }: CourseTrackerProps) {
   const [status] = useQueryState("status", parseAsStringLiteral(COURSE_STATUS_VALUES).withDefault("all"));
   const [type] = useQueryState("type", parseAsString.withDefault("all"));
 
   const items = useMemo(() => toTrackerItems(courseId, sections, progress), [courseId, sections, progress]);
-  const extras = useMemo(() => trackerModules(sections), [sections]);
-  const types = useMemo(() => [...new Set(sections.flatMap((s) => s.modules.map((m) => m.type)))], [sections]);
+  const extras = useMemo(() => trackerModules(sections, checksOn), [sections, checksOn]);
+  const types = useMemo(() => [...new Set(sections.flatMap((s) => s.modules.map((m) => moduleKind(m.type, Boolean(m.lab_id)))))], [sections]);
 
   const live = useOptimisticItems(items);
   const doneIds = useMemo(() => new Set(live.filter((i) => i.status === "done").map((i) => i.id)), [live]);
@@ -96,7 +98,7 @@ function Body({ slug, sections, progress, courseId, enforceSequential, header, c
             )}
           </div>
         ) : (
-          <GroupAccordion countAtEnd defaultOpen={openLabel ? [openLabel] : []} groups={groups} key={`${status}-${type}`}>
+          <GroupAccordion countAtEnd countVerb="done" defaultOpen={openLabel ? [openLabel] : []} groups={groups} key={`${status}-${type}`}>
             {(rows) => (
               <ul className="divide-y divide-border">
                 {rows.map((item) => {

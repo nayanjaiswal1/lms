@@ -51,6 +51,15 @@ export interface JobRun {
   created_at: string;
 }
 
+export interface JobCounts {
+  running: number;
+  queued: number;
+  failed: number;
+  dead: number;
+}
+
+export const PLATFORM_JOBS_ORG_FILTER = "platform";
+
 export interface OrgJobStats {
   org_id: string;
   org_name: string;

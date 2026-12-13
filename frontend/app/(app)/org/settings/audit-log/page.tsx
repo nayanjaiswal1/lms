@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
 
 export const metadata: Metadata = {
-  title: "Audit Log — Organisation Settings",
+  title: "Audit Log · Organization Settings",
 };
 
 
@@ -38,7 +38,7 @@ export default async function AuditLogPage({
           <div>
             <h2 className="subsection-title text-foreground">Audit Log</h2>
             <p className="text-sm text-muted-foreground">
-              A record of all actions taken within your organisation.
+              A record of all actions taken within your organization.
             </p>
           </div>
         </div>

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -77,6 +79,7 @@ func (s *Service) Patterns(ctx context.Context, userID string) (Patterns, error)
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return Patterns{}, fmt.Errorf("decode patterns: %w", err)
 	}
+	p.RecurringErrors = slices.DeleteFunc(p.RecurringErrors, func(r RecurringError) bool { return CleanSig(r.Sig) == "" })
 	p.ComputedAt = &at
 	return p, nil
 }
@@ -86,20 +89,20 @@ func (s *Service) RefreshPatterns(ctx context.Context, userID string, now time.T
 	since := now.AddDate(0, 0, -patternWindowDays)
 
 	rows, err := s.pool.Query(ctx, `
-		SELECT concept_key, err_sig, n FROM (
-		  SELECT concept_key, err_sig, count(*)::int AS n,
-		         row_number() OVER (PARTITION BY concept_key ORDER BY count(*) DESC, max(occurred_at) DESC, err_sig) AS rn
-		    FROM concept_attempts
-		   WHERE user_id = $1 AND outcome = 'miss' AND voided_at IS NULL
-		     AND err_sig IS NOT NULL AND err_sig <> '' AND occurred_at >= $2
-		   GROUP BY concept_key, err_sig) t
-		 WHERE rn = 1 AND n >= $3 ORDER BY n DESC, concept_key LIMIT $4`, userID, since, minRecurring, patternCap)
+		SELECT concept_key, err_sig, count(*)::int AS n
+		  FROM concept_attempts
+		 WHERE user_id = $1 AND outcome = 'miss' AND voided_at IS NULL
+		   AND err_sig IS NOT NULL AND err_sig <> '' AND occurred_at >= $2
+		 GROUP BY concept_key, err_sig HAVING count(*) >= $3
+		 ORDER BY concept_key, count(*) DESC, max(occurred_at) DESC, err_sig`, userID, since, minRecurring)
 	if err != nil {
 		return fmt.Errorf("recurring errors: %w", err)
 	}
-	if p.RecurringErrors, err = pgx.CollectRows(rows, pgx.RowToStructByPos[RecurringError]); err != nil {
+	sigs, err := pgx.CollectRows(rows, pgx.RowToStructByPos[RecurringError])
+	if err != nil {
 		return fmt.Errorf("recurring errors: %w", err)
 	}
+	p.RecurringErrors = topRecurring(sigs)
 
 	rows, err = s.pool.Query(ctx, `
 		SELECT concept_key, count(DISTINCT conn_id)::int AS sessions FROM concept_attempts
@@ -148,6 +151,25 @@ func (s *Service) RefreshPatterns(ctx context.Context, userID string, now time.T
 		return fmt.Errorf("store patterns: %w", err)
 	}
 	return nil
+}
+
+func topRecurring(rows []RecurringError) []RecurringError {
+	out := []RecurringError{}
+	for _, r := range rows {
+		if len(out) > 0 && out[len(out)-1].Concept == r.Concept {
+			continue
+		}
+		if r.Sig = CleanSig(r.Sig); r.Sig != "" {
+			out = append(out, r)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b RecurringError) int {
+		if a.N != b.N {
+			return b.N - a.N
+		}
+		return strings.Compare(a.Concept, b.Concept)
+	})
+	return out[:min(len(out), patternCap)]
 }
 
 func (s *Service) PatternUsers(ctx context.Context, now time.Time) ([]string, error) {

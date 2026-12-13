@@ -2,12 +2,12 @@ kind: quiz
 stable_key: 100-days/revision-8/quiz
 course: 100-days-of-devops
 section: revision-8
-section_title: Revision & Test 8
+section_title: 'Revision & Test 8: days 36 to 40'
 section_position: 48
-section_group: ""
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Test 8: Resources, storage, workloads, traffic rules and RBAC'
 position: 1
-estimated_minutes: 15
+estimated_minutes: 20
 source:
   - original
 pass_percentage: 70

@@ -78,6 +78,7 @@ function StatusFilterPills({ current, orgId, handler }: {
         if (!isActive) p.set("status", s);
         return (
           <Link
+            aria-current={isActive ? "true" : undefined}
             className={cn(
               "text-xs px-2 py-0.5 rounded border transition-colors",
               isActive
@@ -144,7 +145,7 @@ export function JobsTable({ page, canManage, currentParams }: Props) {
                     {job.org_id ? (
                       <Link
                         className="hover:underline"
-                        href={`${ROUTES.PLATFORM_JOBS}?org_id=${job.org_id}`}
+                        href={`${ROUTES.PLATFORM_JOBS}?org_id=${encodeURIComponent(job.org_id)}`}
                       >
                         {job.org_id.slice(0, 8)}…
                       </Link>

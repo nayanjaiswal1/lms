@@ -14,6 +14,9 @@ func TestResolveCaptcha(t *testing.T) {
 		{"prod without site key", true, false, "", "secret", false, true},
 		{"prod without secret", true, false, "site", "", false, true},
 		{"dev half configured stays off", false, false, "", "secret", false, false},
+		{"prod test site key", true, false, "1x00000000000000000000AA", "secret", false, true},
+		{"prod test secret", true, false, "site", "1x0000000000000000000000000000000AA", false, true},
+		{"dev test keys allowed", false, false, "1x00000000000000000000AA", "1x0000000000000000000000000000000AA", true, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

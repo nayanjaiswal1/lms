@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-32/lesson
 course: 100-days-of-devops
 section: day-32-deployments-rollouts
-section_title: Deployments and rollouts
+section_title: 'Day 32: Deployments and rollouts'
 section_position: 38
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Day 32: Deployments, rolling updates and rollbacks'
 estimated_minutes: 50
 source:

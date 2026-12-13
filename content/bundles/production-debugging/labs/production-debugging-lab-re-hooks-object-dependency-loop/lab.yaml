@@ -2,8 +2,8 @@ kind: lab
 stable_key: production-debugging/lab-re-hooks-object-dependency-loop
 course: production-debugging
 section: react-hooks
-section_title: React hooks
-section_position: 13
+section_title: Hooks and closures
+section_position: 14
 section_group: React
 title: 'Lab: The Reports page hammers the API'
 position: 4

@@ -1,11 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, Languages } from "lucide-react";
-import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@nayanjaiswal1/kit/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@nayanjaiswal1/kit/ui/popover";
+import { Languages } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 
 interface LanguageOption {
   locale: string | null;
@@ -18,43 +15,31 @@ interface LessonLanguageMenuProps {
   activeLocale: string | null;
 }
 
+const ORIGINAL = "original";
+
 export function LessonLanguageMenu({ options, activeLocale }: LessonLanguageMenuProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const active = options.find((o) => o.locale === activeLocale) ?? options[0];
 
   return (
-    <Popover onOpenChange={setOpen} open={open}>
-      <PopoverTrigger asChild>
-        <Button aria-label="Lesson language" className="ml-auto gap-1.5 rounded-full" size="sm" variant="outline">
-          <Languages aria-hidden className="h-4 w-4" />
-          {active.label}
-          <ChevronDown aria-hidden className="h-3.5 w-3.5" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-56 p-0">
-        <Command>
-          <CommandInput placeholder="Search language…" />
-          <CommandList>
-            <CommandEmpty>No language found.</CommandEmpty>
-            <CommandGroup>
-              {options.map((o) => (
-                <CommandItem
-                  key={o.locale ?? "original"}
-                  onSelect={() => {
-                    setOpen(false);
-                    router.replace(o.href, { scroll: false });
-                  }}
-                  value={o.label}
-                >
-                  <Check aria-hidden className={o === active ? "h-4 w-4" : "h-4 w-4 invisible"} />
-                  {o.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+    <Select
+      onValueChange={(value) => {
+        const next = options.find((o) => (o.locale ?? ORIGINAL) === value);
+        if (next) router.replace(next.href, { scroll: false });
+      }}
+      value={active.locale ?? ORIGINAL}
+    >
+      <SelectTrigger aria-label="Lesson language" className="ml-auto h-8 w-auto gap-1.5 rounded-full">
+        <Languages aria-hidden className="h-4 w-4" />
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align="end">
+        {options.map((o) => (
+          <SelectItem key={o.locale ?? ORIGINAL} value={o.locale ?? ORIGINAL}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

@@ -2,7 +2,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function InterviewProgressLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <div className="page-header">
         <Skeleton className="h-8 w-56" />
       </div>
@@ -20,6 +20,6 @@ export default function InterviewProgressLoading() {
           <Skeleton className="h-28" key={i} />
         ))}
       </div>
-    </main>
+    </div>
   );
 }

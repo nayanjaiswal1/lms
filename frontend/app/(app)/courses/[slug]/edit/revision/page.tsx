@@ -25,13 +25,13 @@ export default async function CourseRevisionContentPage({ params }: Props) {
   const content = await getRevisionContent(course.id);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Teach", href: ROUTES.TEACH }, { label: course.title, href: ROUTES.courseEdit(slug) }, { label: "Revision content" }]} />
       <PageHeader
         title="Revision content"
         description="Notes, images, tables and PDFs that enrolled learners see on the course Revision tab. Changes save automatically."
       />
       <RevisionContent courseId={course.id} editable initialContent={content} />
-    </main>
+    </div>
   );
 }

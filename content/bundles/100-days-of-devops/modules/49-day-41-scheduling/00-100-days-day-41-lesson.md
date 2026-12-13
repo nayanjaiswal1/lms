@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-41/lesson
 course: 100-days-of-devops
 section: day-41-scheduling
-section_title: Scheduling
+section_title: 'Day 41: Scheduling'
 section_position: 49
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Day 41: Taints, tolerations, node affinity and topology spread'
 estimated_minutes: 50
 source:

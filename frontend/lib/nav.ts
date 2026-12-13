@@ -45,10 +45,11 @@ import { ACCESS, PERMISSIONS } from "@/lib/auth/permission-codes";
 import { usePermissions } from "@/lib/auth/permissions";
 import { isPermitted } from "@/lib/auth/permission-filter";
 import { platformGroupsFor } from "@/lib/platform-nav";
+import { visibleOrgSettingsNav } from "@/lib/org-settings-nav";
 import { isPlatformStaff } from "@/lib/platform";
 import { useTerminology } from "@/lib/terminology-context";
 import { useFeatureFlags } from "@/lib/feature-context";
-import { type Terminology } from "@/lib/terminology";
+import { resolveTerminology, type Terminology } from "@/lib/terminology";
 
 interface NavItem {
   label:               string;
@@ -158,6 +159,14 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     href:               ROUTES.TEACH,
     icon:               Presentation,
     requiredPermission: [...ACCESS.TEACH_HUB],
+  },
+  mentor_availability: {
+    label:              "My availability",
+    description:         "Hours learners can book with you",
+    href:               ROUTES.SESSION_AVAILABILITY,
+    icon:               Calendar,
+    feature:            FEATURES.SESSION_BOOKING,
+    requiredPermission: PERMISSIONS.MENTORING.VIEW_STUDENTS,
   },
   calendar: {
     label:              "Calendar",
@@ -306,7 +315,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   admin_users: {
     label:               "Users",
-    description:         "People in your organisation",
+    description:         "People in your organization",
     href:                ROUTES.USERS,
     icon:                Users,
     requiredPermission:  PERMISSIONS.ADMIN.VIEW_MEMBERS,
@@ -438,6 +447,24 @@ export function useAllVisibleNavItems(): NavItem[] {
   return visible.flatMap((g) => g.items).filter((i) => !seen.has(i.href) && seen.add(i.href));
 }
 
+type PageUser = { platform_role?: string | null } | null | undefined;
+
+export function searchablePages(visible: NavItem[], perms: ReadonlySet<string>, user: PageUser): NavItem[] {
+  const tagged = (description: string) => (i: NavItem): NavItem => ({ ...i, description: i.description ?? description });
+  const pages = [
+    ...visible,
+    ...(isPermitted(ALL_NAV_ITEMS.support, perms) ? [ALL_NAV_ITEMS.support] : []),
+    ...filterNavGroups(SETTINGS_NAV, perms, resolveTerminology(null)).flatMap((g) => g.items.map(tagged("Your account settings"))),
+    ...visibleOrgSettingsNav(perms).map(tagged("Organization settings")),
+    ...(isPlatformStaff(user) && user ? platformGroupsFor(user).flatMap((g) => g.items.map(tagged(`Platform · ${g.label}`))) : []),
+  ];
+  return pages.filter((p, i) => pages.findIndex((o) => o.href === p.href) === i);
+}
+
+export function useSearchablePages(user: PageUser): NavItem[] {
+  return searchablePages(useAllVisibleNavItems(), usePermissions(), user);
+}
+
 export const LEARN_HUB_GROUPS: NavGroup[] = [
   {
     label: "Learning",
@@ -513,6 +540,7 @@ export const MAIN_NAV_GROUPS: NavGroup[] = [
     items: [
       ALL_NAV_ITEMS.teach_hub,
       ALL_NAV_ITEMS.groups,
+      ALL_NAV_ITEMS.mentor_availability,
     ],
   },
   {

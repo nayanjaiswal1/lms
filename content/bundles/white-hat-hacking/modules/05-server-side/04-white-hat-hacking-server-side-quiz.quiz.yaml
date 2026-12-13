@@ -7,7 +7,7 @@ section_position: 5
 section_group: ""
 title: 'Quiz: Server-Side Attacks'
 position: 4
-estimated_minutes: 10
+estimated_minutes: 12
 source:
   - Chapter 5 lessons
 pass_percentage: 70

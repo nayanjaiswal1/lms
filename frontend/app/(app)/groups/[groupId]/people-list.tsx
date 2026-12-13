@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/tickets/format";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
@@ -85,7 +86,7 @@ export function PeopleList({ groupId, people, actions }: Props) {
                     </Badge>
                   </td>
                   <td className="py-2.5 pr-4 text-muted-foreground">
-                    {new Date(p.added_at).toLocaleDateString()}
+                    {formatDate(p.added_at)}
                   </td>
                 </tr>
               ))}

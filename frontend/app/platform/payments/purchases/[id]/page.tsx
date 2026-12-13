@@ -22,7 +22,7 @@ import { formatDateTime } from "@/lib/tickets/format";
 import { refundPurchaseAction } from "../../actions";
 import { ReplayButton } from "../../replay-button";
 
-export const metadata: Metadata = { title: "Purchase — Platform Console" };
+export const metadata: Metadata = { title: "Purchase · Platform" };
 export const dynamic = "force-dynamic";
 
 export default async function PlatformPurchasePage({ params }: { params: Promise<{ id: string }> }) {

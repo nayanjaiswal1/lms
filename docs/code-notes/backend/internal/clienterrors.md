@@ -51,6 +51,13 @@ Long opaque runs: JWTs, API keys, session ids, hex/base64 blobs.
 
 Anything after "?" up to whitespace/quote: query strings in URLs.
 
+### `func describeReactErrors`
+
+Production React throws "Minified React error #N; visit https://react.dev/errors/N ...", so every browser-error
+alert sent staff to React's decoder page. Clean rewrites that sentence to "React error #N (meaning)" for the
+codes this app actually hits (reactErrorMeaning) and to "React error #N" otherwise, so the alert reads on its own
+and carries no outside link. Add a code to the map when a new one shows up in alerts.
+
 ### `func Scrub`
 
 Scrub removes e-mail addresses, query strings, UUIDs and long opaque tokens

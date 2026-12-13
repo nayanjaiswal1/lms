@@ -2,10 +2,10 @@ kind: lab
 stable_key: production-debugging/lab-fs-err-detail-shaped-errors
 course: production-debugging
 section: fullstack-api-contract
-section_title: The API contract
-section_position: 19
+section_title: API contracts
+section_position: 20
 section_group: Fullstack
-title: 'Lab: Error messages are gone - not-found and forbidden failures show "Request failed"'
+title: 'Lab: Error messages are gone: not-found and forbidden failures show "Request failed"'
 position: 2
 estimated_minutes: 30
 source:

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/tickets/format";
 import Link from "next/link";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { WARM_POOL_MODE } from "@/lib/constants";
@@ -115,7 +116,7 @@ export function WarmPoolTable({ images }: { images: WarmPoolRowData[] }) {
                     {img.reason || "—"}
                   </td>
                   <td className="p-4 text-xs text-muted-foreground">
-                    {img.decided_at ? new Date(img.decided_at).toLocaleString() : "—"}
+                    {img.decided_at ? formatDateTime(img.decided_at) : "—"}
                   </td>
                 </tr>
               );

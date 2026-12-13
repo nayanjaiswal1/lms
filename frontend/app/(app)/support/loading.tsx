@@ -3,7 +3,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function SupportLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeaderSkeleton titleWidth="w-40" descriptionWidth="w-72">
         <Skeleton className="h-9 w-32" />
       </PageHeaderSkeleton>
@@ -22,6 +22,6 @@ export default function SupportLoading() {
           </div>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

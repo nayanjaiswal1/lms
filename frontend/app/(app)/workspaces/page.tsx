@@ -29,7 +29,7 @@ export default async function WorkspacesPage() {
   const canCreate = permissions.includes(PERMISSIONS.PROJECTS.CREATE);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Workspaces" description="Corporate-style projects — briefs, teams, tracks, and delivery.">
         <div className="flex flex-wrap gap-2">
           <Button asChild className="gap-2" variant="outline">
@@ -113,6 +113,6 @@ export default async function WorkspacesPage() {
           </table>
         </ResponsiveTable>
       )}
-    </main>
+    </div>
   );
 }

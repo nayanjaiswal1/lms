@@ -34,7 +34,7 @@ export function truncateId(id: string): string {
 }
 
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString();
+  return new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 
 export function formatDateTime(iso: string): string {

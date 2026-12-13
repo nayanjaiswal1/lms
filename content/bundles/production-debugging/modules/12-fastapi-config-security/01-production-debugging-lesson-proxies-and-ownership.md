@@ -3,10 +3,10 @@ kind: lesson
 stable_key: production-debugging/lesson-proxies-and-ownership
 course: production-debugging
 section: fastapi-config-security
-section_title: Configuration and security
+section_title: Proxy configuration and authorization
 section_position: 12
 section_group: FastAPI
-title: Debugging deployment settings and authorization
+title: 'Debugging deployment and authorization: proxies and ownership checks'
 position: 1
 estimated_minutes: 20
 source:

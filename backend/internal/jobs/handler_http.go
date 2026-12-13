@@ -285,7 +285,11 @@ func (h *HTTPHandler) handleOrgStats(w http.ResponseWriter, r *http.Request) {
 func (h *HTTPHandler) handleAdminListJobs(w http.ResponseWriter, r *http.Request) {
 	filter := ListFilter{}
 
-	if orgID := r.URL.Query().Get("org_id"); orgID != "" {
+	switch orgID := r.URL.Query().Get("org_id"); orgID {
+	case "":
+	case PlatformJobsOrgFilter:
+		filter.PlatformOnly = true
+	default:
 		filter.OrgID = &orgID
 	}
 	if s := r.URL.Query().Get("status"); s != "" {
@@ -337,9 +341,15 @@ func (h *HTTPHandler) handleAdminStats(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
+	platform, err := PlatformJobCounts(r.Context(), h.pool)
+	if err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
 
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"per_org": perOrg,
+		"per_org":  perOrg,
+		"platform": platform,
 	})
 }
 

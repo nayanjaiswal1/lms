@@ -145,11 +145,13 @@ export function CourseFilters({
   basePath,
   fields = ["difficulty", "tags", "price", "range", "duration", "status", "sort"],
   tags = [],
+  currency,
 }: {
   filters: CourseFilterState;
   basePath: string;
   fields?: FilterField[];
   tags?: string[];
+  currency?: string;
 }) {
   const f = filters;
   const to = (patch: Partial<CourseFilterState>) => href(basePath, f, patch);
@@ -196,10 +198,11 @@ export function CourseFilters({
             {[...rangeParams].map(([k, v]) => (
               <input key={k} name={k} type="hidden" value={v} />
             ))}
+            {currency && <p className="text-xs text-muted-foreground">Prices in {currency}. A minimum above the maximum is swapped.</p>}
             <div className="flex items-center gap-2">
-              <Input aria-label="Minimum price" defaultValue={f.priceMin ?? ""} min={0} name="price_min" placeholder="Min" step="any" type="number" />
+              <Input aria-label="Minimum price" defaultValue={f.priceMin ?? ""} min={0} name="price_min" placeholder={currency ? `Min ${currency}` : "Min"} step="any" type="number" />
               <span aria-hidden>–</span>
-              <Input aria-label="Maximum price" defaultValue={f.priceMax ?? ""} min={0} name="price_max" placeholder="Max" step="any" type="number" />
+              <Input aria-label="Maximum price" defaultValue={f.priceMax ?? ""} min={0} name="price_max" placeholder={currency ? `Max ${currency}` : "Max"} step="any" type="number" />
             </div>
             <button className="h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground" type="submit">
               Apply

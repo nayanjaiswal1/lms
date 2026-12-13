@@ -130,6 +130,23 @@ docker push registry.example.com/payments/api:2.1
 
 **Self-check:**
 
-1. Which registry does `myteam/web:3` go to? And `ghcr.io/myteam/web:3`?
-2. Why use `--password-stdin` in CI?
-3. What does a registry store that lets an ARM and an Intel server pull the same tag?
+<details>
+<summary>1. Which registry does <code>myteam/web:3</code> go to? And <code>ghcr.io/myteam/web:3</code>?</summary>
+
+`myteam/web:3` has no registry host, so it goes to Docker Hub (`docker.io`). `ghcr.io/myteam/web:3` goes to GitHub Container Registry.
+
+</details>
+
+<details>
+<summary>2. Why use <code>--password-stdin</code> in CI?</summary>
+
+A password passed with `-p` ends up in shell history and is visible in the process list. `--password-stdin` reads it from standard input, for example from a CI secret.
+
+</details>
+
+<details>
+<summary>3. What does a registry store that lets an ARM and an Intel server pull the same tag?</summary>
+
+An image index (manifest list) that points to one image per platform. Each server pulls the variant for its own architecture.
+
+</details>

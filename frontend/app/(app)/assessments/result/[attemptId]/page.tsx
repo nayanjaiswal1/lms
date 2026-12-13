@@ -13,7 +13,7 @@ import { getAttemptResult, getEvaluation } from "@/lib/assessments/server";
 import { getMyFeedback } from "@/lib/server/feedback";
 import ROUTES from "@/lib/routes";
 import { PostAttemptPrompts } from "./_components/post-attempt-prompts";
-import type { ReviewItem } from "@/lib/assessments/types";
+import { ReviewRow } from "@/components/assessments/review-row";
 
 export const metadata: Metadata = {
   title: "Assessment Result",
@@ -27,7 +27,10 @@ interface PageProps {
 export default async function ResultPage({ params }: PageProps) {
   const { attemptId } = await params;
   const data = await getAttemptResult(attemptId);
-  const { attempt } = data;
+  const { attempt, course } = data;
+  const back = course
+    ? { href: ROUTES.course(course.slug), label: `Back to ${course.title}` }
+    : { href: ROUTES.ASSESSMENTS, label: "Back to assessments" };
 
   const evaluating = attempt.status === "evaluating";
   const evalFailed = attempt.status === "eval_failed";
@@ -50,8 +53,13 @@ export default async function ResultPage({ params }: PageProps) {
     : [null, null];
 
   return (
-    <main className="page-container-sm">
-      <Breadcrumb items={[{ label: "Assessments", href: ROUTES.ASSESSMENTS }, { label: "Result" }]} />
+    <div className="page-container-sm">
+      <Breadcrumb
+        items={[
+          course ? { label: course.title, href: ROUTES.course(course.slug) } : { label: "Assessments", href: ROUTES.ASSESSMENTS },
+          { label: data.assessment_title ? `${data.assessment_title} result` : "Result" },
+        ]}
+      />
       <RefreshPoller active={attempt.status === "evaluating" || attempt.status === "submitted"} intervalMs={15_000} />
       <RewardResultNotifier result={attempt.reward_result ?? null} />
       {showPostAttemptPrompts && (
@@ -115,7 +123,7 @@ export default async function ResultPage({ params }: PageProps) {
 
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Button asChild variant="outline">
-            <Link href={ROUTES.ASSESSMENTS}>Back to assessments</Link>
+            <Link href={back.href}>{back.label}</Link>
           </Button>
           {(evaluating || pending) && (
             <Button asChild>
@@ -137,40 +145,6 @@ export default async function ResultPage({ params }: PageProps) {
       {hasSubjectiveEval && evaluation && (
         <EvaluationCard evaluation={evaluation} />
       )}
-    </main>
-  );
-}
-
-function ReviewRow({ item }: { item: ReviewItem }) {
-  const correct = item.is_correct === true;
-  const ungraded = item.is_correct === null;
-  return (
-    <article className="card-base flex flex-col gap-2 p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          {ungraded ? (
-            <Hourglass aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
-          ) : correct ? (
-            <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0 text-ai" />
-          ) : (
-            <XCircle aria-hidden className="h-4 w-4 shrink-0 text-destructive" />
-          )}
-          <h3 className="text-sm font-semibold">
-            {item.position + 1}. {item.title}
-          </h3>
-        </div>
-        <Badge variant="outline">
-          {item.points_awarded}/{item.max_points}
-        </Badge>
-      </div>
-
-      {item.type === "coding" && item.coding_result && (
-        <p className="pl-6 text-xs text-muted-foreground">
-          Tests passed {item.coding_result.tests_passed}/{item.coding_result.tests_total} · {item.coding_result.status}
-        </p>
-      )}
-
-      {item.explanation && <p className="pl-6 text-sm text-muted-foreground">{item.explanation}</p>}
-    </article>
+    </div>
   );
 }

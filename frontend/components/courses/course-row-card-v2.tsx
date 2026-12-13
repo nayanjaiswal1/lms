@@ -6,6 +6,7 @@ import type { Course, EnrollmentProgress } from "@/lib/server/courses";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import ROUTES from "@/lib/routes";
+import { formatHours } from "@/lib/courses/tracker";
 
 interface CourseRowCardV2Props {
   course: Course;
@@ -58,11 +59,11 @@ export function CourseRowCardV2({ course, progress }: CourseRowCardV2Props) {
         {course.estimated_hours && (
           <span className="flex items-center gap-1 rounded-full bg-muted px-2 py-0.5">
             <Clock aria-hidden className="h-3 w-3" />
-            {course.estimated_hours}h
+            {formatHours(course.estimated_hours)}
           </span>
         )}
         <DurationChip className="rounded-full bg-muted px-2 py-0.5" days={course.duration_days} />
-        <span className="rounded-full bg-muted px-2 py-0.5">{progress.pct}% complete</span>
+        <span className="rounded-full bg-muted px-2 py-0.5">{Math.round(progress.pct)}% complete</span>
       </div>
     </LastOpenedItem>
   );

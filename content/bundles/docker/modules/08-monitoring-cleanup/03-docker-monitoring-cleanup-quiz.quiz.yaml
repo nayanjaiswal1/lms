@@ -22,7 +22,7 @@ questions:
     options:
       - text: docker events --since 12h --filter container=NAME
         correct: true
-      - text: docker stats NAME
+      - text: docker stats NAME, which keeps a history of memory use and restarts
         correct: false
       - text: docker top NAME
         correct: false
@@ -40,7 +40,7 @@ questions:
         correct: false
       - text: Configure log rotation (max-size/max-file) or the local log driver
         correct: true
-      - text: Run docker system prune
+      - text: Run docker system prune, which also truncates the log files of running containers
         correct: false
       - text: Use docker logs --tail
         correct: false
@@ -52,7 +52,7 @@ questions:
     prompt: Following the S-L-I-N triage, what should you do FIRST for a container in a restart loop?
     multiple: false
     options:
-      - text: docker exec into it
+      - text: docker exec into it and look around, since the container is already running and has the evidence
         correct: false
       - text: Check state and exit code with docker ps -a / docker inspect, then read docker logs
         correct: true
@@ -70,7 +70,7 @@ questions:
     options:
       - text: The image was built for a different CPU architecture
         correct: true
-      - text: The Dockerfile has a syntax error
+      - text: The Dockerfile has a syntax error that only shows up when the container starts
         correct: false
       - text: The container ran out of memory
         correct: false
@@ -86,11 +86,11 @@ questions:
     options:
       - text: Add EXPOSE 10001
         correct: false
-      - text: Give UID 10001 write access to the host folder (chown/chmod), or run the container with a UID that already has it
+      - text: Give UID 10001 write access to the host folder, or run the container as a UID that already has it
         correct: true
       - text: Use docker restart
         correct: false
-      - text: Mount it with :ro
+      - text: Mount the folder with :ro, so the container no longer needs write permission on the host to use /data
         correct: false
     explanation: Bind mounts keep host permissions, checked against the numeric UID inside. EXPOSE is about ports, restart changes nothing, and :ro would make writes fail even more.
   - stable_key: q6

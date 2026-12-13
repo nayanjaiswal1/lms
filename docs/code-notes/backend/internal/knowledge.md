@@ -1005,3 +1005,33 @@ Questions on the merged-away point move to the kept one before its state row is 
 ### `PointState.QuestionID`
 
 The oldest saved question on the point, so the knowledge list and get_learning_context targets (`q`) can link to it.
+
+## twins.go
+
+### `func canonLabel`
+
+canonLabel is the label a point is matched by: its slug with a trailing copy
+suffix such as "(2)" removed. Two labels with the same canonLabel in one concept
+are the same point: snap reuses the existing point on write, so a model that
+appends "(2)" cannot make a copy, and Organize merges a point into its twin when
+a move or relabel makes them equal. Only one- or two-digit suffixes count, so a
+year in brackets stays part of the label.
+
+### `func notebookDupes`, `func similarSubjects`
+
+The notebook read lists points of one subject whose canonLabels are equal, and
+subjects whose words match with one a 4+ letter prefix of the other
+("Interview prep" and "Interview preparation"), so the organiser sees copies
+that trigram snapping and the model missed.
+
+## sig.go
+
+### `func CleanSig`
+
+CleanSig keeps an error signature short and drops what is not one: text over
+12 words, more than one sentence, several lines, a request opener ("please",
+"update", "can you") or a mention of the assistant. It runs on write, when the
+ledger is folded and on read, so an instruction the student typed never shows
+as a recurring error. MistakeSig derives a logged mistake's sig from its
+sub-topic (or a non-generic category) instead of its corrected text, which is
+the student's own text.

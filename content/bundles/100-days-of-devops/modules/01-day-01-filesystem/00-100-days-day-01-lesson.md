@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-01/lesson
 course: 100-days-of-devops
 section: day-01-filesystem
-section_title: Filesystem hierarchy and navigation
+section_title: 'Day 1: Filesystem hierarchy and navigation'
 section_position: 1
+section_group: 'Block 1: Linux (days 1 to 10)'
 title: 'Day 1: Find your way around a Linux filesystem'
 estimated_minutes: 40
 source:

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-68/lesson
 course: 100-days-of-devops
 section: day-68-promql
-section_title: PromQL
+section_title: 'Day 68: PromQL'
 section_position: 81
+section_group: 'Block 7: Observability (days 66 to 75)'
 title: 'Day 68: rate, sum by and histogram_quantile on saved data'
 estimated_minutes: 45
 source:

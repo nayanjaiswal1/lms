@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-26/lesson
 course: 100-days-of-devops
 section: day-26-compose-services
-section_title: Compose services
+section_title: 'Day 26: Compose services'
 section_position: 31
+section_group: 'Block 3: Docker (days 21 to 30)'
 title: 'Day 26: Describe a stack with Compose: services, profiles and overrides'
 estimated_minutes: 50
 source:

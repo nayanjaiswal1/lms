@@ -13,8 +13,8 @@ export default async function CheckoutReturnPage({ params }: Props) {
   if (!course) notFound();
 
   return (
-    <main className="page-container-sm flex min-h-dvh items-center justify-center">
+    <div className="page-container-sm flex min-h-dvh items-center justify-center">
       <CheckoutStatusPoller courseId={course.id} courseSlug={slug} courseTitle={course.title} />
-    </main>
+    </div>
   );
 }

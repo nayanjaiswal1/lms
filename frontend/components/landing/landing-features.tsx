@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Reveal } from "@/components/landing/landing-motion";
 
 export interface FeatureShowcaseItem {
@@ -9,6 +10,7 @@ export interface FeatureShowcaseItem {
   label: string;
   description: string;
   href?: string;
+  plan?: string;
 }
 
 interface LandingFeaturesProps {
@@ -33,7 +35,7 @@ export function LandingFeatures({ title, subtitle, items, id = "features", visua
         {visual && <div className="mt-8">{visual}</div>}
 
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map(({ icon: Icon, label, description, href }, index) => (
+          {items.map(({ icon: Icon, label, description, href, plan }, index) => (
             <li key={label}>
               <Reveal className="h-full" delay={(index % 3) * 0.06}>
                 <div className="relative flex h-full flex-col gap-2 rounded-xl border border-border bg-card p-5 transition-colors duration-normal ease-smooth hover:bg-accent">
@@ -50,6 +52,11 @@ export function LandingFeatures({ title, subtitle, items, id = "features", visua
                     )}
                   </h3>
                   <p className="text-pretty text-muted-foreground">{description}</p>
+                  {plan && (
+                    <Badge className="mt-auto w-fit" variant="outline">
+                      {plan}
+                    </Badge>
+                  )}
                 </div>
               </Reveal>
             </li>

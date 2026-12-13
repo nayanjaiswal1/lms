@@ -231,7 +231,8 @@ var uiPrefSpecs = map[string]struct {
 	"motion":    {oneOf("system", "reduced", "full"), "system, reduced, full"},
 	"font_size": {intBetween(12, 20), "a whole number from 12 to 20"},
 
-	"focus_nudge": {oneOf("on", "off"), "on, off"},
+	"focus_nudge":      {oneOf("on", "off"), "on, off"},
+	"knowledge_checks": {oneOf("on", "off"), "on, off"},
 
 	"diary_view": {oneOf("diary", "journal"), "diary, journal"},
 

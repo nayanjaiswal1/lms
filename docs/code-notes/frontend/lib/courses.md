@@ -131,18 +131,14 @@ never silently dropped when opened in the wizard.
 
 not JSON — fall through to plain-text handling
 
-## knowledge-check-settings.ts
+## knowledge-check-settings.tsx
 
-### `const STORAGE_KEY = "mindforge:hide-knowledge-checks"`
+### `export function KnowledgeChecksProvider({ hidden: saved, children }: { hidden: boolean;...`
 
-Learner preference: hide every lesson's Knowledge Check across all courses.
-Per-device display preference, so it lives in localStorage (same module-level
-store shape as lib/labs/editor-settings.ts). The server's completion gate is
+Learner preference: hide every lesson's Knowledge Check across all courses. Stored in the account's ui_prefs
+(knowledge_checks: "on" | "off") so it follows the learner to every device (QA #626). The root layout reads it on
+the server; a change shows at once and is saved through a debounced server action. The server's completion gate is
 lifted for it via updateProgressAction's skip_checks.
-
-### `}`
-
-Storage full/blocked — setting still applies for this session.
 
 ## markdown.ts
 

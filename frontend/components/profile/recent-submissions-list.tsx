@@ -2,7 +2,7 @@
 
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { parseAsStringLiteral, useQueryState } from 'nuqs'
-import { History, ListChecks } from 'lucide-react'
+import { CheckCircle2, ListChecks } from 'lucide-react'
 import { Badge } from '@nayanjaiswal1/kit/ui/badge'
 import { cn } from '@/lib/utils'
 import type { RecentActivityItem } from '@/lib/profile/types'
@@ -12,16 +12,14 @@ interface Props {
 }
 
 const ACTIVITY_TABS = ['recent', 'all'] as const
-const TAB_ICON: Record<(typeof ACTIVITY_TABS)[number], typeof History> = {
-  recent: History,
+const TAB_ICON: Record<(typeof ACTIVITY_TABS)[number], typeof CheckCircle2> = {
+  recent: CheckCircle2,
   all:    ListChecks,
 }
 const TAB_LABEL: Record<(typeof ACTIVITY_TABS)[number], string> = {
-  recent: 'Recent AC',
+  recent: 'Passed',
   all:    'All',
 }
-
-const RECENT_STATUSES = new Set(['submitted', 'evaluated'])
 
 function relativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime()
@@ -45,7 +43,7 @@ export function RecentSubmissionsList({ items }: Props) {
   )
 
   const filtered = activity === 'recent'
-    ? items.filter((item) => RECENT_STATUSES.has(item.status))
+    ? items.filter((item) => item.passed === true)
     : items
 
   return (

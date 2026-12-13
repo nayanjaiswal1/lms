@@ -9,6 +9,7 @@ import (
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/mistakes"
+	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/srs"
 )
@@ -17,12 +18,16 @@ import (
 var learningTools = []mcpTool{
 	{
 		Name:        "list_my_courses",
-		Description: "The courses the student is enrolled in.",
+		Description: "The courses the student is enrolled in, with their progress, how many learners each course has and its instructor. Instructor headline, bio and profile_slug appear only when the instructor has a public profile.",
 		Scope:       ScopeCoursesRead,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.coursesRepo.AllMyEnrollments(ctx, id.UserID, id.OrgID, false)
+			enrollments, err := rt.coursesRepo.AllMyEnrollments(ctx, id.UserID, id.OrgID, false)
+			if err != nil {
+				return nil, err
+			}
+			return myCourses(enrollments), nil
 		},
 	},
 	{
@@ -201,7 +206,7 @@ var learningTools = []mcpTool{
 	},
 	{
 		Name:        "record_knowledge",
-		Description: "Record what the student showed in this exchange, once per exchange, after you assess it: items:[{c concept, label (the point, max 60 chars), outcome hit|miss|taught, level 0-5, score? 0-100, err_type?, sig? (max 120 chars, the error in your words, never the student's text), q? (the question asked)}], up to 20. idem_key makes a retry safe; undo=true with the same idem_key reverts the call. Also stores notes on one concept: concept, subject? (the course or field, e.g. Django), sections:[{kind explanation|example|gotcha|qa|problem|session, title (max 120), body (max 4000)}], up to 10. The server snaps concept to the student's existing one, stores only sections whose body is new, and returns sections:{c, subject, covered:[titles], added:[titles], skipped_duplicates}: call get_learning_context with topic first and send only what its topic.sec lacks. Sections cannot be undone. Send items, sections or both. Returns res:[{r,l_next,due,m}] for items: ask the next question for that point at l_next. Limited to 30 calls a minute. Mistakes in written work still go through log_mistake.",
+		Description: "Record what the student showed in this exchange, once per exchange, after you assess it: items:[{c concept, label (the point, max 60 chars), outcome hit|miss|taught, level 0-4, score? 0-100, err_type?, sig? (max 120 chars, the error in your words, never the student's text), q? (the question asked)}], up to 20. idem_key makes a retry safe; undo=true with the same idem_key reverts the call. Also stores notes on one concept: concept, subject? (the course or field, e.g. Django), sections:[{kind explanation|example|gotcha|qa|problem|session, title (max 120), body (max 4000)}], up to 10. The server snaps concept to the student's existing one, stores only sections whose body is new, and returns sections:{c, subject, covered:[titles], added:[titles], skipped_duplicates}: call get_learning_context with topic first and send only what its topic.sec lacks. Sections cannot be undone. Send items, sections or both. Returns res:[{r,l_next,due,m}] for items: ask the next question for that point at l_next. Limited to 30 calls a minute. Mistakes in written work still go through log_mistake.",
 		Scope:       ScopeSignals,
 		Permission:  srs.PermUse,
 		Feature:     featureKnowledge,
@@ -315,12 +320,12 @@ var learningTools = []mcpTool{
 	},
 	{
 		Name:        "get_mistake_history",
-		Description: "List the student's past mistakes in chronological order (newest first), optionally filtered by category, context_tag, path_id, topic_tag (one problem/lesson) and/or subject — use this to see the pattern behind a mistake before re-explaining a rule. Each entry has a status (new, recurring, improving, resolved); resolved means the mistake's revision card is mastered (review interval >= 21 days). With summary=true it instead returns per-category mistake counts and trend (worsening/stable/improving) — call that to answer \"what am I actually struggling with\" or to pick a weak area to focus on; it honours the path_id and subject filters only.",
+		Description: "List the student's past mistakes, newest first, one page at a time ({items, next_offset}; pass next_offset as offset for the next page), optionally filtered by category, context_tag, path_id, topic_tag (one problem/lesson) and/or subject — use this to see the pattern behind a mistake before re-explaining a rule. Each entry has a status (new, recurring, improving, resolved); resolved means the mistake's revision card is mastered (review interval >= 21 days). With summary=true it instead returns per-category mistake counts and trend (worsening/stable/improving) — call that to answer \"what am I actually struggling with\" or to pick a weak area to focus on; it honours the path_id and subject filters only.",
 		Scope:       ScopeSignals,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
-			"properties": map[string]any{
+			"properties": withPaging(map[string]any{
 				"category":    map[string]any{"type": "string", "description": "Optional — exact category label as logged."},
 				"path_id":     map[string]any{"type": "string", "description": "Optional — only mistakes logged against this learning path."},
 				"subject":     map[string]any{"type": "string", "description": "Optional — only mistakes logged under this subject."},
@@ -329,12 +334,15 @@ var learningTools = []mcpTool{
 				"summary":     map[string]any{"type": "boolean", "description": "Return per-category counts and trend instead of the entries."},
 				"point_ref":   map[string]any{"type": "integer", "description": "Optional — only the mistakes behind this knowledge point (its r from get_learning_context)."},
 				"compact":     map[string]any{"type": "boolean", "description": "Short rows {id,c,t,o,s,d} (category, sub_topic, original, status, date) to save tokens."},
-				"limit":       map[string]any{"type": "integer", "description": "Max entries, default 20."},
-			},
+			}, defaultMistakeLimit, maxMistakeLimit),
 		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			if summary, _ := args["summary"].(bool); summary {
 				return rt.mistakesRepo.Summary(ctx, id.UserID, mistakes.ListFilter{PathID: optString(args, "path_id"), Subject: optString(args, "subject")})
+			}
+			limit, offset, err := pageArgs(args, defaultMistakeLimit, maxMistakeLimit)
+			if err != nil {
+				return nil, err
 			}
 			entries, err := rt.mistakesRepo.List(ctx, id.UserID, mistakes.ListFilter{
 				Category:   optString(args, "category"),
@@ -343,7 +351,8 @@ var learningTools = []mcpTool{
 				TopicTag:   optString(args, "topic_tag"),
 				Subject:    optString(args, "subject"),
 				PointRef:   optIntPtr(args, "point_ref"),
-				Limit:      optInt(args, "limit", defaultMistakeLimit),
+				Limit:      limit + 1,
+				Offset:     offset,
 			})
 			if err != nil {
 				return nil, err
@@ -353,39 +362,47 @@ var learningTools = []mcpTool{
 				for _, e := range entries {
 					rows = append(rows, compactMistake{ID: e.ID, C: e.Category, T: e.SubTopic, O: e.OriginalText, S: e.Status, D: e.CreatedAt.Format("2006-01-02")})
 				}
-				return rows, nil
+				return pageOf(rows, limit, offset), nil
 			}
-			return entries, nil
+			return pageOf(entries, limit, offset), nil
 		},
 	},
 	{
 		Name:        "get_due_revisions",
-		Description: "Get everything due for spaced revision right now: mistake cards (source \"mistake\", answer them with mark_revision_result) and learning-path items (source \"path_item\", re-test with a one-line recall, then call update_problem_progress with reviewed=true). Call this FIRST, before starting any new practice or study session, and surface anything due before jumping into new content. Optionally narrow to one path_id.",
+		Description: "Get everything due for spaced revision right now, one page at a time: mistake_cards (answer each with mark_revision_result and its card_id) and path_items (re-test with a one-line recall, then call update_problem_progress with reviewed=true). Mistake cards come first; total counts both lists and next_offset, when present, is the offset of the next page. Call this FIRST, before starting any new practice or study session, and surface anything due before jumping into new content. Optionally narrow to one path_id.",
 		Scope:       ScopeSignals,
 		Permission:  srs.PermUse,
 		InputSchema: map[string]any{
 			"type":       "object",
-			"properties": map[string]any{"path_id": map[string]any{"type": "string", "description": "Optional — only revisions of this learning path (mistake cards are omitted)."}},
+			"properties": withPaging(map[string]any{"path_id": map[string]any{"type": "string", "description": "Optional — only revisions of this learning path (mistake cards are omitted)."}}, defaultRevisionLimit, maxRevisionLimit),
 		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			limit, offset, err := pageArgs(args, defaultRevisionLimit, maxRevisionLimit)
+			if err != nil {
+				return nil, err
+			}
 			pathID := optString(args, "path_id")
-			out := []dueRevision{}
+			out := dueRevisions{MistakeCards: []dueMistakeCard{}, PathItems: []paths.DueRevision{}}
 			if pathID == nil {
-				cards, err := rt.srsRepo.GetDueCardsBySource(ctx, id.UserID, "mistake")
+				cards, total, err := rt.srsRepo.GetDueCardsBySource(ctx, id.UserID, "mistake", limit, offset)
 				if err != nil {
 					return nil, err
 				}
-				for i := range cards {
-					out = append(out, dueRevision{Source: "mistake", Card: &cards[i]})
+				out.Total = total
+				for _, c := range cards {
+					out.MistakeCards = append(out.MistakeCards, dueMistakeCard{CardID: c.ID, Front: c.Front, Back: c.Back, DueDate: c.DueDate,
+						IntervalDays: c.IntervalDays, Repetitions: c.Repetitions, Lapses: c.Lapses, LastReviewedAt: c.LastReviewedAt})
 				}
 			}
 			items, err := rt.pathsRepo.DueRevisions(ctx, id.UserID, pathID, time.Now())
 			if err != nil {
 				return nil, err
 			}
-			for i := range items {
-				out = append(out, dueRevision{Source: "path_item", Item: &items[i]})
-			}
+			start := min(max(0, offset-out.Total), len(items))
+			end := min(start+limit-len(out.MistakeCards), len(items))
+			out.PathItems = append(out.PathItems, items[start:end]...)
+			out.Total += len(items)
+			out.NextOffset = nextOffset(offset, limit, out.Total)
 			return out, nil
 		},
 	},

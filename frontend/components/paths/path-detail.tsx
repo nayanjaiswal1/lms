@@ -75,7 +75,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
         )}
       </div>
       {description && <ExpandableText className="max-w-3xl text-sm text-muted-foreground" text={description} />}
-      {path.is_public && <OnlineNow slug={path.slug} />}
+      {path.is_public && <OnlineNow showCount={access !== "guest"} slug={path.slug} />}
     </div>
   );
 
@@ -119,7 +119,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
 
   return (
     <BuddyMarksProvider progress={tracked ? buddyProgress : []} saved={saved?.show_buddies ?? null}>
-    <main className="page-container">
+    <div className="page-container">
       {banner}
 
       {access !== "guest" && <Breadcrumb items={[{ href: ROUTES.PATHS, label: "Paths" }, { label: path.name }]} />}
@@ -163,7 +163,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
           />
         </div>
       )}
-    </main>
+    </div>
     </BuddyMarksProvider>
   );
 }

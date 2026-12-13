@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-93/lesson
 course: 100-days-of-devops
 section: day-93-incident-triage
-section_title: Incident triage
+section_title: 'Day 93: Incident triage'
 section_position: 111
+section_group: 'Block 10: Reliability and capstone (days 93 to 100)'
 title: 'Day 93: Triage an outage from the evidence'
 estimated_minutes: 45
 source:

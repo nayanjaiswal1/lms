@@ -4,7 +4,6 @@ environment: mindforge/lab-linux:24.04
 max_duration: 50
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 files:
   - path: day-11/starter/README.md
   - path: day-11/starter/hello.sh

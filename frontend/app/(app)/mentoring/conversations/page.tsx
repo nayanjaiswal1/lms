@@ -13,7 +13,7 @@ export default async function MentorConversationsPage() {
   ]);
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <div className="mb-8 flex flex-col gap-2">
         <h1 className="page-title">Conversations</h1>
         <p className="page-description">Direct messages with mentors, independent of any ticket.</p>
@@ -33,6 +33,6 @@ export default async function MentorConversationsPage() {
           parties={Object.fromEntries(mentors.map((m) => [m.user_id, { name: m.name, avatar_url: m.avatar_url ?? null }]))}
         />
       )}
-    </main>
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -234,5 +235,37 @@ func TestList_FiltersBySubject(t *testing.T) {
 	got, err := svc.List(ctx, u, ListFilter{Subject: "english", Limit: 10})
 	if err != nil || len(got) != 1 || got[0].Concept != "Grammar" {
 		t.Fatalf("subject filter: %+v %v", got, err)
+	}
+}
+
+func TestOverview_CountsRealAttemptsAndKeepsFirstSeen(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	know := knowledge.NewService(pool)
+	svc := &Service{pool: pool, repo: NewRepo(pool), know: know}
+	u := seedUser(t, pool, "qb-overview")
+	record := func(point string, outcome knowledge.Outcome, daysAgo int) {
+		t.Helper()
+		if _, err := know.Record(ctx, knowledge.RecordInput{UserID: u, Concept: "Go", Point: point, Outcome: outcome, Level: 2, Quality: 3,
+			Source: knowledge.SourceBackfill, OccurredAt: time.Now().Add(-time.Duration(daysAgo) * 24 * time.Hour)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	record("How do channels work?", knowledge.OutcomeTaught, 0)
+	record("What is a goroutine leak?", knowledge.OutcomeKnown, 0)
+	record("When does a nil map panic?", knowledge.OutcomeHit, 10)
+	saved, err := svc.Save(ctx, u, nil, SaveInput{Topic: "Go", Title: "When does a nil map panic?"})
+	if err != nil || saved.Duplicate || saved.Question.LastSeenAt == nil || saved.Question.CreatedAt.After(*saved.Question.LastSeenAt) {
+		t.Fatalf("a question saved for a point seen earlier must not read as created after it was seen: %+v %v", saved.Question, err)
+	}
+	o, err := svc.Overview(ctx, u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Total != 3 || o.Attempted != 1 || o.Mastered != 1 || o.AddedThisWeek != 0 {
+		t.Fatalf("taught-only points are not attempts and known points are mastered: %+v", o)
+	}
+	if o.Readiness != 42 || len(o.Topics) != 1 || o.Topics[0].Mastery != 42 || o.Topics[0].Attempted != 1 {
+		t.Fatalf("readiness must count known points as 100: %+v %+v", o, o.Topics)
 	}
 }

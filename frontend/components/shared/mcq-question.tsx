@@ -4,7 +4,7 @@ import { RadioGroup, RadioGroupItem } from "@nayanjaiswal1/kit/ui/radio-group";
 import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { cn } from "@/lib/utils";
-import { PromptRenderer } from "@/components/shared/prompt-renderer";
+import { InlineText, PromptRenderer } from "@/components/shared/prompt-renderer";
 
 interface MCQQuestionContent {
   prompt: string;
@@ -45,7 +45,7 @@ export function MCQQuestion({ content, selected, onToggle }: MCQQuestionProps) {
                 id={`opt-${opt.id}`}
                 onCheckedChange={() => onToggle(opt.id, true)}
               />
-              <span className="font-mono text-sm leading-relaxed">{opt.text}</span>
+              <span className="text-sm leading-relaxed"><InlineText text={opt.text} /></span>
             </Label>
           ))}
         </div>
@@ -67,7 +67,7 @@ export function MCQQuestion({ content, selected, onToggle }: MCQQuestionProps) {
               key={opt.id}
             >
               <RadioGroupItem className="mt-0.5 shrink-0" id={`opt-${opt.id}`} value={opt.id} />
-              <span className="font-mono text-sm leading-relaxed">{opt.text}</span>
+              <span className="text-sm leading-relaxed"><InlineText text={opt.text} /></span>
             </Label>
           ))}
         </RadioGroup>

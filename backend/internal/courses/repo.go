@@ -1030,7 +1030,7 @@ func (r *Repo) UpsertReflection(ctx context.Context, ref LessonReflection) (Less
 		   RETURNING id
 		 )
 		 INSERT INTO learning_annotations (org_id, user_id, source_type, source_id, annotation_type, text, meta)
-		 VALUES ($1,$2,'module',$3,'reflection',$4,jsonb_build_object('source', $5))
+		 VALUES ($1,$2,'module',$3,'reflection',$4,jsonb_build_object('source', $5::text))
 		 RETURNING id, created_at, created_at`,
 		ref.OrgID, ref.UserID, ref.ModuleID, ref.Response, ref.Source,
 	).Scan(&ref.ID, &ref.CreatedAt, &ref.UpdatedAt)
@@ -1073,7 +1073,7 @@ func (r *Repo) UpsertLessonNote(ctx context.Context, note LessonNote) (LessonNot
 		   RETURNING id
 		 )
 		 INSERT INTO learning_annotations (org_id, user_id, source_type, source_id, annotation_type, text, meta)
-		 VALUES ($1,$2,'module',$3,'note',$4,jsonb_build_object('source', $5))
+		 VALUES ($1,$2,'module',$3,'note',$4,jsonb_build_object('source', $5::text))
 		 RETURNING id, created_at, created_at`,
 		note.OrgID, note.UserID, note.ModuleID, note.Content, note.Source,
 	).Scan(&note.ID, &note.CreatedAt, &note.UpdatedAt)
@@ -1137,7 +1137,8 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archi
 		        c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url,
 		        c.difficulty, c.tags, c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public,
 		        c.estimated_hours, c.duration_days, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
-		        c.certificate_threshold_percent, c.created_at, c.updated_at,
+		        c.starts_at, c.ends_at, c.certificate_threshold_percent, c.created_at, c.updated_at,
+		        (SELECT count(*) FROM enrollments ce WHERE ce.course_id = c.id),
 		        COALESCE(mp.completed, 0), COALESCE(mp.total, 0), COALESCE(mp.pct, 0), mp.last_activity_at
 		 FROM enrollments e
 		 JOIN courses c ON c.id = e.course_id
@@ -1164,7 +1165,8 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archi
 				&e.Course.Description, &e.Course.CoverURL, &e.Course.Difficulty, &e.Course.Tags,
 				&e.Course.Status, &e.Course.ForkedFromID, &e.Course.PriceCents, &e.Course.IsFree, &e.Course.IsPublic,
 				&e.Course.EstimatedHours, &e.Course.DurationDays, &e.Course.InstructorName, &e.Course.AvgRating, &e.Course.ReviewCount,
-				&e.Course.CertificateThresholdPercent, &e.Course.CreatedAt, &e.Course.UpdatedAt,
+				&e.Course.StartsAt, &e.Course.EndsAt, &e.Course.CertificateThresholdPercent, &e.Course.CreatedAt, &e.Course.UpdatedAt,
+				&e.Course.EnrollmentCount,
 				&e.Progress.Completed, &e.Progress.Total, &e.Progress.Pct, &e.Progress.LastActivityAt,
 			)
 			return e, err
@@ -1427,6 +1429,18 @@ func (r *Repo) InsertCheckAttempt(ctx context.Context, a LessonCheckAttempt, spe
 		).Scan(&a.ID, &a.CreatedAt)
 		if err != nil {
 			return fmt.Errorf("courses: insert check attempt: insert answer: %w", err)
+		}
+		if a.IsCorrect {
+			return nil
+		}
+		err = tx.QueryRow(ctx,
+			`SELECT count(*) FROM attempt_answers aa
+			   JOIN assessment_attempts aat ON aat.id = aa.attempt_id
+			  WHERE aat.user_id = $1 AND aa.assessment_question_id = $2 AND aa.is_correct IS FALSE`,
+			a.UserID, assessmentQuestionID,
+		).Scan(&a.WrongTries)
+		if err != nil {
+			return fmt.Errorf("courses: insert check attempt: count wrong tries: %w", err)
 		}
 		return nil
 	})

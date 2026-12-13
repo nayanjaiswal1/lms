@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-6/lesson
 course: 100-days-of-devops
 section: revision-6
-section_title: Revision & Test 6
+section_title: 'Revision & Test 6: days 26 to 30'
 section_position: 36
+section_group: 'Block 3: Docker (days 21 to 30)'
 title: 'Revision 6: Compose, config, hardening and troubleshooting (days 26 to 30)'
 estimated_minutes: 15
 source:

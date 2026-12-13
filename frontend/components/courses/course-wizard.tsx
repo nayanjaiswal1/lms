@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
@@ -59,11 +59,13 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const wiz = useCourseDraft(course);
+  const [titleError, setTitleError] = useState<string>();
 
   async function handleSubmit() {
     if (!wiz.draft.info.title.trim()) {
       wiz.setActiveTab("info");
-      toast.error("Course title is required.");
+      setTitleError("Course title is required.");
+      requestAnimationFrame(() => document.getElementById("title")?.focus());
       return;
     }
 
@@ -271,7 +273,11 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
           <InfoTab
             coverFile={wiz.coverFile.current}
             info={wiz.draft.info}
-            onChange={wiz.setInfo}
+            titleError={titleError}
+            onChange={(patch) => {
+              if (patch.title?.trim()) setTitleError(undefined);
+              wiz.setInfo(patch);
+            }}
             onCoverFile={wiz.setCoverFile}
           />
         )}

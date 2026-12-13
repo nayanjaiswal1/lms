@@ -13,10 +13,11 @@ import { ManageCourseMenu } from "@/components/courses/manage-course-menu";
 import type { Course } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
-import { cn } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import ROUTES from "@/lib/routes";
+import { formatHours } from "@/lib/courses/tracker";
 
 interface CourseCardProps {
   course: Course;
@@ -70,6 +71,9 @@ export async function CourseCard({
               {course.status}
             </Badge>
           )}
+          {course.status === "published" && !course.is_public && (
+            <Badge variant="outline">Members only</Badge>
+          )}
         </div>
         <Link
           className="line-clamp-2 text-base font-semibold leading-snug text-foreground no-underline after:absolute after:inset-0 after:content-['']"
@@ -101,7 +105,7 @@ export async function CourseCard({
             {course.estimated_hours && (
               <span className="flex shrink-0 items-center gap-1">
                 <Clock aria-hidden className="h-3.5 w-3.5" />
-                {course.estimated_hours}h
+                {formatHours(course.estimated_hours)}
               </span>
             )}
             <DurationChip days={course.duration_days} />
@@ -135,7 +139,7 @@ export async function CourseCard({
               <span className="font-semibold text-foreground">
                 {course.avg_rating.toFixed(1)}
               </span>
-              <span aria-label={`${course.review_count} reviews`}>
+              <span aria-label={pluralize(course.review_count, "review")}>
                 ({course.review_count})
               </span>
             </span>

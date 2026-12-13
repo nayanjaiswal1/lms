@@ -1,4 +1,5 @@
 import { Input } from '@nayanjaiswal1/kit/ui/input'
+import { SaveActionForm, type SaveResult } from '@/components/profile/save-action-form'
 import { Label } from '@nayanjaiswal1/kit/ui/label'
 import { Textarea } from '@nayanjaiswal1/kit/ui/textarea'
 import { SettingsSection } from '@/components/profile/settings-section'
@@ -7,7 +8,7 @@ import type { Profile } from '@/lib/profile/types'
 
 interface Props {
   profile: Profile
-  updateAction: (formData: FormData) => Promise<void>
+  updateAction: (formData: FormData) => Promise<SaveResult>
 }
 
 export function BasicInfoForm({ profile, updateAction }: Props) {
@@ -17,7 +18,7 @@ export function BasicInfoForm({ profile, updateAction }: Props) {
       id="basic-info"
       title="Basic information"
     >
-      <form action={updateAction} className="form-stack">
+      <SaveActionForm action={updateAction} className="form-stack" successMessage="Profile saved.">
         <div className="form-row">
           <div className="space-y-1.5">
             <Label htmlFor="name">Full name</Label>
@@ -26,6 +27,7 @@ export function BasicInfoForm({ profile, updateAction }: Props) {
               autoComplete="name"
               defaultValue={profile.name}
               id="name"
+              maxLength={100}
               name="name"
               placeholder="Your full name"
             />
@@ -38,11 +40,13 @@ export function BasicInfoForm({ profile, updateAction }: Props) {
               autoComplete="nickname"
               defaultValue={profile.display_name ?? ''}
               id="display_name"
+              maxLength={30}
               name="display_name"
-              placeholder="@handle"
+              pattern="[A-Za-z0-9._\-]{3,30}"
+              placeholder="handle"
             />
             <p className="text-xs text-muted-foreground" id="display_name-hint">
-              Appears as your @handle on your public profile.
+              Your @handle on your public profile: 3 to 30 letters, numbers, dots, dashes or underscores.
             </p>
           </div>
         </div>
@@ -90,7 +94,7 @@ export function BasicInfoForm({ profile, updateAction }: Props) {
         </div>
 
         <FormSaveFooter label="Save changes" />
-      </form>
+      </SaveActionForm>
     </SettingsSection>
   )
 }

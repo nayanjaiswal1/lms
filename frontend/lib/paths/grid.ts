@@ -19,8 +19,8 @@ const DIFFICULTY_LABEL: Record<string, string> = Object.fromEntries(
 );
 
 const GRID_COLUMNS: Column[] = [
-  { key: "status", label: "Status", type: "tristate", options: [CHECK_LABEL.todo, CHECK_LABEL.done, CHECK_LABEL.due], width: 72, compact: 44, align: "center" },
-  { key: "starred", label: "Star", type: "tristate", icon: "star", options: [UNSTARRED_LABEL, STARRED_LABEL], width: 56, compact: 40, align: "center" },
+  { key: "status", label: "Status", type: "tristate", nameKey: "title", options: [CHECK_LABEL.todo, CHECK_LABEL.done, CHECK_LABEL.due], width: 72, compact: 64, align: "center" },
+  { key: "starred", label: "Star", type: "tristate", icon: "star", nameKey: "title", options: [UNSTARRED_LABEL, STARRED_LABEL], width: 56, compact: 52, align: "center" },
   { key: "day", label: "Day", type: "number", width: 70, readonly: true },
   { key: "topic", label: "Topic", width: 180, compact: 96, readonly: true },
   { key: "title", label: "Problem", readonly: true, href: "url", avatars: "buddies" },

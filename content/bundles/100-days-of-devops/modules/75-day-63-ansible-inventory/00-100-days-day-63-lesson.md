@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-63/lesson
 course: 100-days-of-devops
 section: day-63-ansible-inventory
-section_title: Ansible inventory and ad hoc commands
+section_title: 'Day 63: Ansible inventory and ad hoc commands'
 section_position: 75
+section_group: 'Block 6: Infrastructure as code (days 56 to 65)'
 title: 'Day 63: Telling Ansible what it manages'
 estimated_minutes: 45
 source:

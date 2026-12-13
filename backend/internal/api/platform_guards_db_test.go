@@ -72,7 +72,7 @@ func TestPlatformTierGuards(t *testing.T) {
 	jobs.NewHTTPHandler(pool, rdb, cfg, nil).RegisterRoutes(r, perms)
 	opsalert.NewHTTPHandler(pool, opsalert.NewService(pool, nil)).RegisterRoutes(r)
 	platformstaff.New(pool).RegisterPlatformRoutes(r)
-	platformorgs.NewRouter(pool, platformorgs.New(pool)).RegisterPlatformRoutes(r)
+	platformorgs.NewRouter(pool, platformorgs.New(pool, nil, nil)).RegisterPlatformRoutes(r)
 	platformpayments.NewRouter(pool, platformpayments.New(pool, nil, nil, nil, nil)).RegisterPlatformRoutes(r)
 	emaillog.NewRouter(pool, emaillog.New(pool)).RegisterPlatformRoutes(r)
 	auditapi.New(pool).RegisterPlatformRoutes(r)

@@ -15,9 +15,9 @@ export default async function LibraryPage() {
   }
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Library" description="Browse published labs, quizzes, and notes lessons — try a lab, or add one straight into a course." />
       <LibraryBrowser initialPage={initialPage} />
-    </main>
+    </div>
   );
 }

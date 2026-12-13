@@ -34,7 +34,7 @@ async function CatalogList() {
 
 export function PublicPathsCatalog() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader
         title="Paths"
         description={
@@ -54,6 +54,6 @@ export function PublicPathsCatalog() {
         </div>}>
         <CatalogList />
       </Suspense>
-    </main>
+    </div>
   );
 }

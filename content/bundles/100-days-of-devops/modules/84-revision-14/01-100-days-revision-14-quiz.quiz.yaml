@@ -2,12 +2,12 @@ kind: quiz
 stable_key: 100-days/revision-14/quiz
 course: 100-days-of-devops
 section: revision-14
-section_title: Revision & Test 14
+section_title: 'Revision & Test 14: days 66 to 70'
 section_position: 84
-section_group: ""
+section_group: 'Block 7: Observability (days 66 to 75)'
 title: 'Test 14: Metrics, Prometheus, PromQL, alerts and Alertmanager'
 position: 1
-estimated_minutes: 15
+estimated_minutes: 20
 source:
   - original
 pass_percentage: 70

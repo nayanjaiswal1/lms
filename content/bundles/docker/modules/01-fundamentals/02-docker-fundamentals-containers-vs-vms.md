@@ -152,6 +152,23 @@ see its own processes." Which kernel feature does each half of that sentence use
 
 **Self-check:**
 
-1. Which kernel feature makes PID 1 inside a container?
-2. Why does `uname -r` print the same value inside and outside a container?
-3. Give one advantage of a VM over a container.
+<details>
+<summary>1. Which kernel feature makes PID 1 inside a container?</summary>
+
+The PID namespace. It gives the container its own process-ID numbering, so its first process is PID 1.
+
+</details>
+
+<details>
+<summary>2. Why does <code>uname -r</code> print the same value inside and outside a container?</summary>
+
+A container has no kernel of its own. It shares the host kernel, so `uname -r` reports the host kernel's version in both places.
+
+</details>
+
+<details>
+<summary>3. Give one advantage of a VM over a container.</summary>
+
+Stronger, hardware-level isolation, because each VM runs its own kernel. That also lets a VM run a different operating system or kernel from the host.
+
+</details>

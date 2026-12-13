@@ -28,7 +28,7 @@ export default async function ReceiptPage({ params }: Props) {
   const canRefund = myPerms.includes(PERMISSIONS.PAYMENTS.MANAGE_REFUNDS) && receipt.status === "completed";
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <style>{"@media print { .no-print { display: none; } }"}</style>
 
       <div className="card-base p-8 space-y-6">
@@ -75,6 +75,6 @@ export default async function ReceiptPage({ params }: Props) {
           {canRefund && <RefundPurchaseButton courseId={course.id} purchaseId={receipt.purchase_id} />}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

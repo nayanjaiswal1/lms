@@ -82,7 +82,7 @@ function courseNext(e: Enrollment): string {
   const { completed, total } = e.progress;
   if (total === 0) return "Not started yet";
   if (completed >= total) return "Completed";
-  return `Next: module ${completed + 1} of ${total}`;
+  return `Next: lesson ${completed + 1} of ${total}`;
 }
 
 export async function LearnerContinue({ coursesOnly }: { coursesOnly: boolean }) {

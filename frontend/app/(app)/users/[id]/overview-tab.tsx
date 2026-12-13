@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import type { ActivityEntry, UserOverview } from "@/app/(app)/users/[id]/types";
 
 interface Props {
@@ -22,7 +23,7 @@ function ActivityRow({ entry }: { entry: ActivityEntry }) {
         {entry.summary && <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{entry.summary}</p>}
       </div>
       <span className="shrink-0 text-xs text-muted-foreground whitespace-nowrap">
-        {new Date(entry.occurred_at).toLocaleDateString()}
+        {formatDate(entry.occurred_at)}
       </span>
     </div>
   );

@@ -1,4 +1,5 @@
 import { nullIfMissing } from "@/lib/server/api";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { CourseActionsMenu } from "@/components/courses/course-actions-menu";
 import { CourseCover } from "@/components/courses/course-cover";
@@ -8,7 +9,7 @@ import { CourseHeader } from "@/components/courses/course-header";
 import { CourseTabs } from "@/components/courses/course-tabs";
 import { CourseTracker } from "@/components/courses/course-tracker";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
-import { getCourseDetailBySlug, getEnrollments, getFinalTest, getMyCertificateForCourse, checkThresholdCertificate } from "@/lib/server/courses";
+import { getCourseDetailBySlug, getPublicCourseTree, getEnrollments, getFinalTest, getMyCertificateForCourse, checkThresholdCertificate } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getWikiSpaces } from "@/lib/server/wiki";
 import { getCourseFAQs } from "@/lib/server/messaging";
@@ -22,12 +23,26 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  return { title: slug };
+  const signedIn = Boolean((await cookies()).get("access_token")?.value);
+  const course = signedIn ? await getCourseDetailBySlug(slug).catch(() => null) : await getPublicCourseTree(slug).catch(() => null);
+  return { title: course?.title ?? "Page not found" };
 }
 
 export default async function CourseDetailPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { groupId } = await searchParams;
+
+  if (!(await cookies()).get("access_token")?.value) {
+    const tree = await getPublicCourseTree(slug);
+    if (!tree) notFound();
+    const guestCourse = { ...tree, is_enrolled: false, progress: null, my_rating: null, my_comment: "", bundles: [] };
+    return (
+      <div className="page-container">
+        <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: tree.title }]} />
+        <PublicOverview guest course={guestCourse} currency={await getPaymentsCurrency()} faqs={[]} />
+      </div>
+    );
+  }
 
   const course = await getCourseDetailBySlug(slug).catch(nullIfMissing);
   if (!course) notFound();
@@ -48,10 +63,10 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
 
   if (!isEnrolled) {
     return (
-      <main className="page-container">
+      <div className="page-container">
         {breadcrumb}
         <PublicOverview course={course} currency={currency} faqs={faqs} />
-      </main>
+      </div>
     );
   }
 
@@ -61,11 +76,12 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
   const docsSpace = wikiSpaces.find((s) => s.course_id === courseId) ?? null;
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       {breadcrumb}
       <CourseTracker
         courseId={courseId}
         enforceSequential={course.enforce_sequential ?? false}
+        checksOn={!course.disable_knowledge_check}
         cover={<CourseCover className="rounded-none border-0" title={course.title} url={course.cover_url} />}
         details={<CourseDetails course={course} />}
         header={
@@ -78,7 +94,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
         progress={progress}
         sections={sections}
         slug={course.slug}
-        tabs={<CourseTabs active="content" groupId={groupId} slug={course.slug} />}
+        tabs={<CourseTabs active="content" courseId={course.id} groupId={groupId} slug={course.slug} />}
       />
       <CourseExtras
         certificateUuid={myCertificate?.cert_uuid ?? null}
@@ -86,6 +102,6 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
         hasFinalTest={Boolean(finalTest)}
         slug={course.slug}
       />
-    </main>
+    </div>
   );
 }

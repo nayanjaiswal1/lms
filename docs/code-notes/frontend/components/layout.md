@@ -390,31 +390,18 @@ A top-bar dropdown panel: sections divided by a rule and a label, scrolling (scr
 
 ## top-nav-strip.tsx
 
-### `const ALL_LEARN_LABEL = ALL_NAV_ITEMS.learn_hub.label;`
-
-The Learn hub entry's label in the nav (the menu inherits it).
-
-### `const OFF_STRIP = new Set<string>([ROUTES.GROUPS, ROUTES.USERS, ROUTES.TEACH]);`
-
-Reachable from the sidebar and the page finder; kept off the strip to leave room for the finder.
-
 ### `export function TopNavStrip({ user, children }: { user: AuthUser | null; children?: Rea...`
 
-Brand, dropdown menus and flat links for the "navigation in the top bar" layout. Everything the sidebar lists is
-reachable here: the Learn and Instructor hubs open into their sections, other labelled groups become menus,
-single items stay links. Dashboard is the brand mark.
+Brand, pinned pills, dropdown menus and flat links for the "navigation in the top bar" layout. The layout of the
+strip comes from lib/nav-strip.ts so it can be tested without rendering; this file only draws it.
 
-### `const everyday: Item[] = [];`
+### `const menuCurrent = (menu: StripMenu) => menu.sections.some((s) => s.items.some((i) =>...`
 
-Everyday pages (Calendar, Tickets, Mentors) go in the Learn menu's last section.
+A pinned page can also sit inside a menu; only the pill lights up for it, not the menu as well.
 
-### `const listed = new Set(menuItems(learn).map((i) => i.href));`
+### `<TopNavFinder allItems={allItems} onPath={onPath} sections={learn?.sections ?? [{ item...`
 
-Paths and others can sit in both the hub and the main groups; list each page once.
-
-### `if (user && homeHref(user.default_landing_page) !== ROUTES.DASHBOARD) {`
-
-The brand mark goes to the saved landing page, so Dashboard needs its own entry unless that is the landing page.
+The finder searches every page the user can open (useSearchablePages), not just the strip's entries.
 
 ### `<div className="flex min-w-0 items-center gap-4">`
 

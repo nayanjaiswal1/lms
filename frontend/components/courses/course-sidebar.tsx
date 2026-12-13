@@ -1,18 +1,20 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { BookOpen, ChevronDown, CheckCircle2, Circle, Lock, Search, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
 import type { CourseTree, ModuleProgress } from "@/lib/server/courses";
 import { ModuleProblemLinks } from "@/components/courses/module-problem-links";
 import { ModuleTypeIcon } from "@/components/courses/module-type-icon";
-import { moduleStatus, computeCompletion } from "@/lib/courses/progress";
+import { useLiveModuleStatus } from "@/components/courses/use-live-module-status";
 import { groupSections } from "@/lib/courses/section-groups";
 import { CourseProgressBar } from "@/components/courses/course-progress-bar";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@nayanjaiswal1/kit/ui/tooltip";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { LOCKED_MODULE_HINT } from "@/lib/courses/progress";
+import { ANON_READABLE_TYPES } from "@/lib/courses/module-types";
+import { formatMinutes } from "@/lib/courses/tracker";
 import ROUTES from "@/lib/routes";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -23,9 +25,10 @@ interface CourseSidebarProps {
   isEnrolled: boolean;
   onNavigate?: () => void;
   progressClassName?: string;
+  anonymous?: boolean;
 }
 
-export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, onNavigate, progressClassName = "xl:hidden" }: CourseSidebarProps) {
+export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, onNavigate, progressClassName = "xl:hidden", anonymous = false }: CourseSidebarProps) {
   const [query, setQuery] = useState("");
   const revealCurrent = useCallback((list: HTMLDivElement | null) => {
     const row = currentModuleId ? list?.querySelector('[aria-current="page"]') : null;
@@ -37,16 +40,19 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
   const isSearching = trimmed.length > 0;
 
   const allModules = course.sections.flatMap((s) => s.modules);
-  const { completed: completedCount, total: totalCount } = computeCompletion(allModules.map((m) => m.id), progress);
+  const moduleIds = useMemo(() => course.sections.flatMap((s) => s.modules.map((m) => m.id)), [course.sections]);
+  const statusOf = useLiveModuleStatus(moduleIds, progress);
+  const completedCount = moduleIds.filter((id) => statusOf(id) === "completed").length;
+  const totalCount = moduleIds.length;
   const hasMatches = !isSearching || allModules.some((m) => m.title.toLowerCase().includes(trimmed));
 
   const isModuleLocked = (mod: CourseTree["sections"][number]["modules"][number]) =>
-    (!isEnrolled && !mod.is_free_preview) || mod.locked === true;
+    (!isEnrolled && !mod.is_free_preview && !(anonymous && ANON_READABLE_TYPES.has(mod.type))) || mod.locked === true;
 
   const renderModule = (mod: CourseTree["sections"][number]["modules"][number], sectionTitle?: string) => {
-    const status = moduleStatus(mod.id, progress);
+    const status = statusOf(mod.id);
     const isCurrent = mod.id === currentModuleId;
-    const isLocked = isModuleLocked(mod);
+    const isLocked = isModuleLocked(mod) && !isCurrent;
 
     const iconOffset = sectionTitle ? "" : "mt-0.5";
     const row = (
@@ -63,10 +69,10 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
           {mod.title}
         </span>
         {isLocked ? (
-          <Lock aria-label={mod.locked ? "Complete the previous module to unlock" : "Requires enrollment"} className="ml-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground" />
+          <Lock aria-label={mod.locked ? "Complete the previous lesson to unlock" : "Requires enrollment"} className="ml-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground" />
         ) : (
           mod.estimated_minutes && (
-            <span className="ml-auto mt-0.5 shrink-0 text-xs text-muted-foreground">{mod.estimated_minutes}m</span>
+            <span className="ml-auto mt-0.5 shrink-0 text-xs text-muted-foreground">{formatMinutes(mod.estimated_minutes)}</span>
           )
         )}
       </>
@@ -114,7 +120,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
   };
 
   return (
-    <nav aria-label="Course modules" className="flex h-full flex-col">
+    <nav aria-label="Course lessons" className="flex h-full flex-col">
       <div className="flex flex-col gap-3 px-4 pt-4">
         <div className="flex flex-col gap-3 border-b border-sidebar-border pb-4">
           <Tooltip>
@@ -135,9 +141,9 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
         <div className="relative">
           <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            aria-label="Search modules"
+            aria-label="Search lessons"
             className="pl-9 pr-9 focus-visible:ring-offset-0"
-            placeholder="Search modules…"
+            placeholder="Search lessons…"
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -163,7 +169,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
 
           if (isSearching && sectionModules.length === 0) return null;
 
-          const { completed: sectionCompleted } = computeCompletion(section.modules.map((m) => m.id), progress);
+          const sectionCompleted = section.modules.filter((m) => statusOf(m.id) === "completed").length;
           const chapterLocked = section.modules.every((m) => m.locked);
           const containsCurrent = section.modules.some((m) => m.id === currentModuleId);
           const onlyLesson = section.modules.length === 1 && section.modules[0].problems ? section.modules[0] : null;
@@ -200,7 +206,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
                     </Tooltip>
                   )}
                   <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                    {onlyLesson?.problems ? `${onlyLesson.problems.length} problems` : `${sectionCompleted}/${section.modules.length}`}
+                    {onlyLesson?.problems ? pluralize(onlyLesson.problems.length, "problem") : `${sectionCompleted}/${section.modules.length}`}
                   </span>
                 </summary>
 
@@ -226,7 +232,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
         })}
 
         {!hasMatches && (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground">No modules match &ldquo;{query}&rdquo;.</p>
+          <p className="px-4 py-6 text-center text-sm text-muted-foreground">No lessons match &ldquo;{query}&rdquo;.</p>
         )}
       </div>
     </nav>

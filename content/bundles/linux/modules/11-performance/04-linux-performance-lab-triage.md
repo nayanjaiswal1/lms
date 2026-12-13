@@ -51,17 +51,19 @@ Find the program using the most CPU and save its name into
 
 [[lab-task:2]]
 
-What you should see (abridged):
+What you should see (abridged): the busiest process sits right under the
+header, with `%CPU` close to 100. Its program name is the file name at the end
+of the `COMMAND` column.
 
 ```
 $ ps aux --sort=-%cpu | head -2
 USER   PID %CPU %MEM ... COMMAND
-labuser 41 99.6  0.0 ... bash /home/labuser/work/perf/bin/report-builder
+labuser 41 99.6  0.0 ... bash /home/labuser/work/perf/bin/...
 ```
 
 ## Task 3: make it step aside
 
-Give `report-builder` niceness 19 without killing it.
+Give the CPU hog you found in Task 2 niceness 19 without killing it.
 
 [[lab-task:3]]
 
@@ -74,7 +76,7 @@ Find the process with the largest RSS and save its PID into
 
 ## Task 5: stop the memory hog politely
 
-Stop `cache-warmer` with SIGTERM and confirm it is gone. Run `free -h` again:
+Stop the memory hog from Task 4 with SIGTERM and confirm it is gone. Run `free -h` again:
 `available` should be about 120 MiB higher.
 
 [[lab-task:5]]
@@ -86,6 +88,6 @@ Stop `cache-warmer` with SIGTERM and confirm it is gone. Run `free -h` again:
 - Memory: `top` + `M` or `ps --sort=-rss`; RSS, not VSZ.
 - 15 before 9, and measure again after every change.
 
-> **End of week 2.** You found the report job and the cache warmer, calmed one
+> **End of week 2.** You found the CPU hog and the memory hog, calmed one
 > and stopped the other, and atlas is fast again. Rhea: "Last thing before Black
 > Friday: lock atlas down." Tom's note: "Every open door is a risk."

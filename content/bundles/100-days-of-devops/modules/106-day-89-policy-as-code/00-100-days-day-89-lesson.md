@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-89/lesson
 course: 100-days-of-devops
 section: day-89-policy-as-code
-section_title: Policy as code
+section_title: 'Day 89: Policy as code'
 section_position: 106
+section_group: 'Block 9: DevSecOps (days 86 to 92)'
 title: 'Day 89: Write, test and parameterise policies with Rego and conftest'
 estimated_minutes: 55
 source:

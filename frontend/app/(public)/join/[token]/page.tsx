@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -67,7 +68,7 @@ export default async function JoinWorkspacePage({ params }: PageProps) {
           {project.interest_deadline && (
             <div>
               <p className="text-xs text-muted-foreground">Deadline</p>
-              <p className="font-medium">{new Date(project.interest_deadline).toLocaleDateString()}</p>
+              <p className="font-medium">{formatDate(project.interest_deadline)}</p>
             </div>
           )}
         </div>

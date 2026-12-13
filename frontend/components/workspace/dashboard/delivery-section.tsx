@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import { BurndownChart } from "@/components/workspace/dashboard/burndown-chart";
 import type { Delivery } from "@/lib/workspace/types";
 
@@ -44,7 +45,7 @@ export function DeliverySection({ delivery }: DeliverySectionProps) {
 
       {delivery.forecast.projected_finish && (
         <p className="text-xs text-muted-foreground">
-          Projected finish: {new Date(delivery.forecast.projected_finish).toLocaleDateString()}
+          Projected finish: {formatDate(delivery.forecast.projected_finish)}
         </p>
       )}
 

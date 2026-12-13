@@ -23,6 +23,9 @@ func TestAwardXPDedupeKeyAwardsOnce(t *testing.T) {
 	first := svc.AwardXP(ctx, req)
 	second := svc.AwardXP(ctx, req)
 
+	if first.Repeat || !second.Repeat {
+		t.Fatalf("Repeat: first=%v second=%v, want false then true", first.Repeat, second.Repeat)
+	}
 	if first.XPGained != XPProblemSolved || second.XPGained != 0 || len(second.NewAchievements) != 0 {
 		t.Fatalf("first=%+v second=%+v, want one award", first, second)
 	}

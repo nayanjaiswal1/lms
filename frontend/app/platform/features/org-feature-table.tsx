@@ -34,7 +34,7 @@ export function OrgFeatureTable({ page, search }: OrgFeatureTableProps) {
         <table className="w-full text-sm">
           <thead>
             <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-              <th className="pb-2 pr-6 font-medium">Organisation</th>
+              <th className="pb-2 pr-6 font-medium">Organization</th>
               <th className="pb-2 pr-4 font-medium">Slug</th>
               <th className="pb-2 font-medium">Status</th>
             </tr>

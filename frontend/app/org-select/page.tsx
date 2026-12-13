@@ -8,8 +8,8 @@ import { getAuthMe } from "@/lib/server/auth";
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {
-  title: "Select organisation",
-  description: "Choose which organisation to continue with.",
+  title: "Select organization",
+  description: "Choose which organization to continue with.",
 };
 
 export default async function OrgSelectPage() {
@@ -24,12 +24,12 @@ export default async function OrgSelectPage() {
       alternateLabel="Sign in with a different account"
       alternatePrompt="Wrong account?"
       description={`Welcome back, ${user.name}. Select which workspace to continue with.`}
-      title="Choose your organisation"
+      title="Choose your organization"
     >
       {orgs.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-6 text-center text-muted-foreground">
           <Building2 aria-hidden className="h-10 w-10 opacity-40" />
-          <p className="text-sm">You don&apos;t belong to any organisation yet.</p>
+          <p className="text-sm">You don&apos;t belong to any organization yet.</p>
         </div>
       ) : (
         <OrgSelectList orgs={orgs} />

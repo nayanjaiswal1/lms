@@ -1,6 +1,6 @@
 import { BookOpen, CalendarDays, Clock, FileText, GraduationCap, Layers, Tag, type LucideIcon } from "lucide-react";
-import { MODULE_TYPE_ICON, MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
-import { formatMinutes } from "@/lib/courses/tracker";
+import { MODULE_TYPE_ICON, moduleKind, moduleKindLabel } from "@/lib/courses/module-types";
+import { courseDurationLabel } from "@/lib/courses/tracker";
 import { formatDuration as formatDays } from "@/lib/paths/duration";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
 
@@ -11,7 +11,10 @@ interface CourseIncludesProps {
 
 export function CourseIncludes({ course, showPreviews = false }: CourseIncludesProps) {
   const modules = course.sections.flatMap((s) => s.modules);
-  const counts = modules.reduce<Record<string, number>>((acc, m) => ({ ...acc, [m.type]: (acc[m.type] ?? 0) + 1 }), {});
+  const counts = modules.reduce<Record<string, number>>((acc, m) => {
+    const kind = moduleKind(m.type, Boolean(m.lab_id));
+    return { ...acc, [kind]: (acc[kind] ?? 0) + 1 };
+  }, {});
   const breakdown = Object.entries(counts).sort(([, a], [, b]) => b - a);
   const previews = showPreviews ? modules.filter((m) => m.is_free_preview).length : 0;
   if (breakdown.length === 0) return null;
@@ -26,7 +29,7 @@ export function CourseIncludes({ course, showPreviews = false }: CourseIncludesP
             <li className="flex items-center gap-2.5 text-sm text-muted-foreground" key={type}>
               <Icon aria-hidden className="h-4 w-4 shrink-0 text-primary" />
               <span>
-                {count} {MODULE_TYPE_LABEL[type] ?? type}
+                {count} {moduleKindLabel(type, false)}
                 {count === 1 ? "" : "s"}
               </span>
             </li>
@@ -50,8 +53,8 @@ export function CourseDetails({ course }: { course: CourseDetailForViewer }) {
   const totalMinutes = modules.reduce((sum, m) => sum + (m.estimated_minutes ?? 0), 0);
   const stats: { icon: LucideIcon; label: string; value: string }[] = [
     { icon: Layers, label: "Sections", value: String(course.sections.length) },
-    { icon: BookOpen, label: "Modules", value: String(modules.length) },
-    { icon: Clock, label: "Content", value: totalMinutes > 0 ? formatMinutes(totalMinutes) : course.estimated_hours ? `${course.estimated_hours}h` : "Self-paced" },
+    { icon: BookOpen, label: "Lessons", value: String(modules.length) },
+    { icon: Clock, label: "Content", value: courseDurationLabel(course.estimated_hours, totalMinutes) },
     ...(course.duration_days ? [{ icon: CalendarDays, label: "Timeline", value: formatDays(course.duration_days) }] : []),
     { icon: GraduationCap, label: "Level", value: course.difficulty },
   ];
@@ -64,7 +67,7 @@ export function CourseDetails({ course }: { course: CourseDetailForViewer }) {
           <div className="flex items-center gap-2 text-sm" key={label}>
             <Icon aria-hidden className="h-4 w-4 shrink-0 text-primary" />
             <dt className="sr-only">{label}</dt>
-            <dd className="truncate font-medium capitalize">{label === "Sections" || label === "Modules" ? `${value} ${label}` : value}</dd>
+            <dd className="truncate font-medium capitalize">{label === "Sections" || label === "Lessons" ? `${value} ${label}` : value}</dd>
           </div>
         ))}
       </dl>

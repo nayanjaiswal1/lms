@@ -2,10 +2,10 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/testing-debugging-concurrency
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — Testing, Debugging & Concurrency
+section_group: Extra practice
+title: 'Extra Practice: Testing, Debugging and Concurrency'
 position: 14
 estimated_minutes: 420
 source:
@@ -18,7 +18,7 @@ questions:
     difficulty: intermediate
     points: 5
     prompt: |-
-      **Day 78 — Write tests that catch broken LRU caches.** An LRU cache of `capacity` entries evicts the least recently used key when full. Both `get` (a hit) and `put` (new key or update of an existing key) count as a use. `get` of a missing key returns `None`.
+      **Write tests that catch broken LRU caches.** An LRU cache of `capacity` entries evicts the least recently used key when full. Both `get` (a hit) and `put` (new key or update of an existing key) count as a use. `get` of a missing key returns `None`.
 
       Fill in `CASES`, a list of test cases for the harness below. Each case is `{"name": str, "capacity": int, "ops": [...], "expected": [...]}` where `ops` are `["put", key, value]` or `["get", key]`, and `expected` is the result of every `get`, in order.
 
@@ -170,7 +170,7 @@ questions:
     difficulty: intermediate
     points: 5
     prompt: |-
-      **Day 78 — Write tests that catch broken rate limiters.** `allow(user, now)` implements a per-user sliding window: a request at time `now` is allowed if fewer than `limit` allowed requests by that user fall in the half-open window `(now - window, now]`. Denied requests are not recorded.
+      **Write tests that catch broken rate limiters.** `allow(user, now)` implements a per-user sliding window: a request at time `now` is allowed if fewer than `limit` allowed requests by that user fall in the half-open window `(now - window, now]`. Denied requests are not recorded.
 
       Fill in `CASES`: each case is `{"name": str, "limit": int, "window": int, "calls": [[ts, user], ...], "expected": [bool, ...]}`, with one expected boolean per call. Timestamps are non-decreasing integers.
 
@@ -329,7 +329,7 @@ questions:
     difficulty: advanced
     points: 6
     prompt: |-
-      **Day 79 — Test a weather client with mocks.** The function under test is `weather(city)`. It must:
+      **Test a weather client with mocks.** The function under test is `weather(city)`. It must:
       - call `api.fetch_json("https://api.example.test/weather?city=<city>", timeout=5)`;
       - on `ConnectionError`, retry; make at most 3 attempts in total, then raise `ServiceUnavailable(city)`;
       - on success return `"<city>: <temp>C"` using `data["temp"]`.
@@ -483,7 +483,7 @@ questions:
     difficulty: advanced
     points: 5
     prompt: |-
-      **Day 80 — Test a debounce helper with a fake clock.** `debounce(fn, delay, clock)` returns a wrapper. Every call to the wrapper cancels the pending timer and schedules a new one `delay` ms later; when a timer finally fires, `fn` is called once with the arguments of the **last** wrapper call (trailing edge, no leading call).
+      **Test a debounce helper with a fake clock.** `debounce(fn, delay, clock)` returns a wrapper. Every call to the wrapper cancels the pending timer and schedules a new one `delay` ms later; when a timer finally fires, `fn` is called once with the arguments of the **last** wrapper call (trailing edge, no leading call).
 
       The harness supplies `FakeClock` with `set_timeout(fn, delay)`, `clear_timeout(id)` and `advance(ms)`. Time only moves when you call `advance`, so tests are instant and deterministic. Write test functions `def test_x(debounce, FakeClock)` and list them in `TESTS`.
 
@@ -656,7 +656,7 @@ questions:
     difficulty: beginner
     points: 3
     prompt: |-
-      **Day 81 — Fix the off-by-one.** The starter is a complete program with one bug. Input is JSON `{"nums": [...], "k": int}` (with `k >= 1`). It must print, as a JSON list, the sum of every contiguous window of `k` numbers, left to right. If `k` is larger than the list it prints `[]`.
+      **Fix the off-by-one.** The starter is a complete program with one bug. Input is JSON `{"nums": [...], "k": int}` (with `k >= 1`). It must print, as a JSON list, the sum of every contiguous window of `k` numbers, left to right. If `k` is larger than the list it prints `[]`.
 
       Fix the bug without changing the input or output format.
     multiple: false
@@ -700,7 +700,7 @@ questions:
     difficulty: intermediate
     points: 4
     prompt: |-
-      **Day 81 — Fix the shared default.** The starter is a complete program with a bug that has two symptoms. `make_record(name, tags)` must return `{"name": name, "tags": [...]}` where the tags are a **new** list: the given tags (if any) followed by `"new"`. The caller's own list must never be changed.
+      **Fix the shared default.** The starter is a complete program with a bug that has two symptoms. `make_record(name, tags)` must return `{"name": name, "tags": [...]}` where the tags are a **new** list: the given tags (if any) followed by `"new"`. The caller's own list must never be changed.
 
       Input is a JSON list of objects `{"name": str, "tags": [..]}` (`tags` may be missing). For each object the program prints the record as JSON, a space, and the caller's `tags` list after the call, as JSON (`null` if there was none). Fix `make_record` only.
     multiple: false
@@ -748,7 +748,7 @@ questions:
     difficulty: advanced
     points: 5
     prompt: |-
-      **Day 81 — Fix the prune.** The starter is a complete program with bugs. Input is JSON `{"sessions": {"<id>": {"parent": "<id>" or null}, ...}, "expired": ["<id>", ...]}`.
+      **Fix the prune.** The starter is a complete program with bugs. Input is JSON `{"sessions": {"<id>": {"parent": "<id>" or null}, ...}, "expired": ["<id>", ...]}`.
 
       Remove every expired session, and every session whose parent has been removed (repeating, so grandchildren and deeper descendants go too). Ids in `expired` that do not exist are ignored. Print the remaining ids sorted, as a JSON list. Fix `prune` without changing the input or output format.
     multiple: false
@@ -822,7 +822,7 @@ questions:
     difficulty: advanced
     points: 6
     prompt: |-
-      **Day 82 — Bounded concurrency with asyncio.** Implement `async def fetch_all(names, limit, fetch)`. It must call `await fetch(name)` for every name, never having more than `limit` calls running at the same time, and return the list of results in the **same order as `names`** (not completion order).
+      **Bounded concurrency with asyncio.** Implement `async def fetch_all(names, limit, fetch)`. It must call `await fetch(name)` for every name, never having more than `limit` calls running at the same time, and return the list of results in the **same order as `names`** (not completion order).
 
       Use `asyncio.Semaphore` and `asyncio.gather`; do not call `time.sleep` or `asyncio.sleep` yourself. The harness provides `fetch`, which sleeps on a virtual clock (time jumps instantly to the next wake-up, so runs are fast and exact). It prints a timeline such as `t=3 done a`, then `RESULTS [...]`, then `max_in_flight N`. Names are submitted in the order the costs appear in the input; the input is JSON `{"limit": int, "costs": {name: cost}}`.
     multiple: false
@@ -1002,7 +1002,7 @@ questions:
     difficulty: advanced
     points: 6
     prompt: |-
-      **Day 83 — Extend code you did not write.** The starter contains a 50-line `EventBus`. Read it, then change it so `on(...)` takes `limit=None` instead of `once=False`:
+      **Extend code you did not write.** The starter contains a 50-line `EventBus`. Read it, then change it so `on(...)` takes `limit=None` instead of `once=False`:
       - `limit=None` means the handler fires every time;
       - `limit=N` means it is removed after it has fired `N` times (`limit=1` is the old `once`);
       - a muted handler neither fires nor uses up its limit.
@@ -1171,9 +1171,9 @@ questions:
     difficulty: expert
     points: 7
     prompt: |-
-      **Day 84 — The full LRU test suite.** The LRU now has `put(key, value)`, `get(key)` (value or `None`), `delete(key)` (returns `True` if the key existed, else `False`) and `size()`. Recency is updated by `get` hits and by `put`; the least recently used key is evicted when the size would exceed `capacity`. With capacity 0 nothing is ever stored.
+      **The full LRU test suite.** The LRU now has `put(key, value)`, `get(key)` (value or `None`), `delete(key)` (returns `True` if the key existed, else `False`) and `size()`. Recency is updated by `get` hits and by `put`; the least recently used key is evicted when the size would exceed `capacity`. With capacity 0 nothing is ever stored.
 
-      Fill in `CASES` (same format as Day 78, with the extra ops `["delete", key]` and `["size"]`). The `expected` list holds the result of every `get`, `delete` and `size` op, in order.
+      Fill in `CASES` (same format as the first LRU test-suite problem in this set, with the extra ops `["delete", key]` and `["size"]`). The `expected` list holds the result of every `get`, `delete` and `size` op, in order.
 
       How it is judged: stdin is the name of one implementation, as a JSON string. For `"correct"` all of your cases must pass (output `ALL PASS`); for every other name at least one case must fail (output `CAUGHT`; `MISSED` means the bug slips through your tests). Run shows the visible implementations, Submit adds the hidden ones, so write cases that catch bugs you have not seen.
 

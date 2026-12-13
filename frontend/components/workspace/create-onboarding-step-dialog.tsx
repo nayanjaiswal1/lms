@@ -19,7 +19,7 @@ import {
 } from "@nayanjaiswal1/kit/ui/dialog";
 import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
-import { FormCheckboxField } from "@nayanjaiswal1/kit/ui/form-checkbox-field";
+import { LabeledCheckboxField } from "@/components/shared/labeled-checkbox-field";
 import { createOnboardingStepAction } from "@/lib/workspace/actions";
 
 const Schema = z.object({
@@ -68,7 +68,7 @@ export function CreateOnboardingStepDialog({ workspaceId, nextPosition }: Create
         <Form {...form}>
           <form className="form-stack" onSubmit={form.handleSubmit(onSubmit)}>
             <FormInputField control={form.control} label="Title" name="title" placeholder="Set up local dev environment" />
-            <FormCheckboxField control={form.control} label="Required to self-assign work" name="required" />
+            <LabeledCheckboxField control={form.control} label="Required to self-assign work" name="required" />
             <DialogFooter>
               <Button disabled={form.formState.isSubmitting} type="submit">
                 {form.formState.isSubmitting ? "Adding…" : "Add step"}

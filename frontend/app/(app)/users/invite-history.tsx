@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/tickets/format";
 import * as React from "react";
 import { useTransition } from "react";
 import { RotateCw } from "lucide-react";
@@ -119,7 +120,7 @@ export function InviteHistory({ orgId }: Props) {
             <div className="flex-1 min-w-0">
               <div className="font-medium text-foreground truncate">{invite.email}</div>
               <div className="text-xs text-muted-foreground">
-                {invite.role} · {new Date(invite.created_at).toLocaleDateString()}
+                {invite.role} · {formatDate(invite.created_at)}
               </div>
             </div>
             {statusBadge(status)}

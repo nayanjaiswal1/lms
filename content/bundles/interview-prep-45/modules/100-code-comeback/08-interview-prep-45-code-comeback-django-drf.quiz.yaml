@@ -2,10 +2,10 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/django-drf
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — Django & DRF (Days 43–49)
+section_group: Extra practice
+title: 'Extra Practice: Django and DRF'
 position: 8
 estimated_minutes: 420
 source:
@@ -18,7 +18,7 @@ questions:
     difficulty: intermediate
     points: 4
     prompt: |-
-      **Day 43 — Library schema constraints.** Express the library data model (the Django models you would write) as SQLite DDL. Fill `SCHEMA` so that:
+      **Library schema constraints.** Express the library data model (the Django models you would write) as SQLite DDL. Fill `SCHEMA` so that:
 
       - `author(id INTEGER PRIMARY KEY, name TEXT NOT NULL)`
       - `book(id, title NOT NULL, isbn NOT NULL UNIQUE, author_id NOT NULL -> author, copies INTEGER NOT NULL DEFAULT 1 and never negative)`
@@ -130,7 +130,7 @@ questions:
     difficulty: intermediate
     points: 4
     prompt: |-
-      **Day 44 — ORM filters: filter, Q, F, exclude.** The database has `customer(id, name, city, vip)`, `product(id, name, price_cents, stock, min_stock)`, `orders(id, customer_id, status, total_cents, created_on)` and `order_item(order_id, product_id, qty)`. Fill `QUERIES` with SQL strings; stdin is `{"q": "<key>", "params": [...]}` and the runner prints the result rows as a JSON list of lists using `?` placeholders for params. Every query must have the exact ORDER BY given, since rows are compared as-is.
+      **ORM filters: filter, Q, F, exclude.** The database has `customer(id, name, city, vip)`, `product(id, name, price_cents, stock, min_stock)`, `orders(id, customer_id, status, total_cents, created_on)` and `order_item(order_id, product_id, qty)`. Fill `QUERIES` with SQL strings; stdin is `{"q": "<key>", "params": [...]}` and the runner prints the result rows as a JSON list of lists using `?` placeholders for params. Every query must have the exact ORDER BY given, since rows are compared as-is.
 
       - `q1`: orders with `status = ?`; columns `id, total_cents`; order by `id`.
       - `q2`: `Q(city=?) | Q(vip=1)`; columns `id, name`; order by `id`.
@@ -211,7 +211,7 @@ questions:
     difficulty: advanced
     points: 5
     prompt: |-
-      **Day 44 — annotate and aggregate.** The database has `customer(id, name, city, vip)`, `product(id, name, price_cents, stock, min_stock)`, `orders(id, customer_id, status, total_cents, created_on)` and `order_item(order_id, product_id, qty)`. Fill `QUERIES` with SQL strings; stdin is `{"q": "<key>", "params": [...]}` and the runner prints the result rows as a JSON list of lists using `?` placeholders for params. Every query must have the exact ORDER BY given, since rows are compared as-is.
+      **annotate and aggregate.** The database has `customer(id, name, city, vip)`, `product(id, name, price_cents, stock, min_stock)`, `orders(id, customer_id, status, total_cents, created_on)` and `order_item(order_id, product_id, qty)`. Fill `QUERIES` with SQL strings; stdin is `{"q": "<key>", "params": [...]}` and the runner prints the result rows as a JSON list of lists using `?` placeholders for params. Every query must have the exact ORDER BY given, since rows are compared as-is.
 
       - `q6`: `annotate(n=Count('orders'))` for every customer including those with none (LEFT JOIN); columns `name, n`; order by `name`.
       - `q7`: the same annotation filtered with `n >= ?` (HAVING); columns `name, n`; order by `name`.
@@ -292,7 +292,7 @@ questions:
     difficulty: advanced
     points: 5
     prompt: |-
-      **Day 44 — values, distinct, exclude, slicing.** The database has `customer(id, name, city, vip)`, `product(id, name, price_cents, stock, min_stock)`, `orders(id, customer_id, status, total_cents, created_on)` and `order_item(order_id, product_id, qty)`. Fill `QUERIES` with SQL strings; stdin is `{"q": "<key>", "params": [...]}` and the runner prints the result rows as a JSON list of lists using `?` placeholders for params. Every query must have the exact ORDER BY given, since rows are compared as-is.
+      **values, distinct, exclude, slicing.** The database has `customer(id, name, city, vip)`, `product(id, name, price_cents, stock, min_stock)`, `orders(id, customer_id, status, total_cents, created_on)` and `order_item(order_id, product_id, qty)`. Fill `QUERIES` with SQL strings; stdin is `{"q": "<key>", "params": [...]}` and the runner prints the result rows as a JSON list of lists using `?` placeholders for params. Every query must have the exact ORDER BY given, since rows are compared as-is.
 
       - `q11`: `values('name', 'city')` ordered by `id`.
       - `q12`: `values_list('city', flat=True).distinct()` ordered by `city`; one column.
@@ -373,7 +373,7 @@ questions:
     difficulty: intermediate
     points: 4
     prompt: |-
-      **Day 45 — Fix the N+1.** The starter loads every author and then queries books once per author (1 + N queries), the classic mistake `select_related` / `prefetch_related` exist to prevent. A trace callback counts the `SELECT` statements. Rewrite `books_by_author` with a single JOIN (or one `IN (...)` batch) so at most 2 SELECTs run while the returned structure stays identical.
+      **Fix the N+1.** The starter loads every author and then queries books once per author (1 + N queries), the classic mistake `select_related` / `prefetch_related` exist to prevent. A trace callback counts the `SELECT` statements. Rewrite `books_by_author` with a single JOIN (or one `IN (...)` batch) so at most 2 SELECTs run while the returned structure stays identical.
 
       Input: one integer N (number of authors). Output: the JSON result line, then `within budget` or `too many queries: K`.
     multiple: false
@@ -463,7 +463,7 @@ questions:
     difficulty: advanced
     points: 5
     prompt: |-
-      **Day 46 — Serializer validation.** Mimic a DRF `BookSerializer.validate()`. Read one JSON object and print a JSON object `{field: [message]}` with only the failing fields, in this key order: `title, isbn, year, price, discount, non_field_errors`. Print `{}` when valid. One message per field, the first rule that fails:
+      **Serializer validation.** Mimic a DRF `BookSerializer.validate()`. Read one JSON object and print a JSON object `{field: [message]}` with only the failing fields, in this key order: `title, isbn, year, price, discount, non_field_errors`. Print `{}` when valid. One message per field, the first rule that fails:
 
       - `title` (required): missing or null `This field is required.`; not a string `Not a valid string.`; blank after strip `This field may not be blank.`; stripped length over 100 `Ensure this field has no more than 100 characters.`
       - `isbn` (required): missing or null `This field is required.`; otherwise must be a string of exactly 13 digits, else `ISBN must be 13 digits.`
@@ -510,7 +510,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 46 — Nested serialization.** Input: `{"authors": [{"id", "name"}], "books": [{"id", "title", "author_id", "price"}]}` (prices are integers). Print a JSON list, one entry per author ordered by author `id`, shaped `{"id", "name", "books": [{"id", "title"}], "book_count", "total_price"}`. Books are ordered by `title` case-insensitively then `id`; `total_price` is the sum of that author''s book prices (0 if none). Books pointing at an unknown author are ignored. Key order exactly as shown.'
+    prompt: '**Nested serialization.** Input: `{"authors": [{"id", "name"}], "books": [{"id", "title", "author_id", "price"}]}` (prices are integers). Print a JSON list, one entry per author ordered by author `id`, shaped `{"id", "name", "books": [{"id", "title"}], "book_count", "total_price"}`. Books are ordered by `title` case-insensitively then `id`; `total_price` is the sum of that author''s book prices (0 if none). Books pointing at an unknown author are ignored. Key order exactly as shown.'
     multiple: false
     explanation: A nested serializer is a group-by-parent step plus per-child field selection; compute derived fields (count, total) from the grouped list so they cannot disagree with it.
     languages:
@@ -557,7 +557,7 @@ questions:
     difficulty: intermediate
     points: 4
     prompt: |-
-      **Day 47 — Permission classes and object-level checks.** Implement `decide(request)` as pure logic. Each request is `{"user": null | {"id", "role", "active"}, "method": "GET", "owner_id": int | null}` and the answer is an HTTP status. Rules, checked in order:
+      **Permission classes and object-level checks.** Implement `decide(request)` as pure logic. Each request is `{"user": null | {"id", "role", "active"}, "method": "GET", "owner_id": int | null}` and the answer is an HTTP status. Rules, checked in order:
 
       1. `user` is null: `401`.
       2. user is not active: `403`.
@@ -602,7 +602,7 @@ questions:
     difficulty: advanced
     points: 5
     prompt: |-
-      **Day 47 — Verify an HS256 JWT.** Implement `verify(token, secret, now)` with the standard library only. A token is `base64url(header).base64url(payload).base64url(signature)` without `=` padding, where the signature is `HMAC-SHA256(secret, "<header>.<payload>")` over the first two encoded segments exactly as received. Checks in this order, first failure wins:
+      **Verify an HS256 JWT.** Implement `verify(token, secret, now)` with the standard library only. A token is `base64url(header).base64url(payload).base64url(signature)` without `=` padding, where the signature is `HMAC-SHA256(secret, "<header>.<payload>")` over the first two encoded segments exactly as received. Checks in this order, first failure wins:
 
       1. not exactly three dot-separated parts, or header/payload/signature not decodable to JSON objects / bytes: `malformed`
       2. header `alg` is not `HS256`: `invalid` (reject `none`)
@@ -678,7 +678,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 48 — Request-timing middleware.** Input: `{"clock": [floats], "slow_ms": int, "requests": [{"path", "status"}]}`. The injected clock yields the next value on every call. Write a `timing` middleware that wraps a handler: it calls the clock once before the handler and once after, and the elapsed time in milliseconds is `round((after - before) * 1000)`. For every request print `<path> <status> <ms>ms`, followed by ` SLOW` when `ms >= slow_ms`. The clock must be called exactly twice per request.'
+    prompt: '**Request-timing middleware.** Input: `{"clock": [floats], "slow_ms": int, "requests": [{"path", "status"}]}`. The injected clock yields the next value on every call. Write a `timing` middleware that wraps a handler: it calls the clock once before the handler and once after, and the elapsed time in milliseconds is `round((after - before) * 1000)`. For every request print `<path> <status> <ms>ms`, followed by ` SLOW` when `ms >= slow_ms`. The clock must be called exactly twice per request.'
     multiple: false
     explanation: Injecting the clock makes timing deterministic. A middleware is just a function that wraps the next callable and does work before and after it.
     languages:
@@ -727,7 +727,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 5
-    prompt: '**Day 48 — Middleware order.** Input: `{"middlewares": [names, outermost first], "path": "/x"}`. Build the chain around `view` (which logs `view` and returns status 200). Every middleware named `M` logs `M:in` before calling the next layer and `M:out` after it returns, then passes the status through. Special case: the middleware named `auth`, for a path starting with `/private`, logs `auth:in` then `auth:deny` and returns `401` without calling the next layer (so there is no `auth:out`). Print `{"status": ..., "log": [...]}` with `json.dumps` defaults.'
+    prompt: '**Middleware order.** Input: `{"middlewares": [names, outermost first], "path": "/x"}`. Build the chain around `view` (which logs `view` and returns status 200). Every middleware named `M` logs `M:in` before calling the next layer and `M:out` after it returns, then passes the status through. Special case: the middleware named `auth`, for a path starting with `/private`, logs `auth:in` then `auth:deny` and returns `401` without calling the next layer (so there is no `auth:out`). Print `{"status": ..., "log": [...]}` with `json.dumps` defaults.'
     multiple: false
     explanation: Requests travel inward through the list order and responses unwind in reverse. A middleware that short-circuits (auth) stops the inner layers, but outer layers still see the response.
     languages:
@@ -779,7 +779,7 @@ questions:
     difficulty: advanced
     points: 5
     prompt: |-
-      **Day 48 — Signal dispatcher.** Implement Django-style signals. Commands arrive one per line: `connect <signal> <receiver> [sender]`, `disconnect <signal> <receiver> [sender]` and `send <signal> [sender]`.
+      **Signal dispatcher.** Implement Django-style signals. Commands arrive one per line: `connect <signal> <receiver> [sender]`, `disconnect <signal> <receiver> [sender]` and `send <signal> [sender]`.
 
       - A receiver is identified by `(signal, receiver, sender)`; connecting the same triple twice keeps one copy; disconnecting a missing triple does nothing.
       - `send` calls matching receivers in connection order. A receiver with no sender filter matches every send; one with a sender filter matches only a send with that same sender.
@@ -844,7 +844,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 48 — Management command: cleanup.** Simulate `manage.py cleanup_sessions --days N [--dry-run]`. Input: `{"today": "YYYY-MM-DD", "days": N, "dry_run": bool, "sessions": [{"id", "last_seen": "YYYY-MM-DD"}]}`. A session is stale when `last_seen` is strictly before `today - N days` (a session exactly N days old is kept). Print `Deleted K sessions` (or `Would delete K sessions` in dry-run mode), then on a second line the JSON list of session ids that remain afterwards, in input order. A dry run changes nothing, so every id remains.'
+    prompt: '**Management command: cleanup.** Simulate `manage.py cleanup_sessions --days N [--dry-run]`. Input: `{"today": "YYYY-MM-DD", "days": N, "dry_run": bool, "sessions": [{"id", "last_seen": "YYYY-MM-DD"}]}`. A session is stale when `last_seen` is strictly before `today - N days` (a session exactly N days old is kept). Print `Deleted K sessions` (or `Would delete K sessions` in dry-run mode), then on a second line the JSON list of session ids that remain afterwards, in input order. A dry run changes nothing, so every id remains.'
     multiple: false
     explanation: Management commands should be idempotent and offer a dry run. Compute the cutoff once and compare dates, not strings of mixed formats.
     languages:
@@ -896,7 +896,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 3
-    prompt: '**Day 49 (revision) — Base62 codec for a URL shortener.** The alphabet is `0-9`, `A-Z`, `a-z` in that order (`0`=0, `A`=10, `a`=36, `z`=61). Read commands, one per line: `enc <non-negative int>` prints the base62 string (`0` encodes to `0`, no leading zeros otherwise); `dec <string>` prints the integer, or `invalid` when the string is empty or contains a character outside the alphabet.'
+    prompt: '**Base62 codec for a URL shortener.** The alphabet is `0-9`, `A-Z`, `a-z` in that order (`0`=0, `A`=10, `a`=36, `z`=61). Read commands, one per line: `enc <non-negative int>` prints the base62 string (`0` encodes to `0`, no leading zeros otherwise); `dec <string>` prints the integer, or `invalid` when the string is empty or contains a character outside the alphabet.'
     multiple: false
     explanation: Base62 is repeated divmod by 62 read from the last remainder back. Decoding validates every character so user-supplied codes cannot raise.
     languages:
@@ -962,7 +962,7 @@ questions:
     difficulty: advanced
     points: 6
     prompt: |-
-      **Day 49 (revision) — URL shortener core.** Commands arrive one per line and each prints one response line.
+      **URL shortener core.** Commands arrive one per line and each prints one response line.
 
       - `SHORTEN <url>`: the url must match `^https?://\S+$`, else `400`. A url already shortened without an alias returns `200 <code>` (same code). Otherwise generate the next code: a counter starting at 3844 (so the first code is `100`) is base62 encoded (alphabet `0-9A-Za-z`); if that code is already taken, including by a custom alias, skip to the next counter value. A new mapping prints `201 <code>`.
       - `SHORTEN <url> <alias>`: same url check; alias must be 3 to 10 alphanumeric characters else `400`; an alias already in use (by any code) is `409`; otherwise store it and print `201 <alias>`. Aliased mappings never count as the url's auto code.

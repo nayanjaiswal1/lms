@@ -5,7 +5,7 @@ import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ExpandableText } from "@nayanjaiswal1/kit/ui/expandable-text";
 import { MetaChip } from "@nayanjaiswal1/kit/ui/meta-chip";
 import { formatDuration as formatDays } from "@/lib/paths/duration";
-import { formatMinutes } from "@/lib/courses/tracker";
+import { courseDurationLabel } from "@/lib/courses/tracker";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
@@ -24,7 +24,7 @@ const DIFFICULTY_TEXT_CLASS: Record<string, string> = {
 
 export function CourseHeader({ course, currency, actions }: CourseHeaderProps) {
   const totalMinutes = course.sections.flatMap((s) => s.modules).reduce((sum, m) => sum + (m.estimated_minutes ?? 0), 0);
-  const content = totalMinutes > 0 ? formatMinutes(totalMinutes) : course.estimated_hours ? `${course.estimated_hours}h` : "Self-paced";
+  const content = courseDurationLabel(course.estimated_hours, totalMinutes);
 
   return (
     <>

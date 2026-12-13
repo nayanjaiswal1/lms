@@ -131,6 +131,19 @@ cap per-org sends, overridable per org via `org_settings.jobs` keys `email_max_p
 `ENV` must be `development`, `staging`, or `production` — `production` enables
 the Secure cookie flag and strict logging.
 
+### Client IP (backend and frontend)
+
+Sign-in records, active sessions, org IP allowlists and per-IP rate limits all need the browser's address,
+not the address of the proxy in front of the app.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TRUSTED_PROXY_CIDRS` | `127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16` | Backend: peers whose `X-Forwarded-For` / `X-Real-IP` are believed. Any other peer's headers are ignored. The default trusts all private ranges, so in a cluster set it to the ingress/proxy Pod CIDR; lab Pods cannot reach the backend (labs NetworkPolicy denies RFC1918 egress) |
+| `TRUSTED_CLIENT_IP_HEADER` | unset | Header the edge sets to the browser's IP, e.g. `CF-Connecting-IP` behind Cloudflare. The frontend server forwards its value (one IP literal, else ignored) to the backend as `X-Forwarded-For`; the backend also reads it on direct `/api` calls, but only from a peer in `TRUSTED_PROXY_CIDRS`. Unset = `X-Forwarded-For` only, so nothing changes and no client can choose its address through this header. Set it only where every public request passes the edge that writes it: anyone who can reach the origin directly could send their own. Production (k3s, values-ideapad.yaml): `CF-Connecting-IP` |
+
+The frontend server also forwards the browser's `User-Agent` on every backend call it makes (sign-in, token refresh,
+page data), so the device shown for a session is the browser, not the Node.js server.
+
 ## Frontend
 
 `NEXT_PUBLIC_*` values are embedded in the browser bundle at build time —
@@ -300,6 +313,16 @@ to trust it as plain HTTP).
 Optional — leave `LLM_PROVIDER=disabled` to skip AI features entirely (course
 generation, revision plans, hints). Fatal at startup if
 `LLM_PROVIDER != disabled` and `LLM_API_KEY` is empty.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_PROVIDER` | `disabled` | `anthropic`, `gemini` or `disabled` |
+| `LLM_API_KEY` | – | Secret. Required unless `disabled` |
+| `LLM_MODEL` | provider default: `claude-sonnet-4-6` (anthropic), `gemini-3.8-flash` (gemini) | Model id sent on every call and shown on `/platform/ai-usage`. When it does not belong to the provider (a `claude-*` model with `gemini`) the backend logs an error and uses the provider default, unless `LLM_BASE_URL` points at a gateway |
+| `LLM_BASE_URL` | provider's public API | Optional OpenAI-compatible gateway (gemini) |
+| `LLM_TIMEOUT` | `30s` | Per-call timeout |
+
+Where the chart is used, `LLM_PROVIDER` and `LLM_API_KEY` usually sit in the Secret while `config.LLM_MODEL` sits in the ConfigMap; the Secret wins for any key in both.
 
 ### Embeddings (backend only)
 

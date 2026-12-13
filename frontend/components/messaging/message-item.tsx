@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/tickets/format";
 import { useState } from "react";
 import { Pin, CheckCircle2, ThumbsUp, Star } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -49,7 +50,7 @@ export function MessageItem({ message, groupId, isStaff, courseId }: MessageItem
         <div className="flex flex-1 flex-col">
           <span className="text-sm font-medium">{message.sender_name}</span>
           <span className="text-xs text-muted-foreground">
-            {new Date(message.created_at).toLocaleString()}
+            {formatDateTime(message.created_at)}
             {message.edited_at && " (edited)"}
           </span>
         </div>

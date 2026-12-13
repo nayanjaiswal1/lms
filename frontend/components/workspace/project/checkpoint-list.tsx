@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/tickets/format";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { CheckpointDialog } from "@/components/workspace/project/checkpoint-dialog";
 import { DeleteCheckpointButton } from "@/components/workspace/project/delete-checkpoint-button";
@@ -51,7 +52,7 @@ export function CheckpointList({
                 {cp.description && <p className="text-sm text-muted-foreground">{cp.description}</p>}
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span>Weight {cp.weight}</span>
-                  {cp.due_at && <span>Due {new Date(cp.due_at).toLocaleString()}</span>}
+                  {cp.due_at && <span>Due {formatDateTime(cp.due_at)}</span>}
                   {cp.requires_mr && <span>Requires MR</span>}
                   {cp.requires_ci_pass && <span>Requires CI pass</span>}
                 </div>

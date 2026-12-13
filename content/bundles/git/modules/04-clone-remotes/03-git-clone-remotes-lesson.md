@@ -7,7 +7,7 @@ section_title: Clone, Fetch, Pull and Push
 section_position: 4
 title: 'Lab: Clone, Track, Fetch, Pull and Push'
 position: 3
-estimated_minutes: 35
+estimated_minutes: 45
 source:
   - Pro Git book, ch. 2.5 "Working with Remotes" and ch. 3.5 "Remote Branches"
   - git-clone(1), git-fetch(1), git-pull(1), git-push(1) manual pages

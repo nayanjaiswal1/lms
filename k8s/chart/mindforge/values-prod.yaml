@@ -1,3 +1,8 @@
 domain: sadhaklab.in
 image:
   registry: ghcr.io/nayanjaiswal1
+
+config:
+  # sadhaklab.in is proxied by Cloudflare, which sets CF-Connecting-IP; keep the origin unreachable except through
+  # Cloudflare, or a direct client could pick its own address. See ENV_VARS.md ("Client IP").
+  TRUSTED_CLIENT_IP_HEADER: CF-Connecting-IP

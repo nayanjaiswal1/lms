@@ -12,11 +12,11 @@ export default async function NewJournalEntryPage() {
   const categories = await getJournalCategories();
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb items={[{ label: "Learning Journal", href: ROUTES.JOURNAL }, { label: "Add Learning" }]} />
       <PageHeader title="Add Learning" description="Log what you learned today under a category." />
 
       <JournalEntryForm categories={categories} />
-    </main>
+    </div>
   );
 }

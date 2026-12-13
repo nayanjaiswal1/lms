@@ -530,6 +530,9 @@ func List(ctx context.Context, pool *pgxpool.Pool, filter ListFilter) ([]Job, st
 		conds = append(conds, fmt.Sprintf("org_id = $%d", argIdx))
 		argIdx++
 	}
+	if filter.PlatformOnly {
+		conds = append(conds, "org_id IS NULL")
+	}
 	if filter.Status != nil {
 		args = append(args, *filter.Status)
 		conds = append(conds, fmt.Sprintf("status = $%d", argIdx))
@@ -685,10 +688,14 @@ func PlatformStats(ctx context.Context, pool *pgxpool.Pool) ([]OrgJobStats, erro
 		        COUNT(CASE WHEN j.status = 'running' THEN 1 END)  AS running,
 		        COUNT(CASE WHEN j.status = 'queued'  THEN 1 END)  AS queued,
 		        COUNT(CASE WHEN j.status = 'failed'  THEN 1 END)  AS failed,
-		        COUNT(CASE WHEN j.status = 'dead'    THEN 1 END)  AS dead
+		        COUNT(CASE WHEN j.status = 'dead'    THEN 1 END)  AS dead,
+		        COALESCE((os.jobs->>'max_concurrent')::int, 5) AS max_concurrent,
+		        COALESCE((os.jobs->>'max_queued')::int, 200)   AS max_queued,
+		        COALESCE((os.jobs->>'priority_floor')::int, 5) AS priority_floor
 		 FROM organizations o
+		 LEFT JOIN org_settings os ON os.org_id = o.id
 		 LEFT JOIN jobs j ON j.org_id = o.id AND j.deleted_at IS NULL
-		 GROUP BY o.id, o.name
+		 GROUP BY o.id, o.name, os.jobs
 		 ORDER BY o.name`,
 	)
 	if err != nil {
@@ -699,7 +706,7 @@ func PlatformStats(ctx context.Context, pool *pgxpool.Pool) ([]OrgJobStats, erro
 	out := []OrgJobStats{}
 	for rows.Next() {
 		var s OrgJobStats
-		if err := rows.Scan(&s.OrgID, &s.OrgName, &s.Running, &s.Queued, &s.Failed, &s.Dead); err != nil {
+		if err := rows.Scan(&s.OrgID, &s.OrgName, &s.Running, &s.Queued, &s.Failed, &s.Dead, &s.Quota.MaxConcurrent, &s.Quota.MaxQueued, &s.Quota.PriorityFloor); err != nil {
 			return nil, fmt.Errorf("jobs.PlatformStats: scan: %w", err)
 		}
 		out = append(out, s)
@@ -708,6 +715,20 @@ func PlatformStats(ctx context.Context, pool *pgxpool.Pool) ([]OrgJobStats, erro
 		return nil, fmt.Errorf("jobs.PlatformStats: rows error: %w", err)
 	}
 	return out, nil
+}
+
+func PlatformJobCounts(ctx context.Context, pool *pgxpool.Pool) (JobCounts, error) {
+	var c JobCounts
+	if err := pool.QueryRow(ctx,
+		`SELECT COUNT(*) FILTER (WHERE status = 'running'),
+		        COUNT(*) FILTER (WHERE status = 'queued'),
+		        COUNT(*) FILTER (WHERE status = 'failed'),
+		        COUNT(*) FILTER (WHERE status = 'dead')
+		 FROM jobs WHERE org_id IS NULL AND deleted_at IS NULL`,
+	).Scan(&c.Running, &c.Queued, &c.Failed, &c.Dead); err != nil {
+		return JobCounts{}, fmt.Errorf("jobs.PlatformJobCounts: %w", err)
+	}
+	return c, nil
 }
 
 func GetQuota(ctx context.Context, pool execQuerier, orgID string) (Quota, error) {

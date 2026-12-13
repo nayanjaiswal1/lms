@@ -1,7 +1,9 @@
 package assessment
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/mindforge/backend/internal/groups"
@@ -81,6 +83,37 @@ func DefaultProctoring() ProctoringConfig {
 		RequireCamera:         true,
 		AllowSecondaryCamera:  true,
 	}
+}
+
+func PracticeProctoring() ProctoringConfig {
+	return ProctoringConfig{FullscreenExitAction: FullscreenExitContinue, HeartbeatSeconds: 15}
+}
+
+func defaultProctoringFor(parentType string) ProctoringConfig {
+	if parentType == "course" || parentType == "module" {
+		return PracticeProctoring()
+	}
+	return DefaultProctoring()
+}
+
+func decodeProctoring(parentType, assessmentType string, raw []byte) (ProctoringConfig, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("{}")) || bytes.Equal(trimmed, []byte("null")) {
+		return defaultProctoringFor(parentType), nil
+	}
+	p := defaultProctoringFor(parentType)
+	if err := json.Unmarshal(trimmed, &p); err != nil {
+		return ProctoringConfig{}, fmt.Errorf("decode proctoring: %w", err)
+	}
+	if isSectionQuiz(parentType, assessmentType) {
+		p.RequireCamera = false
+		p.AllowSecondaryCamera = false
+	}
+	return p, nil
+}
+
+func isSectionQuiz(parentType, assessmentType string) bool {
+	return (parentType == "course" || parentType == "module") && assessmentType != "final_test"
 }
 
 type MCQOption struct {
@@ -193,6 +226,7 @@ type Assessment struct {
 
 	CourseID    *string `json:"course_id"`
 	CourseTitle *string `json:"course_title"`
+	CourseSlug  *string `json:"course_slug"`
 }
 
 type Attempt struct {

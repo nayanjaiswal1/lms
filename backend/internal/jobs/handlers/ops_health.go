@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -18,6 +19,10 @@ import (
 
 const (
 	emailDeadRateWindow = 15 * time.Minute
+
+	aiErrorRateWindow  = 24 * time.Hour
+	aiErrorMinSample   = 5
+	aiErrorRatePercent = 80
 
 	healthAlertBucket = time.Hour
 
@@ -36,7 +41,7 @@ func NewOpsHealthHandler(pool *pgxpool.Pool, cfg *config.Config, alert *opsalert
 
 func (h *OpsHealthHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	var firstErr error
-	for _, check := range []func(context.Context) error{h.checkQueueAge, h.checkEmailDeadRate, h.checkStuckRunning, h.checkBackupAge} {
+	for _, check := range []func(context.Context) error{h.checkQueueAge, h.checkEmailDeadRate, h.checkStuckRunning, h.checkBackupAge, h.checkAIErrorRate} {
 		if err := check(ctx); err != nil {
 			slog.ErrorContext(ctx, "handlers.ops_health: check failed", "error", err)
 			if firstErr == nil {
@@ -91,6 +96,47 @@ func (h *OpsHealthHandler) checkEmailDeadRate(ctx context.Context) error {
 	return h.raise(ctx, "email_dead_rate",
 		fmt.Sprintf("Email delivery failing: %d of %d email jobs dead in %d min", dead, total, int(emailDeadRateWindow.Minutes())),
 		"Likely SMTP outage or credential problem. Check the mail provider and SMTP settings.")
+}
+
+func (h *OpsHealthHandler) checkAIErrorRate(ctx context.Context) error {
+	failing, err := aiFailingFeatures(ctx, h.pool)
+	if err != nil || len(failing) == 0 {
+		return err
+	}
+	noun := "features"
+	if len(failing) == 1 {
+		noun = "feature"
+	}
+	return h.raise(ctx, "ai_error_rate",
+		fmt.Sprintf("AI calls failing in %d %s over the last 24 h", len(failing), noun),
+		strings.Join(failing, "; ")+". Check the model name and the provider API key.")
+}
+
+func aiFailingFeatures(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
+	rows, err := pool.Query(ctx,
+		`SELECT feature, model, COUNT(*) FILTER (WHERE outcome = 'error'), COUNT(*) FROM ai_usage_events
+		 WHERE created_at > NOW() - make_interval(secs => $1)
+		 GROUP BY feature, model
+		 HAVING COUNT(*) >= $2 AND COUNT(*) FILTER (WHERE outcome = 'error') * 100 >= $3 * COUNT(*)
+		 ORDER BY COUNT(*) DESC`,
+		aiErrorRateWindow.Seconds(), aiErrorMinSample, aiErrorRatePercent)
+	if err != nil {
+		return nil, fmt.Errorf("handlers.ops_health: ai error rate: %w", err)
+	}
+	defer rows.Close()
+	var failing []string
+	for rows.Next() {
+		var feature, model string
+		var failed, total int
+		if err := rows.Scan(&feature, &model, &failed, &total); err != nil {
+			return nil, fmt.Errorf("handlers.ops_health: ai error rate scan: %w", err)
+		}
+		failing = append(failing, fmt.Sprintf("%s on %s: %d of %d failed", feature, model, failed, total))
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("handlers.ops_health: ai error rate rows: %w", err)
+	}
+	return failing, nil
 }
 
 func (h *OpsHealthHandler) checkBackupAge(ctx context.Context) error {

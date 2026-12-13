@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (await getCurrentUser()) return { title: "Paths" };
   const { slug } = await params;
   const pub = await getPublicPathAnon(slug).catch(() => null);
-  if (!pub) return { title: "Paths" };
+  if (!pub) return { title: "Page not found" };
   const { name, description } = pub.path;
   return { title: name, description: description ?? undefined, openGraph: { type: "website", title: name, description: description ?? undefined } };
 }
@@ -31,7 +31,7 @@ export default async function PathDetailPage({ params }: { params: Promise<{ slu
 
 async function GuestPathPage({ slug }: { slug: string }) {
   const pub = await getPublicPathAnon(slug).catch(() => null);
-  if (!pub) redirect(`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.learningPath(slug))}`);
+  if (!pub) notFound();
   const stats = await getPresenceStats("path", slug);
   return <PathDetail access="guest" dismissedNotices={[]} intervals={[]} items={pub.items} origin={ORIGIN} path={pub.path} saved={null} stats={stats} />;
 }

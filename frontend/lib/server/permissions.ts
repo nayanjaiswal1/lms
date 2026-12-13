@@ -1,6 +1,7 @@
 import "server-only"
-import { notFound } from "next/navigation"
+import { redirect } from "next/navigation"
 import { getBootstrap } from "@/lib/server/bootstrap"
+import ROUTES from "@/lib/routes"
 
 export async function getMyPermissions(): Promise<string[]> {
   return (await getBootstrap()).permissions?.permissions ?? []
@@ -8,5 +9,5 @@ export async function getMyPermissions(): Promise<string[]> {
 
 export async function requireAnyPermission(codes: readonly string[]): Promise<void> {
   const held = await getMyPermissions()
-  if (!codes.some((c) => held.includes(c))) notFound()
+  if (!codes.some((c) => held.includes(c))) redirect(`${ROUTES.UNAVAILABLE}?reason=permission`)
 }

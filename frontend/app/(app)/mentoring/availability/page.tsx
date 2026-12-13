@@ -11,7 +11,7 @@ export default async function MentorAvailabilityPage() {
   const { rules, exceptions } = await getMyAvailability();
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <div className="mb-8 flex flex-col gap-2">
         <h1 className="page-title">My Availability</h1>
         <p className="page-description">
@@ -28,6 +28,6 @@ export default async function MentorAvailabilityPage() {
       <section>
         <AvailabilityExceptions exceptions={exceptions} />
       </section>
-    </main>
+    </div>
   );
 }

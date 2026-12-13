@@ -2,10 +2,10 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/javascript-core
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — JavaScript Core
+section_group: Extra practice
+title: 'Extra Practice: JavaScript Core'
 position: 4
 estimated_minutes: 150
 source:
@@ -18,7 +18,7 @@ questions:
     difficulty: beginner
     points: 1
     prompt: |-
-      **Day 15.** Predict the output (typeof of each name, space separated).
+      Predict the output (typeof of each name, space separated).
 
       ```js
       console.log(typeof a, typeof f, typeof g);
@@ -42,7 +42,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 15.** Predict the output.
+      Predict the output.
 
       ```js
       let v = 'outer';
@@ -68,7 +68,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 15.** Predict the output (two comma-joined lists separated by a space).
+      Predict the output (two comma-joined lists separated by a space).
 
       ```js
       const fns = [];
@@ -93,7 +93,7 @@ questions:
     difficulty: beginner
     points: 1
     prompt: |-
-      **Day 15.** Predict the output.
+      Predict the output.
 
       ```js
       const o = { n: 1 };
@@ -116,7 +116,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 2
-    prompt: '**Day 16 — Counter factory.** Implement `makeCounter(start)` returning an object with `inc()`, `dec()`, `get()` and `reset()`. `inc` and `dec` change the value by 1 and return the new value, `get` returns the current value, `reset` restores `start` and returns it. The count must live in a closure: the returned object may contain only functions, and two counters must not share state. The harness prints the list of returned values as JSON, then a second line `private` (or `leaks state` if the object has a non-function property).'
+    prompt: '**Counter factory.** Implement `makeCounter(start)` returning an object with `inc()`, `dec()`, `get()` and `reset()`. `inc` and `dec` change the value by 1 and return the new value, `get` returns the current value, `reset` restores `start` and returns it. The count must live in a closure: the returned object may contain only functions, and two counters must not share state. The harness prints the list of returned values as JSON, then a second line `private` (or `leaks state` if the object has a non-function property).'
     multiple: false
     explanation: A closure keeps `count` alive after `makeCounter` returns and no one else can reach it. Each call creates a new scope, so counters are independent.
     languages:
@@ -160,7 +160,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 16 — once(fn).** Implement `once(fn)`: the returned function calls `fn` on its first call only and returns that first result on every later call, whatever the later arguments are. Falsy first results (`0`, `''''`, `undefined`) must be cached too. The harness calls `once` with a function that counts its executions and multiplies by 10, then prints `{"results":[...],"calls":N}`.'
+    prompt: '**once(fn).** Implement `once(fn)`: the returned function calls `fn` on its first call only and returns that first result on every later call, whatever the later arguments are. Falsy first results (`0`, `''''`, `undefined`) must be cached too. The harness calls `once` with a function that counts its executions and multiplies by 10, then prints `{"results":[...],"calls":N}`.'
     multiple: false
     explanation: Track a separate `called` flag; testing the cached value for truthiness breaks when the first result is `0`.
     languages:
@@ -196,7 +196,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 16 — memoize(fn).** Implement `memoize(fn)` that caches by the full argument list (use `JSON.stringify(args)` as the key). Equal argument lists must hit the cache; different orders such as `[1,2]` and `[2,1]` are different keys. Falsy results are cached too. The harness''s `fn` sums its arguments and counts real executions; it prints `{"results":[...],"real":N}`.'
+    prompt: '**memoize(fn).** Implement `memoize(fn)` that caches by the full argument list (use `JSON.stringify(args)` as the key). Equal argument lists must hit the cache; different orders such as `[1,2]` and `[2,1]` are different keys. Falsy results are cached too. The harness''s `fn` sums its arguments and counts real executions; it prints `{"results":[...],"real":N}`.'
     multiple: false
     explanation: Use `Map.has` rather than checking the cached value, otherwise a cached `0` looks like a miss and `fn` runs again.
     languages:
@@ -232,7 +232,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 4
-    prompt: '**Day 17 — Function.prototype.myBind.** Implement `Function.prototype.myBind(ctx, ...bound)` without using the native `bind`. The returned function calls the original with `this` set to `ctx` and arguments `[...bound, ...later]`. When the bound function is used with `new`, `ctx` must be ignored and the new object must still be `instanceof` the original constructor. The harness prints the JSON string result of `greet`, or `{"x":..,"y":..,"isPoint":..}` in `new` mode.'
+    prompt: '**Function.prototype.myBind.** Implement `Function.prototype.myBind(ctx, ...bound)` without using the native `bind`. The returned function calls the original with `this` set to `ctx` and arguments `[...bound, ...later]`. When the bound function is used with `new`, `ctx` must be ignored and the new object must still be `instanceof` the original constructor. The harness prints the JSON string result of `greet`, or `{"x":..,"y":..,"isPoint":..}` in `new` mode.'
     multiple: false
     explanation: Partial application is `[...bound, ...later]`. `new.target` tells you the function was called as a constructor, in which case `this` is the fresh instance and `ctx` is ignored; linking `Bound.prototype` keeps `instanceof` working.
     languages:
@@ -278,7 +278,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 4
-    prompt: '**Day 17 — Function.prototype.myCall.** Implement `Function.prototype.myCall(ctx, ...args)` without `call`, `apply` or `bind`. A `null`/`undefined` context becomes `globalThis`; primitives are boxed with `Object(ctx)` like sloppy-mode `call`. The temporary property you use to invoke the function must not collide with the context''s own keys and must be removed afterwards. The harness prints `{"result":..,"keys":[own keys of ctx afterwards, or null if ctx is not an object],"syms":number of symbol keys left}`.'
+    prompt: '**Function.prototype.myCall.** Implement `Function.prototype.myCall(ctx, ...args)` without `call`, `apply` or `bind`. A `null`/`undefined` context becomes `globalThis`; primitives are boxed with `Object(ctx)` like sloppy-mode `call`. The temporary property you use to invoke the function must not collide with the context''s own keys and must be removed afterwards. The harness prints `{"result":..,"keys":[own keys of ctx afterwards, or null if ctx is not an object],"syms":number of symbol keys left}`.'
     multiple: false
     explanation: Attaching the function as a method makes `this` the receiver. A `Symbol` key cannot collide with user keys, and `finally` guarantees cleanup even if the call throws.
     languages:
@@ -327,7 +327,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 17.** Predict the output (three values, space separated). Class bodies are strict mode.
+      Predict the output (three values, space separated). Class bodies are strict mode.
 
       ```js
       class Box {
@@ -354,7 +354,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 18 — Prototypes vs classes.** Build the same hierarchy twice. Prototype version: constructors `AnimalP(name)` and `DogP(name, breed)`. Class version: `AnimalC` and `DogC extends AnimalC`. Rules for both: an animal''s `speak()` returns `"<name> makes a sound"`; a dog sets `name` and `breed` as own properties, overrides `speak()` to return `"<name> barks"`, and has `describe()` returning `"<animal speak> then <dog speak>"` (call the parent''s `speak`). `speak` and `describe` must live on prototypes, not on instances, and `dog.constructor` must be the dog constructor. The harness prints one JSON object comparing both versions.'
+    prompt: '**Prototypes vs classes.** Build the same hierarchy twice. Prototype version: constructors `AnimalP(name)` and `DogP(name, breed)`. Class version: `AnimalC` and `DogC extends AnimalC`. Rules for both: an animal''s `speak()` returns `"<name> makes a sound"`; a dog sets `name` and `breed` as own properties, overrides `speak()` to return `"<name> barks"`, and has `describe()` returning `"<animal speak> then <dog speak>"` (call the parent''s `speak`). `speak` and `describe` must live on prototypes, not on instances, and `dog.constructor` must be the dog constructor. The harness prints one JSON object comparing both versions.'
     multiple: false
     explanation: '`Object.create(Parent.prototype)` links the chain; assigning it replaces the default prototype so `constructor` must be restored. `class ... extends` does the same wiring and `super.method()` replaces `Parent.prototype.method.call(this)`.'
     languages:
@@ -404,7 +404,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 18.** Predict the output: what `for...in` lists for the function-style instance, then whether it lists nothing for the class instance.
+      Predict the output: what `for...in` lists for the function-style instance, then whether it lists nothing for the class instance.
 
       ```js
       function P() {}
@@ -429,7 +429,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 18.** Predict the output (three values).
+      Predict the output (three values).
 
       ```js
       class A {}
@@ -451,7 +451,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 19 — myMap, myFilter, myReduce.** Add `myMap(cb, thisArg)`, `myFilter(cb, thisArg)` and `myReduce(cb, init?)` to `Array.prototype` without using the native versions. Callbacks receive `(value, index, array)` (reduce: `(acc, value, index, array)`), and `thisArg` is the callback''s `this`. `myReduce` without an initial value starts from the first element (index 1 is the first callback index); with an empty array and no initial value it throws `TypeError`. An explicit initial value of `null` or `undefined` still counts as provided. The harness prints one JSON array with one result per operation (errors print as the error name).'
+    prompt: '**myMap, myFilter, myReduce.** Add `myMap(cb, thisArg)`, `myFilter(cb, thisArg)` and `myReduce(cb, init?)` to `Array.prototype` without using the native versions. Callbacks receive `(value, index, array)` (reduce: `(acc, value, index, array)`), and `thisArg` is the callback''s `this`. `myReduce` without an initial value starts from the first element (index 1 is the first callback index); with an empty array and no initial value it throws `TypeError`. An explicit initial value of `null` or `undefined` still counts as provided. The harness prints one JSON array with one result per operation (errors print as the error name).'
     multiple: false
     explanation: Pass `index` and the array to the callback exactly like the native methods. Detect an explicit initial value with the number of extra arguments, not with `init === undefined`.
     languages:
@@ -508,7 +508,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 19 — groupBy.** Implement `groupBy(arr, keyFn)` returning an object that maps each key to the array of items (in input order) that produced it. `keyFn` is either a function called as `keyFn(item, index)` or a string naming a property of each item. Keys named like `constructor` or `toString` must behave like any other key. The harness prints the result with `JSON.stringify`.'
+    prompt: '**groupBy.** Implement `groupBy(arr, keyFn)` returning an object that maps each key to the array of items (in input order) that produced it. `keyFn` is either a function called as `keyFn(item, index)` or a string naming a property of each item. Keys named like `constructor` or `toString` must behave like any other key. The harness prints the result with `JSON.stringify`.'
     multiple: false
     explanation: A prototype-less object (or a `Map`) avoids inherited keys such as `constructor`. Passing the index mirrors the array callbacks.
     languages:
@@ -554,7 +554,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 20 — deepClone.** Implement `deepClone(value)` for JSON-like data (objects, arrays, numbers, strings, booleans, `null`) without `structuredClone` or `JSON.parse(JSON.stringify(...))`. The clone must share no object or array with the original. The harness mutates the clone deeply (every array gets `''X''` pushed, every object gets `m: 1`) and prints `{"orig":..,"clone":..,"shares":bool}` where `shares` reports whether any nested reference is still shared.'
+    prompt: '**deepClone.** Implement `deepClone(value)` for JSON-like data (objects, arrays, numbers, strings, booleans, `null`) without `structuredClone` or `JSON.parse(JSON.stringify(...))`. The clone must share no object or array with the original. The harness mutates the clone deeply (every array gets `''X''` pushed, every object gets `m: 1`) and prints `{"orig":..,"clone":..,"shares":bool}` where `shares` reports whether any nested reference is still shared.'
     multiple: false
     explanation: Recurse into arrays and plain objects, return primitives as-is. `null` has `typeof 'object'`, so guard for it.
     languages:
@@ -605,7 +605,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 20 — deepEqual.** Implement `deepEqual(a, b)` for JSON-like values. Objects are equal when they have the same keys (any order) with deeply equal values; arrays are equal when same length and deeply equal items in order; an array is never equal to an object; `null` is only equal to `null`; primitives compare with `===` (so `1` and `"1"` differ). The harness prints a JSON array of booleans, one per input pair.'
+    prompt: '**deepEqual.** Implement `deepEqual(a, b)` for JSON-like values. Objects are equal when they have the same keys (any order) with deeply equal values; arrays are equal when same length and deeply equal items in order; an array is never equal to an object; `null` is only equal to `null`; primitives compare with `===` (so `1` and `"1"` differ). The harness prints a JSON array of booleans, one per input pair.'
     multiple: false
     explanation: Compare key counts first, then check each key exists on `b` before recursing; checking `Array.isArray` on both sides avoids `{0:1}` equalling `[1]`.
     languages:
@@ -638,7 +638,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 20 — Flatten to dot-keys.** Implement `flatten(obj)` turning nested objects and arrays into a flat object whose keys are paths joined with `.`; array items use their index (`tags.0`). Empty objects and empty arrays are kept as leaf values, as is `null`. Keys appear in depth-first input order. The harness prints `JSON.stringify(flatten(input))`.'
+    prompt: '**Flatten to dot-keys.** Implement `flatten(obj)` turning nested objects and arrays into a flat object whose keys are paths joined with `.`; array items use their index (`tags.0`). Empty objects and empty arrays are kept as leaf values, as is `null`. Keys appear in depth-first input order. The harness prints `JSON.stringify(flatten(input))`.'
     multiple: false
     explanation: Walk with a path prefix; treat only non-empty objects and arrays as containers so empty ones survive as leaves. Arrays and objects share `Object.keys`.
     languages:
@@ -675,7 +675,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 4
-    prompt: '**Day 21 — curry.** Revision mix of closures and `apply`: implement `curry(fn)`. The curried function collects arguments over any number of calls (`f(1)(2)(3)`, `f(1, 2)(3)`, `f(1)(2, 3)`, `f()(1,2,3)`) and calls `fn` once at least `fn.length` arguments have been collected, returning its result. Partially applied functions must be reusable: calling one with different arguments twice must not share state. The harness applies `first` arguments, then, if the result is still a function, calls it once per entry of `branches` and prints `{"results":[...]}` (`"fn"` where the result is still a function), or `{"value":v}` when `first` already completes the call.'
+    prompt: '**curry.** Revision mix of closures and `apply`: implement `curry(fn)`. The curried function collects arguments over any number of calls (`f(1)(2)(3)`, `f(1, 2)(3)`, `f(1)(2, 3)`, `f()(1,2,3)`) and calls `fn` once at least `fn.length` arguments have been collected, returning its result. Partially applied functions must be reusable: calling one with different arguments twice must not share state. The harness applies `first` arguments, then, if the result is still a function, calls it once per entry of `branches` and prints `{"results":[...]}` (`"fn"` where the result is still a function), or `{"value":v}` when `first` already completes the call.'
     multiple: false
     explanation: Each partial application closes over its own `args` array; spreading into a new array on every call (instead of pushing into a shared one) is what keeps partials reusable.
     languages:
@@ -720,7 +720,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 21.** Predict the output (three numbers).
+      Predict the output (three numbers).
 
       ```js
       const a = { n: { v: 1 }, l: [1] };
@@ -745,7 +745,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 21.** Predict the output (two numbers).
+      Predict the output (two numbers).
 
       ```js
       const o = { v: 1, get() { return () => this.v; } };

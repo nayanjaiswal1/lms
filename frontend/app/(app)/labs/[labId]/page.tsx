@@ -22,13 +22,13 @@ export default async function LabPage({ params }: PageProps) {
   const requiredCount = lab.tasks.filter((t) => !t.is_optional).length
 
   return (
-    <main className="page-container-sm flex flex-col gap-8">
+    <div className="page-container-sm flex flex-col gap-8">
       <header className="flex flex-col gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           <Badge className="capitalize" variant="outline">
             {lab.lab_type}
           </Badge>
-          <Badge variant="secondary">{lab.max_duration} min</Badge>
+          <Badge variant="secondary">{lab.max_duration} min limit</Badge>
           <Badge variant="secondary">{lab.tasks.length} tasks</Badge>
           {totalPoints > 0 && (
             <Badge variant="secondary">{totalPoints} pts</Badge>
@@ -77,6 +77,6 @@ export default async function LabPage({ params }: PageProps) {
         </p>
         <LabLauncher lab={lab} />
       </div>
-    </main>
+    </div>
   )
 }

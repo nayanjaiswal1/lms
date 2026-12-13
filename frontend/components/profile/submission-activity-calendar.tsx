@@ -79,7 +79,7 @@ export function SubmissionActivityCalendar({ calendar, totalSubmissions, activeD
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div aria-hidden className="overflow-x-auto">
         <div className="inline-flex flex-col gap-1 min-w-full">
           <div className="flex gap-1">
             {weeks.map((_, wi) => (
@@ -98,8 +98,6 @@ export function SubmissionActivityCalendar({ calendar, totalSubmissions, activeD
               <div className="flex flex-col gap-1" key={wi}>
                 {week.map((cell, di) => (
                   <div
-                    aria-hidden={!cell}
-                    aria-label={cell ? `${cell.count} submissions on ${cell.date}` : undefined}
                     className={cn(
                       'h-2.5 w-2.5 rounded-sm',
                       cell ? BUCKET_CLASS[bucketOf(cell.count)] : 'bg-transparent',

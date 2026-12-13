@@ -34,7 +34,7 @@ export default async function PlanPage({ searchParams }: PlanPageProps) {
 
   return (
     <div className="relative">
-      <main className="page-container">
+      <div className="page-container">
         <div className="mb-6 flex flex-col gap-1">
           <h1 className="page-title">Plan Day</h1>
           <p className="page-description">Rank what matters, then block time for it.</p>
@@ -50,7 +50,7 @@ export default async function PlanPage({ searchParams }: PlanPageProps) {
           pathsToday={pathsToday}
           initialPlan={planResult.data ?? { date, scheduled: [], unscheduled: [] }}
         />
-      </main>
+      </div>
       <TaskSwitch />
     </div>
   );

@@ -13,7 +13,7 @@ import { getMyPermissions } from "@/lib/server/permissions";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Course funnel — Learner Reports",
+  title: "Course funnel · Learner Reports",
 };
 
 export default async function CourseFunnelPage({ params }: { params: Promise<{ courseId: string }> }) {
@@ -44,7 +44,7 @@ export default async function CourseFunnelPage({ params }: { params: Promise<{ c
 
       {funnel.enrolled === 0 ? (
         <div className="empty-state py-12">
-          <p className="text-sm text-muted-foreground">No learners in your organisation are enrolled yet.</p>
+          <p className="text-sm text-muted-foreground">No learners in your organization are enrolled yet.</p>
         </div>
       ) : (
         <ol className="card-base flex flex-col gap-4 p-5">

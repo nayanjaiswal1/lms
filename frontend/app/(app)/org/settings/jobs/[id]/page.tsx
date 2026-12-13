@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
-export const metadata: Metadata = { title: "Job Detail — Organisation Settings" };
+export const metadata: Metadata = { title: "Job Detail · Organization Settings" };
 
 
 function statusClass(s: string): string {

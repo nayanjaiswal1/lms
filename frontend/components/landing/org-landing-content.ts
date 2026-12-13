@@ -8,7 +8,7 @@ import type { FeatureShowcaseItem } from "@/components/landing/landing-features"
 export const ORG_STATS = [
   { value: "4", unit: "roles", label: "Per organization" },
   { value: "10", unit: "free seats", label: "Members free on Starter" },
-  { value: "0", unit: "accounts", label: "Needed for a public test" },
+  { value: "1", unit: "chat", label: "Per batch, with pins and resolve" },
   { value: "1", unit: "tenant", label: "Per organization, roles never cross" },
 ];
 
@@ -16,8 +16,10 @@ export const ORG_STEPS: readonly LoopStep[] = [
   { label: "Invite", description: "Add members to your organization." },
   { label: "Assign", description: "Give each member a role and group students into batches." },
   { label: "Run", description: "Courses, batch chat and mentor sessions in one place." },
-  { label: "Prove", description: "Proctored tests, graded on submit." },
+  { label: "Prove", description: "Certificates members can verify by link." },
 ];
+
+const GROWTH_PLANNED = "Growth plan · not on sale yet";
 
 export type OrgSceneId = "roles" | "batches" | "assessments" | "mentors" | "public-tests";
 
@@ -28,6 +30,7 @@ export const ORG_SCENES: readonly {
   headline: string;
   body: string;
   bullets: readonly string[];
+  plan?: string;
 }[] = [
   {
     id: "roles",
@@ -52,6 +55,7 @@ export const ORG_SCENES: readonly {
     headline: "Proctored tests, graded for you.",
     body: "Set fullscreen, copy and paste, tab switch and camera rules per test. Multiple choice and coding answers are graded on submit, with analytics per batch.",
     bullets: ["Fullscreen, paste, tab-switch and camera rules per test", "Multiple choice and coding graded on submit", "Analytics per batch"],
+    plan: GROWTH_PLANNED,
   },
   {
     id: "mentors",
@@ -68,6 +72,7 @@ export const ORG_SCENES: readonly {
     headline: "Test anyone. No sign-up.",
     body: "Turn on a public link and anyone can take the test. Choose whether name and email are required. Anonymous and registered attempts show up side by side.",
     bullets: ["Anyone can take it from a public link", "You choose if name and email are required", "Anonymous and registered attempts side by side"],
+    plan: GROWTH_PLANNED,
   },
 ];
 
@@ -86,7 +91,7 @@ export const ROLE_MATRIX: readonly { label: string; roles: readonly OrgRole[] }[
 
 export const ORG_TILES: FeatureShowcaseItem[] = [
   { icon: Library, label: "Course library", description: "Instructors publish courses under your organization. Members enroll from one shared library." },
-  { icon: GitBranch, label: "GitLab integration", description: "Members connect their GitLab account, and your organization can connect its own GitLab instance." },
+  { icon: GitBranch, label: "GitLab integration", description: "Members connect their GitLab account, and your organization can connect its own GitLab instance.", plan: GROWTH_PLANNED },
   { icon: Bot, label: "AI connector", description: "Members connect their own Claude or ChatGPT. Admins can switch the connector on or off for the organization." },
   { icon: Award, label: "Certificates", description: "Finish a course and get a certificate that anyone can verify by link." },
   { icon: MonitorPlay, label: "Interview board", description: "A shared code editor for live mock interviews." },
@@ -108,15 +113,15 @@ export const ORG_FAQS: FaqItem[] = [
   },
   {
     question: "What does the Starter plan include?",
-    answer: "Starter is free for up to 10 members. It has all four roles, the shared course library, and batch chat. The plan cards above show the rest.",
+    answer: "Starter is free for up to 10 members. It has all four roles, the shared course library, batch chat, mentor session booking and an audit log for admins. Proctored and public tests and GitLab integration come with Growth.",
   },
   {
     question: "Can we screen candidates without sign-ups?",
-    answer: "Yes. Turn on the public link for a test and anyone can attempt it. You decide whether name and email are required, and attempts are rate limited by IP.",
+    answer: "Public tests come with the Growth plan, which is not on sale yet. On Growth, you turn on the public link for a test and anyone can attempt it. You decide whether name and email are required, and attempts are rate limited by IP.",
   },
   {
     question: "How are tests proctored?",
-    answer: "Per test you can require fullscreen, block copy and paste, cap tab switches, and ask for a camera check. A test can submit itself when a limit is hit, and each attempt keeps a log.",
+    answer: "Proctored tests come with the Growth plan, which is not on sale yet. Per test you can require fullscreen, block copy and paste, cap tab switches, and ask for a camera check. A test can submit itself when a limit is hit, and each attempt keeps a log.",
   },
   {
     question: "How do mentor sessions and credits work?",

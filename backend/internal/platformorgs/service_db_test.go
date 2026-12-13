@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/authz/sysrole"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/platformaudit/auditassert"
 	"github.com/mindforge/backend/internal/testdb"
@@ -21,8 +22,9 @@ import (
 )
 
 type fixture struct {
-	pool *pgxpool.Pool
-	svc  *Service
+	pool        *pgxpool.Pool
+	svc         *Service
+	invalidated *[]string
 }
 
 func (f fixture) user(t *testing.T, name, role string) string {
@@ -52,6 +54,9 @@ func (f fixture) member(t *testing.T, orgID, userID, role string) {
 		`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, $3)`, orgID, userID, role); err != nil {
 		t.Fatalf("seed member: %v", err)
 	}
+	if err := sysrole.Sync(context.Background(), f.pool, orgID, userID, role, ""); err != nil {
+		t.Fatalf("seed member roles: %v", err)
+	}
 }
 
 func (f fixture) status(t *testing.T, orgID string) (status string, deleteAfter *time.Time) {
@@ -65,7 +70,21 @@ func (f fixture) status(t *testing.T, orgID string) (status string, deleteAfter 
 
 func newFixture(t *testing.T) fixture {
 	pool := testdb.New(t)
-	return fixture{pool: pool, svc: New(pool)}
+	invalidated := &[]string{}
+	record := func(_ context.Context, userID, orgID string) error {
+		*invalidated = append(*invalidated, orgID+":"+userID)
+		return nil
+	}
+	return fixture{pool: pool, svc: New(pool, nil, record), invalidated: invalidated}
+}
+
+func (f fixture) sessionVersion(t *testing.T, userID string) int {
+	t.Helper()
+	var v int
+	if err := f.pool.QueryRow(context.Background(), `SELECT session_version FROM users WHERE id = $1`, userID).Scan(&v); err != nil {
+		t.Fatal(err)
+	}
+	return v
 }
 
 func TestLifecycle(t *testing.T) {
@@ -168,8 +187,29 @@ func TestTransferOwnership(t *testing.T) {
 	if err := f.svc.TransferOwnership(ctx, staff, org, learner); !errors.Is(err, ErrNotMember) {
 		t.Errorf("suspended member: err=%v, want ErrNotMember", err)
 	}
+	versionsBefore := map[string]int{}
+	for _, u := range []string{oldOwner, coOwner, admin, learner} {
+		versionsBefore[u] = f.sessionVersion(t, u)
+	}
 	if err := f.svc.TransferOwnership(ctx, staff, org, admin); err != nil {
 		t.Fatalf("transfer: %v", err)
+	}
+	for _, u := range []string{oldOwner, coOwner, admin} {
+		if got := f.sessionVersion(t, u); got != versionsBefore[u]+1 {
+			t.Errorf("session_version for %s = %d, want %d", u, got, versionsBefore[u]+1)
+		}
+	}
+	if got := f.sessionVersion(t, learner); got != versionsBefore[learner] {
+		t.Errorf("learner session_version changed to %d", got)
+	}
+	wantInvalidated := map[string]bool{org + ":" + admin: true, org + ":" + oldOwner: true, org + ":" + coOwner: true}
+	if len(*f.invalidated) != len(wantInvalidated) {
+		t.Errorf("invalidated = %v, want the new owner and both old owners", *f.invalidated)
+	}
+	for _, k := range *f.invalidated {
+		if !wantInvalidated[k] {
+			t.Errorf("unexpected invalidation %s", k)
+		}
 	}
 	roles := map[string]string{}
 	rows, err := f.pool.Query(ctx, `SELECT user_id::text, role FROM org_members WHERE org_id = $1`, org)
@@ -184,6 +224,16 @@ func TestTransferOwnership(t *testing.T) {
 	rows.Close()
 	if roles[admin] != "owner" || roles[oldOwner] != "admin" || roles[coOwner] != "admin" {
 		t.Errorf("roles = %v, want the admin promoted and both old owners demoted", roles)
+	}
+	holdsOwnerRole := func(userID string) bool {
+		var held bool
+		_ = f.pool.QueryRow(ctx,
+			`SELECT EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+			  WHERE ur.user_id = $1 AND ur.org_id = $2 AND r.name = 'org_owner')`, userID, org).Scan(&held)
+		return held
+	}
+	if !holdsOwnerRole(admin) || holdsOwnerRole(oldOwner) || holdsOwnerRole(coOwner) {
+		t.Errorf("org_owner role: new=%v old=%v co=%v, want only the new owner", holdsOwnerRole(admin), holdsOwnerRole(oldOwner), holdsOwnerRole(coOwner))
 	}
 	if err := f.svc.TransferOwnership(ctx, staff, org, admin); !errors.Is(err, ErrAlreadyOwner) {
 		t.Errorf("repeat: err=%v, want ErrAlreadyOwner", err)

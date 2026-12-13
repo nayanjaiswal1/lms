@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net"
 	"net/http"
+	"regexp"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -23,7 +24,80 @@ func clientErrorText(err error) string {
 		errors.Is(err, pgx.ErrNoRows) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 		return internalErrorText
 	}
-	return err.Error()
+	msg := err.Error()
+	for {
+		next := pkgPrefix.ReplaceAllStringFunc(msg, func(m string) string {
+			sub := pkgPrefix.FindStringSubmatch(m)
+			if !internalPrefixes[sub[2]] {
+				return m
+			}
+			return sub[1]
+		})
+		if next == msg {
+			break
+		}
+		msg = next
+	}
+	if msg == "not found" {
+		return "not_found: nothing matches the id or slug you sent."
+	}
+	return msg
+}
+
+var pkgPrefix = regexp.MustCompile(`(^|: )([a-z][a-zA-Z0-9]*)(?:\.[a-zA-Z0-9]+)?: `)
+
+var internalPrefixes = map[string]bool{
+	"ai":               true,
+	"assessment":       true,
+	"auth":             true,
+	"authevents":       true,
+	"authz":            true,
+	"backuprun":        true,
+	"calendar":         true,
+	"canonical":        true,
+	"config":           true,
+	"codefile":         true,
+	"coupons":          true,
+	"courses":          true,
+	"entitlements":     true,
+	"entries":          true,
+	"features":         true,
+	"generator":        true,
+	"groups":           true,
+	"habit":            true,
+	"impersonation":    true,
+	"interviewprep":    true,
+	"jobs":             true,
+	"knowledge":        true,
+	"labblock":         true,
+	"labkinds":         true,
+	"mcpconnect":       true,
+	"metrics":          true,
+	"middleware":       true,
+	"mistakes":         true,
+	"notifications":    true,
+	"orgpolicy":        true,
+	"orgstorage":       true,
+	"paths":            true,
+	"payments":         true,
+	"platformaudit":    true,
+	"platformsettings": true,
+	"practice":         true,
+	"presence":         true,
+	"pricing":          true,
+	"privacy":          true,
+	"qbank":            true,
+	"rewards":          true,
+	"servable":         true,
+	"session":          true,
+	"srs":              true,
+	"sysrole":          true,
+	"tasks":            true,
+	"timeline":         true,
+	"usertz":           true,
+	"validate":         true,
+	"wiki":             true,
+	"invalid":          true,
 }
 
 const jsonRPCVersion = "2.0"

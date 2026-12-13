@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/tickets/format";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -158,7 +159,7 @@ export function DocTab({ workspaceId, item, doc, members }: DocTabProps) {
                     <Badge variant={REVIEW_VERDICT_VARIANT[r.verdict]}>{r.verdict.replace("_", " ")}</Badge>
                   </div>
                   {r.comment && <p className="text-muted-foreground">{r.comment}</p>}
-                  <span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString()}</span>
+                  <span className="text-xs text-muted-foreground">{formatDateTime(r.created_at)}</span>
                 </li>
               ))}
             </ul>

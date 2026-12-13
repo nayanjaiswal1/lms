@@ -7,7 +7,7 @@
 
 ## 1. Problem kya tha? JWT aaya hi kyun?
 
-HTTP **stateless** hai. Har request ek nayi request hai, server ko yaad nahi rehta ki "ye wahi banda hai jisne abhi login kiya tha". Isliye har request ke saath kuch proof bhejna padta hai ki "main Nayan hoon, aur mujhe ye access hai".
+HTTP **stateless** hai. Har request ek nayi request hai, server ko yaad nahi rehta ki "ye wahi banda hai jisne abhi login kiya tha". Isliye har request ke saath kuch proof bhejna padta hai ki "main user 42 hoon, aur mujhe ye access hai".
 
 Iske do tareeke hain:
 
@@ -81,7 +81,11 @@ Signature header + payload dono ko cover karta hai. Agar kisi ne payload mein `"
 
 Ye line dil pe likh lo: **JWT ka payload encrypted NAHI hai, sirf encoded hai.** Koi bhi [jwt.io](https://jwt.io) pe paste karke ya kuch lines code se padh sakta hai:
 
-> Code: see `02-code.md`, section 2.4.
+```python
+import base64, json
+part = token.split(".")[1]
+print(json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))))
+```
 
 - **Encoding** = sirf format badalna (koi bhi wapas kar sakta hai). Jaise Hindi ko Roman script mein likhna.
 - **Signing** = proof ki data badla nahi gaya (integrity + authenticity). Padh sab sakte hain, badal koi nahi sakta.
@@ -414,7 +418,71 @@ Golden rule: **ID token API pe mat bhejo, access token se user identity mat nika
 
 ### 15.1 Token banana aur verify karna
 
-> Code: see `02-code.md`, section 15.1.
+```python
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from app.config import settings  # JWT_SECRET, JWT_ISSUER, JWT_AUDIENCE come from env
+
+ALGORITHM = "HS256"
+ACCESS_TTL = timedelta(minutes=15)
+REFRESH_TTL = timedelta(days=7)
+LEEWAY = timedelta(seconds=30)  # clock skew
+
+
+def create_token(sub: str, token_type: str, ttl: timedelta, **extra) -> str:
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": sub,
+        "type": token_type,
+        "iss": settings.JWT_ISSUER,
+        "aud": settings.JWT_AUDIENCE,
+        "iat": now,
+        "exp": now + ttl,
+        "jti": str(uuid.uuid4()),
+        **extra,
+    }
+    return jwt.encode(payload, settings.JWT_SECRET, algorithm=ALGORITHM)
+
+
+def decode_token(token: str, expected_type: str) -> dict:
+    try:
+        claims = jwt.decode(
+            token,
+            settings.JWT_SECRET,
+            algorithms=[ALGORITHM],  # never take alg from the token
+            audience=settings.JWT_AUDIENCE,
+            issuer=settings.JWT_ISSUER,
+            leeway=LEEWAY,
+            options={"require": ["exp", "iat", "sub", "jti"]},
+        )
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid token")
+    if claims.get("type") != expected_type:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong token type")
+    return claims
+
+
+bearer = HTTPBearer()
+
+
+def tokens_valid_after(user_id: str) -> int:
+    # Redis mirror of users.tokens_valid_after; 0 = never revoked
+    return int(redis.get(f"user:valid_after:{user_id}") or 0)
+
+
+def get_current_user(creds: HTTPAuthorizationCredentials = Depends(bearer)) -> dict:
+    claims = decode_token(creds.credentials, "access")
+    if redis.exists(f"jwt:block:{claims['jti']}") or claims["iat"] < tokens_valid_after(claims["sub"]):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token revoked")
+    return claims
+```
 
 `except jwt.ExpiredSignatureError` pehle aana chahiye, kyunki wo `InvalidTokenError` ka hi subclass hai. Order ulta kiya to "expired" wala message kabhi nahi dikhega.
 
@@ -422,27 +490,168 @@ Note: `iat`/`exp` mein `datetime.now(timezone.utc)` use karo. `datetime.utcnow()
 
 ### 15.2 Login, refresh (rotation + reuse detection), logout, saare sessions revoke
 
-> Code: see `02-code.md`, section 15.2.
+```python
+from fastapi import APIRouter, Cookie, Request, Response
+
+router = APIRouter(prefix="/auth")
+REFRESH_COOKIE = "__Host-refresh"
+CSRF_HEADER, CSRF_VALUE = "X-Requested-With", "XMLHttpRequest"
+GRACE = timedelta(seconds=15)  # parallel requests/tabs may still send the just-rotated token
+
+# One atomic step: consume the token and open the grace window, or report reuse
+ROTATE = redis.register_script("""
+if redis.call('GETDEL', KEYS[1]) then
+  redis.call('SET', KEYS[2], '1', 'EX', ARGV[1])
+  return 1
+end
+return redis.call('EXISTS', KEYS[2])
+""")
+
+
+def issue_tokens(response: Response, user_id: str, family: str) -> dict:
+    jti = str(uuid.uuid4())
+    refresh = create_token(user_id, "refresh", REFRESH_TTL, jti=jti, fam=family)  # extra overrides the default jti
+    redis.setex(f"rt:{jti}", REFRESH_TTL, family)  # "unused" refresh token
+    refresh_repo.add(jti=jti, family_id=family, user_id=user_id)  # durable record; Redis is the fast path
+    response.set_cookie(
+        REFRESH_COOKIE, refresh, httponly=True, secure=True, samesite="strict",
+        path="/", max_age=int(REFRESH_TTL.total_seconds()),
+    )
+    return {"access_token": create_token(user_id, "access", ACCESS_TTL), "token_type": "bearer"}
+
+
+@router.post("/login")
+def login(body: LoginIn, response: Response):
+    user = authenticate(body.email, body.password)  # bcrypt/argon2 verify
+    return issue_tokens(response, user.id, family=str(uuid.uuid4()))
+
+
+@router.post("/refresh")
+def refresh(request: Request, response: Response, token: str | None = Cookie(None, alias=REFRESH_COOKIE)):
+    # A custom header forces a CORS preflight, so a cross-site form/fetch cannot send it
+    if request.headers.get(CSRF_HEADER) != CSRF_VALUE:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Missing CSRF header")
+    if not token:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "No refresh token")
+    claims = decode_token(token, "refresh")
+    family = claims["fam"]
+    # Password change / "log out everywhere" must kill refresh tokens too, not only access tokens
+    if redis.exists(f"fam:revoked:{family}") or claims["iat"] < tokens_valid_after(claims["sub"]):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session revoked")
+    jti = claims["jti"]
+    if not ROTATE(keys=[f"rt:{jti}", f"rt:grace:{jti}"], args=[int(GRACE.total_seconds())]):
+        redis.setex(f"fam:revoked:{family}", REFRESH_TTL, "1")  # Reuse after the grace window = theft, revoke the whole family
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Refresh token reuse detected")
+    return issue_tokens(response, claims["sub"], family)
+
+
+def revoke_all_sessions(user_id: str) -> None:
+    """Call on password change, 'log out of all devices', or account takeover."""
+    now = int(datetime.now(timezone.utc).timestamp())
+    users_repo.set_tokens_valid_after(user_id, now)  # DB is the source of truth
+    redis.set(f"user:valid_after:{user_id}", now)     # fast path read by every request
+
+
+optional_bearer = HTTPBearer(auto_error=False)
+
+
+@router.post("/logout")
+def logout(response: Response, creds: HTTPAuthorizationCredentials | None = Depends(optional_bearer),
+           token: str | None = Cookie(None, alias=REFRESH_COOKIE)):
+    # works even if the access token already expired; refresh cookie alone is enough
+    now = int(datetime.now(timezone.utc).timestamp())
+    for raw, kind in ((creds.credentials if creds else None, "access"), (token, "refresh")):
+        if not raw:
+            continue
+        try:
+            claims = decode_token(raw, kind)
+        except HTTPException:
+            continue  # expired/invalid: nothing left to revoke
+        if kind == "access":
+            redis.setex(f"jwt:block:{claims['jti']}", max(claims["exp"] - now, 1), "1")  # TTL = token's remaining lifetime
+        else:
+            redis.setex(f"fam:revoked:{claims['fam']}", REFRESH_TTL, "1")
+    response.delete_cookie(REFRESH_COOKIE, path="/", secure=True, httponly=True, samesite="strict")  # attrs must match set_cookie, __Host- needs Secure
+    return {"ok": True}
+```
 
 Ye code kya cover karta hai:
 - **"Sab devices se logout" / password change:** `revoke_all_sessions` `tokens_valid_after = now` set karta hai. `get_current_user` aur `/refresh` dono purane `iat` wale token reject karte hain, to access **aur** refresh tokens saath mein marte hain. (`token_version` claim bhi same kaam karta hai; timestamp wale tareeke mein extra claim nahi chahiye.)
 - **Grace window:** 15 second se kam pehle rotate hua token ek baar aur accept hota hai, chori nahi maana jaata. Isse parallel requests aur multiple tabs handle ho jaate hain. Trade-off: chor ne unhi 15 second mein use kiya to pakda nahi jayega.
-- `/refresh` pe **CSRF header** (section 20.3).
+- `/refresh` pe **CSRF header**.
 - **Logout** ko valid access token nahi chahiye: wo cookie se refresh family revoke karta hai, aur access `jti` blocklist mein tabhi daalta hai jab wo token abhi valid ho.
 - `refresh_repo` aur `users_repo` tumhari apni DB layer hain (19.5 ki `refresh_tokens` table). `issue_tokens` wahan bhi likhta hai, taaki Redis wipe se revoked sessions zinda na ho jaayein.
 - Agar Redis mirror kho sakta hai, to cache miss pe `tokens_valid_after` DB se padho.
 
 ### 15.3 RS256 version (sirf jo badalta hai)
 
-> Code: see `02-code.md`, section 15.3.
+```python
+private_key = settings.JWT_PRIVATE_KEY_PEM  # auth server only
+public_key = settings.JWT_PUBLIC_KEY_PEM    # every service
+
+jwt.encode(payload, private_key, algorithm="RS256", headers={"kid": settings.JWT_KID})
+jwt.decode(token, public_key, algorithms=["RS256"], audience=..., issuer=...)
+
+# Fetching the key from JWKS (in other services):
+jwks_client = jwt.PyJWKClient(settings.JWKS_URL)  # caches internally
+signing_key = jwks_client.get_signing_key_from_jwt(token)
+jwt.decode(token, signing_key.key, algorithms=["RS256"], audience=..., issuer=...)
+```
 
 ### 15.4 Frontend: Axios auto-refresh (single-flight, multi-tab safe)
 
-> Code: see `02-code.md`, section 15.4.
+```js
+let accessToken = null;      // in memory, not localStorage
+let refreshPromise = null;   // only one refresh at a time in this tab
+const CSRF_HEADERS = { "X-Requested-With": "XMLHttpRequest" };
+const authChannel = new BroadcastChannel("auth");
+
+authChannel.onmessage = (e) => {
+  if (e.data === "logout") { accessToken = null; redirectToLogin(); }   // logout in one tab = logout in all
+};
+
+function refreshAccessToken() {
+  // Web Locks are shared across tabs: tabs take turns, and each one sends the latest cookie,
+  // so two tabs never present the same refresh token (no false "reuse detected")
+  return navigator.locks.request("auth-refresh", () =>
+    api.post(REFRESH_URL, null, { withCredentials: true, headers: CSRF_HEADERS })
+      .then((r) => (accessToken = r.data.access_token)));
+}
+
+async function logout() {
+  await api.post(LOGOUT_URL, null, { withCredentials: true });
+  accessToken = null;
+  authChannel.postMessage("logout");
+  redirectToLogin();
+}
+
+api.interceptors.request.use((config) => {
+  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  return config;
+});
+
+api.interceptors.response.use(
+  (res) => res,
+  async (error) => {
+    const original = error.config;
+    const isRefreshCall = original.url === REFRESH_URL;
+    if (error.response?.status !== 401 || original._retry || isRefreshCall) {
+      return Promise.reject(error);
+    }
+    original._retry = true;
+    refreshPromise ??= refreshAccessToken()
+      .catch((e) => { accessToken = null; redirectToLogin(); throw e; })
+      .finally(() => { refreshPromise = null; });
+    await refreshPromise;
+    original.headers.Authorization = `Bearer ${accessToken}`;
+    return api(original);
+  }
+);
+```
 
 Important baatein:
 - `refreshPromise` share hota hai, to 5 parallel 401s pe bhi **sirf ek** refresh call jaayegi (section 7 ka race condition fix).
-- `navigator.locks` yahi kaam **tabs ke beech** karta hai (section 20.2), aur `BroadcastChannel` logout ko har tab tak pahunchata hai.
+- `navigator.locks` yahi kaam **tabs ke beech** karta hai, aur `BroadcastChannel` logout ko har tab tak pahunchata hai.
 - `isRefreshCall` check: refresh khud 401 de to infinite loop nahi banega.
 - `_retry` flag: ek request sirf ek baar retry hogi.
 - App load pe (page refresh ke baad) memory khaali hai, to pehle ek silent `/auth/refresh` call karo.
@@ -562,7 +771,22 @@ Socho **sarkari mohar chori ho gayi**. Ab jo bhi document aayega, asli lagega. P
 
 ### 19.2 HS256 secret ki planned rotation
 
-> Code: see `02-code.md`, section 19.2.
+```python
+KEYS = settings.JWT_KEYS              # {"2026-10": "<new>", "2026-07": "<old>"} from the secret manager
+SIGNING_KID = settings.JWT_CURRENT_KID
+
+
+def encode(payload: dict) -> str:
+    return jwt.encode(payload, KEYS[SIGNING_KID], algorithm="HS256", headers={"kid": SIGNING_KID})
+
+
+def decode(token: str) -> dict:
+    kid = jwt.get_unverified_header(token).get("kid")  # kid is only a lookup key, never trusted for anything else
+    key = KEYS.get(kid)
+    if key is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Unknown signing key")
+    return jwt.decode(token, key, algorithms=["HS256"], audience=..., issuer=...)
+```
 
 HS256 mein JWKS nahi hota, par idea same hai: **`kid` ke saath multiple secrets** rakho, current wale se sign karo, aur token jis `kid` ka naam le, usse verify karo.
 
@@ -611,7 +835,22 @@ Hash kyun? Socho bank locker: bank tumhari chaabi ki copy nahi rakhta. Waise hi 
 
 Typical refresh-token table:
 
-> Code: see `02-code.md`, section 19.5.
+```sql
+CREATE TABLE refresh_tokens (
+    jti          UUID PRIMARY KEY,
+    family_id    UUID NOT NULL,
+    user_id      BIGINT NOT NULL REFERENCES users(id),
+    token_hash   CHAR(64),                  -- only if refresh tokens are opaque (sha256); JWT refresh tokens are identified by jti
+    device_info  TEXT,
+    ip           INET,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    used_at      TIMESTAMPTZ,               -- set on rotation; non-null + reused = theft
+    revoked_at   TIMESTAMPTZ,
+    expires_at   TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX ON refresh_tokens (family_id);
+CREATE INDEX ON refresh_tokens (user_id);
+```
 
 **Redis down ho gaya to?** Pehle se decide karo:
 - **Fail closed** (blocklist check nahi ho saka to request reject): zyada safe. Banking/admin APIs ke liye sahi.
@@ -732,7 +971,39 @@ Support staff ko kabhi "user ban ke login" karna padta hai. Explicitly karo, pas
 
 Minimum set jo security logic tootne pe fail ho:
 
-> Code: see `02-code.md`, section 20.10.
+```python
+import base64, json
+from datetime import timedelta
+
+import pytest
+from fastapi import HTTPException
+
+
+def b64(data: dict) -> str:
+    return base64.urlsafe_b64encode(json.dumps(data).encode()).rstrip(b"=").decode()
+
+
+def test_rejects_alg_none():
+    token = f'{b64({"alg": "none", "typ": "JWT"})}.{b64({"sub": "user_1", "type": "access"})}.'
+    with pytest.raises(HTTPException):
+        decode_token(token, "access")
+
+
+def test_rejects_tampered_payload():
+    header, _, signature = create_token("user_1", "access", ACCESS_TTL).split(".")
+    with pytest.raises(HTTPException):
+        decode_token(f'{header}.{b64({"sub": "admin", "type": "access"})}.{signature}', "access")
+
+
+def test_rejects_expired_token():
+    with pytest.raises(HTTPException, match="expired"):
+        decode_token(create_token("user_1", "access", timedelta(minutes=-5)), "access")
+
+
+def test_rejects_refresh_token_used_as_access():
+    with pytest.raises(HTTPException, match="Wrong token type"):
+        decode_token(create_token("user_1", "refresh", REFRESH_TTL), "access")
+```
 
 `/auth/refresh` ke against integration tests mein ye bhi cover karo: galat `aud`/`iss` reject, grace window ke baad refresh-token reuse family revoke kare, revoked family refresh na kar sake, `revoke_all_sessions` dono token types maare, aur CSRF header ke bina request ko 403 mile.
 
@@ -742,25 +1013,157 @@ Minimum set jo security logic tootne pe fail ho:
 
 ## 21. Active recall: bina upar dekhe answer karo
 
-1. JWT ke teen parts kya hain, aur kaunsa part tamper hone se bachata hai?
-2. "Encoded", "signed" aur "encrypted" mein ek-ek line ka fark batao.
-3. Verifier ko `alg` token ke header se kyun nahi padhna chahiye? Dono attacks ke naam batao.
-4. `aud` check na karne se kya galat ho sakta hai? Ek real scenario do.
-5. Access token memory mein aur refresh token httpOnly cookie mein kyun? Har ek kis attack se bachata hai?
-6. httpOnly cookie hone ke baad bhi XSS dangerous kyun hai?
-7. Refresh token reuse detection step by step samjhao. Frontend pe kaunsa race condition isko tod sakta hai, aur fix kya hai?
-8. Password change pe user ke saare tokens kaise invalidate karoge, bina signing key badle?
-9. Blocklist entry ka TTL kitna rakhoge, aur kyun?
-10. Zero-downtime key rotation ke 5 steps batao.
-11. ID token ko API call mein bhejna galat kyun hai?
-12. Ek single monolith app ke liye tum JWT choose karoge ya session? Interview-style formal English mein 3–4 lines mein justify karo.
-13. HS256 secret leak ho gaya. Tumhare pehle paanch actions kya honge? Planned rotation ke ulat yahan grace period kyun nahi?
-14. Kisi ko logout kiye bina HS256 secret kaise rotate karoge?
-15. Refresh-token reuse detection ka blind spot kya hai, aur kaunse teen defences usko cover karte hain?
-16. Signing key, refresh token (client aur server), blocklist aur `token_version` kahan store karoge? Refresh tokens hashed kyun store karte hain?
-17. Redis down hai: fail open ya fail closed? Banking app aur blog dono ke liye apna choice defend karo.
-18. Frontend `vercel.app` pe hai aur API `onrender.com` pe. Refresh cookie kaam karna kyun band kar deti hai, aur teen fixes preference ke order mein kya hain?
-19. Do tabs ek saath refresh karte hain aur user logout ho jaata hai. Kyun? Frontend aur backend pe fix kya hai?
-20. Browser `Authorization` header nahi bhej sakta to WebSocket ko authenticate kaise karoge? Cross-Site WebSocket Hijacking kya hai?
-21. Scope vs role: third-party app ke example se samjhao.
-22. PASETO JWT ke comparison mein kya hata deta hai, aur kab use nahi kar sakte?
+
+<details>
+<summary>1. JWT ke teen parts kya hain, aur kaunsa part tamper hone se bachata hai?</summary>
+
+Header, payload aur signature, teeno Base64URL-encoded aur dots se jude hue. Tampering se **signature** bachata hai: ye header aur payload pe server ki key se banta hai, isliye kisi ko bhi badlo to signature match nahi karega.
+
+</details>
+
+<details>
+<summary>2. "Encoded", "signed" aur "encrypted" mein ek-ek line ka fark batao.</summary>
+
+**Encoded:** sirf format badla, koi bhi wapas padh sakta hai (Base64URL). **Signed:** sab padh sakte hain, par key ke bina koi chupke se badal nahi sakta. **Encrypted:** sirf key wala padh sakta hai.
+
+</details>
+
+<details>
+<summary>3. Verifier ko <code>alg</code> token ke header se kyun nahi padhna chahiye? Dono attacks ke naam batao.</summary>
+
+Header client se aata hai, yaani attacker ke haath mein hai. Us pe bharosa karoge to **`alg: none`** (signature check skip) aur **algorithm confusion** (RS256 → HS256, public key ko HMAC secret bana ke) dono attacks khul jaate hain. Allowed algorithms server pe pin karo.
+
+</details>
+
+<details>
+<summary>4. <code>aud</code> check na karne se kya galat ho sakta hai? Ek real scenario do.</summary>
+
+Token substitution: ek auth server kai apps ke liye token deta hai, aur App A ke liye bana token App B maan leta hai kyunki B ne check hi nahi kiya ki `aud` mein uska naam hai. Hamesha `aud` aur `iss` verify karo.
+
+</details>
+
+<details>
+<summary>5. Access token memory mein aur refresh token httpOnly cookie mein kyun? Har ek kis attack se bachata hai?</summary>
+
+Memory mein access token kisi aise storage mein nahi hai jise koi bhi script padh le (`localStorage` ki tarah nahi), aur browser use apne aap nahi bhejta, isliye CSRF ka risk nahi. HttpOnly cookie JavaScript padh nahi sakta, isliye XSS refresh token chura nahi sakta; cookie ke saath aane wala CSRF risk `SameSite` (aur `/refresh` pe custom header) sambhalta hai.
+
+</details>
+
+<details>
+<summary>6. httpOnly cookie hone ke baad bhi XSS dangerous kyun hai?</summary>
+
+HttpOnly sirf token ko bahar le jaane se rokta hai. Page ke andar chal rahi script user ke naam se requests bhej sakti hai, aur browser cookie khud laga deta hai. Asli ilaaj XSS rokna hai: output escaping, CSP header aur dependencies ka audit.
+
+</details>
+
+<details>
+<summary>7. Refresh token reuse detection step by step samjhao. Frontend pe kaunsa race condition isko tod sakta hai, aur fix kya hai?</summary>
+
+Har refresh token ek hi baar chalta hai. `/refresh` pe server purane token ko used mark karta hai aur usi family mein naya deta hai. Pehle se used token dobara aaye to ye chori ka saboot hai, to server poori family revoke karta hai aur user aur attacker dono ko dobara login karna padta hai. Race condition: kai calls ko ek saath 401 milta hai aur sab ek hi token se refresh karte hain, to baad wale reuse jaise dikhte hain. Fix: frontend pe ek time pe ek hi refresh, aur backend pe chhota grace window.
+
+</details>
+
+<details>
+<summary>8. Password change pe user ke saare tokens kaise invalidate karoge, bina signing key badle?</summary>
+
+Users table mein har user ka `token_version` (ya `tokens_valid_after` timestamp) rakho aur password change pe use badha do. Purane version ya pehle ke `iat` wala har token reject karo, `/refresh` pe bhi ye check karo, aur user ki refresh-token families revoke karo.
+
+</details>
+
+<details>
+<summary>9. Blocklist entry ka TTL kitna rakhoge, aur kyun?</summary>
+
+Token ki bachi hui life (`exp` minus abhi). Uske baad token waise bhi expire ho jaata hai, isliye entry apne aap hat jaati hai aur cleanup nahi karna padta.
+
+</details>
+
+<details>
+<summary>10. Zero-downtime key rotation ke 5 steps batao.</summary>
+
+1) Nayi key JWKS mein daalo par sign purani se hi karte raho. 2) Verifiers ko JWKS cache refresh karne do. 3) Nayi key se sign karna shuru karo. 4) Purani key ko JWKS mein tab tak rakho jab tak uske sign kiye saare tokens expire na ho jaayein. 5) Purani key hata do.
+
+</details>
+
+<details>
+<summary>11. ID token ko API call mein bhejna galat kyun hai?</summary>
+
+ID token client app ke liye hai (uska `aud` client ID hai) aur sirf batata hai ki user kaun hai. API ko uske liye bana access token milna chahiye, apne audience aur scopes ke saath. Jo API ID token maan leta hai, wo aise tokens maan raha hai jo uske liye bane hi nahi.
+
+</details>
+
+<details>
+<summary>12. Ek single monolith app ke liye tum JWT choose karoge ya session? Interview-style formal English mein 3–4 lines mein justify karo.</summary>
+
+Sample answer: "For a single monolith on one domain I would choose server-side sessions. They give instant revocation and always-fresh data, and a session lookup is cheap when Redis is already there. JWT's main advantage, stateless verification across many services, does not help a single app, and I would end up building a blocklist that reinvents sessions."
+
+</details>
+
+<details>
+<summary>13. HS256 secret leak ho gaya. Tumhare pehle paanch actions kya honge? Planned rotation ke ulat yahan grace period kyun nahi?</summary>
+
+1) Nayi key deploy karo aur purani verifiers se turant hatao. 2) Saari refresh-token families revoke karo, sab logout ho jaayenge. 3) Leak ka source dhoondo aur jisne expose kiya wo credentials rotate karo. 4) Nuksaan aanko, jaise aise `jti` wale tokens jo tumne kabhi issue nahi kiye, aur exposure window ke admin actions. 5) Users aur security team ko batao, zaroorat ho to password reset karwao. Grace period isliye nahi kyunki purani key se sign hua har token forged ho sakta hai, kisi pe bharosa nahi kar sakte.
+
+</details>
+
+<details>
+<summary>14. Kisi ko logout kiye bina HS256 secret kaise rotate karoge?</summary>
+
+`kid` ke hisaab se kai secrets rakho: naya secret add karke har jagah deploy karo, signing `kid` naye pe switch karo, sabse lambi token life tak ruko, phir purana secret hatao. Verifier har token ko uske `kid` wale secret se check karta hai, isliye purane tokens expire hone tak chalte rehte hain.
+
+</details>
+
+<details>
+<summary>15. Refresh-token reuse detection ka blind spot kya hai, aur kaunse teen defences usko cover karte hain?</summary>
+
+Agar attacker pehle refresh kar le aur asli user wapas hi na aaye, to attacker rotate karta rehta hai aur kisi ko pata nahi chalta. Defences: absolute lifetime aur idle timeout, taaki family kabhi na kabhi mar jaaye; device binding, naye device se refresh aaye to step-up auth; aur active-sessions screen (naye login ke alerts ke saath), taaki user anjaan session khud pakad ke band kar sake.
+
+</details>
+
+<details>
+<summary>16. Signing key, refresh token (client aur server), blocklist aur <code>token_version</code> kahan store karoge? Refresh tokens hashed kyun store karte hain?</summary>
+
+Signing key: secret manager ya KMS/HSM. Client pe refresh token: `HttpOnly; Secure; SameSite` cookie (mobile pe Keychain/Keystore). Server pe refresh token: DB table, chaho to Redis mein mirror. Blocklist: Redis, TTL ke saath. `token_version`: users table, Redis mein cache. Refresh tokens hashed isliye rakhte hain taaki DB leak ho to chalne wale tokens haath na lagein.
+
+</details>
+
+<details>
+<summary>17. Redis down hai: fail open ya fail closed? Banking app aur blog dono ke liye apna choice defend karo.</summary>
+
+Banking: **fail closed**, kyunki revoked token maan lena chhote outage se bura hai. Blog: **fail open**, kyunki wahan availability zyada zaroori hai aur access tokens waise bhi lagbhag 15 minute mein expire ho jaate hain.
+
+</details>
+
+<details>
+<summary>18. Frontend <code>vercel.app</code> pe hai aur API <code>onrender.com</code> pe. Refresh cookie kaam karna kyun band kar deti hai, aur teen fixes preference ke order mein kya hain?</summary>
+
+Dono hosts alag sites hain (`vercel.app` aur `onrender.com` Public Suffix List pe hain), isliye `SameSite=Strict` ya `Lax` cookie jaati hi nahi, aur `SameSite=None` use third-party cookie bana deta hai jise kai browsers block karte hain. Fixes, best pehle: 1) proxy se same origin, jo `/api/*` ko backend pe rewrite kare; 2) custom domain se same site (`app.myapp.com` aur `api.myapp.com`) aur exact-origin CORS with credentials; 3) majboori ho tabhi `SameSite=None; Secure; Partitioned` aur CSRF token.
+
+</details>
+
+<details>
+<summary>19. Do tabs ek saath refresh karte hain aur user logout ho jaata hai. Kyun? Frontend aur backend pe fix kya hai?</summary>
+
+Dono tabs ek hi refresh cookie share karte hain, par har tab ka apna in-memory single-flight promise hai. Dono same refresh token bhejte hain, doosra reuse jaisa dikhta hai, aur poori family revoke ho jaati hai. Frontend: Web Locks API (`navigator.locks`) se saare tabs ke refresh ek ke baad ek karo, taaki har tab nayi cookie bheje, aur logout `BroadcastChannel` se sab tabs ko batao. Backend: abhi-abhi rotate hua token chhote grace window mein maan lo.
+
+</details>
+
+<details>
+<summary>20. Browser <code>Authorization</code> header nahi bhej sakta to WebSocket ko authenticate kaise karoge? Cross-Site WebSocket Hijacking kya hai?</summary>
+
+Options: handshake pe cookie (sirf same-site) aur `Origin` check; `POST /ws-ticket` se one-time ticket, lagbhag 30 second valid, URL mein bhejo; ya pehle message mein token bhejo. Cross-Site WebSocket Hijacking: WebSockets CORS se protected nahi hain, to koi malicious page tumhare API se socket khol sakta hai aur browser user ki cookie laga deta hai. Server handshake pe `Origin` check na kare to wo page user ban ke kaam kar sakta hai.
+
+</details>
+
+<details>
+<summary>21. Scope vs role: third-party app ke example se samjhao.</summary>
+
+Role batata hai user kaun hai (`admin`); scope batata hai ye particular token kya kar sakta hai (`reports:read`). Example: tum admin ho, par reporting tool ko jo token diya usme sirf `reports:read` hai, to tool sirf reports padh sakta hai. Effective permission = user ko jo allowed hai aur token ke scopes jo allow karte hain.
+
+</details>
+
+<details>
+<summary>22. PASETO JWT ke comparison mein kya hata deta hai, aur kab use nahi kar sakte?</summary>
+
+PASETO mein `alg` header hi nahi hai: version aur purpose prefix mein fixed hain, isliye `alg: none` aur algorithm confusion ho hi nahi sakte, aur `local` tokens default se encrypted hote hain. Jahan OAuth/OIDC ko JWT chahiye, jaise ID tokens aur zyaadatar identity providers, wahan use nahi kar sakte, aur iska ecosystem chhota hai.
+
+</details>

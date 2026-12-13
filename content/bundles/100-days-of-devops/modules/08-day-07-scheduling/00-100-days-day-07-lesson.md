@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-07/lesson
 course: 100-days-of-devops
 section: day-07-scheduling
-section_title: Scheduling with cron
+section_title: 'Day 7: Scheduling with cron'
 section_position: 8
+section_group: 'Block 1: Linux (days 1 to 10)'
 title: 'Day 7: Run work on a schedule'
 estimated_minutes: 45
 source:

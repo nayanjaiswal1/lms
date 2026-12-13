@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { MentorHero } from "@/components/mentoring/mentor-hero";
 import { ReportMentorDialog } from "@/components/mentoring/report-mentor-dialog";
@@ -17,6 +19,7 @@ import { getMyFeedback, getPublicFeedback } from "@/lib/server/feedback";
 import { getBookingConfig } from "@/lib/server/sessions";
 import { TICKET_KIND } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
+import { getCurrentUser } from "@/lib/server/auth";
 
 interface Props {
   params: Promise<{ mentorId: string }>;
@@ -30,16 +33,18 @@ export async function generateMetadata({ params }: Props) {
 export default async function MentorProfilePage({ params }: Props) {
   const { mentorId } = await params;
 
-  const [mentor, myFeedback, myTickets, enrollments, reviews, bookingConfig] = await Promise.all([
+  const [mentor, myFeedback, myTickets, enrollments, reviews, bookingConfig, me] = await Promise.all([
     getMentorProfile(mentorId),
     getMyFeedback("mentor", mentorId).catch(() => null),
     getMyTickets(TICKET_KIND.MENTORSHIP).catch(() => []),
     getEnrollments().catch(() => []),
     getPublicFeedback("mentor", mentorId, 5).catch(() => []),
     getBookingConfig().catch(() => null),
+    getCurrentUser(),
   ]);
 
   if (!mentor) notFound();
+  const isSelf = me?.id === mentor.user_id;
 
   const assignedTicket = myTickets.find(
     (t) => t.status === "assigned" && t.assigned_to === mentorId,
@@ -51,13 +56,20 @@ export default async function MentorProfilePage({ params }: Props) {
   const hasMentorshipHistory = myTickets.some((t) => t.assigned_to === mentorId);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Mentors", href: ROUTES.MENTORS }, { label: mentor.name }]} />
 
       <div className="flex flex-col gap-6">
         <MentorHero
           assignedCourse={assignedCourse}
           bookingAction={
+            isSelf ? (
+              <AccessGate feature={FEATURES.SESSION_BOOKING} mode="hide">
+                <Button asChild className="min-h-11">
+                  <Link href={ROUTES.SESSION_AVAILABILITY}>Set your availability</Link>
+                </Button>
+              </AccessGate>
+            ) : (
             <AccessGate feature={FEATURES.SESSION_BOOKING} mode="hide">
               <BookSessionDialog
                 balance={bookingConfig?.balance ?? 0}
@@ -69,7 +81,9 @@ export default async function MentorProfilePage({ params }: Props) {
                 triggerLabel="Book a session"
               />
             </AccessGate>
+            )
           }
+          isSelf={isSelf}
           canReport={hasMentorshipHistory}
           isYourMentor={Boolean(assignedTicket)}
           mentor={mentor}
@@ -119,6 +133,6 @@ export default async function MentorProfilePage({ params }: Props) {
         <ReportMentorDialog mentorId={mentor.user_id} showTrigger={false} ticketId={assignedTicket?.id} />
       )}
       {assignedTicket && <RequestMentorChangeDialog showTrigger={false} ticketId={assignedTicket.id} />}
-    </main>
+    </div>
   );
 }

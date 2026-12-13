@@ -2,7 +2,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function FocusWallLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <div className="mb-6 flex flex-col gap-2">
         <Skeleton className="h-8 w-40" />
         <Skeleton className="h-4 w-64" />
@@ -13,6 +13,6 @@ export default function FocusWallLoading() {
           <Skeleton className="aspect-square w-full rounded-md" key={i} />
         ))}
       </div>
-    </main>
+    </div>
   );
 }

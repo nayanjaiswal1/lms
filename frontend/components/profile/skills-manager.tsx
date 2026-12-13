@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Plus, Sparkles, X } from "lucide-react"
+import { toast } from "sonner"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Input } from "@nayanjaiswal1/kit/ui/input"
 import { Label } from "@nayanjaiswal1/kit/ui/label"
@@ -37,17 +38,28 @@ const LEVEL_LABELS: Record<Skill["skill_level"], string> = {
 }
 
 const LEVELS = Object.keys(LEVEL_LABELS) as Skill["skill_level"][]
+const MAX_SUGGESTIONS = 6
 
 export function SkillsManager({ skills, addAction, removeAction, readonly = false }: Props) {
   const [skillName,  setSkillName]  = useState("")
   const [skillLevel, setSkillLevel] = useState<Skill["skill_level"]>("beginner")
 
+  const taken = new Set(skills.map((s) => s.skill_name.trim().toLowerCase()))
+  const typed = skillName.trim().toLowerCase()
+  const suggestions = SUGGESTED_SKILLS.filter((s) => !taken.has(s.toLowerCase()) && (!typed || s.toLowerCase().includes(typed)) && s.toLowerCase() !== typed).slice(0, MAX_SUGGESTIONS)
+
   async function handleAdd(formData: FormData) {
-    const result = await addAction(undefined, formData)
-    if (!result.error) {
-      setSkillName("")
-      setSkillLevel("beginner")
+    if (taken.has(typed)) {
+      toast.error(`${skillName.trim()} is already on your list.`)
+      return
     }
+    const result = await addAction(undefined, formData)
+    if (result.error) {
+      toast.error(result.error)
+      return
+    }
+    setSkillName("")
+    setSkillLevel("beginner")
   }
 
   return (
@@ -63,12 +75,6 @@ export function SkillsManager({ skills, addAction, removeAction, readonly = fals
     >
       {!readonly && (
         <form action={handleAdd} className="mb-6 rounded-lg bg-muted p-4">
-          <datalist id="skill-suggestions">
-            {SUGGESTED_SKILLS.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
-
           <div className="flex flex-col gap-3 md:flex-row md:items-end">
             <div className="min-w-0 flex-1 space-y-1.5">
               <Label htmlFor="skill-name-input">Skill name</Label>
@@ -77,7 +83,6 @@ export function SkillsManager({ skills, addAction, removeAction, readonly = fals
                 autoComplete="off"
                 className="bg-background"
                 id="skill-name-input"
-                list="skill-suggestions"
                 name="skill_name"
                 placeholder="e.g. TypeScript"
                 value={skillName}
@@ -110,6 +115,17 @@ export function SkillsManager({ skills, addAction, removeAction, readonly = fals
               Add skill
             </Button>
           </div>
+          {suggestions.length > 0 && (
+            <fieldset className="mt-3 flex flex-wrap items-center gap-2">
+              <legend className="sr-only">Suggested skills</legend>
+              <span aria-hidden className="text-xs text-muted-foreground">Suggestions:</span>
+              {suggestions.map((s) => (
+                <Button key={s} size="sm" type="button" variant="outline" onClick={() => setSkillName(s)}>
+                  {s}
+                </Button>
+              ))}
+            </fieldset>
+          )}
         </form>
       )}
 
@@ -118,7 +134,7 @@ export function SkillsManager({ skills, addAction, removeAction, readonly = fals
           <Sparkles aria-hidden="true" className="h-6 w-6 text-muted-foreground" />
           <p className="text-sm font-medium text-foreground">No skills yet</p>
           <p className="max-w-xs text-sm text-muted-foreground">
-            {readonly ? "Nothing listed here yet." : "Start typing above — suggestions appear as you go."}
+            {readonly ? "Nothing listed here yet." : "Type a skill above, or pick one of the suggestions."}
           </p>
         </div>
       ) : (

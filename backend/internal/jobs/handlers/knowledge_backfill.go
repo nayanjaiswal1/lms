@@ -29,9 +29,9 @@ func NewKnowledgeBackfillHandler(pool *pgxpool.Pool) *KnowledgeBackfillHandler {
 }
 
 type backfillRow struct {
-	id, userID, orgID, corrected string
-	mistake                      knowledge.Mistake
-	createdAt                    time.Time
+	id, userID, orgID string
+	mistake           knowledge.Mistake
+	createdAt         time.Time
 }
 
 func (h *KnowledgeBackfillHandler) Handle(ctx context.Context, _ jobs.Job) error {
@@ -63,7 +63,7 @@ func (h *KnowledgeBackfillHandler) nextBatch(ctx context.Context, cursor string)
 		SELECT id::text, user_id::text, COALESCE(org_id::text, ''),
 		       COALESCE(meta->>'category', ''), COALESCE(meta->>'sub_topic', ''),
 		       COALESCE(meta->>'topic_tag', ''), COALESCE(meta->>'subject', ''),
-		       text, COALESCE(meta->>'corrected_text', ''), created_at
+		       text, created_at
 		FROM learning_annotations la
 		WHERE annotation_type = 'mistake' AND ($1::uuid IS NULL OR id > $1::uuid)
 		  AND NOT EXISTS (SELECT 1 FROM concept_attempts a WHERE a.user_id = la.user_id AND a.idem_key = $3 || la.id::text)
@@ -74,7 +74,7 @@ func (h *KnowledgeBackfillHandler) nextBatch(ctx context.Context, cursor string)
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (backfillRow, error) {
 		var b backfillRow
-		err := r.Scan(&b.id, &b.userID, &b.orgID, &b.mistake.Category, &b.mistake.SubTopic, &b.mistake.TopicTag, &b.mistake.Subject, &b.mistake.Text, &b.corrected, &b.createdAt)
+		err := r.Scan(&b.id, &b.userID, &b.orgID, &b.mistake.Category, &b.mistake.SubTopic, &b.mistake.TopicTag, &b.mistake.Subject, &b.mistake.Text, &b.createdAt)
 		return b, err
 	})
 	if err != nil {
@@ -100,7 +100,7 @@ func (h *KnowledgeBackfillHandler) record(ctx context.Context, b backfillRow) er
 		Outcome:    knowledge.OutcomeMiss,
 		Source:     knowledge.SourceBackfill,
 		IdemKey:    knowledge.IdemMistake + b.id,
-		ErrSig:     b.corrected,
+		ErrSig:     knowledge.MistakeSig(b.mistake.Category, b.mistake.SubTopic),
 		OccurredAt: b.createdAt,
 	})
 	if err != nil && !errors.Is(err, knowledge.ErrInvalid) {

@@ -5,10 +5,11 @@ import { ReasonActionButton } from "@/components/platform/reason-action-button";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
-import { emailStatusLabel, emailStatusVariant, type PlatformEmail } from "@/lib/platform-email";
+import { emailCategoryLabel, emailStatusLabel, emailStatusVariant, type PlatformEmail } from "@/lib/platform-email";
 import { formatDateTime } from "@/lib/tickets/format";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import { loadMoreEmailLogAction, resendEmailAction } from "./actions";
+import { EmailText } from "@/components/shared/email-text";
 
 interface LogTableProps {
   page: Page<PlatformEmail>;
@@ -35,10 +36,10 @@ export function LogTable({ page, query }: LogTableProps) {
           <tbody>
             {items.map((e) => (
               <tr className="border-b border-border align-top last:border-0 hover:bg-muted/50" key={e.id}>
-                <td className="min-w-0 break-all py-3 pr-6 font-medium">{e.to_email}</td>
+                <td className="min-w-0 break-all py-3 pr-6 font-medium"><EmailText email={e.to_email} /></td>
                 <td className="min-w-0 py-3 pr-6">
-                  <span>{e.subject || e.template_key}</span>
-                  <span className="ml-2 text-xs capitalize text-muted-foreground">{e.category}</span>
+                  <p>{e.subject || e.template_key}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{emailCategoryLabel(e.category)}</p>
                   {e.error && <p className="mt-1 break-words text-xs text-destructive">{e.error}</p>}
                 </td>
                 <td className="whitespace-nowrap py-3 pr-6 text-muted-foreground">{e.org_name ?? "—"}</td>

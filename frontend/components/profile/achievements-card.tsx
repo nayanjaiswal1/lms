@@ -2,11 +2,35 @@ import { Award, Trophy } from "lucide-react"
 import { SettingsSection } from "@/components/profile/settings-section"
 import { cn } from "@/lib/utils"
 import type { Stats } from "@/lib/profile/types"
-import type { UserAchievement } from "@/lib/server/rewards"
+import { XPProgressBar } from "@/components/rewards/xp-progress-bar"
+import { formatDate } from "@/lib/tickets/format"
+import type { UserAchievement, UserRewardProfile } from "@/lib/server/rewards"
 
 interface Props {
   stats: Stats | null
   achievements: UserAchievement[] | null
+  reward?: UserRewardProfile | null
+}
+
+function XpSummary({ reward }: { reward: UserRewardProfile }) {
+  const recent = reward.recent_xp.slice(0, 5)
+  return (
+    <div className="mb-5 flex flex-col gap-3">
+      <XPProgressBar level={reward.level} totalXP={reward.total_xp} />
+      {recent.length > 0 && (
+        <ul aria-label="Recent XP" className="flex flex-col divide-y divide-border rounded-lg border border-border">
+          {recent.map((e) => (
+            <li className="flex items-center justify-between gap-3 px-3 py-2 text-sm" key={e.id}>
+              <span className="min-w-0 truncate">{e.reason}</span>
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                +{e.xp_amount} XP · {formatDate(e.created_at)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 }
 
 const TIER_RING: Record<UserAchievement["definition"]["badge_tier"], string> = {
@@ -16,7 +40,7 @@ const TIER_RING: Record<UserAchievement["definition"]["badge_tier"], string> = {
   platinum: "border-ai/40 bg-ai/10",
 }
 
-export function AchievementsCard({ stats, achievements }: Props) {
+export function AchievementsCard({ stats, achievements, reward }: Props) {
   const certCount = stats?.certificates_earned ?? 0
   const earned = achievements ?? []
 
@@ -28,10 +52,11 @@ export function AchievementsCard({ stats, achievements }: Props) {
           {certCount} {certCount === 1 ? "certificate" : "certificates"}
         </span>
       }
-      description="Badges you've earned. Certificates come from finishing a course and passing its final test."
+      description="Your XP, level and badges. Certificates come from finishing a course and passing its final test."
       id="achievements"
       title="Achievements"
     >
+      {reward && <XpSummary reward={reward} />}
       {earned.length > 0 ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {earned.map((achievement) => (

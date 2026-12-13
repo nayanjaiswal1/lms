@@ -23,6 +23,6 @@ describe("summarizeChangeRequest", () => {
     expect(summarizeChangeRequest({ kind: "domain_auto_join", payload: { domain: "acme.com", enabled: false } })).toBe("Turn off auto-join for acme.com");
     expect(summarizeChangeRequest({ kind: "domain_remove", payload: {} })).toBe("Remove a domain");
     expect(summarizeChangeRequest({ kind: "ai_connector_config", payload: { enabled: true } })).toBe("Enable the AI connector");
-    expect(summarizeChangeRequest({ kind: "org_activate", payload: {} })).toBe("Activate the organisation");
+    expect(summarizeChangeRequest({ kind: "org_activate", payload: {} })).toBe("Activate the organization");
   });
 });

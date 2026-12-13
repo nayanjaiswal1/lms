@@ -77,6 +77,6 @@ export function summarizeChangeRequest(cr: Pick<ChangeRequest, "kind" | "payload
     case "domain_remove":
       return domain ? `Remove domain ${domain}` : "Remove a domain";
     case "org_activate":
-      return "Activate the organisation";
+      return "Activate the organization";
   }
 }

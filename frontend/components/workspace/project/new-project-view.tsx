@@ -19,7 +19,7 @@ export async function NewProjectView({ defaultGroupId }: NewProjectViewProps) {
   const groupOptions = flattenGroupOptions(buildGroupTree(groups.filter((g) => g.access !== "none" && g.status === "active")));
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb
         items={[
           { label: "Projects", href: defaultGroupId ? ROUTES.groupProjects(defaultGroupId) : ROUTES.GROUP_PROJECTS },
@@ -36,6 +36,6 @@ export async function NewProjectView({ defaultGroupId }: NewProjectViewProps) {
         groups={groupOptions}
         installations={installations}
       />
-    </main>
+    </div>
   );
 }

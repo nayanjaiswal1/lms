@@ -9,7 +9,7 @@ import { getPublicPricingTiers } from "@/lib/server/pricing";
 import { OrgFilters } from "./org-filters";
 import { OrgsTable } from "./orgs-table";
 
-export const metadata: Metadata = { title: "Organizations — Platform Console" };
+export const metadata: Metadata = { title: "Organizations · Platform" };
 export const dynamic = "force-dynamic";
 
 export default async function PlatformOrgsPage({

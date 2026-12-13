@@ -66,7 +66,7 @@ export function FeedbackPrompt({ subjectType, subjectId, alreadyResponded, title
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="modal-responsive">
+      <DialogContent className="modal-responsive" onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{title ?? `Rate this ${SUBJECT_LABEL[subjectType]}`}</DialogTitle>
           <DialogDescription>
@@ -75,7 +75,8 @@ export function FeedbackPrompt({ subjectType, subjectId, alreadyResponded, title
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
-          <div aria-label="Star rating" className="flex items-center gap-1" role="radiogroup">
+          <fieldset className="flex items-center gap-1">
+            <legend className="sr-only">Star rating</legend>
             {[1, 2, 3, 4, 5].map((n) => (
               <Button aria-label={`${n} star${n === 1 ? "" : "s"}`}
                 aria-pressed={rating >= n}
@@ -89,7 +90,7 @@ export function FeedbackPrompt({ subjectType, subjectId, alreadyResponded, title
                 <Star aria-hidden className="h-6 w-6" fill={rating >= n ? "currentColor" : "none"} />
               </Button>
             ))}
-          </div>
+          </fieldset>
 
           <Textarea
             aria-label="Additional comments (optional)"

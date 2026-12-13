@@ -3,7 +3,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function CoursesLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeaderSkeleton titleWidth="w-40" descriptionWidth="w-56">
         <Skeleton className="h-9 w-48" />
       </PageHeaderSkeleton>
@@ -18,6 +18,6 @@ export default function CoursesLoading() {
           <Skeleton className="h-60 rounded-lg" key={i} />
         ))}
       </div>
-    </main>
+    </div>
   );
 }

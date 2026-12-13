@@ -2,7 +2,7 @@ kind: lab
 stable_key: production-debugging/lab-dj-perf-order-list
 course: production-debugging
 section: django-performance
-section_title: Performance
+section_title: Query performance
 section_position: 1
 section_group: Django
 title: 'Lab: The order list page is slow for repeat customers'

@@ -248,25 +248,26 @@ func (r *Repo) QuotaLimit(ctx context.Context, tierID, featureKey string) (limit
 	return limit, period, true, nil
 }
 
-func (r *Repo) FirstUnlockingTiers(ctx context.Context, audience string) (map[string]string, error) {
+func (r *Repo) FirstUnlockingTiers(ctx context.Context, audience string) (map[string]UnlockingTier, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT DISTINCT ON (pl.feature_key) pl.feature_key, t.name FROM plan_limits pl
+		`SELECT DISTINCT ON (pl.feature_key) pl.feature_key, t.name, NOT t.cta_disabled FROM plan_limits pl
 		 JOIN pricing_tiers t ON t.id = pl.tier_id
 		 WHERE t.audience = $1 AND pl.kind = 'gate' AND pl.bool_value = true
-		 ORDER BY pl.feature_key, t.position ASC`,
+		 ORDER BY pl.feature_key, t.cta_disabled ASC, t.position ASC`,
 		audience,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("entitlements: first unlocking tiers: %w", err)
 	}
 	defer rows.Close()
-	tiers := map[string]string{}
+	tiers := map[string]UnlockingTier{}
 	for rows.Next() {
-		var key, name string
-		if err := rows.Scan(&key, &name); err != nil {
+		var key string
+		var tier UnlockingTier
+		if err := rows.Scan(&key, &tier.Name, &tier.OnSale); err != nil {
 			return nil, fmt.Errorf("entitlements: scan unlocking tier: %w", err)
 		}
-		tiers[key] = name
+		tiers[key] = tier
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("entitlements: unlocking tier rows: %w", err)

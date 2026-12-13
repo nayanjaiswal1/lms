@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-87/lesson
 course: 100-days-of-devops
 section: day-87-secrets
-section_title: Secrets management
+section_title: 'Day 87: Secrets management'
 section_position: 104
+section_group: 'Block 9: DevSecOps (days 86 to 92)'
 title: 'Day 87: Find leaked secrets, move them out and purge the history'
 estimated_minutes: 50
 source:

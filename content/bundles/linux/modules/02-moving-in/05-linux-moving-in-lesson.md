@@ -83,6 +83,6 @@ the path) into `~/work/answers/biggest.txt`. Create `answers` if needed.
 - `ln -s` = sticky note, `ln` = second door.
 - `du -ah | sort -h | tail` finds the heavy stuff.
 
-> **End of day 2.** The shop has a home, the junk is gone, and you noticed
-> `beans-inventory.csv` was hogging space. Inside the box you find Tom's next
+> **End of day 2.** The shop has a home, the junk is gone, and you know which
+> file was hogging space. Inside the box you find Tom's next
 > note: "The logs never lie. Read them."

@@ -34,7 +34,7 @@ export default async function WorkspaceLayout({ params, children }: LayoutProps)
   }
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Workspaces", href: ROUTES.WORKSPACES }, { label: workspace.title }]} />
 
       <ProjectRoleProvider
@@ -46,6 +46,6 @@ export default async function WorkspaceLayout({ params, children }: LayoutProps)
         <WorkspaceTabs hasProject={workspace.assignment_id !== null} sprintsEnabled={workspace.sprints_enabled} workspaceId={id} />
         {children}
       </ProjectRoleProvider>
-    </main>
+    </div>
   );
 }

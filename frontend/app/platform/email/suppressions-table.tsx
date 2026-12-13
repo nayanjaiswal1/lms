@@ -8,6 +8,7 @@ import { suppressionReasonLabel, type EmailSuppression } from "@/lib/platform-em
 import { formatDateTime } from "@/lib/tickets/format";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import { loadMoreSuppressionsAction, removeSuppressionAction } from "./actions";
+import { EmailText } from "@/components/shared/email-text";
 
 interface SuppressionsTableProps {
   page: Page<EmailSuppression>;
@@ -33,7 +34,7 @@ export function SuppressionsTable({ page, query }: SuppressionsTableProps) {
           <tbody>
             {items.map((s) => (
               <tr className="border-b border-border align-top last:border-0 hover:bg-muted/50" key={s.id}>
-                <td className="min-w-0 break-all py-3 pr-6 font-medium">{s.email}</td>
+                <td className="min-w-0 break-all py-3 pr-6 font-medium"><EmailText email={s.email} /></td>
                 <td className="whitespace-nowrap py-3 pr-6">{suppressionReasonLabel(s.reason)}</td>
                 <td className="whitespace-nowrap py-3 pr-6 text-muted-foreground">{s.org_name ?? "All organizations"}</td>
                 <td className="whitespace-nowrap py-3 pr-6 text-muted-foreground">{formatDateTime(s.created_at)}</td>

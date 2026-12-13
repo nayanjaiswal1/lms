@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-04/lesson
 course: 100-days-of-devops
 section: day-04-permissions
-section_title: Permissions, umask, special bits, ACLs
+section_title: 'Day 4: Permissions, umask, special bits, ACLs'
 section_position: 4
+section_group: 'Block 1: Linux (days 1 to 10)'
 title: 'Day 4: Control who can read, write and run'
 estimated_minutes: 50
 source:

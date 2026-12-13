@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/tickets/format";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ScanSearch } from "lucide-react";
@@ -80,7 +81,7 @@ export function OriginalityReport({ assignmentId, reports, teamsById }: Original
                     {ORIGINALITY_STATUS_LABEL[report.status] ?? report.status}
                   </Badge>
                   <span className="text-xs text-muted-foreground">
-                    Requested {new Date(report.requested_at).toLocaleString()}
+                    Requested {formatDateTime(report.requested_at)}
                   </span>
                 </div>
                 {report.status === "complete" && (

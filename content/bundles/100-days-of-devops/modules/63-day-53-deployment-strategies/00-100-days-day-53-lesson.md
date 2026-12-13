@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-53/lesson
 course: 100-days-of-devops
 section: day-53-deployment-strategies
-section_title: Deployment strategies
+section_title: 'Day 53: Deployment strategies'
 section_position: 63
+section_group: 'Block 5: CI/CD (days 46 to 55)'
 title: 'Day 53: Rolling, blue-green and canary releases as scripts'
 estimated_minutes: 55
 source:

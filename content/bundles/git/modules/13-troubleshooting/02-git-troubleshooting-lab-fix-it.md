@@ -7,7 +7,7 @@ section_title: Troubleshooting Playbook
 section_position: 13
 title: 'Lab: Four Git Emergencies'
 position: 2
-estimated_minutes: 30
+estimated_minutes: 40
 source:
   - git-reset(1), git-rm(1), git-reflog(1), git-fsck(1), git-stash(1) manual pages
 ---

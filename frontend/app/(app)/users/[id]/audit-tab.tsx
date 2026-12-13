@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/tickets/format";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { UserLink } from "@/components/shared/user-link";
 import type { AuditEntry, SecurityEvent } from "@/app/(app)/users/[id]/types";
@@ -40,7 +41,7 @@ function SecurityEvents({ events }: { events: SecurityEvent[] }) {
             <tbody>
               {events.map((e) => (
                 <tr className="whitespace-nowrap border-b border-border last:border-0" key={`${e.created_at}-${e.event}`}>
-                  <td className="py-3 pr-4 text-muted-foreground">{new Date(e.created_at).toLocaleString()}</td>
+                  <td className="py-3 pr-4 text-muted-foreground">{formatDateTime(e.created_at)}</td>
                   <td className="py-3 pr-4"><Badge variant="outline">{e.event}</Badge></td>
                   <td className="py-3 text-xs text-muted-foreground">{e.ip ?? "—"}</td>
                 </tr>
@@ -76,7 +77,7 @@ function AdminActions({ entries, userId }: { entries: AuditEntry[]; userId: stri
           {entries.map((e) => (
             <tr className="whitespace-nowrap border-b border-border last:border-0 align-top" key={e.id}>
               <td className="py-3 pr-4 text-muted-foreground whitespace-nowrap">
-                {new Date(e.created_at).toLocaleString()}
+                {formatDateTime(e.created_at)}
               </td>
               <td className="py-3 pr-4 whitespace-nowrap">
                 <Badge variant={ACTION_BADGE[e.action] ?? "outline"}>{e.action}</Badge>

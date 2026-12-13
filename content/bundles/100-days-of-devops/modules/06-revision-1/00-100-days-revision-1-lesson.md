@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-1/lesson
 course: 100-days-of-devops
 section: revision-1
-section_title: Revision & Test 1
+section_title: 'Revision & Test 1: days 1 to 5'
 section_position: 6
+section_group: 'Block 1: Linux (days 1 to 10)'
 title: 'Revision 1: Linux foundations (days 1 to 5)'
 estimated_minutes: 15
 source:

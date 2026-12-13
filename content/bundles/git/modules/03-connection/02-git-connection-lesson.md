@@ -7,7 +7,7 @@ section_title: Connecting to the Team
 section_position: 3
 title: 'Lab: Fix a Remote and Push to the Team'
 position: 2
-estimated_minutes: 20
+estimated_minutes: 30
 source:
   - Pro Git book, ch. 2.5 "Working with Remotes" and ch. 4 "Git on the Server"
   - git-remote(1), ssh-keygen(1), git-credential(1) manual pages

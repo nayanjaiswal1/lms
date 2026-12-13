@@ -4,7 +4,6 @@ environment: mindforge/lab-obs:1
 max_duration: 50
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 tasks:
   - stable_key: alert-rule
     title: Write an alerting rule

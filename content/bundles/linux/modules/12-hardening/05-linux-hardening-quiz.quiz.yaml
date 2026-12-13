@@ -7,7 +7,7 @@ section_position: 12
 section_group: ""
 title: 'Quiz: Security Hardening'
 position: 5
-estimated_minutes: 8
+estimated_minutes: 10
 source:
   - Chapter 12 lessons, plus one review question from chapter 11
 pass_percentage: 70

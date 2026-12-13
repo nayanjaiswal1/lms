@@ -125,6 +125,23 @@ shipping container standardised, and what is the Docker equivalent of each?
 
 **Self-check (answer from memory):**
 
-1. What problem does Docker solve, in one sentence?
-2. Why is "a container is a small VM" wrong?
-3. What did `--rm` do in the example above?
+<details>
+<summary>1. What problem does Docker solve, in one sentence?</summary>
+
+It packages an app together with its dependencies so it runs the same way on any machine.
+
+</details>
+
+<details>
+<summary>2. Why is "a container is a small VM" wrong?</summary>
+
+A VM runs its own kernel on virtual hardware. A container shares the host's kernel and is just an isolated process.
+
+</details>
+
+<details>
+<summary>3. What did <code>--rm</code> do in the example above?</summary>
+
+It told Docker to delete the container automatically once it stopped, so no exited container was left behind.
+
+</details>

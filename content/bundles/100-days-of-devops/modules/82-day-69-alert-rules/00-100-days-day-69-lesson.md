@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-69/lesson
 course: 100-days-of-devops
 section: day-69-alert-rules
-section_title: Alert rules
+section_title: 'Day 69: Alert rules'
 section_position: 82
+section_group: 'Block 7: Observability (days 66 to 75)'
 title: 'Day 69: Alerting and recording rules, tested with promtool'
 estimated_minutes: 45
 source:

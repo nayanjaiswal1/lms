@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import { notFound } from "next/navigation";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ShowcaseStatsCard } from "@/components/workspace/gitlab/showcase-stats-card";
@@ -57,7 +58,7 @@ export default async function WorkspaceHomePage({ params }: PageProps) {
         <div className="card-base">
           <p className="text-xs text-muted-foreground">Interest deadline</p>
           <p className="mt-1 text-lg font-semibold">
-            {workspace.interest_deadline ? new Date(workspace.interest_deadline).toLocaleDateString() : "None"}
+            {workspace.interest_deadline ? formatDate(workspace.interest_deadline) : "None"}
           </p>
         </div>
         <div className="card-base">

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-12/lesson
 course: 100-days-of-devops
 section: day-12-branches
-section_title: Branches
+section_title: 'Day 12: Branches'
 section_position: 14
+section_group: 'Block 2: Git (days 11 to 20)'
 title: 'Day 12: Branches are just movable labels'
 estimated_minutes: 50
 source:

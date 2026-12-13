@@ -2,8 +2,8 @@ kind: lab
 stable_key: production-debugging/lab-re-state-form-keeps-previous-customer
 course: production-debugging
 section: react-state
-section_title: State and identity
-section_position: 15
+section_title: State and keys
+section_position: 16
 section_group: React
 title: 'Lab: The customer editor shows the previous customer'
 position: 3

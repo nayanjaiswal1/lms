@@ -127,10 +127,16 @@ function lastResultRows(results: QueryExecResult[]): SqlValue[][] {
   return results[results.length - 1].values;
 }
 
-interface GradeResult {
+const SAMPLE_ROWS = 5;
+
+export interface GradeResult {
   correct: boolean;
   reason?: string;
+  expected?: string[][];
+  actual?: string[][];
 }
+
+const sample = (rows: SqlValue[][]) => rows.slice(0, SAMPLE_ROWS).map((row) => row.map((v) => (v === null ? "NULL" : String(v))));
 
 export async function gradeQuery(studentQuery: string, solutionQuery: string): Promise<GradeResult> {
   const [studentDb, solutionDb] = await Promise.all([createSeededDatabase(), createSeededDatabase()]);
@@ -144,7 +150,12 @@ export async function gradeQuery(studentQuery: string, solutionQuery: string): P
     const solutionRows = lastResultRows(solutionDb.exec(solutionQuery));
 
     if (studentRows.length !== solutionRows.length) {
-      return { correct: false, reason: `Expected ${solutionRows.length} row(s), got ${studentRows.length}.` };
+      return {
+        correct: false,
+        reason: `Expected ${solutionRows.length} row(s), got ${studentRows.length}.`,
+        expected: sample(solutionRows),
+        actual: sample(studentRows),
+      };
     }
     const respectOrder = /order\s+by/i.test(solutionQuery);
     const normalize = (rows: SqlValue[][]) => {
@@ -154,7 +165,13 @@ export async function gradeQuery(studentQuery: string, solutionQuery: string): P
     const studentNormalized = normalize(studentRows);
     const solutionNormalized = normalize(solutionRows);
     const matches = studentNormalized.every((row, i) => row === solutionNormalized[i]);
-    return matches ? { correct: true } : { correct: false, reason: "Query ran, but the results don't match what's expected." };
+    if (matches) return { correct: true };
+    return {
+      correct: false,
+      reason: "Query ran, but the results don't match what's expected.",
+      expected: sample(solutionRows),
+      actual: sample(studentRows),
+    };
   } finally {
     studentDb.close();
     solutionDb.close();

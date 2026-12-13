@@ -38,7 +38,7 @@ export function OrgFeatureFlagRow({ orgId, flag, inPreview }: Props) {
         return;
       }
       setOverridden(true);
-      toast.success(`${meta.label} ${next ? "enabled" : "disabled"} for this organisation.`);
+      toast.success(`${meta.label} ${next ? "enabled" : "disabled"} for this organization.`);
     });
   }
 
@@ -76,7 +76,7 @@ export function OrgFeatureFlagRow({ orgId, flag, inPreview }: Props) {
         </>
       )}
       <Switch
-        aria-label={`Toggle ${meta.label} for this organisation`}
+        aria-label={`Toggle ${meta.label} for this organization`}
         checked={enabled}
         disabled={isPending}
         onCheckedChange={handleToggle}

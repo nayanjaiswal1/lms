@@ -2,8 +2,8 @@ kind: lab
 stable_key: production-debugging/lab-re-perf-resize-listener-leak
 course: production-debugging
 section: react-performance
-section_title: Performance
-section_position: 16
+section_title: Render performance and leaks
+section_position: 17
 section_group: React
 title: 'Lab: Memory and CPU grow every time Orders is opened'
 position: 3

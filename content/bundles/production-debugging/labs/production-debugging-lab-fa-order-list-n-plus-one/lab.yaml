@@ -2,7 +2,7 @@ kind: lab
 stable_key: production-debugging/lab-fa-order-list-n-plus-one
 course: production-debugging
 section: fastapi-performance
-section_title: Performance (SQLAlchemy)
+section_title: Async SQLAlchemy performance
 section_position: 8
 section_group: FastAPI
 title: 'Lab: The order list is slow for repeat customers'

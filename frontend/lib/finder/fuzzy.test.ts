@@ -26,4 +26,10 @@ describe("fuzzyScore", () => {
     expect(hits("sql zzz", "SQL Mastery")).toBe(false);
     expect(fuzzyScore("python", "Python")).toBeGreaterThan(fuzzyScore("pyhton", "Python"));
   });
+
+  it("matches a single letter only at the start of a word", () => {
+    expect(hits("a", "Assessments")).toBe(true);
+    expect(hits("a", "Course Analytics")).toBe(true);
+    expect(hits("a", "Dashboard")).toBe(false);
+  });
 });

@@ -31,7 +31,7 @@ export default async function LabCatalogPage({ searchParams }: PageProps) {
   const groups = groupCatalog(entries)
 
   return (
-    <main className="page-container flex flex-col gap-6">
+    <div className="page-container flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="page-title">Labs</h1>
         <p className="page-description">
@@ -76,6 +76,6 @@ export default async function LabCatalogPage({ searchParams }: PageProps) {
           </section>
         ))
       )}
-    </main>
+    </div>
   )
 }

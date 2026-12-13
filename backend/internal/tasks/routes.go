@@ -28,6 +28,7 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Post("/api/tasks/{id}/breakdown", h.ProposeBreakdown)
 		r.Post("/api/tasks/{id}/breakdown/confirm", h.ConfirmBreakdown)
 		r.Patch("/api/tasks/{id}", h.PatchTask)
+		r.Delete("/api/tasks/{id}", h.DeleteTask)
 		r.Put("/api/tasks/me/energy", h.PutEnergy)
 
 		r.Get("/api/tasks/board", h.GetBoard)

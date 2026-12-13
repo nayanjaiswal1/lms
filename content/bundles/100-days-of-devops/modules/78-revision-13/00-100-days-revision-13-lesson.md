@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-13/lesson
 course: 100-days-of-devops
 section: revision-13
-section_title: Revision & Test 13
+section_title: 'Revision & Test 13: days 61 to 65'
 section_position: 78
+section_group: 'Block 6: Infrastructure as code (days 56 to 65)'
 title: 'Revision 13: Backends, drift, Ansible inventory, playbooks, roles and Vault (days 61 to 65)'
 estimated_minutes: 15
 source:

@@ -153,6 +153,7 @@ type LessonCheckAttempt struct {
 	QuestionType string          `json:"question_type"`
 	Answer       json.RawMessage `json:"answer"`
 	IsCorrect    bool            `json:"is_correct"`
+	WrongTries   int             `json:"-"`
 	CreatedAt    time.Time       `json:"created_at"`
 }
 

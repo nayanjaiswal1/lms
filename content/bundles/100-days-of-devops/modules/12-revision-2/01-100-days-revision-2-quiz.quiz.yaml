@@ -2,12 +2,12 @@ kind: quiz
 stable_key: 100-days/revision-2/quiz
 course: 100-days-of-devops
 section: revision-2
-section_title: Revision & Test 2
+section_title: 'Revision & Test 2: days 6 to 10'
 section_position: 12
-section_group: ""
+section_group: 'Block 1: Linux (days 1 to 10)'
 title: 'Test 2: Services, scheduling, network, SSH, scripting'
 position: 1
-estimated_minutes: 15
+estimated_minutes: 20
 source:
   - original
 pass_percentage: 70

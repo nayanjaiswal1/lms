@@ -45,7 +45,15 @@ export function NomineeCard({ nominee }: NomineeCardProps) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="nominee-contact">Email or phone</Label>
-            <Input defaultValue={nominee?.contact ?? ""} disabled={pending} id="nominee-contact" maxLength={200} name="contact" />
+            <Input
+              defaultValue={nominee?.contact ?? ""}
+              disabled={pending}
+              id="nominee-contact"
+              maxLength={200}
+              name="contact"
+              pattern="[^@\s]+@[^@\s]+\.[^@\s]+|\+?[0-9][0-9 ()\-]{6,19}"
+              title="An email address or a phone number"
+            />
           </div>
         </div>
         {state.error ? (

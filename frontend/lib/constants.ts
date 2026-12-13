@@ -9,6 +9,7 @@ export const DEFAULT_LANDING_PAGE_OPTIONS = [
 
 export const LAST_PAGE_COOKIE = "last_page";
 export const GUEST_SHELL_HEADER = "x-mf-guest-shell";
+export const REQUEST_PATH_HEADER = "x-mf-request-path";
 export const SIGNED_IN_REDIRECT_PATHS: ReadonlySet<string> = new Set([ROUTES.HOME, ROUTES.ORG_LANDING, ROUTES.LOGIN, ROUTES.REGISTER]);
 export const LAST_PAGE_SYNC_COOKIE = "last_page_sync";
 export const LAST_PAGE_SYNC_INTERVAL_MS = 60_000;
@@ -256,6 +257,11 @@ export const SKILL_LEVEL_OPTIONS = [
   { label: "Advanced",     value: SKILL_LEVEL.ADVANCED },
 ] as const;
 
+export function levelLabel(value: string): string {
+  const known = [...EXPERIENCE_LEVEL_OPTIONS, ...SKILL_LEVEL_OPTIONS].find((o) => o.value === value);
+  return known?.label ?? value.charAt(0).toUpperCase() + value.slice(1);
+}
+
 export const ROADMAP_LIMITS = {
   GOAL_MAX: 2000,
   ROLE_MAX: 200,
@@ -412,6 +418,8 @@ export const SUGGESTED_SKILLS = [
   "GraphQL", "REST", "gRPC",
   "TensorFlow", "PyTorch", "Pandas",
 ] as const;
+
+export const RECAP_SNOOZE_COOKIE = "recap_prompt_snoozed";
 
 export const RECAP_PROMPT_COPY = {
   title: "Stay on track with email recaps?",
@@ -676,7 +684,7 @@ export const TICKET_PRIORITY_OPTIONS = [
 export const DNS_VERIFICATION_LABEL = "_mindforge-verification";
 export const DNS_VERIFICATION_VALUE_PREFIX = "mindforge-verification=";
 
-export const PLACEHOLDER_DOMAIN = "mindforge.test";
+export const PLACEHOLDER_DOMAIN = "example.com";
 
 export const ANALYTICS_DEFAULT_DAYS = 30;
 export const ANALYTICS_TREND_DAY_OPTIONS = [

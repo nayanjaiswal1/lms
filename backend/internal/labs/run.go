@@ -66,7 +66,7 @@ func (h *Handler) HandleRunSnippet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.TrimSpace(body.Code) == "" {
-		httputil.WriteError(w, http.StatusBadRequest, "code is required.")
+		httputil.WriteError(w, http.StatusBadRequest, "Write some code before you run it.")
 		return
 	}
 	if len(body.Code) > maxSnippetCodeBytes {

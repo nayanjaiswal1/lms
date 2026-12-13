@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-05/lesson
 course: 100-days-of-devops
 section: day-05-processes
-section_title: Processes, signals, job control
+section_title: 'Day 5: Processes, signals, job control'
 section_position: 5
+section_group: 'Block 1: Linux (days 1 to 10)'
 title: 'Day 5: See, pause and stop running programs'
 estimated_minutes: 45
 source:

@@ -26,7 +26,7 @@ export default async function LearningLayout({ children }: { children: React.Rea
     ...(canRevise && !access.questions ? [{ label: "Weekly recap", href: ROUTES.WEEKLY_RECAP }] : []),
   ];
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader
         description="Your questions, mistakes, revision and notes in one place."
         icon={<Target aria-hidden className="size-6 text-primary" />}
@@ -41,6 +41,6 @@ export default async function LearningLayout({ children }: { children: React.Rea
         }
       />
       {children}
-    </main>
+    </div>
   );
 }

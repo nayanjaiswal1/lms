@@ -2,10 +2,10 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/sql
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — SQL
+section_group: Extra practice
+title: 'Extra Practice: SQL'
 position: 10
 estimated_minutes: 240
 source:
@@ -18,7 +18,7 @@ questions:
     difficulty: beginner
     points: 2
     prompt: |-
-      **Day 57 — High earners.** Table `employees(id, name, dept_id, manager_id, salary, hire_year, bonus)`. Return `name, salary` for every employee earning at least 120000, highest salary first and ties by name A-Z.
+      **High earners.** Table `employees(id, name, dept_id, manager_id, salary, hire_year, bonus)`. Return `name, salary` for every employee earning at least 120000, highest salary first and ties by name A-Z.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -74,7 +74,7 @@ questions:
     difficulty: beginner
     points: 2
     prompt: |-
-      **Day 57 — Missing bonus.** Return `id, name` of employees whose `bonus` is unknown (NULL), ordered by id. Note that a bonus of 0 is a known value and must NOT be returned.
+      **Missing bonus.** Return `id, name` of employees whose `bonus` is unknown (NULL), ordered by id. Note that a bonus of 0 is a known value and must NOT be returned.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -130,7 +130,7 @@ questions:
     difficulty: beginner
     points: 2
     prompt: |-
-      **Day 57 — Total compensation.** Return `name, total` where total is salary plus bonus, treating a missing bonus as 0. Order by total descending then name.
+      **Total compensation.** Return `name, total` where total is salary plus bonus, treating a missing bonus as 0. Order by total descending then name.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -186,7 +186,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 57 — Not in Pune.** Table `customers(id, name, city)`. Return `id, name` of customers who do not live in Pune. Customers whose city is unknown (NULL) do not live in Pune either, so they must be included. Order by id.
+      **Not in Pune.** Table `customers(id, name, city)`. Return `id, name` of customers who do not live in Pune. Customers whose city is unknown (NULL) do not live in Pune either, so they must be included. Order by id.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -231,7 +231,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 57 — Employees who manage nobody.** Return `id, name` of employees who are not the manager of anyone (nobody has their id in `manager_id`). The `manager_id` column contains NULL for the top boss, which breaks the obvious `NOT IN` version. Order by id.
+      **Employees who manage nobody.** Return `id, name` of employees who are not the manager of anyone (nobody has their id in `manager_id`). The `manager_id` column contains NULL for the top boss, which breaks the obvious `NOT IN` version. Order by id.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -287,7 +287,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 57 — Bonus ranking, unknowns last.** Return `name, bonus` ordered by bonus descending with employees that have no bonus (NULL) listed last; break ties by name. Use a dialect-neutral technique (a boolean sort key), not `NULLS LAST`.
+      **Bonus ranking, unknowns last.** Return `name, bonus` ordered by bonus descending with employees that have no bonus (NULL) listed last; break ties by name. Use a dialect-neutral technique (a boolean sort key), not `NULLS LAST`.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -343,7 +343,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 57 — Pagination of paid orders.** Table `orders(id, customer_id, amount, status, order_date, coupon)`. Return `id, amount` of orders with status 'paid', biggest amount first (ties by id). Return page N (1-based) with 3 rows per page, N supplied as the placeholder.
+      **Pagination of paid orders.** Table `orders(id, customer_id, amount, status, order_date, coupon)`. Return `id, amount` of orders with status 'paid', biggest amount first (ties by id). Return page N (1-based) with 3 rows per page, N supplied as the placeholder.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. The statement takes one `?` placeholder, bound to the first line of standard input. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -403,7 +403,7 @@ questions:
     difficulty: beginner
     points: 2
     prompt: |-
-      **Day 58 — Employees with department names.** Return `employee, department` (employee name and department name) for every employee that belongs to a department. Employees without a department are excluded. Order by employee name.
+      **Employees with department names.** Return `employee, department` (employee name and department name) for every employee that belongs to a department. Employees without a department are excluded. Order by employee name.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -463,7 +463,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 58 — Headcount per department, including empty ones.** Return `department, headcount` for EVERY department, including departments with zero employees (headcount 0). Order by department name.
+      **Headcount per department, including empty ones.** Return `department, headcount` for EVERY department, including departments with zero employees (headcount 0). Order by department name.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -523,7 +523,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 58 — Employee and manager.** Return `employee, manager` where manager is the manager's name, or the text 'none' for the person with no manager. Include every employee. Order by employee id.
+      **Employee and manager.** Return `employee, manager` where manager is the manager's name, or the text 'none' for the person with no manager. Include every employee. Order by employee id.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -579,7 +579,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 58 — Earns more than their manager.** Return `name` of employees whose salary is strictly greater than their manager's salary. Order by name. (The seed has nobody; hidden tests add people who do.)
+      **Earns more than their manager.** Return `name` of employees whose salary is strictly greater than their manager's salary. Order by name. (The seed has nobody; hidden tests add people who do.)
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -635,7 +635,7 @@ questions:
     difficulty: advanced
     points: 4
     prompt: |-
-      **Day 58 — Anti-join: customers with no orders.** Return `id, name` of customers who have never placed an order. Be careful: `orders.customer_id` contains NULL (guest checkouts), so the naive `NOT IN (SELECT customer_id FROM orders)` returns nothing. Order by id.
+      **Anti-join: customers with no orders.** Return `id, name` of customers who have never placed an order. Be careful: `orders.customer_id` contains NULL (guest checkouts), so the naive `NOT IN (SELECT customer_id FROM orders)` returns nothing. Order by id.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -696,11 +696,11 @@ questions:
     difficulty: intermediate
     points: 4
     prompt: |-
-      **Day 59 — Nth highest salary.** Return exactly one row with one column: the Nth highest DISTINCT salary in `employees`, or NULL when there are fewer than N distinct salaries. N comes from the placeholder (1-based).
+      **Nth highest salary.** Return exactly one row with one column: the Nth highest DISTINCT salary in `employees`, or NULL when there are fewer than N distinct salaries. N comes from the placeholder (1-based).
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. The statement takes one `?` placeholder, bound to the first line of standard input. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
-    explanation: Wrapping the LIMIT/OFFSET query in an outer SELECT turns an empty result into a single NULL row. Distinct matters because two people earn 150000. `DENSE_RANK() = N` is the window-function version (Day 61).
+    explanation: Wrapping the LIMIT/OFFSET query in an outer SELECT turns an empty result into a single NULL row. Distinct matters because two people earn 150000. `DENSE_RANK() = N` is the window-function version.
     languages:
       - python
     starter_code:
@@ -767,7 +767,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 59 — Department statistics.** Return `department, headcount, avg_salary, max_salary` for each department that has at least 2 employees. avg_salary is the average salary rounded to the nearest integer (use `CAST(ROUND(AVG(salary)) AS INTEGER)`). Order by department name.
+      **Department statistics.** Return `department, headcount, avg_salary, max_salary` for each department that has at least 2 employees. avg_salary is the average salary rounded to the nearest integer (use `CAST(ROUND(AVG(salary)) AS INTEGER)`). Order by department name.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -827,7 +827,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 59 — Duplicate subscribers.** Table `subscribers(id, email)`. E-mail addresses are case-insensitive. Return `email, copies` where email is the lower-cased address and copies how many rows share it, only for addresses that appear more than once. Order by email.
+      **Duplicate subscribers.** Table `subscribers(id, email)`. E-mail addresses are case-insensitive. Return `email, copies` where email is the lower-cased address and copies how many rows share it, only for addresses that appear more than once. Order by email.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -872,7 +872,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 59 — Monthly paid revenue.** From `orders`, consider only status 'paid'. Return `month, total, order_count` where month is the first 7 characters of order_date (like 2024-02), only for months with total at least 500. Order by month.
+      **Monthly paid revenue.** From `orders`, consider only status 'paid'. Return `month, total, order_count` where month is the first 7 characters of order_date (like 2024-02), only for months with total at least 500. Order by month.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -927,7 +927,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 60 — Above their department average.** Return `name, salary` of employees who earn strictly more than the average salary of their own department (employees without a department are ignored). Use a correlated subquery or a join to a derived table. Order by name.
+      **Above their department average.** Return `name, salary` of employees who earn strictly more than the average salary of their own department (employees without a department are ignored). Use a correlated subquery or a join to a derived table. Order by name.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -983,7 +983,7 @@ questions:
     difficulty: advanced
     points: 4
     prompt: |-
-      **Day 60 — Rewrite with a CTE: big spenders.** A customer's total is the sum of their 'paid' orders. Return `name, total` of customers whose total is strictly greater than the average of all customer totals (customers with no paid orders are not counted in the average). Structure it with a `WITH` CTE that computes totals once and reuse it twice. Order by total descending, then name.
+      **Rewrite with a CTE: big spenders.** A customer's total is the sum of their 'paid' orders. Return `name, total` of customers whose total is strictly greater than the average of all customer totals (customers with no paid orders are not counted in the average). Structure it with a `WITH` CTE that computes totals once and reuse it twice. Order by total descending, then name.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1046,7 +1046,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 60 — EXISTS with a condition.** Return `id, name` of customers that have at least one 'paid' order with amount over 400. Use EXISTS so a customer with several such orders appears once. Order by id.
+      **EXISTS with a condition.** Return `id, name` of customers that have at least one 'paid' order with amount over 400. Use EXISTS so a customer with several such orders appears once. Order by id.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1107,7 +1107,7 @@ questions:
     difficulty: advanced
     points: 4
     prompt: |-
-      **Day 60 — Org chart depth (recursive CTE).** Return `id, name, depth` for every employee, where depth is 0 for the person with no manager and 1 more than the manager's depth for everyone else. Use `WITH RECURSIVE`. Order by depth, then id.
+      **Org chart depth (recursive CTE).** Return `id, name, depth` for every employee, where depth is 0 for the person with no manager and 1 more than the manager's depth for everyone else. Use `WITH RECURSIVE`. Order by depth, then id.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1163,7 +1163,7 @@ questions:
     difficulty: expert
     points: 5
     prompt: |-
-      **Day 60 — Org chart reporting path.** Return `id, path` for every employee where path is the chain of names from the top boss down to the employee joined by ' > ' (for example 'Asha > Esha > Farid'; the top boss's path is just 'Asha'). Order by id.
+      **Org chart reporting path.** Return `id, path` for every employee where path is the chain of names from the top boss down to the employee joined by ' > ' (for example 'Asha > Esha > Farid'; the top boss's path is just 'Asha'). Order by id.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1219,7 +1219,7 @@ questions:
     difficulty: intermediate
     points: 4
     prompt: |-
-      **Day 61 — Latest order per customer.** Return `customer_id, order_id, amount` of each customer's most recent order (latest order_date; ties broken by the larger id). Ignore guest orders with a NULL customer_id. Use ROW_NUMBER(). Order by customer_id.
+      **Latest order per customer.** Return `customer_id, order_id, amount` of each customer's most recent order (latest order_date; ties broken by the larger id). Ignore guest orders with a NULL customer_id. Use ROW_NUMBER(). Order by customer_id.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1274,7 +1274,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 61 — RANK vs DENSE_RANK.** Return `name, salary, rnk, drnk` for all employees where rnk is RANK() and drnk is DENSE_RANK() over salary descending. Order by salary descending, then name.
+      **RANK vs DENSE_RANK.** Return `name, salary, rnk, drnk` for all employees where rnk is RANK() and drnk is DENSE_RANK() over salary descending. Order by salary descending, then name.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1330,7 +1330,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 61 — Who was hired next (LEAD).** Order employees by hire_year then id. Return `name, next_hire` where next_hire is the name of the next person in that order, or the text 'none' for the last one. Use LEAD with a default value. Final order: hire_year, id.
+      **Who was hired next (LEAD).** Order employees by hire_year then id. Return `name, next_hire` where next_hire is the name of the next person in that order, or the text 'none' for the last one. Use LEAD with a default value. Final order: hire_year, id.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1386,7 +1386,7 @@ questions:
     difficulty: advanced
     points: 4
     prompt: |-
-      **Day 61 — Month-over-month change (LAG).** Compute paid revenue per month (SUM of amount of 'paid' orders grouped by the first 7 characters of order_date). Return `month, total, change` where change is total minus the previous month's total, or 0 for the first month. Order by month.
+      **Month-over-month change (LAG).** Compute paid revenue per month (SUM of amount of 'paid' orders grouped by the first 7 characters of order_date). Return `month, total, change` where change is total minus the previous month's total, or 0 for the first month. Order by month.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1441,7 +1441,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 61 — Running total of paid orders.** For 'paid' orders, return `id, amount, running_total` where running_total is the cumulative sum of amount when the orders are ordered by order_date then id. Final order: order_date, id.
+      **Running total of paid orders.** For 'paid' orders, return `id, amount, running_total` where running_total is the cumulative sum of amount when the orders are ordered by order_date then id. Final order: order_date, id.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1496,7 +1496,7 @@ questions:
     difficulty: advanced
     points: 5
     prompt: |-
-      **Day 61 — Top 3 earners per department.** For each department (employees without a department are ignored), return `department, name, salary` of its three best-paid employees. Break salary ties by name A-Z so exactly three rows per department appear when it has three or more people. Order by department name, salary descending, then name.
+      **Top 3 earners per department.** For each department (employees without a department are ignored), return `department, name, salary` of its three best-paid employees. Break salary ties by name A-Z so exactly three rows per department appear when it has three or more people. Order by department name, salary descending, then name.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1554,7 +1554,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 62 — Make the lookup a SEARCH.** The query is `SELECT COUNT(*) FROM orders WHERE customer_id = ?`. Create an index so SQLite searches the index instead of scanning the whole table.
+      **Make the lookup a SEARCH.** The query is `SELECT COUNT(*) FROM orders WHERE customer_id = ?`. Create an index so SQLite searches the index instead of scanning the whole table.
 
       The starter creates an in-memory SQLite `orders(id, customer_id, status, created, amount)` table with 2000 rows. Assign one `CREATE INDEX` statement to `CREATE_INDEX`; the harness runs it, then asks SQLite for `EXPLAIN QUERY PLAN` of the query and prints what the plan does together with the actual result. The first line of standard input is the parameter.
     multiple: false
@@ -1609,7 +1609,7 @@ questions:
     difficulty: advanced
     points: 4
     prompt: |-
-      **Day 62 — Index for filter plus sort.** The query is `SELECT id FROM orders WHERE customer_id = ? AND status = 'paid' ORDER BY created, id LIMIT 5`. Create ONE index so SQLite uses it for both the filtering and the ordering, meaning the plan contains no `USE TEMP B-TREE FOR ORDER BY` step. The harness prints whether the index is used, whether a temporary sort is needed, and the ids.
+      **Index for filter plus sort.** The query is `SELECT id FROM orders WHERE customer_id = ? AND status = 'paid' ORDER BY created, id LIMIT 5`. Create ONE index so SQLite uses it for both the filtering and the ordering, meaning the plan contains no `USE TEMP B-TREE FOR ORDER BY` step. The harness prints whether the index is used, whether a temporary sort is needed, and the ids.
 
       The starter creates an in-memory SQLite `orders(id, customer_id, status, created, amount)` table with 2000 rows. Assign one `CREATE INDEX` statement to `CREATE_INDEX`; the harness runs it, then asks SQLite for `EXPLAIN QUERY PLAN` of the query and prints what the plan does together with the actual result. The first line of standard input is the parameter.
     multiple: false
@@ -1664,7 +1664,7 @@ questions:
     difficulty: advanced
     points: 4
     prompt: |-
-      **Day 62 — Covering index for an aggregate.** The query is `SELECT status, COUNT(*) FROM orders WHERE customer_id = ? GROUP BY status ORDER BY status`. Create an index that lets SQLite answer it from the index alone (the plan says `COVERING INDEX`) with no temporary B-tree for grouping or ordering.
+      **Covering index for an aggregate.** The query is `SELECT status, COUNT(*) FROM orders WHERE customer_id = ? GROUP BY status ORDER BY status`. Create an index that lets SQLite answer it from the index alone (the plan says `COVERING INDEX`) with no temporary B-tree for grouping or ordering.
 
       The starter creates an in-memory SQLite `orders(id, customer_id, status, created, amount)` table with 2000 rows. Assign one `CREATE INDEX` statement to `CREATE_INDEX`; the harness runs it, then asks SQLite for `EXPLAIN QUERY PLAN` of the query and prints what the plan does together with the actual result. The first line of standard input is the parameter.
     multiple: false
@@ -1718,7 +1718,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 62 — Composite index order.** There is an index on `orders(customer_id, status, created)`. Which query CANNOT use the index to seek (it can at best scan the whole index)?'
+    prompt: '**Composite index order.** There is an index on `orders(customer_id, status, created)`. Which query CANNOT use the index to seek (it can at best scan the whole index)?'
     multiple: false
     options:
       - text: '`WHERE status = ''paid'' AND created > 1200`'
@@ -1734,7 +1734,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 62 — Why the index is ignored.** There is a normal B-tree index on `users(email)`. Which predicate stops the planner from using it for an index seek?'
+    prompt: '**Why the index is ignored.** There is a normal B-tree index on `users(email)`. Which predicate stops the planner from using it for an index seek?'
     multiple: false
     options:
       - text: '`WHERE email = ''a@x.com''`'
@@ -1751,7 +1751,7 @@ questions:
     difficulty: advanced
     points: 4
     prompt: |-
-      **Day 63 — Revision: second paid order.** For every customer with at least two 'paid' orders, return `customer_id, order_id, amount` of their second paid order when ordered by order_date then id. Ignore NULL customer_ids. Order by customer_id.
+      **Revision: second paid order.** For every customer with at least two 'paid' orders, return `customer_id, order_id, amount` of their second paid order when ordered by order_date then id. Ignore NULL customer_ids. Order by customer_id.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1806,7 +1806,7 @@ questions:
     difficulty: advanced
     points: 4
     prompt: |-
-      **Day 63 — Revision: payroll share.** Return `department, pct` where pct is the department's share of the total salary paid to employees that belong to a department, as an integer percent rounded to the nearest whole number (`CAST(ROUND(100.0 * dept_total / grand_total) AS INTEGER)`). Order by pct descending then department name.
+      **Revision: payroll share.** Return `department, pct` where pct is the department's share of the total salary paid to employees that belong to a department, as an integer percent rounded to the nearest whole number (`CAST(ROUND(100.0 * dept_total / grand_total) AS INTEGER)`). Order by pct descending then department name.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1866,7 +1866,7 @@ questions:
     difficulty: advanced
     points: 4
     prompt: |-
-      **Day 63 — Revision: managers with a better-paid report.** Return `manager, reports` where reports counts the direct reports (anyone, not only better-paid ones) of managers having AT LEAST ONE direct report who earns as much as or more than the manager. Order by manager name. (The seed has none; hidden tests add some.)
+      **Revision: managers with a better-paid report.** Return `manager, reports` where reports counts the direct reports (anyone, not only better-paid ones) of managers having AT LEAST ONE direct report who earns as much as or more than the manager. Order by manager name. (The seed has none; hidden tests add some.)
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1922,7 +1922,7 @@ questions:
     difficulty: advanced
     points: 4
     prompt: |-
-      **Day 63 — Revision: cumulative customer spend.** Customers ranked by total of their 'paid' orders (highest first, ties by name). Return `name, total, cumulative` where cumulative is the running sum of totals in that ranking. Only customers with at least one paid order are listed. Order by total descending then name.
+      **Revision: cumulative customer spend.** Customers ranked by total of their 'paid' orders (highest first, ties by name). Return `name, total, cumulative` where cumulative is the running sum of totals in that ranking. Only customers with at least one paid order are listed. Order by total descending then name.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false
@@ -1983,7 +1983,7 @@ questions:
     difficulty: expert
     points: 5
     prompt: |-
-      **Day 63 — Revision: payroll of a whole subtree.** For every employee who has at least one direct report, return `id, name, subtree_total` where subtree_total is the sum of salaries of that employee and everyone below them (direct and indirect reports). Order by id. Hint: recursive CTE that carries the root id of each subtree.
+      **Revision: payroll of a whole subtree.** For every employee who has at least one direct report, return `id, name, subtree_total` where subtree_total is the sum of salaries of that employee and everyone below them (direct and indirect reports). Order by id. Hint: recursive CTE that carries the root id of each subtree.
 
       The starter builds an in-memory SQLite database (SQLite 3.50; window functions and recursive CTEs available). Assign ONE SQL statement to `QUERY`; the harness prints the result rows as JSON. Write an explicit ORDER BY so the order is deterministic. Hidden tests insert extra rows before running your query, so do not hard-code today's data.
     multiple: false

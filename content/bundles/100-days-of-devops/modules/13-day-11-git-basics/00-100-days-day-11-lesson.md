@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-11/lesson
 course: 100-days-of-devops
 section: day-11-git-basics
-section_title: Init, stage, commit, log
+section_title: 'Day 11: Init, stage, commit, log'
 section_position: 13
+section_group: 'Block 2: Git (days 11 to 20)'
 title: 'Day 11: Build history one commit at a time'
 estimated_minutes: 50
 source:

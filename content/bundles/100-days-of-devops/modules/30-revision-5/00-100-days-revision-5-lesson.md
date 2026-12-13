@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-5/lesson
 course: 100-days-of-devops
 section: revision-5
-section_title: Revision & Test 5
+section_title: 'Revision & Test 5: days 21 to 25'
 section_position: 30
+section_group: 'Block 3: Docker (days 21 to 30)'
 title: 'Revision 5: Images, Dockerfiles, multi-stage builds and registries (days 21 to 25)'
 estimated_minutes: 15
 source:
