@@ -341,6 +341,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
                 <div className="flex items-center gap-2">
                   {canComplete && (
                     <ModuleCompleteButton
+                      key={moduleId}
                       className="h-11 w-auto flex-1 whitespace-normal py-2 leading-tight sm:w-auto"
                       courseId={tree.id}
                       initialCompleted={moduleProgress?.status === "completed"}

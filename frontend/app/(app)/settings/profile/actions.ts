@@ -27,12 +27,16 @@ export async function updateBasicInfoAction(
   const name = text(formData, 'name')
   if (!name) return { error: "Full name can't be blank." }
   const yearsRaw = text(formData, 'years_of_experience')
+  const years = Number(yearsRaw)
+  if (yearsRaw && (!Number.isFinite(years) || years < 0)) {
+    return { error: 'Years of experience must be a positive number.' }
+  }
   const result = await patchProfile({
     name,
     display_name: text(formData, 'display_name'),
     bio: text(formData, 'bio'),
     current_role: text(formData, 'current_role'),
-    years_of_experience: yearsRaw ? Number(yearsRaw) : null,
+    years_of_experience: yearsRaw ? years : null,
   })
   if (result.success) revalidatePath('/settings/profile')
   return result
@@ -71,9 +75,11 @@ export async function addSkillAction(
   _prev: unknown,
   formData: FormData
 ): Promise<{ error?: string; success?: boolean }> {
+  const skillName = text(formData, 'skill_name')
+  if (!skillName) return { error: 'Skill name is required.' }
   const result = await apiAction('POST', '/api/profile/me/skills', {
-    skill_name: formData.get('skill_name'),
-    skill_level: formData.get('skill_level'),
+    skill_name: skillName,
+    skill_level: text(formData, 'skill_level'),
   })
   if (!result.ok) {
     return { error: result.error ?? 'Failed to add skill.' }
@@ -85,7 +91,7 @@ export async function addSkillAction(
 export async function removeSkillAction(
   skillId: string
 ): Promise<{ error?: string }> {
-  const result = await apiAction('DELETE', `/api/profile/me/skills/${skillId}`)
+  const result = await apiAction('DELETE', `/api/profile/me/skills/${encodeURIComponent(skillId)}`)
   if (!result.ok) {
     return { error: result.error ?? 'Failed to remove skill.' }
   }

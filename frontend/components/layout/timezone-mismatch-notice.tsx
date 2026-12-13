@@ -19,7 +19,11 @@ function deviceTimezone(): string {
 }
 
 function dismissedFor(): string {
-  return window.localStorage.getItem(DISMISS_KEY) ?? "";
+  try {
+    return window.localStorage.getItem(DISMISS_KEY) ?? "";
+  } catch {
+    return ""; // storage blocked (private mode)
+  }
 }
 
 export function TimezoneMismatchNotice({ savedTimezone }: { savedTimezone: string }) {
@@ -31,7 +35,11 @@ export function TimezoneMismatchNotice({ savedTimezone }: { savedTimezone: strin
   if (hidden || !shouldOfferDeviceTimezone(savedTimezone, device, dismissed)) return null;
 
   const keep = () => {
-    window.localStorage.setItem(DISMISS_KEY, device);
+    try {
+      window.localStorage.setItem(DISMISS_KEY, device);
+    } catch {
+      // storage blocked: the notice only hides for this page view
+    }
     setHidden(true);
   };
 
