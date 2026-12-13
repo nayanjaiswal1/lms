@@ -982,7 +982,7 @@ func (r *Repo) UpsertReflection(ctx context.Context, ref LessonReflection) (Less
 		   RETURNING id
 		 )
 		 INSERT INTO learning_annotations (org_id, user_id, source_type, source_id, annotation_type, text, meta)
-		 VALUES ($1,$2,'module',$3,'reflection',$4,jsonb_build_object('source', $5))
+		 VALUES ($1,$2,'module',$3,'reflection',$4,jsonb_build_object('source', $5::text))
 		 RETURNING id, created_at, created_at`,
 		ref.OrgID, ref.UserID, ref.ModuleID, ref.Response, ref.Source,
 	).Scan(&ref.ID, &ref.CreatedAt, &ref.UpdatedAt)
@@ -1025,7 +1025,7 @@ func (r *Repo) UpsertLessonNote(ctx context.Context, note LessonNote) (LessonNot
 		   RETURNING id
 		 )
 		 INSERT INTO learning_annotations (org_id, user_id, source_type, source_id, annotation_type, text, meta)
-		 VALUES ($1,$2,'module',$3,'note',$4,jsonb_build_object('source', $5))
+		 VALUES ($1,$2,'module',$3,'note',$4,jsonb_build_object('source', $5::text))
 		 RETURNING id, created_at, created_at`,
 		note.OrgID, note.UserID, note.ModuleID, note.Content, note.Source,
 	).Scan(&note.ID, &note.CreatedAt, &note.UpdatedAt)
