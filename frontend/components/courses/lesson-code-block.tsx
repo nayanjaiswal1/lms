@@ -24,7 +24,7 @@ export function LessonCodeBlock({ variants, locked = false }: LessonCodeBlockPro
 
   const runnable = !locked && isRunnableLanguage(original);
 
-  const lockIcon = locked && (
+  const lockIcon = locked && isRunnableLanguage(original) && (
     <Lock aria-label="Running code is disabled for this course" className="h-3 w-3 text-muted-foreground" />
   );
 

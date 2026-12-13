@@ -27,7 +27,7 @@ export async function GuestCatalog({ basePath, searchParams, title }: GuestCatal
   return (
     <div className="page-container">
       <PageHeader description="Browse the catalog. Sign in to enroll and track progress." title={title} />
-      <CourseFilters basePath={basePath} filters={filters} tags={collectTags(courses)} />
+      <CourseFilters basePath={basePath} currency={currency} filters={filters} tags={collectTags(courses)} />
       {shown.length === 0 ? (
         <div className="empty-state">
           <BookOpen aria-hidden className="h-12 w-12 text-muted-foreground" />

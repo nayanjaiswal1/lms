@@ -46,7 +46,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
   const renderModule = (mod: CourseTree["sections"][number]["modules"][number], sectionTitle?: string) => {
     const status = moduleStatus(mod.id, progress);
     const isCurrent = mod.id === currentModuleId;
-    const isLocked = isModuleLocked(mod);
+    const isLocked = isModuleLocked(mod) && !isCurrent;
 
     const iconOffset = sectionTitle ? "" : "mt-0.5";
     const row = (

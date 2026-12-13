@@ -58,12 +58,12 @@ export function PublicOverview({ course, currency, faqs, guest = false }: Public
                       <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-180" />
                       <span className="min-w-0 flex-1 truncate font-semibold">{section.title}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
-                        {section.modules.length} module{section.modules.length === 1 ? "" : "s"}
+                        {section.modules.length} lesson{section.modules.length === 1 ? "" : "s"}
                       </span>
                     </summary>
 
                     {section.modules.length === 0 ? (
-                      <p className="border-t border-border px-6 py-3 pl-10 text-sm text-muted-foreground">No modules yet.</p>
+                      <p className="border-t border-border px-6 py-3 pl-10 text-sm text-muted-foreground">No lessons yet.</p>
                     ) : (
                       <ul className="flex list-none flex-col">
                         {section.modules.map((mod) => {

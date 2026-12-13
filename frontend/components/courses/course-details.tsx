@@ -50,7 +50,7 @@ export function CourseDetails({ course }: { course: CourseDetailForViewer }) {
   const totalMinutes = modules.reduce((sum, m) => sum + (m.estimated_minutes ?? 0), 0);
   const stats: { icon: LucideIcon; label: string; value: string }[] = [
     { icon: Layers, label: "Sections", value: String(course.sections.length) },
-    { icon: BookOpen, label: "Modules", value: String(modules.length) },
+    { icon: BookOpen, label: "Lessons", value: String(modules.length) },
     { icon: Clock, label: "Content", value: totalMinutes > 0 ? formatMinutes(totalMinutes) : course.estimated_hours ? `${course.estimated_hours}h` : "Self-paced" },
     ...(course.duration_days ? [{ icon: CalendarDays, label: "Timeline", value: formatDays(course.duration_days) }] : []),
     { icon: GraduationCap, label: "Level", value: course.difficulty },
@@ -64,7 +64,7 @@ export function CourseDetails({ course }: { course: CourseDetailForViewer }) {
           <div className="flex items-center gap-2 text-sm" key={label}>
             <Icon aria-hidden className="h-4 w-4 shrink-0 text-primary" />
             <dt className="sr-only">{label}</dt>
-            <dd className="truncate font-medium capitalize">{label === "Sections" || label === "Modules" ? `${value} ${label}` : value}</dd>
+            <dd className="truncate font-medium capitalize">{label === "Sections" || label === "Lessons" ? `${value} ${label}` : value}</dd>
           </div>
         ))}
       </dl>

@@ -21,7 +21,7 @@ export function PathsSheet({ paths }: PathsSheetProps) {
             <th className="px-3 py-2 font-medium">Name</th>
             <th className="px-3 py-2 font-medium">Category</th>
             <th className="px-3 py-2 font-medium">Duration</th>
-            <th className="px-3 py-2 font-medium">Status</th>
+            <th className="whitespace-nowrap px-3 py-2 font-medium">Status</th>
             <th className="px-3 py-2 text-right font-medium">Items</th>
             <th className="px-3 py-2 text-right font-medium">Progress</th>
           </tr>

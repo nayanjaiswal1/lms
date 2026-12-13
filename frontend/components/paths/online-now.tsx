@@ -24,10 +24,10 @@ export function OnlineNow({ slug }: { slug: string }) {
 
   return (
     <p aria-live="polite" className="flex items-center gap-2 text-xs text-muted-foreground" ref={watch}>
-      {online !== null && (
+      {online !== null && online > 1 && (
         <>
           <span aria-hidden className="h-2 w-2 rounded-full bg-success" />
-          {online} online
+          {online - 1} other {online === 2 ? "learner" : "learners"} here now
         </>
       )}
     </p>

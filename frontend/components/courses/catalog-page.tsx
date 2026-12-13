@@ -74,7 +74,8 @@ async function CatalogFilters({
   filters: CourseFilterState;
   catalog: Promise<Course[]>;
 }) {
-  return <CourseFilters basePath={basePath} filters={filters} tags={collectTags(await catalog)} />;
+  const [courses, currency] = await Promise.all([catalog, getPaymentsCurrency()]);
+  return <CourseFilters basePath={basePath} currency={currency} filters={filters} tags={collectTags(courses)} />;
 }
 
 interface CourseGridProps {
