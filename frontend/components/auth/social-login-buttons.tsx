@@ -12,7 +12,6 @@ interface SocialLoginButtonsProps {
   onProviderSelect?: () => void;
 }
 
- 
 function GithubIcon() {
   return (
     <svg
@@ -27,7 +26,6 @@ function GithubIcon() {
   );
 }
 
- 
 function GoogleIcon() {
   return (
     <svg
@@ -64,6 +62,16 @@ export function SocialLoginButtons({ disabled, ageDeclared, adding, onProviderSe
   const locked = disabled || ageDeclared === false;
   const googleDisabled = locked || process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== "true";
   const githubDisabled = locked || process.env.NEXT_PUBLIC_GITHUB_OAUTH_ENABLED !== "true";
+  const unconfigured = [
+    process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== "true" && "Google",
+    process.env.NEXT_PUBLIC_GITHUB_OAUTH_ENABLED !== "true" && "GitHub",
+  ].filter(Boolean);
+  const hint =
+    ageDeclared === false
+      ? "Tick the age confirmation above to sign up with Google or GitHub."
+      : unconfigured.length > 0
+        ? `${unconfigured.join(" and ")} sign-in isn't available yet. Use your email instead.`
+        : null;
 
   function handleClick(providerDisabled: boolean) {
     return (e: MouseEvent) => {
@@ -84,6 +92,7 @@ export function SocialLoginButtons({ disabled, ageDeclared, adding, onProviderSe
           variant="outline"
         >
           <a
+            aria-describedby={hint ? "social-login-hint" : undefined}
             aria-disabled={googleDisabled}
             href={`/api/auth/google${ageQuery}`}
             tabIndex={googleDisabled ? -1 : undefined}
@@ -93,13 +102,14 @@ export function SocialLoginButtons({ disabled, ageDeclared, adding, onProviderSe
             Google
           </a>
         </Button>
-  
+
         <Button
           asChild
           className={cn("gap-2", githubDisabled && "pointer-events-none opacity-50")}
           variant="outline"
         >
           <a
+            aria-describedby={hint ? "social-login-hint" : undefined}
             aria-disabled={githubDisabled}
             href={`/api/auth/github${ageQuery}`}
             tabIndex={githubDisabled ? -1 : undefined}
@@ -110,6 +120,11 @@ export function SocialLoginButtons({ disabled, ageDeclared, adding, onProviderSe
           </a>
         </Button>
       </div>
+      {hint && (
+        <p className="text-xs text-muted-foreground" id="social-login-hint">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

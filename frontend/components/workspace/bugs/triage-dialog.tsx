@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from "@nayanjaiswal1/kit/ui/dialog";
 import { Form } from "@nayanjaiswal1/kit/ui/form";
-import { FormCheckboxField } from "@nayanjaiswal1/kit/ui/form-checkbox-field";
+import { LabeledCheckboxField } from "@/components/shared/labeled-checkbox-field";
 import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
 import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { ItemSearchPicker } from "@/components/workspace/items/item-search-picker";
@@ -150,7 +150,7 @@ export function TriageDialog({ workspaceId, bug, members, open, onOpenChange, on
                     onChange={setParent}
                   />
                 </div>
-                <FormCheckboxField control={form.control} label="This is a regression" name="is_regression" />
+                <LabeledCheckboxField control={form.control} label="This is a regression" name="is_regression" />
               </>
             )}
 

@@ -678,7 +678,7 @@ export const TICKET_PRIORITY_OPTIONS = [
 export const DNS_VERIFICATION_LABEL = "_mindforge-verification";
 export const DNS_VERIFICATION_VALUE_PREFIX = "mindforge-verification=";
 
-export const PLACEHOLDER_DOMAIN = "mindforge.test";
+export const PLACEHOLDER_DOMAIN = "example.com";
 
 export const ANALYTICS_DEFAULT_DAYS = 30;
 export const ANALYTICS_TREND_DAY_OPTIONS = [
