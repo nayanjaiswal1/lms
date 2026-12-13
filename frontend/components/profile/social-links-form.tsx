@@ -1,4 +1,5 @@
 import { Code2, Globe, Link2 } from "lucide-react"
+import { SaveActionForm, type SaveResult } from "@/components/profile/save-action-form"
 import { Input } from "@nayanjaiswal1/kit/ui/input"
 import { Label } from "@nayanjaiswal1/kit/ui/label"
 import { SettingsSection } from "@/components/profile/settings-section"
@@ -7,7 +8,7 @@ import type { SocialLinks } from "@/lib/profile/types"
 
 interface Props {
   socialLinks: SocialLinks | null
-  updateAction: (formData: FormData) => Promise<void>
+  updateAction: (formData: FormData) => Promise<SaveResult>
 }
 
 interface SocialFieldProps {
@@ -59,7 +60,7 @@ export function SocialLinksForm({ socialLinks, updateAction }: Props) {
       id="social-links"
       title="Social links"
     >
-      <form action={updateAction} className="form-stack">
+      <SaveActionForm action={updateAction} className="form-stack" successMessage="Links saved.">
         <div className="form-row">
           <SocialField
             defaultValue={socialLinks?.linkedin}
@@ -90,7 +91,7 @@ export function SocialLinksForm({ socialLinks, updateAction }: Props) {
         />
 
         <FormSaveFooter hint="Clear a field to remove that link." label="Save links" />
-      </form>
+      </SaveActionForm>
     </SettingsSection>
   )
 }

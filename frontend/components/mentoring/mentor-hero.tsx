@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getInitials } from "@/lib/utils";
 import { Globe, MessagesSquare, ShieldCheck } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -35,14 +36,6 @@ interface Props {
   bookingAction?: React.ReactNode;
 }
 
-function initials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join("");
-}
 
 const SOCIAL_LINK =
   "touch-target rounded-md text-muted-foreground transition-colors duration-fast ease-smooth hover:bg-accent hover:text-primary";
@@ -81,7 +74,7 @@ export function MentorHero({
             <img alt={`${mentor.name} portrait`} className="h-full w-full object-cover" src={mentor.avatar_url} />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-primary text-4xl font-semibold text-primary-foreground">
-              {initials(mentor.name)}
+              {getInitials(mentor.name)}
             </div>
           )}
         </div>

@@ -4,9 +4,16 @@ import { revalidatePath } from 'next/cache'
 import { apiAction, apiUpload } from '@/lib/server/api'
 import type { ResumeExtract } from '@/lib/profile/types'
 
+type SaveResult = { error?: string; success?: boolean }
+
+function text(formData: FormData, key: string): string {
+  const v = formData.get(key)
+  return typeof v === 'string' ? v.trim() : ''
+}
+
 async function patchProfile(
   body: Record<string, unknown>
-): Promise<{ error?: string; success?: boolean }> {
+): Promise<SaveResult> {
   const result = await apiAction('PATCH', '/api/profile/me', body)
   if (!result.ok) {
     return { error: result.error ?? 'Failed to save.' }
@@ -16,16 +23,19 @@ async function patchProfile(
 
 export async function updateBasicInfoAction(
   formData: FormData
-): Promise<void> {
-  const yearsRaw = formData.get('years_of_experience')
+): Promise<SaveResult> {
+  const name = text(formData, 'name')
+  if (!name) return { error: "Full name can't be blank." }
+  const yearsRaw = text(formData, 'years_of_experience')
   const result = await patchProfile({
-    name: formData.get('name'),
-    display_name: formData.get('display_name') || null,
-    bio: formData.get('bio') || null,
-    current_role: formData.get('current_role') || null,
+    name,
+    display_name: text(formData, 'display_name'),
+    bio: text(formData, 'bio'),
+    current_role: text(formData, 'current_role'),
     years_of_experience: yearsRaw ? Number(yearsRaw) : null,
   })
   if (result.success) revalidatePath('/settings/profile')
+  return result
 }
 
 export async function updatePrivacyAction(
@@ -47,15 +57,14 @@ export async function updatePrivacyAction(
 
 export async function updateSocialLinksAction(
   formData: FormData
-): Promise<void> {
+): Promise<SaveResult> {
   const result = await patchProfile({
-    social_links: {
-      linkedin: formData.get('linkedin') || null,
-      github: formData.get('github') || null,
-      portfolio: formData.get('portfolio') || null,
-    },
+    linkedin: text(formData, 'linkedin'),
+    github: text(formData, 'github'),
+    portfolio: text(formData, 'portfolio'),
   })
   if (result.success) revalidatePath('/settings/profile')
+  return result
 }
 
 export async function addSkillAction(
@@ -120,7 +129,12 @@ export async function applyResumeAction(
   if (extract.current_role) profileFields.current_role = extract.current_role
   if (extract.years_of_experience !== undefined)
     profileFields.years_of_experience = extract.years_of_experience
-  if (extract.social_links) profileFields.social_links = extract.social_links
+  if (extract.social_links) {
+    const { linkedin, github, portfolio } = extract.social_links
+    if (linkedin) profileFields.linkedin = linkedin
+    if (github) profileFields.github = github
+    if (portfolio) profileFields.portfolio = portfolio
+  }
 
   if (Object.keys(profileFields).length > 0) {
     const profileResult = await patchProfile(profileFields)

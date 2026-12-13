@@ -36,6 +36,12 @@ const (
 var (
 	slugNonAlphaNum = regexp.MustCompile(`[^a-z0-9-]+`)
 	slugMultiHyphen = regexp.MustCompile(`-{2,}`)
+	handlePattern   = regexp.MustCompile(`^[A-Za-z0-9._-]{3,30}$`)
+)
+
+const (
+	maxNameLength = 100
+	maxRoleLength = 100
 )
 
 type Service struct {
@@ -85,6 +91,7 @@ func validLastPage(path string) bool {
 }
 
 func (s *Service) UpdateProfile(ctx context.Context, userID string, input UpdateProfileInput) (*Profile, error) {
+	input = normalizeProfileInput(input)
 	if err := validateProfileInput(input); err != nil {
 		return nil, err
 	}
@@ -522,7 +529,38 @@ func resizeNearest(src image.Image, dstW, dstH int) image.Image {
 	return dst
 }
 
+func trimmed(p *string) *string {
+	if p == nil {
+		return nil
+	}
+	v := strings.TrimSpace(*p)
+	return &v
+}
+
+func normalizeProfileInput(input UpdateProfileInput) UpdateProfileInput {
+	input.Name = trimmed(input.Name)
+	input.DisplayName = trimmed(input.DisplayName)
+	input.Bio = trimmed(input.Bio)
+	input.CurrentRole = trimmed(input.CurrentRole)
+	input.LinkedIn = trimmed(input.LinkedIn)
+	input.GitHub = trimmed(input.GitHub)
+	input.Portfolio = trimmed(input.Portfolio)
+	return input
+}
+
 func validateProfileInput(input UpdateProfileInput) error {
+	if input.Name != nil && *input.Name == "" {
+		return errors.New("Full name can't be blank.")
+	}
+	if input.Name != nil && len([]rune(*input.Name)) > maxNameLength {
+		return errors.New("Full name must be 100 characters or fewer.")
+	}
+	if input.DisplayName != nil && *input.DisplayName != "" && !handlePattern.MatchString(*input.DisplayName) {
+		return errors.New("Display name must be 3 to 30 letters, numbers, dots, dashes or underscores, with no spaces.")
+	}
+	if input.CurrentRole != nil && len([]rune(*input.CurrentRole)) > maxRoleLength {
+		return errors.New("Current role must be 100 characters or fewer.")
+	}
 	if input.LastPage != nil && !validLastPage(*input.LastPage) {
 		return ErrInvalidLastPage
 	}
@@ -556,26 +594,29 @@ func validateProfileInput(input UpdateProfileInput) error {
 	}
 	if input.LinkedIn != nil {
 		if err := validateHTTPSURL(*input.LinkedIn); err != nil {
-			return fmt.Errorf("profile: linkedin: %w", err)
+			return fmt.Errorf("LinkedIn %w", err)
 		}
 	}
 	if input.GitHub != nil {
 		if err := validateHTTPSURL(*input.GitHub); err != nil {
-			return fmt.Errorf("profile: github: %w", err)
+			return fmt.Errorf("GitHub %w", err)
 		}
 	}
 	if input.Portfolio != nil {
 		if err := validateHTTPSURL(*input.Portfolio); err != nil {
-			return fmt.Errorf("profile: portfolio: %w", err)
+			return fmt.Errorf("Portfolio %w", err)
 		}
 	}
 	return nil
 }
 
 func validateHTTPSURL(raw string) error {
+	if raw == "" {
+		return nil
+	}
 	u, err := url.ParseRequestURI(raw)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-		return fmt.Errorf("must be a valid URL")
+		return errors.New("must be a full web address starting with https:// or http://.")
 	}
 	return nil
 }

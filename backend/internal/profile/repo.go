@@ -256,7 +256,7 @@ func (r *Repo) UpsertProfile(ctx context.Context, tx pgx.Tx, userID string, inpu
 			updated_at
 		) VALUES (
 			$1,
-			$2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
+			$2, $3, $4, $5, $6, NULLIF($7::text, ''), $8, $9, $10, $11, $12, $13, NULLIF($14::text, ''), NULLIF($15::text, ''),
 			COALESCE($16, false),
 			COALESCE($17, true),
 			COALESCE($18, true),
@@ -272,15 +272,15 @@ func (r *Repo) UpsertProfile(ctx context.Context, tx pgx.Tx, userID string, inpu
 			topics_interest          = COALESCE($4,  user_profiles.topics_interest),
 			weekly_time_commitment   = COALESCE($5,  user_profiles.weekly_time_commitment),
 			preferred_learning_style = COALESCE($6,  user_profiles.preferred_learning_style),
-			"current_role"           = COALESCE($7,  user_profiles.current_role),
+			"current_role"           = CASE WHEN $7::text IS NULL THEN user_profiles.current_role ELSE NULLIF($7::text, '') END,
 			years_of_experience      = COALESCE($8,  user_profiles.years_of_experience),
 			language                 = COALESCE($9,  user_profiles.language),
 			timezone                 = COALESCE($10, user_profiles.timezone),
 			weekly_goal_hrs          = COALESCE($11, user_profiles.weekly_goal_hrs),
 			default_landing_page     = COALESCE($12, user_profiles.default_landing_page),
 			notifications            = COALESCE($13, user_profiles.notifications),
-			display_name             = COALESCE($14, user_profiles.display_name),
-			bio                      = COALESCE($15, user_profiles.bio),
+			display_name             = CASE WHEN $14::text IS NULL THEN user_profiles.display_name ELSE NULLIF($14::text, '') END,
+			bio                      = CASE WHEN $15::text IS NULL THEN user_profiles.bio ELSE NULLIF($15::text, '') END,
 			public_enabled           = COALESCE($16, user_profiles.public_enabled),
 			show_skills              = COALESCE($17, user_profiles.show_skills),
 			show_achievements        = COALESCE($18, user_profiles.show_achievements),
@@ -425,11 +425,11 @@ func (r *Repo) RemoveSkill(ctx context.Context, userID, skillID string) error {
 func (r *Repo) UpsertSocialLinks(ctx context.Context, tx pgx.Tx, userID string, linkedin, github, portfolio *string) error {
 	const q = `
 		INSERT INTO user_profiles (user_id, linkedin_url, github_url, portfolio_url, updated_at)
-		VALUES ($1, $2, $3, $4, now())
+		VALUES ($1, NULLIF($2::text, ''), NULLIF($3::text, ''), NULLIF($4::text, ''), now())
 		ON CONFLICT (user_id) DO UPDATE SET
-			linkedin_url  = EXCLUDED.linkedin_url,
-			github_url    = EXCLUDED.github_url,
-			portfolio_url = EXCLUDED.portfolio_url,
+			linkedin_url  = CASE WHEN $2::text IS NULL THEN user_profiles.linkedin_url ELSE EXCLUDED.linkedin_url END,
+			github_url    = CASE WHEN $3::text IS NULL THEN user_profiles.github_url ELSE EXCLUDED.github_url END,
+			portfolio_url = CASE WHEN $4::text IS NULL THEN user_profiles.portfolio_url ELSE EXCLUDED.portfolio_url END,
 			updated_at    = now()`
 
 	var execErr error
