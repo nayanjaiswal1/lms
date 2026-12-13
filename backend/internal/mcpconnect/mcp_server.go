@@ -56,6 +56,7 @@ var internalPrefixes = map[string]bool{
 	"calendar":         true,
 	"canonical":        true,
 	"config":           true,
+	"codefile":         true,
 	"coupons":          true,
 	"courses":          true,
 	"entitlements":     true,

@@ -21,7 +21,7 @@ Mastery is the point level as a percentage (level × 25), so readiness and cover
 
 ### `const createdAt`, `attemptedCond`
 
-A question's creation reads as the earlier of its save time and the point's last attempt, and a new question for a point that already has attempts is stamped with the first of them (migration 080 did the same for existing rows), so a bulk save or re-import does not show questions as created after they were last seen or as added this week. Attempted counts points with a real hit or miss; a point that was only taught, marked known or suppressed is not an attempt.
+A question's creation reads as the earlier of its save time and the point's last attempt, and a new question for a point that already has attempts is stamped with the first of them (migration 078 did the same for existing rows), so a bulk save or re-import does not show questions as created after they were last seen or as added this week. Attempted counts points with a real hit or miss; a point that was only taught, marked known or suppressed is not an attempt.
 
 ## service.go
 
