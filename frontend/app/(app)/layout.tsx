@@ -5,6 +5,7 @@ import { AdaptiveShell } from "@/components/layout/adaptive-shell";
 import { Suspense } from "react";
 import { RecapOptInGate } from "@/components/layout/recap-opt-in-gate";
 import { DeviceTimezoneSync } from "@/components/layout/device-timezone-sync";
+import { TimezoneMismatchNotice } from "@/components/layout/timezone-mismatch-notice";
 import { ViewAsBanner } from "@/components/layout/view-as-banner";
 import { AccountSyncGuard } from "@/components/layout/account-sync-guard";
 import { AnonProgressMigrator } from "@/components/courses/anon-progress-migrator";
@@ -30,6 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {user && <AccountSyncGuard userId={user.id} />}
       <AnonProgressMigrator user={user} />
       <DeviceTimezoneSync user={user} />
+      {user?.timezone && <TimezoneMismatchNotice savedTimezone={user.timezone} />}
       <Suspense>
         <RecapOptInGate user={user} />
       </Suspense>

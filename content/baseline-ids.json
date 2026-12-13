@@ -2613,7 +2613,7 @@
     "course": "100-days-of-devops",
     "entity": "courses",
     "id": "eaf63ddb-db63-5c75-9be8-8e0b31229642",
-    "sha256": "032c506a0b17d884e069ad5b5c91d321ea7ede1702caab60fa240831794c3e7e"
+    "sha256": "b7d822cc7c1f7dae874ff354ba6fff76154aabe11bce0321ca3eda9671ccf130"
   },
   {
     "course": "100-days-of-devops",
@@ -10359,7 +10359,7 @@
     "course": "advanced-python-interview",
     "entity": "courses",
     "id": "a575d044-3374-561b-9cf6-d44aa7b0f855",
-    "sha256": "ee05c8755c5606a262985ec896301e912e6d1f9729b5b9bae12e8243ee7f8879"
+    "sha256": "4084686f32333018feffe156885117dc3c0d7b05a9986853d8f95635a7d971c4"
   },
   {
     "course": "advanced-python-interview",
@@ -10803,7 +10803,7 @@
     "course": "ai-security",
     "entity": "courses",
     "id": "35e67ac1-2c49-525a-a65c-06e90e25c1ce",
-    "sha256": "399648f5404db523a451af9c91b9209c83d0ba62573a941d1f81faff9fbd911d"
+    "sha256": "6d534688a890c4e6a77413314398a39d11a595a0d6c94b7827b676d3b8929d47"
   },
   {
     "course": "ai-security",
@@ -12033,7 +12033,7 @@
     "course": "blue-team",
     "entity": "courses",
     "id": "99c906ed-3242-5327-abbb-cc4847004db7",
-    "sha256": "7e74023680f95b53cc65c3fe6f48e90e8e61f7f7476b72417114b793e92f019c"
+    "sha256": "43666b3ca823c1ff9441f6a75682c469087ea2a2effcf0bf87af6fb6f417c34d"
   },
   {
     "course": "blue-team",
@@ -13713,7 +13713,7 @@
     "course": "docker",
     "entity": "courses",
     "id": "27527dc6-807c-51bf-beb9-a499519888d9",
-    "sha256": "f602555f3114657e94a08fb75e78445590b271e8518e019c6db1082b0b7f6170"
+    "sha256": "0fb730134df89235945b57c833c5d7d97a16ae953c83677b759be68d2f7c27a1"
   },
   {
     "course": "docker",
@@ -15171,7 +15171,7 @@
     "course": "engineering-playbook",
     "entity": "courses",
     "id": "42cbe755-2969-5b7b-a4d1-bd3063987435",
-    "sha256": "a7a8f57dd73ca1983bc223050ef01573c5b1aaaac9e37490708f1f148eac6a4c"
+    "sha256": "484d8df30c27078910f14461f2a04d98ab18aaafcdfc519aed6ad4c7d63ff298"
   },
   {
     "course": "engineering-playbook",
@@ -15975,7 +15975,7 @@
     "course": "fast-kubernetes",
     "entity": "courses",
     "id": "36d5d8be-468e-5eb6-b650-0f5c827cb390",
-    "sha256": "b4e115e8166b100bed8771f707d24c78f902560016af5167045a82ee0cb93690"
+    "sha256": "f47e3ed369ac1170b08f9682b377a81ca906f573038b81d5b37ebb4bd1bd2eb4"
   },
   {
     "course": "fast-kubernetes",
@@ -19605,7 +19605,7 @@
     "course": "git",
     "entity": "courses",
     "id": "ece2cd04-2e10-5cb1-a0b5-9eef2950ce44",
-    "sha256": "cecc81bbf990ec1a8e9d8c39e7a0ade7b7017972a95b3f4400961d0fe8e43e91"
+    "sha256": "06d81dedc8990560ed4d366eda807577e04c89250bbd002da96d607b186bfd8e"
   },
   {
     "course": "git",
@@ -27357,7 +27357,7 @@
     "course": "interview-prep-45",
     "entity": "courses",
     "id": "57f5e0f7-67b7-55ab-a3e7-469947105cd5",
-    "sha256": "c1e0ebe05c8e34e428199bf9115bae0f602d6f318c363817751fe0755f790452"
+    "sha256": "4939cecb7a1745c6a2d180ed966d57004587e7fa4e9b8e1a5ebf2f4a8a622888"
   },
   {
     "course": "interview-prep-45",
@@ -34977,7 +34977,7 @@
     "course": "java-mastery",
     "entity": "courses",
     "id": "2166677d-878d-5c38-b01b-0ce7d5e4edc7",
-    "sha256": "0aa543661cba68afa1a9499eea4902d02fac396b6199c8c49a7977fc5e9b8d86"
+    "sha256": "63499f64521838a5e99af0350f8ab764f9e9ff34c2fe042e9441484497e8934d"
   },
   {
     "course": "java-mastery",
@@ -37455,7 +37455,7 @@
     "course": "linux",
     "entity": "courses",
     "id": "ff3181db-8006-56ba-8bf0-e2e2dfdacfbf",
-    "sha256": "e10089ab4c3bea07d3ba4eae58a8407a616ebd25b3e08d054934102bc83a2e32"
+    "sha256": "45f582cd4930afe5f96345ee72e7dd2a994622aec050d76fef12adfa5b99ce8b"
   },
   {
     "course": "linux",
@@ -40755,7 +40755,7 @@
     "course": "networking-hands-on",
     "entity": "courses",
     "id": "b9707fc4-84fb-5efd-97c2-534d7698900e",
-    "sha256": "eac943292a94decf06c41a4f0cb0960ffd6bbf86469b606bfd712c57e5f6033f"
+    "sha256": "c28edd30ae4eaf27d9f6e0d4e0403df301b5ad05c1c7bae3e34dcff9beeb6b04"
   },
   {
     "course": "networking-hands-on",
@@ -42459,7 +42459,7 @@
     "course": "production-debugging",
     "entity": "courses",
     "id": "8af0a927-61bf-5a04-a2e9-e74f552564bf",
-    "sha256": "3462f0c622ed5aa99f7c50dc9b00f31455e7400dbafacee3d7d4ea6b20cf621b"
+    "sha256": "c8f5327ea7f44c036fb31600a4be647c6177c7c1c7c6d44aabe3bab5020b76f1"
   },
   {
     "course": "production-debugging",
@@ -43269,7 +43269,7 @@
     "course": "sql-mastery",
     "entity": "courses",
     "id": "a4531b49-7973-5e3f-8659-8fcae686dbdd",
-    "sha256": "31e3fbc15e52d0948999add9114a1f263b2fdba400b3933e38098f9c25fdf0f4"
+    "sha256": "6c80bdd7b235978ae3301a17b612e4c931d781d6da7a19763c8e52fb2b5826cf"
   },
   {
     "course": "sql-mastery",
@@ -44055,7 +44055,7 @@
     "course": "white-hat-hacking",
     "entity": "courses",
     "id": "bca5483e-a508-5920-b877-9f89fe121460",
-    "sha256": "64e424284e7b524d7b9303d3a030a3c4469aa4693180257f7ab070948d2516d0"
+    "sha256": "5700a1012df9500f0ad152bd1f987b93471da9a7c86ea947fcfd46b395f00ee4"
   },
   {
     "course": "white-hat-hacking",
