@@ -43,7 +43,7 @@ export const LOOP_STEPS: readonly LoopStep[] = [
   { label: "Learn", description: "Video, PDF and notes, with your progress saved." },
   { label: "Build", description: "Coding problems and labs that check your work." },
   { label: "Keep", description: "Flashcards and a mistake log that bring things back." },
-  { label: "Prove", description: "Interview practice, mock boards and a verifiable certificate." },
+  { label: "Prove", description: "Interview questions with feedback on what your answer missed." },
 ];
 
 export type SceneId = "roadmaps" | "labs" | "flashcards" | "interviews" | "mentoring" | "connector";
@@ -89,8 +89,8 @@ export const SCENES: readonly {
     ai: true,
     eyebrow: "Interview prep",
     headline: "Practise before it counts.",
-    body: "Answer questions for the role you want and see what your answer missed. Then run a live mock on a shared editor with a friend.",
-    bullets: ["Questions for the role you want", "See what your answer missed", "Live mock on a shared editor"],
+    body: "Answer questions for the role you want and see what your answer missed. Then read what other learners were asked in real interviews.",
+    bullets: ["Questions for the role you want", "See what your answer missed", "Real interview questions shared by learners"],
   },
   {
     id: "mentoring",
@@ -111,16 +111,18 @@ export const SCENES: readonly {
   },
 ];
 
+const PRO_PLANNED = "Pro plan · not on sale yet";
+
 export const PRACTICE_TILES: FeatureShowcaseItem[] = [
   { icon: TerminalSquare, label: "Coding problems", description: "Write code in the browser and run it against hidden test cases.", href: ROUTES.LABS_CATALOG },
   { icon: ClipboardCheck, label: "AI quizzes", description: "Each module gets a quiz generated from its own content." },
   { icon: ListChecks, label: "Paths", description: "Track popular problem lists and AI roadmaps, and see where they overlap.", href: ROUTES.PATHS },
-  { icon: Workflow, label: "System design canvas", description: "Drag boxes and arrows to sketch an architecture, then save it." },
-  { icon: MonitorPlay, label: "Live interview board", description: "A shared editor for mock interviews in real time." },
+  { icon: Workflow, label: "System design canvas", description: "Drag boxes and arrows to sketch an architecture, then save it.", plan: PRO_PLANNED },
+  { icon: MonitorPlay, label: "Live interview board", description: "A shared editor for mock interviews in real time.", plan: PRO_PLANNED },
   { icon: Binary, label: "Algorithm visualizer", description: "Step through an algorithm one move at a time." },
-  { icon: Gauge, label: "Load-test simulator", description: "Send real HTTP load at an endpoint, or simulate traffic on your design." },
+  { icon: Gauge, label: "Load-test simulator", description: "Send real HTTP load at an endpoint, or simulate traffic on your design.", plan: PRO_PLANNED },
   { icon: MessageCircleQuestion, label: "Interview experiences", description: "Real questions from real interviews, posted and voted on by learners." },
-  { icon: Award, label: "Certificates", description: "Finish a course and get a certificate anyone can verify by link." },
+  { icon: Award, label: "Certificates", description: "Finish a course and get a certificate anyone can verify by link.", plan: "Plus and Pro plans · not on sale yet" },
   { icon: UserRound, label: "Learning profile", description: "A public page with your skills, progress and achievements." },
   { icon: Link2, label: "Public practice tests", description: "Try a test from a shared link, no account needed." },
   { icon: Users, label: "Cohort sessions", description: "Join a mentor's group session with your batch. No credits charged." },
@@ -137,7 +139,7 @@ export const NOTEBOOK_TILES: FeatureShowcaseItem[] = [
 export const FAQS: FaqItem[] = [
   {
     question: "Is the Free plan really free?",
-    answer: "Yes. It has no time limit and needs no card. You get free courses, coding problems, quizzes, flashcards, and one lab session at a time.",
+    answer: "Yes. It has no time limit and needs no card. You get free courses, coding problems, quizzes, flashcards, and up to 3 lab-hours a month, one lab session at a time.",
   },
   {
     question: "Do I need to install anything?",
@@ -165,6 +167,6 @@ export const FAQS: FaqItem[] = [
   },
   {
     question: "Are certificates verifiable?",
-    answer: "Yes. Every certificate has its own public link, so an employer can check it without logging in.",
+    answer: "Yes. Certificates come with the Plus and Pro plans, which are not on sale yet. Each certificate has its own public link, so an employer can check it without logging in.",
   },
 ];

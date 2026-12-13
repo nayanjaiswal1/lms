@@ -195,8 +195,10 @@ unlimited — no row restricts featureKey for this tier.
 
 ### `func (Repo) FirstUnlockingTiers`
 
-FirstUnlockingTiers maps each gated feature_key in audience to the name of
-the lowest tier that grants it. Keys no tier grants are absent.
+FirstUnlockingTiers maps each gated feature_key in audience to the tier that
+grants it, preferring a tier on sale (`cta_disabled = false`) and then the
+lowest position, with whether that tier is on sale. Keys no tier grants are
+absent.
 
 ### `func (Repo) ListPlanLimits`
 
@@ -298,7 +300,10 @@ UnlockInfos loads the lowest unlocking tier per feature for audience in one quer
 
 ### `func (UnlockInfos) For`
 
-For returns the unlock contract for featureKey.
+For returns the unlock contract for featureKey. It only says "Upgrade to X"
+when X is on sale; a tier still behind a disabled CTA reads "Planned for the X
+plan, which is not on sale yet" with a "See plans" label, so the lock overlay
+never offers a purchase that /billing cannot complete (QA #651).
 
 ### `func (Service) TierName`
 

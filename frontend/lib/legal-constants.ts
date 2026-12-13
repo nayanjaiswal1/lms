@@ -3,6 +3,9 @@ export const PRIVACY_LAST_UPDATED = "October 28, 2026";
 export const PROJECT_DISCLAIMER =
   "MindForge is a personal learning project, built by one person for their own study. It is not a commercial service and comes with no guarantee of availability, accuracy or data retention. Anyone who signs up does so by their own choice and at their own risk.";
 
+export const SERVICE_NOTE =
+  "MindForge is built by one person. The Free plan costs nothing. Paid courses and mentor-session credit packs are sold through Razorpay or Stripe under the Refund Policy, and paid plans are not on sale yet. The service comes with no guarantee of availability or accuracy; see the Terms.";
+
 interface Subprocessor {
   name: string;
   purpose: string;

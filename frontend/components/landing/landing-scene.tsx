@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 
+import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Reveal } from "@/components/landing/landing-motion";
 import { cn } from "@/lib/utils";
 
@@ -33,19 +34,23 @@ interface LandingSceneProps {
   body: string;
   bullets: readonly string[];
   link?: { label: string; href: string };
+  plan?: string;
   tone: SceneTone;
   ai?: boolean;
   reverse?: boolean;
   children: ReactNode;
 }
 
-export function LandingScene({ id, eyebrow, headline, body, bullets, link, tone, ai, reverse, children }: LandingSceneProps) {
+export function LandingScene({ id, eyebrow, headline, body, bullets, link, plan, tone, ai, reverse, children }: LandingSceneProps) {
   const t = TONE[tone];
   return (
     <section aria-labelledby={`${id}-heading`} className="scroll-mt-16 px-4 py-2 sm:px-6" id={id}>
       <div className={cn("mx-auto grid max-w-6xl items-center gap-6 overflow-hidden rounded-2xl px-5 py-7 sm:px-8 sm:py-9 lg:grid-cols-2 lg:gap-10", t.panel)}>
         <Reveal className={cn("min-w-0", t.text)}>
-          <p className={cn("text-xs font-bold uppercase tracking-widest", ai ? "text-ai" : t.eyebrow)}>{eyebrow}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className={cn("text-xs font-bold uppercase tracking-widest", ai ? "text-ai" : t.eyebrow)}>{eyebrow}</p>
+            {plan && <Badge variant="outline">{plan}</Badge>}
+          </div>
           <h2 className="mt-3 text-balance text-xl font-extrabold leading-tight tracking-tight sm:text-3xl" id={`${id}-heading`}>
             {headline}
           </h2>

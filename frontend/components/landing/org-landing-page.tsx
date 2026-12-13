@@ -35,14 +35,15 @@ const SCENE_VISUALS: Record<OrgSceneId, ReactNode> = {
 
 interface OrgLandingPageProps {
   tiers: PricingTier[];
+  contactHref: string;
 }
 
-export function OrgLandingPage({ tiers }: OrgLandingPageProps) {
+export function OrgLandingPage({ tiers, contactHref }: OrgLandingPageProps) {
   return (
     <LandingMotionConfig>
       <main>
         <LandingHeroStage
-          description="Invite your members, give each one a role, and run batches, proctored tests and mentor sessions from one organization account."
+          description="Invite your members, give each one a role, and run batches, courses and mentor sessions from one organization account."
           eyebrow="Starter is free for up to 10 members"
           eyebrowHref="#pricing"
           chip="4 roles, scoped to your organization"
@@ -70,9 +71,9 @@ export function OrgLandingPage({ tiers }: OrgLandingPageProps) {
           title="And the rest of the toolkit."
         />
         <LandingPricing
-          emphasis="enabled"
+          contactHref={contactHref}
           note="Buying course seats for one cohort instead of the whole organization? Instructors can still price courses per learner, separate from your organization plan."
-          subtitle="Per seat, billed monthly. Starter is free for up to 10 members. Growth and Enterprise are not on sale yet."
+          subtitle="Starter is free for up to 10 members. Growth and Enterprise are not on sale yet, and nothing is charged until they are."
           tiers={tiers}
           title="Free to start."
         />

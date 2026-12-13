@@ -66,7 +66,7 @@ func (s *Service) GateMap(ctx context.Context, tierID string) (GateMap, error) {
 
 type UnlockInfos struct {
 	audience string
-	tiers    map[string]string
+	tiers    map[string]UnlockingTier
 }
 
 func (s *Service) UnlockInfos(ctx context.Context, audience string) (UnlockInfos, error) {
@@ -78,21 +78,28 @@ func (s *Service) UnlockInfos(ctx context.Context, audience string) (UnlockInfos
 }
 
 func (u UnlockInfos) For(featureKey string) UnlockInfo {
-	tierName, found := u.tiers[featureKey]
+	tier, found := u.tiers[featureKey]
 	if !found {
-		return UnlockInfo{UnlockVia: "plan", CTALabel: "Contact us", Reason: "Not available on any current plan."}
+		return UnlockInfo{UnlockVia: "plan", CTALabel: "See plans", Reason: "Not available on any current plan."}
+	}
+	if !tier.OnSale {
+		return UnlockInfo{
+			UnlockVia: "plan",
+			CTALabel:  "See plans",
+			Reason:    fmt.Sprintf("Planned for the %s plan, which is not on sale yet.", tier.Name),
+		}
 	}
 	if u.audience == pricing.AudienceOrg {
 		return UnlockInfo{
 			UnlockVia: "plan",
 			CTALabel:  "Ask your admin to upgrade",
-			Reason:    fmt.Sprintf("Available on the %s plan.", tierName),
+			Reason:    fmt.Sprintf("Available on the %s plan.", tier.Name),
 		}
 	}
 	return UnlockInfo{
 		UnlockVia: "plan",
-		CTALabel:  fmt.Sprintf("Upgrade to %s", tierName),
-		Reason:    fmt.Sprintf("Available on the %s plan.", tierName),
+		CTALabel:  fmt.Sprintf("Upgrade to %s", tier.Name),
+		Reason:    fmt.Sprintf("Available on the %s plan.", tier.Name),
 	}
 }
 

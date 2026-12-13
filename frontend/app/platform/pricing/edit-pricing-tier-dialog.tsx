@@ -101,7 +101,7 @@ export function EditPricingTierDialog({ tier }: EditPricingTierDialogProps) {
           <form className="form-stack" onSubmit={form.handleSubmit(onSubmit)}>
             <FormInputField control={form.control} label="Name" name="name" />
             <div className="stack-sm">
-              <FormInputField control={form.control} label="Price" name="price" placeholder="₹299 or Contact us" />
+              <FormInputField control={form.control} label="Price" name="price" placeholder="₹299 or Custom" />
               <FormInputField control={form.control} label="Billing note" name="billing_note" placeholder="/month, forever, custom…" />
             </div>
             <FormInputField control={form.control} label="Tagline" name="tagline" />
@@ -122,7 +122,7 @@ export function EditPricingTierDialog({ tier }: EditPricingTierDialogProps) {
 
             <FormSwitchField
               control={form.control}
-              description="A disabled CTA reads 'Coming soon' and links nowhere — use this until checkout exists for the tier."
+              description="Marks the plan as not on sale until checkout exists for it. Its bullets show as planned, its button is disabled on /, and on /org it becomes a contact link."
               label="CTA disabled (no billing yet)"
               name="cta_disabled"
             />
@@ -132,7 +132,7 @@ export function EditPricingTierDialog({ tier }: EditPricingTierDialogProps) {
             )}
             <FormSwitchField
               control={form.control}
-              description={'Shows a "Most popular" badge and a highlighted border.'}
+              description={'Shows a "Most popular" badge on the landing page while the plan is on sale.'}
               label="Highlighted"
               name="highlighted"
             />

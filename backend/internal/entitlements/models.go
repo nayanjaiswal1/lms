@@ -101,6 +101,11 @@ type UnlockInfo struct {
 	Reason    string
 }
 
+type UnlockingTier struct {
+	Name   string
+	OnSale bool
+}
+
 type UsageStatus struct {
 	FeatureKey string `json:"feature_key"`
 	Used       int    `json:"used"`

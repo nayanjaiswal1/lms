@@ -5,8 +5,8 @@ import { LegalPage } from "@/components/legal/legal-page";
 import {
   dpaContactEmail,
   grievanceContact,
-  PROJECT_DISCLAIMER,
   securityContactEmail,
+  SERVICE_NOTE,
   supportContactEmail,
 } from "@/lib/legal-constants";
 import { pageMeta } from "@/lib/seo";
@@ -64,7 +64,7 @@ export default function ContactPage() {
       )}
 
       <h2>About this project</h2>
-      <p>{PROJECT_DISCLAIMER}</p>
+      <p>{SERVICE_NOTE}</p>
     </LegalPage>
   );
 }

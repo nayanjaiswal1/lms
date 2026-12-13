@@ -92,7 +92,6 @@ export function LandingPage({ courses, currency, total, tiers }: LandingPageProp
             visual={<CaptureMock />}
           />
           <LandingPricing
-            emphasis="enabled"
             note="Buying a single course? Its price is set by the instructor, shown on the course page, and paid once. Course prices are separate from these plans."
             subtitle="The Free plan is live and has no time limit. Plus and Pro are not on sale yet, and nothing is charged until they are."
             tiers={tiers}
