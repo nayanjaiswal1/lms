@@ -145,7 +145,7 @@ export function JobsTable({ page, canManage, currentParams }: Props) {
                     {job.org_id ? (
                       <Link
                         className="hover:underline"
-                        href={`${ROUTES.PLATFORM_JOBS}?org_id=${job.org_id}`}
+                        href={`${ROUTES.PLATFORM_JOBS}?org_id=${encodeURIComponent(job.org_id)}`}
                       >
                         {job.org_id.slice(0, 8)}…
                       </Link>

@@ -35,7 +35,13 @@ export function DeleteWithConfirm({ action, title, description, successMessage, 
 
   function confirm() {
     startTransition(async () => {
-      const result = await action();
+      let result: ActionResult;
+      try {
+        result = await action();
+      } catch {
+        toast.error("Couldn't delete it. Please try again.");
+        return;
+      }
       if (!result.ok) {
         toast.error(result.error ?? "Couldn't delete it. Please try again.");
         return;
