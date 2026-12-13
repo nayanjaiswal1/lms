@@ -413,6 +413,8 @@ export const SUGGESTED_SKILLS = [
   "TensorFlow", "PyTorch", "Pandas",
 ] as const;
 
+export const RECAP_SNOOZE_COOKIE = "recap_prompt_snoozed";
+
 export const RECAP_PROMPT_COPY = {
   title: "Stay on track with email recaps?",
   description: "Choose which summaries to get. You can change this anytime in Settings.",
