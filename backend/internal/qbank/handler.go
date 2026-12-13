@@ -40,6 +40,8 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service, requireA
 	r.Get("/api/learning/questions", h.list)
 	r.With(idem).Post("/api/learning/questions", h.save)
 	r.Get("/api/learning/questions/overview", h.overview)
+	r.Get("/api/learning/questions/duplicates", h.duplicates)
+	r.Post("/api/learning/questions/merge-duplicates", h.mergeDuplicates)
 	r.Get("/api/learning/questions/{id}", h.detail)
 	r.Patch("/api/learning/questions/{id}", h.update)
 	r.Delete("/api/learning/questions/{id}", h.delete)
@@ -242,4 +244,22 @@ func (h *Handler) analysis(w http.ResponseWriter, r *http.Request) {
 	}
 	d, err := h.Service.Analysis(r.Context(), c.UserID, chi.URLParam(r, "id"))
 	respond(w, http.StatusOK, d, err)
+}
+
+func (h *Handler) duplicates(w http.ResponseWriter, r *http.Request) {
+	c, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	g, err := h.Service.Duplicates(r.Context(), c.UserID)
+	respond(w, http.StatusOK, map[string]any{"groups": g}, err)
+}
+
+func (h *Handler) mergeDuplicates(w http.ResponseWriter, r *http.Request) {
+	c, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	m, err := h.Service.MergeAllDuplicates(r.Context(), c.UserID)
+	respond(w, http.StatusOK, m, err)
 }

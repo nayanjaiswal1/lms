@@ -51,7 +51,7 @@ func relatedSources(id mcpIdentity, skipKind string) []string {
 			FROM user_paths up
 			JOIN path_items pi ON pi.path_id = up.path_id
 			JOIN paths p ON p.id = up.path_id
-			WHERE up.user_id = $1`)
+			WHERE up.user_id = $1 AND p.category IS DISTINCT FROM 'learn-with-ai'`)
 	}
 	if skipKind != relatedCourseModule && id.hasScope(ScopeCoursesRead) {
 		parts = append(parts, `SELECT 'course_module', m.id, m.title, c.title, coalesce(m.content_body, ''), m.created_at
@@ -61,9 +61,9 @@ func relatedSources(id mcpIdentity, skipKind string) []string {
 			WHERE e.user_id = $1`)
 	}
 	if skipKind != relatedJournalEntry && id.hasScope(ScopeJournal) {
-		parts = append(parts, `SELECT 'journal_entry', en.id, en.title, concat_ws(' / ', en.category, en.subcategory), coalesce(en.content, ''), en.created_at
-			FROM entries en
-			WHERE en.entry_type = 'journal' AND en.user_id = $1`)
+		parts = append(parts, `SELECT 'journal_entry', en.id, en.title, concat_ws(' / ', en.subject, en.concept_key), coalesce(en.body, ''), en.created_at
+			FROM concept_sections en
+			WHERE en.source = 'journal' AND en.user_id = $1`)
 	}
 	return parts
 }

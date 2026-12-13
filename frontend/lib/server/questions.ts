@@ -27,6 +27,12 @@ export async function listQuestions(f: QuestionFilter): Promise<{ questions: Que
   return apiGet(`/api/learning/questions?${params}`);
 }
 
+export async function countDuplicateQuestions(): Promise<{ groups: number; extra: number }> {
+  const data = await apiGet<{ groups: { questions: unknown[] }[] | null }>("/api/learning/questions/duplicates");
+  const groups = data.groups ?? [];
+  return { groups: groups.length, extra: groups.reduce((n, g) => n + g.questions.length - 1, 0) };
+}
+
 export async function getQuestion(id: string): Promise<QuestionDetail> {
   return apiGet<QuestionDetail>(`/api/learning/questions/${encodeURIComponent(id)}`);
 }

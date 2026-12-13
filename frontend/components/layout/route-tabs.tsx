@@ -11,7 +11,7 @@ interface RouteTab {
   also?: string[];
 }
 
-export function RouteTabs({ tabs }: { tabs: RouteTab[] }) {
+export function RouteTabs({ tabs, trailing }: { tabs: RouteTab[]; trailing?: React.ReactNode }) {
   const pathname = usePathname();
   return (
     <nav className="mb-4 flex flex-wrap gap-1 border-b">
@@ -30,6 +30,7 @@ export function RouteTabs({ tabs }: { tabs: RouteTab[] }) {
           </Link>
         );
       })}
+      {trailing && <div className="ml-auto flex items-center pb-1">{trailing}</div>}
     </nav>
   );
 }

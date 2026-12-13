@@ -136,18 +136,12 @@ interface BoardTaskPatch {
 
 function revalidateTaskViews() {
   revalidatePath(ROUTES.BOARD);
-  revalidatePath(ROUTES.DIARY);
 }
 
 export async function patchBoardTaskAction(id: string, patch: BoardTaskPatch): Promise<ActionResult<BoardTask>> {
   const result = await apiAction<BoardTask>("PATCH", `/api/tasks/${id}`, patch);
   if (result.ok) revalidateTaskViews();
   return result;
-}
-
-export async function getOpenTasks(): Promise<BoardTask[]> {
-  const { tasks } = await apiGet<{ tasks: BoardTask[] }>("/api/tasks/open");
-  return tasks;
 }
 
 export async function captureBoardTaskAction(

@@ -5,7 +5,6 @@ import { z } from "zod";
 import { apiAction } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 import { MAX_BODY, MAX_SECTION_OPS, MAX_TITLE, NOTEBOOK_GROUPS, NOTEBOOK_VIEWS, SECTION_KINDS } from "@/lib/learning/notebook";
-import { EVENT_STATUSES } from "@/lib/learning/timeline";
 
 type Result = { ok: boolean; error?: string };
 
@@ -47,7 +46,6 @@ const batchSchema = z.strictObject({
 const sectionSchema = z.strictObject({ kind, title, body });
 const prefsSchema = z.strictObject({ view: z.enum(NOTEBOOK_VIEWS), group: z.enum(NOTEBOOK_GROUPS) });
 
-const statusSchema = z.strictObject({ id, at: z.string().datetime({ offset: true }), status: z.enum(EVENT_STATUSES) });
 
 const sectionsPath = (concept: string) => `/api/concepts/${encodeURIComponent(concept)}/sections`;
 
@@ -77,13 +75,33 @@ export async function saveNotebookPrefsAction(prefs: z.input<typeof prefsSchema>
   return { ok: true };
 }
 
-export async function setEventStatusAction(input: z.input<typeof statusSchema>): Promise<Result & { id?: string }> {
-  const parsed = statusSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "That status is not valid." };
-  const { id: eventId, at, status } = parsed.data;
-  const query = new URLSearchParams({ scope: "single", occurrence_starts_at: at });
-  const result = await apiAction<{ id: string }>("PATCH", `/api/calendar/events/${eventId}?${query}`, { status });
-  if (!result.ok) return { ok: false, error: result.error ?? "Couldn't save the status." };
-  revalidatePath(ROUTES.LEARNING_SUBJECTS);
-  return { ok: true, id: result.data?.id ?? eventId };
+const restructureSchema = z.strictObject({
+  op: z.enum(["rename_subject", "rename_topic", "move_topic", "delete_topic"]),
+  subject: z.string().trim().max(80).optional(),
+  topic: z.string().trim().max(80).optional(),
+  to_subject: z.string().trim().max(80).optional(),
+  to_topic: z.string().trim().max(80).optional(),
+});
+
+export async function restructureNotebookAction(req: z.input<typeof restructureSchema>): Promise<Result & { label?: string }> {
+  const parsed = restructureSchema.safeParse(req);
+  if (!parsed.success) return { ok: false, error: "Give it a name first." };
+  const result = await apiAction<{ label: string }>("POST", "/api/notebook/restructure", parsed.data);
+  if (!result.ok) return { ok: false, error: result.error ?? "Couldn't change the notebook." };
+  revalidatePath(ROUTES.LEARNING_SUBJECTS, "layout");
+  return { ok: true, label: result.data?.label };
+}
+
+export async function undoNotebookAction(): Promise<Result> {
+  const result = await apiAction("POST", "/api/notebook/undo");
+  if (!result.ok) return { ok: false, error: result.error ?? "Nothing to undo." };
+  revalidatePath(ROUTES.LEARNING_SUBJECTS, "layout");
+  return { ok: true };
+}
+
+export async function mergeDuplicatesAction(): Promise<Result & { removed?: number }> {
+  const result = await apiAction<{ removed: number }>("POST", "/api/learning/questions/merge-duplicates");
+  if (!result.ok) return { ok: false, error: result.error ?? "Couldn't merge the duplicates." };
+  revalidatePath(ROUTES.LEARNING_SUBJECTS, "layout");
+  return { ok: true, removed: result.data?.removed ?? 0 };
 }

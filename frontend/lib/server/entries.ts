@@ -1,54 +1,6 @@
 import "server-only";
 
 import { apiGet } from "@/lib/server/api";
-import type { DiaryView } from "@/lib/diary/views";
-
-export type HighlightKind = "habit" | "task_done" | "task_new" | "buy_new" | "goal" | "learned";
-
-export interface DiaryHighlight {
-  start: number;
-  end: number;
-  text: string;
-  kind: HighlightKind;
-  ref_id: string | null;
-  metadata?: Record<string, unknown>;
-  title?: string;
-  cadence?: string;
-  category?: string;
-  subcategory?: string;
-}
-
-interface DiaryViewPrefs {
-  profile: { ui_prefs: { diary_view?: string } | null };
-}
-
-export async function getSavedDiaryView(): Promise<DiaryView> {
-  const prefs = await apiGet<DiaryViewPrefs>("/api/user/onboarding").catch(() => null);
-  return prefs?.profile.ui_prefs?.diary_view === "journal" ? "journal" : "diary";
-}
-
-export interface AnalyzePreviewResponse {
-  highlights: DiaryHighlight[];
-}
-
-export interface DiaryGoal {
-  id: string;
-  name: string;
-  cadence: string;
-  done: boolean;
-  period: string;
-}
-
-export interface DiaryDay {
-  id: string;
-  entry_date: string;
-  content: string;
-  highlights: DiaryHighlight[];
-  analyzed_at: string | null;
-  created_at: string;
-  updated_at: string;
-  goals: DiaryGoal[];
-}
 
 export interface DiaryEntryPreview {
   id: string;
@@ -59,21 +11,6 @@ export interface DiaryEntryPreview {
 interface DiaryHistoryPage {
   entries: DiaryEntryPreview[];
   next_cursor: string | null;
-}
-
-type FixEnglishSegmentKind = "same" | "del" | "add";
-
-export interface FixEnglishSegment {
-  kind: FixEnglishSegmentKind;
-  text: string;
-}
-
-export async function getTodayEntry(): Promise<DiaryDay> {
-  return apiGet<DiaryDay>("/api/entries/diary/today");
-}
-
-export async function getEntryByDate(date: string): Promise<DiaryDay> {
-  return apiGet<DiaryDay>(`/api/entries/diary/${encodeURIComponent(date)}`);
 }
 
 interface DiaryHistoryFilter {

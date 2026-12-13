@@ -52,7 +52,7 @@ func TestCaptures_LinkPromotedToJournalEntry(t *testing.T) {
 		t.Fatalf("seed user: %v", err)
 	}
 	if err := pool.QueryRow(ctx,
-		`INSERT INTO entries (user_id, entry_type, category, subcategory, title, content) VALUES ($1, 'journal', 'go', 'general', 't', 'c') RETURNING id`,
+		`INSERT INTO concept_sections (user_id, kind, source, subject, concept_key, title, body, fingerprint, entry_date) VALUES ($1, 'session', 'journal', 'go', 'general', 't', 'c', 'j:t', CURRENT_DATE) RETURNING id`,
 		userID,
 	).Scan(&journalID); err != nil {
 		t.Fatalf("seed journal entry: %v", err)
