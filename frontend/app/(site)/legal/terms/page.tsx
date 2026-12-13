@@ -13,8 +13,7 @@ const LAST_UPDATED = "October 28, 2026";
 
 export default function TermsPage() {
   return (
-    // eslint-disable-next-line no-restricted-syntax -- standalone public page outside the (app) shell, no .app-content ancestor to supply vertical padding
-    <main className="page-container-sm py-12">
+    <div className="page-container-sm py-6">
       <h1 className="page-title">Terms of Service</h1>
       <p className="page-description">Last updated: {LAST_UPDATED}</p>
 
@@ -89,6 +88,6 @@ export default function TermsPage() {
           system.
         </p>
       </div>
-    </main>
+    </div>
   );
 }

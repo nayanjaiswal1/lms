@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { cn } from "@/lib/utils";
-import { captureBoardTaskAction, patchBoardTaskAction, type BoardTask, type TaskKind } from "@/lib/server/tasks";
+import { captureBoardTaskAction, deleteBoardTaskAction, patchBoardTaskAction, type BoardTask, type TaskKind } from "@/lib/server/tasks";
 
 interface DiaryTasksSectionProps {
   tasks: BoardTask[];
@@ -34,6 +35,17 @@ export function DiaryTasksSection({ tasks }: DiaryTasksSectionProps) {
     setItems((prev) => prev.map((t) => (t.id === id ? { ...t, title, body: description } : t)));
     startTransition(async () => {
       await patchBoardTaskAction(id, { title, body: description });
+    });
+  }
+
+  function handleDelete(id: string) {
+    const previous = items;
+    setItems((prev) => prev.filter((t) => t.id !== id));
+    startTransition(async () => {
+      const result = await deleteBoardTaskAction(id);
+      if (result.ok) return;
+      setItems(previous);
+      toast.error(result.error ?? "Couldn't delete it. Please try again.");
     });
   }
 
@@ -79,6 +91,7 @@ export function DiaryTasksSection({ tasks }: DiaryTasksSectionProps) {
         title="To-Do"
         onAdd={(title) => handleAdd("todo", title)}
         onCheck={handleCheck}
+        onDelete={handleDelete}
         onSaveDetails={handleSaveDetails}
       />
       <TaskSection
@@ -86,6 +99,7 @@ export function DiaryTasksSection({ tasks }: DiaryTasksSectionProps) {
         title="Buy List"
         onAdd={(title) => handleAdd("buy", title)}
         onCheck={handleCheck}
+        onDelete={handleDelete}
         onSaveDetails={handleSaveDetails}
       />
     </div>
@@ -98,20 +112,27 @@ interface TaskSectionProps {
   onAdd: (title: string) => void;
   onCheck: (id: string, done: boolean) => void;
   onSaveDetails: (id: string, title: string, description: string) => void;
+  onDelete: (id: string) => void;
 }
 
-function TaskSection({ title, items, onAdd, onCheck, onSaveDetails }: TaskSectionProps) {
+function TaskSection({ title, items, onAdd, onCheck, onSaveDetails, onDelete }: TaskSectionProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState({ title: "", description: "" });
+  const [titleError, setTitleError] = useState(false);
 
   function startEdit(task: BoardTask) {
+    setTitleError(false);
     setEditingId(task.id);
     setDraft({ title: task.title, description: task.body ?? "" });
   }
 
   function confirmEdit() {
     const trimmedTitle = draft.title.trim();
-    if (editingId && trimmedTitle !== "") onSaveDetails(editingId, trimmedTitle, draft.description.trim());
+    if (trimmedTitle === "") {
+      setTitleError(true);
+      return;
+    }
+    if (editingId) onSaveDetails(editingId, trimmedTitle, draft.description.trim());
     setEditingId(null);
   }
 
@@ -130,11 +151,19 @@ function TaskSection({ title, items, onAdd, onCheck, onSaveDetails }: TaskSectio
             {editingId === task.id ? (
               <div className="flex flex-1 flex-col gap-1.5">
                 <Input
+                  aria-describedby={titleError ? `diary-task-error-${task.id}` : undefined}
+                  aria-invalid={titleError || undefined}
+                  aria-label="Title"
                   className="text-sm"
                   ref={(el) => el?.focus()}
                   value={draft.title}
                   onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
                 />
+                {titleError && (
+                  <p className="text-xs text-destructive" id={`diary-task-error-${task.id}`} role="alert">
+                    Give it a title, or use Delete to remove it.
+                  </p>
+                )}
                 <Textarea
                   className="min-h-16 text-sm"
                   placeholder="Add a description…"
@@ -147,6 +176,17 @@ function TaskSection({ title, items, onAdd, onCheck, onSaveDetails }: TaskSectio
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
                     Cancel
+                  </Button>
+                  <Button
+                    className="ml-auto text-destructive"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setEditingId(null);
+                      onDelete(task.id);
+                    }}
+                  >
+                    Delete
                   </Button>
                 </div>
               </div>

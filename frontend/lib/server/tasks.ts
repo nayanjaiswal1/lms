@@ -145,6 +145,12 @@ export async function patchBoardTaskAction(id: string, patch: BoardTaskPatch): P
   return result;
 }
 
+export async function deleteBoardTaskAction(id: string): Promise<ActionResult> {
+  const result = await apiAction("DELETE", `/api/tasks/${encodeURIComponent(id)}`);
+  if (result.ok) revalidateTaskViews();
+  return result;
+}
+
 export async function getOpenTasks(): Promise<BoardTask[]> {
   const { tasks } = await apiGet<{ tasks: BoardTask[] }>("/api/tasks/open");
   return tasks;

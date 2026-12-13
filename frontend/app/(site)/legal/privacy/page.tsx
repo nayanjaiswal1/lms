@@ -12,8 +12,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   const grievance = grievanceContact();
   return (
-    // eslint-disable-next-line no-restricted-syntax -- standalone public page outside the (app) shell, no .app-content ancestor to supply vertical padding
-    <main className="page-container-sm py-12">
+    <div className="page-container-sm py-6">
       <h1 className="page-title">Privacy Policy</h1>
       <p className="page-description">Last updated: {PRIVACY_LAST_UPDATED}</p>
 
@@ -137,6 +136,6 @@ export default function PrivacyPage() {
           </p>
         )}
       </div>
-    </main>
+    </div>
   );
 }

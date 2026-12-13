@@ -9,8 +9,7 @@ const LAST_UPDATED = "October 7, 2026";
 
 export default function RefundPolicyPage() {
   return (
-    // eslint-disable-next-line no-restricted-syntax -- standalone public page outside the (app) shell, no .app-content ancestor to supply vertical padding
-    <main className="page-container-sm py-12">
+    <div className="page-container-sm py-6">
       <h1 className="page-title">Refund &amp; Cancellation Policy</h1>
       <p className="page-description">Last updated: {LAST_UPDATED}</p>
 
@@ -66,6 +65,6 @@ export default function RefundPolicyPage() {
           course access is granted — nothing further is needed on your part.
         </p>
       </div>
-    </main>
+    </div>
   );
 }

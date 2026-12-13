@@ -5,7 +5,7 @@ import { LandingFooter } from "@/components/landing/landing-footer";
 import ROUTES from "@/lib/routes";
 import { MAIN_CONTENT_ID, SkipToContent } from "@/components/layout/skip-to-content";
 
-export function PublicShell({ children }: { children: React.ReactNode }) {
+export function PublicShell({ children, signedIn = false }: { children: React.ReactNode; signedIn?: boolean }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <SkipToContent />
@@ -19,14 +19,20 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
               Paths
             </Link>
           </div>
-          <div className="flex items-center gap-2">
-            <Button asChild size="sm" variant="ghost">
-              <Link href={ROUTES.LOGIN}>Sign in</Link>
+          {signedIn ? (
+            <Button asChild size="sm" variant="outline">
+              <Link href={ROUTES.DASHBOARD}>Back to dashboard</Link>
             </Button>
-            <Button asChild size="sm">
-              <Link href={ROUTES.REGISTER}>Sign up free</Link>
-            </Button>
-          </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Button asChild size="sm" variant="ghost">
+                <Link href={ROUTES.LOGIN}>Sign in</Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link href={ROUTES.REGISTER}>Sign up free</Link>
+              </Button>
+            </div>
+          )}
         </nav>
       </header>
       <main className="flex-1 pb-28 pt-6 focus:outline-none" id={MAIN_CONTENT_ID} tabIndex={-1}>

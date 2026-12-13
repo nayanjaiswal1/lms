@@ -707,6 +707,10 @@ func (s *Service) CreateLink(ctx context.Context, userID, sourceTaskID string, r
 	return s.repo.CreateLink(ctx, userID, sourceTaskID, req)
 }
 
+func (s *Service) DeleteTask(ctx context.Context, userID, id string) error {
+	return s.repo.DeleteTask(ctx, id, userID)
+}
+
 func (s *Service) DeleteLink(ctx context.Context, userID, linkID string) error {
 	return s.repo.DeleteLink(ctx, linkID, userID)
 }

@@ -6,6 +6,8 @@ import { askClaudePrompt, DueBadge, ImportanceBadge, MasteryBar, StatusBadge, to
 import { GenerateAnswerButton, NotesEditor, PracticeForm, StarButton } from "@/components/questions/question-controls";
 import { JournalMarkdown } from "@/components/journal/journal-markdown";
 import { getQuestion, learningAccess } from "@/lib/server/questions";
+import { deleteQuestionAction } from "@/lib/questions/actions";
+import { DeleteWithConfirm } from "@/components/shared/delete-with-confirm";
 import { isDue } from "@/lib/questions/types";
 import ROUTES from "@/lib/routes";
 
@@ -28,7 +30,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
     <>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-3">
-          <Link aria-label="Back to questions" className="mt-1 text-muted-foreground hover:text-foreground" href={ROUTES.LEARNING_SUBJECTS}>
+          <Link aria-label="Back to notebook" className="mt-1 text-muted-foreground hover:text-foreground" href={ROUTES.LEARNING_SUBJECTS}>
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div className="flex min-w-0 flex-col gap-2">
@@ -44,6 +46,13 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
         <div className="flex shrink-0 items-center gap-2">
           <StarButton id={q.id} starred={q.starred} />
           <CopyButton label="Ask Claude" value={askClaudePrompt(q)} />
+          <DeleteWithConfirm
+            action={deleteQuestionAction.bind(null, q.id)}
+            description="Its notes and practice history are deleted too. This can't be undone."
+            redirectTo={topicHref(q.concept)}
+            successMessage="Question deleted."
+            title="Delete this question?"
+          />
         </div>
       </div>
 

@@ -6,6 +6,7 @@ import { DiaryGoalsSection } from "@/components/diary/diary-goals-section";
 import { DiaryTasksSection } from "@/components/diary/diary-tasks-section";
 import { DiaryCalendar } from "@/components/diary/diary-calendar";
 import { DiaryHistoryFeed } from "@/components/diary/diary-history-feed";
+import { StandaloneBackBar } from "@/components/layout/standalone-back-bar";
 import { cn } from "@/lib/utils";
 import type { DiaryDay, DiaryEntryPreview } from "@/lib/server/entries";
 import type { BoardTask } from "@/lib/server/tasks";
@@ -21,6 +22,7 @@ interface DiaryPageShellProps {
 export function DiaryPageShell({ entry, tasks, historyEntries, calendar }: DiaryPageShellProps) {
   return (
     <div className={cn("diary-paper min-h-dvh p-4 sm:p-6 lg:p-8", journalSans.variable, diarySerif.variable)}>
+      <StandaloneBackBar title="Diary" />
       <div className="diary-shell">
         <div className="diary-shell-calendar lg:sticky lg:top-8">
           <DiaryCalendar {...calendar} />
