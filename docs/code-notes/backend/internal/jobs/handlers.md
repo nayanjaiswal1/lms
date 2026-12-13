@@ -1056,7 +1056,9 @@ closeSessions kills each session's container (best-effort, per-session —
 Kill is a runtime call and can't be batched), then in one round trip marks
 every row closed with endReason and records its billed container_seconds.
 Shared by hardExpireOverdue and reapLongPaused, which differ only in which
-rows they select and which end_reason applies.
+rows they select and which end_reason applies. The UPDATE carries
+labs.NonTerminalStatusSQL: a row the user ended (or verify completed)
+between the SELECT and the UPDATE keeps its status and end_reason.
 
 Full row (variant, status) so the closer can snapshot the student's
 diff before the kill; a load failure still kills the sandbox.
@@ -1077,7 +1079,8 @@ pauseIdleRunning pauses every running session that has gone quiet for
 labs.IdleTimeoutMinutes but is not yet past its hard deadline (that case
 is hardExpireOverdue's, and runs first every tick). Sessions with no
 container (code labs — nothing to pause, nothing costs CPU while idle) are
-excluded and simply ride until expires_at.
+excluded and simply ride until expires_at. The pause UPDATE is guarded to
+status 'running' so a session that ended meanwhile is never revived as paused.
 
 Expected on Kubernetes — not an error worth logging every tick.
 
@@ -1105,7 +1108,9 @@ starting any other lab (see docs/labs.md "Session stuck in provisioning"
 edge case — this is what actually implements it). Runs every tick
 alongside the running/paused sweep since both are "find stale sessions and
 close them out"; still marks the session 'failed', not 'expired', since
-nothing ever ran here.
+nothing ever ran here. The UPDATE is guarded to 'provisioning' and runs
+before the Kill: a session that came up running (or was ended) after the
+SELECT is skipped, so its live container is not killed.
 
 labID -> orgID, deduped for the notify pass below
 

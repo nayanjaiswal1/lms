@@ -22,13 +22,13 @@ func (r *Repo) ClaimWarmContainer(ctx context.Context, image, sessionID string) 
 		SET status='claimed', session_id=$2, claimed_at=now()
 		WHERE id = (
 			SELECT id FROM lab_warm_containers
-			WHERE image=$1 AND status='ready'
+			WHERE image=$1 AND status='ready' AND created_at > now() - make_interval(secs => $3)
 			ORDER BY created_at
 			LIMIT 1
 			FOR UPDATE SKIP LOCKED
 		)
 		RETURNING id, container_id, container_host`,
-		image, sessionID,
+		image, sessionID, int(warmReadyMaxAge.Seconds()),
 	).Scan(&c.ID, &c.ContainerID, &c.ContainerHost)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -294,8 +294,9 @@ func (r *Repo) ListStaleWarmContainers(ctx context.Context, stuckAfter time.Dura
 		   OR (w.status = 'claimed'
 		         AND (s.id IS NULL OR s.status IN ('completed','expired','failed','terminated_abuse')))
 		   OR (w.status = 'warming' AND w.created_at < now() - $1::interval)
+		   OR (w.status = 'ready' AND w.created_at < now() - make_interval(secs => $3))
 		LIMIT 100`,
-		fmt.Sprintf("%d seconds", int(stuckAfter.Seconds())), LabTypeCode,
+		fmt.Sprintf("%d seconds", int(stuckAfter.Seconds())), LabTypeCode, int(warmReadyMaxAge.Seconds()),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("labs.Repo.ListStaleWarmContainers: %w", err)

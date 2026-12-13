@@ -21,6 +21,7 @@ import (
 	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
+	"github.com/mindforge/backend/internal/rewards"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
@@ -38,8 +39,8 @@ type GuestForgetter interface {
 
 func (h *Handler) SetGuestForgetter(g GuestForgetter) { h.guests = g }
 
-func NewHandler(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Handler {
-	repo := NewRepo(pool)
+func NewHandler(pool *pgxpool.Pool, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service) *Handler {
+	repo := NewRepo(pool).WithRewards(rewardsSvc)
 	return &Handler{repo: repo, service: NewService(repo, pool, jobsRegistry), buddies: NewBuddies(pool, notifications.NewService(pool, jobsRegistry)), journal: entries.NewRepo(pool)}
 }
 

@@ -27,10 +27,10 @@ func NewRepo(pool *pgxpool.Pool, rdb *redis.Client) *Repo {
 	return &Repo{pool: pool, rdb: rdb}
 }
 
-func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTotal int, currentLevel int, err error) {
+func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTotal int, currentLevel int, awarded bool, err error) {
 	tx, txErr := r.pool.Begin(ctx)
 	if txErr != nil {
-		return 0, 0, fmt.Errorf("rewards: begin tx: %w", txErr)
+		return 0, 0, false, fmt.Errorf("rewards: begin tx: %w", txErr)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op after commit
 
@@ -49,13 +49,23 @@ func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTot
 		orgID = &req.OrgID
 	}
 
-	if _, execErr := tx.Exec(ctx, `
+	var refKey *string
+	if req.DedupeKey != "" {
+		refKey = &req.DedupeKey
+	}
+
+	tag, execErr := tx.Exec(ctx, `
 		INSERT INTO xp_events
-		  (user_id, org_id, course_id, xp_amount, reason, reference_id, reference_type)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		req.UserID, orgID, courseID, req.XP, req.Reason, refID, refType,
-	); execErr != nil {
-		return 0, 0, fmt.Errorf("rewards: insert xp_event: %w", execErr)
+		  (user_id, org_id, course_id, xp_amount, reason, reference_id, reference_type, ref_key)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		ON CONFLICT (user_id, ref_key) WHERE ref_key IS NOT NULL DO NOTHING`,
+		req.UserID, orgID, courseID, req.XP, req.Reason, refID, refType, refKey,
+	)
+	if execErr != nil {
+		return 0, 0, false, fmt.Errorf("rewards: insert xp_event: %w", execErr)
+	}
+	if tag.RowsAffected() == 0 {
+		return 0, 0, false, nil
 	}
 
 	if scanErr := tx.QueryRow(ctx, `
@@ -67,13 +77,13 @@ func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTot
 		RETURNING total_xp, xp_level`,
 		req.UserID, req.XP,
 	).Scan(&newTotal, &currentLevel); scanErr != nil {
-		return 0, 0, fmt.Errorf("rewards: upsert user_stats: %w", scanErr)
+		return 0, 0, false, fmt.Errorf("rewards: upsert user_stats: %w", scanErr)
 	}
 
 	if commitErr := tx.Commit(ctx); commitErr != nil {
-		return 0, 0, fmt.Errorf("rewards: commit: %w", commitErr)
+		return 0, 0, false, fmt.Errorf("rewards: commit: %w", commitErr)
 	}
-	return newTotal, currentLevel, nil
+	return newTotal, currentLevel, true, nil
 }
 
 func (r *Repo) UpdateUserLevel(ctx context.Context, userID string, level UserLevel) error {
@@ -197,7 +207,8 @@ func (r *Repo) GetCountForBadgeCheck(ctx context.Context, userID, event string) 
 	var q string
 	switch event {
 	case "problem_solved":
-		q = `SELECT COUNT(*) FROM user_problem_progress WHERE user_id = $1 AND status = 'done'`
+		q = `SELECT (SELECT COUNT(*) FROM user_problem_progress WHERE user_id = $1 AND status = 'done')
+		          + (SELECT COUNT(DISTINCT problem_id) FROM coding_problem_submissions WHERE user_id = $1 AND status = 'accepted')`
 	case "certificate_earned":
 		q = `SELECT COUNT(*) FROM certificates WHERE user_id = $1 AND revoked_at IS NULL`
 	case "course_completed":

@@ -3,11 +3,14 @@ package labs
 import (
 	"encoding/json"
 	"time"
+
+	"github.com/mindforge/backend/internal/lablimits"
 )
 
 const (
 	MaxConcurrentSessionsDefault = 20
 	MaxSessionDurationDefault    = 120
+	MaxSessionDurationCap        = lablimits.MaxSessionDurationCap
 	MaxHintsPerTask              = 3
 	VerifyRateLimitSeconds       = 3
 
@@ -186,6 +189,8 @@ const (
 	EndReasonResetFailed = "reset_failed"
 
 	EndReasonCPUAbuse = "cpu_abuse"
+
+	EndReasonUserEnded = "user_ended"
 
 	TaskStatusPending = "pending"
 	TaskStatusPassed  = "passed"
