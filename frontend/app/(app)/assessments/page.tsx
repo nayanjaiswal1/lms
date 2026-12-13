@@ -110,11 +110,31 @@ async function StudentAssessmentsView() {
         <Stat icon={<Clock className="h-5 w-5 text-primary" />} label="Time spent" value={`${Math.round(analytics.total_time_sec / 60)}m`} />
       </section>
 
+      {(analytics.recent ?? []).length > 0 && (
+        <section className="mt-8">
+          <h2 className="section-title">Recent results</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Includes quizzes you took inside your courses.</p>
+          <ul className="stack-sm mt-3">
+            {(analytics.recent ?? []).map((r) => (
+              <li key={r.attempt_id}>
+                <Link className="card-base card-interactive flex items-center justify-between gap-3 p-4 no-underline hover:no-underline" href={ROUTES.assessmentResult(r.attempt_id)}>
+                  <span className="min-w-0 truncate font-medium text-foreground">{r.title}</span>
+                  <span className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
+                    {Math.round(r.percentage)}%
+                    <Badge variant={r.passed ? "secondary" : "outline"}>{r.passed ? "Passed" : "Not passed"}</Badge>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {assessments.length === 0 ? (
         <div className="empty-state mt-10">
           <ClipboardCheck aria-hidden className="h-10 w-10 text-muted-foreground" />
           <p className="mt-3 font-medium">No assessments assigned yet</p>
-          <p className="text-sm text-muted-foreground">Assigned tests will appear here when your mentor schedules them.</p>
+          <p className="text-sm text-muted-foreground">Assigned tests will appear here when your mentor schedules them. The figures above also count quizzes inside your courses.</p>
         </div>
       ) : (
         <section className="card-grid mt-8">

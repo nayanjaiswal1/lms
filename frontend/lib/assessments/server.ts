@@ -49,6 +49,7 @@ export async function getMyAnalytics(): Promise<{
   passed: number;
   avg_percentage: number;
   total_time_sec: number;
+  recent: { attempt_id: string; title: string; percentage: number; passed: boolean; evaluated_at: string | null }[] | null;
 }> {
   return apiGet("/api/my/analytics");
 }
