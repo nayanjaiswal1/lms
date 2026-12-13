@@ -55,7 +55,7 @@ export default async function PlatformOverviewPage() {
         <>
           <h2 className="mt-8 text-sm font-semibold text-muted-foreground">Operations</h2>
           <div className="mt-2 grid-stats">
-            <StatCard highlighted={ops.failed_jobs_24h > 0} href={ROUTES.PLATFORM_JOBS} icon={Briefcase} label="Failed jobs" unit="last 24 hours" value={count(ops.failed_jobs_24h)} />
+            <StatCard highlighted={ops.failed_jobs_24h > 0} href={`${ROUTES.PLATFORM_JOBS}?status=dead`} icon={Briefcase} label="Failed or dead jobs" unit="last 24 hours, all organizations" value={count(ops.failed_jobs_24h)} />
             <StatCard icon={DatabaseBackup} label="Last backup" unit={ops.last_backup_at ? new Date(ops.last_backup_at).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "no successful run recorded"} value={ago(ops.last_backup_at)} />
             <StatCard icon={ShieldCheck} label="Last restore drill" unit={ops.last_restore_drill_at ? new Date(ops.last_restore_drill_at).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "no successful run recorded"} value={ago(ops.last_restore_drill_at)} />
           </div>
