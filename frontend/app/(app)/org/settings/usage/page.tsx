@@ -12,7 +12,7 @@ import { formatBytes } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Usage — Organisation Settings",
+  title: "Usage · Organisation Settings",
 };
 
 export default async function OrgUsagePage() {

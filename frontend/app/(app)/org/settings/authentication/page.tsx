@@ -13,7 +13,7 @@ import ROUTES from "@/lib/routes";
 import { getCurrentOrgId } from "@/lib/server/claims";
 
 export const metadata: Metadata = {
-  title: "Authentication — Organisation Settings",
+  title: "Authentication · Organisation Settings",
 };
 
 

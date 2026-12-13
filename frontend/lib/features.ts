@@ -76,7 +76,7 @@ export const FEATURE_META: Record<Feature, { label: string; description: string 
   interview_exp:    { label: 'Interview Experiences', description: 'Crowd-sourced company/position interview Q&A with voting and nested discussion' },
   payments:         { label: 'Payments',            description: 'Paid course enrollment via Stripe / Razorpay' },
   anonymous_tests:  { label: 'Anonymous Tests',     description: 'Public tests with no login required' },
-  multi_org:        { label: 'Multi-Org',           description: 'Belong to and switch between multiple organizations' },
+  multi_org:        { label: 'Multiple organisations', description: 'Belong to and switch between multiple organizations' },
   profile:          { label: 'Learning Profile',    description: 'Public learning identity with skills, achievements, and statistics' },
   courses:          { label: 'Courses',             description: 'Video, PDF, and notes-based course content with progress tracking' },
   practice_ai:      { label: 'AI Interview Prep',  description: 'AI-generated interview questions with personalised feedback' },
@@ -86,7 +86,7 @@ export const FEATURE_META: Record<Feature, { label: string; description: string 
   gitlab_integration: { label: 'GitLab Integration', description: 'Connect your GitLab account and your organization\'s GitLab instance' },
   ai_connector:     { label: 'AI Connector',        description: 'Connect your own Claude or ChatGPT to read lessons, save notes, and manage your calendar via MCP' },
   session_booking:  { label: 'Session Booking',     description: 'Book 1:1 and group mentor sessions against published availability, with session credits and cancellation rules' },
-  lesson_compiler_bottom_dock: { label: 'Lesson Compiler Bottom Dock', description: 'Allow the lesson scratch compiler to dock to the bottom of the screen, not just the right side' },
-  path_list_view:   { label: 'Path List View',      description: 'The list view of a path (split view with notes). Off by default: paths open in the table view' },
+  lesson_compiler_bottom_dock: { label: 'Code runner at the bottom', description: 'Allow the lesson scratch compiler to dock to the bottom of the screen, not just the right side' },
+  path_list_view:   { label: 'Path split view',     description: 'The list view of a path (split view with notes). Off by default: paths open in the table view' },
   multi_account:    { label: 'Multiple Accounts',   description: 'Stay signed in to several accounts in one browser and switch between them after signing in to each one once' },
 };

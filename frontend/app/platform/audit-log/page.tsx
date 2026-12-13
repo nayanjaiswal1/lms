@@ -10,7 +10,7 @@ import { getPlatformAuditActions, getPlatformAuditLog } from "@/lib/server/platf
 import { AuditFilters } from "./audit-filters";
 import { AuditStateDiff } from "./audit-state-diff";
 
-export const metadata: Metadata = { title: "Audit log — Platform Console" };
+export const metadata: Metadata = { title: "Audit log · Platform" };
 export const dynamic = "force-dynamic";
 
 type SearchParams = Partial<Record<(typeof AUDIT_FILTER_KEYS)[number] | "cursor", string>>;

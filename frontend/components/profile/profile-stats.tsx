@@ -8,7 +8,6 @@ import {
   Flame,
   Map,
 } from "lucide-react"
-import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { SettingsSection } from "@/components/profile/settings-section"
 import { cn } from "@/lib/utils"
 import type { Stats } from "@/lib/profile/types"
@@ -87,7 +86,7 @@ function StatCell({
   stats: Stats
 }) {
   const Icon      = config.icon
-  const soon      = config.comingSoon(stats)
+  const muted     = config.comingSoon(stats)
   const isStreak  = config.label === "Current Streak"
 
   return (
@@ -103,15 +102,10 @@ function StatCell({
       <dd
         className={cn(
           "flex flex-wrap items-center gap-x-2 gap-y-1 text-2xl font-bold tabular-nums",
-          isStreak ? "text-primary" : soon ? "text-muted-foreground" : "text-foreground"
+          isStreak ? "text-primary" : muted ? "text-muted-foreground" : "text-foreground"
         )}
       >
         {config.value(stats)}
-        {soon && (
-          <Badge className="text-xs font-medium" variant="secondary">
-            Coming soon
-          </Badge>
-        )}
       </dd>
     </div>
   )
@@ -125,7 +119,7 @@ export function ProfileStats({ stats }: Props) {
       title="Stats"
     >
       {stats ? (
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
           {STAT_CONFIGS.map((cfg) => (
             <StatCell config={cfg} key={cfg.label} stats={stats} />
           ))}

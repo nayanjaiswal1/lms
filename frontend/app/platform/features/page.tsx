@@ -9,7 +9,7 @@ import { OrgSearch } from "./org-search";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
-  title: "Features — Platform Console",
+  title: "Features · Platform",
 };
 
 export default async function PlatformFeaturesPage({

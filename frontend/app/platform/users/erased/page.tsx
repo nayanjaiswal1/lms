@@ -9,7 +9,7 @@ import { apiGetPage } from "@/lib/server/api";
 import { requirePlatformOwner } from "@/lib/server/auth";
 import { formatDateTime } from "@/lib/tickets/format";
 
-export const metadata: Metadata = { title: "Erased accounts — Platform Console" };
+export const metadata: Metadata = { title: "Erased accounts · Platform" };
 export const dynamic = "force-dynamic";
 
 export default async function ErasedAccountsPage({ searchParams }: { searchParams: Promise<{ cursor?: string }> }) {

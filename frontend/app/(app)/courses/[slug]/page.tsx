@@ -23,7 +23,9 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  return { title: slug };
+  const signedIn = Boolean((await cookies()).get("access_token")?.value);
+  const course = signedIn ? await getCourseDetailBySlug(slug).catch(() => null) : await getPublicCourseTree(slug).catch(() => null);
+  return { title: course?.title ?? "Page not found" };
 }
 
 export default async function CourseDetailPage({ params, searchParams }: Props) {

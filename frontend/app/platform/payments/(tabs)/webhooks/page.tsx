@@ -7,7 +7,7 @@ import { requirePlatformOwner } from "@/lib/server/auth";
 import { EventFilter } from "../../event-filter";
 import { EventsTable } from "../../events-table";
 
-export const metadata: Metadata = { title: "Payment webhooks — Platform Console" };
+export const metadata: Metadata = { title: "Payment webhooks · Platform" };
 export const dynamic = "force-dynamic";
 
 export default async function PlatformWebhooksPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {

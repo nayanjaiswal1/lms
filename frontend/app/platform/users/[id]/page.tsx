@@ -21,7 +21,7 @@ import { StatusControl } from "./status-control";
 import { ViewAsButton } from "./view-as-button";
 import { EmailText } from "@/components/shared/email-text";
 
-export const metadata: Metadata = { title: "User — Platform Console" };
+export const metadata: Metadata = { title: "User · Platform" };
 export const dynamic = "force-dynamic";
 
 function when(iso: string | null): string {

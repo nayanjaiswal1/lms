@@ -11,7 +11,7 @@ import { ImportLabsetButton } from "@/app/platform/labs/import-labset-button";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 
 export const metadata: Metadata = {
-  title: "Labs — Organisation Settings",
+  title: "Labs · Organisation Settings",
 };
 
 export default async function OrgLabsSettingsPage() {

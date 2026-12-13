@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { getCurrentOrgId } from "@/lib/server/claims";
 
 export const metadata: Metadata = {
-  title: "Jobs — Organisation Settings",
+  title: "Jobs · Organisation Settings",
 };
 
 

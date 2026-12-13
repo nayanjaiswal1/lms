@@ -21,7 +21,7 @@ async function fetchOrg(orgId: string): Promise<AdminOrgSummary | null> {
 }
 
 export const metadata: Metadata = {
-  title: "Organisation Features — Platform Console",
+  title: "Organisation Features · Platform",
 };
 
 export default async function PlatformOrgFeaturesPage({ params }: PageProps) {

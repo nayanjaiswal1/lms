@@ -20,7 +20,7 @@ interface Props {
   params: Promise<{ spaceSlug: string; path: string[] }>;
 }
 
-export const metadata: Metadata = { title: "Edit — Wiki" };
+export const metadata: Metadata = { title: "Edit · Wiki" };
 
 export default async function WikiPageEditPage({ params }: Props) {
   await requireAccess(FEATURES.WIKI);

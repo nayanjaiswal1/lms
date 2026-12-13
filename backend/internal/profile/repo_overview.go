@@ -14,7 +14,7 @@ func (r *Repo) GetDifficultyBreakdown(ctx context.Context, orgID, userID string)
 		FROM attempt_answers aa
 		JOIN assessment_attempts at ON at.id = aa.attempt_id
 		JOIN questions q ON q.id = aa.question_id
-		WHERE at.user_id = $1 AND aa.is_correct = true
+		WHERE at.user_id = $1 AND aa.is_correct = true AND q.type = 'coding'
 		GROUP BY q.difficulty`
 
 	rows, err := r.pool.Query(ctx, solvedQ, userID)
@@ -39,7 +39,7 @@ func (r *Repo) GetDifficultyBreakdown(ctx context.Context, orgID, userID string)
 	const totalQ = `
 		SELECT difficulty, COUNT(*)
 		FROM questions
-		WHERE org_id = $1 AND status = 'active'
+		WHERE org_id = $1 AND status = 'active' AND type = 'coding'
 		GROUP BY difficulty`
 
 	totalRows, err := r.pool.Query(ctx, totalQ, orgID)
@@ -76,7 +76,8 @@ func (r *Repo) GetDifficultyBreakdown(ctx context.Context, orgID, userID string)
 			SELECT aa.question_id
 			FROM attempt_answers aa
 			JOIN assessment_attempts at ON at.id = aa.attempt_id
-			WHERE at.user_id = $1
+			JOIN questions q ON q.id = aa.question_id
+			WHERE at.user_id = $1 AND q.type = 'coding'
 			GROUP BY aa.question_id
 			HAVING bool_or(aa.is_correct) IS NOT TRUE
 		) x`

@@ -13,7 +13,7 @@ import { getMyPermissions } from "@/lib/server/permissions";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Course funnel — Learner Reports",
+  title: "Course funnel · Learner Reports",
 };
 
 export default async function CourseFunnelPage({ params }: { params: Promise<{ courseId: string }> }) {

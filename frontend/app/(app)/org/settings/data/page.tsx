@@ -11,7 +11,7 @@ import { RetentionForm } from "@/app/(app)/org/settings/data/retention-form";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Data & retention — Organisation Settings",
+  title: "Data & retention · Organisation Settings",
 };
 
 export default async function OrgDataPage() {

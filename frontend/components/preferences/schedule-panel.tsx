@@ -36,11 +36,11 @@ export function SchedulePanel({ values, timezones, onChange }: SchedulePanelProp
               min={1}
               step={1}
               thumbLabel="Weekly goal in hours"
-              value={[goal ?? 5]}
+              value={[goal ?? 1]}
               onValueChange={([hrs]) => onChange({ weekly_goal_hrs: hrs })}
             />
-            <output aria-live="off" className="w-14 shrink-0 text-right text-sm font-medium tabular-nums" htmlFor="pref-goal-hrs">
-              {goal ?? "–"} h
+            <output aria-live="off" className="w-16 shrink-0 text-right text-sm font-medium tabular-nums" htmlFor="pref-goal-hrs">
+              {goal === null || goal === undefined ? "Not set" : `${goal} h`}
             </output>
           </div>
         </PrefRow>

@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { GoBackButton } from "@/components/shared/go-back-button";
 import { NotFoundIllustration } from "@nayanjaiswal1/kit/ui/status-illustrations";
 import { StatusPage } from "@/components/shared/status-page";
 import ROUTES from "@/lib/routes";
+
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (

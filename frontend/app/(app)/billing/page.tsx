@@ -30,7 +30,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
   const lockedFeatures = Object.entries(lockedInfo) as [Feature, LockedFeatureInfo][];
 
   return (
-    <div className="page-container">
+    <div>
       <PageHeader description="Your plan, entitlements, and usage." title="Billing & Plans" />
 
       {highlighted && (

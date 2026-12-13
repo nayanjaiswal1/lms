@@ -21,7 +21,8 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  return { title: slug };
+  const bundle = await getBundleBySlug(slug).catch(() => null);
+  return { title: bundle?.title ?? "Bundle" };
 }
 
 export default async function BundlePage({ params }: Props) {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePlatformOwner } from "@/lib/server/auth";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
@@ -17,6 +18,8 @@ interface PageProps {
     handler?: string;
   }>;
 }
+
+export const metadata: Metadata = { title: "Jobs · Platform" };
 
 export default async function PlatformJobsPage({ searchParams }: PageProps) {
   await requirePlatformOwner();

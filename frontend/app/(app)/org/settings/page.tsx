@@ -15,7 +15,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { OrgChangeRequests } from "@/components/change-requests/org-change-requests";
 
 export const metadata: Metadata = {
-  title: "Overview — Organisation Settings",
+  title: "Overview · Organisation Settings",
 };
 
 

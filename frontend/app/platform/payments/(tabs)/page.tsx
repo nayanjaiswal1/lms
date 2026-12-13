@@ -7,7 +7,7 @@ import { requirePlatformOwner } from "@/lib/server/auth";
 import { PurchaseFilters } from "../purchase-filters";
 import { PurchasesTable } from "../purchases-table";
 
-export const metadata: Metadata = { title: "Payments — Platform Console" };
+export const metadata: Metadata = { title: "Payments · Platform" };
 export const dynamic = "force-dynamic";
 
 export default async function PlatformPurchasesPage({

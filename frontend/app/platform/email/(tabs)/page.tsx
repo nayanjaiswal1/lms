@@ -7,7 +7,7 @@ import { requirePlatformStaff } from "@/lib/server/auth";
 import { LogFilters } from "../log-filters";
 import { LogTable } from "../log-table";
 
-export const metadata: Metadata = { title: "Email delivery log — Platform Console" };
+export const metadata: Metadata = { title: "Email delivery log · Platform" };
 export const dynamic = "force-dynamic";
 
 export default async function PlatformEmailLogPage({

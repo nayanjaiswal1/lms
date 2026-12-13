@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
 
 export const metadata: Metadata = {
-  title: "Audit Log — Organisation Settings",
+  title: "Audit Log · Organisation Settings",
 };
 
 

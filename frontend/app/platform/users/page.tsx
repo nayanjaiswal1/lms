@@ -11,7 +11,7 @@ import { UserSearch } from "./user-search";
 import { StaffSection } from "./staff-section";
 import { UsersTable } from "./users-table";
 
-export const metadata: Metadata = { title: "Users — Platform Console" };
+export const metadata: Metadata = { title: "Users · Platform" };
 
 export default async function PlatformUsersPage({
   searchParams,

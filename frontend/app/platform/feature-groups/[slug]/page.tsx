@@ -13,7 +13,7 @@ import { GroupFeatures } from "./group-features";
 import { RemoveMemberButton } from "./remove-member-button";
 import { EmailText } from "@/components/shared/email-text";
 
-export const metadata: Metadata = { title: "Feature group — Platform Console" };
+export const metadata: Metadata = { title: "Feature group · Platform" };
 
 export default async function FeatureGroupPage({
   params,

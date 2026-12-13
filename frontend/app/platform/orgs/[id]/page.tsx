@@ -21,7 +21,7 @@ import { deleteOrgAction, restoreOrgAction, suspendOrgAction } from "./actions";
 import { TransferOwnership } from "./transfer-ownership";
 import { EmailText } from "@/components/shared/email-text";
 
-export const metadata: Metadata = { title: "Organization — Platform Console" };
+export const metadata: Metadata = { title: "Organization · Platform" };
 export const dynamic = "force-dynamic";
 
 function when(iso: string | null): string {

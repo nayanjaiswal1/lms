@@ -3,7 +3,7 @@ import { HighlightsTabs } from "@/components/platform/highlights-tabs";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata = { title: "Confusing Content — Platform Console" };
+export const metadata = { title: "Confusing Content · Platform" };
 
 function fmt(iso: string): string {
   return new Date(iso).toLocaleString(undefined, {
