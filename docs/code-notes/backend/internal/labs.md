@@ -2283,7 +2283,7 @@ EndSession only reads completions.
 ### `func (Repo) EndSessionEarly`
 
 EndSessionEarly expires a session the user ended before passing every
-required task, writing end_reason 'user_ended' (migration 075).
+required task, writing end_reason 'user_ended' (migration 079).
 
 ### `func (Repo) SwapSessionContainer`
 

@@ -174,7 +174,7 @@ problem_solved = topics marked done on paths (user_problem_progress) + distinct 
 with an accepted submission. Counting the source tables (not xp_events) means solves from before XP was
 awarded for them still count toward the problem badges.
 
-ponytail: solves made before migration 079 got no XP and are not backfilled; their badges catch up on the
+ponytail: solves made before migration 080 got no XP and are not backfilled; their badges catch up on the
 next solve. Backfill xp_events with ref_keys if historical XP is ever wanted.
 
 ### `func (Repo) CheckAndGrantBadges`
