@@ -142,7 +142,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
         <div className="flex flex-wrap gap-3">
           {blocked ? (
             <ReasonActionButton
-              action={() => restoreOrgAction(org.id)}
+              action={restoreOrgAction.bind(null, org.id)}
               description={`${org.name} goes back to how it was before, and its members can use it again.`}
               label={pendingDeletion ? "Cancel deletion" : "Restore organization"}
               successMessage="Organization restored."
@@ -150,7 +150,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
             />
           ) : (
             <ReasonActionButton
-              action={(reason) => suspendOrgAction(org.id, reason)}
+              action={suspendOrgAction.bind(null, org.id)}
               askReason
               description={`Members of ${org.name} cannot use it until it is restored. Nothing is deleted.`}
               destructive
@@ -161,7 +161,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
           )}
           {!pendingDeletion && (
             <ReasonActionButton
-              action={(reason) => deleteOrgAction(org.id, reason)}
+              action={deleteOrgAction.bind(null, org.id)}
               askReason
               description={`${org.name} is blocked now and can be restored for ${ORG_DELETION_GRACE_DAYS} days. Nothing is erased in that time.`}
               destructive

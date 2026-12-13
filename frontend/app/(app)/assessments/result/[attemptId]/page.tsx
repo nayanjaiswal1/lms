@@ -27,7 +27,10 @@ interface PageProps {
 export default async function ResultPage({ params }: PageProps) {
   const { attemptId } = await params;
   const data = await getAttemptResult(attemptId);
-  const { attempt } = data;
+  const { attempt, course } = data;
+  const back = course
+    ? { href: ROUTES.course(course.slug), label: `Back to ${course.title}` }
+    : { href: ROUTES.ASSESSMENTS, label: "Back to assessments" };
 
   const evaluating = attempt.status === "evaluating";
   const evalFailed = attempt.status === "eval_failed";
@@ -51,7 +54,12 @@ export default async function ResultPage({ params }: PageProps) {
 
   return (
     <main className="page-container-sm">
-      <Breadcrumb items={[{ label: "Assessments", href: ROUTES.ASSESSMENTS }, { label: "Result" }]} />
+      <Breadcrumb
+        items={[
+          course ? { label: course.title, href: ROUTES.course(course.slug) } : { label: "Assessments", href: ROUTES.ASSESSMENTS },
+          { label: data.assessment_title ? `${data.assessment_title} result` : "Result" },
+        ]}
+      />
       <RefreshPoller active={attempt.status === "evaluating" || attempt.status === "submitted"} intervalMs={15_000} />
       <RewardResultNotifier result={attempt.reward_result ?? null} />
       {showPostAttemptPrompts && (
@@ -115,7 +123,7 @@ export default async function ResultPage({ params }: PageProps) {
 
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Button asChild variant="outline">
-            <Link href={ROUTES.ASSESSMENTS}>Back to assessments</Link>
+            <Link href={back.href}>{back.label}</Link>
           </Button>
           {(evaluating || pending) && (
             <Button asChild>

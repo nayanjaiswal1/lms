@@ -68,7 +68,7 @@ func (r *Repo) GetAssessment(ctx context.Context, orgID, id string) (Assessment,
 		        a.allow_backtrack, a.show_results, a.starts_at, a.ends_at, a.proctoring,
 		        a.created_by, a.published_at, a.created_at, a.updated_at,
 		        (SELECT count(*) FROM assessment_questions aq WHERE aq.assessment_id = a.id),
-		        a.short_code, course.course_id, course.title
+		        a.short_code, course.course_id, course.title, course.slug
 		 FROM assessments a
 		 `+courseLinkJoin+`
 		 WHERE a.id = $1 AND a.org_id = $2`, id, orgID)
@@ -77,13 +77,13 @@ func (r *Repo) GetAssessment(ctx context.Context, orgID, id string) (Assessment,
 
 const courseLinkJoin = `
 	LEFT JOIN LATERAL (
-		SELECT cm.course_id, c.title
+		SELECT cm.course_id, c.title, c.slug
 		FROM course_modules cm
 		JOIN courses c ON c.id = cm.course_id
 		WHERE cm.assessment_id = a.id AND cm.deleted_at IS NULL
 		ORDER BY cm.created_at
 		LIMIT 1
-	) course(course_id, title) ON true`
+	) course(course_id, title, slug) ON true`
 
 type AssessmentFilter struct {
 	Status     string
@@ -133,7 +133,7 @@ func (r *Repo) ListAssessments(ctx context.Context, orgID string, f AssessmentFi
 		        a.allow_backtrack, a.show_results, a.starts_at, a.ends_at, a.proctoring,
 		        a.created_by, a.published_at, a.created_at, a.updated_at,
 		        (SELECT count(*) FROM assessment_questions aq WHERE aq.assessment_id = a.id),
-		        a.short_code, course.course_id, course.title
+		        a.short_code, course.course_id, course.title, course.slug
 		 FROM assessments a
 		 `+courseLinkJoin+`
 		 WHERE %s
@@ -530,7 +530,7 @@ func scanAssessment(row pgx.Row) (Assessment, error) {
 		&a.MaxAttempts, &a.TotalPoints, &a.MockMode, &a.ShuffleQuestions, &a.ShuffleOptions,
 		&a.AllowBacktrack, &a.ShowResults, &a.StartsAt, &a.EndsAt, &proctoring,
 		&a.CreatedBy, &a.PublishedAt, &a.CreatedAt, &a.UpdatedAt, &a.QuestionCount, &a.ShortCode,
-		&a.CourseID, &a.CourseTitle)
+		&a.CourseID, &a.CourseTitle, &a.CourseSlug)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Assessment{}, ErrNotFound

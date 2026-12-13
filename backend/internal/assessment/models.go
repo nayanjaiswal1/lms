@@ -193,6 +193,7 @@ type Assessment struct {
 
 	CourseID    *string `json:"course_id"`
 	CourseTitle *string `json:"course_title"`
+	CourseSlug  *string `json:"course_slug"`
 }
 
 type Attempt struct {

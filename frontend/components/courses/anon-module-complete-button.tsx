@@ -16,7 +16,9 @@ export function AnonModuleCompleteButton({ completed, onToggle, className }: Ano
       className={cn("w-full sm:w-fit", className)}
       size="sm"
       variant={completed ? "outline" : "default"}
-      onClick={onToggle}
+      onClick={(e) => {
+        if (e.detail <= 1) onToggle();
+      }}
     >
       {completed ? (
         <>

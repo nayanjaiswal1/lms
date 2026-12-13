@@ -34,7 +34,13 @@ export async function getMyAssessments(): Promise<AssignedAssessment[]> {
 
 export async function getAttemptResult(
   attemptId: string,
-): Promise<{ attempt: Attempt; show_review: boolean; review?: ReviewItem[] }> {
+): Promise<{
+  attempt: Attempt;
+  show_review: boolean;
+  review?: ReviewItem[];
+  assessment_title?: string;
+  course?: { slug: string; title: string };
+}> {
   return apiGet(`/api/attempts/${attemptId}/result`);
 }
 

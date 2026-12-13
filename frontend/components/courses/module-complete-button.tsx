@@ -38,7 +38,8 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, cla
       className={cn("w-full sm:w-fit", locked && "cursor-not-allowed text-muted-foreground", className)}
       size="sm"
       variant={completed ? "outline" : locked ? "secondary" : "default"}
-      onClick={() => {
+      onClick={(e) => {
+        if (e.detail > 1) return;
         if (!locked) queue.enqueue(moduleId, { type: "status", status: completed ? "todo" : "done" });
       }}
     >
