@@ -1,9 +1,12 @@
 package mcpconnect
 
 import (
+	"fmt"
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/mindforge/backend/internal/knowledge"
 )
 
 func TestToolsDocumented(t *testing.T) {
@@ -29,5 +32,19 @@ func TestToolsDocumented(t *testing.T) {
 				t.Errorf("docs/ai-connector.md tool table is missing or wrong for %s %s (want a row starting %q)", s.Name, a.Key, row)
 			}
 		}
+	}
+}
+
+func TestKnowledgeLevelRangeMatchesSchema(t *testing.T) {
+	want := fmt.Sprintf("level 0-%d", knowledge.LevelMax)
+	if !strings.Contains(serverInstructions, want) {
+		t.Errorf("server instructions do not say %q", want)
+	}
+	tl, ok := findTool("record_knowledge")
+	if !ok {
+		t.Fatal("record_knowledge tool not found")
+	}
+	if !strings.Contains(tl.Description, want) {
+		t.Errorf("record_knowledge description does not say %q", want)
 	}
 }

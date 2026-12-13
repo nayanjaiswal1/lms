@@ -667,7 +667,7 @@ func (rt *Router) resolvePathSlugs(ctx context.Context, v any) error {
 			if existing, _ := x[argPathID].(string); existing == "" {
 				p, err := rt.pathsRepo.GetPathBySlug(ctx, slug)
 				if err != nil {
-					return fmt.Errorf("mcpconnect.resolvePathSlugs: path %q: %w", slug, err)
+					return fmt.Errorf("no path with slug %q: %w", slug, err)
 				}
 				x[argPathID] = p.ID
 			}

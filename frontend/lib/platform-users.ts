@@ -67,6 +67,7 @@ export interface PlatformUserDetail {
   status_changed_at: string | null;
   email_verified: boolean;
   tier_id: string;
+  tier_name: string;
   created_at: string | null;
   last_active_at: string | null;
   active_sessions: number;

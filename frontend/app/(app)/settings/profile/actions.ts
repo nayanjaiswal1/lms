@@ -40,7 +40,7 @@ export async function updateBasicInfoAction(
 
 export async function updatePrivacyAction(
   formData: FormData
-): Promise<void> {
+): Promise<SaveResult> {
   const toBool = (v: FormDataEntryValue | null) => v === 'on'
   const result = await patchProfile({
     public_enabled: toBool(formData.get('public_enabled')),
@@ -49,10 +49,10 @@ export async function updatePrivacyAction(
     show_certificates: toBool(formData.get('show_certificates')),
     show_activity: toBool(formData.get('show_activity')),
   })
-  if (result.success) {
-    revalidatePath('/settings/profile')
-    revalidatePath('/settings/privacy')
-  }
+  if (!result.success) return { error: result.error ?? 'Could not save visibility.' }
+  revalidatePath('/settings/profile')
+  revalidatePath('/settings/privacy')
+  return { success: true }
 }
 
 export async function updateSocialLinksAction(

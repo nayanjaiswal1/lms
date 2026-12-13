@@ -65,6 +65,7 @@ type Detail struct {
 	StatusChangedAt *time.Time                `json:"status_changed_at"`
 	EmailVerified   bool                      `json:"email_verified"`
 	TierID          string                    `json:"tier_id"`
+	TierName        string                    `json:"tier_name"`
 	CreatedAt       *time.Time                `json:"created_at"`
 	LastActiveAt    *time.Time                `json:"last_active_at"`
 	ActiveSessions  int                       `json:"active_sessions"`
@@ -105,14 +106,15 @@ func (s *Service) Get(ctx context.Context, userID string) (*Detail, error) {
 	d := Detail{Passkeys: []Passkey{}, Memberships: []Membership{}, AuthEvents: []AuthEvent{}}
 	err := s.pool.QueryRow(ctx,
 		`SELECT id::text, email, name, platform_role, status, status_reason, status_changed_at,
-		        email_verified, tier_id, created_at, last_active_at,
+		        email_verified, tier_id, COALESCE((SELECT name FROM pricing_tiers WHERE id = users.tier_id), tier_id),
+		        created_at, last_active_at,
 		        (SELECT count(DISTINCT family_id) FROM refresh_tokens
 		          WHERE user_id = users.id AND revoked_at IS NULL AND rotated_at IS NULL AND expires_at > now()),
 		        EXISTS(SELECT 1 FROM user_mfa WHERE user_id = users.id AND enabled_at IS NOT NULL),
 		        (SELECT count(*) FROM user_mfa_recovery_codes WHERE user_id = users.id AND used_at IS NULL)
 		   FROM users WHERE id = $1`, userID,
 	).Scan(&d.ID, &d.Email, &d.Name, &d.PlatformRole, &d.Status, &d.StatusReason, &d.StatusChangedAt,
-		&d.EmailVerified, &d.TierID, &d.CreatedAt, &d.LastActiveAt, &d.ActiveSessions,
+		&d.EmailVerified, &d.TierID, &d.TierName, &d.CreatedAt, &d.LastActiveAt, &d.ActiveSessions,
 		&d.MFA.Enabled, &d.MFA.RecoveryRemaining)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound

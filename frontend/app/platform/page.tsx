@@ -46,7 +46,7 @@ export default async function PlatformOverviewPage() {
           href={ROUTES.PLATFORM_LAB_ECONOMICS}
           icon={FlaskConical}
           label="Lab spend"
-          unit={labs.host_monthly_cost_paise > 0 ? `host cost, ${count(Math.round(labs.lab_hours))} lab-hours in ${labs.window_days} days` : "set LABS_HOST_MONTHLY_COST_PAISE"}
+          unit={labs.host_monthly_cost_paise > 0 ? `host cost, ${count(Math.round(labs.lab_hours))} lab-hours in ${labs.window_days} days` : "host cost not set yet"}
           value={labs.host_monthly_cost_paise > 0 ? rupees(labs.host_monthly_cost_paise) : "—"}
         />
       </div>

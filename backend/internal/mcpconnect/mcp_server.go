@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net"
 	"net/http"
+	"regexp"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -23,8 +24,21 @@ func clientErrorText(err error) string {
 		errors.Is(err, pgx.ErrNoRows) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 		return internalErrorText
 	}
-	return err.Error()
+	msg := err.Error()
+	for {
+		next := pkgPrefix.ReplaceAllString(msg, "$1")
+		if next == msg {
+			break
+		}
+		msg = next
+	}
+	if msg == "not found" {
+		return "not_found: nothing matches the id or slug you sent."
+	}
+	return msg
 }
+
+var pkgPrefix = regexp.MustCompile(`(^|: )[a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)?: `)
 
 const jsonRPCVersion = "2.0"
 

@@ -55,7 +55,7 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
         </p>
         <p className="text-sm">
           <span className="text-muted-foreground">Plan: </span>
-          {user.tier_id}
+          {user.tier_name}
         </p>
         <p className="text-sm">
           <span className="text-muted-foreground">Joined: </span>

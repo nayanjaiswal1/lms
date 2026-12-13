@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { BookOpen, ChevronDown, CheckCircle2, Circle, Lock, Search, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
 import type { CourseTree, ModuleProgress } from "@/lib/server/courses";
 import { ModuleProblemLinks } from "@/components/courses/module-problem-links";
 import { ModuleTypeIcon } from "@/components/courses/module-type-icon";
@@ -200,7 +200,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
                     </Tooltip>
                   )}
                   <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                    {onlyLesson?.problems ? `${onlyLesson.problems.length} problems` : `${sectionCompleted}/${section.modules.length}`}
+                    {onlyLesson?.problems ? pluralize(onlyLesson.problems.length, "problem") : `${sectionCompleted}/${section.modules.length}`}
                   </span>
                 </summary>
 

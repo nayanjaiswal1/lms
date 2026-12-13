@@ -370,7 +370,7 @@ func (h *Handler) HandleVerifyTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if lab.LabType == LabTypeCode && body.Code == "" {
-		httputil.WriteError(w, http.StatusBadRequest, "code is required.")
+		httputil.WriteError(w, http.StatusBadRequest, "Write some code before you run it.")
 		return
 	}
 

@@ -22,7 +22,11 @@ const Schema = z.object({
   description: z.string().trim().min(1, "Required").max(500),
   icon: z.string().min(1, "Required"),
   cta_label: z.string().trim().min(1, "Required").max(40),
-  cta_href: z.string().trim().min(1, "Required"),
+  cta_href: z
+    .string()
+    .trim()
+    .min(1, "Required")
+    .refine((v) => (v.startsWith("/") && !v.startsWith("//")) || /^https?:\/\/[^/\s]+/i.test(v), "Use a path starting with / or a full https:// link"),
   published: z.boolean(),
 });
 type FormData = z.infer<typeof Schema>;
@@ -33,7 +37,7 @@ const EMPTY_VALUES: FormData = {
   icon: "sparkles",
   cta_label: "",
   cta_href: "",
-  published: true,
+  published: false,
 };
 
 function toFormValues(entry: WhatsNewEntry): FormData {

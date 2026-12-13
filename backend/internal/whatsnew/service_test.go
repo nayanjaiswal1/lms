@@ -19,6 +19,8 @@ func TestCreateRejectsInvalidInput(t *testing.T) {
 		{"empty description", valid.with(func(e *Entry) { e.Description = "" })},
 		{"empty cta_label", valid.with(func(e *Entry) { e.CTALabel = "" })},
 		{"empty cta_href", valid.with(func(e *Entry) { e.CTAHref = "" })},
+		{"script cta_href", valid.with(func(e *Entry) { e.CTAHref = "javascript:alert(1)" })},
+		{"protocol-relative cta_href", valid.with(func(e *Entry) { e.CTAHref = "//evil.example" })},
 		{"unknown icon", valid.with(func(e *Entry) { e.Icon = "not-a-real-icon" })},
 	}
 

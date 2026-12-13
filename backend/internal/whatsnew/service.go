@@ -3,6 +3,7 @@ package whatsnew
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 )
 
@@ -40,10 +41,24 @@ func validate(e *Entry) error {
 	if e.CTAHref == "" {
 		return fmt.Errorf("%w: cta_href is required", ErrInvalid)
 	}
+	if !safeLink(e.CTAHref) {
+		return fmt.Errorf("%w: cta_href must be a path starting with / or an http(s) link", ErrInvalid)
+	}
 	if _, ok := AllowedIcons[e.Icon]; !ok {
 		return fmt.Errorf("%w: icon must be one of the platform's supported icons", ErrInvalid)
 	}
 	return nil
+}
+
+func safeLink(href string) bool {
+	if strings.HasPrefix(href, "/") {
+		return !strings.HasPrefix(href, "//") && !strings.HasPrefix(href, "/\\")
+	}
+	u, err := url.Parse(href)
+	if err != nil {
+		return false
+	}
+	return (u.Scheme == "https" || u.Scheme == "http") && u.Host != ""
 }
 
 func (s *Service) Create(ctx context.Context, e Entry) (Entry, error) {

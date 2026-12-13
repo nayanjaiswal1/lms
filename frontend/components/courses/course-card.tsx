@@ -13,7 +13,7 @@ import { ManageCourseMenu } from "@/components/courses/manage-course-menu";
 import type { Course } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
-import { cn } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import ROUTES from "@/lib/routes";
@@ -135,7 +135,7 @@ export async function CourseCard({
               <span className="font-semibold text-foreground">
                 {course.avg_rating.toFixed(1)}
               </span>
-              <span aria-label={`${course.review_count} reviews`}>
+              <span aria-label={pluralize(course.review_count, "review")}>
                 ({course.review_count})
               </span>
             </span>

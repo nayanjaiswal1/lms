@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 )
 
 const maxApplyOps = 50
@@ -26,13 +27,23 @@ var describeTool = mcpTool{
 		tool, op := optStringOr(args, "tool", ""), optStringOr(args, "op", "")
 		t, ok := specOp(tool, op)
 		if !ok {
-			return nil, fmt.Errorf("no action %q on %q", op, tool)
+			return nil, fmt.Errorf("pass tool (get, apply or delete) and op; the ops are %s", actionCatalog())
 		}
 		return map[string]any{"description": t.Description, "input_schema": advertisedSchema(t)}, nil
 	},
 }
 
 func init() { tools = append(tools, describeTool) }
+
+func actionCatalog() string {
+	parts := make([]string, 0, 3)
+	for _, name := range []string{"get", "apply", "delete"} {
+		if s, ok := findSpec(name); ok {
+			parts = append(parts, fmt.Sprintf("%s: %s", name, strings.Join(s.actionKeys(), ", ")))
+		}
+	}
+	return strings.Join(parts, "; ")
+}
 
 type applyStep struct {
 	tool mcpTool

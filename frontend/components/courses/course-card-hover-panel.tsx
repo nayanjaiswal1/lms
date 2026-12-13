@@ -6,7 +6,7 @@ import { DifficultyPill } from "@/components/courses/difficulty-pill";
 import { DurationChip } from "@/components/shared/duration-chip";
 import type { Course } from "@/lib/server/courses";
 import { COURSE_ENROLLMENT_COPY as COPY } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 
 const SEGMENT_CAP = 12;
@@ -111,7 +111,7 @@ export function CourseCardHoverPanel({
               <span className="font-semibold text-foreground">
                 {course.avg_rating.toFixed(1)}
               </span>
-              <span aria-label={`${course.review_count} reviews`}>
+              <span aria-label={pluralize(course.review_count, "review")}>
                 ({course.review_count})
               </span>
             </span>

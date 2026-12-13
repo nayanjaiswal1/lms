@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
 
 interface CourseProgressBarProps {
   completed: number;
@@ -45,7 +45,7 @@ export function CourseProgressBar({ completed, total, className, label = "Course
           </svg>
           <span className="absolute text-xs font-bold tracking-tight text-primary">{pct}%</span>
         </div>
-        <span className="text-sm font-semibold text-foreground">{completed} of {total} modules complete</span>
+        <span className="text-sm font-semibold text-foreground">{completed} of {pluralize(total, "module")} complete</span>
       </div>
     </div>
   );

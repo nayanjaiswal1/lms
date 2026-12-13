@@ -49,7 +49,8 @@ export function SessionLimitInput({ userId, userName, override }: SessionLimitIn
       max={SESSION_LIMIT_MAX}
       min={SESSION_LIMIT_MIN}
       onBlur={(e) => save(e.currentTarget)}
-      placeholder="Plan"
+      placeholder="Plan default"
+      title="Leave blank to use the plan's device limit"
       readOnly={isPending}
       type="number"
     />
