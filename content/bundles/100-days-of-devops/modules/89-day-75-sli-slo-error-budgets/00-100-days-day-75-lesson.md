@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-75/lesson
 course: 100-days-of-devops
 section: day-75-sli-slo-error-budgets
-section_title: SLI, SLO and error budgets
+section_title: 'Day 75: SLI, SLO and error budgets'
 section_position: 89
+section_group: 'Block 7: Observability (days 66 to 75)'
 title: 'Day 75: Measure the SLI, spend the budget, alert on the burn'
 estimated_minutes: 55
 source:

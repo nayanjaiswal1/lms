@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-95/lesson
 course: 100-days-of-devops
 section: day-95-backup-restore
-section_title: Backup and restore
+section_title: 'Day 95: Backup and restore'
 section_position: 113
+section_group: 'Block 10: Reliability and capstone (days 93 to 100)'
 title: 'Day 95: Back up PostgreSQL and prove you can restore it'
 estimated_minutes: 55
 source:

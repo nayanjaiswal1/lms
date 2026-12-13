@@ -190,6 +190,23 @@ that grants root-equivalent power. Rootless Docker is the safer alternative.
 
 **Self-check:**
 
-1. Which component creates the namespaces and cgroups for a container?
-2. What does the error "Cannot connect to the Docker daemon" tell you?
-3. Why is the `docker` group a security concern?
+<details>
+<summary>1. Which component creates the namespaces and cgroups for a container?</summary>
+
+`runc`. It creates the namespaces and cgroups, starts the process, and exits.
+
+</details>
+
+<details>
+<summary>2. What does the error "Cannot connect to the Docker daemon" tell you?</summary>
+
+The `docker` client could not reach the daemon (`dockerd`) through its socket. Usually the daemon is not running, or your user has no permission on `/var/run/docker.sock`.
+
+</details>
+
+<details>
+<summary>3. Why is the <code>docker</code> group a security concern?</summary>
+
+Members can talk to the Docker socket, and access to the socket is root on the host. For example, they can start a privileged container that mounts the host's filesystem.
+
+</details>

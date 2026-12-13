@@ -3,7 +3,7 @@ kind: lesson
 stable_key: production-debugging/lesson-pydantic-partial-updates
 course: production-debugging
 section: fastapi-data-model
-section_title: Data model and validation
+section_title: Validation models
 section_position: 11
 section_group: FastAPI
 title: 'Debugging validation models: absent is not the same as null'

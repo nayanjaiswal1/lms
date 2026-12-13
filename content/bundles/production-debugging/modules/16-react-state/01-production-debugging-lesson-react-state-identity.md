@@ -3,8 +3,8 @@ kind: lesson
 stable_key: production-debugging/lesson-react-state-identity
 course: production-debugging
 section: react-state
-section_title: State and identity
-section_position: 15
+section_title: State and keys
+section_position: 16
 section_group: React
 title: 'Debugging state: who owns it and which component it belongs to'
 position: 1

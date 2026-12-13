@@ -158,6 +158,23 @@ Check `docker volume ls` and remove specific volumes by name if needed.
 
 **Self-check:**
 
-1. What is a dangling image?
-2. Which flag makes `docker system prune` remove volumes?
-3. Why is build cache often the largest item on CI machines?
+<details>
+<summary>1. What is a dangling image?</summary>
+
+An image with no name or tag (`<none>:<none>`), usually an old build whose tag moved to a newer image.
+
+</details>
+
+<details>
+<summary>2. Which flag makes <code>docker system prune</code> remove volumes?</summary>
+
+`--volumes`. It is off by default.
+
+</details>
+
+<details>
+<summary>3. Why is build cache often the largest item on CI machines?</summary>
+
+Every build adds cache layers, nothing uses them between builds, and nothing removes them automatically, so they pile up until `docker builder prune` or `docker system prune` runs.
+
+</details>

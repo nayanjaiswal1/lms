@@ -2,12 +2,12 @@ kind: quiz
 stable_key: 100-days/revision-11/quiz
 course: 100-days-of-devops
 section: revision-11
-section_title: Revision & Test 11
+section_title: 'Revision & Test 11: days 51 to 55'
 section_position: 66
-section_group: ""
+section_group: 'Block 5: CI/CD (days 46 to 55)'
 title: 'Test 11: Publishing, pipeline security, deployment strategies, releases and debugging'
 position: 1
-estimated_minutes: 15
+estimated_minutes: 20
 source:
   - original
 pass_percentage: 70

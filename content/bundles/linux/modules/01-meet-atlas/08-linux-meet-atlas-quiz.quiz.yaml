@@ -7,7 +7,7 @@ section_position: 1
 section_group: ""
 title: 'Quiz: the Shell and the Map'
 position: 8
-estimated_minutes: 8
+estimated_minutes: 10
 source:
   - Chapter 1 lessons
 pass_percentage: 70

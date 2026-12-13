@@ -3,17 +3,17 @@ kind: lesson
 stable_key: production-debugging/lesson-fullstack-api-contract
 course: production-debugging
 section: fullstack-api-contract
-section_title: The API contract
-section_position: 19
+section_title: API contracts
+section_position: 20
 section_group: Fullstack
-title: 'Contracts across the wire: error bodies, query strings and paging'
+title: 'Debugging API contracts: error bodies, query strings and paging'
 position: 1
 estimated_minutes: 15
 source:
   - docs/debug-labs.md
 ---
 
-## The API contract
+## The wire format is the only agreement
 
 Frontend and backend only agree through the wire format. Error bodies must have the shape the client reads, query strings must be encoded, and page numbers must mean the same thing on both sides (1-based vs 0-based). Test the contract end to end: send the real request and read the real response before blaming either side.
 

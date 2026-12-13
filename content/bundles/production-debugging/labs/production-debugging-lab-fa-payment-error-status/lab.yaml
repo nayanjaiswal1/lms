@@ -2,7 +2,7 @@ kind: lab
 stable_key: production-debugging/lab-fa-payment-error-status
 course: production-debugging
 section: fastapi-service-calls
-section_title: Service calls and errors
+section_title: Outbound calls and error contracts
 section_position: 10
 section_group: FastAPI
 title: 'Lab: Customers cannot pay but the dashboards show no errors'

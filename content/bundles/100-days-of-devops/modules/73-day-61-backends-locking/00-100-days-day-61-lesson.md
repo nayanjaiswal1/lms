@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-61/lesson
 course: 100-days-of-devops
 section: day-61-backends-locking
-section_title: Backends and locking
+section_title: 'Day 61: Backends and locking'
 section_position: 73
+section_group: 'Block 6: Infrastructure as code (days 56 to 65)'
 title: 'Day 61: Where state lives, and who may touch it'
 estimated_minutes: 45
 source:

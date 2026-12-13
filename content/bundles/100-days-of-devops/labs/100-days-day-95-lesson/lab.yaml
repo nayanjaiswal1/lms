@@ -4,7 +4,6 @@ environment: mindforge/lab-sre:1
 max_duration: 60
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 tasks:
   - stable_key: backup
     title: Write the backup script

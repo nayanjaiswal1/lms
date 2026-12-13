@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-67/lesson
 course: 100-days-of-devops
 section: day-67-prometheus-scraping
-section_title: Prometheus scraping
+section_title: 'Day 67: Prometheus scraping'
 section_position: 80
+section_group: 'Block 7: Observability (days 66 to 75)'
 title: 'Day 67: Scrape configuration, promtool and the targets API'
 estimated_minutes: 45
 source:

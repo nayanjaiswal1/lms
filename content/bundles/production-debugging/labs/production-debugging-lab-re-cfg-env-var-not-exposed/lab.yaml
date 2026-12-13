@@ -2,8 +2,8 @@ kind: lab
 stable_key: production-debugging/lab-re-cfg-env-var-not-exposed
 course: production-debugging
 section: react-api-config
-section_title: API and configuration
-section_position: 17
+section_title: API and build configuration
+section_position: 18
 section_group: React
 title: 'Lab: The staging build still calls its own host'
 position: 4

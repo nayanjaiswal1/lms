@@ -91,10 +91,7 @@ curl --resolve orbit.coffee:443:10.0.0.42 https://orbit.coffee/   # test a serve
 curl -s http://localhost:8080/status.json | jq -r .version
 ```
 
-```
-2.4.1
-```
-
+This prints only the version string; you will run it in this chapter's lab.
 `jq .` pretty-prints; `.version` picks one field; `-r` prints raw text without
 quotes. `jq '.items[] | .name'` walks arrays.
 

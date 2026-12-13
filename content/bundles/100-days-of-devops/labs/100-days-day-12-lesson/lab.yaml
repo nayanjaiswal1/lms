@@ -4,7 +4,6 @@ environment: mindforge/lab-linux:24.04
 max_duration: 50
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 tasks:
   - stable_key: create-branch
     title: Start a feature branch

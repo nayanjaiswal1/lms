@@ -2,8 +2,8 @@ kind: lab
 stable_key: production-debugging/lab-re-async-optimistic-flag-no-rollback
 course: production-debugging
 section: react-async-races
-section_title: Async and races
-section_position: 14
+section_title: Async races
+section_position: 15
 section_group: React
 title: 'Lab: An order stays flagged after the server refused it'
 position: 3

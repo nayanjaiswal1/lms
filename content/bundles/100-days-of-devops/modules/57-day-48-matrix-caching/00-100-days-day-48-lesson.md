@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-48/lesson
 course: 100-days-of-devops
 section: day-48-matrix-caching
-section_title: Matrix builds and caching
+section_title: 'Day 48: Matrix builds and caching'
 section_position: 57
+section_group: 'Block 5: CI/CD (days 46 to 55)'
 title: 'Day 48: Run one job many ways and stop repeating slow work'
 estimated_minutes: 55
 source:

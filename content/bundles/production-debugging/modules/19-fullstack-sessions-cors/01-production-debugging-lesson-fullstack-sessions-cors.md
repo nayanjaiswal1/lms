@@ -4,16 +4,16 @@ stable_key: production-debugging/lesson-fullstack-sessions-cors
 course: production-debugging
 section: fullstack-sessions-cors
 section_title: Sessions, cookies and CORS
-section_position: 18
+section_position: 19
 section_group: Fullstack
-title: 'Where the browser and the API disagree: sessions, cookies and CORS'
+title: 'Debugging sessions, cookies and CORS: where the browser and the API disagree'
 position: 1
 estimated_minutes: 15
 source:
   - docs/debug-labs.md
 ---
 
-## Sessions, cookies and CORS
+## Three boundaries a cookie session crosses
 
 A cookie session crosses three boundaries: CORS decides whether the browser lets a page use credentials, cookie attributes (Path, HttpOnly, SameSite) decide where the cookie travels and who can read it, and the CSRF token has to be read by script and echoed in a header. Break any one and sign-in looks fine while every later request fails. Reproduce with the network tab: check Set-Cookie flags, the request's Cookie header and the response's Access-Control-* headers.
 

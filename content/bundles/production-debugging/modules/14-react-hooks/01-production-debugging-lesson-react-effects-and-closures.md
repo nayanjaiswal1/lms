@@ -3,8 +3,8 @@ kind: lesson
 stable_key: production-debugging/lesson-react-effects-and-closures
 course: production-debugging
 section: react-hooks
-section_title: React hooks
-section_position: 13
+section_title: Hooks and closures
+section_position: 14
 section_group: React
 title: 'Debugging hooks: dependencies, closures and identity'
 position: 1

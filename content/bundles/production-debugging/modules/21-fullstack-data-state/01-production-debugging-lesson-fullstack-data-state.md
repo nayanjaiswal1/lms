@@ -3,17 +3,17 @@ kind: lesson
 stable_key: production-debugging/lesson-fullstack-data-state
 course: production-debugging
 section: fullstack-data-state
-section_title: Data and state
-section_position: 20
+section_title: Time zones, money and stale writes
+section_position: 21
 section_group: Fullstack
-title: 'Values that change meaning on the way: time zones, money and stale writes'
+title: 'Debugging values across the wire: time zones, money and stale writes'
 position: 1
 estimated_minutes: 15
 source:
   - docs/debug-labs.md
 ---
 
-## Data and state
+## One value, two meanings
 
 A value crosses the wire as text and means different things on each side: a timestamp without an offset is read as local time, an amount in dollars is formatted as cents, and a save based on an old version overwrites newer data. Agree on one representation (UTC with an offset, integer cents, an explicit version check) and enforce it at the API boundary.
 

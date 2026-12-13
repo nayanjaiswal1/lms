@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-14/lesson
 course: 100-days-of-devops
 section: day-14-conflicts
-section_title: Conflict resolution
+section_title: 'Day 14: Conflict resolution'
 section_position: 16
+section_group: 'Block 2: Git (days 11 to 20)'
 title: 'Day 14: Resolve conflicts without fear'
 estimated_minutes: 55
 source:

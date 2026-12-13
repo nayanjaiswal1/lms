@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-59/lesson
 course: 100-days-of-devops
 section: day-59-terraform-modules
-section_title: Terraform modules
+section_title: 'Day 59: Terraform modules'
 section_position: 70
+section_group: 'Block 6: Infrastructure as code (days 56 to 65)'
 title: 'Day 59: Package it once, reuse it everywhere'
 estimated_minutes: 45
 source:

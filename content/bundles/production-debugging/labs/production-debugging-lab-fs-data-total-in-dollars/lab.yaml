@@ -2,8 +2,8 @@ kind: lab
 stable_key: production-debugging/lab-fs-data-total-in-dollars
 course: production-debugging
 section: fullstack-data-state
-section_title: Data and state
-section_position: 20
+section_title: Time zones, money and stale writes
+section_position: 21
 section_group: Fullstack
 title: 'Lab: Every order in the history shows a total of under a dollar'
 position: 3

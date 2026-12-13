@@ -26,7 +26,7 @@ questions:
         correct: true
       - text: They need -p to publish ports to each other
         correct: false
-      - text: Names only work with --network host
+      - text: Container names only resolve when both containers run with --network host and share the host's DNS
         correct: false
     explanation: Only user-defined networks get Docker's embedded DNS for container names. Containers can talk over IP even on the default bridge, published ports are for traffic from outside Docker, and host networking is unrelated to name resolution.
   - stable_key: q2
@@ -38,7 +38,7 @@ questions:
     options:
       - text: localhost inside api refers to api itself; use db:5432
         correct: true
-      - text: Port 5432 must be published with -p
+      - text: Port 5432 must be published with -p 5432:5432 before another container can connect to it
         correct: false
       - text: Postgres cannot run in a container
         correct: false
@@ -52,7 +52,7 @@ questions:
     prompt: You want the API reachable from the internet and the database reachable only by the API. Which setup is right?
     multiple: false
     options:
-      - text: Publish both with -p and use a firewall
+      - text: Publish both ports with -p and rely on the host firewall to block outside traffic to the database
         correct: false
       - text: Put both on one user-defined network; publish only the API's port
         correct: true
@@ -68,7 +68,7 @@ questions:
     prompt: You upgrade Postgres with `docker rm -f db` and a new `docker run`. All data is gone. What should the original run have included?
     multiple: false
     options:
-      - text: --restart always
+      - text: --restart always, so Docker restarts the same container with its data after the upgrade
         correct: false
       - text: A named volume, e.g. -v pgdata:/var/lib/postgresql/data
         correct: true
@@ -122,7 +122,7 @@ questions:
         correct: false
       - text: VOLUME /app/src in the Dockerfile
         correct: false
-      - text: --tmpfs /app/src
+      - text: --tmpfs /app/src, which refuses to start when the host path is missing
         correct: false
     explanation: With -v, a missing host path is silently created as an empty directory; --mount type=bind refuses a missing source. :ro only makes it read-only, VOLUME creates an anonymous volume, and tmpfs is memory.
   - stable_key: q8
@@ -136,7 +136,7 @@ questions:
         correct: false
       - text: Anonymous volumes, unless containers are removed with -v or run with --rm
         correct: true
-      - text: Extra image layers
+      - text: Extra image layers, because each new container adds a layer to the image it was created from
         correct: false
       - text: Unused networks
         correct: false

@@ -3,8 +3,8 @@ kind: lesson
 stable_key: production-debugging/lesson-react-async-ordering
 course: production-debugging
 section: react-async-races
-section_title: Async and races
-section_position: 14
+section_title: Async races
+section_position: 15
 section_group: React
 title: 'Debugging async UI: ordering and failure paths'
 position: 1

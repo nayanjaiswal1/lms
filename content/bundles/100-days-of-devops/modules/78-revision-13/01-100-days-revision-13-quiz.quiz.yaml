@@ -2,12 +2,12 @@ kind: quiz
 stable_key: 100-days/revision-13/quiz
 course: 100-days-of-devops
 section: revision-13
-section_title: Revision & Test 13
+section_title: 'Revision & Test 13: days 61 to 65'
 section_position: 78
-section_group: ""
+section_group: 'Block 6: Infrastructure as code (days 56 to 65)'
 title: 'Test 13: Backends, drift, Ansible, roles and Vault'
 position: 1
-estimated_minutes: 15
+estimated_minutes: 20
 source:
   - original
 pass_percentage: 70

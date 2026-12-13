@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-42/lesson
 course: 100-days-of-devops
 section: day-42-autoscaling-pdb
-section_title: Autoscaling and disruption budgets
+section_title: 'Day 42: Autoscaling and disruption budgets'
 section_position: 50
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Day 42: Horizontal Pod Autoscaler and PodDisruptionBudgets'
 estimated_minutes: 50
 source:

@@ -137,6 +137,23 @@ run first, and what are you looking for in each?
 
 **Self-check:**
 
-1. Which command shows a container's environment variables?
-2. Why is `docker exec` safer than `docker attach`?
-3. What does `docker diff` show?
+<details>
+<summary>1. Which command shows a container's environment variables?</summary>
+
+`docker inspect` (for example `docker inspect -f '{{json .Config.Env}}' NAME`). `docker exec NAME env` also works while the container is running.
+
+</details>
+
+<details>
+<summary>2. Why is <code>docker exec</code> safer than <code>docker attach</code>?</summary>
+
+`exec` starts an extra process, so exiting it leaves the container running. `attach` connects to the main process, so Ctrl+C can signal and stop the container.
+
+</details>
+
+<details>
+<summary>3. What does <code>docker diff</code> show?</summary>
+
+Files added (A), changed (C) or deleted (D) in the container's writable layer compared with its image.
+
+</details>

@@ -24,7 +24,7 @@ questions:
         correct: true
       - text: Python is not allowed in RUN
         correct: false
-      - text: RUN needs exec form
+      - text: RUN needs the exec form; in shell form, RUN waits for an interactive terminal that the build never provides
         correct: false
       - text: The image is missing EXPOSE
         correct: false
@@ -42,7 +42,7 @@ questions:
         correct: true
       - text: Use ADD instead of COPY
         correct: false
-      - text: Combine both lines into one RUN
+      - text: Combine both lines into a single RUN so the install is cached together with the code
         correct: false
     explanation: A cache miss on COPY . . (any file changed) invalidates every later step. Copying only the manifest first keeps the install layer cached until requirements change. --no-cache makes it worse, ADD has the same cache behaviour, and COPY cannot be merged into RUN.
   - stable_key: q3
@@ -68,9 +68,9 @@ questions:
     prompt: A container uses `CMD node server.js` (shell form). `docker stop` always takes 10 seconds and the app never runs its shutdown handler. Which change fixes it?
     multiple: false
     options:
-      - text: Increase the stop timeout with -t 30
+      - text: Raise the stop timeout with docker stop -t 30 so the shutdown handler has enough time to run before SIGKILL
         correct: false
-      - text: Switch to exec form CMD ["node", "server.js"] so node receives SIGTERM, and make sure node handles SIGTERM (or run with --init)
+      - text: Use exec form CMD ["node", "server.js"] so node gets SIGTERM, and handle SIGTERM in the app (or use --init)
         correct: true
       - text: Add EXPOSE so Docker can reach the process
         correct: false
@@ -86,9 +86,9 @@ questions:
     options:
       - text: ARG values are visible in running containers; ENV values are not
         correct: false
-      - text: ENV values are available in running containers; ARG values exist only during the build, but can still leak into image history
+      - text: ENV values reach running containers; ARG values exist only at build time but can still leak into image history
         correct: true
-      - text: Both are safe places for secrets because images are private
+      - text: Both are safe places for secrets, because an image pushed to a private registry can only be pulled by your own team
         correct: false
       - text: ARG cannot be used before FROM
         correct: false
@@ -100,9 +100,9 @@ questions:
     prompt: A Go service image is 900 MB because it contains the Go toolchain. What is the standard fix?
     multiple: false
     options:
-      - text: Run `go clean` at the end of the Dockerfile
+      - text: Run `go clean -cache -modcache` as the last RUN step so the toolchain and its caches are removed from the final image
         correct: false
-      - text: 'A multi-stage build: compile in a golang stage, then COPY --from that stage only the binary into a small runtime image'
+      - text: 'A multi-stage build: compile in a golang stage, then COPY --from that stage only the binary into a small image'
         correct: true
       - text: Use docker export and import to flatten it
         correct: false
@@ -138,7 +138,7 @@ questions:
         correct: false
       - text: Switch the base image to alpine
         correct: false
-      - text: Set CGO_ENABLED=0 in every Dockerfile
+      - text: Set CGO_ENABLED=0 in every Dockerfile so the Go compiler produces a binary that runs on any CPU architecture
         correct: false
     explanation: exec format error means the binary's CPU architecture does not match the host. Building for the target platform fixes it. Cache, base distro and CGO settings do not change the target architecture.
   - stable_key: q9
@@ -148,7 +148,7 @@ questions:
     prompt: '(Review: Images & Layers) Why put `apt-get update`, `apt-get install` and `rm -rf /var/lib/apt/lists/*` in a single RUN?'
     multiple: false
     options:
-      - text: Docker allows only one RUN per Dockerfile
+      - text: Because Docker allows only one RUN instruction per Dockerfile, and any later RUN lines are silently ignored
         correct: false
       - text: So the package index is never stale from cache and the deleted lists never get stored in a layer
         correct: true

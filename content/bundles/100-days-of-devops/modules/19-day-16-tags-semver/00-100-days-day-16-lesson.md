@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-16/lesson
 course: 100-days-of-devops
 section: day-16-tags-semver
-section_title: Tags, releases, semantic versioning
+section_title: 'Day 16: Tags, releases, semantic versioning'
 section_position: 19
+section_group: 'Block 2: Git (days 11 to 20)'
 title: 'Day 16: Name your releases'
 estimated_minutes: 50
 source:

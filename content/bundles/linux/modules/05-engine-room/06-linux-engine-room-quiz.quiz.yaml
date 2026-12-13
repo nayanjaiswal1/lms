@@ -7,7 +7,7 @@ section_position: 5
 section_group: ""
 title: 'Quiz: Processes and Signals'
 position: 6
-estimated_minutes: 8
+estimated_minutes: 10
 source:
   - Chapter 5 lessons, plus one review question from chapter 4
 pass_percentage: 70

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-85/lesson
 course: 100-days-of-devops
 section: day-85-terraform-mock-cloud
-section_title: Terraform against the mock cloud
+section_title: 'Day 85: Terraform against the mock cloud'
 section_position: 101
+section_group: 'Block 8: Cloud (days 76 to 85)'
 title: 'Day 85: Provision, repair and refactor cloud resources with Terraform'
 estimated_minutes: 55
 source:

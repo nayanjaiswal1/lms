@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-03/lesson
 course: 100-days-of-devops
 section: day-03-users-sudo
-section_title: Users, groups, sudo
+section_title: 'Day 3: Users, groups, sudo'
 section_position: 3
+section_group: 'Block 1: Linux (days 1 to 10)'
 title: 'Day 3: Who can do what on a Linux box'
 estimated_minutes: 45
 source:

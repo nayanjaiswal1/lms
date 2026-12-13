@@ -2,10 +2,10 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/react-machine-coding
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — React Machine Coding
+section_group: Extra practice
+title: 'Extra Practice: React Machine Coding'
 position: 7
 estimated_minutes: 120
 source:
@@ -17,7 +17,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 36 — Shopping cart reducer.** Implement the cart reducer that lives in context. Input is `{"actions":[...]}`. Prices are integer paise. Actions: `{"t":"add","id":s,"price":n,"qty":q}` (`qty` optional, default 1; adds a new line or increases an existing line''s qty, keeping the first price); `{"t":"remove","id":s}`; `{"t":"setQty","id":s,"qty":q}` sets the quantity, removing the line when `q <= 0`; unknown ids are ignored for remove/setQty; `{"t":"clear"}` empties the cart. Print `JSON.stringify({items,total,count})` where `items` is `[{id,qty,price}]` in insertion order, `total` is the sum of `price*qty` and `count` the sum of quantities.'
+    prompt: '**Shopping cart reducer.** Implement the cart reducer that lives in context. Input is `{"actions":[...]}`. Prices are integer paise. Actions: `{"t":"add","id":s,"price":n,"qty":q}` (`qty` optional, default 1; adds a new line or increases an existing line''s qty, keeping the first price); `{"t":"remove","id":s}`; `{"t":"setQty","id":s,"qty":q}` sets the quantity, removing the line when `q <= 0`; unknown ids are ignored for remove/setQty; `{"t":"clear"}` empties the cart. Print `JSON.stringify({items,total,count})` where `items` is `[{id,qty,price}]` in insertion order, `total` is the sum of `price*qty` and `count` the sum of quantities.'
     multiple: false
     explanation: A reducer keeps every transition in one testable place; Context only distributes `state` and `dispatch`. Money stays in integer paise so totals never drift.
     languages:
@@ -65,7 +65,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 37 — useMemo dependency simulator.** Simulate `useMemo`. Input is a JSON array with one dependency array per render. The computation runs on the first render and on any later render whose dependency array differs from the previous render''s: different length, or any element not `Object.is`-equal (so `NaN` equals `NaN` but `0` and `-0` differ). Print `JSON.stringify({computes, at})` where `computes` is how many times it ran and `at` is the list of zero-based render indexes where it ran.'
+    prompt: '**useMemo dependency simulator.** Simulate `useMemo`. Input is a JSON array with one dependency array per render. The computation runs on the first render and on any later render whose dependency array differs from the previous render''s: different length, or any element not `Object.is`-equal (so `NaN` equals `NaN` but `0` and `-0` differ). Print `JSON.stringify({computes, at})` where `computes` is how many times it ran and `at` is the list of zero-based render indexes where it ran.'
     multiple: false
     explanation: '`useMemo`/`useCallback` only compare dependencies shallowly with `Object.is`; a dependency that is a new object or array each render defeats them.'
     languages:
@@ -97,7 +97,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 4
-    prompt: '**Day 37 — React.memo re-render predictor.** Predict re-renders of a `React.memo` child. Input is a JSON array with the props the parent passes on each render. A prop value of the form `{"$ref":"name"}` stands for one stable reference (for example a `useCallback` result), identical across renders for the same name. Any other object or array is a new reference on every render (an inline literal). Primitives compare by value. The child re-renders on the first render, and afterwards when the props object has a different set of keys or any prop is not `Object.is`-equal to the previous render''s prop. Print `JSON.stringify` of a boolean array: did the child render at each parent render?'
+    prompt: '**React.memo re-render predictor.** Predict re-renders of a `React.memo` child. Input is a JSON array with the props the parent passes on each render. A prop value of the form `{"$ref":"name"}` stands for one stable reference (for example a `useCallback` result), identical across renders for the same name. Any other object or array is a new reference on every render (an inline literal). Primitives compare by value. The child re-renders on the first render, and afterwards when the props object has a different set of keys or any prop is not `Object.is`-equal to the previous render''s prop. Print `JSON.stringify` of a boolean array: did the child render at each parent render?'
     multiple: false
     explanation: Inline objects and functions are new references every render, which silently defeats `memo`. Stabilise them with `useMemo`/`useCallback` or move them outside the component.
     languages:
@@ -161,7 +161,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 38 — Highlight matching text.** Write the function that splits a suggestion for highlighting. Input: `{"text":s,"query":q}`. Find every non-overlapping, case-insensitive occurrence of `q` in `text` (scan left to right; do not use regular expressions so special characters in `q` are safe) and print `JSON.stringify` of an array of segments `{"text":...,"match":bool}` that, concatenated, reproduce `text` exactly (original casing). Segments alternate between non-matching and matching parts, and never include empty segments. An empty query gives one non-matching segment with the whole text; an empty text gives `[]`.'
+    prompt: '**Highlight matching text.** Write the function that splits a suggestion for highlighting. Input: `{"text":s,"query":q}`. Find every non-overlapping, case-insensitive occurrence of `q` in `text` (scan left to right; do not use regular expressions so special characters in `q` are safe) and print `JSON.stringify` of an array of segments `{"text":...,"match":bool}` that, concatenated, reproduce `text` exactly (original casing). Segments alternate between non-matching and matching parts, and never include empty segments. An empty query gives one non-matching segment with the whole text; an empty text gives `[]`.'
     multiple: false
     explanation: Returning segments (not an HTML string) lets React render `<mark>` safely with no `dangerouslySetInnerHTML`; avoiding regex dodges escaping bugs.
     languages:
@@ -201,7 +201,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 4
-    prompt: '**Day 38 — Autocomplete keyboard navigation.** Implement the keyboard reducer for the autocomplete listbox. Input: `{"items":[...strings],"keys":[...]}`. State starts closed with no active option (`index` -1) and no selection. Keys: `ArrowDown` — if closed, open and set index 0; if open, move to the next option, wrapping from the last to the first; `ArrowUp` — if closed, open and set index to the last option; if open, move up, wrapping from the first (or from no active option) to the last; `Enter` — if open with an active option, select it, close and reset index to -1, otherwise nothing; `Escape` — close and reset index to -1; `Type` — typing a character opens the list and resets index to -1. With no items, ArrowDown/ArrowUp do nothing. Print `JSON.stringify({index, open, selected})` where `selected` is the last chosen item or `null`.'
+    prompt: '**Autocomplete keyboard navigation.** Implement the keyboard reducer for the autocomplete listbox. Input: `{"items":[...strings],"keys":[...]}`. State starts closed with no active option (`index` -1) and no selection. Keys: `ArrowDown` — if closed, open and set index 0; if open, move to the next option, wrapping from the last to the first; `ArrowUp` — if closed, open and set index to the last option; if open, move up, wrapping from the first (or from no active option) to the last; `Enter` — if open with an active option, select it, close and reset index to -1, otherwise nothing; `Escape` — close and reset index to -1; `Type` — typing a character opens the list and resets index to -1. With no items, ArrowDown/ArrowUp do nothing. Print `JSON.stringify({index, open, selected})` where `selected` is the last chosen item or `null`.'
     multiple: false
     explanation: Keeping the active index and open flag in a reducer makes wrap-around and Escape behaviour easy to test; the component only maps `onKeyDown` to these keys and sets `aria-activedescendant`.
     languages:
@@ -253,7 +253,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 39 — Pagination window.** Compute the paginator for a table. Input: `{"total":items,"pageSize":n,"current":page}`. `totalPages = ceil(total / pageSize)`; clamp `current` into `1..totalPages` (when `totalPages` is 0 everything is 0 and `pages` is `[]`). `from` and `to` are the 1-based first and last item numbers on the page. `pages` lists the page numbers to render: when `totalPages <= 7` all pages; otherwise page 1, the last page and `current-1, current, current+1` (kept within range, sorted, unique), with the string `"..."` inserted wherever consecutive entries differ by more than 1. Print `JSON.stringify({totalPages, current, from, to, pages})`.'
+    prompt: '**Pagination window.** Compute the paginator for a table. Input: `{"total":items,"pageSize":n,"current":page}`. `totalPages = ceil(total / pageSize)`; clamp `current` into `1..totalPages` (when `totalPages` is 0 everything is 0 and `pages` is `[]`). `from` and `to` are the 1-based first and last item numbers on the page. `pages` lists the page numbers to render: when `totalPages <= 7` all pages; otherwise page 1, the last page and `current-1, current, current+1` (kept within range, sorted, unique), with the string `"..."` inserted wherever consecutive entries differ by more than 1. Print `JSON.stringify({totalPages, current, from, to, pages})`.'
     multiple: false
     explanation: Keep paging math pure and clamp `current` so a stale URL (`?page=99`) cannot show an empty table.
     languages:
@@ -293,7 +293,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 4
-    prompt: '**Day 39 — Infinite scroll page merging.** Implement how the infinite list accumulates pages. Input: `{"pages":[{"page":n,"items":[{"id":x}...]}...]}` in the order responses arrive (they may arrive out of order or twice). A page number already loaded is ignored entirely. Otherwise its items are stored; an item whose id was already seen on any loaded page is dropped (first one wins). A loaded page with an empty `items` array means there is no more data. The final list is ordered by page number, then by position inside the page. Print `JSON.stringify({ids, nextPage, done})` where `ids` is the ordered id list, `nextPage` is the smallest page number >= 1 not loaded yet, and `done` is true if any loaded page was empty.'
+    prompt: '**Infinite scroll page merging.** Implement how the infinite list accumulates pages. Input: `{"pages":[{"page":n,"items":[{"id":x}...]}...]}` in the order responses arrive (they may arrive out of order or twice). A page number already loaded is ignored entirely. Otherwise its items are stored; an item whose id was already seen on any loaded page is dropped (first one wins). A loaded page with an empty `items` array means there is no more data. The final list is ordered by page number, then by position inside the page. Print `JSON.stringify({ids, nextPage, done})` where `ids` is the ordered id list, `nextPage` is the smallest page number >= 1 not loaded yet, and `done` is true if any loaded page was empty.'
     multiple: false
     explanation: 'Late, duplicate or overlapping responses are normal with infinite scroll: key the cache by page number, dedupe by id, and guard the observer callback so one load runs at a time.'
     languages:
@@ -341,7 +341,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 40 — Tabs with roving tabindex.** Implement keyboard behaviour for an accessible tab list with manual activation. Input: `{"count":n,"keys":[...]}`. Focus and selection both start on tab 0. `ArrowRight` moves focus to the next tab, wrapping from last to first; `ArrowLeft` moves to the previous, wrapping; `Home` focuses the first; `End` the last; `Enter` and `Space` select the focused tab (arrows alone only move focus). Roving tabindex: the focused tab has `tabIndex` 0, all others -1. Print `JSON.stringify({focus, selected, tabIndex})`.'
+    prompt: '**Tabs with roving tabindex.** Implement keyboard behaviour for an accessible tab list with manual activation. Input: `{"count":n,"keys":[...]}`. Focus and selection both start on tab 0. `ArrowRight` moves focus to the next tab, wrapping from last to first; `ArrowLeft` moves to the previous, wrapping; `Home` focuses the first; `End` the last; `Enter` and `Space` select the focused tab (arrows alone only move focus). Roving tabindex: the focused tab has `tabIndex` 0, all others -1. Print `JSON.stringify({focus, selected, tabIndex})`.'
     multiple: false
     explanation: Only one tab is in the page tab order; arrow keys move within the group, matching the WAI-ARIA tabs pattern.
     languages:
@@ -373,7 +373,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 2
-    prompt: '**Day 40 — Accordion single and multi mode.** Model accordion open state. Input: `{"mode":"single"|"multi","count":n,"clicks":[indexes]}`. All panels start closed. Clicking a closed panel opens it; clicking an open panel closes it. In `single` mode opening a panel first closes any other open panel. Print `JSON.stringify` of the sorted array of open panel indexes.'
+    prompt: '**Accordion single and multi mode.** Model accordion open state. Input: `{"mode":"single"|"multi","count":n,"clicks":[indexes]}`. All panels start closed. Clicking a closed panel opens it; clicking an open panel closes it. In `single` mode opening a panel first closes any other open panel. Print `JSON.stringify` of the sorted array of open panel indexes.'
     multiple: false
     explanation: A Set of open indexes works for both modes; single mode just clears it before adding.
     languages:
@@ -405,7 +405,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 40 — Star rating hover and keyboard.** Model a keyboard-accessible star rating. Input: `{"max":n,"events":[...]}`. State: `rating` (0..max, starts 0) and `hover` (null or a star number). Events: `{"t":"hover","i":k}` sets hover to k; `{"t":"leave"}` clears hover; `{"t":"click","i":k}` sets rating to k, but clicking the current rating clears it to 0 (and clears hover); `{"t":"key","k":name}` where `ArrowRight`/`ArrowUp` adds 1 (capped at max), `ArrowLeft`/`ArrowDown` subtracts 1 (floor 0), `Home` sets 0, `End` sets max. The number of filled stars to display is `hover` when it is not null, otherwise `rating`. Print `JSON.stringify({rating, hover, display})`.'
+    prompt: '**Star rating hover and keyboard.** Model a keyboard-accessible star rating. Input: `{"max":n,"events":[...]}`. State: `rating` (0..max, starts 0) and `hover` (null or a star number). Events: `{"t":"hover","i":k}` sets hover to k; `{"t":"leave"}` clears hover; `{"t":"click","i":k}` sets rating to k, but clicking the current rating clears it to 0 (and clears hover); `{"t":"key","k":name}` where `ArrowRight`/`ArrowUp` adds 1 (capped at max), `ArrowLeft`/`ArrowDown` subtracts 1 (floor 0), `Home` sets 0, `End` sets max. The number of filled stars to display is `hover` when it is not null, otherwise `rating`. Print `JSON.stringify({rating, hover, display})`.'
     multiple: false
     explanation: Separating committed `rating` from transient `hover` keeps preview behaviour out of the saved value; keyboard handlers reuse the same setter as clicks.
     languages:
@@ -437,7 +437,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 40 — Modal focus trap.** Model keyboard focus inside a modal dialog that has `n` focusable elements (n >= 1). When the modal opens focus is on element 0. `Tab` moves to the next focusable element, wrapping from the last to the first; `Shift+Tab` moves to the previous, wrapping from the first to the last; `Escape` closes the modal and returns focus to the element that opened it. After the modal closes every later key is ignored. Input: `{"count":n,"keys":[...]}`. Print `JSON.stringify({open, focus})` where `focus` is the element index while open, or the string `"trigger"` once closed.'
+    prompt: '**Modal focus trap.** Model keyboard focus inside a modal dialog that has `n` focusable elements (n >= 1). When the modal opens focus is on element 0. `Tab` moves to the next focusable element, wrapping from the last to the first; `Shift+Tab` moves to the previous, wrapping from the first to the last; `Escape` closes the modal and returns focus to the element that opened it. After the modal closes every later key is ignored. Input: `{"count":n,"keys":[...]}`. Print `JSON.stringify({open, focus})` where `focus` is the element index while open, or the string `"trigger"` once closed.'
     multiple: false
     explanation: A real modal also sets `role="dialog"`, `aria-modal`, locks background scroll and restores focus; the wrap-around index math is the testable part.
     languages:
@@ -485,7 +485,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 4
-    prompt: '**Day 41 — Nested folder tree add/delete/render.** Implement the recursive file explorer logic. Input: `{"tree":{"name":s,"children":[...]},"ops":[...]}`. A path is the folder names from below the root joined with `/` (empty string = the root). `{"op":"add","path":p,"name":n}` appends a new empty folder `n` as the last child of the folder at `p`; ignored if `p` does not exist or a sibling is already named `n`. `{"op":"delete","path":p}` removes the folder at `p` with its whole subtree; ignored if it does not exist or `p` is empty (the root cannot be deleted). Do not mutate shared nodes in place unnecessarily is fine, but the result must be correct. After all operations print the tree as indented text, one folder per line, two spaces of indentation per depth, each name followed by `/`, children in order (for example `root/` then `  src/`).'
+    prompt: '**Nested folder tree add/delete/render.** Implement the recursive file explorer logic. Input: `{"tree":{"name":s,"children":[...]},"ops":[...]}`. A path is the folder names from below the root joined with `/` (empty string = the root). `{"op":"add","path":p,"name":n}` appends a new empty folder `n` as the last child of the folder at `p`; ignored if `p` does not exist or a sibling is already named `n`. `{"op":"delete","path":p}` removes the folder at `p` with its whole subtree; ignored if it does not exist or `p` is empty (the root cannot be deleted). Do not mutate shared nodes in place unnecessarily is fine, but the result must be correct. After all operations print the tree as indented text, one folder per line, two spaces of indentation per depth, each name followed by `/`, children in order (for example `root/` then `  src/`).'
     multiple: false
     explanation: 'Recursion is the natural fit: render a node, then render its children at depth + 1. In React each node is a component that renders `children.map(...)` keyed by a stable id.'
     languages:
@@ -530,7 +530,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 41 — Nested comment thread stats.** Compute the numbers behind a collapsible comment thread. Input: `{"comments":[{"id":n,"replies":[...]}...],"collapsed":[ids]}`. Top-level comments have depth 1. A collapsed comment is itself visible but all of its descendants are hidden (and so are their own replies). Print `JSON.stringify({total, visible, maxDepth})` where `total` counts every comment, `visible` counts comments not hidden by a collapsed ancestor, and `maxDepth` is the deepest depth among all comments (0 for an empty thread).'
+    prompt: '**Nested comment thread stats.** Compute the numbers behind a collapsible comment thread. Input: `{"comments":[{"id":n,"replies":[...]}...],"collapsed":[ids]}`. Top-level comments have depth 1. A collapsed comment is itself visible but all of its descendants are hidden (and so are their own replies). Print `JSON.stringify({total, visible, maxDepth})` where `total` counts every comment, `visible` counts comments not hidden by a collapsed ancestor, and `maxDepth` is the deepest depth among all comments (0 for an empty thread).'
     multiple: false
     explanation: Pass a `hidden` flag down the recursion so a collapsed node hides its whole subtree without a second traversal.
     languages:
@@ -562,7 +562,7 @@ questions:
     type: coding
     difficulty: expert
     points: 5
-    prompt: '**Day 42 — Kanban board reducer.** Week-6 timed build: the Kanban state. Input: `{"columns":{name:[ids...],...},"wip":{name:limit},"ops":[...]}` (`wip` may be empty). `{"op":"move","id":x,"to":col,"index":i}` removes card `x` from the column it is in and inserts it into column `col` at position `i` (clamped to `0..length` of the target after removal). A move to a *different* column is rejected when that column has a `wip` limit and is already at it; moving within the same column is never limited. `{"op":"reorder","col":c,"from":a,"to":b}` removes the card at index `a` and inserts it at index `b` (clamped); ignored when `a` is out of range (count it as rejected). Unknown card, unknown target column or unknown reorder column also count as rejected. Rejected operations leave the board unchanged. Print `JSON.stringify({columns, rejected})` with the column keys in their input order.'
+    prompt: '**Kanban board reducer.** Week-6 timed build: the Kanban state. Input: `{"columns":{name:[ids...],...},"wip":{name:limit},"ops":[...]}` (`wip` may be empty). `{"op":"move","id":x,"to":col,"index":i}` removes card `x` from the column it is in and inserts it into column `col` at position `i` (clamped to `0..length` of the target after removal). A move to a *different* column is rejected when that column has a `wip` limit and is already at it; moving within the same column is never limited. `{"op":"reorder","col":c,"from":a,"to":b}` removes the card at index `a` and inserts it at index `b` (clamped); ignored when `a` is out of range (count it as rejected). Unknown card, unknown target column or unknown reorder column also count as rejected. Rejected operations leave the board unchanged. Print `JSON.stringify({columns, rejected})` with the column keys in their input order.'
     multiple: false
     explanation: 'Build the reducer first: it is the part with real rules (WIP limits, clamping, same-column vs cross-column). Drag and drop then only dispatches `move` with the drop index.'
     languages:

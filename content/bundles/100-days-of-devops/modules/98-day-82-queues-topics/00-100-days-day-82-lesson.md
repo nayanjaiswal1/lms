@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-82/lesson
 course: 100-days-of-devops
 section: day-82-queues-topics
-section_title: Queues and topics
+section_title: 'Day 82: Queues and topics'
 section_position: 98
+section_group: 'Block 8: Cloud (days 76 to 85)'
 title: 'Day 82: Queues, dead-letter queues and topic fan-out with filters'
 estimated_minutes: 50
 source:

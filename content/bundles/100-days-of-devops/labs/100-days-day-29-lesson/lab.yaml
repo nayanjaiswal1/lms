@@ -4,7 +4,6 @@ environment: mindforge/lab-docker-sysbox:27
 max_duration: 65
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 tasks:
   - stable_key: audit
     title: Audit an image for a root user and leaked secrets

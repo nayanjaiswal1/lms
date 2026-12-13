@@ -26,7 +26,7 @@ questions:
         correct: true
       - text: -d hides containers from docker ps
         correct: false
-      - text: Detached containers only appear in docker images
+      - text: Detached containers are listed by docker images rather than docker ps until you attach a terminal to them
         correct: false
     explanation: A container lives only as long as its main process. bash with no TTY or stdin exits at once. A failed download prints an error instead, -d does not hide containers, and docker images lists images, not containers. `docker ps -a` would show it as Exited (0).
   - stable_key: q2
@@ -54,7 +54,7 @@ questions:
     options:
       - text: The app ignores SIGTERM, so Docker waits the grace period and then sends SIGKILL
         correct: true
-      - text: The container ran out of memory
+      - text: The container ran out of memory during shutdown, so the kernel's OOM killer ended it with code 137
         correct: false
       - text: The restart policy is set to always
         correct: false
@@ -104,7 +104,7 @@ questions:
         correct: true
       - text: Port 5000 is reserved by Docker
         correct: false
-      - text: You forgot EXPOSE 5000 in the Dockerfile
+      - text: You forgot EXPOSE 5000 in the Dockerfile, and -p only forwards ports that the image declares with EXPOSE
         correct: false
       - text: Containers cannot publish ports above 1024
         correct: false
@@ -134,7 +134,7 @@ questions:
     options:
       - text: The pid namespace hides other processes; the kernel is shared with the host
         correct: true
-      - text: cgroups hide other processes; the container ships its own kernel
+      - text: cgroups hide the other processes, and the container ships its own kernel that reports the host's version
         correct: false
       - text: The container is a VM with a copied kernel
         correct: false

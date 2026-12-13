@@ -7,7 +7,7 @@ section_position: 11
 section_group: ""
 title: 'Quiz: Performance Triage'
 position: 5
-estimated_minutes: 8
+estimated_minutes: 10
 source:
   - Chapter 11 lessons, plus one review question from chapter 10
 pass_percentage: 70

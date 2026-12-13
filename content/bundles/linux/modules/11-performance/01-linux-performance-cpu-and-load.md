@@ -65,7 +65,7 @@ MiB Mem :   7940.0 total,    512.3 free,   4810.2 used,   2617.5 buff/cache
 MiB Swap:   2048.0 total,   2048.0 free,      0.0 used.   2890.4 avail Mem
 
     PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
-   2231 brewbot   20   0 1830444 402112  21000 R 296.0   4.9  41:12.08 report-builder
+   2231 brewbot   20   0 1830444 402112  21000 R 296.0   4.9  41:12.08 brewbot
 ```
 
 | Field | Meaning | If high |

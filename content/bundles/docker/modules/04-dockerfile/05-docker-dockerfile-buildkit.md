@@ -155,6 +155,23 @@ that fix speed and safety.
 
 **Self-check:**
 
-1. Where does a cache mount's data live: in the image or outside it?
-2. Why is `--secret` safer than `--build-arg` for a token?
-3. What does an ARM server get when it pulls a multi-platform tag?
+<details>
+<summary>1. Where does a cache mount's data live: in the image or outside it?</summary>
+
+Outside the image, in BuildKit's cache. It is reused by later builds but never becomes part of a layer.
+
+</details>
+
+<details>
+<summary>2. Why is <code>--secret</code> safer than <code>--build-arg</code> for a token?</summary>
+
+A secret mount exposes the token to one `RUN` step only and never writes it into a layer. A build argument can end up in the image history and metadata, where anyone with the image can read it.
+
+</details>
+
+<details>
+<summary>3. What does an ARM server get when it pulls a multi-platform tag?</summary>
+
+The `arm64` variant. The registry stores an image index (manifest list), and the client picks the entry that matches its platform.
+
+</details>

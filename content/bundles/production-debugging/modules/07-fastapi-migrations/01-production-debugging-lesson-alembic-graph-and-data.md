@@ -3,7 +3,7 @@ kind: lesson
 stable_key: production-debugging/lesson-alembic-graph-and-data
 course: production-debugging
 section: fastapi-migrations
-section_title: Migrations (Alembic)
+section_title: Alembic migrations
 section_position: 7
 section_group: FastAPI
 title: 'Debugging Alembic: the revision graph and the data it meets'

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-11/lesson
 course: 100-days-of-devops
 section: revision-11
-section_title: Revision & Test 11
+section_title: 'Revision & Test 11: days 51 to 55'
 section_position: 66
+section_group: 'Block 5: CI/CD (days 46 to 55)'
 title: 'Revision 11: Publishing, pipeline security, deployment strategies, releases and debugging (days 51 to 55)'
 estimated_minutes: 15
 source:

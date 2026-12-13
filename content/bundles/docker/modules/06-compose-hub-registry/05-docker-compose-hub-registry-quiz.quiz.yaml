@@ -42,7 +42,7 @@ questions:
         correct: true
       - text: -v means verbose and is unrelated
         correct: false
-      - text: Postgres wipes itself when stopped
+      - text: Postgres wipes its data directory whenever its container is stopped by docker compose down
         correct: false
     explanation: Plain down removes containers and networks but keeps volumes; -v deletes volumes too. It does not mean verbose, and Postgres keeps its data on restart when a volume is used.
   - stable_key: q3
@@ -52,7 +52,7 @@ questions:
     prompt: 'The API sometimes fails at startup with ''connection refused'' to Postgres despite `depends_on: [db]`. What is the robust fix?'
     multiple: false
     options:
-      - text: Add sleep 10 to the API's command
+      - text: Add sleep 10 to the start of the API's command so Postgres always has enough time to finish starting first
         correct: false
       - text: 'Add a healthcheck to db and use depends_on with condition: service_healthy (and retry in the app)'
         correct: true
@@ -88,7 +88,7 @@ questions:
         correct: false
       - text: '.env fills ${VAR} placeholders in compose.yaml; env_file: passes variables into the container'
         correct: true
-      - text: .env is for production, env_file is for development
+      - text: '.env is read only in production deployments, while env_file: is only used during local development'
         correct: false
       - text: env_file fills placeholders; .env sets container variables
         correct: false
@@ -100,7 +100,7 @@ questions:
     prompt: Which command pushes your local image `api:2.0` to GitHub Container Registry under org `acme`?
     multiple: false
     options:
-      - text: docker push api:2.0 --registry ghcr.io
+      - text: docker push api:2.0 --registry ghcr.io --namespace acme, which uploads it without retagging
         correct: false
       - text: docker tag api:2.0 ghcr.io/acme/api:2.0, then docker push ghcr.io/acme/api:2.0
         correct: true
@@ -122,7 +122,7 @@ questions:
         correct: false
       - text: Use the account password instead of a token
         correct: false
-      - text: Skip login and rely on anonymous pulls
+      - text: Skip the login step and rely on anonymous pulls, which also work for pushing public images
         correct: false
     explanation: --password-stdin keeps the secret out of process lists and shell history. Tokens in Dockerfiles leak into images, account passwords are broader than tokens, and anonymous access cannot push and is rate-limited.
   - stable_key: q8

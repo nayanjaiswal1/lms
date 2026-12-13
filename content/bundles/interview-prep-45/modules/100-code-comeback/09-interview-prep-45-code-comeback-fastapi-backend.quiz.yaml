@@ -2,10 +2,10 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/fastapi-backend
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — FastAPI & Backend (Days 50–56)
+section_group: Extra practice
+title: 'Extra Practice: FastAPI and Backend'
 position: 9
 estimated_minutes: 420
 source:
@@ -18,7 +18,7 @@ questions:
     difficulty: advanced
     points: 7
     prompt: |-
-      **Day 50 — Notes CRUD, framework-free.** Model the behaviour of a FastAPI + Pydantic Notes service. A note is `{"id", "title", "body"}`; ids start at 1 and are never reused. Commands (one per line): `POST {json}`, `GET`, `GET <id>`, `PUT <id> {json}`, `PATCH <id> {json}`, `DELETE <id>`. Print `<status> <json>` using `json.dumps` defaults (for `204` print only `204`).
+      **Notes CRUD, framework-free.** Model the behaviour of a FastAPI + Pydantic Notes service. A note is `{"id", "title", "body"}`; ids start at 1 and are never reused. Commands (one per line): `POST {json}`, `GET`, `GET <id>`, `PUT <id> {json}`, `PATCH <id> {json}`, `DELETE <id>`. Print `<status> <json>` using `json.dumps` defaults (for `204` print only `204`).
 
       - `POST` and `PUT` bodies need `title` (string, 1 to 100 characters) and `body` (string); `PATCH` accepts either, but any field present is validated the same way. Unknown fields are ignored.
       - Success: `POST` `201` with the note, `GET` list `200` ordered by id, `GET <id>` / `PUT` / `PATCH` `200`, `DELETE` `204`.
@@ -123,7 +123,7 @@ questions:
     difficulty: expert
     points: 8
     prompt: |-
-      **Day 51 — Dependency injection and error mapping.** Mimic FastAPI `Depends`. Input: `{"deps": {name: {"kind", "needs": [names]}}, "items": {id: obj}, "handler": [dep names the endpoint uses], "request": {"token", "item"}}`. Implement `run`:
+      **Dependency injection and error mapping.** Mimic FastAPI `Depends`. Input: `{"deps": {name: {"kind", "needs": [names]}}, "items": {id: obj}, "handler": [dep names the endpoint uses], "request": {"token", "item"}}`. Implement `run`:
 
       - Resolve every handler dependency, sub-dependencies (`needs`, in order) first. Each dependency is built **at most once per request** (cached), even if several others need it.
       - Kinds: `db` appends `db:open` to `log` and registers a teardown that appends `db:close`; `user` raises `AuthError("missing token")` when `request.token` is absent, else returns `{"name": token}`; `admin` needs `user` then `db`, raises `ForbiddenError("admin only")` unless the user's name is `root`, else appends `audit:root` to `log`; `item` raises `NotFoundError("item <id> not found")` when `request.item` is not a key of `items`; any other kind raises a plain `KeyError`.
@@ -210,7 +210,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 52 — Offset pagination envelope.** Input: `{"items": [...], "page": P, "size": S}`. If `page` or `size` is not an integer, `page < 1` or `size` is outside 1..100, print `422`. Otherwise print the JSON envelope with keys in this order: `items` (the slice for the page; empty when the page is beyond the end), `page`, `size`, `total` (all items), `pages` (`ceil(total/size)`, 0 when empty), `has_next` (`page < pages`) and `has_prev` (`page > 1` and `total > 0`).'
+    prompt: '**Offset pagination envelope.** Input: `{"items": [...], "page": P, "size": S}`. If `page` or `size` is not an integer, `page < 1` or `size` is outside 1..100, print `422`. Otherwise print the JSON envelope with keys in this order: `items` (the slice for the page; empty when the page is beyond the end), `page`, `size`, `total` (all items), `pages` (`ceil(total/size)`, 0 when empty), `has_next` (`page < pages`) and `has_prev` (`page > 1` and `total > 0`).'
     multiple: false
     explanation: Offset pagination is simple and supports jumping to a page, but costs O(offset) in the database and shifts when rows are inserted. The envelope gives clients everything needed to render controls.
     languages:
@@ -258,7 +258,7 @@ questions:
     difficulty: expert
     points: 8
     prompt: |-
-      **Day 52 — Keyset (cursor) pagination.** Input: `{"rows": [{"id", "created"}], "limit": L, "start_cursor": null | string, "insert": optional}`. Rows are ordered `created DESC, id DESC`. A cursor is `urlsafe_b64encode(json.dumps([created, id]).encode())` with the `=` padding removed, taken from the last row of the page it follows. A page contains the first `limit` rows strictly after the cursor row in that order (`(created, id)` less than the cursor tuple); fetch `limit + 1` rows to decide whether `next` is a cursor or `null`.
+      **Keyset (cursor) pagination.** Input: `{"rows": [{"id", "created"}], "limit": L, "start_cursor": null | string, "insert": optional}`. Rows are ordered `created DESC, id DESC`. A cursor is `urlsafe_b64encode(json.dumps([created, id]).encode())` with the `=` padding removed, taken from the last row of the page it follows. A page contains the first `limit` rows strictly after the cursor row in that order (`(created, id)` less than the cursor tuple); fetch `limit + 1` rows to decide whether `next` is a cursor or `null`.
 
       Walk the pages starting at `start_cursor` (null means the first page) until `next` is null, printing one line per page: `{"ids": [...], "next": ...}` (`json.dumps` defaults). If `insert` is `{"after_page": k, "row": {...}}`, add that row to the table once, right after page `k` has been printed, which models a write between requests. A cursor that does not decode, or does not decode to a list of two integers, prints `400 invalid cursor` and stops.
     multiple: false
@@ -341,7 +341,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 3
-    prompt: '**Day 53 — Exponential backoff schedule.** Input: `{"base": float, "cap": float, "retries": N, "jitter": optional list of N fractions}`. The delay before retry `i` (0-based) is `min(cap, base * 2**i)`. When `jitter` is present multiply each delay by `jitter[i]` (full jitter: a fraction in 0..1 chosen per retry). Round every delay to 3 decimals with `round(x, 3)` and print the list with `json.dumps`.'
+    prompt: '**Exponential backoff schedule.** Input: `{"base": float, "cap": float, "retries": N, "jitter": optional list of N fractions}`. The delay before retry `i` (0-based) is `min(cap, base * 2**i)`. When `jitter` is present multiply each delay by `jitter[i]` (full jitter: a fraction in 0..1 chosen per retry). Round every delay to 3 decimals with `round(x, 3)` and print the list with `json.dumps`.'
     multiple: false
     explanation: Capped exponential backoff stops retries from hammering a recovering service, and jitter spreads clients out so they do not retry in lockstep (thundering herd).
     languages:
@@ -378,7 +378,7 @@ questions:
     difficulty: advanced
     points: 6
     prompt: |-
-      **Day 53 — Idempotent task runner with retries.** Simulate a Celery-style worker. Input: `{"max_attempts": M, "fail_counts": {id: k}, "tasks": [{"id": ...}]}`. Tasks are processed in order. Each attempt of task `id` fails while it has remaining failures (`fail_counts[id]` starts the count and every failed attempt uses one up); the first attempt after the failures are used up succeeds. A task retries immediately up to `M` attempts in total; if all `M` fail it goes to the dead-letter list.
+      **Idempotent task runner with retries.** Simulate a Celery-style worker. Input: `{"max_attempts": M, "fail_counts": {id: k}, "tasks": [{"id": ...}]}`. Tasks are processed in order. Each attempt of task `id` fails while it has remaining failures (`fail_counts[id]` starts the count and every failed attempt uses one up); the first attempt after the failures are used up succeeds. A task retries immediately up to `M` attempts in total; if all `M` fail it goes to the dead-letter list.
 
       Idempotency: a task id that was already successfully sent, or already dead-lettered, earlier in the queue is **skipped** (not attempted, listed in `skipped` once per duplicate occurrence). Print `{"sent": [ids in completion order], "dead": [ids], "attempts": {id: attempts used, keys sorted}, "skipped": [ids]}` with `json.dumps` defaults. Skipped duplicates add no attempts.
     multiple: false
@@ -434,7 +434,7 @@ questions:
     difficulty: advanced
     points: 6
     prompt: |-
-      **Day 54 — Cache-aside with TTL.** The first stdin line is the TTL in seconds; the clock starts at 0. Commands follow: `T <int>` sets the current time, `GET <key>`, `SET <key> <value>`. The "database" is a dict.
+      **Cache-aside with TTL.** The first stdin line is the TTL in seconds; the clock starts at 0. Commands follow: `T <int>` sets the current time, `GET <key>`, `SET <key> <value>`. The "database" is a dict.
 
       - `GET`: if the cache has the key and it has not expired (`now < expires_at`) print `HIT <value>`. Otherwise it is a miss: load from the database (this counts as one load, even if the key is absent); a found value is cached with `expires_at = now + ttl` and printed as `MISS <value>`; a missing key prints `MISS null` and is **not** cached.
       - `SET`: write to the database, invalidate (delete) the cache entry for that key and print `OK`. The cache is never populated by `SET`.
@@ -541,7 +541,7 @@ questions:
     difficulty: advanced
     points: 6
     prompt: |-
-      **Day 55 — Idempotency-Key on POST /payments.** Each line is `POST <key> <amount>`; the key `-` means the header is missing. Rules in order:
+      **Idempotency-Key on POST /payments.** Each line is `POST <key> <amount>`; the key `-` means the header is missing. Rules in order:
 
       1. missing key: print `400`
       2. amount not a positive integer: print `422` (nothing is stored, the key is not consumed)
@@ -618,7 +618,7 @@ questions:
     difficulty: advanced
     points: 6
     prompt: |-
-      **Day 55 — File upload validation.** Each line is `<filename> <content-type> <size-bytes>`. Allowed types: `png` with `image/png`, `jpg` / `jpeg` with `image/jpeg`, `pdf` with `application/pdf` (extension compared case-insensitively). Checks in order, first failure wins:
+      **File upload validation.** Each line is `<filename> <content-type> <size-bytes>`. Allowed types: `png` with `image/png`, `jpg` / `jpeg` with `image/jpeg`, `pdf` with `application/pdf` (extension compared case-insensitively). Checks in order, first failure wins:
 
       1. line does not have exactly three fields, or the filename is unsafe: print `400`. A safe filename matches `[A-Za-z0-9._-]+`, does not start with `.` and does not contain `..`.
       2. size is 0: `400`
@@ -690,7 +690,7 @@ questions:
     difficulty: intermediate
     points: 4
     prompt: |-
-      **Day 55 — API versioning.** Users: `1 Ada Lovelace`, `2 Alan Turing`, `3 Grace Hopper Murray` (first `Grace`, last `Hopper Murray`). Each line is a GET path. Only paths of the exact form `/<version>/users/<digits>` are routed, with version `v1` or `v2`; every other path, unknown version or unknown user prints `404`.
+      **API versioning.** Users: `1 Ada Lovelace`, `2 Alan Turing`, `3 Grace Hopper Murray` (first `Grace`, last `Hopper Murray`). Each line is a GET path. Only paths of the exact form `/<version>/users/<digits>` are routed, with version `v1` or `v2`; every other path, unknown version or unknown user prints `404`.
 
       - `/v1/users/N`: `200 {"name": "<first> <last>"} Deprecation: true` (the trailing text stands for the response header advertising the retirement of v1).
       - `/v2/users/N`: `200 {"id": N, "first": "<first>", "last": "<last>"}`.
@@ -771,7 +771,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 6
-    prompt: '**Day 56 (revision) — Token-bucket rate limiter.** The first line is `capacity rate` (integers: bucket size, tokens added per second). Every following line is `<second> <client>` with non-decreasing seconds. Each client has its own bucket that starts full at the time of its first request. Before handling a request refill by `(now - last_seen) * rate` tokens, capped at `capacity`. If at least 1 token is available take one and print `200`. Otherwise print `429 retry-after=<seconds>` where seconds is `ceil((1 - tokens) / rate)` and the bucket is not charged (refill time still advances).'
+    prompt: '**Token-bucket rate limiter.** The first line is `capacity rate` (integers: bucket size, tokens added per second). Every following line is `<second> <client>` with non-decreasing seconds. Each client has its own bucket that starts full at the time of its first request. Before handling a request refill by `(now - last_seen) * rate` tokens, capped at `capacity`. If at least 1 token is available take one and print `200`. Otherwise print `429 retry-after=<seconds>` where seconds is `ceil((1 - tokens) / rate)` and the bucket is not charged (refill time still advances).'
     multiple: false
     explanation: A token bucket permits bursts up to the capacity while enforcing the average rate. Retry-After tells a well-behaved client exactly when to come back. In production the bucket lives in Redis so every replica shares it.
     languages:

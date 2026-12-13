@@ -3,8 +3,8 @@ kind: lesson
 stable_key: production-debugging/lesson-react-api-contract-and-build-config
 course: production-debugging
 section: react-api-config
-section_title: API and configuration
-section_position: 17
+section_title: API and build configuration
+section_position: 18
 section_group: React
 title: 'Debugging the edges: API results, dates and build-time config'
 position: 1

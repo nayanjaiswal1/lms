@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-8/lesson
 course: 100-days-of-devops
 section: revision-8
-section_title: Revision & Test 8
+section_title: 'Revision & Test 8: days 36 to 40'
 section_position: 48
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Revision 8: Resources, storage, workload types, traffic rules and RBAC (days 36 to 40)'
 estimated_minutes: 15
 source:

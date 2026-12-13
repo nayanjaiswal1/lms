@@ -3,10 +3,10 @@ kind: lesson
 stable_key: production-debugging/lesson-async-orm-measure-first
 course: production-debugging
 section: fastapi-performance
-section_title: Performance (SQLAlchemy)
+section_title: Async SQLAlchemy performance
 section_position: 8
 section_group: FastAPI
-title: 'Measure first: counting statements in async SQLAlchemy'
+title: 'Debugging slow SQLAlchemy code: count statements first'
 position: 1
 estimated_minutes: 20
 source:

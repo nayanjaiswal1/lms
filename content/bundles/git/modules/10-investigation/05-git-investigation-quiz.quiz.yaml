@@ -7,7 +7,7 @@ section_position: 10
 section_group: ""
 title: 'Quiz: Investigating History'
 position: 5
-estimated_minutes: 10
+estimated_minutes: 12
 source:
   - Pro Git book, ch. 7.5 and 7.10
 pass_percentage: 70

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-06/lesson
 course: 100-days-of-devops
 section: day-06-services
-section_title: Services and unit files
+section_title: 'Day 6: Services and unit files'
 section_position: 7
+section_group: 'Block 1: Linux (days 1 to 10)'
 title: 'Day 6: Turn a script into a service'
 estimated_minutes: 45
 source:

@@ -7,7 +7,7 @@ section_position: 6
 section_group: ""
 title: 'Quiz: Merge Conflicts'
 position: 4
-estimated_minutes: 10
+estimated_minutes: 12
 source:
   - Pro Git book, ch. 3.2 and ch. 7.8-7.9
 pass_percentage: 70

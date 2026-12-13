@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-77/lesson
 course: 100-days-of-devops
 section: day-77-object-storage
-section_title: Object storage
+section_title: 'Day 77: Object storage'
 section_position: 92
+section_group: 'Block 8: Cloud (days 76 to 85)'
 title: 'Day 77: Buckets, versioning, sync, lifecycle and bucket policies'
 estimated_minutes: 50
 source:

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-10/lesson
 course: 100-days-of-devops
 section: revision-10
-section_title: Revision & Test 10
+section_title: 'Revision & Test 10: days 46 to 50'
 section_position: 60
+section_group: 'Block 5: CI/CD (days 46 to 55)'
 title: 'Revision 10: CI foundations, workflow syntax, matrices, artifacts and secrets (days 46 to 50)'
 estimated_minutes: 15
 source:

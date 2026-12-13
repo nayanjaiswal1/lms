@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-73/lesson
 course: 100-days-of-devops
 section: day-73-structured-logging
-section_title: Structured logging
+section_title: 'Day 73: Structured logging'
 section_position: 87
+section_group: 'Block 7: Observability (days 66 to 75)'
 title: 'Day 73: JSON logs, schemas and request ids'
 estimated_minutes: 45
 source:

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-55/lesson
 course: 100-days-of-devops
 section: day-55-debugging-pipelines
-section_title: Pipeline as code review and debugging failed runs
+section_title: 'Day 55: Pipeline as code review and debugging failed runs'
 section_position: 65
+section_group: 'Block 5: CI/CD (days 46 to 55)'
 title: 'Day 55: Read a broken pipeline, find the real defect, fix it'
 estimated_minutes: 60
 source:

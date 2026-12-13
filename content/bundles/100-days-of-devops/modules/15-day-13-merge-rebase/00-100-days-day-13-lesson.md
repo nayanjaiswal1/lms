@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-13/lesson
 course: 100-days-of-devops
 section: day-13-merge-rebase
-section_title: Merge vs rebase
+section_title: 'Day 13: Merge vs rebase'
 section_position: 15
+section_group: 'Block 2: Git (days 11 to 20)'
 title: 'Day 13: Bring branches back together'
 estimated_minutes: 55
 source:

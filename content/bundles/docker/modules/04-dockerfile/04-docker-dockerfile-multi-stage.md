@@ -173,6 +173,23 @@ Build wheels where the compiler lives; install the prebuilt wheels in a clean st
 
 **Self-check:**
 
-1. What decides which stage becomes the final image?
-2. Why is a distroless or scratch final stage more secure?
-3. What does `--target` do?
+<details>
+<summary>1. What decides which stage becomes the final image?</summary>
+
+The last stage in the Dockerfile becomes the final image, unless you choose another one with `--target`.
+
+</details>
+
+<details>
+<summary>2. Why is a distroless or scratch final stage more secure?</summary>
+
+It ships only the app and what it needs to run: no shell, package manager or build tools. An attacker has fewer tools to use, and there are fewer packages that can have vulnerabilities.
+
+</details>
+
+<details>
+<summary>3. What does <code>--target</code> do?</summary>
+
+It builds only up to the named stage and makes that stage the result, for example a test or dev stage.
+
+</details>

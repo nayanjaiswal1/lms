@@ -165,6 +165,23 @@ What runs for `docker run img migrate`? And how do you get a shell instead?
 
 **Self-check:**
 
-1. What does `docker run img arg1` replace?
-2. Why can shell-form CMD make `docker stop` take 10 seconds?
-3. What does `exec "$@"` do at the end of an entrypoint script?
+<details>
+<summary>1. What does <code>docker run img arg1</code> replace?</summary>
+
+The `CMD`. Arguments after the image name replace `CMD`; the `ENTRYPOINT` stays.
+
+</details>
+
+<details>
+<summary>2. Why can shell-form CMD make <code>docker stop</code> take 10 seconds?</summary>
+
+In shell form, `/bin/sh -c` runs as PID 1 and does not pass SIGTERM on to your app. Docker waits out the 10-second grace period and then sends SIGKILL.
+
+</details>
+
+<details>
+<summary>3. What does <code>exec "$@"</code> do at the end of an entrypoint script?</summary>
+
+It replaces the script's shell with the command passed in (the `CMD` or run arguments), so that command becomes PID 1 and receives signals directly.
+
+</details>

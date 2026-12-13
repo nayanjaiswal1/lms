@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-65/lesson
 course: 100-days-of-devops
 section: day-65-roles-vault
-section_title: Roles and Vault
+section_title: 'Day 65: Roles and Vault'
 section_position: 77
+section_group: 'Block 6: Infrastructure as code (days 56 to 65)'
 title: 'Day 65: Reusable roles and secrets in the repository'
 estimated_minutes: 50
 source:

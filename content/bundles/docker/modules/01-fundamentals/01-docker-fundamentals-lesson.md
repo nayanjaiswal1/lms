@@ -155,6 +155,23 @@ explains the layer mechanics.)
 
 **Self-check:**
 
-1. Name the three core Docker objects and define each in one sentence.
-2. Which command lists stopped containers too?
-3. Why can two containers from the same image have different files after a while?
+<details>
+<summary>1. Name the three core Docker objects and define each in one sentence.</summary>
+
+**Image:** a read-only template (the recipe). **Container:** a running, writable instance of an image (the cake). **Registry:** a store that images are pulled from and pushed to (the shop).
+
+</details>
+
+<details>
+<summary>2. Which command lists stopped containers too?</summary>
+
+`docker ps -a`. Plain `docker ps` shows only running containers.
+
+</details>
+
+<details>
+<summary>3. Why can two containers from the same image have different files after a while?</summary>
+
+Each container gets its own writable layer on top of the shared read-only image, so changes made in one container are not seen by the other.
+
+</details>

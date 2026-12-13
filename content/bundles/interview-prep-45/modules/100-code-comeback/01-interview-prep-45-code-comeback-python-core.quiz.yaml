@@ -2,11 +2,11 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/python-core
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — Python Core
-position: 0
+section_group: Extra practice
+title: 'Extra Practice: Python Core'
+position: 1
 estimated_minutes: 120
 source:
   - 100-Day Coding Comeback Plan (user supplied)
@@ -17,7 +17,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 2
-    prompt: '**Day 1 — Word frequency.** Read one line from standard input and print a JSON object mapping each case-insensitive word to its count. A word consists only of letters and digits; treat punctuation, including hyphens, as a separator. Preserve the first-seen word order in the JSON output.'
+    prompt: '**Word frequency.** Read one line from standard input and print a JSON object mapping each case-insensitive word to its count. A word consists only of letters and digits; treat punctuation, including hyphens, as a separator. Preserve the first-seen word order in the JSON output.'
     multiple: false
     explanation: Normalize before counting so punctuation and casing do not create separate words. Python dictionaries preserve insertion order.
     languages:
@@ -48,7 +48,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 2
-    prompt: '**Day 2 — Dedupe while keeping order.** Read a JSON list from standard input. Print a JSON list containing only the first occurrence of every value, in the original order. Values are strings or integers.'
+    prompt: '**Dedupe while keeping order.** Read a JSON list from standard input. Print a JSON list containing only the first occurrence of every value, in the original order. Values are strings or integers.'
     multiple: false
     explanation: Keep a set for membership checks and a separate list for output order.
     languages:
@@ -78,7 +78,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 3 — Sort employee records.** Read a JSON object with an `employees` array. Every employee is `[name, dept, salary]`. Print the employee array as JSON, sorted by department ascending and salary descending within a department. Keep input order when both keys tie.'
+    prompt: '**Sort employee records.** Read a JSON object with an `employees` array. Every employee is `[name, dept, salary]`. Print the employee array as JSON, sorted by department ascending and salary descending within a department. Keep input order when both keys tie.'
     multiple: false
     explanation: '`sorted` is stable, so sorting once with `(dept, -salary)` retains input order for exact ties.'
     languages:
@@ -104,7 +104,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 5 — Chunk an iterator.** Read a JSON object with `values` and a positive integer `size`. Print a JSON list of consecutive lists of at most `size` items. Do not emit an empty final chunk.'
+    prompt: '**Chunk an iterator.** Read a JSON object with `values` and a positive integer `size`. Print a JSON list of consecutive lists of at most `size` items. Do not emit an empty final chunk.'
     multiple: false
     explanation: Build chunks incrementally so the same idea works later with generators rather than only concrete lists.
     languages:
@@ -134,7 +134,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 2
-    prompt: '**Day 1 — Reverse words.** Read one line from standard input and print its words in reverse order, separated by exactly one space. Words are separated by any amount of whitespace; leading and trailing whitespace is ignored. Empty input prints an empty line.'
+    prompt: '**Reverse words.** Read one line from standard input and print its words in reverse order, separated by exactly one space. Words are separated by any amount of whitespace; leading and trailing whitespace is ignored. Empty input prints an empty line.'
     multiple: false
     explanation: '`str.split()` with no argument already collapses runs of whitespace and drops the ends, so no manual cleanup is needed.'
     languages:
@@ -167,7 +167,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 2
-    prompt: '**Day 1 — Palindrome check.** Read one line from standard input. Ignoring case and every character that is not a letter or digit, print `true` if the text reads the same forwards and backwards, otherwise `false` (lowercase). An empty or punctuation-only line is a palindrome.'
+    prompt: '**Palindrome check.** Read one line from standard input. Ignoring case and every character that is not a letter or digit, print `true` if the text reads the same forwards and backwards, otherwise `false` (lowercase). An empty or punctuation-only line is a palindrome.'
     multiple: false
     explanation: Normalize first (filter and lower-case), then compare the sequence with its reverse slice.
     languages:
@@ -204,7 +204,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 2
-    prompt: '**Day 2 — Invert a dictionary.** Read a JSON object whose values are strings. Print a JSON object that maps every distinct value to the list of keys that had it. Values appear in first-seen order and each key list keeps input order (so duplicate values do not overwrite each other).'
+    prompt: '**Invert a dictionary.** Read a JSON object whose values are strings. Print a JSON object that maps every distinct value to the list of keys that had it. Values appear in first-seen order and each key list keeps input order (so duplicate values do not overwrite each other).'
     multiple: false
     explanation: 'A plain `{v: k}` comprehension silently drops colliding keys; `setdefault(value, []).append(key)` keeps them all.'
     languages:
@@ -238,7 +238,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 2
-    prompt: '**Day 2 — Group words by first letter.** Read a JSON list of non-empty words. Print a JSON object mapping each lowercase first letter to the list of words (original spelling, input order) that start with it. Object keys must be sorted alphabetically.'
+    prompt: '**Group words by first letter.** Read a JSON list of non-empty words. Print a JSON object mapping each lowercase first letter to the list of words (original spelling, input order) that start with it. Object keys must be sorted alphabetically.'
     multiple: false
     explanation: Lower-case only the grouping key, never the stored word; `sort_keys=True` makes the output deterministic.
     languages:
@@ -272,7 +272,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 2
-    prompt: '**Day 2 — Flatten a matrix.** Read a JSON list of lists of integers (rows may have different lengths, and may be empty). Print one flat JSON list of every value in row-major order. Aim for a single nested list comprehension.'
+    prompt: '**Flatten a matrix.** Read a JSON list of lists of integers (rows may have different lengths, and may be empty). Print one flat JSON list of every value in row-major order. Aim for a single nested list comprehension.'
     multiple: false
     explanation: 'In a nested comprehension the loops read in the same order as nested `for` statements: rows first, then values.'
     languages:
@@ -306,7 +306,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 4 — memoize decorator.** Write `memoize(fn)` that caches results by positional arguments so that `fn` runs at most once per distinct argument tuple. It must preserve the wrapped function''s `__name__` (use `functools.wraps`). The harness feeds a JSON list of integers to a decorated `compute(n)` and prints `{"results": [...], "executed": [...], "name": ...}`, where `executed` lists the arguments for which the real function body actually ran, in order.'
+    prompt: '**memoize decorator.** Write `memoize(fn)` that caches results by positional arguments so that `fn` runs at most once per distinct argument tuple. It must preserve the wrapped function''s `__name__` (use `functools.wraps`). The harness feeds a JSON list of integers to a decorated `compute(n)` and prints `{"results": [...], "executed": [...], "name": ...}`, where `executed` lists the arguments for which the real function body actually ran, in order.'
     multiple: false
     explanation: The cache lives in the closure, so each decorated function gets its own. `functools.wraps` copies `__name__` and `__doc__` so debugging and introspection still work.
     languages:
@@ -357,7 +357,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 4 — retry decorator.** Write the decorator factory `retry(times)`. The wrapped function is called up to `times` attempts in total; it returns the first successful result immediately, and if every attempt raises, the last exception is re-raised. Preserve `__name__` with `functools.wraps`. The harness gives a flaky function a scripted list of outcomes (`"fail"` raises `ValueError`, anything else is returned) and prints `{"result", "attempts", "name"}` on success or `{"error": "ValueError", "attempts", "name"}` when all attempts fail.'
+    prompt: '**retry decorator.** Write the decorator factory `retry(times)`. The wrapped function is called up to `times` attempts in total; it returns the first successful result immediately, and if every attempt raises, the last exception is re-raised. Preserve `__name__` with `functools.wraps`. The harness gives a flaky function a scripted list of outcomes (`"fail"` raises `ValueError`, anything else is returned) and prints `{"result", "attempts", "name"}` on success or `{"error": "ValueError", "attempts", "name"}` when all attempts fail.'
     multiple: false
     explanation: 'A decorator with arguments is three nested layers: factory, decorator, wrapper. Looping `times` attempts and keeping the last exception lets the final failure surface unchanged.'
     languages:
@@ -414,7 +414,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 6 — Timer context manager, two ways.** The harness injects a fake clock (a function returning the next value of a JSON `ticks` list) so results are deterministic. Write (1) a class `Timer(clock)` with `__enter__`/`__exit__` that stores `elapsed = clock() at exit - clock() at enter`, and (2) a generator `timed(clock, sink)` decorated with `contextlib.contextmanager` that appends the elapsed time to the list `sink` even when the block raises. Neither may swallow exceptions. Each reads the clock exactly twice. Output: `{"timer_elapsed", "timed_elapsed", "propagated"}`, where `propagated` says whether the body''s `RuntimeError` escaped for each manager.'
+    prompt: '**Timer context manager, two ways.** The harness injects a fake clock (a function returning the next value of a JSON `ticks` list) so results are deterministic. Write (1) a class `Timer(clock)` with `__enter__`/`__exit__` that stores `elapsed = clock() at exit - clock() at enter`, and (2) a generator `timed(clock, sink)` decorated with `contextlib.contextmanager` that appends the elapsed time to the list `sink` even when the block raises. Neither may swallow exceptions. Each reads the clock exactly twice. Output: `{"timer_elapsed", "timed_elapsed", "propagated"}`, where `propagated` says whether the body''s `RuntimeError` escaped for each manager.'
     multiple: false
     explanation: '`__exit__` returning a falsy value lets exceptions propagate. With `contextmanager`, the `try/finally` around `yield` is what guarantees the timing is recorded when the body fails.'
     languages:
@@ -480,7 +480,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 6 — Payment exception hierarchy.** Define `PaymentError(Exception)` and three subclasses: `InvalidAmountError` (must also be a `ValueError`), `CardDeclinedError` and `InsufficientFundsError`. Write `charge(amount, balance, card)` that checks in this order and raises with these exact messages: `amount <= 0` -> `InvalidAmountError("amount must be positive")`; `card != "valid"` -> `CardDeclinedError("card <card>")` (e.g. `card expired`); `amount > balance` -> `InsufficientFundsError("short by <amount - balance>")`. Otherwise return normally. The harness reads a JSON list of attempts (`amount`, `balance`, `card`), catches only `PaymentError`, and prints one result object per attempt with the raised class name.'
+    prompt: '**Payment exception hierarchy.** Define `PaymentError(Exception)` and three subclasses: `InvalidAmountError` (must also be a `ValueError`), `CardDeclinedError` and `InsufficientFundsError`. Write `charge(amount, balance, card)` that checks in this order and raises with these exact messages: `amount <= 0` -> `InvalidAmountError("amount must be positive")`; `card != "valid"` -> `CardDeclinedError("card <card>")` (e.g. `card expired`); `amount > balance` -> `InsufficientFundsError("short by <amount - balance>")`. Otherwise return normally. The harness reads a JSON list of attempts (`amount`, `balance`, `card`), catches only `PaymentError`, and prints one result object per attempt with the raised class name.'
     multiple: false
     explanation: One base class lets callers catch every payment failure with a single `except PaymentError`, while subclasses allow precise handling. Multiple inheritance (`ValueError`) lets generic validation handlers still match.
     languages:

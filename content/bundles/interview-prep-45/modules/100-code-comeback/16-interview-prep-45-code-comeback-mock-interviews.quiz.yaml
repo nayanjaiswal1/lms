@@ -2,10 +2,10 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/mock-interviews
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — Mock Interviews
+section_group: Extra practice
+title: 'Extra Practice: Mock Interviews'
 position: 16
 estimated_minutes: 360
 source:
@@ -18,7 +18,7 @@ questions:
     difficulty: intermediate
     points: 1
     prompt: |-
-      **Day 92 — Python round, predict the output.** What does this program print?
+      **Python round, predict the output.** What does this program print?
 
       ```python
       def add(x, bucket=[]):
@@ -44,7 +44,7 @@ questions:
     difficulty: intermediate
     points: 1
     prompt: |-
-      **Day 92 — Python round, predict the output.** What does this program print?
+      **Python round, predict the output.** What does this program print?
 
       ```python
       fs = [lambda: i for i in range(3)]
@@ -66,7 +66,7 @@ questions:
     difficulty: intermediate
     points: 1
     prompt: |-
-      **Day 92 — Python round, predict the output.** What does this program print?
+      **Python round, predict the output.** What does this program print?
 
       ```python
       g = [[0] * 2] * 2
@@ -89,7 +89,7 @@ questions:
     difficulty: beginner
     points: 1
     prompt: |-
-      **Day 92 — Python round, predict the output.** What does this program print?
+      **Python round, predict the output.** What does this program print?
 
       ```python
       a = [1, 2]
@@ -113,7 +113,7 @@ questions:
     difficulty: intermediate
     points: 1
     prompt: |-
-      **Day 92 — Python round, predict the output.** What does this program print?
+      **Python round, predict the output.** What does this program print?
 
       ```python
       log = []
@@ -144,7 +144,7 @@ questions:
     difficulty: beginner
     points: 1
     prompt: |-
-      **Day 92 — Python round, predict the output.** What does this program print?
+      **Python round, predict the output.** What does this program print?
 
       ```python
       g = (x * x for x in range(3))
@@ -166,7 +166,7 @@ questions:
     difficulty: intermediate
     points: 1
     prompt: |-
-      **Day 92 — Python round, predict the output.** What does this program print?
+      **Python round, predict the output.** What does this program print?
 
       ```python
       d = dict.fromkeys('ab', [])
@@ -189,7 +189,7 @@ questions:
     difficulty: beginner
     points: 1
     prompt: |-
-      **Day 92 — Python round, predict the output.** What does this program print?
+      **Python round, predict the output.** What does this program print?
 
       ```python
       s = 'interview'
@@ -211,7 +211,7 @@ questions:
     difficulty: intermediate
     points: 1
     prompt: |-
-      **Day 92 — Python round, predict the output.** What does this program print?
+      **Python round, predict the output.** What does this program print?
 
       ```python
       words = ['bb', 'a', 'cc', 'd']
@@ -233,7 +233,7 @@ questions:
     difficulty: intermediate
     points: 1
     prompt: |-
-      **Day 92 — Python round, predict the output.** What does this program print?
+      **Python round, predict the output.** What does this program print?
 
       ```python
       n = 1
@@ -264,7 +264,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 4
-    prompt: '**Day 92 — LRU cache.** Line 1 of standard input is the capacity. The remaining lines are commands: `PUT <key> <int>` (insert or update, marks the key most recently used, then evicts the least recently used key if over capacity), `GET <key>` (print the value or `-1`, and mark the key most recently used when found) and `KEYS` (print a `json.dumps` list of keys from most to least recently used). Only `GET` and `KEYS` print a line. Implement class `LRU` with `get`, `put` and `keys` methods; both operations should be O(1).'
+    prompt: '**LRU cache.** Line 1 of standard input is the capacity. The remaining lines are commands: `PUT <key> <int>` (insert or update, marks the key most recently used, then evicts the least recently used key if over capacity), `GET <key>` (print the value or `-1`, and mark the key most recently used when found) and `KEYS` (print a `json.dumps` list of keys from most to least recently used). Only `GET` and `KEYS` print a line. Implement class `LRU` with `get`, `put` and `keys` methods; both operations should be O(1).'
     multiple: false
     explanation: A hash map plus recency order gives O(1) operations. `OrderedDict.move_to_end` and `popitem(last=False)` are exactly the two moves needed. Updating an existing key must also refresh its recency.
     languages:
@@ -339,7 +339,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 92 — Group anagrams.** Standard input is a JSON list of lowercase words. Write `group_anagrams(words)` returning a list of groups of words that are anagrams of each other. Inside a group sort the words alphabetically (keep duplicates). Sort the groups by size descending, then by their first word ascending. The harness prints the result with `json.dumps`.'
+    prompt: '**Group anagrams.** Standard input is a JSON list of lowercase words. Write `group_anagrams(words)` returning a list of groups of words that are anagrams of each other. Inside a group sort the words alphabetically (keep duplicates). Sort the groups by size descending, then by their first word ascending. The harness prints the result with `json.dumps`.'
     multiple: false
     explanation: The sorted letters of a word are a canonical key shared by all of its anagrams. Group by that key in one pass, then sort for deterministic output.
     languages:
@@ -372,7 +372,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 92 — Merge intervals.** Standard input is a JSON list of `[start, end]` integer pairs in any order. Write `merge(intervals)` that merges every pair of intervals that overlap or touch (`[1,3]` and `[3,5]` become `[1,5]`) and returns the merged list sorted by start. The harness prints it with `json.dumps`.'
+    prompt: '**Merge intervals.** Standard input is a JSON list of `[start, end]` integer pairs in any order. Write `merge(intervals)` that merges every pair of intervals that overlap or touch (`[1,3]` and `[3,5]` become `[1,5]`) and returns the merged list sorted by start. The harness prints it with `json.dumps`.'
     multiple: false
     explanation: Sort by start, then either extend the last merged interval or start a new one. Remember to take the larger end, because an inner interval can sit fully inside the previous one.
     languages:
@@ -410,7 +410,7 @@ questions:
     difficulty: intermediate
     points: 1
     prompt: |-
-      **Day 93 — JavaScript round, predict the output.** What does this Node program print?
+      **JavaScript round, predict the output.** What does this Node program print?
 
       ```javascript
       const out = [];
@@ -433,7 +433,7 @@ questions:
     difficulty: advanced
     points: 1
     prompt: |-
-      **Day 93 — JavaScript round, predict the output.** What does this Node program print?
+      **JavaScript round, predict the output.** What does this Node program print?
 
       ```javascript
       const out = [];
@@ -460,7 +460,7 @@ questions:
     difficulty: advanced
     points: 1
     prompt: |-
-      **Day 93 — JavaScript round, predict the output.** What does this Node program print?
+      **JavaScript round, predict the output.** What does this Node program print?
 
       ```javascript
       const o = { n: 1, a() { return this.n; }, b: () => typeof this.n };
@@ -483,7 +483,7 @@ questions:
     difficulty: beginner
     points: 1
     prompt: |-
-      **Day 93 — JavaScript round, predict the output.** What does this Node program print?
+      **JavaScript round, predict the output.** What does this Node program print?
 
       ```javascript
       console.log(typeof hoisted, typeof notHoisted);
@@ -505,7 +505,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 4
-    prompt: '**Day 93 — Polyfill `Promise.allSettled`.** Write `allSettled(items)` WITHOUT using the built-in `Promise.allSettled`. It returns a promise for an array, in input order, of `{status: ''fulfilled'', value}` or `{status: ''rejected'', reason}` objects. It must never reject, must accept plain (non-promise) values, and must resolve to `[]` for an empty input. The harness builds the input from JSON tasks and prints `JSON.stringify` of the resolved array.'
+    prompt: '**Polyfill `Promise.allSettled`.** Write `allSettled(items)` WITHOUT using the built-in `Promise.allSettled`. It returns a promise for an array, in input order, of `{status: ''fulfilled'', value}` or `{status: ''rejected'', reason}` objects. It must never reject, must accept plain (non-promise) values, and must resolve to `[]` for an empty input. The harness builds the input from JSON tasks and prints `JSON.stringify` of the resolved array.'
     multiple: false
     explanation: Convert each rejection into a normal value so `Promise.all` never short-circuits. `Promise.resolve(item)` handles plain values and thenables, and `Promise.all` preserves input order regardless of settle order.
     languages:
@@ -542,7 +542,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 93 — Write `curry`.** Implement `curry(fn)` so a function can be called with its arguments split across any number of calls: `curry(sum3)(1)(2)(3)`, `curry(sum3)(1, 2)(3)` and `curry(sum3)(1, 2, 3)` all return the same result. Use `fn.length` as the arity. The harness reads a JSON array of cases `{fn, groups}`, where `groups` is a list of argument lists applied one call at a time, and prints `JSON.stringify` of each result on its own line.'
+    prompt: '**Write `curry`.** Implement `curry(fn)` so a function can be called with its arguments split across any number of calls: `curry(sum3)(1)(2)(3)`, `curry(sum3)(1, 2)(3)` and `curry(sum3)(1, 2, 3)` all return the same result. Use `fn.length` as the arity. The harness reads a JSON array of cases `{fn, groups}`, where `groups` is a list of argument lists applied one call at a time, and prints `JSON.stringify` of each result on its own line.'
     multiple: false
     explanation: Collect arguments until `args.length` reaches `fn.length`, then call the original function. Returning a new closure at each step keeps earlier partial applications reusable.
     languages:
@@ -590,7 +590,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 94 — Calendar month grid.** Standard input is `YEAR MONTH` (month 1 to 12). Write `monthGrid(year, month)` returning the month as an array of weeks, each week an array of 7 numbers, weeks starting on Sunday. Days are `1..N`; cells before the 1st and after the last day are `0`. Every week must have exactly 7 cells and there is no extra empty week. Use UTC date math so the result does not depend on the machine timezone. The harness prints `JSON.stringify` of the grid.'
+    prompt: '**Calendar month grid.** Standard input is `YEAR MONTH` (month 1 to 12). Write `monthGrid(year, month)` returning the month as an array of weeks, each week an array of 7 numbers, weeks starting on Sunday. Days are `1..N`; cells before the 1st and after the last day are `0`. Every week must have exactly 7 cells and there is no extra empty week. Use UTC date math so the result does not depend on the machine timezone. The harness prints `JSON.stringify` of the grid.'
     multiple: false
     explanation: Find the weekday of the 1st with `getUTCDay`, get the month length from day 0 of the next month, then pad to a multiple of 7. A month that starts on Sunday needs no leading padding, and a 28-day February starting on Sunday is exactly four weeks.
     languages:
@@ -628,7 +628,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 5
-    prompt: '**Day 94 — Poll vote tally.** Model a poll widget. State is `{options, votes}` where `votes` maps a user id to the option they chose, so every user holds at most one vote and the tally is **derived**, never stored. Write a pure `reducer(state, action)` for `{type:''vote'', user, option}` (ignore options not in `state.options`; changing your vote moves it; re-voting the same option is a no-op), `{type:''retract'', user}` (remove the user''s vote; no-op if none) and `{type:''reset''}` (clear all votes; no-op if empty). Return the same object whenever nothing changes. The harness derives `tally` (option to count, in option order, zero included) and prints `JSON.stringify({tally, renders})`, where `renders` counts actions that produced a new object.'
+    prompt: '**Poll vote tally.** Model a poll widget. State is `{options, votes}` where `votes` maps a user id to the option they chose, so every user holds at most one vote and the tally is **derived**, never stored. Write a pure `reducer(state, action)` for `{type:''vote'', user, option}` (ignore options not in `state.options`; changing your vote moves it; re-voting the same option is a no-op), `{type:''retract'', user}` (remove the user''s vote; no-op if none) and `{type:''reset''}` (clear all votes; no-op if empty). Return the same object whenever nothing changes. The harness derives `tally` (option to count, in option order, zero included) and prints `JSON.stringify({tally, renders})`, where `renders` counts actions that produced a new object.'
     multiple: false
     explanation: Keeping one vote per user and deriving the counts makes double voting impossible by construction and keeps the tally always consistent with the votes. Returning the same reference for no-ops is what lets React skip the re-render.
     languages:
@@ -671,7 +671,7 @@ questions:
     difficulty: advanced
     points: 5
     prompt: |-
-      **Day 95 — REST handler logic.** Implement `handle(method, path, body)` returning `(status, payload)` for an in-memory `/books` API (ids start at 1 and never get reused):
+      **REST handler logic.** Implement `handle(method, path, body)` returning `(status, payload)` for an in-memory `/books` API (ids start at 1 and never get reused):
 
       - `POST /books` with `{"title": str, "year": int}`: 201 and `{"id","title","year"}`. A missing, non-string or blank title gives 400 `{"error": "invalid title"}`; a non-integer year (booleans do not count) gives 400 `{"error": "invalid year"}`. Check the title first.
       - `GET /books` gives 200 and the list ordered by id; `GET /books?year=2020` filters, and a non-integer year gives 400 `{"error": "invalid year"}`.
@@ -759,7 +759,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 5
-    prompt: '**Day 95 — Five SQL queries.** The harness creates `departments(id, name)` and `employees(id, name, dept_id, salary, manager_id)` in an in-memory SQLite database. Define the dict `QUERIES` with a SQL string for each of keys 1 to 5, exactly as described in the comment block of the starter (top earners per department including ties, departments above the company average, employees earning more than their manager, empty departments, second-highest distinct salary). The input is the query number to run; the harness prints the rows as a JSON list of lists. No parameters are used. Try each query against extra rows of your own (a tie, a NULL manager, a department with no rows) before you submit.'
+    prompt: '**Five SQL queries.** The harness creates `departments(id, name)` and `employees(id, name, dept_id, salary, manager_id)` in an in-memory SQLite database. Define the dict `QUERIES` with a SQL string for each of keys 1 to 5, exactly as described in the comment block of the starter (top earners per department including ties, departments above the company average, employees earning more than their manager, empty departments, second-highest distinct salary). The input is the query number to run; the harness prints the rows as a JSON list of lists. No parameters are used. Try each query against extra rows of your own (a tie, a NULL manager, a department with no rows) before you submit.'
     multiple: false
     explanation: Q1 uses a correlated subquery so ties all appear. Q2 compares a per-group `AVG` in `HAVING` to a scalar subquery. Q3 is a self-join. Q4 is an anti-join (`LEFT JOIN ... WHERE right.id IS NULL`). Q5 uses `DISTINCT ... OFFSET 1` inside a scalar subquery so an absent value becomes NULL instead of no row.
     languages:
@@ -823,7 +823,7 @@ questions:
     difficulty: advanced
     points: 5
     prompt: |-
-      **Day 96 — LLD: vending machine.** Design and code the core. Money is integer paise. Implement class `VendingMachine` with `execute(line)` returning the output line for each command:
+      **LLD: vending machine.** Design and code the core. Money is integer paise. Implement class `VendingMachine` with `execute(line)` returning the output line for each command:
 
       - `STOCK <slot> <price> <qty>`: set (or replace) a slot's price and quantity. Output `OK`.
       - `INSERT <amount>`: add to the balance. Output `BALANCE <total>`; an amount <= 0 outputs `ERR amount`.
@@ -913,7 +913,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 97 — Weak-area mixed.** A table has a column `col` with the values `''a''`, `''x''` and `NULL`. How many rows does `SELECT * FROM t WHERE col <> ''x''` return?'
+    prompt: '**Weak-area mixed.** A table has a column `col` with the values `''a''`, `''x''` and `NULL`. How many rows does `SELECT * FROM t WHERE col <> ''x''` return?'
     multiple: false
     options:
       - text: "2"
@@ -929,7 +929,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 97 — Weak-area mixed.** A client retries a request after a network timeout. Which request is safe to retry blindly?'
+    prompt: '**Weak-area mixed.** A client retries a request after a network timeout. Which request is safe to retry blindly?'
     multiple: false
     options:
       - text: '`PUT /users/5` with a full replacement body'
@@ -945,7 +945,7 @@ questions:
     type: mcq
     difficulty: advanced
     points: 1
-    prompt: '**Day 97 — Weak-area mixed.** A component runs `useEffect(() => { log(count); }, [])` and `count` changes later. What is logged and why?'
+    prompt: '**Weak-area mixed.** A component runs `useEffect(() => { log(count); }, [])` and `count` changes later. What is logged and why?'
     multiple: false
     options:
       - text: The latest `count` on every render, because effects always read live state
@@ -961,7 +961,7 @@ questions:
     type: mcq
     difficulty: beginner
     points: 1
-    prompt: '**Day 98 — Revision.** What is the average time complexity of `key in some_dict` in Python?'
+    prompt: '**Revision.** What is the average time complexity of `key in some_dict` in Python?'
     multiple: false
     options:
       - text: O(1)
@@ -977,7 +977,7 @@ questions:
     type: mcq
     difficulty: advanced
     points: 1
-    prompt: '**Day 98 — Revision.** A table has an index on `(tenant_id, created_at)`. Which query can use it efficiently for both filtering and ordering?'
+    prompt: '**Revision.** A table has an index on `(tenant_id, created_at)`. Which query can use it efficiently for both filtering and ordering?'
     multiple: false
     options:
       - text: '`WHERE created_at > ''2025-01-01''` with no tenant filter'
@@ -993,7 +993,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 98 — Revision.** What is the practical difference between `ENTRYPOINT` and `CMD` in a Dockerfile?'
+    prompt: '**Revision.** What is the practical difference between `ENTRYPOINT` and `CMD` in a Dockerfile?'
     multiple: false
     options:
       - text: '`CMD` runs at build time and `ENTRYPOINT` at run time'
@@ -1009,7 +1009,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 98 — Revision.** You committed too early and want to undo the commit but keep all changes staged. Which command?'
+    prompt: '**Revision.** You committed too early and want to undo the commit but keep all changes staged. Which command?'
     multiple: false
     options:
       - text: '`git reset --hard HEAD~1`'
@@ -1025,7 +1025,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 98 — Revision.** In JavaScript, which expression is `true`?'
+    prompt: '**Revision.** In JavaScript, which expression is `true`?'
     multiple: false
     options:
       - text: '`null === undefined`'
@@ -1041,7 +1041,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 98 — Revision.** Why should list items in React use a stable unique `key` rather than the array index when items can be reordered?'
+    prompt: '**Revision.** Why should list items in React use a stable unique `key` rather than the array index when items can be reordered?'
     multiple: false
     options:
       - text: Keys make the list render faster by disabling the diff
@@ -1057,7 +1057,7 @@ questions:
     type: mcq
     difficulty: advanced
     points: 1
-    prompt: '**Day 98 — Revision.** A transfer debits account A then credits account B, and the process crashes between the two statements. Which property, and which tool, keeps the books balanced?'
+    prompt: '**Revision.** A transfer debits account A then credits account B, and the process crashes between the two statements. Which property, and which tool, keeps the books balanced?'
     multiple: false
     options:
       - text: Atomicity, by running both updates in one transaction so a crash rolls both back
@@ -1073,7 +1073,7 @@ questions:
     type: mcq
     difficulty: beginner
     points: 1
-    prompt: '**Day 98 — Revision.** A client POSTs a valid new resource and your handler creates it. Which status is the best response?'
+    prompt: '**Revision.** A client POSTs a valid new resource and your handler creates it. Which status is the best response?'
     multiple: false
     options:
       - text: 200 OK with an empty body
@@ -1089,7 +1089,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 5
-    prompt: '**Day 99 — Full mock, part 1: machine coding (about 60 min).** Build a tic-tac-toe engine. Class `Game` has `move(r, c)` for a 3x3 board (0-based). Player `X` moves first and players alternate. Each input line is `r c`; print one result per move: `ERR game_over` when the game already ended; else `ERR out_of_range` (checked before occupancy); else `ERR occupied`; else place the mark and print `WIN <player>` if that completes a row, column or diagonal, `DRAW` if the board becomes full without a win, otherwise `OK`. Rejected moves do not change whose turn it is.'
+    prompt: '**Full mock, part 1: machine coding (about 60 min).** Build a tic-tac-toe engine. Class `Game` has `move(r, c)` for a 3x3 board (0-based). Player `X` moves first and players alternate. Each input line is `r c`; print one result per move: `ERR game_over` when the game already ended; else `ERR out_of_range` (checked before occupancy); else `ERR occupied`; else place the mark and print `WIN <player>` if that completes a row, column or diagonal, `DRAW` if the board becomes full without a win, otherwise `OK`. Rejected moves do not change whose turn it is.'
     multiple: false
     explanation: Keep the rules in the engine and the I/O in the harness. Check game-over first, then bounds, then occupancy, so error priority is explicit. Winner detection only needs the mover's lines after each move.
     languages:
@@ -1183,7 +1183,7 @@ questions:
     difficulty: expert
     points: 6
     prompt: |-
-      **Day 99 — Full mock, part 2: LLD (about 60 min).** Implement one elevator with SCAN scheduling as class `Elevator` with `execute(line)`. It starts at floor 0 with no direction.
+      **Full mock, part 2: LLD (about 60 min).** Implement one elevator with SCAN scheduling as class `Elevator` with `execute(line)`. It starts at floor 0 with no direction.
 
       - `REQUEST <floor>`: add the floor to the pending set (duplicates collapse). Output `OK`.
       - `STEP`: advance by one tick.
@@ -1292,7 +1292,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 4
-    prompt: '**Day 99 — Full mock, part 3: SQL (about 30 min).** Assign the string `QUERY` described in the comment block: one query with a single `?` placeholder for the minimum paid total in paise, returning `[name, total, count]` per qualifying customer from `status = ''paid''` orders only. The harness runs `conn.execute(QUERY, (threshold,))` and prints the rows as a JSON list of lists. Use a bound parameter, not string formatting.'
+    prompt: '**Full mock, part 3: SQL (about 30 min).** Assign the string `QUERY` described in the comment block: one query with a single `?` placeholder for the minimum paid total in paise, returning `[name, total, count]` per qualifying customer from `status = ''paid''` orders only. The harness runs `conn.execute(QUERY, (threshold,))` and prints the rows as a JSON list of lists. Use a bound parameter, not string formatting.'
     multiple: false
     explanation: Filter in `WHERE` (row level, only paid orders) and on the aggregate in `HAVING`. Putting the status filter in the join keeps customers with only unpaid orders out. Binding the threshold keeps the query injection-safe.
     languages:
@@ -1345,7 +1345,7 @@ questions:
     type: mcq
     difficulty: beginner
     points: 1
-    prompt: '**Day 100 — Retrospective.** Which evidence best justifies marking a topic as solid?'
+    prompt: '**Retrospective.** Which evidence best justifies marking a topic as solid?'
     multiple: false
     options:
       - text: You rebuilt it from a blank file without notes, within the time limit, and could explain the trade-offs aloud, on two separate days
@@ -1361,7 +1361,7 @@ questions:
     type: mcq
     difficulty: beginner
     points: 1
-    prompt: '**Day 100 — Retrospective.** What is the best shape for a plan for the next 30 days?'
+    prompt: '**Retrospective.** What is the best shape for a plan for the next 30 days?'
     multiple: false
     options:
       - text: Start a brand new topic every day to cover more ground

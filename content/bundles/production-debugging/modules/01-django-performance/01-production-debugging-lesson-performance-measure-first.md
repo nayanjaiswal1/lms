@@ -3,7 +3,7 @@ kind: lesson
 stable_key: production-debugging/lesson-performance-measure-first
 course: production-debugging
 section: django-performance
-section_title: Performance
+section_title: Query performance
 section_position: 1
 section_group: Django
 title: 'Debugging slow pages: measure first'

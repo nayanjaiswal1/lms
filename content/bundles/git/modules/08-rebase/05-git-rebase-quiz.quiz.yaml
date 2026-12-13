@@ -7,7 +7,7 @@ section_position: 8
 section_group: ""
 title: 'Quiz: Rebase and Rewriting History'
 position: 5
-estimated_minutes: 12
+estimated_minutes: 14
 source:
   - Pro Git book, ch. 3.6 and ch. 7.6
 pass_percentage: 70

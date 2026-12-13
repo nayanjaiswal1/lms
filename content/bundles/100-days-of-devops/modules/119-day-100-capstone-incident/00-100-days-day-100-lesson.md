@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-100/lesson
 course: 100-days-of-devops
 section: day-100-capstone-incident
-section_title: Capstone, incident and postmortem
+section_title: 'Day 100: Capstone, incident and postmortem'
 section_position: 119
+section_group: 'Block 10: Reliability and capstone (days 93 to 100)'
 title: 'Day 100: Capstone part 3, handle an incident and write the postmortem'
 estimated_minutes: 60
 source:
@@ -32,8 +33,9 @@ Resist the urge to fix before you understand. A fix based on a guess costs time 
 Stopping the damage and fixing the bug are two different jobs. First **mitigate**: the smallest reversible action that makes users stop failing. A rollback to the last known good release is usually that action: it is quick, it was already running in production, and it is itself easy to undo. Do the real fix afterwards, calmly, with tests. Verify mitigation with a real request against the live service (not by reading a config file), and keep the evidence (the bad release, the logs) for the postmortem.
 
 ```bash
-./deploy.sh artifacts/app-1.1.0.tar.gz
-curl "http://127.0.0.1:18991/orders?qty=20"
+ls artifacts/                                  # the releases you can deploy
+./deploy.sh artifacts/app-X.Y.Z.tar.gz         # X.Y.Z: the last release that worked
+curl "http://127.0.0.1:18991/version"          # is the old release really running?
 ```
 
 Tell people what is happening while you work: a short, regular status message ("investigating", "mitigated, monitoring") is part of incident response, and so is writing down times as they happen.
@@ -46,7 +48,7 @@ After the incident, write a postmortem within a few days while memory is fresh. 
 
 ```text
 Failed requests: 1387        Started: 14:05:09        Mitigated: 14:12:41
-- owner: orders team  due: next sprint  action: add unit tests for quantities above ten
+- owner: orders team  due: next sprint  action: add a unit test for the request that failed
 ```
 
 Facts come from evidence (counts and times from the logs), judgements come from discussion, and every action item is concrete enough that someone can tick it off. That is the end of the 100 days: you can now build, ship, run and, when it breaks, explain a service.
@@ -68,7 +70,7 @@ Facts come from evidence (counts and times from the logs), judgements come from 
   { "id": "d100-q2", "type": "mcq",
     "prompt": "Which action item is best for a postmortem?",
     "options": [
-      {"id": "a", "text": "Owner: orders team, due: next sprint, add unit tests for quantities above ten so this case fails the pipeline"},
+      {"id": "a", "text": "Owner: orders team, due: next sprint, add a unit test for the input that failed so this case fails the pipeline"},
       {"id": "b", "text": "Be more careful when deploying"},
       {"id": "c", "text": "Remind the developer not to break things"},
       {"id": "d", "text": "Nothing: the incident is over"}

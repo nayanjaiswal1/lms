@@ -143,6 +143,23 @@ curl -s localhost:9000 | head -n 4    # nginx page
 
 **Self-check:**
 
-1. Write the flag to map host port 3000 to container port 8000.
-2. Does `EXPOSE 80` in a Dockerfile make the port reachable from the host?
-3. Why can `-e DB_PASSWORD=...` be a security problem?
+<details>
+<summary>1. Write the flag to map host port 3000 to container port 8000.</summary>
+
+`-p 3000:8000` (host port first, then container port).
+
+</details>
+
+<details>
+<summary>2. Does <code>EXPOSE 80</code> in a Dockerfile make the port reachable from the host?</summary>
+
+No. `EXPOSE` only documents the port. You still publish it with `-p` (or `-P`).
+
+</details>
+
+<details>
+<summary>3. Why can <code>-e DB_PASSWORD=...</code> be a security problem?</summary>
+
+The value is stored in the container's configuration, so anyone who can run `docker inspect` can read it, and it can also end up in your shell history.
+
+</details>

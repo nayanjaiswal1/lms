@@ -7,7 +7,7 @@ section_title: Setup and First Commits
 section_position: 2
 title: 'Lab: Your First Clean History'
 position: 5
-estimated_minutes: 35
+estimated_minutes: 45
 source:
   - Pro Git book, ch. 2 "Git Basics" (git-scm.com/book)
   - git-commit(1), git-config(1), gitignore(5) manual pages

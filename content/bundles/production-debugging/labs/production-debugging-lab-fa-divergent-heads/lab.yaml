@@ -2,7 +2,7 @@ kind: lab
 stable_key: production-debugging/lab-fa-divergent-heads
 course: production-debugging
 section: fastapi-migrations
-section_title: Migrations (Alembic)
+section_title: Alembic migrations
 section_position: 7
 section_group: FastAPI
 title: 'Lab: The release is blocked by multiple Alembic heads'

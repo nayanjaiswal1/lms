@@ -2,7 +2,7 @@ kind: lab
 stable_key: production-debugging/lab-fa-wallet-lost-update
 course: production-debugging
 section: fastapi-async
-section_title: Async and concurrency
+section_title: Event loop and concurrency
 section_position: 9
 section_group: FastAPI
 title: 'Lab: Store credit goes missing under load'

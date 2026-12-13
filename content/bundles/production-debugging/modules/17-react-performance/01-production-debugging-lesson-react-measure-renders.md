@@ -3,8 +3,8 @@ kind: lesson
 stable_key: production-debugging/lesson-react-measure-renders
 course: production-debugging
 section: react-performance
-section_title: Performance
-section_position: 16
+section_title: Render performance and leaks
+section_position: 17
 section_group: React
 title: 'Debugging React performance: measure renders and leaks'
 position: 1

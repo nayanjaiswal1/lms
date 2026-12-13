@@ -7,7 +7,7 @@ section_title: 'Under the Hood: Objects, Refs and the Index'
 section_position: 7
 title: 'Lab: Explore Objects and Refs by Hand'
 position: 3
-estimated_minutes: 30
+estimated_minutes: 40
 source:
   - Pro Git book, ch. 10 "Git Internals"
   - git-cat-file(1), git-hash-object(1), git-update-ref(1), gitrevisions(7) manual pages

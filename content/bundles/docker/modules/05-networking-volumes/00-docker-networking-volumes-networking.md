@@ -146,6 +146,23 @@ docker network connect app api
 
 **Self-check:**
 
-1. Which network type gives you DNS by container name?
-2. How do you put a container on two networks?
-3. Does `api` need `-p` to reach `db` on the same network?
+<details>
+<summary>1. Which network type gives you DNS by container name?</summary>
+
+A user-defined bridge network. The default bridge has no name-based DNS.
+
+</details>
+
+<details>
+<summary>2. How do you put a container on two networks?</summary>
+
+Start it on one network, then add the second with `docker network connect NETWORK CONTAINER`.
+
+</details>
+
+<details>
+<summary>3. Does <code>api</code> need <code>-p</code> to reach <code>db</code> on the same network?</summary>
+
+No. Containers on the same network reach each other directly by name and container port. `-p` is only for traffic from outside Docker.
+
+</details>

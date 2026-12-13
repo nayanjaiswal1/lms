@@ -160,6 +160,23 @@ Port 8080 is above 1024, so no `NET_BIND_SERVICE` is needed. Resource limits
 
 **Self-check:**
 
-1. What does `--cap-drop ALL --cap-add NET_BIND_SERVICE` allow?
-2. Why is `-e DB_PASSWORD=...` weaker than a mounted secret file?
-3. What does rootless mode change about "root inside the container"?
+<details>
+<summary>1. What does <code>--cap-drop ALL --cap-add NET_BIND_SERVICE</code> allow?</summary>
+
+The process keeps only one capability: binding to ports below 1024. Every other root capability is removed.
+
+</details>
+
+<details>
+<summary>2. Why is <code>-e DB_PASSWORD=...</code> weaker than a mounted secret file?</summary>
+
+Environment variables are visible through `docker inspect`, are inherited by child processes and can leak into logs or crash reports. A mounted secret file stays out of the container's configuration, and its permissions can be restricted.
+
+</details>
+
+<details>
+<summary>3. What does rootless mode change about "root inside the container"?</summary>
+
+Root inside the container maps to an unprivileged user on the host, so a container escape does not give root on the host.
+
+</details>

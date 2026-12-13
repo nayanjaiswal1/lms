@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-44/lesson
 course: 100-days-of-devops
 section: day-44-kustomize
-section_title: Kustomize
+section_title: 'Day 44: Kustomize'
 section_position: 52
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Day 44: Kustomize bases, overlays and generated config'
 estimated_minutes: 50
 source:

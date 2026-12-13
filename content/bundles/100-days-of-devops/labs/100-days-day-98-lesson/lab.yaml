@@ -4,7 +4,6 @@ environment: mindforge/lab-sre:1
 max_duration: 60
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 files:
   - path: day-98/app/main.py
   - path: day-98/app/test_app.py

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-3/lesson
 course: 100-days-of-devops
 section: revision-3
-section_title: Revision & Test 3
+section_title: 'Revision & Test 3: days 11 to 15'
 section_position: 18
+section_group: 'Block 2: Git (days 11 to 20)'
 title: 'Revision 3: Git basics, branches, merging, conflicts, recovery (days 11 to 15)'
 estimated_minutes: 15
 source:

@@ -7,7 +7,7 @@ section_position: 3
 section_group: ""
 title: 'Quiz: Connecting to the Team'
 position: 3
-estimated_minutes: 8
+estimated_minutes: 10
 source:
   - Pro Git book, ch. 2.5 and ch. 4
 pass_percentage: 70

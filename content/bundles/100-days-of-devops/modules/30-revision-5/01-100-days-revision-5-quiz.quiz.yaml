@@ -2,12 +2,12 @@ kind: quiz
 stable_key: 100-days/revision-5/quiz
 course: 100-days-of-devops
 section: revision-5
-section_title: Revision & Test 5
+section_title: 'Revision & Test 5: days 21 to 25'
 section_position: 30
-section_group: ""
+section_group: 'Block 3: Docker (days 21 to 30)'
 title: 'Test 5: Images, Dockerfiles, multi-stage builds and registries'
 position: 1
-estimated_minutes: 15
+estimated_minutes: 20
 source:
   - original
 pass_percentage: 70

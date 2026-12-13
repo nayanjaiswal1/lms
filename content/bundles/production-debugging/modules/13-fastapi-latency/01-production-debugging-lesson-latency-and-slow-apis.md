@@ -4,7 +4,7 @@ stable_key: production-debugging/lesson-latency-and-slow-apis
 course: production-debugging
 section: fastapi-latency
 section_title: Latency and slow APIs
-section_position: 21
+section_position: 13
 section_group: FastAPI
 title: 'Debugging a slow API: blocked loops, sequential awaits and throwaway clients'
 position: 1

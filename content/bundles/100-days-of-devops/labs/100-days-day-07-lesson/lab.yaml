@@ -4,7 +4,6 @@ environment: mindforge/lab-linux:24.04
 max_duration: 45
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 files:
   - path: day-07/backup.sh
   - path: day-07/report.sh

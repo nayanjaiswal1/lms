@@ -4,7 +4,6 @@ environment: mindforge/lab-docker-sysbox:27
 max_duration: 60
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 tasks:
   - stable_key: multi-stage
     title: Turn a single-stage build into a multi-stage one

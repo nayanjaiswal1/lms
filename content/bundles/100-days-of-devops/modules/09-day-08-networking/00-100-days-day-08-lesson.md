@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-08/lesson
 course: 100-days-of-devops
 section: day-08-networking
-section_title: Networking tools
+section_title: 'Day 8: Networking tools'
 section_position: 9
+section_group: 'Block 1: Linux (days 1 to 10)'
 title: 'Day 8: Inspect and probe the network'
 estimated_minutes: 50
 source:

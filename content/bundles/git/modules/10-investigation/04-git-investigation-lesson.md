@@ -7,7 +7,7 @@ section_title: Investigating History
 section_position: 10
 title: 'Lab: Detective Work in a Real History'
 position: 4
-estimated_minutes: 40
+estimated_minutes: 50
 source:
   - Pro Git book, ch. 7.5 "Debugging with Git"
   - git-blame(1), git-log(1), git-bisect(1), git-show(1) manual pages
@@ -31,14 +31,11 @@ Use `git blame -L` on line 1 of `tax.sh`. Write `rate_author=<name>`.
 
 [[lab-task:1]]
 
-Expected blame line:
-
-```
-7a3f9c1 (Dave Hotfix 2024-06-07 10:00:00 +0000 1) rate=15
-```
+A blame line shows the commit hash, then the author's name, the date and the
+line number, then the line itself. Write the name exactly as blame prints it:
 
 ```bash
-echo "rate_author=Dave Hotfix" >> ~/work/answers.txt
+echo "rate_author=<name>" >> ~/work/answers.txt
 ```
 
 ## Task 2: see through the reformat
@@ -62,12 +59,8 @@ commit that removed it.
 
 [[lab-task:4]]
 
-Expected:
-
-```
-9e1b3d0 Tidy up
-c3a77f4 Misc changes
-```
+You should see two commits, newest first: the one that removed the flag and
+the one that added it.
 
 ## Task 5: when did the value change?
 
@@ -97,7 +90,8 @@ git bisect reset
 
 [[lab-task:7]]
 
-Expected: `... is the first bad commit` and the subject `Speed up tax calc`.
+Expected: a line ending in `is the first bad commit`, followed by that commit's
+details.
 
 ## Task 8: inspect the culprit
 

@@ -2,12 +2,12 @@ kind: quiz
 stable_key: 100-days/revision-20/quiz
 course: 100-days-of-devops
 section: revision-20
-section_title: Revision & Test 20
+section_title: 'Revision & Test 20: days 96 to 100'
 section_position: 120
-section_group: ""
+section_group: 'Block 10: Reliability and capstone (days 93 to 100)'
 title: 'Test 20: Rollback, capacity and the capstone'
 position: 1
-estimated_minutes: 15
+estimated_minutes: 20
 source:
   - original
 pass_percentage: 70

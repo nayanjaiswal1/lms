@@ -4,7 +4,6 @@ environment: mindforge/lab-ci:1
 max_duration: 50
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 tasks:
   - stable_key: package
     title: Write a reproducible package script and build it in CI

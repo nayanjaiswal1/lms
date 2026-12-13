@@ -159,6 +159,23 @@ them, but they are still shipped and stored. Fix: download, use and delete in
 
 **Self-check:**
 
-1. What does `docker history` show, and in which order?
-2. What happens, step by step, when a container edits a file from the image?
-3. Why does pulling a second Alpine-based image often finish faster?
+<details>
+<summary>1. What does <code>docker history</code> show, and in which order?</summary>
+
+The layers of an image and the instructions that created them, newest first: the top line is the last instruction.
+
+</details>
+
+<details>
+<summary>2. What happens, step by step, when a container edits a file from the image?</summary>
+
+Copy-on-write: the file is copied up from its read-only image layer into the container's writable layer, the change is made to that copy, and the copy hides the original. The image itself is not changed.
+
+</details>
+
+<details>
+<summary>3. Why does pulling a second Alpine-based image often finish faster?</summary>
+
+Layers are content-addressed by their SHA-256 hash. The Alpine base layer is already on disk, so only the layers that are missing get downloaded.
+
+</details>

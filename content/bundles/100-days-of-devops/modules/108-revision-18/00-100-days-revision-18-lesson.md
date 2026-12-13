@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-18/lesson
 course: 100-days-of-devops
 section: revision-18
-section_title: Revision & Test 18
+section_title: 'Revision & Test 18: days 86 to 90'
 section_position: 108
+section_group: 'Block 9: DevSecOps (days 86 to 92)'
 title: 'Revision 18: Scanning, secrets, policy and pod security (days 86 to 90)'
 estimated_minutes: 15
 source:

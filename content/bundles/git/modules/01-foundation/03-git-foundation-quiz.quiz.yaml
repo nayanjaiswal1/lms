@@ -7,7 +7,7 @@ section_position: 1
 section_group: ""
 title: 'Quiz: Big Picture'
 position: 3
-estimated_minutes: 6
+estimated_minutes: 8
 source:
   - Pro Git book, ch. 1 and ch. 3.1
 pass_percentage: 70

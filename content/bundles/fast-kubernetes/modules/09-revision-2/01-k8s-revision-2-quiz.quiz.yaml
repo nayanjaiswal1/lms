@@ -7,7 +7,7 @@ section_position: 9
 section_group: ""
 title: 'Test 2: Networking, Config, Storage and Scheduling'
 position: 1
-estimated_minutes: 60
+estimated_minutes: 51
 source:
   - K8s-Service-App.md
   - K8s-Ingress.md

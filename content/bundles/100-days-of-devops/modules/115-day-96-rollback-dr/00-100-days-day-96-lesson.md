@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-96/lesson
 course: 100-days-of-devops
 section: day-96-rollback-dr
-section_title: Rollback and DR runbooks
+section_title: 'Day 96: Rollback and DR runbooks'
 section_position: 115
+section_group: 'Block 10: Reliability and capstone (days 93 to 100)'
 title: 'Day 96: Roll back safely and rehearse disaster recovery'
 estimated_minutes: 50
 source:

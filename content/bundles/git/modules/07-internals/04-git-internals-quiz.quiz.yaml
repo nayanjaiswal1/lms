@@ -7,7 +7,7 @@ section_position: 7
 section_group: ""
 title: 'Quiz: Under the Hood'
 position: 4
-estimated_minutes: 10
+estimated_minutes: 12
 source:
   - Pro Git book, ch. 10 "Git Internals"
 pass_percentage: 70

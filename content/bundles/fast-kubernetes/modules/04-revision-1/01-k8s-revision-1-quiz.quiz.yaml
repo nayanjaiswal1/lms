@@ -7,7 +7,7 @@ section_position: 4
 section_group: ""
 title: 'Test 1: Foundations'
 position: 1
-estimated_minutes: 50
+estimated_minutes: 42
 source:
   - README.md
   - K8s-CreatingPod-Imperative.md
@@ -410,15 +410,15 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: You changed a ConfigMap that a Deployment reads as environment variables. How do you make the running pods pick up the new values?
+    prompt: You want every pod of a Deployment replaced with a fresh one without changing its pod template. Which command does that?
     multiple: false
     options:
-      - text: They update automatically within seconds
+      - text: Run kubectl apply -f again with the unchanged manifest
         correct: false
       - text: Run kubectl rollout restart deployment/<name> to replace the pods
         correct: true
       - text: Run kubectl rollout undo
         correct: false
-      - text: Delete the ConfigMap
+      - text: Run kubectl scale deployment/<name> --replicas=0
         correct: false
-    explanation: Environment variables are read only when a container starts. A rollout restart replaces pods gradually so they read the new values.
+    explanation: kubectl rollout restart replaces the pods gradually, like a rolling update, while the template stays the same. That is handy after a ConfigMap or Secret change. Applying an unchanged manifest changes nothing, rollout undo goes back to the previous template, and scaling to 0 stops the app.

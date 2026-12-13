@@ -7,7 +7,7 @@ section_position: 15
 section_group: ""
 title: 'Test 3: Helm, Observability, Cluster Operations and Final Exam'
 position: 1
-estimated_minutes: 74
+estimated_minutes: 62
 source:
   - Helm.md
   - HelmCheatsheet.md

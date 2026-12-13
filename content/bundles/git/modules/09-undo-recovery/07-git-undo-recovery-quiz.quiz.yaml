@@ -7,7 +7,7 @@ section_position: 9
 section_group: ""
 title: 'Quiz: Undo and Recovery'
 position: 7
-estimated_minutes: 12
+estimated_minutes: 15
 source:
   - Pro Git book, ch. 2.4, 7.3, 7.7
 pass_percentage: 70
