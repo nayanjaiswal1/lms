@@ -10,6 +10,30 @@ const GRID = "grid grid-cols-[1.6fr_repeat(4,1fr)] items-center gap-2 px-4 sm:px
 export function OrgRolesMock() {
   const reduce = useReducedMotion();
   return (
+    <>
+    <table className="sr-only">
+      <caption>What each role can do</caption>
+      <thead>
+        <tr>
+          <th scope="col">Can they</th>
+          {ROLE_COLUMNS.map((role) => (
+            <th key={role} scope="col">
+              {role}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {ROLE_MATRIX.map(({ label, roles }) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            {ROLE_COLUMNS.map((role) => (
+              <td key={role}>{roles.includes(role) ? "Yes" : "No"}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
     <div aria-hidden className="mx-auto w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card text-left shadow-lg">
       <div className={`${GRID} border-b border-border bg-muted py-3 font-mono text-xs uppercase tracking-wider text-muted-foreground`}>
         <span>Can they</span>
@@ -44,5 +68,6 @@ export function OrgRolesMock() {
         ))}
       </ul>
     </div>
+    </>
   );
 }

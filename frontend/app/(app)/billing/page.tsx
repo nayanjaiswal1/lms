@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Check, Lock, Sparkles } from "lucide-react";
 
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
@@ -51,7 +52,10 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
               <h3 className="text-lg font-semibold">{tier.name}</h3>
               {tier.id === myUsage.tier_id && <Badge>Current</Badge>}
             </div>
-            <p className="text-2xl font-bold">{tier.price}</p>
+            <p className="flex items-baseline gap-1.5">
+              <span className="text-2xl font-bold">{tier.price}</span>
+              {tier.billing_note && <span className="text-sm text-muted-foreground">{tier.billing_note}</span>}
+            </p>
             <p className="text-sm text-muted-foreground">{tier.tagline}</p>
 
             {tier.id === myUsage.tier_id && (
@@ -67,9 +71,17 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
               </ul>
             )}
 
-            <Button className="mt-auto w-full" disabled={tier.cta_disabled} variant={tier.id === myUsage.tier_id ? "outline" : "default"}>
-              {tier.cta_label}
-            </Button>
+            {tier.id === myUsage.tier_id ? (
+              <p className="mt-auto text-center text-sm font-medium text-muted-foreground">Your current plan</p>
+            ) : !tier.cta_disabled && tier.cta_href ? (
+              <Button asChild className="mt-auto w-full">
+                <Link href={tier.cta_href}>{tier.cta_label}</Link>
+              </Button>
+            ) : (
+              <Button className="mt-auto w-full" disabled variant="outline">
+                {tier.cta_label}
+              </Button>
+            )}
           </article>
         ))}
       </section>
@@ -85,9 +97,6 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                   <p className="font-medium">{FEATURE_META[key]?.label ?? key}</p>
                 </div>
                 <p className="text-sm text-muted-foreground">{info.reason}</p>
-                <Badge className="w-fit" variant="secondary">
-                  {info.cta_label}
-                </Badge>
               </div>
             ))}
           </div>

@@ -35,7 +35,7 @@ export function LandingPricing({ title, subtitle, tiers, note, emphasis }: Landi
 
         <div className="mt-8 grid-responsive">
           {tiers.map((tier, index) => {
-            const emphasised = emphasis === "enabled" ? !tier.cta_disabled : tier.highlighted;
+            const emphasised = emphasis === "enabled" ? !tier.cta_disabled : tier.highlighted && !tier.cta_disabled;
             return (
             <Reveal delay={index * 0.08} key={tier.id}>
               <article
@@ -46,7 +46,7 @@ export function LandingPricing({ title, subtitle, tiers, note, emphasis }: Landi
               >
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="text-lg font-semibold">{tier.name}</h3>
-                  {emphasis === "highlighted" && tier.highlighted && <Badge>Most popular</Badge>}
+                  {emphasis === "highlighted" && tier.highlighted && !tier.cta_disabled && <Badge>Most popular</Badge>}
                   {emphasis === "enabled" && tier.cta_disabled && <Badge variant="outline">Not on sale yet</Badge>}
                 </div>
                 {emphasis === "enabled" && tier.cta_disabled && (
