@@ -30,7 +30,7 @@ export interface UserAchievement {
   earned_at: string;
 }
 
-export interface XPEvent {
+interface XPEvent {
   id: number;
   xp_amount: number;
   reason: string;
