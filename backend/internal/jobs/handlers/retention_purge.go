@@ -78,7 +78,7 @@ func retentionSteps(cfg *config.Config) []retentionStep {
 			query: `DELETE FROM content_embeddings ce WHERE NOT EXISTS (
 			          SELECT 1 FROM path_items WHERE ce.source_type = 'path_item' AND id = ce.source_id
 			          UNION ALL SELECT 1 FROM course_modules WHERE ce.source_type = 'course_module' AND id = ce.source_id AND deleted_at IS NULL
-			          UNION ALL SELECT 1 FROM entries WHERE ce.source_type = 'journal_entry' AND id = ce.source_id)`},
+			          UNION ALL SELECT 1 FROM concept_sections WHERE ce.source_type = 'journal_entry' AND id = ce.source_id)`},
 	}
 	steps := all[:0]
 	for _, s := range all {

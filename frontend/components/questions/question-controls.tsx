@@ -73,13 +73,13 @@ export function PracticeForm({ id, ai }: { id: string; ai: boolean }) {
   }, null);
   return (
     <form action={action} className="form-stack">
-      <Label htmlFor="q-answer">Practise it</Label>
+      <Label htmlFor="q-answer">Your answer</Label>
       <Textarea
         id="q-answer"
         maxLength={20000}
         name="answer"
         placeholder={ai ? "Answer from memory, then grade it with AI or rate yourself." : "Answer from memory (optional), then rate yourself."}
-        rows={5}
+        rows={4}
       />
       {state?.error && <p className="text-sm text-destructive" role="alert">{state.error}</p>}
       {state?.attempt && (
@@ -89,19 +89,23 @@ export function PracticeForm({ id, ai }: { id: string; ai: boolean }) {
           Your next review is scheduled from this.
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Rate yourself</span>
+          <div className="flex divide-x overflow-hidden rounded-md border">
+            {SELF_RATINGS.map((r) => (
+              <Button className="rounded-none" disabled={pending} key={r.label} name="rating" size="sm" type="submit" value={String(r.score)} variant="ghost">
+                {r.label}
+              </Button>
+            ))}
+          </div>
+        </div>
         {ai && (
-          <Button disabled={pending} type="submit">
-            <Sparkles aria-hidden className="mr-2 h-4 w-4" />
+          <Button disabled={pending} size="sm" type="submit">
+            <Sparkles aria-hidden className="mr-2 size-4" />
             {pending ? "Saving…" : "Grade with AI"}
           </Button>
         )}
-        <span className="text-xs text-muted-foreground">{ai ? "or rate yourself:" : "Rate yourself:"}</span>
-        {SELF_RATINGS.map((r) => (
-          <Button disabled={pending} key={r.label} name="rating" size="sm" type="submit" value={String(r.score)} variant="outline">
-            {r.label}
-          </Button>
-        ))}
       </div>
     </form>
   );

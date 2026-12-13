@@ -37,10 +37,10 @@ func (r *Repo) GetOrCreateDiaryDay(ctx context.Context, userID, entryDate string
 		`INSERT INTO entries (user_id, entry_type, entry_date)
 		 VALUES ($1, 'diary', $2::date)
 		 ON CONFLICT (user_id, entry_date) WHERE entry_type = 'diary' DO NOTHING
-		 RETURNING `+entryColumns,
+		 RETURNING `+diaryColumns,
 		userID, entryDate,
 	)
-	e, err := scanEntry(row)
+	e, err := scanDiary(row)
 	if err == nil {
 		return e, nil
 	}
@@ -49,10 +49,10 @@ func (r *Repo) GetOrCreateDiaryDay(ctx context.Context, userID, entryDate string
 	}
 
 	row = r.pool.QueryRow(ctx,
-		`SELECT `+entryColumns+` FROM entries WHERE entry_type = 'diary' AND user_id = $1 AND entry_date = $2::date`,
+		`SELECT `+diaryColumns+` FROM entries WHERE entry_type = 'diary' AND user_id = $1 AND entry_date = $2::date`,
 		userID, entryDate,
 	)
-	e, err = scanEntry(row)
+	e, err = scanDiary(row)
 	if err != nil {
 		return Entry{}, fmt.Errorf("entries: get or create by date: select: %w", err)
 	}
@@ -61,10 +61,10 @@ func (r *Repo) GetOrCreateDiaryDay(ctx context.Context, userID, entryDate string
 
 func (r *Repo) GetDiaryDay(ctx context.Context, userID, entryDate string) (Entry, error) {
 	row := r.pool.QueryRow(ctx,
-		`SELECT `+entryColumns+` FROM entries WHERE entry_type = 'diary' AND user_id = $1 AND entry_date = $2::date`,
+		`SELECT `+diaryColumns+` FROM entries WHERE entry_type = 'diary' AND user_id = $1 AND entry_date = $2::date`,
 		userID, entryDate,
 	)
-	e, err := scanEntry(row)
+	e, err := scanDiary(row)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Entry{}, ErrNotFound
@@ -78,10 +78,10 @@ func (r *Repo) UpdateDiaryContent(ctx context.Context, userID, id, content strin
 	row := r.pool.QueryRow(ctx,
 		`UPDATE entries SET content = $3, updated_at = now()
 		 WHERE id = $1 AND user_id = $2 AND entry_type = 'diary'
-		 RETURNING `+entryColumns,
+		 RETURNING `+diaryColumns,
 		id, userID, content,
 	)
-	e, err := scanEntry(row)
+	e, err := scanDiary(row)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Entry{}, ErrNotFound
@@ -164,4 +164,30 @@ func previewOf(content string) string {
 		return content
 	}
 	return string(r[:previewLength]) + "…"
+}
+
+const diaryColumns = `id, user_id, entry_type, entry_date, content, ai_analysis, analyzed_hash, analyzed_at, created_at, updated_at`
+
+func scanDiary(row scanner) (Entry, error) {
+	var e Entry
+	var entryDate time.Time
+	var aiRaw []byte
+	var analyzedHash *string
+	err := row.Scan(&e.ID, &e.UserID, &e.EntryType, &entryDate, &e.Content, &aiRaw, &analyzedHash, &e.AnalyzedAt, &e.CreatedAt, &e.UpdatedAt)
+	if err != nil {
+		return Entry{}, fmt.Errorf("entries.scanDiary: %w", err)
+	}
+	e.EntryDate = entryDate.Format("2006-01-02")
+	e.Source = "entry"
+	if analyzedHash != nil {
+		e.AnalyzedHash = *analyzedHash
+	}
+	e.Highlights = []Highlight{}
+	if len(aiRaw) > 0 {
+		var a aiAnalysis
+		if err := json.Unmarshal(aiRaw, &a); err == nil && a.Highlights != nil {
+			e.Highlights = a.Highlights
+		}
+	}
+	return e, nil
 }

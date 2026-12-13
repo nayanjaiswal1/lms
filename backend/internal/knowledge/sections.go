@@ -16,7 +16,7 @@ const (
 	MaxSections = 10
 
 	MaxSectionTitleRunes = 120
-	MaxSectionBodyRunes  = 4000
+	MaxSectionBodyRunes  = 20000
 
 	coveredLimit = 30
 

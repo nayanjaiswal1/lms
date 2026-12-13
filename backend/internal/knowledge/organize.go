@@ -83,80 +83,87 @@ func (s *Service) Organize(ctx context.Context, userID string, moves []Move) (Or
 		moves[i] = m
 	}
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
-		out = Organized{}
-		from := make([]placed, len(moves))
-		var locks [][2]string
-		for i, m := range moves {
-			p := &from[i]
-			if err := tx.QueryRow(ctx,
-				`SELECT concept_key, point_key, cluster_key FROM user_concept_state WHERE user_id = $1 AND ref = $2`,
-				userID, m.Ref).Scan(&p.concept, &p.point, &p.subject); err != nil {
-				return fmt.Errorf("%w: no point with r=%d (%v)", ErrNotFound, m.Ref, err)
-			}
-			locks = append(locks, [2]string{p.concept, p.point})
-			if m.Concept != "" {
-				locks = append(locks, [2]string{m.Concept, p.point})
-			}
-		}
-		slices.SortFunc(locks, func(a, b [2]string) int { return slices.Compare(a[:], b[:]) })
-		for _, k := range slices.Compact(locks) {
-			if err := lockPoint(ctx, tx, userID, k[0], k[1]); err != nil {
-				return err
-			}
-		}
-		emptied := map[string]string{}
-		for i, m := range moves {
-			p := from[i]
-			concept, subject := p.concept, m.Subject
-			if m.Concept != "" && m.Concept != p.concept {
-				concept = m.Concept
-				emptied[p.concept] = concept
-				if subject == "" {
-					home, err := s.repo.conceptSubject(ctx, tx, userID, concept)
-					if err != nil {
-						return err
-					}
-					if subject = home; home == concept {
-						subject = p.subject
-					}
-				}
-				merged, err := s.movePoint(ctx, tx, userID, p, concept)
-				if err != nil {
-					return err
-				}
-				if merged {
-					out.Merged++
-				}
-			}
-			if m.Label != "" {
-				if _, err := tx.Exec(ctx, `UPDATE user_concept_state SET label = $4, version = version + 1, updated_at = now()
-					WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, userID, concept, p.point, m.Label); err != nil {
-					return fmt.Errorf("relabel: %w", err)
-				}
-			}
-			// A concept has one subject, so the change covers all of it.
-			if subject != "" {
-				for _, q := range []string{
-					`UPDATE user_concept_state SET cluster_key = $3, version = version + 1, updated_at = now()
-					  WHERE user_id = $1 AND concept_key = $2 AND cluster_key <> $3`,
-					`UPDATE concept_sections SET subject = $3 WHERE user_id = $1 AND concept_key = $2 AND subject <> $3`,
-				} {
-					if _, err := tx.Exec(ctx, q, userID, concept, subject); err != nil {
-						return fmt.Errorf("set subject: %w", err)
-					}
-				}
-			}
-			out.Changed++
-		}
-		for old, into := range emptied {
-			if err := s.repo.followConcept(ctx, tx, userID, old, into); err != nil {
-				return err
-			}
-		}
-		return nil
+		var err error
+		out, err = s.organizeIn(ctx, tx, userID, moves)
+		return err
 	})
 	if err != nil {
 		return Organized{}, fmt.Errorf("knowledge organize: %w", err)
+	}
+	return out, nil
+}
+
+// organizeIn applies validated moves inside the caller's transaction.
+func (s *Service) organizeIn(ctx context.Context, tx pgx.Tx, userID string, moves []Move) (Organized, error) {
+	var out Organized
+	from := make([]placed, len(moves))
+	var locks [][2]string
+	for i, m := range moves {
+		p := &from[i]
+		if err := tx.QueryRow(ctx,
+			`SELECT concept_key, point_key, cluster_key FROM user_concept_state WHERE user_id = $1 AND ref = $2`,
+			userID, m.Ref).Scan(&p.concept, &p.point, &p.subject); err != nil {
+			return out, fmt.Errorf("%w: no point with r=%d (%v)", ErrNotFound, m.Ref, err)
+		}
+		locks = append(locks, [2]string{p.concept, p.point})
+		if m.Concept != "" {
+			locks = append(locks, [2]string{m.Concept, p.point})
+		}
+	}
+	slices.SortFunc(locks, func(a, b [2]string) int { return slices.Compare(a[:], b[:]) })
+	for _, k := range slices.Compact(locks) {
+		if err := lockPoint(ctx, tx, userID, k[0], k[1]); err != nil {
+			return out, err
+		}
+	}
+	emptied := map[string]string{}
+	for i, m := range moves {
+		p := from[i]
+		concept, subject := p.concept, m.Subject
+		if m.Concept != "" && m.Concept != p.concept {
+			concept = m.Concept
+			emptied[p.concept] = concept
+			if subject == "" {
+				home, err := s.repo.conceptSubject(ctx, tx, userID, concept)
+				if err != nil {
+					return out, err
+				}
+				if subject = home; home == concept {
+					subject = p.subject
+				}
+			}
+			merged, err := s.movePoint(ctx, tx, userID, p, concept)
+			if err != nil {
+				return out, err
+			}
+			if merged {
+				out.Merged++
+			}
+		}
+		if m.Label != "" {
+			if _, err := tx.Exec(ctx, `UPDATE user_concept_state SET label = $4, version = version + 1, updated_at = now()
+				WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, userID, concept, p.point, m.Label); err != nil {
+				return out, fmt.Errorf("relabel: %w", err)
+			}
+		}
+		// A concept has one subject, so the change covers all of it.
+		if subject != "" {
+			for _, q := range []string{
+				`UPDATE user_concept_state SET cluster_key = $3, version = version + 1, updated_at = now()
+				  WHERE user_id = $1 AND concept_key = $2 AND cluster_key <> $3`,
+				`UPDATE concept_sections SET subject = $3 WHERE user_id = $1 AND concept_key = $2 AND subject <> $3`,
+			} {
+				if _, err := tx.Exec(ctx, q, userID, concept, subject); err != nil {
+					return out, fmt.Errorf("set subject: %w", err)
+				}
+			}
+		}
+		out.Changed++
+	}
+	for old, into := range emptied {
+		if err := s.repo.followConcept(ctx, tx, userID, old, into); err != nil {
+			return out, err
+		}
 	}
 	return out, nil
 }
@@ -206,4 +213,31 @@ func (r *Repo) followConcept(ctx context.Context, tx pgx.Tx, userID, old, into s
 		}
 	}
 	return nil
+}
+
+type SubjectOutline struct {
+	Subject string   `json:"subject"`
+	Topics  []string `json:"topics"`
+	Points  int      `json:"points"`
+}
+
+func (s *Service) NotebookOutline(ctx context.Context, userID string) ([]SubjectOutline, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT cluster_key, array_agg(DISTINCT concept_key ORDER BY concept_key), count(*)
+		   FROM user_concept_state WHERE user_id = $1 GROUP BY cluster_key ORDER BY cluster_key`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("knowledge outline: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (SubjectOutline, error) {
+		var o SubjectOutline
+		err := r.Scan(&o.Subject, &o.Topics, &o.Points)
+		return o, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("knowledge outline: %w", err)
+	}
+	if out == nil {
+		out = []SubjectOutline{}
+	}
+	return out, nil
 }
