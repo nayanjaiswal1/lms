@@ -450,6 +450,12 @@ type ReviewItem struct {
 	CorrectAnswer json.RawMessage `json:"correct_answer,omitempty"`
 	Explanation   string          `json:"explanation,omitempty"`
 	Coding        json.RawMessage `json:"coding_result,omitempty"`
+	Options       []ReviewOption  `json:"options,omitempty"`
+}
+
+type ReviewOption struct {
+	ID   string `json:"id"`
+	Text string `json:"text"`
 }
 
 func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewItem, error) {
@@ -485,6 +491,7 @@ func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewIte
 			if err := json.Unmarshal(content, &c); err == nil {
 				correct := []string{}
 				for _, o := range c.Options {
+					it.Options = append(it.Options, ReviewOption{ID: o.ID, Text: o.Text})
 					if o.IsCorrect {
 						correct = append(correct, o.ID)
 					}

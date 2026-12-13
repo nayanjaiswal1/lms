@@ -22,6 +22,7 @@ interface CourseTrackerProps {
   sections: CourseSection[];
   progress: ModuleProgress[];
   enforceSequential: boolean;
+  checksOn: boolean;
   header: ReactNode;
   cover: ReactNode;
   details: ReactNode;
@@ -38,12 +39,12 @@ export function CourseTracker(props: CourseTrackerProps) {
   );
 }
 
-function Body({ slug, sections, progress, courseId, enforceSequential, header, cover, details, tabs }: CourseTrackerProps) {
+function Body({ slug, sections, progress, courseId, enforceSequential, checksOn, header, cover, details, tabs }: CourseTrackerProps) {
   const [status] = useQueryState("status", parseAsStringLiteral(COURSE_STATUS_VALUES).withDefault("all"));
   const [type] = useQueryState("type", parseAsString.withDefault("all"));
 
   const items = useMemo(() => toTrackerItems(courseId, sections, progress), [courseId, sections, progress]);
-  const extras = useMemo(() => trackerModules(sections), [sections]);
+  const extras = useMemo(() => trackerModules(sections, checksOn), [sections, checksOn]);
   const types = useMemo(() => [...new Set(sections.flatMap((s) => s.modules.map((m) => m.type)))], [sections]);
 
   const live = useOptimisticItems(items);

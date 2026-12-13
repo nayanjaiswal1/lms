@@ -81,6 +81,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
       <CourseTracker
         courseId={courseId}
         enforceSequential={course.enforce_sequential ?? false}
+        checksOn={!course.disable_knowledge_check}
         cover={<CourseCover className="rounded-none border-0" title={course.title} url={course.cover_url} />}
         details={<CourseDetails course={course} />}
         header={

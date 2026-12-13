@@ -23,12 +23,15 @@ export interface TrackerModule {
   reason: string | null;
 }
 
-export function notTickableReason(m: CourseModule): string | null {
+const INLINE_CHECK = "```knowledge-check";
+
+export function notTickableReason(m: CourseModule, checksOn = true): string | null {
   if (m.type === "lab") return NOT_TICKABLE_REASON.lab;
   if (m.type === "assessment") return NOT_TICKABLE_REASON.assessment;
   if (!TICKABLE_TYPES.has(m.type)) return NOT_TICKABLE_REASON.auto;
   if (m.lab_id && m.lab_is_required) return NOT_TICKABLE_REASON.attachedLab;
   if ((m.knowledge_check?.length ?? 0) > 0) return NOT_TICKABLE_REASON.check;
+  if (checksOn && m.type === "notes" && m.content_body?.includes(INLINE_CHECK)) return NOT_TICKABLE_REASON.check;
   return null;
 }
 
@@ -82,10 +85,10 @@ export function toTrackerItems(courseId: string, sections: CourseSection[], prog
   );
 }
 
-export function trackerModules(sections: CourseSection[]): Map<string, TrackerModule> {
+export function trackerModules(sections: CourseSection[], checksOn = true): Map<string, TrackerModule> {
   const out = new Map<string, TrackerModule>();
   for (const m of sections.flatMap((s) => s.modules)) {
-    const reason = notTickableReason(m);
+    const reason = notTickableReason(m, checksOn);
     out.set(m.id, { id: m.id, type: m.type, hasLab: Boolean(m.lab_id), problemCount: m.problems?.length ?? 0, tickable: reason === null, reason });
   }
   return out;

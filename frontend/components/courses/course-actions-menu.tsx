@@ -25,7 +25,6 @@ import {
 } from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { archiveCourseAction, unenrollCourseAction } from "@/app/(app)/courses/actions";
 import { COURSE_ENROLLMENT_COPY as COPY } from "@/lib/constants";
-import ROUTES from "@/lib/routes";
 
 interface CourseActionsMenuProps {
   courseId: string;
@@ -60,7 +59,7 @@ export function CourseActionsMenu({ courseId, archived, isFree }: CourseActionsM
         return;
       }
       toast.success(COPY.UNENROLLED_TOAST);
-      router.push(ROUTES.COURSES);
+      router.refresh();
     });
   }
 

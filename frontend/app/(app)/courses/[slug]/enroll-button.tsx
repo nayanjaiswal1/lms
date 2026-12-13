@@ -34,7 +34,7 @@ export function EnrollButton({ courseId, title }: EnrollButtonProps) {
   return (
     <>
       <Button className="w-full" disabled={pending} size="lg" onClick={enroll}>
-        {pending ? "Enrolling…" : "Enroll for free"}
+        {pending && !focus.dialog.request ? "Enrolling…" : "Enroll for free"}
       </Button>
       <FocusCheckDialog {...focus.dialog} />
     </>

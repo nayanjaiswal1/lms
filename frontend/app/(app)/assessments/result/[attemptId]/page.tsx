@@ -13,7 +13,7 @@ import { getAttemptResult, getEvaluation } from "@/lib/assessments/server";
 import { getMyFeedback } from "@/lib/server/feedback";
 import ROUTES from "@/lib/routes";
 import { PostAttemptPrompts } from "./_components/post-attempt-prompts";
-import type { ReviewItem } from "@/lib/assessments/types";
+import { ReviewRow } from "@/components/assessments/review-row";
 
 export const metadata: Metadata = {
   title: "Assessment Result",
@@ -146,39 +146,5 @@ export default async function ResultPage({ params }: PageProps) {
         <EvaluationCard evaluation={evaluation} />
       )}
     </div>
-  );
-}
-
-function ReviewRow({ item }: { item: ReviewItem }) {
-  const correct = item.is_correct === true;
-  const ungraded = item.is_correct === null;
-  return (
-    <article className="card-base flex flex-col gap-2 p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          {ungraded ? (
-            <Hourglass aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
-          ) : correct ? (
-            <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0 text-ai" />
-          ) : (
-            <XCircle aria-hidden className="h-4 w-4 shrink-0 text-destructive" />
-          )}
-          <h3 className="text-sm font-semibold">
-            {item.position + 1}. {item.title}
-          </h3>
-        </div>
-        <Badge variant="outline">
-          {item.points_awarded}/{item.max_points}
-        </Badge>
-      </div>
-
-      {item.type === "coding" && item.coding_result && (
-        <p className="pl-6 text-xs text-muted-foreground">
-          Tests passed {item.coding_result.tests_passed}/{item.coding_result.tests_total} · {item.coding_result.status}
-        </p>
-      )}
-
-      {item.explanation && <p className="pl-6 text-sm text-muted-foreground">{item.explanation}</p>}
-    </article>
   );
 }
