@@ -13,8 +13,14 @@ import (
 )
 
 func (rt *Router) HandleToken(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Pragma", "no-cache")
 	if err := r.ParseForm(); err != nil {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "Malformed form body.")
+		return
+	}
+	if !rt.validResource(r.FormValue("resource")) {
+		writeOAuthError(w, http.StatusBadRequest, "invalid_target", "resource must be "+rt.canonicalResource()+".")
 		return
 	}
 
@@ -127,4 +133,23 @@ func (rt *Router) issueTokens(w http.ResponseWriter, r *http.Request, orgID, use
 		"refresh_token": rawRefresh,
 		"scope":         strings.Join(scopes, " "),
 	})
+}
+
+func (rt *Router) HandleRevoke(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "Malformed form body.")
+		return
+	}
+	raw := r.FormValue("token")
+	if raw == "" {
+		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "token is required.")
+		return
+	}
+	if err := rt.repo.RevokeByTokenHash(r.Context(), authtoken.Hash(raw)); err != nil {
+		slog.ErrorContext(r.Context(), "mcpconnect: revoke token", "err", err)
+		writeOAuthError(w, http.StatusInternalServerError, "server_error", "Revocation failed.")
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
 }
