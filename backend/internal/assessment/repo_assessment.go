@@ -549,7 +549,7 @@ func scanAssessment(row pgx.Row) (Assessment, error) {
 		}
 		return Assessment{}, fmt.Errorf("assessment: scan assessment: %w", err)
 	}
-	if a.Proctoring, err = decodeProctoring(a.ParentType, proctoring); err != nil {
+	if a.Proctoring, err = decodeProctoring(a.ParentType, string(a.Type), proctoring); err != nil {
 		return Assessment{}, fmt.Errorf("assessment: %w", err)
 	}
 	return a, nil

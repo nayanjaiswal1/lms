@@ -123,26 +123,37 @@ func TestDecodeProctoring(t *testing.T) {
 	tests := []struct {
 		name       string
 		parentType string
+		typ        string
 		raw        string
 		want       ProctoringConfig
 	}{
-		{"course quiz with no config is practice", "course", "{}", PracticeProctoring()},
-		{"module quiz with null config is practice", "module", "null", PracticeProctoring()},
-		{"standalone with no config is locked down", "standalone", "", DefaultProctoring()},
-		{"partial config on a course quiz starts from practice", "course", `{"max_tab_switches":1}`, func() ProctoringConfig {
+		{"course quiz with no config is practice", "course", "mcq", "{}", PracticeProctoring()},
+		{"module quiz with null config is practice", "module", "mcq", "null", PracticeProctoring()},
+		{"standalone with no config is locked down", "standalone", "mcq", "", DefaultProctoring()},
+		{"partial config on a course quiz starts from practice", "course", "mcq", `{"max_tab_switches":1}`, func() ProctoringConfig {
 			p := PracticeProctoring()
 			p.MaxTabSwitches = 1
 			return p
 		}()},
-		{"partial config on a standalone test starts locked down", "standalone", `{"require_camera":false}`, func() ProctoringConfig {
+		{"partial config on a standalone test starts locked down", "standalone", "mcq", `{"require_camera":false}`, func() ProctoringConfig {
 			p := DefaultProctoring()
 			p.RequireCamera = false
+			return p
+		}()},
+		{"section quiz never asks for a camera", "module", "mcq", `{"require_camera":true,"allow_secondary_camera":true,"require_fullscreen":true}`, func() ProctoringConfig {
+			p := PracticeProctoring()
+			p.RequireFullscreen = true
+			return p
+		}()},
+		{"final test keeps its camera", "module", "final_test", `{"require_camera":true}`, func() ProctoringConfig {
+			p := PracticeProctoring()
+			p.RequireCamera = true
 			return p
 		}()},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := decodeProctoring(tc.parentType, []byte(tc.raw))
+			got, err := decodeProctoring(tc.parentType, tc.typ, []byte(tc.raw))
 			if err != nil {
 				t.Fatal(err)
 			}

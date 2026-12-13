@@ -96,7 +96,7 @@ func defaultProctoringFor(parentType string) ProctoringConfig {
 	return DefaultProctoring()
 }
 
-func decodeProctoring(parentType string, raw []byte) (ProctoringConfig, error) {
+func decodeProctoring(parentType, assessmentType string, raw []byte) (ProctoringConfig, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("{}")) || bytes.Equal(trimmed, []byte("null")) {
 		return defaultProctoringFor(parentType), nil
@@ -105,7 +105,15 @@ func decodeProctoring(parentType string, raw []byte) (ProctoringConfig, error) {
 	if err := json.Unmarshal(trimmed, &p); err != nil {
 		return ProctoringConfig{}, fmt.Errorf("decode proctoring: %w", err)
 	}
+	if isSectionQuiz(parentType, assessmentType) {
+		p.RequireCamera = false
+		p.AllowSecondaryCamera = false
+	}
 	return p, nil
+}
+
+func isSectionQuiz(parentType, assessmentType string) bool {
+	return (parentType == "course" || parentType == "module") && assessmentType != "final_test"
 }
 
 type MCQOption struct {

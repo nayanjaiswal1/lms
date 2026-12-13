@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useCountdown } from "@nayanjaiswal1/kit/hooks/use-countdown";
 import { Check, CheckCircle2, Lock } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
@@ -14,10 +15,16 @@ interface ModuleCompleteButtonProps {
   courseId: string;
   moduleId: string;
   initialCompleted: boolean;
+  minReadSeconds?: number;
   className?: string;
 }
 
-export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, className }: ModuleCompleteButtonProps) {
+export function minReadSecondsFor(estimatedMinutes: number | null | undefined): number {
+  if (!estimatedMinutes || estimatedMinutes <= 0) return 0;
+  return Math.min(180, Math.round(estimatedMinutes * 60 * 0.3));
+}
+
+export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, minReadSeconds = 0, className }: ModuleCompleteButtonProps) {
   const queue = useProgressQueue();
   const served = useMemo(() => answeredItem(courseId, moduleId, initialCompleted), [courseId, moduleId, initialCompleted]);
   const completed = useOptimisticItem(served).status === "done";
@@ -25,10 +32,14 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, cla
   const hideChecks = useHideKnowledgeChecks();
   const checkPending = !hideChecks && requiredIds.some((id) => !passedIds.has(id));
   const labPending = labRequired && !labCompleted;
-  const locked = !completed && (checkPending || labPending);
+  const [readyAt] = useState(() => (initialCompleted || minReadSeconds <= 0 ? 0 : Date.now() + minReadSeconds * 1000));
+  const readSecondsLeft = useCountdown(readyAt);
+  const readPending = readSecondsLeft > 0;
+  const locked = !completed && (checkPending || labPending || readPending);
   const missing = [
     checkPending && "answer the knowledge check",
     labPending && "complete the attached lab",
+    readPending && `read for ${formatWait(readSecondsLeft)} more`,
   ].filter((x): x is string => Boolean(x));
   const lockedReason = missing.length > 0 ? `To finish this lesson, ${missing.join(" and ")}.` : undefined;
 
@@ -72,4 +83,12 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, cla
       </p>
     </div>
   );
+}
+
+function formatWait(seconds: number): string {
+  if (seconds >= 60) {
+    const minutes = Math.ceil(seconds / 60);
+    return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  }
+  return `${seconds} ${seconds === 1 ? "second" : "seconds"}`;
 }

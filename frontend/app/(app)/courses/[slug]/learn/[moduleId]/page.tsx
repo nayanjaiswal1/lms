@@ -29,7 +29,7 @@ import { CourseCompletionPrompt } from "@/components/feedback/course-completion-
 import { CourseSidebarRail } from "@/components/courses/course-sidebar-rail";
 import { CourseSidebarDrawer } from "@/components/courses/course-sidebar-drawer";
 import { LiveCourseProgressBar } from "@/components/courses/live-course-progress-bar";
-import { ModuleCompleteButton } from "@/components/courses/module-complete-button";
+import { ModuleCompleteButton, minReadSecondsFor } from "@/components/courses/module-complete-button";
 import { ModuleProgressRail } from "@/components/courses/module-progress-rail";
 import { ModuleToc } from "@/components/courses/module-toc";
 import { ModuleNavFooter } from "@/components/courses/module-nav-footer";
@@ -341,6 +341,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
                       className="h-11 w-auto flex-1 whitespace-normal py-2 leading-tight sm:w-auto"
                       courseId={tree.id}
                       initialCompleted={moduleProgress?.status === "completed"}
+                      minReadSeconds={currentModule.type === "notes" ? minReadSecondsFor(currentModule.estimated_minutes) : 0}
                       moduleId={moduleId}
                     />
                   )}

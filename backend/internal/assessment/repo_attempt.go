@@ -70,7 +70,7 @@ func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string, p 
 				&aa.EvaluatingAttemptID); err != nil {
 				return aa, fmt.Errorf("assessment: scan assigned: %w", err)
 			}
-			p, err := decodeProctoring(aa.ParentType, proctoring)
+			p, err := decodeProctoring(aa.ParentType, string(aa.Type), proctoring)
 			if err != nil {
 				return aa, fmt.Errorf("assessment: %w", err)
 			}
