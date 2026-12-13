@@ -23,7 +23,11 @@ const Schema = z.object({
   features: z.string().trim().min(1, "Add at least one feature, one per line"),
   cta_label: z.string().trim().min(1, "Required"),
   cta_disabled: z.boolean(),
-  cta_href: z.string().trim().optional(),
+  cta_href: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || (v.startsWith("/") && !v.startsWith("//")) || /^https?:\/\/[^/\s]+/i.test(v), "Use a path starting with / or a full https:// link")
+    .optional(),
   highlighted: z.boolean(),
 });
 type FormData = z.infer<typeof Schema>;

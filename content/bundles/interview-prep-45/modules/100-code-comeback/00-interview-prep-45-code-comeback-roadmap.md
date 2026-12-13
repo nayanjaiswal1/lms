@@ -6,6 +6,7 @@ section: code-comeback
 section_title: Extra Practice Sets
 section_position: 100
 section_group: Extra practice
+position: 0
 title: 'Extra Practice: How to Use These Sets'
 estimated_minutes: 20
 source:

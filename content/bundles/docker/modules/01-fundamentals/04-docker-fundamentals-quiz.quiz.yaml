@@ -28,7 +28,7 @@ questions:
         correct: false
       - text: Docker compiles the app into a static binary
         correct: false
-    explanation: An image bundles the app's userland dependencies (libraries, runtimes, config). Docker never touches host packages, so option 1 is wrong. Containers do not bring their own kernel (that is a VM), so option 3 is wrong. Docker does not compile anything, so option 4 is wrong.
+    explanation: An image bundles the app's userland dependencies (libraries, runtimes, config). Docker never touches host packages, so "upgrades the server's OpenSSL" is wrong. Containers do not bring their own kernel (that is a VM), so "a full virtual machine" is wrong. Docker does not compile anything, so "a static binary" is wrong.
   - stable_key: q2
     type: mcq
     difficulty: beginner
