@@ -89,7 +89,7 @@ func TestResolveOp(t *testing.T) {
 		}
 	}
 
-	if _, err := resolveOp("get", map[string]any{actionArg: "revisions_due", "limit": 3}); err == nil || !strings.Contains(err.Error(), "limit") {
+	if _, err := resolveOp("get", map[string]any{actionArg: "revisions_due", "limit": 3, "page_size": 3}); err == nil || !strings.Contains(err.Error(), "page_size") || strings.Contains(err.Error(), "limit") {
 		t.Errorf("unknown argument: err = %v, want it named", err)
 	}
 	if _, err := resolveOp("get", map[string]any{actionArg: "mistakes", "context_tag": "x"}); err != nil {

@@ -76,7 +76,8 @@ type ListFilter struct {
 
 	PointRef *int
 
-	Limit int
+	Limit  int
+	Offset int
 }
 
 const DefaultListLimit = 200

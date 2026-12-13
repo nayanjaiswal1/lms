@@ -111,7 +111,7 @@ func (s *Service) noteMistakes(ctx context.Context, userID string, reqs []LogReq
 		s.know.Note(ctx, knowledge.RecordInput{
 			UserID: userID, Concept: concept, Cluster: subject, Point: label, Outcome: knowledge.OutcomeMiss,
 			Source: knowledge.SourceMistake, IdemKey: knowledge.IdemMistake + e.ID,
-			ErrType: reqs[i].ErrType, ErrSig: e.CorrectedText,
+			ErrType: reqs[i].ErrType, ErrSig: knowledge.MistakeSig(e.Category, e.SubTopic),
 		})
 	}
 }

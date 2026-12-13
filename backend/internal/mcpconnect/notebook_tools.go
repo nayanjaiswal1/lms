@@ -15,7 +15,7 @@ func init() {
 	tools = append(tools,
 		mcpTool{
 			Name:        "get_notebook",
-			Description: "The student's whole notebook in one read: subjects -> concepts -> [r, label, status]. Use it to review or tidy the notebook, then send every fix in one apply organize op.",
+			Description: "The student's whole notebook in one read: subjects -> concepts -> [r, label, status]. dupes lists groups of r whose labels are the same point (case, punctuation or a \"(2)\" suffix aside) and similar_subjects pairs of subjects that look like one. Use it to review or tidy the notebook, then send every fix in one apply organize op.",
 			Scope:       ScopeSignals, Permission: practice.PermUse, TargetType: notebookTarget,
 			InputSchema: map[string]any{"type": "object", "properties": map[string]any{"subject": strProp("Optional: only this subject.")}},
 			Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
@@ -24,7 +24,7 @@ func init() {
 		},
 		mcpTool{
 			Name: "organize_notebook",
-			Description: "Fix the notebook in one atomic call: move points between concepts and subjects or give them clearer labels. History, review schedule and saved questions follow; a point moved onto its twin is merged and cannot be split again. " +
+			Description: "Fix the notebook in one atomic call: move points between concepts and subjects or give them clearer labels. History, review schedule and saved questions follow; a point moved onto its twin (same concept and same label, case, punctuation or a \"(2)\" suffix aside) is merged and cannot be split again, so to merge a dupe give it its twin's concept and label. " +
 				"Read get notebook first and show the student the plan before a large change. Use a few broad subjects and never combine two in one name. To add an answer to a point, also send a question op with its concept and label as the title.",
 			Scope: ScopeSignals, Permission: practice.PermUse, TargetType: notebookTarget,
 			InputSchema: map[string]any{"type": "object", "properties": map[string]any{

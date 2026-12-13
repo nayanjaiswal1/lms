@@ -17,7 +17,11 @@ List filter states derived from the point: weak = gap/stuck, due = srs due_at �
 
 ### `func Mastery`
 
-Mastery is the point level as a percentage (level × 25), so readiness and coverage read the same number the knowledge view shows.
+Mastery is the point level as a percentage (level × 25), so readiness and coverage read the same number the knowledge view shows. A mastered or known point counts as 100: the student has shown or said they know it, whatever level its attempts reached.
+
+### `const createdAt`, `attemptedCond`
+
+A question's creation reads as the earlier of its save time and the point's last attempt, and a new question for a point that already has attempts is stamped with the first of them (migration 080 did the same for existing rows), so a bulk save or re-import does not show questions as created after they were last seen or as added this week. Attempted counts points with a real hit or miss; a point that was only taught, marked known or suppressed is not an attempt.
 
 ## service.go
 

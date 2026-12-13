@@ -243,7 +243,8 @@ tools' Access from the caller's live permission set.
 
 recordKnowledgePerMinute is the per-user call cap of record_knowledge.
 
-defaultMistakeLimit keeps get_mistake_history small for a model's context.
+defaultMistakeLimit keeps get_mistake_history small for a model's context;
+maxMistakeLimit is the largest page it serves.
 
 ### `const serverInstructions`
 
@@ -1537,13 +1538,17 @@ maps to an id: each tool still runs its own access check on that id.
 
 learningContext is get_learning_context's reply: the course context plus today's plan.
 
-### `type dueRevision`
+### `type dueRevisions`
 
-dueRevision is one get_due_revisions row; Source says which of Card (mistake) or Item (path_item) is set.
+dueRevisions is get_due_revisions' reply: mistake cards and path items in two
+lists, each with its own shape, so no row carries a source tag or the caller's
+user_id. One limit/offset window runs over mistake cards first, then path
+items; total counts both.
 
-### `func (dueRevision) MarshalJSON`
+### `type dueMistakeCard`
 
-MarshalJSON flattens the card or item next to the source tag, so a mistake row keeps its old card shape.
+dueMistakeCard is the part of an srs card a model needs to quiz and answer it
+with mark_revision_result.
 
 ### `func (Router) studyDate`
 
@@ -1631,3 +1636,22 @@ spent on tool definitions.
 ### `func TestActionLogKeepsArgumentsForRevert`
 
 A revert runs in a later request from the logged row alone, so the call's arguments must survive it.
+
+## paging.go
+
+### `func pageArgs`
+
+pageArgs reads limit and offset for the paged get actions and rejects a value
+out of range or not a whole number with an error that names it, instead of
+silently using the default. The paged tools return `{items, next_offset}`;
+next_offset is absent on the last page. Tools fetch limit+1 rows so the last
+page is known without a count.
+
+## course_view.go
+
+### `func myCourses`
+
+myCourses is list_my_courses' reply: one row per enrolled course with the
+learner count and the instructor. The instructor's headline, bio and
+profile_slug come only from a public profile, so they are left out rather than
+sent as nulls when the instructor has none.

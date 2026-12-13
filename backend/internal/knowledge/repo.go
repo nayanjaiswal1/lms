@@ -61,8 +61,11 @@ func lockPoint(ctx context.Context, tx pgx.Tx, userID, concept, point string) er
 }
 
 func (r *Repo) snap(ctx context.Context, tx pgx.Tx, userID, concept, label string) (string, error) {
-	var key string
-	err := tx.QueryRow(ctx,
+	key, err := r.twin(ctx, tx, userID, concept, label, "")
+	if err != nil || key != "" {
+		return key, err
+	}
+	err = tx.QueryRow(ctx,
 		`SELECT point_key FROM user_concept_state
 		  WHERE user_id = $1 AND concept_key = $2 AND similarity(label, $3) >= $4
 		  ORDER BY similarity(label, $3) DESC, ref LIMIT 1`,

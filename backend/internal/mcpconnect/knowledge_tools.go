@@ -18,6 +18,7 @@ const (
 	recordKnowledgePerMinute = 30
 
 	defaultMistakeLimit = 20
+	maxMistakeLimit     = 100
 )
 
 const serverInstructions = `MindForge keeps a durable memory of what this student knows. Three calls make a session:

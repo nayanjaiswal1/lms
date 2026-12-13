@@ -201,7 +201,7 @@ func (s *Service) recordTx(ctx context.Context, tx pgx.Tx, in RecordInput) (Reco
 		UserID: in.UserID, OrgID: in.OrgID, Concept: in.Concept, Point: key,
 		Outcome: in.Outcome, Level: in.Level, Quality: in.Quality, Source: in.Source,
 		ConnID: in.ConnID, IdemKey: in.IdemKey, QFP: in.QFP, ErrType: in.ErrType,
-		ErrSig:     TruncateRunes(strings.TrimSpace(in.ErrSig), maxSigRunes),
+		ErrSig:     CleanSig(in.ErrSig),
 		OccurredAt: occurredAt(in, recorded),
 	})
 	if err != nil {

@@ -1089,7 +1089,8 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archi
 		        c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url,
 		        c.difficulty, c.tags, c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public,
 		        c.estimated_hours, c.duration_days, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
-		        c.certificate_threshold_percent, c.created_at, c.updated_at,
+		        c.starts_at, c.ends_at, c.certificate_threshold_percent, c.created_at, c.updated_at,
+		        (SELECT count(*) FROM enrollments ce WHERE ce.course_id = c.id),
 		        COALESCE(mp.completed, 0), COALESCE(mp.total, 0), COALESCE(mp.pct, 0), mp.last_activity_at
 		 FROM enrollments e
 		 JOIN courses c ON c.id = e.course_id
@@ -1116,7 +1117,8 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archi
 				&e.Course.Description, &e.Course.CoverURL, &e.Course.Difficulty, &e.Course.Tags,
 				&e.Course.Status, &e.Course.ForkedFromID, &e.Course.PriceCents, &e.Course.IsFree, &e.Course.IsPublic,
 				&e.Course.EstimatedHours, &e.Course.DurationDays, &e.Course.InstructorName, &e.Course.AvgRating, &e.Course.ReviewCount,
-				&e.Course.CertificateThresholdPercent, &e.Course.CreatedAt, &e.Course.UpdatedAt,
+				&e.Course.StartsAt, &e.Course.EndsAt, &e.Course.CertificateThresholdPercent, &e.Course.CreatedAt, &e.Course.UpdatedAt,
+				&e.Course.EnrollmentCount,
 				&e.Progress.Completed, &e.Progress.Total, &e.Progress.Pct, &e.Progress.LastActivityAt,
 			)
 			return e, err

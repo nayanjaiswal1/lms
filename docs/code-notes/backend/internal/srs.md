@@ -232,10 +232,11 @@ student keeps failing, most failed first.
 
 ### `func (Repo) GetDueCardsBySource`
 
-GetDueCardsBySource returns up to 20 cards due today or earlier for the
-given user, restricted to one source_type. Filtering happens in SQL
-before the LIMIT; filtering GetDueCards' results in Go instead would
-starve a source_type behind whichever cards sort first.
+GetDueCardsBySource returns one page (limit, offset) of the cards due today
+or earlier for the given user, restricted to one source_type, with the total
+due count so the caller can page across it and a second list. Filtering
+happens in SQL before the LIMIT; filtering GetDueCards' results in Go instead
+would starve a source_type behind whichever cards sort first.
 
 ### `type rowQuerier`
 

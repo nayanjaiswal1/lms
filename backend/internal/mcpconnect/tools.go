@@ -17,7 +17,6 @@ import (
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/mistakes"
 	"github.com/mindforge/backend/internal/paths"
-	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/usertz"
 	"github.com/mindforge/backend/internal/wiki"
 )
@@ -701,23 +700,27 @@ type learningContext struct {
 	TodayPlan []paths.DayPlan `json:"today_plan"`
 }
 
-type dueRevision struct {
-	Source string
-	Card   *srs.Card
-	Item   *paths.DueRevision
+const (
+	defaultRevisionLimit = 20
+	maxRevisionLimit     = 100
+)
+
+type dueMistakeCard struct {
+	CardID         string     `json:"card_id"`
+	Front          string     `json:"front"`
+	Back           string     `json:"back"`
+	DueDate        string     `json:"due_date"`
+	IntervalDays   int        `json:"interval_days"`
+	Repetitions    int        `json:"repetitions"`
+	Lapses         int        `json:"lapses"`
+	LastReviewedAt *time.Time `json:"last_reviewed_at,omitempty"`
 }
 
-func (d dueRevision) MarshalJSON() ([]byte, error) {
-	var inner any = d.Item
-	if d.Card != nil {
-		inner = d.Card
-	}
-	b, err := json.Marshal(inner)
-	if err != nil {
-		return nil, err
-	}
-	tag, _ := json.Marshal(d.Source)
-	return append(append([]byte(`{"source":`), tag...), append([]byte(`,`), b[1:]...)...), nil
+type dueRevisions struct {
+	MistakeCards []dueMistakeCard    `json:"mistake_cards"`
+	PathItems    []paths.DueRevision `json:"path_items"`
+	Total        int                 `json:"total"`
+	NextOffset   *int                `json:"next_offset,omitempty"`
 }
 
 func (rt *Router) studyDate(ctx context.Context, id mcpIdentity, args map[string]any) (string, error) {

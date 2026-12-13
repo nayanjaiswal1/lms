@@ -50,11 +50,12 @@ var (
 	ErrDuplicateTitle = errors.New("qbank: another question already has this title")
 	ErrAIUnavailable  = errors.New("qbank: AI provider not available")
 
-	nonWord = regexp.MustCompile(`[^\p{L}\p{N}]+`)
+	nonWord    = regexp.MustCompile(`[^\p{L}\p{N}]+`)
+	copySuffix = regexp.MustCompile(`\s*\([1-9]\d?\)\s*$`)
 )
 
 func Fingerprint(title string) string {
-	return strings.TrimSpace(nonWord.ReplaceAllString(strings.ToLower(title), " "))
+	return strings.TrimSpace(nonWord.ReplaceAllString(strings.ToLower(copySuffix.ReplaceAllString(strings.TrimSpace(title), "")), " "))
 }
 
 type Service struct {
