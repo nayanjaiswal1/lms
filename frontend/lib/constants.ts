@@ -257,6 +257,11 @@ export const SKILL_LEVEL_OPTIONS = [
   { label: "Advanced",     value: SKILL_LEVEL.ADVANCED },
 ] as const;
 
+export function levelLabel(value: string): string {
+  const known = [...EXPERIENCE_LEVEL_OPTIONS, ...SKILL_LEVEL_OPTIONS].find((o) => o.value === value);
+  return known?.label ?? value.charAt(0).toUpperCase() + value.slice(1);
+}
+
 export const ROADMAP_LIMITS = {
   GOAL_MAX: 2000,
   ROLE_MAX: 200,

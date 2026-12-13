@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react"
 import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { ProfileAvatar } from "@/components/shared/profile-avatar"
 import ROUTES from "@/lib/routes"
+import { levelLabel } from "@/lib/constants"
 import type { Profile } from "@/lib/profile/types"
 
 interface Props {
@@ -75,8 +76,8 @@ export function ProfileHeader({ profile, uploadAction }: Props) {
           <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
             {current_role && <Badge variant="secondary">{current_role}</Badge>}
             {experience_level && (
-              <Badge className="capitalize" variant="outline">
-                {experience_level}
+              <Badge variant="outline">
+                {levelLabel(experience_level)}
               </Badge>
             )}
           </div>

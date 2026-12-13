@@ -75,7 +75,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
         )}
       </div>
       {description && <ExpandableText className="max-w-3xl text-sm text-muted-foreground" text={description} />}
-      {path.is_public && <OnlineNow slug={path.slug} />}
+      {path.is_public && <OnlineNow showCount={access !== "guest"} slug={path.slug} />}
     </div>
   );
 

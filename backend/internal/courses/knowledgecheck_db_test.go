@@ -109,7 +109,7 @@ func TestLessonReadsCarryNoKnowledgeCheckAnswerKey(t *testing.T) {
 	}
 }
 
-func TestCorrectCheckAttemptReturnsExplanation(t *testing.T) {
+func TestCheckAttemptExplainsWhenCorrectOrAfterTwoMisses(t *testing.T) {
 	h, orgID, learner, _, moduleID := kcFixture(t)
 	submit := func(selected string) (string, string) {
 		t.Helper()
@@ -130,7 +130,10 @@ func TestCorrectCheckAttemptReturnsExplanation(t *testing.T) {
 		return map[bool]string{true: "correct", false: "wrong"}[out.Data.IsCorrect], out.Data.Explanation
 	}
 	if state, expl := submit("a"); state != "wrong" || expl != "" {
-		t.Fatalf("wrong attempt = %s %q, want wrong with no explanation", state, expl)
+		t.Fatalf("first wrong attempt = %s %q, want wrong with no explanation", state, expl)
+	}
+	if state, expl := submit("a"); state != "wrong" || expl != kcExplanationSentinel {
+		t.Fatalf("second wrong attempt = %s %q, want wrong with the explanation", state, expl)
 	}
 	if state, expl := submit(kcKeySentinel); state != "correct" || expl != kcExplanationSentinel {
 		t.Fatalf("correct attempt = %s %q, want correct with the explanation", state, expl)

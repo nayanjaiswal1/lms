@@ -8,7 +8,7 @@ import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { useIdempotencyKey } from "@nayanjaiswal1/kit/hooks/use-idempotency-key";
 import { attemptAction, generateAnswerAction, updateQuestionAction } from "@/lib/questions/actions";
-import { type Attempt, formText } from "@/lib/questions/types";
+import { type Attempt, HIT_SCORE, formText } from "@/lib/questions/types";
 import { cn } from "@/lib/utils";
 
 export function StarButton({ id, starred }: { id: string; starred: boolean }) {
@@ -87,7 +87,7 @@ export function PracticeForm({ id, ai }: { id: string; ai: boolean }) {
         <p aria-live="polite" className="text-sm">
           {state.self ? "Saved. " : <>Scored <strong className="tabular-nums">{state.attempt.score}%</strong>. </>}
           {state.attempt.gaps.length > 0 && `Missing: ${state.attempt.gaps.join("; ")}. `}
-          Your next review is scheduled from this. Mastery goes up as you answer it well on later reviews.
+          Your next review is scheduled from this. {state.attempt.score >= HIT_SCORE ? "That counts toward mastery." : `Mastery goes up once you score ${HIT_SCORE}% or more.`}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">

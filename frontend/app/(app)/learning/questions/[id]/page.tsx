@@ -8,7 +8,7 @@ import { JournalMarkdown } from "@/components/journal/journal-markdown";
 import { getQuestion, learningAccess } from "@/lib/server/questions";
 import { deleteQuestionAction } from "@/lib/questions/actions";
 import { DeleteWithConfirm } from "@/components/shared/delete-with-confirm";
-import { isDue } from "@/lib/questions/types";
+import { HIT_SCORE, isDue } from "@/lib/questions/types";
 import ROUTES from "@/lib/routes";
 
 export const metadata = { title: "Question" };
@@ -25,6 +25,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const q = await getQuestion(id);
   const due = isDue(q);
+  const lastScore = q.attempts[0]?.score ?? null;
 
   return (
     <>
@@ -111,9 +112,15 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
             <dl className="grid grid-cols-[1fr_auto] gap-y-2">
               <dt className="text-muted-foreground">Mastery</dt><dd className="tabular-nums">{q.mastery}%</dd>
               <dt className="text-muted-foreground">Attempts</dt><dd className="tabular-nums">{q.attempt_count}</dd>
+              {lastScore !== null && (<><dt className="text-muted-foreground">Last score</dt><dd className="tabular-nums">{lastScore}%</dd></>)}
               <dt className="text-muted-foreground">Last seen</dt><dd>{day(q.last_seen_at)}</dd>
               <dt className="text-muted-foreground">Next review</dt><dd>{due ? "Now" : day(q.due_at)}</dd>
             </dl>
+            {q.attempt_count > 0 && (
+              <p className="text-xs text-muted-foreground">
+                Mastery moves up a step each time you score {HIT_SCORE}% or more on a review. A lower score marks the question weak until you do.
+              </p>
+            )}
             {access.knowledge && (
               <Link className="inline-flex items-center gap-1.5 text-primary hover:underline" href={ROUTES.learningConcept(q.subject, q.concept)}>
                 <BookOpen aria-hidden className="size-4" />{q.concept} notes

@@ -9,6 +9,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { ProfileAvatar } from "@/components/shared/profile-avatar"
 import { cn } from "@/lib/utils"
 import ROUTES from "@/lib/routes"
+import { levelLabel } from "@/lib/constants"
 import type { PublicProfile, Skill } from "@/lib/profile/types"
 
 function CopyButton({ url }: { url: string }) {
@@ -86,8 +87,8 @@ export function PublicProfileCard({ profile }: Props) {
 
           <div className="flex flex-wrap gap-2 mt-2">
             {experience_level && (
-              <Badge className="capitalize" variant="outline">
-                {experience_level}
+              <Badge variant="outline">
+                {levelLabel(experience_level)}
               </Badge>
             )}
             {current_role && (
@@ -106,10 +107,11 @@ export function PublicProfileCard({ profile }: Props) {
             {skills.map((skill) => (
               <Badge className="gap-1.5" key={skill.id} variant="secondary">
                 <span
-                  aria-label={skill.skill_level}
+                  aria-hidden="true"
                   className={cn("w-2 h-2 rounded-full shrink-0", LEVEL_DOT[skill.skill_level])}
                 />
                 {skill.skill_name}
+                <span className="sr-only">, {levelLabel(skill.skill_level)}</span>
               </Badge>
             ))}
           </div>

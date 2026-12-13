@@ -36,6 +36,11 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
   const editorLines = Math.min(Math.max(code.split("\n").length, minLines), Math.max(24, minLines));
 
   function run() {
+    if (!code.trim()) {
+      setResult(null);
+      setError("Write some code before you run it.");
+      return;
+    }
     setError(null);
     startRun(async () => {
       const res = await runSnippetAction(lang, code);

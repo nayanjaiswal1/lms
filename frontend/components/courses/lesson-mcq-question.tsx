@@ -15,7 +15,11 @@ interface LessonMcqQuestionProps {
   question: KnowledgeCheckQuestion;
 }
 
-type Outcome = { kind: "idle" } | { kind: "correct"; explanation?: string } | { kind: "incorrect" };
+type Outcome =
+  | { kind: "idle" }
+  | { kind: "correct"; explanation?: string }
+  | { kind: "incorrect"; explanation?: string }
+  | { kind: "error"; message: string };
 
 export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuestionProps) {
   const [selected, setSelected] = useState<string | null>(null);
@@ -32,11 +36,13 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
         questionID: question.id,
         answer: { selected },
       });
-      if (result.ok && result.data?.is_correct) {
+      if (!result.ok || !result.data) {
+        setOutcome({ kind: "error", message: result.error ?? "Could not check your answer. Try again." });
+      } else if (result.data.is_correct) {
         setOutcome({ kind: "correct", explanation: result.data.explanation });
         markPassed(question.id);
       } else {
-        setOutcome({ kind: "incorrect" });
+        setOutcome({ kind: "incorrect", explanation: result.data.explanation });
       }
     });
   }
@@ -65,9 +71,10 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
           {outcome.kind === "incorrect" && (
             <p className="flex items-center gap-1.5 text-destructive">
               <XCircle aria-hidden className="h-4 w-4" />
-              Not quite. Read the part above again and try another option.
+              {outcome.explanation ? "Not quite. Here is why:" : "Not quite. Read the part above again and try another option."}
             </p>
           )}
+          {outcome.kind === "error" && <p className="text-destructive">{outcome.message}</p>}
           {solved && (
             <p className="flex items-center gap-1.5 text-success">
               <CheckCircle2 aria-hidden className="h-4 w-4" />
@@ -81,7 +88,11 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
           </Button>
         )}
       </div>
-      {outcome.kind === "correct" && outcome.explanation && <p className="text-sm text-muted-foreground">{outcome.explanation}</p>}
+      {(outcome.kind === "correct" || outcome.kind === "incorrect") && outcome.explanation && (
+        <p className="text-sm text-muted-foreground">
+          <InlineText text={outcome.explanation} />
+        </p>
+      )}
     </div>
   );
 }

@@ -1380,6 +1380,18 @@ func (r *Repo) InsertCheckAttempt(ctx context.Context, a LessonCheckAttempt, spe
 		if err != nil {
 			return fmt.Errorf("courses: insert check attempt: insert answer: %w", err)
 		}
+		if a.IsCorrect {
+			return nil
+		}
+		err = tx.QueryRow(ctx,
+			`SELECT count(*) FROM attempt_answers aa
+			   JOIN assessment_attempts aat ON aat.id = aa.attempt_id
+			  WHERE aat.user_id = $1 AND aa.assessment_question_id = $2 AND aa.is_correct IS FALSE`,
+			a.UserID, assessmentQuestionID,
+		).Scan(&a.WrongTries)
+		if err != nil {
+			return fmt.Errorf("courses: insert check attempt: count wrong tries: %w", err)
+		}
 		return nil
 	})
 	if err != nil {

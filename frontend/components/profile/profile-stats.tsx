@@ -20,7 +20,7 @@ interface StatConfig {
   label: string
   value: (s: Stats) => string
   icon: React.ComponentType<{ size?: number; className?: string }>
-  comingSoon: (s: Stats) => boolean
+  isEmpty: (s: Stats) => boolean
 }
 
 function fmtStreak(days: number): string {
@@ -32,49 +32,49 @@ const STAT_CONFIGS: StatConfig[] = [
     label:      "Tests Attempted",
     icon:       ClipboardCheck,
     value:      (s) => String(s.tests_attempted),
-    comingSoon: () => false,
+    isEmpty: () => false,
   },
   {
     label:      "Tests Passed",
     icon:       CheckCircle,
     value:      (s) => String(s.tests_passed),
-    comingSoon: () => false,
+    isEmpty: () => false,
   },
   {
     label:      "Courses Enrolled",
     icon:       BookOpen,
     value:      (s) => String(s.courses_enrolled),
-    comingSoon: (s) => s.courses_enrolled === 0,
+    isEmpty: (s) => s.courses_enrolled === 0,
   },
   {
     label:      "Courses Completed",
     icon:       GraduationCap,
     value:      (s) => String(s.courses_completed),
-    comingSoon: (s) => s.courses_completed === 0,
+    isEmpty: (s) => s.courses_completed === 0,
   },
   {
     label:      "Problems Solved",
     icon:       Code,
     value:      (s) => String(s.problems_solved),
-    comingSoon: (s) => s.problems_solved === 0,
+    isEmpty: (s) => s.problems_solved === 0,
   },
   {
     label:      "Certificates",
     icon:       Award,
     value:      (s) => String(s.certificates_earned),
-    comingSoon: () => false,
+    isEmpty: () => false,
   },
   {
     label:      "Current Streak",
     icon:       Flame,
     value:      (s) => fmtStreak(s.current_streak_days),
-    comingSoon: () => false,
+    isEmpty: () => false,
   },
   {
     label:      "Roadmaps",
     icon:       Map,
     value:      (s) => String(s.roadmaps_completed),
-    comingSoon: (s) => s.roadmaps_completed === 0,
+    isEmpty: (s) => s.roadmaps_completed === 0,
   },
 ]
 
@@ -86,7 +86,7 @@ function StatCell({
   stats: Stats
 }) {
   const Icon      = config.icon
-  const muted     = config.comingSoon(stats)
+  const muted     = config.isEmpty(stats)
   const isStreak  = config.label === "Current Streak"
 
   return (
