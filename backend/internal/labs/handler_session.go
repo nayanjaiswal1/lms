@@ -134,7 +134,7 @@ func (h *Handler) HandleGetLab(w http.ResponseWriter, r *http.Request) {
 	}
 	labID := chi.URLParam(r, "labID")
 
-	lab, err := h.repo.GetLab(r.Context(), labID, claims.OrgID)
+	lab, err := h.repo.GetLabForPlacement(r.Context(), labID, claims.OrgID)
 	if err != nil {
 		writeDomainError(w, err)
 		return

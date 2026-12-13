@@ -16,6 +16,7 @@ import (
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/mindforge/backend/internal/rewards"
 )
 
 const (
@@ -78,12 +79,13 @@ type problemRow struct {
 type service struct {
 	pool    *pgxpool.Pool
 	courses *courses.Service
+	rewards *rewards.Service
 	exec    assessment.CodeExecutor
 	timeout time.Duration
 }
 
-func newService(pool *pgxpool.Pool, coursesSvc *courses.Service, cfg *config.Config) *service {
-	return &service{pool: pool, courses: coursesSvc, exec: assessment.NewExecutor(cfg), timeout: cfg.Judge0Timeout}
+func newService(pool *pgxpool.Pool, coursesSvc *courses.Service, rewardsSvc *rewards.Service, cfg *config.Config) *service {
+	return &service{pool: pool, courses: coursesSvc, rewards: rewardsSvc, exec: assessment.NewExecutor(cfg), timeout: cfg.Judge0Timeout}
 }
 
 func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Problem, error) {
@@ -248,6 +250,19 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 		p.id, l.userID, l.orgID, statusAccepted, p.moduleID,
 	).Scan(&out.Solved, &allSolved); err != nil {
 		return SubmitResult{}, fmt.Errorf("codingpractice.submit: progress: %w", err)
+	}
+	if verdict == statusAccepted && s.rewards != nil {
+		refType := "coding_problem"
+		s.rewards.AwardXP(ctx, rewards.AwardXPRequest{
+			UserID:    l.userID,
+			OrgID:     l.orgID,
+			CourseID:  &p.courseID,
+			Reason:    "problem_solved",
+			RefID:     &p.id,
+			RefType:   &refType,
+			XP:        rewards.XPProblemSolved,
+			DedupeKey: "cp:" + p.id,
+		})
 	}
 	if verdict == statusAccepted && allSolved {
 		if _, _, err := s.courses.CompleteModule(ctx, l.userID, l.orgID, p.moduleID, p.courseID); err != nil {

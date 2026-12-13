@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sort"
 	"strings"
 	"time"
@@ -15,16 +16,48 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/usertz"
 )
 
 type Repo struct {
-	pool *pgxpool.Pool
+	pool    *pgxpool.Pool
+	rewards *rewards.Service
 }
 
 func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
+}
+
+func (r *Repo) WithRewards(svc *rewards.Service) *Repo {
+	r.rewards = svc
+	return r
+}
+
+func (r *Repo) awardSolves(ctx context.Context, userID string, topicTags []string) {
+	if r.rewards == nil {
+		return
+	}
+	// Only curated (system path) topics earn XP: a user-made topic or notebook concept would let one farm it.
+	var curated []string
+	if err := r.pool.QueryRow(ctx,
+		`SELECT COALESCE(array_agg(DISTINCT pi.topic_tag), '{}') FROM path_items pi
+		   JOIN paths p ON p.id = pi.path_id AND p.is_system AND p.deleted_at IS NULL
+		  WHERE pi.topic_tag = ANY($1)`, topicTags).Scan(&curated); err != nil {
+		slog.Error("paths: filter curated solves for XP", "error", err)
+		return
+	}
+	refType := "path_problem"
+	for _, tag := range curated {
+		r.rewards.AwardXP(ctx, rewards.AwardXPRequest{
+			UserID:    userID,
+			Reason:    "problem_solved",
+			RefType:   &refType,
+			XP:        rewards.XPProblemSolved,
+			DedupeKey: "path:" + tag,
+		})
+	}
 }
 
 var (

@@ -23,6 +23,8 @@ const (
 
 	warmPoolStuckAfter = 10 * time.Minute
 
+	warmReadyMaxAge = 6 * time.Hour
+
 	warmPoolHeartbeat = 15 * time.Minute
 
 	warmPoolDecisionRetention = 14 * 24 * time.Hour

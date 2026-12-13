@@ -16,7 +16,7 @@ import (
 func TestGetPathItemsAccess(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
-	h := NewHandler(pool, nil)
+	h := NewHandler(pool, nil, nil)
 	owner := seedRoadmapUser(t, ctx, h.repo, "items-owner")
 	stranger := seedRoadmapUser(t, ctx, h.repo, "items-stranger")
 	rm := seedRoadmap(t, ctx, h.repo, owner)

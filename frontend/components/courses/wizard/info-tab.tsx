@@ -8,6 +8,8 @@ import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
+import { useCurrency } from "@nayanjaiswal1/kit/ui/currency-context";
+import { formatMoney, toMajorUnits, toMinorUnits } from "@nayanjaiswal1/kit/lib/money";
 import { Upload, Link as LinkIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { COURSE_DIFFICULTY_OPTIONS, PLACEHOLDER_DOMAIN } from "@/lib/constants";
@@ -27,6 +29,7 @@ export function InfoTab({ info, coverFile, onChange, onCoverFile, titleError }: 
   const [coverTab, setCoverTab] = useState<"url" | "upload">("upload");
   const [tagInput, setTagInput] = useState("");
   const compression = useCoverCompression();
+  const currency = useCurrency();
 
   const coverPreview = coverFile ? URL.createObjectURL(coverFile) : info.cover_url || null;
 
@@ -226,6 +229,22 @@ export function InfoTab({ info, coverFile, onChange, onCoverFile, titleError }: 
           </div>
         </div>
       </div>
+
+      {!info.is_free && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="price">Price ({currency})</Label>
+          <Input
+            defaultValue={info.price_cents > 0 ? toMajorUnits(info.price_cents, currency) : ""}
+            id="price"
+            inputMode="decimal"
+            min={0}
+            step="0.01"
+            type="number"
+            onChange={(e) => onChange({ price_cents: toMinorUnits(Math.max(0, Number(e.target.value) || 0), currency) })}
+          />
+          <p className="text-xs text-muted-foreground">Students will see {formatMoney(info.price_cents, currency)}.</p>
+        </div>
+      )}
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="tags">Tags</Label>

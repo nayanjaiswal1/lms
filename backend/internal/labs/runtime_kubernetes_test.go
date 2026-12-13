@@ -84,3 +84,36 @@ func TestStartWaitsOnUnschedulableWithoutGrace(t *testing.T) {
 		t.Fatalf("err = %v, want the caller's deadline", err)
 	}
 }
+
+func TestStartPodActiveDeadlineCoversMaxSessionLifetime(t *testing.T) {
+	maxExpiry := 2 * MaxSessionDurationCap * time.Minute
+	cases := []struct {
+		name  string
+		start func(*KubernetesContainerService) (string, string, error)
+		floor time.Duration
+	}{
+		{"session", func(k *KubernetesContainerService) (string, string, error) {
+			return k.Start(context.Background(), "s1", 0, "lab-debug")
+		}, maxExpiry},
+		{"warm", func(k *KubernetesContainerService) (string, string, error) {
+			return k.StartWarm(context.Background(), "w1", "lab-debug")
+		}, warmReadyMaxAge + maxExpiry},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			k, cs := fakeK8s(time.Second, corev1.PodStatus{Phase: corev1.PodRunning, PodIP: "10.0.0.7"})
+			id, _, err := tc.start(k)
+			if err != nil {
+				t.Fatalf("start: %v", err)
+			}
+			pod, err := cs.CoreV1().Pods(testNS).Get(context.Background(), id, metav1.GetOptions{})
+			if err != nil {
+				t.Fatalf("get pod: %v", err)
+			}
+			got := pod.Spec.ActiveDeadlineSeconds
+			if got == nil || time.Duration(*got)*time.Second <= tc.floor {
+				t.Fatalf("activeDeadlineSeconds = %v, want > %s", got, tc.floor)
+			}
+		})
+	}
+}

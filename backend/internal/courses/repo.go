@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -31,6 +32,14 @@ type ValidationError struct {
 }
 
 func (e ValidationError) Error() string { return e.Message }
+
+type PublishBlockedError struct {
+	Problems map[string]string
+}
+
+func (e PublishBlockedError) Error() string {
+	return fmt.Sprintf("courses: publish blocked by %d problem(s)", len(e.Problems))
+}
 
 const courseRatingJoin = `
 			 LEFT JOIN (
@@ -315,16 +324,55 @@ func (r *Repo) UpdateCourse(ctx context.Context, orgID string, c Course) (Course
 }
 
 func (r *Repo) PublishCourse(ctx context.Context, orgID, id string) error {
-	tag, err := r.pool.Exec(ctx,
-		`UPDATE courses SET status='published', updated_at=now()
-		 WHERE id=$1 AND org_id=$2 AND status IN ('draft','review')`, id, orgID)
+	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("courses: publish: %w", err)
+		return fmt.Errorf("courses: publish: begin: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	var description *string
+	var isFree bool
+	var priceCents, modules int
+	err = tx.QueryRow(ctx,
+		`SELECT c.description, c.is_free, c.price_cents,
+		        (SELECT COUNT(*) FROM course_modules m WHERE m.course_id = c.id AND m.deleted_at IS NULL)
+		 FROM courses c
+		 WHERE c.id=$1 AND c.org_id=$2 AND c.status IN ('draft','review')
+		 FOR UPDATE OF c`, id, orgID,
+	).Scan(&description, &isFree, &priceCents, &modules)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
 	}
+	if err != nil {
+		return fmt.Errorf("courses: publish: load: %w", err)
+	}
+
+	problems := publishProblems(description, isFree, priceCents, modules)
+	if len(problems) > 0 {
+		return PublishBlockedError{Problems: problems}
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE courses SET status='published', updated_at=now() WHERE id=$1 AND org_id=$2`, id, orgID); err != nil {
+		return fmt.Errorf("courses: publish: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("courses: publish: commit: %w", err)
+	}
 	return nil
+}
+
+func publishProblems(description *string, isFree bool, priceCents, modules int) map[string]string {
+	problems := map[string]string{}
+	if description == nil || strings.TrimSpace(*description) == "" {
+		problems["description"] = "Add a course description."
+	}
+	if !isFree && priceCents <= 0 {
+		problems["price_cents"] = "Set a price for a paid course, or make it free."
+	}
+	if modules == 0 {
+		problems["modules"] = "Add at least one lesson."
+	}
+	return problems
 }
 
 func (r *Repo) ArchiveCourse(ctx context.Context, orgID, id string) error {

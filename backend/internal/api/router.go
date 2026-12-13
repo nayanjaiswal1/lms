@@ -230,7 +230,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	mistakesRepo := mistakes.NewRepo(pool)
 	mistakesSvc := mistakes.NewService(mistakesRepo, pool, jobsRegistry, knowledgeSvc)
 	mistakesRouter := mistakes.NewHandler(mistakesRepo, mistakesSvc)
-	pathsRouter := paths.New(pool, jobsRegistry)
+	pathsRouter := paths.New(pool, jobsRegistry, rewardsSvc)
 
 	presenceSvc := paths.NewPresenceService(pool, rdb, cfg.PresenceIDSecret)
 	pathsRouter.SetGuestForgetter(presenceSvc)
@@ -266,7 +266,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	privacyRouter := privacy.New(pool, cache, store, authHandler.VerifyStepUp)
 
-	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, qbankRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder, knowledgeSvc, ratelimit.New(rdb))
+	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, qbankRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder, knowledgeSvc, ratelimit.New(rdb), rewardsSvc)
 
 	notificationsRouter := notifications.NewRouter(pool, jobsRegistry)
 
@@ -456,7 +456,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		leetcode.New(pool, rdb).RegisterRoutes(r, authzHandler.Service())
 
-		codingpractice.New(pool, rdb, coursesSvc, cfg).RegisterRoutes(r, authzHandler.Service())
+		codingpractice.New(pool, rdb, coursesSvc, rewardsSvc, cfg).RegisterRoutes(r, authzHandler.Service())
 
 		entriesRouter.RegisterRoutes(r, authzHandler.Service())
 

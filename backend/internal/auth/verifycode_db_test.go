@@ -18,11 +18,11 @@ func TestVerifyCodeHappyPathIsSingleUse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	evID, gotUID, ok, err := checkVerifyCode(ctx, pool, email, code)
+	tokenHash, gotUID, ok, err := checkVerifyCode(ctx, pool, email, code)
 	if err != nil || !ok || gotUID != uid {
 		t.Fatalf("right code: ok=%v uid=%q err=%v", ok, gotUID, err)
 	}
-	if err := h.completeEmailVerification(ctx, evID, uid); err != nil {
+	if err := h.completeEmailVerification(ctx, tokenHash); err != nil {
 		t.Fatal(err)
 	}
 	var verified bool

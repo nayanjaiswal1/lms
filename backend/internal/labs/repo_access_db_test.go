@@ -47,3 +47,27 @@ func TestCanAccessLab_RequiresEnrollmentForCourseLabs(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, ok)
 }
+
+func TestGetLabForSession_PlatformLabFromAnotherOrg(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	repo := NewRepo(pool)
+	ownerOrgID, _, _, labID := seedLabFixture(t, ctx, pool)
+
+	var learnerOrgID, versionID string
+	require.NoError(t, pool.QueryRow(ctx,
+		`INSERT INTO organizations (slug, name) VALUES ('learner-org', 'Learner Org') RETURNING id`).Scan(&learnerOrgID))
+	require.NoError(t, pool.QueryRow(ctx,
+		`SELECT published_version_id FROM lab_definitions WHERE id=$1`, labID).Scan(&versionID))
+	session := &LabSession{LabID: labID, TaskVersionID: versionID, OrgID: learnerOrgID}
+
+	_, err := repo.GetLabForSession(ctx, session)
+	require.ErrorIs(t, err, ErrNotFound, "another org's private lab must stay invisible")
+
+	_, err = pool.Exec(ctx, `UPDATE lab_definitions SET library_visibility='platform' WHERE id=$1`, labID)
+	require.NoError(t, err)
+	lab, err := repo.GetLabForSession(ctx, session)
+	require.NoError(t, err)
+	require.Equal(t, labID, lab.ID)
+	require.Equal(t, ownerOrgID, lab.OrgID)
+}

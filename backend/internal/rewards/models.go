@@ -1,9 +1,6 @@
 package rewards
 
-import (
-	"errors"
-	"time"
-)
+import "time"
 
 type xpLevelDef struct {
 	Level int
@@ -103,23 +100,18 @@ type AwardResult struct {
 	XPGained        int               `json:"xp_gained"`
 	NewLevel        *UserLevel        `json:"new_level,omitempty"`
 	NewAchievements []UserAchievement `json:"new_achievements"`
-	Repeat          bool              `json:"-"`
+	Repeat          bool              `json:"-"` // a DedupeKey award that was already given
 }
 
-var (
-	ErrAlreadyAwarded = errors.New("rewards: already awarded")
-	ErrOnceNeedsRef   = errors.New("rewards: a one-time award needs a reference id")
-)
-
 type AwardXPRequest struct {
-	UserID   string
-	OrgID    string
-	CourseID *string
-	Reason   string
-	RefID    *string
-	RefType  *string
-	XP       int
-	Once     bool
+	UserID    string
+	OrgID     string
+	CourseID  *string
+	Reason    string
+	RefID     *string
+	RefType   *string
+	XP        int
+	DedupeKey string
 }
 
 func ComputeLevel(totalXP int) UserLevel {

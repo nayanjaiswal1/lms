@@ -15,6 +15,7 @@ import (
 	"github.com/mindforge/backend/internal/mistakes"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/qbank"
+	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/timeline"
 	"github.com/mindforge/backend/internal/wiki"
@@ -48,14 +49,14 @@ type Router struct {
 	embedder llm.Embedder
 }
 
-func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, coursesSvc *courses.Service, calendarSvc *calendar.Service, mistakesRepo *mistakes.Repo, mistakesSvc *mistakes.Service, srsRepo *srs.Repo, interviewPrepSvc *interviewprep.Service, qbankSvc *qbank.Service, perms *authz.Service, featureSvc *features.Service, embedder llm.Embedder, know *knowledge.Service, limiter *ratelimit.Limiter) *Router {
+func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, coursesSvc *courses.Service, calendarSvc *calendar.Service, mistakesRepo *mistakes.Repo, mistakesSvc *mistakes.Service, srsRepo *srs.Repo, interviewPrepSvc *interviewprep.Service, qbankSvc *qbank.Service, perms *authz.Service, featureSvc *features.Service, embedder llm.Embedder, know *knowledge.Service, limiter *ratelimit.Limiter, rewardsSvc *rewards.Service) *Router {
 	return &Router{
 		cfg: cfg, pool: pool, repo: NewRepo(pool),
 		coursesRepo: coursesRepo, coursesSvc: coursesSvc, calendarSvc: calendarSvc, timeline: timeline.New(pool, calendarSvc, know),
 		mistakesRepo: mistakesRepo, mistakesSvc: mistakesSvc, srsRepo: srsRepo,
 		interviewPrepSvc: interviewPrepSvc,
 		qbankSvc:         qbankSvc,
-		pathsRepo:        paths.NewRepo(pool),
+		pathsRepo:        paths.NewRepo(pool).WithRewards(rewardsSvc),
 		buddies:          paths.NewBuddies(pool, nil),
 		journalRepo:      entries.NewRepo(pool),
 		habitSvc:         habit.NewService(habit.NewRepo(pool)),

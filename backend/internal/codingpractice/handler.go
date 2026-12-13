@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/practice"
+	"github.com/mindforge/backend/internal/rewards"
 	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/nayanjaiswal1/kit/ratelimit"
 )
@@ -51,8 +52,8 @@ type Handler struct {
 	limiter *ratelimit.Limiter
 }
 
-func New(pool *pgxpool.Pool, rdb *redis.Client, coursesSvc *courses.Service, cfg *config.Config) *Handler {
-	return &Handler{svc: newService(pool, coursesSvc, cfg), limiter: ratelimit.New(rdb)}
+func New(pool *pgxpool.Pool, rdb *redis.Client, coursesSvc *courses.Service, rewardsSvc *rewards.Service, cfg *config.Config) *Handler {
+	return &Handler{svc: newService(pool, coursesSvc, rewardsSvc, cfg), limiter: ratelimit.New(rdb)}
 }
 
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {

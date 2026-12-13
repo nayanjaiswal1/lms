@@ -2,7 +2,6 @@ package rewards
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 )
 
@@ -24,13 +23,13 @@ func (s *Service) AwardXP(ctx context.Context, req AwardXPRequest) AwardResult {
 		return empty
 	}
 
-	newTotal, oldLevel, err := s.repo.AddXPAndGetTotal(ctx, req)
-	if errors.Is(err, ErrAlreadyAwarded) {
-		empty.Repeat = true
-		return empty
-	}
+	newTotal, oldLevel, awarded, err := s.repo.AddXPAndGetTotal(ctx, req)
 	if err != nil {
 		slog.Error("rewards: add xp", "user", req.UserID, "reason", req.Reason, "err", err)
+		return empty
+	}
+	if !awarded {
+		empty.Repeat = req.DedupeKey != ""
 		return empty
 	}
 
