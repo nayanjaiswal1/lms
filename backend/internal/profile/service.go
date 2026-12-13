@@ -92,7 +92,17 @@ func validLastPage(path string) bool {
 
 func (s *Service) UpdateProfile(ctx context.Context, userID string, input UpdateProfileInput) (*Profile, error) {
 	input = normalizeProfileInput(input)
-	if err := validateProfileInput(input); err != nil {
+	var currentHandle *string
+	if input.DisplayName != nil {
+		current, err := s.repo.GetProfile(ctx, userID)
+		if err != nil && !errors.Is(err, ErrNotFound) {
+			return nil, fmt.Errorf("profile: read current handle: %w", err)
+		}
+		if current != nil {
+			currentHandle = current.DisplayName
+		}
+	}
+	if err := validateProfileInput(input, currentHandle); err != nil {
 		return nil, err
 	}
 
@@ -111,7 +121,7 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, input Update
 	hasSocialLinks := input.LinkedIn != nil || input.GitHub != nil || input.Portfolio != nil
 
 	var slug string
-	if input.DisplayName != nil && *input.DisplayName != "" {
+	if handleChanged(input.DisplayName, currentHandle) && *input.DisplayName != "" {
 		var err error
 		slug, err = s.generateSlug(ctx, *input.DisplayName)
 		if err != nil {
@@ -529,6 +539,19 @@ func resizeNearest(src image.Image, dstW, dstH int) image.Image {
 	return dst
 }
 
+type ValidationError struct{ Message string }
+
+func (e *ValidationError) Error() string { return e.Message }
+
+func invalidInput(msg string) error { return &ValidationError{Message: msg} }
+
+func handleChanged(next, current *string) bool {
+	if next == nil {
+		return false
+	}
+	return current == nil || *current != *next
+}
+
 func trimmed(p *string) *string {
 	if p == nil {
 		return nil
@@ -548,63 +571,63 @@ func normalizeProfileInput(input UpdateProfileInput) UpdateProfileInput {
 	return input
 }
 
-func validateProfileInput(input UpdateProfileInput) error {
+func validateProfileInput(input UpdateProfileInput, currentHandle *string) error {
 	if input.Name != nil && *input.Name == "" {
-		return errors.New("Full name can't be blank.")
+		return invalidInput("Full name can't be blank.")
 	}
 	if input.Name != nil && len([]rune(*input.Name)) > maxNameLength {
-		return errors.New("Full name must be 100 characters or fewer.")
+		return invalidInput("Full name must be 100 characters or fewer.")
 	}
-	if input.DisplayName != nil && *input.DisplayName != "" && !handlePattern.MatchString(*input.DisplayName) {
-		return errors.New("Display name must be 3 to 30 letters, numbers, dots, dashes or underscores, with no spaces.")
+	if handleChanged(input.DisplayName, currentHandle) && *input.DisplayName != "" && !handlePattern.MatchString(*input.DisplayName) {
+		return invalidInput("Display name must be 3 to 30 letters, numbers, dots, dashes or underscores, with no spaces.")
 	}
 	if input.CurrentRole != nil && len([]rune(*input.CurrentRole)) > maxRoleLength {
-		return errors.New("Current role must be 100 characters or fewer.")
+		return invalidInput("Current role must be 100 characters or fewer.")
 	}
 	if input.LastPage != nil && !validLastPage(*input.LastPage) {
-		return ErrInvalidLastPage
+		return invalidInput(ErrInvalidLastPage.Error())
 	}
 	if input.ExperienceLevel != nil && !slices.Contains(ValidExperienceLevels, *input.ExperienceLevel) {
-		return fmt.Errorf("profile: experience_level must be one of: %s", strings.Join(ValidExperienceLevels, ", "))
+		return invalidInput(fmt.Sprintf("experience_level must be one of: %s", strings.Join(ValidExperienceLevels, ", ")))
 	}
 	if input.PreferredLearningStyle != nil && !slices.Contains(ValidLearningStyles, *input.PreferredLearningStyle) {
-		return fmt.Errorf("profile: preferred_learning_style must be one of: %s", strings.Join(ValidLearningStyles, ", "))
+		return invalidInput(fmt.Sprintf("preferred_learning_style must be one of: %s", strings.Join(ValidLearningStyles, ", ")))
 	}
 	if input.YearsOfExperience != nil && (*input.YearsOfExperience < 0 || *input.YearsOfExperience > 50) {
-		return fmt.Errorf("profile: years_of_experience must be between 0 and 50")
+		return invalidInput("years_of_experience must be between 0 and 50")
 	}
 	if input.Bio != nil && len(*input.Bio) > 500 {
-		return fmt.Errorf("profile: bio must be 500 characters or fewer")
+		return invalidInput("bio must be 500 characters or fewer")
 	}
 	if input.WeeklyGoalHrs != nil && (*input.WeeklyGoalHrs < 1 || *input.WeeklyGoalHrs > 168) {
-		return fmt.Errorf("profile: weekly_goal_hrs must be between 1 and 168")
+		return invalidInput("weekly_goal_hrs must be between 1 and 168")
 	}
 	if input.Timezone != nil {
 		if _, err := time.LoadLocation(*input.Timezone); err != nil || *input.Timezone == "" {
-			return fmt.Errorf("profile: timezone must be an IANA time zone such as Asia/Kolkata")
+			return invalidInput("timezone must be an IANA time zone such as Asia/Kolkata")
 		}
 	}
 	if input.Learning != nil {
 		if err := input.Learning.Validate(); err != nil {
-			return fmt.Errorf("profile: learning: %w", err)
+			return invalidInput("learning: " + err.Error())
 		}
 	}
 	if input.DefaultLandingPage != nil && !slices.Contains(ValidDefaultLandingPages, *input.DefaultLandingPage) {
-		return fmt.Errorf("profile: default_landing_page must be one of: %s", strings.Join(ValidDefaultLandingPages, ", "))
+		return invalidInput(fmt.Sprintf("default_landing_page must be one of: %s", strings.Join(ValidDefaultLandingPages, ", ")))
 	}
 	if input.LinkedIn != nil {
 		if err := validateHTTPSURL(*input.LinkedIn); err != nil {
-			return fmt.Errorf("LinkedIn %w", err)
+			return invalidInput("LinkedIn " + err.Error())
 		}
 	}
 	if input.GitHub != nil {
 		if err := validateHTTPSURL(*input.GitHub); err != nil {
-			return fmt.Errorf("GitHub %w", err)
+			return invalidInput("GitHub " + err.Error())
 		}
 	}
 	if input.Portfolio != nil {
 		if err := validateHTTPSURL(*input.Portfolio); err != nil {
-			return fmt.Errorf("Portfolio %w", err)
+			return invalidInput("Portfolio " + err.Error())
 		}
 	}
 	return nil

@@ -30,4 +30,8 @@ func TestAddXPOnceAwardsAModuleOnlyOnce(t *testing.T) {
 	if total, _, err := repo.AddXPAndGetTotal(ctx, req); err != nil || total != 200 {
 		t.Fatalf("repeatable award: total=%d err=%v, want 200", total, err)
 	}
+	req.Once, req.RefID = true, nil
+	if _, _, err := repo.AddXPAndGetTotal(ctx, req); !errors.Is(err, ErrOnceNeedsRef) {
+		t.Fatalf("once without ref: err=%v, want ErrOnceNeedsRef", err)
+	}
 }

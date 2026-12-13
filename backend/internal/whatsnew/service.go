@@ -16,7 +16,21 @@ func NewService(repo *Repo) *Service {
 }
 
 func (s *Service) ListPublished(ctx context.Context) ([]Entry, error) {
-	return s.repo.ListPublished(ctx)
+	entries, err := s.repo.ListPublished(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return withSafeLinks(entries), nil
+}
+
+func withSafeLinks(entries []Entry) []Entry {
+	out := entries[:0]
+	for _, e := range entries {
+		if safeLink(strings.TrimSpace(e.CTAHref)) {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 func (s *Service) ListAll(ctx context.Context) ([]Entry, error) {

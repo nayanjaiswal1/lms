@@ -129,10 +129,14 @@ func TestDecodeProctoring(t *testing.T) {
 		{"course quiz with no config is practice", "course", "{}", PracticeProctoring()},
 		{"module quiz with null config is practice", "module", "null", PracticeProctoring()},
 		{"standalone with no config is locked down", "standalone", "", DefaultProctoring()},
-		{"stored config wins for course quiz", "course", `{"require_camera":false,"max_tab_switches":1}`, func() ProctoringConfig {
+		{"partial config on a course quiz starts from practice", "course", `{"max_tab_switches":1}`, func() ProctoringConfig {
+			p := PracticeProctoring()
+			p.MaxTabSwitches = 1
+			return p
+		}()},
+		{"partial config on a standalone test starts locked down", "standalone", `{"require_camera":false}`, func() ProctoringConfig {
 			p := DefaultProctoring()
 			p.RequireCamera = false
-			p.MaxTabSwitches = 1
 			return p
 		}()},
 	}

@@ -38,3 +38,15 @@ func (e Entry) with(mutate func(*Entry)) Entry {
 	mutate(&e)
 	return e
 }
+
+func TestWithSafeLinksDropsEntriesSavedBeforeValidation(t *testing.T) {
+	got := withSafeLinks([]Entry{
+		{ID: "a", CTAHref: "/diary"},
+		{ID: "b", CTAHref: "javascript:alert(1)"},
+		{ID: "c", CTAHref: "//evil.example"},
+		{ID: "d", CTAHref: "https://sadhaklab.in/x"},
+	})
+	if len(got) != 2 || got[0].ID != "a" || got[1].ID != "d" {
+		t.Fatalf("got %+v, want entries a and d", got)
+	}
+}

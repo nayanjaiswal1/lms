@@ -26,6 +26,7 @@ func (s *Service) AwardXP(ctx context.Context, req AwardXPRequest) AwardResult {
 
 	newTotal, oldLevel, err := s.repo.AddXPAndGetTotal(ctx, req)
 	if errors.Is(err, ErrAlreadyAwarded) {
+		empty.Repeat = true
 		return empty
 	}
 	if err != nil {

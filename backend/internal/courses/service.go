@@ -76,6 +76,9 @@ func (s *Service) CompleteModule(ctx context.Context, userID, orgID, moduleID, c
 		XP:       rewards.XPModuleCompleted,
 		Once:     true,
 	})
+	if result.Repeat {
+		return updated, &result, nil
+	}
 
 	streakResult := s.rewardsSvc.UpdateStreakAndCheckMilestones(ctx, userID, orgID)
 	result.XPGained += streakResult.XPGained

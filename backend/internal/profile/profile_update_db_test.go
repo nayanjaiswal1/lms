@@ -2,6 +2,7 @@ package profile
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/mindforge/backend/internal/certificates"
@@ -53,8 +54,16 @@ func TestUpdateProfileSavesClearsAndRejects(t *testing.T) {
 		"handle w/ spaces": {DisplayName: str("bad handle!!")},
 		"script link":      {LinkedIn: str("javascript:alert(1)")},
 	} {
-		if _, err := svc.UpdateProfile(ctx, userID, in); err == nil {
-			t.Errorf("%s: saved, want a validation error", name)
+		var invalid *ValidationError
+		if _, err := svc.UpdateProfile(ctx, userID, in); !errors.As(err, &invalid) {
+			t.Errorf("%s: err=%v, want a validation error", name, err)
 		}
+	}
+
+	if _, err := pool.Exec(ctx, `UPDATE user_profiles SET display_name = 'Legacy Name' WHERE user_id = $1`, userID); err != nil {
+		t.Fatalf("seed legacy handle: %v", err)
+	}
+	if _, err := svc.UpdateProfile(ctx, userID, UpdateProfileInput{DisplayName: str("Legacy Name"), Bio: str("still saves")}); err != nil {
+		t.Fatalf("unchanged legacy handle blocked the save: %v", err)
 	}
 }

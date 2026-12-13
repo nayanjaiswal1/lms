@@ -101,7 +101,7 @@ func decodeProctoring(parentType string, raw []byte) (ProctoringConfig, error) {
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("{}")) || bytes.Equal(trimmed, []byte("null")) {
 		return defaultProctoringFor(parentType), nil
 	}
-	p := DefaultProctoring()
+	p := defaultProctoringFor(parentType)
 	if err := json.Unmarshal(trimmed, &p); err != nil {
 		return ProctoringConfig{}, fmt.Errorf("decode proctoring: %w", err)
 	}

@@ -49,7 +49,10 @@ func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTot
 		orgID = &req.OrgID
 	}
 
-	if req.Once && refID != nil {
+	if req.Once && refID == nil {
+		return 0, 0, ErrOnceNeedsRef
+	}
+	if req.Once {
 		if _, lockErr := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
 			req.UserID+":"+req.Reason+":"+*refID); lockErr != nil {
 			return 0, 0, fmt.Errorf("rewards: lock award: %w", lockErr)

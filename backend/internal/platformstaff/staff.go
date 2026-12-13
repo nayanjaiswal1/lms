@@ -140,6 +140,16 @@ func (rt *Router) SetRole(ctx context.Context, actorID, targetID, role string) (
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op after commit
 
+	rows, err := tx.Query(ctx,
+		`SELECT id::text FROM users WHERE platform_role = 'super_admin' AND status = 'active' ORDER BY id FOR UPDATE`)
+	if err != nil {
+		return nil, fmt.Errorf("platformstaff: lock owners: %w", err)
+	}
+	owners, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("platformstaff: lock owners: %w", err)
+	}
+
 	var (
 		m        Member
 		status   string
@@ -155,12 +165,11 @@ func (rt *Router) SetRole(ctx context.Context, actorID, targetID, role string) (
 		return nil, fmt.Errorf("platformstaff: lock user: %w", err)
 	}
 	if m.PlatformRole == apimiddleware.PlatformRoleSuperAdmin {
-		var others int
-		if err := tx.QueryRow(ctx,
-			`SELECT count(*) FROM (SELECT id FROM users WHERE platform_role = 'super_admin' AND status = 'active' AND id <> $1 FOR UPDATE) o`,
-			targetID,
-		).Scan(&others); err != nil {
-			return nil, fmt.Errorf("platformstaff: count owners: %w", err)
+		others := 0
+		for _, id := range owners {
+			if id != m.ID {
+				others++
+			}
 		}
 		if others == 0 {
 			return nil, ErrOwner

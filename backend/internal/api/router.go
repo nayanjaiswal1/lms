@@ -502,7 +502,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		platformusers.NewRouter(pool, platformusers.New(pool, cache, cfg.EmailVerificationTTL)).RegisterPlatformRoutes(r)
 
-		platformorgs.NewRouter(pool, platformorgs.New(pool)).RegisterPlatformRoutes(r)
+		platformorgs.NewRouter(pool, platformorgs.New(pool, cache, authzHandler.Service().InvalidateUser)).RegisterPlatformRoutes(r)
 
 		platformpayments.NewRouter(pool, platformpayments.New(pool,
 			mentoringRouter.Service, platformpayments.RefundFunc(sessionsRouter.Service.RefundPack), mentoringRouter.Service,

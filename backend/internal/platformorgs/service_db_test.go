@@ -22,8 +22,9 @@ import (
 )
 
 type fixture struct {
-	pool *pgxpool.Pool
-	svc  *Service
+	pool        *pgxpool.Pool
+	svc         *Service
+	invalidated *[]string
 }
 
 func (f fixture) user(t *testing.T, name, role string) string {
@@ -69,7 +70,21 @@ func (f fixture) status(t *testing.T, orgID string) (status string, deleteAfter 
 
 func newFixture(t *testing.T) fixture {
 	pool := testdb.New(t)
-	return fixture{pool: pool, svc: New(pool)}
+	invalidated := &[]string{}
+	record := func(_ context.Context, userID, orgID string) error {
+		*invalidated = append(*invalidated, orgID+":"+userID)
+		return nil
+	}
+	return fixture{pool: pool, svc: New(pool, nil, record), invalidated: invalidated}
+}
+
+func (f fixture) sessionVersion(t *testing.T, userID string) int {
+	t.Helper()
+	var v int
+	if err := f.pool.QueryRow(context.Background(), `SELECT session_version FROM users WHERE id = $1`, userID).Scan(&v); err != nil {
+		t.Fatal(err)
+	}
+	return v
 }
 
 func TestLifecycle(t *testing.T) {
@@ -172,8 +187,29 @@ func TestTransferOwnership(t *testing.T) {
 	if err := f.svc.TransferOwnership(ctx, staff, org, learner); !errors.Is(err, ErrNotMember) {
 		t.Errorf("suspended member: err=%v, want ErrNotMember", err)
 	}
+	versionsBefore := map[string]int{}
+	for _, u := range []string{oldOwner, coOwner, admin, learner} {
+		versionsBefore[u] = f.sessionVersion(t, u)
+	}
 	if err := f.svc.TransferOwnership(ctx, staff, org, admin); err != nil {
 		t.Fatalf("transfer: %v", err)
+	}
+	for _, u := range []string{oldOwner, coOwner, admin} {
+		if got := f.sessionVersion(t, u); got != versionsBefore[u]+1 {
+			t.Errorf("session_version for %s = %d, want %d", u, got, versionsBefore[u]+1)
+		}
+	}
+	if got := f.sessionVersion(t, learner); got != versionsBefore[learner] {
+		t.Errorf("learner session_version changed to %d", got)
+	}
+	wantInvalidated := map[string]bool{org + ":" + admin: true, org + ":" + oldOwner: true, org + ":" + coOwner: true}
+	if len(*f.invalidated) != len(wantInvalidated) {
+		t.Errorf("invalidated = %v, want the new owner and both old owners", *f.invalidated)
+	}
+	for _, k := range *f.invalidated {
+		if !wantInvalidated[k] {
+			t.Errorf("unexpected invalidation %s", k)
+		}
 	}
 	roles := map[string]string{}
 	rows, err := f.pool.Query(ctx, `SELECT user_id::text, role FROM org_members WHERE org_id = $1`, org)

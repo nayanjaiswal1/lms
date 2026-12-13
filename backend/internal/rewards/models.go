@@ -103,9 +103,13 @@ type AwardResult struct {
 	XPGained        int               `json:"xp_gained"`
 	NewLevel        *UserLevel        `json:"new_level,omitempty"`
 	NewAchievements []UserAchievement `json:"new_achievements"`
+	Repeat          bool              `json:"-"`
 }
 
-var ErrAlreadyAwarded = errors.New("rewards: already awarded")
+var (
+	ErrAlreadyAwarded = errors.New("rewards: already awarded")
+	ErrOnceNeedsRef   = errors.New("rewards: a one-time award needs a reference id")
+)
 
 type AwardXPRequest struct {
 	UserID   string
