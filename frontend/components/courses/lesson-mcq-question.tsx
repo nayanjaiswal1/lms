@@ -7,6 +7,7 @@ import { useModuleGate } from "@/components/courses/module-gate-provider";
 import { RadioGroup, RadioGroupItem } from "@nayanjaiswal1/kit/ui/radio-group";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { KnowledgeCheckQuestion } from "@/lib/courses/markdown";
+import { InlineText } from "@/components/shared/prompt-renderer";
 
 interface LessonMcqQuestionProps {
   index: number;
@@ -43,7 +44,7 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
   return (
     <div className="flex flex-col gap-4 border-t border-border pt-4">
       <p className="text-base text-foreground">
-        {index}. {question.prompt}
+        {index}. <InlineText text={question.prompt} />
       </p>
 
       <RadioGroup className="flex flex-col gap-0" disabled={solved} value={selected ?? undefined} onValueChange={(v) => { setSelected(v); setOutcome({ kind: "idle" }); }}>
@@ -54,7 +55,7 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
             key={option.id}
           >
             <RadioGroupItem id={`${question.id}-${option.id}`} value={option.id} />
-            {option.text}
+            <InlineText text={option.text} />
           </label>
         ))}
       </RadioGroup>

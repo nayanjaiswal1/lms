@@ -108,3 +108,22 @@ export function useOptimisticItems(items: PathItem[]): PathItem[] {
     return items.map((item) => present(queue, item, intervals));
   }, [items, intervals, queue, version]);
 }
+
+const noSubscribe = () => () => {};
+const noVersion = () => 0;
+
+export function useQueuedStatuses(tags: readonly string[]): ReadonlyMap<string, PathItem["status"]> {
+  const queue = useContext(ProgressSyncContext);
+  const version = useSyncExternalStore(queue?.subscribe ?? noSubscribe, queue?.getVersion ?? noVersion, noVersion);
+  return useMemo(() => {
+    void version;
+    const out = new Map<string, PathItem["status"]>();
+    if (!queue) return out;
+    for (const tag of tags) {
+      const last = queue.opsFor(tag).findLast((op) => op.type === "status");
+      const status = last?.type === "status" ? last.status : queue.confirmedFor(tag)?.status;
+      if (status) out.set(tag, status);
+    }
+    return out;
+  }, [queue, tags, version]);
+}

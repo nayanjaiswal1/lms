@@ -152,7 +152,7 @@ export default async function SettingsProfilePage({
 
         {activeTab === 'activity' && (
           <>
-            <AchievementsCard achievements={rewardProfile?.achievements ?? null} stats={profile.stats} />
+            <AchievementsCard achievements={rewardProfile?.achievements ?? null} reward={rewardProfile} stats={profile.stats} />
             <ProfileStats stats={profile.stats} />
             {activityPage && (
               activityPage.items.length === 0 ? (

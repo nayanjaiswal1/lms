@@ -1,6 +1,7 @@
 import { CheckCircle2, Hourglass, XCircle } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { cn } from "@/lib/utils";
+import { InlineText } from "@/components/shared/prompt-renderer";
 import type { ReviewItem } from "@/lib/assessments/types";
 
 function selectedIds(answer: unknown): string[] {
@@ -28,7 +29,7 @@ function OptionList({ item }: { item: ReviewItem }) {
             )}
             key={o.id}
           >
-            <span className="min-w-0 flex-1">{o.text}</span>
+            <span className="min-w-0 flex-1"><InlineText text={o.text} /></span>
             {isPicked && <Badge variant="outline">Your answer</Badge>}
             {isCorrect && <Badge variant="secondary">Correct answer</Badge>}
           </li>
@@ -54,7 +55,7 @@ export function ReviewRow({ item }: { item: ReviewItem }) {
             <XCircle aria-hidden className="h-4 w-4 shrink-0 text-destructive" />
           )}
           <h3 className="text-sm font-semibold">
-            {item.position + 1}. {item.title}
+            {item.position + 1}. <InlineText text={item.prompt || item.title} />
           </h3>
         </div>
         <Badge variant="outline">
@@ -70,7 +71,7 @@ export function ReviewRow({ item }: { item: ReviewItem }) {
         </p>
       )}
 
-      {item.explanation && <p className="pl-6 text-sm text-muted-foreground">{item.explanation}</p>}
+      {item.explanation && <p className="pl-6 text-sm text-muted-foreground"><InlineText text={item.explanation} /></p>}
     </article>
   );
 }

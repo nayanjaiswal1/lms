@@ -451,6 +451,7 @@ type ReviewItem struct {
 	Explanation   string          `json:"explanation,omitempty"`
 	Coding        json.RawMessage `json:"coding_result,omitempty"`
 	Options       []ReviewOption  `json:"options,omitempty"`
+	Prompt        string          `json:"prompt,omitempty"`
 }
 
 type ReviewOption struct {
@@ -500,6 +501,7 @@ func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewIte
 					it.CorrectAnswer = ca
 				}
 				it.Explanation = c.Explanation
+				it.Prompt = c.Prompt
 			}
 		}
 		out = append(out, it)

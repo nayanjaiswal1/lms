@@ -288,6 +288,7 @@ export interface ReviewItem {
   explanation?: string;
   coding_result?: { status: string; tests_passed: number; tests_total: number };
   options?: { id: string; text: string }[];
+  prompt?: string;
 }
 
 export interface AssessmentAnalytics {

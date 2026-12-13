@@ -28,7 +28,7 @@ import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { CourseCompletionPrompt } from "@/components/feedback/course-completion-prompt";
 import { CourseSidebarRail } from "@/components/courses/course-sidebar-rail";
 import { CourseSidebarDrawer } from "@/components/courses/course-sidebar-drawer";
-import { CourseProgressBar } from "@/components/courses/course-progress-bar";
+import { LiveCourseProgressBar } from "@/components/courses/live-course-progress-bar";
 import { ModuleCompleteButton } from "@/components/courses/module-complete-button";
 import { ModuleProgressRail } from "@/components/courses/module-progress-rail";
 import { ModuleToc } from "@/components/courses/module-toc";
@@ -82,7 +82,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lesson = tree?.sections.flatMap((s) => s.modules).find((m) => m.id === moduleId);
   if (!tree || !lesson) return { title: `Learn ${slug}` };
   const description = plainSummary(lesson.content_body) || tree.description || undefined;
-  return { title: `${lesson.title} — ${tree.title}`, description, openGraph: { type: "article", title: lesson.title, description } };
+  return { title: `${lesson.title} · ${tree.title}`, description, openGraph: { type: "article", title: lesson.title, description } };
 }
 
 export default async function ModuleLearnPage({ params, searchParams }: Props) {
@@ -332,7 +332,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
 
           {!isWideLayout && (
             <ModuleProgressRail>
-              <CourseProgressBar className="hidden xl:flex" completed={completedCount} total={totalCount} />
+              <LiveCourseProgressBar className="hidden xl:flex" moduleIds={allModules.map((m) => m.id)} progress={progressModules} />
               {firstRunnableLanguage && <LessonCompilerToggle language={firstRunnableLanguage} />}
               {(notes || canComplete) && (
                 <div className="flex items-center gap-2">

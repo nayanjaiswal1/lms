@@ -12,6 +12,7 @@ import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { startPublicAttemptAction, submitPublicAttemptAction } from "@/lib/public/actions";
 import type { PublicTestInfo, PublicQuestion, PublicSubmitResult } from "@/lib/server/public";
+import { InlineText } from "@/components/shared/prompt-renderer";
 
 interface Props {
   code: string;
@@ -178,7 +179,7 @@ function TestRunner({
             </span>
             <span className="text-xs text-muted-foreground">{q.points} pt{q.points !== 1 ? "s" : ""}</span>
           </div>
-          <p className="mt-3 text-base font-medium leading-relaxed">{q.content.prompt}</p>
+          <p className="mt-3 text-base font-medium leading-relaxed"><InlineText text={q.content.prompt} /></p>
           {isMultiple && (
             <p className="mt-1 text-xs text-muted-foreground">Select all that apply.</p>
           )}
@@ -205,7 +206,7 @@ function TestRunner({
                   >
                     {isSelected && <span className="h-2 w-2 rounded-full bg-primary-foreground" />}
                   </span>
-                  {opt.text}
+                  <InlineText text={opt.text} />
                 </Button>
               );
             })}

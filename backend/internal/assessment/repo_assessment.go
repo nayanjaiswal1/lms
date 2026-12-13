@@ -77,11 +77,23 @@ func (r *Repo) GetAssessment(ctx context.Context, orgID, id string) (Assessment,
 
 const courseLinkJoin = `
 	LEFT JOIN LATERAL (
-		SELECT cm.course_id, c.title, c.slug
-		FROM course_modules cm
-		JOIN courses c ON c.id = cm.course_id
-		WHERE cm.assessment_id = a.id AND cm.deleted_at IS NULL
-		ORDER BY cm.created_at
+		SELECT link.course_id, link.title, link.slug
+		FROM (
+			SELECT cm.course_id, c.title, c.slug, 0 AS rank, cm.created_at
+			FROM course_modules cm
+			JOIN courses c ON c.id = cm.course_id
+			WHERE cm.assessment_id = a.id AND cm.deleted_at IS NULL
+			UNION ALL
+			SELECT c.id, c.title, c.slug, 1, c.created_at
+			FROM courses c
+			WHERE a.parent_type = 'course' AND c.id = a.parent_id
+			UNION ALL
+			SELECT cm.course_id, c.title, c.slug, 2, cm.created_at
+			FROM course_modules cm
+			JOIN courses c ON c.id = cm.course_id
+			WHERE a.parent_type = 'module' AND cm.id = a.parent_id AND cm.deleted_at IS NULL
+		) link
+		ORDER BY link.rank, link.created_at
 		LIMIT 1
 	) course(course_id, title, slug) ON true`
 
