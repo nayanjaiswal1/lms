@@ -19,6 +19,7 @@ import { requirePlatformOwner } from "@/lib/server/auth";
 import { formatDate, formatDateTime } from "@/lib/tickets/format";
 import { deleteOrgAction, restoreOrgAction, suspendOrgAction } from "./actions";
 import { TransferOwnership } from "./transfer-ownership";
+import { EmailText } from "@/components/shared/email-text";
 
 export const metadata: Metadata = { title: "Organization — Platform Console" };
 export const dynamic = "force-dynamic";
@@ -118,7 +119,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
                   <tr className="whitespace-nowrap border-b border-border last:border-0" key={m.user_id}>
                     <td className="min-w-0 py-3 pr-6">
                       <Link className="font-medium hover:underline" href={ROUTES.platformUser(m.user_id)}>{m.name}</Link>
-                      <span className="ml-2 break-all text-xs text-muted-foreground">{m.email}</span>
+                      <span className="ml-2 break-all text-xs text-muted-foreground"><EmailText email={m.email} /></span>
                     </td>
                     <td className="py-3 pr-6 capitalize">{m.role}</td>
                     <td className="py-3 pr-6 capitalize">{m.status}</td>

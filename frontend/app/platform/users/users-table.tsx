@@ -14,6 +14,7 @@ import { TIER_REASON_MAX, USER_BULK_MAX, capSelection, type PlatformUser } from 
 import { bulkSetUserTierAction, setUserTierAction } from "./actions";
 import { SessionLimitInput } from "./session-limit-input";
 import { TierHistoryDialog } from "./tier-history-dialog";
+import { EmailText } from "@/components/shared/email-text";
 
 interface UsersTableProps {
   users: PlatformUser[];
@@ -114,7 +115,7 @@ export function UsersTable({ users, tiers, canOpenDetail }: UsersTableProps) {
                     u.name
                   )}
                 </td>
-                <td className="py-3 pr-6 text-muted-foreground">{u.email}</td>
+                <td className="py-3 pr-6 text-muted-foreground"><EmailText email={u.email} /></td>
                 <td className="py-3 pr-6">
                   <Badge variant="secondary">{u.tier_name}</Badge>
                 </td>

@@ -2,6 +2,7 @@ import { PLATFORM_ROLE_LABEL } from "@/lib/platform";
 import { getPlatformStaff } from "@/lib/server/change-requests";
 import { AddStaffForm } from "./add-staff-form";
 import { DemoteStaffButton } from "./demote-staff-button";
+import { EmailText } from "@/components/shared/email-text";
 
 interface StaffSectionProps {
   ownerId: string;
@@ -24,7 +25,7 @@ export async function StaffSection({ ownerId }: StaffSectionProps) {
           <li className="card-base flex items-center justify-between gap-3 p-4" key={member.id}>
             <div className="min-w-0">
               <p className="truncate font-medium text-foreground">{member.name}</p>
-              <p className="truncate text-sm text-muted-foreground">{member.email}</p>
+              <p className="truncate text-sm text-muted-foreground"><EmailText email={member.email} /></p>
             </div>
             <div className="flex shrink-0 items-center gap-3">
               <span className="text-sm text-muted-foreground">{PLATFORM_ROLE_LABEL[member.platform_role]}</span>
