@@ -78,6 +78,8 @@ interface DiaryEditorProps {
   historyContent: ReactNode;
 }
 
+const SAVE_LABELS = { idle: "", saved: "Saved", failed: "Not saved yet, kept on this device" } as const;
+
 export function DiaryEditor({
   entryId,
   date,
@@ -90,6 +92,7 @@ export function DiaryEditor({
   const [isPending, startTransition] = useTransition();
   const [isApplying, startApplying] = useTransition();
   const [isReviewing, startReviewing] = useTransition();
+  const [saveState, setSaveState] = useState<keyof typeof SAVE_LABELS>("idle");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -108,15 +111,21 @@ export function DiaryEditor({
   function scheduleSave(value: string) {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      startTransition(async () => {
-        const result = await saveDiaryEntryAction(date, value);
-        if (result.ok) clearDraft(entryId);
-      });
+      persist(value);
     }, SAVE_DEBOUNCE_MS);
+  }
+
+  function persist(value: string) {
+    startTransition(async () => {
+      const result = await saveDiaryEntryAction(date, value);
+      if (result.ok) clearDraft(entryId);
+      setSaveState(result.ok ? "saved" : "failed");
+    });
   }
 
   function handleChange(value: string) {
     setContent(value);
+    setSaveState("idle");
     writeDraft(entryId, value);
     scheduleSave(value);
   }
@@ -125,10 +134,7 @@ export function DiaryEditor({
     setContent(next);
     writeDraft(entryId, next);
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    startTransition(async () => {
-      const result = await saveDiaryEntryAction(date, next);
-      if (result.ok) clearDraft(entryId);
-    });
+    persist(next);
   }
 
   function handleFixEnglish() {
@@ -158,10 +164,13 @@ export function DiaryEditor({
     startApplying(async () => {
       const saveResult = await saveDiaryEntryAction(date, content);
       if (saveResult.ok) clearDraft(entryId);
+      setSaveState(saveResult.ok ? "saved" : "failed");
       await applyAnalysisAction(date, editedHighlights);
       analyzeReview.close();
     });
   }
+
+  const saveLabel = isReviewing ? "Reviewing…" : isApplying ? "Applying…" : isPending ? "Saving…" : SAVE_LABELS[saveState];
 
   function syncMirrorScroll() {
     if (mirrorRef.current && textareaRef.current) {
@@ -178,12 +187,14 @@ export function DiaryEditor({
         <div className="flex items-center gap-3">
           {!showHistory && (
             <span
+              aria-live="polite"
               className={cn(
-                "text-xs text-muted-foreground",
-                !isPending && !isApplying && !isReviewing && "invisible",
+                "text-xs",
+                saveState === "failed" && !isPending ? "text-destructive" : "text-muted-foreground",
+                !saveLabel && "invisible",
               )}
             >
-              {isReviewing ? "Reviewing…" : isApplying ? "Applying…" : "Saving…"}
+              {saveLabel || "Saving…"}
             </span>
           )}
           <Button
