@@ -33,7 +33,7 @@ function EnrollmentCard({ enrollment }: { enrollment: Enrollment }) {
             {}
             <div
               className="progress-fill"
-              style={{ "--progress": `${progress.pct}%` } as React.CSSProperties}
+              style={{ "--progress": `${Math.round(progress.pct)}%` } as React.CSSProperties}
             />
           </div>
           <span className="text-xs text-muted-foreground shrink-0">

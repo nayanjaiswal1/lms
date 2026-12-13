@@ -22,7 +22,7 @@ export function CourseTabPage({ course, currency, active, groupId, children }: C
       <div className="flex max-w-3xl flex-col gap-2">
         <CourseHeader course={course} currency={currency} />
       </div>
-      <CourseTabs active={active} groupId={groupId} className="my-6" slug={course.slug} />
+      <CourseTabs active={active} className="my-6" courseId={course.id} groupId={groupId} slug={course.slug} />
       <div className="max-w-3xl">{children}</div>
     </div>
   );

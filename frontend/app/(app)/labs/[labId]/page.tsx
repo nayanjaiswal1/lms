@@ -28,7 +28,7 @@ export default async function LabPage({ params }: PageProps) {
           <Badge className="capitalize" variant="outline">
             {lab.lab_type}
           </Badge>
-          <Badge variant="secondary">{lab.max_duration} min</Badge>
+          <Badge variant="secondary">{lab.max_duration} min limit</Badge>
           <Badge variant="secondary">{lab.tasks.length} tasks</Badge>
           {totalPoints > 0 && (
             <Badge variant="secondary">{totalPoints} pts</Badge>

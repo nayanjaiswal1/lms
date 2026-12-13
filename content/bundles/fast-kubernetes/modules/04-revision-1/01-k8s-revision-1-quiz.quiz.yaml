@@ -29,11 +29,11 @@ questions:
     prompt: What is the job of the kube-apiserver?
     multiple: false
     options:
-      - text: It runs containers on each node
+      - text: It runs the containers on each node and reports their status
         correct: false
       - text: It is the single entry point for every read and write to the cluster state
         correct: true
-      - text: It balances network traffic between pods
+      - text: It balances network traffic between pods and across nodes in the cluster
         correct: false
       - text: It builds container images
         correct: false
@@ -61,11 +61,11 @@ questions:
     prompt: What does "desired state" mean in Kubernetes?
     multiple: false
     options:
-      - text: The state the cluster was in when it was first created
+      - text: The state the cluster was in when it was first created by the installer
         correct: false
-      - text: What you declared you want (for example, 3 replicas), which controllers keep comparing with reality and enforcing
+      - text: What you declared you want (say, 3 replicas), which controllers keep enforcing
         correct: true
-      - text: The fastest possible configuration for your app
+      - text: The fastest possible configuration for your app, chosen by the scheduler
         correct: false
       - text: A backup of etcd
         correct: false
@@ -109,13 +109,13 @@ questions:
     prompt: How does a Service know which pods to send traffic to?
     multiple: false
     options:
-      - text: By pod name prefix
+      - text: By pod name prefix, matching the Service's own name
         correct: false
       - text: By matching its label selector against pod labels
         correct: true
       - text: By creation time
         correct: false
-      - text: It sends traffic to every pod in the namespace
+      - text: It sends traffic to every pod in the same namespace as the Service
         correct: false
     explanation: Selectors match labels. Deployments find their pods and Services find their backends the same way.
   - stable_key: basics-q7
@@ -125,13 +125,13 @@ questions:
     prompt: What does `kubectl create deployment web --image=nginx --dry-run=client -o yaml` do?
     multiple: false
     options:
-      - text: Creates the deployment and prints it
+      - text: Creates the deployment in the cluster and then prints its YAML
         correct: false
       - text: Prints the YAML for the deployment without creating anything in the cluster
         correct: true
       - text: Validates an existing deployment called web
         correct: false
-      - text: Deletes the deployment and prints its last YAML
+      - text: Deletes the deployment called web and prints the YAML it had last
         correct: false
     explanation: --dry-run=client builds the object on your machine only. It is the usual way to generate a starting manifest.
   - stable_key: basics-q8
@@ -157,13 +157,13 @@ questions:
     prompt: Which statement best describes a pod?
     multiple: false
     options:
-      - text: A virtual machine that runs one container
+      - text: A lightweight virtual machine that runs exactly one container
         correct: false
-      - text: One or more containers that are scheduled together and share an IP address and volumes
+      - text: One or more containers scheduled together, sharing an IP and volumes
         correct: true
       - text: A group of nodes
         correct: false
-      - text: A saved copy of a container image
+      - text: A saved copy of a container image together with its runtime settings
         correct: false
     explanation: A pod is the smallest deployable unit. Its containers share one network namespace (one IP, localhost between them) and can share volumes.
   - stable_key: podfundament-q2
@@ -177,9 +177,9 @@ questions:
         correct: true
       - text: kubectl get nodes
         correct: false
-      - text: kubectl delete pod <pod>
+      - text: kubectl delete pod <pod> --grace-period=0
         correct: false
-      - text: kubectl scale --replicas=0
+      - text: kubectl scale deployment --replicas=0
         correct: false
     explanation: CrashLoopBackOff means the process keeps exiting. The logs of the previous (crashed) container usually show the error.
   - stable_key: podfundament-q3
@@ -189,11 +189,11 @@ questions:
     prompt: A pod has been Pending for 10 minutes. What does that usually mean?
     multiple: false
     options:
-      - text: The app inside is crashing
+      - text: The app inside is crashing and restarting before it can report ready
         correct: false
-      - text: It has not started yet, often because no node has enough resources or no node matches its scheduling rules
+      - text: It has not started yet, often because no node has room or matches its rules
         correct: true
-      - text: The pod finished its work successfully
+      - text: The pod finished its work successfully and is waiting to be cleaned up
         correct: false
       - text: The pod is being deleted
         correct: false
@@ -205,11 +205,11 @@ questions:
     prompt: What is the sidecar pattern?
     multiple: false
     options:
-      - text: Running two copies of the same app in different pods
+      - text: Running two copies of the same app in different pods for redundancy
         correct: false
-      - text: A helper container in the same pod as the main app, for example a log shipper or proxy
+      - text: A helper container in the main app's pod, such as a log shipper or proxy
         correct: true
-      - text: A pod that runs only on the control plane
+      - text: A pod that runs only on the control plane next to the API server
         correct: false
       - text: A backup node for a failed node
         correct: false
@@ -221,13 +221,13 @@ questions:
     prompt: What happens to data in an emptyDir volume when one container in the pod restarts (but the pod is not deleted)?
     multiple: false
     options:
-      - text: The data is lost
+      - text: The data is lost, because emptyDir is cleared on every container restart
         correct: false
       - text: The data is kept, because emptyDir lives as long as the pod
         correct: true
       - text: The data is moved to etcd
         correct: false
-      - text: The whole pod is recreated
+      - text: The whole pod is recreated on another node, with a new empty volume
         correct: false
     explanation: emptyDir belongs to the pod, not the container. It survives container restarts and is removed only when the pod is removed from the node.
   - stable_key: podfundament-q6
@@ -237,11 +237,11 @@ questions:
     prompt: When do init containers run?
     multiple: false
     options:
-      - text: In parallel with the app containers
+      - text: In parallel with the app containers, as soon as the pod is scheduled
         correct: false
-      - text: Before the app containers, one at a time, and each must succeed
+      - text: Before the app containers, one at a time, each one succeeding
         correct: true
-      - text: After the app containers exit
+      - text: After the app containers exit, to clean up any temporary files
         correct: false
       - text: Only when the pod is deleted
         correct: false
@@ -269,11 +269,11 @@ questions:
     prompt: What does `kubectl port-forward pod/web 9000:80` do?
     multiple: false
     options:
-      - text: Changes the pod's container port to 9000
+      - text: Changes the pod's container port from 80 to 9000 until it restarts
         correct: false
-      - text: Opens port 9000 on your machine and tunnels it to port 80 of the pod
+      - text: Opens port 9000 on your machine and tunnels it to the pod's port 80
         correct: true
-      - text: Creates a Service on port 9000
+      - text: Creates a temporary Service that maps port 9000 to the pod's port 80
         correct: false
       - text: Opens port 9000 on every node
         correct: false
@@ -301,11 +301,11 @@ questions:
     prompt: A Deployment with 4 replicas uses RollingUpdate with maxSurge 1 and maxUnavailable 0. What does that guarantee during an update?
     multiple: false
     options:
-      - text: All 4 pods are replaced at the same moment
+      - text: All 4 pods are replaced at the same moment, then traffic switches over
         correct: false
-      - text: There are always at least 4 ready pods; one extra new pod is started and must be ready before an old one is removed
+      - text: At least 4 pods stay ready; a new pod must be ready before an old one goes
         correct: true
-      - text: Only one pod runs during the update
+      - text: Only one pod runs during the update while the others are being replaced
         correct: false
       - text: The update is paused until you resume it
         correct: false
@@ -349,11 +349,11 @@ questions:
     prompt: Which feature does a StatefulSet provide that a Deployment does not?
     multiple: false
     options:
-      - text: Automatic data replication between pods
+      - text: Automatic data replication between the pods' volumes
         correct: false
-      - text: Stable pod names (app-0, app-1) and a separate PersistentVolumeClaim per pod
+      - text: Stable pod names (app-0, app-1) and a PersistentVolumeClaim per pod
         correct: true
-      - text: Running one pod on every node
+      - text: Running exactly one pod on every node, including new nodes as they join
         correct: false
       - text: Automatic scaling based on CPU
         correct: false
@@ -367,9 +367,9 @@ questions:
     options:
       - text: A Service with clusterIP None, whose DNS name returns the pod IPs directly
         correct: true
-      - text: A Service without a selector
+      - text: A Service without a selector, whose endpoints you manage by hand
         correct: false
-      - text: A Service that is only reachable from outside the cluster
+      - text: A Service that is only reachable from outside the cluster, through a node port
         correct: false
       - text: A Service without ports
         correct: false
@@ -381,11 +381,11 @@ questions:
     prompt: A Job has completions 5 and parallelism 5. What happens?
     multiple: false
     options:
-      - text: 5 pods run at the same time, and the Job is complete when all 5 succeed
+      - text: 5 pods run at once, and the Job completes when all 5 succeed
         correct: true
-      - text: 1 pod runs 5 times in a row
+      - text: 1 pod runs 5 times in a row, each run starting after the previous one
         correct: false
-      - text: 25 pods are created
+      - text: '25 pods are created: 5 waves of 5 pods running in parallel'
         correct: false
       - text: The pods run forever
         correct: false
@@ -397,13 +397,13 @@ questions:
     prompt: What does the cron schedule `0 */6 * * *` mean?
     multiple: false
     options:
-      - text: Every 6 minutes
+      - text: Every 6 minutes, starting from the moment the CronJob is created
         correct: false
       - text: At minute 0 of every 6th hour (00:00, 06:00, 12:00, 18:00)
         correct: true
       - text: On the 6th day of every month
         correct: false
-      - text: Every day at 06:00 only
+      - text: Every day at 06:00 only, in the time zone of the control plane
         correct: false
     explanation: The second field is the hour. */6 means every 6 hours; the first field 0 means at minute 0.
   - stable_key: workloads-q9
@@ -415,9 +415,9 @@ questions:
     options:
       - text: Run kubectl apply -f again with the unchanged manifest
         correct: false
-      - text: Run kubectl rollout restart deployment/<name> to replace the pods
+      - text: Run kubectl rollout restart deployment/<name>
         correct: true
-      - text: Run kubectl rollout undo
+      - text: Run kubectl rollout undo to roll back to the same revision again
         correct: false
       - text: Run kubectl scale deployment/<name> --replicas=0
         correct: false

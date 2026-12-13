@@ -11,9 +11,10 @@ import { RUNNABLE_LANGUAGES, isRunnableLanguage } from "@/lib/courses/runnable-l
 interface LessonCodeBlockProps {
   variants: CodeVariant[];
   locked?: boolean;
+  lockedHint?: string;
 }
 
-export function LessonCodeBlock({ variants, locked = false }: LessonCodeBlockProps) {
+export function LessonCodeBlock({ variants, locked = false, lockedHint }: LessonCodeBlockProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const variant = variants[selectedIndex] ?? variants[0];
   const original = variant.language.trim().toLowerCase();
@@ -24,8 +25,11 @@ export function LessonCodeBlock({ variants, locked = false }: LessonCodeBlockPro
 
   const runnable = !locked && isRunnableLanguage(original);
 
-  const lockIcon = locked && isRunnableLanguage(original) && (
-    <Lock aria-label="Running code is disabled for this course" className="h-3 w-3 text-muted-foreground" />
+  const lockIcon = locked && lockedHint && isRunnableLanguage(original) && (
+    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+      <Lock aria-hidden className="h-3 w-3" />
+      {lockedHint}
+    </span>
   );
 
   const label =

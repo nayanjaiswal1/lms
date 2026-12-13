@@ -13,6 +13,8 @@ import { CourseProgressBar } from "@/components/courses/course-progress-bar";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@nayanjaiswal1/kit/ui/tooltip";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { LOCKED_MODULE_HINT } from "@/lib/courses/progress";
+import { ANON_READABLE_TYPES } from "@/lib/courses/module-types";
+import { formatMinutes } from "@/lib/courses/tracker";
 import ROUTES from "@/lib/routes";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -23,9 +25,10 @@ interface CourseSidebarProps {
   isEnrolled: boolean;
   onNavigate?: () => void;
   progressClassName?: string;
+  anonymous?: boolean;
 }
 
-export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, onNavigate, progressClassName = "xl:hidden" }: CourseSidebarProps) {
+export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, onNavigate, progressClassName = "xl:hidden", anonymous = false }: CourseSidebarProps) {
   const [query, setQuery] = useState("");
   const revealCurrent = useCallback((list: HTMLDivElement | null) => {
     const row = currentModuleId ? list?.querySelector('[aria-current="page"]') : null;
@@ -44,7 +47,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
   const hasMatches = !isSearching || allModules.some((m) => m.title.toLowerCase().includes(trimmed));
 
   const isModuleLocked = (mod: CourseTree["sections"][number]["modules"][number]) =>
-    (!isEnrolled && !mod.is_free_preview) || mod.locked === true;
+    (!isEnrolled && !mod.is_free_preview && !(anonymous && ANON_READABLE_TYPES.has(mod.type))) || mod.locked === true;
 
   const renderModule = (mod: CourseTree["sections"][number]["modules"][number], sectionTitle?: string) => {
     const status = statusOf(mod.id);
@@ -66,10 +69,10 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
           {mod.title}
         </span>
         {isLocked ? (
-          <Lock aria-label={mod.locked ? "Complete the previous module to unlock" : "Requires enrollment"} className="ml-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground" />
+          <Lock aria-label={mod.locked ? "Complete the previous lesson to unlock" : "Requires enrollment"} className="ml-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground" />
         ) : (
           mod.estimated_minutes && (
-            <span className="ml-auto mt-0.5 shrink-0 text-xs text-muted-foreground">{mod.estimated_minutes}m</span>
+            <span className="ml-auto mt-0.5 shrink-0 text-xs text-muted-foreground">{formatMinutes(mod.estimated_minutes)}</span>
           )
         )}
       </>
@@ -117,7 +120,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
   };
 
   return (
-    <nav aria-label="Course modules" className="flex h-full flex-col">
+    <nav aria-label="Course lessons" className="flex h-full flex-col">
       <div className="flex flex-col gap-3 px-4 pt-4">
         <div className="flex flex-col gap-3 border-b border-sidebar-border pb-4">
           <Tooltip>
@@ -138,9 +141,9 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
         <div className="relative">
           <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            aria-label="Search modules"
+            aria-label="Search lessons"
             className="pl-9 pr-9 focus-visible:ring-offset-0"
-            placeholder="Search modules…"
+            placeholder="Search lessons…"
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -229,7 +232,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
         })}
 
         {!hasMatches && (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground">No modules match &ldquo;{query}&rdquo;.</p>
+          <p className="px-4 py-6 text-center text-sm text-muted-foreground">No lessons match &ldquo;{query}&rdquo;.</p>
         )}
       </div>
     </nav>

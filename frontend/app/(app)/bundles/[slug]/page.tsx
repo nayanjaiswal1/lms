@@ -13,6 +13,7 @@ import { getMyPermissions } from "@/lib/server/permissions";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
+import { formatHours } from "@/lib/courses/tracker";
 import ROUTES from "@/lib/routes";
 
 interface Props {
@@ -102,7 +103,7 @@ export default async function BundlePage({ params }: Props) {
                   </Link>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span className="capitalize">{course.difficulty}</span>
-                    {course.estimated_hours !== null && <span>· {course.estimated_hours}h</span>}
+                    {course.estimated_hours !== null && <span>· {formatHours(course.estimated_hours)}</span>}
                     {course.duration_days ? <span>· {formatDays(course.duration_days)}</span> : null}
                     {course.is_enrolled && course.progress.total > 0 && (
                       <span>· {Math.round(course.progress.pct)}% complete</span>

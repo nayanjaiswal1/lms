@@ -8,7 +8,7 @@ import { CourseCover } from "@/components/courses/course-cover";
 import { CourseIncludes } from "@/components/courses/course-details";
 import { CourseHeader } from "@/components/courses/course-header";
 import { FAQPanel } from "@/components/shared/faq-panel";
-import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
+import { ANON_READABLE_TYPES, moduleKindLabel } from "@/lib/courses/module-types";
 import { groupSections } from "@/lib/courses/section-groups";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
@@ -16,6 +16,7 @@ import type { CourseFAQ } from "@/lib/server/messaging";
 import ROUTES from "@/lib/routes";
 import { EnrollButton } from "./enroll-button";
 import { PurchaseCourseButton } from "./purchase-course-button";
+import { formatMinutes } from "@/lib/courses/tracker";
 
 interface PublicOverviewProps {
   course: CourseDetailForViewer;
@@ -67,12 +68,12 @@ export function PublicOverview({ course, currency, faqs, guest = false }: Public
                     ) : (
                       <ul className="flex list-none flex-col">
                         {section.modules.map((mod) => {
-                          const isLocked = !mod.is_free_preview;
+                          const isLocked = !mod.is_free_preview && !(guest && ANON_READABLE_TYPES.has(mod.type));
                           const row = (
                             <>
                               <ModuleTypeIcon className="h-4 w-4 shrink-0 text-muted-foreground" hasLab={Boolean(mod.lab_id)} type={mod.type} />
                               <span className="min-w-0 flex-1 truncate">{mod.title}</span>
-                              <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{MODULE_TYPE_LABEL[mod.type] ?? mod.type}</span>
+                              <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{moduleKindLabel(mod.type, Boolean(mod.lab_id))}</span>
                               {mod.is_free_preview && (
                                 <Badge className="shrink-0 text-xs" variant="secondary">
                                   Preview
@@ -81,7 +82,7 @@ export function PublicOverview({ course, currency, faqs, guest = false }: Public
                               {isLocked ? (
                                 <Lock aria-label="Requires enrollment" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                               ) : (
-                                mod.estimated_minutes && <span className="shrink-0 text-xs text-muted-foreground">{mod.estimated_minutes}m</span>
+                                mod.estimated_minutes && <span className="shrink-0 text-xs text-muted-foreground">{formatMinutes(mod.estimated_minutes)}</span>
                               )}
                             </>
                           );

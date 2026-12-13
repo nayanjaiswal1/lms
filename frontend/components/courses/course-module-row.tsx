@@ -6,8 +6,8 @@ import { ModuleTypeIcon } from "@/components/courses/module-type-icon";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { STATUS_CLASS } from "@/components/paths/path-table-row";
 import { useOptimisticItem, useProgressQueue } from "@/components/paths/progress-sync-context";
-import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
-import { NOT_TICKABLE_REASON, type TrackerModule } from "@/lib/courses/tracker";
+import { moduleKindLabel } from "@/lib/courses/module-types";
+import { NOT_TICKABLE_REASON, formatMinutes, type TrackerModule } from "@/lib/courses/tracker";
 import { LAST_OPENED_ROW, scrollIfLastOpened, setLastOpened, useLastOpenedId } from "@/lib/paths/last-opened";
 import { pathRowId } from "@/lib/paths/row-id";
 import type { PathItem } from "@/lib/server/paths";
@@ -69,8 +69,8 @@ export function CourseModuleRow({ item: serverItem, module, href, locked, cta }:
         {!canTick && !done && why && <p className="truncate text-xs text-muted-foreground">{why}</p>}
       </div>
       {module.problemCount > 0 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{module.problemCount} {module.problemCount === 1 ? "problem" : "problems"}</span>}
-      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{MODULE_TYPE_LABEL[module.type] ?? module.type}</span>
-      {item.estimated_minutes ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{item.estimated_minutes}m</span> : null}
+      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{moduleKindLabel(module.type, module.hasLab)}</span>
+      {item.estimated_minutes ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{formatMinutes(item.estimated_minutes)}</span> : null}
       {cta && (
         <Button asChild className="shrink-0" size="sm">
           <Link href={href} prefetch={false} onClick={remember}>

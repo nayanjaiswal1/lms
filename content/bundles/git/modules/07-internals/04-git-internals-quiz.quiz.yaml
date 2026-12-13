@@ -22,11 +22,11 @@ questions:
     options:
       - text: A new blob for the file, a new tree and a new commit
         correct: false
-      - text: New trees (src and root) and a new commit; the blob is reused because the content is identical
+      - text: New trees and a commit; the identical blob is reused
         correct: true
-      - text: Only a new commit
+      - text: Only a new commit that records the rename as metadata
         correct: false
-      - text: Nothing; renames are stored in the index only
+      - text: Nothing new; renames are recorded only in the index until you push
         correct: false
     explanation: Blobs hold content only, so the same content keeps the same blob. Names live in trees, so the src tree and the root tree change, and a new commit points at the new root tree.
   - stable_key: q2
@@ -52,13 +52,13 @@ questions:
     prompt: You checked out an old commit by hash, made two commits, then ran `git switch main`. Git warns you are leaving 2 commits behind. How do you keep them?
     multiple: false
     options:
-      - text: They are already on main
+      - text: They are already on main, since git switch merges them in on the way
         correct: false
       - text: Find them in `git reflog` and run `git branch keep <hash>`
         correct: true
-      - text: Run git gc so they are saved
+      - text: Run git gc so they are saved into a pack file
         correct: false
-      - text: They are lost permanently
+      - text: They are lost permanently once you switch away
         correct: false
     explanation: Commits on a detached HEAD belong to no branch, but the HEAD reflog remembers them. A branch makes them reachable again. gc does the opposite (prunes), and they are not on main.
   - stable_key: q4
@@ -68,11 +68,11 @@ questions:
     prompt: M is a merge commit. What does `git show M^2` show?
     multiple: false
     options:
-      - text: The commit two generations before M on the first-parent line
+      - text: The commit two generations before M, following the first-parent line
         correct: false
-      - text: The second parent of M, i.e. the tip of the branch that was merged in
+      - text: 'The second parent of M: the tip of the branch that was merged in'
         correct: true
-      - text: The second file changed in M
+      - text: The second file changed in M, as listed by git show --stat
         correct: false
       - text: Nothing; ^2 is invalid
         correct: false
@@ -84,9 +84,9 @@ questions:
     prompt: During a merge conflict, `git ls-files -s app.conf` prints three lines with stage numbers 1, 2 and 3. What is stage 3?
     multiple: false
     options:
-      - text: The common ancestor version
+      - text: The common ancestor version of the file
         correct: false
-      - text: Your version (HEAD)
+      - text: Your version (HEAD), from the branch you are on
         correct: false
       - text: The incoming branch's version (theirs)
         correct: true
@@ -100,13 +100,13 @@ questions:
     prompt: A teammate ran `git reset --hard HEAD~3` an hour ago and now needs those commits. Which statement is correct?
     multiple: false
     options:
-      - text: They are gone; reset --hard deletes commits immediately
+      - text: They are gone, because reset --hard deletes the commits from disk straight away
         correct: false
-      - text: They are still in the object database and listed in the reflog; recover with git reflog and git reset --hard <hash>
+      - text: They are still in the reflog; find the hash there and reset --hard to it
         correct: true
-      - text: Only a remote can restore them
+      - text: Only a remote that still has them can restore them now
         correct: false
-      - text: git gc --prune=now will restore them
+      - text: git gc --prune=now will restore them from the object store
         correct: false
     explanation: reset only moves a ref. The commits stay reachable from the reflog (30 days by default for unreachable entries). gc --prune=now would remove unreachable objects, the opposite of what you want.
   - stable_key: q7
@@ -116,11 +116,11 @@ questions:
     prompt: Which kind of work can Git NOT recover?
     multiple: false
     options:
-      - text: A commit removed by reset --hard
+      - text: A commit removed by git reset --hard more than an hour ago
         correct: false
-      - text: A deleted branch's commits
+      - text: A deleted branch's commits, once the branch name is gone
         correct: false
-      - text: Edits you never staged or committed, discarded by git restore or reset --hard
+      - text: Edits never staged or committed, discarded by git restore
         correct: true
       - text: A commit dropped during interactive rebase
         correct: false

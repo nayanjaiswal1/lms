@@ -15,6 +15,7 @@ interface CourseSidebarDrawerProps {
   currentModuleTitle: string;
   progress: ModuleProgress[];
   isEnrolled: boolean;
+  anonymous?: boolean;
 }
 
 export function CourseSidebarDrawer({
@@ -23,6 +24,7 @@ export function CourseSidebarDrawer({
   currentModuleTitle,
   progress,
   isEnrolled,
+  anonymous = false,
 }: CourseSidebarDrawerProps) {
   const [open, setOpen] = useState(false);
 
@@ -77,6 +79,7 @@ export function CourseSidebarDrawer({
           </Button>
         </div>
         <CourseSidebar
+          anonymous={anonymous}
           course={course}
           currentModuleId={currentModuleId}
           isEnrolled={isEnrolled}

@@ -90,7 +90,7 @@ export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
         {topic.progress && (
           <div className="progress-track">
             <span className="sr-only">{Math.round(topic.progress.pct)}% complete</span>
-            <div className="progress-fill" style={{ "--progress": `${topic.progress.pct}%` } as React.CSSProperties} />
+            <div className="progress-fill" style={{ "--progress": `${Math.round(topic.progress.pct)}%` } as React.CSSProperties} />
           </div>
         )}
       </div>

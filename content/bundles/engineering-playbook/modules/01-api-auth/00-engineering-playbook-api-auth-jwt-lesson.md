@@ -485,7 +485,7 @@ bearer = HTTPBearer()
 
 
 def tokens_valid_after(user_id: str) -> int:
-    # Redis mirror of users.tokens_valid_after (section 19.6); 0 = never revoked
+    # Redis mirror of users.tokens_valid_after; 0 = never revoked
     return int(redis.get(f"user:valid_after:{user_id}") or 0)
 
 
@@ -524,7 +524,7 @@ def issue_tokens(response: Response, user_id: str, family: str) -> dict:
     jti = str(uuid.uuid4())
     refresh = create_token(user_id, "refresh", REFRESH_TTL, jti=jti, fam=family)  # extra overrides the default jti
     redis.setex(f"rt:{jti}", REFRESH_TTL, family)  # "unused" refresh token
-    refresh_repo.add(jti=jti, family_id=family, user_id=user_id)  # durable record (section 19.5); Redis is the fast path
+    refresh_repo.add(jti=jti, family_id=family, user_id=user_id)  # durable record; Redis is the fast path
     response.set_cookie(
         REFRESH_COOKIE, refresh, httponly=True, secure=True, samesite="strict",
         path="/", max_age=int(REFRESH_TTL.total_seconds()),
@@ -540,7 +540,7 @@ def login(body: LoginIn, response: Response):
 
 @router.post("/refresh")
 def refresh(request: Request, response: Response, token: str | None = Cookie(None, alias=REFRESH_COOKIE)):
-    # A custom header forces a CORS preflight, so a cross-site form/fetch cannot send it (section 20.3)
+    # A custom header forces a CORS preflight, so a cross-site form/fetch cannot send it
     if request.headers.get(CSRF_HEADER) != CSRF_VALUE:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Missing CSRF header")
     if not token:
@@ -590,7 +590,7 @@ def logout(response: Response, creds: HTTPAuthorizationCredentials | None = Depe
 What this code covers:
 - **"Log out of all devices" / password change:** `revoke_all_sessions` sets `tokens_valid_after = now`. Both `get_current_user` and `/refresh` reject any token with an older `iat`, so access **and** refresh tokens die together. (A `token_version` claim works the same way; the timestamp version needs no extra claim.)
 - **Grace window:** a token rotated less than 15 seconds ago is accepted once more instead of being treated as theft. This absorbs parallel requests and multiple tabs. The trade-off: a thief who uses the token within those 15 seconds is not caught.
-- **CSRF header** on `/refresh` (section 20.3).
+- **CSRF header** on `/refresh`.
 - **Logout** needs no valid access token: it revokes the refresh family from the cookie, and blocklists the access `jti` only if that token is still valid.
 - `refresh_repo` and `users_repo` are your own DB layer (the `refresh_tokens` table in 19.5). `issue_tokens` writes there too, so a Redis wipe cannot resurrect revoked sessions.
 - If the Redis mirror can be lost, fall back to reading `tokens_valid_after` from the DB on a cache miss.
@@ -663,7 +663,7 @@ api.interceptors.response.use(
 
 Things that matter:
 - `refreshPromise` is shared, so even 5 parallel 401s trigger **only one** refresh call (the race-condition fix from section 7).
-- `navigator.locks` does the same **across tabs** (section 20.2), and `BroadcastChannel` spreads logout to every tab.
+- `navigator.locks` does the same **across tabs**, and `BroadcastChannel` spreads logout to every tab.
 - The `isRefreshCall` check stops an infinite loop if refresh itself returns 401.
 - The `_retry` flag retries each request only once.
 - On app load (after a page reload) memory is empty, so make a silent `/auth/refresh` call first.

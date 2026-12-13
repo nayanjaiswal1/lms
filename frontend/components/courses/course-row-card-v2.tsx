@@ -63,7 +63,7 @@ export function CourseRowCardV2({ course, progress }: CourseRowCardV2Props) {
           </span>
         )}
         <DurationChip className="rounded-full bg-muted px-2 py-0.5" days={course.duration_days} />
-        <span className="rounded-full bg-muted px-2 py-0.5">{progress.pct}% complete</span>
+        <span className="rounded-full bg-muted px-2 py-0.5">{Math.round(progress.pct)}% complete</span>
       </div>
     </LastOpenedItem>
   );

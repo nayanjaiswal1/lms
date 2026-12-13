@@ -1,3 +1,4 @@
+import { moduleKind } from "@/lib/courses/module-types";
 import type { ItemGroup } from "@/lib/paths/group-items";
 import type { ProgressUpdate } from "@/lib/paths/progress-ops";
 import type { PathItem } from "@/lib/server/paths";
@@ -70,7 +71,7 @@ export function toTrackerItems(courseId: string, sections: CourseSection[], prog
       external_url: null,
       order_index: si * 10_000 + m.position,
       estimated_minutes: m.estimated_minutes,
-      metadata: { type: m.type },
+      metadata: { type: moduleKind(m.type, Boolean(m.lab_id)) },
       status: done.has(m.id) ? ("done" as const) : ("todo" as const),
       solved_at: completedAt.get(m.id) ?? null,
       revision_at: null,
@@ -126,6 +127,10 @@ export function formatMinutes(totalMinutes: number): string {
 
 export function formatHours(hours: number): string {
   return formatMinutes(Math.round(hours * 60));
+}
+
+export function courseDurationLabel(estimatedHours: number | null, moduleMinutes: number): string {
+  return estimatedHours ? formatHours(estimatedHours) : formatMinutes(moduleMinutes);
 }
 
 export function answeredItem(courseId: string, moduleId: string, completed: boolean): PathItem {

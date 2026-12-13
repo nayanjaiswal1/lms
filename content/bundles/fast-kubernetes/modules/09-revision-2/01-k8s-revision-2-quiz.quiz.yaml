@@ -27,11 +27,11 @@ questions:
     prompt: What is the main job of a Service?
     multiple: false
     options:
-      - text: To build container images
+      - text: To build container images from the source code in the cluster
         correct: false
-      - text: To give a changing group of pods one stable IP address and DNS name
+      - text: To give a changing group of pods one stable IP and DNS name
         correct: true
-      - text: To store configuration files
+      - text: To store configuration files that pods read at startup time
         correct: false
       - text: To schedule pods on nodes
         correct: false
@@ -75,13 +75,13 @@ questions:
     prompt: A pod in namespace `shop` calls `http://payments`. The payments Service is in namespace `billing`. What happens?
     multiple: false
     options:
-      - text: It works, because DNS searches all namespaces
+      - text: It works, because cluster DNS searches every namespace in order
         correct: false
-      - text: It fails to resolve; the pod must use payments.billing (or the full name)
+      - text: It fails to resolve; use payments.billing or the full name
         correct: true
       - text: It reaches a random Service called payments
         correct: false
-      - text: Kubernetes blocks cross-namespace calls
+      - text: Kubernetes blocks cross-namespace calls unless a NetworkPolicy allows them
         correct: false
     explanation: Short names resolve within the caller's own namespace. Use <service>.<namespace> across namespaces.
   - stable_key: networking-q5
@@ -109,7 +109,7 @@ questions:
     options:
       - text: host shop.com, path /, pathType Prefix, backend shop-svc
         correct: true
-      - text: host shop.com, path /*, pathType Exact, backend shop-svc
+      - text: host shop.com, path /*, pathType Exact, backend shop-svc on port 80
         correct: false
       - text: host *, path shop.com, backend shop-svc
         correct: false
@@ -141,11 +141,11 @@ questions:
     options:
       - text: None
         correct: false
-      - text: Only traffic within one namespace
+      - text: Only traffic between pods within the same namespace
         correct: false
       - text: All pod-to-pod traffic in the cluster
         correct: true
-      - text: Only traffic through Services
+      - text: Only traffic that goes through a Service's cluster IP
         correct: false
     explanation: Kubernetes networking is open by default. NetworkPolicies (enforced by the network plugin) restrict it.
   - stable_key: configsecret-q1
@@ -177,7 +177,7 @@ questions:
         correct: false
       - text: As a label or as an annotation
         correct: false
-      - text: Only through the Kubernetes API from inside the app
+      - text: Only through the Kubernetes API, called from inside the app at runtime
         correct: false
     explanation: env/envFrom for variables, and a configMap/secret volume for files.
   - stable_key: configsecret-q3
@@ -187,11 +187,11 @@ questions:
     prompt: A ConfigMap is mounted as a volume (without subPath). You change one of its values. What happens to the file in the running pod?
     multiple: false
     options:
-      - text: It never changes
+      - text: It never changes until the pod is deleted
         correct: false
       - text: It is updated automatically after a short delay
         correct: true
-      - text: The pod is restarted automatically
+      - text: The pod is restarted automatically so the app reads the new value
         correct: false
       - text: The file is deleted
         correct: false
@@ -203,11 +203,11 @@ questions:
     prompt: How are values stored in the `data` field of a Secret?
     multiple: false
     options:
-      - text: Encrypted with AES
+      - text: Encrypted with AES using a key that only the API server holds
         correct: false
       - text: Base64-encoded, which anyone with read access can decode
         correct: true
-      - text: Hashed, so they cannot be read back
+      - text: Hashed, so the original values cannot be read back by anyone
         correct: false
       - text: As plain text
         correct: false
@@ -219,11 +219,11 @@ questions:
     prompt: A pod references a ConfigMap key that does not exist, and the reference is not optional. What happens?
     multiple: false
     options:
-      - text: The variable is set to an empty string
+      - text: The variable is set to an empty string and the container starts normally
         correct: false
       - text: The container does not start (CreateContainerConfigError)
         correct: true
-      - text: Kubernetes creates the key with a default value
+      - text: Kubernetes creates the missing key with an empty default value
         correct: false
       - text: The pod runs on a different node
         correct: false
@@ -237,9 +237,9 @@ questions:
     options:
       - text: kubernetes.io/tls
         correct: false
-      - text: kubernetes.io/dockerconfigjson, referenced in imagePullSecrets
+      - text: kubernetes.io/dockerconfigjson, in imagePullSecrets
         correct: true
-      - text: Opaque, referenced in envFrom
+      - text: Opaque, referenced through envFrom in the container spec
         correct: false
       - text: kubernetes.io/service-account-token
         correct: false
@@ -251,11 +251,11 @@ questions:
     prompt: What is a safe way to keep Secret definitions in Git?
     multiple: false
     options:
-      - text: Commit the Secret YAML with base64 values
+      - text: Commit the Secret YAML with base64 values, since base64 hides them
         correct: false
-      - text: Use Sealed Secrets, SOPS, or the External Secrets Operator with a vault
+      - text: Sealed Secrets, SOPS, or External Secrets with a vault
         correct: true
-      - text: Put passwords in a ConfigMap instead
+      - text: Put the passwords in a ConfigMap instead, which is not exposed by default
         correct: false
       - text: Rename the file to .secret.yaml
         correct: false
@@ -267,11 +267,11 @@ questions:
     prompt: Which object does a pod reference to use persistent storage?
     multiple: false
     options:
-      - text: The PersistentVolume, by name
+      - text: The PersistentVolume, referenced directly by its name
         correct: false
       - text: The PersistentVolumeClaim, by name
         correct: true
-      - text: The StorageClass
+      - text: The StorageClass, which hands out a volume when the pod starts
         correct: false
       - text: The node's disk path
         correct: false
@@ -299,11 +299,11 @@ questions:
     prompt: A PVC stays Pending and no StorageClass provisioner exists. Which is a likely cause?
     multiple: false
     options:
-      - text: No PV offers enough capacity with a matching access mode and storage class
+      - text: No PV offers enough capacity with a matching access mode and class
         correct: true
-      - text: The pod has too many containers
+      - text: The pod that uses the claim has too many containers to mount it
         correct: false
-      - text: The namespace has no Service
+      - text: The namespace has no Service, so the claim cannot be bound to a pod
         correct: false
       - text: The PVC name is too long
         correct: false
@@ -331,11 +331,11 @@ questions:
     prompt: What does the Retain reclaim policy do when the PVC is deleted?
     multiple: false
     options:
-      - text: Deletes the disk immediately
+      - text: Deletes the disk immediately, together with the PV object
         correct: false
-      - text: Keeps the PV and its data; the PV becomes Released and must be handled by an admin
+      - text: Keeps the PV and its data; the PV is Released until an admin handles it
         correct: true
-      - text: Binds the PV to the next PVC automatically
+      - text: Binds the PV to the next PVC that asks for the same size, automatically
         correct: false
       - text: Wipes the data but keeps the PV Available
         correct: false
@@ -347,11 +347,11 @@ questions:
     prompt: What does a StorageClass enable?
     multiple: false
     options:
-      - text: Dynamic provisioning, where a PV is created automatically for each matching PVC
+      - text: 'Dynamic provisioning: a PV is created for each matching PVC'
         correct: true
-      - text: Encryption of Secrets
+      - text: Encryption at rest for Secrets and the volumes that mount them
         correct: false
-      - text: Sharing emptyDir between pods
+      - text: Sharing one emptyDir volume between pods on different nodes
         correct: false
       - text: Faster container startup
         correct: false
@@ -363,11 +363,11 @@ questions:
     prompt: Can you shrink a PVC from 20Gi to 10Gi by editing it?
     multiple: false
     options:
-      - text: Yes, always
+      - text: Yes, always; the volume is resized the next time the pod restarts
         correct: false
-      - text: No; volumes can only be expanded (if the StorageClass allows it), never shrunk
+      - text: No; volumes can be expanded (if the class allows it), never shrunk
         correct: true
-      - text: Yes, but only for NFS
+      - text: Yes, but only for NFS volumes, which can change size freely
         correct: false
       - text: Only by deleting the StorageClass
         correct: false
@@ -395,11 +395,11 @@ questions:
     prompt: During a rolling update, why does a readiness probe make the update safer?
     multiple: false
     options:
-      - text: It makes images download faster
+      - text: It makes images download faster by checking the registry first
         correct: false
-      - text: New pods only receive traffic, and only count as available, once they report ready
+      - text: New pods get traffic, and count as available, only once they are ready
         correct: true
-      - text: It prevents old pods from being deleted
+      - text: It prevents old pods from being deleted until the whole rollout is done
         correct: false
       - text: It increases maxSurge
         correct: false
@@ -459,11 +459,11 @@ questions:
     prompt: What is the difference between required and preferred node affinity?
     multiple: false
     options:
-      - text: Required must be satisfied or the pod stays Pending; preferred is a wish the scheduler tries to honor
+      - text: Required must match or the pod stays Pending; preferred is only a wish
         correct: true
-      - text: Required is checked continuously; preferred only once
+      - text: Required is checked continuously and evicts pods; preferred is checked once
         correct: false
-      - text: Preferred evicts running pods
+      - text: Preferred evicts running pods from nodes that do not match the rule
         correct: false
       - text: There is no difference
         correct: false
@@ -491,11 +491,11 @@ questions:
     prompt: You want GPU nodes used only by ML pods, and ML pods to run only on GPU nodes. What do you need?
     multiple: false
     options:
-      - text: Only a toleration on the ML pods
+      - text: Only a toleration on the ML pods, which also pins them to the GPU nodes
         correct: false
       - text: A taint on the GPU nodes plus a toleration and node affinity on the ML pods
         correct: true
-      - text: Only node affinity on the ML pods
+      - text: Only node affinity on the ML pods, which also keeps other pods off GPU nodes
         correct: false
       - text: A DaemonSet for the ML pods
         correct: false

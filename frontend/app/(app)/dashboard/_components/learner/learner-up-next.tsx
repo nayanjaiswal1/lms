@@ -86,7 +86,7 @@ function FirstSteps() {
   const steps = [
     { label: "Create your account", done: true },
     { label: "Enroll in a course or follow a path", done: false },
-    { label: "Finish your first module", done: false },
+    { label: "Finish your first lesson", done: false },
     { label: "Do your first review", done: false },
   ];
   return (

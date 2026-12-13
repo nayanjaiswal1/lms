@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { Terminal, Clock, CheckSquare, Loader2 } from "lucide-react"
+import { Terminal, Timer, CheckSquare, Loader2 } from "lucide-react"
 import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { LabReadinessInline } from "@/components/labs/lab-readiness-inline"
@@ -35,7 +35,7 @@ export function LessonLabHero({ pageTitle }: LessonLabHeroProps = {}) {
     <div className="card-base flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge variant="secondary">
-          <Clock aria-hidden className="mr-1 h-3 w-3" />{lab.max_duration} min
+          <Timer aria-hidden className="mr-1 h-3 w-3" />{lab.max_duration} min limit
         </Badge>
         <Badge variant="secondary">
           <CheckSquare aria-hidden className="mr-1 h-3 w-3" />{lab.tasks.length} tasks

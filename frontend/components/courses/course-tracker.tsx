@@ -12,6 +12,7 @@ import { GroupExpandProvider } from "@/components/paths/group-expand-context";
 import { GroupExpandToggle } from "@/components/paths/group-expand-toggle";
 import { CourseProgressProvider } from "@/components/courses/course-progress-provider";
 import { useOptimisticItems } from "@/components/paths/progress-sync-context";
+import { moduleKind } from "@/lib/courses/module-types";
 import { lockedIds, minutesLeft, nextUp, sectionGroups, toTrackerItems, trackerModules } from "@/lib/courses/tracker";
 import type { CourseSection, ModuleProgress } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
@@ -45,7 +46,7 @@ function Body({ slug, sections, progress, courseId, enforceSequential, checksOn,
 
   const items = useMemo(() => toTrackerItems(courseId, sections, progress), [courseId, sections, progress]);
   const extras = useMemo(() => trackerModules(sections, checksOn), [sections, checksOn]);
-  const types = useMemo(() => [...new Set(sections.flatMap((s) => s.modules.map((m) => m.type)))], [sections]);
+  const types = useMemo(() => [...new Set(sections.flatMap((s) => s.modules.map((m) => moduleKind(m.type, Boolean(m.lab_id)))))], [sections]);
 
   const live = useOptimisticItems(items);
   const doneIds = useMemo(() => new Set(live.filter((i) => i.status === "done").map((i) => i.id)), [live]);
@@ -97,7 +98,7 @@ function Body({ slug, sections, progress, courseId, enforceSequential, checksOn,
             )}
           </div>
         ) : (
-          <GroupAccordion countAtEnd defaultOpen={openLabel ? [openLabel] : []} groups={groups} key={`${status}-${type}`}>
+          <GroupAccordion countAtEnd countVerb="done" defaultOpen={openLabel ? [openLabel] : []} groups={groups} key={`${status}-${type}`}>
             {(rows) => (
               <ul className="divide-y divide-border">
                 {rows.map((item) => {

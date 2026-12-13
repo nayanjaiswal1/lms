@@ -20,7 +20,7 @@ questions:
     prompt: A function `legacyAuth()` no longer exists anywhere in the code. You need to know when it was deleted. What do you run?
     multiple: false
     options:
-      - text: git blame on the file
+      - text: git blame on the file that used to contain it
         correct: false
       - text: git log -S 'legacyAuth(' --oneline
         correct: true
@@ -36,13 +36,13 @@ questions:
     prompt: A company-wide formatter commit touched every file last month. Blame now names it for nearly every line. What is the team-wide fix?
     multiple: false
     options:
-      - text: Revert the formatter commit
+      - text: Revert the formatter commit and reapply the formatting by hand, file by file
         correct: false
       - text: Add its hash to .git-blame-ignore-revs and set blame.ignoreRevsFile
         correct: true
       - text: Use git log --follow
         correct: false
-      - text: Use git blame -C on every file
+      - text: Run git blame -C on every file so moved lines are traced
         correct: false
     explanation: The ignore-revs file makes blame (and GitHub/GitLab blame views) skip that commit. Reverting undoes the formatting, --follow is for renames, and -C is for moved code, not formatting.
   - stable_key: q3

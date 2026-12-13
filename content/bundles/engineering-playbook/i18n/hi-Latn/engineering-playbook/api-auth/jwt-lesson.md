@@ -473,7 +473,7 @@ bearer = HTTPBearer()
 
 
 def tokens_valid_after(user_id: str) -> int:
-    # Redis mirror of users.tokens_valid_after (section 19.6); 0 = never revoked
+    # Redis mirror of users.tokens_valid_after; 0 = never revoked
     return int(redis.get(f"user:valid_after:{user_id}") or 0)
 
 
@@ -512,7 +512,7 @@ def issue_tokens(response: Response, user_id: str, family: str) -> dict:
     jti = str(uuid.uuid4())
     refresh = create_token(user_id, "refresh", REFRESH_TTL, jti=jti, fam=family)  # extra overrides the default jti
     redis.setex(f"rt:{jti}", REFRESH_TTL, family)  # "unused" refresh token
-    refresh_repo.add(jti=jti, family_id=family, user_id=user_id)  # durable record (section 19.5); Redis is the fast path
+    refresh_repo.add(jti=jti, family_id=family, user_id=user_id)  # durable record; Redis is the fast path
     response.set_cookie(
         REFRESH_COOKIE, refresh, httponly=True, secure=True, samesite="strict",
         path="/", max_age=int(REFRESH_TTL.total_seconds()),
@@ -528,7 +528,7 @@ def login(body: LoginIn, response: Response):
 
 @router.post("/refresh")
 def refresh(request: Request, response: Response, token: str | None = Cookie(None, alias=REFRESH_COOKIE)):
-    # A custom header forces a CORS preflight, so a cross-site form/fetch cannot send it (section 20.3)
+    # A custom header forces a CORS preflight, so a cross-site form/fetch cannot send it
     if request.headers.get(CSRF_HEADER) != CSRF_VALUE:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Missing CSRF header")
     if not token:
@@ -578,7 +578,7 @@ def logout(response: Response, creds: HTTPAuthorizationCredentials | None = Depe
 Ye code kya cover karta hai:
 - **"Sab devices se logout" / password change:** `revoke_all_sessions` `tokens_valid_after = now` set karta hai. `get_current_user` aur `/refresh` dono purane `iat` wale token reject karte hain, to access **aur** refresh tokens saath mein marte hain. (`token_version` claim bhi same kaam karta hai; timestamp wale tareeke mein extra claim nahi chahiye.)
 - **Grace window:** 15 second se kam pehle rotate hua token ek baar aur accept hota hai, chori nahi maana jaata. Isse parallel requests aur multiple tabs handle ho jaate hain. Trade-off: chor ne unhi 15 second mein use kiya to pakda nahi jayega.
-- `/refresh` pe **CSRF header** (section 20.3).
+- `/refresh` pe **CSRF header**.
 - **Logout** ko valid access token nahi chahiye: wo cookie se refresh family revoke karta hai, aur access `jti` blocklist mein tabhi daalta hai jab wo token abhi valid ho.
 - `refresh_repo` aur `users_repo` tumhari apni DB layer hain (19.5 ki `refresh_tokens` table). `issue_tokens` wahan bhi likhta hai, taaki Redis wipe se revoked sessions zinda na ho jaayein.
 - Agar Redis mirror kho sakta hai, to cache miss pe `tokens_valid_after` DB se padho.
@@ -651,7 +651,7 @@ api.interceptors.response.use(
 
 Important baatein:
 - `refreshPromise` share hota hai, to 5 parallel 401s pe bhi **sirf ek** refresh call jaayegi (section 7 ka race condition fix).
-- `navigator.locks` yahi kaam **tabs ke beech** karta hai (section 20.2), aur `BroadcastChannel` logout ko har tab tak pahunchata hai.
+- `navigator.locks` yahi kaam **tabs ke beech** karta hai, aur `BroadcastChannel` logout ko har tab tak pahunchata hai.
 - `isRefreshCall` check: refresh khud 401 de to infinite loop nahi banega.
 - `_retry` flag: ek request sirf ek baar retry hogi.
 - App load pe (page refresh ke baad) memory khaali hai, to pehle ek silent `/auth/refresh` call karo.

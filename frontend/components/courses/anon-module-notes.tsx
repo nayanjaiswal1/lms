@@ -34,7 +34,7 @@ export function AnonModuleNotes({ segments, isSystemDesign }: AnonModuleNotesPro
             case "html":
               return <LessonHtml html={segment.html} key={index} segmentIndex={index} />;
             case "code":
-              return <LessonCodeBlock locked key={index} variants={segment.variants} />;
+              return <LessonCodeBlock locked key={index} lockedHint="Sign in to run" variants={segment.variants} />;
             case "sql-try":
               return <LessonSqlRunner initialQuery={segment.query} key={index} />;
             case "sql-challenge":

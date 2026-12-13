@@ -15063,13 +15063,13 @@
     "course": "engineering-playbook",
     "entity": "course_modules",
     "id": "7a72cbb9-675d-54fb-8cb2-5b893666658f",
-    "sha256": "704907956b806c7d9709face9a8ac1e44f70359be8da25df0394cbbb201b929b"
+    "sha256": "fe1b7e74cb0a3cf3e79fed5f55f5c9df8fb4c7168e9821e093ece87b504ae52c"
   },
   {
     "course": "engineering-playbook",
     "entity": "course_modules",
     "id": "7f22a489-7bed-5c99-9c30-dd05f7055657",
-    "sha256": "754af6715f860f8123b8f97cd2afb5f3edf6e3ffa807d6146437943cf3d6e94c"
+    "sha256": "3c4992474cea1e2b50150796c1c8473d0441df17a8ce5b9336a6b70886bd019c"
   },
   {
     "course": "engineering-playbook",
@@ -17235,7 +17235,7 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "01ef69ab-5d97-561a-9783-fad2b5cdca51",
-    "sha256": "5a64e6d0c4be4cab1294bf7b163cbe5a526b8f3dd9222e7966657e2e210a83dc"
+    "sha256": "20b6bd7eb79108da51e05f8ecf8fa6d66bb6fb3badca9ead8908c2d613d131fd"
   },
   {
     "course": "fast-kubernetes",
@@ -17247,31 +17247,31 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "0734d479-39a1-5507-87ed-997b8ef2c854",
-    "sha256": "cbd1d2609f068195e7f710fa953b53660f699a8a8f9d8937c0808f21888f877c"
+    "sha256": "5d0cbdb066363e2fa0ec77145c9166ad79ba93a7b06b9c039990bf5cfe4f0c2b"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "09573429-badd-5ae4-95f1-4112cda957af",
-    "sha256": "823a21d323bb811fd9756de54744e6d795409d267013a2680c9c7505fb324c9f"
+    "sha256": "d8edf6f4edb37acecb8d5ed09931aea2bca7b3e70511a9f7daf4e6d82c5a2c04"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "09761668-f159-51dd-995a-c286f15dea07",
-    "sha256": "cdf58d8f2c3c1c52c037f2cd31ec66a77bd78f9605497721a99bd8dadbeb6057"
+    "sha256": "60d15ebaa0caf99848b6d65eeca44b56be54dd08811ad216ac0683a7f4f91301"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "112ef1ea-3a46-5226-90c8-86a9443d10e7",
-    "sha256": "efe099d3bd6e98e8e4c2eee429890a07ed213807f8b65e65be61010d68a75c2c"
+    "sha256": "55435cb02381a875c8db24fbcccc16e9e3e3aeddd2f4b2c133c9298c5d5d4364"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "11e21ea0-5126-567d-9a0c-15d4704c8b9f",
-    "sha256": "72507614a20c6b409e498fd0d5238663ec3a27c013a84ea9045172a01620047b"
+    "sha256": "1310e8d5d07eed59550486672b153a9f379dc2de4d4381c41c67d8e652cee9a3"
   },
   {
     "course": "fast-kubernetes",
@@ -17283,37 +17283,37 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "15265781-2fcb-526a-89a0-2b1f06b2e79a",
-    "sha256": "5585430b8a3079d70bc88ee17e4e2ba9936eea7a3cb6b215100cedbd02fc7ee5"
+    "sha256": "3ec19f378cdb902c5aa0e6a8e600ff0abc01af0931d8f1057cc9d161c62d1e07"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "1660ee9e-6190-5042-9721-276b854fcb04",
-    "sha256": "7d29faaec4c0afabe27725b9f2a2776c16f70ed9dcf3009b4b85b75bdfd844df"
+    "sha256": "480f84e704e35351fb9b6ff860f8f67c17b1e6f713bdf2478efcf6b093404d47"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "16f12c52-f156-54fb-8c51-5ccf78785fe7",
-    "sha256": "06b8657b6d4cd3d5aad8a5ab905df6b1690722aa7dc76014712616179b51d58d"
+    "sha256": "ccd3f0d2fb74f33a924d2193262c6be39fc71260bc09ef19abffb78e79fe006a"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "1de3cd8d-8738-5c07-976e-a21eebb255ce",
-    "sha256": "82c90e35076dd33600c9dec12e968e53a9702d63c5d8ab403b2065dedee1e129"
+    "sha256": "77a127c1a9f703a719b781f596f1523ace62fe803c416e2445b3f892a65ecc71"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "2003af6d-4edd-5e60-b738-32f871e5107f",
-    "sha256": "4392cb4be05105314d753a175d8404cd27860a2884e795b1c5f2338093106d2a"
+    "sha256": "c3138c62e5b7a709ed9fe0f55805f07c3e94c31e8b441755cca9851b5cc36160"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "210991e4-10fd-5b26-a9f7-5836e7d63053",
-    "sha256": "c66751bb600017b8974fd4d37ae54b46b8191521f52d8b0815bc815b0c3c2b29"
+    "sha256": "7ba1bd7fda272e71d8911bae4cc1eef29017bb01784b407b0ca3160db247c76d"
   },
   {
     "course": "fast-kubernetes",
@@ -17325,7 +17325,7 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "218b1ec6-fd74-5853-be2b-15825542d49c",
-    "sha256": "499f71713a9785fd1fd5a532d4f96d3113b5269b9ce05d1b043a290fc7af4ef9"
+    "sha256": "e0595de5d664bcb0da627b54a845815e51074997be38b8b618d8c455e5af80c0"
   },
   {
     "course": "fast-kubernetes",
@@ -17337,13 +17337,13 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "226250d7-e4d4-54cd-aac0-4896f58bc28e",
-    "sha256": "61a163e5bcb49371af2106a8b575ec34cc7bec8aec57ec7c14ec45dcb3a3c8f9"
+    "sha256": "db35bbbcd47b0d0458fb0386c41344bbc14bd429caf84b85717e61ca72be073d"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "2601ceda-2be2-52b3-ae4e-aa7ce6de4ea7",
-    "sha256": "d222ebdb629007734ae30fb7191779b61723e2cff70f8a822128a55d4325eafb"
+    "sha256": "e8b75a952fc0edf8f65f59a89c503fd5ff7a8a8c410cc3eb8c1954cf84f2e21c"
   },
   {
     "course": "fast-kubernetes",
@@ -17361,13 +17361,13 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "3133e544-8f9e-5f8c-b4e3-87c148f4e953",
-    "sha256": "af38eb954e607d1badf90e98040f84672a785a8a0f3d3a00242c2026f7fd8592"
+    "sha256": "90c1b69313812aacc48e14502dbd0fdbfcabaa24b39ce9166fbab21f03af599e"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "3494037c-2581-5676-bd34-a443ae3de256",
-    "sha256": "277046c400cc7e65c1ea1c2f1dc01e49bd98de615d04a0d42736830fbb035cfe"
+    "sha256": "200df2618b87ba5962f3b70e117a9502fb798c5b22de1d91920d1bedea336baf"
   },
   {
     "course": "fast-kubernetes",
@@ -17391,31 +17391,31 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "3feb2520-59c1-532d-9a7c-5f027509108e",
-    "sha256": "935826a371021cc3a7a030bc553c51392cc5dced884a8aa45a0579fcd7611f4b"
+    "sha256": "f9d221f3fddb0587bfcf8cb02532b3797e6c2eb82e812a7d9e06c858f2c27029"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "4335cfa6-9959-54dd-a18e-becf13bba6f0",
-    "sha256": "db2e19d8bc3a02da83013f0c5f13feb4abf918599c4a33acece5a97fa5e37c32"
+    "sha256": "d42d3be01c962fe9656a183e342780c5f52dde63881b2bfb6f4af777aa1d3808"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "43c92bcf-91b8-513e-9364-84e8e10f21e2",
-    "sha256": "9208cd4816484b40164456efaa6f496ec3d85c7afc7a9a102b180df4f83ef6cb"
+    "sha256": "eae42db1e7cd4adc48709323f21c8376dd46e63b120e58bbbb43fd8a55036d51"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "44c7e5d1-22a7-5db2-a007-c29466fa464f",
-    "sha256": "528a7fd9de839742de45947272410cef00026768bc7da73c543e927f8691d94a"
+    "sha256": "1852b3075c2a84ede8099af0ce7b6236c4390f010a22b6337d976f534863574f"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "44da7e64-7b4f-5993-bf87-17ab288d19e8",
-    "sha256": "80677e867a6bc7fe45dd56ff1e3289bf7bf25bd8763eea836edda66fa60e7c46"
+    "sha256": "12fe59ddba9753e2b0d38c6431fa454dcfe03141a7fbd70b2b86d7e87d864517"
   },
   {
     "course": "fast-kubernetes",
@@ -17439,7 +17439,7 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "4f14ddb4-32d7-537a-b342-1956f2ae5369",
-    "sha256": "33feb6169f1f08d0b6782576a33731bc5117cd39a995a676bf56689a10903b49"
+    "sha256": "ac0227c28ddd5e852f745a1644bd9aaa5839e077e00b1f7be161671e2d4e0cb2"
   },
   {
     "course": "fast-kubernetes",
@@ -17451,13 +17451,13 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "5a1290fd-f2c4-5eb0-aa8b-cf80324ff5bd",
-    "sha256": "38c98b2283c373f616cc3b1df6548fb05abfb744556d03b73e687d3cb8dc0123"
+    "sha256": "196b1178422efd0ed236ab9a59aed74a6120d51ab67852419bba3425f36cfc8e"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "5d124b89-741e-5ca8-b6d2-ce725fb72a27",
-    "sha256": "9c1ae0004f52c3d846d0258d99d607cbebb0f579a78864bad34f3a13d7c13f15"
+    "sha256": "dd89a3393b39741ce8966bca9cf614debc4c15264d71bd57b847b3c53672dd74"
   },
   {
     "course": "fast-kubernetes",
@@ -17469,7 +17469,7 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "6091ad8c-1f15-52cc-8fc5-8caeca2c02d1",
-    "sha256": "ae4e3701d9cf29ad6c1a67568dd1b1edc51d77e04f8a20a3e4a2832a2977abf9"
+    "sha256": "2bfd665a998bde903c72675550b12530d5135e4941460beac0acb8bc559da543"
   },
   {
     "course": "fast-kubernetes",
@@ -17487,13 +17487,13 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "7533acf2-a6ca-5489-b7bc-abadfdcd850e",
-    "sha256": "88d2223236f0a385fb5d4f38a57864470b48e50329791c2a72d6645408dd9179"
+    "sha256": "3e731f7af9e6f7d511380d0336a4ffa2976197f8e073dd3d2626db80a8f76e9b"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "7759ef83-ed8b-574e-bd38-2498929f3b0c",
-    "sha256": "d004eab1a02e55d3713857278e8ef854aace9f7d0d060cb03348cba7789a7db9"
+    "sha256": "7a92acd1075c80ceef02f41a8e2d07685b18adcc1c4264b2dcd44eec140318bf"
   },
   {
     "course": "fast-kubernetes",
@@ -17511,61 +17511,61 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "8213db5b-1608-5b09-9cd5-a0ef6916f5cc",
-    "sha256": "f299b84f4c190d16bed0a3dec83f0fee84da846438947c14a899ed9306b0ed10"
+    "sha256": "6ad1be6159f102976c095c246372660d91d5702fd82e3544555a3f1ba0b30883"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "8386ec3e-bc19-55e4-a018-aa8e4d934315",
-    "sha256": "0599cb0213bc5966a650df419955e8de13d9ead2c1c6cb70b6023146e095efec"
+    "sha256": "9dcbfdb97f994144999f3061c1ecf21e25d73ba320beae342d75878325064a46"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "8484b0e3-a683-54b2-a8d9-11cae4120c5c",
-    "sha256": "6a640d438b82cf79754acb7a3c912976e238e48483f82270cf0b2d82b36cbfbe"
+    "sha256": "80b21c5cd4660d82e4a4be065d6a7810f86ef9f3644710395332244393da3416"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "85a94508-0760-51df-adad-040870d5185c",
-    "sha256": "d5e4e16f7098edb566533022ba462b92c1d3210031ee58436fb8566f7dd0f0c5"
+    "sha256": "2c204b45fb91193ac19e59578066cf17e9cf3dde69fa53d8d8cab083c9603cf5"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "88155bdf-307d-5b3c-abcc-f6dec3b7eb0f",
-    "sha256": "b0eacedec6d6095a1d8cf1c0195aebc9dad3fc3e74f6f21154c9b2bb63af6d86"
+    "sha256": "43d4c311f3ed5bec7749bf7640c1c2d2a97c4ba13e625619b5cef68bf32e832b"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "8d0f6078-84e6-5192-9d92-c89f01953801",
-    "sha256": "2b18792e8642b2e4576be3ad4c9814987e372158edea43cd36ead42a4718b108"
+    "sha256": "dc91ac371537e3937aac98761ba104c6485962e6e7921a58649a83a18c0bba8a"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "9149bb80-a48e-540c-97dd-d92c38ce90bd",
-    "sha256": "53eeb2d8a19e429d513f39e927557d67392161115467f94fcac0749fd8b62235"
+    "sha256": "23424e018496a3c693a42659605984b4f4d2d8acb8cac0242c630a82806492eb"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "91638b18-8561-582a-b251-548aeacfa836",
-    "sha256": "a9ccc3e2f8cef9b647c3771d66db8fbdec664957aebd7b13081b1e1fd71bb223"
+    "sha256": "631fe35c73c56dc8c327cc26b192ae51c3e6457e204bc706afe0d7d248eb1d29"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "92c93172-0058-563f-9e5f-db2669c9cab0",
-    "sha256": "5488eb397c10382a8a986e4fe6dc990bf620ed604ab8ad189f9ec16e833c2c56"
+    "sha256": "69d2a3c453540c86f1b2628c2685aee0f95ab6b7c5f869fdd53f3edb6ed53c42"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "93a5653a-b678-503e-8e3a-fcec6bdee651",
-    "sha256": "685d0bdf9b1040a0d13f0ccc1c5ed1a5e1fad2a01036628888a31e921134bb5b"
+    "sha256": "dd7ba80e4f9bb090a7a57e88c8d49e032ad7ebaf1e8e712e2bb7f2904cb2fdc8"
   },
   {
     "course": "fast-kubernetes",
@@ -17577,7 +17577,7 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "9f7e79ca-9a5e-5573-ade1-13656854ce5f",
-    "sha256": "ff48de0042a3fa7ff0c041771365d12a6d2b592a5b304d378b4c731933e93b4d"
+    "sha256": "3999427d741b7f4b1af00c0bee2a7e6627611c0738c53a533517cae7dca5e19d"
   },
   {
     "course": "fast-kubernetes",
@@ -17589,7 +17589,7 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "a3ae7285-4f09-5354-ace6-32f0be818d3f",
-    "sha256": "2dff5e6c503189e3c8f77e4c3ef412a69c77f7d0b0cc22eaa5a17001bd14abba"
+    "sha256": "f793ef7858f43be511744381e0912a297d64fd1de1f8eb9978b2a4f4fa3971c5"
   },
   {
     "course": "fast-kubernetes",
@@ -17601,19 +17601,19 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "ab371086-8bca-5009-a8e7-b529b4389704",
-    "sha256": "c78d9ab69cd92d6ddf9aa9fd364ae47b851e6262fc00da8943019ebdf8aef3f2"
+    "sha256": "43d3e72a9e053e921a22255bff91bca346af7cc6bce5f0d762bb2cc5a9608233"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "ab91cee6-0d1e-5ab4-b913-2155c5ac489a",
-    "sha256": "f5549dac5fb0f5520cd9b16d64851d2b513f36c52dd8778ed3484aee7b9de796"
+    "sha256": "11f71ff1655e747d733b90b1163a752c686e137db05a566b832fff3290a85d0e"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "ac7a738a-4945-589a-8d94-749ecd663909",
-    "sha256": "04a2ae5c8e054300629f33e25e42afc0477240338d7cacdae95eeb0b23423c5d"
+    "sha256": "269abc97be163e5ae4d1f5cd53a5925d5a094150c17166654a382df2343f5f2a"
   },
   {
     "course": "fast-kubernetes",
@@ -17625,31 +17625,31 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "b361174f-1d99-5ada-b743-c21afbe7a425",
-    "sha256": "eee9907c7dd7cb28c0f98c55500b5214ec57fa1138e33a31605eddd2d06c0bb0"
+    "sha256": "23aaefe438cbafca086602e7d10b04059e9bb404db6dd0761ad09e9dddd1fe66"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "b54583d8-773e-5750-92c8-e2eb7b62697f",
-    "sha256": "02a31d00337277cfe8c70a8b87d1604a15593116a8ab5d3510c4efb9327e31ac"
+    "sha256": "3e1e5a1dc79286a9f07095581a5e57524dd91d0390dc25ffb496b2fabc16daf7"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "b749cb56-dfe4-561c-a078-37f9e3057cba",
-    "sha256": "0db168239cdafc3ec68b737bef0607413279b6adb01b61b9e86a1bcb504b0ffc"
+    "sha256": "c2e94bd22949677478058e98b013ee36e08f37accc92e2c3bf5b6c43c8210877"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "b7a866db-e3f8-55f9-b547-9b5cf58b0a0b",
-    "sha256": "2ee62f1df26d15a8f264dd4e5301246e60b2e0698354ea368b45eb9822cce789"
+    "sha256": "bdf5fb7f3c9e3b590f3bab7e187c637a1652c74daa44d281fabe616e7cdb768e"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "b9996b02-8750-58f6-91d0-705f91332f2e",
-    "sha256": "4af88460fcaa8378aa33093211732f72a1ec156bbab02dfc188e5bd35d0b7c4f"
+    "sha256": "db85f14157d5eb2acd80775466929cd779ca3731cd6265958b6634fdcbe452ea"
   },
   {
     "course": "fast-kubernetes",
@@ -17661,49 +17661,49 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "bd3caea3-c48d-5ff7-8914-fc4c294c6e50",
-    "sha256": "3a3502cc7a2bc0ddf8df968f1648debdfb7983d0ad7e5ba37110f436792155db"
+    "sha256": "76be83bd18b8f88a793c604870c7d24180bfaf708fadc4a147a8bc0e23c37aac"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "c157a2b4-83ec-54a0-97aa-8ea34368aea7",
-    "sha256": "d7e4c979b3edead893b2de43c5963a9349427b60cbc4a3e11bc1b221a915e3d7"
+    "sha256": "25557cbcd2b76f97c82988d8aab450bb32132866462322ab4ff3fab4992a3db0"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "c7c35727-d6bd-5d9b-ac7a-3394be86a273",
-    "sha256": "fab82b77f5b568c99d6960614b281a56df9a054cb77fad3b7fdd6e10746e200f"
+    "sha256": "3b4d26303dabe6fd0879c523d5bc05ac99bfbb5f935320b1bfcb17e4c3460be7"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "c8b26835-3348-5025-b97c-e2c53bc80414",
-    "sha256": "c1407b211ae4ccefc485bd50c5c9cc2b35d632a69ee91bebb83645283c77eba4"
+    "sha256": "10bfa27c66987e8b8ddbfc2c2b23b819b1718fd88e0ba5bbf5ccc4230455ced6"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "c958d33f-fa61-5b76-a185-396afd3a73fe",
-    "sha256": "05c3c46b75a859748e70ba4cd0ac7d8fb6b0407a0d0ea7be280ac276786857ed"
+    "sha256": "f6ebc4ad5e32ff2ed44ae48785574eea0b8ca2f14bbaf6af20c0e9eaf1359f41"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "d1e1e71a-e901-5fe5-8de9-540eac98435a",
-    "sha256": "04f3902cc801024dc59249fbb719b910be50816b4181b3b2c63a1e1eb5d71496"
+    "sha256": "fd251663560795bafb19f1a502cf44e854cd83c4572ddf8ed30e0f3e972b4e08"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "d284efa3-11f0-531f-9f5b-1610e5cbb379",
-    "sha256": "b89c4891e94b73c7c4c7e4d464181569b8840ea4f8ec4ce80dfa37b6071037e7"
+    "sha256": "c676ca8013f86b9d0ff551ce14c12f53df28d6bc21d1c0544fb1939a62442be1"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "d30d84a5-c582-55ad-8dab-bc9d8e715179",
-    "sha256": "23c0040300b1fdff745aa8ce521e54847e9f984b8fc50876bcd421ea55dfad35"
+    "sha256": "520bd7cc237061e2732d367a16ad1ec8d4c74f1c95e95fed37a51d5ca77f3e66"
   },
   {
     "course": "fast-kubernetes",
@@ -17715,7 +17715,7 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "d5149da4-fa5f-5840-a5ea-3d0a2e2a565b",
-    "sha256": "38198ae192d998935face49d767404dc8649df3a8dc2efce3713e10fc92b3c20"
+    "sha256": "4bb64136363fceb0fbaef2d38748b4ff66ada02b7cf3d652eaa821ad16e06aae"
   },
   {
     "course": "fast-kubernetes",
@@ -17727,19 +17727,19 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "d89eec43-fccd-5f9e-9ced-f0cfbc256596",
-    "sha256": "448d1a7396df421fde54efbe51812585b7d754fdd0d21526db3e694151c5f614"
+    "sha256": "2facff3107fcf2569b6aa10746ddcbb185ba9243519894d0494dc8c05f9d4248"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "da303d06-dfda-55e8-a56f-f2578b896949",
-    "sha256": "93172432b9c85c7301c3c7e493fa1637cf850f88db3c16aea98f32f3be34fc64"
+    "sha256": "479dfb89a0ad5cdcae52e02c3fadd02b25e69b1bdb52084b72ba86f48fce42bc"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "dd28decd-d7a0-5997-9043-f92751bad746",
-    "sha256": "e6c51f4eb05e9d347a574fbef3d68e96db56b6e916266de9249d298b99c9df54"
+    "sha256": "337810094a68c925030b87cfadb2822337c034afc8068d0f909daf6c68fcf705"
   },
   {
     "course": "fast-kubernetes",
@@ -17751,7 +17751,7 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "ec34f04b-45a1-53ab-8e13-661ea7b44028",
-    "sha256": "29b2cf0d9a01c35853030c87c2751e8f20da9e6d2dd068224c1e8cd855ebfe97"
+    "sha256": "62593d29dde778ec731f6db6dab3f8b676a5c111493f4bb14d302cd805902851"
   },
   {
     "course": "fast-kubernetes",
@@ -17763,13 +17763,13 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "ecc4f631-45c9-5db1-9a17-778cb46a0ad8",
-    "sha256": "c4b1e0739ab4ea6963406d8b173fb6ab1e160c7fdf9eafdbe5663889a8c34a4a"
+    "sha256": "36ed04bccfebc75cc35341b06c3926400061c4274efd7e1f1e00809f68a09680"
   },
   {
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "ef4340bc-ce92-5bf2-b197-0eeeb56c894c",
-    "sha256": "65da120060a97d591c8e76ddaa79ecfe572fc3824afaaf2cd80fdbac28e7bbad"
+    "sha256": "3460499fe5f2464f17af0ced33dacacceb23fff23de816214534a698b92cf7bc"
   },
   {
     "course": "fast-kubernetes",
@@ -17781,7 +17781,7 @@
     "course": "fast-kubernetes",
     "entity": "question_versions",
     "id": "fa7c2d6f-9faf-5914-9a26-5f53d98da404",
-    "sha256": "27e481a79001333a9e599ec00e8f0173f76b54f3170a922202024d565a009a04"
+    "sha256": "e7d854edc4e0e107e8002cd5d14f912064c1eba23fb1e6f08f6741a1cf19e763"
   },
   {
     "course": "fast-kubernetes",
@@ -20805,25 +20805,25 @@
     "course": "git",
     "entity": "question_versions",
     "id": "048c3685-7d29-5940-b477-529319354c26",
-    "sha256": "f9fa888e0b71a3e44666986fc9b078b8bd590f501fe9285e465ec1dbd644e8f9"
+    "sha256": "ac1e829147840d0feb09f463e36195f54e56435cf289d925538a042f2cf1564e"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "0730ceed-36f3-5c1f-b0b4-0536a2f8b2fe",
-    "sha256": "11db1ba3b528870c1eb1b874e8a2d98be4895830f1562af1c16d5dcceea98f03"
+    "sha256": "0451301220fa94f42afe0401453f175defba6a78a8979d414f4171c0e89eb82c"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "076e20aa-8b66-5bf9-a56a-831490ff5591",
-    "sha256": "0f3358ab752bb6a1c38dbf2b6eb18b8c613f22c77859216617ff4ce1e34826f8"
+    "sha256": "78f1c5038e991131da755baf0b6009e5977130626f3b425e375a9c4f27d4aba7"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "08199b7e-0d24-5bc1-b91d-70418932607e",
-    "sha256": "298a67d3ac4db78aecb34f4322af8fc180907b675d0fedcd2dfedeed4db50f45"
+    "sha256": "ef330d1061255d1c9058f91cf055d5f25215b666c386512e22563f78d381e5a4"
   },
   {
     "course": "git",
@@ -20835,7 +20835,7 @@
     "course": "git",
     "entity": "question_versions",
     "id": "0bfba9b3-e998-5765-8062-0e15607a24c4",
-    "sha256": "66eade0bf187d4a122809318855a2ded40cb882798b5ea40592bf98421a4af67"
+    "sha256": "74b3028bd0ec07bc9927cecf1cc43cfbb3f7ce6b36edad55b225cc4038fd6349"
   },
   {
     "course": "git",
@@ -20847,25 +20847,25 @@
     "course": "git",
     "entity": "question_versions",
     "id": "163c9546-25c8-5066-8a83-e038f99aa31c",
-    "sha256": "3223ecdefd7a185ffbe3903f5f8bcce3a7492b86c879591407f7c943d94d2b80"
+    "sha256": "5448b9a123e62f4644637dac400fb5ded7168a9e330ab61b1b55eea576eb677d"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "167f6e89-698a-59fb-816e-bc663c3b92eb",
-    "sha256": "327cc331853572a1d32b730d181dab44f0ce6fd8e7e19d055d5c71f449895539"
+    "sha256": "56b84a1fd50d2442054fc9c1b090b8019a51e376f4ca6f5150b219e36cfafa2b"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "19c18972-d26c-5f52-aef0-ea91e1b4cbf9",
-    "sha256": "41306d247504ddf75fbfdfe594b2d00c28b6cbee1e4dfd68e4cd1474f54cdc9c"
+    "sha256": "3ff1a438a3e189d687cf0df43e128f6e2633415265804ad9da304eca7f642815"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "1c2963ff-43fb-5f06-810e-e9718fd17479",
-    "sha256": "076fd9501ab4186b83171aa773a9f3963e2cf0bc0b1f3cb9e81b00e829550f86"
+    "sha256": "880a4239365c2b5d8eca708682f2c47c09739802dd3c713582e2021855e529da"
   },
   {
     "course": "git",
@@ -20877,43 +20877,43 @@
     "course": "git",
     "entity": "question_versions",
     "id": "1e6dca6f-b791-5525-a380-7cd2d57fc66d",
-    "sha256": "c836325f68d80dd8d46bb25fcfe3b416732301407abf03d1e34aad45519ced12"
+    "sha256": "e180bc5e34c03cac7441c7e3550477386bb633beb263b5f5cc22ce1fb867d36f"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "217065d7-db84-51b7-9233-bacd87d7dd6a",
-    "sha256": "fd56187254d0eb5def6d928378c8208f2fc2d1628ab335fb2847d562f196ae81"
+    "sha256": "b0d46ab0e1b64047d6dd0337ba44b147a2c3dc949138897bf213584039e36117"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "24c77486-199b-5e89-a5f5-0d4129a59b8e",
-    "sha256": "875cd242954bf9acd0dac5f3c75f755ec09543c6fcf467135226cc97c86c4164"
+    "sha256": "595872a4ab9e6ec72bdec91f959ed7722c74bcb8c2221f3d58f38b9766931e2b"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "2d57d59a-2a37-5f38-8415-ba125973783d",
-    "sha256": "14fabcaa017e0889d81da554d881982c5dad2e210fed4e3149c83dbe0453648e"
+    "sha256": "7741d7cd97efbe7255c099018ac2bb3f1bf8a8e576fe11fe81c8d1fc3eb8015a"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "2dc6ba09-73f3-51ae-91ef-afe23af19f4b",
-    "sha256": "f93dfe498a7986783227c2b9dd7898f355087118ac3209f024876e956273be99"
+    "sha256": "0039dc2ac7228ef788faddf8fc799248ea66a98a7ad540723814a43f3e0ae6c8"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "3971c957-14e4-55ae-bce7-56e65e4f9841",
-    "sha256": "86fc6ecd31905dcea4e5916f27027168df709b3ef79532383b8b000265fcd738"
+    "sha256": "85cbddc13bc91dd61b6d15d206aa016879959264d3968ac58b644c82e82ba956"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "39b19917-abaa-502a-9dc0-1b5a23c2c738",
-    "sha256": "d8904162e4548686f4dbc3d5f3176d70d87decfbd3c6e9fb58360ff65f83f18b"
+    "sha256": "368e2758008bbbabfd02c2e3dff4c919c7210f4f08202cd58dbd816abbf8b73e"
   },
   {
     "course": "git",
@@ -20925,13 +20925,13 @@
     "course": "git",
     "entity": "question_versions",
     "id": "3a63fbc4-d33f-5e3e-907b-4607c465f72a",
-    "sha256": "69444fa53ce9f4573d5b7ea1bbc1d625cb34159f67bb913cdc110457cce31ba5"
+    "sha256": "3ee5ae3012fbf26b928ab6203def0fbaf71f28226b98110f8cd38a49de0266b6"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "3e681b4e-2607-518b-a5da-4cbd8fc509ba",
-    "sha256": "f30061663ba038863a583da364fb6f13a8bebcd1eabea8bb0182177d7d50c0ac"
+    "sha256": "53baf9886ffcecfa8cdfd435e408325b3444f6d87f405d5f5b74ddc74dea1991"
   },
   {
     "course": "git",
@@ -20949,31 +20949,31 @@
     "course": "git",
     "entity": "question_versions",
     "id": "41eb2d62-4915-56e3-835c-ceb58bc75d5e",
-    "sha256": "152d87d13c04a5e7027cba0e3f7d384e9223472a07a7ad2ecd1ea33a2146d862"
+    "sha256": "75987de19c8ccb8980ff7ca75402aaa7e2761457d59ce5c55d121f7695e3d116"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "429e9b9f-cce6-5fa8-8bf9-6511b092533d",
-    "sha256": "6725ef37a57df89d66a36982cccf69fe5c76b903b156b78166d15ec4db9fa36a"
+    "sha256": "626d776c634efa60fcd5cb0b048660ba4fd9cfbec59e449eddec61cb1a17780f"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "4426fe9f-afa3-5c30-acfe-9d7143fd1913",
-    "sha256": "f8b09122f74157b14d9f7fff75ce6682b6f57d14c608a51025b2796d9934bb63"
+    "sha256": "8ebdb94e790f6a6f9340854880b1b39b10ad72bf4668809eabe1e1d56cd43971"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "452bbb1e-da09-5f9d-9f2a-e57713b1afaf",
-    "sha256": "2ba3b37c6bebf78074397c8e03dca2299df792eb31ba805d8658c5b683696c30"
+    "sha256": "60b2a3766d41fe87668d83c4fd34cb5c0d9c23f37ce91c8d77f9b2e8982f3d2e"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "458b4ff0-9c42-5063-847b-15300b53e43a",
-    "sha256": "8f46a405f2658045b85f25902af83ad6c79897d241a6ec90e22ca5a655649d0f"
+    "sha256": "78f1a47c415f72040aaca57d036c1e1143a1425a78dd67996486c7dd431c34a1"
   },
   {
     "course": "git",
@@ -20985,13 +20985,13 @@
     "course": "git",
     "entity": "question_versions",
     "id": "4bd7c15d-a6ec-595c-8daa-d84119a5537e",
-    "sha256": "e665565679c49ebb8ce30ca5e9db6e94d8ef6e85f9e62218b232065af7f0b86a"
+    "sha256": "d43c210c5d18ec3d555b2649dddd8cf97035d1eed9f7c4bd4d2b97d13126cb7e"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "4f2b1a80-da3c-5954-b9e6-184e42dc6f96",
-    "sha256": "031a351bbc400771e88d86f2b4f13ee10e46f4440292ad9f43593377df206a8e"
+    "sha256": "39142b0dacd8829d40bc87b17461b28cfaff075194b0bf2b6daf7d404aa8a105"
   },
   {
     "course": "git",
@@ -21003,7 +21003,7 @@
     "course": "git",
     "entity": "question_versions",
     "id": "56463fe9-a0ce-56de-9bac-b3c31a84662c",
-    "sha256": "2a090c10f94d7501349b7068bfd35ad965b9918db38784cd5bea0c278ea98d03"
+    "sha256": "10c1342cc44d14ad096ce7390aab1ca33ee2e154ea1b66f42788c7d45340a256"
   },
   {
     "course": "git",
@@ -21015,43 +21015,43 @@
     "course": "git",
     "entity": "question_versions",
     "id": "5d196642-09a5-5cf1-b38d-ae9c1c0b4f36",
-    "sha256": "7d00374947a9ac5a858fe8f3e8d3a881bc1baa4863903951aa865f3d9ab998d2"
+    "sha256": "6a1a8c27b236b0743f91845f4d67d161bb6549232e993872820d90acb98c8862"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "5ef3d7de-a1ec-5399-aa56-b0bf058f1017",
-    "sha256": "aec95050313e1464214b4e0a9d7fa768e0d37243282d5c8800053efd03330698"
+    "sha256": "2ffb2a3ea21f35c18c2de77a0c47fc0a62d49e1cb37cbbfe74458d4b31db4aec"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "63619c58-abab-584b-a9fd-c3827f63ca10",
-    "sha256": "878030076cbcc6578f87ce4078375faeba638e9e6620504e1ad943bf6b018c01"
+    "sha256": "44730a5d521c1efdb5758d4ee00d5902df0eaa2604bca10273184147a7712edf"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "652cbd05-d300-5c1d-82a4-da92b8d29b54",
-    "sha256": "34e85dad217b83f3fa6f9bc43350a96d5b615bb81d306ddef5eae78f33b1c0e7"
+    "sha256": "cbf4b3c353636325290c59d57931df734f498499c4d1fdfa12964ac131499d4b"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "673bda7b-1aad-5936-a538-ba453ad6b7fe",
-    "sha256": "d77298b45bc9d0146d84a2769795de93c1ff7cca01936e592eb049df2ef16cb6"
+    "sha256": "1e249db2c8e10084c1e725dd2b2d5b1ba55849bdbe7f8565f87f2e107bc507b8"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "694653db-8426-5883-9916-dae87d1b825a",
-    "sha256": "22b80294a0fa762557100232b04aa2c5d8d53a2908483a26488d34a5771e0cc2"
+    "sha256": "c381d2e67b59091a31b8a5b078dca22d083e320d20022110f4d8d357aff4a689"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "69afba00-09b6-5a3b-ab06-74e5c0e05c1b",
-    "sha256": "c550782b9a044af1bdeea0f0855a0929e1a880beb1d95a66b3381179f2bfa27f"
+    "sha256": "9e553880c2ebedc35932b2f4468347cc7491e52b3ff1edb53ff824eb64dba424"
   },
   {
     "course": "git",
@@ -21075,13 +21075,13 @@
     "course": "git",
     "entity": "question_versions",
     "id": "72d0dd44-b4c5-5250-afa7-605bdff3a6bc",
-    "sha256": "6db18e04cf467823945d71046048f320bdd0dd398d1f3f42058613293d6e9f7d"
+    "sha256": "97b10cc9a2d04aa80b4521de87eea6d78b6e069f34546046e588f766e6b992fd"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "74546516-f757-5658-8ccd-f2afd7643d1f",
-    "sha256": "d1694e8a38a1c7b6066cfcbb92ab394d66142b0ccc9d904554b4c3101c79f4dd"
+    "sha256": "35069fc0fda54936c98c14bb0ba7cdcdaa554cb7c66eb9b17905be0960900dd6"
   },
   {
     "course": "git",
@@ -21093,13 +21093,13 @@
     "course": "git",
     "entity": "question_versions",
     "id": "74624901-81fe-57de-80b1-2388a0b83485",
-    "sha256": "f8fec938fb4b9892246b769656db1c67976def34885a2e1e30974f19e1ae0302"
+    "sha256": "dc7130355c66d204dfd732922f8a63bef52b0101005f720648d87c32ff0638f0"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "77bcf2ef-9be5-52ad-b9a7-973ffabd9441",
-    "sha256": "c279fbb7639c6aa9559f6f577fec634e4fee7ae847a1784ff0cf0b886cffb52d"
+    "sha256": "2efa2e44c83e5264d7ad93397f2f7766fd6796f36586b72477587fc5b68f135e"
   },
   {
     "course": "git",
@@ -21117,7 +21117,7 @@
     "course": "git",
     "entity": "question_versions",
     "id": "7cb642ab-5d1d-59ea-91d8-bb08a25a3408",
-    "sha256": "86e2672513ae55b6335b0facad2ad35ea8be49a178f986cbf996971b5c6d7513"
+    "sha256": "a46c7a346407f4099c2c2cd717555efac85b8b327723c9fe60287f1b90df5b77"
   },
   {
     "course": "git",
@@ -21135,55 +21135,55 @@
     "course": "git",
     "entity": "question_versions",
     "id": "85c603df-1cf8-5e07-97fd-102ec41771a3",
-    "sha256": "25c506bf3fca66ddaafd10f6b8098c4b36b7ba1053fb26f5b7ea7008a16e3326"
+    "sha256": "1739d1f18067a15480d908f3bbc61a99698814ebe4df356ab1b3fc0ed56a197f"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "88a5ee6a-6e18-50b0-917d-d8ddc8040e4d",
-    "sha256": "f5c5d44aad242f1353c21a85d65da0141abe6f9af3605f8d20c4aa369cc33b57"
+    "sha256": "285d5921c7a95c227cddfe6915fc62d7c09aa226da7fcc56e4fe9b7e0daa6fcf"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "88ed51f5-eb25-5775-9d1a-837bcef40ef9",
-    "sha256": "32fd4b351cf31ed7cb91f032099b9d251eb7514c55a3f8972e711d428612fcbc"
+    "sha256": "654c9fbc3660357d0ea03f8acb1822aa321c92a9dc103fb990edc19c30baf086"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "89664a80-3ac8-52b9-8a3a-eb5b6e0b7cde",
-    "sha256": "714a1753caf67888c70194b3de18f1f79a472dc0e23ef6ac5c9cc11ef3a3c39c"
+    "sha256": "c46d87ab085021883a88859c95cef16c3a96548376c6e3cc6aad2afaaea1099f"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "8a4b25a5-4703-593b-bb3f-dde357c056d6",
-    "sha256": "e08ddbc76a948acf310aeb530ac2792e2e405ee2084b7cebcb318d575e9fd906"
+    "sha256": "25431abadab7fb5a45ec8a0d39ade040a79346ef58a8ccec69fa53504b9ba346"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "8fe0ff31-2bb1-5f4a-b6e3-af6d8459f2ab",
-    "sha256": "199708505847886f0a8123d8263564b8ad069aa0ecf929fe22dfc9f25f42372c"
+    "sha256": "09f3590eece94851500e27d4073f2a9001c9c99c48c502c138fa5bec0831f554"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "916fc12a-38a3-5c3d-ad41-93425629db38",
-    "sha256": "ba13d571ec47e4e881c611a1c6a3d96f9a96692ae8612c57dca251cf99ee6021"
+    "sha256": "dcdbf9c0696f521a0b4a10e72defbbe578f229aa64db1da24df9ffc1314e83fe"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "9bfc07dd-f011-5ca0-bab5-83090e67ab33",
-    "sha256": "70e74f6fd9b282dd89bd76ab06c753f90f28bca8fb8d2b4d34506666f23f1b7d"
+    "sha256": "89b3e88cb21978ef9094d7f1880821d743711f194202ac27a0b1ab5d30789cfb"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "9dabb46a-43e3-5c8b-8b80-4ef0b4c68a45",
-    "sha256": "f49a8543667eddeb3b34a31c64c4b614f7b43b55fcfa67b4c043908a47374bbf"
+    "sha256": "7253579522a742f9013a664819e03ac973b3efacffa60d260f77d9beb8286989"
   },
   {
     "course": "git",
@@ -21195,31 +21195,31 @@
     "course": "git",
     "entity": "question_versions",
     "id": "a26ab78b-b1cc-5d24-9c38-719d32739879",
-    "sha256": "157b54329e4689842662141cff8ff664ed2885c2a7e4070c1c2d208df9542451"
+    "sha256": "7285fef92cc92e0f863ec2748ef4888ff48a6c29ca1117a6a13c0e161bf39a78"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "a33b9da6-1fe0-5bf5-88b8-30c1f609edb9",
-    "sha256": "931e0f7e90ee16f590a4d5de35c4ca7ffbe0dc1e8f7c87d1f58fd9bd9cf390ec"
+    "sha256": "fc036e54f5c4a7894ef28ddede40c0ed7330a9966b53f55b05c6e2fb3e2addb0"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "a4966602-7088-51cf-aba0-a5f39ad2224a",
-    "sha256": "74b417265d8e19ff2820455ea54d2a801dd424e9b45b645fbca10946f7ffb8ee"
+    "sha256": "05d47f5b402c3e9593feead9e5c00ed65e6101db9072e6d04d935537ac36e076"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "a5ae4bc7-f50e-56fc-9a85-c28d6480c92d",
-    "sha256": "8fdae96104e583acef7e62010d2955c991277a31f931a5da4655f823d60f95f0"
+    "sha256": "55c2a2f358edcd06e01feadef0ef6d39f283fbb63d484dd1bbe1e81d56fdfdaa"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "ab5be590-ae41-51c8-8573-439cfb239d3d",
-    "sha256": "7d82a5a4f235d1fd7cbfdbf0340845647c79c372f9f8dc3024ac6bf20af22f45"
+    "sha256": "fd9888134ddecc7eb465bdcd416a91e5812fad7d0da23ee797a974ed84f494e6"
   },
   {
     "course": "git",
@@ -21249,7 +21249,7 @@
     "course": "git",
     "entity": "question_versions",
     "id": "b7d4c0f4-c90b-50c3-8b5d-17a2a5f09489",
-    "sha256": "cd39cf4b849b1223467f005873195fe1d28175aef3387588a3fe4a2cb0bedd0d"
+    "sha256": "b4a73af35fb2f3984e2aba4fd5fe0b12df8b5c9b39026d1ac06dddb9c2aecaa7"
   },
   {
     "course": "git",
@@ -21273,25 +21273,25 @@
     "course": "git",
     "entity": "question_versions",
     "id": "c80f0d9b-8edc-56e7-a179-da9220e710b1",
-    "sha256": "0d7fcb547c0e42ba1b3621bc705c8f018437fa91376d1cc2e1522fe743687245"
+    "sha256": "d9ef519183f7e1271b58aba443656a0c059edf2e5a25150043dfc48d8fa5c099"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "ca11fe2c-abf7-5e31-870e-33d89ddfdec5",
-    "sha256": "a8c2c627ffb5fae9de08b7d04c9dd4417b10679486e162a721b9ab86557c28d0"
+    "sha256": "13582839a7a662c061913a30d40268cc28cd606fae32c968aea052dd22ca0619"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "ce967f1f-5498-5174-9a92-e419c04a17a6",
-    "sha256": "3179132ca8bb749e8945cd3fc767a6187540a904dce04c58b81f38fcd359e556"
+    "sha256": "9e819905fe74b49a6710acb350299d7f20bf10c51dba0dd4c9a96c6779901083"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "d377d6bc-62ba-53b5-b322-cfc9c109c56f",
-    "sha256": "3e2cb6d0dcaf01431666aa12d8f9ff9b36416a253e59ec8bbb09a91e58cf39ec"
+    "sha256": "1872688e307c3a64dde8b622a5a18453ddb53ad955e7c4de3d4d7e9edd67af80"
   },
   {
     "course": "git",
@@ -21315,19 +21315,19 @@
     "course": "git",
     "entity": "question_versions",
     "id": "d9d6a2b1-0c5b-5cda-8908-8873c2850d3e",
-    "sha256": "95857906931d35535cea748a22dd3286a5cafc63344545deffb5b0115a4c7040"
+    "sha256": "93060cf047a018dae826c9f21404e91cab8048a72d353e31c9a3235812462244"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "da4f5a23-563a-5db8-af52-0c60dcab6fca",
-    "sha256": "90613f7ee7e5e22ae2f53c5f504534f330ff8badec595af3e883cc9bd7cac602"
+    "sha256": "c90b1c4a6bf4aea33877d0954ee6687d56ada0d4dce9efbed8fa86bf75513388"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "da8bdfdf-f31d-5bf7-bfa1-8b8ff003b1b2",
-    "sha256": "a1b0d441c581aaed3e6449a1ff202f527bb8806eb4107c21502e81ef44d9677c"
+    "sha256": "d41b322970fc243521332798e2578cdf7dead1e91d41910fc404c56dfa871d7c"
   },
   {
     "course": "git",
@@ -21339,19 +21339,19 @@
     "course": "git",
     "entity": "question_versions",
     "id": "de26a029-687a-5a8e-a65f-24064be15b32",
-    "sha256": "3e8b082f7e7a343aed8c5a5bd43c820d9e67435ffa777603d49a575577c88a52"
+    "sha256": "2866d44caaa47f01013e0ab99de3152872cd5650f7ef9733c58bfe21361aa310"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "de65623b-4b2f-5ed2-9141-8e86c46b1f51",
-    "sha256": "414ae87f2bcb4efb2d1bee2f96a4dffa93e7613d708069bf749a6b52be0f949f"
+    "sha256": "d6592a2100cfc7d6673a5fac4ca3f3b90ec762e6ac22be854d325f4c17c84cdb"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "e1995cac-eebc-5a70-a413-0cc8f8259800",
-    "sha256": "86509f78d33da70dc118595833fc22ee9d24975ac45628cbe7989cda0370bdc0"
+    "sha256": "0b52e08b185105e4e82120a13f639ae29043d16a2e5577fa71e8e0811889b971"
   },
   {
     "course": "git",
@@ -21363,13 +21363,13 @@
     "course": "git",
     "entity": "question_versions",
     "id": "e5401c43-b65b-5299-9b68-63bc9ce5d97a",
-    "sha256": "3db4d8cd5815a0fb09b5b404444b1d6b60b475664ded01d53d83d4b50694f8b0"
+    "sha256": "3b0c2670569d408a95e1aeae39352f20963a45d89be848bf03a4837e9de736da"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "e6c9d810-86b7-5a1e-8b0f-dbf8e46ec363",
-    "sha256": "fbb172c9556c7bf3dc6aa2aab95a876822b630f60160b9b7d0e06c4d4ad16c91"
+    "sha256": "a4101915d0ccd3eabe411cfed1d4081ebe79cd7d1fe36e6047e6a6cf6b1c39cd"
   },
   {
     "course": "git",
@@ -21381,19 +21381,19 @@
     "course": "git",
     "entity": "question_versions",
     "id": "e8c67e41-ff97-5f95-af6c-7be4095362d6",
-    "sha256": "0f7d84e8b90ea4746369f15903188ba019dfd1cffc371dd4b0cb7853fd3d61ec"
+    "sha256": "f411284021d7568e033d54d0e906e5dcfe2b53298f1a2ea0b246508fedd270e1"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "e9b5b49f-0bd2-52b2-8271-f334a9b05c47",
-    "sha256": "a332bc1921404f1d42e697fc1314aef1181a4b75b2d179a7f8abefa64efb7dd0"
+    "sha256": "83498df09da56500b69e83e939a17978d7831e4b44e4f9a703a5730ae9df88aa"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "ee61b5f4-5081-583f-991d-ab9a1048366b",
-    "sha256": "f99ef68e459a9ffac640ea3b9d50cc7f9071b437edcc232c73b84ee6ffb715bd"
+    "sha256": "7ad4a2fbe76543902c1b5a9f09197bc42d1de0741fdfa22c44709a9326b894f2"
   },
   {
     "course": "git",
@@ -21411,7 +21411,7 @@
     "course": "git",
     "entity": "question_versions",
     "id": "f31c9dc2-d6ef-5479-9f13-84e5adf0fba2",
-    "sha256": "c4c9009abb3fbc0ca7a80e9b1cf02979011df8e11bbf1fc4bac07830782d805d"
+    "sha256": "793e12d74ad5e9cb9b562ef2355d9337ba466f6e727db85fc8345cc8784c0b2d"
   },
   {
     "course": "git",
@@ -21423,13 +21423,13 @@
     "course": "git",
     "entity": "question_versions",
     "id": "f5935a1d-9ea0-5a20-8276-3958de25132d",
-    "sha256": "8b736d3b4e74cc4d6f1b95071f7f7beb9ed8ed5197ff341213cd2fc49afaf813"
+    "sha256": "88baf363505851fb974dc2e1134868efc874a0b78bbf88ea288b2d1f88373e89"
   },
   {
     "course": "git",
     "entity": "question_versions",
     "id": "f59580f2-10a1-56bb-bb66-dde19adb6f20",
-    "sha256": "6f1d4e375e229c9d6ec6b47b2efd312fc181f386d25754f2a7a415c493e7e8bf"
+    "sha256": "a3ff3b018e1b4eb91024a13292b2199df849ad941b55f8004a1b3d452cbcc30d"
   },
   {
     "course": "git",
@@ -21441,7 +21441,7 @@
     "course": "git",
     "entity": "question_versions",
     "id": "fbf26e07-af64-5ecc-b1fa-5b641bc97556",
-    "sha256": "ddf784bda055f7d6d6663d52daeeda6f638036b6d6b0639f40514e2931cd7642"
+    "sha256": "25363946bb2d6a311180d9b5bddf33c06b557165354d855e9cc48a3f9f123314"
   },
   {
     "course": "git",
@@ -21453,7 +21453,7 @@
     "course": "git",
     "entity": "question_versions",
     "id": "ffb48162-75cc-5445-838d-baa2053ce226",
-    "sha256": "6b8272f9ece769e3031ebcf8a23e5511fe7f218d3cf0f4ec28409fe2b65c0922"
+    "sha256": "da0a7131669eaa6514bc62dbc8dcab52f4739086ebbc2963746af77c791f5210"
   },
   {
     "course": "git",

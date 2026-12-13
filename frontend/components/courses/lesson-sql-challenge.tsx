@@ -98,7 +98,7 @@ export function LessonSqlChallenge({ moduleId, prompt, starter, solution }: Less
         <div className="border-t border-border px-3 py-2">
           <p className="flex items-center gap-1.5 text-xs text-success">
             <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />
-            Correct — module marked complete.
+            Correct — lesson marked complete.
           </p>
         </div>
       )}

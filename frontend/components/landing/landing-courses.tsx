@@ -7,6 +7,7 @@ import { Reveal } from "@/components/landing/landing-motion";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import type { Course } from "@/lib/server/courses";
+import { formatHours } from "@/lib/courses/tracker";
 import ROUTES from "@/lib/routes";
 
 interface LandingCoursesProps {
@@ -69,7 +70,7 @@ export function LandingCourses({ courses, currency }: LandingCoursesProps) {
                     {course.estimated_hours ? (
                       <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                         <Clock aria-hidden className="h-4 w-4" />
-                        {course.estimated_hours}h
+                        {formatHours(course.estimated_hours)}
                       </span>
                     ) : null}
                     <DurationChip className="text-muted-foreground" days={course.duration_days} />

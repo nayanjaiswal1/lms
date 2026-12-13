@@ -38,11 +38,11 @@ questions:
     options:
       - text: Commit messages cannot be edited by any command
         correct: false
-      - text: Each commit's hash includes its parent's hash, so changing an old commit changes every later hash, which shows up for everyone who has the old history
+      - text: Every later commit gets a new hash, which anyone with the old history will see
         correct: true
       - text: Git emails the whole team when a message changes
         correct: false
-      - text: Only the repository owner can edit messages
+      - text: Only the repository owner can edit messages, and only through the GitHub web interface
         correct: false
     explanation: History is a hash chain. Editing an old commit creates a new commit with a new hash, and every commit after it also gets a new hash. Other clones still have the old hashes, so the histories diverge visibly. Messages can be rewritten (rebase), but not silently; Git sends no emails and has no owner-only edit rule.
   - stable_key: q3
@@ -70,11 +70,11 @@ questions:
     options:
       - text: Git copies files in the background
         correct: false
-      - text: A branch is a small file holding one commit hash; no project files are copied
+      - text: A branch is just a small file holding one commit hash
         correct: true
       - text: Branches are stored on the server, not on disk
         correct: false
-      - text: Git compresses the copy
+      - text: Git compresses the copy of the project so it takes almost no time to write
         correct: false
     explanation: A branch is a pointer to a commit. There is no copy, background or compressed, and branches live locally in .git, not only on a server.
   - stable_key: q5
@@ -86,11 +86,11 @@ questions:
     options:
       - text: They are two names for the same program
         correct: false
-      - text: GitHub is a hosting service for Git repositories that adds features like pull requests; Git is the version control program itself
+      - text: Git is the version control program; GitHub is a hosting service built around it
         correct: true
-      - text: Git is the website, GitHub is the command-line tool
+      - text: Git is the website, and GitHub is the command-line tool you install to use it
         correct: false
-      - text: GitHub is required for Git to work
+      - text: GitHub is required for Git to work, because Git stores all history on GitHub's servers
         correct: false
     explanation: Git runs on your machine and works without any server. GitHub, GitLab and Bitbucket host shared copies and add review, CI and access control. Git does not depend on them.
   - stable_key: q6
@@ -104,7 +104,7 @@ questions:
         correct: true
       - text: git commit report.txt
         correct: false
-      - text: git init
+      - text: git rm --cached report.txt
         correct: false
       - text: git log report.txt
         correct: false

@@ -15,11 +15,12 @@ interface GroupAccordionProps {
   children: (items: PathItem[], group: ItemGroup) => ReactNode;
   defaultOpen?: string[];
   countAtEnd?: boolean;
+  countVerb?: string;
 }
 
 export const groupAnchorId = (index: number) => `group-${index}`;
 
-export function GroupAccordion({ groups, children, defaultOpen, countAtEnd = false }: GroupAccordionProps) {
+export function GroupAccordion({ groups, children, defaultOpen, countAtEnd = false, countVerb }: GroupAccordionProps) {
   const allLabels = groups.map((g) => g.label);
   const [openGroups, setOpenGroups] = useState<string[]>(defaultOpen ?? allLabels);
 
@@ -48,7 +49,7 @@ export function GroupAccordion({ groups, children, defaultOpen, countAtEnd = fal
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <GroupIcon className="h-4 w-4 shrink-0 text-primary" name={group.icon} />
                 <span className="font-semibold">{group.label}</span>
-                <GroupCount className={cn("bg-background", countAtEnd && "ml-auto")} items={group.items} />
+                <GroupCount className={cn("bg-background", countAtEnd && "ml-auto")} items={group.items} verb={countVerb} />
               </span>
             </AccordionTrigger>
             <AccordionContent className="p-0">{children(group.items, group)}</AccordionContent>

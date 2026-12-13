@@ -26,7 +26,7 @@ questions:
         correct: true
       - text: Delete the file in a new commit
         correct: false
-      - text: Make the repository private again
+      - text: Make the repository private again and check who cloned it
         correct: false
     explanation: Assume the key is compromised the moment it left your machine. Rotation is the only real fix; cleaning history and deleting the file only reduce future exposure, and the repo is already private.
   - stable_key: q2
@@ -56,7 +56,7 @@ questions:
         correct: false
       - text: Remove the stale .git/index.lock file
         correct: true
-      - text: Run git gc --prune=now
+      - text: Run git gc --prune=now to clear old locks
         correct: false
       - text: Run git reset --hard
         correct: false
@@ -68,13 +68,13 @@ questions:
     prompt: A teammate on Windows commits and suddenly every line of every file shows as changed. What is the lasting team-wide fix?
     multiple: false
     options:
-      - text: Ask everyone to use the same editor
+      - text: Ask everyone on the team to use the same editor with the same line settings
         correct: false
-      - text: Add a .gitattributes with text=auto (and eol rules), then git add --renormalize . and commit
+      - text: Commit a .gitattributes with text=auto, then git add --renormalize .
         correct: true
       - text: Disable git diff
         correct: false
-      - text: Use git blame -w
+      - text: Use git blame -w and git diff -w so whitespace is ignored
         correct: false
     explanation: Line-ending normalisation belongs in .gitattributes, which is committed and applies to everyone. Editors vary, disabling diff hides the problem, and blame -w only affects blame output.
   - stable_key: q5
@@ -84,11 +84,11 @@ questions:
     prompt: You dropped a stash yesterday by mistake. How can you find it?
     multiple: false
     options:
-      - text: git reflog shows dropped stashes
+      - text: git reflog keeps every dropped stash under refs/stash for 90 days, so look there first
         correct: false
-      - text: 'git fsck --no-reflogs --unreachable lists dangling commits; the stash commit has a subject like ''On main: ...'''
+      - text: 'git fsck --unreachable lists dangling commits; the stash looks like ''On main: ...'''
         correct: true
-      - text: git stash list --all
+      - text: git stash list --all also shows stashes that were dropped
         correct: false
       - text: It cannot be recovered
         correct: false
@@ -100,13 +100,13 @@ questions:
     prompt: After rewriting history with git filter-repo and force-pushing, why must teammates re-clone instead of just pulling?
     multiple: false
     options:
-      - text: Pulling is disabled after a force push
+      - text: Pulling is disabled on a repository after any force push
         correct: false
-      - text: Their clones still hold the old commits containing the secret; merging would bring them back, and every rewritten commit has a new hash
+      - text: Their clones still hold the old commits with the secret; a pull would merge them back
         correct: true
-      - text: filter-repo changes the remote URL
+      - text: filter-repo changes the remote's URL, so pulling from the old one no longer works at all
         correct: false
-      - text: Re-cloning is faster than pulling
+      - text: Re-cloning is faster than pulling after a large history rewrite
         correct: false
     explanation: A pull would merge the old history (with the secret) into the new one. Pulling still works technically, the URL is unchanged, and speed is not the point.
   - stable_key: q7

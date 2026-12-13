@@ -20,13 +20,13 @@ questions:
     prompt: '`git status` says ''Your branch is up to date with origin/main'', yet a teammate says they pushed an hour ago. Who is right?'
     multiple: false
     options:
-      - text: Git; status always checks the server
+      - text: Git; status always contacts the server before printing that line
         correct: false
-      - text: 'Possibly both: status compares with origin/main as of your last fetch, so you may simply not have fetched'
+      - text: 'Possibly both: status only compares with origin/main as of your last fetch'
         correct: true
-      - text: The teammate; status is broken
+      - text: The teammate; status is known to be wrong right after someone pushes
         correct: false
-      - text: Neither; pushes take a day to appear
+      - text: Neither; a teammate's push can take up to a day before it shows in your status
         correct: false
     explanation: status never contacts the server. Run git fetch and status will show 'behind'. Nothing is broken, and pushes are visible immediately to anyone who fetches.
   - stable_key: q2
@@ -36,13 +36,13 @@ questions:
     prompt: You want to review a teammate's new commits on main before they touch your branch. Which sequence fits?
     multiple: false
     options:
-      - text: git pull, then git log
+      - text: git pull, then git log origin/main..main to see what arrived
         correct: false
-      - text: git fetch, then git log main..origin/main and git diff main...origin/main
+      - text: git fetch, then git log main..origin/main
         correct: true
       - text: git push, then git log
         correct: false
-      - text: git clone into a new folder every time
+      - text: git clone the repository into a new folder every time and compare
         correct: false
     explanation: fetch only updates origin/main, so you can inspect first. pull would integrate before you looked, push sends your work instead, and re-cloning is slow and unnecessary.
   - stable_key: q3
@@ -52,13 +52,13 @@ questions:
     prompt: '`git push` prints ''! [rejected] main -> main (fetch first)''. A colleague suggests `git push --force`. What happens if you do?'
     multiple: false
     options:
-      - text: The server keeps both your commits and theirs
+      - text: The server keeps both your commits and theirs and merges them on the next pull
         correct: false
-      - text: The server's main is replaced by yours and the teammate's commit disappears from it
+      - text: The server's main becomes yours and the teammate's commit vanishes from it
         correct: true
       - text: Git merges automatically on the server
         correct: false
-      - text: The push is still rejected; force only works on tags
+      - text: The push is still rejected, because --force only overrides checks on tags
         correct: false
     explanation: Force overwrites the server branch, dropping commits you did not have. Servers never merge for you, and force works on branches (unless the server protects them). Integrate and push normally instead.
   - stable_key: q4
@@ -84,13 +84,13 @@ questions:
     prompt: '`git pull` fails with ''fatal: Need to specify how to reconcile divergent branches.'' What does it mean?'
     multiple: false
     options:
-      - text: The remote is unreachable
+      - text: The remote is unreachable, so Git cannot tell which side is newer
         correct: false
-      - text: Both your branch and the remote branch have new commits, and no pull strategy (merge, rebase or ff-only) is configured
+      - text: Both sides have new commits and no pull strategy (merge, rebase, ff-only) is set
         correct: true
-      - text: You have a merge conflict
+      - text: You have a merge conflict that must be resolved before pulling again
         correct: false
-      - text: Your branch has no upstream
+      - text: Your branch has no upstream configured, so Git does not know which branch to pull
         correct: false
     explanation: Set pull.rebase true/false or pull.ff only, or pass --rebase/--no-rebase. An unreachable remote gives a connection error, a conflict only happens after integration starts, and a missing upstream gives a different message.
   - stable_key: q6
@@ -118,7 +118,7 @@ questions:
     options:
       - text: Your public key is not registered with the host or not loaded in ssh-agent
         correct: true
-      - text: You have not fetched recently
+      - text: You have not fetched recently, so the server rejects pushes from stale clones
         correct: false
       - text: The branch has no upstream
         correct: false

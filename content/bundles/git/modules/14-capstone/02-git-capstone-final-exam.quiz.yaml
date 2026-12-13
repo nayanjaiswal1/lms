@@ -20,7 +20,7 @@ questions:
     prompt: You edited three files and ran `git add a.py`. You then run `git commit -m 'Update'`. What is in the commit?
     multiple: false
     options:
-      - text: All three files
+      - text: All three files, because commit saves every modified file
         correct: false
       - text: Only the change to a.py, as it was when you staged it
         correct: true
@@ -40,7 +40,7 @@ questions:
         correct: true
       - text: One, for the new name
         correct: false
-      - text: Two, old and new
+      - text: Two, one for the old name and one for the new name, linked by the tree
         correct: false
       - text: It depends on the file size
         correct: false
@@ -106,7 +106,7 @@ questions:
         correct: false
       - text: git fetch
         correct: false
-      - text: Re-clone from the server
+      - text: Re-clone the repository from the server and redo the work
         correct: false
     explanation: reset records ORIG_HEAD and the reflog has the old tip. revert adds inverse commits, fetch only updates remote-tracking refs, and the server lacks your unpushed commits.
   - stable_key: q7
@@ -134,11 +134,11 @@ questions:
     options:
       - text: git bisect start HEAD v2.0 && git bisect run ./test.sh
         correct: true
-      - text: git log -p and read every diff
+      - text: git log -p and read every diff since the good tag
         correct: false
       - text: git blame on every file
         correct: false
-      - text: git revert each commit until the test passes
+      - text: git revert each commit until the test passes again
         correct: false
     explanation: bisect run needs about 9 test runs (log2 500). Reading diffs or blaming is slow and unreliable, and reverting commits one by one is destructive and linear.
   - stable_key: q9
@@ -148,11 +148,11 @@ questions:
     prompt: You rebased your already-pushed PR branch. A reviewer pushed a fixup commit to it 5 minutes ago that you have not fetched. What happens with `git push --force-with-lease`?
     multiple: false
     options:
-      - text: The reviewer's commit is overwritten
+      - text: The reviewer's commit is overwritten without any warning
         correct: false
       - text: The push is rejected as stale, protecting the reviewer's commit
         correct: true
-      - text: Git merges the two automatically
+      - text: Git merges both histories automatically on the server, keeping the fixup
         correct: false
       - text: The push succeeds and keeps both
         correct: false
@@ -164,13 +164,13 @@ questions:
     prompt: You created an annotated tag v3.0.0 and ran `git push`. Teammates cannot see the tag. Why?
     multiple: false
     options:
-      - text: Annotated tags are local only
+      - text: Annotated tags stay local; only lightweight tags can ever be pushed to a remote
         correct: false
-      - text: Plain git push does not push tags; run git push origin v3.0.0 (or use --follow-tags)
+      - text: Plain git push does not push tags; push the tag itself (or use --follow-tags)
         correct: true
       - text: Tags need a separate remote
         correct: false
-      - text: Teammates must run git tag --sync
+      - text: Teammates must run git tag --sync before new tags show up
         correct: false
     explanation: Tags are pushed explicitly. Annotated tags can be pushed like any ref, no separate remote is needed, and --sync does not exist.
   - stable_key: q11
@@ -180,11 +180,11 @@ questions:
     prompt: Your team wants the commit-message rule enforced for every contributor, even those who use --no-verify. Where must it be enforced?
     multiple: false
     options:
-      - text: In a committed .githooks/commit-msg only
+      - text: In a committed .githooks/commit-msg that everyone installs
         correct: false
       - text: In CI or a server-side check, with branch protection requiring it
         correct: true
-      - text: In each developer's global config
+      - text: In each developer's global Git config, set up by an onboarding script
         correct: false
       - text: In .gitattributes
         correct: false
@@ -202,7 +202,7 @@ questions:
         correct: false
       - text: git clone --depth 1
         correct: false
-      - text: git submodule add
+      - text: git stash push -u, then git switch main
         correct: false
     explanation: A worktree is a second checkout of the same repository in another folder. Switching changes your current files, a shallow clone is a separate repo without your local branches, and submodules embed other repositories.
   - stable_key: q13
@@ -214,7 +214,7 @@ questions:
     options:
       - text: git clone --depth 1 --filter=blob:none --sparse, then git sparse-checkout set <two folders>
         correct: true
-      - text: git gc --aggressive on the server every night
+      - text: git gc --aggressive on the server every night to shrink packs
         correct: false
       - text: git clone --mirror
         correct: false

@@ -94,7 +94,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
         progress={progress}
         sections={sections}
         slug={course.slug}
-        tabs={<CourseTabs active="content" groupId={groupId} slug={course.slug} />}
+        tabs={<CourseTabs active="content" courseId={course.id} groupId={groupId} slug={course.slug} />}
       />
       <CourseExtras
         certificateUuid={myCertificate?.cert_uuid ?? null}
