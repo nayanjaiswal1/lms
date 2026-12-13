@@ -25,10 +25,10 @@ func TestBackfillMemberRolesGrantsWhatSignUpWould(t *testing.T) {
 	mustExec(t, pool, `INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'learner'), ($1, $3, 'owner')`, acme, learner, owner)
 	mustExec(t, pool, `INSERT INTO org_members (org_id, user_id, role, status) VALUES ($1, $2, 'learner', 'removed')`, acme, removed)
 
-	if err := runMigrationFile(t, pool, "075_backfill_member_roles.sql"); err != nil {
+	if err := runMigrationFile(t, pool, "081_backfill_member_roles.sql"); err != nil {
 		t.Fatalf("migration: %v", err)
 	}
-	if err := runMigrationFile(t, pool, "075_backfill_member_roles.sql"); err != nil {
+	if err := runMigrationFile(t, pool, "081_backfill_member_roles.sql"); err != nil {
 		t.Fatalf("migration is not re-runnable: %v", err)
 	}
 

@@ -1,3 +1,5 @@
+-- Note: user_roles keeps no record of revoked grants, so a role an admin removed
+-- on purpose cannot be told apart from one never granted; it is granted again here.
 -- Accounts that joined before authz/sysrole existed, or were created straight in
 -- the database, hold an org_members row but no system role, so effective_permissions
 -- is empty for them: every permission-gated route answers "insufficient permissions"
