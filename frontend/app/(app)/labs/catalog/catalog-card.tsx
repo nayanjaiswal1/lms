@@ -1,6 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
-import { CheckCircle2, Clock } from "lucide-react"
+import { CheckCircle2, Timer } from "lucide-react"
 import { LabStartButton } from "@/components/labs/lab-start-button"
 import { displayTitle, distinctSkills, humanizeSlug } from "@/lib/labs/catalog-params"
 import { stackImage } from "@/lib/labs/stack-images"
@@ -58,8 +58,8 @@ export function CatalogCard({ entry }: CatalogCardProps) {
           {humanizeSlug(entry.difficulty)}
         </span>
         <span className="inline-flex items-center gap-1">
-          <Clock aria-hidden className="h-3.5 w-3.5" />
-          {entry.max_duration} min
+          <Timer aria-hidden className="h-3.5 w-3.5" />
+          {entry.max_duration} min limit
         </span>
         {skills.length > 0 && <span className="min-w-0 truncate">{skills.join(", ")}</span>}
       </div>

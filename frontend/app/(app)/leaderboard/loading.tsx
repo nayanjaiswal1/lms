@@ -2,7 +2,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function LeaderboardLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <div className="mb-8 flex flex-col gap-2">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-72" />
@@ -23,6 +23,6 @@ export default function LeaderboardLoading() {
           </div>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-7/lesson
 course: 100-days-of-devops
 section: revision-7
-section_title: Revision & Test 7
+section_title: 'Revision & Test 7: days 31 to 35'
 section_position: 42
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Revision 7: Pods, Deployments, Services, configuration and labels (days 31 to 35)'
 estimated_minutes: 15
 source:

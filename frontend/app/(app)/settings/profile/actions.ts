@@ -4,9 +4,16 @@ import { revalidatePath } from 'next/cache'
 import { apiAction, apiUpload } from '@/lib/server/api'
 import type { ResumeExtract } from '@/lib/profile/types'
 
+type SaveResult = { error?: string; success?: boolean }
+
+function text(formData: FormData, key: string): string {
+  const v = formData.get(key)
+  return typeof v === 'string' ? v.trim() : ''
+}
+
 async function patchProfile(
   body: Record<string, unknown>
-): Promise<{ error?: string; success?: boolean }> {
+): Promise<SaveResult> {
   const result = await apiAction('PATCH', '/api/profile/me', body)
   if (!result.ok) {
     return { error: result.error ?? 'Failed to save.' }
@@ -16,22 +23,29 @@ async function patchProfile(
 
 export async function updateBasicInfoAction(
   formData: FormData
-): Promise<void> {
-  const yearsRaw = formData.get('years_of_experience')
+): Promise<SaveResult> {
+  const name = text(formData, 'name')
+  if (!name) return { error: "Full name can't be blank." }
+  const yearsRaw = text(formData, 'years_of_experience')
+  const years = Number(yearsRaw)
+  if (yearsRaw && (!Number.isFinite(years) || years < 0)) {
+    return { error: 'Years of experience must be a positive number.' }
+  }
   const result = await patchProfile({
-    name: formData.get('name'),
-    display_name: formData.get('display_name') || null,
-    bio: formData.get('bio') || null,
-    current_role: formData.get('current_role') || null,
-    years_of_experience: yearsRaw ? Number(yearsRaw) : null,
+    name,
+    display_name: text(formData, 'display_name'),
+    bio: text(formData, 'bio'),
+    current_role: text(formData, 'current_role'),
+    years_of_experience: yearsRaw ? years : null,
   })
   if (result.success) revalidatePath('/settings/profile')
+  return result
 }
 
 export async function updatePrivacyAction(
   formData: FormData
-): Promise<void> {
-  const toBool = (v: FormDataEntryValue | null) => v === 'on'
+): Promise<SaveResult> {
+  const toBool = (v: FormDataEntryValue | null) => v === 'on' || v === 'true' || v === '1'
   const result = await patchProfile({
     public_enabled: toBool(formData.get('public_enabled')),
     show_skills: toBool(formData.get('show_skills')),
@@ -39,32 +53,33 @@ export async function updatePrivacyAction(
     show_certificates: toBool(formData.get('show_certificates')),
     show_activity: toBool(formData.get('show_activity')),
   })
-  if (result.success) {
-    revalidatePath('/settings/profile')
-    revalidatePath('/settings/privacy')
-  }
+  if (!result.success) return { error: result.error ?? 'Could not save visibility.' }
+  revalidatePath('/settings/profile')
+  revalidatePath('/settings/privacy')
+  return { success: true }
 }
 
 export async function updateSocialLinksAction(
   formData: FormData
-): Promise<void> {
+): Promise<SaveResult> {
   const result = await patchProfile({
-    social_links: {
-      linkedin: formData.get('linkedin') || null,
-      github: formData.get('github') || null,
-      portfolio: formData.get('portfolio') || null,
-    },
+    linkedin: text(formData, 'linkedin'),
+    github: text(formData, 'github'),
+    portfolio: text(formData, 'portfolio'),
   })
   if (result.success) revalidatePath('/settings/profile')
+  return result
 }
 
 export async function addSkillAction(
   _prev: unknown,
   formData: FormData
 ): Promise<{ error?: string; success?: boolean }> {
+  const skillName = text(formData, 'skill_name')
+  if (!skillName) return { error: 'Skill name is required.' }
   const result = await apiAction('POST', '/api/profile/me/skills', {
-    skill_name: formData.get('skill_name'),
-    skill_level: formData.get('skill_level'),
+    skill_name: skillName,
+    skill_level: text(formData, 'skill_level'),
   })
   if (!result.ok) {
     return { error: result.error ?? 'Failed to add skill.' }
@@ -76,7 +91,7 @@ export async function addSkillAction(
 export async function removeSkillAction(
   skillId: string
 ): Promise<{ error?: string }> {
-  const result = await apiAction('DELETE', `/api/profile/me/skills/${skillId}`)
+  const result = await apiAction('DELETE', `/api/profile/me/skills/${encodeURIComponent(skillId)}`)
   if (!result.ok) {
     return { error: result.error ?? 'Failed to remove skill.' }
   }
@@ -120,7 +135,12 @@ export async function applyResumeAction(
   if (extract.current_role) profileFields.current_role = extract.current_role
   if (extract.years_of_experience !== undefined)
     profileFields.years_of_experience = extract.years_of_experience
-  if (extract.social_links) profileFields.social_links = extract.social_links
+  if (extract.social_links) {
+    const { linkedin, github, portfolio } = extract.social_links
+    if (linkedin) profileFields.linkedin = linkedin
+    if (github) profileFields.github = github
+    if (portfolio) profileFields.portfolio = portfolio
+  }
 
   if (Object.keys(profileFields).length > 0) {
     const profileResult = await patchProfile(profileFields)

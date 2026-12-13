@@ -45,7 +45,7 @@ export default async function SessionDetailPage({ params }: Props) {
   const canJoin = session.status === "scheduled" && session.meeting_url;
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Calendar", href: ROUTES.CALENDAR }, { label: session.title }]} />
 
       <header className="mb-6 flex items-start gap-4">
@@ -148,6 +148,6 @@ export default async function SessionDetailPage({ params }: Props) {
           </section>
         </aside>
       </div>
-    </main>
+    </div>
   );
 }

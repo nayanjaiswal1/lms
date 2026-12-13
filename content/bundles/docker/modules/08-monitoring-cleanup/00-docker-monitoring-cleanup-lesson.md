@@ -172,6 +172,23 @@ or `health_status: unhealthy` followed by a restart from an orchestrator.
 
 **Self-check:**
 
-1. Which command shows that a container was OOM-killed, besides `inspect`?
-2. Where does the default log driver store logs, and what is its danger?
-3. Name two log drivers other than `json-file`.
+<details>
+<summary>1. Which command shows that a container was OOM-killed, besides <code>inspect</code>?</summary>
+
+`docker events` (for example `docker events --filter container=NAME --since 1h`). Look for an `oom` event, or `die` with `exitCode=137`.
+
+</details>
+
+<details>
+<summary>2. Where does the default log driver store logs, and what is its danger?</summary>
+
+In a JSON file under `/var/lib/docker/containers/<id>/`. By default it is never rotated, so it grows until the disk is full.
+
+</details>
+
+<details>
+<summary>3. Name two log drivers other than <code>json-file</code>.</summary>
+
+Any two of: `local`, `journald`, `syslog`, `fluentd`, `gelf`, `awslogs`, `gcplogs`.
+
+</details>

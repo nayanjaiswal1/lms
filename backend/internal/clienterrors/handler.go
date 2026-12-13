@@ -74,7 +74,26 @@ var (
 	uuidRe   = regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
 	idSegRe  = regexp.MustCompile(`/\d+(/|$)`)
 	digestRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+
+	minifiedReactRe = regexp.MustCompile(`Minified React error #(\d+); visit \S+ for the full message or use the non-minified dev environment for full errors and additional helpful warnings\.?`)
 )
+
+var reactErrorMeaning = map[string]string{
+	"185": "maximum update depth exceeded: a component keeps setting state while rendering",
+	"300": "rendered fewer hooks than expected",
+	"310": "rendered more hooks than during the previous render",
+	"418": "hydration mismatch: the server HTML did not match the first client render",
+}
+
+func describeReactErrors(s string) string {
+	return minifiedReactRe.ReplaceAllStringFunc(s, func(m string) string {
+		code := minifiedReactRe.FindStringSubmatch(m)[1]
+		if meaning, ok := reactErrorMeaning[code]; ok {
+			return "React error #" + code + " (" + meaning + ")"
+		}
+		return "React error #" + code
+	})
+}
 
 func Scrub(s string, max int) string {
 	s = queryRe.ReplaceAllString(s, "")
@@ -105,8 +124,8 @@ func scrubRoute(s string) string {
 
 func Clean(r Report) (Report, bool) {
 	out := Report{
-		Message: Scrub(strings.TrimSpace(r.Message), maxMessage),
-		Stack:   Scrub(r.Stack, maxStack),
+		Message: Scrub(describeReactErrors(strings.TrimSpace(r.Message)), maxMessage),
+		Stack:   Scrub(describeReactErrors(r.Stack), maxStack),
 		Route:   scrubRoute(strings.TrimSpace(r.Route)),
 		Release: truncate(Scrub(strings.TrimSpace(r.Release), maxField), maxField),
 	}

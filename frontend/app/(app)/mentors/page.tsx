@@ -12,6 +12,7 @@ import { getEnrollments } from "@/lib/server/courses";
 import { getMyGroups } from "@/lib/server/groups";
 import { TICKET_KIND } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
+import { getCurrentUser } from "@/lib/server/auth";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata = { title: "Mentors" };
@@ -225,10 +226,11 @@ async function YourMentorsSection() {
 }
 
 export default async function MentorsDirectoryPage() {
-  const mentors = await getMentors().catch(() => []);
+  const [all, me] = await Promise.all([getMentors().catch(() => []), getCurrentUser()]);
+  const mentors = all.filter((m) => m.user_id !== me?.id);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Mentors" description="Your assigned mentor, and everyone else available in your organization.">
         <Button asChild className="min-h-11 lg:min-h-9" variant="outline">
           <Link href={ROUTES.MENTORING_CONVERSATIONS}>
@@ -245,6 +247,6 @@ export default async function MentorsDirectoryPage() {
         </div>
         <MentorDirectorySection mentors={mentors} />
       </div>
-    </main>
+    </div>
   );
 }

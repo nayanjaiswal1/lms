@@ -16,7 +16,7 @@ const (
 	undoLabel        = "merge_questions"
 )
 
-var copySuffix = regexp.MustCompile(`\s*\(\d+\)\s*$`)
+var dupeCopySuffix = regexp.MustCompile(`\s*\(\d+\)\s*$`)
 
 var importanceOrder = map[string]int{"low": 0, "medium": 1, "high": 2, "critical": 3}
 
@@ -67,7 +67,7 @@ func (s *Service) Duplicates(ctx context.Context, userID string) ([]DuplicateGro
 	groups := map[string][]dupRow{}
 	var order []string
 	for _, d := range all {
-		k := d.concept + "|" + Fingerprint(copySuffix.ReplaceAllString(d.Title, ""))
+		k := d.concept + "|" + Fingerprint(dupeCopySuffix.ReplaceAllString(d.Title, ""))
 		if _, ok := groups[k]; !ok {
 			order = append(order, k)
 		}

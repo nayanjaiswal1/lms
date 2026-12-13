@@ -33,7 +33,7 @@ export default async function FinalTestPage({ params }: Props) {
   }
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb
         items={[
           { label: "Courses", href: ROUTES.COURSES },
@@ -43,6 +43,6 @@ export default async function FinalTestPage({ params }: Props) {
       />
 
       <FinalTestClient courseId={course.id} courseSlug={slug} courseTitle={course.title} finalTest={finalTest} />
-    </main>
+    </div>
   );
 }

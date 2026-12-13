@@ -38,6 +38,11 @@ Set the instant a provider link is followed — the OAuth redirect takes
 over the page shortly after, but until it does every other control
 (submit, the other provider, the fields) should be locked too.
 
+### `values: state.email === undefined ? undefined : { email: state.email, password: "" },`
+
+After a failed sign-in the server action returns the email: the form keeps it, clears the password and drops
+the field errors, so only the server's message shows (QA #610).
+
 ### `name="email"`
 
 "webauthn" alongside the normal token turns on conditional UI —

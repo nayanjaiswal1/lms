@@ -24,7 +24,7 @@ export default async function InterviewExpDetailPage({ params }: InterviewExpDet
   const post = await getPostDetail(id);
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb
         items={[{ href: ROUTES.INTERVIEW_EXP, label: "Interview Experiences" }, { label: post.title }]}
       />
@@ -81,6 +81,6 @@ export default async function InterviewExpDetailPage({ params }: InterviewExpDet
         </p>
         <AddEntryForm postId={post.id} />
       </section>
-    </main>
+    </div>
   );
 }

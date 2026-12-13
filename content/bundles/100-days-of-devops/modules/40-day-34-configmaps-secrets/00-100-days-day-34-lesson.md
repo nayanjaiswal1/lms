@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-34/lesson
 course: 100-days-of-devops
 section: day-34-configmaps-secrets
-section_title: ConfigMaps and Secrets
+section_title: 'Day 34: ConfigMaps and Secrets'
 section_position: 40
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Day 34: Configuration and secrets without rebuilding the image'
 estimated_minutes: 50
 source:

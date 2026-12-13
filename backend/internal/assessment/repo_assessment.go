@@ -68,7 +68,7 @@ func (r *Repo) GetAssessment(ctx context.Context, orgID, id string) (Assessment,
 		        a.allow_backtrack, a.show_results, a.starts_at, a.ends_at, a.proctoring,
 		        a.created_by, a.published_at, a.created_at, a.updated_at,
 		        (SELECT count(*) FROM assessment_questions aq WHERE aq.assessment_id = a.id),
-		        a.short_code, course.course_id, course.title
+		        a.short_code, course.course_id, course.title, course.slug
 		 FROM assessments a
 		 `+courseLinkJoin+`
 		 WHERE a.id = $1 AND a.org_id = $2`, id, orgID)
@@ -77,13 +77,25 @@ func (r *Repo) GetAssessment(ctx context.Context, orgID, id string) (Assessment,
 
 const courseLinkJoin = `
 	LEFT JOIN LATERAL (
-		SELECT cm.course_id, c.title
-		FROM course_modules cm
-		JOIN courses c ON c.id = cm.course_id
-		WHERE cm.assessment_id = a.id AND cm.deleted_at IS NULL
-		ORDER BY cm.created_at
+		SELECT link.course_id, link.title, link.slug
+		FROM (
+			SELECT cm.course_id, c.title, c.slug, 0 AS rank, cm.created_at
+			FROM course_modules cm
+			JOIN courses c ON c.id = cm.course_id
+			WHERE cm.assessment_id = a.id AND cm.deleted_at IS NULL
+			UNION ALL
+			SELECT c.id, c.title, c.slug, 1, c.created_at
+			FROM courses c
+			WHERE a.parent_type = 'course' AND c.id = a.parent_id
+			UNION ALL
+			SELECT cm.course_id, c.title, c.slug, 2, cm.created_at
+			FROM course_modules cm
+			JOIN courses c ON c.id = cm.course_id
+			WHERE a.parent_type = 'module' AND cm.id = a.parent_id AND cm.deleted_at IS NULL
+		) link
+		ORDER BY link.rank, link.created_at
 		LIMIT 1
-	) course(course_id, title) ON true`
+	) course(course_id, title, slug) ON true`
 
 type AssessmentFilter struct {
 	Status     string
@@ -133,7 +145,7 @@ func (r *Repo) ListAssessments(ctx context.Context, orgID string, f AssessmentFi
 		        a.allow_backtrack, a.show_results, a.starts_at, a.ends_at, a.proctoring,
 		        a.created_by, a.published_at, a.created_at, a.updated_at,
 		        (SELECT count(*) FROM assessment_questions aq WHERE aq.assessment_id = a.id),
-		        a.short_code, course.course_id, course.title
+		        a.short_code, course.course_id, course.title, course.slug
 		 FROM assessments a
 		 `+courseLinkJoin+`
 		 WHERE %s
@@ -530,18 +542,15 @@ func scanAssessment(row pgx.Row) (Assessment, error) {
 		&a.MaxAttempts, &a.TotalPoints, &a.MockMode, &a.ShuffleQuestions, &a.ShuffleOptions,
 		&a.AllowBacktrack, &a.ShowResults, &a.StartsAt, &a.EndsAt, &proctoring,
 		&a.CreatedBy, &a.PublishedAt, &a.CreatedAt, &a.UpdatedAt, &a.QuestionCount, &a.ShortCode,
-		&a.CourseID, &a.CourseTitle)
+		&a.CourseID, &a.CourseTitle, &a.CourseSlug)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Assessment{}, ErrNotFound
 		}
 		return Assessment{}, fmt.Errorf("assessment: scan assessment: %w", err)
 	}
-	a.Proctoring = DefaultProctoring()
-	if len(proctoring) > 0 {
-		if err := json.Unmarshal(proctoring, &a.Proctoring); err != nil {
-			return Assessment{}, fmt.Errorf("assessment: decode proctoring: %w", err)
-		}
+	if a.Proctoring, err = decodeProctoring(a.ParentType, string(a.Type), proctoring); err != nil {
+		return Assessment{}, fmt.Errorf("assessment: %w", err)
 	}
 	return a, nil
 }

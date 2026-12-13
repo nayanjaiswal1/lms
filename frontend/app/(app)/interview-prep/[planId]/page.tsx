@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
 import { getPrepPlan } from "@/lib/server/interview-prep";
@@ -22,17 +23,17 @@ export default async function InterviewPrepPlanPage({ params }: Props) {
   if (!plan) notFound();
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb
         items={[{ href: ROUTES.INTERVIEW_PREP, label: "Interview Prep" }, { label: plan.job_title }]}
       />
       <div className="flex flex-col gap-1 mb-6">
         <h1 className="page-title">{plan.job_title}</h1>
         <p className="page-description">
-          Created {new Date(plan.created_at).toLocaleDateString()}
+          Created {formatDate(plan.created_at)}
         </p>
       </div>
       <RoundList plan={plan} />
-    </main>
+    </div>
   );
 }

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-16/lesson
 course: 100-days-of-devops
 section: revision-16
-section_title: Revision & Test 16
+section_title: 'Revision & Test 16: days 76 to 80'
 section_position: 96
+section_group: 'Block 8: Cloud (days 76 to 85)'
 title: 'Revision 16: IAM, storage, networking, compute and load balancing (days 76 to 80)'
 estimated_minutes: 15
 source:

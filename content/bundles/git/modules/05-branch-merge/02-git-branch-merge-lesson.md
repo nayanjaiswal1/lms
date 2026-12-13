@@ -7,7 +7,7 @@ section_title: Branching and Merging
 section_position: 5
 title: 'Lab: Branch, Fast-Forward and Merge'
 position: 2
-estimated_minutes: 30
+estimated_minutes: 40
 source:
   - Pro Git book, ch. 3 "Git Branching"
   - git-branch(1), git-switch(1), git-merge(1) manual pages

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-4/lesson
 course: 100-days-of-devops
 section: revision-4
-section_title: Revision & Test 4
+section_title: 'Revision & Test 4: days 16 to 20'
 section_position: 24
+section_group: 'Block 2: Git (days 11 to 20)'
 title: 'Revision 4: Tags, hooks, branching, patches, bisect and history surgery (days 16 to 20)'
 estimated_minutes: 15
 source:

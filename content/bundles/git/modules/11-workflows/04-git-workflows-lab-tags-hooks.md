@@ -7,7 +7,7 @@ section_title: Team Workflows, Releases, Hooks and Signing
 section_position: 11
 title: 'Lab: Tag a Release and Enforce Commit Messages with a Hook'
 position: 4
-estimated_minutes: 30
+estimated_minutes: 40
 source:
   - git-tag(1), git-describe(1), githooks(5) manual pages
 ---

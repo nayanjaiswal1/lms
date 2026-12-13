@@ -17,7 +17,8 @@ export function PricingTierCard({ tier, limits }: PricingTierCardProps) {
           <h3 className="text-lg font-semibold">{tier.name}</h3>
           <p className="text-sm text-muted-foreground">{tier.tagline}</p>
         </div>
-        {tier.highlighted && <Badge>Most popular</Badge>}
+        {tier.highlighted && !tier.cta_disabled && <Badge>Most popular</Badge>}
+        {tier.highlighted && tier.cta_disabled && <Badge variant="outline">Highlight hidden: not on sale</Badge>}
       </div>
 
       <div className="flex items-baseline gap-1.5">
@@ -35,7 +36,7 @@ export function PricingTierCard({ tier, limits }: PricingTierCardProps) {
 
       <div className="mt-2 flex-between gap-2 border-t border-border pt-3">
         <Badge variant={tier.cta_disabled ? "outline" : "default"}>
-          {tier.cta_disabled ? "CTA disabled" : `Links to ${tier.cta_href}`}
+          {tier.cta_disabled ? "Not on sale" : `Links to ${tier.cta_href}`}
         </Badge>
         <div className="flex gap-2">
           <EditPlanLimitsDialog limits={limits} tierId={tier.id} tierName={tier.name} />

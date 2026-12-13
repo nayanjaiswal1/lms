@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/tickets/format";
 import { useMemo } from "react";
 import { Users } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
@@ -113,7 +114,7 @@ export function GroupProgressTable({ progress, t }: GroupProgressTableProps) {
                     <td className="py-2.5 pr-4 tabular-nums">{s.avg_hints.toFixed(1)}</td>
                     <td className="py-2.5 pr-4 tabular-nums text-primary font-medium">{s.xp_total}</td>
                     <td className="py-2.5 text-muted-foreground">
-                      {s.last_active_at ? new Date(s.last_active_at).toLocaleDateString() : "—"}
+                      {s.last_active_at ? formatDate(s.last_active_at) : "—"}
                     </td>
                   </tr>
                 );

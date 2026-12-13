@@ -6,7 +6,7 @@ export async function FocusWallPageContent({ standalone = false }: { standalone?
   const [notes, categories] = await Promise.all([getMyFocusNotes(), getMyFocusCategories()]);
 
   return (
-    <main
+    <div
       className={cn(
         "h-dvh",
         !standalone &&
@@ -14,6 +14,6 @@ export async function FocusWallPageContent({ standalone = false }: { standalone?
       )}
     >
       <FocusWallCanvas initialCategories={categories} initialNotes={notes} />
-    </main>
+    </div>
   );
 }

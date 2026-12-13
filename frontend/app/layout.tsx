@@ -15,7 +15,8 @@ import { getActiveLabSession } from '@/lib/server/labs'
 import { getCurrentOrgType, getCurrentOrgBranding } from '@/lib/orgs/server'
 import { getPaymentsCurrency } from '@/lib/server/payments'
 import { SITE_DESCRIPTION, SITE_URL } from '@/lib/site'
-import { getUiPreferences } from '@/lib/server/ui-prefs'
+import { getKnowledgeChecksHidden, getUiPreferences } from '@/lib/server/ui-prefs'
+import { KnowledgeChecksProvider } from '@/lib/courses/knowledge-check-settings'
 import { accentTriples, isCustomAccent } from '@/lib/ui-accent'
 import { getCspNonce } from '@/lib/server/csp-nonce'
 import { Toaster } from '@nayanjaiswal1/kit/ui/sonner'
@@ -148,7 +149,7 @@ function accentScript(accent: string): string {
 }
 
 async function AppProviders({ children }: { children: React.ReactNode }) {
-  const [{ orgFeatures, entitlements, lockedInfo }, permissions, activeLabSession, orgType, currency, branding, uiPrefs, nonce] = await Promise.all([
+  const [{ orgFeatures, entitlements, lockedInfo }, permissions, activeLabSession, orgType, currency, branding, uiPrefs, nonce, knowledgeChecksHidden] = await Promise.all([
     getFeatureConfig(),
     getMyPermissions(),
     getActiveLabSession(),
@@ -157,6 +158,7 @@ async function AppProviders({ children }: { children: React.ReactNode }) {
     getCurrentOrgBranding(),
     getUiPreferences(),
     getCspNonce(),
+    getKnowledgeChecksHidden(),
   ])
 
   return (
@@ -172,12 +174,14 @@ async function AppProviders({ children }: { children: React.ReactNode }) {
           <CurrencyProvider currency={currency}>
             <PermissionProvider permissions={permissions}>
               <LabProvisioningProvider initialSession={activeLabSession}>
-                <AppMotionConfig>
-                  <SiteBanner />
-                  {children}
-                  <LabProvisioningWatcher />
-                  <ActiveLabsBar />
-                </AppMotionConfig>
+                <KnowledgeChecksProvider hidden={knowledgeChecksHidden}>
+                  <AppMotionConfig>
+                    <SiteBanner />
+                    {children}
+                    <LabProvisioningWatcher />
+                    <ActiveLabsBar />
+                  </AppMotionConfig>
+                </KnowledgeChecksProvider>
               </LabProvisioningProvider>
             </PermissionProvider>
           </CurrencyProvider>

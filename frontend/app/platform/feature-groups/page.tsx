@@ -8,7 +8,7 @@ import ROUTES from "@/lib/routes";
 import { apiGet } from "@/lib/server/api";
 import { CreateGroupForm } from "./create-group-form";
 
-export const metadata: Metadata = { title: "Feature groups — Platform Console" };
+export const metadata: Metadata = { title: "Feature groups · Platform" };
 
 export default async function FeatureGroupsPage() {
   const { items } = await apiGet<FeatureGroupList>("/api/admin/feature-groups");

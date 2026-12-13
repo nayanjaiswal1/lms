@@ -36,6 +36,9 @@ describe("notTickableReason", () => {
     expect(notTickableReason(mod("l", { type: "lab" }))).not.toBeNull();
     expect(notTickableReason(mod("a", { type: "assessment" }))).not.toBeNull();
     expect(notTickableReason(mod("k", { knowledge_check: [{}] }))).not.toBeNull();
+    const inline = mod("i", { content_body: "Intro\n```knowledge-check\n{}\n```" });
+    expect(notTickableReason(inline)).not.toBeNull();
+    expect(notTickableReason(inline, false)).toBeNull();
     expect(notTickableReason(mod("r", { lab_id: "x", lab_is_required: true }))).not.toBeNull();
   });
 });

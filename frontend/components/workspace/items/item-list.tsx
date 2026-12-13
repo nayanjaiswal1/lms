@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/tickets/format";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -59,7 +60,7 @@ export function ItemList({ workspaceId, initialPage }: ItemListProps) {
                   <td className="px-3 py-2"><Badge variant={ITEM_STATUS_VARIANT[item.status]}>{ITEM_STATUS_LABEL[item.status]}</Badge></td>
                   <td className="px-3 py-2"><Badge variant={ITEM_PRIORITY_VARIANT[item.priority]}>{item.priority}</Badge></td>
                   <td className="min-w-0 px-3 py-2 truncate">{owner?.name ?? "—"}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{new Date(item.updated_at).toLocaleDateString()}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{formatDate(item.updated_at)}</td>
                 </tr>
               );
             })}

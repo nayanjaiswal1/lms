@@ -3,7 +3,7 @@
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 import { Camera } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import { useAvatarUpload } from "@/lib/use-avatar-upload";
 import { AvatarCropDialog } from "@nayanjaiswal1/kit/ui/avatar-crop-dialog";
 
@@ -22,14 +22,6 @@ const SIZE_MAP = {
   lg: { outer: "w-24 h-24", text: "text-2xl", icon: 18 },
 } as const;
 
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
-}
 
 export function ProfileAvatar({
   avatarUrl,

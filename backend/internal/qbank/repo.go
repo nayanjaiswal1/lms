@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -30,10 +31,12 @@ const pointsFrom = ` FROM user_concept_state s
 	LEFT JOIN learning_questions q ON q.user_id = s.user_id AND q.concept_key = s.concept_key AND q.point_key = s.point_key
 	LEFT JOIN srs_items i ON i.user_id = s.user_id AND i.subject_type = 'point' AND i.subject_id = s.concept_key || '/' || s.point_key`
 
+const createdAt = `LEAST(COALESCE(q.created_at, s.updated_at), s.last_seen_at)`
+
 const qSelect = `SELECT COALESCE(q.id::text, ''), s.concept_key, s.cluster_key, s.point_key, COALESCE(q.title, s.label),
 	COALESCE(q.answer, ''), COALESCE(q.takeaways, '{}'), COALESCE(q.importance, 'medium'),
 	s.status, s.level, s.hits + s.misses, s.last_seen_at, i.due_at, COALESCE(q.starred, false), COALESCE(q.notes, ''),
-	COALESCE(q.created_at, s.updated_at), COALESCE(q.updated_at, s.updated_at)` + pointsFrom
+	` + createdAt + `, COALESCE(q.updated_at, s.updated_at)` + pointsFrom
 
 const (
 	importanceRank = `array_position(ARRAY['low','medium','high','critical'], COALESCE(q.importance, 'medium'))`
@@ -41,9 +44,10 @@ const (
 	dueCond        = `(i.due_at IS NOT NULL AND i.due_at <= now() AND s.status <> 'suppressed')`
 	masteredCond   = `s.status IN ('mastered','known')`
 	visibleCond    = `s.status <> 'suppressed'`
-	attemptedCond  = `s.status <> 'new'`
-	levelPct       = `100 / ` + "4"
+	attemptedCond  = `s.hits + s.misses > 0`
 )
+
+var pointPct = `CASE WHEN ` + masteredCond + ` THEN 100 ELSE s.level * 100.0 / ` + strconv.Itoa(knowledge.LevelMax) + ` END`
 
 var stateCond = map[string]string{
 	StateNew:      `s.status = 'new'`,
@@ -54,7 +58,12 @@ var stateCond = map[string]string{
 	StateHidden:   `s.status = 'suppressed'`,
 }
 
-func Mastery(level int) int { return min(100, max(0, level*100/knowledge.LevelMax)) }
+func Mastery(status knowledge.Status, level int) int {
+	if status == knowledge.StatusMastered || status == knowledge.StatusKnown {
+		return 100
+	}
+	return min(100, max(0, level*100/knowledge.LevelMax))
+}
 
 func scanQuestion(row pgx.Row) (Question, error) {
 	var q Question
@@ -67,7 +76,8 @@ func scanQuestion(row pgx.Row) (Question, error) {
 	if err != nil {
 		return Question{}, err
 	}
-	q.Status, q.Mastery = knowledge.Status(status), Mastery(q.Level)
+	q.Status = knowledge.Status(status)
+	q.Mastery = Mastery(q.Status, q.Level)
 	if q.Takeaways == nil {
 		q.Takeaways = []string{}
 	}
@@ -126,8 +136,9 @@ func countQuestions(ctx context.Context, db querier, userID string) (int, error)
 
 func insertQuestion(ctx context.Context, db querier, userID string, orgID *string, concept, point, fp string, in SaveInput) (string, error) {
 	var id string
-	err := db.QueryRow(ctx, `INSERT INTO learning_questions (user_id, org_id, concept_key, point_key, title, fp, answer, takeaways, importance)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+	err := db.QueryRow(ctx, `INSERT INTO learning_questions (user_id, org_id, concept_key, point_key, title, fp, answer, takeaways, importance, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, LEAST(now(), (SELECT min(occurred_at) FROM concept_attempts
+		        WHERE user_id = $1 AND concept_key = $3 AND point_key = $4 AND voided_at IS NULL))) RETURNING id`,
 		userID, orgID, concept, point, in.Title, fp, in.Answer, in.Takeaways, in.Importance).Scan(&id)
 	if err != nil {
 		return "", fmt.Errorf("qbank: insert question: %w", err)
@@ -199,7 +210,7 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Questio
 func (r *Repo) Topics(ctx context.Context, userID string) ([]TopicStat, error) {
 	rows, err := r.pool.Query(ctx, `SELECT s.concept_key, min(s.cluster_key), count(*),
 		count(*) FILTER (WHERE `+attemptedCond+`), count(*) FILTER (WHERE `+weakCond+`), count(*) FILTER (WHERE `+dueCond+`),
-		round(avg(s.level) * `+levelPct+`)::int`+pointsFrom+`
+		round(avg(`+pointPct+`))::int`+pointsFrom+`
 		WHERE s.user_id = $1 AND `+visibleCond+` GROUP BY s.concept_key ORDER BY count(*) DESC, s.concept_key`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("qbank: topics: %w", err)
@@ -217,10 +228,10 @@ func (r *Repo) Topics(ctx context.Context, userID string) ([]TopicStat, error) {
 }
 
 func (r *Repo) Counts(ctx context.Context, userID string) (o Overview, err error) {
-	err = r.pool.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE q.created_at > now() - interval '7 days'),
+	err = r.pool.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE q.id IS NOT NULL AND `+createdAt+` > now() - interval '7 days'),
 		count(*) FILTER (WHERE `+attemptedCond+`), count(*) FILTER (WHERE `+weakCond+`),
 		count(*) FILTER (WHERE `+dueCond+`), count(*) FILTER (WHERE `+masteredCond+`),
-		COALESCE(round(avg(s.level) * `+levelPct+`)::int, 0)`+pointsFrom+`
+		COALESCE(round(avg(`+pointPct+`))::int, 0)`+pointsFrom+`
 		WHERE s.user_id = $1 AND `+visibleCond, userID).
 		Scan(&o.Total, &o.AddedThisWeek, &o.Attempted, &o.Weak, &o.Due, &o.Mastered, &o.Readiness)
 	if err != nil {

@@ -7,7 +7,11 @@ interface LessonLanguageSwitcherProps {
   activeLocale: string | null;
 }
 
+const LANGUAGE_LABELS: Record<string, string> = { "hi-Latn": "Hinglish" };
+
 function languageName(locale: string): string {
+  const label = LANGUAGE_LABELS[locale];
+  if (label) return label;
   try {
     return new Intl.DisplayNames([locale], { type: "language" }).of(locale) ?? locale;
   } catch {

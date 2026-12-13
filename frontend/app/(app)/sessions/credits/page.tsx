@@ -31,7 +31,7 @@ export default async function SessionCreditsPage() {
   ]);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader
         title="Session Credits"
         description={<p className="page-description">
@@ -108,6 +108,6 @@ export default async function SessionCreditsPage() {
           </ResponsiveTable>
         )}
       </section>
-    </main>
+    </div>
   );
 }

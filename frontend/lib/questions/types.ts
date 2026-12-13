@@ -14,6 +14,8 @@ export const STATE_LABEL: Record<State, string> = {
   hidden: "Hidden",
 };
 
+export const HIT_SCORE = 70;
+
 export const STATUS_LABEL: Record<PointStatus, string> = {
   new: "Not attempted",
   learning: "Learning",

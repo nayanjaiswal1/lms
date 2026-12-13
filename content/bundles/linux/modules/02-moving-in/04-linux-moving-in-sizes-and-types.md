@@ -54,14 +54,14 @@ understands human sizes like `4.0K` and `2.0M`; `tail -5` keeps the five biggest
 ```
 16K	/home/labuser/work/moving/box/recipes
 40K	/home/labuser/work/moving/box
-2.0M	/home/labuser/work/moving/garage/beans-inventory.csv
+2.0M	/home/labuser/work/moving/garage/...
 2.1M	/home/labuser/work/moving
 2.1M	/home/labuser/work/moving/garage
 ```
 
-The biggest *file* is the first line that is not a directory total:
-`beans-inventory.csv`. You will meet the pipe `|` properly in chapter 3; for now
-read it as "and then".
+The biggest *file* is the first line that is not a directory total. Its name
+is left out above because finding it is a task in this chapter's lab. You will
+meet the pipe `|` properly in chapter 3; for now read it as "and then".
 
 ```bash
 ls -lhS ~/work/moving/garage      # this directory, sorted by size, biggest first
@@ -77,13 +77,13 @@ used on disk** (whole blocks, usually 4 KiB each). A 10-byte file shows `10` in
 ### What kind of file is it?
 
 ```bash
-file ~/work/moving/garage/beans-inventory.csv
+file ~/work/moving/garage/*.csv
 file /usr/bin/ls
 file ~/.bashrc
 ```
 
 ```
-.../beans-inventory.csv: data
+.../garage/<name>.csv: data
 /usr/bin/ls: ELF 64-bit LSB pie executable, x86-64, ...
 /home/labuser/.bashrc: ASCII text
 ```

@@ -18,7 +18,7 @@ export default async function JoinPathPage({ params }: { params: Promise<{ slug:
   const { items } = await getPathItems(slug);
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb items={[{ label: "Paths", href: ROUTES.PATHS }, { label: "Join" }]} />
       <div className="card-base flex flex-col items-center gap-3 p-8 text-center">
         <ListChecks aria-hidden className="h-10 w-10 text-primary" />
@@ -32,6 +32,6 @@ export default async function JoinPathPage({ params }: { params: Promise<{ slug:
           Not now — back to my paths
         </Link>
       </div>
-    </main>
+    </div>
   );
 }

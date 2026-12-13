@@ -2,10 +2,10 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/tooling-capstone
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — Tooling & Capstone
+section_group: Extra practice
+title: 'Extra Practice: Tooling and Capstone'
 position: 15
 estimated_minutes: 240
 source:
@@ -17,7 +17,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 85 — Git.** Your feature branch is 4 commits ahead of `main`, and `main` has moved on. You have NOT pushed the branch and nobody else uses it. You want a linear history on `main` after the PR lands. What is the best move?'
+    prompt: '**Git.** Your feature branch is 4 commits ahead of `main`, and `main` has moved on. You have NOT pushed the branch and nobody else uses it. You want a linear history on `main` after the PR lands. What is the best move?'
     multiple: false
     options:
       - text: '`git merge origin/main` into the feature branch, which rewrites your 4 commits onto the new tip'
@@ -33,7 +33,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 85 — Git.** A one-line hotfix commit `a1b2c3d` sits on `develop`, and you need exactly that fix on the `release/1.4` branch without pulling in the rest of `develop`. Which command sequence does that?'
+    prompt: '**Git.** A one-line hotfix commit `a1b2c3d` sits on `develop`, and you need exactly that fix on the `release/1.4` branch without pulling in the rest of `develop`. Which command sequence does that?'
     multiple: false
     options:
       - text: '`git switch release/1.4 && git merge develop`'
@@ -49,7 +49,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 85 — Git.** A regression appeared somewhere in 64 commits between a known-good tag `v1.0` and `HEAD`. Roughly how many builds/tests does `git bisect` need, and what do you run first?'
+    prompt: '**Git.** A regression appeared somewhere in 64 commits between a known-good tag `v1.0` and `HEAD`. Roughly how many builds/tests does `git bisect` need, and what do you run first?'
     multiple: false
     options:
       - text: At most 6 probes; run `git bisect start`, `git bisect bad HEAD`, `git bisect good v1.0`, then mark each checkout good or bad
@@ -66,7 +66,7 @@ questions:
     difficulty: intermediate
     points: 3
     prompt: |-
-      **Day 85 — Simulate git bisect.** Line 1 of standard input holds the commit names oldest to newest, separated by single spaces. Line 2 holds the same number of `0`/`1` flags: `1` means the test fails (bad) for that commit. The flags are monotonic (all `0` first, then all `1`) and the newest commit is always bad. Do a binary search that never probes the newest commit (it is already known bad) and the 'before the first commit' position (known good). Print `<first bad commit> <number of probes>` where a probe is one lookup into the flag list.
+      **Simulate git bisect.** Line 1 of standard input holds the commit names oldest to newest, separated by single spaces. Line 2 holds the same number of `0`/`1` flags: `1` means the test fails (bad) for that commit. The flags are monotonic (all `0` first, then all `1`) and the newest commit is always bad. Do a binary search that never probes the newest commit (it is already known bad) and the 'before the first commit' position (known good). Print `<first bad commit> <number of probes>` where a probe is one lookup into the flag list.
 
       Use `mid = (good + bad) // 2` with `good = -1` and `bad = n - 1`, probing while `bad - good > 1`.
     multiple: false
@@ -121,7 +121,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 86 — Docker.** A Dockerfile for a Django app does `COPY . .` and then `RUN pip install -r requirements.txt`. Every code edit re-installs all dependencies. What is the fix?'
+    prompt: '**Docker.** A Dockerfile for a Django app does `COPY . .` and then `RUN pip install -r requirements.txt`. Every code edit re-installs all dependencies. What is the fix?'
     multiple: false
     options:
       - text: Add `--no-cache` to every `docker build` so layers stay small
@@ -137,7 +137,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 86 — Docker.** Why use a multi-stage build for a Node or Go service?'
+    prompt: '**Docker.** Why use a multi-stage build for a Node or Go service?'
     multiple: false
     options:
       - text: It runs the build stages in parallel containers, which makes the final container faster at runtime
@@ -153,7 +153,7 @@ questions:
     type: mcq
     difficulty: advanced
     points: 1
-    prompt: '**Day 86 — Docker Compose.** Your `web` service crashes on startup because Postgres accepts connections only a few seconds after its container starts. `depends_on: [db]` did not help. What does fix it?'
+    prompt: '**Docker Compose.** Your `web` service crashes on startup because Postgres accepts connections only a few seconds after its container starts. `depends_on: [db]` did not help. What does fix it?'
     multiple: false
     options:
       - text: Switch to `depends_on` with the list form, which waits for the port to open
@@ -170,7 +170,7 @@ questions:
     difficulty: advanced
     points: 4
     prompt: |-
-      **Day 86 — Compose linter.** Standard input is a JSON object with a `services` map (insertion order matters). Each service may have `image`, `build`, `ports` (strings like `"8080:80"`), `depends_on` (a list of names, or a map of name to `{condition}`) and `healthcheck`. Report these mistakes, one line each, then print the lines sorted alphabetically (plain string order), or print `OK` if none:
+      **Compose linter.** Standard input is a JSON object with a `services` map (insertion order matters). Each service may have `image`, `build`, `ports` (strings like `"8080:80"`), `depends_on` (a list of names, or a map of name to `{condition}`) and `healthcheck`. Report these mistakes, one line each, then print the lines sorted alphabetically (plain string order), or print `OK` if none:
 
       1. No `image` and no `build`: `<svc>: needs image or build`
       2. An `image` with no tag or with tag `latest` (a registry host with a port such as `reg:5000/app` has no tag unless a `:` follows the last `/`): `<svc>: unpinned image`
@@ -221,7 +221,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 87 — Fix SQL injection.** The harness holds the vulnerable query as a comment. Write `find_user_ids(conn, name)` that returns the ids of users whose name equals the input exactly, using sqlite3 parameter binding (never string formatting). The harness prints `{"ids": [...], "total_users": N}` as JSON. A malicious name such as `'' OR ''1''=''1` must match nobody, and a legitimate name containing a quote (`o''brien`) must still match.'
+    prompt: '**Fix SQL injection.** The harness holds the vulnerable query as a comment. Write `find_user_ids(conn, name)` that returns the ids of users whose name equals the input exactly, using sqlite3 parameter binding (never string formatting). The harness prints `{"ids": [...], "total_users": N}` as JSON. A malicious name such as `'' OR ''1''=''1` must match nobody, and a legitimate name containing a quote (`o''brien`) must still match.'
     multiple: false
     explanation: Placeholders send the value to SQLite separately from the SQL text, so quotes are data, not syntax. Escaping quotes by hand is fragile and breaks legitimate names; binding fixes both problems.
     languages:
@@ -268,7 +268,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 87 — Fix XSS by output escaping.** A comment renderer interpolates user text straight into HTML. Write `escape_html(text)` replacing exactly these characters: `&` -> `&amp;`, `<` -> `&lt;`, `>` -> `&gt;`, `"` -> `&quot;`, `''` -> `&#x27;` (each character replaced once, so `&` must not be double-escaped), and `render_comment(text)` returning `<p>` + escaped text + `</p>`. The harness feeds every input line through `render_comment` and prints one result per line.'
+    prompt: '**Fix XSS by output escaping.** A comment renderer interpolates user text straight into HTML. Write `escape_html(text)` replacing exactly these characters: `&` -> `&amp;`, `<` -> `&lt;`, `>` -> `&gt;`, `"` -> `&quot;`, `''` -> `&#x27;` (each character replaced once, so `&` must not be double-escaped), and `render_comment(text)` returning `<p>` + escaped text + `</p>`. The harness feeds every input line through `render_comment` and prints one result per line.'
     multiple: false
     explanation: Escape on output, in the context where the data lands (HTML body here). A single pass character map avoids the classic mistake of escaping `&` after the other replacements. Frameworks like React and Django templates do this by default; bypasses such as `dangerouslySetInnerHTML` and `|safe` are where XSS returns.
     languages:
@@ -314,7 +314,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 87 — Leaked secrets and CORS audit.** Standard input is a JSON config with `secret_source` (`"env"` or `"literal"`), `cors_origins` (list of strings), `allow_credentials` (bool) and `debug` (bool). Write `audit(cfg)` returning a sorted list of issue codes: `hardcoded-secret` when the secret is `literal`; `cors-wildcard` when `"*"` is among the origins; `cors-credentials-wildcard` additionally when a wildcard origin is combined with `allow_credentials` true; `debug-enabled` when `debug` is true. The harness prints the list with `json.dumps` (an empty list prints `[]`).'
+    prompt: '**Leaked secrets and CORS audit.** Standard input is a JSON config with `secret_source` (`"env"` or `"literal"`), `cors_origins` (list of strings), `allow_credentials` (bool) and `debug` (bool). Write `audit(cfg)` returning a sorted list of issue codes: `hardcoded-secret` when the secret is `literal`; `cors-wildcard` when `"*"` is among the origins; `cors-credentials-wildcard` additionally when a wildcard origin is combined with `allow_credentials` true; `debug-enabled` when `debug` is true. The harness prints the list with `json.dumps` (an empty list prints `[]`).'
     multiple: false
     explanation: Browsers refuse a wildcard origin together with credentials, and the usual workaround of echoing back any Origin is worse. Secrets belong in the environment or a secret manager, and a committed secret must be rotated, not just deleted.
     languages:
@@ -351,7 +351,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 87 — Security.** Your API authenticates with a session cookie. Which defence stops a malicious site from making a logged-in user''s browser submit a state-changing POST?'
+    prompt: '**Security.** Your API authenticates with a session cookie. Which defence stops a malicious site from making a logged-in user''s browser submit a state-changing POST?'
     multiple: false
     options:
       - text: Hash the password with a stronger algorithm such as bcrypt
@@ -367,7 +367,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 87 — Security.** What does CORS actually control?'
+    prompt: '**Security.** What does CORS actually control?'
     multiple: false
     options:
       - text: Which origins a browser lets read a cross-origin response, enforced by the browser from the server's `Access-Control-*` headers
@@ -383,7 +383,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 87 — Security.** Which cookie attribute set best protects a session cookie from script theft, plain-HTTP leakage and cross-site sends?'
+    prompt: '**Security.** Which cookie attribute set best protects a session cookie from script theft, plain-HTTP leakage and cross-site sends?'
     multiple: false
     options:
       - text: '`Path=/; Max-Age=31536000`'
@@ -400,7 +400,7 @@ questions:
     difficulty: advanced
     points: 5
     prompt: |-
-      **Day 88 — Expense tracker core.** Build the logic behind the capstone API. All money is an integer number of paise (`*_cents` in this stack are paise); never use floats. Implement `Tracker.execute(line)` for these commands, one per input line, printing one result line per command:
+      **Expense tracker core.** Build the logic behind the capstone API. All money is an integer number of paise (`*_cents` in this stack are paise); never use floats. Implement `Tracker.execute(line)` for these commands, one per input line, printing one result line per command:
 
       - `ADD <id> <YYYY-MM-DD> <category> <paise>`: `OK`, or `ERR amount` when paise <= 0, or `ERR duplicate` when the id exists (check amount first).
       - `DELETE <id>`: `OK` or `ERR missing`.
@@ -479,7 +479,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 89 — Chart data.** Standard input is a JSON object `{"expenses": [{"id", "date": "YYYY-MM-DD", "category", "paise"}]}`. Write `buildSeries(expenses)` returning `{labels, series}`: `labels` is every month `YYYY-MM` from the earliest to the latest expense month, with no gaps; `series` has one entry `{category, data}` per category sorted alphabetically, where `data[i]` is the total paise for that category in `labels[i]` (0 when none). With no expenses return `{labels: [], series: []}`. The harness prints `JSON.stringify` of the result (no spaces).'
+    prompt: '**Chart data.** Standard input is a JSON object `{"expenses": [{"id", "date": "YYYY-MM-DD", "category", "paise"}]}`. Write `buildSeries(expenses)` returning `{labels, series}`: `labels` is every month `YYYY-MM` from the earliest to the latest expense month, with no gaps; `series` has one entry `{category, data}` per category sorted alphabetically, where `data[i]` is the total paise for that category in `labels[i]` (0 when none). With no expenses return `{labels: [], series: []}`. The harness prints `JSON.stringify` of the result (no spaces).'
     multiple: false
     explanation: Generate the month axis explicitly so a month with no spending still appears as 0 instead of silently shortening the chart. Roll the year over when the month passes 12.
     languages:
@@ -509,7 +509,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 89 — Filter state reducer.** Write a pure `reducer(state, action)` for the expense filter bar. The state is `{category, from, to, search}` (initially `null, null, null, ''''`). Actions: `{type:''setCategory'', value}`, `{type:''setRange'', from, to}`, `{type:''setSearch'', value}` (store it trimmed and lower-cased) and `{type:''clear''}` (back to the initial state). Never mutate; keep the key order `category, from, to, search`. React only re-renders when the reference changes, so return the **same object** when an action changes nothing (and for unknown action types). The harness applies the `actions` array from the input and prints `JSON.stringify({state, renders})`, where `renders` counts how many actions returned a new object.'
+    prompt: '**Filter state reducer.** Write a pure `reducer(state, action)` for the expense filter bar. The state is `{category, from, to, search}` (initially `null, null, null, ''''`). Actions: `{type:''setCategory'', value}`, `{type:''setRange'', from, to}`, `{type:''setSearch'', value}` (store it trimmed and lower-cased) and `{type:''clear''}` (back to the initial state). Never mutate; keep the key order `category, from, to, search`. React only re-renders when the reference changes, so return the **same object** when an action changes nothing (and for unknown action types). The harness applies the `actions` array from the input and prints `JSON.stringify({state, renders})`, where `renders` counts how many actions returned a new object.'
     multiple: false
     explanation: A reducer that returns the old reference on a no-op avoids useless renders and makes `useReducer` bail out. Normalise values (trim, lower-case) before comparing so equivalent input is detected as unchanged.
     languages:
@@ -548,7 +548,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 2
-    prompt: '**Day 90 — README gate.** A release needs a README with these sections as Markdown headings (any level, case-insensitive, whole heading text): `Overview`, `Setup`, `Usage`, `Testing`, `Docker`, `API`. Read the README from standard input and write `missing_sections(text)` returning the missing section names in the order listed above. Lines inside fenced code blocks are not special here. The harness prints the list with `json.dumps`.'
+    prompt: '**README gate.** A release needs a README with these sections as Markdown headings (any level, case-insensitive, whole heading text): `Overview`, `Setup`, `Usage`, `Testing`, `Docker`, `API`. Read the README from standard input and write `missing_sections(text)` returning the missing section names in the order listed above. Lines inside fenced code blocks are not special here. The harness prints the list with `json.dumps`.'
     multiple: false
     explanation: A tiny automated gate catches the boring omissions before a reviewer does. Match the whole heading text so `API reference` does not count as `API`.
     languages:
@@ -599,7 +599,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 90 — Ship it.** Which set best defines ''ready to release'' for the capstone?'
+    prompt: '**Ship it.** Which set best defines ''ready to release'' for the capstone?'
     multiple: false
     options:
       - text: Tests pass in a clean checkout, the Docker image builds and runs with only documented env vars, no secrets are committed, and the README lets a stranger run it in under 10 minutes
@@ -615,7 +615,7 @@ questions:
     type: mcq
     difficulty: beginner
     points: 1
-    prompt: '**Day 90 — Ship it.** You fixed a bug without changing any public behaviour. Under semantic versioning, which tag moves from `v1.2.3`?'
+    prompt: '**Ship it.** You fixed a bug without changing any public behaviour. Under semantic versioning, which tag moves from `v1.2.3`?'
     multiple: false
     options:
       - text: '`v1.3.0`'
@@ -631,7 +631,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 91 — Revision.** A teammate commits `.env` with a real database password, then removes it in the next commit. What is the correct response?'
+    prompt: '**Revision.** A teammate commits `.env` with a real database password, then removes it in the next commit. What is the correct response?'
     multiple: false
     options:
       - text: Nothing, the file is deleted in HEAD so the secret is gone
@@ -647,7 +647,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 91 — Revision.** Why does the capstone store expense amounts as integer paise instead of floats?'
+    prompt: '**Revision.** Why does the capstone store expense amounts as integer paise instead of floats?'
     multiple: false
     options:
       - text: Integers use less memory than floats in every language
@@ -663,7 +663,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 91 — Revision.** In a React `useReducer`, what happens when the reducer returns the same state reference?'
+    prompt: '**Revision.** In a React `useReducer`, what happens when the reducer returns the same state reference?'
     multiple: false
     options:
       - text: React bails out of re-rendering that component for that update

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Check } from "lucide-react";
+import { Check, Circle } from "lucide-react";
 
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -13,10 +13,10 @@ interface LandingPricingProps {
   subtitle: string;
   tiers: PricingTier[];
   note?: ReactNode;
-  emphasis: "enabled" | "highlighted";
+  contactHref?: string;
 }
 
-export function LandingPricing({ title, subtitle, tiers, note, emphasis }: LandingPricingProps) {
+export function LandingPricing({ title, subtitle, tiers, note, contactHref }: LandingPricingProps) {
   return (
     <section
       aria-labelledby="pricing-heading"
@@ -34,57 +34,11 @@ export function LandingPricing({ title, subtitle, tiers, note, emphasis }: Landi
         </Reveal>
 
         <div className="mt-8 grid-responsive">
-          {tiers.map((tier, index) => {
-            const emphasised = emphasis === "enabled" ? !tier.cta_disabled : tier.highlighted;
-            return (
+          {tiers.map((tier, index) => (
             <Reveal delay={index * 0.08} key={tier.id}>
-              <article
-                className={cn(
-                  "card-base flex h-full flex-col gap-3 p-5",
-                  emphasised && (emphasis === "enabled" ? "border-primary shadow-raised" : "border-primary shadow-raised"),
-                )}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-lg font-semibold">{tier.name}</h3>
-                  {emphasis === "highlighted" && tier.highlighted && <Badge>Most popular</Badge>}
-                  {emphasis === "enabled" && tier.cta_disabled && <Badge variant="outline">Not on sale yet</Badge>}
-                </div>
-                {emphasis === "enabled" && tier.cta_disabled && (
-                  <p className="-mb-2 text-xs uppercase tracking-widest text-muted-foreground">Planned</p>
-                )}
-                <div className="flex items-baseline gap-1.5">
-                  <span className={cn("text-xl font-semibold", emphasis === "enabled" && tier.cta_disabled && "text-muted-foreground")}>
-                    {tier.price}
-                  </span>
-                  <span className="text-sm text-muted-foreground">{tier.billing_note}</span>
-                </div>
-                <p className="text-sm text-muted-foreground">{tier.tagline}</p>
-
-                <ul className="flex flex-1 flex-col gap-2.5 text-sm">
-                  {tier.features.map((feature) => (
-                    <li className="flex items-start gap-2" key={feature}>
-                      <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                      <span className="text-foreground">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <Button
-                  asChild={!tier.cta_disabled && !!tier.cta_href}
-                  className="mt-auto w-full"
-                  disabled={tier.cta_disabled}
-                  variant={tier.cta_disabled ? "outline" : "default"}
-                >
-                  {!tier.cta_disabled && tier.cta_href ? (
-                    <Link href={tier.cta_href}>{tier.cta_label}</Link>
-                  ) : (
-                    tier.cta_label
-                  )}
-                </Button>
-              </article>
+              <PricingCard contactHref={contactHref} tier={tier} />
             </Reveal>
-            );
-          })}
+          ))}
         </div>
 
         {note && (
@@ -94,5 +48,58 @@ export function LandingPricing({ title, subtitle, tiers, note, emphasis }: Landi
         )}
       </div>
     </section>
+  );
+}
+
+function PricingCard({ tier, contactHref }: { tier: PricingTier; contactHref?: string }) {
+  const onSale = !tier.cta_disabled;
+  const FeatureIcon = onSale ? Check : Circle;
+  return (
+    <article className={cn("card-base flex h-full flex-col gap-3 p-5", onSale && "border-primary shadow-raised")}>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-lg font-semibold">{tier.name}</h3>
+        {onSale && tier.highlighted && <Badge>Most popular</Badge>}
+        {!onSale && <Badge variant="outline">Not on sale yet</Badge>}
+      </div>
+      <div className="flex items-baseline gap-1.5">
+        <span className={cn("text-xl font-semibold", !onSale && "text-muted-foreground")}>{tier.price}</span>
+        <span className="text-sm text-muted-foreground">{tier.billing_note}</span>
+      </div>
+      <p className="text-sm text-muted-foreground">{tier.tagline}</p>
+
+      {!onSale && <p className="-mb-1 text-xs uppercase tracking-widest text-muted-foreground">Planned to include</p>}
+      <ul className="flex flex-1 flex-col gap-2.5 text-sm">
+        {tier.features.map((feature) => (
+          <li className="flex items-start gap-2" key={feature}>
+            <FeatureIcon aria-hidden className={cn("mt-0.5 h-4 w-4 shrink-0", onSale ? "text-primary" : "text-muted-foreground")} />
+            <span className={onSale ? "text-foreground" : "text-muted-foreground"}>{feature}</span>
+          </li>
+        ))}
+      </ul>
+
+      <PricingCta contactHref={contactHref} tier={tier} />
+    </article>
+  );
+}
+
+function PricingCta({ tier, contactHref }: { tier: PricingTier; contactHref?: string }) {
+  if (!tier.cta_disabled && tier.cta_href) {
+    return (
+      <Button asChild className="mt-auto w-full">
+        <Link href={tier.cta_href}>{tier.cta_label}</Link>
+      </Button>
+    );
+  }
+  if (contactHref) {
+    return (
+      <Button asChild className="mt-auto w-full" variant="outline">
+        <a href={contactHref}>Contact us about {tier.name}</a>
+      </Button>
+    );
+  }
+  return (
+    <Button className="mt-auto w-full" disabled variant="outline">
+      {tier.cta_label}
+    </Button>
   );
 }

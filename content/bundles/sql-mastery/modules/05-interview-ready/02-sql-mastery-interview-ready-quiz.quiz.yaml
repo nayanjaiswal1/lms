@@ -7,7 +7,7 @@ section_position: 5
 section_group: ""
 title: 'Final Assessment: SQL Mastery'
 position: 2
-estimated_minutes: 20
+estimated_minutes: 25
 source:
   - sql-mastery-curriculum.md
 pass_percentage: 70

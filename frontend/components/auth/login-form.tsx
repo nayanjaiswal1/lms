@@ -52,6 +52,7 @@ export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFor
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
+    values: state.email === undefined ? undefined : { email: state.email, password: "" },
     mode: "onTouched",
   });
 

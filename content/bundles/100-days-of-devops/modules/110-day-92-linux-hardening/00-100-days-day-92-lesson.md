@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-92/lesson
 course: 100-days-of-devops
 section: day-92-linux-hardening
-section_title: Linux hardening and audit
+section_title: 'Day 92: Linux hardening and audit'
 section_position: 110
+section_group: 'Block 9: DevSecOps (days 86 to 92)'
 title: 'Day 92: Audit permissions, harden sshd and check a host against a benchmark'
 estimated_minutes: 55
 source:

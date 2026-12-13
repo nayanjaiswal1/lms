@@ -23,7 +23,7 @@ export default async function InterviewExpPage({ searchParams }: InterviewExpPag
   const posts = await listPosts({ company, position, tag, q });
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <PageHeader
         title="Interview Experiences"
         description={<p className="page-description">
@@ -74,6 +74,6 @@ export default async function InterviewExpPage({ searchParams }: InterviewExpPag
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

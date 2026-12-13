@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-40/lesson
 course: 100-days-of-devops
 section: day-40-rbac
-section_title: RBAC
+section_title: 'Day 40: RBAC'
 section_position: 47
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Day 40: Roles, bindings and service accounts (RBAC)'
 estimated_minutes: 50
 source:

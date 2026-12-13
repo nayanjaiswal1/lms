@@ -21,15 +21,15 @@ import { HighlightProvider } from "@/components/highlights/highlight-provider";
 import { LessonLabProvider } from "@/components/courses/lesson-lab-provider";
 import { LessonLabHero } from "@/components/courses/lesson-lab-hero";
 import { getHighlightsForSource } from "@/lib/server/highlights";
-import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
+import { moduleKindLabel } from "@/lib/courses/module-types";
 import { computeCompletion } from "@/lib/courses/progress";
 import { withoutBodies } from "@/lib/courses/slim-tree";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { CourseCompletionPrompt } from "@/components/feedback/course-completion-prompt";
 import { CourseSidebarRail } from "@/components/courses/course-sidebar-rail";
 import { CourseSidebarDrawer } from "@/components/courses/course-sidebar-drawer";
-import { CourseProgressBar } from "@/components/courses/course-progress-bar";
-import { ModuleCompleteButton } from "@/components/courses/module-complete-button";
+import { LiveCourseProgressBar } from "@/components/courses/live-course-progress-bar";
+import { ModuleCompleteButton, minReadSecondsFor } from "@/components/courses/module-complete-button";
 import { ModuleProgressRail } from "@/components/courses/module-progress-rail";
 import { ModuleToc } from "@/components/courses/module-toc";
 import { ModuleNavFooter } from "@/components/courses/module-nav-footer";
@@ -48,6 +48,7 @@ import { ModuleSystemDesign } from "@/components/courses/module-system-design";
 import { LessonMoreMenu } from "@/components/courses/lesson-more-menu";
 import { plainSummary } from "@/lib/seo";
 import ROUTES from "@/lib/routes";
+import { formatMinutes } from "@/lib/courses/tracker";
 
 interface Props {
   params: Promise<{ slug: string; moduleId: string }>;
@@ -82,7 +83,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lesson = tree?.sections.flatMap((s) => s.modules).find((m) => m.id === moduleId);
   if (!tree || !lesson) return { title: `Learn ${slug}` };
   const description = plainSummary(lesson.content_body) || tree.description || undefined;
-  return { title: `${lesson.title} — ${tree.title}`, description, openGraph: { type: "article", title: lesson.title, description } };
+  return { title: `${lesson.title} · ${tree.title}`, description, openGraph: { type: "article", title: lesson.title, description } };
 }
 
 export default async function ModuleLearnPage({ params, searchParams }: Props) {
@@ -112,7 +113,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   if (!currentModule) notFound();
 
   const isLocked = currentModule.locked === true;
-  const canComplete = !isLocked && (currentModule.type === "notes" || currentModule.type === "system_design");
+  const canComplete = !isLocked && (currentModule.type === "notes" || (currentModule.type === "system_design" && Boolean(currentModule.content_body?.trim())));
   const sidebarTree = withoutBodies(tree);
   const slimModules = sidebarTree.sections.flatMap((s) => s.modules);
   const prevModule = currentIndex > 0 ? slimModules[currentIndex - 1] : null;
@@ -189,11 +190,11 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   const moduleMeta = (
     <>
       <Badge className="gap-1.5 rounded-full border-border bg-transparent px-2.5 py-1 font-mono text-sm capitalize text-muted-foreground" variant="outline">
-        {MODULE_TYPE_LABEL[currentModule.type] ?? currentModule.type}
+        {moduleKindLabel(currentModule.type, Boolean(currentModule.lab_id))}
       </Badge>
       {currentModule.estimated_minutes && (
         <Badge className="gap-1.5 rounded-full px-2.5 py-1 font-mono text-sm" variant="secondary">
-          <Clock aria-hidden className="h-3.5 w-3.5" />{currentModule.estimated_minutes} min
+          <Clock aria-hidden className="h-3.5 w-3.5" />{formatMinutes(currentModule.estimated_minutes)}
         </Badge>
       )}
       {moduleProgress?.status === "completed" && (
@@ -229,7 +230,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
         progress={progressModules}
       />
 
-      <main className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1">
         <CourseSidebarDrawer
           course={sidebarTree}
           currentModuleId={moduleId}
@@ -303,6 +304,8 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
             {currentModule.type === "system_design" && (
               <ModuleSystemDesign
                 contentBody={currentModule.content_body ?? null}
+                disableCodeRun={tree.disable_code_run}
+                disableKnowledgeCheck={tree.disable_knowledge_check}
                 moduleId={moduleId}
                 title={currentModule.title}
               />
@@ -332,15 +335,17 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
 
           {!isWideLayout && (
             <ModuleProgressRail>
-              <CourseProgressBar className="hidden xl:flex" completed={completedCount} total={totalCount} />
+              <LiveCourseProgressBar className="hidden xl:flex" moduleIds={allModules.map((m) => m.id)} progress={progressModules} />
               {firstRunnableLanguage && <LessonCompilerToggle language={firstRunnableLanguage} />}
               {(notes || canComplete) && (
                 <div className="flex items-center gap-2">
                   {canComplete && (
                     <ModuleCompleteButton
+                      key={moduleId}
                       className="h-11 w-auto flex-1 whitespace-normal py-2 leading-tight sm:w-auto"
                       courseId={tree.id}
                       initialCompleted={moduleProgress?.status === "completed"}
+                      minReadSeconds={minReadSecondsFor(currentModule.estimated_minutes)}
                       moduleId={moduleId}
                     />
                   )}
@@ -357,7 +362,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
           )}
         </LabProviderWrapper>
         </div>
-      </main>
+      </div>
     </div>
     </ModuleGateProvider>
     </CourseProgressProvider>

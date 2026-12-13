@@ -96,20 +96,29 @@ func (r *Repo) GetStrugglingCards(ctx context.Context, userID string) ([]Card, e
 	return collectCards(rows)
 }
 
-func (r *Repo) GetDueCardsBySource(ctx context.Context, userID, sourceType string) ([]Card, error) {
+const dueBySourceWhere = ` WHERE c.user_id = $1 AND c.subject_type = 'card' AND c.source_type = $2 AND c.due_at::date <= $3::date`
+
+func (r *Repo) GetDueCardsBySource(ctx context.Context, userID, sourceType string, limit, offset int) ([]Card, int, error) {
 	today, err := usertz.Today(ctx, r.pool, userID)
 	if err != nil {
-		return nil, fmt.Errorf("srs: get due cards by source: %w", err)
+		return nil, 0, fmt.Errorf("srs: get due cards by source: %w", err)
+	}
+	var total int
+	if err := r.pool.QueryRow(ctx, `SELECT count(*) FROM srs_items c`+dueBySourceWhere, userID, sourceType, today).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("srs: count due cards by source: %w", err)
+	}
+	if offset >= total || limit <= 0 {
+		return []Card{}, total, nil
 	}
 	rows, err := r.pool.Query(ctx,
-		cardSelect+`
-		 WHERE c.user_id = $1 AND c.subject_type = 'card' AND c.source_type = $2 AND c.due_at::date <= $3::date
-		 ORDER BY c.due_at
-		 LIMIT 20`, userID, sourceType, today)
+		cardSelect+dueBySourceWhere+`
+		 ORDER BY c.due_at, c.id
+		 LIMIT $4 OFFSET $5`, userID, sourceType, today, limit, offset)
 	if err != nil {
-		return nil, fmt.Errorf("srs: get due cards by source: %w", err)
+		return nil, 0, fmt.Errorf("srs: get due cards by source: %w", err)
 	}
-	return collectCards(rows)
+	cards, err := collectCards(rows)
+	return cards, total, err
 }
 
 type rowQuerier interface {

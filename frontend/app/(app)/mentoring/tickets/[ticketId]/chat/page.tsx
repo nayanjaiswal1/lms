@@ -29,7 +29,7 @@ export default async function MentorTicketChatPage({ params }: Props) {
   if (ticket === null) notFound();
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb
         items={[
           { label: "Mentoring Tickets", href: ROUTES.MENTORING_TICKETS },
@@ -60,6 +60,6 @@ export default async function MentorTicketChatPage({ params }: Props) {
       </div>
 
       <TicketComposer placeholder="Write a message…" ticketId={ticketId} />
-    </main>
+    </div>
   );
 }

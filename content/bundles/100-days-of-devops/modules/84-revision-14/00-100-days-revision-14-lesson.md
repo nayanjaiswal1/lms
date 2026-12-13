@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-14/lesson
 course: 100-days-of-devops
 section: revision-14
-section_title: Revision & Test 14
+section_title: 'Revision & Test 14: days 66 to 70'
 section_position: 84
+section_group: 'Block 7: Observability (days 66 to 75)'
 title: 'Revision 14: Metrics, Prometheus, PromQL, alert rules and Alertmanager (days 66 to 70)'
 estimated_minutes: 15
 source:

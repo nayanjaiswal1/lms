@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-31/lesson
 course: 100-days-of-devops
 section: day-31-pods-spec
-section_title: Pods and containers
+section_title: 'Day 31: Pods and containers'
 section_position: 37
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Day 31: The pod spec, resource requests and multi-container pods'
 estimated_minutes: 45
 source:

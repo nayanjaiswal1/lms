@@ -2,8 +2,8 @@ kind: lab
 stable_key: production-debugging/lab-re-state-index-as-key
 course: production-debugging
 section: react-state
-section_title: State and identity
-section_position: 15
+section_title: State and keys
+section_position: 16
 section_group: React
 title: 'Lab: Deleting a note makes the next note show the wrong text'
 position: 2

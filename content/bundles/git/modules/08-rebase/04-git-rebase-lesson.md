@@ -7,7 +7,7 @@ section_title: Rebase and Rewriting History
 section_position: 8
 title: 'Lab: Rebase, Squash, Reword and Push Safely'
 position: 4
-estimated_minutes: 45
+estimated_minutes: 55
 source:
   - Pro Git book, ch. 3.6 "Rebasing" and ch. 7.6 "Rewriting History"
   - git-rebase(1), git-push(1) manual pages

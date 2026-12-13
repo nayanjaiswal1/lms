@@ -7,7 +7,7 @@ import { requirePlatformStaff } from "@/lib/server/auth";
 import { SuppressionForm } from "../../suppression-form";
 import { SuppressionsTable } from "../../suppressions-table";
 
-export const metadata: Metadata = { title: "Email suppressions — Platform Console" };
+export const metadata: Metadata = { title: "Email suppressions · Platform" };
 export const dynamic = "force-dynamic";
 
 export default async function PlatformEmailSuppressionsPage({ searchParams }: { searchParams: Promise<{ search?: string }> }) {

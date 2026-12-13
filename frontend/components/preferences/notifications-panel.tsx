@@ -4,7 +4,7 @@ import { Switch } from "@nayanjaiswal1/kit/ui/switch"
 import { AccessGate } from "@/components/shared/access-gate"
 import { SettingsSection } from "@/components/profile/settings-section"
 import { PrefRow } from "@/components/preferences/pref-row"
-import { useHideKnowledgeChecks, setHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings"
+import { useHideKnowledgeChecks, useSetHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings"
 import { FEATURES } from "@/lib/features"
 import { NOTIFICATION_LABELS } from "@/lib/constants"
 import type { PreferenceValues } from "@/lib/preferences/types"
@@ -33,6 +33,7 @@ function Toggle({ id, label, description, checked, onCheckedChange }: ToggleProp
 export function NotificationsPanel({ notifications, onChange }: NotificationsPanelProps) {
   const set = (key: string) => (value: boolean) => onChange({ notifications: { ...notifications, [key]: value } })
   const hideChecks = useHideKnowledgeChecks()
+  const setHideKnowledgeChecks = useSetHideKnowledgeChecks()
 
   return (
     <>
@@ -74,7 +75,7 @@ export function NotificationsPanel({ notifications, onChange }: NotificationsPan
       <SettingsSection description="How lessons behave in every course." id="courses" title="Courses">
         <Toggle
           checked={!hideChecks}
-          description="Show a short check at the end of each lesson. Turn off to complete lessons without answering. Saved on this device."
+          description="Show a short check at the end of each lesson. Turn off to complete lessons without answering."
           id="pref-knowledge-checks"
           label="Knowledge checks"
           onCheckedChange={(show) => setHideKnowledgeChecks(!show)}

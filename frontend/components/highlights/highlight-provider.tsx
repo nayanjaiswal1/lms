@@ -66,9 +66,11 @@ export function HighlightProvider({
     onClose,
   } = useHighlightFlow(sourceType, sourceId, initialHighlights)
 
-  function handleMouseUp(e: React.MouseEvent) {
-    if ((e.target as HTMLElement).closest('[role="dialog"]')) return
-    if ((e.target as HTMLElement).closest("[data-no-highlight]")) return
+  function handleSelectionEnd(e: Event) {
+    const target = e.target as HTMLElement | null
+    if (!target || typeof target.closest !== "function") return
+    if (target.closest('[role="dialog"]')) return
+    if (target.closest("[data-no-highlight]")) return
 
     const sel = window.getSelection()
     if (!sel || sel.isCollapsed || sel.rangeCount === 0) return
@@ -91,21 +93,21 @@ export function HighlightProvider({
     onTextSelected(text, rect, contextSnippet, sourceUrl, anchor?.segmentIndex ?? null, anchor?.occurrence ?? null)
   }
 
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.target !== e.currentTarget) return
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault()
+  function listenForSelection(node: HTMLDivElement | null) {
+    if (!node) return
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.shiftKey || e.key === "Shift") handleSelectionEnd(e)
+    }
+    node.addEventListener("mouseup", handleSelectionEnd)
+    node.addEventListener("keyup", onKeyUp)
+    return () => {
+      node.removeEventListener("mouseup", handleSelectionEnd)
+      node.removeEventListener("keyup", onKeyUp)
     }
   }
 
   return (
-    <div
-      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- wrapper exists to host free text selection (onMouseUp) over arbitrary lesson content that nests interactive panels/textarea; a native <button> would block text selection and nest interactive elements (invalid HTML)
-      role="button"
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
-      onMouseUp={handleMouseUp}
-    >
+    <div ref={listenForSelection}>
       {children}
 
       {selection && !response && !lessonPanel && (

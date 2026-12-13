@@ -202,3 +202,15 @@ returned during the image build, usually nothing.
 ### `const trees = await Promise.all(courses.map((c) => getPublicCourseTree(c.slug)));`
 
 /courses/<slug>/learn only redirects, so list the lessons themselves; a course that is not is_public has no tree.
+
+## not-found.tsx
+
+### `export default async function NotFound() {`
+
+"Back to home" goes to the user's landing page, or the home page when signed out. A signed-out visitor also gets
+a Sign in link that returns to the requested path (REQUEST_PATH_HEADER, set by the proxy), since the page may be
+private rather than missing (QA #619).
+
+### `<title>{`${TITLE} | ${branding.name || "MindForge"}`}</title>`
+
+React hoists this title into the head, so the tab reads "Page not found" instead of the site default.

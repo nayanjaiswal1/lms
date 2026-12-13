@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import { GitCommitHorizontal } from "lucide-react";
 
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
@@ -31,7 +32,7 @@ export function ContributionBreakdown({ contributions }: ContributionBreakdownPr
             <div className="min-w-0">
               <p className="truncate font-medium">{c.name}</p>
               <p className="text-xs text-muted-foreground">
-                {c.last_commit_at ? `Last commit ${new Date(c.last_commit_at).toLocaleDateString()}` : "No commits yet"}
+                {c.last_commit_at ? `Last commit ${formatDate(c.last_commit_at)}` : "No commits yet"}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-3">

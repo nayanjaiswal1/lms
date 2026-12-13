@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/tickets/format";
 import { useState } from "react";
 import Link from "next/link";
 
@@ -50,7 +51,7 @@ export function BugTriageQueue({ workspaceId, bugs, members }: BugTriageQueuePro
                     {bug.title}
                   </Link>
                 </td>
-                <td className="px-3 py-2 text-muted-foreground">{new Date(bug.created_at).toLocaleDateString()}</td>
+                <td className="px-3 py-2 text-muted-foreground">{formatDate(bug.created_at)}</td>
                 <td className="px-3 py-2 text-right">
                   {canTriage(bug) && (
                     <Button size="sm" variant="outline" onClick={() => setTarget(bug)}>

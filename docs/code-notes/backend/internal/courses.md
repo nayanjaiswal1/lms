@@ -614,7 +614,11 @@ DeleteModuleTranslation removes one language version of a lesson.
 A lesson's ```knowledge-check block is authored with its answer key
 (`correct`) and per-question `explanation`. Neither may reach a learner
 before they answer: mcq grading is server-side (RecordCheckAttempt), and the
-explanation is returned with a correct attempt. Learner-facing reads rebuild
+explanation is returned with a correct attempt, or with a wrong one once the
+learner has missed that question twice (`explainAfterWrongTries`): the first
+miss gets a nudge to reread, the second gets the reasoning instead of leaving
+them guessing. InsertCheckAttempt counts the wrong tries in the same
+transaction as the insert. Learner-facing reads rebuild
 every block from the allowlist views below instead of stripping known keys,
 so a field added to the authoring format stays server-side by default.
 

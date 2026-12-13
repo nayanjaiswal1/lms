@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getInitials } from "@/lib/utils";
 import { Globe, MessagesSquare, ShieldCheck } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -33,16 +34,9 @@ interface Props {
   canReport: boolean;
   ticketId?: string;
   bookingAction?: React.ReactNode;
+  isSelf?: boolean;
 }
 
-function initials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join("");
-}
 
 const SOCIAL_LINK =
   "touch-target rounded-md text-muted-foreground transition-colors duration-fast ease-smooth hover:bg-accent hover:text-primary";
@@ -54,6 +48,7 @@ export function MentorHero({
   canReport,
   ticketId,
   bookingAction,
+  isSelf = false,
 }: Props) {
   const headline = formatMentorHeadline(mentor.current_role, mentor.years_of_experience);
   const socials = [
@@ -81,7 +76,7 @@ export function MentorHero({
             <img alt={`${mentor.name} portrait`} className="h-full w-full object-cover" src={mentor.avatar_url} />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-primary text-4xl font-semibold text-primary-foreground">
-              {initials(mentor.name)}
+              {getInitials(mentor.name)}
             </div>
           )}
         </div>
@@ -144,7 +139,9 @@ export function MentorHero({
 
         <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
           {bookingAction}
-          <MessageMentorButton className="min-h-11" mentorId={mentor.user_id} variant={bookingAction ? "outline" : "default"} />
+          {!isSelf && (
+            <MessageMentorButton className="min-h-11" mentorId={mentor.user_id} variant={bookingAction ? "outline" : "default"} />
+          )}
           {ticketId && (
             <Button asChild className="min-h-11" variant="outline">
               <Link href={ROUTES.mentoringTicketChat(ticketId)}>

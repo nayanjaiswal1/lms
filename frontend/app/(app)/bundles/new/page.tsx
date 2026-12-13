@@ -15,7 +15,7 @@ export default async function NewBundlePage() {
   const courses = await getPickableCourses();
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: "New bundle" }]} />
       <PageHeader title="Create a Course Bundle">
         <p className="text-sm text-muted-foreground">
@@ -23,6 +23,6 @@ export default async function NewBundlePage() {
         </p>
       </PageHeader>
       <BundleEditor bundle={null} courses={courses} />
-    </main>
+    </div>
   );
 }

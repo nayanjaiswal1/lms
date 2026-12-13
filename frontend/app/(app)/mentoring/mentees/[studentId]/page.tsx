@@ -19,7 +19,7 @@ export default async function MenteeProgressPage({ params }: MenteeProgressPageP
   const progress = await getMenteeProgress(studentId);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <div className="mb-8 flex flex-col gap-2">
         <h1 className="page-title">{progress.student_name ?? "Mentee"}</h1>
         <p className="page-description">
@@ -80,6 +80,6 @@ export default async function MenteeProgressPage({ params }: MenteeProgressPageP
           </ul>
         )}
       </section>
-    </main>
+    </div>
   );
 }

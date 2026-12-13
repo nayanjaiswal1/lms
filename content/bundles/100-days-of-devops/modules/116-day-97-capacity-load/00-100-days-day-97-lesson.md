@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-97/lesson
 course: 100-days-of-devops
 section: day-97-capacity-load
-section_title: Capacity and load testing
+section_title: 'Day 97: Capacity and load testing'
 section_position: 116
+section_group: 'Block 10: Reliability and capstone (days 93 to 100)'
 title: 'Day 97: Load test, find the knee, plan the capacity'
 estimated_minutes: 50
 source:

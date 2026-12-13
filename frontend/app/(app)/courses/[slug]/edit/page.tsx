@@ -55,7 +55,7 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
   const completionPct = totalStudents > 0 ? Math.round((completed / totalStudents) * 100) : 0;
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Teach", href: ROUTES.TEACH }, { label: tree.title }]} />
 
       <PageHeader
@@ -184,6 +184,6 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
           </Button>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

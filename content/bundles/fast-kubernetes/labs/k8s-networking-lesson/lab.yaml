@@ -4,7 +4,6 @@ environment: mindforge/lab-k8s:1.31
 max_duration: 105
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 files:
   - path: deploy.yaml
   - path: backend_clusterip.yaml

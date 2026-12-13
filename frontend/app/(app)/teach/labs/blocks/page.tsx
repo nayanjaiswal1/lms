@@ -31,7 +31,7 @@ export default async function BlockLibraryPage({ searchParams }: BlockLibraryPag
   });
 
   return (
-    <main className="page-container flex flex-col gap-4">
+    <div className="page-container flex flex-col gap-4">
       <BackLink href={ROUTES.LAB_BUILDER} label="All labs" />
       <PageHeader title="Block library">
         <div className="flex flex-wrap items-center gap-2">
@@ -76,6 +76,6 @@ export default async function BlockLibraryPage({ searchParams }: BlockLibraryPag
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

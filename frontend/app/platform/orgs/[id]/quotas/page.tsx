@@ -26,7 +26,7 @@ export default async function PlatformOrgQuotasPage({ params }: PageProps) {
       <Breadcrumb
         items={[
           { href: ROUTES.PLATFORM_JOBS, label: "Jobs" },
-          { href: `${ROUTES.PLATFORM_JOBS}?org_id=${orgID}`, label: orgStats.org_name },
+          { href: `${ROUTES.PLATFORM_JOBS}?org_id=${encodeURIComponent(orgID)}`, label: orgStats.org_name },
           { label: "Edit Quota" },
         ]}
       />

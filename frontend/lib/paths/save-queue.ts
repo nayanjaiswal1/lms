@@ -148,9 +148,9 @@ export class SaveQueue {
     if (document.visibilityState === "hidden") void this.flush();
   };
   private onUnload = (e: BeforeUnloadEvent) => {
-    if (!this.hasPending()) return;
+    if (this.pending.size === 0) return;
     void this.flush();
-    e.preventDefault();
+    if (this.pending.size > 0) e.preventDefault();
   };
 
   private attachGlobals(): void {

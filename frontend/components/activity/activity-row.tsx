@@ -48,11 +48,11 @@ function entryHref(entry: ActivityEntry): string | null {
   }
 }
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+function formatTime(iso: string, timeZone: string | undefined): string {
+  return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
 }
 
-export function ActivityRow({ entry }: { entry: ActivityEntry }) {
+export function ActivityRow({ entry, timeZone }: { entry: ActivityEntry; timeZone?: string }) {
   const meta: { icon: LucideIcon; label: string; ai?: boolean } = KIND_META[entry.kind] ?? UNKNOWN_KIND;
   const Icon = meta.icon;
   const href = entryHref(entry);
@@ -70,7 +70,7 @@ export function ActivityRow({ entry }: { entry: ActivityEntry }) {
           {meta.label}
           {entry.summary && <span> · {entry.summary}</span>}
           {" · "}
-          {formatTime(entry.occurred_at)}
+          {formatTime(entry.occurred_at, timeZone)}
         </p>
       </div>
     </>

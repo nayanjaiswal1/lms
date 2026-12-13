@@ -7,7 +7,7 @@ section_position: 8
 section_group: ""
 title: 'Quiz: Rebase and Rewriting History'
 position: 5
-estimated_minutes: 12
+estimated_minutes: 14
 source:
   - Pro Git book, ch. 3.6 and ch. 7.6
 pass_percentage: 70
@@ -20,11 +20,11 @@ questions:
     prompt: You rebase your private branch feature/x onto main. A colleague asks why the commit hashes in your PR all changed. What is the correct explanation?
     multiple: false
     options:
-      - text: Rebase re-applies each commit on a new parent, and a commit's hash includes its parent, so every replayed commit is new
+      - text: Each commit is re-applied on a new parent, and the parent is part of the hash
         correct: true
-      - text: Git randomises hashes on every push
+      - text: Git randomises commit hashes on every push to prevent collisions
         correct: false
-      - text: Rebase compresses commits, which changes hashes
+      - text: Rebase compresses the commits on the way, and compression changes their hashes
         correct: false
       - text: The hashes did not change; only the dates did
         correct: false
@@ -52,11 +52,11 @@ questions:
     prompt: Two developers push to the shared branch release/2.1. One of them wants to rebase it onto main to 'tidy it up'. What is the best advice?
     multiple: false
     options:
-      - text: Go ahead and push --force
+      - text: Go ahead and push --force; the others will get the new history on pull
         correct: false
-      - text: Do not rebase a shared branch; merge main into it, or coordinate so nobody has unpushed work and everyone resets afterwards
+      - text: Don't rebase a shared branch; merge main into it or coordinate a reset
         correct: true
-      - text: Rebase is fine as long as you use --force-with-lease
+      - text: Rebase is fine on a shared branch as long as everyone pushes with --force-with-lease
         correct: false
       - text: Delete the branch and recreate it
         correct: false
@@ -100,13 +100,13 @@ questions:
     prompt: After rebasing your PR branch, `git push --force-with-lease` is rejected with '(stale info)'. What happened?
     multiple: false
     options:
-      - text: Your network is slow
+      - text: Your network is slow and the lease timed out before the push finished
         correct: false
-      - text: Someone pushed to the branch after your last fetch, so the server no longer matches your origin/<branch>
+      - text: Someone pushed after your last fetch, so the server no longer matches
         correct: true
       - text: Force-with-lease only works on main
         correct: false
-      - text: Your branch has a merge conflict
+      - text: Your branch has a merge conflict with the remote that must be resolved
         correct: false
     explanation: The lease protects that unseen commit. Fetch, integrate it, and push again. It is not a network or conflict problem, and the option works on any branch.
   - stable_key: q7
@@ -132,11 +132,11 @@ questions:
     prompt: 'Review (Section 7): you dropped the wrong commit during an interactive rebase that finished a minute ago. How do you get back the pre-rebase branch?'
     multiple: false
     options:
-      - text: git reset --hard ORIG_HEAD, or find the pre-rebase hash in git reflog and reset to it
+      - text: git reset --hard ORIG_HEAD, or reset to the pre-rebase hash from reflog
         correct: true
-      - text: git rebase --abort
+      - text: git rebase --abort, which still works for a few minutes after a rebase finishes
         correct: false
-      - text: It is lost
+      - text: It is lost; a finished rebase cannot be undone
         correct: false
       - text: git revert HEAD
         correct: false

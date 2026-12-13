@@ -251,7 +251,7 @@ func (a *acc) applyMiss(at Attempt) {
 	q := min(at.Quality, 1)
 	a.MissStreak++
 	a.openMiss, a.missLevel, a.fixed = true, at.Level, false
-	a.LastErrType, a.LastErrSig = at.ErrType, TruncateRunes(at.ErrSig, maxSigRunes)
+	a.LastErrType, a.LastErrSig = at.ErrType, CleanSig(at.ErrSig)
 	if a.LastErrSig != "" {
 		a.sigs = append(a.sigs, sigAt{idx: a.attemptCount, sig: a.LastErrSig})
 	}

@@ -3,7 +3,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function BillingLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeaderSkeleton titleWidth="w-48" descriptionWidth="w-72" />
 
       <div className="grid-responsive">
@@ -11,6 +11,6 @@ export default function BillingLoading() {
           <Skeleton className="h-64 rounded-lg" key={i} />
         ))}
       </div>
-    </main>
+    </div>
   );
 }

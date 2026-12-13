@@ -2,12 +2,12 @@ kind: quiz
 stable_key: 100-days/revision-9/quiz
 course: 100-days-of-devops
 section: revision-9
-section_title: Revision & Test 9
+section_title: 'Revision & Test 9: days 41 to 45'
 section_position: 54
-section_group: ""
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Test 9: Scheduling, autoscaling, Helm, Kustomize and troubleshooting'
 position: 1
-estimated_minutes: 15
+estimated_minutes: 20
 source:
   - original
 pass_percentage: 70

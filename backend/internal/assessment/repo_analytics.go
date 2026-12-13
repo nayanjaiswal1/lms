@@ -125,11 +125,22 @@ func (r *Repo) AssessmentAnalytics(ctx context.Context, orgID, assessmentID stri
 }
 
 type StudentAnalytics struct {
-	Completed     int     `json:"completed"`
-	Passed        int     `json:"passed"`
-	AvgPercentage float64 `json:"avg_percentage"`
-	TotalTimeSec  int     `json:"total_time_sec"`
+	Completed     int            `json:"completed"`
+	Passed        int            `json:"passed"`
+	AvgPercentage float64        `json:"avg_percentage"`
+	TotalTimeSec  int            `json:"total_time_sec"`
+	Recent        []RecentResult `json:"recent"`
 }
+
+type RecentResult struct {
+	AttemptID   string     `json:"attempt_id"`
+	Title       string     `json:"title"`
+	Percentage  float64    `json:"percentage"`
+	Passed      bool       `json:"passed"`
+	EvaluatedAt *time.Time `json:"evaluated_at"`
+}
+
+const recentResultsLimit = 5
 
 func (r *Repo) StudentAnalytics(ctx context.Context, orgID, userID string) (StudentAnalytics, error) {
 	var out StudentAnalytics
@@ -144,6 +155,21 @@ func (r *Repo) StudentAnalytics(ctx context.Context, orgID, userID string) (Stud
 		orgID, userID).Scan(&out.Completed, &out.Passed, &out.AvgPercentage, &out.TotalTimeSec)
 	if err != nil {
 		return out, fmt.Errorf("assessment: student analytics: %w", err)
+	}
+	rows, err := r.pool.Query(ctx,
+		`SELECT at.id, a.title, COALESCE(at.percentage, 0), COALESCE(at.passed, false), at.evaluated_at
+		   FROM assessment_attempts at
+		   JOIN assessments a ON a.id = at.assessment_id
+		  WHERE at.org_id = $1 AND at.user_id = $2 AND at.status = 'evaluated'
+		  ORDER BY at.evaluated_at DESC NULLS LAST, at.created_at DESC
+		  LIMIT $3`,
+		orgID, userID, recentResultsLimit)
+	if err != nil {
+		return out, fmt.Errorf("assessment: student recent results: %w", err)
+	}
+	out.Recent, err = pgx.CollectRows(rows, pgx.RowToStructByPos[RecentResult])
+	if err != nil {
+		return out, fmt.Errorf("assessment: scan recent results: %w", err)
 	}
 	return out, nil
 }

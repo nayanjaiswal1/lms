@@ -2,6 +2,7 @@ import type { Profile } from '@/lib/profile/types'
 import { Button } from '@nayanjaiswal1/kit/ui/button'
 import { Switch } from '@nayanjaiswal1/kit/ui/switch'
 import { updatePrivacyAction } from '@/app/(app)/settings/profile/actions'
+import { SaveActionForm } from '@/components/profile/save-action-form'
 export function ProfileVisibilityForm({ profile }: { profile: Profile }) {
   const TOGGLES: { name: string; label: string; description: string; checked: boolean }[] = [
     {
@@ -42,7 +43,12 @@ export function ProfileVisibilityForm({ profile }: { profile: Profile }) {
         Profile visibility
       </h2>
 
-      <form action={updatePrivacyAction} className="space-y-4">
+      <SaveActionForm
+        action={updatePrivacyAction}
+        className="space-y-4"
+        key={TOGGLES.map((t) => `${t.name}:${t.checked}`).join(',')}
+        successMessage="Visibility saved."
+      >
         {TOGGLES.map(({ name, label, description, checked }) => (
           <label
             className="flex items-start justify-between gap-4 cursor-pointer"
@@ -69,7 +75,7 @@ export function ProfileVisibilityForm({ profile }: { profile: Profile }) {
             Save visibility
           </Button>
         </div>
-      </form>
+      </SaveActionForm>
     </section>
   )
 }

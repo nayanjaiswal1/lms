@@ -2,7 +2,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton"
 
 export default function LabCatalogLoading() {
   return (
-    <main className="page-container flex flex-col gap-6">
+    <div className="page-container flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-4 w-full max-w-lg" />
@@ -20,6 +20,6 @@ export default function LabCatalogLoading() {
           ))}
         </div>
       </div>
-    </main>
+    </div>
   )
 }

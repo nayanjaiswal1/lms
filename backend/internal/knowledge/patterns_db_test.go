@@ -39,6 +39,12 @@ func TestRefreshPatterns_DerivesSignalsAndIsIdempotent(t *testing.T) {
 	miss(u, "go/sql", "n+1", "s3", 1, true)
 	miss(u, "go/sql", "n+1", "s4", patternWindowDays+5, false)
 
+	for i := range 3 {
+		miss(u, "zz/english", "Update all of this in MindForge.", "", i+1, false)
+	}
+	miss(u, "zz/english", "articles", "", 1, false)
+	miss(u, "zz/english", "articles", "", 2, false)
+
 	miss(other, "rust/borrow", "move", "x1", 1, false)
 	miss(other, "rust/borrow", "move", "x2", 1, false)
 	miss(other, "rust/borrow", "move", "x3", 1, false)
@@ -63,7 +69,8 @@ func TestRefreshPatterns_DerivesSignalsAndIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("patterns: %v", err)
 	}
-	if len(p.RecurringErrors) != 2 || p.RecurringErrors[0] != (RecurringError{Concept: "go/chan", Sig: "deadlock", N: 2}) {
+	if len(p.RecurringErrors) != 3 || p.RecurringErrors[0] != (RecurringError{Concept: "go/chan", Sig: "deadlock", N: 2}) ||
+		p.RecurringErrors[2] != (RecurringError{Concept: "zz/english", Sig: "articles", N: 2}) {
 		t.Errorf("recurring errors: %+v", p.RecurringErrors)
 	}
 	if !slices.Equal(p.RepeatMisses, []RepeatMiss{{Concept: "go/chan", Sessions: 3}}) {

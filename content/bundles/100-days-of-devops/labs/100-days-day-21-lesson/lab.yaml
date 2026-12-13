@@ -4,7 +4,6 @@ environment: mindforge/lab-docker-sysbox:27
 max_duration: 50
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 tasks:
   - stable_key: layers
     title: Count the layers and the metadata-only steps

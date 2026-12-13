@@ -2,7 +2,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function LearnLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <div className="page-header">
         <div>
           <Skeleton className="h-8 w-24" />
@@ -24,6 +24,6 @@ export default function LearnLoading() {
           </section>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

@@ -4,7 +4,7 @@ import { ListSkeleton } from "./_components/stat-tiles";
 
 export default function DashboardLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <div className="mb-6 flex flex-col gap-1">
         <Skeleton className="h-4 w-12" />
         <Skeleton className="h-8 w-72 max-w-full" />
@@ -33,6 +33,6 @@ export default function DashboardLoading() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

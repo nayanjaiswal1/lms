@@ -22,7 +22,7 @@ export default async function EditBundlePage({ params }: Props) {
   if (!bundle) notFound();
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb
         items={[
           { label: "Courses", href: ROUTES.COURSES },
@@ -32,6 +32,6 @@ export default async function EditBundlePage({ params }: Props) {
       />
       <PageHeader title="Edit Bundle" />
       <BundleEditor bundle={bundle} courses={courses} />
-    </main>
+    </div>
   );
 }

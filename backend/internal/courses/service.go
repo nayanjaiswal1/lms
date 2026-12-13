@@ -67,14 +67,18 @@ func (s *Service) CompleteModule(ctx context.Context, userID, orgID, moduleID, c
 
 	refType := "module"
 	result := s.rewardsSvc.AwardXP(ctx, rewards.AwardXPRequest{
-		UserID:   userID,
-		OrgID:    orgID,
-		CourseID: &courseID,
-		Reason:   "module_completed",
-		RefID:    &moduleID,
-		RefType:  &refType,
-		XP:       rewards.XPModuleCompleted,
+		UserID:    userID,
+		OrgID:     orgID,
+		CourseID:  &courseID,
+		Reason:    "module_completed",
+		RefID:     &moduleID,
+		RefType:   &refType,
+		XP:        rewards.XPModuleCompleted,
+		DedupeKey: "module_completed:" + moduleID,
 	})
+	if result.Repeat {
+		return updated, &result, nil
+	}
 
 	streakResult := s.rewardsSvc.UpdateStreakAndCheckMilestones(ctx, userID, orgID)
 	result.XPGained += streakResult.XPGained
@@ -89,13 +93,14 @@ func (s *Service) CompleteModule(ctx context.Context, userID, orgID, moduleID, c
 	} else if cp.Total > 0 && cp.Completed == cp.Total {
 		refTypeCourse := "course"
 		courseResult := s.rewardsSvc.AwardXP(ctx, rewards.AwardXPRequest{
-			UserID:   userID,
-			OrgID:    orgID,
-			CourseID: &courseID,
-			Reason:   "course_completed",
-			RefID:    &courseID,
-			RefType:  &refTypeCourse,
-			XP:       rewards.XPCourseCompleted,
+			UserID:    userID,
+			OrgID:     orgID,
+			CourseID:  &courseID,
+			Reason:    "course_completed",
+			RefID:     &courseID,
+			RefType:   &refTypeCourse,
+			XP:        rewards.XPCourseCompleted,
+			DedupeKey: "course_completed:" + courseID,
 		})
 		result.XPGained += courseResult.XPGained
 		result.NewAchievements = append(result.NewAchievements, courseResult.NewAchievements...)

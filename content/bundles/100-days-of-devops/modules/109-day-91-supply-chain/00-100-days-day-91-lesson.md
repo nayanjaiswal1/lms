@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-91/lesson
 course: 100-days-of-devops
 section: day-91-supply-chain
-section_title: Supply chain security
+section_title: 'Day 91: Supply chain security'
 section_position: 109
+section_group: 'Block 9: DevSecOps (days 86 to 92)'
 title: 'Day 91: Sign artifacts with cosign, pin images by digest and ship an SBOM'
 estimated_minutes: 50
 source:

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-10/lesson
 course: 100-days-of-devops
 section: day-10-bash-scripting
-section_title: Bash scripting
+section_title: 'Day 10: Bash scripting'
 section_position: 11
+section_group: 'Block 1: Linux (days 1 to 10)'
 title: 'Day 10: Write scripts you can trust'
 estimated_minutes: 55
 source:

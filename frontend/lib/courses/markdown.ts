@@ -166,7 +166,9 @@ function soleImage(token: Token): Tokens.Image | null {
 }
 
 function markdownToSegments(body: string): Segment[] {
-  const tokens = marked.lexer(body, { gfm: true });
+  const lexed = marked.lexer(body, { gfm: true });
+  const firstIndex = lexed.findIndex((t) => t.type !== "space");
+  const tokens = firstIndex !== -1 && lexed[firstIndex].type === "heading" && (lexed[firstIndex] as Tokens.Heading).depth === 1 ? lexed.slice(firstIndex + 1) : lexed;
   const segments: Segment[] = [];
   let batch: Token[] = [];
 

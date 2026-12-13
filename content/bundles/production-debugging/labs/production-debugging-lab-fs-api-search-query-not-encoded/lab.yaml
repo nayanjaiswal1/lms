@@ -2,8 +2,8 @@ kind: lab
 stable_key: production-debugging/lab-fs-api-search-query-not-encoded
 course: production-debugging
 section: fullstack-api-contract
-section_title: The API contract
-section_position: 19
+section_title: API contracts
+section_position: 20
 section_group: Fullstack
 title: 'Lab: Searching for "R&D Kit" lists everything containing an R'
 position: 3

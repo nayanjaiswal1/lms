@@ -1631,3 +1631,32 @@ Maps a whats_new_entries.icon value (WHATS_NEW_ICON_OPTIONS, lib/constants.ts)
 to the lucide component that renders it in whats-new-dialog.tsx. Keyed by
 plain string, not WhatsNewIcon — the value arrives over the wire from the
 API response, not as a narrowed literal type.
+
+## nav-strip.ts
+
+### `const PINNED_HREFS: readonly string[] = [ROUTES.DASHBOARD, ROUTES.COURSES, ROUTES.PATHS];`
+
+Every signed-in user, staff included, gets the learner destinations first (QA #569). Staff tools come after them
+in one Platform menu instead of one menu per platform group.
+
+### `const OFF_STRIP = new Set<string>([ROUTES.GROUPS, ROUTES.USERS, ROUTES.TEACH, ROUTES.LEARN]);`
+
+Reachable from the sidebar and the page finder; kept off the strip to leave room for the finder. The Learn hub
+itself becomes the Learn menu.
+
+### `export function primaryNavItems(main: NavGroup[], learn: NavGroup[]): Item[] {`
+
+The mobile bottom bar's order: the pinned pages, then the Learn hub, then the rest, so learners always see their
+main destinations there.
+
+## known-routes.ts
+
+### `export const APP_TOP_SEGMENTS: ReadonlySet<string> = new Set([`
+
+Top-level folders of app/, route groups flattened. known-routes.test.ts compares it with the filesystem, so a new
+top-level route that is not added here fails the test.
+
+### `export function isKnownAppPath(pathname: string): boolean {`
+
+The proxy sends a signed-out visitor on an unknown path to the 404 page instead of /login (QA #589/#590), and
+never records an unknown path as the last visited page.

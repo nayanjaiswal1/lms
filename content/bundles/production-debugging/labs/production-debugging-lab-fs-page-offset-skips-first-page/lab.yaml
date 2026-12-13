@@ -2,8 +2,8 @@ kind: lab
 stable_key: production-debugging/lab-fs-page-offset-skips-first-page
 course: production-debugging
 section: fullstack-api-contract
-section_title: The API contract
-section_position: 19
+section_title: API contracts
+section_position: 20
 section_group: Fullstack
 title: 'Lab: Our newest orders are missing from the order history'
 position: 4

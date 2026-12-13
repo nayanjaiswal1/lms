@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import { visibleOrgSettingsNav, ORG_SETTINGS_ACCESS } from "@/lib/org-settings-nav";
-import { ALL_NAV_ITEMS, withPlatformGroups, LEARN_HUB_GROUPS, MAIN_NAV_GROUPS, TEACHING_HUB_GROUPS, filterNavGroups, type NavGroup } from "@/lib/nav";
+import { ALL_NAV_ITEMS, searchablePages, withPlatformGroups, LEARN_HUB_GROUPS, MAIN_NAV_GROUPS, TEACHING_HUB_GROUPS, filterNavGroups, type NavGroup } from "@/lib/nav";
 import { resolveTerminology, type Terminology } from "@/lib/terminology";
+import { buildNavStrip, primaryNavItems } from "@/lib/nav-strip";
+import { platformGroupsFor } from "@/lib/platform-nav";
 import { FEATURES, type Feature } from "@/lib/features";
 
 const ROLES = {
@@ -338,5 +340,59 @@ describe("withPlatformGroups", () => {
     for (const u of [{ platform_role: null }, { platform_role: "user" }, {}, null, undefined]) {
       expect(withPlatformGroups(base, u)).toBe(base);
     }
+  });
+});
+
+describe("top nav strip", () => {
+  const strip = (role: Role | null, platformRole?: string) => {
+    const perms = new Set<string>(role ? ROLES[role] : []);
+    const t = resolveTerminology(null);
+    return buildNavStrip({
+      main: filterNavGroups(MAIN_NAV_GROUPS, perms, t),
+      learn: filterNavGroups(LEARN_HUB_GROUPS, perms, t),
+      platform: platformRole ? platformGroupsFor({ platform_role: platformRole }) : [],
+    });
+  };
+  const entries = (s: ReturnType<typeof strip>) => [...s.pinned.map((i) => i.label), ...s.menus.map((m) => m.label), ...s.links.map((i) => i.label)];
+
+  it("a learner gets Dashboard, Courses, Paths and the Learn menu", () => {
+    expect(entries(strip("member"))).toEqual(["Dashboard", "Courses", "Paths", "Learn"]);
+  });
+
+  it("platform staff keep the learner entries and get one Platform menu on top", () => {
+    const out = entries(strip("member", "platform_admin"));
+    expect(out.slice(0, 4)).toEqual(["Dashboard", "Courses", "Paths", "Learn"]);
+    expect(out.filter((l) => l === "Platform")).toHaveLength(1);
+    expect(out).not.toContain("People");
+  });
+
+  it("staff without an org role still get Dashboard beside the Platform menu", () => {
+    expect(entries(strip(null, "super_admin"))).toEqual(["Dashboard", "Platform"]);
+  });
+
+  it("the mobile bar leads with the learner destinations", () => {
+    const t = resolveTerminology(null);
+    const perms = new Set<string>(ROLES.member);
+    const items = primaryNavItems(filterNavGroups(MAIN_NAV_GROUPS, perms, t), filterNavGroups(LEARN_HUB_GROUPS, perms, t));
+    expect(items.slice(0, 4).map((i) => i.label)).toEqual(["Dashboard", "Courses", "Paths", "Learn"]);
+  });
+});
+
+describe("searchablePages", () => {
+  const pages = (role: Role | null, platformRole?: string) => {
+    const perms = new Set<string>(role ? ROLES[role] : []);
+    const visible = filterNavGroups([MAIN_NAV_GROUPS, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS].flat(), perms, resolveTerminology(null)).flatMap((g) => g.items);
+    return searchablePages(visible, perms, platformRole ? { platform_role: platformRole } : null).map((i) => i.label);
+  };
+
+  it("covers account settings and help next to the learner pages", () => {
+    expect(pages("member")).toEqual(expect.arrayContaining(["Courses", "Paths", "Preferences", "Security", "Help & Support"]));
+  });
+
+  it("adds organization settings only with their permission, and platform pages only for staff", () => {
+    expect(pages("member")).not.toContain("Usage");
+    expect(pages("tenant_admin")).toContain("Usage");
+    expect(pages(null, "platform_admin")).toEqual(expect.arrayContaining(["Change requests", "Pricing", "Preferences"]));
+    expect(pages(null, "platform_admin")).not.toContain("Jobs");
   });
 });

@@ -3,7 +3,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function TeachLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeaderSkeleton titleWidth="w-28" descriptionWidth="w-72" />
 
       <div className="flex flex-col gap-8">
@@ -21,6 +21,6 @@ export default function TeachLoading() {
           </section>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

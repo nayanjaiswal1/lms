@@ -7,7 +7,7 @@ import ROUTES from "@/lib/routes";
 import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { ContentApprovalMode, PendingApproval } from "@/lib/content-approval";
 
-const NO_ORG = "No organisation selected.";
+const NO_ORG = "No organization selected.";
 
 async function orgPath(suffix: string): Promise<string | null> {
   const orgId = await getCurrentOrgId();

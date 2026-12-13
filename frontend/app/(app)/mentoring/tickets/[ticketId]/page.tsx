@@ -63,7 +63,7 @@ export default async function TicketDetailPage({ params }: Props) {
   ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb
         items={[
           { label: "Mentoring Tickets", href: ROUTES.MENTORING_TICKETS },
@@ -216,6 +216,6 @@ export default async function TicketDetailPage({ params }: Props) {
           </section>
         )}
       </Can>
-    </main>
+    </div>
   );
 }

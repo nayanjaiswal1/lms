@@ -16,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@nayanjaiswal1/kit/ui/dialog";
-import { setRecapAction } from "@/lib/recap/actions";
+import { setRecapAction, snoozeRecapPromptAction } from "@/lib/recap/actions";
 import { NOTIFICATION_LABELS, RECAP_PROMPT_COPY } from "@/lib/constants";
 
 const schema = z.object({ nightly: z.boolean(), weekly: z.boolean() });
@@ -30,7 +30,13 @@ interface RecapOptInDialogProps {
 export function RecapOptInDialog({ askNightly, askWeekly }: RecapOptInDialogProps) {
   const [open, setOpen] = useState(true);
   const [isPending, startTransition] = useTransition();
-  const form = useForm<FormData>({ resolver: zodResolver(schema), defaultValues: { nightly: true, weekly: true } });
+  const form = useForm<FormData>({ resolver: zodResolver(schema), defaultValues: { nightly: false, weekly: false } });
+
+  function dismiss(next: boolean) {
+    if (next) return;
+    setOpen(false);
+    if (!isPending) void snoozeRecapPromptAction();
+  }
 
   function save(data: FormData) {
     startTransition(async () => {
@@ -48,7 +54,7 @@ export function RecapOptInDialog({ askNightly, askWeekly }: RecapOptInDialogProp
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={dismiss}>
       <DialogContent className="modal-responsive">
         <DialogHeader>
           <DialogTitle>{RECAP_PROMPT_COPY.title}</DialogTitle>
@@ -73,7 +79,7 @@ export function RecapOptInDialog({ askNightly, askWeekly }: RecapOptInDialogProp
               />
             )}
             <DialogFooter>
-              <Button disabled={isPending} type="button" variant="outline" onClick={() => setOpen(false)}>
+              <Button disabled={isPending} type="button" variant="outline" onClick={() => dismiss(false)}>
                 {RECAP_PROMPT_COPY.later}
               </Button>
               <Button disabled={isPending} type="submit">

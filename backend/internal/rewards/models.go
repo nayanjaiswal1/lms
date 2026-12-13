@@ -100,6 +100,7 @@ type AwardResult struct {
 	XPGained        int               `json:"xp_gained"`
 	NewLevel        *UserLevel        `json:"new_level,omitempty"`
 	NewAchievements []UserAchievement `json:"new_achievements"`
+	Repeat          bool              `json:"-"` // a DedupeKey award that was already given
 }
 
 type AwardXPRequest struct {

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/tickets/format";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -65,7 +66,7 @@ export function CommentsPanel({ workspaceId, subjectType, subjectId, initialPage
             <li className="flex flex-col gap-0.5 rounded-md border border-border p-3 text-sm" key={c.id}>
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{c.author_name}</span>
-                <span className="text-xs text-muted-foreground">{new Date(c.created_at).toLocaleString()}</span>
+                <span className="text-xs text-muted-foreground">{formatDateTime(c.created_at)}</span>
               </div>
               <p className="whitespace-pre-wrap">{c.content}</p>
             </li>

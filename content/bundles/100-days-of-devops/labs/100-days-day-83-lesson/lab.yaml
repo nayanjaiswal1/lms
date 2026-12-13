@@ -4,7 +4,6 @@ environment: mindforge/lab-cloud:1
 max_duration: 55
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 tasks:
   - stable_key: function
     title: Package the handler and create the function with its role

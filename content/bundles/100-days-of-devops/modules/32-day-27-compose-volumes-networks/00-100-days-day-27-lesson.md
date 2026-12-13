@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-27/lesson
 course: 100-days-of-devops
 section: day-27-compose-volumes-networks
-section_title: Compose volumes and networks
+section_title: 'Day 27: Compose volumes and networks'
 section_position: 32
+section_group: 'Block 3: Docker (days 21 to 30)'
 title: 'Day 27: Persist data and isolate services with volumes and networks'
 estimated_minutes: 50
 source:

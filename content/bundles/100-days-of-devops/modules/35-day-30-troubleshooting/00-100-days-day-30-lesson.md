@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-30/lesson
 course: 100-days-of-devops
 section: day-30-troubleshooting
-section_title: Docker troubleshooting checklist
+section_title: 'Day 30: Docker troubleshooting checklist'
 section_position: 35
+section_group: 'Block 3: Docker (days 21 to 30)'
 title: 'Day 30: Repair a broken Dockerfile, a broken compose file and bad image references'
 estimated_minutes: 55
 source:

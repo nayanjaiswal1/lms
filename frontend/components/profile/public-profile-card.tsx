@@ -1,5 +1,6 @@
 "use client"
 
+import { formatDate } from "@/lib/tickets/format";
 import { useState } from "react"
 import { Award, ExternalLink, Globe, Link2, Copy, Check } from "lucide-react"
 import Link from "next/link"
@@ -8,6 +9,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { ProfileAvatar } from "@/components/shared/profile-avatar"
 import { cn } from "@/lib/utils"
 import ROUTES from "@/lib/routes"
+import { levelLabel } from "@/lib/constants"
 import type { PublicProfile, Skill } from "@/lib/profile/types"
 
 function CopyButton({ url }: { url: string }) {
@@ -85,8 +87,8 @@ export function PublicProfileCard({ profile }: Props) {
 
           <div className="flex flex-wrap gap-2 mt-2">
             {experience_level && (
-              <Badge className="capitalize" variant="outline">
-                {experience_level}
+              <Badge variant="outline">
+                {levelLabel(experience_level)}
               </Badge>
             )}
             {current_role && (
@@ -105,10 +107,11 @@ export function PublicProfileCard({ profile }: Props) {
             {skills.map((skill) => (
               <Badge className="gap-1.5" key={skill.id} variant="secondary">
                 <span
-                  aria-label={skill.skill_level}
+                  aria-hidden="true"
                   className={cn("w-2 h-2 rounded-full shrink-0", LEVEL_DOT[skill.skill_level])}
                 />
                 {skill.skill_name}
+                <span className="sr-only">, {levelLabel(skill.skill_level)}</span>
               </Badge>
             ))}
           </div>
@@ -154,7 +157,7 @@ export function PublicProfileCard({ profile }: Props) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-foreground">{cert.course_title}</p>
                   <p className="text-xs text-muted-foreground">
-                    Issued {new Date(cert.issued_at).toLocaleDateString()}
+                    Issued {formatDate(cert.issued_at)}
                   </p>
                 </div>
               </Link>

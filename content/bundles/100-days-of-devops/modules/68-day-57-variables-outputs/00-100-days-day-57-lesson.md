@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-57/lesson
 course: 100-days-of-devops
 section: day-57-variables-outputs
-section_title: Variables, outputs, locals
+section_title: 'Day 57: Variables, outputs, locals'
 section_position: 68
+section_group: 'Block 6: Infrastructure as code (days 56 to 65)'
 title: 'Day 57: Stop hard-coding values'
 estimated_minutes: 45
 source:

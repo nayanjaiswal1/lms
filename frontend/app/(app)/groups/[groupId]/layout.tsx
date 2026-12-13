@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import { nullIfMissing } from "@/lib/server/api";
 import { notFound, redirect } from "next/navigation";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
@@ -57,7 +58,7 @@ export default async function GroupLayout({ params, children }: Props) {
   const trail = parentChain(allGroups, group);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <GroupBreadcrumb rootLabel={t.classPlural} testsLabel={testsLabel} trail={trail} />
       <div className="page-header">
         <div className="flex items-center gap-3">
@@ -75,8 +76,8 @@ export default async function GroupLayout({ params, children }: Props) {
             )}
             {(group.starts_at || group.ends_at) && (
               <p className="text-xs text-muted-foreground">
-                {group.starts_at && new Date(group.starts_at).toLocaleDateString()}
-                {group.ends_at && ` – ${new Date(group.ends_at).toLocaleDateString()}`}
+                {group.starts_at && formatDate(group.starts_at)}
+                {group.ends_at && ` – ${formatDate(group.ends_at)}`}
               </p>
             )}
           </div>
@@ -88,6 +89,6 @@ export default async function GroupLayout({ params, children }: Props) {
       <GroupNameProvider name={group.name}>
         <div>{children}</div>
       </GroupNameProvider>
-    </main>
+    </div>
   );
 }

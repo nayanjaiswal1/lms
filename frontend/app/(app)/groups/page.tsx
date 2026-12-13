@@ -103,12 +103,12 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
 
   if (!canManage) {
     return (
-      <main className="page-container">
+      <div className="page-container">
         <PageHeader title={t.classPlural} description={<p className="page-description">Your assigned {t.classPlural.toLowerCase()}, students, and open questions.</p>} />
         {stats}
         {filterBar}
         <MentorGroupList groups={shown} />
-      </main>
+      </div>
     );
   }
 
@@ -117,7 +117,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
   const options = flattenGroupOptions(buildGroupTree(allGroups));
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader
         title={t.classPlural}
         description={<p className="page-description">
@@ -146,6 +146,6 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
           </div>
         )}
       </section>
-    </main>
+    </div>
   );
 }

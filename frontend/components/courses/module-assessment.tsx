@@ -13,7 +13,7 @@ export function ModuleAssessment({ assessmentId }: ModuleAssessmentProps) {
     <div className="empty-state flex-col gap-4 py-12">
       <ClipboardCheck aria-hidden className="h-12 w-12 text-muted-foreground" />
       <div className="flex flex-col items-center gap-1 text-center">
-        <p className="text-sm text-muted-foreground">Complete this assessment to mark the module finished.</p>
+        <p className="text-sm text-muted-foreground">Complete this assessment to mark the lesson finished.</p>
       </div>
       <Button asChild>
         <Link href={ROUTES.assessmentTake(assessmentId)}>Start Assessment</Link>

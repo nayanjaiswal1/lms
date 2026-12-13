@@ -8,7 +8,6 @@ import {
   Flame,
   Map,
 } from "lucide-react"
-import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { SettingsSection } from "@/components/profile/settings-section"
 import { cn } from "@/lib/utils"
 import type { Stats } from "@/lib/profile/types"
@@ -21,7 +20,7 @@ interface StatConfig {
   label: string
   value: (s: Stats) => string
   icon: React.ComponentType<{ size?: number; className?: string }>
-  comingSoon: (s: Stats) => boolean
+  isEmpty: (s: Stats) => boolean
 }
 
 function fmtStreak(days: number): string {
@@ -33,49 +32,49 @@ const STAT_CONFIGS: StatConfig[] = [
     label:      "Tests Attempted",
     icon:       ClipboardCheck,
     value:      (s) => String(s.tests_attempted),
-    comingSoon: () => false,
+    isEmpty: () => false,
   },
   {
     label:      "Tests Passed",
     icon:       CheckCircle,
     value:      (s) => String(s.tests_passed),
-    comingSoon: () => false,
+    isEmpty: () => false,
   },
   {
     label:      "Courses Enrolled",
     icon:       BookOpen,
     value:      (s) => String(s.courses_enrolled),
-    comingSoon: (s) => s.courses_enrolled === 0,
+    isEmpty: (s) => s.courses_enrolled === 0,
   },
   {
     label:      "Courses Completed",
     icon:       GraduationCap,
     value:      (s) => String(s.courses_completed),
-    comingSoon: (s) => s.courses_completed === 0,
+    isEmpty: (s) => s.courses_completed === 0,
   },
   {
     label:      "Problems Solved",
     icon:       Code,
     value:      (s) => String(s.problems_solved),
-    comingSoon: (s) => s.problems_solved === 0,
+    isEmpty: (s) => s.problems_solved === 0,
   },
   {
     label:      "Certificates",
     icon:       Award,
     value:      (s) => String(s.certificates_earned),
-    comingSoon: () => false,
+    isEmpty: () => false,
   },
   {
     label:      "Current Streak",
     icon:       Flame,
     value:      (s) => fmtStreak(s.current_streak_days),
-    comingSoon: () => false,
+    isEmpty: () => false,
   },
   {
     label:      "Roadmaps",
     icon:       Map,
     value:      (s) => String(s.roadmaps_completed),
-    comingSoon: (s) => s.roadmaps_completed === 0,
+    isEmpty: (s) => s.roadmaps_completed === 0,
   },
 ]
 
@@ -87,7 +86,7 @@ function StatCell({
   stats: Stats
 }) {
   const Icon      = config.icon
-  const soon      = config.comingSoon(stats)
+  const muted     = config.isEmpty(stats)
   const isStreak  = config.label === "Current Streak"
 
   return (
@@ -103,15 +102,10 @@ function StatCell({
       <dd
         className={cn(
           "flex flex-wrap items-center gap-x-2 gap-y-1 text-2xl font-bold tabular-nums",
-          isStreak ? "text-primary" : soon ? "text-muted-foreground" : "text-foreground"
+          isStreak ? "text-primary" : muted ? "text-muted-foreground" : "text-foreground"
         )}
       >
         {config.value(stats)}
-        {soon && (
-          <Badge className="text-xs font-medium" variant="secondary">
-            Coming soon
-          </Badge>
-        )}
       </dd>
     </div>
   )
@@ -125,7 +119,7 @@ export function ProfileStats({ stats }: Props) {
       title="Stats"
     >
       {stats ? (
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
           {STAT_CONFIGS.map((cfg) => (
             <StatCell config={cfg} key={cfg.label} stats={stats} />
           ))}

@@ -10,7 +10,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
-import { FormCheckboxField } from "@nayanjaiswal1/kit/ui/form-checkbox-field";
+import { LabeledCheckboxField } from "@/components/shared/labeled-checkbox-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import type { MemberProgress, TestTemplate } from "@/lib/server/groups";
 import type { Terminology } from "@/lib/terminology";
@@ -148,7 +148,7 @@ export function EnterScoresForm({ groupId, roster, templates, t }: EnterScoresFo
           />
           <FormInputField control={form.control} label="Max score" min={1} name="max_score" step="0.5" type="number" />
           {!templateId && (
-            <FormCheckboxField
+            <LabeledCheckboxField
               control={form.control}
               label="Save this test name and max score as a reusable template"
               name="save_as_template"

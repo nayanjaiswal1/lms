@@ -2,12 +2,12 @@ kind: quiz
 stable_key: 100-days/revision-17/quiz
 course: 100-days-of-devops
 section: revision-17
-section_title: Revision & Test 17
+section_title: 'Revision & Test 17: days 81 to 85'
 section_position: 102
-section_group: ""
+section_group: 'Block 8: Cloud (days 76 to 85)'
 title: 'Test 17: DNS, messaging, serverless, cost and Terraform'
 position: 1
-estimated_minutes: 15
+estimated_minutes: 20
 source:
   - original
 pass_percentage: 70

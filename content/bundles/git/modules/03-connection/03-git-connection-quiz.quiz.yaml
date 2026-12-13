@@ -7,7 +7,7 @@ section_position: 3
 section_group: ""
 title: 'Quiz: Connecting to the Team'
 position: 3
-estimated_minutes: 8
+estimated_minutes: 10
 source:
   - Pro Git book, ch. 2.5 and ch. 4
 pass_percentage: 70
@@ -20,11 +20,11 @@ questions:
     prompt: '`git fetch` fails with ''ERROR: Repository not found.'' `git remote -v` shows origin as git@github.com:brightsde/shop.git, and you do have access to brightside/shop. What do you do?'
     multiple: false
     options:
-      - text: Generate a new SSH key
+      - text: Generate a new SSH key and add it to your GitHub account settings
         correct: false
-      - text: Fix the typo with `git remote set-url origin git@github.com:brightside/shop.git`
+      - text: 'Fix the URL: `git remote set-url origin git@github.com:brightside/shop.git`'
         correct: true
-      - text: Delete and re-clone the repository
+      - text: Delete the local folder and re-clone the repository over HTTPS instead of SSH
         correct: false
       - text: Run git init
         correct: false
@@ -52,11 +52,11 @@ questions:
     prompt: You forked a project and cloned your fork. You want to receive new commits from the original project. What is the usual setup?
     multiple: false
     options:
-      - text: Change origin to the original project's URL
+      - text: Change origin to the original project's URL so pulls come from there
         correct: false
-      - text: Add a second remote called upstream pointing to the original, and fetch from it
+      - text: Add a second remote, upstream, for the original and fetch from it
         correct: true
-      - text: Clone the original project into a subfolder
+      - text: Clone the original project into a subfolder and copy changes across by hand
         correct: false
       - text: Ask the maintainers to push to your fork
         correct: false
@@ -68,13 +68,13 @@ questions:
     prompt: A teammate stored their token with `git config --global credential.helper store` on a shared lab machine. What is the risk?
     multiple: false
     options:
-      - text: None; the token is encrypted
+      - text: None; the credential store encrypts the token with your login password
         correct: false
-      - text: The token is saved in plain text in ~/.git-credentials where others with access to the account or backups can read it
+      - text: The token sits in plain text in ~/.git-credentials, readable by anyone with access
         correct: true
-      - text: The token expires immediately
+      - text: The token expires immediately because shared lab machines are never trusted by GitHub
         correct: false
-      - text: Git will stop asking for SSH keys
+      - text: Git stops asking for SSH keys and sends the token to every remote, including forks
         correct: false
     explanation: The store helper writes credentials unencrypted. Prefer cache (memory) or an OS keychain/Credential Manager. Storage does not change the token's expiry, and the helper does not affect SSH.
   - stable_key: q5
@@ -84,11 +84,11 @@ questions:
     prompt: What does `git remote remove backup` do?
     multiple: false
     options:
-      - text: Deletes the backup repository on the server
+      - text: Deletes the backup repository on the server, along with its branches
         correct: false
-      - text: Removes only the local name 'backup' and its remote-tracking branches from your repository config
+      - text: Removes only the local name 'backup' and its remote-tracking branches
         correct: true
-      - text: Deletes all branches that were pushed to backup
+      - text: Deletes every branch that was ever pushed to backup, locally and remotely
         correct: false
       - text: Removes the last commit pushed to backup
         correct: false
@@ -102,7 +102,7 @@ questions:
     options:
       - text: The version from the moment you ran git add
         correct: true
-      - text: The latest version on disk
+      - text: The latest version on disk, because commit re-reads the file
         correct: false
       - text: Both versions, as two commits
         correct: false

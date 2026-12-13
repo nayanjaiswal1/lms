@@ -26,10 +26,10 @@ export default async function PublicProfilePage({ params }: PageProps) {
   if (!profile) notFound()
 
   return (
-    <main className="page-container min-h-dvh">
+    <div className="page-container min-h-dvh">
       <div className="mx-auto max-w-2xl">
         <PublicProfileCard profile={profile} />
       </div>
-    </main>
+    </div>
   )
 }

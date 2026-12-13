@@ -6,7 +6,7 @@ import Link from "next/link";
 import { getAnonProgress, setAnonModuleCompleted } from "@/lib/courses/anon-progress";
 import { renderModuleMarkdown } from "@/lib/courses/markdown";
 import { computeCompletion } from "@/lib/courses/progress";
-import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
+import { ANON_READABLE_TYPES, moduleKindLabel } from "@/lib/courses/module-types";
 import type { CourseTree, ModuleProgress, ModuleTranslation } from "@/lib/server/courses";
 import { LessonLanguageSwitcher } from "@/components/courses/lesson-language-switcher";
 import { CourseSidebarRail } from "@/components/courses/course-sidebar-rail";
@@ -21,6 +21,7 @@ import { AnonLessonNotes } from "@/components/courses/anon-lesson-notes";
 import { AnonCourseBanner } from "@/components/courses/anon-course-banner";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import ROUTES from "@/lib/routes";
+import { formatMinutes } from "@/lib/courses/tracker";
 
 interface AnonLessonPageProps {
   course: CourseTree;
@@ -28,8 +29,6 @@ interface AnonLessonPageProps {
   translations: ModuleTranslation[];
   activeLocale: string | null;
 }
-
-const READABLE_TYPES = new Set(["notes", "system_design"]);
 
 export function AnonLessonPage({ course, currentModuleId, translations, activeLocale }: AnonLessonPageProps) {
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
@@ -71,17 +70,18 @@ export function AnonLessonPage({ course, currentModuleId, translations, activeLo
     });
   }
 
-  const isReadable = READABLE_TYPES.has(currentModule.type);
+  const isReadable = ANON_READABLE_TYPES.has(currentModule.type);
   const activeBody = translations.find((t) => t.locale === activeLocale)?.content_body ?? currentModule.content_body;
   const notesResult = isReadable && activeBody ? renderModuleMarkdown(activeBody) : null;
   const nextPath = ROUTES.courseLearnModule(course.slug, currentModule.id);
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-      <CourseSidebarRail course={course} currentModuleId={currentModuleId} isEnrolled={false} progress={progress} />
+      <CourseSidebarRail anonymous back={{ href: ROUTES.course(course.slug), label: "Back to course overview" }} course={course} currentModuleId={currentModuleId} isEnrolled={false} progress={progress} />
 
-      <main className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1">
         <CourseSidebarDrawer
+          anonymous
           course={course}
           currentModuleId={currentModuleId}
           currentModuleTitle={currentModule.title}
@@ -98,11 +98,11 @@ export function AnonLessonPage({ course, currentModuleId, translations, activeLo
             </div>
             <div className="mb-6 flex flex-wrap items-center gap-2">
               <Badge className="gap-1.5 rounded-full border-primary/20 bg-accent px-2.5 py-1 font-mono text-sm capitalize text-primary" variant="outline">
-                {MODULE_TYPE_LABEL[currentModule.type] ?? currentModule.type}
+                {moduleKindLabel(currentModule.type, Boolean(currentModule.lab_id))}
               </Badge>
               {currentModule.estimated_minutes && (
                 <Badge className="gap-1.5 rounded-full px-2.5 py-1 font-mono text-sm" variant="secondary">
-                  <Clock aria-hidden className="h-3.5 w-3.5" />{currentModule.estimated_minutes} min
+                  <Clock aria-hidden className="h-3.5 w-3.5" />{formatMinutes(currentModule.estimated_minutes)}
                 </Badge>
               )}
               {completedIds.has(currentModule.id) && (
@@ -157,7 +157,7 @@ export function AnonLessonPage({ course, currentModuleId, translations, activeLo
             )}
           </ModuleProgressRail>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

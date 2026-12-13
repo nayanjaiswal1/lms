@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-18/lesson
 course: 100-days-of-devops
 section: day-18-branching-strategies
-section_title: Branching strategies on a remote
+section_title: 'Day 18: Branching strategies on a remote'
 section_position: 21
+section_group: 'Block 2: Git (days 11 to 20)'
 title: 'Day 18: Feature, release and main branches'
 estimated_minutes: 60
 source:

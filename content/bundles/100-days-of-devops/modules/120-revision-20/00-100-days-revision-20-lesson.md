@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-20/lesson
 course: 100-days-of-devops
 section: revision-20
-section_title: Revision & Test 20
+section_title: 'Revision & Test 20: days 96 to 100'
 section_position: 120
+section_group: 'Block 10: Reliability and capstone (days 93 to 100)'
 title: 'Revision 20: Rollback, capacity and the capstone (days 96 to 100)'
 estimated_minutes: 15
 source:

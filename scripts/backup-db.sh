@@ -3,23 +3,36 @@
 # deploy, so a bad migration or an accidental reset can be undone: restore with
 #   gunzip -c <file> | kubectl -n mindforge exec -i postgres-0 -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 # This is a local safety net on the same machine, not a disaster-recovery backup (docs/rebuild-from-scratch.md).
+# Every run is recorded in backup_runs (kind=backup), which /platform shows as "Last backup";
+# scripts/restore-drill-k8s.sh proves the newest dump restores (docs/backup-dr.md).
 # With BACKUP_AGE_RECIPIENT set (an age public key) the dump is encrypted to <file>.sql.gz.age; restore with
 #   age -d -i <identity> <file> | gunzip -c | kubectl ...
 set -euo pipefail
+# shellcheck source=lib-backup-k8s.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-backup-k8s.sh"
 dir="${BACKUP_DIR:-${JENKINS_HOME:-$HOME}/mindforge-db-backups}"
 keep="${BACKUP_KEEP:-7}"
 mkdir -p "$dir"
 ext="sql.gz"; [[ -n "${BACKUP_AGE_RECIPIENT:-}" ]] && ext="sql.gz.age"
 out="$dir/pg-$(date +%Y%m%d-%H%M%S).$ext"
 tmp="$out.partial"
-trap 'rm -f "$tmp"' EXIT   # a failed dump never leaves a file that counts as a backup
-if ! kubectl -n mindforge get pod postgres-0 >/dev/null 2>&1; then
-  echo "no in-cluster postgres-0 (first deploy or external database); nothing to back up"
+pg_present=false
+finish() {
+  local code=$?
+  rm -f "$tmp"   # a failed dump never leaves a file that counts as a backup
+  if [[ $code -ne 0 ]] && $pg_present; then
+    record_run_k8s backup failed "pg_dump to $dir failed" || echo "could not record the failed backup in backup_runs" >&2
+  fi
+}
+trap finish EXIT
+if ! kubectl -n "$K8S_NS" get pod "$K8S_PG_POD" >/dev/null 2>&1; then
+  echo "no in-cluster $K8S_PG_POD (first deploy or external database); nothing to back up"
   exit 0
 fi
+pg_present=true
 # kubectl exec streams through the API server and can be reset mid-dump ("connection reset by peer"); a retry is cheap, a failed backup fails the whole deploy.
 for attempt in 1 2 3; do
-  kubectl -n mindforge exec postgres-0 -- sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' | gzip | if [[ -n "${BACKUP_AGE_RECIPIENT:-}" ]]; then age -r "$BACKUP_AGE_RECIPIENT"; else cat; fi > "$tmp" && break
+  kubectl -n "$K8S_NS" exec "$K8S_PG_POD" -- sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' | gzip | if [[ -n "${BACKUP_AGE_RECIPIENT:-}" ]]; then age -r "$BACKUP_AGE_RECIPIENT"; else cat; fi > "$tmp" && break
   [[ $attempt -lt 3 ]] || { echo "pg_dump failed after $attempt attempts" >&2; exit 1; }
   echo "pg_dump attempt $attempt failed; retrying" >&2; sleep 5
 done
@@ -27,3 +40,5 @@ done
 mv "$tmp" "$out"
 ls -1t "$dir"/pg-*.sql.gz* | tail -n +$((keep + 1)) | xargs -r rm -f
 echo "database backup: $out ($(du -h "$out" | cut -f1))"
+# The first deploy backs up before migrations create backup_runs: the dump still counts, only the record is skipped.
+record_run_k8s backup ok "$(basename "$out")" || echo "backup taken, but not recorded in backup_runs (table missing before the first migration?)" >&2

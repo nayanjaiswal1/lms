@@ -19,6 +19,8 @@ func TestCreateRejectsInvalidInput(t *testing.T) {
 		{"empty description", valid.with(func(e *Entry) { e.Description = "" })},
 		{"empty cta_label", valid.with(func(e *Entry) { e.CTALabel = "" })},
 		{"empty cta_href", valid.with(func(e *Entry) { e.CTAHref = "" })},
+		{"script cta_href", valid.with(func(e *Entry) { e.CTAHref = "javascript:alert(1)" })},
+		{"protocol-relative cta_href", valid.with(func(e *Entry) { e.CTAHref = "//evil.example" })},
 		{"unknown icon", valid.with(func(e *Entry) { e.Icon = "not-a-real-icon" })},
 	}
 
@@ -35,4 +37,16 @@ func TestCreateRejectsInvalidInput(t *testing.T) {
 func (e Entry) with(mutate func(*Entry)) Entry {
 	mutate(&e)
 	return e
+}
+
+func TestWithSafeLinksDropsEntriesSavedBeforeValidation(t *testing.T) {
+	got := withSafeLinks([]Entry{
+		{ID: "a", CTAHref: "/diary"},
+		{ID: "b", CTAHref: "javascript:alert(1)"},
+		{ID: "c", CTAHref: "//evil.example"},
+		{ID: "d", CTAHref: "https://sadhaklab.in/x"},
+	})
+	if len(got) != 2 || got[0].ID != "a" || got[1].ID != "d" {
+		t.Fatalf("got %+v, want entries a and d", got)
+	}
 }

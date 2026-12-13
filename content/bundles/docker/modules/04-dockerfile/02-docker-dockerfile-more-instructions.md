@@ -159,6 +159,23 @@ the token. Use a BuildKit secret mount instead:
 
 **Self-check:**
 
-1. Which of `ARG` and `ENV` is visible inside a running container?
-2. Name two things `ADD` does that `COPY` does not.
-3. Where in a Dockerfile should `USER` go, and why?
+<details>
+<summary>1. Which of <code>ARG</code> and <code>ENV</code> is visible inside a running container?</summary>
+
+`ENV`. `ARG` exists only during the build.
+
+</details>
+
+<details>
+<summary>2. Name two things <code>ADD</code> does that <code>COPY</code> does not.</summary>
+
+It extracts local tar archives into the image, and it can download files from URLs.
+
+</details>
+
+<details>
+<summary>3. Where in a Dockerfile should <code>USER</code> go, and why?</summary>
+
+After the steps that need root, such as package installs, and before `CMD`. Installs still work, and the app runs as a non-root user.
+
+</details>

@@ -144,6 +144,23 @@ Clean up with `docker rm -f napper`.
 
 **Self-check:**
 
-1. What two commands does `docker run` combine?
-2. Why does `docker run -d alpine:3.20` stop instantly?
-3. Where do Docker options go relative to the image name?
+<details>
+<summary>1. What two commands does <code>docker run</code> combine?</summary>
+
+`docker create` and `docker start`.
+
+</details>
+
+<details>
+<summary>2. Why does <code>docker run -d alpine:3.20</code> stop instantly?</summary>
+
+A container lives only as long as its main process. Alpine's default command is a shell, which exits at once with no terminal attached, so the container stops.
+
+</details>
+
+<details>
+<summary>3. Where do Docker options go relative to the image name?</summary>
+
+Before the image name. Anything after the image name is the command (and its arguments) to run inside the container.
+
+</details>

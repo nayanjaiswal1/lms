@@ -29,6 +29,8 @@ export interface Column {
   href?: string;
   /** Key of the row field holding a list of {@link Avatar}s: round initials shown at the right edge of this read-only cell, next to its text. */
   avatars?: string;
+  /** `tristate` only: key of the row field that names the row's checkbox for screen readers (e.g. its title). */
+  nameKey?: string;
   /** `tristate` only: draw an outline star that fills when checked, instead of a box. */
   icon?: 'check' | 'star';
   /** The choices of a `select`/`multiselect`/`tristate` column. A row's value that isn't listed is still shown. */

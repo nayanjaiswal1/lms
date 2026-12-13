@@ -1,0 +1,83 @@
+{{- with .Values.labs.prepullImages }}
+# The init and hold commands need `sh` in each listed image (lab images ship one).
+# Keeps the listed lab images on every node so a student's first lab start does
+# not wait for a pull and unpack (#594). Each image runs once as an init
+# container that exits at once; the main container then sleeps on the first
+# image. Images in use by these Pods are never removed by kubelet image GC, so
+# list only images the node's disk can hold next to production. Lab tags are
+# rebuilt in place: scripts/push-lab-images.sh restarts this DaemonSet after a
+# push so the nodes hold the new digests.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: lab-image-prepull
+  namespace: {{ $.Values.namespaces.labs }}
+  labels:
+    app: lab-image-prepull
+spec:
+  selector:
+    matchLabels:
+      app: lab-image-prepull
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: lab-image-prepull
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 1
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with $.Values.labs.prepullNodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $.Values.labs.prepullTolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        {{- range $i, $img := . }}
+        - name: pull-{{ $i }}
+          image: {{ if $.Values.config.LABS_IMAGE_REGISTRY }}{{ $.Values.config.LABS_IMAGE_REGISTRY }}/{{ end }}{{ $img }}
+          imagePullPolicy: Always
+          command: ["sh", "-c", "exit 0"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 1m
+              memory: 8Mi
+              ephemeral-storage: 1Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+              ephemeral-storage: 16Mi
+        {{- end }}
+      containers:
+        - name: hold
+          image: {{ if $.Values.config.LABS_IMAGE_REGISTRY }}{{ $.Values.config.LABS_IMAGE_REGISTRY }}/{{ end }}{{ first . }}
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "trap 'exit 0' TERM; while :; do sleep 3600 & wait $!; done"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 1m
+              memory: 8Mi
+              ephemeral-storage: 1Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+              ephemeral-storage: 16Mi
+{{- end }}

@@ -7,7 +7,7 @@ section_position: 12
 section_group: ""
 title: 'Quiz: Worktrees, Submodules and Large Repos'
 position: 4
-estimated_minutes: 10
+estimated_minutes: 12
 source:
   - git-worktree(1), git-submodule(1), git-clone(1), Git LFS docs
 pass_percentage: 70
@@ -24,7 +24,7 @@ questions:
         correct: false
       - text: git worktree add ../hotfix -b hotfix/x main and fix it in that folder
         correct: true
-      - text: Commit your half-finished work to main
+      - text: Commit your half-finished work to main and fix the bug on top of it
         correct: false
       - text: Clone the repository again from the server
         correct: false
@@ -36,11 +36,11 @@ questions:
     prompt: '`git worktree add ../review main` fails with "''main'' is already used by worktree". Why?'
     multiple: false
     options:
-      - text: Worktrees cannot use main at all
+      - text: Worktrees cannot use main at all, only feature branches
         correct: false
-      - text: A branch can be checked out in only one worktree at a time, and main is checked out in your primary folder
+      - text: A branch can be checked out in only one worktree, and main already is
         correct: true
-      - text: The folder ../review already exists
+      - text: The folder ../review already exists and holds another checkout of the repo
         correct: false
       - text: You must fetch first
         correct: false
@@ -52,11 +52,11 @@ questions:
     prompt: What does a parent repository store for a submodule at vendor/ui-lib?
     multiple: false
     options:
-      - text: A full copy of the library's files and history
+      - text: A full copy of the library's files and its complete history
         correct: false
-      - text: 'The library''s URL in .gitmodules and a gitlink: the exact commit hash of the library to use'
+      - text: 'The URL in .gitmodules plus a gitlink: the exact library commit to use'
         correct: true
-      - text: Only the URL; the latest commit is always used
+      - text: Only the URL; the library's latest commit on its default branch is always used
         correct: false
       - text: A symlink to another folder
         correct: false
@@ -88,7 +88,7 @@ questions:
         correct: false
       - text: git clone --filter=blob:none (partial clone)
         correct: true
-      - text: Download a zip of the repository
+      - text: Download a zip of the repository from the hosting site
         correct: false
       - text: git clone --bare
         correct: false
@@ -100,13 +100,13 @@ questions:
     prompt: A designer wants to commit 300 MB Photoshop files that change weekly. What should the team do first?
     multiple: false
     options:
-      - text: Commit them normally; Git compresses everything
+      - text: Commit them normally; Git compresses every file it stores, binaries included
         correct: false
-      - text: Set up Git LFS (git lfs track '*.psd') before the first commit of those files
+      - text: Set up Git LFS (git lfs track '*.psd') before committing them
         correct: true
-      - text: Put them in .gitignore and email them
+      - text: Put them in .gitignore and share them by email instead
         correct: false
-      - text: Use a shallow clone
+      - text: Use a shallow clone so nobody downloads the old versions
         correct: false
     explanation: Every version of a committed binary stays in history and every clone downloads it; binaries also compress poorly. LFS stores pointers in Git and the files on an LFS server. Emailing loses versioning, and shallow clones do not stop the history from growing.
   - stable_key: q7
@@ -116,12 +116,12 @@ questions:
     prompt: 'Review (Section 11): you want everyone''s commits checked for a ticket key in the message, including people who use --no-verify. Where must the check live?'
     multiple: false
     options:
-      - text: In CI and/or a server-side hook (e.g. pre-receive), backed by branch protection
+      - text: In CI or a server-side hook, backed by branch protection
         correct: true
-      - text: Only in .git/hooks/commit-msg
+      - text: Only in .git/hooks/commit-msg, installed on every developer machine
         correct: false
       - text: In .gitignore
         correct: false
-      - text: In each developer's ~/.gitconfig
+      - text: In each developer's ~/.gitconfig as a commit template
         correct: false
     explanation: Client hooks can be skipped and are not cloned. Only checks on the server or in required CI apply to everyone. .gitignore and personal config cannot enforce anything.

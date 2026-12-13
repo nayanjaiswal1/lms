@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-38/lesson
 course: 100-days-of-devops
 section: day-38-workloads
-section_title: StatefulSets, DaemonSets and Jobs
+section_title: 'Day 38: StatefulSets, DaemonSets and Jobs'
 section_position: 45
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Day 38: StatefulSets, Jobs, CronJobs and DaemonSets'
 estimated_minutes: 55
 source:

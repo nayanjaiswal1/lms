@@ -3,7 +3,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function PathDetailLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Skeleton className="mb-4 h-5 w-20" />
 
       <PageHeaderSkeleton titleWidth="w-48" descriptionWidth="w-72" />
@@ -17,6 +17,6 @@ export default function PathDetailLoading() {
           <Skeleton className="h-12 w-full" key={i} />
         ))}
       </div>
-    </main>
+    </div>
   );
 }

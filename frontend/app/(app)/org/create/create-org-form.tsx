@@ -1,0 +1,151 @@
+"use client";
+
+import { useActionState, startTransition, useId } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Loader2 } from "lucide-react";
+
+import { createOrgAction, type CreateOrgState } from "@/app/(app)/org/create/actions";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Form } from "@nayanjaiswal1/kit/ui/form";
+import { Input } from "@nayanjaiswal1/kit/ui/input";
+import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import {
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@nayanjaiswal1/kit/ui/form";
+import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
+
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
+
+const schema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters.").max(100, "Name must be at most 100 characters."),
+  slug: z
+    .string()
+    .min(3, "Slug must be at least 3 characters.")
+    .max(63, "Slug must be at most 63 characters.")
+    .regex(SLUG_RE, "Lowercase letters, numbers, and hyphens only."),
+  description: z.string().max(500, "Description must be at most 500 characters.").optional(),
+});
+
+type FormValues = z.infer<typeof schema>;
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 63);
+}
+
+const INITIAL_STATE: CreateOrgState = {};
+
+export function CreateOrgForm() {
+  const [state, formAction, isPending] = useActionState(createOrgAction, INITIAL_STATE);
+  const idempotencyKey = useId();
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: "", slug: "", description: "" },
+    mode: "onTouched",
+  });
+  const slug = useWatch({ control: form.control, name: "slug" });
+
+  const onSubmit = form.handleSubmit((values) => {
+    const data = new FormData();
+    data.set("name", values.name);
+    data.set("slug", values.slug);
+    data.set("description", values.description ?? "");
+    data.set("idempotency_key", idempotencyKey);
+    startTransition(() => formAction(data));
+  });
+
+  return (
+    <Form {...form}>
+      <form noValidate className="form-stack" onSubmit={onSubmit}>
+        {state.error && (
+          <p className="rounded-md border border-border bg-muted px-3 py-2.5 text-sm text-destructive" role="alert">
+            {state.error}
+          </p>
+        )}
+
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Organization name</FormLabel>
+              <FormControl>
+                <Input
+                  disabled={isPending}
+                  maxLength={100}
+                  placeholder="Acme Corp"
+                  {...field}
+                  onChange={(e) => {
+                    field.onChange(e);
+                    if (!form.formState.touchedFields.slug) {
+                      form.setValue("slug", slugify(e.target.value), {
+                        shouldValidate: form.formState.isSubmitted || Boolean(form.formState.errors.slug),
+                      });
+                    }
+                  }}
+                />
+              </FormControl>
+              <FormMessage>{state.fieldErrors?.name}</FormMessage>
+            </FormItem>
+          )}
+        />
+
+        <FormInputField
+          control={form.control}
+          disabled={isPending}
+          label="Slug"
+          maxLength={63}
+          name="slug"
+          placeholder="acme-corp"
+          serverError={state.fieldErrors?.slug}
+        />
+        <p className="-mt-2 text-xs text-muted-foreground">
+          A short ID for your organization: <span className="font-mono text-foreground">{slug || "your-slug"}</span>
+        </p>
+
+        <FormField
+          control={form.control}
+          name="description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Description <span className="text-muted-foreground font-normal">(optional)</span></FormLabel>
+              <FormControl>
+                <Textarea
+                  disabled={isPending}
+                  maxLength={500}
+                  placeholder="What does your organization do?"
+                  rows={3}
+                  {...field}
+                />
+              </FormControl>
+              <FormDescription>Up to 500 characters.</FormDescription>
+              <FormMessage>{state.fieldErrors?.description}</FormMessage>
+            </FormItem>
+          )}
+        />
+
+        <Button className="w-full" disabled={isPending} type="submit">
+          {isPending ? (
+            <>
+              <Loader2 aria-hidden className="animate-spin" />
+              Creating…
+            </>
+          ) : (
+            "Create organization"
+          )}
+        </Button>
+      </form>
+    </Form>
+  );
+}

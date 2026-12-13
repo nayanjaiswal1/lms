@@ -2,8 +2,8 @@ kind: lab
 stable_key: production-debugging/lab-re-perf-context-value-rerenders
 course: production-debugging
 section: react-performance
-section_title: Performance
-section_position: 16
+section_title: Render performance and leaks
+section_position: 17
 section_group: React
 title: 'Lab: Typing in the quick filter makes every page re-render'
 position: 2

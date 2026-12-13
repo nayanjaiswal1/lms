@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/tickets/format";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { History, RotateCcw } from "lucide-react";
@@ -61,7 +62,7 @@ export function WikiVersionHistory({ pageId, canRestore }: WikiVersionHistoryPro
             <div className="flex-between gap-2 rounded-md border border-border px-3 py-2 text-sm" key={v.version}>
               <div className="min-w-0">
                 <p className="truncate font-medium">Version {v.version} — {v.title}</p>
-                <p className="text-xs text-muted-foreground">{new Date(v.saved_at).toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">{formatDateTime(v.saved_at)}</p>
               </div>
               {canRestore && (
                 <Button

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-17/lesson
 course: 100-days-of-devops
 section: revision-17
-section_title: Revision & Test 17
+section_title: 'Revision & Test 17: days 81 to 85'
 section_position: 102
+section_group: 'Block 8: Cloud (days 76 to 85)'
 title: 'Revision 17: DNS, messaging, serverless, cost and Terraform (days 81 to 85)'
 estimated_minutes: 15
 source:

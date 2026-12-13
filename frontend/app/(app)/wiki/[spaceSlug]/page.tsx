@@ -39,7 +39,7 @@ export default async function WikiSpacePage({ params }: Props) {
   }
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Wiki", href: ROUTES.WIKI }, { label: space.name }]} />
 
       <PageHeader
@@ -68,7 +68,7 @@ export default async function WikiSpacePage({ params }: Props) {
           <p className="text-sm text-muted-foreground">Use &quot;+ New Page&quot; in the sidebar to write the first one.</p>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

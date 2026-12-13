@@ -22,13 +22,13 @@ export default async function EditBlockPage({ params }: EditBlockPageProps) {
   if (!block.org_owned || !latest || !isTextKind(block.kind)) notFound();
 
   return (
-    <main className="page-container-sm flex flex-col gap-6">
+    <div className="page-container-sm flex flex-col gap-6">
       <BackLink href={ROUTES.labBuilderBlock(blockId)} label="Back to block" />
       <PageHeader
         description={`Based on version ${latest.version}. Saving creates the next version; recipes pinned to older ones are unaffected.`}
         title={`Edit ${latest.manifest.title}`}
       />
       <TextBlockForm existing={{ blockId, manifest: latest.manifest }} kind={block.kind} />
-    </main>
+    </div>
   );
 }

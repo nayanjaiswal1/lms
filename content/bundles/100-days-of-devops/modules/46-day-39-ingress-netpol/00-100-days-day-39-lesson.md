@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-39/lesson
 course: 100-days-of-devops
 section: day-39-ingress-netpol
-section_title: Ingress and NetworkPolicy
+section_title: 'Day 39: Ingress and NetworkPolicy'
 section_position: 46
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Day 39: Routing traffic in with Ingress and locking it down with NetworkPolicy'
 estimated_minutes: 50
 source:

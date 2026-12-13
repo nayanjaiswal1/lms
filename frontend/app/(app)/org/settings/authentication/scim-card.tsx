@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate, formatDateTime } from "@/lib/tickets/format";
 import { useState, useTransition } from "react";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
@@ -82,8 +83,8 @@ export function ScimCard({ config }: ScimCardProps) {
       )}
       {token && !secret && (
         <p className="text-sm text-muted-foreground">
-          Active token <code>{token.prefix}…</code> created {new Date(token.created_at).toLocaleDateString()}
-          {token.last_used_at ? `, last used ${new Date(token.last_used_at).toLocaleString()}` : ", not used yet"}.
+          Active token <code>{token.prefix}…</code> created {formatDate(token.created_at)}
+          {token.last_used_at ? `, last used ${formatDateTime(token.last_used_at)}` : ", not used yet"}.
         </p>
       )}
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">

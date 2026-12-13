@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-24/lesson
 course: 100-days-of-devops
 section: day-24-dockerignore-size
-section_title: .dockerignore and image size
+section_title: 'Day 24: .dockerignore and image size'
 section_position: 28
+section_group: 'Block 3: Docker (days 21 to 30)'
 title: 'Day 24: Control the build context and keep layers lean'
 estimated_minutes: 45
 source:

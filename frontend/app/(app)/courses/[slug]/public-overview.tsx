@@ -2,12 +2,13 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { ChevronDown, Layers, Lock } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ModuleTypeIcon } from "@/components/courses/module-type-icon";
 import { CourseCover } from "@/components/courses/course-cover";
 import { CourseIncludes } from "@/components/courses/course-details";
 import { CourseHeader } from "@/components/courses/course-header";
 import { FAQPanel } from "@/components/shared/faq-panel";
-import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
+import { ANON_READABLE_TYPES, moduleKindLabel } from "@/lib/courses/module-types";
 import { groupSections } from "@/lib/courses/section-groups";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
@@ -15,14 +16,16 @@ import type { CourseFAQ } from "@/lib/server/messaging";
 import ROUTES from "@/lib/routes";
 import { EnrollButton } from "./enroll-button";
 import { PurchaseCourseButton } from "./purchase-course-button";
+import { formatMinutes } from "@/lib/courses/tracker";
 
 interface PublicOverviewProps {
   course: CourseDetailForViewer;
   currency: string;
   faqs: CourseFAQ[];
+  guest?: boolean;
 }
 
-export function PublicOverview({ course, currency, faqs }: PublicOverviewProps) {
+export function PublicOverview({ course, currency, faqs, guest = false }: PublicOverviewProps) {
   const courseId = course.id;
   const sections = course.sections ?? [];
 
@@ -56,21 +59,21 @@ export function PublicOverview({ course, currency, faqs }: PublicOverviewProps) 
                       <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-180" />
                       <span className="min-w-0 flex-1 truncate font-semibold">{section.title}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
-                        {section.modules.length} module{section.modules.length === 1 ? "" : "s"}
+                        {section.modules.length} lesson{section.modules.length === 1 ? "" : "s"}
                       </span>
                     </summary>
 
                     {section.modules.length === 0 ? (
-                      <p className="border-t border-border px-6 py-3 pl-10 text-sm text-muted-foreground">No modules yet.</p>
+                      <p className="border-t border-border px-6 py-3 pl-10 text-sm text-muted-foreground">No lessons yet.</p>
                     ) : (
                       <ul className="flex list-none flex-col">
                         {section.modules.map((mod) => {
-                          const isLocked = !mod.is_free_preview;
+                          const isLocked = !mod.is_free_preview && !(guest && ANON_READABLE_TYPES.has(mod.type));
                           const row = (
                             <>
                               <ModuleTypeIcon className="h-4 w-4 shrink-0 text-muted-foreground" hasLab={Boolean(mod.lab_id)} type={mod.type} />
                               <span className="min-w-0 flex-1 truncate">{mod.title}</span>
-                              <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{MODULE_TYPE_LABEL[mod.type] ?? mod.type}</span>
+                              <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{moduleKindLabel(mod.type, Boolean(mod.lab_id))}</span>
                               {mod.is_free_preview && (
                                 <Badge className="shrink-0 text-xs" variant="secondary">
                                   Preview
@@ -79,7 +82,7 @@ export function PublicOverview({ course, currency, faqs }: PublicOverviewProps) 
                               {isLocked ? (
                                 <Lock aria-label="Requires enrollment" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                               ) : (
-                                mod.estimated_minutes && <span className="shrink-0 text-xs text-muted-foreground">{mod.estimated_minutes}m</span>
+                                mod.estimated_minutes && <span className="shrink-0 text-xs text-muted-foreground">{formatMinutes(mod.estimated_minutes)}</span>
                               )}
                             </>
                           );
@@ -113,7 +116,11 @@ export function PublicOverview({ course, currency, faqs }: PublicOverviewProps) 
         <aside className="w-full lg:w-80 lg:shrink-0">
           <div className="card-raised flex flex-col gap-8 p-8 lg:sticky lg:top-20">
             <p className="text-2xl font-bold">{course.is_free ? "Free" : formatMoney(course.price_cents, currency)}</p>
-            {course.is_free ? (
+            {guest ? (
+              <Button asChild className="w-full" size="lg">
+                <Link href={`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.course(course.slug))}`}>Sign in to enroll</Link>
+              </Button>
+            ) : course.is_free ? (
               <EnrollButton courseId={courseId} title={course.title} />
             ) : (
               <PurchaseCourseButton courseId={courseId} courseSlug={course.slug} priceCents={course.price_cents} title={course.title} />

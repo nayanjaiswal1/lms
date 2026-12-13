@@ -39,7 +39,7 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
   const active = kinds.find((k) => k.key === params.kind) ?? kinds[0];
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader
         description={active.key === KIND.SUPPORT ? "Every support ticket raised across the org." : "Claim open tickets or manage the ones assigned to you."}
         title="Tickets"
@@ -69,6 +69,6 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
       ) : (
         <MentorTicketQueue />
       )}
-    </main>
+    </div>
   );
 }

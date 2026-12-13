@@ -16,7 +16,7 @@ func init() {
 	tools = append(tools,
 		mcpTool{
 			Name:        "get_notebook",
-			Description: "Read the notebook subject by subject. With no subject it returns only each subject's name, topic names and point count, plus duplicate_questions: groups of near-identical saved questions, best one first (keep). Pass a subject to get that subject's concepts -> [r, label, status]. Use it to review or tidy, then send every fix in one apply organize op.",
+			Description: "Read the notebook subject by subject. With no subject it returns only each subject's name, topic names and point count, plus duplicate_questions: groups of near-identical saved questions, best one first (keep), and similar_subjects: pairs of subjects that look like one. Pass a subject to get that subject's concepts -> [r, label, status], and dupes: groups of r whose labels are the same point (case, punctuation or a \"(2)\" suffix aside). Use it to review or tidy, then send every fix in one apply organize op.",
 			Scope:       ScopeSignals, Permission: practice.PermUse, TargetType: notebookTarget,
 			InputSchema: map[string]any{"type": "object", "properties": map[string]any{"subject": strProp("Subject to read in full. Omit to get the outline of every subject.")}},
 			Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
@@ -35,7 +35,7 @@ func init() {
 		},
 		mcpTool{
 			Name: "organize_notebook",
-			Description: "Fix the notebook in one atomic call: move points between concepts and subjects or give them clearer labels. History, review schedule and saved questions follow; a point moved onto its twin is merged and cannot be split again. " +
+			Description: "Fix the notebook in one atomic call: move points between concepts and subjects or give them clearer labels. History, review schedule and saved questions follow; a point moved onto its twin (same concept and same label, case, punctuation or a \"(2)\" suffix aside) is merged and cannot be split again, so to merge a dupe give it its twin's concept and label. " +
 				"Read get notebook first and show the student the plan before a large change. Use a few broad subjects and never combine two in one name. To add an answer to a point, also send a question op with its concept and label as the title.",
 			Scope: ScopeSignals, Permission: practice.PermUse, TargetType: notebookTarget,
 			InputSchema: map[string]any{"type": "object", "properties": map[string]any{

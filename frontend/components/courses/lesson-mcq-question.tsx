@@ -7,6 +7,7 @@ import { useModuleGate } from "@/components/courses/module-gate-provider";
 import { RadioGroup, RadioGroupItem } from "@nayanjaiswal1/kit/ui/radio-group";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { KnowledgeCheckQuestion } from "@/lib/courses/markdown";
+import { InlineText } from "@/components/shared/prompt-renderer";
 
 interface LessonMcqQuestionProps {
   index: number;
@@ -14,14 +15,18 @@ interface LessonMcqQuestionProps {
   question: KnowledgeCheckQuestion;
 }
 
-type Outcome = { kind: "idle" } | { kind: "correct"; explanation?: string } | { kind: "incorrect" };
+type Outcome =
+  | { kind: "idle" }
+  | { kind: "correct"; explanation?: string }
+  | { kind: "incorrect"; explanation?: string }
+  | { kind: "error"; message: string };
 
 export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuestionProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
   const [isPending, startTransition] = useTransition();
-  const { markPassed } = useModuleGate();
-  const solved = outcome.kind === "correct";
+  const { markPassed, passedIds } = useModuleGate();
+  const solved = outcome.kind === "correct" || passedIds.has(question.id);
 
   function submit() {
     if (!selected) return;
@@ -31,11 +36,13 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
         questionID: question.id,
         answer: { selected },
       });
-      if (result.ok && result.data?.is_correct) {
+      if (!result.ok || !result.data) {
+        setOutcome({ kind: "error", message: result.error ?? "Could not check your answer. Try again." });
+      } else if (result.data.is_correct) {
         setOutcome({ kind: "correct", explanation: result.data.explanation });
         markPassed(question.id);
       } else {
-        setOutcome({ kind: "incorrect" });
+        setOutcome({ kind: "incorrect", explanation: result.data.explanation });
       }
     });
   }
@@ -43,10 +50,10 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
   return (
     <div className="flex flex-col gap-4 border-t border-border pt-4">
       <p className="text-base text-foreground">
-        {index}. {question.prompt}
+        {index}. <InlineText text={question.prompt} />
       </p>
 
-      <RadioGroup className="flex flex-col gap-0" disabled={solved} value={selected ?? undefined} onValueChange={setSelected}>
+      <RadioGroup className="flex flex-col gap-0" disabled={solved} value={selected ?? undefined} onValueChange={(v) => { setSelected(v); setOutcome({ kind: "idle" }); }}>
         {question.options?.map((option) => (
           <label
             className="flex cursor-pointer items-center gap-3 border-b border-border px-2 py-2.5 text-base last:border-b-0 text-foreground transition-colors duration-fast hover:bg-muted"
@@ -54,7 +61,7 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
             key={option.id}
           >
             <RadioGroupItem id={`${question.id}-${option.id}`} value={option.id} />
-            {option.text}
+            <InlineText text={option.text} />
           </label>
         ))}
       </RadioGroup>
@@ -64,21 +71,28 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
           {outcome.kind === "incorrect" && (
             <p className="flex items-center gap-1.5 text-destructive">
               <XCircle aria-hidden className="h-4 w-4" />
-              Incorrect, try again
+              {outcome.explanation ? "Not quite. Here is why:" : "Not quite. Read the part above again and try another option."}
             </p>
           )}
+          {outcome.kind === "error" && <p className="text-destructive">{outcome.message}</p>}
           {solved && (
             <p className="flex items-center gap-1.5 text-success">
               <CheckCircle2 aria-hidden className="h-4 w-4" />
-              Correct
+              {outcome.kind === "correct" ? "Correct" : "You answered this correctly"}
             </p>
           )}
         </div>
-        <Button disabled={!selected || isPending || solved} size="sm" onClick={submit}>
-          {isPending ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> : "Check answer"}
-        </Button>
+        {!solved && (
+          <Button disabled={!selected || isPending} size="sm" onClick={submit}>
+            {isPending ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> : "Check answer"}
+          </Button>
+        )}
       </div>
-      {outcome.kind === "correct" && outcome.explanation && <p className="text-sm text-muted-foreground">{outcome.explanation}</p>}
+      {(outcome.kind === "correct" || outcome.kind === "incorrect") && outcome.explanation && (
+        <p className="text-sm text-muted-foreground">
+          <InlineText text={outcome.explanation} />
+        </p>
+      )}
     </div>
   );
 }

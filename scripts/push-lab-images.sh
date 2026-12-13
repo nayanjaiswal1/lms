@@ -113,6 +113,8 @@ if [[ "$mode" == verified ]]; then
   done <"$VERIFIED_IMAGES_FILE"
 fi
 
+pushed=0
+
 # push_id <id> <target> <served now>: makes <target> (local tag and registry) the image <id>.
 push_id() {
   if docker image inspect "$1" &>/dev/null; then
@@ -120,6 +122,7 @@ push_id() {
     if [[ "$3" != "$1" ]]; then
       info "Pushing ${2} (${1})..."
       docker push "$2"
+      pushed=$((pushed + 1))
     fi
   elif [[ "$3" == "$1" ]]; then
     # Pruned locally but served: later stages read the lab-debug stamp through this local tag, so pull it back.
@@ -140,6 +143,7 @@ for spec in "${LAB_IMAGE_SPECS[@]}"; do
     docker build -t "$target" -f "$dockerfile" "$context"
     info "Pushing ${target}..."
     docker push "$target"
+    pushed=$((pushed + 1))
   else
     now="$(lab_image_served_id "$target")" || error "stopping: the registry state of ${target} is unknown."
     if [[ "$mode" == bootstrap && -n "$now" ]]; then
@@ -168,6 +172,17 @@ for spec in "${LAB_IMAGE_SPECS[@]}"; do
   fi
   success "${target} done."
 done
+
+# The labs-prepull DaemonSet (chart value labs.prepullImages) holds the old digests until it pulls again.
+PREPULL_NS="${LABS_K8S_NAMESPACE:-mindforge-labs}"
+if ((pushed > 0)) && command -v kubectl &>/dev/null &&
+  kubectl -n "$PREPULL_NS" get daemonset lab-image-prepull &>/dev/null; then
+  if kubectl -n "$PREPULL_NS" rollout restart daemonset/lab-image-prepull >/dev/null; then
+    info "Restarted ${PREPULL_NS}/lab-image-prepull so nodes pull the new lab images."
+  else
+    warn "could not restart ${PREPULL_NS}/lab-image-prepull; nodes keep the old lab images until it restarts."
+  fi
+fi
 
 echo ""
 echo -e "${GREEN}══════════════════════════════════════════════${NC}"

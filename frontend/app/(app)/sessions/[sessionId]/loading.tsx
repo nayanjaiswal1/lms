@@ -2,7 +2,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function SessionDetailLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Skeleton className="mb-4 h-5 w-32" />
 
       <div className="mb-6 flex items-start gap-4">
@@ -21,6 +21,6 @@ export default function SessionDetailLoading() {
         </div>
         <Skeleton className="h-56 w-full rounded-xl" />
       </div>
-    </main>
+    </div>
   );
 }

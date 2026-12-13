@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-19/lesson
 course: 100-days-of-devops
 section: revision-19
-section_title: Revision & Test 19
+section_title: 'Revision & Test 19: days 91 to 95'
 section_position: 114
+section_group: 'Block 10: Reliability and capstone (days 93 to 100)'
 title: 'Revision 19: Supply chain, hardening, triage, chaos and backups (days 91 to 95)'
 estimated_minutes: 15
 source:

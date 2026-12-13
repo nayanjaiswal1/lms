@@ -6,10 +6,10 @@ export const metadata: Metadata = { title: "Instructor" };
 
 export default function TeachHubPage() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Instructor" description="Course authoring, assessments, question bank, and mentoring in one place." />
 
       <NavHubGrid catalogue="teach" />
-    </main>
+    </div>
   );
 }

@@ -27,10 +27,10 @@ export function Reveal({ children, className, direction = "up", delay = 0, id }:
     <motion.div
       className={className}
       id={id}
-      initial={{ opacity: 0, ...offset }}
+      initial={offset}
       transition={{ duration: 0.5, delay, ease: [0.16, 1, 0.3, 1] }}
       viewport={{ once: true, margin: "-80px" }}
-      whileInView={{ opacity: 1, x: 0, y: 0 }}
+      whileInView={{ x: 0, y: 0 }}
     >
       {children}
     </motion.div>
@@ -43,8 +43,8 @@ const STAGGER = {
 } as const;
 
 const STAGGER_ITEM = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } },
+  hidden: { y: 14 },
+  show: { y: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } },
 } as const;
 
 export function Stagger({ children, className }: { children: ReactNode; className?: string }) {

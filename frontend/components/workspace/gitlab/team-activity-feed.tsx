@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/tickets/format";
 import { parseAsString, useQueryState } from "nuqs";
 import { ExternalLink, GitCommitHorizontal } from "lucide-react";
 
@@ -114,7 +115,7 @@ export function TeamActivityFeed({ teamId, teamName, activity }: TeamActivityFee
                         </span>
                         <span className="text-xs text-muted-foreground">
                           {c.author_name ?? "Unknown"}
-                          {c.committed_at && ` · ${new Date(c.committed_at).toLocaleString()}`}
+                          {c.committed_at && ` · ${formatDateTime(c.committed_at)}`}
                         </span>
                       </li>
                     ))}

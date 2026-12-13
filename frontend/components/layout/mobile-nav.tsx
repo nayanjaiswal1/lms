@@ -10,7 +10,8 @@ import { WhatsNewDialog } from "@/components/shared/whats-new-dialog";
 import { NavLinkHint } from "@/components/layout/nav-link-hint";
 import { SidebarNavContent } from "@/components/layout/sidebar-nav-content";
 import { SidebarUserMenu } from "@/components/layout/sidebar-user-menu";
-import { useVisibleNavGroups } from "@/lib/nav";
+import { LEARN_HUB_GROUPS, useVisibleNavGroups } from "@/lib/nav";
+import { primaryNavItems } from "@/lib/nav-strip";
 import { useFeatureFlags } from "@/lib/feature-context";
 import { homeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -27,15 +28,13 @@ const BOTTOM_NAV_MAX_ITEMS = 4;
 export function MobileNav({ user }: Props) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const visibleGroups = useVisibleNavGroups();
+  const primary = primaryNavItems(useVisibleNavGroups(), useVisibleNavGroups(LEARN_HUB_GROUPS));
   const { orgFeatures, entitlements } = useFeatureFlags();
 
   const isReady = (feature?: Feature) =>
     !feature || (orgFeatures.has(feature) && entitlements.has(feature));
 
-  const bottomNavItems = visibleGroups
-    .flatMap((g) => g.items)
-    .filter((item) => !item.hideFromBottomNav)
+  const bottomNavItems = primary
     .filter((item) => isReady(item.feature))
     .slice(0, BOTTOM_NAV_MAX_ITEMS);
 

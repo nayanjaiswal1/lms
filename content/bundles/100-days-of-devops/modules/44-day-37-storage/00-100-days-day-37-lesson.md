@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-37/lesson
 course: 100-days-of-devops
 section: day-37-storage
-section_title: Storage
+section_title: 'Day 37: Storage'
 section_position: 44
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Day 37: PersistentVolumes, claims and StorageClasses'
 estimated_minutes: 50
 source:

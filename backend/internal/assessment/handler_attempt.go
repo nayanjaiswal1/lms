@@ -375,7 +375,10 @@ func (h *Handler) GetAttemptResult(w http.ResponseWriter, r *http.Request) {
 	}
 
 	showReview := a.ShowResults && attemptReviewable(att.Status)
-	resp := map[string]any{"attempt": att, "show_review": showReview}
+	resp := map[string]any{"attempt": att, "show_review": showReview, "assessment_title": a.Title}
+	if a.CourseSlug != nil && a.CourseTitle != nil {
+		resp["course"] = map[string]string{"slug": *a.CourseSlug, "title": *a.CourseTitle}
+	}
 	if showReview {
 		review, err := h.repo.AttemptReview(r.Context(), attemptID)
 		if err != nil {

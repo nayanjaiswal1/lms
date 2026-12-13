@@ -2,7 +2,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function MentoringLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <div className="grid-stats mb-8">
         {Array.from({ length: 3 }).map((_, i) => (
           <Skeleton className="h-20" key={i} />
@@ -15,6 +15,6 @@ export default function MentoringLoading() {
           <Skeleton className="h-36" key={i} />
         ))}
       </div>
-    </main>
+    </div>
   );
 }

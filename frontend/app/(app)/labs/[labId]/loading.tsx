@@ -2,7 +2,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function LabLoading() {
   return (
-    <main className="page-container-sm flex flex-col gap-8">
+    <div className="page-container-sm flex flex-col gap-8">
       <header className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <Skeleton className="h-5 w-16" />
@@ -21,6 +21,6 @@ export default function LabLoading() {
           ))}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

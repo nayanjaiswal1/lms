@@ -8,7 +8,7 @@ import { requirePlatformOwner } from "@/lib/server/auth";
 import { formatDate } from "@/lib/tickets/format";
 import { RevenueFilters } from "../../revenue-filters";
 
-export const metadata: Metadata = { title: "Revenue — Platform Console" };
+export const metadata: Metadata = { title: "Revenue · Platform" };
 export const dynamic = "force-dynamic";
 
 export default async function PlatformRevenuePage({ searchParams }: { searchParams: Promise<{ by?: string; days?: string }> }) {

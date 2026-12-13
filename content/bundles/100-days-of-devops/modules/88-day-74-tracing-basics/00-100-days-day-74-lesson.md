@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-74/lesson
 course: 100-days-of-devops
 section: day-74-tracing-basics
-section_title: Tracing basics
+section_title: 'Day 74: Tracing basics'
 section_position: 88
+section_group: 'Block 7: Observability (days 66 to 75)'
 title: 'Day 74: Spans, trace ids and the critical path'
 estimated_minutes: 50
 source:

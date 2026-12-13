@@ -11,7 +11,7 @@ import { RetentionForm } from "@/app/(app)/org/settings/data/retention-form";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Data & retention — Organisation Settings",
+  title: "Data & retention · Organization Settings",
 };
 
 export default async function OrgDataPage() {
@@ -24,7 +24,7 @@ export default async function OrgDataPage() {
     <div className="space-y-6">
       <div className="card-base p-6">
         <SectionHeader
-          description="Download your organisation's members, groups, enrolments and progress, assessment results and authored content as a zip of CSV and JSON files. Each export is recorded in the audit log, and its download link expires after 3 days."
+          description="Download your organization's members, groups, enrolments and progress, assessment results and authored content as a zip of CSV and JSON files. Each export is recorded in the audit log, and its download link expires after 3 days."
           icon={Database}
           title="Export your data"
         />

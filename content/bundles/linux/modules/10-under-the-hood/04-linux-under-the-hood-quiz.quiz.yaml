@@ -7,7 +7,7 @@ section_position: 10
 section_group: ""
 title: 'Quiz: Kernel, Namespaces and cgroups'
 position: 4
-estimated_minutes: 8
+estimated_minutes: 10
 source:
   - Chapter 10 lessons, plus one review question from chapter 9
 pass_percentage: 70

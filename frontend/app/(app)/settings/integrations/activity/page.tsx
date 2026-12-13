@@ -6,7 +6,7 @@ import { entriesToPage } from "@nayanjaiswal1/kit/lib/pagination";
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {
-  title: "Activity Log — AI Connector",
+  title: "Activity Log · AI Connector",
 };
 
 export default async function IntegrationsActivityPage() {

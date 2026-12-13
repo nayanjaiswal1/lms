@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/tickets/format";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -58,7 +59,7 @@ export function AuditLogEntry({ action, targetType, targetId, actor, createdAt, 
 
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <span className="text-xs text-muted-foreground">Actor: {actor}</span>
-          <time className="text-xs text-muted-foreground" dateTime={createdAt} title={new Date(createdAt).toLocaleString()}>
+          <time className="text-xs text-muted-foreground" dateTime={createdAt} title={formatDateTime(createdAt)}>
             {formatRelativeTime(createdAt)}
           </time>
         </div>

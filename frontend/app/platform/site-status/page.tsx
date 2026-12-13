@@ -6,7 +6,7 @@ import { getAdminSiteStatus } from "@/lib/server/site-status";
 import { BannerForm } from "./banner-form";
 import { MaintenanceCard } from "./maintenance-card";
 
-export const metadata: Metadata = { title: "Site status — Platform Console" };
+export const metadata: Metadata = { title: "Site status · Platform" };
 export const dynamic = "force-dynamic";
 
 export default async function PlatformSiteStatusPage() {

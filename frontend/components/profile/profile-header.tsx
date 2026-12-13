@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react"
 import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { ProfileAvatar } from "@/components/shared/profile-avatar"
 import ROUTES from "@/lib/routes"
+import { levelLabel } from "@/lib/constants"
 import type { Profile } from "@/lib/profile/types"
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
     | "current_role"
     | "experience_level"
     | "profile_slug"
+    | "public_enabled"
     | "completion_score"
   >
   uploadAction?: (formData: FormData) => Promise<void>
@@ -30,6 +32,7 @@ export function ProfileHeader({ profile, uploadAction }: Props) {
     current_role,
     experience_level,
     profile_slug,
+    public_enabled,
     completion_score,
   } = profile
 
@@ -73,8 +76,8 @@ export function ProfileHeader({ profile, uploadAction }: Props) {
           <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
             {current_role && <Badge variant="secondary">{current_role}</Badge>}
             {experience_level && (
-              <Badge className="capitalize" variant="outline">
-                {experience_level}
+              <Badge variant="outline">
+                {levelLabel(experience_level)}
               </Badge>
             )}
           </div>
@@ -85,13 +88,21 @@ export function ProfileHeader({ profile, uploadAction }: Props) {
         </p>
       </div>
 
-      {profile_slug && (
+      {profile_slug && public_enabled && (
         <Link
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-foreground transition-colors duration-fast ease-smooth hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:self-start"
           href={ROUTES.publicProfile(profile_slug)}
         >
           <ExternalLink aria-hidden="true" className="h-4 w-4" />
           View public profile
+        </Link>
+      )}
+      {profile_slug && !public_enabled && (
+        <Link
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-muted-foreground transition-colors duration-fast ease-smooth hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:self-start"
+          href={ROUTES.SETTINGS_PRIVACY}
+        >
+          Your profile is private. Make it public
         </Link>
       )}
     </header>

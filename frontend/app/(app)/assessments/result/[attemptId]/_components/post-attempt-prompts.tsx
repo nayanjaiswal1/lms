@@ -17,14 +17,15 @@ export function PostAttemptPrompts({
   alreadyReportedExperience,
   alreadyRatedFeedback,
 }: PostAttemptPromptsProps) {
-  const [experienceDone, setExperienceDone] = useState(alreadyReportedExperience);
+  const [askedThisVisit, setAskedThisVisit] = useState(false);
 
-  if (!experienceDone) {
+  if (!alreadyReportedExperience) {
+    if (askedThisVisit) return null;
     return (
       <ExperienceReportPrompt
         alreadyResponded={alreadyReportedExperience}
         attemptId={attemptId}
-        onDone={() => setExperienceDone(true)}
+        onDone={() => setAskedThisVisit(true)}
       />
     );
   }

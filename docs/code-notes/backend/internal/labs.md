@@ -1937,7 +1937,9 @@ and treats exit 0 as passed, non-zero as failed.
 ### `func (labPiston) Execute`
 
 Execute runs the combined student code + verification harness against Piston.
-Returns passed=true when Piston exits 0.
+Returns passed=true when Piston exits 0. The file is named by `codefile.Name`
+(Main.java or the public class, main.py, ...): unnamed, Piston calls it
+file0.code and that name shows up in compiler errors.
 
 ## platform_economics_db_test.go
 

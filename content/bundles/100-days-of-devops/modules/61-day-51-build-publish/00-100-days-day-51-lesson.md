@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-51/lesson
 course: 100-days-of-devops
 section: day-51-build-publish
-section_title: Build and publish pipeline
+section_title: 'Day 51: Build and publish pipeline'
 section_position: 61
+section_group: 'Block 5: CI/CD (days 46 to 55)'
 title: 'Day 51: Reproducible packages, checksums and an immutable release'
 estimated_minutes: 55
 source:

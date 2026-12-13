@@ -4,7 +4,6 @@ environment: mindforge/lab-k8s:1.31
 max_duration: 55
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 tasks:
   - stable_key: own-chart
     title: Package an application as a chart and install it

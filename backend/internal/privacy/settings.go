@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -122,5 +123,13 @@ func normalizeNominee(n *Nominee) (*Nominee, error) {
 			return nil, fmt.Errorf("%w: name, relationship and contact are all required (max %d characters each)", ErrInvalidNominee, maxNomineeFieldLen)
 		}
 	}
+	if !nomineeEmail.MatchString(out.Contact) && !nomineePhone.MatchString(out.Contact) {
+		return nil, fmt.Errorf("%w: contact must be an email address or a phone number", ErrInvalidNominee)
+	}
 	return &out, nil
 }
+
+var (
+	nomineeEmail = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
+	nomineePhone = regexp.MustCompile(`^\+?[0-9][0-9 ()-]{6,19}$`)
+)

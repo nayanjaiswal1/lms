@@ -20,7 +20,7 @@ interface Props {
   params: Promise<{ spaceSlug: string; path: string[] }>;
 }
 
-export const metadata: Metadata = { title: "Edit — Wiki" };
+export const metadata: Metadata = { title: "Edit · Wiki" };
 
 export default async function WikiPageEditPage({ params }: Props) {
   await requireAccess(FEATURES.WIKI);
@@ -47,7 +47,7 @@ export default async function WikiPageEditPage({ params }: Props) {
   ];
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={breadcrumbItems} />
 
       <div className="flex flex-col items-start gap-6 lg:flex-row">
@@ -86,6 +86,6 @@ export default async function WikiPageEditPage({ params }: Props) {
           <WikiEditor editable initialContent={page.content} initialTitle={page.title} pageId={page.id} />
         </article>
       </div>
-    </main>
+    </div>
   );
 }

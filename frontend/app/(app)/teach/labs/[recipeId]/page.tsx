@@ -26,7 +26,7 @@ export default async function RecipeBuilderPage({ params, searchParams }: Recipe
   const done = completedSteps(view.blocks, currentVerifiedBuild(recipe, analysis) !== null, Boolean(recipe.lab_id));
 
   return (
-    <main className="page-container flex flex-col gap-4">
+    <div className="page-container flex flex-col gap-4">
       <BackLink href={ROUTES.LAB_BUILDER} label="All labs" />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="page-title min-w-0 truncate">{recipe.title}</h1>
@@ -38,6 +38,6 @@ export default async function RecipeBuilderPage({ params, searchParams }: Recipe
         <p className="mb-4 text-sm text-muted-foreground">{step.description}</p>
         <StepBody analysis={analysis} courseParam={course} step={step} view={view} />
       </section>
-    </main>
+    </div>
   );
 }

@@ -133,6 +133,23 @@ Not `export`/`import`: that would drop `CMD`, `ENV` and the layer history.
 
 **Self-check:**
 
-1. What is the difference between `save` and `export`?
-2. Why does `docker push myimage` fail on Docker Hub?
-3. What does "exec format error" usually mean?
+<details>
+<summary>1. What is the difference between <code>save</code> and <code>export</code>?</summary>
+
+`save` writes an **image** to a tar file with all layers, tags, history and metadata. `export` writes a **container's** filesystem as one flattened layer and drops the metadata and history.
+
+</details>
+
+<details>
+<summary>2. Why does <code>docker push myimage</code> fail on Docker Hub?</summary>
+
+Without a namespace, the name means `docker.io/library/myimage`, which you are not allowed to write to, so Docker Hub answers "denied". Tag it as `myuser/myimage` first.
+
+</details>
+
+<details>
+<summary>3. What does "exec format error" usually mean?</summary>
+
+The image was built for a different CPU architecture than the machine running it, for example an `amd64` image on an ARM server.
+
+</details>

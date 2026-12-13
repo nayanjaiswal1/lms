@@ -17,9 +17,11 @@ const (
 
 // Notebook is every point of a learner, compact: subject -> concept -> [ref, label, status].
 type Notebook struct {
-	Subjects  map[string]map[string][][3]any `json:"subjects"`
-	Points    int                            `json:"points"`
-	Truncated bool                           `json:"truncated,omitempty"`
+	Subjects        map[string]map[string][][3]any `json:"subjects"`
+	Points          int                            `json:"points"`
+	Truncated       bool                           `json:"truncated,omitempty"`
+	Dupes           [][]int                        `json:"dupes,omitempty"`
+	SimilarSubjects [][]string                     `json:"similar_subjects,omitempty"`
 }
 
 // Notebook returns the whole notebook, or one subject of it.
@@ -49,6 +51,10 @@ func (s *Service) Notebook(ctx context.Context, userID, subject string) (Noteboo
 	if err != nil {
 		return out, fmt.Errorf("knowledge notebook: %w", err)
 	}
+	out.Dupes = notebookDupes(out)
+	if subject == "" {
+		out.SimilarSubjects = similarSubjects(sortedKeys(out.Subjects))
+	}
 	return out, nil
 }
 
@@ -65,7 +71,7 @@ type Organized struct {
 	Merged  int `json:"merged"`
 }
 
-type placed struct{ concept, point, subject string }
+type placed struct{ concept, point, subject, label string }
 
 // Organize applies every move in one transaction. History, review schedule and
 // saved questions follow the point; a point that lands on its twin is merged.
@@ -101,8 +107,8 @@ func (s *Service) organizeIn(ctx context.Context, tx pgx.Tx, userID string, move
 	for i, m := range moves {
 		p := &from[i]
 		if err := tx.QueryRow(ctx,
-			`SELECT concept_key, point_key, cluster_key FROM user_concept_state WHERE user_id = $1 AND ref = $2`,
-			userID, m.Ref).Scan(&p.concept, &p.point, &p.subject); err != nil {
+			`SELECT concept_key, point_key, cluster_key, label FROM user_concept_state WHERE user_id = $1 AND ref = $2`,
+			userID, m.Ref).Scan(&p.concept, &p.point, &p.subject, &p.label); err != nil {
 			return out, fmt.Errorf("%w: no point with r=%d (%v)", ErrNotFound, m.Ref, err)
 		}
 		locks = append(locks, [2]string{p.concept, p.point})
@@ -119,7 +125,7 @@ func (s *Service) organizeIn(ctx context.Context, tx pgx.Tx, userID string, move
 	emptied := map[string]string{}
 	for i, m := range moves {
 		p := from[i]
-		concept, subject := p.concept, m.Subject
+		concept, subject, point := p.concept, m.Subject, p.point
 		if m.Concept != "" && m.Concept != p.concept {
 			concept = m.Concept
 			emptied[p.concept] = concept
@@ -132,17 +138,29 @@ func (s *Service) organizeIn(ctx context.Context, tx pgx.Tx, userID string, move
 					subject = p.subject
 				}
 			}
-			merged, err := s.movePoint(ctx, tx, userID, p, concept)
+			into, merged, err := s.movePoint(ctx, tx, userID, p, concept)
 			if err != nil {
 				return out, err
 			}
 			if merged {
 				out.Merged++
 			}
+			point = into
 		}
 		if m.Label != "" {
+			twin, err := s.repo.twin(ctx, tx, userID, concept, m.Label, point)
+			if err != nil {
+				return out, err
+			}
+			if twin != "" {
+				if err := s.mergeInto(ctx, tx, userID, placed{concept: concept, point: point}, concept, twin); err != nil {
+					return out, err
+				}
+				out.Merged++
+				point = twin
+			}
 			if _, err := tx.Exec(ctx, `UPDATE user_concept_state SET label = $4, version = version + 1, updated_at = now()
-				WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, userID, concept, p.point, m.Label); err != nil {
+				WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`, userID, concept, point, m.Label); err != nil {
 				return out, fmt.Errorf("relabel: %w", err)
 			}
 		}
@@ -168,15 +186,19 @@ func (s *Service) organizeIn(ctx context.Context, tx pgx.Tx, userID string, move
 	return out, nil
 }
 
-func (s *Service) movePoint(ctx context.Context, tx pgx.Tx, userID string, p placed, concept string) (merged bool, err error) {
-	if merged, err = s.repo.pointExists(ctx, tx, userID, concept, p.point); err != nil {
-		return false, err
+func (s *Service) movePoint(ctx context.Context, tx pgx.Tx, userID string, p placed, concept string) (into string, merged bool, err error) {
+	exists, err := s.repo.pointExists(ctx, tx, userID, concept, p.point)
+	if err != nil {
+		return "", false, err
 	}
-	if merged {
-		if err := s.repo.mergePoints(ctx, tx, userID, p.concept, p.point, concept, p.point); err != nil {
-			return false, err
+	into = p.point
+	if !exists {
+		if into, err = s.repo.twin(ctx, tx, userID, concept, p.label, ""); err != nil {
+			return "", false, err
 		}
-		return true, s.recompute(ctx, tx, userID, concept, p.point)
+	}
+	if into != "" {
+		return into, true, s.mergeInto(ctx, tx, userID, p, concept, into)
 	}
 	// learning_questions follows user_concept_state by ON UPDATE CASCADE.
 	for _, q := range []struct {
@@ -191,10 +213,20 @@ func (s *Service) movePoint(ctx context.Context, tx pgx.Tx, userID string, p pla
 			[]any{userID, p.concept + "/" + p.point, concept + "/" + p.point}},
 	} {
 		if _, err := tx.Exec(ctx, q.sql, q.args...); err != nil {
-			return false, fmt.Errorf("move point: %w", err)
+			return "", false, fmt.Errorf("move point: %w", err)
 		}
 	}
-	return false, nil
+	return p.point, false, nil
+}
+
+func (s *Service) mergeInto(ctx context.Context, tx pgx.Tx, userID string, p placed, concept, into string) error {
+	if err := lockPoint(ctx, tx, userID, concept, into); err != nil {
+		return err
+	}
+	if err := s.repo.mergePoints(ctx, tx, userID, p.concept, p.point, concept, into); err != nil {
+		return err
+	}
+	return s.recompute(ctx, tx, userID, concept, into)
 }
 
 // followConcept moves notes and course links once a concept has no points left.

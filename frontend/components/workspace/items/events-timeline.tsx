@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/tickets/format";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { apiFetchLoader, useInfinitePage } from "@/lib/use-infinite-page";
@@ -44,7 +45,7 @@ export function EventsTimeline({ workspaceId, itemId, initialPage }: EventsTimel
               {SOURCE_LABEL[e.source] && <Badge variant="outline">{SOURCE_LABEL[e.source]}</Badge>}
             </div>
             {e.reason && <p className="text-xs text-muted-foreground">Reason: {e.reason}</p>}
-            <p className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">{formatDateTime(e.created_at)}</p>
           </li>
         ))}
       </ul>

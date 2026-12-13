@@ -31,13 +31,13 @@ export function OrgTypeCard({ orgId, orgType }: OrgTypeCardProps) {
         toast.error(res.error);
         return;
       }
-      toast.success("Organisation type saved.");
+      toast.success("Organization type saved.");
     });
   };
 
   return (
     <div className="card-base p-6">
-      <h3 className="text-base font-semibold text-foreground">Organisation Type</h3>
+      <h3 className="text-base font-semibold text-foreground">Organization Type</h3>
       <p className="text-sm text-muted-foreground mt-0.5 mb-4">
         Changes the wording across the app — e.g. &quot;Teacher&quot; and &quot;Class&quot; for a
         school, &quot;Trainer&quot; and &quot;Team&quot; for a company.
@@ -46,7 +46,7 @@ export function OrgTypeCard({ orgId, orgType }: OrgTypeCardProps) {
         <div className="flex-1 space-y-1.5">
           <Label htmlFor="org-type">Type</Label>
           <Select value={value || undefined} onValueChange={setValue}>
-            <SelectTrigger aria-label="Select organisation type" className="w-full sm:w-64" id="org-type">
+            <SelectTrigger aria-label="Select organization type" className="w-full sm:w-64" id="org-type">
               <SelectValue placeholder="Select a type…" />
             </SelectTrigger>
             <SelectContent>

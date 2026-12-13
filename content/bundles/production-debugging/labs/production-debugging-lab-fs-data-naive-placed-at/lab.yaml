@@ -2,8 +2,8 @@ kind: lab
 stable_key: production-debugging/lab-fs-data-naive-placed-at
 course: production-debugging
 section: fullstack-data-state
-section_title: Data and state
-section_position: 20
+section_title: Time zones, money and stale writes
+section_position: 21
 section_group: Fullstack
 title: 'Lab: The order I placed this evening is dated tomorrow'
 position: 2

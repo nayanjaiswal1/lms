@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
 import { requirePlatformOwner } from "@/lib/server/auth";
@@ -53,6 +54,8 @@ function fmtDuration(ms: number | null | undefined): string {
 interface PageProps {
   params: Promise<{ id: string }>;
 }
+
+export const metadata: Metadata = { title: "Job · Platform" };
 
 export default async function PlatformJobDetailPage({ params }: PageProps) {
   await requirePlatformOwner();

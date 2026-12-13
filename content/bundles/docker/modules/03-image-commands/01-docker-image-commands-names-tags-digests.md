@@ -146,6 +146,23 @@ so "the same" tag gave you different content. Fixes:
 
 **Self-check:**
 
-1. Expand `redis` into its full image reference.
-2. Why is a digest safer than a tag for production?
-3. What creates a dangling image?
+<details>
+<summary>1. Expand <code>redis</code> into its full image reference.</summary>
+
+`docker.io/library/redis:latest`.
+
+</details>
+
+<details>
+<summary>2. Why is a digest safer than a tag for production?</summary>
+
+A tag is a movable pointer that can be changed to point at a different image later. A digest is the immutable content hash, so it always means exactly the same image.
+
+</details>
+
+<details>
+<summary>3. What creates a dangling image?</summary>
+
+A new image takes over a name (for example a rebuild with the same tag). The old image loses its last name and shows as `<none>:<none>`.
+
+</details>

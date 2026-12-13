@@ -164,6 +164,23 @@ installed modules with your local ones.
 
 **Self-check:**
 
-1. How does Docker decide a `COPY` step is cached?
-2. Why copy `package.json` separately from the rest of the code?
-3. Why won't a cached `RUN apt-get upgrade -y` pick up new security patches?
+<details>
+<summary>1. How does Docker decide a <code>COPY</code> step is cached?</summary>
+
+It compares the checksums of the copied files on the same parent layer. If the files and the parent are unchanged, the cached layer is reused.
+
+</details>
+
+<details>
+<summary>2. Why copy <code>package.json</code> separately from the rest of the code?</summary>
+
+So the dependency install layer stays cached until the dependency list changes. If all the code were copied first, every code edit would invalidate the cache and rerun the install.
+
+</details>
+
+<details>
+<summary>3. Why won't a cached <code>RUN apt-get upgrade -y</code> pick up new security patches?</summary>
+
+Docker only compares the instruction text. The text has not changed, so the cached layer is reused and the upgrade never runs again. Use `--no-cache` or `--pull`, or rebuild on a schedule, to get fresh packages.
+
+</details>

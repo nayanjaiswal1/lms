@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-9/lesson
 course: 100-days-of-devops
 section: revision-9
-section_title: Revision & Test 9
+section_title: 'Revision & Test 9: days 41 to 45'
 section_position: 54
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Revision 9: Scheduling, autoscaling, Helm, Kustomize and troubleshooting (days 41 to 45)'
 estimated_minutes: 15
 source:

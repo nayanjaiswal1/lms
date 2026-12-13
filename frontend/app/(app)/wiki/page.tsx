@@ -19,7 +19,7 @@ export default async function WikiIndexPage() {
   const spaces = await getWikiSpaces();
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Wiki" description="Spaces of nested pages your org writes and shares together.">
         <WikiNewSpaceTrigger />
       </PageHeader>
@@ -50,6 +50,6 @@ export default async function WikiIndexPage() {
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 }

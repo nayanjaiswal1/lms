@@ -11,7 +11,7 @@ import ROUTES from "@/lib/routes";
 import { getCurrentOrgId } from "@/lib/server/claims";
 
 export const metadata: Metadata = {
-  title: "Integrations — Organisation Settings",
+  title: "Integrations · Organization Settings",
 };
 
 async function fetchGitlabOrgConfig(): Promise<GitlabOrgConfig> {

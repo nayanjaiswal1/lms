@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-23/lesson
 course: 100-days-of-devops
 section: day-23-multi-stage-caching
-section_title: Multi-stage builds and caching
+section_title: 'Day 23: Multi-stage builds and caching'
 section_position: 27
+section_group: 'Block 3: Docker (days 21 to 30)'
 title: 'Day 23: Small final images and builds that reuse the cache'
 estimated_minutes: 50
 source:

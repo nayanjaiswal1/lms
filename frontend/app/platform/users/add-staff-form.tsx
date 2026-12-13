@@ -93,7 +93,7 @@ export function AddStaffForm() {
           <AlertDialogHeader>
             <AlertDialogTitle>Give {candidate?.name} platform staff access?</AlertDialogTitle>
             <AlertDialogDescription>
-              {candidate?.email}. Staff can approve or reject organisation change requests and manage access requests, pricing and features across every organisation.
+              {candidate?.email}. Staff can approve or reject organization change requests and manage access requests, pricing and features across every organization.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

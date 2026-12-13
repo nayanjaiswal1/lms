@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { AlertTriangle, ArrowUpCircle, Blocks, LayoutGrid, Plus, Wrench } from "lucide-react";
@@ -15,7 +16,7 @@ export default async function DebugLabBuilderPage() {
   const recipes = await getRecipes();
 
   return (
-    <main className="page-container flex flex-col gap-4">
+    <div className="page-container flex flex-col gap-4">
       <PageHeader title="Labs">
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
@@ -81,13 +82,13 @@ export default async function DebugLabBuilderPage() {
                   <td className="py-2.5 pr-4 tabular-nums text-muted-foreground">{r.spec.blocks.length}</td>
                   <td className="py-2.5 pr-4 tabular-nums text-muted-foreground">r{r.revision}</td>
                   <td className="py-2.5 pr-4 text-muted-foreground">{r.lab_id ? "Yes" : "No"}</td>
-                  <td className="py-2.5 text-muted-foreground">{new Date(r.updated_at).toLocaleDateString()}</td>
+                  <td className="py-2.5 text-muted-foreground">{formatDate(r.updated_at)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </ResponsiveTable>
       )}
-    </main>
+    </div>
   );
 }

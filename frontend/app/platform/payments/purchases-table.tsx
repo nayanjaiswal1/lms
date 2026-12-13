@@ -12,6 +12,7 @@ import ROUTES from "@/lib/routes";
 import { formatDateTime } from "@/lib/tickets/format";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import { loadMorePlatformPurchasesAction } from "./actions";
+import { EmailText } from "@/components/shared/email-text";
 
 interface PurchasesTableProps {
   page: Page<PlatformPurchase>;
@@ -46,7 +47,7 @@ export function PurchasesTable({ page, query }: PurchasesTableProps) {
                   </Link>
                   <span className="ml-2 text-xs text-muted-foreground">{productLabel(p.product_type)} · {p.org_name}</span>
                 </td>
-                <td className="py-3 pr-6">{p.user_email}</td>
+                <td className="py-3 pr-6"><EmailText email={p.user_email} /></td>
                 <td className="py-3 pr-6 capitalize">{p.provider}</td>
                 <td className="py-3 pr-6 text-right tabular-nums">{formatMoney(p.amount_cents, p.currency)}</td>
                 <td className="py-3 pr-6 text-muted-foreground">{formatDateTime(p.purchased_at)}</td>

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-12/lesson
 course: 100-days-of-devops
 section: revision-12
-section_title: Revision & Test 12
+section_title: 'Revision & Test 12: days 56 to 60'
 section_position: 72
+section_group: 'Block 6: Infrastructure as code (days 56 to 65)'
 title: 'Revision 12: Terraform basics, variables, state, modules, workspaces (days 56 to 60)'
 estimated_minutes: 15
 source:

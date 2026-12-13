@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import Link from "next/link";
 import { Users } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
@@ -35,8 +36,8 @@ export function MentorGroupList({ groups }: { groups: Group[] }) {
               )}
               {group.starts_at && (
                 <p className="text-xs text-muted-foreground">
-                  {new Date(group.starts_at).toLocaleDateString()}
-                  {group.ends_at && ` – ${new Date(group.ends_at).toLocaleDateString()}`}
+                  {formatDate(group.starts_at)}
+                  {group.ends_at && ` – ${formatDate(group.ends_at)}`}
                 </p>
               )}
             </div>

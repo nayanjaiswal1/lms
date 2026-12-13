@@ -22,7 +22,7 @@ interface LearnerDashboardProps {
 
 export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnly = false }: LearnerDashboardProps) {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <DashboardHero firstName={firstName} roleLabel="Learn" subtitle="Pick up where you left off.">
         {!coursesOnly && (
           <Suspense fallback={null}>
@@ -69,6 +69,6 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
           )}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

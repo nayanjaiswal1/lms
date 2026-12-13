@@ -144,6 +144,23 @@ For each case, choose volume, bind mount or tmpfs:
 
 **Self-check:**
 
-1. What happens to files in a container's writable layer after `docker rm`?
-2. How does Docker tell a volume name from a bind-mount path in `-v`?
-3. Why are anonymous volumes a cleanup problem?
+<details>
+<summary>1. What happens to files in a container's writable layer after <code>docker rm</code>?</summary>
+
+They are deleted together with the container. Only data in volumes or bind mounts survives.
+
+</details>
+
+<details>
+<summary>2. How does Docker tell a volume name from a bind-mount path in <code>-v</code>?</summary>
+
+By the source: a name such as `pgdata` is a volume; an absolute path such as `/home/me/data` is a bind mount.
+
+</details>
+
+<details>
+<summary>3. Why are anonymous volumes a cleanup problem?</summary>
+
+They get random names, so it is hard to tell what they hold, and they are left behind when the container is removed without `-v`. Unused ones pile up and take disk space.
+
+</details>

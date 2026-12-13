@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mindforge/backend/internal/codefile"
 	"github.com/mindforge/backend/internal/config"
 )
 
@@ -286,6 +287,7 @@ type pistonExecutor struct {
 func (e *pistonExecutor) Available() bool { return true }
 
 type pistonFile struct {
+	Name    string `json:"name"`
 	Content string `json:"content"`
 }
 
@@ -329,7 +331,7 @@ func (e *pistonExecutor) Run(ctx context.Context, lang, source string, content C
 		out, err := e.execute(ctx, pistonRequest{
 			Language: pistonLang,
 			Version:  "*",
-			Files:    []pistonFile{{Content: source}},
+			Files:    []pistonFile{{Name: codefile.Name(pistonLang, source), Content: source}},
 			Stdin:    tc.Stdin,
 		})
 		if err != nil {

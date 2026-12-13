@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-15/lesson
 course: 100-days-of-devops
 section: revision-15
-section_title: Revision & Test 15
+section_title: 'Revision & Test 15: days 71 to 75'
 section_position: 90
+section_group: 'Block 7: Observability (days 66 to 75)'
 title: 'Revision 15: Dashboards, logs, tracing and SLOs (days 71 to 75)'
 estimated_minutes: 15
 source:

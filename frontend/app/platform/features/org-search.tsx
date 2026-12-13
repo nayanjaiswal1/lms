@@ -11,7 +11,7 @@ export function OrgSearch() {
 
   return (
     <Input
-      aria-label="Search organisations"
+      aria-label="Search organizations"
       className="w-full sm:w-80"
       onChange={(e) => void setSearch(e.target.value || null)}
       placeholder="Search by name or slug"

@@ -26,7 +26,7 @@ questions:
         correct: true
       - text: rm does not work inside Docker builds
         correct: false
-      - text: The deletion only applies when the container starts
+      - text: The deletion is applied only when a container starts, so the image on disk still holds the file until then
         correct: false
     explanation: 'Layers are immutable and stacked. A later layer can only mask files from earlier layers, not remove their bytes. There is no hidden download cache, rm works fine, and image layers are fixed at build time. Fix: download, use and delete in one RUN, or use multi-stage builds.'
   - stable_key: q2
@@ -42,7 +42,7 @@ questions:
         correct: true
       - text: Nothing; layers are streamed from the registry
         correct: false
-      - text: 300 MB per running container, 0 for stopped ones
+      - text: 300 MB for each running container, and nothing for stopped ones, because layers are unpacked at start
         correct: false
     explanation: Read-only layers are shared by every container from that image; each container adds only its own thin writable layer. Layers are stored locally, not streamed, and stopped containers still keep their writable layers.
   - stable_key: q3
@@ -52,7 +52,7 @@ questions:
     prompt: Inside a running container you edit /etc/app.conf, a file that came from the image. What does Docker do?
     multiple: false
     options:
-      - text: Edits the file in the image, affecting all containers
+      - text: Edits the file inside the image itself, so every container started from that image sees the change
         correct: false
       - text: Copies the file into the container's writable layer and edits the copy
         correct: true

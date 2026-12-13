@@ -34,7 +34,7 @@ export default async function AssessmentBuilderLayout({ params, children }: Layo
   const isDraft = assessment.status === "draft";
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <AssessmentBreadcrumb assessmentId={id} title={assessment.title} />
       <PageHeader
         title={assessment.title}
@@ -55,6 +55,6 @@ export default async function AssessmentBuilderLayout({ params, children }: Layo
       <AssessmentTabsNav assessmentId={id} />
 
       {children}
-    </main>
+    </div>
   );
 }

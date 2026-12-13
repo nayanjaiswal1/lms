@@ -1,7 +1,7 @@
 schema_version: 1
 slug: engineering-playbook
 title: The Engineering Playbook
-description: 'Software engineering concepts explained from first principles, one topic at a time, and growing over time across backend and UI. Each lesson builds intuition first, then goes deep: how it works, where it breaks, and how to explain it clearly. Starts with backend API and auth (JSON Web Tokens end to end, with working FastAPI + PyJWT code and a Hinglish version of the main lesson, switchable on the lesson page), then scaling, including a 21-lesson Postgres database scaling track that follows one store from launch to 100 million users: storage internals, isolation and locking, indexes, pooling and caching, replication and failover, backups, zero-downtime migrations, partitioning and sharding, multi-tenancy, multi-region, incidents and capacity planning).'
+description: 'Software engineering concepts explained from first principles, one topic at a time, and growing over time across backend and UI. Each lesson builds intuition first, then goes deep: how it works, where it breaks, and how to explain it clearly. Starts with backend API and auth (JSON Web Tokens end to end, with working FastAPI + PyJWT code and a Hinglish version of the main lesson, switchable on the lesson page), then scaling, including a 21-lesson Postgres database scaling track that follows one store from launch to 100 million users: storage internals, isolation and locking, indexes, pooling and caching, replication and failover, backups, zero-downtime migrations, partitioning and sharding, multi-tenancy, multi-region, incidents and capacity planning.'
 difficulty: intermediate
 tags:
   - backend

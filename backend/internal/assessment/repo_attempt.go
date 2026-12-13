@@ -70,12 +70,11 @@ func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string, p 
 				&aa.EvaluatingAttemptID); err != nil {
 				return aa, fmt.Errorf("assessment: scan assigned: %w", err)
 			}
-			aa.Proctoring = DefaultProctoring()
-			if len(proctoring) > 0 {
-				if err := json.Unmarshal(proctoring, &aa.Proctoring); err != nil {
-					return aa, fmt.Errorf("assessment: decode proctoring: %w", err)
-				}
+			p, err := decodeProctoring(aa.ParentType, string(aa.Type), proctoring)
+			if err != nil {
+				return aa, fmt.Errorf("assessment: %w", err)
 			}
+			aa.Proctoring = p
 			return aa, nil
 		},
 		Key: func(a AssignedAssessment) (time.Time, string) { return a.UpdatedAt, a.ID },
@@ -451,6 +450,13 @@ type ReviewItem struct {
 	CorrectAnswer json.RawMessage `json:"correct_answer,omitempty"`
 	Explanation   string          `json:"explanation,omitempty"`
 	Coding        json.RawMessage `json:"coding_result,omitempty"`
+	Options       []ReviewOption  `json:"options,omitempty"`
+	Prompt        string          `json:"prompt,omitempty"`
+}
+
+type ReviewOption struct {
+	ID   string `json:"id"`
+	Text string `json:"text"`
 }
 
 func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewItem, error) {
@@ -486,6 +492,7 @@ func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewIte
 			if err := json.Unmarshal(content, &c); err == nil {
 				correct := []string{}
 				for _, o := range c.Options {
+					it.Options = append(it.Options, ReviewOption{ID: o.ID, Text: o.Text})
 					if o.IsCorrect {
 						correct = append(correct, o.ID)
 					}
@@ -494,6 +501,7 @@ func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewIte
 					it.CorrectAnswer = ca
 				}
 				it.Explanation = c.Explanation
+				it.Prompt = c.Prompt
 			}
 		}
 		out = append(out, it)

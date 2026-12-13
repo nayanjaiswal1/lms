@@ -9,7 +9,7 @@ export async function saveAIConnectorConfigAction(formData: FormData): Promise<G
   const orgId = formData.get("org_id") as string | null;
   const enabled = formData.get("enabled") === "true";
 
-  if (!orgId) return { outcome: "error", error: "Missing organisation ID." };
+  if (!orgId) return { outcome: "error", error: "Missing organization ID." };
 
   const result = await apiAction("PATCH", `/api/orgs/${orgId}/ai-connector-config`, { enabled });
   revalidatePath(ROUTES.ORG_SETTINGS_INTEGRATIONS);

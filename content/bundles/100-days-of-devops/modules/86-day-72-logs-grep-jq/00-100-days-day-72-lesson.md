@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-72/lesson
 course: 100-days-of-devops
 section: day-72-logs-grep-jq
-section_title: Logs with grep, awk and jq
+section_title: 'Day 72: Logs with grep, awk and jq'
 section_position: 86
+section_group: 'Block 7: Observability (days 66 to 75)'
 title: 'Day 72: Reading logs to find an incident'
 estimated_minutes: 50
 source:

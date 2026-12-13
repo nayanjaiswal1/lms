@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/revision-2/lesson
 course: 100-days-of-devops
 section: revision-2
-section_title: Revision & Test 2
+section_title: 'Revision & Test 2: days 6 to 10'
 section_position: 12
+section_group: 'Block 1: Linux (days 1 to 10)'
 title: 'Revision 2: Services, scheduling, network, SSH, scripting (days 6 to 10)'
 estimated_minutes: 15
 source:

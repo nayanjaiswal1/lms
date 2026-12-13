@@ -3,10 +3,10 @@ kind: lesson
 stable_key: production-debugging/lesson-outbound-calls-and-status-codes
 course: production-debugging
 section: fastapi-service-calls
-section_title: Service calls and errors
+section_title: Outbound calls and error contracts
 section_position: 10
 section_group: FastAPI
-title: Debugging outbound calls and the errors you report
+title: 'Debugging outbound calls: timeouts and the errors you report'
 position: 1
 estimated_minutes: 20
 source:

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-86/lesson
 course: 100-days-of-devops
 section: day-86-image-scanning
-section_title: Scanning for vulnerabilities
+section_title: 'Day 86: Scanning for vulnerabilities'
 section_position: 103
+section_group: 'Block 9: DevSecOps (days 86 to 92)'
 title: 'Day 86: Scan a project with trivy and fix what it finds'
 estimated_minutes: 45
 source:

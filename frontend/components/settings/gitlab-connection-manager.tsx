@@ -46,8 +46,8 @@ export function GitlabConnectionManager({ connection, installationConnected }: G
 
       {!installationConnected ? (
         <p className="text-sm text-muted-foreground empty-state py-6">
-          Your organization hasn&apos;t connected GitLab yet. Ask an admin to set it up in the section
-          below before you can connect your own account.
+          Your organization hasn&apos;t connected GitLab yet. An admin can connect it under
+          Organization settings, Integrations. After that you can connect your own account here.
         </p>
       ) : connection.connected ? (
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border p-4">

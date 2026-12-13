@@ -43,6 +43,7 @@ export function FocusCheckDialog({ request, onSettle }: FocusCheckDialogProps) {
   const items = request?.load.items.filter((i) => !state.paused.includes(i.id)) ?? [];
   const nearest = items[0];
   const stillOver = items.length >= FOCUS_IN_PROGRESS_LIMIT;
+  const canPause = items.some((i) => i.pause);
 
   function close(go: boolean) {
     if (state.dontShow) {
@@ -75,7 +76,7 @@ export function FocusCheckDialog({ request, onSettle }: FocusCheckDialogProps) {
           <DialogTitle>{stillOver ? `You have ${items.length} in progress` : "Room for one more"}</DialogTitle>
           <DialogDescription>
             {stillOver
-              ? `Learning sticks best with a few things at a time.${nearest ? ` ${nearest.title} is ${nearest.pct}% done.` : ""} You could pause one below, or add ${request.title} now.`
+              ? `Learning sticks best with a few things at a time.${nearest ? ` ${nearest.title} is ${nearest.pct}% done.` : ""} ${canPause ? "You could pause one below" : "You could finish one first"}, or add ${request.title} now.`
               : `${request.title} has your attention now. Paused items keep their progress.`}
           </DialogDescription>
         </DialogHeader>

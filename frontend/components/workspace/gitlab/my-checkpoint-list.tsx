@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/tickets/format";
 import { CalendarClock, ExternalLink, ListChecks } from "lucide-react";
 
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
@@ -41,7 +42,7 @@ export function MyCheckpointList({ checkpoints }: MyCheckpointListProps) {
             {cp.due_at && (
               <span className="inline-flex items-center gap-1">
                 <CalendarClock aria-hidden className="h-3 w-3" />
-                Due {new Date(cp.due_at).toLocaleDateString()}
+                Due {formatDate(cp.due_at)}
               </span>
             )}
             <span>Weight {cp.weight}</span>

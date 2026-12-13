@@ -4,7 +4,6 @@ environment: mindforge/lab-k8s:1.31
 max_duration: 50
 max_resets: 3
 hint_penalty_pct: 10
-is_required: true
 tasks:
   - stable_key: ingress
     title: Publish the shop under one host with path routing and TLS

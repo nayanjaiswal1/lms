@@ -79,7 +79,7 @@ bearer = HTTPBearer()
 
 
 def tokens_valid_after(user_id: str) -> int:
-    # Redis mirror of users.tokens_valid_after (section 19.6); 0 = never revoked
+    # Redis mirror of users.tokens_valid_after; 0 = never revoked
     return int(redis.get(f"user:valid_after:{user_id}") or 0)
 
 
@@ -130,7 +130,7 @@ def login(body: LoginIn, response: Response):
 
 @router.post("/refresh")
 def refresh(request: Request, response: Response, token: str | None = Cookie(None, alias=REFRESH_COOKIE)):
-    # A custom header forces a CORS preflight, so a cross-site form/fetch cannot send it (section 20.3)
+    # A custom header forces a CORS preflight, so a cross-site form/fetch cannot send it
     if request.headers.get(CSRF_HEADER) != CSRF_VALUE:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Missing CSRF header")
     if not token:

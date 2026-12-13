@@ -40,6 +40,7 @@ function subsequenceScore(token: string, text: string): number {
 
 function tokenScore(token: string, text: string, textWords: string[]): number {
   if (textWords.some((w) => w.startsWith(token))) return WORD_START;
+  if (token.length === 1) return 0;
   if (text.includes(token)) return EXACT - 20;
   const typos = allowedTypos(token.length);
   if (typos > 0) {

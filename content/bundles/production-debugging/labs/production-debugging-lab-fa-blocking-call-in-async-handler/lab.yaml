@@ -3,7 +3,7 @@ stable_key: production-debugging/lab-fa-blocking-call-in-async-handler
 course: production-debugging
 section: fastapi-latency
 section_title: Latency and slow APIs
-section_position: 21
+section_position: 13
 section_group: FastAPI
 title: 'Lab: The API stalls while shoppers search'
 position: 2

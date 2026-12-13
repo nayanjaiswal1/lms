@@ -152,6 +152,23 @@ the kernel kills it. Lower the heap (`-XX:MaxRAMPercentage=75` or
 
 **Self-check:**
 
-1. What happens when a container exceeds its memory limit? Its CPU limit?
-2. Which `inspect` field confirms an OOM kill?
-3. What does `--pids-limit` protect against?
+<details>
+<summary>1. What happens when a container exceeds its memory limit? Its CPU limit?</summary>
+
+Memory: the kernel kills the process (OOM kill) and the container exits with code 137. CPU: the container is throttled, so it runs slower but is never killed.
+
+</details>
+
+<details>
+<summary>2. Which <code>inspect</code> field confirms an OOM kill?</summary>
+
+`.State.OOMKilled`, for example `docker inspect -f '{{.State.OOMKilled}}' NAME`.
+
+</details>
+
+<details>
+<summary>3. What does <code>--pids-limit</code> protect against?</summary>
+
+A fork bomb or runaway process creation that would use up the host's process IDs and affect every other container.
+
+</details>

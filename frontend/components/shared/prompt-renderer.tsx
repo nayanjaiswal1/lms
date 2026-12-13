@@ -5,6 +5,22 @@ interface PromptRendererProps {
   textClassName?: string;
 }
 
+export function InlineText({ text }: { text: string }) {
+  return text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g).map((chunk, j) => {
+    if (chunk.length > 1 && chunk.startsWith("`") && chunk.endsWith("`")) {
+      return (
+        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.9em]" key={j}>
+          {chunk.slice(1, -1)}
+        </code>
+      );
+    }
+    if (chunk.length > 3 && chunk.startsWith("**") && chunk.endsWith("**")) {
+      return <strong key={j}>{chunk.slice(2, -2)}</strong>;
+    }
+    return chunk;
+  });
+}
+
 export function PromptRenderer({ text, textClassName }: PromptRendererProps) {
   const segments = text.split(/(```[\w]*\n[\s\S]*?```)/g).filter(Boolean);
   const hasBlocks = segments.some((s) => s.startsWith("```"));
@@ -26,24 +42,9 @@ export function PromptRenderer({ text, textClassName }: PromptRendererProps) {
     const trimmed = seg.replace(/^\n+|\n+$/g, "");
     if (!trimmed) return null;
 
-    const parts = trimmed.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g);
-    const inline = parts.map((chunk, j) => {
-      if (chunk.startsWith("`") && chunk.endsWith("`")) {
-        return (
-          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-sm" key={j}>
-            {chunk.slice(1, -1)}
-          </code>
-        );
-      }
-      if (chunk.startsWith("**") && chunk.endsWith("**")) {
-        return <strong key={j}>{chunk.slice(2, -2)}</strong>;
-      }
-      return chunk;
-    });
-
     return (
       <p className={cn("whitespace-pre-wrap", textClassName ?? "text-base leading-relaxed")} key={i}>
-        {inline}
+        <InlineText text={trimmed} />
       </p>
     );
   });

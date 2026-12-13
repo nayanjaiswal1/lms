@@ -2,10 +2,10 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/python-oop-stdlib
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — Python OOP and Stdlib
+section_group: Extra practice
+title: 'Extra Practice: Python OOP and Standard Library'
 position: 3
 estimated_minutes: 180
 source:
@@ -17,7 +17,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 8 — BankAccount.** Write class `BankAccount` with: `__init__(owner, balance=0)` (a negative balance raises `ValueError("initial balance cannot be negative")`); `owner` attribute; a read-only `balance` **property** (assigning to it must raise `AttributeError`); `deposit(amount)` and `withdraw(amount)`; a `@classmethod from_dict(data)` that builds an account from `{"owner": ..., "balance": ...}` (balance optional, default 0); and a `@staticmethod is_valid_amount(x)` that is true only for a number (int or float, not bool) greater than 0. `deposit`/`withdraw` raise `ValueError("amount must be positive")` for an invalid amount; `withdraw` raises `ValueError("insufficient funds")` when the amount exceeds the balance. The harness reads `{"account": {...}, "commands": [[name, arg], ...]}` and prints one `{"ok": value}` or `{"error": ...}` per command.'
+    prompt: '**BankAccount.** Write class `BankAccount` with: `__init__(owner, balance=0)` (a negative balance raises `ValueError("initial balance cannot be negative")`); `owner` attribute; a read-only `balance` **property** (assigning to it must raise `AttributeError`); `deposit(amount)` and `withdraw(amount)`; a `@classmethod from_dict(data)` that builds an account from `{"owner": ..., "balance": ...}` (balance optional, default 0); and a `@staticmethod is_valid_amount(x)` that is true only for a number (int or float, not bool) greater than 0. `deposit`/`withdraw` raise `ValueError("amount must be positive")` for an invalid amount; `withdraw` raises `ValueError("insufficient funds")` when the amount exceeds the balance. The harness reads `{"account": {...}, "commands": [[name, arg], ...]}` and prints one `{"ok": value}` or `{"error": ...}` per command.'
     multiple: false
     explanation: The property exposes balance read-only so every change goes through validated methods. `from_dict` is a classmethod because it builds an instance; `is_valid_amount` needs no instance or class, so it is a staticmethod.
     languages:
@@ -83,7 +83,7 @@ questions:
     type: mcq
     difficulty: beginner
     points: 1
-    prompt: '**Day 8 — Which decorator?** `Account.from_csv_row("Ava,100")` must build and return an `Account`, and it must keep working when a subclass `SavingsAccount` calls `SavingsAccount.from_csv_row(...)`, returning a `SavingsAccount`. Which definition achieves that?'
+    prompt: '**Which decorator?** `Account.from_csv_row("Ava,100")` must build and return an `Account`, and it must keep working when a subclass `SavingsAccount` calls `SavingsAccount.from_csv_row(...)`, returning a `SavingsAccount`. Which definition achieves that?'
     multiple: false
     options:
       - text: '`@classmethod` with a `cls` first parameter that calls `cls(...)`'
@@ -100,7 +100,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 9 — Predict the MRO.**
+      **Predict the MRO.**
 
       ```python
       class A: pass
@@ -126,7 +126,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 9 — Cooperative super().**
+      **Cooperative super().**
 
       ```python
       class A:
@@ -157,7 +157,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 9 — Shape hierarchy.** Build `Shape` as an abstract base class (`abc.ABC`) with an abstract method `area()`, so `Shape()` raises `TypeError`. Add `Circle(r)`, `Rect(w, h)` (both `Shape`) and `Square(side)` which **subclasses `Rect`** and calls `super().__init__(side, side)`. Use `math.pi`. The harness reads a JSON list of shapes, builds them and prints the rounded areas, the rounded total, whether `Shape()` was blocked, and the MRO of `Square` (so you can see `ABC` in it).'
+    prompt: '**Shape hierarchy.** Build `Shape` as an abstract base class (`abc.ABC`) with an abstract method `area()`, so `Shape()` raises `TypeError`. Add `Circle(r)`, `Rect(w, h)` (both `Shape`) and `Square(side)` which **subclasses `Rect`** and calls `super().__init__(side, side)`. Use `math.pi`. The harness reads a JSON list of shapes, builds them and prints the rounded areas, the rounded total, whether `Shape()` was blocked, and the MRO of `Square` (so you can see `ABC` in it).'
     multiple: false
     explanation: An abstract method makes the base class uninstantiable and forces subclasses to implement `area`. Square reuses Rect through `super().__init__`, and `Square.__mro__` shows `Square, Rect, Shape, ABC, object`.
     languages:
@@ -213,7 +213,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 10 — Vector and Money dunders.** Write `Vector(*components)` with `__add__` (component-wise; return `NotImplemented` for non-Vectors), `__eq__` (`NotImplemented` for non-Vectors, so `Vector(1, 2) == 5` is `False`), `__repr__` giving `Vector(1, 2)`, `__len__` and `__getitem__` (negative indexes must work, and iteration must work through `__getitem__`). Write `Money(cents)` holding an integer number of cents, with `__lt__` only (so `sorted` and `max` work) and `__repr__` such as `Money($10.50)` (two digits for cents, no thousands separator). Input is `{"vectors": [[...], ...], "money": [cents, ...]}` with at least two vectors; the harness prints the derived values as JSON.'
+    prompt: '**Vector and Money dunders.** Write `Vector(*components)` with `__add__` (component-wise; return `NotImplemented` for non-Vectors), `__eq__` (`NotImplemented` for non-Vectors, so `Vector(1, 2) == 5` is `False`), `__repr__` giving `Vector(1, 2)`, `__len__` and `__getitem__` (negative indexes must work, and iteration must work through `__getitem__`). Write `Money(cents)` holding an integer number of cents, with `__lt__` only (so `sorted` and `max` work) and `__repr__` such as `Money($10.50)` (two digits for cents, no thousands separator). Input is `{"vectors": [[...], ...], "money": [cents, ...]}` with at least two vectors; the harness prints the derived values as JSON.'
     multiple: false
     explanation: Returning `NotImplemented` lets Python try the reflected operation or fall back to identity instead of raising early. Defining only `__lt__` is enough for `sorted` and `max`; `__getitem__` gives indexing and iteration for free.
     languages:
@@ -271,7 +271,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 10 — Predict the result.**
+      **Predict the result.**
 
       ```python
       class P:
@@ -300,7 +300,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 11 — Order, OrderItem and Status.** Using `dataclasses`, `enum` and full type hints, write `Status(Enum)` with values `"new"`, `"paid"`, `"shipped"`, `"delivered"`, `"cancelled"` (members `NEW`, `PAID`, `SHIPPED`, `DELIVERED`, `CANCELLED`); `@dataclass OrderItem(sku: str, price_cents: int, qty: int = 1)` with `total()`; and `@dataclass Order(items: list[OrderItem] = [], status: Status = Status.NEW)` (use `field(default_factory=list)`) with `total()` (sum of item totals) and `apply(action)`. Valid transitions: `pay` from new -> paid, `ship` from paid -> shipped, `deliver` from shipped -> delivered, `cancel` from new or paid -> cancelled. Anything else raises `ValueError(f"cannot {action} from {status.value}")` and leaves the status unchanged. The harness applies a JSON list of actions and prints the log, the final status, the total and whether two default orders share an items list.'
+    prompt: '**Order, OrderItem and Status.** Using `dataclasses`, `enum` and full type hints, write `Status(Enum)` with values `"new"`, `"paid"`, `"shipped"`, `"delivered"`, `"cancelled"` (members `NEW`, `PAID`, `SHIPPED`, `DELIVERED`, `CANCELLED`); `@dataclass OrderItem(sku: str, price_cents: int, qty: int = 1)` with `total()`; and `@dataclass Order(items: list[OrderItem] = [], status: Status = Status.NEW)` (use `field(default_factory=list)`) with `total()` (sum of item totals) and `apply(action)`. Valid transitions: `pay` from new -> paid, `ship` from paid -> shipped, `deliver` from shipped -> delivered, `cancel` from new or paid -> cancelled. Anything else raises `ValueError(f"cannot {action} from {status.value}")` and leaves the status unchanged. The harness applies a JSON list of actions and prints the log, the final status, the total and whether two default orders share an items list.'
     multiple: false
     explanation: A transition table keeps the state machine data-driven and easy to test. `field(default_factory=list)` gives each Order its own list; a bare `[]` default is rejected by dataclasses for exactly this reason.
     languages:
@@ -355,7 +355,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 11 — Spot the bug.**
+      **Spot the bug.**
 
       ```python
       @dataclass
@@ -379,7 +379,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 5
-    prompt: '**Day 12 — Expenses summary.** Write `summarize(text)` for CSV text with the header `date,category,amount,note`. Parse with `csv.DictReader` (notes may be quoted and contain commas), parse dates with `datetime.date.fromisoformat` and amounts with `decimal.Decimal`. Trim and lower-case the category. Rows with an invalid date or amount are skipped and counted. Return a dict `{"by_category": {category: total}, "by_month": {"YYYY-MM": total}, "skipped": n}` where every total is a string with exactly two decimals (`f"{total:.2f}"`). The harness prints it as JSON with sorted keys. In your own environment, also write that JSON to a file with `pathlib.Path.write_text`.'
+    prompt: '**Expenses summary.** Write `summarize(text)` for CSV text with the header `date,category,amount,note`. Parse with `csv.DictReader` (notes may be quoted and contain commas), parse dates with `datetime.date.fromisoformat` and amounts with `decimal.Decimal`. Trim and lower-case the category. Rows with an invalid date or amount are skipped and counted. Return a dict `{"by_category": {category: total}, "by_month": {"YYYY-MM": total}, "skipped": n}` where every total is a string with exactly two decimals (`f"{total:.2f}"`). The harness prints it as JSON with sorted keys. In your own environment, also write that JSON to a file with `pathlib.Path.write_text`.'
     multiple: false
     explanation: Decimal avoids float drift (0.1 + 0.2). `fromisoformat` rejects impossible dates such as 2024-02-30, and `csv` handles quoted commas that `split(',')` would break.
     languages:
@@ -434,7 +434,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 12 — Report files by month.** Write `monthly_reports(paths)` for a list of POSIX path strings. Keep only paths whose suffix is `.csv` (case-insensitive) and whose stem looks like `<anything>_YYYY-MM` (parse the part after the last underscore with `datetime.strptime(..., "%Y-%m")`); drop everything else. Return a list of `{"file": <file name>, "month": "<Full month name> <year>"}` (for example `March 2024`) sorted chronologically, ties by file name. Use `pathlib.PurePosixPath`, not string splitting.'
+    prompt: '**Report files by month.** Write `monthly_reports(paths)` for a list of POSIX path strings. Keep only paths whose suffix is `.csv` (case-insensitive) and whose stem looks like `<anything>_YYYY-MM` (parse the part after the last underscore with `datetime.strptime(..., "%Y-%m")`); drop everything else. Return a list of `{"file": <file name>, "month": "<Full month name> <year>"}` (for example `March 2024`) sorted chronologically, ties by file name. Use `pathlib.PurePosixPath`, not string splitting.'
     multiple: false
     explanation: '`PurePosixPath` gives `.name`, `.stem` and `.suffix` without manual slicing. Sorting `(datetime, name)` tuples handles chronological order and tie-breaking in one call.'
     languages:
@@ -474,7 +474,7 @@ questions:
     type: mcq
     difficulty: beginner
     points: 1
-    prompt: '**Day 12 — Why Decimal?** What does `0.1 + 0.2 == 0.3` evaluate to in Python, and what is the right way to total money?'
+    prompt: '**Why Decimal?** What does `0.1 + 0.2 == 0.3` evaluate to in Python, and what is the right way to total money?'
     multiple: false
     options:
       - text: '`False`; use `Decimal` (or integer cents) for money'
@@ -490,7 +490,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 13 — Counter, defaultdict, deque.** Redo your Day 1-2 style tasks with the right collection. Write `top_words(words, n)` returning the `n` most common lower-cased words as `[word, count]` pairs (ties in first-seen order, which is what `Counter.most_common` gives); `group_anagrams(words)` returning a list of groups (each group keeps input order and original spelling; groups are ordered by first appearance; two words are anagrams if their lower-cased sorted letters match) built with `defaultdict(list)`; and `last_n(items, n)` returning the last `n` items using `deque(maxlen=n)` (an empty list when `n` is 0). Input: `{"words": [...], "n": N, "nums": [...], "k": K}`.'
+    prompt: '**Counter, defaultdict, deque.** Redo the word-counting and list tasks from the Python Core set with the right collection. Write `top_words(words, n)` returning the `n` most common lower-cased words as `[word, count]` pairs (ties in first-seen order, which is what `Counter.most_common` gives); `group_anagrams(words)` returning a list of groups (each group keeps input order and original spelling; groups are ordered by first appearance; two words are anagrams if their lower-cased sorted letters match) built with `defaultdict(list)`; and `last_n(items, n)` returning the last `n` items using `deque(maxlen=n)` (an empty list when `n` is 0). Input: `{"words": [...], "n": N, "nums": [...], "k": K}`.'
     multiple: false
     explanation: 'Each stdlib type removes a manual loop: Counter counts, defaultdict removes the `if key not in d` branch, and a bounded deque drops old items automatically.'
     languages:
@@ -542,7 +542,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 13 — groupby, lru_cache, partial.** `power(base, exp)` is already defined. Write `rle(s)` using `itertools.groupby` returning run-length pairs, e.g. `"aaabcc"` gives `[["a", 3], ["b", 1], ["c", 2]]`; a **recursive** `fib(n)` (`fib(0)=0`, `fib(1)=1`, `fib(n)=fib(n-1)+fib(n-2)`) decorated with `functools.lru_cache(maxsize=None)`; and `make_power(exp)` returning `functools.partial(power, exp=exp)`. The harness clears the cache, calls `fib(n)` twice and prints `cache_info()` figures (misses, hits after the first call, hits after the second) with the other results. Input: `{"s": ..., "n": ..., "exp": ..., "bases": [...]}`.'
+    prompt: '**groupby, lru_cache, partial.** `power(base, exp)` is already defined. Write `rle(s)` using `itertools.groupby` returning run-length pairs, e.g. `"aaabcc"` gives `[["a", 3], ["b", 1], ["c", 2]]`; a **recursive** `fib(n)` (`fib(0)=0`, `fib(1)=1`, `fib(n)=fib(n-1)+fib(n-2)`) decorated with `functools.lru_cache(maxsize=None)`; and `make_power(exp)` returning `functools.partial(power, exp=exp)`. The harness clears the cache, calls `fib(n)` twice and prints `cache_info()` figures (misses, hits after the first call, hits after the second) with the other results. Input: `{"s": ..., "n": ..., "exp": ..., "bases": [...]}`.'
     multiple: false
     explanation: groupby groups only consecutive equal items, which is exactly run-length encoding. The cache turns exponential recursion into n+1 misses, and the second call is a single hit. partial pre-fills `exp` without writing a lambda.
     languages:
@@ -610,7 +610,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 13 — Predict the output.**
+      **Predict the output.**
 
       ```python
       from itertools import groupby
@@ -633,7 +633,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 6
-    prompt: '**Day 14 — CLI todo app core.** Write `TodoStore`, the storage engine of a JSON-backed todo CLI. State is `{"next_id": N, "tasks": [{"id", "title", "done"}, ...]}`. Provide: `@classmethod from_json(text)` (empty string means a new store with `next_id` 1 and no tasks); `add(title)` returning the new id (strip the title; blank raises `ValueError("title is empty")`; ids come from `next_id` and are never reused, even after removals); `done(id)` and `remove(id)` (unknown id raises `LookupError(f"no task {id}")`); `lines()` returning one string per task formatted `"<id> [x] <title>"` or `"<id> [ ] <title>"`; and `to_json()` returning `json.dumps(state)` with keys in the order shown above. The harness reads `{"storage": <file text>, "commands": [["add", title], ["done", id], ["remove", id], ["list"]]}`, prints one line (or block) per command, then prints the final JSON that would be saved to disk.'
+    prompt: '**CLI todo app core.** Write `TodoStore`, the storage engine of a JSON-backed todo CLI. State is `{"next_id": N, "tasks": [{"id", "title", "done"}, ...]}`. Provide: `@classmethod from_json(text)` (empty string means a new store with `next_id` 1 and no tasks); `add(title)` returning the new id (strip the title; blank raises `ValueError("title is empty")`; ids come from `next_id` and are never reused, even after removals); `done(id)` and `remove(id)` (unknown id raises `LookupError(f"no task {id}")`); `lines()` returning one string per task formatted `"<id> [x] <title>"` or `"<id> [ ] <title>"`; and `to_json()` returning `json.dumps(state)` with keys in the order shown above. The harness reads `{"storage": <file text>, "commands": [["add", title], ["done", id], ["remove", id], ["list"]]}`, prints one line (or block) per command, then prints the final JSON that would be saved to disk.'
     multiple: false
     explanation: Persisting `next_id` (not `len(tasks) + 1`) keeps ids unique after removals. Keeping the store free of I/O and driving it from commands makes it testable; the real CLI only adds argparse and file read/write around it.
     languages:
@@ -713,7 +713,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 2
-    prompt: '**Day 14 — Design trade-off.** A todo store has tasks with ids 1, 2, 3. Task 3 is removed, then a new task is added. Why does the store keep a separate persisted `next_id` instead of using `len(tasks) + 1`?'
+    prompt: '**Design trade-off.** A todo store has tasks with ids 1, 2, 3. Task 3 is removed, then a new task is added. Why does the store keep a separate persisted `next_id` instead of using `len(tasks) + 1`?'
     multiple: false
     options:
       - text: '`len(tasks) + 1` would reuse a removed id (or collide with an existing one after other removals), so ids could point to different tasks over time'

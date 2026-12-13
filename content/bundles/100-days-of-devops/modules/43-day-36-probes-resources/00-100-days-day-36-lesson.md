@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-36/lesson
 course: 100-days-of-devops
 section: day-36-probes-resources
-section_title: Probes and resources
+section_title: 'Day 36: Probes and resources'
 section_position: 43
+section_group: 'Block 4: Kubernetes (days 31 to 45)'
 title: 'Day 36: Requests, limits, QoS classes and health probes'
 estimated_minutes: 45
 source:

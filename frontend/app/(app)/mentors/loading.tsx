@@ -2,7 +2,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function MentorsLoading() {
   return (
-    <main className="page-container">
+    <div className="page-container">
       <div className="page-header">
         <div className="flex flex-col gap-2">
           <Skeleton className="h-8 w-32" />
@@ -50,6 +50,6 @@ export default function MentorsLoading() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

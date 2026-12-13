@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-22/lesson
 course: 100-days-of-devops
 section: day-22-dockerfile-basics
-section_title: Dockerfile basics
+section_title: 'Day 22: Dockerfile basics'
 section_position: 26
+section_group: 'Block 3: Docker (days 21 to 30)'
 title: 'Day 22: Writing and linting a Dockerfile'
 estimated_minutes: 45
 source:

@@ -13,6 +13,7 @@ import { getMyPermissions } from "@/lib/server/permissions";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
+import { formatHours } from "@/lib/courses/tracker";
 import ROUTES from "@/lib/routes";
 
 interface Props {
@@ -21,7 +22,8 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  return { title: slug };
+  const bundle = await getBundleBySlug(slug).catch(() => null);
+  return { title: bundle?.title ?? "Bundle" };
 }
 
 export default async function BundlePage({ params }: Props) {
@@ -37,7 +39,7 @@ export default async function BundlePage({ params }: Props) {
   const paidCourseTitles = Object.fromEntries(bundle.courses.filter((c) => !c.is_free).map((c) => [c.id, c.title]));
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: bundle.title }]} />
 
       <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
@@ -101,7 +103,7 @@ export default async function BundlePage({ params }: Props) {
                   </Link>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span className="capitalize">{course.difficulty}</span>
-                    {course.estimated_hours !== null && <span>· {course.estimated_hours}h</span>}
+                    {course.estimated_hours !== null && <span>· {formatHours(course.estimated_hours)}</span>}
                     {course.duration_days ? <span>· {formatDays(course.duration_days)}</span> : null}
                     {course.is_enrolled && course.progress.total > 0 && (
                       <span>· {Math.round(course.progress.pct)}% complete</span>
@@ -120,6 +122,6 @@ export default async function BundlePage({ params }: Props) {
           })}
         </ol>
       )}
-    </main>
+    </div>
   );
 }

@@ -37,7 +37,7 @@ export default async function ResultsPage({ params }: PageProps) {
   ]);
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb
         items={[
           { label: "Assessments", href: ROUTES.ASSESSMENTS },
@@ -136,7 +136,7 @@ export default async function ResultsPage({ params }: PageProps) {
           )}
         </section>
       )}
-    </main>
+    </div>
   );
 }
 

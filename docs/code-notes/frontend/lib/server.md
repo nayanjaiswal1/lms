@@ -1632,6 +1632,10 @@ The calendar events in the default window (last 7 and next 14 days), by time asc
 
 ## ui-prefs.ts
 
+### `const fetchSavedUiPrefs = cache(async (): Promise<SavedUiPrefs | null> => {`
+
+One fetch of the saved ui_prefs per request, shared by getUiPreferences and getKnowledgeChecksHidden.
+
 ### `export async function getUiPreferences(): Promise<UiPreferences> {`
 
 The signed-in user's saved appearance; defaults when signed out, never saved, or the backend is down. Every value is checked against a fixed allow-list (it is written into an inline script).

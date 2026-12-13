@@ -57,7 +57,7 @@ export default async function FaqPage({ searchParams }: FaqPageProps) {
   const groups = groupByTag(items);
 
   return (
-    <main className="page-container-sm">
+    <div className="page-container-sm">
       <Breadcrumb items={[{ href: ROUTES.INTERVIEW_EXP, label: "Interview Experiences" }, { label: "FAQ" }]} />
       <PageHeader title="Frequently Asked Questions" description="Every question asked across every interview experience, ranked by upvotes. Track your own progress like a path — mark solved, flag for revision, star the important ones." />
 
@@ -92,6 +92,6 @@ export default async function FaqPage({ searchParams }: FaqPageProps) {
           })}
         </div>
       )}
-    </main>
+    </div>
   );
 }

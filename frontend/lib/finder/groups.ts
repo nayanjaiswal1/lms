@@ -61,7 +61,7 @@ const rowScore = (row: Row, q: string) =>
 const search = (rows: Row[], q: string) =>
   rows
     .map((row) => ({ row, score: rowScore(row, q) }))
-    .filter((r) => r.score > 0)
+    .filter((r, i, all) => r.score > 0 && all.findIndex((o) => o.row.href === r.row.href) === i)
     .sort((a, b) => b.score - a.score)
     .map((r) => r.row);
 

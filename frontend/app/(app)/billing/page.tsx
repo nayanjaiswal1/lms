@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { Check, Lock, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { Check, Circle, Lock, Sparkles } from "lucide-react";
 
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message";
 import { getFeatureConfig } from "@/lib/server/features";
 import { getMyUsage } from "@/lib/server/entitlements";
-import { getPublicPricingTiers } from "@/lib/server/pricing";
+import { getPublicPricingTiers, type PricingTier } from "@/lib/server/pricing";
 import { FEATURE_META, type Feature, type LockedFeatureInfo } from "@/lib/features";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
@@ -30,7 +31,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
   const lockedFeatures = Object.entries(lockedInfo) as [Feature, LockedFeatureInfo][];
 
   return (
-    <main className="page-container">
+    <div>
       <PageHeader description="Your plan, entitlements, and usage." title="Billing & Plans" />
 
       {highlighted && (
@@ -40,39 +41,34 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           tone="ai"
           variant="plain"
         >
-          <span className="font-medium">{FEATURE_META[highlighted].label}</span> is included in your current plan — see below.
+          <span className="font-medium">{FEATURE_META[highlighted].label}</span>
+          {entitlements.includes(highlighted)
+            ? " is included in your account. See below."
+            : ` is not included in your current plan. ${lockedInfo[highlighted]?.reason ?? ""}`}
         </IconMessage>
       )}
 
       <section className="grid-responsive">
         {tiers.map((tier) => (
-          <article className="card-base flex flex-col gap-4 p-6" key={tier.id}>
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="text-lg font-semibold">{tier.name}</h3>
-              {tier.id === myUsage.tier_id && <Badge>Current</Badge>}
-            </div>
-            <p className="text-2xl font-bold">{tier.price}</p>
-            <p className="text-sm text-muted-foreground">{tier.tagline}</p>
-
-            {tier.id === myUsage.tier_id && (
-              <ul className="flex flex-col gap-1.5 text-sm">
-                {entitlements.map((f) => (
-                  <li className="flex items-center gap-2" key={f}>
-                    <Check aria-hidden className="h-4 w-4 shrink-0 text-primary" />
-                    <span className={f === highlighted ? "font-medium text-ai" : undefined}>
-                      {FEATURE_META[f]?.label ?? f}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <Button className="mt-auto w-full" disabled={tier.cta_disabled} variant={tier.id === myUsage.tier_id ? "outline" : "default"}>
-              {tier.cta_label}
-            </Button>
-          </article>
+          <PlanCard current={tier.id === myUsage.tier_id} key={tier.id} tier={tier} />
         ))}
       </section>
+
+      {entitlements.length > 0 && (
+        <section className="mt-10">
+          <h2 className="section-title mb-4">Included in your account</h2>
+          <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {entitlements.map((f) => (
+              <li className="flex items-center gap-2" key={f}>
+                <Check aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+                <span className={f === highlighted ? "font-medium text-ai" : undefined}>
+                  {FEATURE_META[f]?.label ?? f}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {lockedFeatures.length > 0 && (
         <section className="mt-10">
@@ -85,9 +81,6 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                   <p className="font-medium">{FEATURE_META[key]?.label ?? key}</p>
                 </div>
                 <p className="text-sm text-muted-foreground">{info.reason}</p>
-                <Badge className="w-fit" variant="secondary">
-                  {info.cta_label}
-                </Badge>
               </div>
             ))}
           </div>
@@ -120,6 +113,47 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           </div>
         </section>
       )}
-    </main>
+    </div>
+  );
+}
+
+function PlanCard({ tier, current }: { tier: PricingTier; current: boolean }) {
+  const onSale = !tier.cta_disabled;
+  return (
+    <article className="card-base flex flex-col gap-4 p-6">
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-lg font-semibold">{tier.name}</h3>
+        {current ? <Badge>Current</Badge> : !onSale && <Badge variant="outline">Not on sale yet</Badge>}
+      </div>
+      <p className="flex items-baseline gap-1.5">
+        <span className="text-2xl font-bold">{tier.price}</span>
+        {tier.billing_note && <span className="text-sm text-muted-foreground">{tier.billing_note}</span>}
+      </p>
+      <p className="text-sm text-muted-foreground">{tier.tagline}</p>
+
+      {!current && !onSale && <p className="-mb-2 text-xs uppercase tracking-widest text-muted-foreground">Planned to include</p>}
+      <ul className="flex flex-col gap-1.5 text-sm">
+        {tier.features.map((feature) => (
+          <li className="flex items-start gap-2" key={feature}>
+            {current || onSale ? (
+              <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            ) : (
+              <Circle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+            )}
+            <span className={current || onSale ? undefined : "text-muted-foreground"}>{feature}</span>
+          </li>
+        ))}
+      </ul>
+
+      {current ? (
+        <p className="mt-auto text-center text-sm font-medium text-muted-foreground">Your current plan</p>
+      ) : onSale && tier.cta_href ? (
+        <Button asChild className="mt-auto w-full">
+          <Link href={tier.cta_href}>{tier.cta_label}</Link>
+        </Button>
+      ) : (
+        <p className="mt-auto text-center text-sm text-muted-foreground">Not on sale yet. Nothing is charged until it is.</p>
+      )}
+    </article>
   );
 }

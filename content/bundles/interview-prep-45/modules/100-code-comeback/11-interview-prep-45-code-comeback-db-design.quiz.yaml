@@ -2,10 +2,10 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/db-design
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — DB Design and LLD
+section_group: Extra practice
+title: 'Extra Practice: DB Design and LLD'
 position: 11
 estimated_minutes: 240
 source:
@@ -17,7 +17,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 5
-    prompt: '**Day 64 — Fix the double-booking race.** Implement `book(conn, seat_id, user)` so a seat can never be sold twice. It returns True when `user` got the seat and False when somebody already holds it. The harness runs several threads against one SQLite file, each with its own connection (autocommit mode, so you control transactions with explicit `BEGIN IMMEDIATE` / `COMMIT` / `ROLLBACK`). Every SELECT sleeps 50 ms to simulate network latency, which makes the classic check-then-update race fire reliably. Standard input is `SEAT_ID CONTENDERS`. The output reports how many threads were told they won and whether the stored owner is one of the winners; exactly one winner is required.'
+    prompt: '**Fix the double-booking race.** Implement `book(conn, seat_id, user)` so a seat can never be sold twice. It returns True when `user` got the seat and False when somebody already holds it. The harness runs several threads against one SQLite file, each with its own connection (autocommit mode, so you control transactions with explicit `BEGIN IMMEDIATE` / `COMMIT` / `ROLLBACK`). Every SELECT sleeps 50 ms to simulate network latency, which makes the classic check-then-update race fire reliably. Standard input is `SEAT_ID CONTENDERS`. The output reports how many threads were told they won and whether the stored owner is one of the winners; exactly one winner is required.'
     multiple: false
     explanation: 'The bug is check-then-act: two sessions both see the seat as free before either writes. `BEGIN IMMEDIATE` takes SQLite''s write lock up front so the check and the update are one critical section; the other threads wait (busy timeout) and then see the seat as taken. A conditional `UPDATE ... WHERE booked_by IS NULL` plus a rowcount check is the single-statement alternative. In PostgreSQL/Django the equivalent is `transaction.atomic()` with `select_for_update()` on the seat row, or a unique constraint on (show_id, seat_id).'
     languages:
@@ -96,7 +96,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 64 — Isolation levels.** Inside one transaction you read a row twice; between the reads another transaction updates that row and commits. The second read returns a different value. Which anomaly is this, and which standard isolation level is the first to forbid it?'
+    prompt: '**Isolation levels.** Inside one transaction you read a row twice; between the reads another transaction updates that row and commits. The second read returns a different value. Which anomaly is this, and which standard isolation level is the first to forbid it?'
     multiple: false
     options:
       - text: Dirty read; READ COMMITTED
@@ -112,7 +112,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 64 — select_for_update.** In Django, `with transaction.atomic(): seat = Seat.objects.select_for_update().get(pk=pk)` is used before booking a seat. What does it actually guarantee?'
+    prompt: '**select_for_update.** In Django, `with transaction.atomic(): seat = Seat.objects.select_for_update().get(pk=pk)` is used before booking a seat. What does it actually guarantee?'
     multiple: false
     options:
       - text: No other transaction can read the row until commit
@@ -128,7 +128,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 64 — Deadlocks.** Transfer A->B and transfer B->A run concurrently; each locks its source account row first, then the destination, and the database aborts one of them with a deadlock error. What is the standard prevention?'
+    prompt: '**Deadlocks.** Transfer A->B and transfer B->A run concurrently; each locks its source account row first, then the destination, and the database aborts one of them with a deadlock error. What is the standard prevention?'
     multiple: false
     options:
       - text: Always lock rows in a consistent global order, for example ascending account id, regardless of transfer direction
@@ -144,7 +144,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 65 — Shared vs schema-per-tenant.** A SaaS expects 20,000 small tenants, each with a few MB of data, and ships schema migrations weekly. Which model fits best?'
+    prompt: '**Shared vs schema-per-tenant.** A SaaS expects 20,000 small tenants, each with a few MB of data, and ships schema migrations weekly. Which model fits best?'
     multiple: false
     options:
       - text: A separate database server per tenant
@@ -160,7 +160,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 65 — Tenant-safe foreign keys.** `tasks.project_id REFERENCES projects(id)` exists, and every row has a tenant_id. A bug writes a task for tenant 1 that points at a project owned by tenant 2, and the database accepts it. What is the structural fix?'
+    prompt: '**Tenant-safe foreign keys.** `tasks.project_id REFERENCES projects(id)` exists, and every row has a tenant_id. A bug writes a task for tenant 1 that points at a project owned by tenant 2, and the database accepts it. What is the structural fix?'
     multiple: false
     options:
       - text: Add an application-level if statement in every service method
@@ -176,7 +176,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 65 — Tenant-scoped indexes.** Nearly every query is `WHERE tenant_id = ? AND status = ? ORDER BY created_at DESC`. Which index is the best default?'
+    prompt: '**Tenant-scoped indexes.** Nearly every query is `WHERE tenant_id = ? AND status = ? ORDER BY created_at DESC`. Which index is the best default?'
     multiple: false
     options:
       - text: (created_at, status, tenant_id)
@@ -192,7 +192,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 5
-    prompt: '**Day 65 — Tenant-safe DDL.** Write the DDL (assign to `DDL`) for a multi-tenant schema: `tenants(id, name)`, `projects(id, tenant_id, name)` and `tasks(id, tenant_id, project_id, title)`. Required behaviour: every project and task belongs to an existing tenant; a task may only point at a project of the SAME tenant (use a composite foreign key); a project name is unique within a tenant but may repeat across tenants; no NULL tenant. The harness enables foreign keys, inserts seed data, then tries the scenario named on standard input and prints `ok` or `rejected`.'
+    prompt: '**Tenant-safe DDL.** Write the DDL (assign to `DDL`) for a multi-tenant schema: `tenants(id, name)`, `projects(id, tenant_id, name)` and `tasks(id, tenant_id, project_id, title)`. Required behaviour: every project and task belongs to an existing tenant; a task may only point at a project of the SAME tenant (use a composite foreign key); a project name is unique within a tenant but may repeat across tenants; no NULL tenant. The harness enables foreign keys, inserts seed data, then tries the scenario named on standard input and prints `ok` or `rejected`.'
     multiple: false
     explanation: The parent key of a composite foreign key must be unique, hence `UNIQUE (tenant_id, id)` on projects even though id is already the primary key. The child repeats tenant_id, so the database refuses a task whose tenant differs from its project's tenant. In PostgreSQL combine this with row-level security policies keyed on a `current_setting('app.tenant_id')` value.
     languages:
@@ -261,7 +261,7 @@ questions:
     type: mcq
     difficulty: beginner
     points: 1
-    prompt: '**Day 66 — Spot the violation.** `class Invoice` has `calculate_total()`, `render_pdf()` and `save_to_database()`. Which principle does it break most clearly?'
+    prompt: '**Spot the violation.** `class Invoice` has `calculate_total()`, `render_pdf()` and `save_to_database()`. Which principle does it break most clearly?'
     multiple: false
     options:
       - text: 'Single Responsibility: pricing, presentation and persistence change for different reasons'
@@ -277,7 +277,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 66 — Spot the violation.** `def area(shape): if shape.kind == ''circle'': ... elif shape.kind == ''square'': ...` must be edited every time a new shape is added. Which principle is violated and what fixes it?'
+    prompt: '**Spot the violation.** `def area(shape): if shape.kind == ''circle'': ... elif shape.kind == ''square'': ...` must be edited every time a new shape is added. Which principle is violated and what fixes it?'
     multiple: false
     options:
       - text: Dependency Inversion; inject a database
@@ -293,7 +293,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 66 — Spot the violation.** `class Penguin(Bird)` overrides `fly()` to raise `NotImplementedError`, and a function `launch(birds)` calls `fly()` on every bird. Which principle is broken?'
+    prompt: '**Spot the violation.** `class Penguin(Bird)` overrides `fly()` to raise `NotImplementedError`, and a function `launch(birds)` calls `fly()` on every bird. Which principle is broken?'
     multiple: false
     options:
       - text: Open/Closed
@@ -309,7 +309,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 66 — Spot the violation.** The `Worker` interface requires `work()` and `eat()`. The `Robot` class implements `eat()` by raising an error. Which principle is violated?'
+    prompt: '**Spot the violation.** The `Worker` interface requires `work()` and `eat()`. The `Robot` class implements `eat()` by raising an error. Which principle is violated?'
     multiple: false
     options:
       - text: Liskov Substitution only
@@ -325,7 +325,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 66 — Spot the violation.** `class ReportService:` does `self.db = PostgresDatabase()` inside `__init__`, so unit tests need a live Postgres. What is the principle and the fix?'
+    prompt: '**Spot the violation.** `class ReportService:` does `self.db = PostgresDatabase()` inside `__init__`, so unit tests need a live Postgres. What is the principle and the fix?'
     multiple: false
     options:
       - text: Dependency Inversion; depend on an abstraction and pass an implementation into the constructor
@@ -341,7 +341,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 6
-    prompt: '**Day 66 — Split the god class.** `OrderProcessor` validates, prices, formats and stores orders in one class. Refactor it WITHOUT changing behaviour into: `OrderValidator.validate(order)` (raises ValueError), `PriceCalculator.calculate(order)` (returns a dict with subtotal, discount, tax, total; constructor argument `tax_percent=18`), `ReceiptFormatter.format(order, prices)` (returns the receipt text) and `OrderRepository` with `save(order, prices)` and `count()`. `OrderProcessor.__init__(self, validator, calculator, formatter, repository)` only coordinates them in `process(order)` and exposes `saved_count()`. The harness checks the classes and methods exist, exercises them stand-alone, then replays JSON orders from standard input (one per line) and prints each receipt or `ERROR`.'
+    prompt: '**Split the god class.** `OrderProcessor` validates, prices, formats and stores orders in one class. Refactor it WITHOUT changing behaviour into: `OrderValidator.validate(order)` (raises ValueError), `PriceCalculator.calculate(order)` (returns a dict with subtotal, discount, tax, total; constructor argument `tax_percent=18`), `ReceiptFormatter.format(order, prices)` (returns the receipt text) and `OrderRepository` with `save(order, prices)` and `count()`. `OrderProcessor.__init__(self, validator, calculator, formatter, repository)` only coordinates them in `process(order)` and exposes `saved_count()`. The harness checks the classes and methods exist, exercises them stand-alone, then replays JSON orders from standard input (one per line) and prints each receipt or `ERROR`.'
     multiple: false
     explanation: 'Each class now has one reason to change: rule changes (validator), pricing and tax (calculator), layout (formatter) and storage (repository). The processor depends on collaborators passed to its constructor (Dependency Inversion), so tests can inject fakes. The behaviour, including integer division in discounts and tax, is unchanged; that is what the receipts in the tests pin down.'
     languages:
@@ -480,7 +480,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 67 — Notification factory with a registry.** Build a registry-based factory. `@register(name)` is a class decorator that stores the class under `name` in `REGISTRY` and returns the class unchanged. `create(name)` returns a new instance or raises `UnknownChannel`. Implement `EmailNotifier` (''email''), `SmsNotifier` (''sms'') and `PushNotifier` (''push''), each with `send(message)` returning `EMAIL: <message>`, `SMS: <first 20 characters of the message>` and `PUSH: <message in upper case>`. Adding a channel must not require editing `create`: the harness registers a `slack` channel itself. Standard input has one `channel message` pair per line.'
+    prompt: '**Notification factory with a registry.** Build a registry-based factory. `@register(name)` is a class decorator that stores the class under `name` in `REGISTRY` and returns the class unchanged. `create(name)` returns a new instance or raises `UnknownChannel`. Implement `EmailNotifier` (''email''), `SmsNotifier` (''sms'') and `PushNotifier` (''push''), each with `send(message)` returning `EMAIL: <message>`, `SMS: <first 20 characters of the message>` and `PUSH: <message in upper case>`. Adding a channel must not require editing `create`: the harness registers a `slack` channel itself. Standard input has one `channel message` pair per line.'
     multiple: false
     explanation: 'The registry removes the if/elif chain from the factory: a new channel is one decorated class, and `create` never changes (Open/Closed). The decorator returns the class so it stays usable normally.'
     languages:
@@ -552,7 +552,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 67 — Singleton configuration.** Make `AppConfig` a singleton: every call to `AppConfig()` returns the same object, and the initial settings dictionary is created only once even though `__init__` runs on every call. Provide `set(key, value)` and `get(key, default=None)`. Standard input commands: `set KEY VALUE`, `get KEY` (prints the value or `None`) and `same` (prints `True` when two fresh `AppConfig()` calls are the same object).'
+    prompt: '**Singleton configuration.** Make `AppConfig` a singleton: every call to `AppConfig()` returns the same object, and the initial settings dictionary is created only once even though `__init__` runs on every call. Provide `set(key, value)` and `get(key, default=None)`. Standard input commands: `set KEY VALUE`, `get KEY` (prints the value or `None`) and `same` (prints `True` when two fresh `AppConfig()` calls are the same object).'
     multiple: false
     explanation: 'Overriding `__new__` keeps `AppConfig()` call sites unchanged, and the double-checked lock makes creation thread-safe. Because `_values` is created in `__new__` rather than `__init__`, later constructor calls do not wipe the state. Singletons are global state: prefer injecting one shared instance when you can.'
     languages:
@@ -610,7 +610,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 5
-    prompt: '**Day 67 — Fluent query builder.** Implement `Query(table)` with chainable methods `select(*columns)`, `where(condition, *values)` (conditions are ANDed, values are bound parameters), `order_by(column, desc=False)` and `limit(n)`, and `build()` returning `(sql, params)`. Output shape: `SELECT <cols or *> FROM <table> [WHERE a AND b] [ORDER BY col [DESC]] [LIMIT n]`. Reject a negative or non-integer limit and an order_by column that is not a plain identifier (letters, digits, underscore, dot) with `ValueError`. `build()` must be repeatable. The harness reads one JSON spec from standard input and prints the SQL and the params, or `error`.'
+    prompt: '**Fluent query builder.** Implement `Query(table)` with chainable methods `select(*columns)`, `where(condition, *values)` (conditions are ANDed, values are bound parameters), `order_by(column, desc=False)` and `limit(n)`, and `build()` returning `(sql, params)`. Output shape: `SELECT <cols or *> FROM <table> [WHERE a AND b] [ORDER BY col [DESC]] [LIMIT n]`. Reject a negative or non-integer limit and an order_by column that is not a plain identifier (letters, digits, underscore, dot) with `ValueError`. `build()` must be repeatable. The harness reads one JSON spec from standard input and prints the SQL and the params, or `error`.'
     multiple: false
     explanation: A builder collects optional parts and assembles them once in `build()`. Values stay out of the SQL text as bound parameters; identifiers cannot be bound, so the one identifier taken from input (order_by) is validated against a whitelist pattern. Returning `self` is what makes chaining work.
     languages:
@@ -677,7 +677,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 67 — Choosing a pattern.** An `HttpRequest` has 3 required and 8 optional settings, and call sites like `HttpRequest(url, None, None, 30, True, None, ...)` are unreadable. Which creational pattern fits?'
+    prompt: '**Choosing a pattern.** An `HttpRequest` has 3 required and 8 optional settings, and call sites like `HttpRequest(url, None, None, 30, True, None, ...)` are unreadable. Which creational pattern fits?'
     multiple: false
     options:
       - text: 'Singleton: share one request object'
@@ -693,7 +693,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 68 — Payment fee strategies.** Implement three strategy classes each with `fee(amount)` returning an int: `CardPayment` charges `amount * 2 // 100 + 3`, `UpiPayment` charges 0 and `WalletPayment` charges `min(50, amount // 100)`. `Checkout(strategy)` has `set_strategy(strategy)` and `total(amount)` returning amount plus the fee. `Checkout` must not branch on method names. Standard input lines are `METHOD AMOUNT`; one `Checkout` is reused and its strategy swapped per line. Output `METHOD fee=F total=T`.'
+    prompt: '**Payment fee strategies.** Implement three strategy classes each with `fee(amount)` returning an int: `CardPayment` charges `amount * 2 // 100 + 3`, `UpiPayment` charges 0 and `WalletPayment` charges `min(50, amount // 100)`. `Checkout(strategy)` has `set_strategy(strategy)` and `total(amount)` returning amount plus the fee. `Checkout` must not branch on method names. Standard input lines are `METHOD AMOUNT`; one `Checkout` is reused and its strategy swapped per line. Output `METHOD fee=F total=T`.'
     multiple: false
     explanation: Each algorithm lives behind the same `fee()` interface and the context just delegates, so adding a payment method means adding a class (Open/Closed) instead of growing an if/elif chain.
     languages:
@@ -753,7 +753,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 5
-    prompt: '**Day 68 — Stock price observers.** Implement the Observer pattern. `Stock(symbol, price)` has `attach(observer)`, `detach(observer)` and `set_price(new)`; observers are notified in attach order via `observer.update(symbol, old, new)` only when the price actually changed, and detaching during a notification must not break the loop. `PriceAlert(name, threshold)` calls `emit(f"ALERT {name}: {symbol} crossed {threshold} at {new}")` when the price moves from below the threshold to at-or-above it. `PriceLogger(name)` calls `emit(f"LOG {name}: {symbol} {old} -> {new}")` on every change. Input: first line `SYMBOL PRICE`, then commands `alert NAME THRESHOLD`, `log NAME`, `drop NAME`, `set PRICE`.'
+    prompt: '**Stock price observers.** Implement the Observer pattern. `Stock(symbol, price)` has `attach(observer)`, `detach(observer)` and `set_price(new)`; observers are notified in attach order via `observer.update(symbol, old, new)` only when the price actually changed, and detaching during a notification must not break the loop. `PriceAlert(name, threshold)` calls `emit(f"ALERT {name}: {symbol} crossed {threshold} at {new}")` when the price moves from below the threshold to at-or-above it. `PriceLogger(name)` calls `emit(f"LOG {name}: {symbol} {old} -> {new}")` on every change. Input: first line `SYMBOL PRICE`, then commands `alert NAME THRESHOLD`, `log NAME`, `drop NAME`, `set PRICE`.'
     multiple: false
     explanation: The subject knows only the `update` interface, never the concrete observers. Iterating over a copy of the list lets observers detach themselves while being notified, and skipping unchanged prices avoids noise.
     languages:
@@ -837,7 +837,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 68 — Beverage decorators.** Use the Decorator pattern. `Beverage` is the base class with `description()` and `cost()`. `Espresso` costs 200 with description `Espresso`. The decorators `Milk` (+40), `Sugar` (+10) and `Caramel` (+60) take a beverage, are themselves Beverages, and append ` + Milk` / ` + Sugar` / ` + Caramel` to the description. Input is one line: the base `espresso` followed by add-ons applied left to right (repeats allowed). Output the description and cost line, then whether the final object is an instance of `Beverage`.'
+    prompt: '**Beverage decorators.** Use the Decorator pattern. `Beverage` is the base class with `description()` and `cost()`. `Espresso` costs 200 with description `Espresso`. The decorators `Milk` (+40), `Sugar` (+10) and `Caramel` (+60) take a beverage, are themselves Beverages, and append ` + Milk` / ` + Sugar` / ` + Caramel` to the description. Input is one line: the base `espresso` followed by add-ons applied left to right (repeats allowed). Output the description and cost line, then whether the final object is an instance of `Beverage`.'
     multiple: false
     explanation: A decorator has the same interface as the thing it wraps and delegates to it, so add-ons stack in any order and number without a class for every combination.
     languages:
@@ -883,7 +883,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 68 — Sensor adapter.** The monitoring code expects objects with `celsius()` returning an int. Two vendor classes cannot be changed: `FahrenheitSensor.read_fahrenheit()` and `KelvinSensor.read_kelvin()`. Write `FahrenheitAdapter(sensor)` and `KelvinAdapter(sensor)` whose `celsius()` returns `round((f - 32) * 5 / 9)` and `round(k - 273.15)` respectively. Input lines are `f VALUE` or `k VALUE`; output `<kind> <value> -> <celsius>` per line and finally `total <sum of celsius>`.'
+    prompt: '**Sensor adapter.** The monitoring code expects objects with `celsius()` returning an int. Two vendor classes cannot be changed: `FahrenheitSensor.read_fahrenheit()` and `KelvinSensor.read_kelvin()`. Write `FahrenheitAdapter(sensor)` and `KelvinAdapter(sensor)` whose `celsius()` returns `round((f - 32) * 5 / 9)` and `round(k - 273.15)` respectively. Input lines are `f VALUE` or `k VALUE`; output `<kind> <value> -> <celsius>` per line and finally `total <sum of celsius>`.'
     multiple: false
     explanation: An adapter makes an incompatible interface fit the one the client expects without touching either side. Contrast with a decorator, which keeps the same interface and adds behaviour.
     languages:
@@ -961,7 +961,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 68 — Pattern comparison.** What is the key difference between Adapter and Decorator?'
+    prompt: '**Pattern comparison.** What is the key difference between Adapter and Decorator?'
     multiple: false
     options:
       - text: Adapter converts one interface into a different one; Decorator keeps the same interface and adds behaviour
@@ -977,7 +977,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 6
-    prompt: '**Day 69 — LRU cache with a doubly linked list.** Build `LRUCache(capacity)` with O(1) `get(key)` (value or -1, and the key becomes most recently used), `put(key, value)` (insert or update; at capacity evict the least recently used key) and `keys()` (list of keys from most to least recently used). Use a dict plus a doubly linked list whose nodes expose `prev` and `next`; `OrderedDict` is not allowed. A capacity below 1 raises `ValueError`. Standard input: the capacity, then commands `put K V`, `get K` and `keys`.'
+    prompt: '**LRU cache with a doubly linked list.** Build `LRUCache(capacity)` with O(1) `get(key)` (value or -1, and the key becomes most recently used), `put(key, value)` (insert or update; at capacity evict the least recently used key) and `keys()` (list of keys from most to least recently used). Use a dict plus a doubly linked list whose nodes expose `prev` and `next`; `OrderedDict` is not allowed. A capacity below 1 raises `ValueError`. Standard input: the capacity, then commands `put K V`, `get K` and `keys`.'
     multiple: false
     explanation: A hash map gives O(1) lookup of a node and the doubly linked list gives O(1) unlink and move-to-front, because with `prev`/`next` pointers a node can be removed without scanning. Sentinel head/tail nodes remove the empty-list special cases. The OrderedDict version (`move_to_end`, `popitem(last=False)`) is the same idea in a few lines.
     languages:
@@ -1073,7 +1073,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 69 — LRU design.** Why does the classic O(1) LRU cache use a doubly linked list rather than a singly linked list or a Python list?'
+    prompt: '**LRU design.** Why does the classic O(1) LRU cache use a doubly linked list rather than a singly linked list or a Python list?'
     multiple: false
     options:
       - text: A doubly linked list sorts keys automatically
@@ -1089,7 +1089,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 6
-    prompt: '**Day 70 — LRU redo, timed (30 minutes).** Redo the Day 69 cache from a blank file in 30 minutes with extra API. `LRUCache(capacity)` (ValueError below 1) with `get(key)` (value or -1, refreshes recency), `peek(key)` (value or -1, does NOT change recency), `put(key, value)` returning the evicted key or `None`, `delete(key)` returning True/False, and `stats()` returning `(hits, misses)` counted over `get` calls only (`peek` does not count). Dict plus doubly linked list with `prev`/`next` nodes; no OrderedDict. Input: capacity, then commands `put K V`, `get K`, `peek K`, `delete K`, `stats`. Output: put -> `evicted K` or `ok`; get/peek -> value or `miss`; delete -> `deleted` or `absent`; stats -> `hits=H misses=M`.'
+    prompt: '**LRU redo, timed (30 minutes).** Redo the LRU cache from the earlier problem from a blank file in 30 minutes with extra API. `LRUCache(capacity)` (ValueError below 1) with `get(key)` (value or -1, refreshes recency), `peek(key)` (value or -1, does NOT change recency), `put(key, value)` returning the evicted key or `None`, `delete(key)` returning True/False, and `stats()` returning `(hits, misses)` counted over `get` calls only (`peek` does not count). Dict plus doubly linked list with `prev`/`next` nodes; no OrderedDict. Input: capacity, then commands `put K V`, `get K`, `peek K`, `delete K`, `stats`. Output: put -> `evicted K` or `ok`; get/peek -> value or `miss`; delete -> `deleted` or `absent`; stats -> `hits=H misses=M`.'
     multiple: false
     explanation: '`peek` must read without touching the list; `delete` must unlink the node and remove it from the dict; `put` of an existing key never evicts. If you needed more than 30 minutes, note which method slowed you down and redo that part tomorrow.'
     languages:
@@ -1201,7 +1201,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 70 — SOLID revision.** `UserManager` registers users, sends welcome e-mails and exports users to CSV. What is the best refactor?'
+    prompt: '**SOLID revision.** `UserManager` registers users, sends welcome e-mails and exports users to CSV. What is the best refactor?'
     multiple: false
     options:
       - text: Keep one class but add comments marking each section
@@ -1217,7 +1217,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 70 — SOLID revision.** Discounts are computed with `if customer.type == ''student'': ... elif customer.type == ''senior'': ...`, and every new customer type means editing this function. Which change honours Open/Closed best?'
+    prompt: '**SOLID revision.** Discounts are computed with `if customer.type == ''student'': ... elif customer.type == ''senior'': ...`, and every new customer type means editing this function. Which change honours Open/Closed best?'
     multiple: false
     options:
       - text: Define a discount interface (`Discount.apply(price)`) with one class per customer type and select it from a registry
@@ -1233,7 +1233,7 @@ questions:
     type: mcq
     difficulty: advanced
     points: 1
-    prompt: '**Day 70 — SOLID revision.** `Square(Rectangle)` overrides `set_width` so it also changes the height. A client does `r.set_width(5); r.set_height(4); assert r.area() == 20`. Given a Square, it fails. What is the right conclusion?'
+    prompt: '**SOLID revision.** `Square(Rectangle)` overrides `set_width` so it also changes the height. A client does `r.set_width(5); r.set_height(4); assert r.area() == 20`. Given a Square, it fails. What is the right conclusion?'
     multiple: false
     options:
       - text: The client is wrong, because a square is a rectangle in mathematics, so no change is needed
@@ -1249,7 +1249,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 70 — SOLID revision.** Which change is dependency injection that improves testability?'
+    prompt: '**SOLID revision.** Which change is dependency injection that improves testability?'
     multiple: false
     options:
       - text: '`OrderService.__init__(self, notifier)` receives any object with `send()`, and tests pass a fake notifier'
@@ -1265,7 +1265,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 1
-    prompt: '**Day 70 — SOLID revision.** A `Machine` interface has `print()`, `scan()` and `fax()`; a basic printer must implement `scan` and `fax` as no-ops. Splitting it into `Printer`, `Scanner` and `FaxSender` follows which principle, and why does it help?'
+    prompt: '**SOLID revision.** A `Machine` interface has `print()`, `scan()` and `fax()`; a basic printer must implement `scan` and `fax` as no-ops. Splitting it into `Printer`, `Scanner` and `FaxSender` follows which principle, and why does it help?'
     multiple: false
     options:
       - text: Single Responsibility only; it reduces file size

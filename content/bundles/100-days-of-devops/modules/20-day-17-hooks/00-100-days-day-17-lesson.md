@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-17/lesson
 course: 100-days-of-devops
 section: day-17-hooks
-section_title: Git hooks (pre-commit, commit-msg)
+section_title: 'Day 17: Git hooks (pre-commit, commit-msg)'
 section_position: 20
+section_group: 'Block 2: Git (days 11 to 20)'
 title: 'Day 17: Automate the checks you keep forgetting'
 estimated_minutes: 55
 source:

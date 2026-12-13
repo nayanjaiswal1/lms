@@ -7,7 +7,7 @@ section_position: 8
 section_group: ""
 title: 'Quiz: Networking'
 position: 8
-estimated_minutes: 10
+estimated_minutes: 12
 source:
   - Chapter 8 lessons, plus one review question from chapter 7
 pass_percentage: 70

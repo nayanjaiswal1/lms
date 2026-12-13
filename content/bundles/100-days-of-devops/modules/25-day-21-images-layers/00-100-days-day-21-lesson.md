@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-21/lesson
 course: 100-days-of-devops
 section: day-21-images-layers
-section_title: Images and layers
+section_title: 'Day 21: Images and layers'
 section_position: 25
+section_group: 'Block 3: Docker (days 21 to 30)'
 title: 'Day 21: What is inside an image: layers, config and history'
 estimated_minutes: 40
 source:

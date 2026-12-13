@@ -76,7 +76,7 @@ export default async function CourseAnalyticsPage({ params, searchParams }: Prop
   const completionPct = funnel.enrolled > 0 ? Math.round((funnel.completed / funnel.enrolled) * 100) : 0;
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <Breadcrumb
         items={[
           { label: "Teach", href: ROUTES.TEACH },
@@ -120,6 +120,6 @@ export default async function CourseAnalyticsPage({ params, searchParams }: Prop
         <h2 className="section-title mb-4" id="students-heading">At-risk students</h2>
         <AtRiskStudentsTable data={students} />
       </section>
-    </main>
+    </div>
   );
 }

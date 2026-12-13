@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/tickets/format";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -85,7 +86,7 @@ export function ContentReportsTable({ reports }: ContentReportsTableProps) {
             {reports.map((rp) => (
               <tr className="border-b border-border last:border-0 whitespace-nowrap" key={rp.id}>
                 <td className="py-3 pr-4 text-muted-foreground">
-                  {new Date(rp.created_at).toLocaleString()}
+                  {formatDateTime(rp.created_at)}
                 </td>
                 <td className="py-3 pr-4">
                   <span className="text-muted-foreground">{rp.content_type} / </span>

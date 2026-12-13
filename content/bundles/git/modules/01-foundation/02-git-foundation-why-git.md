@@ -7,7 +7,7 @@ section_title: 'Big Picture: Why Git'
 section_position: 1
 title: 'Lab: Rescue a File, Find the First Commit, Branch Safely'
 position: 2
-estimated_minutes: 20
+estimated_minutes: 30
 source:
   - Pro Git book, ch. 1 "Getting Started" and ch. 10.2 "Git Objects"
 ---

@@ -604,7 +604,7 @@ export class NotionTable extends (globalThis.HTMLElement ?? class {}) {
       for (const td of el.children) {
         const pick = td.querySelector('select');
         const tri = td.querySelector('.tri');
-        if (tri) triState(tri, this.#cols[td.dataset.c], blank(this.#cols[td.dataset.c]));
+        if (tri) triState(tri, this.#cols[td.dataset.c], blank(this.#cols[td.dataset.c]), data);
         else if (pick) pick.value = '';
         else if (td.querySelector('.multi')) td.firstElementChild.textContent = '';
         else td.textContent = '';
@@ -628,7 +628,7 @@ export class NotionTable extends (globalThis.HTMLElement ?? class {}) {
     if (!opts.length) return;
     const value = opts[(Math.max(0, opts.indexOf(row[col.key])) + 1) % opts.length];
     row[col.key] = value;
-    triState(btn, col, value);
+    triState(btn, col, value, row);
     this.#emit('cell-change', { row, index: this.#rows.indexOf(row), key: col.key, value });
   }
 
@@ -645,11 +645,15 @@ const blank = (col) => (col.type === 'multiselect' ? [] : col.type === 'tristate
 const TRI = ['false', 'true', 'mixed'];
 const EXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6 M20 4l-9 9 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
-function triState(btn, col, text) {
+// `col.nameKey` names the row field that labels the checkbox (e.g. the row's title), so each row's box has its own accessible name.
+function triState(btn, col, text, data = null) {
   const i = Math.max(0, (col.options ?? []).indexOf(String(text)));
   btn.setAttribute('aria-checked', TRI[Math.min(i, 2)]);
   btn.lastElementChild.textContent = col.options?.[i] ?? ''; // the text is for screen readers and the default tooltip; only the box is drawn
   btn.title = btn.lastElementChild.textContent;
+  const name = col.nameKey ? data?.[col.nameKey] : '';
+  if (name) btn.setAttribute('aria-label', `${name}: ${btn.title}`);
+  else btn.removeAttribute('aria-label');
 }
 
 function cell(text, col, c, role, edit = true, data = null) {
@@ -714,7 +718,7 @@ function cell(text, col, c, role, edit = true, data = null) {
     btn.firstElementChild.setAttribute('aria-hidden', 'true');
     if (col.icon === 'star') { btn.classList.add('star'); btn.firstElementChild.innerHTML = STAR; }
     if (col.align) btn.style.justifyContent = { left: 'flex-start', center: 'center', right: 'flex-end' }[col.align];
-    triState(btn, col, text);
+    triState(btn, col, text, data);
     el.append(btn);
     return el;
   }

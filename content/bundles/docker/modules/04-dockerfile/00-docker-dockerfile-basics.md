@@ -163,6 +163,23 @@ No `CMD` needed: it is inherited from the base image. Build with
 
 **Self-check:**
 
-1. Why does `RUN cd /app` not work as expected?
-2. What is the build context?
-3. Which instruction sets the default command, and when does it run?
+<details>
+<summary>1. Why does <code>RUN cd /app</code> not work as expected?</summary>
+
+Each `RUN` runs in a new shell, so the `cd` is forgotten when that step ends. Use `WORKDIR /app` to set the folder for later instructions.
+
+</details>
+
+<details>
+<summary>2. What is the build context?</summary>
+
+The files and folders you pass to `docker build` (the `.`). It is all that `COPY` and `ADD` can see; trim it with `.dockerignore`.
+
+</details>
+
+<details>
+<summary>3. Which instruction sets the default command, and when does it run?</summary>
+
+`CMD`. It does not run during the build; it runs each time a container starts.
+
+</details>

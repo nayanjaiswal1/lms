@@ -2,10 +2,10 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/async-js-typescript
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — Async JS & TypeScript
+section_group: Extra practice
+title: 'Extra Practice: Async JavaScript and TypeScript'
 position: 5
 estimated_minutes: 180
 source:
@@ -18,7 +18,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 22.** Predict the output (space separated).
+      Predict the output (space separated).
 
       ```js
       console.log('A');
@@ -43,7 +43,7 @@ questions:
     difficulty: advanced
     points: 3
     prompt: |-
-      **Day 22.** Predict the output (space separated).
+      Predict the output (space separated).
 
       ```js
       Promise.resolve()
@@ -68,7 +68,7 @@ questions:
     difficulty: advanced
     points: 3
     prompt: |-
-      **Day 22.** Predict the output (space separated).
+      Predict the output (space separated).
 
       ```js
       async function f() {
@@ -97,7 +97,7 @@ questions:
     difficulty: advanced
     points: 3
     prompt: |-
-      **Day 22.** Predict the output in a CommonJS Node script (space separated).
+      Predict the output in a CommonJS Node script (space separated).
 
       ```js
       Promise.resolve().then(() => console.log('promise'));
@@ -119,7 +119,7 @@ questions:
     type: coding
     difficulty: expert
     points: 6
-    prompt: '**Day 22 — Event loop simulator.** Model the Node event loop. Input is a list of items that make up the main script, in order. Each item is `{id, kind, delay, then}`, where `kind` is `sync`, `tick` (nextTick), `micro` (promise/queueMicrotask) or `timeout`; `delay` (ms, timeouts only) and `then` (child items, optional) may be missing. Running an item records its `id`, then schedules its children: a `sync` child runs immediately inline, `tick` and `micro` children join their queues, and a `timeout` child fires `delay` ms after the current virtual time. Rules: after the script (and after every timer) drain all ticks, then all microtasks, repeating until both queues are empty; ticks queued during a microtask run after the microtask queue drains. Timers fire ordered by (due time, creation order). Return the array of ids in execution order; the harness prints it as JSON.'
+    prompt: '**Event loop simulator.** Model the Node event loop. Input is a list of items that make up the main script, in order. Each item is `{id, kind, delay, then}`, where `kind` is `sync`, `tick` (nextTick), `micro` (promise/queueMicrotask) or `timeout`; `delay` (ms, timeouts only) and `then` (child items, optional) may be missing. Running an item records its `id`, then schedules its children: a `sync` child runs immediately inline, `tick` and `micro` children join their queues, and a `timeout` child fires `delay` ms after the current virtual time. Rules: after the script (and after every timer) drain all ticks, then all microtasks, repeating until both queues are empty; ticks queued during a microtask run after the microtask queue drains. Timers fire ordered by (due time, creation order). Return the array of ids in execution order; the harness prints it as JSON.'
     multiple: false
     explanation: Ticks have priority over microtasks, and the pair is drained completely after the script and after every timer callback. A tick queued from inside a microtask waits until the microtask queue is empty, then the loop restarts at the tick queue.
     languages:
@@ -160,7 +160,7 @@ questions:
     type: coding
     difficulty: beginner
     points: 2
-    prompt: '**Day 23 — sleep(ms).** Implement `sleep(ms, setTimeoutFn)` returning a promise that resolves (with no value) after `ms` using the injected `setTimeoutFn(fn, ms)`. The harness uses a fake clock so no real time passes. It starts every `parallel` sleep at once, runs `seq` as sequential `await sleep(ms)` calls, advances the clock by `total`, then prints the log of `"<id>@<time>"` entries in resolution order, as JSON.'
+    prompt: '**sleep(ms).** Implement `sleep(ms, setTimeoutFn)` returning a promise that resolves (with no value) after `ms` using the injected `setTimeoutFn(fn, ms)`. The harness uses a fake clock so no real time passes. It starts every `parallel` sleep at once, runs `seq` as sequential `await sleep(ms)` calls, advances the clock by `total`, then prints the log of `"<id>@<time>"` entries in resolution order, as JSON.'
     multiple: false
     explanation: '`new Promise` plus the injected timer is the whole function. Injecting the timer is what makes it testable: the harness controls when it fires.'
     languages:
@@ -237,7 +237,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 23 — promisify.** Implement `promisify(fn)` for Node-style functions whose last argument is a callback `(err, value)`. The returned function returns a promise that rejects with `err` when it is truthy, otherwise resolves with `value`. It must forward arguments, keep the caller''s `this`, and turn a synchronous throw inside `fn` into a rejection. The harness prints a JSON array with `ok:<json value>` or `err:<message>` per case.'
+    prompt: '**promisify.** Implement `promisify(fn)` for Node-style functions whose last argument is a callback `(err, value)`. The returned function returns a promise that rejects with `err` when it is truthy, otherwise resolves with `value`. It must forward arguments, keep the caller''s `this`, and turn a synchronous throw inside `fn` into a rejection. The harness prints a JSON array with `ok:<json value>` or `err:<message>` per case.'
     multiple: false
     explanation: The executor already converts a synchronous throw into a rejection, so no extra try/catch is needed. Use `fn.call(this, ...)` to keep the receiver.
     languages:
@@ -288,7 +288,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 23 — Sequential chain with recovery.** Implement `async chain(initial, fns, recover)`. Run `fns` one after another, feeding each the previous result (a function may return a value or a promise). If one throws or rejects, the remaining functions are skipped and, when `recover` is given, its return value (which may be a promise) becomes the result; when `recover` is absent, or throws, the returned promise rejects. The harness prints `{"called":[names run],"ok":value}` or `{"called":[...],"error":message}`.'
+    prompt: '**Sequential chain with recovery.** Implement `async chain(initial, fns, recover)`. Run `fns` one after another, feeding each the previous result (a function may return a value or a promise). If one throws or rejects, the remaining functions are skipped and, when `recover` is given, its return value (which may be a promise) becomes the result; when `recover` is absent, or throws, the returned promise rejects. The harness prints `{"called":[names run],"ok":value}` or `{"called":[...],"error":message}`.'
     multiple: false
     explanation: '`await` in a loop gives strictly sequential execution, and a single try/catch around it skips everything after the first failure. `return recover(err)` inside an async function adopts its promise.'
     languages:
@@ -347,7 +347,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 24 — Promise.all from scratch.** Implement `myAll(items)` without `Promise.all`, `allSettled`, `any` or `race`. It returns a promise for an array of the results in input order; plain (non-promise) values count as already resolved; it rejects with the first rejection; an empty input resolves to `[]`. The harness creates promises that settle at given fake-clock times and prints `{"status":..,"value"|"error":..,"at":settle time}` after advancing the clock (`pending` if it never settled).'
+    prompt: '**Promise.all from scratch.** Implement `myAll(items)` without `Promise.all`, `allSettled`, `any` or `race`. It returns a promise for an array of the results in input order; plain (non-promise) values count as already resolved; it rejects with the first rejection; an empty input resolves to `[]`. The harness creates promises that settle at given fake-clock times and prints `{"status":..,"value"|"error":..,"at":settle time}` after advancing the clock (`pending` if it never settled).'
     multiple: false
     explanation: Count remaining items, store each result at its own index (not push order), and pass `reject` straight through; later settlements are ignored automatically. Wrap values with `Promise.resolve`.
     languages:
@@ -429,7 +429,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 24 — Promise.allSettled from scratch.** Implement `myAllSettled(items)` without the built-in combinators. It never rejects: it resolves, after every item has settled, with an array in input order of `{status:''fulfilled'', value}` or `{status:''rejected'', reason}`; plain values count as fulfilled; an empty input resolves to `[]`. The harness prints the same JSON record as in the `myAll` question, with rejection reasons shown by their message.'
+    prompt: '**Promise.allSettled from scratch.** Implement `myAllSettled(items)` without the built-in combinators. It never rejects: it resolves, after every item has settled, with an array in input order of `{status:''fulfilled'', value}` or `{status:''rejected'', reason}`; plain values count as fulfilled; an empty input resolves to `[]`. The harness prints the same JSON record as in the `myAll` question, with rejection reasons shown by their message.'
     multiple: false
     explanation: Both handlers funnel into one `done` helper that fills the slot and decrements the counter, so the promise resolves exactly when the last item settles.
     languages:
@@ -507,7 +507,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 24 — Promise.race from scratch.** Implement `myRace(items)` without the built-in combinators: the returned promise settles like the first item to settle (fulfilled or rejected); plain values count as already settled; an empty input stays pending forever. The harness prints the same JSON record as in the `myAll` question.'
+    prompt: '**Promise.race from scratch.** Implement `myRace(items)` without the built-in combinators: the returned promise settles like the first item to settle (fulfilled or rejected); plain values count as already settled; an empty input stays pending forever. The harness prints the same JSON record as in the `myAll` question.'
     multiple: false
     explanation: A promise can only settle once, so wiring every item to the same `resolve`/`reject` is enough; the first to fire wins and the rest are no-ops.
     languages:
@@ -585,7 +585,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 4
-    prompt: '**Day 25 — retry with backoff.** Implement `async retry(fn, {retries, baseDelay}, sleep)`. Call `fn(attemptIndex)` (starting at 0, may be async); on success return its value. On failure wait `sleep(baseDelay * 2 ** retryIndex)` (0-based retry index, so delays are base, 2*base, 4*base...) and try again, for at most `retries` retries (so `retries + 1` attempts). After the final failure rethrow that last error without sleeping again. The harness prints `{"result"|"error":..,"attempts":N,"delays":[...]}`.'
+    prompt: '**retry with backoff.** Implement `async retry(fn, {retries, baseDelay}, sleep)`. Call `fn(attemptIndex)` (starting at 0, may be async); on success return its value. On failure wait `sleep(baseDelay * 2 ** retryIndex)` (0-based retry index, so delays are base, 2*base, 4*base...) and try again, for at most `retries` retries (so `retries + 1` attempts). After the final failure rethrow that last error without sleeping again. The harness prints `{"result"|"error":..,"attempts":N,"delays":[...]}`.'
     multiple: false
     explanation: The loop index doubles as the attempt number and the exponent. Check `i >= retries` before sleeping so no pointless delay follows the last failure.
     languages:
@@ -667,7 +667,7 @@ questions:
     type: coding
     difficulty: expert
     points: 6
-    prompt: '**Day 25 — Concurrency limit.** Implement `runLimited(tasks, limit)`: `tasks` is an array of functions returning promises. Keep at most `limit` running at once, starting the next one as soon as a slot frees, and resolve with the results in input order. If any task rejects, reject with that error and start no further tasks (already running ones just finish). An empty list resolves to `[]`. The harness logs `start <id>@<time>` and `end <id>@<time>` using the fake clock and prints `{"log":[...],"results"|"error":..}`.'
+    prompt: '**Concurrency limit.** Implement `runLimited(tasks, limit)`: `tasks` is an array of functions returning promises. Keep at most `limit` running at once, starting the next one as soon as a slot frees, and resolve with the results in input order. If any task rejects, reject with that error and start no further tasks (already running ones just finish). An empty list resolves to `[]`. The harness logs `start <id>@<time>` and `end <id>@<time>` using the fake clock and prints `{"log":[...],"results"|"error":..}`.'
     multiple: false
     explanation: Start `limit` workers; each completion launches the next index. Results are written by index so order is preserved, and a `failed` flag stops new launches after a rejection.
     languages:
@@ -748,7 +748,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 5
-    prompt: '**Day 25 — fetchWithTimeout.** Implement `fetchWithTimeout(fetchFn, ms, clock)`. Create an `AbortController`, call `fetchFn(controller.signal)` and race it against `clock.setTimeout(..., ms)`. If the timer fires first, reject with `new Error(''timeout'')` and abort the controller. Whatever happens, the timer must be cleared once the fetch settles. The harness''s fake fetch cancels its own work when aborted; it prints `{"result"|"error":..,"aborted":bool,"pending":timers still scheduled}`; `pending` must be 0.'
+    prompt: '**fetchWithTimeout.** Implement `fetchWithTimeout(fetchFn, ms, clock)`. Create an `AbortController`, call `fetchFn(controller.signal)` and race it against `clock.setTimeout(..., ms)`. If the timer fires first, reject with `new Error(''timeout'')` and abort the controller. Whatever happens, the timer must be cleared once the fetch settles. The harness''s fake fetch cancels its own work when aborted; it prints `{"result"|"error":..,"aborted":bool,"pending":timers still scheduled}`; `pending` must be 0.'
     multiple: false
     explanation: Reject with the timeout error before calling `abort()`, so the abort's own rejection from the fetch loses the race. `finally` clears the timer on every outcome.
     languages:
@@ -826,7 +826,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 4
-    prompt: '**Day 26 — debounce.** Implement `debounce(fn, wait, clock)` using the injected `clock.setTimeout` / `clock.clearTimeout`. The returned function postpones `fn` until `wait` ms have passed with no new call, then calls it once with the latest arguments (trailing edge). It also has `.cancel()` which drops the pending call. A timer due exactly at time T fires before a call made at T. The harness replays timed events and prints the JSON array of `"<time>:<arg>"` entries for each `fn` execution.'
+    prompt: '**debounce.** Implement `debounce(fn, wait, clock)` using the injected `clock.setTimeout` / `clock.clearTimeout`. The returned function postpones `fn` until `wait` ms have passed with no new call, then calls it once with the latest arguments (trailing edge). It also has `.cancel()` which drops the pending call. A timer due exactly at time T fires before a call made at T. The harness replays timed events and prints the JSON array of `"<time>:<arg>"` entries for each `fn` execution.'
     multiple: false
     explanation: Every call clears the previous timer and starts a new one, so only the last call in a burst runs. Capture `args` in the timer closure to use the latest ones.
     languages:
@@ -898,7 +898,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 5
-    prompt: '**Day 26 — throttle.** Implement `throttle(fn, wait, clock)` with a leading and a trailing call. The first call runs immediately and opens a window of `wait` ms. Calls inside the window are not run, but the latest one''s arguments are remembered; when the window closes, that remembered call runs (trailing) and opens a new window. If nothing was remembered, the window simply ends and the next call runs immediately. A timer due exactly at time T fires before a call made at T. The harness prints the JSON array of `"<time>:<arg>"` for each `fn` run.'
+    prompt: '**throttle.** Implement `throttle(fn, wait, clock)` with a leading and a trailing call. The first call runs immediately and opens a window of `wait` ms. Calls inside the window are not run, but the latest one''s arguments are remembered; when the window closes, that remembered call runs (trailing) and opens a new window. If nothing was remembered, the window simply ends and the next call runs immediately. A timer due exactly at time T fires before a call made at T. The harness prints the JSON array of `"<time>:<arg>"` for each `fn` run.'
     multiple: false
     explanation: A running timer means 'inside a window'. The trailing run starts a fresh window itself, which is why a steady stream is limited to one call per `wait`.
     languages:
@@ -970,7 +970,7 @@ questions:
     type: coding
     difficulty: intermediate
     points: 3
-    prompt: '**Day 26 — Event delegation target.** Delegation attaches one listener to a container and finds which child the event came from. Model the DOM as `nodes`: `[{id, parent, action?}]` (`parent` is an id or `null`). Implement `findActionTarget(nodes, targetId, rootId)` returning the id of the closest ancestor-or-self of `targetId` that has an `action`, looking only strictly inside `rootId` (the root itself never matches and nothing outside the root matches), or `null` when there is none. The harness takes `queries: [[targetId, rootId], ...]` and prints a JSON array of results.'
+    prompt: '**Event delegation target.** Delegation attaches one listener to a container and finds which child the event came from. Model the DOM as `nodes`: `[{id, parent, action?}]` (`parent` is an id or `null`). Implement `findActionTarget(nodes, targetId, rootId)` returning the id of the closest ancestor-or-self of `targetId` that has an `action`, looking only strictly inside `rootId` (the root itself never matches and nothing outside the root matches), or `null` when there is none. The harness takes `queries: [[targetId, rootId], ...]` and prints a JSON array of results.'
     multiple: false
     explanation: Walk up from the click target and stop at the first element with an action; reaching the container means the click was not on an actionable child. The closest match wins, not the outermost.
     languages:
@@ -1004,7 +1004,7 @@ questions:
     difficulty: beginner
     points: 1
     prompt: |-
-      **Day 27.** What is the type of `v`?
+      What is the type of `v`?
 
       ```ts
       function first<T>(xs: T[]): T | undefined { return xs[0]; }
@@ -1026,7 +1026,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 27.** Why does `s.w` compile on the last line?
+      Why does `s.w` compile on the last line?
 
       ```ts
       type Shape = { kind: 'circle'; r: number } | { kind: 'rect'; w: number; h: number };
@@ -1051,7 +1051,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 27.** Given the types below, which assignment compiles?
+      Given the types below, which assignment compiles?
 
       ```ts
       interface User { id: number; name: string; email: string }
@@ -1073,7 +1073,7 @@ questions:
     difficulty: intermediate
     points: 2
     prompt: |-
-      **Day 27.** What does the compiler report?
+      What does the compiler report?
 
       ```ts
       type Status = 'todo' | 'doing' | 'done';
@@ -1095,7 +1095,7 @@ questions:
     difficulty: advanced
     points: 3
     prompt: |-
-      **Day 27.** `x.length` fails with 'x is of type unknown'. Which change fixes it and keeps the function type-safe?
+      `x.length` fails with 'x is of type unknown'. Which change fixes it and keeps the function type-safe?
 
       ```ts
       function len(x: unknown) { return x.length; }
@@ -1115,7 +1115,7 @@ questions:
     type: mcq
     difficulty: advanced
     points: 3
-    prompt: '**Day 27.** What is the safest way to type data from `JSON.parse(text)` that came from an API?'
+    prompt: What is the safest way to type data from `JSON.parse(text)` that came from an API?
     multiple: false
     options:
       - text: '`const u = JSON.parse(text) as User;`'
@@ -1131,7 +1131,7 @@ questions:
     type: coding
     difficulty: advanced
     points: 8
-    prompt: '**Day 28 — Todo state and storage.** The logic behind the localStorage todo app, as pure functions. State is `{todos:[{id,text,done}], nextId, filter}` with `filter` one of `all|active|done`; a fresh state is `{todos:[],nextId:1,filter:''all''}`. Implement: `load(stored)` (string from localStorage or `null`: return a fresh state when it is not a string, not valid JSON, not an object, `v` is not `1`, or `todos` is not an array; otherwise keep only entries with integer `id`, string `text` and boolean `done`, set `nextId` to the stored one if it is an integer greater than every kept id, else max id + 1, and reset an invalid `filter` to `all`); `save(state)` returning `JSON.stringify({v:1,todos,nextId,filter})` in that key order; `reduce(state, cmd)` that never mutates (states are deep-frozen) and returns the same state object for no-ops; and `visible(state)` applying the filter. Commands: `{type:''add'',text}` (trimmed; blank ignored; new id is `nextId`), `{type:''toggle'',id}`, `{type:''edit'',id,text}` (trimmed; blank ignored), `{type:''remove'',id}`, `{type:''clearDone''}`, `{type:''setFilter'',filter}`; unknown ids, invalid filters and unknown commands are no-ops. The harness prints `{"visible":[...],"remaining":not-done count}`, then `save(state)`, then `roundtrip ok` when `load(save(state))` equals the state.'
+    prompt: '**Todo state and storage.** The logic behind the localStorage todo app, as pure functions. State is `{todos:[{id,text,done}], nextId, filter}` with `filter` one of `all|active|done`; a fresh state is `{todos:[],nextId:1,filter:''all''}`. Implement: `load(stored)` (string from localStorage or `null`: return a fresh state when it is not a string, not valid JSON, not an object, `v` is not `1`, or `todos` is not an array; otherwise keep only entries with integer `id`, string `text` and boolean `done`, set `nextId` to the stored one if it is an integer greater than every kept id, else max id + 1, and reset an invalid `filter` to `all`); `save(state)` returning `JSON.stringify({v:1,todos,nextId,filter})` in that key order; `reduce(state, cmd)` that never mutates (states are deep-frozen) and returns the same state object for no-ops; and `visible(state)` applying the filter. Commands: `{type:''add'',text}` (trimmed; blank ignored; new id is `nextId`), `{type:''toggle'',id}`, `{type:''edit'',id,text}` (trimmed; blank ignored), `{type:''remove'',id}`, `{type:''clearDone''}`, `{type:''setFilter'',filter}`; unknown ids, invalid filters and unknown commands are no-ops. The harness prints `{"visible":[...],"remaining":not-done count}`, then `save(state)`, then `roundtrip ok` when `load(save(state))` equals the state.'
     multiple: false
     explanation: 'Keep the reducer pure: every branch returns a new object or the identical `state`. That makes UI re-render checks cheap and lets the persistence layer be tested without a browser.'
     languages:

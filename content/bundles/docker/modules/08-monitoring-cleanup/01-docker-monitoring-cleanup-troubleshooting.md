@@ -130,6 +130,23 @@ which published traffic cannot reach. Make it listen on `0.0.0.0` (often a
 
 **Self-check:**
 
-1. What are the four triage steps, in order?
-2. What do exit codes 127 and 137 mean?
-3. How do you debug an image whose entrypoint crashes immediately?
+<details>
+<summary>1. What are the four triage steps, in order?</summary>
+
+S-L-I-N: State (`docker ps -a`), Logs (`docker logs`), Inspect (`docker inspect`), iNside (`docker exec`, or run a debug shell).
+
+</details>
+
+<details>
+<summary>2. What do exit codes 127 and 137 mean?</summary>
+
+127: the command was not found. 137: the process was killed with SIGKILL, often by the OOM killer.
+
+</details>
+
+<details>
+<summary>3. How do you debug an image whose entrypoint crashes immediately?</summary>
+
+Bypass the entrypoint with a shell, for example `docker run -it --rm --entrypoint sh IMAGE`, and run the failing command by hand.
+
+</details>

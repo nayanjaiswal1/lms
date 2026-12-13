@@ -24,7 +24,7 @@ export default async function OrgSettingsLayout({
     <div className="page-container min-h-dvh">
       <div className="py-6 lg:py-10">
         <h1 className="page-title mb-6">
-          Organisation Settings
+          Organization Settings
         </h1>
 
         <UsageBanner usage={usage} />
@@ -33,7 +33,7 @@ export default async function OrgSettingsLayout({
 
         <div className="lg:flex lg:gap-8">
           <OrgSettingsNav variant="desktop" />
-          <main className="flex-1 min-w-0">{children}</main>
+          <div className="flex-1 min-w-0">{children}</div>
         </div>
       </div>
     </div>

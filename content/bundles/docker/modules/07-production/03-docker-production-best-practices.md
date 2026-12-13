@@ -157,6 +157,23 @@ docker run -d --privileged -v /var/run/docker.sock:/var/run/docker.sock \
 
 **Self-check:**
 
-1. Name three build-time and three run-time hardening steps.
-2. Why should logs go to stdout/stderr?
-3. Why is "one concern per container" a good default?
+<details>
+<summary>1. Name three build-time and three run-time hardening steps.</summary>
+
+Build: pinned, small base images; no secrets in the image; a non-root `USER` (others: exec form, a healthcheck, scanning). Run: memory and CPU limits; a read-only filesystem with dropped capabilities; no `--privileged` and no mounted Docker socket (others: a restart policy, minimal published ports).
+
+</details>
+
+<details>
+<summary>2. Why should logs go to stdout/stderr?</summary>
+
+Docker captures stdout and stderr, so `docker logs` and log drivers can read and ship them. Log files inside the container are lost with it and fill its writable layer.
+
+</details>
+
+<details>
+<summary>3. Why is "one concern per container" a good default?</summary>
+
+Each container can then be built, scaled, restarted and updated on its own, its logs and health belong to one process, and a crash in one part does not take the others down.
+
+</details>

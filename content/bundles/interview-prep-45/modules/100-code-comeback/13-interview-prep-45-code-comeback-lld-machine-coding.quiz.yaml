@@ -2,10 +2,10 @@ kind: quiz
 stable_key: interview-prep-45/code-comeback/lld-machine-coding
 course: interview-prep-45
 section: code-comeback
-section_title: 100-Day Code Comeback
+section_title: Extra Practice Sets
 section_position: 100
-section_group: Personal practice
-title: Code Comeback — LLD & Machine Coding
+section_group: Extra practice
+title: 'Extra Practice: LLD Machine Coding'
 position: 13
 estimated_minutes: 420
 source:
@@ -18,7 +18,7 @@ questions:
     difficulty: intermediate
     points: 4
     prompt: |-
-      **Day 71 — Token bucket rate limiter.** Implement `TokenBucketLimiter(capacity, refill_per_sec)` with a method `allow(user, now) -> bool`.
+      **Token bucket rate limiter.** Implement `TokenBucketLimiter(capacity, refill_per_sec)` with a method `allow(user, now) -> bool`.
 
       Rules:
       - Every user has a private bucket. A bucket is created full (`capacity` tokens) the first time the user is seen, at that request's timestamp.
@@ -92,7 +92,7 @@ questions:
     difficulty: intermediate
     points: 4
     prompt: |-
-      **Day 71 — Sliding window rate limiter.** Implement `SlidingWindowLimiter(limit, window)` with `allow(user, now) -> bool`.
+      **Sliding window rate limiter.** Implement `SlidingWindowLimiter(limit, window)` with `allow(user, now) -> bool`.
 
       Rules:
       - A user may have at most `limit` allowed requests whose timestamps fall in the half-open window `(now - window, now]`. A request made exactly `window` seconds ago has already expired.
@@ -161,7 +161,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 2
-    prompt: '**Day 71 — Fixed window weakness.** A fixed-window counter allows 100 requests per calendar minute and resets at :00. A client sends 100 requests at 12:00:59 and another 100 at 12:01:00. What happens, and which design removes the problem?'
+    prompt: '**Fixed window weakness.** A fixed-window counter allows 100 requests per calendar minute and resets at :00. A client sends 100 requests at 12:00:59 and another 100 at 12:01:00. What happens, and which design removes the problem?'
     multiple: false
     options:
       - text: The second batch is denied because the counter never resets
@@ -178,7 +178,7 @@ questions:
     difficulty: intermediate
     points: 5
     prompt: |-
-      **Day 72 — Parking lot.** Implement `ParkingLot(slot_types)`. `slot_types` is a list of `VehicleType` values (the enum is provided in the harness); slot numbers start at 1 and follow list order.
+      **Parking lot.** Implement `ParkingLot(slot_types)`. `slot_types` is a list of `VehicleType` values (the enum is provided in the harness); slot numbers start at 1 and follow list order.
 
       Methods:
       - `is_parked(plate) -> bool`
@@ -287,7 +287,7 @@ questions:
     difficulty: advanced
     points: 6
     prompt: |-
-      **Day 73 — In-memory KV store with TTL and transactions.** Implement `KVStore` with:
+      **In-memory KV store with TTL and transactions.** Implement `KVStore` with:
       - `set(now, key, value, ttl=None)`: a key with a TTL expires when `now >= set_time + ttl`; a key without TTL never expires. Setting a key again replaces both value and TTL.
       - `get(now, key) -> str | None`
       - `delete(now, key) -> bool`: True only if the key existed and had not expired.
@@ -429,7 +429,7 @@ questions:
     difficulty: advanced
     points: 6
     prompt: |-
-      **Day 74 — Splitwise: splits and balances.** Implement `Splitwise` with `add_expense(payer, amount, split) -> bool` and `balances() -> dict[str, int]`. All money is integer paise.
+      **Splitwise: splits and balances.** Implement `Splitwise` with `add_expense(payer, amount, split) -> bool` and `balances() -> dict[str, int]`. All money is integer paise.
 
       `split` is one of:
       - `{"type": "EQUAL", "users": [..]}`: every listed user owes `amount // n`; the leftover `amount % n` paise go one each to the first users in list order.
@@ -525,7 +525,7 @@ questions:
     difficulty: advanced
     points: 5
     prompt: |-
-      **Day 74 — Splitwise: simplify debts.** Implement `simplify(balances) -> list[tuple[str, str, int]]`. `balances` maps user to net paise (positive means owed money, negative means owes); the values sum to zero.
+      **Splitwise: simplify debts.** Implement `simplify(balances) -> list[tuple[str, str, int]]`. `balances` maps user to net paise (positive means owed money, negative means owes); the values sum to zero.
 
       Use exactly this greedy algorithm so the answer is unique:
       1. Repeat while someone still owes money.
@@ -594,7 +594,7 @@ questions:
     difficulty: advanced
     points: 6
     prompt: |-
-      **Day 75 — Logger library.** Implement `Logger(level)` with `add_sink(name, level, fmt)`, `log(ts, level, msg)` and `lines(name) -> list[str]`.
+      **Logger library.** Implement `Logger(level)` with `add_sink(name, level, fmt)`, `log(ts, level, msg)` and `lines(name) -> list[str]`.
 
       Rules:
       - Levels in order: `DEBUG` < `INFO` < `WARN` < `ERROR`.
@@ -678,7 +678,7 @@ questions:
     type: mcq
     difficulty: advanced
     points: 3
-    prompt: '**Day 75 — What to lock.** Two threads call `logger.log(...)` concurrently on a logger with three in-memory sinks. Which design is correct and keeps contention low?'
+    prompt: '**What to lock.** Two threads call `logger.log(...)` concurrently on a logger with three in-memory sinks. Which design is correct and keeps contention low?'
     multiple: false
     options:
       - text: One lock per sink around its own list append, and format the message before taking the lock
@@ -694,7 +694,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 2
-    prompt: '**Day 75 — Spot the race.** A sink keeps `self.count = 0` and every call does `self.count += 1` from many threads without a lock. After 8 threads each log 10,000 messages, what can you rely on?'
+    prompt: '**Spot the race.** A sink keeps `self.count = 0` and every call does `self.count += 1` from many threads without a lock. After 8 threads each log 10,000 messages, what can you rely on?'
     multiple: false
     options:
       - text: The count is always exactly 80,000 because of the GIL
@@ -711,7 +711,7 @@ questions:
     difficulty: advanced
     points: 6
     prompt: |-
-      **Day 76 — Snake and Ladder with swappable rules.** Implement `Game(size, snakes, ladders, players, finish, extra_turn_on_six)` with `play(dice) -> list[str]`. `snakes` and `ladders` map a start square to an end square (no chains). Everyone starts at square 0; players move in list order and the dice values are consumed from `dice` in order.
+      **Snake and Ladder with swappable rules.** Implement `Game(size, snakes, ladders, players, finish, extra_turn_on_six)` with `play(dice) -> list[str]`. `snakes` and `ladders` map a start square to an end square (no chains). Everyone starts at square 0; players move in list order and the dice values are consumed from `dice` in order.
 
       For each roll `d` by the current player at `pos`:
       1. `target = pos + d`.
@@ -816,7 +816,7 @@ questions:
     difficulty: intermediate
     points: 5
     prompt: |-
-      **Day 76 — Tic-Tac-Toe with a configurable win length.** Implement `TicTacToe(n, k)` on an `n` by `n` board where `k` marks in a row (horizontal, vertical or either diagonal) win. `X` always moves first and players alternate.
+      **Tic-Tac-Toe with a configurable win length.** Implement `TicTacToe(n, k)` on an `n` by `n` board where `k` marks in a row (horizontal, vertical or either diagonal) win. `X` always moves first and players alternate.
 
       `move(r, c) -> str` returns exactly one of:
       - `GAME OVER` if the game already ended (the board is not changed).
@@ -906,7 +906,7 @@ questions:
     type: mcq
     difficulty: intermediate
     points: 2
-    prompt: '**Day 76 — Designing for swappable rules.** Snake and Ladder must support a new finishing rule next month without editing `Game.play`. Which design achieves that?'
+    prompt: '**Designing for swappable rules.** Snake and Ladder must support a new finishing rule next month without editing `Game.play`. Which design achieves that?'
     multiple: false
     options:
       - text: Pass a rule object (strategy) into `Game`, so a new rule is a new class registered by name
@@ -923,7 +923,7 @@ questions:
     difficulty: expert
     points: 8
     prompt: |-
-      **Day 77 — Timed LLD (90 minutes): BookMyShow seat booking.** Implement `Show(seats, hold_ttl)` for one show. Every method receives `now` (an integer) from the command and returns the exact output string.
+      **Timed LLD (90 minutes): BookMyShow seat booking.** Implement `Show(seats, hold_ttl)` for one show. Every method receives `now` (an integer) from the command and returns the exact output string.
 
       - `hold(now, user, seats) -> str`: all-or-nothing hold of the listed seats. A hold made at time `t` is active while `now < t + hold_ttl` and expires at `t + hold_ttl`. Checks, in this order:
         1. Empty list or repeated seat -> `INVALID`.
@@ -1036,7 +1036,7 @@ questions:
     type: mcq
     difficulty: advanced
     points: 3
-    prompt: '**Day 77 — Preventing double booking in production.** Two users confirm the same seat at the same instant on two app servers. Which approach is actually safe?'
+    prompt: '**Preventing double booking in production.** Two users confirm the same seat at the same instant on two app servers. Which approach is actually safe?'
     multiple: false
     options:
       - text: A database unique constraint on (show_id, seat_id) or a conditional update, so exactly one transaction wins

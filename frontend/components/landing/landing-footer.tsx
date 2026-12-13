@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { BrandMark } from "@/components/shared/brand-mark";
-import { PROJECT_DISCLAIMER } from "@/lib/legal-constants";
+import { SERVICE_NOTE } from "@/lib/legal-constants";
 import ROUTES from "@/lib/routes";
 
 interface FooterColumn {
@@ -71,7 +71,7 @@ export function LandingFooter() {
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground">
-          <p className="max-w-3xl">{PROJECT_DISCLAIMER}</p>
+          <p className="max-w-3xl">{SERVICE_NOTE}</p>
           <p>© MindForge</p>
         </div>
       </div>

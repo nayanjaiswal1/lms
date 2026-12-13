@@ -2,7 +2,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function RecipeBuilderLoading() {
   return (
-    <main className="page-container flex flex-col gap-4">
+    <div className="page-container flex flex-col gap-4">
       <Skeleton className="h-5 w-32" />
       <Skeleton className="h-9 w-72" />
       <Skeleton className="h-11 w-full" />
@@ -12,6 +12,6 @@ export default function RecipeBuilderLoading() {
           <Skeleton className="h-32 w-full" key={i} />
         ))}
       </div>
-    </main>
+    </div>
   );
 }

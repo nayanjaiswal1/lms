@@ -14,7 +14,7 @@ export default async function DiscoverWorkspacesPage() {
   const page = await listDiscoverWorkspaces();
 
   return (
-    <main className="page-container">
+    <div className="page-container">
       <PageHeader title="Discover projects" description="Workspaces currently recruiting teammates." />
 
       {page.items.length === 0 ? (
@@ -28,6 +28,6 @@ export default async function DiscoverWorkspacesPage() {
           <DiscoverList page={page} />
         </div>
       )}
-    </main>
+    </div>
   );
 }

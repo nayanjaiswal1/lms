@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/tickets/format";
 import { RangeFilter } from "../range-filter";
 import { SliceTable } from "../slice-table";
 
-export const metadata: Metadata = { title: "AI usage — Platform Console" };
+export const metadata: Metadata = { title: "AI usage · Platform" };
 export const dynamic = "force-dynamic";
 
 export default async function PlatformAiUsagePage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {

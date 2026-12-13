@@ -46,3 +46,46 @@ func TestOrganize_MovesRenamesMergesAndKeepsHistory(t *testing.T) {
 		t.Fatalf("history must follow: attempts=%d schedules=%d %v", attempts, schedules, err)
 	}
 }
+
+func TestCopySuffixedLabelsSnapOnWriteAndMergeOnOrganize(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	svc := NewService(pool)
+	u := seedUser(t, pool, "twins")
+	rec := func(concept, label string) int {
+		res, err := svc.Record(ctx, RecordInput{UserID: u, Concept: concept, Cluster: "English", Point: label, Outcome: OutcomeMiss, Source: SourceMistake})
+		if err != nil {
+			t.Fatalf("record: %v", err)
+		}
+		return res.Point.Ref
+	}
+	first := rec("Grammar", "negation needs do/does/did")
+	if again := rec("Grammar", "Negation needs do/does/did (2)"); again != first {
+		t.Fatalf("a (2) copy of an existing point made a new point: %d vs %d", again, first)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO user_concept_state (user_id, concept_key, point_key, label, cluster_key, ref)
+		VALUES ($1, 'Grammar', 'legacy-copy', 'negation needs do/does/did (3)', 'English', 99)`, u); err != nil {
+		t.Fatal(err)
+	}
+	other := rec("Speaking", "negation needs do/does/did")
+	nb, err := svc.Notebook(ctx, u, "")
+	if err != nil || len(nb.Dupes) != 1 || len(nb.Dupes[0]) != 3 {
+		t.Fatalf("notebook must flag the copies: %+v %v", nb.Dupes, err)
+	}
+	got, err := svc.Organize(ctx, u, []Move{
+		{Ref: 99, Label: "negation needs do/does/did"},
+		{Ref: other, Concept: "Grammar"},
+	})
+	if err != nil || got.Merged != 2 {
+		t.Fatalf("organize must merge both copies: %+v %v", got, err)
+	}
+	nb, err = svc.Notebook(ctx, u, "")
+	if err != nil || nb.Points != 1 || len(nb.Dupes) != 0 {
+		t.Fatalf("after merge: %+v %v", nb, err)
+	}
+	var attempts int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM concept_attempts WHERE user_id = $1 AND concept_key = 'Grammar' AND point_key = (
+		SELECT point_key FROM user_concept_state WHERE user_id = $1 AND ref = $2)`, u, first).Scan(&attempts); err != nil || attempts != 3 {
+		t.Fatalf("history must follow the merge: %d %v", attempts, err)
+	}
+}

@@ -53,7 +53,7 @@ export function RejectChangeRequestDialog({ request, disabled, onRejected }: Rej
         <DialogHeader>
           <DialogTitle>Reject request</DialogTitle>
           <DialogDescription>
-            {summarizeChangeRequest(request)} for {request.org_name}. The organisation sees your note.
+            {summarizeChangeRequest(request)} for {request.org_name}. The organization sees your note.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-1.5">

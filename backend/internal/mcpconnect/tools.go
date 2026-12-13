@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,7 +17,6 @@ import (
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/mistakes"
 	"github.com/mindforge/backend/internal/paths"
-	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/usertz"
 	"github.com/mindforge/backend/internal/wiki"
 )
@@ -524,8 +524,15 @@ func optIntPtr(args map[string]any, key string) *int {
 }
 
 func optInt(args map[string]any, key string, def int) int {
-	if v, ok := args[key].(float64); ok {
+	switch v := args[key].(type) {
+	case float64:
 		return int(v)
+	case int:
+		return v
+	case string:
+		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil {
+			return n
+		}
 	}
 	return def
 }
@@ -667,7 +674,7 @@ func (rt *Router) resolvePathSlugs(ctx context.Context, v any) error {
 			if existing, _ := x[argPathID].(string); existing == "" {
 				p, err := rt.pathsRepo.GetPathBySlug(ctx, slug)
 				if err != nil {
-					return fmt.Errorf("mcpconnect.resolvePathSlugs: path %q: %w", slug, err)
+					return fmt.Errorf("no path with slug %q: %w", slug, err)
 				}
 				x[argPathID] = p.ID
 			}
@@ -693,23 +700,27 @@ type learningContext struct {
 	TodayPlan []paths.DayPlan `json:"today_plan"`
 }
 
-type dueRevision struct {
-	Source string
-	Card   *srs.Card
-	Item   *paths.DueRevision
+const (
+	defaultRevisionLimit = 20
+	maxRevisionLimit     = 100
+)
+
+type dueMistakeCard struct {
+	CardID         string     `json:"card_id"`
+	Front          string     `json:"front"`
+	Back           string     `json:"back"`
+	DueDate        string     `json:"due_date"`
+	IntervalDays   int        `json:"interval_days"`
+	Repetitions    int        `json:"repetitions"`
+	Lapses         int        `json:"lapses"`
+	LastReviewedAt *time.Time `json:"last_reviewed_at,omitempty"`
 }
 
-func (d dueRevision) MarshalJSON() ([]byte, error) {
-	var inner any = d.Item
-	if d.Card != nil {
-		inner = d.Card
-	}
-	b, err := json.Marshal(inner)
-	if err != nil {
-		return nil, err
-	}
-	tag, _ := json.Marshal(d.Source)
-	return append(append([]byte(`{"source":`), tag...), append([]byte(`,`), b[1:]...)...), nil
+type dueRevisions struct {
+	MistakeCards []dueMistakeCard    `json:"mistake_cards"`
+	PathItems    []paths.DueRevision `json:"path_items"`
+	Total        int                 `json:"total"`
+	NextOffset   *int                `json:"next_offset,omitempty"`
 }
 
 func (rt *Router) studyDate(ctx context.Context, id mcpIdentity, args map[string]any) (string, error) {

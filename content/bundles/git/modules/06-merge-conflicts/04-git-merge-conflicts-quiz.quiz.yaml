@@ -7,7 +7,7 @@ section_position: 6
 section_group: ""
 title: 'Quiz: Merge Conflicts'
 position: 4
-estimated_minutes: 10
+estimated_minutes: 12
 source:
   - Pro Git book, ch. 3.2 and ch. 7.8-7.9
 pass_percentage: 70
@@ -20,9 +20,9 @@ questions:
     prompt: Since the merge base, main changed line 10 of api.py and feature changed line 80 of the same file. You merge feature into main. What happens?
     multiple: false
     options:
-      - text: Conflict, because both branches changed api.py
+      - text: Conflict, because both branches changed the same file since the merge base
         correct: false
-      - text: 'Clean merge: each region was changed on only one side, so Git takes both changes'
+      - text: 'Clean merge: each side changed a different region, so Git takes both'
         correct: true
       - text: Git keeps main's version of the whole file
         correct: false
@@ -36,11 +36,11 @@ questions:
     prompt: You are on main merging `feature/pay`. The block shows `<<<<<<< HEAD` / `fee=2` / `=======` / `fee=3` / `>>>>>>> feature/pay`. Which statement is true?
     multiple: false
     options:
-      - text: fee=2 is from feature/pay
+      - text: fee=2 is from feature/pay; fee=3 is from main
         correct: false
       - text: fee=2 is from main (ours); fee=3 is from feature/pay (theirs)
         correct: true
-      - text: fee=2 is the original value from the merge base
+      - text: fee=2 is the original value from the merge base; fee=3 is the new one
         correct: false
       - text: Both values come from main
         correct: false
@@ -68,13 +68,13 @@ questions:
     prompt: In a big merge, package-lock.json conflicts in 40 places. You know the incoming branch's lock file is correct. What is the quickest correct move?
     multiple: false
     options:
-      - text: Edit all 40 blocks by hand
+      - text: Edit all 40 conflict blocks by hand, then run git add
         correct: false
       - text: git checkout --theirs package-lock.json, then git add it
         correct: true
-      - text: git merge --abort and delete the file
+      - text: git merge --abort, delete the file and merge again
         correct: false
-      - text: git add package-lock.json with the markers
+      - text: git add package-lock.json with the conflict markers still in it
         correct: false
     explanation: --theirs takes the merged-in branch's whole file. Hand-editing is slow and risky, aborting loses the merge, and staging markers commits a broken file.
   - stable_key: q5
@@ -84,13 +84,13 @@ questions:
     prompt: 'A merge resolved without any conflict, but the app no longer starts: main renamed `get_user()` to `fetch_user()` while feature added a new call to `get_user()`. What does this show?'
     multiple: false
     options:
-      - text: Git has a bug
+      - text: Git has a bug in its rename detection for function names
         correct: false
-      - text: A textually clean merge can still be semantically broken; always run tests after merging
+      - text: A textually clean merge can still break the code; run tests after merging
         correct: true
-      - text: rerere applied a wrong resolution
+      - text: rerere applied a wrong resolution that it had recorded during an earlier merge
         correct: false
-      - text: The merge base was wrong
+      - text: The merge base was wrong, so Git compared against the wrong commit
         correct: false
     explanation: Git merges text, not meaning. The edits touched different lines, so there was no conflict. Nothing is buggy, rerere only acts on recorded conflicts, and the merge base was correct.
   - stable_key: q6
@@ -118,7 +118,7 @@ questions:
     options:
       - text: Zero; main's label just moved forward
         correct: true
-      - text: One merge commit
+      - text: One merge commit recording both parents
         correct: false
       - text: One per feature commit
         correct: false

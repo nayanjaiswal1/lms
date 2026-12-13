@@ -2,7 +2,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 
 export default function CalendarLoading() {
   return (
-    <main aria-busy className="page-container">
+    <div aria-busy className="page-container">
       <div className="mb-6 flex flex-col gap-1">
         <Skeleton className="h-8 w-32" />
         <Skeleton className="hidden h-4 w-80 sm:block" />
@@ -33,6 +33,6 @@ export default function CalendarLoading() {
           </div>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

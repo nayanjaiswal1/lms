@@ -22,9 +22,10 @@ interface InfoTabProps {
   coverFile:     File | null;
   onChange:      (info: Partial<CourseInfo>) => void;
   onCoverFile:   (file: File | null) => void;
+  titleError?:   string;
 }
 
-export function InfoTab({ info, coverFile, onChange, onCoverFile }: InfoTabProps) {
+export function InfoTab({ info, coverFile, onChange, onCoverFile, titleError }: InfoTabProps) {
   const [coverTab, setCoverTab] = useState<"url" | "upload">("upload");
   const [tagInput, setTagInput] = useState("");
   const compression = useCoverCompression();
@@ -100,11 +101,18 @@ export function InfoTab({ info, coverFile, onChange, onCoverFile }: InfoTabProps
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="title">Course title <span className="text-destructive">*</span></Label>
         <Input
+          aria-describedby={titleError ? "title-error" : undefined}
+          aria-invalid={Boolean(titleError)}
           id="title"
           placeholder="e.g. Complete Go Backend Development"
           value={info.title}
           onChange={(e) => onChange({ title: e.target.value })}
         />
+        {titleError && (
+          <p className="text-sm text-destructive" id="title-error" role="alert">
+            {titleError}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-1.5">

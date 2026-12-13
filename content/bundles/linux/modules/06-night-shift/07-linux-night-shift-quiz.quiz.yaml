@@ -7,7 +7,7 @@ section_position: 6
 section_group: ""
 title: 'Quiz: systemd, Logs and Schedules'
 position: 7
-estimated_minutes: 10
+estimated_minutes: 12
 source:
   - Chapter 6 lessons, plus one review question from chapter 5
 pass_percentage: 70

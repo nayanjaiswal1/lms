@@ -42,7 +42,7 @@ questions:
         correct: true
       - text: It can only read logs
         correct: false
-      - text: It only affects containers in the same Compose project
+      - text: It only affects the containers in the same Compose project, because the socket is scoped to that project
         correct: false
     explanation: The daemon does whatever the socket says, including starting privileged containers that mount the host filesystem. Mounting it read-only does not limit API calls, and the access is host-wide, not per project.
   - stable_key: q3
@@ -52,7 +52,7 @@ questions:
     prompt: docker ps shows `Up 2 hours (unhealthy)` for a container started with plain docker run. What does Docker do about it?
     multiple: false
     options:
-      - text: Restarts it automatically after three failures
+      - text: It restarts the container automatically after three failed checks in a row, like an orchestrator would
         correct: false
       - text: Nothing beyond reporting the status and emitting an event; something else must act on it
         correct: true
@@ -74,7 +74,7 @@ questions:
         correct: true
       - text: The interval is too short
         correct: false
-      - text: Port 8080 must be published for healthchecks
+      - text: Port 8080 must be published with -p, because healthchecks connect from the host rather than from inside
         correct: false
     explanation: Healthchecks execute inside the container, so they can only use tools present there; Alpine has busybox wget but not curl by default. localhost is correct inside the container, interval does not cause constant failure, and checks do not use published ports.
   - stable_key: q5
@@ -102,7 +102,7 @@ questions:
     options:
       - text: ENV DB_PASSWORD=... in the Dockerfile
         correct: false
-      - text: docker run -e DB_PASSWORD=...
+      - text: docker run -e DB_PASSWORD=..., because variables passed at run time are never stored in the image
         correct: false
       - text: A secret file mounted read-only (for example /run/secrets/db) that the app reads
         correct: true
@@ -120,7 +120,7 @@ questions:
         correct: true
       - text: A read-only image that cannot be pulled
         correct: false
-      - text: A container that cannot write logs to stdout
+      - text: A container that cannot write its logs to stdout, because stdout is a file on the read-only root filesystem
         correct: false
       - text: Read-only volumes
         correct: false

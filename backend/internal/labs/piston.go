@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/mindforge/backend/internal/codefile"
 )
 
 const (
@@ -45,6 +47,7 @@ type pistonLabRequest struct {
 }
 
 type pistonLabFile struct {
+	Name    string `json:"name"`
 	Content string `json:"content"`
 }
 
@@ -71,7 +74,7 @@ func (p *labPiston) Execute(ctx context.Context, language, combined string) (pas
 	body, marshalErr := json.Marshal(pistonLabRequest{
 		Language: pistonLang,
 		Version:  "*",
-		Files:    []pistonLabFile{{Content: combined}},
+		Files:    []pistonLabFile{{Name: codefile.Name(pistonLang, combined), Content: combined}},
 	})
 	if marshalErr != nil {
 		return false, "", "", fmt.Errorf("labs: marshal piston request: %w", marshalErr)

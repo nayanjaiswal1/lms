@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-78/lesson
 course: 100-days-of-devops
 section: day-78-vpc-subnets-security-groups
-section_title: VPC, subnets and security groups
+section_title: 'Day 78: VPC, subnets and security groups'
 section_position: 93
+section_group: 'Block 8: Cloud (days 76 to 85)'
 title: 'Day 78: Plan a network: CIDR, routing and firewall rules'
 estimated_minutes: 50
 source:

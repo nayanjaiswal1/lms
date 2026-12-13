@@ -30,7 +30,7 @@ export async function DashboardDemo() {
             <h2 className="section-title mb-4">Your courses</h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {courses.map((c) => (
-                <Link className="card-base card-interactive flex flex-col gap-3 p-5 no-underline hover:no-underline" href={ROUTES.courseLearn(c.slug)} key={c.id}>
+                <Link className="card-base card-interactive flex flex-col gap-3 p-5 no-underline hover:no-underline" href={ROUTES.demoTour("courses", c.slug)} key={c.id}>
                   <h3 className="line-clamp-2 text-base font-semibold">{c.title}</h3>
                   <p className="text-xs text-muted-foreground">{c.instructor_name} · {c.difficulty}</p>
                   <p className="line-clamp-3 text-xs text-muted-foreground">{c.description}</p>

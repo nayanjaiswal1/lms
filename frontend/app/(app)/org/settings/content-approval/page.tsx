@@ -12,7 +12,7 @@ import ROUTES from "@/lib/routes";
 import type { ContentApprovalMode, PendingApproval } from "@/lib/content-approval";
 
 export const metadata: Metadata = {
-  title: "Content approval — Organisation Settings",
+  title: "Content approval · Organization Settings",
 };
 
 export default async function ContentApprovalPage() {

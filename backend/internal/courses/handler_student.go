@@ -458,11 +458,13 @@ func (h *Handler) RecordCheckAttempt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp := checkAttemptResponse{LessonCheckAttempt: attempt}
-	if attempt.IsCorrect && m.ContentBody != nil {
+	if (attempt.IsCorrect || attempt.WrongTries >= explainAfterWrongTries) && m.ContentBody != nil {
 		resp.Explanation = knowledgeCheckExplanation(*m.ContentBody, req.QuestionID)
 	}
 	httputil.WriteJSON(w, http.StatusCreated, resp)
 }
+
+const explainAfterWrongTries = 2
 
 type checkAttemptResponse struct {
 	LessonCheckAttempt

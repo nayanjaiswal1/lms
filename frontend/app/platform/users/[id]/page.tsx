@@ -19,8 +19,9 @@ import {
 import { ConfirmActionButton } from "./confirm-action-button";
 import { StatusControl } from "./status-control";
 import { ViewAsButton } from "./view-as-button";
+import { EmailText } from "@/components/shared/email-text";
 
-export const metadata: Metadata = { title: "User — Platform Console" };
+export const metadata: Metadata = { title: "User · Platform" };
 export const dynamic = "force-dynamic";
 
 function when(iso: string | null): string {
@@ -40,7 +41,7 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
     <div className="page-container">
       <PageHeader
         badge={suspended ? <Badge variant="destructive">{user.status}</Badge> : undefined}
-        description={user.email}
+        description={<EmailText email={user.email} />}
         title={user.name}
       >
         <Link className="text-sm text-muted-foreground hover:underline" href={ROUTES.PLATFORM_USERS}>
@@ -55,7 +56,7 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
         </p>
         <p className="text-sm">
           <span className="text-muted-foreground">Plan: </span>
-          {user.tier_id}
+          {user.tier_name}
         </p>
         <p className="text-sm">
           <span className="text-muted-foreground">Joined: </span>
@@ -81,7 +82,7 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
         <h2 className="section-title">Account actions</h2>
         {isOwnerRow ? (
           <p className="mt-2 text-sm text-muted-foreground">
-            Your own account and other platform owners cannot be changed from here.
+            Your own account and other platform owners cannot be changed from here. To remove another owner, use Remove in the Platform staff list.
           </p>
         ) : (
           <div className="mt-3 flex flex-wrap gap-2">

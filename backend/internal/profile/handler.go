@@ -83,7 +83,13 @@ func (h *Handler) HandleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusForbidden, "Your name is locked by your group administrator.")
 			return
 		}
-		httputil.WriteError(w, http.StatusUnprocessableEntity, err.Error())
+		var invalid *ValidationError
+		if errors.As(err, &invalid) {
+			httputil.WriteError(w, http.StatusUnprocessableEntity, invalid.Message)
+			return
+		}
+		slog.Error("profile: update", "user", claims.UserID, "err", err)
+		httputil.WriteError(w, http.StatusInternalServerError, "We couldn't save your profile. Please try again.")
 		return
 	}
 

@@ -3,8 +3,9 @@ kind: lesson
 stable_key: 100-days/day-88/lesson
 course: 100-days-of-devops
 section: day-88-dependency-sast
-section_title: Dependency and code scanning
+section_title: 'Day 88: Dependency and code scanning'
 section_position: 105
+section_group: 'Block 9: DevSecOps (days 86 to 92)'
 title: 'Day 88: Write a SAST rule, fix the code and triage dependency findings'
 estimated_minutes: 55
 source:

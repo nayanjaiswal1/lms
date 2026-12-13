@@ -28,7 +28,8 @@ type Config struct {
 
 	AppBuiltAt string
 
-	TrustedProxyCIDRs []string
+	TrustedProxyCIDRs     []string
+	TrustedClientIPHeader string
 
 	DatabaseURL string
 	RedisURL    string
@@ -410,6 +411,7 @@ func Load() *Config {
 
 	cfg.TrustedProxyCIDRs = getEnvCIDRs("TRUSTED_PROXY_CIDRS",
 		"127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+	cfg.TrustedClientIPHeader = os.Getenv("TRUSTED_CLIENT_IP_HEADER")
 
 	cfg.PistonURL = strings.TrimRight(os.Getenv("PISTON_URL"), "/")
 	cfg.PistonTimeout = parseDuration("PISTON_TIMEOUT", "30s")
@@ -466,8 +468,12 @@ func Load() *Config {
 
 	cfg.LLMProvider = getEnvDefault("LLM_PROVIDER", "disabled")
 	cfg.LLMAPIKey = os.Getenv("LLM_API_KEY")
-	cfg.LLMModel = getEnvDefault("LLM_MODEL", "claude-sonnet-4-6")
 	cfg.LLMBaseURL = os.Getenv("LLM_BASE_URL")
+	llmModel, err := resolveLLMModel(cfg.LLMProvider, os.Getenv("LLM_MODEL"), cfg.LLMBaseURL)
+	if err != nil {
+		slog.Error("config: invalid LLM settings", "error", err)
+	}
+	cfg.LLMModel = llmModel
 	cfg.LLMTimeout = parseDuration("LLM_TIMEOUT", "30s")
 
 	if cfg.LLMProvider != "disabled" && cfg.LLMAPIKey == "" {

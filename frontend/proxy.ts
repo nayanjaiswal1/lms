@@ -2,9 +2,11 @@ import { NextResponse } from "next/server"
 import type { NextFetchEvent, NextRequest } from "next/server"
 import { LAST_PAGE_COOKIE, LAST_PAGE_SYNC_COOKIE, LAST_PAGE_SYNC_INTERVAL_MS, SIGNED_IN_REDIRECT_PATHS } from "@/lib/constants"
 import ROUTES from "@/lib/routes"
-import { GUEST_SHELL_HEADER } from "@/lib/constants"
+import { GUEST_SHELL_HEADER, REQUEST_PATH_HEADER } from "@/lib/constants"
 import { isPublicViewRoute } from "@/lib/public-view"
+import { isKnownAppPath } from "@/lib/known-routes"
 import { buildCsp, generateNonce } from "@/lib/csp"
+import { forwardedClientHeaders } from "@/lib/forwarded-client"
 
 const UNTRACKED_PATHS = new Set<string>([ROUTES.LAST_VISITED, ROUTES.LAST_VISITED_RESET, ROUTES.ONBOARDING, ROUTES.ORG_SELECT])
 const LAST_PAGE_MAX_AGE = 60 * 60 * 24 * 365
@@ -73,6 +75,13 @@ function loginRedirect(request: NextRequest): NextResponse {
   return NextResponse.redirect(url)
 }
 
+function guestView(request: NextRequest): NextResponse {
+  request.cookies.delete("access_token")
+  request.cookies.delete("refresh_token")
+  request.headers.set(GUEST_SHELL_HEADER, "1")
+  return NextResponse.next({ request })
+}
+
 function syncLastPage(request: NextRequest, page: string, event: NextFetchEvent): void {
   const backendUrl = process.env.BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL
   const accessToken = request.cookies.get("access_token")?.value
@@ -98,7 +107,7 @@ function trackLastPage(request: NextRequest, response: NextResponse, event: Next
   const { pathname, search } = request.nextUrl
   if (request.method !== "GET" || request.headers.has("next-router-prefetch")) return response
   if (request.headers.get("sec-fetch-dest") !== "document" && !request.headers.has("rsc")) return response
-  if (UNTRACKED_PATHS.has(pathname) || SIGNED_IN_REDIRECT_PATHS.has(pathname)) return response
+  if (UNTRACKED_PATHS.has(pathname) || SIGNED_IN_REDIRECT_PATHS.has(pathname) || !isKnownAppPath(pathname)) return response
   const page = pathname + search
   if (request.cookies.get(LAST_PAGE_COOKIE)?.value === page) return response
 
@@ -132,10 +141,11 @@ async function refreshWithRetry(
   backendUrl: string,
   refreshToken: string,
   csrfToken: string | undefined,
-  forwardedFor: string | null,
+  clientHeaders: Record<string, string>,
+  attempts: number,
 ): Promise<Response> {
   let lastError: unknown = new Error("refresh failed")
-  for (let attempt = 0; attempt < REFRESH_ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_DELAY_MS))
     try {
       const res = await fetch(`${backendUrl}/api/auth/refresh`, {
@@ -144,7 +154,7 @@ async function refreshWithRetry(
           // eslint-disable-next-line no-restricted-syntax -- Proxy runs before Server Components render; lib/server/api.ts is server-only (next/headers-backed) and can't be imported here. Both cookies are needed: refresh_token authenticates the rotation, csrf_token satisfies the CSRF guard now applied to /api/auth/refresh.
           Cookie: `refresh_token=${refreshToken}; csrf_token=${csrfToken ?? ""}`,
           "X-CSRF-Token": csrfToken ?? "",
-          ...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}),
+          ...clientHeaders,
         },
         cache: "no-store",
         signal: AbortSignal.timeout(5000),
@@ -177,7 +187,8 @@ async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<N
   if (!sessionStale) return trackLastPage(request, NextResponse.next({ request }), event)
 
   if (!refreshToken) {
-    return loginRedirect(request)
+    if (isPublicViewRoute(pathname)) return guestView(request)
+    return isKnownAppPath(pathname) ? loginRedirect(request) : NextResponse.next({ request })
   }
 
   const backendUrl = process.env.BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL
@@ -186,10 +197,10 @@ async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<N
   }
 
   try {
-    const refreshRes = await refreshWithRetry(backendUrl, refreshToken, csrfToken, request.headers.get("x-forwarded-for"))
+    const refreshRes = await refreshWithRetry(backendUrl, refreshToken, csrfToken, forwardedClientHeaders((name) => request.headers.get(name)), isEntryPage ? 1 : REFRESH_ATTEMPTS)
 
     if (!refreshRes.ok) {
-      const denied = isEntryPage ? NextResponse.next({ request }) : loginRedirect(request)
+      const denied = isPublicViewRoute(pathname) ? guestView(request) : isEntryPage ? NextResponse.next({ request }) : loginRedirect(request)
       return appendSetCookies(denied, refreshRes.headers.getSetCookie())
     }
 
@@ -214,6 +225,7 @@ async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<N
 export async function proxy(request: NextRequest, event: NextFetchEvent): Promise<NextResponse> {
   const csp = buildCsp(generateNonce())
   request.headers.set("Content-Security-Policy", csp)
+  request.headers.set(REQUEST_PATH_HEADER, request.nextUrl.pathname + request.nextUrl.search)
   const response = await authProxy(request, event)
   response.headers.set("Content-Security-Policy", csp)
   if (isPageRequest(request) && !response.headers.has("Cache-Control")) response.headers.set("Cache-Control", "private, no-cache")
@@ -225,5 +237,5 @@ function isPageRequest(request: NextRequest): boolean {
 }
 
 export const config = {
-  matcher: ["/((?!healthz$|_next/static|_next/image|favicon.ico|icons|icon.png|email-logo.png|apple-icon|monaco-vs|manifest.webmanifest|robots.txt|sitemap.xml|llms.txt|opengraph-image|twitter-image|landing/).*)"],
+  matcher: ["/((?!healthz$|_next/static|_next/image|favicon.ico|icons|icon.png|email-logo.png|apple-icon|monaco-vs|manifest.webmanifest|robots.txt|sitemap.xml|llms.txt|opengraph-image|twitter-image|landing/|course-covers/|course-media/).*)"],
 }

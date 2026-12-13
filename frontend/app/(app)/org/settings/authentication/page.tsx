@@ -13,7 +13,7 @@ import ROUTES from "@/lib/routes";
 import { getCurrentOrgId } from "@/lib/server/claims";
 
 export const metadata: Metadata = {
-  title: "Authentication — Organisation Settings",
+  title: "Authentication · Organization Settings",
 };
 
 
@@ -37,7 +37,7 @@ export default async function AuthenticationPage() {
       <OrgChangeRequests kinds={["auth_config"]} orgId={orgId} />
       <div className="card-base p-6">
         <SectionHeader
-          description="Configure how your organisation members sign in."
+          description="Configure how your organization members sign in."
           icon={Shield}
           title="Authentication"
         />
