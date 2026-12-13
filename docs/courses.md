@@ -285,6 +285,20 @@ draft → review → published → archived
 
 An instructor authors a course as `draft`, builds out sections/modules, then `POST /api/courses/{courseID}/publish` moves it to `published` (the exact `review` transition, if used, is org-workflow-specific — not enforced by a DB constraint beyond the allowed status set). Students can only enroll in `published` courses. `ForkCourse` clones a published course (`forked_from_id` traces lineage) so an instructor can adapt someone else's course without touching the original.
 
+**Publish guard.** `POST /api/courses` always creates a `draft` (a `status` in the body is ignored), so publishing goes through the publish endpoint and its `courses.publish` permission. `Repo.PublishCourse` locks the course row (`FOR UPDATE`, org-scoped) and checks, in the same transaction that flips the status:
+
+| Field key | Refused when |
+|---|---|
+| `description` | empty or only whitespace |
+| `price_cents` | the course is paid (`is_free = false`) and `price_cents <= 0` |
+| `modules` | no live (non-deleted) lesson in any section |
+
+Every failing check is returned at once as a 422 field-error envelope (`{"error":"validation failed","fields":{...}}`), so the author fixes them in one pass. A course that is missing or not in `draft`/`review` stays a 404. Empty sections do not block publishing: every new course gets a default "Introduction" section, and a course with lessons elsewhere is still publishable.
+
+The course wizard saves the course, its sections and lessons first and publishes last; when publishing is refused it keeps the saved draft, opens its editor and shows every reason in one toast. A paid course's price is set in the Info tab (major units of the platform currency, stored as `price_cents` minor units).
+
+Bundle-backed courses (`contentrelease.Activate`) do not go through this guard: they are authored as content bundles and shipped through the `mf` build/verify/publish pipeline ([content-pipeline.md](content-pipeline.md)), activation only accepts a `verified` release (`content_releases_require_verified` trigger), and the first activation moves the course from `draft` to `published` in the same transaction. The guard covers the in-app editor, where a half-built course can be published by a click.
+
 ---
 
 ## Fork

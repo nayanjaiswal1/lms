@@ -1592,6 +1592,11 @@ in order of first appearance
 
 ## repo.go
 
+### `func (Repo) WithRewards`
+
+WithRewards lets the progress writes award problem_solved XP. Only the repos that write user progress (the
+paths handler, the MCP connector) are given one; a repo without it awards nothing.
+
 ### `var ErrNotFound, ErrGeneratedPath, ErrNotReady`
 
 ErrNotFound is returned when a path or item does not exist, or the
@@ -1958,6 +1963,10 @@ that is already "done" (solved elsewhere, or ticked again) only adds the confirm
 confirmation is written, and "todo" clears all of them.
 
 intervals is only read for "done" without a revisionAt override.
+
+firstSolve is true when "done" lands on a problem never solved (no row, or no solved_at): the callers award
+problem_solved XP for those tags after their transaction commits (Repo.awardSolves, DedupeKey "path:<tag>",
+no org: path progress is per user). Re-ticking, "revisit" -> "done" and "todo" -> "done" are not new solves.
 
 a problem solved before keeps its history through "todo"; only a never-solved one starts fresh
 

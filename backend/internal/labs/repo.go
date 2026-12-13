@@ -118,7 +118,7 @@ func (r *Repo) WithVersionConfig(ctx context.Context, q rowQuerier, lab *LabDefi
 }
 
 func (r *Repo) GetLabForSession(ctx context.Context, session *LabSession) (*LabDefinition, error) {
-	lab, err := r.GetLab(ctx, session.LabID, session.OrgID)
+	lab, err := r.getLabForPlacement(ctx, r.pool, session.LabID, session.OrgID)
 	if err != nil {
 		return nil, err
 	}
@@ -345,25 +345,35 @@ func (r *Repo) GetActiveSessionForLab(ctx context.Context, userID, labID string)
 	return s, nil
 }
 
+const NonTerminalStatusSQL = "status IN ('provisioning','running','paused')"
+
 func (r *Repo) UpdateSessionRunning(ctx context.Context, sessionID, containerID, containerHost string) error {
-	if _, err := r.pool.Exec(ctx,
-		"UPDATE lab_sessions SET status='running', container_id=$2, container_host=$3, last_active_at=now(), running_at=now() WHERE id=$1",
+	tag, err := r.pool.Exec(ctx,
+		"UPDATE lab_sessions SET status='running', container_id=$2, container_host=$3, last_active_at=now(), running_at=now() WHERE id=$1 AND status='provisioning'",
 		sessionID, containerID, containerHost,
-	); err != nil {
+	)
+	if err != nil {
 		return fmt.Errorf("labs.Repo.UpdateSessionRunning: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrSessionTerminal
 	}
 	return nil
 }
 
 func (r *Repo) SwapSessionContainer(ctx context.Context, tx pgx.Tx, sessionID, containerID, containerHost string, resetCount int) error {
-	if _, err := tx.Exec(ctx, `
+	tag, err := tx.Exec(ctx, `
 		UPDATE lab_sessions
 		SET container_id = $2, container_host = $3, reset_count = $4,
 		    status = 'running', paused_at = NULL, last_active_at = now()
-		WHERE id = $1`,
+		WHERE id = $1 AND status IN ('running','paused')`,
 		sessionID, containerID, containerHost, resetCount,
-	); err != nil {
+	)
+	if err != nil {
 		return fmt.Errorf("labs.Repo.SwapSessionContainer: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrSessionTerminal
 	}
 	return nil
 }
@@ -379,11 +389,15 @@ func (r *Repo) UpdateSessionRepoClone(ctx context.Context, sessionID, status str
 }
 
 func (r *Repo) UpdateSessionStatus(ctx context.Context, sessionID, status string) error {
-	if _, err := r.pool.Exec(ctx,
-		"UPDATE lab_sessions SET status=$2 WHERE id=$1",
+	tag, err := r.pool.Exec(ctx,
+		"UPDATE lab_sessions SET status=$2 WHERE id=$1 AND "+NonTerminalStatusSQL,
 		sessionID, status,
-	); err != nil {
+	)
+	if err != nil {
 		return fmt.Errorf("labs.Repo.UpdateSessionStatus: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrSessionTerminal
 	}
 	return nil
 }
@@ -413,11 +427,14 @@ func (r *Repo) ResumeFromPause(ctx context.Context, sessionID string) error {
 	return nil
 }
 
-func (r *Repo) UpdateSessionCompleted(ctx context.Context, tx pgx.Tx, sessionID string) (score int, err error) {
+func (r *Repo) UpdateSessionCompleted(ctx context.Context, tx pgx.Tx, sessionID, endReason string) (score int, err error) {
 	err = tx.QueryRow(ctx,
-		"UPDATE lab_sessions SET status='completed', completed_at=now() WHERE id=$1 RETURNING score",
-		sessionID,
+		"UPDATE lab_sessions SET status='completed', completed_at=now(), end_reason=NULLIF($2,''), paused_at=NULL WHERE id=$1 AND "+NonTerminalStatusSQL+" RETURNING score",
+		sessionID, endReason,
 	).Scan(&score)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrSessionTerminal
+	}
 	if err != nil {
 		return 0, fmt.Errorf("labs.Repo.UpdateSessionCompleted: %w", err)
 	}
@@ -432,7 +449,7 @@ func (r *Repo) CloseSessionAtDeadline(ctx context.Context, sessionID, endReason 
 		    completed_at = CASE WHEN required_passed_at IS NOT NULL THEN now() ELSE completed_at END,
 		    end_reason = $2,
 		    paused_at = NULL
-		WHERE id=$1 AND status IN ('provisioning','running','paused')
+		WHERE id=$1 AND `+NonTerminalStatusSQL+`
 		RETURNING status`,
 		sessionID, endReason,
 	).Scan(&status)
@@ -486,13 +503,42 @@ func (r *Repo) GetSessionDebriefExtras(ctx context.Context, sessionID string) (r
 }
 
 func (r *Repo) UpdateSessionFailed(ctx context.Context, sessionID, endReason string, provisionErr *string) error {
-	if _, err := r.pool.Exec(ctx,
-		"UPDATE lab_sessions SET status='failed', end_reason=$2, provision_error=$3 WHERE id=$1",
+	tag, err := r.pool.Exec(ctx,
+		"UPDATE lab_sessions SET status='failed', end_reason=$2, provision_error=$3 WHERE id=$1 AND "+NonTerminalStatusSQL,
 		sessionID, endReason, provisionErr,
-	); err != nil {
+	)
+	if err != nil {
 		return fmt.Errorf("labs.Repo.UpdateSessionFailed: %w", err)
 	}
+	if tag.RowsAffected() == 0 {
+		return ErrSessionTerminal
+	}
 	return nil
+}
+
+func (r *Repo) EndSessionEarly(ctx context.Context, tx pgx.Tx, sessionID string) error {
+	tag, err := tx.Exec(ctx,
+		"UPDATE lab_sessions SET status='expired', end_reason=$2, paused_at=NULL WHERE id=$1 AND "+NonTerminalStatusSQL,
+		sessionID, EndReasonUserEnded,
+	)
+	if err != nil {
+		return fmt.Errorf("labs.Repo.EndSessionEarly: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrSessionTerminal
+	}
+	return nil
+}
+
+func (r *Repo) LockSessionStatus(ctx context.Context, tx pgx.Tx, sessionID string) (string, error) {
+	var status string
+	if err := tx.QueryRow(ctx, "SELECT status FROM lab_sessions WHERE id=$1 FOR UPDATE", sessionID).Scan(&status); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", ErrNotFound
+		}
+		return "", fmt.Errorf("labs.Repo.LockSessionStatus: %w", err)
+	}
+	return status, nil
 }
 
 func (r *Repo) OrgOwnersAndAdmins(ctx context.Context, orgID string) ([]string, error) {

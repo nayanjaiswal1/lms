@@ -41,6 +41,7 @@ export interface CourseInfo {
   difficulty:       string;
   tags:             string[];
   is_free:          boolean;
+  price_cents:      number;
   disable_code_run: boolean;
   disable_knowledge_check: boolean;
 }
@@ -78,7 +79,7 @@ export function makeBlock(type: ContentBlock["type"]): ContentBlock {
 }
 
 export const EMPTY_DRAFT: CourseDraft = {
-  info: { title: "", description: "", cover_url: "", difficulty: "beginner", tags: [], is_free: true, disable_code_run: false, disable_knowledge_check: false },
+  info: { title: "", description: "", cover_url: "", difficulty: "beginner", tags: [], is_free: true, price_cents: 0, disable_code_run: false, disable_knowledge_check: false },
   sections: [],
   status: "draft",
 };
@@ -100,6 +101,7 @@ export function courseTreeToDraft(tree: {
   difficulty: string;
   tags: string[];
   is_free: boolean;
+  price_cents: number;
   disable_code_run: boolean;
   disable_knowledge_check: boolean;
   status: string;
@@ -124,6 +126,7 @@ export function courseTreeToDraft(tree: {
       difficulty:  tree.difficulty,
       tags:        tree.tags ?? [],
       is_free:     tree.is_free,
+      price_cents: tree.price_cents,
       disable_code_run: tree.disable_code_run,
       disable_knowledge_check: tree.disable_knowledge_check,
     },

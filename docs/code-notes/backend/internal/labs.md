@@ -1061,6 +1061,11 @@ HandleGetLab returns lab metadata and a student-safe task list.
 
 	GET /api/labs/{labID}
 
+Looks the lab up with GetLabForPlacement so a learner's session and result
+pages can load a platform lab owned by another org; CanAccessLab (enrollment,
+path, project or courses.edit/labauthor.compose in the caller's org) still
+gates the read. The response is the student-safe projection, never authoring data.
+
 A session is pinned to the task version it started on; its pages ask for that
 version so a later republish does not orphan the session's completions.
 
@@ -1774,6 +1779,9 @@ the student a terminal wired to nothing.
 EndReasonCPUAbuse marks a session killed by lab.monitor_resources for
 sustained unattended high CPU; its status is SessionStatusTerminatedAbuse.
 
+EndReasonUserEnded marks a session the student ended (EndSession), whether
+it closed as completed or expired.
+
 Task completion statuses
 
 AI interaction types
@@ -2157,7 +2165,12 @@ every path acting for a session must read its config through here.
 ### `func (Repo) GetLabForSession`
 
 GetLabForSession loads the session's lab with the runtime config of the task
-version the session pinned at start, never the lab's current copy.
+version the session pinned at start, never the lab's current copy. It reads
+through getLabForPlacement (owned by session.OrgID OR library_visibility=
+'platform'), the same visibility StartSession used, so a platform lab owned by
+another org stays readable for reset, verify, files and sandbox calls on a
+session it started (ticket #552). Read-only: authoring and admin paths keep
+GetLab (own org only).
 
 ### `func (Repo) TaskVersionBelongsToLab`
 
@@ -2245,13 +2258,40 @@ a user has for a specific lab, if one exists.
 ### `func (Repo) UpdateSessionRunning`
 
 UpdateSessionRunning marks a session as running and records its container coordinates.
+Guarded to 'provisioning': if the user ended the session or the provisioning
+sweep reaped it while the sandbox was booting, it returns ErrSessionTerminal
+and provisionContainer kills the new container instead of reviving the row.
+
+### `const NonTerminalStatusSQL`
+
+NonTerminalStatusSQL is the `status IN (...)` guard every terminal
+transition (completed/expired/failed) appends to its UPDATE, so whichever
+path ends a session first wins and later paths (user end, verify, expire/idle
+jobs, provisioning sweep, provision failure) are no-ops instead of
+overwriting status or end_reason. Single-row transitions rely on this
+guarded UPDATE; multi-step ones (EndSession, finalizeTaskPass) also take
+LockSessionStatus first and re-check. Exported for lab.expire_sessions.
+
+### `func (Repo) LockSessionStatus`
+
+LockSessionStatus takes the session row lock (SELECT ... FOR UPDATE) inside
+the caller's tx and returns the current status for the re-check. Lock order
+is session row then reads of child rows; finalizeTaskPass and the reset tx
+write lab_task_completions before the session, which is safe because
+EndSession only reads completions.
+
+### `func (Repo) EndSessionEarly`
+
+EndSessionEarly expires a session the user ended before passing every
+required task, writing end_reason 'user_ended' (migration 079).
 
 ### `func (Repo) SwapSessionContainer`
 
 SwapSessionContainer records a staged reset's replacement container
 coordinates: bumps reset_count, points container_id/container_host at the
-new sandbox, and clears any pause state (a reset always yields a running
-session regardless of what the old one's status was). Runs inside the same
+new sandbox, and clears any pause state. Guarded to running/paused: a
+session that ended while the replacement booted returns ErrSessionTerminal,
+the reset tx rolls back and the caller kills the replacement. Runs inside the same
 transaction as the completions wipe / score zero, so a reset is atomic:
 the student never observes a session pointed at the new container with the
 old score, or vice versa.
@@ -2266,7 +2306,8 @@ provisionContainer before the session is ever reported ready).
 
 ### `func (Repo) UpdateSessionStatus`
 
-UpdateSessionStatus sets the session to an arbitrary status.
+UpdateSessionStatus sets a non-terminal session to another status
+(code labs: provisioning to running). ErrSessionTerminal when the session already ended.
 
 ### `func (Repo) PauseSession`
 
@@ -2285,7 +2326,10 @@ double-resume race) is a no-op rather than double-crediting the counter.
 ### `func (Repo) UpdateSessionCompleted`
 
 UpdateSessionCompleted marks a session as completed inside a transaction,
-recording the completion timestamp. Score is deliberately NOT written here
+recording the completion timestamp and end_reason ('' stores NULL: a
+verify that completes the lab is a natural finish; EndSession passes
+'user_ended'). Guarded by NonTerminalStatusSQL; ErrSessionTerminal when the
+session already ended. Score is deliberately NOT written here
 — it is already correct in the DB from MarkTaskPassed's atomic
 `score = score + $2`, which ran (in this same transaction) just before the
 caller decided the session is now complete. Accepting a score parameter
@@ -2330,7 +2374,9 @@ none) and student diff ("" when none) for a session.
 UpdateSessionFailed marks a session 'failed' with the reason it ended and,
 when known, the underlying error text — persisted so the cause survives
 past the ephemeral slog line that first reported it (mirrors
-UpdateSessionRepoClone's *string-error shape).
+UpdateSessionRepoClone's *string-error shape). Guarded by
+NonTerminalStatusSQL so a late provisioning failure never overwrites a
+session the user already ended; ErrSessionTerminal in that case.
 
 ### `func (Repo) OrgOwnersAndAdmins`
 
@@ -3156,6 +3202,31 @@ podPollInterval bounds how often Start polls for a lab Pod to reach Running
 with an assigned IP. The overall wait is bounded by the caller's ctx
 (labs.ProvisionTimeoutSeconds).
 
+### `const sessionPodDeadline`, `warmPodDeadline` (pod activeDeadlineSeconds)
+
+A backstop so a lab pod cannot outlive its session if LabExpireHandler and
+LabCleanupHandler never run (backend outage, bug). Kubernetes counts
+activeDeadlineSeconds from the pod's status.startTime (image pull and init
+included), lets it be lowered but never raised on a live pod, and on expiry
+marks the pod Failed with reason DeadlineExceeded without deleting it. So the
+value is set once at create from the hard maximum a session can ever reach:
+
+- session pods: 2 x MaxSessionDurationCap (240 min, clamped in StartSession
+  and enforced by the content lint) because StartMission can re-base
+  expires_at to now + full duration just before the original deadline, plus
+  30 min grace = 8h30m. Pause does not move expires_at, and a reset starts a
+  fresh pod whose clock starts later, so neither raises the bound.
+- warm pods: warmReadyMaxAge (6h) + the session value, because a warm pod
+  becomes a session pod at claim. ClaimWarmContainer only claims rows younger
+  than warmReadyMaxAge and retireStale kills older ready ones, so a claimed
+  pod always has at least the full session value left.
+- validation pods: none; LabCleanupHandler already caps them at 15 min.
+
+The backstop only fires after expires_at has passed, so when the backend
+recovers hardExpireOverdue closes the session with EndReasonTimeLimit as
+usual: Snapshot fails fast on the dead pod (best effort), and Kill deletes the
+Failed pod (NotFound is ignored), removing the leftover object.
+
 ### `var apiRetryBackoff`
 
 apiRetryBackoff rides out a Kubernetes API server that is briefly saturated (a deploy or image build
@@ -3573,8 +3644,10 @@ NewService wires up the labs service. coursesSvc completes the course module
 wrapping a lab (if any) once its session finishes — see VerifyTask.
 repoPreparer may be nil (GitLab integration not configured for this
 deploy) — see RepoPreparer's own doc comment. notifSvc backs
-notifyRepeatedProvisionFailures (org owners/admins, in-app + email on a
-lab's provisioning circuit breaker tripping). entitlementsSvc backs the
+notifyRepeatedProvisionFailures (owners/admins of the org that OWNS the lab,
+in-app + email on a lab's provisioning circuit breaker tripping; for a
+platform lab started from another org that is the owning org, the only one
+able to fix its image or setup_script). entitlementsSvc backs the
 individual-tier lab_sessions_concurrent/lab_hours quota checks in
 StartSession and the usage accrual in RecordSessionContainerUsage(Batch).
 jwtSecret is LABPROXY_JWT_SECRET — see Service.labJWTSecret's doc comment.
@@ -3910,7 +3983,15 @@ fail the mint instead of handing out a token that can never connect.
 EndSession terminates an active session — the student's "Finish" (or an
 abandon). It computes whether all required
 (non-optional) tasks were passed and marks the session completed or expired
-accordingly.
+accordingly, always with end_reason 'user_ended'.
+
+Concurrency (#552): inside one tx it locks the row (LockSessionStatus),
+re-checks the status (ErrSessionTerminal if verify, an expiry/idle job or
+the provisioning sweep ended it first) and counts passed tasks on the tx,
+so the decision and the write see the same state. Snapshot and container
+kill run after commit so slow runtime calls never hold the row lock; the
+container stays alive until then because every other closer now skips a
+terminal row.
 
 Load the frozen task list from the pinned version to compute required tasks.
 

@@ -23,9 +23,12 @@ func (s *Service) AwardXP(ctx context.Context, req AwardXPRequest) AwardResult {
 		return empty
 	}
 
-	newTotal, oldLevel, err := s.repo.AddXPAndGetTotal(ctx, req)
+	newTotal, oldLevel, awarded, err := s.repo.AddXPAndGetTotal(ctx, req)
 	if err != nil {
 		slog.Error("rewards: add xp", "user", req.UserID, "reason", req.Reason, "err", err)
+		return empty
+	}
+	if !awarded {
 		return empty
 	}
 

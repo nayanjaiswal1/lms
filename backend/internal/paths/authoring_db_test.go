@@ -199,7 +199,7 @@ func TestForkListCopiesItemsWithoutProgress(t *testing.T) {
 }
 
 func TestAuthoringAuthz(t *testing.T) {
-	h := NewHandler(testdb.New(t), nil)
+	h := NewHandler(testdb.New(t), nil, nil)
 	ctx := context.Background()
 	owner := seedRoadmapUser(t, ctx, h.repo, "auth-z-owner")
 	other := seedRoadmapUser(t, ctx, h.repo, "auth-z-other")

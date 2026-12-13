@@ -107,7 +107,9 @@ POST /api/auth/forgot-password      body: {email}
 
 POST /api/auth/reset-password       body: {token, new_password}
                                     → validates token (not used, not expired)
-                                    → updates password_hash, marks token used_at
+                                    → consumes it atomically in the tx (guarded UPDATE ... RETURNING;
+                                      a concurrent second use gets "Invalid or expired reset token.")
+                                    → updates password_hash, consumes every other outstanding reset token
                                     → sets revoked_at on ALL refresh_tokens for user
                                     → bumps session_version (invalidates all active JWTs)
                                     → adds all active JTIs to jti_blocklist

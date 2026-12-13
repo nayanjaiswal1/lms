@@ -9,12 +9,10 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 	"github.com/mindforge/backend/internal/labimages"
+	"github.com/mindforge/backend/internal/lablimits"
 )
 
-const (
-	maxLabDurationMinutes = 240
-	maxLabResets          = 20
-)
+const maxLabResets = 20
 
 var dangerousKeys = map[string]bool{
 	"privileged": true, "hostnetwork": true, "hostpid": true, "hostipc": true, "hostpath": true,
@@ -67,8 +65,8 @@ func checkLab(tree bundle.Tree, path string, p Profile) []Finding {
 	}
 
 	switch {
-	case lab.MaxDuration < 0 || lab.MaxDuration > maxLabDurationMinutes:
-		add("lab-limit", "max_duration %d is outside 0..%d minutes", lab.MaxDuration, maxLabDurationMinutes)
+	case lab.MaxDuration < 0 || lab.MaxDuration > lablimits.MaxSessionDurationCap:
+		add("lab-limit", "max_duration %d is outside 0..%d minutes", lab.MaxDuration, lablimits.MaxSessionDurationCap)
 	case lab.MaxResets < 0 || lab.MaxResets > maxLabResets:
 		add("lab-limit", "max_resets %d is outside 0..%d", lab.MaxResets, maxLabResets)
 	case lab.HintPenaltyPct < 0 || lab.HintPenaltyPct > 100:

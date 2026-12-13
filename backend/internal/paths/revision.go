@@ -206,13 +206,13 @@ func recomputeDue(ctx context.Context, tx pgx.Tx, userID, topicTag string, inter
 	return srs.SetProblemDue(ctx, tx, userID, topicTag, due)
 }
 
-func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID, status string, revisionAt *time.Time, intervals []int) error {
+func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID, status string, revisionAt *time.Time, intervals []int) (firstSolve bool, err error) {
 	var prev string
 	var solvedAt *time.Time
 	var count int
 	var noRevision bool
 	exists := true
-	err := tx.QueryRow(ctx,
+	err = tx.QueryRow(ctx,
 		`SELECT upp.status, upp.solved_at, `+srs.ProblemReviewCountSQL+`, upp.no_revision
 		   FROM user_problem_progress upp
 		  WHERE upp.user_id = $1 AND upp.topic_tag = $2 FOR UPDATE OF upp`,
@@ -220,16 +220,16 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID, statu
 	if errors.Is(err, pgx.ErrNoRows) {
 		exists = false
 	} else if err != nil {
-		return fmt.Errorf("paths: apply status: lock: %w", err)
+		return false, fmt.Errorf("paths: apply status: lock: %w", err)
 	}
 
 	if status == "todo" {
 		if keep, err := unconfirm(ctx, tx, userID, pathID, topicTag); err != nil || keep {
-			return err
+			return false, err
 		}
 	}
 	if status == "done" && pathID != "" && exists && prev == "done" && revisionAt == nil {
-		return confirm(ctx, tx, userID, pathID, topicTag)
+		return false, confirm(ctx, tx, userID, pathID, topicTag)
 	}
 
 	fresh := !exists || solvedAt == nil
@@ -250,7 +250,7 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID, statu
 	case "done":
 		if fresh {
 			if err := clearReviews(); err != nil {
-				return err
+				return false, err
 			}
 			solvedAt, count, noRevision = &now, 0, false
 		}
@@ -264,7 +264,7 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID, statu
 				if err := tx.QueryRow(ctx,
 					`SELECT max(completed_at) FROM completions WHERE user_id = $1 AND subject_type = 'problem' AND subject_id = $2`,
 					userID, topicTag).Scan(&last); err != nil {
-					return fmt.Errorf("paths: apply status: last review: %w", err)
+					return false, fmt.Errorf("paths: apply status: last review: %w", err)
 				}
 				anchor = last
 			}
@@ -281,15 +281,15 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID, statu
 		   status = EXCLUDED.status, solved_at = EXCLUDED.solved_at,
 		   no_revision = EXCLUDED.no_revision`,
 		userID, topicTag, status, solvedAt, noRevision); err != nil {
-		return fmt.Errorf("paths: apply status: upsert: %w", err)
+		return false, fmt.Errorf("paths: apply status: upsert: %w", err)
 	}
 	if err := srs.SetProblemDue(ctx, tx, userID, topicTag, due); err != nil {
-		return err
+		return false, err
 	}
 	if status == "todo" {
-		return nil
+		return false, nil
 	}
-	return confirm(ctx, tx, userID, pathID, topicTag)
+	return status == "done" && fresh, confirm(ctx, tx, userID, pathID, topicTag)
 }
 
 func confirm(ctx context.Context, tx pgx.Tx, userID, pathID, topicTag string) error {
@@ -417,24 +417,30 @@ func (r *Repo) PatchProgressBatch(ctx context.Context, userID string, patches []
 	defer tx.Rollback(ctx) //nolint:errcheck
 
 	out := make([]PathItem, 0, len(patches))
+	var solved []string
 	for i, tp := range patches {
-		it, err := patchProgressTx(ctx, tx, userID, tp.TopicTag, tp.Patch, schedules[i])
+		it, firstSolve, err := patchProgressTx(ctx, tx, userID, tp.TopicTag, tp.Patch, schedules[i])
 		if err != nil {
 			return nil, err
+		}
+		if firstSolve {
+			solved = append(solved, tp.TopicTag)
 		}
 		out = append(out, it)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("paths: patch progress: commit: %w", err)
 	}
+	r.awardSolves(ctx, userID, solved)
 	return out, nil
 }
 
-func patchProgressTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, p ProgressPatch, intervals []int) (PathItem, error) {
+func patchProgressTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, p ProgressPatch, intervals []int) (PathItem, bool, error) {
 	var err error
+	var firstSolve bool
 	switch {
 	case p.Status != nil:
-		err = applyStatus(ctx, tx, userID, topicTag, p.PathID, *p.Status, p.RevisionAt, intervals)
+		firstSolve, err = applyStatus(ctx, tx, userID, topicTag, p.PathID, *p.Status, p.RevisionAt, intervals)
 	case p.RevisionAt != nil:
 		err = setRevisionAt(ctx, tx, userID, topicTag, *p.RevisionAt)
 	}
@@ -454,9 +460,10 @@ func patchProgressTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, p 
 		err = syncPathTags(ctx, tx, userID, []string{topicTag})
 	}
 	if err != nil {
-		return PathItem{}, err
+		return PathItem{}, false, err
 	}
-	return loadSheetProgress(ctx, tx, userID, p.PathID, topicTag)
+	it, err := loadSheetProgress(ctx, tx, userID, p.PathID, topicTag)
+	return it, firstSolve, err
 }
 
 type lockedProgress struct {
@@ -670,7 +677,7 @@ func (r *Repo) BulkProgress(ctx context.Context, userID, pathID string, updates 
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	var order []string
+	var order, solved []string
 	seen := map[string]bool{}
 	for _, u := range updates {
 		if !seen[u.TopicTag] {
@@ -678,8 +685,12 @@ func (r *Repo) BulkProgress(ctx context.Context, userID, pathID string, updates 
 			order = append(order, u.TopicTag)
 		}
 		for _, op := range u.Ops {
-			if err := applyOp(ctx, tx, userID, u.TopicTag, pathID, op, settings.RevisionIntervals); err != nil {
+			firstSolve, err := applyOp(ctx, tx, userID, u.TopicTag, pathID, op, settings.RevisionIntervals)
+			if err != nil {
 				return nil, &BulkError{TopicTag: u.TopicTag, Err: err}
+			}
+			if firstSolve {
+				solved = append(solved, u.TopicTag)
 			}
 		}
 	}
@@ -697,32 +708,34 @@ func (r *Repo) BulkProgress(ctx context.Context, userID, pathID string, updates 
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("paths: bulk progress: commit: %w", err)
 	}
+	r.awardSolves(ctx, userID, solved)
 	return items, nil
 }
 
-func applyOp(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID string, op ProgressOp, intervals []int) error {
+func applyOp(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID string, op ProgressOp, intervals []int) (firstSolve bool, err error) {
 	switch op.Type {
 	case OpStatus:
 		return applyStatus(ctx, tx, userID, topicTag, pathID, *op.Status, nil, intervals)
 	case OpStarred:
-		_, err := setStarred(ctx, tx, userID, topicTag, *op.Starred)
-		return err
+		_, err = setStarred(ctx, tx, userID, topicTag, *op.Starred)
 	case OpNoRevision:
-		return setNoRevision(ctx, tx, userID, topicTag, *op.NoRevision, intervals)
+		err = setNoRevision(ctx, tx, userID, topicTag, *op.NoRevision, intervals)
 	case OpRevisionAt:
-		return setRevisionAt(ctx, tx, userID, topicTag, *op.RevisionAt)
+		err = setRevisionAt(ctx, tx, userID, topicTag, *op.RevisionAt)
 	case OpSolvedAt:
-		return setSolvedAtTx(ctx, tx, userID, topicTag, intervals, *op.SolvedAt)
+		err = setSolvedAtTx(ctx, tx, userID, topicTag, intervals, *op.SolvedAt)
 	case OpReviewAdd:
-		return recordReviewTx(ctx, tx, userID, topicTag, intervals, op.ReviewedAt)
+		err = recordReviewTx(ctx, tx, userID, topicTag, intervals, op.ReviewedAt)
 	case OpReviewDate:
-		return updateReviewDateTx(ctx, tx, userID, topicTag, intervals, op.ReviewNo, *op.ReviewedAt)
+		err = updateReviewDateTx(ctx, tx, userID, topicTag, intervals, op.ReviewNo, *op.ReviewedAt)
 	case OpReviewUndo:
-		return undoLastReviewTx(ctx, tx, userID, topicTag, intervals)
+		err = undoLastReviewTx(ctx, tx, userID, topicTag, intervals)
 	case OpReviewReset:
-		return resetReviewsTx(ctx, tx, userID, topicTag, intervals)
+		err = resetReviewsTx(ctx, tx, userID, topicTag, intervals)
+	default:
+		err = fmt.Errorf("paths: unknown progress op %q", op.Type)
 	}
-	return fmt.Errorf("paths: unknown progress op %q", op.Type)
+	return false, err
 }
 
 func (r *Repo) ResetPathProgress(ctx context.Context, userID, pathID string) (keptShared int, err error) {

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/nayanjaiswal1/kit/authtoken"
 
 	"github.com/mindforge/backend/internal/authz/sysrole"
@@ -206,16 +207,14 @@ func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var userID string
-	var payload []byte
-	err := h.pool.QueryRow(r.Context(),
-		`UPDATE auth_tokens SET consumed_at = now()
-		 WHERE purpose = 'oauth_exchange' AND token_hash = $1 AND consumed_at IS NULL AND expires_at > now()
-		 RETURNING user_id, payload`,
-		authtoken.Hash(req.Token),
-	).Scan(&userID, &payload)
+	userID, payload, err := consumeAuthToken(r.Context(), h.pool, "oauth_exchange", authtoken.Hash(req.Token))
 	if err != nil {
-		httputil.WriteError(w, http.StatusUnauthorized, "Invalid or expired exchange token.")
+		if errors.Is(err, pgx.ErrNoRows) {
+			httputil.WriteError(w, http.StatusUnauthorized, "Invalid or expired exchange token.")
+			return
+		}
+		slog.Error("auth: social exchange consume token", "error", err)
+		httputil.WriteError(w, http.StatusInternalServerError, "Exchange failed.")
 		return
 	}
 	var payloadFields struct {

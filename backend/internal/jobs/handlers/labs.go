@@ -66,36 +66,60 @@ func (h *LabExpireHandler) closeSessions(ctx context.Context, sessions []session
 		return nil
 	}
 	ids := make([]string, len(sessions))
-	toClose := make([]*labs.LabSession, 0, len(sessions))
+	loaded := make(map[string]*labs.LabSession, len(sessions))
 	for i, s := range sessions {
 		ids[i] = s.id
 		if s.containerID == nil || *s.containerID == "" {
 			continue
 		}
-
 		full, err := h.repo.GetSessionByID(ctx, s.id)
 		if err != nil {
 			slog.Error("lab.expire_sessions: load session for close", "session_id", s.id, "error", err)
 			full = &labs.LabSession{ID: s.id, ContainerID: s.containerID}
 		}
-		toClose = append(toClose, full)
+		loaded[s.id] = full
 	}
 
-	h.closer.SnapshotAndKillAll(ctx, toClose)
-	if _, err := h.pool.Exec(ctx,
+	// Only rows this call really moved are killed, snapshotted and billed; rows that lost the race are skipped.
+	rows, err := h.pool.Query(ctx,
 		`UPDATE lab_sessions
 		 SET status = CASE WHEN required_passed_at IS NOT NULL THEN $4 ELSE $2 END,
 		     completed_at = CASE WHEN required_passed_at IS NOT NULL THEN now() ELSE completed_at END,
 		     end_reason=$3, paused_at=NULL
-		 WHERE id = ANY($1)`,
+		 WHERE id = ANY($1) AND `+labs.NonTerminalStatusSQL+`
+		 RETURNING id`,
 		ids, labs.SessionStatusExpired, endReason, labs.SessionStatusCompleted,
-	); err != nil {
+	)
+	if err != nil {
 		return fmt.Errorf("batch update status: %w", err)
 	}
-	if err := labs.NewRepo(h.pool).RecordSessionContainerUsageBatch(ctx, ids); err != nil {
+	moved := make([]string, 0, len(ids))
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return fmt.Errorf("scan moved session: %w", err)
+		}
+		moved = append(moved, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("moved sessions rows: %w", err)
+	}
+	toClose := make([]*labs.LabSession, 0, len(moved))
+	for _, id := range moved {
+		if full := loaded[id]; full != nil {
+			toClose = append(toClose, full)
+		}
+	}
+	h.closer.SnapshotAndKillAll(ctx, toClose)
+	if len(moved) == 0 {
+		return nil
+	}
+	if err := labs.NewRepo(h.pool).RecordSessionContainerUsageBatch(ctx, moved); err != nil {
 		slog.Error("lab.expire_sessions: record usage batch", "error", err)
 	}
-	slog.Info("lab.expire_sessions: closed sessions", "count", len(sessions), "reason", endReason)
+	slog.Info("lab.expire_sessions: closed sessions", "count", len(moved), "reason", endReason)
 	return nil
 }
 
@@ -160,8 +184,8 @@ func (h *LabExpireHandler) pauseIdleRunning(ctx context.Context) error {
 			ids[i] = s.id
 		}
 		if _, err := h.pool.Exec(ctx,
-			`UPDATE lab_sessions SET status=$2, paused_at=now() WHERE id = ANY($1)`,
-			ids, labs.SessionStatusPaused,
+			`UPDATE lab_sessions SET status=$2, paused_at=now() WHERE id = ANY($1) AND status=$3`,
+			ids, labs.SessionStatusPaused, labs.SessionStatusRunning,
 		); err != nil {
 			return fmt.Errorf("batch update paused: %w", err)
 		}
@@ -245,18 +269,24 @@ func (h *LabExpireHandler) reapStuckProvisioning(ctx context.Context) error {
 	affectedLabs := map[string]string{}
 
 	for _, s := range stuck {
+		// Kill first: if it fails the row stays 'provisioning' and the next tick retries, so the pod cannot leak.
 		if s.containerID != nil && *s.containerID != "" {
 			if rmErr := h.runtime.Kill(ctx, *s.containerID); rmErr != nil {
-				slog.Error("lab.expire_sessions: kill stuck-provisioning sandbox failed",
-					"container", *s.containerID, "error", rmErr)
+				slog.Error("lab.expire_sessions: kill stuck-provisioning sandbox failed, will retry",
+					"session_id", s.id, "container", *s.containerID, "error", rmErr)
+				continue
 			}
 		}
-		if _, err := h.pool.Exec(ctx,
-			`UPDATE lab_sessions SET status=$2, end_reason=$3, provision_error=$4 WHERE id=$1`,
-			s.id, labs.SessionStatusFailed, labs.EndReasonProvisionTimeout, reason,
-		); err != nil {
+		tag, err := h.pool.Exec(ctx,
+			`UPDATE lab_sessions SET status=$2, end_reason=$3, provision_error=$4 WHERE id=$1 AND status=$5`,
+			s.id, labs.SessionStatusFailed, labs.EndReasonProvisionTimeout, reason, labs.SessionStatusProvisioning,
+		)
+		if err != nil {
 			slog.Error("lab.expire_sessions: mark stuck provisioning failed",
 				"session_id", s.id, "error", err)
+			continue
+		}
+		if tag.RowsAffected() == 0 {
 			continue
 		}
 		affectedLabs[s.labID] = s.orgID

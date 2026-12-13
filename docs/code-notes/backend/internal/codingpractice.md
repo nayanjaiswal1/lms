@@ -80,7 +80,8 @@ run executes the sample cases only; nothing is saved.
 ### `func (service) submit`
 
 submit grades every case, saves the submission and completes the lesson once
-every live problem in it has an accepted submission.
+every live problem in it has an accepted submission. An accepted verdict awards problem_solved XP,
+once per problem (DedupeKey "cp:<problem_id>"), scoped to the learner's org and course.
 
 ### `func verdictOf`
 

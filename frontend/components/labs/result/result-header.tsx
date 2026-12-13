@@ -8,6 +8,7 @@ import type { GetSessionResponse, LabType } from "@/lib/labs"
 const END_REASON_MESSAGES: Record<string, string> = {
   time_limit: "Closed automatically at the time limit.",
   idle_timeout: "Closed automatically after 15 minutes of inactivity.",
+  user_ended: "You ended this lab early.",
 }
 
 const VERDICTS: Partial<Record<LabType, { pass: string; fail: string }>> = {

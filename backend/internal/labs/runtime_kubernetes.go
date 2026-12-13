@@ -24,7 +24,15 @@ import (
 	"k8s.io/client-go/util/retry"
 )
 
-const podPollInterval = 500 * time.Millisecond
+const (
+	podPollInterval = 500 * time.Millisecond
+
+	podDeadlineGrace = 30 * time.Minute
+
+	sessionPodDeadline = 2*MaxSessionDurationCap*time.Minute + podDeadlineGrace
+
+	warmPodDeadline = warmReadyMaxAge + sessionPodDeadline
+)
 
 var apiRetryBackoff = wait.Backoff{Steps: 4, Duration: time.Second, Factor: 2, Jitter: 0.2}
 
@@ -105,15 +113,15 @@ func (k *KubernetesContainerService) Classify(image string) ImageProfile {
 
 func (k *KubernetesContainerService) Start(ctx context.Context, sessionID string, resetCount int, image string) (containerID, containerHost string, err error) {
 	name := fmt.Sprintf("mindforge-lab-%s-%d", sessionID, resetCount)
-	return k.startPod(ctx, name, map[string]string{"app": "mindforge-lab", "session-id": sessionID}, image, k.sessionReq(), k.sessionUnschedulableGrace)
+	return k.startPod(ctx, name, map[string]string{"app": "mindforge-lab", "session-id": sessionID}, image, k.sessionReq(), k.sessionUnschedulableGrace, sessionPodDeadline)
 }
 
 func (k *KubernetesContainerService) StartWarm(ctx context.Context, warmID string, image string) (containerID, containerHost string, err error) {
-	return k.startPod(ctx, WarmContainerNamePrefix+warmID, map[string]string{"app": "mindforge-lab-warm", "warm-id": warmID}, image, k.sessionReq(), 0)
+	return k.startPod(ctx, WarmContainerNamePrefix+warmID, map[string]string{"app": "mindforge-lab-warm", "warm-id": warmID}, image, k.sessionReq(), 0, warmPodDeadline)
 }
 
 func (k *KubernetesContainerService) StartValidation(ctx context.Context, id string, image string) (containerID, containerHost string, err error) {
-	return k.startPod(ctx, ValidationContainerNamePrefix+id, map[string]string{"app": "mindforge-lab-validate", "validate-id": id}, image, k.validationRequests, k.unschedulableGrace)
+	return k.startPod(ctx, ValidationContainerNamePrefix+id, map[string]string{"app": "mindforge-lab-validate", "validate-id": id}, image, k.validationRequests, k.unschedulableGrace, 0)
 }
 
 func (k *KubernetesContainerService) ExecSetup(ctx context.Context, containerID, script string, timeoutSec int) (stdout, stderr string, exitCode int, err error) {
@@ -134,7 +142,7 @@ func (k *KubernetesContainerService) qualifyImage(image string) string {
 	return k.registry + "/" + image
 }
 
-func (k *KubernetesContainerService) startPod(ctx context.Context, name string, labels map[string]string, image string, requests RequestPct, unschedulableGrace time.Duration) (containerID, containerHost string, err error) {
+func (k *KubernetesContainerService) startPod(ctx context.Context, name string, labels map[string]string, image string, requests RequestPct, unschedulableGrace, deadline time.Duration) (containerID, containerHost string, err error) {
 	profile := k.Classify(image)
 
 	if requiresRuntimeClass(profile) {
@@ -187,6 +195,9 @@ func (k *KubernetesContainerService) startPod(ctx context.Context, name string, 
 				},
 			}},
 		},
+	}
+	if deadline > 0 {
+		pod.Spec.ActiveDeadlineSeconds = int64Ptr(int64(deadline / time.Second))
 	}
 	if !profile.Elevated {
 		pod.Spec.Containers[0].SecurityContext.RunAsNonRoot = boolPtr(true)
