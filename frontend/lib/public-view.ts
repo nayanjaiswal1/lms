@@ -6,6 +6,7 @@ interface PublicViewRoute {
 const PUBLIC_VIEW_ROUTES: readonly PublicViewRoute[] = [
   { pattern: "/courses" },
   { pattern: "/courses/browse" },
+  { pattern: "/courses/:slug", except: ["browse", "new", "archived", "v2"] },
   { pattern: "/paths" },
   { pattern: "/paths/:slug", except: ["discover", "new", "join"] },
 ];

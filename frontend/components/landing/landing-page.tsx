@@ -45,7 +45,7 @@ interface LandingPageProps {
 
 export function LandingPage({ courses, currency, total, tiers }: LandingPageProps) {
   const stats = [
-    { value: total > 0 ? String(total) : "New", unit: "courses", label: "Published and growing" },
+    { value: total > 0 ? String(total) : "New", unit: "public courses", label: "Open to anyone to browse" },
     { value: "6", unit: "lab types", label: "From terminal to full IDE" },
     { value: "SM-2", unit: "reviews", label: "Spaced repetition for every card" },
     { value: "₹0", unit: "to start", label: "Free plan, no time limit" },
@@ -59,7 +59,7 @@ export function LandingPage({ courses, currency, total, tiers }: LandingPageProp
             eyebrow="Free plan is live. No card needed."
             eyebrowHref="#pricing"
             chip="Lab passed · 16 of 16 checks"
-            footline={`${total > 0 ? `${total} courses published` : "New courses every week"} · Free plan, no time limit`}
+            footline={`${total > 0 ? `${total} public courses` : "New courses every week"} · Free plan, no time limit`}
             heading="Learn it. Build it. Keep it."
             primaryCta={{ label: "Start free", href: ROUTES.REGISTER }}
             secondaryCta={{ label: "Browse courses", href: ROUTES.COURSES }}

@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { ChevronDown, Layers, Lock } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ModuleTypeIcon } from "@/components/courses/module-type-icon";
 import { CourseCover } from "@/components/courses/course-cover";
 import { CourseIncludes } from "@/components/courses/course-details";
@@ -20,9 +21,10 @@ interface PublicOverviewProps {
   course: CourseDetailForViewer;
   currency: string;
   faqs: CourseFAQ[];
+  guest?: boolean;
 }
 
-export function PublicOverview({ course, currency, faqs }: PublicOverviewProps) {
+export function PublicOverview({ course, currency, faqs, guest = false }: PublicOverviewProps) {
   const courseId = course.id;
   const sections = course.sections ?? [];
 
@@ -113,7 +115,11 @@ export function PublicOverview({ course, currency, faqs }: PublicOverviewProps) 
         <aside className="w-full lg:w-80 lg:shrink-0">
           <div className="card-raised flex flex-col gap-8 p-8 lg:sticky lg:top-20">
             <p className="text-2xl font-bold">{course.is_free ? "Free" : formatMoney(course.price_cents, currency)}</p>
-            {course.is_free ? (
+            {guest ? (
+              <Button asChild className="w-full" size="lg">
+                <Link href={`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.course(course.slug))}`}>Sign in to enroll</Link>
+              </Button>
+            ) : course.is_free ? (
               <EnrollButton courseId={courseId} title={course.title} />
             ) : (
               <PurchaseCourseButton courseId={courseId} courseSlug={course.slug} priceCents={course.price_cents} title={course.title} />

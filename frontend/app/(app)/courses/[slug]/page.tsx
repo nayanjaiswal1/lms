@@ -1,4 +1,5 @@
 import { nullIfMissing } from "@/lib/server/api";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { CourseActionsMenu } from "@/components/courses/course-actions-menu";
 import { CourseCover } from "@/components/courses/course-cover";
@@ -8,7 +9,7 @@ import { CourseHeader } from "@/components/courses/course-header";
 import { CourseTabs } from "@/components/courses/course-tabs";
 import { CourseTracker } from "@/components/courses/course-tracker";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
-import { getCourseDetailBySlug, getEnrollments, getFinalTest, getMyCertificateForCourse, checkThresholdCertificate } from "@/lib/server/courses";
+import { getCourseDetailBySlug, getPublicCourseTree, getEnrollments, getFinalTest, getMyCertificateForCourse, checkThresholdCertificate } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getWikiSpaces } from "@/lib/server/wiki";
 import { getCourseFAQs } from "@/lib/server/messaging";
@@ -28,6 +29,18 @@ export async function generateMetadata({ params }: Props) {
 export default async function CourseDetailPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { groupId } = await searchParams;
+
+  if (!(await cookies()).get("access_token")?.value) {
+    const tree = await getPublicCourseTree(slug);
+    if (!tree) notFound();
+    const guestCourse = { ...tree, is_enrolled: false, progress: null, my_rating: null, my_comment: "", bundles: [] };
+    return (
+      <div className="page-container">
+        <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: tree.title }]} />
+        <PublicOverview guest course={guestCourse} currency={await getPaymentsCurrency()} faqs={[]} />
+      </div>
+    );
+  }
 
   const course = await getCourseDetailBySlug(slug).catch(nullIfMissing);
   if (!course) notFound();
