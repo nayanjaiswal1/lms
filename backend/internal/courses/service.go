@@ -74,6 +74,7 @@ func (s *Service) CompleteModule(ctx context.Context, userID, orgID, moduleID, c
 		RefID:    &moduleID,
 		RefType:  &refType,
 		XP:       rewards.XPModuleCompleted,
+		Once:     true,
 	})
 
 	streakResult := s.rewardsSvc.UpdateStreakAndCheckMilestones(ctx, userID, orgID)
@@ -96,6 +97,7 @@ func (s *Service) CompleteModule(ctx context.Context, userID, orgID, moduleID, c
 			RefID:    &courseID,
 			RefType:  &refTypeCourse,
 			XP:       rewards.XPCourseCompleted,
+			Once:     true,
 		})
 		result.XPGained += courseResult.XPGained
 		result.NewAchievements = append(result.NewAchievements, courseResult.NewAchievements...)

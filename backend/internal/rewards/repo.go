@@ -49,6 +49,23 @@ func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTot
 		orgID = &req.OrgID
 	}
 
+	if req.Once && refID != nil {
+		if _, lockErr := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
+			req.UserID+":"+req.Reason+":"+*refID); lockErr != nil {
+			return 0, 0, fmt.Errorf("rewards: lock award: %w", lockErr)
+		}
+		var awarded bool
+		if existsErr := tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM xp_events WHERE user_id = $1 AND reason = $2 AND reference_id = $3)`,
+			req.UserID, req.Reason, *refID,
+		).Scan(&awarded); existsErr != nil {
+			return 0, 0, fmt.Errorf("rewards: check earlier award: %w", existsErr)
+		}
+		if awarded {
+			return 0, 0, ErrAlreadyAwarded
+		}
+	}
+
 	if _, execErr := tx.Exec(ctx, `
 		INSERT INTO xp_events
 		  (user_id, org_id, course_id, xp_amount, reason, reference_id, reference_type)

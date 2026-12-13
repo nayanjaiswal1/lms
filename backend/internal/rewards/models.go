@@ -1,6 +1,9 @@
 package rewards
 
-import "time"
+import (
+	"errors"
+	"time"
+)
 
 type xpLevelDef struct {
 	Level int
@@ -102,6 +105,8 @@ type AwardResult struct {
 	NewAchievements []UserAchievement `json:"new_achievements"`
 }
 
+var ErrAlreadyAwarded = errors.New("rewards: already awarded")
+
 type AwardXPRequest struct {
 	UserID   string
 	OrgID    string
@@ -110,6 +115,7 @@ type AwardXPRequest struct {
 	RefID    *string
 	RefType  *string
 	XP       int
+	Once     bool
 }
 
 func ComputeLevel(totalXP int) UserLevel {
