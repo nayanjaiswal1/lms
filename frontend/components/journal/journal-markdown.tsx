@@ -1,20 +1,53 @@
+import { isValidElement, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { MermaidDiagram } from "@/components/highlights/mermaid-diagram";
 import { cn } from "@/lib/utils";
 
+function mermaidSource(node: ReactNode): string | null {
+  if (!isValidElement<{ className?: string; children?: ReactNode }>(node))
+    return null;
+  if (!node.props.className?.includes("language-mermaid")) return null;
+  return (
+    typeof node.props.children === "string" ? node.props.children : ""
+  ).trim();
+}
+
 const components: Components = {
-  h1: ({ children }) => <p className="mt-5 text-sm font-semibold text-foreground first:mt-0">{children}</p>,
-  h2: ({ children }) => <p className="mt-5 text-sm font-semibold text-foreground first:mt-0">{children}</p>,
-  h3: ({ children }) => <p className="mt-4 text-sm font-semibold text-foreground first:mt-0">{children}</p>,
-  p: ({ children }) => <p className="mt-2 text-sm leading-relaxed text-muted-foreground first:mt-0">{children}</p>,
-  strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
+  h1: ({ children }) => (
+    <p className="mt-5 text-sm font-semibold text-foreground first:mt-0">
+      {children}
+    </p>
+  ),
+  h2: ({ children }) => (
+    <p className="mt-5 text-sm font-semibold text-foreground first:mt-0">
+      {children}
+    </p>
+  ),
+  h3: ({ children }) => (
+    <p className="mt-4 text-sm font-semibold text-foreground first:mt-0">
+      {children}
+    </p>
+  ),
+  p: ({ children }) => (
+    <p className="mt-2 text-sm leading-relaxed text-muted-foreground first:mt-0">
+      {children}
+    </p>
+  ),
+  strong: ({ children }) => (
+    <strong className="font-semibold text-foreground">{children}</strong>
+  ),
   em: ({ children }) => <em className="italic">{children}</em>,
   ul: ({ children }) => (
-    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground first:mt-0">{children}</ul>
+    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground first:mt-0">
+      {children}
+    </ul>
   ),
   ol: ({ children }) => (
-    <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground first:mt-0">{children}</ol>
+    <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground first:mt-0">
+      {children}
+    </ol>
   ),
   li: ({ children }) => <li>{children}</li>,
   blockquote: ({ children }) => (
@@ -23,15 +56,39 @@ const components: Components = {
     </blockquote>
   ),
   code: ({ children, className }) => (
-    <code className={cn("rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground", className)}>
+    <code
+      className={cn(
+        "rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground",
+        className,
+      )}
+    >
       {children}
     </code>
   ),
-  pre: ({ children }) => (
-    <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs first:mt-0 [&_code]:bg-transparent [&_code]:p-0">
-      {children}
-    </pre>
-  ),
+  img: ({ src, alt }) =>
+    typeof src === "string" && src.startsWith("https://") ? (
+      // eslint-disable-next-line @next/next/no-img-element -- user-supplied remote URLs, no known host for next/image
+      <img
+        alt={alt ?? ""}
+        className="mt-2 h-auto max-w-full rounded-md border border-border first:mt-0"
+        loading="lazy"
+        src={src}
+      />
+    ) : null,
+  pre: ({ children }) => {
+    const chart = mermaidSource(children);
+    if (chart)
+      return (
+        <div className="mt-2 first:mt-0">
+          <MermaidDiagram chart={chart} />
+        </div>
+      );
+    return (
+      <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs first:mt-0 [&_code]:bg-transparent [&_code]:p-0">
+        {children}
+      </pre>
+    );
+  },
   a: ({ children, href }) => (
     <a
       className="text-foreground underline underline-offset-2 hover:text-primary"
@@ -48,8 +105,16 @@ const components: Components = {
       <table className="w-full border-collapse text-xs">{children}</table>
     </div>
   ),
-  th: ({ children }) => <th className="border border-border px-2 py-1 text-left font-semibold text-foreground">{children}</th>,
-  td: ({ children }) => <td className="border border-border px-2 py-1 text-muted-foreground">{children}</td>,
+  th: ({ children }) => (
+    <th className="border border-border px-2 py-1 text-left font-semibold text-foreground">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => (
+    <td className="border border-border px-2 py-1 text-muted-foreground">
+      {children}
+    </td>
+  ),
 };
 
 interface JournalMarkdownProps {

@@ -97,3 +97,7 @@ Before any change the affected topics are snapshotted into `notebook_undo` (migr
 Saving a question already matches by title fingerprint and trigram similarity. Older data still holds copies (`… (2)`, `… (3)`) from the migration that gave each point its own question. `GET /api/learning/questions/duplicates` groups questions of one topic whose titles match once a trailing `(N)` is stripped; the copy with the most attempts, then the longest answer, is listed first as the one to keep. `POST /api/learning/questions/merge-duplicates` merges every group: attempts and JD links move to the kept question, answer, takeaways, notes, star and importance are combined, the copies are deleted and their points merge into the kept one. It uses the same undo slot.
 
 The MCP connector gets the same two things: `get_notebook` without a subject lists `duplicate_questions`, and `organize_notebook` accepts `merge_questions` alongside `moves`. The merges run first, then the moves, each in its own transaction.
+
+## Images and diagrams in notes and answers
+
+`JournalMarkdown` renders every notebook answer and note. `![alt](https://…)` shows an image (https only; other schemes are dropped), and a fenced block tagged `mermaid` renders as a diagram through the shared `MermaidDiagram` (strict security level, theme-aware). Images are linked, not uploaded: there is no per-user image storage yet.
