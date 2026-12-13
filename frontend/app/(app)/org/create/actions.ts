@@ -2,7 +2,6 @@
 
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { forwardSetCookies } from "@/lib/server/set-cookie";
 import { baseURL } from "@/lib/server/api";
 import { authFetchWithCookies } from "@/lib/server/auth-fetch";
 import ROUTES from "@/lib/routes";
@@ -69,8 +68,14 @@ export async function createOrgAction(
     return { error: "Server configuration error. Please try again later." };
   }
   const store = await cookies();
-  const accessToken = store.get("access_token")?.value ?? "";
   const csrfToken = store.get("csrf_token")?.value ?? "";
+  // This Cookie header replaces the one authFetchWithCookies builds, so keep the device and refresh cookies in it.
+  const cookieHeader = ["access_token", "csrf_token", "device_id", "refresh_token"]
+    .flatMap((name) => {
+      const value = store.get(name)?.value;
+      return value ? [`${name}=${value}`] : [];
+    })
+    .join("; ");
 
   let response: Response;
   let body: unknown;
@@ -80,8 +85,8 @@ export async function createOrgAction(
       { name, slug, description: description || null },
       {
         headers: {
-          // eslint-disable-next-line no-restricted-syntax -- see comment above; raw Response required for status-code branching + forwardSetCookies.
-          Cookie: `access_token=${accessToken}; csrf_token=${csrfToken}`,
+          // eslint-disable-next-line no-restricted-syntax -- see comment above; raw Response required for status-code branching.
+          Cookie: cookieHeader,
           "X-CSRF-Token": csrfToken,
           "Idempotency-Key": idempotencyKey,
         },
@@ -101,6 +106,5 @@ export async function createOrgAction(
     return { error: msg ?? "Something went wrong. Please try again." };
   }
 
-  await forwardSetCookies(response.headers);
   redirect(ROUTES.ORG_SETUP);
 }
