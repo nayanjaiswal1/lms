@@ -125,6 +125,11 @@ var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went 
 	if WriteModuleLocked(w, err) {
 		return true
 	}
+	var blocked PublishBlockedError
+	if errors.As(err, &blocked) {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, blocked.Problems)
+		return true
+	}
 	var ve ValidationError
 	if !errors.As(err, &ve) {
 		return false
@@ -151,8 +156,8 @@ type courseCreateReq struct {
 	Tags                  []string   `json:"tags"`
 	EstimatedHours        *float64   `json:"estimated_hours"`
 	DurationDays          *int       `json:"duration_days"`
+	PriceCents            int        `json:"price_cents"`
 	IsFree                bool       `json:"is_free"`
-	Status                string     `json:"status"`
 	StartsAt              *time.Time `json:"starts_at"`
 	EndsAt                *time.Time `json:"ends_at"`
 	DisableCodeRun        bool       `json:"disable_code_run"`
@@ -185,6 +190,9 @@ func (h *Handler) CreateCourse(w http.ResponseWriter, r *http.Request) {
 	if req.DurationDays != nil && (*req.DurationDays < 0 || *req.DurationDays > 1095) {
 		fields["duration_days"] = "Duration must be between 0 and 1095 days."
 	}
+	if req.PriceCents < 0 {
+		fields["price_cents"] = "Price can't be negative."
+	}
 	if len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
@@ -193,10 +201,6 @@ func (h *Handler) CreateCourse(w http.ResponseWriter, r *http.Request) {
 		req.Tags = []string{}
 	}
 
-	status := StatusDraft
-	if req.Status == StatusPublished {
-		status = StatusPublished
-	}
 	c := Course{
 		OrgID:                 claims.OrgID,
 		CreatorID:             claims.UserID,
@@ -206,7 +210,8 @@ func (h *Handler) CreateCourse(w http.ResponseWriter, r *http.Request) {
 		CoverURL:              req.CoverURL,
 		Difficulty:            diff,
 		Tags:                  req.Tags,
-		Status:                status,
+		Status:                StatusDraft,
+		PriceCents:            req.PriceCents,
 		IsFree:                req.IsFree,
 		EstimatedHours:        req.EstimatedHours,
 		DurationDays:          req.DurationDays,
@@ -326,6 +331,9 @@ func (h *Handler) UpdateCourse(w http.ResponseWriter, r *http.Request) {
 	validate.CheckRange(req.StartsAt, req.EndsAt, fields)
 	if req.DurationDays != nil && (*req.DurationDays < 0 || *req.DurationDays > 1095) {
 		fields["duration_days"] = "Duration must be between 0 and 1095 days."
+	}
+	if req.PriceCents < 0 {
+		fields["price_cents"] = "Price can't be negative."
 	}
 	if len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)

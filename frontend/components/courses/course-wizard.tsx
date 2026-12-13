@@ -78,19 +78,29 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
           coverUrl = res.data.url;
         }
 
-        const slug = course
+        const saved = course
           ? await saveExistingCourse(course, coverUrl)
           : await createNewCourse(coverUrl);
 
+        if (wiz.draft.status === "published" && course?.status !== "published") {
+          const pubRes = await publishCourseAction(saved.id);
+          if (!pubRes.ok) {
+            const problems = pubRes.fieldErrors ? Object.values(pubRes.fieldErrors).join(" ") : pubRes.error;
+            toast.error(`Saved as a draft, not published. ${problems ?? "Publishing failed."}`);
+            router.push(ROUTES.courseEdit(saved.slug));
+            return;
+          }
+        }
+
         toast.success(course ? "Course updated!" : "Course created!");
-        router.push(ROUTES.courseEdit(slug));
+        router.push(ROUTES.courseEdit(saved.slug));
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Something went wrong.");
       }
     });
   }
 
-  async function createNewCourse(coverUrl: string): Promise<string> {
+  async function createNewCourse(coverUrl: string): Promise<{ id: string; slug: string }> {
     const courseRes = await createCourseAction({
       title:       wiz.draft.info.title.trim(),
       description: wiz.draft.info.description.trim() || undefined,
@@ -98,6 +108,7 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
       difficulty:  wiz.draft.info.difficulty,
       tags:        wiz.draft.info.tags,
       is_free:     wiz.draft.info.is_free,
+      price_cents: wiz.draft.info.is_free ? 0 : wiz.draft.info.price_cents,
       disable_code_run: wiz.draft.info.disable_code_run,
       disable_knowledge_check: wiz.draft.info.disable_knowledge_check,
     });
@@ -113,7 +124,7 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
 
       for (const mod of section.modules) {
         const resolvedBlocks = await resolveBlockFiles(mod.blocks, wiz.pendingFiles.current);
-        await createModuleAction({
+        const modRes = await createModuleAction({
           course_id:         courseId,
           section_id:        sectionId,
           title:             mod.title,
@@ -121,18 +132,14 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
           content_body:      resolvedBlocks.length > 0 ? JSON.stringify(resolvedBlocks) : undefined,
           estimated_minutes: mod.estimated_minutes,
         });
+        if (!modRes.ok) throw new Error(modRes.error ?? "Failed to create lesson");
       }
     }
 
-    if (wiz.draft.status === "published") {
-      const pubRes = await publishCourseAction(courseId);
-      if (!pubRes.ok) throw new Error(pubRes.error ?? "Course was created but failed to publish.");
-    }
-
-    return slug;
+    return { id: courseId, slug };
   }
 
-  async function saveExistingCourse(existing: CourseTree, coverUrl: string): Promise<string> {
+  async function saveExistingCourse(existing: CourseTree, coverUrl: string): Promise<{ id: string; slug: string }> {
     const courseId = existing.id;
 
     const updateRes = await updateCourseAction(courseId, existing.slug, {
@@ -142,15 +149,11 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
       difficulty:  wiz.draft.info.difficulty,
       tags:        wiz.draft.info.tags,
       is_free:     wiz.draft.info.is_free,
+      price_cents: wiz.draft.info.is_free ? 0 : wiz.draft.info.price_cents,
       disable_code_run: wiz.draft.info.disable_code_run,
       disable_knowledge_check: wiz.draft.info.disable_knowledge_check,
     });
     if (!updateRes.ok) throw new Error(updateRes.error ?? "Failed to save changes.");
-
-    if (wiz.draft.status === "published" && existing.status !== "published") {
-      const pubRes = await publishCourseAction(courseId);
-      if (!pubRes.ok) throw new Error(pubRes.error ?? "Failed to publish course.");
-    }
 
     for (const sectionId of wiz.removedSectionIds.current) {
       await deleteSectionAction(sectionId);
@@ -236,7 +239,7 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
       if (!reorderRes.ok) throw new Error(reorderRes.error ?? "Failed to save section order.");
     }
 
-    return existing.slug;
+    return { id: courseId, slug: existing.slug };
   }
 
   const totalModules = wiz.draft.sections.reduce((n, s) => n + s.modules.length, 0);

@@ -19,6 +19,7 @@ export async function createCourseAction(input: {
   difficulty?: string;
   tags?:       string[];
   is_free?:    boolean;
+  price_cents?: number;
   disable_code_run?: boolean;
   disable_knowledge_check?: boolean;
 }): Promise<ActionResult<{ id: string; slug: string }>> {
@@ -134,6 +135,7 @@ export async function updateCourseAction(
     difficulty: string;
     tags: string[];
     is_free: boolean;
+    price_cents: number;
     disable_code_run: boolean;
     disable_knowledge_check: boolean;
   },
@@ -145,7 +147,7 @@ export async function updateCourseAction(
     is_free: input.is_free,
     disable_code_run: input.disable_code_run,
     disable_knowledge_check: input.disable_knowledge_check,
-    price_cents: 0,
+    price_cents: input.price_cents,
   };
   if (input.description !== undefined) body.description = input.description;
   if (input.cover_url !== undefined && input.cover_url !== "") body.cover_url = input.cover_url;
