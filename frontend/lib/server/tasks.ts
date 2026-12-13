@@ -144,11 +144,6 @@ export async function patchBoardTaskAction(id: string, patch: BoardTaskPatch): P
   return result;
 }
 
-export async function getOpenTasks(): Promise<BoardTask[]> {
-  const { tasks } = await apiGet<{ tasks: BoardTask[] }>("/api/tasks/open");
-  return tasks;
-}
-
 export async function captureBoardTaskAction(
   raw: string,
   opts: { kind?: TaskKind; tags?: string[] } = {},
