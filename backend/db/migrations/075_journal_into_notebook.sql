@@ -1,4 +1,8 @@
 -- migrate-lint: allow-destructive journal rows are copied into concept_sections with the same ids in this transaction before they are deleted from entries; app code switches in the same deploy
+-- Deploy note: the backend chart runs migrations in an init container of each new pod, so during a rolling update
+-- old pods still read entries.category and will fail until they are replaced. Journal writes from an old pod in that
+-- window are lost. Accepted for this release; deploy it outside peak hours, or scale to one replica first.
+-- A zero-downtime split (copy now, drop columns next release) was rejected: it needs dual writes in the app.
 -- Merge the learning journal into the concept notebook. A journal entry becomes a
 -- concept_sections row (kind 'session', source 'journal') keeping its id, so task links,
 -- captures and embeddings that point at an entry still resolve. category -> subject,
