@@ -108,6 +108,9 @@ func (s *Service) Organize(ctx context.Context, userID string, moves []Move) (Or
 			utf8.RuneCountInString(m.Label) > MaxLabelRunes {
 			return out, fmt.Errorf("%w: moves[%d]: subject and concept take %d characters, label %d", ErrInvalid, i, MaxConceptRunes, MaxLabelRunes)
 		}
+		if err := checkTopicName(m.Concept); err != nil {
+			return out, fmt.Errorf("moves[%d]: %w", i, err)
+		}
 		moves[i] = m
 	}
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
