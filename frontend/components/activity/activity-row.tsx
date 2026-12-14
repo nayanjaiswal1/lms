@@ -68,6 +68,7 @@ export function ActivityRow({ entry, timeZone }: { entry: ActivityEntry; timeZon
         <p className="truncate text-sm font-medium">{entry.title}</p>
         <p className="truncate text-xs text-muted-foreground">
           {meta.label}
+          {entry.count && entry.count > 1 ? <span> ×{entry.count}</span> : null}
           {entry.summary && <span> · {entry.summary}</span>}
           {" · "}
           {formatTime(entry.occurred_at, timeZone)}

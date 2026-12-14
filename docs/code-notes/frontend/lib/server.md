@@ -85,9 +85,11 @@ signal fails `next build` prerendering instead of deferring to request time.
 
 ### `if (res.status === 403 && method === "GET") {`
 
-A forbidden read means the caller may not see this page at all. 404 matches the
-convention for permission-gated pages (existence stays unknown) instead of
-surfacing the raw backend message in error.tsx.
+A forbidden read means the caller may not see this page at all. It redirects to
+`/unavailable?reason=permission` ("Not available for your account") instead of a
+404, so a real route never looks missing (QA #562), and the raw backend message
+never reaches error.tsx. The page names no resource, so nothing about the record
+leaks; ids are UUIDs, so confirming one exists reveals nothing useful.
 
 ### `if (body.code === "org_mfa_required") redirect(ROUTES.SETTINGS_SECURITY);`
 
@@ -1617,8 +1619,8 @@ filter and order the whole set.
 getTicket returns a single ticket's detail plus its full reply thread —
 allowed for its own requester, its current assignee, or a caller holding
 its kind's manage permission. The backend enforces this, so a caller
-lacking access simply gets a 403, which apiGet turns into a 404
-(notFound) for the page.
+lacking access simply gets a 403, which apiGet turns into a redirect to
+/unavailable?reason=permission ("Not available for your account").
 
 ## timeline.ts
 

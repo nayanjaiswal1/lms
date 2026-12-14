@@ -22,6 +22,8 @@ export interface PrivacySettingsData {
 
 export interface NomineeState {
   error?: string;
+  fieldErrors?: Partial<Record<keyof Nominee, string>>;
+  values?: Nominee;
   saved?: boolean;
 }
 
@@ -56,7 +58,8 @@ export async function saveNomineeAction(_previous: NomineeState, formData: FormD
   const field = (key: string) => formString(formData, key).trim();
   const nominee = { name: field("name"), relationship: field("relationship"), contact: field("contact") };
   const result = await apiAction<PrivacySettingsData>("PUT", "/api/privacy/nominee", { nominee });
-  if (result.error) return { error: result.error };
+  if (result.fieldErrors) return { fieldErrors: result.fieldErrors, values: nominee };
+  if (result.error) return { error: result.error, values: nominee };
   revalidatePath(ROUTES.SETTINGS_PRIVACY);
-  return { saved: true };
+  return { saved: true, values: nominee };
 }

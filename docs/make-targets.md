@@ -11,6 +11,7 @@ Full list in `Makefile` at the repo root.
 | `backend` / `frontend` | Run Go server / Next.js dev server |
 | `test-backend` / `lint-frontend` | `go test ./...` / `bun run lint:strict` |
 | `build-backend` / `build-frontend` / `docker-build` | Builds |
+| `code-index` | Regenerate `docs/index/` (code map: routes, pages, files, exports); CI fails when it is stale |
 | `logs` / `psql` / `redis-cli` | Dev helpers |
 | `prod-deploy` / `prod-update` / `prod-down` / `prod-logs` | Single-server prod |
 | `prod-backup` / `prod-backup-full` / `prod-restore` / `prod-restore-drill` / `prod-migrate` | Prod data ops ([docs/backup-dr.md](backup-dr.md)) |

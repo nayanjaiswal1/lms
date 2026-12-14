@@ -13,8 +13,6 @@ import (
 
 var ErrAIConsentRequired = errors.New("privacy: AI processing consent required")
 
-var ErrInvalidNominee = errors.New("privacy: invalid nominee")
-
 const maxNomineeFieldLen = 200
 
 type Nominee struct {
@@ -106,7 +104,7 @@ func (r *Repo) SetNominee(ctx context.Context, userID string, n *Nominee) error 
 	return nil
 }
 
-func normalizeNominee(n *Nominee) (*Nominee, error) {
+func normalizeNominee(n *Nominee) (*Nominee, map[string]string) {
 	if n == nil {
 		return nil, nil
 	}
@@ -118,13 +116,20 @@ func normalizeNominee(n *Nominee) (*Nominee, error) {
 	if out == (Nominee{}) {
 		return nil, nil
 	}
-	for _, v := range []string{out.Name, out.Relationship, out.Contact} {
-		if v == "" || len(v) > maxNomineeFieldLen {
-			return nil, fmt.Errorf("%w: name, relationship and contact are all required (max %d characters each)", ErrInvalidNominee, maxNomineeFieldLen)
+	fields := map[string]string{}
+	for key, v := range map[string]string{"name": out.Name, "relationship": out.Relationship, "contact": out.Contact} {
+		switch {
+		case v == "":
+			fields[key] = "Required when you name a nominee."
+		case len(v) > maxNomineeFieldLen:
+			fields[key] = fmt.Sprintf("Keep this under %d characters.", maxNomineeFieldLen+1)
 		}
 	}
-	if !nomineeEmail.MatchString(out.Contact) && !nomineePhone.MatchString(out.Contact) {
-		return nil, fmt.Errorf("%w: contact must be an email address or a phone number", ErrInvalidNominee)
+	if _, bad := fields["contact"]; !bad && !nomineeEmail.MatchString(out.Contact) && !nomineePhone.MatchString(out.Contact) {
+		fields["contact"] = "Enter an email address or a phone number."
+	}
+	if len(fields) > 0 {
+		return nil, fields
 	}
 	return &out, nil
 }

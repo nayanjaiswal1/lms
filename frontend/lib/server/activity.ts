@@ -24,6 +24,7 @@ export interface ActivityEntry {
   ref_id?: string;
   ref_type?: string;
   ref_slug?: string;
+  count?: number;
 }
 
 interface ActivityEnvelope {

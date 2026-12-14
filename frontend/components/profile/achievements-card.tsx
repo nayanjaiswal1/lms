@@ -12,6 +12,22 @@ interface Props {
   reward?: UserRewardProfile | null
 }
 
+const XP_REASON_LABEL: Record<string, string> = {
+  module_completed: "Finished a lesson",
+  course_completed: "Finished a course",
+  quiz_passed: "Passed a quiz",
+  quiz_perfect: "Perfect quiz score",
+  problem_solved: "Solved a problem",
+  streak_milestone: "Streak milestone",
+}
+
+function xpReasonLabel(reason: string): string {
+  const known = XP_REASON_LABEL[reason]
+  if (known) return known
+  const words = reason.replace(/[_:.-]+/g, " ").trim()
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "XP earned"
+}
+
 function XpSummary({ reward }: { reward: UserRewardProfile }) {
   const recent = reward.recent_xp.slice(0, 5)
   return (
@@ -21,7 +37,7 @@ function XpSummary({ reward }: { reward: UserRewardProfile }) {
         <ul aria-label="Recent XP" className="flex flex-col divide-y divide-border rounded-lg border border-border">
           {recent.map((e) => (
             <li className="flex items-center justify-between gap-3 px-3 py-2 text-sm" key={e.id}>
-              <span className="min-w-0 truncate">{e.reason}</span>
+              <span className="min-w-0 truncate">{xpReasonLabel(e.reason)}</span>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                 +{e.xp_amount} XP · {formatDate(e.created_at)}
               </span>

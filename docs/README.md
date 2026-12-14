@@ -1,5 +1,6 @@
 # Docs (`docs/`, each self-contained: features, API, DB schema, rules)
 
+Code index (where code lives: routes, pages, files, exports; generated, read first): [index/README.md](index/README.md)
 Code notes (the why behind specific lines, moved out of code comments): [code-notes/README.md](code-notes/README.md)
 Shared with other products: [shared-kit.md](shared-kit.md) (what lives in kit, how to change it, CI/Docker/Jenkins access; design notes are in kit's own `docs/`)
 Core: overview (vision, roles, tenancy, phases), auth, rbac (permission codes, engine), orgs, infrastructure (file tree, env vars, AI rules, payments, outbound SSRF guard), entitlements (plans, seats, quotas; partial)

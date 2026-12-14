@@ -100,9 +100,9 @@ func (h *Handler) HandleSetNominee(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	nominee, err := normalizeNominee(req.Nominee)
-	if err != nil {
-		httputil.WriteError(w, http.StatusUnprocessableEntity, err.Error())
+	nominee, fields := normalizeNominee(req.Nominee)
+	if fields != nil {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
 	}
 	if err := h.service.repo.SetNominee(r.Context(), claims.UserID, nominee); err != nil {

@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
-import { notFound, redirect, unstable_rethrow } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import ROUTES from "@/lib/routes";
 import { entriesToPage, withCursor, type Page } from "@nayanjaiswal1/kit/lib/pagination";
@@ -88,7 +88,7 @@ async function fetchData<T>(method: "GET" | "POST", path: string, payload?: unkn
     const body = await res.clone().json().catch(() => ({})) as { error?: string; code?: string };
     if (body.code === "org_mfa_required") redirect(ROUTES.SETTINGS_SECURITY);
     if (body.code === "org_ip_blocked") throw new Error(body.error ?? "Access from this network is not allowed.");
-    notFound();
+    redirect(`${ROUTES.UNAVAILABLE}?reason=permission`);
   }
   await assertOk(res, method, path);
   const body = await res.json() as { data: T };

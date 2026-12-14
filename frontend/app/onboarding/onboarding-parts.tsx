@@ -2,22 +2,27 @@
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
-  TrendingUp, Compass, Hammer, RefreshCw, ShieldCheck,
+  Briefcase, Compass, TrendingUp, RefreshCw, Target, Users,
   Sprout, Puzzle, Layers, Gem,
   type LucideIcon,
 } from "lucide-react";
+import { LEARNING_GOAL_OPTIONS as GOALS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-type LearningGoalValue = "get_promotion" | "switch_careers" | "build_project" | "stay_current" | "compliance";
+type LearningGoalValue = (typeof GOALS)[number]["value"];
 type SkillLevelValue = "beginner" | "some_experience" | "intermediate" | "advanced";
 
-export const LEARNING_GOAL_OPTIONS: { value: LearningGoalValue; title: string; subtitle: string; icon: LucideIcon }[] = [
-  { value: "get_promotion",  title: "Get a promotion",     subtitle: "Advance in my current role",              icon: TrendingUp },
-  { value: "switch_careers", title: "Switch careers",       subtitle: "Move into a new field",                   icon: Compass },
-  { value: "build_project",  title: "Build a side project", subtitle: "Apply skills to something I'm building",  icon: Hammer },
-  { value: "stay_current",   title: "Stay current",         subtitle: "Keep up with trends in my field",         icon: RefreshCw },
-  { value: "compliance",     title: "Compliance training",  subtitle: "Required training for my role",           icon: ShieldCheck },
-];
+const GOAL_DETAILS: Record<LearningGoalValue, { subtitle: string; icon: LucideIcon }> = {
+  get_first_job:    { subtitle: "Land my first role in tech",               icon: Briefcase },
+  switch_company:   { subtitle: "Move to a new team, company or field",     icon: Compass },
+  become_senior:    { subtitle: "Grow into a senior role",                  icon: TrendingUp },
+  learn_technology: { subtitle: "Pick up a new stack or keep up with trends", icon: RefreshCw },
+  crack_interviews: { subtitle: "Prepare for upcoming interviews",          icon: Target },
+  upskill_team:     { subtitle: "Train the people I work with",             icon: Users },
+};
+
+export const LEARNING_GOAL_OPTIONS: { value: LearningGoalValue; title: string; subtitle: string; icon: LucideIcon }[] =
+  GOALS.map((g) => ({ value: g.value, title: g.label, ...GOAL_DETAILS[g.value] }));
 
 export const SKILL_OPTIONS: { value: SkillLevelValue; title: string; subtitle: string; icon: LucideIcon }[] = [
   { value: "beginner",        title: "Beginner",        subtitle: "Little to no experience — starting from scratch", icon: Sprout },

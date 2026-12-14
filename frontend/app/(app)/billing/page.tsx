@@ -9,7 +9,6 @@ import { getFeatureConfig } from "@/lib/server/features";
 import { getMyUsage } from "@/lib/server/entitlements";
 import { getPublicPricingTiers, type PricingTier } from "@/lib/server/pricing";
 import { FEATURE_META, type Feature, type LockedFeatureInfo } from "@/lib/features";
-import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Billing & Plans",
@@ -32,7 +31,10 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
 
   return (
     <div>
-      <PageHeader description="Your plan, entitlements, and usage." title="Billing & Plans" />
+      <header className="mb-6 space-y-1">
+        <h2 className="section-title text-foreground">Billing &amp; Plans</h2>
+        <p className="text-sm text-muted-foreground">Your plan, entitlements, and usage.</p>
+      </header>
 
       {highlighted && (
         <IconMessage

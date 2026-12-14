@@ -8,20 +8,18 @@ import {
   EXPERIENCE_LEVEL_OPTIONS,
   LEARNING_DOMAIN_OPTIONS,
   LEARNING_GOAL_OPTIONS,
+  optionValues,
   LEARNING_STYLE_OPTIONS,
 } from '@/lib/constants'
 import type { PreferenceValues } from '@/lib/preferences/types'
 
-const values = <T extends readonly { value: string }[]>(options: T) =>
-  options.map((o) => o.value) as [T[number]['value'], ...T[number]['value'][]]
-
 const changesSchema = z.strictObject({
-  experience_level: z.enum(values(EXPERIENCE_LEVEL_OPTIONS)),
-  learning_goal: z.enum(values(LEARNING_GOAL_OPTIONS)),
-  topics_interest: z.array(z.enum(values(LEARNING_DOMAIN_OPTIONS))).max(LEARNING_DOMAIN_OPTIONS.length),
-  preferred_learning_style: z.enum(values(LEARNING_STYLE_OPTIONS)),
+  experience_level: z.enum(optionValues(EXPERIENCE_LEVEL_OPTIONS)),
+  learning_goal: z.enum(optionValues(LEARNING_GOAL_OPTIONS)),
+  topics_interest: z.array(z.enum(optionValues(LEARNING_DOMAIN_OPTIONS))).max(LEARNING_DOMAIN_OPTIONS.length),
+  preferred_learning_style: z.enum(optionValues(LEARNING_STYLE_OPTIONS)),
   weekly_goal_hrs: z.number().int().min(1).max(168),
-  default_landing_page: z.enum(values(DEFAULT_LANDING_PAGE_OPTIONS)),
+  default_landing_page: z.enum(optionValues(DEFAULT_LANDING_PAGE_OPTIONS)),
   timezone: z.string().min(1).max(64),
   language: z.string().min(2).max(16),
   notifications: z.record(z.string().max(40), z.unknown()),

@@ -293,6 +293,9 @@ const LEARNING_GOAL = {
   UPSKILL_TEAM:     "upskill_team",
 } as const;
 
+export const optionValues = <T extends readonly { value: string }[]>(options: T) =>
+  options.map((o) => o.value) as [T[number]["value"], ...T[number]["value"][]];
+
 export const LEARNING_GOAL_OPTIONS = [
   { label: "Get First Job",       value: LEARNING_GOAL.GET_FIRST_JOB },
   { label: "Switch Company",      value: LEARNING_GOAL.SWITCH_COMPANY },

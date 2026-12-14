@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { FileText } from "lucide-react";
 import { EmptyState } from "@nayanjaiswal1/kit/ui/empty-state";
 import { JDForm } from "@/components/questions/jd-form";
@@ -9,7 +9,7 @@ export const metadata = { title: "JD Preparation" };
 
 export default async function JDPrepPage() {
   const access = await learningAccess();
-  if (!access.questions) notFound();
+  if (!access.questions) redirect(`${ROUTES.UNAVAILABLE}?reason=permission`);
   const analyses = await listJDAnalyses();
   if (analyses[0]) redirect(ROUTES.learningJD(analyses[0].id));
   if (!access.ai) {

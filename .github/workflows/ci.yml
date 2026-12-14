@@ -30,6 +30,7 @@ jobs:
       deploy: ${{ steps.f.outputs.deploy }}
       labblocks: ${{ steps.f.outputs.labblocks }}
       deps: ${{ steps.f.outputs.deps }}
+      index: ${{ steps.f.outputs.index }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -45,6 +46,7 @@ jobs:
           echo "frontend=$([ $all = true ] && echo true || hit '^frontend/')" >> "$GITHUB_OUTPUT"
           echo "deploy=$([ $all = true ] && echo true || hit '^(k8s/|scripts/|Jenkinsfile|release-please|\.release-please|backend/db/fixtures/)')" >> "$GITHUB_OUTPUT"
           echo "labblocks=$([ $all = true ] && echo true || hit '^(content/lab-blocks/|backend/db/fixtures/lab-blocks\.generated\.sql)')" >> "$GITHUB_OUTPUT"
+          echo "index=$([ $all = true ] && echo true || hit '^(backend/(internal|cmd|db/migrations)/|frontend/(app|components|lib|hooks)/|scripts/gen-code-index\.py$|docs/index/)')" >> "$GITHUB_OUTPUT"
           # Dependency or image inputs: the only changes that can introduce a new CVE; the nightly workflow re-scans the rest.
           echo "deps=$([ $all = true ] && echo true || hit '^(backend/(go\.(mod|sum)|Dockerfile[^/]*)|frontend/(package\.json|bun\.lock|Dockerfile[^/]*))$')" >> "$GITHUB_OUTPUT"
 
@@ -147,6 +149,15 @@ jobs:
       - run: bash scripts/check-deploy-config.sh
       - run: bash scripts/ci-scripts-test.sh
 
+  # docs/index/ is the map AI agents read instead of the tree; a stale one sends them to files that moved.
+  code-index:
+    needs: changes
+    if: ${{ needs.changes.outputs.index == 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: python3 scripts/gen-code-index.py --check
+
   # Lab block versions are immutable: a block edit without a version bump (e.g. a Dependabot CVE bump) otherwise
   # only fails at deploy, when the seed rejects the changed hash.
   lab-blocks:
@@ -226,7 +237,7 @@ jobs:
   # The single required status check: no job above may have failed or been cancelled (path-filtered skips pass).
   ci-ok:
     if: always()
-    needs: [changes, backend, frontend, deploy-config, lab-blocks, secrets, image-scan]
+    needs: [changes, backend, frontend, deploy-config, code-index, lab-blocks, secrets, image-scan]
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     steps:
       - name: Require all jobs green
