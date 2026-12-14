@@ -17,7 +17,7 @@ export async function createJournalEntryAction(
   input: CreateJournalEntryInput,
 ): Promise<ActionResult<CreateJournalEntryResult>> {
   const result = await apiAction<CreateJournalEntryResult>("POST", "/api/entries", input);
-  if (result.ok) revalidatePath(ROUTES.JOURNAL);
+  if (result.ok) revalidatePath(ROUTES.LEARNING_SUBJECTS);
   return result;
 }
 
@@ -26,13 +26,13 @@ export async function updateJournalEntryAction(
   input: UpdateJournalEntryInput,
 ): Promise<ActionResult<JournalEntry>> {
   const result = await apiAction<JournalEntry>("PATCH", `/api/entries/${encodeURIComponent(id)}`, input);
-  if (result.ok) revalidatePath(ROUTES.JOURNAL);
+  if (result.ok) revalidatePath(ROUTES.LEARNING_SUBJECTS);
   return result;
 }
 
 export async function deleteJournalEntryAction(id: string): Promise<ActionResult> {
   const result = await apiAction("DELETE", `/api/entries/${encodeURIComponent(id)}`);
-  if (result.ok) revalidatePath(ROUTES.JOURNAL);
+  if (result.ok) revalidatePath(ROUTES.LEARNING_SUBJECTS);
   return result;
 }
 
@@ -43,7 +43,7 @@ export async function mergeJournalEntriesAction(
   const result = await apiAction<MergeJournalEntriesResult>("POST", `/api/entries/${encodeURIComponent(keepId)}/merge`, {
     other_id: otherId,
   });
-  if (result.ok) revalidatePath(ROUTES.JOURNAL);
+  if (result.ok) revalidatePath(ROUTES.LEARNING_SUBJECTS);
   return result;
 }
 
@@ -66,7 +66,7 @@ export async function undoJournalMergeAction(
   });
   if (!recreateRemoved.ok) return recreateRemoved;
 
-  revalidatePath(ROUTES.JOURNAL);
+  revalidatePath(ROUTES.LEARNING_SUBJECTS);
   return { ok: true };
 }
 

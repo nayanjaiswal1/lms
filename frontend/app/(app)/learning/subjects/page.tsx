@@ -11,6 +11,7 @@ import { QuestionSheet } from "@/components/questions/question-sheet";
 import { FilterMenu } from "@/components/learning/notebook/filter-menu";
 import { TopicsSidebar } from "@/components/learning/notebook/topics-sidebar";
 import { DaysView } from "@/components/learning/days/days-view";
+import { TimelineView } from "@/components/journal/timeline-view";
 import { countDuplicateQuestions, getQuestion, getQuestionsOverview, learningAccess, listQuestions } from "@/lib/server/questions";
 import { IMPORTANCES, STATES, STATE_LABEL, isDue } from "@/lib/questions/types";
 import ROUTES from "@/lib/routes";
@@ -19,7 +20,7 @@ export const metadata = { title: "Notebook" };
 
 const PAGE = 50;
 
-type Params = { q?: string; topic?: string; subject?: string; state?: string; importance?: string; starred?: string; view?: string; question?: string; offset?: string; before?: string };
+type Params = { q?: string; topic?: string; subject?: string; state?: string; importance?: string; starred?: string; view?: string; question?: string; offset?: string; before?: string; category?: string; subcategory?: string; limit?: string };
 
 function href(p: Params, change: Partial<Params>) {
   const next = new URLSearchParams();
@@ -36,6 +37,9 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
         <DaysView before={p.before} />
       </div>
     );
+  }
+  if (p.view === "timeline") {
+    return <TimelineView category={p.category} limit={p.limit} q={p.q} subcategory={p.subcategory} />;
   }
   const offset = Math.max(0, Number(p.offset) || 0);
   const [o, page, access, picked, dups] = await Promise.all([
