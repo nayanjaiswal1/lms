@@ -5,13 +5,10 @@ Update the entry when you change the code it describes.
 
 ## content_releases_db_test.go
 
-### `func TestContentReleasesMigration`
+### `func TestContentReleaseInvariants`
 
-TestContentReleasesMigration proves 037 survives a down + re-up with
-populated rows and enforces release immutability, status transitions,
-verified-only pointers, course ownership and per-course seq.
-
-Populated rows must survive down + re-up of the schema (tables themselves are rebuilt).
+TestContentReleaseInvariants checks the content_releases triggers and constraints in the baseline:
+release immutability, status transitions, verified-only pointers, course ownership and per-course seq.
 
 draft release cannot be referenced
 
@@ -34,16 +31,8 @@ kit `db.Migrate` over `db/migrations` with the `schema_migrations` table. Orderi
 and the migration-chain check are described in kit `docs/platform.md`. The pre-upgrade migrate Job and replicas
 booting together all go through it.
 
-## migrate_groups_db_test.go
-
-### `func TestGroupsMigrationKeepsEveryRow`
-
-TestGroupsMigrationKeepsEveryRow rolls the schema back to batches / cohort
-groups, fills it with the old shape, and applies 010 again: every roster,
-message and assignment must survive with its id, the lead mentor must come
-from batches.mentor_id, and the hidden workspace batch must disappear while
-its project stays. Then the down migration must refuse (a group-less project
-has no batch to go back to) and, once that project is removed, round-trip.
+The chain is squashed into one `001_baseline.sql` (schema plus seed rows, generated with
+pg_dump from the old 001..086 chain); the procedure and the prod cleanup are in [docs/migrations.md](../../migrations.md).
 
 ## migrate_lock_db_test.go
 
