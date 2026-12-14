@@ -1,6 +1,6 @@
 # sadhaklab.in end-to-end tests
 
-Black-box Playwright tests for [sadhaklab.in](https://sadhaklab.in), written from the QA pass of 13 Dec 2026 (58 flows, listed under Coverage below). They drive the site the way a person does and never look at the source.
+Black-box Playwright tests for [sadhaklab.in](https://sadhaklab.in), written from the QA pass of 13 Dec 2026 ([docs/qa/FLOWS.md](../docs/qa/FLOWS.md)). They drive the site the way a person does and never look at the source.
 
 ## Setup
 
@@ -61,7 +61,7 @@ npm run report                        # open the last HTML report
 
 ## Coverage
 
-All 58 QA flows have tests.
+All 58 flows in [docs/qa/FLOWS.md](../docs/qa/FLOWS.md) have tests.
 
 | Flows | Spec |
 | --- | --- |
