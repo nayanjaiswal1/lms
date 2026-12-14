@@ -1,6 +1,9 @@
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-if (existsSync('.env')) process.loadEnvFile('.env');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const ENV_FILE = `${ROOT}.env`;
+if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
 export const SIGNED_IN_ROLES = ['learner', 'staff', 'owner', 'admin', 'instructor', 'mentor'] as const;
 export type SignedInRole = (typeof SIGNED_IN_ROLES)[number];
@@ -19,7 +22,7 @@ function read(name: string): string | undefined {
 
 export const env = {
   baseURL: read('BASE_URL') ?? 'https://sadhaklab.in',
-  allowWrites: read('E2E_ALLOW_WRITES') === '1',
+  allowWrites: read('E2E_ALLOW_WRITES') === '1' || process.env.npm_lifecycle_event === 'test:writes',
   scratchCourse: read('E2E_SCRATCH_COURSE') ?? 'docker',
 
   credentials(role: SignedInRole): Credentials | undefined {
@@ -31,9 +34,10 @@ export const env = {
   },
 
   mcp: {
-    mindforge: { url: read('MCP_URL') ?? `${read('BASE_URL') ?? 'https://sadhaklab.in'}/mcp`, token: read('MCP_TOKEN') },
+    mindforge: { url: read('MCP_URL') ?? new URL('/mcp', read('BASE_URL') ?? 'https://sadhaklab.in').href, token: read('MCP_TOKEN') },
     basicMemory: { url: read('BM_MCP_URL'), token: read('BM_MCP_TOKEN') },
   },
 } as const;
 
-export const authFile = (role: SignedInRole): string => `.auth/${role}.json`;
+const siteKey = new URL(env.baseURL).host.replace(/[^a-z0-9.-]/gi, '_');
+export const authFile = (role: SignedInRole): string => `${ROOT}.auth/${siteKey}/${role}.json`;

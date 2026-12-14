@@ -1,6 +1,7 @@
 import { expect, test } from '../../src/fixtures';
 import { SQL_LESSON, TEST_MARK } from '../../src/data';
 import { details, issue } from '../../src/issues';
+import { need } from '../../src/need';
 
 test.describe('L4 reading a lesson', () => {
   test.beforeEach(async ({ lesson }) => {
@@ -65,9 +66,8 @@ test.describe('L5 knowledge checks', () => {
   });
 
   test('a wrong answer comes with a hint', details({ tag: '@writes', lock: 'sql-lesson' }, issue(645, 690)), async ({ lesson }) => {
-    const feedback = await lesson.feedbackForWrongAnswer(lesson.knowledgeChecks.first());
-    test.skip(!feedback, 'Every option was graded correct; nothing to check');
-    await expect(feedback!).not.toHaveText(/^\s*incorrect,? try again\.?\s*$/i);
+    const feedback = need(await lesson.feedbackForWrongAnswer(lesson.knowledgeChecks.first()), 'Every option was graded correct; nothing to check');
+    await expect(feedback).not.toHaveText(/^\s*(incorrect|not quite)[,.]?\s*(try again\.?)?\s*$/i);
   });
 
   test('answers are still shown after a reload', details({ tag: '@writes', lock: 'sql-lesson' }, issue(632, 699)), async ({ lesson, page }) => {

@@ -2,7 +2,7 @@ import type { TestDetails } from '@playwright/test';
 
 const ISSUES_URL = 'https://github.com/nayanjaiswal1/lms/issues';
 
-export const OPEN_ISSUES: ReadonlySet<number> = new Set([560, 561, 562, 563, 564, 581, 593, 594, 642, 661]);
+export const OPEN_ISSUES: ReadonlySet<number> = new Set([561, 562, 563, 564, 594, 661]);
 
 export function issue(...numbers: number[]): TestDetails {
   return {
@@ -13,8 +13,7 @@ export function issue(...numbers: number[]): TestDetails {
 
 export function issueNumbers(annotations: ReadonlyArray<{ type: string; description?: string }>): number[] {
   return annotations
-    .filter((a) => a.type === 'issue' && a.description?.startsWith(ISSUES_URL))
-    .map((a) => Number(a.description!.slice(ISSUES_URL.length + 1)));
+    .flatMap((a) => (a.type === 'issue' && a.description?.startsWith(ISSUES_URL) ? [Number(a.description.slice(ISSUES_URL.length + 1))] : []));
 }
 
 export function details(...parts: TestDetails[]): TestDetails {

@@ -58,6 +58,7 @@ test.describe('L12 100 Days of DevOps', () => {
   test('the outline is grouped by day', issue(673), async ({ course }) => {
     const devops = course('100-days-of-devops');
     await devops.goto();
+    await devops.expandOutline();
     await expect(devops.page.getByRole('main').getByText(/^Day 1\b/).first()).toBeVisible();
     await expect(devops.page.getByRole('main').getByText(/^Day 100\b/).first()).toBeAttached();
   });

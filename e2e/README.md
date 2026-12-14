@@ -30,11 +30,11 @@ npm test                              # everything that does not write
 npm run test:smoke                    # the @smoke tests: is the site up?
 npx playwright test --project=learner # one role
 npx playwright test --grep @issue-572 # the tests for one lms issue
-npm run test:writes                   # include @writes; use a test account
+npm run test:writes                   # include @writes (any OS); use a test account
 npm run report                        # open the last HTML report
 ```
 
-**Sign-in and Turnstile.** The `setup` project signs each role in and saves the session to `.auth/<role>.json` (gitignored). A session younger than 12 hours is reused, so the sign-in page is hit rarely. With the real Turnstile key, run `npm run auth` and pass the check by hand; the sign-in waits up to 90 seconds for you.
+**Sign-in and Turnstile.** The `setup` project signs each role in and saves the session to `.auth/<host>/<role>.json` (gitignored; one folder per site, so a localhost session never reaches production). A session younger than 12 hours is reused, so the sign-in page is hit rarely. With the real Turnstile key, run `npm run auth` and pass the check by hand; the sign-in waits up to 90 seconds for you.
 
 **Production.** Without `E2E_ALLOW_WRITES` the suite only reads. With it, tests change the signed-in account's data; anything they create is marked `QA-TEST`. Run write tests against staging or a dedicated QA account, never a real learner.
 
@@ -57,6 +57,7 @@ npm run report                        # open the last HTML report
 - **Overlays** such as the email-recap dialog are closed by `page.addLocatorHandler`, so they cannot block a step at a random moment.
 - **Shared-account safety.** Write tests that touch the same lesson or settings share a `lock`, so parallel workers never run them at the same time.
 - **MCP tests** (`tests/mcp/`) use a small Streamable HTTP client (`src/mcp-client.ts`) on Playwright's request API, with no browser. Their checks look fields up by name (`src/json.ts`), so they pin a rule ("a paused path is not behind") rather than the nesting of the answer.
+- **GitHub Actions** (`.github/workflows/e2e.yml`): pull requests that touch `e2e/` run `npm run check`; the visitor project runs against sadhaklab.in every night and on demand.
 - **CI**: `retries: 2`, `failOnFlakyTests`, traces on the first retry, blob reports. Split a big run with `--shard=1/4` and combine with `npx playwright merge-reports`.
 
 ## Coverage

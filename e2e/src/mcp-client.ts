@@ -63,7 +63,7 @@ export class McpClient {
       },
       data: body,
     });
-    expect(response.status(), await response.text()).toBeLessThan(300);
+    await expect(response).toBeOK();
     this.sessionId ??= response.headers()['mcp-session-id'];
     if (!('id' in body)) return undefined;
 

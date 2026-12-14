@@ -11,8 +11,8 @@ export class LessonPage {
   readonly launchLab: Locator;
 
   constructor(readonly page: Page) {
-    this.article = page.getByRole('article');
-    this.knowledgeChecks = page.getByRole('radiogroup');
+    this.article = page.getByRole('article').first();
+    this.knowledgeChecks = page.getByRole('group').filter({ has: page.getByRole('radiogroup') });
     this.markComplete = page.getByRole('button', { name: /mark as complete/i });
     this.completed = page.getByRole('button', { name: /^completed$/i });
     this.noteBox = page.getByRole('textbox', { name: /note/i });
@@ -26,35 +26,39 @@ export class LessonPage {
     await expect(this.article).toBeVisible();
   }
 
-  private gradeButton(check: Locator): Locator {
-    return check.locator('xpath=following::button[1]');
+  private grade(check: Locator): Locator {
+    return check.getByRole('button', { name: 'Check answer' });
   }
 
-  private incorrectMessage(check: Locator): Locator {
-    return check.locator('xpath=following::*[starts-with(normalize-space(.), "Incorrect")][1]');
+  private result(check: Locator): Locator {
+    return check.getByRole('status');
+  }
+
+  private correct(check: Locator): Locator {
+    return this.result(check).filter({ hasText: /^(correct|you answered this correctly)$/i });
+  }
+
+  private async tryOption(check: Locator, option: Locator): Promise<void> {
+    await option.check();
+    await this.grade(check).click();
+    await expect(this.result(check)).toHaveText(/\S/);
   }
 
   async answerCheck(check: Locator): Promise<void> {
-    const grade = this.gradeButton(check);
-    const correct = grade.filter({ hasText: /^correct$/i });
-    if (await correct.isVisible()) return;
+    await expect(check.getByRole('radio').first()).toBeVisible();
+    if (await this.correct(check).isVisible()) return;
 
     for (const option of await check.getByRole('radio').all()) {
-      await option.check();
-      await grade.click();
-      await expect(correct.or(this.incorrectMessage(check))).toBeVisible();
-      if (await correct.isVisible()) return;
+      await this.tryOption(check, option);
+      if (await this.correct(check).isVisible()) return;
     }
     throw new Error('No option of this knowledge check was graded correct');
   }
 
   async feedbackForWrongAnswer(check: Locator): Promise<Locator | null> {
-    const grade = this.gradeButton(check);
-    const incorrect = this.incorrectMessage(check);
+    const incorrect = this.result(check).filter({ hasText: /not quite/i });
     for (const option of await check.getByRole('radio').all()) {
-      await option.check();
-      await grade.click();
-      await expect(grade.filter({ hasText: /^correct$/i }).or(incorrect)).toBeVisible();
+      await this.tryOption(check, option);
       if (await incorrect.isVisible()) return incorrect;
     }
     return null;

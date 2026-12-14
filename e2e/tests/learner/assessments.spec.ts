@@ -3,13 +3,16 @@ import { expect, test } from '../../src/fixtures';
 import { issue } from '../../src/issues';
 
 const SECTION_QUIZ = /^quiz: big picture/i;
+const MAX_QUESTIONS = 100;
 
 async function answerAndSubmit(page: Page): Promise<void> {
   const submit = page.getByRole('button', { name: /^submit/i });
-  for (;;) {
+  const next = page.getByRole('button', { name: /^next/i });
+  for (let question = 0; question < MAX_QUESTIONS; question++) {
     await page.getByRole('radio').first().check();
+    await expect(submit.or(next).first()).toBeVisible();
     if (await submit.isVisible()) break;
-    await page.getByRole('button', { name: /^next/i }).click();
+    await next.click();
   }
   await submit.click();
   await page.getByRole('alertdialog').getByRole('button', { name: /submit/i }).click();

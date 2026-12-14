@@ -15,12 +15,9 @@ export const COURSES = [
 
 export const SQL_LESSON = { course: 'sql-mastery', id: '2cad97e4-5913-5521-a963-b8500d72e23c' } as const;
 
-export const COUNTED_PATHS = [
-  { slug: 'neetcode-150', count: 150 },
-  { slug: 'blind-75', count: 75 },
-  { slug: 'grind-169', count: 169 },
-  { slug: 'leetcode-150-roadmap', count: 150 },
-] as const;
+export const COUNTED_PATHS = ['neetcode-150', 'blind-75', 'grind-169', 'leetcode-150-roadmap'] as const;
+
+export const PUBLIC_LESSON = { course: 'engineering-playbook', name: /jwt/i } as const;
 
 export const LEARNER_SECTIONS = ['/learning', '/learning/subjects', '/diary', '/paths', '/captures', '/labs'] as const;
 

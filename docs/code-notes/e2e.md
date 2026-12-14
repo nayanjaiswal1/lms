@@ -10,7 +10,7 @@ A browser project for one role: its own folder of specs, signed in by the setup 
 
 ### `grepInvert: env.allowWrites ? undefined : /@writes/,`
 
-Tests tagged @writes change data. They run only when E2E_ALLOW_WRITES=1.
+Tests tagged @writes change data. They run only when E2E_ALLOW_WRITES=1 or through `npm run test:writes` (env.ts reads `npm_lifecycle_event`, so the script works the same on Windows and POSIX shells without cross-env).
 
 ### `expect: { timeout: 10_000 },`
 
@@ -38,9 +38,13 @@ Fixed facts about the site, taken from the QA crawl (SITEMAP.md, FLOWS.md).
 
 First SQL Mastery lesson: has knowledge checks and a SQL sandbox.
 
-### `export const COUNTED_PATHS = [`
+### `export const COUNTED_PATHS = ['neetcode-150', 'blind-75', 'grind-169', 'leetcode-150-roadmap'] as const;`
 
-Paths whose names promise a number of problems.
+Paths whose names promise a number of problems. Issue #606 was settled by saying on the page how many are available (NeetCode 150 has 145 here; the LeetCode roadmap adds review days), so the test compares the rows with the page's own "/ N solved" counter, not with the number in the name.
+
+### `export const PUBLIC_LESSON = { course: 'engineering-playbook', name: /jwt/i } as const;`
+
+A lesson of a course that is public. SQL Mastery is not public, so a signed-out visitor is sent to /login there.
 
 ### `export const TEST_MARK = 'QA-TEST';`
 
@@ -88,7 +92,7 @@ Official way to deal with overlays that appear at unpredictable moments.
 
 ### `export const OPEN_ISSUES: ReadonlySet<number> = new Set([560, 561, 562, 563, 564, 581, 593`
 
-QA issues (label "qa" in nayanjaiswal1/lms) that were still open on 13 Dec 2026. A test linked to one of these is expected to fail until the issue is fixed. When an issue closes, delete its number here; the test then has to pass.
+QA issues (label "qa" in nayanjaiswal1/lms) that still failed on sadhaklab.in on 14 Dec 2026 (560, 581, 593 and 642 pass there now, so they are out of the list). A test linked to one of these is expected to fail until the issue is fixed. When an issue closes, delete its number here; the test then has to pass.
 
 ### `export function issue(...numbers: number[]): TestDetails {`
 
@@ -178,17 +182,13 @@ Opens the first lab module in the outline (lab names start with "Lab:").
 
 The lesson reader, `/courses/<slug>/learn/<lessonId>`.
 
-### `this.knowledgeChecks = page.getByRole('radiogroup');`
+### `this.knowledgeChecks = page.getByRole('group').filter({ has: page.getByRole('radiogroup') });`
 
-Each knowledge check is one radio group of answer options.
+Each multiple-choice knowledge check is a `<fieldset>` named by its prompt (`lesson-mcq-question.tsx`), holding the options, the "Check answer" button and an `<output>` with the result. Scoping to that group keeps every locator inside one question, with no document-order XPath.
 
-### `private gradeButton(check: Locator): Locator {`
+### `private correct(check: Locator): Locator {`
 
-The button that grades one check: "Check answer" before, "Correct" once answered right.
-
-### `return check.locator('xpath=following::button[1]');`
-
-The grading button is the first button after the options in document order.
+The result reads exactly "Correct" or "You answered this correctly"; anything else ("Not quite…", a network error) means try the next option.
 
 ### `async answerCheck(check: Locator): Promise<void> {`
 
@@ -208,7 +208,7 @@ Leaves the lesson not completed, so a test can complete it again.
 
 Signs in and waits until the app has left /login. The wait is long on purpose: with a real Turnstile key a person may have to pass the check in a headed run (see README).
 
-### `await expect(this.page).not.toHaveURL(/\/login/, { timeout: 90_000 });`
+### `const SIGN_IN_TIMEOUT = 90_000;`
 
 Long enough for a person to pass a Turnstile challenge in a headed run (npm run auth).
 
@@ -347,3 +347,19 @@ The toggle may be built as tabs or as toggle buttons; either must report its sta
 ### `await expect(lastCard).toHaveCSS('opacity', '1');`
 
 Playwright treats opacity 0 as visible, so check what a person would actually see.
+
+## src/need.ts
+
+### `export function need<T>(value: T | null | undefined, reason: string): T {`
+
+Skips the test when an optional input (credentials, an MCP token, a wrong-answer feedback) is missing, and narrows the type so callers need no `!`. `test.skip(true)` already ends the test; the `throw` only tells TypeScript the function does not return there.
+
+## src/env.ts (sessions)
+
+### `export const authFile = (role: SignedInRole): string => `${ROOT}.auth/${siteKey}/${role}.json`;`
+
+Saved sessions are kept per host, so a session from localhost is never replayed against sadhaklab.in (or the reverse). Paths start at the suite folder, so `npx playwright test` works from any working directory.
+
+## .github/workflows/e2e.yml
+
+A pull request that touches `e2e/` runs `npm run check` (types, lint, test list; no browser). Every night, and on demand, the visitor project runs against sadhaklab.in: it needs no account and writes nothing. Signed-in roles stay manual because they need real test accounts.

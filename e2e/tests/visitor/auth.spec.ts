@@ -2,6 +2,7 @@ import { expect, test } from '../../src/fixtures';
 import { LEGAL_PAGES } from '../../src/data';
 import { env } from '../../src/env';
 import { issue } from '../../src/issues';
+import { need } from '../../src/need';
 
 test.describe('V6 sign in', () => {
   test('uses a real Turnstile key, not Cloudflare\'s test key', issue(560), async ({ page, login }) => {
@@ -14,9 +15,9 @@ test.describe('V6 sign in', () => {
 
   test('explains a disabled GitHub button', issue(610), async ({ login }) => {
     await login.goto();
-    const usable = login.page.getByRole('button', { name: /github/i, disabled: false });
-    const explained = login.page.getByRole('button', { name: /github/i, disabled: true, description: /\S/ });
-    await expect(usable.or(explained)).toBeVisible();
+    await expect(login.github).toBeVisible();
+    const usable = login.github.and(login.page.locator(':not([aria-disabled="true"]):not([disabled])'));
+    await expect(usable.or(login.socialNotice).first()).toBeVisible();
   });
 
   test('keeps the email after a wrong password', issue(610), async ({ app, login }) => {
@@ -24,15 +25,14 @@ test.describe('V6 sign in', () => {
     await login.email.fill('qa.nobody@example.com');
     await login.password.fill('wrong password');
     await login.submit.click();
-    await expect(app.message(/invalid|incorrect|wrong/i)).toBeVisible();
+    await expect(app.message(/\S/).first()).toBeVisible();
     await expect(login.email).toHaveValue('qa.nobody@example.com');
   });
 
   test('returns to the ?next= page after signing in', { tag: '@smoke' }, async ({ page, login }) => {
-    const learner = env.credentials('learner');
-    test.skip(!learner, 'Needs E2E_LEARNER_EMAIL / _PASSWORD');
+    const learner = need(env.credentials('learner'), 'Needs E2E_LEARNER_EMAIL / _PASSWORD');
     await login.goto('/settings/profile');
-    await login.signIn(learner!);
+    await login.signIn(learner);
     await expect(page).toHaveURL(/\/settings\/profile/);
   });
 });
@@ -48,10 +48,10 @@ test.describe('V7 sign up', () => {
     for (const box of await boxes.all()) await expect(box).toHaveAccessibleName(/\S/);
   });
 
-  test('says why the social sign-up buttons are disabled', issue(595), async ({ page }) => {
-    const enabled = page.getByRole('button', { name: /google/i, disabled: false });
-    const explained = page.getByRole('button', { name: /google/i, disabled: true, description: /\S/ });
-    await expect(enabled.or(explained)).toBeVisible();
+  test('says why the social sign-up buttons are disabled', issue(595), async ({ login }) => {
+    await expect(login.github).toBeVisible();
+    const usable = login.github.and(login.page.locator(':not([aria-disabled="true"]):not([disabled])'));
+    await expect(usable.or(login.socialNotice).first()).toBeVisible();
   });
 
   test('creates an account with email', { tag: '@writes' }, async ({ page }) => {

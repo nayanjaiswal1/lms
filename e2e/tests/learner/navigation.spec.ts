@@ -14,7 +14,8 @@ test.describe('L1 email recap dialog', () => {
   test('starts with recaps off and "Not now" is remembered', issue(573), async ({ page, course }) => {
     const recap = page.getByRole('dialog', { name: /email recaps?/i });
     await course('git').goto();
-    test.skip(!(await recap.isVisible()), 'This account already answered the recap dialog');
+    const shown = await recap.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false);
+    test.skip(!shown, 'This account already answered the recap dialog');
 
     for (const toggle of await recap.getByRole('switch').all()) await expect(toggle).not.toBeChecked();
     await recap.getByRole('button', { name: /not now/i }).click();

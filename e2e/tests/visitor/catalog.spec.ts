@@ -1,5 +1,5 @@
 import { expect, test } from '../../src/fixtures';
-import { COUNTED_PATHS, SQL_LESSON } from '../../src/data';
+import { COUNTED_PATHS, PUBLIC_LESSON, SQL_LESSON } from '../../src/data';
 import { issue } from '../../src/issues';
 
 test.describe('V4 public catalog', () => {
@@ -14,14 +14,20 @@ test.describe('V4 public catalog', () => {
     }
   });
 
-  test('rejects a price range whose minimum is above its maximum', issue(605), async ({ page }) => {
-    await page.getByRole('spinbutton', { name: /min/i }).fill('500');
-    await page.getByRole('spinbutton', { name: /max/i }).fill('100');
-    await expect(page.getByText(/minimum.*(greater|more) than.*maximum|min.*max/i)).toBeVisible();
+  test('a price range whose minimum is above its maximum is swapped', issue(605), async ({ page }) => {
+    await page.getByRole('button', { name: 'Price range' }).click();
+    await page.getByRole('spinbutton', { name: 'Minimum price' }).fill('500');
+    await page.getByRole('spinbutton', { name: 'Maximum price' }).fill('100');
+    await page.getByRole('button', { name: 'Apply' }).click();
+    await expect(page).toHaveURL(/price_min=500/);
+    await page.getByRole('button', { name: 'Price range' }).click();
+    await expect(page.getByRole('spinbutton', { name: 'Minimum price' })).toHaveValue('100');
+    await expect(page.getByRole('spinbutton', { name: 'Maximum price' })).toHaveValue('500');
   });
 
-  test('shows the currency next to prices', issue(605), async ({ page }) => {
-    await expect(page.getByText(/₹|INR/).first()).toBeVisible();
+  test('names the currency prices are in', issue(605), async ({ page }) => {
+    await page.getByRole('button', { name: 'Price range' }).click();
+    await expect(page.getByText(/prices in (₹|INR)/i)).toBeVisible();
   });
 
   test('writes "1 review", not "1 reviews"', issue(631), async ({ page }) => {
@@ -34,8 +40,11 @@ test.describe('V4 public catalog', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
 
-  test('a lesson can be read signed out', { tag: '@smoke' }, async ({ lesson }) => {
-    await lesson.goto(SQL_LESSON.course, SQL_LESSON.id);
+  test('a lesson of a public course can be read signed out', { tag: '@smoke' }, async ({ course, lesson }) => {
+    const playbook = course(PUBLIC_LESSON.course);
+    await playbook.goto();
+    await playbook.openLesson(PUBLIC_LESSON.name);
+    await expect(lesson.page).not.toHaveURL(/\/login/);
     await expect(lesson.article).not.toBeEmpty();
   });
 });
@@ -46,10 +55,13 @@ test.describe('V5 paths', () => {
     await expect(page.getByRole('link', { name: /neetcode 150/i })).toBeVisible();
   });
 
-  for (const { slug, count } of COUNTED_PATHS) {
-    test(`${slug} holds the ${count} problems its name promises`, issue(606), async ({ page }) => {
+  for (const slug of COUNTED_PATHS) {
+    test(`${slug} lists as many problems as its progress counter`, issue(606), async ({ page }) => {
       await page.goto(`/paths/${slug}`);
-      await expect(page.getByRole('main').getByRole('checkbox')).toHaveCount(count);
+      const counter = await page.getByRole('main').getByText(/\/\s*\d+\s*solved/).first().textContent();
+      const total = Number(counter?.match(/\d+/)?.[0]);
+      expect(total).toBeGreaterThan(0);
+      await expect(page.getByRole('table', { name: 'Path problems' }).getByRole('checkbox')).toHaveCount(total);
     });
   }
 

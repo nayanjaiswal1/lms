@@ -42,9 +42,16 @@ export class CoursePage {
     await expect(this.enrolButton).toBeVisible();
   }
 
+  async expandOutline(): Promise<void> {
+    const closed = this.page.getByRole('main').locator('details:not([open]) > summary');
+    for (let left = await closed.count(); left > 0; left--) await closed.first().click();
+    await expect(closed).toHaveCount(0);
+  }
+
   async openLesson(name: string | RegExp): Promise<void> {
+    await this.expandOutline();
     await this.page.getByRole('link', { name }).first().click();
-    await expect(this.page.getByRole('article')).toBeVisible();
+    await expect(this.page.getByRole('article').first()).toBeVisible();
   }
 
   async openFirstLab(): Promise<void> {
