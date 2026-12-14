@@ -578,7 +578,7 @@ func (rt *Router) toolPermitted(ctx context.Context, id mcpIdentity, codes map[s
 }
 
 var scopeFeature = map[string]string{
-	ScopeInterviewPrep: "practice_ai",
+	ScopeInterviewPrep: "interview_prep",
 	ScopeWikiRead:      "wiki",
 }
 
