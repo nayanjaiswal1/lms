@@ -363,3 +363,5 @@ Saved sessions are kept per host, so a session from localhost is never replayed 
 ## .github/workflows/e2e.yml
 
 A pull request that touches `e2e/` runs `npm run check` (types, lint, test list; no browser). Every night, and on demand, the visitor project runs against sadhaklab.in: it needs no account and writes nothing. Signed-in roles stay manual because they need real test accounts.
+
+Both jobs install Node with `setup-node`: the self-hosted Oracle runner has no Node of its own. The visitor job always runs on `ubuntu-latest`, never the Oracle box: Chromium plus its system packages does not fit in the 500 MB CI cap on that 1 GB machine.
