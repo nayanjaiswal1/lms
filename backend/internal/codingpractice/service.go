@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/config"
@@ -102,10 +103,12 @@ type service struct {
 	rewards *rewards.Service
 	exec    assessment.CodeExecutor
 	timeout time.Duration
+	cache   runCache
 }
 
-func newService(pool *pgxpool.Pool, coursesSvc *courses.Service, rewardsSvc *rewards.Service, cfg *config.Config) *service {
-	return &service{pool: pool, courses: coursesSvc, rewards: rewardsSvc, exec: assessment.NewExecutor(cfg), timeout: cfg.Judge0Timeout}
+func newService(pool *pgxpool.Pool, rdb *redis.Client, coursesSvc *courses.Service, rewardsSvc *rewards.Service, cfg *config.Config) *service {
+	return &service{pool: pool, courses: coursesSvc, rewards: rewardsSvc, exec: assessment.NewExecutor(cfg), timeout: cfg.Judge0Timeout,
+		cache: runCache{rdb: rdb, version: cfg.AppVersion}}
 }
 
 func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Problem, error) {
@@ -241,7 +244,7 @@ func (s *service) run(ctx context.Context, l learner, problemID, language, code 
 	if !slices.Contains(p.content.Languages, language) {
 		return assessment.RunResult{}, errBadLanguage
 	}
-	return s.execute(ctx, language, code, p.content.SampleOnly())
+	return s.cachedRun(ctx, l, language, code, p.content.SampleOnly())
 }
 
 func (s *service) submit(ctx context.Context, l learner, problemID, language, code string) (SubmitResult, error) {

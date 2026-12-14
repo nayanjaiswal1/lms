@@ -108,3 +108,18 @@ verdictOf is accepted when every case passes, else the first failing case's stat
 
 redactHidden drops hidden-case output: a program can echo its stdin, so the
 output would leak the hidden input.
+
+## run_cache.go
+
+Practice "Run" results (sample cases only, never Submit, which grades hidden cases and records
+runtime) are cached in Redis for an hour (#312). The key is a SHA-256 of a JSON array of release
+version (APP_VERSION, which changes when the Piston runtimes are reinstalled on deploy), org, user,
+language, code, the cases and the limits: JSON keeps field boundaries, and the org and user in the
+key mean cached output and stderr are never served to another learner or tenant. A result with a
+time-limit case is not cached (timing, not code, decided it). `mindforge_code_run_cache_total`
+counts hit / miss / skip; hit rate = hit / (hit + miss).
+
+ponytail: "deterministic" is a word-list heuristic (random, time, date, now, network, threads, async...)
+that skips caching when the source mentions one; a program that is nondeterministic without any of
+those words could be served a cached result for up to an hour. Run it with a different source
+(any edit) to bypass. Upgrade path: have the executor report a determinism flag.

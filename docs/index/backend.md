@@ -1136,6 +1136,7 @@ Tables: coding_problem_bookmarks, coding_problem_submissions, coding_problems
 
 - `bookmarks.go`
 - `handler.go`: Handler, New, RegisterRoutes
+- `run_cache.go`
 - `service.go`: LastSubmission, Problem, SuccessEstimate, Submission, SubmitResult, Standing
 
 ### config
@@ -1754,7 +1755,7 @@ Tables: content_reactions, course_faqs, groups, users
 Tables: user_concept_state
 
 - `backup.go`: RegisterBackupAge
-- `metrics.go`: KnowledgeRepeat, VetRepeatWarn, KnowledgeRecorded, ContextTokens
+- `metrics.go`: KnowledgeRepeat, VetRepeatWarn, CodeRunCache, KnowledgeRecorded, ContextTokens
 
 ### middleware
 

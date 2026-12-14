@@ -30,7 +30,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | certificates | 5 | 11 | assessment_attempts, certificates, courses, users |
 | clienterrors | 1 | 0 |  |
 | codefile | 1 | 0 |  |
-| codingpractice | 3 | 5 | coding_problem_bookmarks, coding_problem_submissions, coding_problems |
+| codingpractice | 4 | 5 | coding_problem_bookmarks, coding_problem_submissions, coding_problems |
 | config | 3 | 0 |  |
 | contentpipeline | 37 | 0 | assessment_questions, assessments, attempt_answers, coding_problems, content_verify_jobs, course_modules +11 |
 | contentrelease | 11 | 10 | assessment_attempts, assessment_questions, assessments, attempt_answers, certificates, coding_problem_submissions +25 |

@@ -53,7 +53,7 @@ type Handler struct {
 }
 
 func New(pool *pgxpool.Pool, rdb *redis.Client, coursesSvc *courses.Service, rewardsSvc *rewards.Service, cfg *config.Config) *Handler {
-	return &Handler{svc: newService(pool, coursesSvc, rewardsSvc, cfg), limiter: ratelimit.New(rdb)}
+	return &Handler{svc: newService(pool, rdb, coursesSvc, rewardsSvc, cfg), limiter: ratelimit.New(rdb)}
 }
 
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
