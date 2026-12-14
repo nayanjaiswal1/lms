@@ -17,8 +17,8 @@ func TestKnowledgeBackfillIsIdempotent(t *testing.T) {
 	var user string
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('bf@`+testdomain.Domain+`', 'Bf') RETURNING id`).Scan(&user))
 	_, err := pool.Exec(ctx, `INSERT INTO learning_annotations (user_id, source_type, annotation_type, text, meta, created_at) VALUES
-		($1, 'lesson', 'mistake', 'a', '{"category":"Off by one","topic_tag":"go/loops"}', now() - interval '90 days'),
-		($1, 'lesson', 'mistake', 'b', '{"category":"off-by-one","topic_tag":"go/loops"}', now() - interval '80 days'),
+		($1, 'lesson', 'mistake', 'a', '{"category":"Off by one","topic_tag":"Go loops"}', now() - interval '90 days'),
+		($1, 'lesson', 'mistake', 'b', '{"category":"off-by-one","topic_tag":"Go loops"}', now() - interval '80 days'),
 		($1, 'lesson', 'note', 'not a mistake', '{}', now())`, user)
 	require.NoError(t, err)
 
