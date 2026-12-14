@@ -216,6 +216,7 @@ const ROUTES = {
   assessmentEditSettings:   (id: string)                        => `/assessments/${id}/edit/settings`,
   assessmentResults:        (id: string)                        => `/assessments/${id}/results`,
   assessmentReview:         (id: string)                        => `/assessments/${id}/review`,
+  supportReport:            (errorRef: string)                  => `/support?new-ticket=true&error-ref=${encodeURIComponent(errorRef)}`,
   mentoringTicketDetail:    (id: string)                        => `/mentoring/tickets/${id}`,
   mentoringTicketChat:      (id: string)                        => `/mentoring/tickets/${id}/chat`,
   mentor:                   (id: string)                        => `/mentors/${id}`,

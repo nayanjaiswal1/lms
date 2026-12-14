@@ -27,12 +27,18 @@ const CreateTicketSchema = z.object({
 });
 type CreateTicketFormData = z.infer<typeof CreateTicketSchema>;
 
+const ERROR_REF = /^[A-Za-z0-9._-]{1,64}$/;
+
 export function CreateTicketDialog() {
   const [open, setOpen] = useQueryState("new-ticket", parseAsBoolean.withDefault(false));
   const [, setTicket] = useQueryState("ticket");
+  const [errorRef, setErrorRef] = useQueryState("error-ref");
+  const ref = errorRef && ERROR_REF.test(errorRef) ? errorRef : null;
   const form = useForm<CreateTicketFormData>({
     resolver: zodResolver(CreateTicketSchema),
-    defaultValues: { subject: "", message: "" },
+    defaultValues: ref
+      ? { subject: "A page showed an error", message: `\n\nError ID: ${ref}` }
+      : { subject: "", message: "" },
   });
 
   async function onSubmit(data: CreateTicketFormData) {
@@ -43,7 +49,8 @@ export function CreateTicketDialog() {
     }
     toast.success("Ticket submitted.");
     void setOpen(null);
-    form.reset();
+    void setErrorRef(null);
+    form.reset({ subject: "", message: "" });
     if (result.data) void setTicket(result.data.id);
   }
 
