@@ -5,12 +5,21 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/mindforge/backend/internal/testdb"
 )
 
 func hexDigest(c string) string { return "sha256:" + strings.Repeat(c, 64) }
 
-func TestContentReleasesMigration(t *testing.T) {
+func mustExec(t *testing.T, pool *pgxpool.Pool, query string, args ...any) {
+	t.Helper()
+	if _, err := pool.Exec(context.Background(), query, args...); err != nil {
+		t.Fatalf("%s: %v", query, err)
+	}
+}
+
+func TestContentReleaseInvariants(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
 	scan := func(dst *string, q string, args ...any) {
@@ -45,40 +54,6 @@ func TestContentReleasesMigration(t *testing.T) {
 		_, err := pool.Exec(ctx, `INSERT INTO lab_sessions (lab_id, task_version_id, user_id, org_id, status, expires_at, release_id)
 			VALUES ($1, $2, $3, $4, 'provisioning', now() + interval '1 hour', $5)`, lab, version, user, org, rel)
 		return err
-	}
-
-	pre := newRelease(course, hexDigest("a"))
-	mustExec(t, pool, `INSERT INTO content_blobs (digest, size, storage_key) VALUES ($1, 1, 'k')`, hexDigest("b"))
-	mustExec(t, pool, `INSERT INTO content_blob_refs (release_id, digest) VALUES ($1, $2)`, pre, hexDigest("b"))
-	if err := runMigrationFile(t, pool, "044_content_release_approvals.down.sql"); err != nil {
-		t.Fatalf("down 044: %v", err)
-	}
-	if err := runMigrationFile(t, pool, "043_content_verify_jobs.down.sql"); err != nil {
-		t.Fatalf("down 043: %v", err)
-	}
-	if err := runMigrationFile(t, pool, "038_courses_active_release.down.sql"); err != nil {
-		t.Fatalf("down 038: %v", err)
-	}
-	if err := runMigrationFile(t, pool, "037_content_releases.down.sql"); err != nil {
-		t.Fatalf("down: %v", err)
-	}
-	if n := scalar(t, pool, `SELECT count(*) FROM pg_tables WHERE tablename IN ('content_releases','content_blobs','content_blob_refs','org_course_pins')`); n != 0 {
-		t.Fatalf("%d content tables remain after down", n)
-	}
-	if n := scalar(t, pool, `SELECT count(*) FROM pg_proc WHERE proname IN ('content_releases_guard','content_releases_assign_seq','content_releases_require_verified','content_blobs_guard')`); n != 0 {
-		t.Fatalf("%d content functions remain after down", n)
-	}
-	if err := runMigrationFile(t, pool, "037_content_releases.sql"); err != nil {
-		t.Fatalf("re-up: %v", err)
-	}
-	if err := runMigrationFile(t, pool, "038_courses_active_release.sql"); err != nil {
-		t.Fatalf("re-up 038: %v", err)
-	}
-	if err := runMigrationFile(t, pool, "043_content_verify_jobs.sql"); err != nil {
-		t.Fatalf("re-up 043: %v", err)
-	}
-	if err := runMigrationFile(t, pool, "044_content_release_approvals.sql"); err != nil {
-		t.Fatalf("re-up 044: %v", err)
 	}
 
 	r1 := newRelease(course, hexDigest("1"))

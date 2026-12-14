@@ -44,7 +44,6 @@ A user's effective permissions are the union of all permissions granted through 
 ## 2. Database Schema
 
 **Migration file:** `mindforge/backend/db/migrations/001_baseline.sql`
-**Down file:** `mindforge/backend/db/migrations/001_baseline.down.sql`
 
 ### `permissions`
 
@@ -173,7 +172,6 @@ Indexes:
 ## 3. Seed Data — Permissions & System Roles
 
 **Migration file:** `mindforge/backend/db/migrations/001_baseline.sql`
-**Down file:** `mindforge/backend/db/migrations/001_baseline.down.sql`
 
 All inserts use `ON CONFLICT DO NOTHING` — safe to re-run.
 
