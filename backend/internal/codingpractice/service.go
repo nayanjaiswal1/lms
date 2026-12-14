@@ -28,6 +28,8 @@ const (
 
 	historyLimit = 20
 
+	minStandingSolvers = 5
+
 	listLimit = 100
 )
 
@@ -67,6 +69,14 @@ type SubmitResult struct {
 	Verdict         string               `json:"verdict"`
 	Solved          bool                 `json:"solved"`
 	ModuleCompleted bool                 `json:"module_completed"`
+	PointsEarned    int                  `json:"points_earned"`
+	Standing        *Standing            `json:"standing,omitempty"`
+}
+
+type Standing struct {
+	Solvers         int  `json:"solvers"`
+	RuntimeBeatsPct *int `json:"runtime_beats_pct,omitempty"`
+	MemoryBeatsPct  *int `json:"memory_beats_pct,omitempty"`
 }
 
 type learner struct{ orgID, userID string }
@@ -232,9 +242,9 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 	redactHidden(&result)
 	if _, err := s.pool.Exec(ctx,
 		`INSERT INTO coding_problem_submissions
-		   (org_id, user_id, problem_id, language, source_code, status, tests_passed, tests_total, runtime_ms)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-		l.orgID, l.userID, p.id, language, code, verdict, result.TestsPassed, result.TestsTotal, result.RuntimeMs,
+		   (org_id, user_id, problem_id, language, source_code, status, tests_passed, tests_total, runtime_ms, memory_kb)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, 0))`,
+		l.orgID, l.userID, p.id, language, code, verdict, result.TestsPassed, result.TestsTotal, result.RuntimeMs, result.MemoryKb,
 	); err != nil {
 		return SubmitResult{}, fmt.Errorf("codingpractice.submit: save: %w", err)
 	}
@@ -251,9 +261,14 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 	).Scan(&out.Solved, &allSolved); err != nil {
 		return SubmitResult{}, fmt.Errorf("codingpractice.submit: progress: %w", err)
 	}
+	if verdict == statusAccepted {
+		if out.Standing, err = s.standing(ctx, l, p.id, language, result); err != nil {
+			return SubmitResult{}, err
+		}
+	}
 	if verdict == statusAccepted && s.rewards != nil {
 		refType := "coding_problem"
-		s.rewards.AwardXP(ctx, rewards.AwardXPRequest{
+		out.PointsEarned = s.rewards.AwardXP(ctx, rewards.AwardXPRequest{
 			UserID:    l.userID,
 			OrgID:     l.orgID,
 			CourseID:  &p.courseID,
@@ -262,7 +277,7 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 			RefType:   &refType,
 			XP:        rewards.XPProblemSolved,
 			DedupeKey: "cp:" + p.id,
-		})
+		}).XPGained
 	}
 	if verdict == statusAccepted && allSolved {
 		if _, _, err := s.courses.CompleteModule(ctx, l.userID, l.orgID, p.moduleID, p.courseID); err != nil {
@@ -271,6 +286,36 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 		out.ModuleCompleted = true
 	}
 	return out, nil
+}
+
+func (s *service) standing(ctx context.Context, l learner, problemID, language string, r assessment.RunResult) (*Standing, error) {
+	var solvers, slower, withMemory, heavier int
+	if err := s.pool.QueryRow(ctx,
+		`WITH best AS (
+		   SELECT MIN(runtime_ms) AS rt, MIN(memory_kb) AS mem
+		     FROM coding_problem_submissions
+		    WHERE problem_id = $1 AND org_id = $2 AND language = $3 AND status = $4 AND user_id <> $5
+		    GROUP BY user_id
+		 )
+		 SELECT COUNT(*), COUNT(*) FILTER (WHERE rt > $6), COUNT(mem), COUNT(*) FILTER (WHERE mem > $7)
+		   FROM best`,
+		problemID, l.orgID, language, statusAccepted, l.userID, r.RuntimeMs, r.MemoryKb,
+	).Scan(&solvers, &slower, &withMemory, &heavier); err != nil {
+		return nil, fmt.Errorf("codingpractice.submit: standing: %w", err)
+	}
+	st := &Standing{Solvers: solvers, RuntimeBeatsPct: beatsPct(solvers, slower)}
+	if r.MemoryKb > 0 {
+		st.MemoryBeatsPct = beatsPct(withMemory, heavier)
+	}
+	return st, nil
+}
+
+func beatsPct(others, worse int) *int {
+	if others < minStandingSolvers {
+		return nil
+	}
+	pct := worse * 100 / others
+	return &pct
 }
 
 func verdictOf(r assessment.RunResult) string {

@@ -28,6 +28,14 @@ export interface PracticeSubmitResult {
   verdict: PracticeVerdict;
   solved: boolean;
   module_completed: boolean;
+  points_earned: number;
+  standing?: PracticeStanding;
+}
+
+export interface PracticeStanding {
+  solvers: number;
+  runtime_beats_pct?: number;
+  memory_beats_pct?: number;
 }
 
 export const PRACTICE_VERDICT_LABEL: Record<PracticeVerdict, string> = {

@@ -7,7 +7,7 @@ import type { RunResult } from "@/lib/assessments/types";
 import type { ActionResult } from "@/lib/server/api";
 import { RunCache } from "@/lib/courses/run-cache";
 import { runPracticeAction, submitPracticeAction } from "@/lib/courses/practice-actions";
-import type { PracticeProblem, PracticeVerdict } from "@/lib/courses/practice-types";
+import type { PracticeProblem, PracticeStanding, PracticeVerdict } from "@/lib/courses/practice-types";
 
 export interface PracticeRun {
   problemId: string;
@@ -18,9 +18,11 @@ export interface PracticeRun {
   verdict: PracticeVerdict | null;
   error: string | null;
   cached: boolean;
+  standing: PracticeStanding | null;
+  points: number;
 }
 
-const IDLE: PracticeRun = { problemId: "", kind: "run", tab: "testcase", running: false, result: null, verdict: null, error: null, cached: false };
+const IDLE: PracticeRun = { problemId: "", kind: "run", tab: "testcase", running: false, result: null, verdict: null, error: null, cached: false, standing: null, points: 0 };
 const FAILED = "Could not run your code. Try again.";
 const REPLY_DEADLINE_MS = 45_000;
 const NO_REPLY = "No reply after 45 seconds. Check Submissions before submitting again, and reload the page if this keeps happening.";
@@ -66,8 +68,8 @@ export function usePracticeRun(onSubmitted: (problemId: string) => void) {
         done({ error: res.error ?? FAILED });
         return;
       }
-      const { result, verdict, module_completed: completed } = res.data;
-      done({ result, verdict });
+      const { result, verdict, module_completed: completed, standing, points_earned: points } = res.data;
+      done({ result, verdict, standing: standing ?? null, points });
       onSubmitted(problem.id);
       if (!res.data.solved) return;
       const firstSolve = !problem.solved && !solved.has(problem.id);

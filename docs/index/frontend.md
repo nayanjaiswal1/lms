@@ -1631,7 +1631,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `practice-actions.ts`: runPracticeAction, submitPracticeAction, listPracticeSubmissionsAction, savePracticeSettingsAction, savePracticeBookmarksAction
 - `practice-settings.ts`: PRACTICE_TIMER_MINUTES, PracticeSettings, PRACTICE_SETTINGS_DEFAULTS, readPracticeSettings
 - `practice-shortcuts.ts`: PracticeShortcutId, PracticeShortcut, PRACTICE_SHORTCUTS, PRACTICE_EDITOR_SHORTCUTS, findPracticeShortcut
-- `practice-types.ts`: PracticeProblem, PracticeVerdict, PracticeSubmission, PracticeSubmitResult, PRACTICE_VERDICT_LABEL, PRACTICE_DIFFICULTY, PRACTICE_LANGUAGE_LABEL
+- `practice-types.ts`: PracticeProblem, PracticeVerdict, PracticeSubmission, PracticeSubmitResult, PracticeStanding, PRACTICE_VERDICT_LABEL, PRACTICE_DIFFICULTY, PRACTICE_LANGUAGE_LABEL
 - `progress.ts`: moduleStatus, computeCompletion, LOCKED_MODULE_HINT
 - `run-cache.ts`: RunCache
 - `runnable-languages.ts`: RUNNABLE_LANGUAGES, isRunnableLanguage

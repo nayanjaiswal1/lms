@@ -82,6 +82,16 @@ run executes the sample cases only; nothing is saved.
 submit grades every case, saves the submission and completes the lesson once
 every live problem in it has an accepted submission. An accepted verdict awards problem_solved XP,
 once per problem (DedupeKey "cp:<problem_id>"), scoped to the learner's org and course.
+points_earned is the XP this submission actually added (0 on a repeat solve).
+
+### `func (service) standing`
+
+standing compares an accepted run with every other learner's best accepted run of the same
+problem, in the same org and language (runtimes across languages are not comparable): the share
+of those solvers that were slower, and, when the executor reported memory, that used more memory.
+memory_kb is NULL on rows from before migration 088, so the memory share counts only solvers
+with a recorded value. Below minStandingSolvers (5) other solvers a share is omitted: with two
+solvers "beats 50%" says nothing.
 
 ### `func verdictOf`
 
