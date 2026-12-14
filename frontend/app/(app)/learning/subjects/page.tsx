@@ -51,13 +51,14 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
   ]);
 
   return (
-    <div className="grid min-w-0 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+    <div className={access.knowledge ? "min-w-0" : "grid min-w-0 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]"}>
       {picked && (
         <QuestionSheet closeHref={href(p, { question: undefined })}>
           <QuestionDetail access={access} q={picked} />
         </QuestionSheet>
       )}
-      <TopicsSidebar active={p.topic} topics={o.topics} />
+      {/* The layout sidebar covers topics when the notebook is on. */}
+      {!access.knowledge && <TopicsSidebar active={p.topic} topics={o.topics} />}
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <search className="flex-1"><form action={ROUTES.LEARNING_SUBJECTS} className="relative">
