@@ -1136,7 +1136,7 @@ Tables: coding_problem_bookmarks, coding_problem_submissions, coding_problems
 
 - `bookmarks.go`
 - `handler.go`: Handler, New, RegisterRoutes
-- `service.go`: LastSubmission, Problem, Submission, SubmitResult, Standing
+- `service.go`: LastSubmission, Problem, SuccessEstimate, Submission, SubmitResult, Standing
 
 ### config
 

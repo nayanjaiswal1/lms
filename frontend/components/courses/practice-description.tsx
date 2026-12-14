@@ -21,7 +21,15 @@ export function PracticeDescription({ number, problem, solved }: PracticeDescrip
           </span>
         )}
       </div>
-      <div><PracticeDifficulty difficulty={problem.difficulty} /></div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <PracticeDifficulty difficulty={problem.difficulty} />
+        {problem.success_estimate && !solved && (
+          <span className="text-sm tabular-nums text-muted-foreground">
+            Estimated success {Math.round(problem.success_estimate.probability * 100)}%
+            {" "}(confidence {Math.round(problem.success_estimate.confidence * 100)}%, from {problem.success_estimate.attempts} {problem.success_estimate.attempts === 1 ? "submission" : "submissions"} on this lesson&apos;s other problems)
+          </span>
+        )}
+      </div>
 
       <PromptRenderer text={content.prompt} textClassName="text-base leading-relaxed" />
 

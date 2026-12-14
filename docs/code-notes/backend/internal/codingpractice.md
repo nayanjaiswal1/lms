@@ -84,6 +84,13 @@ every live problem in it has an accepted submission. An accepted verdict awards 
 once per problem (DedupeKey "cp:<problem_id>"), scoped to the learner's org and course.
 points_earned is the XP this submission actually added (0 on a repeat solve).
 
+### `func estimateSuccess`
+
+estimateSuccess is the learner's chance of solving a problem, from their own submissions on the
+other problems of the same coding lesson: accepted / all, with confidence min(attempts/20, 0.95)
+(#342). Practice problems carry no topic tags, so the lesson (one subject per coding module) is
+the topic. No submissions there yet gives no estimate rather than a fake 0%.
+
 ### `func (service) standing`
 
 standing compares an accepted run with every other learner's best accepted run of the same

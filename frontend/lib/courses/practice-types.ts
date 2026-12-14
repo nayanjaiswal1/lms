@@ -8,6 +8,7 @@ export interface PracticeProblem {
   solved: boolean;
   bookmarked: boolean;
   last_submission: { language: string; code: string } | null;
+  success_estimate?: { probability: number; confidence: number; attempts: number };
 }
 
 export type PracticeVerdict = "accepted" | "wrong_answer" | "runtime_error" | "compile_error" | "tle";

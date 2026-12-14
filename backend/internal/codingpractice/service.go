@@ -30,6 +30,9 @@ const (
 
 	minStandingSolvers = 5
 
+	estimateFullAttempts  = 20
+	estimateMaxConfidence = 0.95
+
 	listLimit = 100
 )
 
@@ -44,13 +47,20 @@ type LastSubmission struct {
 }
 
 type Problem struct {
-	ID             string          `json:"id"`
-	Title          string          `json:"title"`
-	Difficulty     string          `json:"difficulty"`
-	Content        map[string]any  `json:"content"`
-	Solved         bool            `json:"solved"`
-	Bookmarked     bool            `json:"bookmarked"`
-	LastSubmission *LastSubmission `json:"last_submission"`
+	ID             string           `json:"id"`
+	Title          string           `json:"title"`
+	Difficulty     string           `json:"difficulty"`
+	Content        map[string]any   `json:"content"`
+	Solved         bool             `json:"solved"`
+	Bookmarked     bool             `json:"bookmarked"`
+	LastSubmission *LastSubmission  `json:"last_submission"`
+	Success        *SuccessEstimate `json:"success_estimate,omitempty"`
+}
+
+type SuccessEstimate struct {
+	Probability float64 `json:"probability"`
+	Confidence  float64 `json:"confidence"`
+	Attempts    int     `json:"attempts"`
 }
 
 type Submission struct {
@@ -111,8 +121,14 @@ func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Probl
 		                WHERE a.problem_id = p.id AND a.user_id = $2 AND a.org_id = $3 AND a.status = $4),
 		        last.language, last.source_code,
 		        EXISTS (SELECT 1 FROM coding_problem_bookmarks b
-		                WHERE b.problem_id = p.id AND b.user_id = $2 AND b.org_id = $3)
+		                WHERE b.problem_id = p.id AND b.user_id = $2 AND b.org_id = $3),
+		        topic.accepted, topic.attempts
 		 FROM coding_problems p
+		 LEFT JOIN LATERAL (SELECT COUNT(*) FILTER (WHERE s.status = $4) AS accepted, COUNT(*) AS attempts
+		                      FROM coding_problem_submissions s
+		                      JOIN coding_problems q ON q.id = s.problem_id
+		                     WHERE q.module_id = p.module_id AND s.problem_id <> p.id
+		                       AND s.user_id = $2 AND s.org_id = $3) topic ON true
 		 LEFT JOIN LATERAL (SELECT language, source_code FROM coding_problem_submissions
 		                    WHERE problem_id = p.id AND user_id = $2 AND org_id = $3
 		                    ORDER BY created_at DESC LIMIT 1) last ON true
@@ -128,7 +144,8 @@ func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Probl
 		var p Problem
 		var raw []byte
 		var language, code *string
-		if err := rows.Scan(&p.ID, &p.Title, &p.Difficulty, &raw, &p.Solved, &language, &code, &p.Bookmarked); err != nil {
+		var accepted, attempts int
+		if err := rows.Scan(&p.ID, &p.Title, &p.Difficulty, &raw, &p.Solved, &language, &code, &p.Bookmarked, &accepted, &attempts); err != nil {
 			return nil, fmt.Errorf("codingpractice.list: scan: %w", err)
 		}
 		var content assessment.CodingContent
@@ -139,6 +156,7 @@ func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Probl
 		if language != nil && code != nil {
 			p.LastSubmission = &LastSubmission{Language: *language, Code: *code}
 		}
+		p.Success = estimateSuccess(accepted, attempts)
 		out = append(out, p)
 	}
 	if err := rows.Err(); err != nil {
@@ -311,6 +329,17 @@ func (s *service) standing(ctx context.Context, l learner, problemID, language s
 		st.MemoryBeatsPct = beatsPct(withMemory, heavier)
 	}
 	return st, nil
+}
+
+func estimateSuccess(accepted, attempts int) *SuccessEstimate {
+	if attempts == 0 {
+		return nil
+	}
+	return &SuccessEstimate{
+		Probability: float64(accepted) / float64(attempts),
+		Confidence:  min(float64(attempts)/estimateFullAttempts, estimateMaxConfidence),
+		Attempts:    attempts,
+	}
 }
 
 func beatsPct(others, worse int) *int {
