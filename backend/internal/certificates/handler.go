@@ -149,11 +149,11 @@ func (h *Handler) VerifyCertificate(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
-	status := StatusValid
+	status, code := StatusValid, http.StatusOK
 	if cert.RevokedAt != nil {
-		status = StatusRevoked
+		status, code = StatusRevoked, http.StatusGone
 	}
-	httputil.WriteJSON(w, http.StatusOK, PublicCertificate{
+	httputil.WriteJSON(w, code, PublicCertificate{
 		CertUUID:    cert.CertUUID,
 		CourseTitle: cert.CourseTitle,
 		LearnerName: cert.LearnerName,

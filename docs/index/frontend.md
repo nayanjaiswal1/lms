@@ -1599,6 +1599,10 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `types.ts`: CALENDAR_PRIORITY_OPTIONS, CALENDAR_PRIORITY_RANK, CALENDAR_PRIORITY_UNSET_RANK, ATTENDEE_ROLE_OPTIONS, CALENDAR_VIEW, CalendarView, CALENDAR_VIEW_OPTIONS, CALENDAR_LAYER, CalendarLayer, CALENDAR_LAYER_OPTIONS
 
+### lib/certificates/
+
+- `linkedin.ts`: linkedInAddUrl
+
 ### lib/
 
 - `change-requests.ts`: ChangeRequestKind, ChangeRequestStatus, ChangeRequest, REJECT_NOTE_MAX, GATED_MESSAGES, GatedState, toGatedState, summarizeChangeRequest

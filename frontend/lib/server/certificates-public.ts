@@ -14,5 +14,5 @@ export interface PublicCertificate {
 }
 
 export const getPublicCertificate = cache(async (certUuid: string): Promise<PublicCertificate> => {
-  return apiGetPublic<PublicCertificate>(`/api/certificates/${certUuid}`, { revalidate: 60 });
+  return apiGetPublic<PublicCertificate>(`/api/certificates/${certUuid}`, { revalidate: 60, accept: [410] });
 });

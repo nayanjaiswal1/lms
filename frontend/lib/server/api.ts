@@ -135,14 +135,14 @@ export function actionErrorMessage(json: { error?: string; fields?: Record<strin
 
 export async function apiGetPublic<T>(
   path: string,
-  opts?: { revalidate?: number; headers?: Record<string, string> },
+  opts?: { revalidate?: number; headers?: Record<string, string>; accept?: number[] },
 ): Promise<T> {
   const revalidate = opts?.revalidate ?? 60;
   const res = await fetch(`${baseURL()}${path}`, {
     headers: opts?.headers,
     next: { revalidate },
   });
-  await assertOk(res, "GET", path);
+  if (!opts?.accept?.includes(res.status)) await assertOk(res, "GET", path);
   const body = await res.json() as { data: T };
   return body.data;
 }

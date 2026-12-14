@@ -1,16 +1,15 @@
 "use client";
 
-import { Copy, Download } from "lucide-react";
+import { Copy, Download, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import ROUTES from "@/lib/routes";
 
 interface Props {
-  certUuid: string;
+  verifyUrl: string;
+  linkedInUrl?: string;
 }
 
-export function CertificateActions({ certUuid }: Props) {
-  const verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? ""}${ROUTES.certificate(certUuid)}`;
+export function CertificateActions({ verifyUrl, linkedInUrl }: Props) {
 
   const copyLink = () => {
     void navigator.clipboard.writeText(verifyUrl).then(() => toast.success("Verification link copied."));
@@ -26,6 +25,14 @@ export function CertificateActions({ certUuid }: Props) {
         <Copy aria-hidden className="h-4 w-4" />
         Copy link
       </Button>
+      {linkedInUrl && (
+        <Button asChild size="sm" variant="outline">
+          <a href={linkedInUrl} rel="noopener noreferrer" target="_blank">
+            <ExternalLink aria-hidden className="h-4 w-4" />
+            Add to LinkedIn
+          </a>
+        </Button>
+      )}
     </div>
   );
 }

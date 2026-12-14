@@ -37,7 +37,11 @@ course) rather than ListMyCertificates' full-list-then-filter, for callers
 
 ### `func (Handler) VerifyCertificate`
 
-VerifyCertificate handles GET /api/certificates/{uuid} — public, no auth.
+VerifyCertificate handles GET /api/certificates/{uuid} — public, no auth. A revoked
+certificate answers 410 Gone with the same body (status "revoked", revoked_at), so the
+public page can still say when it was revoked; the frontend fetch accepts 410
+(`apiGetPublic` option `accept`). The page shows a QR code of its own URL and, for a valid
+certificate, an Add-to-LinkedIn link (`frontend/lib/certificates/linkedin.ts`).
 
 ### `func (Handler) RevokeCertificate`
 
