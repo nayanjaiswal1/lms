@@ -22,4 +22,5 @@ func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Post("/api/notifications/{id}/read", rt.handler.MarkRead)
 	r.Post("/api/notifications/read-all", rt.handler.MarkAllRead)
 	r.Delete("/api/notifications", rt.handler.ClearAll)
+	r.Delete("/api/notifications/{id}", rt.handler.Delete)
 }

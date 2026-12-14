@@ -543,6 +543,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/notifications` → `rt.handler` · `backend/internal/notifications/routes.go`
 - `POST /api/notifications/read-all` → `rt.handler` · `backend/internal/notifications/routes.go`
 - `GET /api/notifications/unread-count` → `rt.handler` · `backend/internal/notifications/routes.go`
+- `DELETE /api/notifications/{id}` → `rt.handler` · `backend/internal/notifications/routes.go`
 - `POST /api/notifications/{id}/read` → `rt.handler` · `backend/internal/notifications/routes.go`
 - `GET /api/org/assignments` → `h.list` · `backend/internal/assignments/handler.go`
 - `POST /api/org/assignments` → `h.create` · `backend/internal/assignments/handler.go`
@@ -1798,11 +1799,11 @@ Tables: content_reports, conversations, course_modules, courses, org_members, wi
 
 Tables: notifications, users
 
-- `handler.go`: Handler, NewHandler, List, UnreadCount, MarkRead, MarkAllRead, ClearAll
+- `handler.go`: Handler, NewHandler, List, UnreadCount, MarkRead, MarkAllRead, Delete, ClearAll
 - `models.go`: Notification, New, ListView, UnreadCountView
-- `repo.go`: Repo, NewRepo, Insert, List, UnreadCount, MarkRead, MarkAllRead, DeleteAll
+- `repo.go`: Repo, NewRepo, Insert, List, UnreadCount, MarkRead, MarkAllRead, Delete, DeleteAll
 - `routes.go`: Router, NewRouter, RegisterRoutes
-- `service.go`: Service, NewService, Notify, NotifyMany, List, UnreadCount, MarkRead, MarkAllRead, ClearAll
+- `service.go`: Service, NewService, Notify, NotifyMany, List, UnreadCount, MarkRead, MarkAllRead, Delete, ClearAll
 - `unsubscribe.go`: WithUnsubscribe
 
 ### onboarding

@@ -62,6 +62,9 @@ func TestNotifications_OtherTenantUserCannotReadOrModify(t *testing.T) {
 	if err := repo.MarkRead(ctx, userB, id); !errors.Is(err, notifications.ErrNotFound) {
 		t.Fatalf("MarkRead as B: err=%v, want ErrNotFound", err)
 	}
+	if err := repo.Delete(ctx, userB, id); !errors.Is(err, notifications.ErrNotFound) {
+		t.Fatalf("Delete as B: err=%v, want ErrNotFound", err)
+	}
 	if err := repo.MarkAllRead(ctx, userB); err != nil {
 		t.Fatalf("MarkAllRead as B: %v", err)
 	}

@@ -119,6 +119,17 @@ func (r *Repo) MarkAllRead(ctx context.Context, userID string) error {
 	return nil
 }
 
+func (r *Repo) Delete(ctx context.Context, userID, id string) error {
+	tag, err := r.pool.Exec(ctx, `DELETE FROM notifications WHERE id = $1 AND user_id = $2`, id, userID)
+	if err != nil {
+		return fmt.Errorf("notifications: delete: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 func (r *Repo) DeleteAll(ctx context.Context, userID string) error {
 	if _, err := r.pool.Exec(ctx, `DELETE FROM notifications WHERE user_id = $1`, userID); err != nil {
 		return fmt.Errorf("notifications: delete all: %w", err)

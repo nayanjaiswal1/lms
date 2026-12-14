@@ -3,7 +3,8 @@
 import { formatDate } from "@/lib/tickets/format";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Bell } from "lucide-react";
+import { Bell, X } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
@@ -124,6 +125,18 @@ export function NotificationBell() {
     void apiFetch("/notifications/read-all", { method: "POST" });
   }
 
+  async function handleDelete(n: Notification) {
+    const before = list.items;
+    const wasUnread = !n.read_at;
+    if (wasUnread) setSharedUnreadCount(Math.max(0, sharedUnreadCount - 1));
+    setList((s) => ({ ...s, items: s.items.filter((item) => item.id !== n.id) }));
+    const res = await apiFetch<{ message: string }>(`/notifications/${n.id}`, { method: "DELETE" });
+    if (res) return;
+    if (wasUnread) setSharedUnreadCount(sharedUnreadCount + 1);
+    setList((s) => ({ ...s, items: before }));
+    toast.error("Could not delete the notification.");
+  }
+
   function handleClearAll() {
     setSharedUnreadCount(0);
     setList((s) => ({ ...s, items: [] }));
@@ -180,15 +193,26 @@ export function NotificationBell() {
             <p className="px-2 py-6 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
           )}
           {list.items.map((n) => (
-            <DropdownMenuItem
-              className={cn("flex flex-col items-start gap-0.5 whitespace-normal py-2", !n.read_at && "bg-accent/40")}
-              key={n.id}
-              onSelect={() => handleSelect(n)}
-            >
-              <span className="text-sm font-medium text-foreground">{n.title}</span>
-              {n.body && <span className="line-clamp-2 text-xs text-muted-foreground">{n.body}</span>}
-              <span className="text-xs text-muted-foreground">{relativeTime(n.created_at)}</span>
-            </DropdownMenuItem>
+            <div className={cn("flex items-start", !n.read_at && "bg-accent/40")} key={n.id}>
+              <DropdownMenuItem
+                className="flex min-w-0 flex-1 flex-col items-start gap-0.5 whitespace-normal py-2"
+                onSelect={() => handleSelect(n)}
+              >
+                <span className="text-sm font-medium text-foreground">{n.title}</span>
+                {n.body && <span className="line-clamp-2 text-xs text-muted-foreground">{n.body}</span>}
+                <span className="text-xs text-muted-foreground">{relativeTime(n.created_at)}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                aria-label={`Delete notification: ${n.title}`}
+                className="touch-target shrink-0 justify-center text-muted-foreground"
+                onSelect={(e) => {
+                  e.preventDefault();
+                  void handleDelete(n);
+                }}
+              >
+                <X aria-hidden className="h-4 w-4" />
+              </DropdownMenuItem>
+            </div>
           ))}
         </div>
       </DropdownMenuContent>

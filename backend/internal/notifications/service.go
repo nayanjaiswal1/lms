@@ -116,6 +116,10 @@ func (s *Service) MarkAllRead(ctx context.Context, userID string) error {
 	return s.repo.MarkAllRead(ctx, userID)
 }
 
+func (s *Service) Delete(ctx context.Context, userID, id string) error {
+	return s.repo.Delete(ctx, userID, id)
+}
+
 func (s *Service) ClearAll(ctx context.Context, userID string) error {
 	return s.repo.DeleteAll(ctx, userID)
 }

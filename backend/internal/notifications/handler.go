@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
@@ -59,7 +60,12 @@ func (h *Handler) MarkRead(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.service.MarkRead(r.Context(), userID, chi.URLParam(r, "id")); err != nil {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		httputil.WriteError(w, http.StatusNotFound, "Notification not found.")
+		return
+	}
+	if err := h.service.MarkRead(r.Context(), userID, id.String()); err != nil {
 		if errors.Is(err, ErrNotFound) {
 			httputil.WriteError(w, http.StatusNotFound, "Notification not found.")
 			return
@@ -80,6 +86,27 @@ func (h *Handler) MarkAllRead(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "All notifications marked read."})
+}
+
+func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
+	userID, ok := claimsOrUnauthorized(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		httputil.WriteError(w, http.StatusNotFound, "Notification not found.")
+		return
+	}
+	if err := h.service.Delete(r.Context(), userID, id.String()); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			httputil.WriteError(w, http.StatusNotFound, "Notification not found.")
+			return
+		}
+		httputil.WriteError(w, http.StatusInternalServerError, "Could not delete notification.")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "Notification deleted."})
 }
 
 func (h *Handler) ClearAll(w http.ResponseWriter, r *http.Request) {

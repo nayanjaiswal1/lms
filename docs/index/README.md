@@ -74,7 +74,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | middleware | 10 | 0 | idempotency_keys, org_members, organizations, users |
 | mistakes | 7 | 4 | concept_attempts, learning_annotations, user_concept_state |
 | moderation | 5 | 4 | content_reports, conversations, course_modules, courses, org_members, wiki_pages +1 |
-| notifications | 6 | 5 | notifications, users |
+| notifications | 6 | 6 | notifications, users |
 | onboarding | 1 | 0 | user_profiles |
 | opsalert | 3 | 2 | jobs, ops_alert_rules, org_members, users |
 | orgdata | 4 | 5 | assessment_attempts, assessments, attempt_events, audit_logs, course_modules, course_sections +12 |
