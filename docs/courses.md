@@ -200,7 +200,7 @@ CREATE TABLE coupon_redemptions (
   purchase_id    UUID        NOT NULL REFERENCES course_purchases(id) ON DELETE CASCADE,
   discount_cents INT         NOT NULL CHECK (discount_cents >= 0),
   redeemed_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (coupon_id, user_id), -- one redemption per user per coupon, enforced by Postgres
+  -- per-learner uses capped by coupons.max_per_user, counted under the coupon row lock (090)
   UNIQUE (purchase_id)
 );
 

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -26,8 +25,8 @@ func NewService(repo *Repo) *Service {
 	return &Service{repo: repo}
 }
 
-func (s *Service) Validate(ctx context.Context, orgID, userID, courseID, code string) (Coupon, error) {
-	return s.repo.Validate(ctx, orgID, userID, courseID, code)
+func (s *Service) Validate(ctx context.Context, orgID, userID, courseID, code string, amountCents int) (Coupon, error) {
+	return s.repo.Validate(ctx, orgID, userID, courseID, code, amountCents)
 }
 
 func (s *Service) ConsumeTx(ctx context.Context, tx pgx.Tx, couponID, userID, purchaseID string, discountCents int) error {
@@ -35,7 +34,7 @@ func (s *Service) ConsumeTx(ctx context.Context, tx pgx.Tx, couponID, userID, pu
 }
 
 func (s *Service) Preview(ctx context.Context, orgID, userID, courseID, code string, amountCents int) (Preview, error) {
-	c, err := s.repo.Validate(ctx, orgID, userID, courseID, NormalizeCode(code))
+	c, err := s.repo.Validate(ctx, orgID, userID, courseID, NormalizeCode(code), amountCents)
 	if err != nil {
 		return Preview{}, fmt.Errorf("coupons.Preview: %w", err)
 	}
@@ -71,6 +70,9 @@ func (s *Service) Create(ctx context.Context, c Coupon, courseIDs []string) (Cou
 	if c.StartsAt != nil && c.ExpiresAt != nil && !c.ExpiresAt.After(*c.StartsAt) {
 		return Coupon{}, fmt.Errorf("%w: expires_at must be after starts_at", ErrInvalid)
 	}
+	if err := validateLimits(c.MinPurchaseCents, c.MaxPerUser); err != nil {
+		return Coupon{}, err
+	}
 	return s.repo.Create(ctx, c, courseIDs)
 }
 
@@ -82,14 +84,27 @@ func (s *Service) Get(ctx context.Context, orgID, id string) (Coupon, error) {
 	return s.repo.Get(ctx, orgID, id)
 }
 
-func (s *Service) Update(ctx context.Context, orgID, id, description string, isActive bool, expiresAt *time.Time, maxRedemptions, maxDiscountCents *int, courseIDs []string) (Coupon, error) {
-	if maxRedemptions != nil && *maxRedemptions <= 0 {
+func validateLimits(minPurchaseCents, maxPerUser int) error {
+	if minPurchaseCents < 0 {
+		return fmt.Errorf("%w: min_purchase_cents cannot be negative", ErrInvalid)
+	}
+	if maxPerUser < 1 {
+		return fmt.Errorf("%w: max_per_user must be at least 1", ErrInvalid)
+	}
+	return nil
+}
+
+func (s *Service) Update(ctx context.Context, orgID, id string, u CouponUpdate) (Coupon, error) {
+	if u.MaxRedemptions != nil && *u.MaxRedemptions <= 0 {
 		return Coupon{}, fmt.Errorf("%w: max_redemptions must be positive when set", ErrInvalid)
 	}
-	if maxDiscountCents != nil && *maxDiscountCents <= 0 {
+	if u.MaxDiscountCents != nil && *u.MaxDiscountCents <= 0 {
 		return Coupon{}, fmt.Errorf("%w: max_discount_cents must be positive when set", ErrInvalid)
 	}
-	return s.repo.Update(ctx, orgID, id, description, isActive, expiresAt, maxRedemptions, maxDiscountCents, courseIDs)
+	if err := validateLimits(u.MinPurchaseCents, u.MaxPerUser); err != nil {
+		return Coupon{}, err
+	}
+	return s.repo.Update(ctx, orgID, id, u)
 }
 
 func (s *Service) Deactivate(ctx context.Context, orgID, id string) error {

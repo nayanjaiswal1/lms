@@ -32,6 +32,8 @@ type couponResponse struct {
 	CourseIDs        []string   `json:"course_ids"`
 	MaxRedemptions   *int       `json:"max_redemptions,omitempty"`
 	RedeemedCount    int        `json:"redeemed_count"`
+	MinPurchaseCents int        `json:"min_purchase_cents"`
+	MaxPerUser       int        `json:"max_per_user"`
 	StartsAt         *time.Time `json:"starts_at,omitempty"`
 	ExpiresAt        *time.Time `json:"expires_at,omitempty"`
 	IsActive         bool       `json:"is_active"`
@@ -48,6 +50,7 @@ func toCouponResponse(c Coupon) couponResponse {
 		ID: c.ID, Code: c.Code, Description: c.Description,
 		DiscountType: c.DiscountType, DiscountValue: c.DiscountValue, MaxDiscountCents: c.MaxDiscountCents,
 		CourseIDs: courseIDs, MaxRedemptions: c.MaxRedemptions, RedeemedCount: c.RedeemedCount,
+		MinPurchaseCents: c.MinPurchaseCents, MaxPerUser: c.MaxPerUser,
 		StartsAt: c.StartsAt, ExpiresAt: c.ExpiresAt, IsActive: c.IsActive,
 		CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 	}
@@ -61,8 +64,17 @@ type createCouponRequest struct {
 	MaxDiscountCents *int       `json:"max_discount_cents"`
 	CourseIDs        []string   `json:"course_ids"`
 	MaxRedemptions   *int       `json:"max_redemptions"`
+	MinPurchaseCents int        `json:"min_purchase_cents"`
+	MaxPerUser       *int       `json:"max_per_user"`
 	StartsAt         *time.Time `json:"starts_at"`
 	ExpiresAt        *time.Time `json:"expires_at"`
+}
+
+func perUserOrDefault(n *int) int {
+	if n == nil {
+		return 1
+	}
+	return *n
 }
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
@@ -79,6 +91,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		OrgID: claims.OrgID, Code: req.Code, Description: req.Description,
 		DiscountType: req.DiscountType, DiscountValue: req.DiscountValue, MaxDiscountCents: req.MaxDiscountCents,
 		MaxRedemptions: req.MaxRedemptions, StartsAt: req.StartsAt, ExpiresAt: req.ExpiresAt, CreatedBy: &createdBy,
+		MinPurchaseCents: req.MinPurchaseCents, MaxPerUser: perUserOrDefault(req.MaxPerUser),
 	}, req.CourseIDs)
 	if err != nil {
 		writeDomainError(w, err)
@@ -128,6 +141,8 @@ type updateCouponRequest struct {
 	ExpiresAt        *time.Time `json:"expires_at"`
 	MaxRedemptions   *int       `json:"max_redemptions"`
 	MaxDiscountCents *int       `json:"max_discount_cents"`
+	MinPurchaseCents int        `json:"min_purchase_cents"`
+	MaxPerUser       *int       `json:"max_per_user"`
 	CourseIDs        []string   `json:"course_ids"`
 }
 
@@ -140,8 +155,11 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	c, err := h.service.Update(r.Context(), claims.OrgID, chi.URLParam(r, "couponID"),
-		req.Description, req.IsActive, req.ExpiresAt, req.MaxRedemptions, req.MaxDiscountCents, req.CourseIDs)
+	c, err := h.service.Update(r.Context(), claims.OrgID, chi.URLParam(r, "couponID"), CouponUpdate{
+		Description: req.Description, IsActive: req.IsActive, ExpiresAt: req.ExpiresAt,
+		MaxRedemptions: req.MaxRedemptions, MaxDiscountCents: req.MaxDiscountCents,
+		MinPurchaseCents: req.MinPurchaseCents, MaxPerUser: perUserOrDefault(req.MaxPerUser), CourseIDs: req.CourseIDs,
+	})
 	if err != nil {
 		writeDomainError(w, err)
 		return

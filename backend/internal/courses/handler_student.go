@@ -146,20 +146,28 @@ func (h *Handler) userRateLimit(bucket string, max int, window time.Duration) fu
 	}
 }
 
+var couponErrors = []struct {
+	err           error
+	status        int
+	code, message string
+}{
+	{coupons.ErrNotFound, http.StatusNotFound, "coupon_not_found", "Invalid coupon code."},
+	{coupons.ErrInactive, http.StatusUnprocessableEntity, "coupon_inactive", "This coupon is no longer active."},
+	{coupons.ErrNotStarted, http.StatusUnprocessableEntity, "coupon_not_started", "This coupon is not active yet."},
+	{coupons.ErrExpired, http.StatusUnprocessableEntity, "coupon_expired", "This coupon has expired."},
+	{coupons.ErrExhausted, http.StatusUnprocessableEntity, "coupon_exhausted", "This coupon has reached its redemption limit."},
+	{coupons.ErrUserLimit, http.StatusUnprocessableEntity, "coupon_user_limit", "You've already used this coupon as many times as it allows."},
+	{coupons.ErrBelowMinimum, http.StatusUnprocessableEntity, "coupon_below_minimum", "This course's price is below the coupon's minimum purchase."},
+}
+
 func writeCouponError(w http.ResponseWriter, err error) bool {
-	switch {
-	case errors.Is(err, coupons.ErrNotFound):
-		httputil.WriteError(w, http.StatusNotFound, "Invalid coupon code.")
-	case errors.Is(err, coupons.ErrExpired):
-		httputil.WriteError(w, http.StatusUnprocessableEntity, "This coupon is expired or not yet active.")
-	case errors.Is(err, coupons.ErrExhausted):
-		httputil.WriteError(w, http.StatusUnprocessableEntity, "This coupon has reached its redemption limit.")
-	case errors.Is(err, coupons.ErrAlreadyUsed):
-		httputil.WriteError(w, http.StatusUnprocessableEntity, "You've already used this coupon.")
-	default:
-		return false
+	for _, ce := range couponErrors {
+		if errors.Is(err, ce.err) {
+			httputil.WriteErrorCode(w, ce.status, ce.code, ce.message)
+			return true
+		}
 	}
-	return true
+	return false
 }
 
 func (h *Handler) PurchaseStatus(w http.ResponseWriter, r *http.Request) {

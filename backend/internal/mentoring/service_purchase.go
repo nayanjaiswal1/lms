@@ -52,7 +52,7 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 	var coupon *coupons.Coupon
 	discountCents := 0
 	if req.CouponCode != "" {
-		c, cErr := s.coupons.Validate(ctx, req.OrgID, req.UserID, req.CourseID, coupons.NormalizeCode(req.CouponCode))
+		c, cErr := s.coupons.Validate(ctx, req.OrgID, req.UserID, req.CourseID, coupons.NormalizeCode(req.CouponCode), course.PriceCents)
 		if cErr != nil {
 			return courses.CheckoutSession{}, cErr
 		}
@@ -76,16 +76,15 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 		}
 
 		txErr := s.repo.tx(ctx, func(tx pgx.Tx) error {
-			if coupon != nil && coupon.MaxRedemptions != nil {
-				redeemed, lockErr := s.repo.LockCouponRedeemedCount(ctx, tx, coupon.ID)
+			if coupon != nil {
+				lock, lockErr := s.repo.LockCouponForCheckoutTx(ctx, tx, coupon.ID, req.UserID)
 				if lockErr != nil {
 					return lockErr
 				}
-				held, cErr := s.repo.CountLiveCouponHoldsTx(ctx, tx, coupon.ID)
-				if cErr != nil {
-					return cErr
+				if lock.userOpen >= lock.maxPerUser {
+					return coupons.ErrUserLimit
 				}
-				if redeemed+held >= *coupon.MaxRedemptions {
+				if coupon.MaxRedemptions != nil && lock.redeemed+lock.held >= *coupon.MaxRedemptions {
 					return coupons.ErrExhausted
 				}
 			}
@@ -98,9 +97,6 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 			return pErr
 		})
 		if txErr != nil {
-			if errors.Is(txErr, ErrCouponHeld) {
-				return courses.CheckoutSession{}, coupons.ErrAlreadyUsed
-			}
 			return courses.CheckoutSession{}, txErr
 		}
 	}
@@ -405,7 +401,7 @@ func (s *Service) confirmPurchase(ctx context.Context, p Purchase, paymentRef, e
 		}
 		if completed.CouponID != nil {
 			if cErr := s.coupons.ConsumeTx(ctx, tx, *completed.CouponID, completed.UserID, completed.ID, completed.DiscountCents); cErr != nil {
-				if errors.Is(cErr, coupons.ErrExhausted) || errors.Is(cErr, coupons.ErrAlreadyUsed) {
+				if errors.Is(cErr, coupons.ErrExhausted) || errors.Is(cErr, coupons.ErrUserLimit) {
 					slog.Error("mentoring: coupon redemption lost race after payment captured, enrollment proceeds anyway",
 						"purchase_id", completed.ID, "coupon_id", *completed.CouponID, "err", cErr)
 				} else {
