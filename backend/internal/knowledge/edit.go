@@ -96,9 +96,18 @@ func (s *Service) Edit(ctx context.Context, userID string, edits []Edit) ([]Poin
 			}
 			switch e.Op {
 			case EditRelabel:
-				_, err = tx.Exec(ctx, `UPDATE user_concept_state SET label = $4, updated_at = now()
-				  WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`,
-					userID, e.Concept, e.Point, strings.TrimSpace(e.Label))
+				var twin string
+				if twin, err = s.repo.twin(ctx, tx, userID, e.Concept, e.Label, e.Point); err == nil && twin != "" {
+					if err = s.mergeInto(ctx, tx, userID, placed{concept: e.Concept, point: e.Point}, e.Concept, twin); err == nil {
+						gone[k] = true
+						k = key{e.Concept, twin}
+					}
+				}
+				if err == nil {
+					_, err = tx.Exec(ctx, `UPDATE user_concept_state SET label = $4, updated_at = now()
+					  WHERE user_id = $1 AND concept_key = $2 AND point_key = $3`,
+						userID, k.concept, k.point, strings.TrimSpace(e.Label))
+				}
 			case EditMerge:
 				if _, err = s.mergeTx(ctx, tx, userID, e.Concept, e.Point, e.Into); err == nil {
 					gone[k] = true
