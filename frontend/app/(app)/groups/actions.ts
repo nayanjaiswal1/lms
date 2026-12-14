@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { apiAction, apiUpload, idempotencyHeader } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import { getGroupImportReport, getGroupInvitations } from "@/lib/server/groups";
-import type { GroupInvitation, ImportMemberRow, ImportReport } from "@/lib/server/groups";
+import type { AddMembersResult, GroupInvitation, ImportMemberRow, ImportReport } from "@/lib/server/groups";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { fetchJob } from "@/lib/jobs/server";
 import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
@@ -18,6 +18,7 @@ interface CreateGroupInput {
   starts_at?: string | null;
   ends_at?: string | null;
   mentor_id?: string | null;
+  max_members?: number | null;
 }
 
 export async function createGroupAction(input: CreateGroupInput): Promise<ActionResult> {
@@ -32,6 +33,7 @@ interface UpdateGroupInput {
   level_label: string | null;
   starts_at: string | null;
   ends_at: string | null;
+  max_members: number | null;
 }
 
 export async function updateGroupAction(groupId: string, input: UpdateGroupInput): Promise<ActionResult> {
@@ -58,8 +60,8 @@ export async function moveGroupAction(groupId: string, parentId: string | null):
   return result;
 }
 
-export async function addGroupMembersAction(groupId: string, userIds: string[]): Promise<ActionResult> {
-  const result = await apiAction("POST", `/api/groups/${groupId}/members`, { user_ids: userIds });
+export async function addGroupMembersAction(groupId: string, userIds: string[]): Promise<ActionResult<AddMembersResult>> {
+  const result = await apiAction<AddMembersResult>("POST", `/api/groups/${groupId}/members`, { user_ids: userIds });
   if (result.ok) {
     revalidatePath(ROUTES.GROUPS);
     revalidatePath(ROUTES.group(groupId));

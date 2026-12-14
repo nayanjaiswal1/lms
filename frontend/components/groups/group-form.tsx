@@ -41,6 +41,7 @@ const Schema = z
     mentor_id: z.string().optional(),
     starts_at: z.string().optional(),
     ends_at: z.string().optional(),
+    max_members: z.string().regex(/^\d*$/, "Whole number only.").refine((v) => v === "" || Number(v) >= 1, "At least 1, or empty for no limit."),
   })
   .refine((v) => !v.starts_at || !v.ends_at || v.ends_at > v.starts_at, {
     message: "End date must be after the start date.",
@@ -67,6 +68,7 @@ export function GroupForm({ groups, orgMembers = [], presetParentId, onDone, edi
       mentor_id: NONE,
       starts_at: isoToLocalInput(editingGroup?.starts_at ?? null),
       ends_at: isoToLocalInput(editingGroup?.ends_at ?? null),
+      max_members: editingGroup?.max_members ? String(editingGroup.max_members) : "",
     },
   });
 
@@ -77,6 +79,7 @@ export function GroupForm({ groups, orgMembers = [], presetParentId, onDone, edi
       level_label: trimmedOrNull(data.level_label),
       starts_at: localInputToIso(data.starts_at),
       ends_at: localInputToIso(data.ends_at),
+      max_members: data.max_members ? Number(data.max_members) : null,
     };
     const res = editingGroup
       ? await updateGroupAction(editingGroup.id, common)
@@ -136,6 +139,14 @@ export function GroupForm({ groups, orgMembers = [], presetParentId, onDone, edi
             />
           </>
         )}
+        <FormInputField
+          control={form.control}
+          description="Students past this join a waitlist and get a seat, first come first served, when one frees up."
+          inputMode="numeric"
+          label="Student capacity (optional)"
+          name="max_members"
+          placeholder="No limit"
+        />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <FormField
             control={form.control}

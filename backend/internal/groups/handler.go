@@ -24,6 +24,7 @@ var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	ErrNotFound:      {Status: http.StatusNotFound, Message: "Group not found."},
 	ErrInvalidParent: {Status: http.StatusUnprocessableEntity, Message: "Parent group not found in this organization."},
 	ErrCyclicParent:  {Status: http.StatusConflict, Message: "Cannot move a group under its own descendant."},
+	ErrGroupFull:     {Status: http.StatusConflict, Message: "Every student seat in this group is taken."},
 }, "Something went wrong. Please try again.")
 
 type groupRequest struct {
@@ -34,6 +35,7 @@ type groupRequest struct {
 	StartsAt    *time.Time `json:"starts_at"`
 	EndsAt      *time.Time `json:"ends_at"`
 	MentorID    *string    `json:"mentor_id"`
+	MaxMembers  *int       `json:"max_members"`
 }
 
 func (req groupRequest) validate() (GroupInput, map[string]string) {
@@ -43,7 +45,10 @@ func (req groupRequest) validate() (GroupInput, map[string]string) {
 		fields["name"] = "Name is required."
 	}
 	validate.CheckRange(req.StartsAt, req.EndsAt, fields)
-	return GroupInput{Name: name, Description: req.Description, LevelLabel: req.LevelLabel, StartsAt: req.StartsAt, EndsAt: req.EndsAt}, fields
+	if req.MaxMembers != nil && *req.MaxMembers < 1 {
+		fields["max_members"] = "Capacity must be at least 1, or empty for no limit."
+	}
+	return GroupInput{Name: name, Description: req.Description, LevelLabel: req.LevelLabel, StartsAt: req.StartsAt, EndsAt: req.EndsAt, MaxMembers: req.MaxMembers}, fields
 }
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
@@ -214,11 +219,25 @@ func (h *Handler) AddMembers(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"user_ids": "Select at least one user."})
 		return
 	}
-	if err := h.svc.AddStudents(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup), claims.UserID, req.UserIDs); err != nil {
+	res, err := h.svc.AddStudents(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup), claims.UserID, req.UserIDs)
+	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	httputil.WriteJSON(w, http.StatusOK, res)
+}
+
+func (h *Handler) ListWaitlist(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	entries, err := h.svc.ListWaitlist(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]any{"waitlist": entries})
 }
 
 func (h *Handler) RemoveMember(w http.ResponseWriter, r *http.Request) {

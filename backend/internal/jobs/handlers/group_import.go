@@ -95,7 +95,8 @@ func (h *GroupImportHandler) Handle(ctx context.Context, job jobs.Job) error {
 }
 
 func (h *GroupImportHandler) processExistingMembers(ctx context.Context, orgID, groupID, invitedBy string, emails, userIDs []string) {
-	if err := h.groups.AddStudents(ctx, orgID, groupID, invitedBy, userIDs); err != nil {
+	res, err := h.groups.AddStudents(ctx, orgID, groupID, invitedBy, userIDs)
+	if err != nil {
 		slog.ErrorContext(ctx, "handlers.group_import: add existing members", "group_id", groupID, "error", err)
 		msg := err.Error()
 		if markErr := h.repo.MarkImportRowStatus(ctx, groupID, emails, "failed", &msg); markErr != nil {
@@ -103,8 +104,23 @@ func (h *GroupImportHandler) processExistingMembers(ctx context.Context, orgID, 
 		}
 		return
 	}
-	if err := h.repo.MarkImportRowStatus(ctx, groupID, emails, "enrolled_existing", nil); err != nil {
+	waitlisted := make(map[string]bool, len(res.Waitlisted))
+	for _, id := range res.Waitlisted {
+		waitlisted[id] = true
+	}
+	var enrolledEmails, waitlistedEmails []string
+	for i, email := range emails {
+		if waitlisted[userIDs[i]] {
+			waitlistedEmails = append(waitlistedEmails, email)
+		} else {
+			enrolledEmails = append(enrolledEmails, email)
+		}
+	}
+	if err := h.repo.MarkImportRowStatus(ctx, groupID, enrolledEmails, "enrolled_existing", nil); err != nil {
 		slog.ErrorContext(ctx, "handlers.group_import: mark enrolled rows", "group_id", groupID, "error", err)
+	}
+	if err := h.repo.MarkImportRowStatus(ctx, groupID, waitlistedEmails, "waitlisted", nil); err != nil {
+		slog.ErrorContext(ctx, "handlers.group_import: mark waitlisted rows", "group_id", groupID, "error", err)
 	}
 }
 

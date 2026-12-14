@@ -1376,11 +1376,12 @@ Tables: auth_tokens, gitlab_commit_files, gitlab_commits, gitlab_connections, gi
 
 ### groups
 
-Tables: content_assignments, enrollments, group_members, groups, org_members, user_paths, users
+Tables: content_assignments, enrollments, group_members, group_waitlist, groups, org_members, user_paths, users
 
-- `handler.go`: Handler, NewHandler, Create, List, ListMine, Get, Update, Move, Archive, ListMembers, AddMembers, RemoveMember, SetMemberRole, ListMentors, AddMentor, RemoveMentor
+- `capacity.go`: AddResult, WaitlistEntry, AddStudents, RemoveMember, ListWaitlist
+- `handler.go`: Handler, NewHandler, Create, List, ListMine, Get, Update, Move, Archive, ListMembers, AddMembers, ListWaitlist, RemoveMember, SetMemberRole, ListMentors, AddMentor, RemoveMentor
 - `image.go`: UploadImage, DeleteImage
-- `members.go`: Execer, ListMembers, AddStudents, RemoveMember, RemoveMentor, AddMentor, SetRole, EnrollInGroupCourses, EnrollSubtreeInCourse, SubscribeSubtreeToPath
+- `members.go`: Execer, ListMembers, RemoveMentor, AddMentor, SetRole, EnrollInGroupCourses, EnrollSubtreeInCourse, SubscribeSubtreeToPath
 - `repo.go`: GroupInput, Create, Get, List, ListMine, Update, Move, Archive, ImageURL, SetImageURL, Slug
 - `routes.go`: Mount
 - `service.go`: Service, NewService, IsManager, Access, MentoredIDs, LevelFromContext, RequireAccess

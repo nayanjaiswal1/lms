@@ -45,7 +45,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | feedback | 5 | 3 | feedback, user_profiles, users |
 | focuswall | 5 | 7 | focus_wall_categories, focus_wall_notes |
 | gitlab | 47 | 41 | auth_tokens, gitlab_commit_files, gitlab_commits, gitlab_connections, gitlab_installations, gitlab_merge_requests +16 |
-| groups | 8 | 3 | content_assignments, enrollments, group_members, groups, org_members, user_paths +1 |
+| groups | 9 | 3 | content_assignments, enrollments, group_members, group_waitlist, groups, org_members +2 |
 | habit | 5 | 7 | completions, habits |
 | highlights | 5 | 5 | highlight_explanations, learning_annotations |
 | impersonation | 2 | 1 | impersonation_sessions, org_members, users |

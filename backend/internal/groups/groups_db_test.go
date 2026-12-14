@@ -197,7 +197,7 @@ func TestAddStudentsEnrollsInAncestorCourses(t *testing.T) {
 		t.Fatalf("seed course assignment: %v", err)
 	}
 
-	if err := f.svc.AddStudents(ctx, f.org, f.leaf, f.manager, []string{f.outsider}); err != nil {
+	if _, err := f.svc.AddStudents(ctx, f.org, f.leaf, f.manager, []string{f.outsider}); err != nil {
 		t.Fatalf("AddStudents: %v", err)
 	}
 	var enrolled bool

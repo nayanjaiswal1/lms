@@ -22,6 +22,7 @@ func (h *Handler) Mount(r chi.Router, authzSvc *authz.Service) {
 	r.With(member).Get(groupPath+"/members", h.ListMembers)
 
 	r.With(mentor).Post(groupPath+"/members", h.AddMembers)
+	r.With(mentor).Get(groupPath+"/waitlist", h.ListWaitlist)
 	r.With(mentor).Delete(groupPath+"/members/{userID}", h.RemoveMember)
 
 	r.With(manage, manager).Patch(groupPath, h.Update)
