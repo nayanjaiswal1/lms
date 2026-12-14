@@ -60,7 +60,8 @@ const isFinderShortcut = (e: KeyboardEvent) =>
 export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const crumbs = useBreadcrumbTrail(pathname);
+  const trailCrumbs = useBreadcrumbTrail(pathname);
+  const crumbs = trailCrumbs.length > 1 ? trailCrumbs : [];
   const [open, setOpen] = useState(false);
   // First visit: point at the search bar once, since it reaches every page.
   const seen = useSyncExternalStore(noSubscribe, tipSeen, () => true);
@@ -205,7 +206,7 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
               className={cn(
                 "h-11 border-border pl-10 pr-28 text-base shadow-none",
                 "focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-offset-0",
-                open ? "bg-background" : "bg-muted text-transparent caret-transparent placeholder:text-transparent",
+                open ? "bg-background" : cn("bg-muted text-transparent caret-transparent", crumbs.length > 0 && "placeholder:text-transparent"),
               )}
               onChange={(e) => {
                 setSearch((s) => ({ ...s, query: e.target.value, picked: "" }));
@@ -221,7 +222,7 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
               type="text"
               value={query}
             />
-            {!open && (
+            {!open && crumbs.length > 0 && (
               <div className="pointer-events-none absolute inset-y-0 left-10 right-24 flex items-center overflow-hidden">
                 <TopNavCrumbs allItems={allItems} crumbs={crumbs} onMenuOpen={loadScope} onSearch={() => inputRef.current?.focus()} scope={scope} />
               </div>

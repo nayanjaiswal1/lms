@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { PanelRightOpen, Search } from "lucide-react";
 import { EmptyState } from "@nayanjaiswal1/kit/ui/empty-state";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
@@ -15,12 +16,14 @@ import { TimelineView } from "@/components/journal/timeline-view";
 import { countDuplicateQuestions, getQuestion, getQuestionsOverview, learningAccess, listQuestions } from "@/lib/server/questions";
 import { IMPORTANCES, STATES, STATE_LABEL, isDue } from "@/lib/questions/types";
 import ROUTES from "@/lib/routes";
+import { FEATURES } from "@/lib/features";
+import { getFeatureConfig } from "@/lib/server/features";
 
 export const metadata = { title: "Notebook" };
 
 const PAGE = 50;
 
-type Params = { q?: string; topic?: string; subject?: string; state?: string; importance?: string; starred?: string; view?: string; question?: string; offset?: string; before?: string; category?: string; subcategory?: string; limit?: string };
+type Params = { q?: string; topic?: string; subject?: string; state?: string; importance?: string; starred?: string; view?: string; question?: string; offset?: string; before?: string; category?: string; subcategory?: string };
 
 function href(p: Params, change: Partial<Params>) {
   const next = new URLSearchParams();
@@ -39,7 +42,10 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
     );
   }
   if (p.view === "timeline") {
-    return <TimelineView category={p.category} limit={p.limit} q={p.q} subcategory={p.subcategory} />;
+    const { orgFeatures, entitlements } = await getFeatureConfig();
+    const on = orgFeatures.includes(FEATURES.NOTEBOOK_TIMELINE) && entitlements.includes(FEATURES.NOTEBOOK_TIMELINE);
+    if (!on) redirect(`${ROUTES.LEARNING_SUBJECTS}?view=days`);
+    return <TimelineView before={p.before} category={p.category} q={p.q} subcategory={p.subcategory} />;
   }
   const offset = Math.max(0, Number(p.offset) || 0);
   const [o, page, access, picked, dups] = await Promise.all([

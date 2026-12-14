@@ -30,7 +30,7 @@ A single vertical timeline, newest entry first — a center spine on desktop (ca
 └────────────────────────────────────────────────────────────┘
 ```
 
-Category chips are two rows: the top row picks a category, and once one is picked a second row (indented) narrows by that category's subcategories — `[All <category>]` plus each subcategory seen under it. Category, subcategory, and search are AND-combined URL-state filters that trigger a normal server refetch (`lib/server/journal.ts#getJournalEntries`) — no client-side graph layout to preserve, so no shallow-routing trick is needed. Picking a different top-level category clears the subcategory filter.
+Category chips are two rows: the top row picks a category, and once one is picked a second row (indented) narrows by that category's subcategories — `[All <category>]` plus each subcategory seen under it. Category, subcategory, and search are AND-combined URL-state filters that trigger a normal server refetch of the shared day feed (`lib/server/days.ts#getLearningDays` with `types=note,task`, category→subject, subcategory→concept) — no client-side graph layout to preserve, so no shallow-routing trick is needed. Picking a different top-level category clears the subcategory filter.
 
 ---
 

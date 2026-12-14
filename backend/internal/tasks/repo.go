@@ -200,30 +200,6 @@ func (r *Repo) ListPlannedUnscheduled(ctx context.Context, userID string) ([]Tas
 	return out, rows.Err()
 }
 
-const maxCompletedTasksLimit = 1000
-
-func (r *Repo) ListCompletedTasks(ctx context.Context, userID string) ([]Task, error) {
-	rows, err := r.pool.Query(ctx,
-		`SELECT `+taskColumns+` FROM tasks
-		 WHERE user_id = $1 AND status = 'done' AND completed_at IS NOT NULL
-		 ORDER BY completed_at DESC LIMIT $2`,
-		userID, maxCompletedTasksLimit)
-	if err != nil {
-		return nil, fmt.Errorf("tasks: list completed tasks: %w", err)
-	}
-	defer rows.Close()
-
-	out := []Task{}
-	for rows.Next() {
-		t, err := scanTask(rows)
-		if err != nil {
-			return nil, fmt.Errorf("tasks: scan task: %w", err)
-		}
-		out = append(out, t)
-	}
-	return out, rows.Err()
-}
-
 func (r *Repo) ListDoneIDs(ctx context.Context, userID string) (map[string]bool, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id FROM tasks WHERE user_id = $1 AND status = 'done'`, userID)

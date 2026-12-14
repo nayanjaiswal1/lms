@@ -37,10 +37,11 @@ var alwaysOrgEnabled = []string{
 	"lesson_compiler_bottom_dock",
 	"multi_account",
 	"path_list_view",
+	"notebook_timeline",
 	"captures",
 }
 
-var defaultOffKeys = []string{"path_list_view", "wiki", "knowledge_memory"}
+var defaultOffKeys = []string{"path_list_view", "notebook_timeline", "wiki", "knowledge_memory"}
 
 func defaultEnabled(key string) bool { return !slices.Contains(defaultOffKeys, key) }
 
@@ -64,6 +65,7 @@ var alwaysEntitled = []string{
 	"lesson_compiler_bottom_dock",
 	"multi_account",
 	"path_list_view",
+	"notebook_timeline",
 	"captures",
 }
 

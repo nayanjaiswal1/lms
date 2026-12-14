@@ -44,8 +44,8 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
   );
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-4">
-      <div className="flex shrink-0 items-center gap-4">
+    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
+      <div className="flex min-w-0 items-center gap-4">
       <Link className="shrink-0" href={homeHref(user?.default_landing_page)}>
         <BrandMark showName />
       </Link>
@@ -62,10 +62,10 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
       </nav>
       <TopBackButton />
       </div>
-      <div className="flex min-w-0 flex-1 justify-center">
+      <div className="flex min-w-0 justify-center">
         <TopNavFinder allItems={allItems} onPath={onPath} sections={learn?.sections ?? [{ items: allItems }]} />
       </div>
-      <div className="flex shrink-0 items-center justify-end gap-3">
+      <div className="flex min-w-0 items-center justify-end gap-3">
         {user && <NotificationBell />}
         {children}
       </div>

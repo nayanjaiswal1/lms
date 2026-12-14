@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { BookOpen, ChevronDown, CheckCircle2, Circle, Lock, Search, X } from "lucide-react";
+import { ChevronDown, CheckCircle2, Circle, Lock, Search, X } from "lucide-react";
 import { cn, pluralize } from "@/lib/utils";
 import type { CourseTree, ModuleProgress } from "@/lib/server/courses";
 import { ModuleProblemLinks } from "@/components/courses/module-problem-links";
@@ -122,20 +122,8 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
   return (
     <nav aria-label="Course lessons" className="flex h-full flex-col">
       <div className="flex flex-col gap-3 px-4 pt-4">
-        <div className="flex flex-col gap-3 border-b border-sidebar-border pb-4">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Link
-                className="flex items-start gap-2.5 rounded-md px-3 py-2.5 transition-colors duration-fast hover:bg-muted"
-                href={ROUTES.course(course.slug)}
-              >
-                <BookOpen aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                <h2 className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-snug text-foreground">{course.title}</h2>
-              </Link>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">Course overview</TooltipContent>
-          </Tooltip>
-          <CourseProgressBar className={progressClassName} completed={completedCount} total={totalCount} />
+        <div className={cn("border-b border-sidebar-border pb-4", progressClassName)}>
+          <CourseProgressBar completed={completedCount} total={totalCount} />
         </div>
 
         <div className="relative">

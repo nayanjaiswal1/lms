@@ -615,6 +615,10 @@ backend/internal/features/service.go), no admin UI yet
 
 The list view of a path — default OFF (the table is the default view); a platform admin turns it on per org.
 
+### `NOTEBOOK_TIMELINE: 'notebook_timeline',`
+
+The notebook's Timeline view — default OFF; a platform admin turns it on per org. Off: the view switcher hides it and `?view=timeline` redirects to By day.
+
 ### `MULTI_ACCOUNT: 'multi_account',`
 
 Multi-account switcher — org-admin togglable, defaults on. Enforced on

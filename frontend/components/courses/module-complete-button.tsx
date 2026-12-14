@@ -48,7 +48,7 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, min
     <Button
       aria-describedby={locked ? reasonId : undefined}
       aria-disabled={locked || undefined}
-      className={cn("w-full sm:w-fit", locked && "cursor-not-allowed text-muted-foreground", className)}
+      className={cn("h-11 w-full whitespace-normal leading-tight", locked && "cursor-not-allowed text-muted-foreground")}
       size="sm"
       variant={completed ? "outline" : locked ? "secondary" : "default"}
       onClick={(e) => {
@@ -70,15 +70,15 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, min
     </Button>
   );
 
-  if (!locked) return button;
+  if (!locked) return <div className={className}>{button}</div>;
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className={cn("flex flex-col gap-1.5", className)}>
       <Tooltip>
         <TooltipTrigger asChild>{button}</TooltipTrigger>
         <TooltipContent>{lockedReason}</TooltipContent>
       </Tooltip>
-      <p className="text-xs text-muted-foreground" id={reasonId}>
+      <p className="text-xs leading-snug text-muted-foreground" id={reasonId}>
         {lockedReason}
       </p>
     </div>
