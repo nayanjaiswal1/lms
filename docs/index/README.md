@@ -100,7 +100,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | project | 5 | 2 | projects |
 | qbank | 5 | 14 | concept_attempts, learning_jd_analyses, learning_jd_questions, learning_question_attempts, learning_questions, user_concept_state |
 | revisionplan | 7 | 3 | assessment_attempts, assessment_questions, assessments, attempt_answers, course_modules, course_sections +6 |
-| rewards | 5 | 4 | certificates, coding_problem_submissions, enrollments, group_members, org_members, organizations +6 |
+| rewards | 5 | 4 | certificates, coding_problem_submissions, enrollments, group_members, org_members, organizations +7 |
 | scim | 10 | 18 | audit_logs, group_members, groups, org_domains, org_members, organizations +2 |
 | session | 2 | 0 | jti_blocklist, refresh_tokens, users |
 | sessions | 8 | 23 | feedback, group_members, groups, mentor_availability_exceptions, mentor_availability_rules, mentor_sessions +6 |

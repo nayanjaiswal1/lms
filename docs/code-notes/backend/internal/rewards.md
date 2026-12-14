@@ -177,12 +177,23 @@ awarded for them still count toward the problem badges.
 ponytail: solves made before migration 080 got no XP and are not backfilled; their badges catch up on the
 next solve. Backfill xp_events with ref_keys if historical XP is ever wanted.
 
+early_bird = lessons completed (module_completed XP events) before 08:00 in the learner's
+user_profiles.timezone; an empty or unknown zone name falls back to UTC (checked against
+pg_timezone_names, since AT TIME ZONE errors on a bad name). AwardXP checks it after every
+module_completed award, so a learner with earlier early lessons gets it on their next lesson.
+
 ### `func (Repo) CheckAndGrantBadges`
 
 CheckAndGrantBadges checks all badge definitions for the given event against the
 user's current stat and grants any newly earned badges. Returns only newly granted ones.
 
 already earned (ON CONFLICT DO NOTHING returned nothing)
+
+### `func (Repo) GrantEventBadges`
+
+GrantEventBadges grants every definition of an event whose condition the caller checked and
+which no stored count can rebuild: speed_demon, granted by coding practice when an accepted run
+beats at least SpeedDemonPct (85%) of other solvers (codingpractice `standing`).
 
 ### `func (Repo) CheckAndGrantLevelBadges`
 

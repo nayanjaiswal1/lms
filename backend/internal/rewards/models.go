@@ -23,6 +23,10 @@ var xpLevels = []xpLevelDef{
 }
 
 const (
+	EventEarlyBird  = "early_bird"
+	EventSpeedDemon = "speed_demon"
+	SpeedDemonPct   = 85
+
 	XPProblemSolved     = 50
 	XPQuizPassedFirst   = 30
 	XPQuizPassedRepeat  = 10

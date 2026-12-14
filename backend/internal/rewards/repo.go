@@ -213,6 +213,12 @@ func (r *Repo) GetCountForBadgeCheck(ctx context.Context, userID, event string) 
 		q = `SELECT COUNT(*) FROM certificates WHERE user_id = $1 AND revoked_at IS NULL`
 	case "course_completed":
 		q = `SELECT COALESCE(MAX(courses_completed), 0) FROM user_stats WHERE user_id = $1`
+	case EventEarlyBird:
+		q = `SELECT COUNT(*) FROM xp_events xe
+		       LEFT JOIN user_profiles up ON up.user_id = xe.user_id
+		      WHERE xe.user_id = $1 AND xe.reason = 'module_completed'
+		        AND EXTRACT(HOUR FROM xe.created_at AT TIME ZONE COALESCE(
+		              (SELECT name FROM pg_timezone_names WHERE name = up.timezone), 'UTC')) < 8`
 	case "streak_milestone":
 		q = `SELECT COALESCE(MAX(current_streak_days), 0) FROM user_stats WHERE user_id = $1`
 	case "quiz_perfect", "quiz_passed":
@@ -240,6 +246,18 @@ func (r *Repo) CheckAndGrantBadges(ctx context.Context, userID, orgID, event str
 	if err != nil {
 		return nil, err
 	}
+	return r.grantReached(ctx, userID, orgID, defs, count)
+}
+
+func (r *Repo) GrantEventBadges(ctx context.Context, userID, orgID, event string) ([]UserAchievement, error) {
+	defs, err := r.GetDefinitionsByEvent(ctx, event)
+	if err != nil || len(defs) == 0 {
+		return nil, err
+	}
+	return r.grantReached(ctx, userID, orgID, defs, 1)
+}
+
+func (r *Repo) grantReached(ctx context.Context, userID, orgID string, defs []RewardDefinition, count int) ([]UserAchievement, error) {
 	earned, err := r.GetEarnedSlugs(ctx, userID)
 	if err != nil {
 		return nil, err

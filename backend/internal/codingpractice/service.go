@@ -266,6 +266,9 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 			return SubmitResult{}, err
 		}
 	}
+	if s.rewards != nil && out.Standing != nil && out.Standing.RuntimeBeatsPct != nil && *out.Standing.RuntimeBeatsPct >= rewards.SpeedDemonPct {
+		s.rewards.GrantEventBadges(ctx, l.userID, l.orgID, rewards.EventSpeedDemon)
+	}
 	if verdict == statusAccepted && s.rewards != nil {
 		refType := "coding_problem"
 		out.PointsEarned = s.rewards.AwardXP(ctx, rewards.AwardXPRequest{
