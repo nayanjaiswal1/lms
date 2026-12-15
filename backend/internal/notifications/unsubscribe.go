@@ -110,7 +110,7 @@ func (h *UnsubscribeHandler) handle(page bool) http.HandlerFunc {
 		}
 		if page {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprint(w, unsubscribedHTML)
+			_, _ = fmt.Fprint(w, unsubscribedHTML)
 			return
 		}
 		w.WriteHeader(http.StatusOK)

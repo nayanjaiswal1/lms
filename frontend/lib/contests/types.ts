@@ -1,7 +1,7 @@
 export type ContestPhase = "draft" | "upcoming" | "running" | "ended";
 export type ContestScoring = "icpc" | "points";
 
-export interface ContestProblem {
+interface ContestProblem {
   id: string;
   title?: string;
   difficulty?: string;
@@ -36,7 +36,7 @@ export interface ContestInput {
   problems: { problem_id: string; points: number }[];
 }
 
-export interface BoardCell {
+interface BoardCell {
   problem_id: string;
   solved: boolean;
   attempts: number;

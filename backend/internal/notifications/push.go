@@ -121,7 +121,7 @@ func (p *PushSender) send(ctx context.Context, msg []byte, sub pushSubscription)
 		slog.WarnContext(ctx, "push.send: request failed", "subscription_id", sub.ID, "error", err)
 		return pushRetry, err.Error()
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 	return classifyPush(resp.StatusCode), fmt.Sprintf("push service returned %d", resp.StatusCode)
 }

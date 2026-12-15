@@ -555,7 +555,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `manage-course-menu.tsx`: ManageCourseMenu
 - `module-assessment.tsx`: ModuleAssessment
 - `module-coding-practice.tsx`: ModuleCodingPractice
-- `module-complete-button.tsx`: minReadSecondsFor, ModuleCompleteButton
+- `module-complete-button.tsx`: ModuleCompleteButton
 - `module-editor.tsx`: ModuleEditor
 - `module-gate-provider.tsx`: useModuleGate, ModuleGateProvider
 - `module-lab-attach.tsx`: ModuleLabAttach
@@ -950,7 +950,6 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `sidebar.tsx`: Sidebar
 - `site-banner.tsx`: SiteBanner
 - `skip-to-content.tsx`: MAIN_CONTENT_ID, SkipToContent
-- `standalone-back-bar.tsx`: StandaloneBackBar
 - `suspended-org-notice.tsx`: SuspendedOrgNotice
 - `timezone-mismatch-notice.tsx`: TimezoneMismatchNotice
 - `top-back-button.tsx`: TopBackButton
@@ -1287,7 +1286,6 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `brand-mark.tsx`: BrandMark
 - `breadcrumb.tsx`: BreadcrumbItem, Breadcrumb
 - `build-version.tsx`: BuildVersion
-- `delete-with-confirm.tsx`: DeleteWithConfirm
 - `duration-chip.tsx`: DurationChip
 - `email-text.tsx`: EmailText
 - `error-panel.tsx`: ErrorPanel
@@ -1652,7 +1650,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/contests/
 
 - `actions.ts`: createContestAction, updateContestAction, publishContestAction, deleteContestAction, registerContestAction, searchContestProblemsAction
-- `types.ts`: ContestPhase, ContestScoring, ContestProblem, Contest, ContestInput, BoardCell, BoardRow, ContestBoard, ProblemOption, CONTEST_PHASE_LABEL, CONTEST_SCORING_OPTIONS, problemLetter, formatContestTime
+- `types.ts`: ContestPhase, ContestScoring, Contest, ContestInput, BoardRow, ContestBoard, ProblemOption, CONTEST_PHASE_LABEL, CONTEST_SCORING_OPTIONS, problemLetter, formatContestTime
 
 ### lib/courses/
 
@@ -1669,7 +1667,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `practice-settings.ts`: PRACTICE_TIMER_MINUTES, PracticeSettings, PRACTICE_SETTINGS_DEFAULTS, readPracticeSettings
 - `practice-shortcuts.ts`: PracticeShortcutId, PracticeShortcut, PRACTICE_SHORTCUTS, PRACTICE_EDITOR_SHORTCUTS, findPracticeShortcut
 - `practice-types.ts`: PracticeProblem, PracticeVerdict, PracticeSubmission, PracticeSubmitResult, PracticeStanding, PRACTICE_VERDICT_LABEL, PRACTICE_DIFFICULTY, PRACTICE_LANGUAGE_LABEL
-- `progress.ts`: moduleStatus, computeCompletion, LOCKED_MODULE_HINT
+- `progress.ts`: moduleStatus, computeCompletion, LOCKED_MODULE_HINT, minReadSecondsFor
 - `run-cache.ts`: RunCache
 - `runnable-languages.ts`: RUNNABLE_LANGUAGES, isRunnableLanguage
 - `sanitize.ts`: sanitizeLessonHtml
@@ -1947,7 +1945,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/questions/
 
-- `actions.ts`: saveQuestionAction, updateQuestionAction, deleteQuestionAction, attemptAction, generateAnswerAction, analyzeJDAction
+- `actions.ts`: saveQuestionAction, updateQuestionAction, attemptAction, generateAnswerAction, analyzeJDAction
 - `types.ts`: IMPORTANCES, STATES, Importance, State, PointStatus, STATE_LABEL, HIT_SCORE, STATUS_LABEL, Question, Attempt, QuestionDetail, Analysis, Overview, QuestionFilter, AnalysisDetail, isDue, formText
 
 ### lib/recap/
@@ -1991,7 +1989,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `contests.ts`: getContests, getContest, getContestBoard, getContestProblems
 - `coupons.ts`: Coupon, getCoupons
 - `course-analytics.ts`: FunnelCounts, LessonStat, EnrollmentPoint, CourseAnalytics, HardestQuestions, LessonHelpfulnessPage, CourseStudents, OrgCourseSummaries, StudentQuery, getCourseAnalytics, getHardestQuestions, getLessonHelpfulness, getCourseStudents, getOrgCourseSummaries, getOrgEnrollmentTrend
-- `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, EnrollmentProgress, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, RelatedReason, RelatedCourse, getRelatedCourses, getCourseTree, RegionalPrice, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getInstructorCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, CourseGeoRules, getCourseGeoRules, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions
+- `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, EnrollmentProgress, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, RelatedReason, RelatedCourse, getRelatedCourses, getCourseTree, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getInstructorCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, CourseGeoRules, getCourseGeoRules, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions
 - `csp-nonce.ts`: getCspNonce
 - `days.ts`: DayItem, LearningDay, LearningDaysPage, getLearningDays
 - `design.ts`: getModuleDesign

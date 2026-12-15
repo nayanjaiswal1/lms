@@ -179,7 +179,7 @@ export async function getCourseTree(courseID: string): Promise<CourseTree> {
   return apiGet<CourseTree>(`/api/courses/${courseID}`);
 }
 
-export interface RegionalPrice {
+interface RegionalPrice {
   country: string;
   percent: number;
   original_cents: number;
