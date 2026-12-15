@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily mindforge image preflight
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

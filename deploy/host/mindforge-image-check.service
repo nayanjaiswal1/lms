@@ -1,0 +1,9 @@
+[Unit]
+Description=Check every mindforge image is pullable (scripts/check-images.sh)
+After=k3s.service network-online.target
+
+[Service]
+Type=oneshot
+User=nayan
+WorkingDirectory=/home/nayan/mindforge-deploy
+ExecStart=/usr/bin/bash scripts/check-images.sh running
