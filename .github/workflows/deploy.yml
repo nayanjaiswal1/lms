@@ -1,7 +1,8 @@
 name: deploy
 
-# Deploys every published release (the release-please PR merge tags vX.Y.Z) to the ideapad k3s through a self-hosted
-# runner on that box (label `ideapad`). Manual run: Actions -> deploy -> Run workflow. See scripts/deploy-ideapad.sh.
+# Builds and pushes the images of every published release to ghcr (GitHub's runners do the heavy work). The ideapad then
+# deploys it itself: deploy/host/mindforge-deploy-poll.timer polls for the release and runs scripts/deploy-ideapad.sh,
+# so nothing is reachable from outside. Manual run: Actions -> deploy -> Run workflow.
 on:
   release:
     types: [published]
@@ -40,13 +41,3 @@ jobs:
           IMAGE_REGISTRY: ghcr.io/nayanjaiswal1
           DOMAIN: sadhaklab.in
           GOOGLE_OAUTH_ENABLED: "true"
-  deploy:
-    needs: build
-    runs-on: [self-hosted, ideapad]
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.REF }}
-          fetch-depth: 0
-      - run: bash scripts/deploy-ideapad.sh "${{ github.event.release.tag_name || github.ref_name }}"
