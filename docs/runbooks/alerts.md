@@ -5,7 +5,7 @@ Rules live in `k8s/local-cluster-setup/monitoring/mindforge-alerts.yaml` (app) a
 `check-deploy-config.sh`). Every alert carries a `runbook_url` annotation that points at a section below.
 
 Alertmanager is off in `kps-values.yaml` (1 GB-class node). To turn it on: set `alertmanager.enabled: true`, put the
-SMTP user and password in Secret `alertmanager-smtp` (keys `smtp_user`, `smtp_pass`, mounted via
+SMTP password in Secret `alertmanager-smtp` (key `smtp_pass`, mounted via
 `alertmanager.alertmanagerSpec.secrets`), then
 `kubectl -n monitoring create secret generic alertmanager-kps-alertmanager --from-file=alertmanager.yaml=k8s/local-cluster-setup/monitoring/alertmanager.yaml`.
 Routing: group by `alertname,namespace`; critical repeats hourly, others every 4 h; email only (add a Slack receiver
