@@ -24,6 +24,10 @@ The root file is the authoritative full reference.
 
 ## Database
 
+Pool size, connection lifetime, idle time and statement timeout are pgx query parameters on `DATABASE_URL`
+(`pool_max_conns`, `pool_min_conns`, `pool_max_conn_lifetime`, `pool_max_conn_idle_time`, `statement_timeout`).
+The defaults and the connection budget are in [docs/database-scaling.md](docs/database-scaling.md).
+
 Dev uses one Postgres for every entry point (docker-compose backend/labproxy,
 native `go run`, `scripts/start-minimal.bat`): a Neon instance, set once as
 `DATABASE_URL` in the root `.env` (compose interpolation) and mirrored in

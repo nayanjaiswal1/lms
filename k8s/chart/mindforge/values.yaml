@@ -79,6 +79,15 @@ postgres:
   inCluster: false
   image: postgres:16-alpine
   storage: 10Gi
+  # Server flags. pg_stat_statements records per-query totals; statements slower than
+  # log_min_duration_statement (ms) are logged. See docs/database-scaling.md.
+  args:
+    - -c
+    - shared_preload_libraries=pg_stat_statements
+    - -c
+    - pg_stat_statements.track=top
+    - -c
+    - log_min_duration_statement=500
 
 sysbox:
   runtimeClass: true
