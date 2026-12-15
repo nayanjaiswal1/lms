@@ -53,7 +53,7 @@ func jobCount(t *testing.T, pool *pgxpool.Pool, handler, userID string) int {
 	t.Helper()
 	var n int
 	require.NoError(t, pool.QueryRow(context.Background(),
-		`SELECT count(*) FROM jobs WHERE handler = $1 AND (payload->>'user_id' = $2 OR payload->>'to' = (SELECT email FROM users WHERE id = $2))`,
+		`SELECT count(*) FROM jobs WHERE handler = $1 AND (payload->>'user_id' = $2 OR payload->>'to' = (SELECT email FROM users WHERE id::text = $2))`,
 		handler, userID).Scan(&n))
 	return n
 }
