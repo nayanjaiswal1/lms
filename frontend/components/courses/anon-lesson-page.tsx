@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Clock, CheckCircle2, Lock } from "lucide-react";
 import Link from "next/link";
+import { CourseTitleLink } from "@/components/courses/course-title-link";
 import { getAnonProgress, setAnonModuleCompleted } from "@/lib/courses/anon-progress";
 import { renderModuleMarkdown } from "@/lib/courses/markdown";
 import { computeCompletion } from "@/lib/courses/progress";
@@ -92,6 +93,7 @@ export function AnonLessonPage({ course, currentModuleId, translations, activeLo
         <div className="mx-auto flex max-w-7xl flex-col gap-8 py-6 lg:py-8 xl:flex-row xl:items-start xl:gap-0">
           <article className="mx-auto w-full min-w-0 max-w-3xl flex-1">
             <AnonCourseBanner nextPath={nextPath} />
+            <CourseTitleLink slug={course.slug} title={course.title} />
 
             <div className="mb-2 flex items-start justify-between gap-3">
               <h2 className="min-w-0 flex-1 break-words text-2xl font-bold tracking-tight">{currentModule.title}</h2>

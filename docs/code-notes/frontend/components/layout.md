@@ -207,12 +207,6 @@ browser has not dismissed this version of it.
 
 Shown instead of the app when every organization the user belongs to is blocked by the platform.
 
-## top-back-button.tsx
-
-### `export function TopBackButton() {`
-
-Back for the top-bar layout: always the parent page of this app (never the browser history, which could leave the site). Hidden on the dashboard.
-
 ## top-bar.tsx
 
 ### `type PageSearch = { placeholder: string; param: string };`

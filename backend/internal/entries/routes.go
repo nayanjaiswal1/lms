@@ -16,7 +16,6 @@ func New(pool *pgxpool.Pool, provider llm.LLMProvider) *Handler {
 
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, PermUse)).Group(func(r chi.Router) {
-		r.Get("/api/entries", h.ListEntries)
 		r.Get("/api/entries/categories", h.ListCategories)
 		r.Post("/api/entries", h.CreateEntry)
 		r.Post("/api/entries/structure", h.StructureEntry)

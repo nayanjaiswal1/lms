@@ -1035,3 +1035,7 @@ ledger is folded and on read, so an instruction the student typed never shows
 as a recurring error. MistakeSig derives a logged mistake's sig from its
 sub-topic (or a non-generic category) instead of its corrected text, which is
 the student's own text.
+
+### `func (Service) Days` (days.go)
+
+One read feed backs both notebook views: Days (`/learning/subjects?view=days`, default types note/path/course) and Timeline (`?view=timeline`, `types=note,task` plus subject/concept/q filters). Each UNION branch is switched on by `'<type>' = ANY($5)`, so a view pays only for the sources it shows. Items carry the full `body` (Timeline renders and merges it) and `editable` (true only for `source='journal'` notes; other notes and done tasks are read-only, so the card hides Edit/Delete). Paging is by day: `before` is exclusive, `next_before` is the oldest day returned when one more day exists. The Timeline view sits behind the `notebook_timeline` feature (default off, `features.defaultOffKeys`): the switcher hides it and `?view=timeline` redirects to By day until an org admin turns it on. This replaced `GET /api/entries` and the completed-task projection in `entries`; the MCP `list_journal_entries` tool still uses `entries.Repo.ListEntries`.

@@ -14,15 +14,17 @@ const (
 )
 
 type DayItem struct {
-	ID      string `json:"id"`
-	Type    string `json:"type"`
-	Title   string `json:"title"`
-	Context string `json:"context"`
-	Subject string `json:"subject"`
-	Concept string `json:"concept"`
-	Slug    string `json:"slug"`
-	Detail  string `json:"detail"`
-	Sub     string `json:"sub"`
+	ID       string `json:"id"`
+	Type     string `json:"type"`
+	Title    string `json:"title"`
+	Context  string `json:"context"`
+	Subject  string `json:"subject"`
+	Concept  string `json:"concept"`
+	Slug     string `json:"slug"`
+	Detail   string `json:"detail"`
+	Body     string `json:"body"`
+	Sub      string `json:"sub"`
+	Editable bool   `json:"editable"`
 }
 
 type Day struct {
@@ -35,14 +37,43 @@ type DaysPage struct {
 	NextBefore string `json:"next_before"`
 }
 
-func (s *Service) Days(ctx context.Context, userID, before string, limit int) (DaysPage, error) {
-	if before != "" {
-		if _, err := time.Parse(time.DateOnly, before); err != nil {
-			return DaysPage{}, fmt.Errorf("%w: before must be YYYY-MM-DD", ErrInvalid)
+type DaysFilter struct {
+	Before  string
+	Subject string
+	Concept string
+	Query   string
+	Types   []string
+	Limit   int
+}
+
+var dayItemTypes = map[string]bool{"note": true, "task": true, "path": true, "course": true}
+
+var defaultDayTypes = []string{"note", "path", "course"}
+
+func (f DaysFilter) normalize() (DaysFilter, error) {
+	if f.Before != "" {
+		if _, err := time.Parse(time.DateOnly, f.Before); err != nil {
+			return f, fmt.Errorf("%w: before must be YYYY-MM-DD", ErrInvalid)
 		}
 	}
-	if limit <= 0 || limit > maxDays {
-		limit = defaultDays
+	if f.Limit <= 0 || f.Limit > maxDays {
+		f.Limit = defaultDays
+	}
+	if len(f.Types) == 0 {
+		f.Types = defaultDayTypes
+	}
+	for _, t := range f.Types {
+		if !dayItemTypes[t] {
+			return f, fmt.Errorf("%w: unknown type %q", ErrInvalid, t)
+		}
+	}
+	return f, nil
+}
+
+func (s *Service) Days(ctx context.Context, userID string, f DaysFilter) (DaysPage, error) {
+	f, err := f.normalize()
+	if err != nil {
+		return DaysPage{}, err
 	}
 	loc, err := usertz.Location(ctx, s.pool, userID)
 	if err != nil {
@@ -51,30 +82,42 @@ func (s *Service) Days(ctx context.Context, userID, before string, limit int) (D
 	rows, err := s.pool.Query(ctx,
 		`WITH s AS (
 		   SELECT id::text AS id, 'note' AS type, title, subject AS context,
-		          subject, concept_key AS concept, '' AS slug, left(body, 800) AS detail, concept_key AS sub, created_at AS ts,
+		          subject, concept_key AS concept, '' AS slug, left(body, 800) AS detail, body, concept_key AS sub,
+		          source = 'journal' AS editable, created_at AS ts,
 		          COALESCE(entry_date, (created_at AT TIME ZONE $2)::date) AS d
-		     FROM concept_sections WHERE user_id = $1
-		      AND (NULLIF($3, '') IS NULL OR COALESCE(entry_date, (created_at AT TIME ZONE $2)::date) < $3::date)
+		     FROM concept_sections WHERE user_id = $1 AND 'note' = ANY($5)
+		   UNION ALL
+		   SELECT t.id::text, 'task', t.title, 'Tasks', 'Task', COALESCE(NULLIF(t.category, ''), 'Completed'), '', '', '',
+		          COALESCE(NULLIF(t.category, ''), 'Completed'), false, t.completed_at, (t.completed_at AT TIME ZONE $2)::date
+		     FROM tasks t WHERE t.user_id = $1 AND t.status = 'done' AND t.completed_at IS NOT NULL AND 'task' = ANY($5)
 		   UNION ALL
 		   SELECT a.path_id::text || ':' || a.topic_tag, 'path',
-		          COALESCE((SELECT pi.title FROM path_items pi WHERE pi.path_id = a.path_id AND pi.topic_tag = a.topic_tag LIMIT 1), a.topic_tag),
-		          p.name, '', '', p.slug,
-		          COALESCE((SELECT left(pi.description, 800) FROM path_items pi WHERE pi.path_id = a.path_id AND pi.topic_tag = a.topic_tag LIMIT 1), ''), COALESCE((SELECT array_to_string(pi.group_path, ' / ') FROM path_items pi WHERE pi.path_id = a.path_id AND pi.topic_tag = a.topic_tag LIMIT 1), ''), a.acked_at, (a.acked_at AT TIME ZONE $2)::date
-		     FROM path_item_acks a JOIN paths p ON p.id = a.path_id WHERE a.user_id = $1
-		      AND (NULLIF($3, '') IS NULL OR (a.acked_at AT TIME ZONE $2)::date < $3::date)
+		          COALESCE(pi.title, a.topic_tag), p.name, '', '', p.slug,
+		          COALESCE(left(pi.description, 800), ''), '', COALESCE(array_to_string(pi.group_path, ' / '), ''),
+		          false, a.acked_at, (a.acked_at AT TIME ZONE $2)::date
+		     FROM path_item_acks a
+		     JOIN paths p ON p.id = a.path_id
+		     LEFT JOIN LATERAL (SELECT title, description, group_path FROM path_items
+		                         WHERE path_id = a.path_id AND topic_tag = a.topic_tag LIMIT 1) pi ON true
+		    WHERE a.user_id = $1 AND 'path' = ANY($5)
 		   UNION ALL
-		   SELECT mp.id::text, 'course', m.title, c.title, '', '', c.slug, COALESCE(left(m.content_body, 800), ''), COALESCE(cs.title, ''), mp.completed_at, (mp.completed_at AT TIME ZONE $2)::date
+		   SELECT mp.id::text, 'course', m.title, c.title, '', '', c.slug, COALESCE(left(m.content_body, 800), ''), '',
+		          COALESCE(cs.title, ''), false, mp.completed_at, (mp.completed_at AT TIME ZONE $2)::date
 		     FROM module_progress mp
 		     JOIN course_modules m ON m.id = mp.module_id
 		     JOIN courses c ON c.id = mp.course_id
 		     LEFT JOIN course_sections cs ON cs.id = m.section_id
-		    WHERE mp.user_id = $1 AND mp.status = 'completed' AND mp.completed_at IS NOT NULL
-		      AND (NULLIF($3, '') IS NULL OR (mp.completed_at AT TIME ZONE $2)::date < $3::date)),
-		 days AS (SELECT DISTINCT d FROM s ORDER BY d DESC LIMIT $4)
-		 SELECT s.d, s.id, s.type, s.title, s.context, s.subject, s.concept, s.slug, s.detail, s.sub
-		   FROM s JOIN days USING (d)
-		  ORDER BY s.d DESC, s.ts DESC, s.id`,
-		userID, loc.String(), before, limit+1)
+		    WHERE mp.user_id = $1 AND mp.status = 'completed' AND mp.completed_at IS NOT NULL AND 'course' = ANY($5)),
+		 f AS (SELECT * FROM s
+		        WHERE (NULLIF($3, '') IS NULL OR d < $3::date)
+		          AND (NULLIF($6, '') IS NULL OR subject = $6)
+		          AND (NULLIF($7, '') IS NULL OR concept = $7)
+		          AND (NULLIF($8, '') IS NULL OR title ILIKE '%' || $8 || '%' OR body ILIKE '%' || $8 || '%')),
+		 days AS (SELECT DISTINCT d FROM f ORDER BY d DESC LIMIT $4)
+		 SELECT f.d, f.id, f.type, f.title, f.context, f.subject, f.concept, f.slug, f.detail, f.body, f.sub, f.editable
+		   FROM f JOIN days USING (d)
+		  ORDER BY f.d DESC, f.ts DESC, f.id`,
+		userID, loc.String(), f.Before, f.Limit+1, f.Types, f.Subject, f.Concept, f.Query)
 	if err != nil {
 		return DaysPage{}, fmt.Errorf("knowledge days: %w", err)
 	}
@@ -84,7 +127,7 @@ func (s *Service) Days(ctx context.Context, userID, before string, limit int) (D
 	for rows.Next() {
 		var d time.Time
 		var it DayItem
-		if err := rows.Scan(&d, &it.ID, &it.Type, &it.Title, &it.Context, &it.Subject, &it.Concept, &it.Slug, &it.Detail, &it.Sub); err != nil {
+		if err := rows.Scan(&d, &it.ID, &it.Type, &it.Title, &it.Context, &it.Subject, &it.Concept, &it.Slug, &it.Detail, &it.Body, &it.Sub, &it.Editable); err != nil {
 			return DaysPage{}, fmt.Errorf("knowledge days: scan: %w", err)
 		}
 		date := d.Format(time.DateOnly)
@@ -96,9 +139,9 @@ func (s *Service) Days(ctx context.Context, userID, before string, limit int) (D
 	if err := rows.Err(); err != nil {
 		return DaysPage{}, fmt.Errorf("knowledge days: %w", err)
 	}
-	if len(out.Days) > limit {
-		out.Days = out.Days[:limit]
-		out.NextBefore = out.Days[limit-1].Date
+	if len(out.Days) > f.Limit {
+		out.Days = out.Days[:f.Limit]
+		out.NextBefore = out.Days[f.Limit-1].Date
 	}
 	return out, nil
 }

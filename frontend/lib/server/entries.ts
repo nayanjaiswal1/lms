@@ -40,7 +40,7 @@ export interface JournalEntry {
   content: string;
   created_at: string;
   updated_at: string;
-  source: "entry" | "task";
+  source: "entry" | "task" | "note";
   source_task_id?: string;
 }
 
@@ -70,13 +70,6 @@ export interface UpdateJournalEntryInput {
   content?: string;
 }
 
-interface JournalEntriesFilter {
-  category?: string;
-  subcategory?: string;
-  search?: string;
-  limit?: number;
-}
-
 export interface JournalCategoryNode {
   category: string;
   subcategories: string[];
@@ -87,16 +80,6 @@ export interface StructureJournalEntryResult {
   subcategory: string;
   title: string;
   content: string;
-}
-
-export async function getJournalEntries(filter?: JournalEntriesFilter): Promise<JournalEntry[]> {
-  const params = new URLSearchParams();
-  if (filter?.category) params.set("category", filter.category);
-  if (filter?.subcategory) params.set("subcategory", filter.subcategory);
-  if (filter?.search) params.set("q", filter.search);
-  if (filter?.limit) params.set("limit", String(filter.limit));
-  const query = params.toString();
-  return apiGet<JournalEntry[]>(`/api/entries${query ? `?${query}` : ""}`);
 }
 
 export async function getJournalCategories(): Promise<JournalCategoryNode[]> {

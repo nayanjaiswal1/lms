@@ -1,6 +1,7 @@
 import type { GetSessionResponse, Lab } from "@/lib/labs";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CourseTitleLink } from "@/components/courses/course-title-link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { Clock, CheckCircle2, Lock, Terminal } from "lucide-react";
@@ -242,6 +243,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
         <div className="mx-auto flex max-w-7xl flex-col gap-8 py-6 lg:py-8 xl:flex-row xl:items-start xl:gap-0">
         <LabProviderWrapper initialSession={moduleLab?.initialSession ?? null} lab={moduleLab?.lab ?? null}>
           <article className={cn("w-full min-w-0 flex-1", !isWideLayout && "mx-auto max-w-3xl")}>
+            <CourseTitleLink slug={slug} title={tree.title} />
             {!isWideLayout && (
               <div className="mb-2 flex items-start justify-between gap-3">
                 <h2 className="min-w-0 flex-1 break-words text-2xl font-bold tracking-tight">{currentModule.title}</h2>
@@ -338,11 +340,11 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
               <LiveCourseProgressBar className="hidden xl:flex" moduleIds={allModules.map((m) => m.id)} progress={progressModules} />
               {firstRunnableLanguage && <LessonCompilerToggle language={firstRunnableLanguage} />}
               {(notes || canComplete) && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-start gap-2">
                   {canComplete && (
                     <ModuleCompleteButton
                       key={moduleId}
-                      className="h-11 w-auto flex-1 whitespace-normal py-2 leading-tight sm:w-auto"
+                      className="min-w-0 flex-1"
                       courseId={tree.id}
                       initialCompleted={moduleProgress?.status === "completed"}
                       minReadSeconds={minReadSecondsFor(currentModule.estimated_minutes)}

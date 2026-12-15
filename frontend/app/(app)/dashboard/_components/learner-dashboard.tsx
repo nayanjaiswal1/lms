@@ -23,7 +23,7 @@ interface LearnerDashboardProps {
 export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnly = false }: LearnerDashboardProps) {
   return (
     <div className="page-container">
-      <DashboardHero firstName={firstName} roleLabel="Learn" subtitle="Pick up where you left off.">
+      <DashboardHero firstName={firstName} subtitle="Pick up where you left off.">
         {!coursesOnly && (
           <Suspense fallback={null}>
             <AIConnectorNudgeSection />

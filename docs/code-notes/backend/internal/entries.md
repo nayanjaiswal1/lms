@@ -332,21 +332,6 @@ normalizeEntryDate turns an empty pointer into nil (create: the user's today;
 update: the column is left unchanged) and validates a
 non-empty one parses as entryDateFormat, returning a field error otherwise.
 
-### `func (Handler) ListEntries`
-
-ListEntries handles GET /api/entries. The response merges in the caller's
-completed What Now? tasks, each projected as a read-only entry on the day
-it was finished (see completedTaskEntries) — one unified day timeline,
-no separate "task view" round trip needed.
-
-### `func completedTaskEntries`
-
-completedTaskEntries projects each done What Now? task into a read-only
-Entry on the day its CompletedAt falls, applying the same list filters the
-real entries got — a task has no real subcategory, so any Subcategory
-filter excludes tasks entirely (no match is possible), and a Category
-filter only keeps tasks when it's exactly "Task".
-
 ### `func (Handler) ListCategories`
 
 ListCategories handles GET /api/journal/categories.
@@ -467,7 +452,7 @@ left unchanged.
 
 ### `type ListEntriesFilter`
 
-ListEntriesFilter narrows GET /api/entries / list_journal_entries.
+ListEntriesFilter narrows the MCP list_journal_entries tool (the web timeline reads GET /api/knowledge/days).
 
 exact match, "" = all
 
