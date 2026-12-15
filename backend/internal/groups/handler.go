@@ -25,6 +25,7 @@ var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 	ErrInvalidParent: {Status: http.StatusUnprocessableEntity, Message: "Parent group not found in this organization."},
 	ErrCyclicParent:  {Status: http.StatusConflict, Message: "Cannot move a group under its own descendant."},
 	ErrGroupFull:     {Status: http.StatusConflict, Message: "Every student seat in this group is taken."},
+	ErrLeadProtected: {Status: http.StatusForbidden, Message: "Only a group manager can change or remove the group lead."},
 }, "Something went wrong. Please try again.")
 
 type groupRequest struct {
@@ -152,7 +153,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
-	g.Access = LevelManager.String()
+	g.Access = LevelFromContext(r.Context()).String()
 	httputil.WriteJSON(w, http.StatusOK, g)
 }
 
@@ -245,7 +246,7 @@ func (h *Handler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.svc.RemoveMember(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup), httputil.URLParam(r, "userID")); err != nil {
+	if err := h.svc.RemoveMember(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup), httputil.URLParam(r, "userID"), belowManager(r)); err != nil {
 		writeDomainError(w, err)
 		return
 	}
@@ -267,7 +268,7 @@ func (h *Handler) SetMemberRole(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"role": "Role must be student or mentor."})
 		return
 	}
-	if err := h.svc.SetRole(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup), httputil.URLParam(r, "userID"), claims.UserID, req.Role); err != nil {
+	if err := h.svc.SetRole(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup), httputil.URLParam(r, "userID"), claims.UserID, req.Role, belowManager(r)); err != nil {
 		writeDomainError(w, err)
 		return
 	}
@@ -303,6 +304,10 @@ func (h *Handler) AddMentor(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"user_id": "user_id is required."})
 		return
 	}
+	if req.IsLead && belowManager(r) {
+		writeDomainError(w, ErrLeadProtected)
+		return
+	}
 	if err := h.svc.AddMentor(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup), req.UserID, claims.UserID, req.IsLead); err != nil {
 		writeDomainError(w, err)
 		return
@@ -315,9 +320,13 @@ func (h *Handler) RemoveMentor(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.svc.RemoveMentor(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup), httputil.URLParam(r, "userID")); err != nil {
+	if err := h.svc.RemoveMentor(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup), httputil.URLParam(r, "userID"), belowManager(r)); err != nil {
 		writeDomainError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func belowManager(r *http.Request) bool {
+	return LevelFromContext(r.Context()) < LevelManager
 }

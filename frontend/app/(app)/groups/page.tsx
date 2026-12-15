@@ -46,7 +46,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
   const canManage = permissions.includes(PERMISSIONS.GROUPS.MANAGE);
   const showProjects = canOpenProjects(new Set(permissions), entitlements);
   const t = resolveTerminology(orgType);
-  const scoped = canManage ? allGroups : allGroups.filter((g) => g.access === "mentor");
+  const scoped = canManage ? allGroups : allGroups.filter((g) => g.access === "mentor" || g.access === "head");
   const matches: Record<Filter, (g: (typeof scoped)[number]) => boolean> = {
     unresolved: (g) => g.unresolved_count > 0,
     unmentored: (g) => g.status === "active" && !g.lead_mentor_id,

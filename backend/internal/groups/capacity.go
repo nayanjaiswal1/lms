@@ -143,18 +143,27 @@ func (s *Service) AddStudents(ctx context.Context, orgID, groupID, addedBy strin
 	return res, nil
 }
 
-func (s *Service) RemoveMember(ctx context.Context, orgID, groupID, userID string) error {
+func (s *Service) RemoveMember(ctx context.Context, orgID, groupID, userID string, protectLead bool) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		maxMembers, err := lockCapacity(ctx, tx, orgID, groupID)
 		if err != nil {
 			return err
 		}
 		var role string
-		err = tx.QueryRow(ctx, `DELETE FROM group_members WHERE group_id = $1 AND user_id = $2 RETURNING role`, groupID, userID).Scan(&role)
+		err = tx.QueryRow(ctx,
+			`DELETE FROM group_members WHERE group_id = $1 AND user_id = $2 AND NOT (is_lead AND $3) RETURNING role`,
+			groupID, userID, protectLead).Scan(&role)
 		if isBadUUID(err) {
 			return ErrNotFound
 		}
 		if errors.Is(err, pgx.ErrNoRows) {
+			lead, lErr := isLead(ctx, tx, groupID, userID)
+			if lErr != nil {
+				return lErr
+			}
+			if lead {
+				return ErrLeadProtected
+			}
 			tag, wErr := tx.Exec(ctx, `DELETE FROM group_waitlist WHERE group_id = $1 AND user_id = $2`, groupID, userID)
 			if wErr != nil {
 				return fmt.Errorf("groups: remove from waitlist: %w", wErr)

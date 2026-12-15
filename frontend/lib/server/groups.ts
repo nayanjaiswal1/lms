@@ -4,7 +4,7 @@ import { cache } from "react";
 import { apiGet, apiGetPage } from "@/lib/server/api";
 import { type Page } from "@nayanjaiswal1/kit/lib/pagination";
 
-export type GroupAccess = "manager" | "mentor" | "member" | "none";
+export type GroupAccess = "manager" | "head" | "mentor" | "member" | "none";
 
 export interface AddMembersResult {
   added: string[];

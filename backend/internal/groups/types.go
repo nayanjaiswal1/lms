@@ -25,6 +25,7 @@ const (
 	LevelNone Level = iota
 	LevelMember
 	LevelMentor
+	LevelHead
 	LevelManager
 )
 
@@ -32,6 +33,8 @@ func (l Level) String() string {
 	switch l {
 	case LevelManager:
 		return "manager"
+	case LevelHead:
+		return "head"
 	case LevelMentor:
 		return "mentor"
 	case LevelMember:
@@ -47,6 +50,7 @@ var (
 	ErrCyclicParent  = errors.New("groups: cannot move a group under its own descendant")
 	ErrForbidden     = errors.New("groups: insufficient access to this group")
 	ErrGroupFull     = errors.New("groups: every student seat is taken")
+	ErrLeadProtected = errors.New("groups: only a manager can change or remove a group lead")
 )
 
 type Group struct {

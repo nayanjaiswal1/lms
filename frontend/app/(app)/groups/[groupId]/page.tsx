@@ -10,6 +10,7 @@ import { BulkImportPanel } from "@/app/(app)/groups/[groupId]/bulk-import-panel"
 import { PeopleList, type Person } from "@/app/(app)/groups/[groupId]/people-list";
 import { WaitlistList } from "@/app/(app)/groups/[groupId]/waitlist-list";
 import ROUTES from "@/lib/routes";
+import { canManageGroup } from "@/lib/groups/group-tabs";
 
 interface Props {
   params: Promise<{ groupId: string }>;
@@ -64,7 +65,7 @@ export default async function GroupPeoplePage({ params, searchParams }: Props) {
           {addPeoplePanel}
         </div>
       ) : (
-        <PeopleList actions={addPeoplePanel} groupId={id} people={people} />
+        <PeopleList actions={addPeoplePanel} canManage={canManageGroup(roster.group?.access ?? "none")} groupId={id} people={people} />
       )}
       <WaitlistList capacity={roster.group?.max_members ?? null} entries={waitlist} groupId={id} />
       <BulkImportPanel groupId={id} courses={courses} initialJobStatus={initialJobStatus} orgMembers={orgMembers} />

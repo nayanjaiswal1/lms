@@ -2,8 +2,6 @@
 
 import { Settings2 } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
-import { Can } from "@/components/auth/can";
-import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { RoleSelect } from "@/components/groups/role-select";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@nayanjaiswal1/kit/ui/dialog";
@@ -14,9 +12,10 @@ import type { Person } from "@/app/(app)/groups/[groupId]/people-list";
 interface Props {
   groupId: string;
   people: Person[];
+  canManage: boolean;
 }
 
-export function ManagePeopleDialog({ groupId, people }: Props) {
+export function ManagePeopleDialog({ groupId, people, canManage }: Props) {
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -37,12 +36,11 @@ export function ManagePeopleDialog({ groupId, people }: Props) {
                 <p className="truncate text-sm font-medium">{p.name}</p>
                 <p className="truncate text-xs text-muted-foreground">{p.email}</p>
               </div>
-              <Can
-                fallback={<Badge variant={p.role === "mentor" ? "default" : "secondary"}>{p.role === "mentor" ? "Mentor" : "Member"}</Badge>}
-                permission={PERMISSIONS.GROUPS.MANAGE}
-              >
+              {canManage ? (
                 <RoleSelect groupId={groupId} role={p.role} userId={p.user_id} userName={p.name} />
-              </Can>
+              ) : (
+                <Badge variant={p.role === "mentor" ? "default" : "secondary"}>{p.role === "mentor" ? "Mentor" : "Member"}</Badge>
+              )}
               {p.role === "mentor" ? (
                 <RemoveMentorButton groupId={groupId} userId={p.user_id} userName={p.name} />
               ) : (

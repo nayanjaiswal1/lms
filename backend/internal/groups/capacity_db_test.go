@@ -70,7 +70,7 @@ func TestLeavePromotesExactlyTheFirstWaitlisted(t *testing.T) {
 		t.Fatalf("second add: %v", err)
 	}
 
-	if err := f.svc.RemoveMember(ctx, f.org, group, a); err != nil {
+	if err := f.svc.RemoveMember(ctx, f.org, group, a, false); err != nil {
 		t.Fatalf("RemoveMember: %v", err)
 	}
 	members, err := f.svc.ListMembers(ctx, f.org, group, RoleStudent)
@@ -93,7 +93,7 @@ func TestMentorDemotionRefusedWhenFull(t *testing.T) {
 	if err := f.svc.AddMentor(ctx, f.org, group, f.rootMentor, f.manager, false); err != nil {
 		t.Fatalf("AddMentor: %v", err)
 	}
-	if err := f.svc.SetRole(ctx, f.org, group, f.rootMentor, f.manager, RoleStudent); !errors.Is(err, ErrGroupFull) {
+	if err := f.svc.SetRole(ctx, f.org, group, f.rootMentor, f.manager, RoleStudent, false); !errors.Is(err, ErrGroupFull) {
 		t.Fatalf("SetRole = %v, want ErrGroupFull", err)
 	}
 }

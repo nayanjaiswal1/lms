@@ -222,7 +222,7 @@ func TestSetRoleDemotesMentorAndEnrolls(t *testing.T) {
 		 VALUES ('course', $1, $2, $3, $4)`, course, AssigneeGroup, f.root, f.manager); err != nil {
 		t.Fatalf("seed course assignment: %v", err)
 	}
-	if err := f.svc.SetRole(ctx, f.org, f.root, f.rootMentor, f.manager, RoleStudent); err != nil {
+	if err := f.svc.SetRole(ctx, f.org, f.root, f.rootMentor, f.manager, RoleStudent, false); err != nil {
 		t.Fatalf("demote: %v", err)
 	}
 	var role string
@@ -236,7 +236,7 @@ func TestSetRoleDemotesMentorAndEnrolls(t *testing.T) {
 	if err := f.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM enrollments WHERE user_id = $1 AND course_id = $2)`, f.rootMentor, course).Scan(&enrolled); err != nil || !enrolled {
 		t.Fatalf("demoted mentor must be enrolled: %v %v", enrolled, err)
 	}
-	if err := f.svc.SetRole(ctx, f.org, f.root, f.outsider, f.manager, RoleStudent); !errors.Is(err, ErrNotFound) {
+	if err := f.svc.SetRole(ctx, f.org, f.root, f.outsider, f.manager, RoleStudent, false); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("non-participant: want ErrNotFound, got %v", err)
 	}
 }

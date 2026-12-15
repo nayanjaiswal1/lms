@@ -12,6 +12,7 @@ func (h *Handler) Mount(r chi.Router, authzSvc *authz.Service) {
 	manage := authz.RequirePermission(authzSvc, PermManage)
 	member := h.svc.RequireAccess(LevelMember)
 	mentor := h.svc.RequireAccess(LevelMentor)
+	head := h.svc.RequireAccess(LevelHead)
 	manager := h.svc.RequireAccess(LevelManager)
 
 	r.Get("/api/groups", h.List)
@@ -25,13 +26,14 @@ func (h *Handler) Mount(r chi.Router, authzSvc *authz.Service) {
 	r.With(mentor).Get(groupPath+"/waitlist", h.ListWaitlist)
 	r.With(mentor).Delete(groupPath+"/members/{userID}", h.RemoveMember)
 
-	r.With(manage, manager).Patch(groupPath, h.Update)
+	r.With(head).Patch(groupPath, h.Update)
+	r.With(head).Post(groupPath+"/image", h.UploadImage)
+	r.With(head).Delete(groupPath+"/image", h.DeleteImage)
+	r.With(head).Put(groupPath+"/members/{userID}/role", h.SetMemberRole)
+	r.With(head).Get(groupPath+"/mentors", h.ListMentors)
+	r.With(head).Post(groupPath+"/mentors", h.AddMentor)
+	r.With(head).Delete(groupPath+"/mentors/{userID}", h.RemoveMentor)
+
 	r.With(manage, manager).Put(groupPath+"/parent", h.Move)
 	r.With(manage, manager).Post(groupPath+"/archive", h.Archive)
-	r.With(manage, manager).Post(groupPath+"/image", h.UploadImage)
-	r.With(manage, manager).Delete(groupPath+"/image", h.DeleteImage)
-	r.With(manage, manager).Put(groupPath+"/members/{userID}/role", h.SetMemberRole)
-	r.With(manage, manager).Get(groupPath+"/mentors", h.ListMentors)
-	r.With(manage, manager).Post(groupPath+"/mentors", h.AddMentor)
-	r.With(manage, manager).Delete(groupPath+"/mentors/{userID}", h.RemoveMentor)
 }

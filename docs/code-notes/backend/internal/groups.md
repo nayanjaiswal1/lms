@@ -413,3 +413,12 @@ shown only so a mentor's groups keep their breadcrumb.
 ### `type Member`
 
 Member is one participant of a group.
+
+## Group head (head_db_test.go, routes.go)
+
+`LevelHead` sits between mentor and manager, so every `RequireAccess(LevelManager)` route elsewhere (assessments)
+still excludes heads. Lead protection is a `protectLead` flag (true below manager) checked inside each write's
+own transaction: the DELETE or the `SELECT ... FOR UPDATE` carries the condition, so a lead appointed between
+check and write cannot slip through. When the DELETE matches nothing, `isLead` decides between
+`ErrLeadProtected` and `ErrNotFound`. `TestGroupHeadScopeAndLeadProtection` covers the subtree reach and each
+protected path.

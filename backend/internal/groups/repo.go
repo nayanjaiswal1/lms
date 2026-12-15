@@ -109,12 +109,12 @@ func (s *Service) Get(ctx context.Context, orgID, id string) (Group, error) {
 func (s *Service) List(ctx context.Context, orgID, userID string, manager bool) ([]Group, error) {
 	rows, err := s.pool.Query(ctx,
 		`WITH RECURSIVE
-		   own AS (SELECT gm.group_id AS id, gm.role FROM group_members gm
+		   own AS (SELECT gm.group_id AS id, gm.role, gm.is_lead FROM group_members gm
 		           JOIN groups g ON g.id = gm.group_id AND g.org_id = $1 WHERE gm.user_id = $2),
-		   down(id) AS (
-		     SELECT id FROM own WHERE role = 'mentor'
+		   down(id, lead) AS (
+		     SELECT id, is_lead FROM own WHERE role = 'mentor'
 		     UNION
-		     SELECT c.id FROM groups c JOIN down d ON c.parent_id = d.id),
+		     SELECT c.id, d.lead FROM groups c JOIN down d ON c.parent_id = d.id),
 		   seen(id) AS (SELECT id FROM own UNION SELECT id FROM down),
 		   up(id, parent_id) AS (
 		     SELECT g.id, g.parent_id FROM groups g JOIN seen s ON s.id = g.id
@@ -122,6 +122,7 @@ func (s *Service) List(ctx context.Context, orgID, userID string, manager bool) 
 		     SELECT p.id, p.parent_id FROM groups p JOIN up u ON p.id = u.parent_id)
 		 SELECT `+groupSelect+`,
 		        EXISTS (SELECT 1 FROM down d WHERE d.id = g.id),
+		        EXISTS (SELECT 1 FROM down d WHERE d.id = g.id AND d.lead),
 		        EXISTS (SELECT 1 FROM own o WHERE o.id = g.id)
 		 FROM groups g LEFT JOIN groups p ON p.id = g.parent_id
 		 WHERE g.org_id = $1 AND g.status = 'active' AND ($3 OR g.id IN (SELECT id FROM up))
@@ -133,14 +134,16 @@ func (s *Service) List(ctx context.Context, orgID, userID string, manager bool) 
 
 	out := []Group{}
 	for rows.Next() {
-		var mentored, member bool
-		g, err := scanGroup(rows, &mentored, &member)
+		var mentored, headed, member bool
+		g, err := scanGroup(rows, &mentored, &headed, &member)
 		if err != nil {
 			return nil, fmt.Errorf("groups: scan: %w", err)
 		}
 		switch {
 		case manager:
 			g.Access = LevelManager.String()
+		case headed:
+			g.Access = LevelHead.String()
 		case mentored:
 			g.Access = LevelMentor.String()
 		case member:

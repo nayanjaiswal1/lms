@@ -1694,7 +1694,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/groups/
 
 - `actions.ts`: assignCourseAction, unassignCourseAction, addGroupMentorAction, removeGroupMentorAction, setGroupMemberRoleAction, uploadGroupImageAction, deleteGroupImageAction
-- `group-tabs.ts`: GroupTabKey, groupTabs, canOpenProjects
+- `group-tabs.ts`: GroupTabKey, groupTabs, canManageGroup, canOpenProjects
 
 ### lib/habits/
 

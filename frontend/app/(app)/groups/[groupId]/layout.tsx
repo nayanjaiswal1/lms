@@ -11,7 +11,8 @@ import { getCurrentOrgId } from "@/lib/server/claims";
 import { getFeatureConfig } from "@/lib/server/features";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { getCurrentOrgType } from "@/lib/orgs/server";
-import { groupTabs } from "@/lib/groups/group-tabs";
+import { canManageGroup, groupTabs } from "@/lib/groups/group-tabs";
+import { EditGroupPanel } from "@/components/groups/edit-group-panel";
 import { resolveTerminology } from "@/lib/terminology";
 import ROUTES from "@/lib/routes";
 
@@ -82,6 +83,7 @@ export default async function GroupLayout({ params, children }: Props) {
             )}
           </div>
         </div>
+        {canManageGroup(group.access) && <EditGroupPanel group={group} />}
       </div>
 
       <GroupTabs groupId={groupId} tabs={tabs} testsLabel={testsLabel} />

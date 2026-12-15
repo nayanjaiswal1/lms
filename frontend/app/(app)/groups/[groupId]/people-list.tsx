@@ -19,6 +19,7 @@ export interface Person {
 interface Props {
   groupId: string;
   people: Person[];
+  canManage: boolean;
   actions?: React.ReactNode;
 }
 
@@ -29,7 +30,7 @@ const ROLE_FILTER_LABEL: Record<(typeof ROLE_FILTERS)[number], string> = {
   mentor: "Mentors",
 };
 
-export function PeopleList({ groupId, people, actions }: Props) {
+export function PeopleList({ groupId, people, canManage, actions }: Props) {
   const [role, setRole] = useQueryState("role", parseAsStringLiteral(ROLE_FILTERS).withDefault("all"));
 
   const filtered = role === "all" ? people : people.filter((p) => p.role === role);
@@ -53,7 +54,7 @@ export function PeopleList({ groupId, people, actions }: Props) {
           </Select>
         </div>
         <div className="flex items-center gap-2">
-          <ManagePeopleDialog groupId={groupId} people={people} />
+          <ManagePeopleDialog canManage={canManage} groupId={groupId} people={people} />
           {actions}
         </div>
       </div>
