@@ -15,6 +15,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/embedcache"
 	"github.com/mindforge/backend/internal/rewards"
@@ -30,6 +31,7 @@ type Service struct {
 	rewardsSvc *rewards.Service
 	quota      AssetQuota
 	embeddings *embedcache.Cache
+	audit      *authz.AuditRepo
 }
 
 type AssetQuota interface {
@@ -38,7 +40,11 @@ type AssetQuota interface {
 }
 
 func NewService(repo *Repo, store storage.StorageClient, aiProvider llm.LLMProvider, cfg *config.Config, rewardsSvc *rewards.Service, quota AssetQuota) *Service {
-	return &Service{repo: repo, store: store, ai: aiProvider, cfg: cfg, rewardsSvc: rewardsSvc, quota: quota}
+	svc := &Service{repo: repo, store: store, ai: aiProvider, cfg: cfg, rewardsSvc: rewardsSvc, quota: quota}
+	if repo != nil {
+		svc.audit = authz.NewAuditRepo(repo.Pool())
+	}
+	return svc
 }
 
 func (s *Service) DeleteAssetObject(ctx context.Context, key string) {
@@ -104,6 +110,11 @@ func (s *Service) CompleteModule(ctx context.Context, userID, orgID, moduleID, c
 			XP:        rewards.XPCourseCompleted,
 			DedupeKey: "course_completed:" + courseID,
 		})
+		if !courseResult.Repeat && s.audit != nil {
+			if err := s.audit.Write(ctx, orgID, userID, "course.completed", "course", courseID, nil); err != nil {
+				slog.ErrorContext(ctx, "courses: record completion audit", "course", courseID, "error", err)
+			}
+		}
 		result.XPGained += courseResult.XPGained
 		result.NewAchievements = append(result.NewAchievements, courseResult.NewAchievements...)
 		if courseResult.NewLevel != nil {

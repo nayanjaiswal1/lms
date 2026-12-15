@@ -484,6 +484,18 @@ POST body: `{ "permission_id": "<uuid>" }`
 
 Query params: `entity_type`, `entity_id`, `limit`, `offset`
 
+`subject_id=<user>` returns entries done to that user (`target_id`, or via their `org_members` row) and done by
+them. A user's tab (#203) has two sections: this org's audit trail and the account security trail from
+`GET /api/admin/rbac/users/{userID}/security-events` (`admin.view_audit_log`, member of the caller's org only).
+
+What a learner's trail records, beside admin actions on them: `course.enrolled`, `course.unenrolled`,
+`bundle.enrolled`, `course.completed` (written once, when the first completion XP is awarded, from every
+completion path: lessons, assessments, labs, coding practice) and `certificate.issued` (target = the learner,
+`after_state` = `{certificate_id, course_id, issue_type}`, actor = the issuing mentor or `null` when automatic;
+written in the same statement as the certificate, so a re-issue writes nothing). Lesson views, attempts and
+submissions are activity, not audit: they live in the activity feed. Reading an audit log is not itself
+logged; access is limited to `admin.view_audit_log`. Rows are kept for `RETENTION_AUDIT_DAYS` (retention purge).
+
 This is the single audit-log endpoint (org-scoped to the token's org): `/org/settings/audit-log` and the Audit tab on `/users/[id]` both read it. The older `GET /api/orgs/{id}/audit-logs` (cursor pagination) was removed; `/admin/rbac/audit` has no page of its own.
 
 Response: `{entries, total}`; each entry is `{id, org_id, org_name, actor_id, actor_name, actor_email, action, entity_type, entity_id, diff, ip_address, created_at}`. `org_name` joins `organizations`; `ip_address` is `host(audit_logs.ip_address)`, set by the orgs domain's audit writer (member/invite/settings actions) and `null` for RBAC-admin writes, which do not record it. `audit_logs` has no user-agent column, so none is returned.

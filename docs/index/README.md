@@ -27,7 +27,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | backuprun | 1 | 0 | backup_runs |
 | calendar | 8 | 12 | assessments, auth_tokens, calendar_event_attendees, calendar_events, content_assignments, course_modules +7 |
 | captures | 6 | 6 | captures |
-| certificates | 5 | 11 | assessment_attempts, certificates, courses, users |
+| certificates | 5 | 11 | assessment_attempts, audit_logs, certificates, courses, users |
 | clienterrors | 1 | 0 |  |
 | codefile | 1 | 0 |  |
 | codingpractice | 4 | 5 | coding_problem_bookmarks, coding_problem_submissions, coding_problems |

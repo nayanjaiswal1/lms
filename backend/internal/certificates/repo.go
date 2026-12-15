@@ -152,10 +152,17 @@ func (r *Repo) GetCertificateForCourse(ctx context.Context, userID, courseID str
 func (r *Repo) IssueCertificate(ctx context.Context, userID, courseID string, attemptID, issuedBy *string, issueType string) (Certificate, error) {
 	var c Certificate
 	err := r.pool.QueryRow(ctx,
-		`INSERT INTO certificates (user_id, course_id, assessment_attempt_id, issue_type, issued_by)
-		 VALUES ($1, $2, $3, $4, $5)
-		 ON CONFLICT (user_id, course_id) WHERE course_id IS NOT NULL DO NOTHING
-		 RETURNING id, user_id, course_id, assessment_attempt_id, issued_at, cert_uuid, issue_type, issued_by`,
+		`WITH ins AS (
+		   INSERT INTO certificates (user_id, course_id, assessment_attempt_id, issue_type, issued_by)
+		   VALUES ($1, $2, $3, $4, $5)
+		   ON CONFLICT (user_id, course_id) WHERE course_id IS NOT NULL DO NOTHING
+		   RETURNING id, user_id, course_id, assessment_attempt_id, issued_at, cert_uuid, issue_type, issued_by),
+		 logged AS (
+		   INSERT INTO audit_logs (org_id, actor_user_id, action, target_type, target_id, after_state, created_at)
+		   SELECT c.org_id, ins.issued_by, 'certificate.issued', 'user', ins.user_id,
+		          jsonb_build_object('certificate_id', ins.id, 'course_id', ins.course_id, 'issue_type', ins.issue_type), now()
+		     FROM ins JOIN courses c ON c.id = ins.course_id)
+		 SELECT id, user_id, course_id, assessment_attempt_id, issued_at, cert_uuid, issue_type, issued_by FROM ins`,
 		userID, courseID, attemptID, issueType, issuedBy,
 	).Scan(&c.ID, &c.UserID, &c.CourseID, &c.AssessmentAttemptID, &c.IssuedAt, &c.CertUUID, &c.IssueType, &c.IssuedBy)
 	if errors.Is(err, pgx.ErrNoRows) {

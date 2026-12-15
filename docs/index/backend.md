@@ -1122,7 +1122,7 @@ Tables: captures
 
 ### certificates
 
-Tables: assessment_attempts, certificates, courses, users
+Tables: assessment_attempts, audit_logs, certificates, courses, users
 
 - `handler.go`: Handler, UpsertFinalTest, GetFinalTest, SubmitAttempt, ListMyCertificates, GetMyCertificateForCourse, VerifyCertificate, RevokeCertificate, IssueCertificate, ClaimCertificate, UpsertCertificateThreshold, GetCertificateThreshold
 - `models.go`: Question, FinalTest, Attempt, Certificate, CertificateView, PublicCertificate, RevokeCertificateRequest, UpsertFinalTestRequest, IssueCertificateRequest, UpsertCertificateRuleRequest, SubmitAttemptRequest, SubmitAttemptResponse, StudentQuestion, StudentFinalTest
