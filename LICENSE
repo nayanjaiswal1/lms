@@ -1,0 +1,24 @@
+Copyright (c) 2026 nayanjaiswal1. All rights reserved.
+
+PROPRIETARY AND CONFIDENTIAL
+
+This repository and everything in it (source code, content, course material, lab
+images, configuration, documentation and build scripts) is the private property
+of the copyright holder. No license or permission of any kind is granted.
+
+Without the prior written permission of the copyright holder, you may NOT:
+  - use, run, deploy or host this software or any part of it;
+  - copy, reproduce, fork, mirror or redistribute it, in whole or in part;
+  - modify it or create derivative works from it;
+  - sell, sublicense, rent, lend or otherwise make it available to any third party;
+  - use it, or any content in it, to train, fine-tune or evaluate any machine
+    learning model.
+
+Viewing the files on a hosting platform does not grant any right to them. Any
+use not expressly permitted in writing is prohibited.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. THE COPYRIGHT HOLDER IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM ITS USE.
+
+Third-party components keep their own licenses and are not covered by this notice.
