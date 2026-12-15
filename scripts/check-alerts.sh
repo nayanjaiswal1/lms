@@ -9,6 +9,7 @@ for f in mindforge-alerts disk-alerts; do
 done
 cp tests/*.yml alertmanager.yaml "$tmp/"
 cat "$tmp/mindforge-alerts.yml" > "$tmp/rules.yml"
+chmod -R a+rX "$tmp"
 run() {
   local bin="$1" img="$2"; shift 2
   if command -v "$bin" >/dev/null; then (cd "$tmp" && "$bin" "$@")
@@ -17,5 +18,4 @@ run() {
 }
 run promtool prom/prometheus:v2.55.1 check rules rules.yml disk-alerts.yml
 run promtool prom/prometheus:v2.55.1 test rules mindforge-alerts.test.yml
-mkdir -p "$tmp/secrets"; : > "$tmp/secrets/smtp_user"; : > "$tmp/secrets/smtp_pass"
-run amtool prom/alertmanager:v0.27.0 check-config alertmanager.yaml
+run amtool prom/alertmanager:v0.28.1 check-config alertmanager.yaml
