@@ -19,3 +19,5 @@ cd "$dir"
 # images must be pullable by k3s (ghcr credential valid); otherwise skip without a backup or any change, retry next tick
 bash scripts/check-images.sh "${sha:0:8}" >&2 || { echo "release $tag: images not pullable by k3s (check the ghcr credential in /etc/rancher/k3s/registries.yaml), skipping"; exit 0; }
 bash scripts/deploy-ideapad.sh "$tag"
+# separate, gated and idempotent step (off unless ~/mindforge-state/content-publish.enabled); its failure never undoes the deploy
+bash scripts/content-release.sh || echo "release $tag: content publish failed, retried by mindforge-content-release.timer"

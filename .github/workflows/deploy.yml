@@ -44,3 +44,6 @@ jobs:
           IMAGE_REGISTRY: ghcr.io/nayanjaiswal1
           DOMAIN: sadhaklab.in
           GOOGLE_OAUTH_ENABLED: "true"
+      - name: Tag the images with the release version
+        if: ${{ github.event_name == 'release' }}
+        run: IMAGE_REGISTRY=ghcr.io/nayanjaiswal1 bash scripts/promote-release-images.sh "$IMAGE_TAG" "$REF"

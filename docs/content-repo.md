@@ -28,3 +28,9 @@ The backend image embeds `lab-blocks.generated.sql` (`go:embed` in `db/seed.go`)
 
 PR in lms-content (run `bash ci/lint-lab-blocks.sh <base>` in lms-content by hand (LMS_DIR=lms checkout) for the version lint; the drift and bundle tests run in lms CI). After a block change regenerate the fixture
 (`bash scripts/content-sync.sh`, `cd backend && go run ./cmd/coursegen blocks sync --no-upload`, copy the fixture to lms-content). If a change needs code here too, merge lms-content first.
+
+## Publishing to the ideapad
+
+`scripts/content-release.sh` is a separate step after a healthy rollout: the deploy poller runs it after a deploy and `mindforge-content-release.timer` retries it hourly.
+It does nothing until `~/mindforge-state/content-publish.enabled` exists and `~/mindforge-secrets/lms-content.key` (read-only deploy key) is present, and only when the running version is the checked-out release.
+It records `<version> <lms-content head>` in `~/mindforge-state/content-published`, so it publishes once per release and content change: sync, a `DRY_RUN=1` rehearsal, the real `content-publish.sh` (fails closed without a passing bundle verify), then `mf drift --db`.
