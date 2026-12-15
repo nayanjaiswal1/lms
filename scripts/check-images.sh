@@ -13,11 +13,24 @@ CRICTL="sudo -n k3s crictl"
 fail=0
 err="$(mktemp)"; trap 'rm -f "$err"' EXIT
 bad() { echo "MISSING/UNPULLABLE: $*" >&2; fail=1; }
-# ghcr pulls use the cluster's own read:packages secret (ghcr-pull, also attached to the service accounts); k3s's registries.yaml
-# credential is not relied on.
-GHCR_CREDS="$(sudo -n kubectl -n mindforge get secret ghcr-pull -o jsonpath='{.data.\.dockerconfigjson}' 2>/dev/null | base64 -d 2>/dev/null \
-  | python3 -c 'import json,sys;a=json.load(sys.stdin)["auths"]["ghcr.io"];print(a["username"]+":"+a["password"])' 2>/dev/null || true)"
-crpull() { if [[ "$1" == ghcr.io/* && -n "$GHCR_CREDS" ]]; then $CRICTL pull --creds "$GHCR_CREDS" "$1"; else $CRICTL pull "$1"; fi >/dev/null 2>&1; }
+# ghcr images: check the manifest through the registry API using the cluster's read:packages secret (ghcr-pull). The credential
+# goes to curl over stdin, never on a command line (sudo/journald/ps would record it); kubelet does the real pull via imagePullSecrets.
+ghcr_ok() { # $1 = ghcr.io/<owner>/<name>:<tag>
+  local ref="${1#ghcr.io/}" repo tag cred bt code
+  repo="${ref%:*}"; tag="${ref##*:}"
+  cred="$(sudo -n kubectl -n mindforge get secret ghcr-pull -o jsonpath='{.data.\.dockerconfigjson}' 2>/dev/null | base64 -d 2>/dev/null \
+    | python3 -c 'import json,sys;a=json.load(sys.stdin)["auths"]["ghcr.io"];print("user = \""+a["username"]+":"+a["password"]+"\"")' 2>/dev/null)" || return 1
+  [ -n "$cred" ] || return 1
+  bt="$(printf '%s\n' "$cred" | curl -fsS -K - "https://ghcr.io/token?service=ghcr.io&scope=repository:$repo:pull" 2>/dev/null \
+    | python3 -c 'import json,sys;print(json.load(sys.stdin).get("token",""))' 2>/dev/null)"
+  [ -n "$bt" ] || return 1
+  code="$(printf 'header = "Authorization: Bearer %s"\n' "$bt" | curl -s -o /dev/null -w '%{http_code}' -K - \
+    -H 'Accept: application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.v2+json,application/vnd.oci.image.manifest.v1+json' \
+    "https://ghcr.io/v2/$repo/manifests/$tag")"
+  [ "$code" = 200 ]
+}
+crpull() { if [[ "$1" == ghcr.io/* ]]; then ghcr_ok "$1"; else $CRICTL pull "$1" >/dev/null 2>&1; fi; }
+pull() { if [[ "$1" == ghcr.io/* && -n "$GHCR_CREDS" ]]; then $CRICTL pull --creds "$GHCR_CREDS" "$1"; else $CRICTL pull "$1"; fi >/dev/null 2>&1; }
 pull() { crpull "$1" && echo "ok   $1" || bad "$1"; }
 
 # app images built by the deploy workflow
