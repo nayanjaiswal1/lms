@@ -21,4 +21,5 @@ regexes = [
   '''Idempotency-Key:\s*\S+''',  # example request header in the API-design lesson
   '''Sec-WebSocket-Key:\s*\S+''',  # public example handshake header in the WebSocket lessons
   '''student:lab-student-pw''',  # fixed password of the throwaway Gitea in the lab-ci image
+  '''mindforge-e2e-secret''',  # throwaway RustFS key of the CI-only e2e stack
 ]

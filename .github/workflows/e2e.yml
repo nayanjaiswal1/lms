@@ -86,7 +86,7 @@ jobs:
       - name: Per-run secrets
         working-directory: .
         run: |
-          for v in JWT_SECRET COOKIE_SECRET PRESENCE_ID_SECRET DIGEST_UNSUBSCRIBE_SECRET LAB_TOKEN_SECRET ENCRYPTION_KEY; do
+          for v in JWT_SECRET COOKIE_SECRET PRESENCE_ID_SECRET DIGEST_UNSUBSCRIBE_SECRET LAB_TOKEN_SECRET ENCRYPTION_KEY CAPTCHA_BYPASS_SECRET; do
             if [ "$v" = ENCRYPTION_KEY ]; then s=$(openssl rand -hex 16); else s=$(openssl rand -hex 32); fi
             echo "::add-mask::$s"
             echo "$v=$s" >> "$GITHUB_ENV"
