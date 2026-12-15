@@ -23,6 +23,7 @@ import (
 
 	"github.com/mindforge/backend/internal/certificates"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/notifications"
 	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/storage"
 )
@@ -606,6 +607,9 @@ func validateProfileInput(input UpdateProfileInput, currentHandle *string) error
 		if _, err := time.LoadLocation(*input.Timezone); err != nil || *input.Timezone == "" {
 			return invalidInput("timezone must be an IANA time zone such as Asia/Kolkata")
 		}
+	}
+	if err := notifications.ValidatePrefs(input.Notifications); err != nil {
+		return invalidInput(err.Error())
 	}
 	if input.Learning != nil {
 		if err := input.Learning.Validate(); err != nil {

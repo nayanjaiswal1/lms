@@ -111,7 +111,7 @@ func TestSelfApprovalOnlyForSoleApprover(t *testing.T) {
 	require.NoError(t, err)
 
 	r := h.verified(t, map[string]string{"a": "alpha"})
-	h.svc.WithNotifier(notifications.NewService(h.pool, nil))
+	h.svc.WithNotifier(notifications.NewService(h.pool, nil, notifications.Delivery{}))
 	require.NoError(t, h.svc.Submit(ctx, h.orgA, r.ID, h.admin))
 	var notified int
 	require.NoError(t, h.pool.QueryRow(ctx, `SELECT count(*) FROM notifications WHERE entity_id = $1 AND user_id = $2`, r.ID, second).Scan(&notified))

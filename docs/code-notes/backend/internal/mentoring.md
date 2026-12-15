@@ -326,11 +326,6 @@ ErrAlreadyHasMentor is returned by RequestMentor when the student
 already has an open or assigned ticket in this org — the handler maps
 this to HTTP 409.
 
-ErrCouponHeld is returned by CreatePurchase on a
-ux_course_purchases_coupon_user_open violation: this student already has
-an open (pending or completed) purchase using this coupon, so a second
-discounted checkout must not be opened. StartCheckout translates it to
-coupons.ErrAlreadyUsed, which is what the API surfaces.
 
 ### `type conflictErr`
 
@@ -381,48 +376,36 @@ either standalone or inside an in-flight transaction without a second copy.
 
 ### `func createPurchase`
 
-ux_course_purchases_coupon_user_open (009_coupon_hold_guard.sql) is
-what actually makes "one open checkout per user per coupon" atomic —
-a check-then-insert here would still let two concurrent requests
-both open a discounted checkout with a one-per-customer coupon.
+createPurchase inserts only; the coupon caps are checked before it, under the coupon row
+lock taken by LockCouponForCheckoutTx in the same transaction.
 
-### `func (Repo) LockCouponRedeemedCount`
+### `func (Repo) LockCouponForCheckoutTx`
 
-LockCouponRedeemedCount locks the coupon row FOR UPDATE and returns its
-current redeemed_count. Must run inside the same transaction as the
-CreatePurchaseTx call it protects — the lock only closes the concurrent-
-redemption race while held through both the check and the insert; reading
-it standalone would just narrow the window, not close it.
+LockCouponForCheckoutTx locks the coupon row FOR UPDATE and, under that lock, counts the live
+checkouts holding the coupon and this learner's open (live pending or completed) purchases
+with it. StartCheckout refuses with coupons.ErrUserLimit at max_per_user and
+coupons.ErrExhausted when redeemed + held reaches max_redemptions. The lock must be held
+through CreatePurchaseTx in the same transaction: it is what makes both limits atomic now
+that migration 090 replaced the unique index ux_course_purchases_coupon_user_open (which
+fixed the per-user limit at one) with a plain index.
 
 ### `const purchaseHoldWindow`
 
 purchaseHoldWindow is how long a 'pending' course_purchases row is treated
 as a live checkout — both for reusing it on a retry (GetLivePendingPurchase)
 and for how long it holds a coupon against its per-user/redemption caps
-(ExpireStaleCouponHolds, CountLiveCouponHolds). After this it is an
+(ExpireStaleCouponHolds, LockCouponForCheckoutTx). After this it is an
 abandoned checkout that must never keep blocking a new one.
 
 ### `func (Repo) ExpireStaleCouponHolds`
 
 ExpireStaleCouponHolds fails userID's abandoned coupon-backed checkouts so
-ux_course_purchases_coupon_user_open stops treating them as a live hold —
+LockCouponForCheckoutTx stops counting them as a live hold —
 without this, walking away from a coupon checkout would lock that student
 out of the coupon until the gateway got around to expiring the session
 (24h on Stripe, never on Razorpay).
 
-### `func (Repo) CountLiveCouponHolds`
 
-CountLiveCouponHolds counts the still-live checkouts holding couponID but
-not yet confirmed — added to coupons.redeemed_count, this is what a
-max_redemptions check at checkout-start must compare against, so a capped
-coupon can't be handed to far more paying students than it allows just
-because none of their webhooks have landed yet.
-
-### `func (Repo) CountLiveCouponHoldsTx`
-
-CountLiveCouponHoldsTx is CountLiveCouponHolds run inside the same
-transaction as LockCouponRedeemedCount/CreatePurchaseTx — see
-LockCouponRedeemedCount's doc comment.
 
 ### `func (Repo) GetLivePendingPurchase`
 
@@ -457,7 +440,7 @@ caller to log loudly rather than silently picking one.
 
 'failed' completes too: Razorpay lets the buyer retry on the same order, so a
 verified success can follow payment.failed. If a newer checkout now holds
-this purchase's coupon, drop the link: ux_course_purchases_coupon_user_open
+this purchase's coupon so that the learner is at max_per_user, drop the link: the coupon cap
 must never reject a payment already taken (the price paid stays recorded).
 
 ### `func (Repo) MarkPurchaseFailed`
@@ -988,6 +971,10 @@ ticket for reclaim/reassignment.
 DenyChangeRequest denies a pending change request; the ticket is untouched.
 
 ## service_purchase.go
+
+### Regional pricing (#282)
+
+`StartCheckout` quotes the regional (PPP) price and the coupon, then charges the lower of the two (`ppp.Best`); the losing coupon is not redeemed. A PPP purchase stores `country`, `applied_ppp_percent`, `original_amount_cents` and `discount_type='ppp'`, and asks Stripe for the billing address. `GetLivePendingPurchase` matches on the amount too, so a pending full-price checkout is not reused for a cheaper regional one (and the other way round). In `processEvent`, a PPP purchase whose `Event.PayerCountry` is set and differs from the stored country is marked `refunding` with `failure_reason='ppp_country_mismatch'`, refunded in full and never enrolled (`refundCountryMismatch`). An empty payer country (Razorpay, stub without one) skips the check; see [regional-pricing.md](../../../regional-pricing.md). `ppp_mismatch_db_test.go` covers both outcomes.
 
 ### `func newPendingProviderRef`
 

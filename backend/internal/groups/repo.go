@@ -21,13 +21,16 @@ const groupSelect = `g.id, g.org_id, g.parent_id, p.name, g.name, g.slug, g.desc
 	(SELECT count(*) FROM groups c WHERE c.parent_id = g.id AND c.status = 'active'),
 	(SELECT count(*) FROM group_messages gm
 	  WHERE gm.group_id = g.id AND gm.type = 'question' AND gm.is_resolved = false
-	    AND gm.deleted_at IS NULL AND gm.parent_id IS NULL)`
+	    AND gm.deleted_at IS NULL AND gm.parent_id IS NULL),
+	g.max_members,
+	(SELECT count(*) FROM group_waitlist w WHERE w.group_id = g.id)`
 
 func scanGroup(row pgx.Row, extra ...any) (Group, error) {
 	var g Group
 	dest := []any{&g.ID, &g.OrgID, &g.ParentID, &g.ParentName, &g.Name, &g.Slug, &g.Description, &g.LevelLabel,
 		&g.ImageURL, &g.StartsAt, &g.EndsAt, &g.Status, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt,
-		&g.LeadMentorID, &g.MemberCount, &g.MentorCount, &g.ChildCount, &g.UnresolvedCount}
+		&g.LeadMentorID, &g.MemberCount, &g.MentorCount, &g.ChildCount, &g.UnresolvedCount,
+		&g.MaxMembers, &g.WaitlistCount}
 	if err := row.Scan(append(dest, extra...)...); err != nil {
 		return Group{}, err
 	}
@@ -40,6 +43,7 @@ type GroupInput struct {
 	LevelLabel  *string
 	StartsAt    *time.Time
 	EndsAt      *time.Time
+	MaxMembers  *int
 }
 
 var slugInvalid = regexp.MustCompile(`[^a-z0-9]+`)
@@ -67,11 +71,11 @@ func (s *Service) Create(ctx context.Context, orgID, createdBy string, parentID 
 	var id string
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx,
-			`INSERT INTO groups (org_id, parent_id, name, slug, description, level_label, starts_at, ends_at, created_by)
-			 SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9
+			`INSERT INTO groups (org_id, parent_id, name, slug, description, level_label, starts_at, ends_at, created_by, max_members)
+			 SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
 			 WHERE $2::uuid IS NULL OR EXISTS (SELECT 1 FROM groups WHERE id = $2 AND org_id = $1)
 			 RETURNING id`,
-			orgID, parentID, in.Name, slug, in.Description, in.LevelLabel, in.StartsAt, in.EndsAt, createdBy).Scan(&id)
+			orgID, parentID, in.Name, slug, in.Description, in.LevelLabel, in.StartsAt, in.EndsAt, createdBy, in.MaxMembers).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrInvalidParent
 		}
@@ -105,12 +109,12 @@ func (s *Service) Get(ctx context.Context, orgID, id string) (Group, error) {
 func (s *Service) List(ctx context.Context, orgID, userID string, manager bool) ([]Group, error) {
 	rows, err := s.pool.Query(ctx,
 		`WITH RECURSIVE
-		   own AS (SELECT gm.group_id AS id, gm.role FROM group_members gm
+		   own AS (SELECT gm.group_id AS id, gm.role, gm.is_lead FROM group_members gm
 		           JOIN groups g ON g.id = gm.group_id AND g.org_id = $1 WHERE gm.user_id = $2),
-		   down(id) AS (
-		     SELECT id FROM own WHERE role = 'mentor'
+		   down(id, lead) AS (
+		     SELECT id, is_lead FROM own WHERE role = 'mentor'
 		     UNION
-		     SELECT c.id FROM groups c JOIN down d ON c.parent_id = d.id),
+		     SELECT c.id, d.lead FROM groups c JOIN down d ON c.parent_id = d.id),
 		   seen(id) AS (SELECT id FROM own UNION SELECT id FROM down),
 		   up(id, parent_id) AS (
 		     SELECT g.id, g.parent_id FROM groups g JOIN seen s ON s.id = g.id
@@ -118,6 +122,7 @@ func (s *Service) List(ctx context.Context, orgID, userID string, manager bool) 
 		     SELECT p.id, p.parent_id FROM groups p JOIN up u ON p.id = u.parent_id)
 		 SELECT `+groupSelect+`,
 		        EXISTS (SELECT 1 FROM down d WHERE d.id = g.id),
+		        EXISTS (SELECT 1 FROM down d WHERE d.id = g.id AND d.lead),
 		        EXISTS (SELECT 1 FROM own o WHERE o.id = g.id)
 		 FROM groups g LEFT JOIN groups p ON p.id = g.parent_id
 		 WHERE g.org_id = $1 AND g.status = 'active' AND ($3 OR g.id IN (SELECT id FROM up))
@@ -129,14 +134,16 @@ func (s *Service) List(ctx context.Context, orgID, userID string, manager bool) 
 
 	out := []Group{}
 	for rows.Next() {
-		var mentored, member bool
-		g, err := scanGroup(rows, &mentored, &member)
+		var mentored, headed, member bool
+		g, err := scanGroup(rows, &mentored, &headed, &member)
 		if err != nil {
 			return nil, fmt.Errorf("groups: scan: %w", err)
 		}
 		switch {
 		case manager:
 			g.Access = LevelManager.String()
+		case headed:
+			g.Access = LevelHead.String()
 		case mentored:
 			g.Access = LevelMentor.String()
 		case member:
@@ -173,15 +180,20 @@ func (s *Service) ListMine(ctx context.Context, orgID, userID string) ([]Group, 
 }
 
 func (s *Service) Update(ctx context.Context, orgID, id string, in GroupInput) (Group, error) {
-	tag, err := s.pool.Exec(ctx,
-		`UPDATE groups SET name = $3, description = $4, level_label = $5, starts_at = $6, ends_at = $7, updated_at = now()
-		 WHERE id = $1 AND org_id = $2`,
-		id, orgID, in.Name, in.Description, in.LevelLabel, in.StartsAt, in.EndsAt)
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		if _, err := lockCapacity(ctx, tx, orgID, id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx,
+			`UPDATE groups SET name = $3, description = $4, level_label = $5, starts_at = $6, ends_at = $7, max_members = $8, updated_at = now()
+			 WHERE id = $1 AND org_id = $2`,
+			id, orgID, in.Name, in.Description, in.LevelLabel, in.StartsAt, in.EndsAt, in.MaxMembers); err != nil {
+			return fmt.Errorf("groups: update: %w", err)
+		}
+		return fillFromWaitlist(ctx, tx, id, in.MaxMembers)
+	})
 	if err != nil {
-		return Group{}, fmt.Errorf("groups: update: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return Group{}, ErrNotFound
+		return Group{}, err
 	}
 	return s.Get(ctx, orgID, id)
 }

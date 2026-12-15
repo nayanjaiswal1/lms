@@ -293,6 +293,9 @@ const LEARNING_GOAL = {
   UPSKILL_TEAM:     "upskill_team",
 } as const;
 
+export const optionValues = <T extends readonly { value: string }[]>(options: T) =>
+  options.map((o) => o.value) as [T[number]["value"], ...T[number]["value"][]];
+
 export const LEARNING_GOAL_OPTIONS = [
   { label: "Get First Job",       value: LEARNING_GOAL.GET_FIRST_JOB },
   { label: "Switch Company",      value: LEARNING_GOAL.SWITCH_COMPANY },
@@ -742,6 +745,26 @@ export const LANGUAGE_OPTIONS = [
   { label: "Deutsch",    value: "de" },
   { label: "Português",  value: "pt" },
 ] as const;
+
+export const NOTIFICATION_CATEGORY_OPTIONS = [
+  { value: "assignments", label: "Assignments", description: "Due dates and overdue work." },
+  { value: "paths", label: "Learning paths", description: "Study reminders and path buddies." },
+  { value: "labs", label: "Labs", description: "Lab environment problems." },
+  { value: "workspace", label: "Projects", description: "Specs, reviews, GitLab and team activity." },
+  { value: "content", label: "Content reviews", description: "Course release approvals." },
+  { value: "ops", label: "Operations", description: "Platform health alerts for admins." },
+  { value: "other", label: "Everything else", description: "Any notice not listed above." },
+] as const;
+
+export const NOTIFICATION_CHANNEL_OPTIONS = [
+  { value: "email", label: "Email" },
+  { value: "push", label: "Push" },
+] as const;
+
+export const QUIET_HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => ({
+  value: String(h),
+  label: `${String(h).padStart(2, "0")}:00`,
+}));
 
 export const NOTIFICATION_LABELS = {
   weeklyRecap: "Weekly recap email",

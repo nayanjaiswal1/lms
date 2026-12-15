@@ -105,7 +105,7 @@ func (r *Repo) EntitledUserIDs(ctx context.Context, featureKey string) ([]Entitl
 
 func (r *Repo) PreviewKeys(ctx context.Context, userID string) (map[string]bool, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT f.feature_key, bool_or(m.user_id IS NOT NULL)
+		`SELECT f.feature_key, bool_or(m.user_id IS NOT NULL OR f.rollout_pct > feature_rollout_bucket($1, f.feature_key))
 		   FROM feature_group_features f
 		   LEFT JOIN feature_group_members m ON m.group_slug = f.group_slug AND m.user_id = $1
 		  GROUP BY f.feature_key`,
@@ -133,8 +133,10 @@ func (r *Repo) PreviewKeys(ctx context.Context, userID string) (map[string]bool,
 
 func previewMemberSQL(keyExpr, userExpr string) string {
 	return fmt.Sprintf(`EXISTS (SELECT 1 FROM feature_group_features gf
-	          JOIN feature_group_members gm ON gm.group_slug = gf.group_slug
-	         WHERE gf.feature_key = %s AND gm.user_id = %s)`, keyExpr, userExpr)
+	         WHERE gf.feature_key = %[1]s
+	           AND (gf.rollout_pct > feature_rollout_bucket(%[2]s, gf.feature_key)
+	                OR EXISTS (SELECT 1 FROM feature_group_members gm
+	                            WHERE gm.group_slug = gf.group_slug AND gm.user_id = %[2]s)))`, keyExpr, userExpr)
 }
 
 func previewAllowsSQL(keyExpr, userExpr string) string {

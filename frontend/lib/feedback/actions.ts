@@ -20,3 +20,18 @@ export async function submitFeedbackAction(input: {
     skip: input.skip ?? false,
   });
 }
+
+export async function submitLessonHelpfulAction(
+  moduleId: string,
+  helpful: boolean,
+  comment: string,
+): Promise<ActionResult> {
+  const reason = comment.trim();
+  return apiAction("POST", "/api/feedback", {
+    subject_type: "module",
+    subject_id: moduleId,
+    kind: "helpful",
+    helpful,
+    comment: reason === "" ? undefined : reason,
+  });
+}

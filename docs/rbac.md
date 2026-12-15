@@ -199,7 +199,7 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | assessments | `assessments.view_results` | View Results |
 | assessments | `assessments.manage_questions` | Manage Question Bank |
 | assessments | `assessments.manage_batches` | Manage Batches — author group courses and offline test scores (the code keeps its old name) |
-| groups | `groups.manage` | Manage Groups — create, organise, move and staff groups, invite and import members; lifts mentor scoping across the org. Migration 010 granted it to every role (custom ones included) that held `assessments.manage_batches`. Backend access to one group goes through `groups.Service.Access` (manager / mentor / member / none; a mentor of an ancestor mentors its descendants) |
+| groups | `groups.manage` | Manage Groups — create, organise, move and staff groups, invite and import members; lifts mentor scoping across the org. Migration 010 granted it to every role (custom ones included) that held `assessments.manage_batches`. Backend access to one group goes through `groups.Service.Access` (manager / head / mentor / member / none; a mentor of an ancestor mentors its descendants). A **group head** is the lead mentor (`group_members.is_lead`) of the group or an ancestor. Without `groups.manage`, a head may edit the group's details and image, change member roles, and add or remove ordinary mentors, all within their subtree. Creating, moving and archiving groups, and appointing, demoting or removing a lead, stay with `groups.manage` (`ErrLeadProtected`, 403), so a head cannot raise anyone to their own level |
 | practice | `practice.use` | Use AI Practice |
 | mentoring | `mentoring.chat` | Mentor Chat |
 | mentoring | `mentoring.manage_batches` | Manage Mentor Batches — nav and persona marker only, never checked by the backend |
@@ -226,6 +226,9 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | admin | `admin.manage_security` | Manage Organisation Security — domains, sign-in/auth config, AI connector, GitLab installations, activation. Held only through the `org_owner` system role (migration 011) |
 | payments | `payments.manage_coupons` | Manage Coupons |
 | payments | `payments.manage_refunds` | Issue Refunds |
+| integrity | `integrity.review` | Review Code Similarity: see and resolve code-similarity flags ([code-similarity.md](code-similarity.md); tenant_admin, instructor, migration 101) |
+| contests | `contests.manage` | Manage Contests: create, edit, publish and delete coding contests ([contests.md](contests.md); tenant_admin, instructor, migration 100) |
+| payments | `payments.manage_regional_pricing` | Manage Regional Pricing: per-country discount settings ([regional-pricing.md](regional-pricing.md); tenant_admin, migration 099) |
 | calendar | `calendar.events.manage` | Manage Calendar Events |
 | labs | `labauthor.compose` | Compose Lab Recipes (block library, recipes, validation, AI ticket drafts; instructor + tenant_admin, migration 047) |
 | labs | `labauthor.manage_blocks` | Manage Lab Text Blocks (org-owned ticket/hints/rubric/preset blocks; instructor + tenant_admin, migration 047) |
@@ -483,6 +486,18 @@ POST body: `{ "permission_id": "<uuid>" }`
 | GET | `/api/admin/rbac/audit` | `admin.view_audit_log` (all) |
 
 Query params: `entity_type`, `entity_id`, `limit`, `offset`
+
+`subject_id=<user>` returns entries done to that user (`target_id`, or via their `org_members` row) and done by
+them. A user's tab (#203) has two sections: this org's audit trail and the account security trail from
+`GET /api/admin/rbac/users/{userID}/security-events` (`admin.view_audit_log`, member of the caller's org only).
+
+What a learner's trail records, beside admin actions on them: `course.enrolled`, `course.unenrolled`,
+`bundle.enrolled`, `course.completed` (written once, when the first completion XP is awarded, from every
+completion path: lessons, assessments, labs, coding practice) and `certificate.issued` (target = the learner,
+`after_state` = `{certificate_id, course_id, issue_type}`, actor = the issuing mentor or `null` when automatic;
+written in the same statement as the certificate, so a re-issue writes nothing). Lesson views, attempts and
+submissions are activity, not audit: they live in the activity feed. Reading an audit log is not itself
+logged; access is limited to `admin.view_audit_log`. Rows are kept for `RETENTION_AUDIT_DAYS` (retention purge).
 
 This is the single audit-log endpoint (org-scoped to the token's org): `/org/settings/audit-log` and the Audit tab on `/users/[id]` both read it. The older `GET /api/orgs/{id}/audit-logs` (cursor pagination) was removed; `/admin/rbac/audit` has no page of its own.
 

@@ -7,11 +7,13 @@ type Kind string
 const (
 	KindRating     Kind = "rating"
 	KindExperience Kind = "experience"
+	KindHelpful    Kind = "helpful"
 )
 
 var validKinds = map[Kind]struct{}{
 	KindRating:     {},
 	KindExperience: {},
+	KindHelpful:    {},
 }
 
 type Experience string
@@ -35,6 +37,7 @@ const (
 	SubjectTypeLab           SubjectType = "lab"
 	SubjectTypeMentor        SubjectType = "mentor"
 	SubjectTypeMentorSession SubjectType = "mentor_session"
+	SubjectTypeModule        SubjectType = "module"
 )
 
 var validSubjectTypes = map[SubjectType]struct{}{
@@ -43,6 +46,7 @@ var validSubjectTypes = map[SubjectType]struct{}{
 	SubjectTypeLab:           {},
 	SubjectTypeMentor:        {},
 	SubjectTypeMentorSession: {},
+	SubjectTypeModule:        {},
 }
 
 func IsValidSubjectType(st SubjectType) bool {
@@ -59,6 +63,7 @@ type Feedback struct {
 	Kind        Kind        `json:"kind"`
 	Rating      *int        `json:"rating"`
 	Experience  *Experience `json:"experience"`
+	Helpful     *bool       `json:"helpful"`
 	Comment     *string     `json:"comment"`
 	SkippedAt   *time.Time  `json:"skipped_at"`
 	CreatedAt   time.Time   `json:"created_at"`
@@ -71,6 +76,7 @@ type SubmitRequest struct {
 	Kind        Kind        `json:"kind"`
 	Rating      *int        `json:"rating"`
 	Experience  *Experience `json:"experience"`
+	Helpful     *bool       `json:"helpful"`
 	Comment     *string     `json:"comment"`
 	Skip        bool        `json:"skip"`
 }

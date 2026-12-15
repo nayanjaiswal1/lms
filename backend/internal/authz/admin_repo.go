@@ -396,7 +396,7 @@ func (r *AdminRepo) ListUsers(ctx context.Context, params ListUsersParams) ([]Us
 
 	args = append(args, params.OrgID, limit, params.Offset)
 	listQ := fmt.Sprintf(`
-		SELECT u.id, m.id, u.name, u.email, u.avatar_url, m.role, m.created_at, m.status, u.status,
+		SELECT u.id, m.id, u.name, u.email, u.avatar_url, m.role, m.created_at, m.status, u.status, m.title,
 		       COALESCE(ur.role_names, '{}'::text[]) AS role_names
 		FROM org_members m
 		JOIN users u ON u.id = m.user_id
@@ -420,7 +420,7 @@ func (r *AdminRepo) ListUsers(ctx context.Context, params ListUsersParams) ([]Us
 	var users []UserSummary
 	for rows.Next() {
 		var u UserSummary
-		if err := rows.Scan(&u.ID, &u.MemberID, &u.Name, &u.Email, &u.AvatarURL, &u.OrgRole, &u.JoinedAt, &u.Status, &u.AccountStatus, &u.RoleNames); err != nil {
+		if err := rows.Scan(&u.ID, &u.MemberID, &u.Name, &u.Email, &u.AvatarURL, &u.OrgRole, &u.JoinedAt, &u.Status, &u.AccountStatus, &u.Title, &u.RoleNames); err != nil {
 			return nil, 0, fmt.Errorf("admin: list users: scan: %w", err)
 		}
 		users = append(users, u)
@@ -433,7 +433,7 @@ func (r *AdminRepo) ListUsers(ctx context.Context, params ListUsersParams) ([]Us
 
 func (r *AdminRepo) GetUser(ctx context.Context, userID, orgID string) (*UserSummary, error) {
 	const q = `
-		SELECT u.id, m.id, u.name, u.email, u.avatar_url, m.role, m.created_at, m.status, u.status,
+		SELECT u.id, m.id, u.name, u.email, u.avatar_url, m.role, m.created_at, m.status, u.status, m.title,
 		       COALESCE(ur.role_names, '{}'::text[]) AS role_names
 		FROM org_members m
 		JOIN users u ON u.id = m.user_id
@@ -448,7 +448,7 @@ func (r *AdminRepo) GetUser(ctx context.Context, userID, orgID string) (*UserSum
 
 	var u UserSummary
 	err := r.pool.QueryRow(ctx, q, userID, orgID).Scan(
-		&u.ID, &u.MemberID, &u.Name, &u.Email, &u.AvatarURL, &u.OrgRole, &u.JoinedAt, &u.Status, &u.AccountStatus, &u.RoleNames,
+		&u.ID, &u.MemberID, &u.Name, &u.Email, &u.AvatarURL, &u.OrgRole, &u.JoinedAt, &u.Status, &u.AccountStatus, &u.Title, &u.RoleNames,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("admin: get user: %w", err)

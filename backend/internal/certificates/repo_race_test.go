@@ -60,4 +60,13 @@ func TestIssueCertificate_ConcurrentIssuesOnce(t *testing.T) {
 	if rows != 1 {
 		t.Fatalf("want 1 certificate row, got %d", rows)
 	}
+	var logged int
+	if err := pool.QueryRow(ctx,
+		`SELECT COUNT(*) FROM audit_logs WHERE org_id=$1 AND action='certificate.issued' AND target_id=$2 AND after_state->>'certificate_id'=$3`,
+		orgID, userID, ids[0]).Scan(&logged); err != nil {
+		t.Fatalf("count audit: %v", err)
+	}
+	if logged != 1 {
+		t.Fatalf("want 1 certificate.issued audit row, got %d", logged)
+	}
 }

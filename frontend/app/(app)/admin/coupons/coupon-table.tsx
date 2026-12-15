@@ -22,16 +22,18 @@ function formatDiscount(
     c.discount_type === "percent"
       ? `${c.discount_value}% off`
       : `${money(c.discount_value)} off`;
+  const withMin = c.min_purchase_cents > 0 ? `${base}, min ${money(c.min_purchase_cents)}` : base;
   if (c.discount_type === "percent" && c.max_discount_cents) {
-    return `${base} (up to ${money(c.max_discount_cents)})`;
+    return `${withMin} (up to ${money(c.max_discount_cents)})`;
   }
-  return base;
+  return withMin;
 }
 
 function formatRedemptions(c: Coupon): string {
-  return c.max_redemptions
+  const total = c.max_redemptions
     ? `${c.redeemed_count} / ${c.max_redemptions}`
     : `${c.redeemed_count} / ∞`;
+  return c.max_per_user > 1 ? `${total} · ${c.max_per_user} per learner` : total;
 }
 
 function formatScope(c: Coupon, courseTitleById: Map<string, string>): string {

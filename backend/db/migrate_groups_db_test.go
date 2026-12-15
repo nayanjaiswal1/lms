@@ -40,6 +40,10 @@ func mustExec(t *testing.T, pool *pgxpool.Pool, query string, args ...any) {
 func TestGroupsMigrationKeepsEveryRow(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
+	// later migrations hang off groups (waitlist); undo them first
+	if err := runMigrationFile(t, pool, "091_group_capacity.down.sql"); err != nil {
+		t.Fatalf("091 down: %v", err)
+	}
 	if err := runMigrationFile(t, pool, "010_groups.down.sql"); err != nil {
 		t.Fatalf("down on an empty database: %v", err)
 	}

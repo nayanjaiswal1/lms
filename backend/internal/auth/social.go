@@ -20,6 +20,12 @@ import (
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/github"
 	"golang.org/x/oauth2/google"
+	"golang.org/x/oauth2/linkedin"
+)
+
+const (
+	googleUserInfoURL   = "https://www.googleapis.com/oauth2/v3/userinfo"
+	linkedInUserInfoURL = "https://api.linkedin.com/v2/userinfo"
 )
 
 func oauthStateCookie(provider string) string { return "oauth_state_" + provider }
@@ -68,6 +74,14 @@ func (h *Handler) oauthConfig(provider string) (*oauth2.Config, error) {
 			Scopes:       []string{"user:email"},
 			Endpoint:     github.Endpoint,
 		}, nil
+	case "linkedin":
+		return &oauth2.Config{
+			ClientID:     h.cfg.LinkedInClientID,
+			ClientSecret: h.cfg.LinkedInClientSecret,
+			RedirectURL:  h.cfg.BackendURL + "/api/auth/linkedin/callback",
+			Scopes:       []string{"openid", "profile", "email"},
+			Endpoint:     linkedin.Endpoint,
+		}, nil
 	default:
 		return nil, fmt.Errorf("unknown provider: %s", provider)
 	}
@@ -78,6 +92,10 @@ func (h *Handler) HandleOAuthRedirect(provider string) http.HandlerFunc {
 		cfg, err := h.oauthConfig(provider)
 		if err != nil {
 			httputil.WriteError(w, http.StatusBadRequest, "Unknown provider.")
+			return
+		}
+		if cfg.ClientID == "" {
+			httputil.WriteError(w, http.StatusNotFound, "This sign-in method isn't enabled.")
 			return
 		}
 
@@ -276,7 +294,9 @@ func (h *Handler) getProviderUser(ctx context.Context, provider string, cfg *oau
 	client := cfg.Client(ctx, token)
 	switch provider {
 	case "google":
-		return getGoogleUser(ctx, client)
+		return getOIDCUser(ctx, client, "google", googleUserInfoURL)
+	case "linkedin":
+		return getOIDCUser(ctx, client, "linkedin", linkedInUserInfoURL)
 	case "github":
 		return getGitHubUser(ctx, client)
 	default:
@@ -284,17 +304,20 @@ func (h *Handler) getProviderUser(ctx context.Context, provider string, cfg *oau
 	}
 }
 
-func getGoogleUser(ctx context.Context, client *http.Client) (*providerUser, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://www.googleapis.com/oauth2/v3/userinfo", nil)
+func getOIDCUser(ctx context.Context, client *http.Client, provider, userInfoURL string) (*providerUser, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, userInfoURL, nil)
 	if err != nil {
-		return nil, fmt.Errorf("google userinfo request: %w", err)
+		return nil, fmt.Errorf("%s userinfo request: %w", provider, err)
 	}
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("google userinfo: %w", err)
+		return nil, fmt.Errorf("%s userinfo: %w", provider, err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%s userinfo: status %d", provider, resp.StatusCode)
+	}
 
 	var g struct {
 		Sub           string `json:"sub"`
@@ -304,10 +327,10 @@ func getGoogleUser(ctx context.Context, client *http.Client) (*providerUser, err
 		Picture       string `json:"picture"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&g); err != nil {
-		return nil, fmt.Errorf("google userinfo decode: %w", err)
+		return nil, fmt.Errorf("%s userinfo decode: %w", provider, err)
 	}
 	if g.Sub == "" {
-		return nil, fmt.Errorf("google userinfo: empty sub")
+		return nil, fmt.Errorf("%s userinfo: empty sub", provider)
 	}
 
 	return &providerUser{

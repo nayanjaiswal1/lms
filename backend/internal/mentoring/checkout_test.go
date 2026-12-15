@@ -45,8 +45,8 @@ func TestStartCheckout_CouponHeldByOpenCheckout(t *testing.T) {
 
 	req.CourseID = courseB
 	_, err := svc.StartCheckout(ctx, req)
-	if !errors.Is(err, coupons.ErrAlreadyUsed) {
-		t.Fatalf("expected the second checkout to be refused with ErrAlreadyUsed, got %v", err)
+	if !errors.Is(err, coupons.ErrUserLimit) {
+		t.Fatalf("expected the second checkout to be refused with ErrUserLimit, got %v", err)
 	}
 }
 

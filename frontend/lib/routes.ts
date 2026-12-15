@@ -37,6 +37,7 @@ const ROUTES = {
   LEARN:               "/learn",
   TEACH:               "/teach",
   TEACH_ANALYTICS:     "/teach/analytics",
+  CODE_SIMILARITY:     "/teach/code-similarity",
   LIBRARY:             "/library",
   NOW:                 "/now",
   PLAN:                "/plan",
@@ -133,6 +134,9 @@ const ROUTES = {
   ADMIN_LABS_USAGE:        "/admin/labs/usage",
 
   ADMIN_COUPONS:           "/admin/coupons",
+  ADMIN_REGIONAL_PRICING:  "/admin/regional-pricing",
+  CONTESTS:                "/contests",
+  CONTEST_NEW:             "/contests/new",
 
   ADMIN_CONTENT_REPORTS:   "/admin/content-reports",
 
@@ -216,6 +220,7 @@ const ROUTES = {
   assessmentEditSettings:   (id: string)                        => `/assessments/${id}/edit/settings`,
   assessmentResults:        (id: string)                        => `/assessments/${id}/results`,
   assessmentReview:         (id: string)                        => `/assessments/${id}/review`,
+  supportReport:            (errorRef: string)                  => `/support?new-ticket=true&error-ref=${encodeURIComponent(errorRef)}`,
   mentoringTicketDetail:    (id: string)                        => `/mentoring/tickets/${id}`,
   mentoringTicketChat:      (id: string)                        => `/mentoring/tickets/${id}/chat`,
   mentor:                   (id: string)                        => `/mentors/${id}`,
@@ -224,6 +229,11 @@ const ROUTES = {
   mentorConversation:       (id: string)                        => `/mentoring/conversations/${id}/chat`,
   platformFeatureGroup:     (slug: string)                      => `/platform/feature-groups/${slug}`,
   practiceSession:          (id: string)                        => `/practice/${id}`,
+  contest:                  (id: string)                        => `/contests/${id}`,
+  codeSimilarity:           (status: string)                    => (status === "open" ? "/teach/code-similarity" : `/teach/code-similarity/${status}`),
+  codeSimilarityFlag:       (id: string)                        => `/teach/code-similarity/flag/${id}`,
+  contestEdit:              (id: string)                        => `/contests/${id}/edit`,
+  contestSolve:             (id: string)                        => `/contests/${id}/solve`,
   interviewPrepPlan:        (id: string)                        => `/interview-prep/${id}`,
   learningQuestion:         (id: string)                        => `/learning/subjects?question=${id}`,
   learningJD:               (id: string)                        => `/learning/jd/${id}`,

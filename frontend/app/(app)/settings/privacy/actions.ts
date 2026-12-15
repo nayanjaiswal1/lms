@@ -22,6 +22,8 @@ export interface PrivacySettingsData {
 
 export interface NomineeState {
   error?: string;
+  fieldErrors?: Partial<Record<keyof Nominee, string>>;
+  values?: Nominee;
   saved?: boolean;
 }
 
@@ -56,7 +58,27 @@ export async function saveNomineeAction(_previous: NomineeState, formData: FormD
   const field = (key: string) => formString(formData, key).trim();
   const nominee = { name: field("name"), relationship: field("relationship"), contact: field("contact") };
   const result = await apiAction<PrivacySettingsData>("PUT", "/api/privacy/nominee", { nominee });
-  if (result.error) return { error: result.error };
+  if (result.fieldErrors) return { fieldErrors: result.fieldErrors, values: nominee };
+  if (result.error) return { error: result.error, values: nominee };
   revalidatePath(ROUTES.SETTINGS_PRIVACY);
-  return { saved: true };
+  return { saved: true, values: nominee };
+}
+
+export interface TutorMemory {
+  enabled: boolean;
+  summary: string;
+  weak_topics: string[];
+  updated_at: string | null;
+}
+
+export async function setTutorMemoryEnabledAction(enabled: boolean): Promise<ActionResult<TutorMemory>> {
+  const result = await apiAction<TutorMemory>("PUT", "/api/tutor/memory", { enabled });
+  if (!result.error) revalidatePath(ROUTES.SETTINGS_PRIVACY);
+  return result;
+}
+
+export async function clearTutorMemoryAction(): Promise<ActionResult<TutorMemory>> {
+  const result = await apiAction<TutorMemory>("DELETE", "/api/tutor/memory");
+  if (!result.error) revalidatePath(ROUTES.SETTINGS_PRIVACY);
+  return result;
 }

@@ -34,6 +34,9 @@ spec:
         - name: postgres
           image: {{ .Values.postgres.image }}
           imagePullPolicy: IfNotPresent
+          {{- with .Values.postgres.args }}
+          args: {{ toJson . }}
+          {{- end }}
           ports:
             - containerPort: 5432
           envFrom:

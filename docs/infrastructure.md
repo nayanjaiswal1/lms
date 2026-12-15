@@ -31,6 +31,7 @@ PISTON_TIMEOUT=30s                   # Optional — default 30s
 JUDGE0_URL=                          # Optional — Judge0 CE endpoint (fallback)
 JUDGE0_TOKEN=                        # Optional — X-Auth-Token for Judge0 cloud
 JUDGE0_TIMEOUT=30s                   # Optional — default 30s
+ANTICHEAT_SIMILARITY_THRESHOLD=0.9   # Optional — code-similarity flag threshold (0,1], default 0.9
 
 # Payments (optional) — Stripe and Razorpay can both be configured at once;
 # payments.Registry (internal/payments/registry.go) registers whichever have
@@ -335,6 +336,10 @@ POST /api/payments/webhooks/:provider    public route, gateway-signed — the on
 
 Coupons: `GET/POST /api/coupons`, `GET/PATCH/DELETE /api/coupons/:id`, gated by the
 `payments.manage_coupons` permission (see [rbac.md](rbac.md)).
+
+Regional (PPP) pricing: `GET/PUT /api/org/regional-pricing`, gated by
+`payments.manage_regional_pricing`; checkout picks the larger of the regional
+discount and a coupon, never both. See [regional-pricing.md](regional-pricing.md).
 
 Access to paid course content is enforced independently of all this —
 `courses.GetModuleContent` blocks non-enrolled users regardless of purchase

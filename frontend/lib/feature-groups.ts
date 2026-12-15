@@ -4,6 +4,7 @@ export interface FeatureGroup {
   description: string;
   features: string[];
   member_count: number;
+  rollout: Record<string, number>;
 }
 
 export interface FeatureGroupList {

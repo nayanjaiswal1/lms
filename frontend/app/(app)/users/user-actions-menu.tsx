@@ -36,6 +36,7 @@ type ConfirmAction = "reset" | "toggle" | "remove" | "lock";
 export function UserActionsMenu({ userId, memberId, name, email, status, accountStatus, orgId, canManageFeatures }: Props) {
   const [, setManageRolesId] = useQueryState("manageRoles");
   const [, setManageFeaturesId] = useQueryState("manageFeatures");
+  const [, setEditTitleId] = useQueryState("editTitle");
   const [isPending, startTransition] = useTransition();
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const willSuspend = status !== "suspended";
@@ -86,6 +87,9 @@ export function UserActionsMenu({ userId, memberId, name, email, status, account
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => void setManageRolesId(userId)}>
             Manage roles
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void setEditTitleId(userId)}>
+            Set title
           </DropdownMenuItem>
           {canManageFeatures && (
             <DropdownMenuItem onSelect={() => void setManageFeaturesId(userId)}>

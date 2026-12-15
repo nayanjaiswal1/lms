@@ -200,7 +200,7 @@ CREATE TABLE coupon_redemptions (
   purchase_id    UUID        NOT NULL REFERENCES course_purchases(id) ON DELETE CASCADE,
   discount_cents INT         NOT NULL CHECK (discount_cents >= 0),
   redeemed_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (coupon_id, user_id), -- one redemption per user per coupon, enforced by Postgres
+  -- per-learner uses capped by coupons.max_per_user, counted under the coupon row lock (090)
   UNIQUE (purchase_id)
 );
 
@@ -237,6 +237,50 @@ A coupon's redemption is only ever consumed at step 3 (payment confirmed), never
 Coupon management (`POST/GET/PATCH/DELETE /api/coupons`) is gated by the `payments.manage_coupons` permission (see [rbac.md](rbac.md)) — granted to `tenant_admin` by default.
 
 ---
+
+## Country availability
+
+A course can list allowed and blocked countries (`course_geo_rules`, one row per course and ISO 3166-1 alpha-2
+code, kind `allow` or `block`). Course settings has a "Country availability" form, backed by
+`GET`/`PUT /api/courses/{courseID}/geo-rules` (body `{allowed, blocked}`; PUT replaces both lists in one
+transaction; needs `courses.edit`). Codes are uppercased and checked against the ISO list. An unknown code, or
+the same code in both lists, gets 400.
+
+Check (`geo.Decide`): a course with no rules is open to everyone. Otherwise:
+1. unknown country → `GEO_UNKNOWN_COUNTRY_POLICY` (`closed` by default refuses with `geo_unknown_country`);
+2. allow list not empty and the country not in it → 403 `geo_not_allowed` ("This course is not available in your
+   country.");
+3. country in the block list → 403 `geo_blocked` ("This course is blocked in your country.").
+
+Where it applies: self-enrol (`POST /enroll`), checkout (`POST /checkout`), preview lessons
+(`GET /api/modules/{id}` and the other module reads for a free-preview lesson), and bundle enrol. A bundle
+skips refused courses and lists them in `geo_restricted_course_ids`. Who it skips: learners already enrolled in
+the course keep access wherever they are, and users with `courses.edit` in the org (course staff) are never
+checked. Enrolments made by staff (invites, group import) are not checked: staff choose who to add.
+
+The country comes only from the edge header named by `TRUSTED_COUNTRY_HEADER` (`CF-IPCountry` on Cloudflare),
+read only when the request's peer is in `TRUSTED_PROXY_CIDRS`. The frontend server forwards it on its own calls,
+so a browser cannot pick its country (`internal/geo`, ENV_VARS.md).
+
+---
+
+## Related courses
+
+`GET /api/courses/{courseID}/related` (any signed-in org member) returns up to 6 courses, shown under the course
+page as "Related courses". Candidates are published courses of the caller's org only, never the source course
+and never one the caller is enrolled in (archived enrolments included); the busiest 300 are scored.
+
+Signals, each scaled to 0-1 across the candidates:
+- **similar**: cosine of course embeddings (title + description), cached in `content_embeddings` with
+  `source_type = 'course'` and refreshed when the text hash changes (`internal/embedcache`). No pgvector: the
+  catalogue per org is small enough to compare in Go, the same call as the AI connector's related-content check.
+- **taken together**: learners of the source course who also take the candidate.
+- **same topics**: Jaccard overlap of tags.
+- **popular**: log of active enrolments.
+
+With embeddings the score is 0.5 similar + 0.3 together + 0.1 topics + 0.1 popular; when no embedding provider is
+configured or it fails, it falls back to 0.45 topics + 0.35 together + 0.2 popular. `reason` names the signal that
+contributed most. The nightly retention purge drops course embeddings whose course is gone.
 
 ## Bundles
 
@@ -318,6 +362,7 @@ Bundle-backed courses (`contentrelease.Activate`) do not go through this guard: 
 | `POST` | `/api/courses/{courseID}/publish` | Publish |
 | `DELETE` | `/api/courses/{courseID}` | Delete |
 | `POST` | `/api/courses/{courseID}/fork` | Fork a course |
+| `GET`/`PUT` | `/api/courses/{courseID}/geo-rules` | Read or replace the course's allowed and blocked countries |
 | `POST` | `/api/courses/{courseID}/sections` | Add a section |
 | `PUT` | `/api/courses/{courseID}/sections/order` | Reorder sections |
 | `PATCH` | `/api/sections/{sectionID}` | Update a section |

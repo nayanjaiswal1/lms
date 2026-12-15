@@ -981,6 +981,8 @@ func (h *Handler) handleUpdateMember(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusConflict, "last_owner")
 		case err.Error() == "invalid_status":
 			httputil.WriteError(w, http.StatusUnprocessableEntity, "Invalid status value.")
+		case errors.Is(err, ErrInvalidTitle):
+			httputil.WriteError(w, http.StatusUnprocessableEntity, "Title must be 100 characters or fewer.")
 		default:
 			httputil.WriteError(w, http.StatusInternalServerError, "Failed to update member.")
 		}

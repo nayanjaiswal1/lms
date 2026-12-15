@@ -113,6 +113,7 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
       price_cents: wiz.draft.info.is_free ? 0 : wiz.draft.info.price_cents,
       disable_code_run: wiz.draft.info.disable_code_run,
       disable_knowledge_check: wiz.draft.info.disable_knowledge_check,
+      ppp_enabled: wiz.draft.info.ppp_enabled,
     });
     if (!courseRes.ok || !courseRes.data) throw new Error(courseRes.error ?? "Failed to create course");
     const courseId = courseRes.data.id;
@@ -154,6 +155,7 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
       price_cents: wiz.draft.info.is_free ? 0 : wiz.draft.info.price_cents,
       disable_code_run: wiz.draft.info.disable_code_run,
       disable_knowledge_check: wiz.draft.info.disable_knowledge_check,
+      ppp_enabled: wiz.draft.info.ppp_enabled,
     });
     if (!updateRes.ok) throw new Error(updateRes.error ?? "Failed to save changes.");
 

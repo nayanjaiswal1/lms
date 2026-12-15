@@ -28,6 +28,7 @@ const SUBJECT_LABEL: Record<FeedbackSubjectType, string> = {
   assessment: "assessment",
   lab: "lab",
   mentor: "mentor",
+  module: "lesson",
 };
 
 export function FeedbackPrompt({ subjectType, subjectId, alreadyResponded, title }: FeedbackPromptProps) {

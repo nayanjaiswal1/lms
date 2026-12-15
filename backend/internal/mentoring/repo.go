@@ -26,8 +26,6 @@ var (
 	ErrAlreadyPurchased = &conflictErr{msg: "mentoring: course already purchased"}
 
 	ErrAlreadyHasMentor = &conflictErr{msg: "mentoring: you already have an active mentor request"}
-
-	ErrCouponHeld = errors.New("mentoring: coupon already held by an open purchase")
 )
 
 type conflictErr struct{ msg string }
@@ -68,12 +66,14 @@ type rowScanner interface {
 }
 
 const purchaseColumns = `id, org_id, user_id, course_id, amount_cents, discount_cents, currency,
-	provider, provider_ref, payment_ref, coupon_id, status, receipt_number, purchased_at, updated_at`
+	provider, provider_ref, payment_ref, coupon_id, status, receipt_number, purchased_at, updated_at,
+	country, applied_ppp_percent, original_amount_cents, discount_type, failure_reason`
 
 func scanPurchase(row rowScanner) (Purchase, error) {
 	var p Purchase
 	err := row.Scan(&p.ID, &p.OrgID, &p.UserID, &p.CourseID, &p.AmountCents, &p.DiscountCents, &p.Currency,
-		&p.Provider, &p.ProviderRef, &p.PaymentRef, &p.CouponID, &p.Status, &p.ReceiptNumber, &p.PurchasedAt, &p.UpdatedAt)
+		&p.Provider, &p.ProviderRef, &p.PaymentRef, &p.CouponID, &p.Status, &p.ReceiptNumber, &p.PurchasedAt, &p.UpdatedAt,
+		&p.Country, &p.AppliedPPPPercent, &p.OriginalAmountCents, &p.DiscountType, &p.FailureReason)
 	return p, err
 }
 
@@ -92,27 +92,38 @@ type dbtx interface {
 func createPurchase(ctx context.Context, db dbtx, p Purchase) (Purchase, error) {
 	p.Status = PurchaseStatusPending
 	created, err := scanPurchase(db.QueryRow(ctx,
-		`INSERT INTO purchases (org_id, user_id, course_id, amount_cents, discount_cents, currency, provider, provider_ref, coupon_id, status, product_type)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+		`INSERT INTO purchases (org_id, user_id, course_id, amount_cents, discount_cents, currency, provider, provider_ref, coupon_id, status, product_type,
+		                        country, applied_ppp_percent, original_amount_cents, discount_type)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
 		 RETURNING `+purchaseColumns,
 		p.OrgID, p.UserID, p.CourseID, p.AmountCents, p.DiscountCents, p.Currency, p.Provider, p.ProviderRef, p.CouponID, p.Status, "course",
+		p.Country, p.AppliedPPPPercent, p.OriginalAmountCents, p.DiscountType,
 	))
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.ConstraintName == "ux_course_purchases_coupon_user_open" {
-			return Purchase{}, ErrCouponHeld
-		}
 		return Purchase{}, fmt.Errorf("mentoring: create purchase: %w", err)
 	}
 	return created, nil
 }
 
-func (r *Repo) LockCouponRedeemedCount(ctx context.Context, tx pgx.Tx, couponID string) (int, error) {
-	var n int
-	if err := tx.QueryRow(ctx, `SELECT redeemed_count FROM coupons WHERE id = $1 FOR UPDATE`, couponID).Scan(&n); err != nil {
-		return 0, fmt.Errorf("mentoring: lock coupon: %w", err)
+type couponLock struct {
+	redeemed, held, maxPerUser, userOpen int
+}
+
+func (r *Repo) LockCouponForCheckoutTx(ctx context.Context, tx pgx.Tx, couponID, userID string) (couponLock, error) {
+	var l couponLock
+	if err := tx.QueryRow(ctx, `SELECT redeemed_count, max_per_user FROM coupons WHERE id = $1 FOR UPDATE`, couponID).Scan(&l.redeemed, &l.maxPerUser); err != nil {
+		return couponLock{}, fmt.Errorf("mentoring: lock coupon: %w", err)
 	}
-	return n, nil
+	err := tx.QueryRow(ctx,
+		`SELECT COUNT(*) FILTER (WHERE status = $2 AND purchased_at > now() - interval '`+purchaseHoldWindow+`'),
+		        COUNT(*) FILTER (WHERE user_id = $3 AND (status = $4 OR (status = $2 AND purchased_at > now() - interval '`+purchaseHoldWindow+`')))
+		 FROM purchases WHERE coupon_id = $1 AND product_type = 'course'`,
+		couponID, PurchaseStatusPending, userID, PurchaseStatusCompleted,
+	).Scan(&l.held, &l.userOpen)
+	if err != nil {
+		return couponLock{}, fmt.Errorf("mentoring: count coupon holds: %w", err)
+	}
+	return l, nil
 }
 
 const purchaseHoldWindow = "30 minutes"
@@ -129,36 +140,14 @@ func (r *Repo) ExpireStaleCouponHolds(ctx context.Context, userID, couponID stri
 	return nil
 }
 
-func (r *Repo) CountLiveCouponHolds(ctx context.Context, couponID string) (int, error) {
-	return countLiveCouponHolds(ctx, r.pool, couponID)
-}
-
-func (r *Repo) CountLiveCouponHoldsTx(ctx context.Context, tx pgx.Tx, couponID string) (int, error) {
-	return countLiveCouponHolds(ctx, tx, couponID)
-}
-
-func countLiveCouponHolds(ctx context.Context, db dbtx, couponID string) (int, error) {
-	var n int
-	err := db.QueryRow(ctx,
-		`SELECT COUNT(*) FROM purchases
-		  WHERE coupon_id = $1 AND status = $2 AND product_type = 'course'
-		    AND purchased_at > now() - interval '`+purchaseHoldWindow+`'`,
-		couponID, PurchaseStatusPending,
-	).Scan(&n)
-	if err != nil {
-		return 0, fmt.Errorf("mentoring: count live coupon holds: %w", err)
-	}
-	return n, nil
-}
-
-func (r *Repo) GetLivePendingPurchase(ctx context.Context, userID, courseID, provider string, couponID *string) (Purchase, error) {
+func (r *Repo) GetLivePendingPurchase(ctx context.Context, userID, courseID, provider string, couponID *string, amountCents int) (Purchase, error) {
 	p, err := scanPurchase(r.pool.QueryRow(ctx,
 		`SELECT `+purchaseColumns+` FROM purchases
 		 WHERE user_id = $1 AND course_id = $2 AND provider = $3 AND status = $4 AND product_type = 'course'
-		   AND (coupon_id = $5 OR (coupon_id IS NULL AND $5 IS NULL))
+		   AND (coupon_id = $5 OR (coupon_id IS NULL AND $5 IS NULL)) AND amount_cents = $6
 		   AND purchased_at > now() - interval '`+purchaseHoldWindow+`'
 		 ORDER BY purchased_at DESC LIMIT 1`,
-		userID, courseID, provider, PurchaseStatusPending, couponID,
+		userID, courseID, provider, PurchaseStatusPending, couponID, amountCents,
 	))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -196,11 +185,11 @@ func (r *Repo) MarkPurchaseCompletedTx(ctx context.Context, tx pgx.Tx, id, payme
 	p, err := scanPurchase(tx.QueryRow(ctx,
 		`UPDATE purchases
 		 SET status = $2, payment_ref = $3, purchased_at = now(), updated_at = now(),
-		     coupon_id = CASE WHEN status = $5 AND EXISTS (
-		         SELECT 1 FROM purchases o
+		     coupon_id = CASE WHEN status = $5 AND (
+		         SELECT COUNT(*) FROM purchases o
 		         WHERE o.coupon_id = purchases.coupon_id AND o.user_id = purchases.user_id
 		           AND o.id <> purchases.id AND o.status IN ($4, $2)
-		     ) THEN NULL ELSE coupon_id END,
+		     ) >= (SELECT c.max_per_user FROM coupons c WHERE c.id = purchases.coupon_id) THEN NULL ELSE coupon_id END,
 		     receipt_number = 'MF-' || extract(year from now())::text || '-' || lpad(nextval('receipt_number_seq')::text, 6, '0')
 		 WHERE id = $1 AND status IN ($4, $5)
 		 RETURNING `+purchaseColumns,
@@ -1042,4 +1031,14 @@ func (r *Repo) PaymentEventOutcome(ctx context.Context, eventRowID string) (stri
 		return "", nil
 	}
 	return *msg, nil
+}
+
+func (r *Repo) MarkPurchaseCountryMismatch(ctx context.Context, id, paymentRef, reason string) error {
+	if _, err := r.pool.Exec(ctx,
+		`UPDATE purchases SET status = $2, payment_ref = $3, failure_reason = $4, updated_at = now()
+		 WHERE id = $1 AND status IN ($5, $6, $2)`,
+		id, PurchaseStatusRefunding, paymentRef, reason, PurchaseStatusPending, PurchaseStatusFailed); err != nil {
+		return fmt.Errorf("mentoring: mark country mismatch: %w", err)
+	}
+	return nil
 }

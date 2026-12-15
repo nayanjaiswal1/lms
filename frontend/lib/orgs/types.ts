@@ -50,6 +50,7 @@ export interface Member {
   role: OrgRole;
   status: MemberStatus;
   joined_at: string;
+  title: string | null;
 }
 
 export interface MemberPage {

@@ -38,14 +38,14 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 
 const couponColumns = `id, org_id, code, description, discount_type, discount_value,
 	max_discount_cents, max_redemptions, redeemed_count, starts_at, expires_at,
-	is_active, created_by, created_at, updated_at`
+	is_active, created_by, created_at, updated_at, min_purchase_cents, max_per_user`
 
 func scanCoupon(row interface{ Scan(dest ...any) error }) (Coupon, error) {
 	var c Coupon
 	err := row.Scan(
 		&c.ID, &c.OrgID, &c.Code, &c.Description, &c.DiscountType, &c.DiscountValue,
 		&c.MaxDiscountCents, &c.MaxRedemptions, &c.RedeemedCount, &c.StartsAt, &c.ExpiresAt,
-		&c.IsActive, &c.CreatedBy, &c.CreatedAt, &c.UpdatedAt,
+		&c.IsActive, &c.CreatedBy, &c.CreatedAt, &c.UpdatedAt, &c.MinPurchaseCents, &c.MaxPerUser,
 	)
 	return c, err
 }
@@ -142,13 +142,13 @@ func (r *Repo) getByCode(ctx context.Context, orgID, code string) (Coupon, error
 	return c, nil
 }
 
-func (r *Repo) Validate(ctx context.Context, orgID, userID, courseID, code string) (Coupon, error) {
+func (r *Repo) Validate(ctx context.Context, orgID, userID, courseID, code string, amountCents int) (Coupon, error) {
 	c, err := r.getByCode(ctx, orgID, code)
 	if err != nil {
 		return Coupon{}, fmt.Errorf("coupons.Validate: %w", err)
 	}
 	if !c.IsActive {
-		return Coupon{}, ErrNotFound
+		return Coupon{}, ErrInactive
 	}
 
 	var courseAllowed bool
@@ -164,24 +164,20 @@ func (r *Repo) Validate(ctx context.Context, orgID, userID, courseID, code strin
 		return Coupon{}, ErrNotFound
 	}
 
-	now := time.Now()
-	if (c.StartsAt != nil && now.Before(*c.StartsAt)) || (c.ExpiresAt != nil && now.After(*c.ExpiresAt)) {
-		return Coupon{}, ErrExpired
-	}
-	if c.MaxRedemptions != nil && c.RedeemedCount >= *c.MaxRedemptions {
-		return Coupon{}, ErrExhausted
+	if err := checkUsable(c, time.Now(), amountCents); err != nil {
+		return Coupon{}, err
 	}
 
-	var alreadyUsed bool
+	var used int
 	err = r.pool.QueryRow(ctx,
-		`SELECT EXISTS(SELECT 1 FROM coupon_redemptions WHERE coupon_id = $1 AND user_id = $2)`,
+		`SELECT COUNT(*) FROM coupon_redemptions WHERE coupon_id = $1 AND user_id = $2`,
 		c.ID, userID,
-	).Scan(&alreadyUsed)
+	).Scan(&used)
 	if err != nil {
-		return Coupon{}, fmt.Errorf("coupons: validate: check prior redemption: %w", err)
+		return Coupon{}, fmt.Errorf("coupons: validate: count prior redemptions: %w", err)
 	}
-	if alreadyUsed {
-		return Coupon{}, ErrAlreadyUsed
+	if used >= c.MaxPerUser {
+		return Coupon{}, ErrUserLimit
 	}
 
 	c.CourseIDs, err = r.courseIDsFor(ctx, c.ID)
@@ -192,16 +188,33 @@ func (r *Repo) Validate(ctx context.Context, orgID, userID, courseID, code strin
 }
 
 func (r *Repo) ConsumeTx(ctx context.Context, tx pgx.Tx, couponID, userID, purchaseID string, discountCents int) error {
+	var maxPerUser, used int
+	err := tx.QueryRow(ctx,
+		`SELECT c.max_per_user,
+		        (SELECT COUNT(*) FROM coupon_redemptions r WHERE r.coupon_id = c.id AND r.user_id = $2)
+		 FROM coupons c WHERE c.id = $1 FOR UPDATE OF c`,
+		couponID, userID,
+	).Scan(&maxPerUser, &used)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("coupons: consume: lock coupon: %w", err)
+	}
+	if used >= maxPerUser {
+		return ErrUserLimit
+	}
+
 	tag, err := tx.Exec(ctx,
 		`INSERT INTO coupon_redemptions (coupon_id, user_id, purchase_id, discount_cents) VALUES ($1, $2, $3, $4)
-		 ON CONFLICT DO NOTHING`,
+		 ON CONFLICT (purchase_id) DO NOTHING`,
 		couponID, userID, purchaseID, discountCents,
 	)
 	if err != nil {
 		return fmt.Errorf("coupons: consume: insert redemption: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return ErrAlreadyUsed
+		return ErrUserLimit
 	}
 
 	var redeemedCount int
@@ -251,11 +264,11 @@ func (r *Repo) Create(ctx context.Context, c Coupon, courseIDs []string) (Coupon
 		var txErr error
 		created, txErr = scanCoupon(tx.QueryRow(ctx,
 			`INSERT INTO coupons (org_id, code, description, discount_type, discount_value,
-			   max_discount_cents, max_redemptions, starts_at, expires_at, created_by)
-			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+			   max_discount_cents, max_redemptions, starts_at, expires_at, created_by, min_purchase_cents, max_per_user)
+			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
 			 RETURNING `+couponColumns,
 			c.OrgID, c.Code, c.Description, c.DiscountType, c.DiscountValue,
-			c.MaxDiscountCents, c.MaxRedemptions, c.StartsAt, c.ExpiresAt, c.CreatedBy,
+			c.MaxDiscountCents, c.MaxRedemptions, c.StartsAt, c.ExpiresAt, c.CreatedBy, c.MinPurchaseCents, c.MaxPerUser,
 		))
 		if txErr != nil {
 			var pgErr *pgconn.PgError
@@ -321,16 +334,16 @@ func (r *Repo) Get(ctx context.Context, orgID, id string) (Coupon, error) {
 	return c, nil
 }
 
-func (r *Repo) Update(ctx context.Context, orgID, id, description string, isActive bool, expiresAt *time.Time, maxRedemptions, maxDiscountCents *int, courseIDs []string) (Coupon, error) {
+func (r *Repo) Update(ctx context.Context, orgID, id string, u CouponUpdate) (Coupon, error) {
 	var updated Coupon
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		var txErr error
 		updated, txErr = scanCoupon(tx.QueryRow(ctx,
 			`UPDATE coupons SET description = $3, is_active = $4, expires_at = $5,
-			   max_redemptions = $6, max_discount_cents = $7, updated_at = now()
+			   max_redemptions = $6, max_discount_cents = $7, min_purchase_cents = $8, max_per_user = $9, updated_at = now()
 			 WHERE id = $1 AND org_id = $2
 			 RETURNING `+couponColumns,
-			id, orgID, description, isActive, expiresAt, maxRedemptions, maxDiscountCents,
+			id, orgID, u.Description, u.IsActive, u.ExpiresAt, u.MaxRedemptions, u.MaxDiscountCents, u.MinPurchaseCents, u.MaxPerUser,
 		))
 		if txErr != nil {
 			if errors.Is(txErr, pgx.ErrNoRows) {
@@ -350,7 +363,7 @@ func (r *Repo) Update(ctx context.Context, orgID, id, description string, isActi
 			}
 			return fmt.Errorf("coupons: update: %w", txErr)
 		}
-		return setCourseIDsTx(ctx, tx, orgID, updated.ID, courseIDs)
+		return setCourseIDsTx(ctx, tx, orgID, updated.ID, u.CourseIDs)
 	})
 	if err != nil {
 		if errors.Is(err, ErrNotFound) || errors.Is(err, ErrInvalid) {
@@ -358,7 +371,7 @@ func (r *Repo) Update(ctx context.Context, orgID, id, description string, isActi
 		}
 		return Coupon{}, fmt.Errorf("coupons.Update: %w", err)
 	}
-	updated.CourseIDs = courseIDs
+	updated.CourseIDs = u.CourseIDs
 	return updated, nil
 }
 

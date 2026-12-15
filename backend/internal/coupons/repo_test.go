@@ -199,8 +199,8 @@ func TestConsumeTx_SameUserTwiceIsRejected(t *testing.T) {
 		t.Fatalf("transaction must stay usable after a rejected redemption: %v", execErr)
 	}
 	_ = tx2.Rollback(ctx)
-	if !errors.Is(err, ErrAlreadyUsed) {
-		t.Fatalf("expected ErrAlreadyUsed on second redemption by the same user, got %v", err)
+	if !errors.Is(err, ErrUserLimit) {
+		t.Fatalf("expected ErrUserLimit on second redemption by the same user, got %v", err)
 	}
 }
 
@@ -223,10 +223,10 @@ func TestValidate_CourseScope(t *testing.T) {
 		t.Fatalf("read coupon code: %v", err)
 	}
 
-	if _, err := repo.Validate(ctx, orgID, userID, scopedCourse, scopedCode); err != nil {
+	if _, err := repo.Validate(ctx, orgID, userID, scopedCourse, scopedCode, 1000); err != nil {
 		t.Fatalf("expected coupon valid for its scoped course, got %v", err)
 	}
-	if _, err := repo.Validate(ctx, orgID, userID, otherCourse, scopedCode); !errors.Is(err, ErrNotFound) {
+	if _, err := repo.Validate(ctx, orgID, userID, otherCourse, scopedCode, 1000); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("expected ErrNotFound for a course outside the coupon's scope, got %v", err)
 	}
 
@@ -235,7 +235,7 @@ func TestValidate_CourseScope(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT code FROM coupons WHERE id = $1`, orgWideCouponID).Scan(&orgWideCode); err != nil {
 		t.Fatalf("read coupon code: %v", err)
 	}
-	if _, err := repo.Validate(ctx, orgID, userID, otherCourse, orgWideCode); err != nil {
+	if _, err := repo.Validate(ctx, orgID, userID, otherCourse, orgWideCode, 1000); err != nil {
 		t.Fatalf("expected an org-wide (no coupon_courses rows) coupon to be valid for any course, got %v", err)
 	}
 }
@@ -252,7 +252,7 @@ func TestCreate_RejectsCrossOrgCourseID(t *testing.T) {
 
 	_, err := repo.Create(ctx, Coupon{
 		OrgID: orgA, Code: fmt.Sprintf("CROSSORG%d", time.Now().UnixNano()),
-		DiscountType: DiscountTypePercent, DiscountValue: 10,
+		DiscountType: DiscountTypePercent, DiscountValue: 10, MaxPerUser: 1,
 	}, []string{courseInOrgB})
 	if !errors.Is(err, ErrInvalid) {
 		t.Fatalf("expected ErrInvalid when scoping org A's coupon to org B's course, got %v", err)
@@ -272,5 +272,35 @@ func TestCreate_RejectsCrossOrgCourseID(t *testing.T) {
 	}
 	if couponCount != 0 {
 		t.Fatalf("expected the coupon insert to have rolled back, got %d coupons for org A", couponCount)
+	}
+}
+
+func TestConsumeTx_MaxPerUserAllowsThatManyThenRefuses(t *testing.T) {
+	pool := testPool(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+
+	orgID := seedTestOrg(t, pool)
+	userID := seedTestUser(t, pool)
+	couponID := seedTestCoupon(t, pool, orgID, nil)
+	if _, err := pool.Exec(ctx, `UPDATE coupons SET max_per_user = 2 WHERE id = $1`, couponID); err != nil {
+		t.Fatalf("set max_per_user: %v", err)
+	}
+
+	for i, want := range []error{nil, nil, ErrUserLimit} {
+		courseID := seedTestCourse(t, pool, orgID, userID)
+		purchaseID := seedTestPurchase(t, pool, orgID, userID, courseID)
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatalf("begin: %v", err)
+		}
+		err = repo.ConsumeTx(ctx, tx, couponID, userID, purchaseID, 100)
+		if !errors.Is(err, want) {
+			_ = tx.Rollback(ctx)
+			t.Fatalf("redemption %d: want %v, got %v", i+1, want, err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatalf("commit: %v", err)
+		}
 	}
 }

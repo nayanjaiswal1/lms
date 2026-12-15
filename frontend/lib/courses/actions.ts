@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { apiAction, apiUpload } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import type { AwardResult } from "@/lib/server/rewards";
-import type { CertificateRule, FinalTestQuestion, NextTopic, SubmitFinalTestAttemptResult } from "@/lib/server/courses";
+import type { CertificateRule, CourseGeoRules, FinalTestQuestion, NextTopic, SubmitFinalTestAttemptResult } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
 
 interface ProgressResult {
@@ -22,6 +22,7 @@ export async function createCourseAction(input: {
   price_cents?: number;
   disable_code_run?: boolean;
   disable_knowledge_check?: boolean;
+  ppp_enabled?: boolean;
 }): Promise<ActionResult<{ id: string; slug: string }>> {
   const result = await apiAction<{ id: string; slug: string }>("POST", "/api/courses", input);
   if (result.ok) revalidatePath(ROUTES.COURSES);
@@ -138,6 +139,7 @@ export async function updateCourseAction(
     price_cents: number;
     disable_code_run: boolean;
     disable_knowledge_check: boolean;
+    ppp_enabled: boolean;
   },
 ): Promise<ActionResult> {
   const body: Record<string, unknown> = {
@@ -147,6 +149,7 @@ export async function updateCourseAction(
     is_free: input.is_free,
     disable_code_run: input.disable_code_run,
     disable_knowledge_check: input.disable_knowledge_check,
+    ppp_enabled: input.ppp_enabled,
     price_cents: input.price_cents,
   };
   if (input.description !== undefined) body.description = input.description;
@@ -280,4 +283,11 @@ export async function upsertCertificateRuleAction(
   );
   if (result.ok) revalidatePath("/courses/[slug]/edit", "page");
   return result;
+}
+
+export async function saveCourseGeoRulesAction(
+  courseID: string,
+  rules: CourseGeoRules,
+): Promise<ActionResult<CourseGeoRules>> {
+  return apiAction<CourseGeoRules>("PUT", `/api/courses/${courseID}/geo-rules`, rules);
 }

@@ -39,7 +39,7 @@ func (s *Service) Access(ctx context.Context, claims *auth.Claims, groupID strin
 	err := s.pool.QueryRow(ctx,
 		`WITH RECURSIVE `+AncestorsCTE("up", "$1")+`
 		 SELECT EXISTS (SELECT 1 FROM groups WHERE id = $1 AND org_id = $2),
-		        COALESCE((SELECT max(CASE WHEN gm.role = 'mentor' THEN 2 WHEN gm.group_id = $1 THEN 1 ELSE 0 END)
+		        COALESCE((SELECT max(CASE WHEN gm.role = 'mentor' AND gm.is_lead THEN 3 WHEN gm.role = 'mentor' THEN 2 WHEN gm.group_id = $1 THEN 1 ELSE 0 END)
 		                  FROM group_members gm JOIN up ON gm.group_id = up.id
 		                  WHERE gm.user_id = $3), 0)`,
 		groupID, claims.OrgID, claims.UserID).Scan(&exists, &rank)

@@ -54,10 +54,16 @@ func (s *Service) AwardXP(ctx context.Context, req AwardXPRequest) AwardResult {
 	}
 
 	var allBadges []UserAchievement
-	badges, badgeErr := s.repo.CheckAndGrantBadges(ctx, req.UserID, req.OrgID, req.Reason)
-	if badgeErr != nil {
-		slog.Error("rewards: check badges", "user", req.UserID, "event", req.Reason, "err", badgeErr)
-	} else {
+	events := []string{req.Reason}
+	if req.Reason == "module_completed" {
+		events = append(events, EventEarlyBird)
+	}
+	for _, event := range events {
+		badges, badgeErr := s.repo.CheckAndGrantBadges(ctx, req.UserID, req.OrgID, event)
+		if badgeErr != nil {
+			slog.Error("rewards: check badges", "user", req.UserID, "event", event, "err", badgeErr)
+			continue
+		}
 		allBadges = append(allBadges, badges...)
 	}
 
@@ -74,6 +80,18 @@ func (s *Service) AwardXP(ctx context.Context, req AwardXPRequest) AwardResult {
 		allBadges = []UserAchievement{}
 	}
 	return AwardResult{XPGained: req.XP, NewLevel: levelUp, NewAchievements: allBadges}
+}
+
+func (s *Service) GrantEventBadges(ctx context.Context, userID, orgID, event string) []UserAchievement {
+	badges, err := s.repo.GrantEventBadges(ctx, userID, orgID, event)
+	if err != nil {
+		slog.Error("rewards: grant event badges", "user", userID, "event", event, "err", err)
+		return []UserAchievement{}
+	}
+	if badges == nil {
+		return []UserAchievement{}
+	}
+	return badges
 }
 
 func (s *Service) CheckStreakMilestones(ctx context.Context, userID, orgID string, newStreakDays int) AwardResult {

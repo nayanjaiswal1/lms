@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import QRCode from "qrcode";
 import { Award, CalendarCheck2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { getPublicCertificate } from "@/lib/server/certificates-public";
 import { CertificateActions } from "@/components/certificates/certificate-actions";
+import { linkedInAddUrl } from "@/lib/certificates/linkedin";
+import ROUTES from "@/lib/routes";
+import { SITE_URL } from "@/lib/site";
 
 interface PageProps {
   params: Promise<{ uuid: string }>;
@@ -26,6 +30,9 @@ export default async function CertificateVerifyPage({ params }: PageProps) {
   } catch {
     notFound();
   }
+  const verifyUrl = `${SITE_URL}${ROUTES.certificate(cert.cert_uuid)}`;
+  const qr = await QRCode.toDataURL(verifyUrl, { margin: 1, width: 160 });
+  const linkedIn = cert.status === "valid" ? linkedInAddUrl(cert, verifyUrl) : undefined;
 
   return (
     // eslint-disable-next-line no-restricted-syntax -- standalone public page outside the (app) shell, no .app-content ancestor to supply vertical padding
@@ -63,10 +70,12 @@ export default async function CertificateVerifyPage({ params }: PageProps) {
           )}
         </div>
 
+        {/* oxlint-disable-next-line @next/next/no-img-element -- data URL, nothing to optimise */}
+        <img alt="QR code linking to this verification page" className="h-32 w-32 rounded-md border qr-surface p-1" height={160} src={qr} width={160} />
         <p className="font-mono text-xs text-muted-foreground">{cert.cert_uuid}</p>
       </div>
 
-      <CertificateActions certUuid={cert.cert_uuid} />
+      <CertificateActions linkedInUrl={linkedIn} verifyUrl={verifyUrl} />
     </main>
   );
 }

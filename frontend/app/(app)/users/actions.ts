@@ -20,6 +20,16 @@ export async function updateUserStatusAction(
   return result;
 }
 
+export async function setMemberTitleAction(
+  orgId: string,
+  memberId: string,
+  title: string,
+): Promise<ActionResult> {
+  const result = await apiAction("PATCH", `/api/orgs/${orgId}/members/${memberId}`, { title });
+  if (result.ok) revalidatePath(ROUTES.USERS);
+  return result;
+}
+
 export async function removeUserAction(orgId: string, memberId: string): Promise<ActionResult> {
   const result = await apiAction("DELETE", `/api/orgs/${orgId}/members/${memberId}`);
   if (result.ok) revalidatePath(ROUTES.USERS);

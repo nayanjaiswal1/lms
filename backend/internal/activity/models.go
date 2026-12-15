@@ -10,6 +10,8 @@ const (
 	KindPathSolved      = "path_problem_solved"
 	KindLabCompleted    = "lab_completed"
 	KindCardReviewed    = "card_reviewed"
+
+	repeatWindow = "30 minutes"
 )
 
 type Entry struct {
@@ -22,6 +24,7 @@ type Entry struct {
 	RefID      string    `json:"ref_id,omitempty"`
 	RefType    string    `json:"ref_type,omitempty"`
 	RefSlug    string    `json:"ref_slug,omitempty"`
+	Count      int       `json:"count,omitempty"`
 }
 
 type Page struct {

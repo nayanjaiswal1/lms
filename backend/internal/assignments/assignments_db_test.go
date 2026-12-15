@@ -39,7 +39,7 @@ func seed(t *testing.T) (*fixture, context.Context) {
 	ctx := context.Background()
 	reg := jobs.NewRegistry()
 	reg.Register("email.send", noopJob{})
-	f := &fixture{pool: pool, svc: NewService(pool), rem: NewReminders(pool, notifications.NewService(pool, reg))}
+	f := &fixture{pool: pool, svc: NewService(pool), rem: NewReminders(pool, notifications.NewService(pool, reg, notifications.Delivery{}))}
 	must := func(err error) {
 		t.Helper()
 		if err != nil {

@@ -22,6 +22,12 @@ export const PERMISSIONS = {
   GROUPS: {
     MANAGE: "groups.manage",
   },
+  CONTESTS: {
+    MANAGE: "contests.manage",
+  },
+  INTEGRITY: {
+    REVIEW: "integrity.review",
+  },
   PRACTICE: {
     USE: "practice.use",
   },
@@ -68,6 +74,7 @@ export const PERMISSIONS = {
   PAYMENTS: {
     MANAGE_COUPONS: "payments.manage_coupons",
     MANAGE_REFUNDS: "payments.manage_refunds",
+    MANAGE_REGIONAL_PRICING: "payments.manage_regional_pricing",
   },
   SUPPORT: {
     MANAGE: "support.manage",
@@ -99,6 +106,7 @@ export const ACCESS = {
     PERMISSIONS.CALENDAR.MANAGE_EVENTS,
   ],
   PRACTICE: [PERMISSIONS.PRACTICE.USE],
+  CONTESTS: [PERMISSIONS.PRACTICE.USE, PERMISSIONS.CONTESTS.MANAGE],
   TEACH_HUB: [
     PERMISSIONS.COURSES.CREATE,
     PERMISSIONS.ASSESSMENTS.CREATE,

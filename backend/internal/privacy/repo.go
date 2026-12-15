@@ -41,6 +41,9 @@ var exportQueries = []exportQuery{
 	{"workspace_interests", `SELECT project_id, name, email, skills, portfolio_url, message, status, created_at
 	                          FROM project_interests WHERE user_id = $1`},
 	{"workspace_memberships", `SELECT project_id, role, status, joined_at FROM project_members WHERE user_id = $1`},
+	{"tutor_memory", `SELECT org_id, enabled, summary, weak_topics, updated_at FROM tutor_memory WHERE user_id = $1`},
+	{"contest_submissions", `SELECT contest_id, problem_id, language, source_code, status, tests_passed, tests_total, runtime_ms, created_at
+	                          FROM contest_submissions WHERE user_id = $1`},
 }
 
 var exportSkippedTables = map[string]bool{

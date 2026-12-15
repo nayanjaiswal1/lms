@@ -24,7 +24,7 @@ func newSvc(t *testing.T) (*opsalert.Service, *pgxpool.Pool) {
 	pool := testdb.New(t)
 	reg := jobs.NewRegistry()
 	reg.Register("email.send", noopHandler{})
-	return opsalert.NewService(pool, notifications.NewService(pool, reg)), pool
+	return opsalert.NewService(pool, notifications.NewService(pool, reg, notifications.Delivery{})), pool
 }
 
 func seedOrg(t *testing.T, pool *pgxpool.Pool, slug string) string {

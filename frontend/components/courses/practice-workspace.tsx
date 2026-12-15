@@ -25,7 +25,9 @@ import { usePracticeTimer } from "@/lib/courses/use-practice-timer";
 import type { PracticeSettings } from "@/lib/courses/practice-settings";
 import type { PracticeProblem } from "@/lib/courses/practice-types";
 
-export interface PracticeWorkspaceProps extends PracticeLessonLinks {
+export interface PracticeWorkspaceProps {
+  lesson: PracticeLessonLinks | null;
+  contestId?: string;
   problems: PracticeProblem[];
   userId: string;
   savedSettings: PracticeSettings;
@@ -34,7 +36,7 @@ export interface PracticeWorkspaceProps extends PracticeLessonLinks {
   menu: React.ReactNode;
 }
 
-export function PracticeWorkspace({ problems, userId, savedSettings, streak, account, menu, ...links }: PracticeWorkspaceProps) {
+export function PracticeWorkspace({ lesson, contestId, problems, userId, savedSettings, streak, account, menu }: PracticeWorkspaceProps) {
   const [problemId, setProblemId] = useQueryState("problem", parseAsString);
   const view = usePracticeLayout();
   const { layout, patch, toggleDescription, resetPanels } = view;
@@ -44,8 +46,8 @@ export function PracticeWorkspace({ problems, userId, savedSettings, streak, acc
   const timer = usePracticeTimer();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const drafts = usePracticeDrafts(userId);
-  const { history, load } = usePracticeHistory();
-  const practice = usePracticeRun((id) => void load(id));
+  const { history, load } = usePracticeHistory(contestId);
+  const practice = usePracticeRun((id) => void load(id), contestId);
 
   const index = Math.max(problems.findIndex((p) => p.id === problemId), 0);
   const problem = problems[index];
@@ -63,7 +65,7 @@ export function PracticeWorkspace({ problems, userId, savedSettings, streak, acc
     if (sideTab === "submissions") void load(problem.id);
   };
   const execute = (kind: "run" | "submit") => void practice.execute(problem, kind, language, code);
-  const codeActions = usePracticeCodeActions(drafts, problem, settings.practice_tab_size);
+  const codeActions = usePracticeCodeActions(drafts, problem, settings.practice_tab_size, contestId);
 
   usePracticeShortcuts(settings.practice_shortcuts === "on", {
     run: () => execute("run"),
@@ -152,7 +154,6 @@ export function PracticeWorkspace({ problems, userId, savedSettings, streak, acc
         solvedIds={solvedIds}
         tools={
           <PracticeNavTools
-            {...links}
             account={account}
             layoutMenu={{
               arrangement,
@@ -164,6 +165,7 @@ export function PracticeWorkspace({ problems, userId, savedSettings, streak, acc
               onToggleDescription: toggleDescription,
               onResetPanels: () => resetPanels(arrangement),
             }}
+            lesson={lesson}
             streak={streak}
             timer={
               <PracticeTimer

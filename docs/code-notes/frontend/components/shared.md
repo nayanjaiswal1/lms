@@ -190,6 +190,10 @@ The build this page was served from, e.g. v0.2.0-dev.57+75cebb14. Baked in at im
 ### `export function ErrorPanel({ error, reset, title = "Something went wrong" }: ErrorPanel...`
 
 Body for every route-level error.tsx; only the title differs per route.
+The Error ID is Next's digest. reportClientError sends it to /api/client-errors, which logs it in
+the backend's JSON log, so support can match it (#295). "Report this problem" opens the support
+ticket form with the ID prefilled (`?error-ref=`, checked against the same character set the
+backend accepts).
 
 ### `<Button`
 

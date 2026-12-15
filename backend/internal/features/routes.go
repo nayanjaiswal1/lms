@@ -54,6 +54,7 @@ func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 		r.Post("/", rt.handler.CreateGroup)
 		r.Put("/{slug}/features/{key}", rt.handler.AddGroupFeature)
 		r.Delete("/{slug}/features/{key}", rt.handler.RemoveGroupFeature)
+		r.Put("/{slug}/features/{key}/rollout", rt.handler.SetGroupRollout)
 		r.Get("/{slug}/members", rt.handler.ListGroupMembers)
 		r.Post("/{slug}/members", rt.handler.AddGroupMember)
 		r.Delete("/{slug}/members/{userID}", rt.handler.RemoveGroupMember)

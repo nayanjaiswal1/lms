@@ -31,7 +31,7 @@ function resultBody(run: PracticeRun, sampleCases: PracticeConsoleProps["sampleC
   return (
     <>
       {run.cached && <output className="mb-3 block text-sm text-muted-foreground">Same code as an earlier run, so this is that result.</output>}
-      <PracticeResult result={run.result} sampleCases={run.kind === "run" ? sampleCases : []} verdict={run.verdict} />
+      <PracticeResult result={run.result} sampleCases={run.kind === "run" ? sampleCases : []} points={run.points} standing={run.standing} verdict={run.verdict} />
     </>
   );
 }

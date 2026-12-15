@@ -17,11 +17,13 @@ import type { Coupon } from "@/lib/server/coupons";
 import { useCurrency, useMoney } from "@nayanjaiswal1/kit/ui/currency-context";
 import { toMajorUnits, toMinorUnits } from "@nayanjaiswal1/kit/lib/money";
 import { updateCouponAction } from "./actions";
+import { couponLimitsShape, limitsFromCoupon, limitsToPayload } from "./coupon-limits";
 
 const Schema = z.object({
   description: z.string().max(255).optional(),
   max_discount: z.coerce.number().positive().optional(),
   max_redemptions: z.coerce.number().int().positive().optional(),
+  ...couponLimitsShape,
 });
 type FormInput = z.input<typeof Schema>;
 type FormData = z.output<typeof Schema>;
@@ -46,6 +48,7 @@ export function EditCouponDialog({ coupon, courseOptions }: EditCouponDialogProp
       description: coupon.description,
       max_discount: maxDiscount,
       max_redemptions: coupon.max_redemptions,
+      ...limitsFromCoupon(coupon, currency),
     },
   });
 
@@ -57,6 +60,7 @@ export function EditCouponDialog({ coupon, courseOptions }: EditCouponDialogProp
       max_discount_cents:
         coupon.discount_type === "percent" && data.max_discount ? toMinorUnits(data.max_discount, currency) : undefined,
       max_redemptions: data.max_redemptions,
+      ...limitsToPayload(data, currency),
       course_ids: Array.from(courseIDs),
     });
     if (res.error) {
@@ -79,6 +83,7 @@ export function EditCouponDialog({ coupon, courseOptions }: EditCouponDialogProp
           description: coupon.description,
           max_discount: maxDiscount,
           max_redemptions: coupon.max_redemptions,
+          ...limitsFromCoupon(coupon, currency),
         });
         setCourseIDs(new Set(coupon.course_ids));
         void setOpenId(coupon.id);
@@ -116,6 +121,20 @@ export function EditCouponDialog({ coupon, courseOptions }: EditCouponDialogProp
               label="Max redemptions (optional)"
               name="max_redemptions"
               placeholder="Leave blank for unlimited"
+              type="number"
+            />
+            <FormInputField
+              control={form.control}
+              label={`Minimum purchase (${currency}, optional)`}
+              name="min_purchase"
+              placeholder="Leave blank for no minimum"
+              step="any"
+              type="number"
+            />
+            <FormInputField
+              control={form.control}
+              label="Uses per learner"
+              name="max_per_user"
               type="number"
             />
             <FormItem>

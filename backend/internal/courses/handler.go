@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/coupons"
+	"github.com/mindforge/backend/internal/geo"
 	"github.com/mindforge/backend/internal/orgstorage"
 	"github.com/mindforge/backend/internal/validate"
 	"github.com/nayanjaiswal1/kit/httputil"
@@ -53,6 +54,8 @@ type CheckoutSession struct {
 	AmountCents   int               `json:"amount_cents"`
 	DiscountCents int               `json:"discount_cents"`
 	Currency      string            `json:"currency"`
+	DiscountType  string            `json:"discount_type,omitempty"`
+	PPPPercent    int               `json:"ppp_percent,omitempty"`
 }
 
 type PurchaseStatus struct {
@@ -60,6 +63,7 @@ type PurchaseStatus struct {
 	Status     string  `json:"status"`
 	Enrolled   bool    `json:"enrolled"`
 	TicketID   *string `json:"ticket_id,omitempty"`
+	Reason     *string `json:"failure_reason,omitempty"`
 }
 
 type Receipt struct {
@@ -119,6 +123,9 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrForbidden:            {Status: http.StatusForbidden, Message: "Access denied."},
 	ErrConflict:             {Status: http.StatusConflict, Message: "Conflict."},
 	servable.ErrNotServable: {Status: http.StatusConflict, Code: "course_not_servable", Message: "This course is temporarily unavailable."},
+	geo.ErrNotAllowed:       {Status: http.StatusForbidden, Code: "geo_not_allowed", Message: "This course is not available in your country."},
+	geo.ErrBlocked:          {Status: http.StatusForbidden, Code: "geo_blocked", Message: "This course is blocked in your country."},
+	geo.ErrUnknownCountry:   {Status: http.StatusForbidden, Code: "geo_unknown_country", Message: "We couldn't tell which country you are in, so this course can't be opened here."},
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.", func(w http.ResponseWriter, err error) bool {
@@ -164,6 +171,7 @@ type courseCreateReq struct {
 	DisableReflection     bool       `json:"disable_reflection"`
 	DisableKnowledgeCheck bool       `json:"disable_knowledge_check"`
 	EnforceSequential     bool       `json:"enforce_sequential"`
+	PPPEnabled            *bool      `json:"ppp_enabled"`
 }
 
 // maxPriceCents keeps price_cents far from int4 overflow.
@@ -233,6 +241,7 @@ func (h *Handler) CreateCourse(w http.ResponseWriter, r *http.Request) {
 		DisableReflection:     req.DisableReflection,
 		DisableKnowledgeCheck: req.DisableKnowledgeCheck,
 		EnforceSequential:     req.EnforceSequential,
+		PPPEnabled:            req.PPPEnabled == nil || *req.PPPEnabled,
 	}
 	created, err := h.repo.CreateCourse(r.Context(), c)
 	if err != nil {
@@ -328,6 +337,7 @@ type courseUpdateReq struct {
 	DisableReflection     bool       `json:"disable_reflection"`
 	DisableKnowledgeCheck bool       `json:"disable_knowledge_check"`
 	EnforceSequential     bool       `json:"enforce_sequential"`
+	PPPEnabled            *bool      `json:"ppp_enabled"`
 }
 
 func (h *Handler) UpdateCourse(w http.ResponseWriter, r *http.Request) {
@@ -371,7 +381,7 @@ func (h *Handler) UpdateCourse(w http.ResponseWriter, r *http.Request) {
 	if c.Tags == nil {
 		c.Tags = []string{}
 	}
-	updated, err := h.repo.UpdateCourse(r.Context(), claims.OrgID, c)
+	updated, err := h.repo.UpdateCourse(r.Context(), claims.OrgID, c, req.PPPEnabled)
 	if err != nil {
 		writeDomainError(w, err)
 		return

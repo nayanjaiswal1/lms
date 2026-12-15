@@ -270,6 +270,8 @@ registered here is safe to receive real webhook traffic.
 
 ## stripe.go
 
+`Refund` sends the idempotency key `refund-<payment intent>`, so a webhook retry that re-runs a refund (for example after the refund went through but the follow-up DB write failed) gets back the first refund, not a `charge_already_refunded` error that would retry forever. Stripe keeps keys for 24 hours, longer than the webhook retry window.
+
 ### `type StripeProvider`
 
 StripeProvider implements Provider against Stripe Checkout (hosted page,
@@ -351,6 +353,8 @@ StubProvider simulates a checkout with no external call and no signature
 requirement — it exists so the whole checkout/webhook flow is curl-testable
 offline (see docs verification section) and so CI never needs gateway
 credentials. FromConfig never registers it when cfg.Env == "production".
+The webhook body accepts an optional `payer_country`, mapped to
+`Event.PayerCountry`, so the regional-pricing billing-country check can be tested.
 
 ### `func NewStubProvider`
 

@@ -61,6 +61,22 @@ export interface HardestQuestions extends Paged {
   questions: HardQuestion[];
 }
 
+interface LessonHelpfulness {
+  module_id: string;
+  title: string;
+  helpful: number;
+  not_helpful: number;
+  helpful_pct: number | null;
+  flagged: boolean;
+  reasons: string[];
+}
+
+export interface LessonHelpfulnessPage extends Paged {
+  lessons: LessonHelpfulness[];
+  min_votes: number;
+  flag_below_pct: number;
+}
+
 interface CourseStudent {
   user_id: string;
   name: string;
@@ -108,6 +124,11 @@ export function getCourseAnalytics(courseID: string, days: number, lessonsLimit:
 export function getHardestQuestions(courseID: string, limit: number): Promise<HardestQuestions> {
   const params = new URLSearchParams({ limit: String(limit) });
   return apiGet<HardestQuestions>(`/api/courses/${courseID}/analytics/questions?${params}`);
+}
+
+export function getLessonHelpfulness(courseID: string, limit: number): Promise<LessonHelpfulnessPage> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  return apiGet<LessonHelpfulnessPage>(`/api/courses/${courseID}/analytics/lessons?${params}`);
 }
 
 export function getCourseStudents(courseID: string, q: StudentQuery): Promise<CourseStudents> {

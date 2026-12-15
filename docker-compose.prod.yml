@@ -21,6 +21,7 @@ services:
     image: postgres:16-alpine
     container_name: mindforge_postgres_prod
     restart: always
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=top", "-c", "log_min_duration_statement=500"]
     env_file: .env.prod
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -227,6 +228,7 @@ services:
         NEXT_PUBLIC_LAB_PROXY_URL: ${NEXT_PUBLIC_LAB_PROXY_URL}
         NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED: ${NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED}
         NEXT_PUBLIC_GITHUB_OAUTH_ENABLED: ${NEXT_PUBLIC_GITHUB_OAUTH_ENABLED}
+        NEXT_PUBLIC_LINKEDIN_OAUTH_ENABLED: ${NEXT_PUBLIC_LINKEDIN_OAUTH_ENABLED}
     container_name: mindforge_frontend_prod
     restart: always
     env_file: .env.prod

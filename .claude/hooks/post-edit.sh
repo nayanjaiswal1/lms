@@ -20,6 +20,7 @@ fi
 # Cap CPU use of local checks (override: MF_CPUS=8). Go honours GOMAXPROCS; bun/tsc are single-process.
 export GOMAXPROCS="${MF_CPUS:-2}"
 
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BACKEND_DIR="$(dirname "$0")/../../backend"
 FRONTEND_DIR="$(dirname "$0")/../../frontend"
 
@@ -57,3 +58,10 @@ elif [[ "$file" == *.ts ]] || [[ "$file" == *.tsx ]]; then
   # unrelated to the edited file — drop it before condensing the real output.
   bun x eslint "$file" 2>&1 | grep -v '^\[boundaries\]\|legacy selector syntax\|migration-guides' | condense
 fi
+
+# Keep docs/index/ (the code map agents read first) in step with routes, files and exports; CI checks it too.
+case "$(printf '%s' "$file" | tr '\\' /)" in
+  */backend/internal/*.go|*/backend/cmd/*.go|*/backend/db/migrations/*.sql|*/frontend/app/*|*/frontend/components/*|*/frontend/lib/*|*/frontend/hooks/*)
+    python3 "$REPO_ROOT/scripts/gen-code-index.py" >/dev/null 2>&1 || echo "code index: regeneration failed; run make code-index"
+    ;;
+esac

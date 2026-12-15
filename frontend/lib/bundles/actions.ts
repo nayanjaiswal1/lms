@@ -15,6 +15,7 @@ interface BundleInput {
 interface BundleEnrollResult {
   enrolled_course_ids: string[];
   requires_purchase_course_ids: string[];
+  geo_restricted_course_ids: string[];
 }
 
 export async function createBundleAction(input: BundleInput): Promise<ActionResult<Bundle>> {

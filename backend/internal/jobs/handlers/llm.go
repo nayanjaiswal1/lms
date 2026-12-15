@@ -16,6 +16,7 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/revisionplan"
+	"github.com/mindforge/backend/internal/tutormemory"
 	"github.com/nayanjaiswal1/kit/llm"
 )
 
@@ -99,6 +100,11 @@ func (h *LLMHandler) Handle(ctx context.Context, job jobs.Job) error {
 		return h.handleRevisionPlanGenerate(ctx, job, p)
 	case jobs.TaskAnnotationCardGenerate, jobs.TaskMistakeCardGenerateLegacy:
 		return deferThrottled(h.handleAnnotationCardGenerate(ctx, p))
+	case tutormemory.TaskMerge:
+		if job.OrgID == nil || *job.OrgID == "" {
+			return jobs.Permanent(fmt.Errorf("handlers.llm: %s: job has no org", p.Task))
+		}
+		return deferThrottled(tutormemory.NewService(h.pool, nil).Merge(ctx, h.ai, *job.OrgID, p.EntityID))
 	default:
 		return fmt.Errorf("handlers.llm: unknown LLM task: %s", p.Task)
 	}

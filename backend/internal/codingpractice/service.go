@@ -12,8 +12,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/mindforge/backend/internal/assessment"
+	"github.com/mindforge/backend/internal/codesim"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/rewards"
@@ -27,6 +29,11 @@ const (
 	runStatusError = "error"
 
 	historyLimit = 20
+
+	minStandingSolvers = 5
+
+	estimateFullAttempts  = 20
+	estimateMaxConfidence = 0.95
 
 	listLimit = 100
 )
@@ -42,13 +49,20 @@ type LastSubmission struct {
 }
 
 type Problem struct {
-	ID             string          `json:"id"`
-	Title          string          `json:"title"`
-	Difficulty     string          `json:"difficulty"`
-	Content        map[string]any  `json:"content"`
-	Solved         bool            `json:"solved"`
-	Bookmarked     bool            `json:"bookmarked"`
-	LastSubmission *LastSubmission `json:"last_submission"`
+	ID             string           `json:"id"`
+	Title          string           `json:"title"`
+	Difficulty     string           `json:"difficulty"`
+	Content        map[string]any   `json:"content"`
+	Solved         bool             `json:"solved"`
+	Bookmarked     bool             `json:"bookmarked"`
+	LastSubmission *LastSubmission  `json:"last_submission"`
+	Success        *SuccessEstimate `json:"success_estimate,omitempty"`
+}
+
+type SuccessEstimate struct {
+	Probability float64 `json:"probability"`
+	Confidence  float64 `json:"confidence"`
+	Attempts    int     `json:"attempts"`
 }
 
 type Submission struct {
@@ -67,6 +81,14 @@ type SubmitResult struct {
 	Verdict         string               `json:"verdict"`
 	Solved          bool                 `json:"solved"`
 	ModuleCompleted bool                 `json:"module_completed"`
+	PointsEarned    int                  `json:"points_earned"`
+	Standing        *Standing            `json:"standing,omitempty"`
+}
+
+type Standing struct {
+	Solvers         int  `json:"solvers"`
+	RuntimeBeatsPct *int `json:"runtime_beats_pct,omitempty"`
+	MemoryBeatsPct  *int `json:"memory_beats_pct,omitempty"`
 }
 
 type learner struct{ orgID, userID string }
@@ -82,10 +104,13 @@ type service struct {
 	rewards *rewards.Service
 	exec    assessment.CodeExecutor
 	timeout time.Duration
+	cache   runCache
+	similar float64
 }
 
-func newService(pool *pgxpool.Pool, coursesSvc *courses.Service, rewardsSvc *rewards.Service, cfg *config.Config) *service {
-	return &service{pool: pool, courses: coursesSvc, rewards: rewardsSvc, exec: assessment.NewExecutor(cfg), timeout: cfg.Judge0Timeout}
+func newService(pool *pgxpool.Pool, rdb *redis.Client, coursesSvc *courses.Service, rewardsSvc *rewards.Service, cfg *config.Config) *service {
+	return &service{pool: pool, courses: coursesSvc, rewards: rewardsSvc, exec: assessment.NewExecutor(cfg), timeout: cfg.Judge0Timeout,
+		cache: runCache{rdb: rdb, version: cfg.AppVersion}, similar: cfg.SimilarityThreshold}
 }
 
 func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Problem, error) {
@@ -101,8 +126,14 @@ func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Probl
 		                WHERE a.problem_id = p.id AND a.user_id = $2 AND a.org_id = $3 AND a.status = $4),
 		        last.language, last.source_code,
 		        EXISTS (SELECT 1 FROM coding_problem_bookmarks b
-		                WHERE b.problem_id = p.id AND b.user_id = $2 AND b.org_id = $3)
+		                WHERE b.problem_id = p.id AND b.user_id = $2 AND b.org_id = $3),
+		        topic.accepted, topic.attempts
 		 FROM coding_problems p
+		 LEFT JOIN LATERAL (SELECT COUNT(*) FILTER (WHERE s.status = $4) AS accepted, COUNT(*) AS attempts
+		                      FROM coding_problem_submissions s
+		                      JOIN coding_problems q ON q.id = s.problem_id
+		                     WHERE q.module_id = p.module_id AND s.problem_id <> p.id
+		                       AND s.user_id = $2 AND s.org_id = $3) topic ON true
 		 LEFT JOIN LATERAL (SELECT language, source_code FROM coding_problem_submissions
 		                    WHERE problem_id = p.id AND user_id = $2 AND org_id = $3
 		                    ORDER BY created_at DESC LIMIT 1) last ON true
@@ -118,7 +149,8 @@ func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Probl
 		var p Problem
 		var raw []byte
 		var language, code *string
-		if err := rows.Scan(&p.ID, &p.Title, &p.Difficulty, &raw, &p.Solved, &language, &code, &p.Bookmarked); err != nil {
+		var accepted, attempts int
+		if err := rows.Scan(&p.ID, &p.Title, &p.Difficulty, &raw, &p.Solved, &language, &code, &p.Bookmarked, &accepted, &attempts); err != nil {
 			return nil, fmt.Errorf("codingpractice.list: scan: %w", err)
 		}
 		var content assessment.CodingContent
@@ -129,6 +161,7 @@ func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Probl
 		if language != nil && code != nil {
 			p.LastSubmission = &LastSubmission{Language: *language, Code: *code}
 		}
+		p.Success = estimateSuccess(accepted, attempts)
 		out = append(out, p)
 	}
 	if err := rows.Err(); err != nil {
@@ -213,7 +246,7 @@ func (s *service) run(ctx context.Context, l learner, problemID, language, code 
 	if !slices.Contains(p.content.Languages, language) {
 		return assessment.RunResult{}, errBadLanguage
 	}
-	return s.execute(ctx, language, code, p.content.SampleOnly())
+	return s.cachedRun(ctx, l, language, code, p.content.SampleOnly())
 }
 
 func (s *service) submit(ctx context.Context, l learner, problemID, language, code string) (SubmitResult, error) {
@@ -230,12 +263,17 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 	}
 	verdict := verdictOf(result)
 	redactHidden(&result)
-	if _, err := s.pool.Exec(ctx,
-		`INSERT INTO coding_problem_submissions
-		   (org_id, user_id, problem_id, language, source_code, status, tests_passed, tests_total, runtime_ms)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-		l.orgID, l.userID, p.id, language, code, verdict, result.TestsPassed, result.TestsTotal, result.RuntimeMs,
-	); err != nil {
+	sub := codesim.Submission{OrgID: l.orgID, QuestionID: p.id, UserID: l.userID, Source: codesim.SourcePractice, Language: language, Code: code}
+	if err := s.saveSubmission(ctx, verdict, sub, func(tx pgx.Tx) (string, error) {
+		var id string
+		err := tx.QueryRow(ctx,
+			`INSERT INTO coding_problem_submissions
+			   (org_id, user_id, problem_id, language, source_code, status, tests_passed, tests_total, runtime_ms, memory_kb)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, 0)) RETURNING id`,
+			l.orgID, l.userID, p.id, language, code, verdict, result.TestsPassed, result.TestsTotal, result.RuntimeMs, result.MemoryKb,
+		).Scan(&id)
+		return id, err
+	}); err != nil {
 		return SubmitResult{}, fmt.Errorf("codingpractice.submit: save: %w", err)
 	}
 
@@ -251,9 +289,17 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 	).Scan(&out.Solved, &allSolved); err != nil {
 		return SubmitResult{}, fmt.Errorf("codingpractice.submit: progress: %w", err)
 	}
+	if verdict == statusAccepted {
+		if out.Standing, err = s.standing(ctx, l, p.id, language, result); err != nil {
+			return SubmitResult{}, err
+		}
+	}
+	if s.rewards != nil && out.Standing != nil && out.Standing.RuntimeBeatsPct != nil && *out.Standing.RuntimeBeatsPct >= rewards.SpeedDemonPct {
+		s.rewards.GrantEventBadges(ctx, l.userID, l.orgID, rewards.EventSpeedDemon)
+	}
 	if verdict == statusAccepted && s.rewards != nil {
 		refType := "coding_problem"
-		s.rewards.AwardXP(ctx, rewards.AwardXPRequest{
+		out.PointsEarned = s.rewards.AwardXP(ctx, rewards.AwardXPRequest{
 			UserID:    l.userID,
 			OrgID:     l.orgID,
 			CourseID:  &p.courseID,
@@ -262,7 +308,7 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 			RefType:   &refType,
 			XP:        rewards.XPProblemSolved,
 			DedupeKey: "cp:" + p.id,
-		})
+		}).XPGained
 	}
 	if verdict == statusAccepted && allSolved {
 		if _, _, err := s.courses.CompleteModule(ctx, l.userID, l.orgID, p.moduleID, p.courseID); err != nil {
@@ -271,6 +317,47 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 		out.ModuleCompleted = true
 	}
 	return out, nil
+}
+
+func (s *service) standing(ctx context.Context, l learner, problemID, language string, r assessment.RunResult) (*Standing, error) {
+	var solvers, slower, withMemory, heavier int
+	if err := s.pool.QueryRow(ctx,
+		`WITH best AS (
+		   SELECT MIN(runtime_ms) AS rt, MIN(memory_kb) AS mem
+		     FROM coding_problem_submissions
+		    WHERE problem_id = $1 AND org_id = $2 AND language = $3 AND status = $4 AND user_id <> $5
+		    GROUP BY user_id
+		 )
+		 SELECT COUNT(*), COUNT(*) FILTER (WHERE rt > $6), COUNT(mem), COUNT(*) FILTER (WHERE mem > $7)
+		   FROM best`,
+		problemID, l.orgID, language, statusAccepted, l.userID, r.RuntimeMs, r.MemoryKb,
+	).Scan(&solvers, &slower, &withMemory, &heavier); err != nil {
+		return nil, fmt.Errorf("codingpractice.submit: standing: %w", err)
+	}
+	st := &Standing{Solvers: solvers, RuntimeBeatsPct: beatsPct(solvers, slower)}
+	if r.MemoryKb > 0 {
+		st.MemoryBeatsPct = beatsPct(withMemory, heavier)
+	}
+	return st, nil
+}
+
+func estimateSuccess(accepted, attempts int) *SuccessEstimate {
+	if attempts == 0 {
+		return nil
+	}
+	return &SuccessEstimate{
+		Probability: float64(accepted) / float64(attempts),
+		Confidence:  min(float64(attempts)/estimateFullAttempts, estimateMaxConfidence),
+		Attempts:    attempts,
+	}
+}
+
+func beatsPct(others, worse int) *int {
+	if others < minStandingSolvers {
+		return nil
+	}
+	pct := worse * 100 / others
+	return &pct
 }
 
 func verdictOf(r assessment.RunResult) string {
@@ -297,4 +384,18 @@ func redactHidden(r *assessment.RunResult) {
 			r.Cases[i].Stdout, r.Cases[i].Stderr = "", ""
 		}
 	}
+}
+
+func (s *service) saveSubmission(ctx context.Context, verdict string, sub codesim.Submission, insert func(pgx.Tx) (string, error)) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		id, err := insert(tx)
+		if err != nil {
+			return err
+		}
+		if verdict != statusAccepted {
+			return nil
+		}
+		sub.SubmissionID = id
+		return codesim.Record(ctx, tx, sub, s.similar)
+	})
 }

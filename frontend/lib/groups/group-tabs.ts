@@ -44,6 +44,10 @@ export function groupTabs(
   }).map((rule) => rule.key);
 }
 
+export function canManageGroup(access: GroupAccess): boolean {
+  return access === "manager" || access === "head";
+}
+
 export function canOpenProjects(perms: ReadonlySet<string>, features: readonly string[]): boolean {
   return groupTabs(perms, features, "none").includes("projects");
 }

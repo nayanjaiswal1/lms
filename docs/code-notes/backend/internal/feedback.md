@@ -11,6 +11,29 @@ TestSubmitKinds: a rating and an experience report on the same subject are
 separate rows, each read back by its kind, and each kind only accepts its
 own answer.
 
+## helpful_db_test.go
+
+### `func TestLessonHelpfulOnlyEnrolledAndOneVote`
+
+A learner not enrolled in the lesson's course is refused (ErrForbidden); an
+enrolled learner's second vote replaces the first, leaving one row.
+
+## helpful_test.go
+
+### `func TestValidateAnswerHelpful`
+
+Kind `helpful` takes only `helpful` (and a comment), needs it unless skipping,
+and no other kind accepts `helpful`.
+
+## service.go
+
+### `func (Service) Submit` (lessons)
+
+Subject `module` (a lesson) is paired with kind `helpful` both ways. The vote
+is refused unless the caller is enrolled in the course that owns the lesson,
+in the caller's org (`Repo.EnrolledInModuleCourse`), so the author-side
+aggregate only counts real learners.
+
 ## handler.go
 
 ### `func (Handler) SubmitFeedback`

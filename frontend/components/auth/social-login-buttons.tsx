@@ -26,6 +26,14 @@ function GithubIcon() {
   );
 }
 
+function LinkedInIcon() {
+  return (
+    <svg aria-hidden className="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+    </svg>
+  );
+}
+
 function GoogleIcon() {
   return (
     <svg
@@ -62,13 +70,14 @@ export function SocialLoginButtons({ disabled, ageDeclared, adding, onProviderSe
   const locked = disabled || ageDeclared === false;
   const googleDisabled = locked || process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== "true";
   const githubDisabled = locked || process.env.NEXT_PUBLIC_GITHUB_OAUTH_ENABLED !== "true";
+  const linkedinEnabled = process.env.NEXT_PUBLIC_LINKEDIN_OAUTH_ENABLED === "true";
   const unconfigured = [
     process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== "true" && "Google",
     process.env.NEXT_PUBLIC_GITHUB_OAUTH_ENABLED !== "true" && "GitHub",
   ].filter(Boolean);
   const hint =
     ageDeclared === false
-      ? "Tick the age confirmation above to sign up with Google or GitHub."
+      ? `Tick the age confirmation above to sign up with Google${linkedinEnabled ? ", GitHub or LinkedIn" : " or GitHub"}.`
       : unconfigured.length > 0
         ? `${unconfigured.join(" and ")} sign-in isn't available yet. Use your email instead.`
         : null;
@@ -119,6 +128,25 @@ export function SocialLoginButtons({ disabled, ageDeclared, adding, onProviderSe
             GitHub
           </a>
         </Button>
+
+        {linkedinEnabled && (
+          <Button
+            asChild
+            className={cn("col-span-2 gap-2", locked && "pointer-events-none opacity-50")}
+            variant="outline"
+          >
+            <a
+              aria-describedby={hint ? "social-login-hint" : undefined}
+              aria-disabled={locked}
+              href={`/api/auth/linkedin${ageQuery}`}
+              tabIndex={locked ? -1 : undefined}
+              onClick={handleClick(Boolean(locked))}
+            >
+              <LinkedInIcon />
+              LinkedIn
+            </a>
+          </Button>
+        )}
       </div>
       {hint && (
         <p className="text-xs text-muted-foreground" id="social-login-hint">

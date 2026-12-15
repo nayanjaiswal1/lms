@@ -3,6 +3,7 @@ package courses
 import (
 	"encoding/json"
 	"errors"
+	"github.com/mindforge/backend/internal/ppp"
 	"net/http"
 	"strconv"
 	"strings"
@@ -54,6 +55,10 @@ func (h *Handler) Enroll(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusPaymentRequired, "This course requires payment.")
 		return
 	}
+	if err := h.service.CheckGeo(r.Context(), claims.OrgID, claims.UserID, courseID); err != nil {
+		writeDomainError(w, err)
+		return
+	}
 	userID := claims.UserID
 	e := Enrollment{UserID: userID, CourseID: courseID, EnrolledBy: &userID}
 	created, err := h.repo.CreateEnrollment(r.Context(), e)
@@ -78,6 +83,10 @@ func (h *Handler) StartCheckout(w http.ResponseWriter, r *http.Request) {
 	}
 	if course.IsFree || course.PriceCents <= 0 {
 		httputil.WriteError(w, http.StatusBadRequest, "This course is free — use /enroll instead.")
+		return
+	}
+	if err := h.service.CheckGeo(r.Context(), claims.OrgID, claims.UserID, courseID); err != nil {
+		writeDomainError(w, err)
 		return
 	}
 	var req struct {
@@ -146,20 +155,28 @@ func (h *Handler) userRateLimit(bucket string, max int, window time.Duration) fu
 	}
 }
 
+var couponErrors = []struct {
+	err           error
+	status        int
+	code, message string
+}{
+	{coupons.ErrNotFound, http.StatusNotFound, "coupon_not_found", "Invalid coupon code."},
+	{coupons.ErrInactive, http.StatusUnprocessableEntity, "coupon_inactive", "This coupon is no longer active."},
+	{coupons.ErrNotStarted, http.StatusUnprocessableEntity, "coupon_not_started", "This coupon is not active yet."},
+	{coupons.ErrExpired, http.StatusUnprocessableEntity, "coupon_expired", "This coupon has expired."},
+	{coupons.ErrExhausted, http.StatusUnprocessableEntity, "coupon_exhausted", "This coupon has reached its redemption limit."},
+	{coupons.ErrUserLimit, http.StatusUnprocessableEntity, "coupon_user_limit", "You've already used this coupon as many times as it allows."},
+	{coupons.ErrBelowMinimum, http.StatusUnprocessableEntity, "coupon_below_minimum", "This course's price is below the coupon's minimum purchase."},
+}
+
 func writeCouponError(w http.ResponseWriter, err error) bool {
-	switch {
-	case errors.Is(err, coupons.ErrNotFound):
-		httputil.WriteError(w, http.StatusNotFound, "Invalid coupon code.")
-	case errors.Is(err, coupons.ErrExpired):
-		httputil.WriteError(w, http.StatusUnprocessableEntity, "This coupon is expired or not yet active.")
-	case errors.Is(err, coupons.ErrExhausted):
-		httputil.WriteError(w, http.StatusUnprocessableEntity, "This coupon has reached its redemption limit.")
-	case errors.Is(err, coupons.ErrAlreadyUsed):
-		httputil.WriteError(w, http.StatusUnprocessableEntity, "You've already used this coupon.")
-	default:
-		return false
+	for _, ce := range couponErrors {
+		if errors.Is(err, ce.err) {
+			httputil.WriteErrorCode(w, ce.status, ce.code, ce.message)
+			return true
+		}
 	}
-	return true
+	return false
 }
 
 func (h *Handler) PurchaseStatus(w http.ResponseWriter, r *http.Request) {
@@ -235,6 +252,16 @@ func (h *Handler) PreviewCoupon(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusInternalServerError, "Could not apply coupon.")
 		}
 		return
+	}
+	if h.service.pricing != nil {
+		q, err := h.service.pricing.QuoteCourse(r.Context(), claims.OrgID, courseID, course.PriceCents)
+		if err != nil {
+			httputil.WriteError(w, http.StatusInternalServerError, "Could not apply coupon.")
+			return
+		}
+		if price := ppp.Best(course.PriceCents, q, preview.DiscountCents); price.DiscountType == ppp.DiscountTypePPP {
+			preview.DiscountCents, preview.FinalAmountCents, preview.RegionalPriceWins = price.DiscountCents, price.AmountCents, true
+		}
 	}
 	httputil.WriteJSON(w, http.StatusOK, preview)
 }

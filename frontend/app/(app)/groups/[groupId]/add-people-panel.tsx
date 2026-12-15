@@ -112,8 +112,13 @@ export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentM
       return;
     }
 
-    const total = memberIds.length + mentorIds.length;
-    toast.success(`${total} ${total === 1 ? "person" : "people"} added.`);
+    const waitlisted = results[0]?.data?.waitlisted.length ?? 0;
+    const total = memberIds.length + mentorIds.length - waitlisted;
+    toast.success(
+      waitlisted > 0
+        ? `${total} added. The group is full, so ${waitlisted} ${waitlisted === 1 ? "is" : "are"} on the waitlist.`
+        : `${total} ${total === 1 ? "person" : "people"} added.`,
+    );
     setSelected(new Set());
   }
 

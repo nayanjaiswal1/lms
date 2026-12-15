@@ -1,6 +1,8 @@
 package config
 
 import (
+	"encoding/base64"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -30,6 +32,8 @@ type Config struct {
 
 	TrustedProxyCIDRs     []string
 	TrustedClientIPHeader string
+	TrustedCountryHeader  string
+	GeoUnknownClosed      bool
 
 	DatabaseURL string
 	RedisURL    string
@@ -46,6 +50,10 @@ type Config struct {
 	PresenceIDSecret string
 
 	DigestUnsubscribeSecret string
+
+	VAPIDPublicKey  string
+	VAPIDPrivateKey string
+	VAPIDSubject    string
 
 	PasswordBreachCheckEnabled bool
 	PasswordBreachAPIURL       string
@@ -75,6 +83,9 @@ type Config struct {
 	GoogleClientSecret string
 	GitHubClientID     string
 	GitHubClientSecret string
+
+	LinkedInClientID     string
+	LinkedInClientSecret string
 
 	SMTPHost      string
 	SMTPPort      string
@@ -153,6 +164,7 @@ type Config struct {
 	Judge0URL                string
 	Judge0Token              string
 	Judge0Timeout            time.Duration
+	SimilarityThreshold      float64
 
 	LabsRuntime      string
 	LabsK8sNamespace string
@@ -341,6 +353,13 @@ func Load() *Config {
 	requireSecret("PRESENCE_ID_SECRET", cfg.PresenceIDSecret)
 	cfg.DigestUnsubscribeSecret = os.Getenv("DIGEST_UNSUBSCRIBE_SECRET")
 	requireSecret("DIGEST_UNSUBSCRIBE_SECRET", cfg.DigestUnsubscribeSecret)
+	cfg.VAPIDPublicKey = os.Getenv("VAPID_PUBLIC_KEY")
+	cfg.VAPIDPrivateKey = os.Getenv("VAPID_PRIVATE_KEY")
+	cfg.VAPIDSubject = os.Getenv("VAPID_SUBJECT")
+	if err := validateVAPID(cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject); err != nil {
+		slog.Error("invalid web push config", "error", err)
+		os.Exit(1)
+	}
 
 	if u, err := url.Parse(cfg.FrontendURL); err != nil || u.Hostname() == "" {
 		slog.Error("invalid FRONTEND_URL for WebAuthn relying-party config", "value", cfg.FrontendURL)
@@ -412,6 +431,18 @@ func Load() *Config {
 	cfg.TrustedProxyCIDRs = getEnvCIDRs("TRUSTED_PROXY_CIDRS",
 		"127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
 	cfg.TrustedClientIPHeader = os.Getenv("TRUSTED_CLIENT_IP_HEADER")
+	cfg.LinkedInClientID = os.Getenv("LINKEDIN_CLIENT_ID")
+	cfg.LinkedInClientSecret = os.Getenv("LINKEDIN_CLIENT_SECRET")
+	cfg.TrustedCountryHeader = strings.TrimSpace(os.Getenv("TRUSTED_COUNTRY_HEADER"))
+	switch policy := getEnvDefault("GEO_UNKNOWN_COUNTRY_POLICY", "closed"); policy {
+	case "closed":
+		cfg.GeoUnknownClosed = true
+	case "open":
+		cfg.GeoUnknownClosed = false
+	default:
+		slog.Error("GEO_UNKNOWN_COUNTRY_POLICY must be open or closed", "value", policy)
+		os.Exit(1)
+	}
 
 	cfg.PistonURL = strings.TrimRight(os.Getenv("PISTON_URL"), "/")
 	cfg.PistonTimeout = parseDuration("PISTON_TIMEOUT", "30s")
@@ -421,6 +452,11 @@ func Load() *Config {
 	cfg.Judge0URL = strings.TrimRight(os.Getenv("JUDGE0_URL"), "/")
 	cfg.Judge0Token = os.Getenv("JUDGE0_TOKEN")
 	cfg.Judge0Timeout = parseDuration("JUDGE0_TIMEOUT", "30s")
+	cfg.SimilarityThreshold = getEnvFloat("ANTICHEAT_SIMILARITY_THRESHOLD", 0.9)
+	if cfg.SimilarityThreshold <= 0 || cfg.SimilarityThreshold > 1 {
+		slog.Error("ANTICHEAT_SIMILARITY_THRESHOLD must be in (0, 1]", "value", cfg.SimilarityThreshold)
+		os.Exit(1)
+	}
 
 	cfg.LabsRuntime = getEnvDefault("LABS_RUNTIME", "docker")
 	cfg.LabsK8sNamespace = getEnvDefault("LABS_K8S_NAMESPACE", "mindforge-labs")
@@ -714,6 +750,27 @@ func requireEnum(key, value string, allowed ...string) {
 	slog.Error("env var has an unrecognised value",
 		"key", key, "value", value, "allowed", strings.Join(allowed, ", "))
 	os.Exit(1)
+}
+
+func (c *Config) PushEnabled() bool { return c.VAPIDPublicKey != "" }
+
+func validateVAPID(public, private, subject string) error {
+	if public == "" && private == "" && subject == "" {
+		return nil
+	}
+	if public == "" || private == "" || subject == "" {
+		return errors.New("VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT must be set together")
+	}
+	if b, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(public, "=")); err != nil || len(b) != 65 {
+		return errors.New("VAPID_PUBLIC_KEY must be an unpadded base64url P-256 public key (65 bytes)")
+	}
+	if b, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(private, "=")); err != nil || len(b) != 32 {
+		return errors.New("VAPID_PRIVATE_KEY must be an unpadded base64url P-256 private key (32 bytes)")
+	}
+	if !strings.HasPrefix(subject, "mailto:") && !strings.HasPrefix(subject, "https://") {
+		return errors.New("VAPID_SUBJECT must start with mailto: or https://")
+	}
+	return nil
 }
 
 func requireSecret(key, value string) {

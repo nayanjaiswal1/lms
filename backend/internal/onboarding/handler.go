@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/profile"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
@@ -92,6 +93,13 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
+	}
+
+	if req.LearningGoal != nil && !slices.Contains(profile.ValidLearningGoals, *req.LearningGoal) {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"learning_goal": "Choose one of the listed goals.",
+		})
+		return
 	}
 
 	if errs := validateUIPrefs(req.UIPrefs); len(errs) > 0 {

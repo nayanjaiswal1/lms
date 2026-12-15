@@ -1,6 +1,6 @@
 import { formatDate } from "@/lib/tickets/format";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { CheckCircle2, PlusCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@nayanjaiswal1/kit/ui/tabs";
 import { ImportanceBadge, MasteryBar, QuestionLink, TopicRow } from "@/components/questions/bits";
@@ -18,7 +18,7 @@ function QuestionList({ items }: { items: AnalysisDetail["questions"] }) {
 
 export default async function JDAnalysisPage({ params }: { params: Promise<{ id: string }> }) {
   const access = await learningAccess();
-  if (!access.questions) notFound();
+  if (!access.questions) redirect(`${ROUTES.UNAVAILABLE}?reason=permission`);
   const { id } = await params;
   const [a, analyses] = await Promise.all([getJDAnalysis(id), listJDAnalyses()]);
   const plan = a.questions.filter((q) => q.mastery < 75);

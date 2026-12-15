@@ -267,6 +267,7 @@ services:
         NEXT_PUBLIC_LAB_PROXY_URL: ${NEXT_PUBLIC_LAB_PROXY_URL}
         NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED: ${NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED}
         NEXT_PUBLIC_GITHUB_OAUTH_ENABLED: ${NEXT_PUBLIC_GITHUB_OAUTH_ENABLED}
+        NEXT_PUBLIC_LINKEDIN_OAUTH_ENABLED: ${NEXT_PUBLIC_LINKEDIN_OAUTH_ENABLED}
     container_name: mindforge_frontend_dev
     restart: unless-stopped
     env_file: ./frontend/.env.local

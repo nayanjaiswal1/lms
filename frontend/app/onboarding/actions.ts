@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { apiAction } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
+import type { LEARNING_GOAL_OPTIONS } from "@/lib/constants";
 
-type LearningGoal = "get_promotion" | "switch_careers" | "build_project" | "stay_current" | "compliance";
+type LearningGoal = (typeof LEARNING_GOAL_OPTIONS)[number]["value"];
 type SkillLevel = "beginner" | "some_experience" | "intermediate" | "advanced";
 
 interface OnboardingData {

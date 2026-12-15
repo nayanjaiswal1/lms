@@ -27,18 +27,20 @@ import (
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/certificates"
 	"github.com/mindforge/backend/internal/clienterrors"
+	"github.com/mindforge/backend/internal/codesim"
 	"github.com/mindforge/backend/internal/codingpractice"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
-	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/emaillog"
+	"github.com/mindforge/backend/internal/embedcache"
 	"github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/feedback"
 	"github.com/mindforge/backend/internal/focuswall"
+	"github.com/mindforge/backend/internal/geo"
 	"github.com/mindforge/backend/internal/gitlab"
 	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/habit"
@@ -80,6 +82,7 @@ import (
 	"github.com/mindforge/backend/internal/platformpayments"
 	"github.com/mindforge/backend/internal/platformstaff"
 	"github.com/mindforge/backend/internal/platformusers"
+	"github.com/mindforge/backend/internal/ppp"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/presence"
 	"github.com/mindforge/backend/internal/pricing"
@@ -99,6 +102,7 @@ import (
 	"github.com/mindforge/backend/internal/tasks"
 	"github.com/mindforge/backend/internal/tickets"
 	"github.com/mindforge/backend/internal/timeline"
+	"github.com/mindforge/backend/internal/tutormemory"
 	"github.com/mindforge/backend/internal/useroverview"
 	"github.com/mindforge/backend/internal/weeklyrecap"
 	"github.com/mindforge/backend/internal/whatsnew"
@@ -118,6 +122,12 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	r.Use(kitmw.RequestID)
 	r.Use(chimiddleware.Recoverer)
+	country, err := geo.Middleware(cfg.TrustedCountryHeader, cfg.TrustedProxyCIDRs)
+	if err != nil {
+		slog.Error("router: TRUSTED_PROXY_CIDRS", "error", err)
+		os.Exit(1)
+	}
+	r.Use(country)
 	edgeIP, err := apimiddleware.TrustedClientIPHeader(cfg.TrustedClientIPHeader, cfg.TrustedProxyCIDRs)
 	if err != nil {
 		slog.Error("router: TRUSTED_PROXY_CIDRS", "error", err)
@@ -192,6 +202,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	entitlementsRouter := entitlements.New(pool, cfg.DefaultOrgID)
 	storageLedger := orgstorage.NewLedger(pool, entitlementsRouter.Service, cfg.DefaultOrgID)
 	coursesSvc := courses.NewService(coursesRepo, store, aiProvider, cfg, rewardsSvc, storageLedger)
+	coursesSvc.SetEmbeddings(embedcache.New(pool, embedder, cfg.EmbedModel, cfg.EmbedDims))
 
 	authzHandler := authz.New(pool, rdb, cache)
 	groupsSvc := groups.NewService(pool, authzHandler.Service())
@@ -207,6 +218,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	ticketsRouter := tickets.New(pool, authzHandler.Service(), cfg)
 
 	mentoringRouter := mentoring.New(pool, ticketsRouter.Repo, paymentProviders, couponsRouter.Service, coursesRepo, sessionsRouter.Service, authzHandler.Service(), cfg)
+	regionalPricing := ppp.NewService(pool)
+	mentoringRouter.Service.SetPricing(regionalPricing)
+	coursesSvc.SetPricing(regionalPricing)
 
 	coursesRouter := courses.NewHandler(coursesRepo, coursesSvc, mentoringRouter.Service, couponsRouter.Service, rdb, cfg, authzHandler.Service())
 
@@ -230,7 +244,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	mistakesRepo := mistakes.NewRepo(pool)
 	mistakesSvc := mistakes.NewService(mistakesRepo, pool, jobsRegistry, knowledgeSvc)
 	mistakesRouter := mistakes.NewHandler(mistakesRepo, mistakesSvc)
-	pathsRouter := paths.New(pool, jobsRegistry, rewardsSvc)
+	notificationsRouter := notifications.NewRouter(pool, jobsRegistry, notifications.DeliveryFrom(cfg))
+	pathsRouter := paths.New(pool, jobsRegistry, rewardsSvc, notificationsRouter.Service)
 
 	presenceSvc := paths.NewPresenceService(pool, rdb, cfg.PresenceIDSecret)
 	pathsRouter.SetGuestForgetter(presenceSvc)
@@ -244,6 +259,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	pageVisitsRouter := pagevisits.New(pool)
 	habitRouter := habit.New(pool)
 	systemDesignRouter := systemdesign.New(pool, coursesRepo, aiProvider)
+	tutorMemory := tutormemory.NewService(pool, jobsRegistry)
+	systemDesignRouter.Service.SetMemory(tutorMemory)
 
 	certificatesRouter := certificates.New(pool, coursesRepo, assessment.NewExecutor(cfg), mentoringRouter.Service, mentoringRouter.Service)
 	tasksRouter := tasks.New(pool)
@@ -267,8 +284,6 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	privacyRouter := privacy.New(pool, cache, store, authHandler.VerifyStepUp)
 
 	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, qbankRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder, knowledgeSvc, ratelimit.New(rdb), rewardsSvc)
-
-	notificationsRouter := notifications.NewRouter(pool, jobsRegistry)
 
 	gitlabRouter := gitlab.New(pool, cfg, secretsVault, jobsRegistry, notificationsRouter.Service, aiProvider, groupsSvc)
 
@@ -294,7 +309,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	gitlabRouter.Service().SetWorkItemLinker(workspaceRouter.Service())
 
 	r.With(kitmw.MaxBody(clienterrors.MaxBodyBytes)).Post("/api/client-errors",
-		clienterrors.NewHandler(opsalert.NewService(pool, notifications.NewService(pool, jobsRegistry)), ratelimit.New(rdb)).Submit)
+		clienterrors.NewHandler(opsalert.NewService(pool, notifications.NewService(pool, jobsRegistry, notifications.DeliveryFrom(cfg))), ratelimit.New(rdb)).Submit)
 
 	r.Route("/api/auth", func(r chi.Router) {
 		r.Use(apimiddleware.RateLimit(rdb, cfg.AuthRateLimitMax, cfg.AuthRateLimitWindow))
@@ -323,6 +338,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		r.Get("/google/callback", authHandler.HandleOAuthCallback("google"))
 		r.Get("/github", authHandler.HandleOAuthRedirect("github"))
 		r.Get("/github/callback", authHandler.HandleOAuthCallback("github"))
+		r.Get("/linkedin", authHandler.HandleOAuthRedirect("linkedin"))
+		r.Get("/linkedin/callback", authHandler.HandleOAuthCallback("linkedin"))
 		r.Post("/social/exchange", authHandler.HandleSocialExchange)
 
 		r.Post("/webauthn/login/begin", authHandler.HandleWebAuthnLoginBegin)
@@ -356,7 +373,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	emaillog.NewWebhookHandler(emaillog.New(pool), cfg.BrevoWebhookSecret).RegisterPublicRoutes(r)
 
-	digest.NewUnsubscribeHandler(pool, cfg.DigestUnsubscribeSecret).RegisterPublicRoutes(r)
+	notifications.NewUnsubscribeHandler(pool, cfg.DigestUnsubscribeSecret).RegisterPublicRoutes(r)
 
 	payments.RegisterPublicRoutes(r, cfg)
 
@@ -427,6 +444,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		mentoringRouter.RegisterRoutes(r)
 
 		couponsRouter.RegisterRoutes(r, authzHandler.Service())
+		regionalPricing.RegisterRoutes(r, authzHandler.Service())
+		codesim.NewService(pool).RegisterRoutes(r, authzHandler.Service())
 
 		r.Group(func(r chi.Router) {
 			r.Use(featuresRouter.RequireFeature("practice_ai"))
@@ -538,7 +557,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		jobsHandler := jobs.NewHTTPHandler(pool, rdb, cfg, jobsRegistry)
 		jobsHandler.RegisterRoutes(r, authzHandler.Service())
-		opsalert.NewHTTPHandler(pool, opsalert.NewService(pool, notifications.NewService(pool, jobsRegistry))).RegisterRoutes(r)
+		opsalert.NewHTTPHandler(pool, opsalert.NewService(pool, notifications.NewService(pool, jobsRegistry, notifications.DeliveryFrom(cfg)))).RegisterRoutes(r)
 
 		rewardsHandler.RegisterRoutes(r)
 
@@ -601,6 +620,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		legalRouter.RegisterRoutes(r)
 
 		privacyRouter.RegisterRoutes(r)
+		tutorMemory.RegisterRoutes(r)
 
 		moderationRouter.RegisterRoutes(r)
 	})

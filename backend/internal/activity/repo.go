@@ -82,10 +82,28 @@ WITH ev AS (
 )
 `
 
-const feedQuery = eventsCTE + `
+const feedQuery = eventsCTE + `,
+marked AS (
+	SELECT ev.*,
+	       CASE WHEN LAG(kind) OVER w = kind
+	             AND LAG(title) OVER w IS NOT DISTINCT FROM title
+	             AND LAG(occurred_at) OVER w - occurred_at <= interval '` + repeatWindow + `'
+	            THEN 0 ELSE 1 END AS starts_group
+	  FROM ev
+	WINDOW w AS (ORDER BY occurred_at DESC, key DESC)
+), grouped AS (
+	SELECT marked.*,
+	       SUM(starts_group) OVER (ORDER BY occurred_at DESC, key DESC) AS grp
+	  FROM marked
+), heads AS (
+	SELECT DISTINCT ON (grp) occurred_at, kind, key, title, summary, ref_id, ref_type, ref_slug,
+	       COUNT(*) OVER (PARTITION BY grp) AS repeats
+	  FROM grouped
+	 ORDER BY grp, occurred_at DESC, key DESC
+)
 SELECT occurred_at, kind, key, title, COALESCE(summary, ''),
-       COALESCE(ref_id, ''), COALESCE(ref_type, ''), COALESCE(ref_slug, '')
-  FROM ev
+       COALESCE(ref_id, ''), COALESCE(ref_type, ''), COALESCE(ref_slug, ''), repeats
+  FROM heads
  WHERE ($3::timestamptz IS NULL OR (occurred_at, key) < ($3, $4))
  ORDER BY occurred_at DESC, key DESC
  LIMIT $5
@@ -118,8 +136,15 @@ func (r *Repo) List(ctx context.Context, userID, orgID string, loc *time.Locatio
 	}
 	defer rows.Close()
 
-	out, err := scanEntries(rows)
-	if err != nil {
+	out := []Entry{}
+	for rows.Next() {
+		var e Entry
+		if err := rows.Scan(&e.OccurredAt, &e.Kind, &e.Key, &e.Title, &e.Summary, &e.RefID, &e.RefType, &e.RefSlug, &e.Count); err != nil {
+			return nil, fmt.Errorf("activity: scan feed entry: %w", err)
+		}
+		out = append(out, e)
+	}
+	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("activity.List: %w", err)
 	}
 	for i := range out {

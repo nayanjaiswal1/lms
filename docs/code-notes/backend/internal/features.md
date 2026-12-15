@@ -75,6 +75,13 @@ be verified, so signing up with someone else's address gains nothing.
 
 RemoveGroupMember takes userID out of the group.
 
+### `func (Service) SetGroupRollout`
+
+Refuses a feature that is not in the group (`ErrNotInGroup`, 404) instead of creating the row, because adding a
+feature to preview takes it away from everyone else and has its own confirm step. The UPDATE skips an unchanged
+value, so a re-save writes no audit row. The bucket lives in SQL (`feature_rollout_bucket`, migration 097) so
+every query path agrees; md5 is used, not `hashtext`, because its output is fixed across Postgres versions.
+
 ## groups_db_test.go
 
 ### `func TestFeatureGroupPreview`

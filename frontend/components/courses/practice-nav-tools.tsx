@@ -12,7 +12,8 @@ export interface PracticeLessonLinks {
   nextModuleId: string | null;
 }
 
-interface PracticeNavToolsProps extends PracticeLessonLinks {
+interface PracticeNavToolsProps {
+  lesson: PracticeLessonLinks | null;
   streak: number | null;
   account: React.ReactNode;
   timer: React.ReactNode;
@@ -21,12 +22,12 @@ interface PracticeNavToolsProps extends PracticeLessonLinks {
 }
 
 export function PracticeNavTools(props: PracticeNavToolsProps) {
-  const { streak, account, timer, layoutMenu, onOpenSettings, moduleId, courseSlug, nextModuleId } = props;
+  const { lesson, streak, account, timer, layoutMenu, onOpenSettings } = props;
   return (
     <>
-      {nextModuleId && (
+      {lesson?.nextModuleId && (
         <Button asChild className="hidden gap-1.5 xl:inline-flex" size="sm" variant="ghost">
-          <Link href={ROUTES.courseLearnModule(courseSlug, nextModuleId)}>
+          <Link href={ROUTES.courseLearnModule(lesson.courseSlug, lesson.nextModuleId)}>
             Next lesson<ArrowRight aria-hidden className="h-4 w-4" />
           </Link>
         </Button>
@@ -43,7 +44,7 @@ export function PracticeNavTools(props: PracticeNavToolsProps) {
         </span>
       )}
       {timer}
-      <LessonMoreMenu hasKnowledgeChecks={false} moduleId={moduleId} />
+      {lesson && <LessonMoreMenu hasKnowledgeChecks={false} moduleId={lesson.moduleId} />}
       <div className="hidden md:block">{account}</div>
     </>
   );

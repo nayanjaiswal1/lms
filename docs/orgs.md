@@ -29,7 +29,7 @@ GET    /api/orgs/:id/members               (admin.manage_members → full rows; 
 GET    /api/orgs/:id/change-requests       (admin.manage_security) ?status=&limit=&cursor= — this org's requests, newest first
 DELETE /api/orgs/:id/change-requests/:rid  (admin.manage_security) cancel a pending request of this org
 DELETE /api/orgs/:id/members/:memberID     (admin.manage_members) remove member
-PATCH  /api/orgs/:id/members/:memberID     (admin.manage_members) body: {role} — change member role
+PATCH  /api/orgs/:id/members/:memberID     (admin.manage_members) body: {role?, status?, title?} — change role, status or display title
                                            → bumps session_version for the affected user on demotion/removal
 GET    /api/org/reports/{options,learners,learners/export.csv,courses/:courseID/funnel}  (admin.view_reports; learner progress table with keyset pagination, streamed CSV rate-limited 20/h/user, course funnel; active members with role learner only; date range = activity in range, assessment time is the only time measure)
 GET/POST /api/org/assignments, GET/PUT/DELETE /api/org/assignments/:id, GET /api/org/assignments/{options,:id/recipients,:id/export.csv}  (admin.manage_assignments; assign a course or path to groups (whole subtree) or people with optional due date + reminder lead time, enrols/subscribes in the same tx; per-assignment completed/in-progress/overdue, streamed CSV 20/h/user). Group joiners inherit via groups.EnrollInGroupCourses. GET /api/me/assignments = the caller's open assignments. Hourly job `assignments.reminder` sends one due-soon and one overdue notification per learner (dedupe key; overdue only within 14 days of the deadline).
@@ -43,6 +43,14 @@ Every membership insert or role change also assigns the RBAC system role mapped 
 Auth config endpoints are in `auth.md`.
 
 ---
+
+## Member title
+
+A member can carry a free-text display title ("Head of Data", "Founder"), set from Users → row menu → Set title
+or with `PATCH .../members/:memberID {title}`. It is a label only: it never feeds permission resolution, a title
+change does not bump `session_version` or flush the permission cache, and the same rank rules as a role change
+decide who may edit it (an admin cannot retitle an owner). An empty string clears it. The title shows under the
+name on the Users list and the user detail page.
 
 ## Change requests (owner security changes need platform approval)
 
@@ -84,6 +92,7 @@ org_members (
   org_id    UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
   user_id   UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role      TEXT NOT NULL DEFAULT 'student',  -- 'admin' | 'instructor' | 'mentor' | 'student'
+  title     TEXT,                             -- display label, 1-100 chars, NULL = none (migration 096)
   joined_at TIMESTAMPTZ DEFAULT now(),
   UNIQUE (org_id, user_id)
 )

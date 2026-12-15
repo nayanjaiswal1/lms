@@ -2,9 +2,9 @@ import "server-only";
 
 import { apiGet } from "@/lib/server/api";
 
-export type FeedbackSubjectType = "course" | "assessment" | "lab" | "mentor";
+export type FeedbackSubjectType = "course" | "assessment" | "lab" | "mentor" | "module";
 
-export type FeedbackKind = "rating" | "experience";
+export type FeedbackKind = "rating" | "experience" | "helpful";
 export type ExperienceValue = "smooth" | "issue" | "complaint";
 
 export interface Feedback {
@@ -16,6 +16,7 @@ export interface Feedback {
   kind: FeedbackKind;
   rating: number | null;
   experience: ExperienceValue | null;
+  helpful: boolean | null;
   comment: string | null;
   skipped_at: string | null;
   created_at: string;

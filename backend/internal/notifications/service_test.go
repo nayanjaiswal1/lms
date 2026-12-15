@@ -47,7 +47,7 @@ func TestNotify_DedupeKeyPreventsDuplicateRow(t *testing.T) {
 	orgID, userID := seedOrgAndUser(t, pool)
 
 	registry := jobs.NewRegistry()
-	svc := notifications.NewService(pool, registry)
+	svc := notifications.NewService(pool, registry, notifications.Delivery{})
 
 	n := notifications.New{
 		OrgID: orgID, UserID: userID, Type: "gitlab.ci_failed",
@@ -79,7 +79,7 @@ func TestMarkRead_And_UnreadCount(t *testing.T) {
 	_, otherUserID := seedOrgAndUser(t, pool)
 
 	registry := jobs.NewRegistry()
-	svc := notifications.NewService(pool, registry)
+	svc := notifications.NewService(pool, registry, notifications.Delivery{})
 
 	for i := 0; i < 3; i++ {
 		tx, err := pool.Begin(ctx)

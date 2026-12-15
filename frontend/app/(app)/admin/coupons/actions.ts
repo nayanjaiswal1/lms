@@ -18,6 +18,8 @@ interface CreateCouponInput {
   max_discount_cents?: number;
   course_ids?: string[];
   max_redemptions?: number;
+  min_purchase_cents: number;
+  max_per_user: number;
   expires_at?: string;
 }
 
@@ -33,6 +35,8 @@ interface UpdateCouponInput {
   expires_at?: string;
   max_redemptions?: number;
   max_discount_cents?: number;
+  min_purchase_cents: number;
+  max_per_user: number;
   course_ids: string[];
 }
 

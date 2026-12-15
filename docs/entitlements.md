@@ -12,6 +12,19 @@
 
 A feature assigned to a group (`feature_group_features`) is in preview: only members (`feature_group_members`) have it. Others get no nav link, a 404 page, a 403 from the API and no MCP tool. A member has it even if it is default-off or above their tier; an org or per-member "off" still wins. Removing it from its last group releases it to everyone. Platform staff manage groups at `/platform/feature-groups`; every change goes to `platform_audit_logs`. Migration 054 creates `dev` with `captures` and `practice_ai` (Interview Prep).
 
+### Percentage rollout
+
+Each feature in a group has a `rollout_pct` (0-100, default 0, migration 097), set on the group's page or with
+`PUT /api/admin/feature-groups/{slug}/features/{key}/rollout {rollout_pct}` (audited as `feature_group.rollout_set`).
+A non-member is let into the preview when `feature_rollout_bucket(user_id, feature_key) < rollout_pct`. The bucket
+is the first 28 bits of `md5(user_id || ':' || feature_key)` mod 100: stable per user and feature, independent
+across features, and unchanged when the percentage moves, so raising it only adds people. 100 opens the feature to
+everyone without removing the group. Explicit members always have it, and org or per-member "off" still wins.
+The change bumps the global config version, so cached feature configs refresh. Every SQL check that uses preview
+membership (`Resolve`, `UserHasFeature`, `UserFeatureSQL`, `EntitledUserIDs`) goes through the same function.
+
+A/B experiment variants and exposure logging (#296) are not built: no experiment exists to read them yet.
+
 To put another feature in preview, wire every entry point, then add its key to `previewableKeys` (`backend/internal/features/groups.go`):
 
 1. Add the key to `alwaysOrgEnabled` and `alwaysEntitled`, and to `FEATURES` / `FEATURE_META` (`frontend/lib/features.ts`).

@@ -1886,3 +1886,53 @@ Flag off: nothing locked.
 
 A module's file goes back to the org's storage quota when the last module
 serving it is deleted, and not before.
+
+## lesson_helpfulness.go
+
+### `func rateHelpfulness`
+
+The percentage and the flag are only set once a lesson has `helpfulMinVotes`
+(5) votes, so one early thumbs-down does not flag a lesson. Flag threshold is
+`helpfulFlagBelow` (60%). The SQL ordering in `Repo.LessonHelpfulness` repeats
+the same integer formula so pages sort the same way the flag reads.
+
+### `func TestRateHelpfulnessFlagsOnlyWithEnoughVotes`
+
+Below the vote minimum there is no percentage; at the minimum the flag turns
+on under 60% and off at exactly 60%.
+
+## geo_rules.go
+
+### `func (Service) geoDenied`
+
+One rules query covers every course asked about, so a bundle costs the same as one course. Courses with no
+rules return early, before the staff and enrolment lookups. Staff (`courses.edit`) skip the check, and so do
+learners already enrolled in that course. The country comes from the request context, which `geo.Middleware`
+fills.
+
+### `func (Service) EnrollInBundle`
+
+Refused courses go to `Repo.EnrollInBundle` as `excluded`. They are left out of both the free enrolment
+insert and the "requires purchase" list, and are returned as `geo_restricted_course_ids`.
+
+## geo_rules_db_test.go
+
+### `func TestGeoRulesGateLearnersButKeepEnrollees`
+
+Covers: a course without rules is open; allow, unknown (closed policy) and block refusals; the lists are
+replaced, not merged; an enrolled learner passes; another org can neither read nor set the rules.
+
+## related.go
+
+### `func rankRelatedCourses`
+
+Every signal is divided by its maximum among the candidates, so one org's numbers never need a fixed scale;
+a max of 0 gives 0, never NaN. Ties break by title so the list is stable between requests.
+`TestRankRelatedCourses` covers both weightings, the cold-start case and the limit;
+`TestRelatedCoursesScopeAndFallback` (DB) covers org scope, drafts, enrolled and source exclusion.
+
+### `func (Service) courseSimilarity`
+
+Embeds the source and every candidate through `embedcache`, which only calls the provider for texts whose hash
+changed (rule 4: cached first). Any failure logs and returns nil so the caller ranks without similarity;
+`ErrUnavailable` (no provider configured) is expected and not logged.

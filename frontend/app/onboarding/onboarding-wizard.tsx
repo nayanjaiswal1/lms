@@ -11,10 +11,11 @@ import { saveOnboardingAction } from "@/app/onboarding/actions";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { SelectionCard, LEARNING_GOAL_OPTIONS, SKILL_OPTIONS } from "@/app/onboarding/onboarding-parts";
+import { LEARNING_GOAL_OPTIONS as GOALS, optionValues } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 const schema = z.object({
-  learning_goal: z.enum(["get_promotion", "switch_careers", "build_project", "stay_current", "compliance"]),
+  learning_goal: z.enum(optionValues(GOALS)),
   skill_level: z.enum(["beginner", "some_experience", "intermediate", "advanced"]),
 });
 

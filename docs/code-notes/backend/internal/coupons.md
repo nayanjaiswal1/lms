@@ -49,9 +49,21 @@ ErrExhausted is returned by Repo.ConsumeTx when max_redemptions has
 already been reached — the guarded UPDATE that detects this is the
 TOCTOU fix (see repo.go), not an application-level check-then-write.
 
-ErrAlreadyUsed is returned by Repo.ConsumeTx on a
-UNIQUE(coupon_id,user_id) violation — this user has already redeemed
-this coupon on a different purchase.
+Each refusal has its own error and API code (#309, mapped in
+courses.writeCouponError): ErrInactive `coupon_inactive`, ErrNotStarted
+`coupon_not_started`, ErrExpired `coupon_expired`, ErrExhausted `coupon_exhausted`,
+ErrUserLimit `coupon_user_limit`, ErrBelowMinimum `coupon_below_minimum`,
+ErrNotFound `coupon_not_found` (also for a course outside the coupon's scope).
+
+ErrUserLimit: the learner already holds max_per_user redemptions. ConsumeTx counts them
+under the coupon row lock (SELECT ... FOR UPDATE), so two concurrent consumes for one
+learner cannot both pass; migration 090 dropped the UNIQUE(coupon_id,user_id) that used to
+fix the limit at one. A purchase consumed twice (UNIQUE(purchase_id)) also returns it.
+
+### `func checkUsable`
+
+checkUsable holds the time window, redemption cap and min_purchase_cents rules, in that
+order, so Validate (preview and checkout) reports the first reason a coupon cannot be used.
 
 ### `type Coupon`
 

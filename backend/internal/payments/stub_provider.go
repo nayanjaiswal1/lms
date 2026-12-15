@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -27,6 +28,7 @@ type stubWebhookBody struct {
 	Status      string `json:"status"`
 	AmountCents int    `json:"amount_cents"`
 	Currency    string `json:"currency"`
+	Country     string `json:"payer_country"`
 }
 
 func (p *StubProvider) Refund(ctx context.Context, paymentRef string, amountCents int) error {
@@ -63,5 +65,7 @@ func (p *StubProvider) ParseStored(rawBody []byte, _ string) (Event, error) {
 		Status:      status,
 		AmountCents: body.AmountCents,
 		Raw:         rawBody,
+
+		PayerCountry: strings.ToUpper(body.Country),
 	}, nil
 }

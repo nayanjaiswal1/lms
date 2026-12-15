@@ -22,6 +22,9 @@ import {
   Briefcase,
   Bot,
   TicketPercent,
+  Trophy,
+  ScanSearch,
+  Globe,
   Lock,
   Flag,
   Building2,
@@ -118,6 +121,13 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     href:               ROUTES.LABS_CATALOG,
     icon:               Bug,
     requiredPermission: [...ACCESS.LABS],
+  },
+  contests: {
+    label:               "Contests",
+    description:         "Timed, ranked coding contests",
+    href:                ROUTES.CONTESTS,
+    icon:                Trophy,
+    requiredPermission:  [...ACCESS.CONTESTS],
   },
   assessments: {
     label:               "Assessments",
@@ -272,6 +282,13 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     requiredPermission:  PERMISSIONS.ASSESSMENTS.CREATE,
     mode:                "badge",
   },
+  code_similarity: {
+    label:               "Code Similarity",
+    description:         "Review answers that closely match another learner's",
+    href:                ROUTES.CODE_SIMILARITY,
+    icon:                ScanSearch,
+    requiredPermission:  PERMISSIONS.INTEGRITY.REVIEW,
+  },
   question_bank: {
     label:               "Question Bank",
     description:         "Reusable questions for tests",
@@ -326,6 +343,13 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     href:                ROUTES.ADMIN_COUPONS,
     icon:                TicketPercent,
     requiredPermission:  PERMISSIONS.PAYMENTS.MANAGE_COUPONS,
+  },
+  admin_regional_pricing: {
+    label:               "Regional Pricing",
+    description:         "Prices by country",
+    href:                ROUTES.ADMIN_REGIONAL_PRICING,
+    icon:                Globe,
+    requiredPermission:  PERMISSIONS.PAYMENTS.MANAGE_REGIONAL_PRICING,
   },
   admin_content_reports: {
     label:               "Content Reports",
@@ -472,6 +496,7 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.courses,
       ALL_NAV_ITEMS.interview_prep,
       ALL_NAV_ITEMS.labs,
+      ALL_NAV_ITEMS.contests,
       ALL_NAV_ITEMS.assessments,
     ],
   },
@@ -504,6 +529,7 @@ export const TEACHING_HUB_GROUPS: NavGroup[] = [
     items: [
       ALL_NAV_ITEMS.instructor_assessments,
       ALL_NAV_ITEMS.question_bank,
+      ALL_NAV_ITEMS.code_similarity,
     ],
   },
   {
@@ -544,6 +570,7 @@ export const MAIN_NAV_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.admin_rbac,
       ALL_NAV_ITEMS.admin_users,
       ALL_NAV_ITEMS.admin_coupons,
+      ALL_NAV_ITEMS.admin_regional_pricing,
       ALL_NAV_ITEMS.admin_content_reports,
       ALL_NAV_ITEMS.org_reports,
       ALL_NAV_ITEMS.org_assignments,

@@ -36,6 +36,7 @@ export interface Course {
   enrollment_count?: number;
   disable_code_run: boolean;
   disable_knowledge_check: boolean;
+  ppp_enabled?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -162,12 +163,32 @@ export async function getCourses(query = ""): Promise<Course[]> {
   return data.courses ?? [];
 }
 
+export type RelatedReason = "similar" | "taken_together" | "same_topics" | "popular";
+
+export interface RelatedCourse extends Pick<Course, "id" | "slug" | "title" | "description" | "cover_url" | "difficulty"> {
+  score: number;
+  reason: RelatedReason;
+}
+
+export async function getRelatedCourses(courseID: string): Promise<RelatedCourse[]> {
+  const data = await apiGet<{ courses: RelatedCourse[] }>(`/api/courses/${courseID}/related`);
+  return data.courses ?? [];
+}
+
 export async function getCourseTree(courseID: string): Promise<CourseTree> {
   return apiGet<CourseTree>(`/api/courses/${courseID}`);
 }
 
+interface RegionalPrice {
+  country: string;
+  percent: number;
+  original_cents: number;
+  amount_cents: number;
+}
+
 export interface CourseDetailForViewer extends CourseTree {
   enforce_sequential?: boolean;
+  regional_price?: RegionalPrice;
   is_enrolled: boolean;
   progress: CourseProgressSummary | null;
   my_rating: number | null;
@@ -348,6 +369,15 @@ export async function getMyCertificateForCourse(courseID: string): Promise<Certi
   } catch {
     return null;
   }
+}
+
+export interface CourseGeoRules {
+  allowed: string[];
+  blocked: string[];
+}
+
+export function getCourseGeoRules(courseID: string): Promise<CourseGeoRules> {
+  return apiGet<CourseGeoRules>(`/api/courses/${courseID}/geo-rules`);
 }
 
 export async function getCertificateRule(courseID: string): Promise<CertificateRule | null> {

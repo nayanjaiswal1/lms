@@ -3,6 +3,24 @@
 Design notes moved out of code comments. Keyed by file and declaration.
 Update the entry when you change the code it describes.
 
+## capacity.go
+
+A group may cap its student seats with `max_members` (NULL = no limit; mentors never take a
+seat) (#313). Every change to seats runs in one transaction that first locks the group row
+(`lockCapacity`, `SELECT ... FOR UPDATE`), so concurrent adds at the boundary are serialized and
+never overfill it. Students past the cap go to `group_waitlist`, ordered by `added_at` (then
+user id); `fillFromWaitlist` moves the oldest entries into free seats and enrolls them in the
+group's courses and paths. It runs after a student leaves, after a student becomes a mentor, after
+a capacity change, and before an add (so new people queue behind those already waiting).
+Lowering the cap below the current count evicts nobody; it only stops new seats.
+AddStudents reports `added`, `waitlisted` and `skipped` (already a member, or not in the org)
+instead of a 409, because the same call serves bulk adds and the CSV import, where one duplicate
+must not fail the rest; the import marks waitlisted rows `waitlisted`.
+DELETE .../members/{userID} also takes someone off the waitlist. Making a mentor a student
+when every seat is taken is refused with ErrGroupFull (409).
+Groups are never deleted, only archived with their members, so no delete guard is needed; the
+mentor/lead uniqueness is the (group_id, user_id) key and uq_group_members_lead.
+
 ## groups_db_test.go
 
 ### `type fixture`
@@ -395,3 +413,12 @@ shown only so a mentor's groups keep their breadcrumb.
 ### `type Member`
 
 Member is one participant of a group.
+
+## Group head (head_db_test.go, routes.go)
+
+`LevelHead` sits between mentor and manager, so every `RequireAccess(LevelManager)` route elsewhere (assessments)
+still excludes heads. Lead protection is a `protectLead` flag (true below manager) checked inside each write's
+own transaction: the DELETE or the `SELECT ... FOR UPDATE` carries the condition, so a lead appointed between
+check and write cannot slip through. When the DELETE matches nothing, `isLead` decides between
+`ErrLeadProtected` and `ErrNotFound`. `TestGroupHeadScopeAndLeadProtection` covers the subtree reach and each
+protected path.

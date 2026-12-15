@@ -78,6 +78,12 @@ type Purchase struct {
 	ReceiptNumber *string   `json:"receipt_number"`
 	PurchasedAt   time.Time `json:"purchased_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
+
+	Country             *string `json:"country"`
+	AppliedPPPPercent   int     `json:"applied_ppp_percent"`
+	OriginalAmountCents *int    `json:"original_amount_cents"`
+	DiscountType        *string `json:"discount_type"`
+	FailureReason       *string `json:"failure_reason"`
 }
 
 type Report struct {

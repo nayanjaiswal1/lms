@@ -13,6 +13,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/nayanjaiswal1/kit/llm"
 )
@@ -99,7 +100,7 @@ func (h *DigestUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 	if sources.RecallCard != nil {
 		d.RecallCardID = &sources.RecallCard.ID
 	}
-	unsubscribeURL := digest.UnsubscribeURL(h.cfg.BackendURL, h.cfg.DigestUnsubscribeSecret, p.UserID)
+	unsubscribeURL := notifications.UnsubscribeURLFor(h.cfg.BackendURL, h.cfg.DigestUnsubscribeSecret, notifications.KeyRevisionDigest, p.UserID)
 	if err := h.digest.InsertDigest(ctx, h.jobsRegistry, d, toEmail, toName, unsubscribeURL); err != nil {
 		return fmt.Errorf("handlers.digest_user: insert digest (user %s): %w", p.UserID, err)
 	}

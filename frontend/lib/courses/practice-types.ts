@@ -8,6 +8,7 @@ export interface PracticeProblem {
   solved: boolean;
   bookmarked: boolean;
   last_submission: { language: string; code: string } | null;
+  success_estimate?: { probability: number; confidence: number; attempts: number };
 }
 
 export type PracticeVerdict = "accepted" | "wrong_answer" | "runtime_error" | "compile_error" | "tle";
@@ -28,6 +29,14 @@ export interface PracticeSubmitResult {
   verdict: PracticeVerdict;
   solved: boolean;
   module_completed: boolean;
+  points_earned: number;
+  standing?: PracticeStanding;
+}
+
+export interface PracticeStanding {
+  solvers: number;
+  runtime_beats_pct?: number;
+  memory_beats_pct?: number;
 }
 
 export const PRACTICE_VERDICT_LABEL: Record<PracticeVerdict, string> = {

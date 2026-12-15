@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/mindforge/backend/internal/tutormemory"
 	"github.com/nayanjaiswal1/kit/llm"
 )
 
@@ -29,7 +32,10 @@ type Service struct {
 	repo        *Repo
 	coursesRepo *courses.Repo
 	ai          llm.LLMProvider
+	memory      *tutormemory.Service
 }
+
+func (s *Service) SetMemory(m *tutormemory.Service) { s.memory = m }
 
 func NewService(repo *Repo, coursesRepo *courses.Repo, provider llm.LLMProvider) *Service {
 	return &Service{repo: repo, coursesRepo: coursesRepo, ai: provider}
@@ -158,13 +164,21 @@ func (s *Service) SendChatMessage(ctx context.Context, orgID, userID, moduleID, 
 		return nil, err
 	}
 
-	userPrompt := fmt.Sprintf(
-		"System design question: %s\n\nGuidance given to the candidate:\n%s\n\n%s\n\nCandidate's question:\n%s",
+	memoryBlock := ""
+	if s.memory != nil {
+		if memoryBlock, err = s.memory.PromptBlock(ctx, orgID, userID); err != nil {
+			slog.WarnContext(ctx, "systemdesign: chat: tutor memory unavailable", "error", err)
+		}
+	}
+
+	userPrompt := strings.TrimSpace(fmt.Sprintf(
+		"%s\n\nSystem design question: %s\n\nGuidance given to the candidate:\n%s\n\n%s\n\nCandidate's question:\n%s",
+		memoryBlock,
 		question.Title,
 		llm.SanitizeTopic(question.ContentBody, 3000),
 		formatChatHistory(history),
 		llm.SanitizeTopic(trimmed, maxChatMessageChars),
-	)
+	))
 
 	resp, err := s.ai.Complete(ctx, llm.CompletionRequest{
 		Feature:      "systemdesign.SendChatMessage",
@@ -180,6 +194,11 @@ func (s *Service) SendChatMessage(ctx context.Context, orgID, userID, moduleID, 
 	assistantMsg, err := s.repo.InsertChatMessage(ctx, moduleID, userID, "assistant", resp.Content)
 	if err != nil {
 		return nil, err
+	}
+	if s.memory != nil {
+		if err := s.memory.ScheduleMerge(ctx, orgID, userID, time.Now()); err != nil {
+			slog.WarnContext(ctx, "systemdesign: chat: schedule tutor memory merge", "error", err)
+		}
 	}
 	return []ChatMessage{userMsg, assistantMsg}, nil
 }

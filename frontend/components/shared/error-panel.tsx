@@ -39,6 +39,11 @@ export function ErrorPanel({ error, reset, title = "Something went wrong" }: Err
           <Button asChild variant="outline">
             <Link href={ROUTES.LAST_VISITED_RESET} prefetch={false}>Go home</Link>
           </Button>
+          {error.digest && (
+            <Button asChild variant="ghost">
+              <Link href={ROUTES.supportReport(error.digest)} prefetch={false}>Report this problem</Link>
+            </Button>
+          )}
         </>
       }
       description={error.digest ? `Error ID: ${error.digest}` : "An unexpected error occurred."}

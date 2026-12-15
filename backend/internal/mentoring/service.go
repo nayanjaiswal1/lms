@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/mindforge/backend/internal/ppp"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/config"
@@ -25,7 +26,10 @@ type Service struct {
 	packs       PackConfirmer
 	frontendURL string
 	currency    string
+	pricing     *ppp.Service
 }
+
+func (s *Service) SetPricing(p *ppp.Service) { s.pricing = p }
 
 type PackConfirmer interface {
 	ConfirmPackPurchase(ctx context.Context, providerName, providerRef, paymentRef string, amountCents int, currency string, succeeded bool) (matched bool, err error)

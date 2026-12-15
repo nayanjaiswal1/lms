@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/api"
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/captures"
+	"github.com/mindforge/backend/internal/codingpractice"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/contentrelease"
@@ -203,7 +204,7 @@ func main() {
 		fatal("gitlab: secrets vault init failed", err)
 	}
 
-	notificationsSvcForJobs := notifications.NewService(pool, jobsRegistry)
+	notificationsSvcForJobs := notifications.NewService(pool, jobsRegistry, notifications.DeliveryFrom(cfg))
 	gitlabSvcForJobs := gitlab.NewService(pool, cfg, gitlabVault, jobsRegistry, notificationsSvcForJobs, aiProvider)
 
 	workspaceSvcForJobs := workspace.NewService(workspace.Deps{Pool: pool, Cfg: cfg, Notif: notificationsSvcForJobs, AI: aiProvider, Gitlab: gitlabSvcForJobs, Jobs: jobsRegistry})
@@ -222,6 +223,9 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerEmailSend, handlers.NewEmailHandler(cfg, emailSender, pool, rdb))
 
 	jobsRegistry.OnDead(handlers.HandlerEmailSend, handlers.NewEmailDeadHook(pool))
+	if cfg.PushEnabled() {
+		jobsRegistry.Register(notifications.PushSendHandler, notifications.NewPushSender(pool, cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject))
+	}
 	jobsRegistry.Register(handlers.HandlerBulkInvite, handlers.NewInviteHandler(pool, cfg))
 	jobsRegistry.OnDead(handlers.HandlerBulkInvite, handlers.NewInviteDeadHook(pool))
 	jobsRegistry.Register(handlers.HandlerLLM, handlers.NewLLMHandler(pool, aiProvider, cfg))
@@ -253,6 +257,7 @@ func main() {
 	labBuildSvc.RegisterJobs(jobsRegistry)
 	jobsRegistry.Register(handlers.HandlerLabWarmPool, handlers.NewLabWarmPoolHandler(pool, labsRuntime, cfg.LabsWarmPoolGlobalMax, labsWarmPoolOverrides))
 	jobsRegistry.Register(handlers.HandlerAssessmentExpire, handlers.NewAssessmentExpireHandler(assessmentHandlerForJobs))
+	jobsRegistry.Register(codingpractice.HandlerContestFinalize, codingpractice.NewFinalizeHandler(pool, rdb, rewardsSvc, cfg))
 	jobsRegistry.Register(handlers.HandlerMentorEscalate, handlers.NewMentorEscalationHandler(pool, cfg))
 	jobsRegistry.Register(handlers.HandlerCalendarReminder, handlers.NewCalendarReminderHandler(pool, cfg))
 	jobsRegistry.Register(handlers.HandlerGroupImport, handlers.NewGroupImportHandler(pool, cfg))
@@ -404,6 +409,7 @@ func cronJobs() []jobs.CronJobDef {
 
 		{Handler: handlers.HandlerLabWarmPool, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 210000},
 		{Handler: handlers.HandlerAssessmentExpire, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 60000},
+		{Handler: codingpractice.HandlerContestFinalize, Schedule: "* * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 		{Handler: handlers.HandlerMentorEscalate, Schedule: "0 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 		{Handler: handlers.HandlerCalendarReminder, Schedule: "*/5 * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 60000},
 		{Handler: handlers.HandlerGitlabTokenRefresh, Schedule: "*/15 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},

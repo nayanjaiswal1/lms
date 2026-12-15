@@ -1,6 +1,6 @@
 .PHONY: dev dev-k3s dev-up dev-down dev-reset migrate migrate-create seed seed-courses backend frontend \
         test-backend lint-frontend build-backend build-frontend docker-build logs psql redis-cli \
-        prod-deploy prod-down prod-logs flowmap-drift \
+        prod-deploy prod-down prod-logs flowmap-drift code-index \
         prod-update prod-backup prod-backup-full prod-restore prod-migrate
 
 # ─── Dev containers ──────────────────────────────────────────────────────────
@@ -90,6 +90,9 @@ redis-cli:
 
 flowmap-drift:
 	@python3 scripts/check-flowmap-drift.py
+
+code-index:
+	@python3 scripts/gen-code-index.py
 
 # ─── Production ──────────────────────────────────────────────────────────────
 

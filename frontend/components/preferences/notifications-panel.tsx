@@ -1,16 +1,26 @@
 "use client"
 
+import dynamic from "next/dynamic"
+import { Suspense } from "react"
 import { Switch } from "@nayanjaiswal1/kit/ui/switch"
 import { AccessGate } from "@/components/shared/access-gate"
 import { SettingsSection } from "@/components/profile/settings-section"
+import { NotificationChannelMatrix } from "@/components/preferences/notification-channel-matrix"
 import { PrefRow } from "@/components/preferences/pref-row"
+import { QuietHoursRow } from "@/components/preferences/quiet-hours-row"
 import { useHideKnowledgeChecks, useSetHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings"
 import { FEATURES } from "@/lib/features"
 import { NOTIFICATION_LABELS } from "@/lib/constants"
 import type { PreferenceValues } from "@/lib/preferences/types"
 
+const PushDeviceRow = dynamic(
+  () => import("@/components/preferences/push-device-row").then((m) => m.PushDeviceRow),
+  { ssr: false },
+)
+
 interface NotificationsPanelProps {
   notifications: PreferenceValues["notifications"]
+  pushPublicKey: string | null
   onChange: (changes: Partial<PreferenceValues>) => void
 }
 
@@ -30,29 +40,34 @@ function Toggle({ id, label, description, checked, onCheckedChange }: ToggleProp
   )
 }
 
-export function NotificationsPanel({ notifications, onChange }: NotificationsPanelProps) {
+export function NotificationsPanel({ notifications, pushPublicKey, onChange }: NotificationsPanelProps) {
   const set = (key: string) => (value: boolean) => onChange({ notifications: { ...notifications, [key]: value } })
   const hideChecks = useHideKnowledgeChecks()
   const setHideKnowledgeChecks = useSetHideKnowledgeChecks()
 
   return (
     <>
-      <SettingsSection description="Choose what reaches you, and where." id="notifications" title="Notifications">
+      <SettingsSection description="Choose what reaches you, and where. Your inbox always keeps every notice." id="notifications" title="Notifications">
         <div className="divide-y divide-border">
-          <Toggle
-            checked={notifications.email === true}
-            description="Course updates, reminders and account notices."
-            id="pref-email"
-            label="Email"
-            onCheckedChange={set("email")}
-          />
-          <Toggle
-            checked={notifications.push === true}
-            description="Alerts on this browser or installed app."
-            id="pref-push"
-            label="Push"
-            onCheckedChange={set("push")}
-          />
+          {pushPublicKey && (
+            <Suspense fallback={null}>
+              <PushDeviceRow publicKey={pushPublicKey} />
+            </Suspense>
+          )}
+          <div className="py-4 first:pt-0">
+            <NotificationChannelMatrix
+              notifications={notifications}
+              showPush={pushPublicKey !== null}
+              onToggle={(key, on) => set(key)(on)}
+            />
+          </div>
+          {pushPublicKey && (
+            <QuietHoursRow
+              end={notifications.quiet_end}
+              start={notifications.quiet_start}
+              onChange={(quiet_start, quiet_end) => onChange({ notifications: { ...notifications, quiet_start, quiet_end } })}
+            />
+          )}
           <Toggle
             checked={notifications.weekly_recap !== false}
             description="A Monday summary of last week and what is due."

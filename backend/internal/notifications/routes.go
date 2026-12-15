@@ -11,8 +11,8 @@ type Router struct {
 	Service *Service
 }
 
-func NewRouter(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Router {
-	service := NewService(pool, jobsRegistry)
+func NewRouter(pool *pgxpool.Pool, jobsRegistry *jobs.Registry, delivery Delivery) *Router {
+	service := NewService(pool, jobsRegistry, delivery)
 	return &Router{handler: NewHandler(service), Service: service}
 }
 
@@ -22,4 +22,8 @@ func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Post("/api/notifications/{id}/read", rt.handler.MarkRead)
 	r.Post("/api/notifications/read-all", rt.handler.MarkAllRead)
 	r.Delete("/api/notifications", rt.handler.ClearAll)
+	r.Delete("/api/notifications/{id}", rt.handler.Delete)
+	r.Get("/api/push/config", rt.handler.PushConfig)
+	r.Post("/api/me/push-subscriptions", rt.handler.SavePushSubscription)
+	r.Delete("/api/me/push-subscriptions", rt.handler.DeletePushSubscription)
 }

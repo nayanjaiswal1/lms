@@ -24,6 +24,10 @@ The root file is the authoritative full reference.
 
 ## Database
 
+Pool size, connection lifetime, idle time and statement timeout are pgx query parameters on `DATABASE_URL`
+(`pool_max_conns`, `pool_min_conns`, `pool_max_conn_lifetime`, `pool_max_conn_idle_time`, `statement_timeout`).
+The defaults and the connection budget are in [docs/database-scaling.md](docs/database-scaling.md).
+
 Dev uses one Postgres for every entry point (docker-compose backend/labproxy,
 native `go run`, `scripts/start-minimal.bat`): a Neon instance, set once as
 `DATABASE_URL` in the root `.env` (compose interpolation) and mirrored in
@@ -68,6 +72,13 @@ must additionally differ from the dev values. `ENCRYPTION_KEY` must be exactly
 unsubscribe links in daily learning digest emails. The link is built on `BACKEND_URL`, which
 must be the publicly reachable backend address. Keep the value stable: rotating it invalidates
 every link already emailed.
+
+`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (optional, all three or none) turn on
+web push notifications. Keys are the unpadded base64url P-256 pair (generate once with
+`npx web-push generate-vapid-keys`); the subject is `mailto:` or `https://` contact for push
+services. Unset: push is off, the preferences page hides the push column, and in-app and
+email delivery are unchanged. Keep the pair stable: rotating it orphans every browser
+subscription until the user turns push on again.
 `PUBLIC_MCP_RATE_LIMIT_MAX` (default 600 per `PUBLIC_RATE_LIMIT_WINDOW`) is the
 per-IP budget of the no-sign-in `/mcp/public` endpoint.
 
@@ -140,6 +151,8 @@ not the address of the proxy in front of the app.
 |---|---|---|
 | `TRUSTED_PROXY_CIDRS` | `127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16` | Backend: peers whose `X-Forwarded-For` / `X-Real-IP` are believed. Any other peer's headers are ignored. The default trusts all private ranges, so in a cluster set it to the ingress/proxy Pod CIDR; lab Pods cannot reach the backend (labs NetworkPolicy denies RFC1918 egress) |
 | `TRUSTED_CLIENT_IP_HEADER` | unset | Header the edge sets to the browser's IP, e.g. `CF-Connecting-IP` behind Cloudflare. The frontend server forwards its value (one IP literal, else ignored) to the backend as `X-Forwarded-For`; the backend also reads it on direct `/api` calls, but only from a peer in `TRUSTED_PROXY_CIDRS`. Unset = `X-Forwarded-For` only, so nothing changes and no client can choose its address through this header. Set it only where every public request passes the edge that writes it: anyone who can reach the origin directly could send their own. Production (k3s, values-ideapad.yaml): `CF-Connecting-IP` |
+| `TRUSTED_COUNTRY_HEADER` | unset | Header the edge sets to the browser's two-letter country, e.g. `CF-IPCountry` behind Cloudflare. Read with the same rule as `TRUSTED_CLIENT_IP_HEADER`: the frontend server forwards it, and the backend reads it only from a peer in `TRUSTED_PROXY_CIDRS`. Used by per-course country rules. Unset = country unknown for every request. Production: `CF-IPCountry` |
+| `GEO_UNKNOWN_COUNTRY_POLICY` | `closed` | `closed` refuses a course that has country rules when the country is unknown (header missing, `XX`, Tor `T1`); `open` lets the request through. Courses without rules are never affected. Any other value stops startup |
 
 The frontend server also forwards the browser's `User-Agent` on every backend call it makes (sign-in, token refresh,
 page data), so the device shown for a session is the browser, not the Node.js server.
@@ -167,11 +180,13 @@ Settings → Integrations — must match `backend/.env`'s `MCP_PUBLIC_URL`.
 
 `NEXT_PUBLIC_MEDIA_URL` must match the backend's `MINIO_PUBLIC_ENDPOINT`.
 
-`NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED` / `NEXT_PUBLIC_GITHUB_OAUTH_ENABLED` only
+`NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED` / `NEXT_PUBLIC_GITHUB_OAUTH_ENABLED` / `NEXT_PUBLIC_LINKEDIN_OAUTH_ENABLED` only
 control social-login button visibility (enabled/disabled/grayed-out) — they
 don't carry the actual client ID (not needed client-side; the button just
 links to `/api/auth/<provider>`). Set to `"true"` only once the matching
-`GOOGLE_CLIENT_ID`/`GITHUB_CLIENT_ID` + secret are set in `backend/.env`.
+`GOOGLE_CLIENT_ID`/`GITHUB_CLIENT_ID`/`LINKEDIN_CLIENT_ID` + secret are set in `backend/.env`.
+The LinkedIn button is hidden, not grayed out, while its flag is off. LinkedIn needs an app with the
+"Sign In with LinkedIn using OpenID Connect" product and the redirect URL `<BACKEND_URL>/api/auth/linkedin/callback`.
 
 `ANTHROPIC_API_KEY` — server-side only, used for resume parsing (never
 exposed to the browser).

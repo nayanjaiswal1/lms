@@ -33,3 +33,18 @@ func TestRedactHidden(t *testing.T) {
 	require.Empty(t, r.Cases[1].Stdout)
 	require.Empty(t, r.Cases[1].Stderr)
 }
+
+func TestBeatsPctHidesLowSamplesAndRoundsDown(t *testing.T) {
+	require.Nil(t, beatsPct(minStandingSolvers-1, 3))
+	require.Equal(t, 66, *beatsPct(6, 4))
+	require.Equal(t, 0, *beatsPct(5, 0))
+	require.Equal(t, 100, *beatsPct(5, 5))
+}
+
+func TestEstimateSuccessConfidenceCapsAndNoAttempts(t *testing.T) {
+	require.Nil(t, estimateSuccess(0, 0))
+	e := estimateSuccess(3, 4)
+	require.InDelta(t, 0.75, e.Probability, 1e-9)
+	require.InDelta(t, 0.2, e.Confidence, 1e-9)
+	require.InDelta(t, 0.95, estimateSuccess(30, 40).Confidence, 1e-9)
+}

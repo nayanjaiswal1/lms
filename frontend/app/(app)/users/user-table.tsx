@@ -24,6 +24,7 @@ export interface UserSummary {
   account_status: string;
   joined_at: string;
   manageable: boolean;
+  title: string | null;
 }
 
 export interface RoleOption {
@@ -38,6 +39,7 @@ export interface MergedUser {
   email: string;
   avatarUrl: string | null;
   orgRole: OrgRole | null;
+  title: string | null;
   roleNames: string[];
   status: string;
   accountStatus: string | null;
@@ -167,6 +169,7 @@ export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
                             <sup className="ml-1 font-semibold text-destructive">{user.accountStatus}</sup>
                           )}
                         </div>
+                        {user.title && <div className="text-xs text-foreground truncate">{user.title}</div>}
                         <div className="text-xs text-muted-foreground truncate">{user.email}</div>
                       </div>
                     </div>
@@ -193,6 +196,7 @@ export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
                         orgId={orgId}
                         orgRole={user.orgRole}
                         status={user.status}
+                        title={user.title}
                         userId={user.id}
                       />
                     </div>

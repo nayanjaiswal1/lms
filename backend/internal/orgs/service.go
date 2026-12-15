@@ -37,6 +37,7 @@ var (
 	ErrInvitePending        = errors.New("invite_pending")
 	ErrOnboardingIncomplete = errors.New("onboarding_incomplete")
 	ErrInvalidStatus        = errors.New("invalid_status")
+	ErrInvalidTitle         = errors.New("invalid_title")
 
 	ErrSSOProviderUnavailable = errors.New("sso_provider_unavailable")
 )

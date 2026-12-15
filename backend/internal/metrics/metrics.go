@@ -30,6 +30,11 @@ var (
 		Help: "Knowledge ledger rows recorded, by source channel.",
 	}, []string{"source"})
 
+	codeRunCacheTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "mindforge_code_run_cache_total",
+		Help: "Practice code runs by cache result: hit, miss, or skip (not cacheable).",
+	}, []string{"result"})
+
 	contextTokens = promauto.NewHistogram(prometheus.HistogramOpts{
 		Name:    "mindforge_context_tokens",
 		Help:    "Estimated tokens of a get_learning_context response.",
@@ -42,6 +47,8 @@ func KnowledgeRepeat(sameLevel bool) {
 }
 
 func VetRepeatWarn() { vetRepeatWarnTotal.Inc() }
+
+func CodeRunCache(result string) { codeRunCacheTotal.WithLabelValues(result).Inc() }
 
 func KnowledgeRecorded(source string) { knowledgeRecordTotal.WithLabelValues(source).Inc() }
 

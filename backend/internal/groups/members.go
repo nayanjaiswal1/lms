@@ -2,6 +2,7 @@ package groups
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -37,52 +38,42 @@ func (s *Service) ListMembers(ctx context.Context, orgID, groupID, role string) 
 	return out, rows.Err()
 }
 
-func (s *Service) AddStudents(ctx context.Context, orgID, groupID, addedBy string, userIDs []string) error {
-	if len(userIDs) == 0 {
-		return nil
-	}
+func (s *Service) RemoveMentor(ctx context.Context, orgID, groupID, userID string, protectLead bool) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
-		var exists bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM groups WHERE id = $1 AND org_id = $2)`, groupID, orgID).Scan(&exists); err != nil {
-			return fmt.Errorf("groups: add students: verify group: %w", err)
-		}
-		if !exists {
+		tag, err := tx.Exec(ctx,
+			`DELETE FROM group_members
+			 WHERE group_id = $1 AND user_id = $2 AND role = 'mentor' AND NOT (is_lead AND $4)
+			   AND EXISTS (SELECT 1 FROM groups WHERE id = $1 AND org_id = $3)`,
+			groupID, userID, orgID, protectLead)
+		if isBadUUID(err) {
 			return ErrNotFound
 		}
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO group_members (group_id, user_id, role, added_by)
-			 SELECT $1, om.user_id, 'student', $4
-			 FROM org_members om
-			 WHERE om.org_id = $2 AND om.user_id = ANY($3::uuid[])
-			 ON CONFLICT (group_id, user_id) DO NOTHING`,
-			groupID, orgID, userIDs, addedBy); err != nil {
-			return fmt.Errorf("groups: add students: %w", err)
+		if err != nil {
+			return fmt.Errorf("groups: remove mentor: %w", err)
 		}
-		return EnrollInGroupCourses(ctx, tx, groupID, userIDs)
+		if tag.RowsAffected() > 0 {
+			return nil
+		}
+		lead, err := isLead(ctx, tx, groupID, userID)
+		if err != nil {
+			return err
+		}
+		if lead {
+			return ErrLeadProtected
+		}
+		return ErrNotFound
 	})
 }
 
-func (s *Service) RemoveMember(ctx context.Context, orgID, groupID, userID string) error {
-	return s.removeWhere(ctx, orgID, groupID, userID, "")
-}
-
-func (s *Service) RemoveMentor(ctx context.Context, orgID, groupID, userID string) error {
-	return s.removeWhere(ctx, orgID, groupID, userID, RoleMentor)
-}
-
-func (s *Service) removeWhere(ctx context.Context, orgID, groupID, userID, role string) error {
-	tag, err := s.pool.Exec(ctx,
-		`DELETE FROM group_members
-		 WHERE group_id = $1 AND user_id = $2 AND ($4 = '' OR role = $4)
-		   AND EXISTS (SELECT 1 FROM groups WHERE id = $1 AND org_id = $3)`,
-		groupID, userID, orgID, role)
+func isLead(ctx context.Context, tx pgx.Tx, groupID, userID string) (bool, error) {
+	var lead bool
+	err := tx.QueryRow(ctx,
+		`SELECT EXISTS (SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2 AND is_lead)`,
+		groupID, userID).Scan(&lead)
 	if err != nil {
-		return fmt.Errorf("groups: remove member: %w", err)
+		return false, fmt.Errorf("groups: lead check: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return lead, nil
 }
 
 func (s *Service) AddMentor(ctx context.Context, orgID, groupID, userID, addedBy string, lead bool) error {
@@ -94,21 +85,46 @@ func (s *Service) AddMentor(ctx context.Context, orgID, groupID, userID, addedBy
 	})
 }
 
-func (s *Service) SetRole(ctx context.Context, orgID, groupID, userID, actorID, role string) error {
+func (s *Service) SetRole(ctx context.Context, orgID, groupID, userID, actorID, role string, protectLead bool) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
-		if role == RoleMentor {
-			return upsertMentor(ctx, tx, orgID, groupID, userID, actorID, false)
+		maxMembers, err := lockCapacity(ctx, tx, orgID, groupID)
+		if err != nil {
+			return err
 		}
-		tag, err := tx.Exec(ctx,
-			`UPDATE group_members SET role = 'student', is_lead = false
-			 WHERE group_id = $1 AND user_id = $2
-			   AND EXISTS (SELECT 1 FROM groups WHERE id = $1 AND org_id = $3)`,
-			groupID, userID, orgID)
+		if role == RoleMentor {
+			if err := upsertMentor(ctx, tx, orgID, groupID, userID, actorID, false); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `DELETE FROM group_waitlist WHERE group_id = $1 AND user_id = $2`, groupID, userID); err != nil {
+				return fmt.Errorf("groups: set role: leave waitlist: %w", err)
+			}
+			return fillFromWaitlist(ctx, tx, groupID, maxMembers)
+		}
+		var current string
+		var lead bool
+		err = tx.QueryRow(ctx, `SELECT role, is_lead FROM group_members WHERE group_id = $1 AND user_id = $2 FOR UPDATE`, groupID, userID).Scan(&current, &lead)
+		if errors.Is(err, pgx.ErrNoRows) || isBadUUID(err) {
+			return ErrNotFound
+		}
 		if err != nil {
 			return fmt.Errorf("groups: set role: %w", err)
 		}
-		if tag.RowsAffected() == 0 {
-			return ErrNotFound
+		if lead && protectLead {
+			return ErrLeadProtected
+		}
+		if current != RoleStudent {
+			free, err := freeSeats(ctx, tx, groupID, maxMembers)
+			if err != nil {
+				return err
+			}
+			if free != nil && *free == 0 {
+				return ErrGroupFull
+			}
+		}
+		if _, err := tx.Exec(ctx,
+			`UPDATE group_members SET role = 'student', is_lead = false WHERE group_id = $1 AND user_id = $2`,
+			groupID, userID); err != nil {
+			return fmt.Errorf("groups: set role: %w", err)
 		}
 		return EnrollInGroupCourses(ctx, tx, groupID, []string{userID})
 	})

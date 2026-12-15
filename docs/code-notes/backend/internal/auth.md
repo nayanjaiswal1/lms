@@ -1142,6 +1142,27 @@ invite; an expired or revoked invite no longer counts.
 
 ## social.go
 
+### `func getOIDCUser`
+
+Google and LinkedIn both use the OpenID Connect userinfo shape (`sub`, `email`, `email_verified`, `name`,
+`picture`), so one reader serves both. The verified flag is passed through as is: `findOrCreateSocialUser` links
+to an existing account only when it is true. A non-200 answer is an error, never an empty user.
+
+### `func (Handler) HandleOAuthRedirect` (unconfigured provider)
+
+A provider with no client ID answers 404 before setting any cookie. Without that check the browser would be sent
+to the provider with an empty `client_id` and see the provider's error page.
+
+### `social_oidc_test.go`
+
+- `TestGetOIDCUserKeepsVerifiedFlag`: verified and unverified emails come through unchanged; no `sub` and a
+  provider error both fail.
+- `TestLinkedInCallbackRejectsForgedState`: a forged `state` redirects to `state_mismatch`.
+- `TestOAuthRedirectRefusesUnconfiguredProvider`: an unconfigured provider gets 404.
+
+Replay: the exchange token is consumed before the nonce is compared, so any second use fails
+(`TestSocialExchangeTokenIsSingleUse` in `social_nonce_db_test.go`, shared by every provider).
+
 ### `func oauthStateCookie`
 
 oauthStateCookie namespaces the CSRF state cookie per provider. A single

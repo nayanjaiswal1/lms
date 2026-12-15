@@ -115,7 +115,19 @@ export function PublicOverview({ course, currency, faqs, guest = false }: Public
 
         <aside className="w-full lg:w-80 lg:shrink-0">
           <div className="card-raised flex flex-col gap-8 p-8 lg:sticky lg:top-20">
-            <p className="text-2xl font-bold">{course.is_free ? "Free" : formatMoney(course.price_cents, currency)}</p>
+            {course.regional_price && !course.is_free ? (
+              <div className="stack-sm">
+                <p className="text-2xl font-bold">
+                  {formatMoney(course.regional_price.amount_cents, currency)}{" "}
+                  <s className="text-base font-normal text-muted-foreground">{formatMoney(course.price_cents, currency)}</s>
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Regional price for {course.regional_price.country}: {course.regional_price.percent}% off. Your billing address must be in {course.regional_price.country}.
+                </p>
+              </div>
+            ) : (
+              <p className="text-2xl font-bold">{course.is_free ? "Free" : formatMoney(course.price_cents, currency)}</p>
+            )}
             {guest ? (
               <Button asChild className="w-full" size="lg">
                 <Link href={`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.course(course.slug))}`}>Sign in to enroll</Link>
@@ -123,7 +135,7 @@ export function PublicOverview({ course, currency, faqs, guest = false }: Public
             ) : course.is_free ? (
               <EnrollButton courseId={courseId} title={course.title} />
             ) : (
-              <PurchaseCourseButton courseId={courseId} courseSlug={course.slug} priceCents={course.price_cents} title={course.title} />
+              <PurchaseCourseButton courseId={courseId} courseSlug={course.slug} priceCents={course.regional_price?.amount_cents ?? course.price_cents} title={course.title} />
             )}
 
             <div className="border-t border-border pt-6 empty:hidden">

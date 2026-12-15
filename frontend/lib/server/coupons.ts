@@ -13,6 +13,8 @@ export interface Coupon {
   course_ids: string[];
   max_redemptions?: number;
   redeemed_count: number;
+  min_purchase_cents: number;
+  max_per_user: number;
   starts_at?: string;
   expires_at?: string;
   is_active: boolean;

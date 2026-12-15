@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mindforge/backend/internal/codesim"
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
@@ -420,18 +421,29 @@ func (r *Repo) OverrideAnswerScore(ctx context.Context, orgID, attemptID, answer
 	return r.GetAttempt(ctx, attemptID)
 }
 
-func (r *Repo) RecordCodingSubmission(ctx context.Context, answerID, language, source string, res RunResult) error {
+func (r *Repo) RecordCodingSubmission(ctx context.Context, answerID, language, source string, res RunResult, similar *codesim.Submission, threshold float64) error {
 	resultJSON, err := json.Marshal(res.Cases)
 	if err != nil {
 		return fmt.Errorf("assessment: marshal coding result: %w", err)
 	}
-	_, err = r.pool.Exec(ctx,
-		`INSERT INTO coding_submissions
-		   (attempt_answer_id, language, source_code, status, tests_total, tests_passed,
-		    runtime_ms, memory_kb, compile_output, result, evaluated_at)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, now())`,
-		answerID, language, source, res.Status, res.TestsTotal, res.TestsPassed,
-		res.RuntimeMs, res.MemoryKb, res.CompileOutput, resultJSON)
+	err = pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		var id string
+		if err := tx.QueryRow(ctx,
+			`INSERT INTO coding_submissions
+			   (attempt_answer_id, language, source_code, status, tests_total, tests_passed,
+			    runtime_ms, memory_kb, compile_output, result, evaluated_at)
+			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, now()) RETURNING id`,
+			answerID, language, source, res.Status, res.TestsTotal, res.TestsPassed,
+			res.RuntimeMs, res.MemoryKb, res.CompileOutput, resultJSON).Scan(&id); err != nil {
+			return err
+		}
+		if similar == nil {
+			return nil
+		}
+		sub := *similar
+		sub.SubmissionID = id
+		return codesim.Record(ctx, tx, sub, threshold)
+	})
 	if err != nil {
 		return fmt.Errorf("assessment: record coding submission: %w", err)
 	}

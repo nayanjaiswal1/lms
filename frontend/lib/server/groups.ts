@@ -4,7 +4,21 @@ import { cache } from "react";
 import { apiGet, apiGetPage } from "@/lib/server/api";
 import { type Page } from "@nayanjaiswal1/kit/lib/pagination";
 
-export type GroupAccess = "manager" | "mentor" | "member" | "none";
+export type GroupAccess = "manager" | "head" | "mentor" | "member" | "none";
+
+export interface AddMembersResult {
+  added: string[];
+  waitlisted: string[];
+  skipped: string[];
+}
+
+export interface WaitlistEntry {
+  user_id: string;
+  name: string;
+  email: string;
+  position: number;
+  added_at: string;
+}
 
 export interface Group {
   id: string;
@@ -27,6 +41,8 @@ export interface Group {
   mentor_count: number;
   child_count: number;
   unresolved_count: number;
+  max_members: number | null;
+  waitlist_count: number;
   access: GroupAccess;
 }
 
@@ -190,6 +206,11 @@ export async function getGroup(groupId: string): Promise<Group> {
 
 export async function getGroupInvitations(groupId: string, cursor?: string): Promise<Page<GroupInvitation>> {
   return apiGetPage<GroupInvitation>(`/api/groups/${groupId}/invitations`, cursor);
+}
+
+export async function getGroupWaitlist(groupId: string): Promise<WaitlistEntry[]> {
+  const data = await apiGet<{ waitlist: WaitlistEntry[] }>(`/api/groups/${groupId}/waitlist`);
+  return data.waitlist ?? [];
 }
 
 export async function getGroupCourses(groupId: string): Promise<GroupCourse[]> {

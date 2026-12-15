@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { PROJECT_DISCLAIMER } from "@/lib/legal-constants";
+import { SERVICE_NOTE } from "@/lib/legal-constants";
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "The terms that govern your use of MindForge.",
 };
 
-const LAST_UPDATED = "October 28, 2026";
+const LAST_UPDATED = "December 15, 2026";
 
 export default function TermsPage() {
   return (
@@ -67,7 +67,7 @@ export default function TermsPage() {
         </p>
 
         <h2>6. Disclaimers &amp; Liability</h2>
-        <p>{PROJECT_DISCLAIMER}</p>
+        <p>{SERVICE_NOTE}</p>
         <p>
           MindForge is provided &quot;as is&quot; without warranties of any kind. To the maximum extent
           permitted by law, MindForge is not liable for indirect, incidental, or consequential

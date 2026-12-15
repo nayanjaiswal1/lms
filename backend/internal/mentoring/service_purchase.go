@@ -15,6 +15,7 @@ import (
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/payments"
+	"github.com/mindforge/backend/internal/ppp"
 	"github.com/mindforge/backend/internal/tickets"
 )
 
@@ -52,7 +53,7 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 	var coupon *coupons.Coupon
 	discountCents := 0
 	if req.CouponCode != "" {
-		c, cErr := s.coupons.Validate(ctx, req.OrgID, req.UserID, req.CourseID, coupons.NormalizeCode(req.CouponCode))
+		c, cErr := s.coupons.Validate(ctx, req.OrgID, req.UserID, req.CourseID, coupons.NormalizeCode(req.CouponCode), course.PriceCents)
 		if cErr != nil {
 			return courses.CheckoutSession{}, cErr
 		}
@@ -64,28 +65,43 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 			return courses.CheckoutSession{}, fmt.Errorf("mentoring.StartCheckout: %w", err)
 		}
 	}
-	finalAmount := course.PriceCents - discountCents
-	if finalAmount < 0 {
-		finalAmount = 0
+	quote := ppp.Quote{OriginalCents: course.PriceCents, AmountCents: course.PriceCents}
+	if s.pricing != nil {
+		if quote, err = s.pricing.QuoteCourse(ctx, req.OrgID, req.CourseID, course.PriceCents); err != nil {
+			return courses.CheckoutSession{}, fmt.Errorf("mentoring.StartCheckout: %w", err)
+		}
 	}
+	price := ppp.Best(course.PriceCents, quote, discountCents)
+	if price.DiscountType != ppp.DiscountTypeCoupon {
+		couponID, coupon = nil, nil
+	}
+	finalAmount := price.AmountCents
+	discountCents = price.DiscountCents
+	var discountType, country *string
+	if price.DiscountType != "" {
+		discountType = &price.DiscountType
+	}
+	if quote.Country != "" {
+		country = &quote.Country
+	}
+	originalCents := course.PriceCents
 
-	purchase, err := s.repo.GetLivePendingPurchase(ctx, req.UserID, req.CourseID, provider.Name(), couponID)
+	purchase, err := s.repo.GetLivePendingPurchase(ctx, req.UserID, req.CourseID, provider.Name(), couponID, finalAmount)
 	if err != nil {
 		if !errors.Is(err, ErrNotFound) {
 			return courses.CheckoutSession{}, err
 		}
 
 		txErr := s.repo.tx(ctx, func(tx pgx.Tx) error {
-			if coupon != nil && coupon.MaxRedemptions != nil {
-				redeemed, lockErr := s.repo.LockCouponRedeemedCount(ctx, tx, coupon.ID)
+			if coupon != nil {
+				lock, lockErr := s.repo.LockCouponForCheckoutTx(ctx, tx, coupon.ID, req.UserID)
 				if lockErr != nil {
 					return lockErr
 				}
-				held, cErr := s.repo.CountLiveCouponHoldsTx(ctx, tx, coupon.ID)
-				if cErr != nil {
-					return cErr
+				if lock.userOpen >= lock.maxPerUser {
+					return coupons.ErrUserLimit
 				}
-				if redeemed+held >= *coupon.MaxRedemptions {
+				if coupon.MaxRedemptions != nil && lock.redeemed+lock.held >= *coupon.MaxRedemptions {
 					return coupons.ErrExhausted
 				}
 			}
@@ -94,13 +110,11 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 				OrgID: req.OrgID, UserID: req.UserID, CourseID: req.CourseID,
 				AmountCents: finalAmount, DiscountCents: discountCents, Currency: s.currency,
 				Provider: provider.Name(), ProviderRef: newPendingProviderRef(), CouponID: couponID,
+				Country: country, AppliedPPPPercent: price.PPPPercent, OriginalAmountCents: &originalCents, DiscountType: discountType,
 			})
 			return pErr
 		})
 		if txErr != nil {
-			if errors.Is(txErr, ErrCouponHeld) {
-				return courses.CheckoutSession{}, coupons.ErrAlreadyUsed
-			}
 			return courses.CheckoutSession{}, txErr
 		}
 	}
@@ -114,6 +128,8 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 		CourseTitle: course.Title, AmountCents: finalAmount, Currency: s.currency,
 		SuccessURL: s.frontendURL + "/courses/" + course.Slug + "/checkout/return?purchase_id=" + purchase.ID,
 		CancelURL:  s.frontendURL + "/courses/" + course.Slug + "?checkout=cancelled",
+
+		RequireBillingCountry: price.PPPPercent > 0,
 	})
 	if err != nil {
 		if markErr := s.repo.MarkPurchaseFailed(ctx, purchase.ID); markErr != nil {
@@ -129,6 +145,7 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 		PurchaseID: purchase.ID, Provider: provider.Name(), Status: PurchaseStatusPending,
 		RedirectURL: checkout.RedirectURL, ClientParams: checkout.ClientParams,
 		AmountCents: finalAmount, DiscountCents: discountCents, Currency: s.currency,
+		DiscountType: price.DiscountType, PPPPercent: price.PPPPercent,
 	}, nil
 }
 
@@ -165,7 +182,7 @@ func (s *Service) PurchaseStatus(ctx context.Context, orgID, userID, courseID st
 	if err != nil {
 		return courses.PurchaseStatus{}, fmt.Errorf("mentoring: purchase status: check enrollment: %w", err)
 	}
-	return courses.PurchaseStatus{PurchaseID: p.ID, Status: p.Status, Enrolled: enrolled}, nil
+	return courses.PurchaseStatus{PurchaseID: p.ID, Status: p.Status, Enrolled: enrolled, Reason: p.FailureReason}, nil
 }
 
 func (s *Service) GetReceipt(ctx context.Context, orgID, userID, purchaseID string) (courses.Receipt, error) {
@@ -367,6 +384,10 @@ func (s *Service) processEvent(ctx context.Context, providerName string, ev paym
 		return s.repo.MarkPaymentEventError(ctx, eventRowID, "amount/currency mismatch")
 	}
 
+	if p.AppliedPPPPercent > 0 && p.Country != nil && ev.PayerCountry != "" && !strings.EqualFold(*p.Country, ev.PayerCountry) {
+		return s.refundCountryMismatch(ctx, providerName, p, ev, eventRowID)
+	}
+
 	if _, _, err = s.confirmPurchase(ctx, p, ev.PaymentRef, eventRowID); err != nil {
 		if errors.Is(err, ErrAlreadyPurchased) {
 			slog.Error("mentoring: second paid purchase for an already-owned course, refund required",
@@ -374,6 +395,29 @@ func (s *Service) processEvent(ctx context.Context, providerName string, ev paym
 			return s.repo.MarkPaymentEventError(ctx, eventRowID, "duplicate completed purchase for this user+course — refund required")
 		}
 		return s.failEvent(ctx, eventRowID, "confirm purchase failed: "+err.Error(), err)
+	}
+	return nil
+}
+
+func (s *Service) refundCountryMismatch(ctx context.Context, providerName string, p Purchase, ev payments.Event, eventRowID string) error {
+	if p.Status == PurchaseStatusRefunded {
+		return s.repo.MarkPaymentEventProcessed(ctx, eventRowID)
+	}
+	slog.Warn("mentoring: billing country differs from the regional-price country, refunding",
+		"purchase_id", p.ID, "priced_for", *p.Country, "billing_country", ev.PayerCountry)
+	if err := s.repo.MarkPurchaseCountryMismatch(ctx, p.ID, ev.PaymentRef, ppp.FailureCountryChange); err != nil {
+		return s.failEvent(ctx, eventRowID, "mark country mismatch: "+err.Error(), err)
+	}
+	provider, err := s.providers.Get(providerName)
+	if err != nil {
+		return s.failEvent(ctx, eventRowID, "country mismatch refund: "+err.Error(), err)
+	}
+	if err := provider.Refund(ctx, ev.PaymentRef, ev.AmountCents); err != nil {
+		return s.failEvent(ctx, eventRowID, "country mismatch refund: "+err.Error(), err)
+	}
+	p.Status = PurchaseStatusRefunding
+	if err := s.revokePurchase(ctx, p, eventRowID); err != nil {
+		return s.failEvent(ctx, eventRowID, "country mismatch revoke: "+err.Error(), err)
 	}
 	return nil
 }
@@ -405,7 +449,7 @@ func (s *Service) confirmPurchase(ctx context.Context, p Purchase, paymentRef, e
 		}
 		if completed.CouponID != nil {
 			if cErr := s.coupons.ConsumeTx(ctx, tx, *completed.CouponID, completed.UserID, completed.ID, completed.DiscountCents); cErr != nil {
-				if errors.Is(cErr, coupons.ErrExhausted) || errors.Is(cErr, coupons.ErrAlreadyUsed) {
+				if errors.Is(cErr, coupons.ErrExhausted) || errors.Is(cErr, coupons.ErrUserLimit) {
 					slog.Error("mentoring: coupon redemption lost race after payment captured, enrollment proceeds anyway",
 						"purchase_id", completed.ID, "coupon_id", *completed.CouponID, "err", cErr)
 				} else {

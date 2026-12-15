@@ -33,6 +33,8 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Delete("/api/modules/{moduleID}/translations/{locale}", h.DeleteModuleTranslation)
 
 		r.Put("/api/courses/{courseID}/revision-content", h.PutRevisionContent)
+		r.Get("/api/courses/{courseID}/geo-rules", h.GetGeoRules)
+		r.Put("/api/courses/{courseID}/geo-rules", h.PutGeoRules)
 
 		r.Post("/api/upload", h.UploadAsset)
 		r.Post("/api/upload/course-asset", h.GetUploadURL)
@@ -59,6 +61,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Get("/api/courses/{courseID}/analytics", h.CourseAnalytics)
 		r.Get("/api/courses/{courseID}/analytics/questions", h.CourseHardQuestions)
 		r.Get("/api/courses/{courseID}/analytics/students", h.CourseStudentRisk)
+		r.Get("/api/courses/{courseID}/analytics/lessons", h.CourseLessonHelpfulness)
 		r.Get("/api/analytics/courses", h.OrgCourseAnalytics)
 		r.Get("/api/analytics/enrollment-trend", h.OrgEnrollmentTrend)
 	})
@@ -67,6 +70,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.Get("/api/courses/next-topic", h.GetNextTopic)
 	r.Get("/api/courses/by-slug/{slug}", h.GetCourseBySlug)
 	r.Get("/api/courses/{courseID}", h.GetCourse)
+	r.Get("/api/courses/{courseID}/related", h.RelatedCourses)
 	r.Get("/api/courses/{courseID}/revision-content", h.GetRevisionContent)
 	r.Post("/api/courses/{courseID}/enroll", h.Enroll)
 	r.Post("/api/courses/{courseID}/checkout", h.StartCheckout)
