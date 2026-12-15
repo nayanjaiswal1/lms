@@ -22,7 +22,7 @@ func resolveCaptcha(env string, nonDev, disabled bool, siteKey, secretKey string
 		return "", "", errors.New("CAPTCHA_DISABLED=true is not allowed when ENV=production")
 	case disabled:
 		return "", "", nil
-	case prod && (isTurnstileTestKey(siteKey) || isTurnstileTestKey(secretKey)):
+	case nonDev && (isTurnstileTestKey(siteKey) || isTurnstileTestKey(secretKey)):
 		return "", "", errors.New("TURNSTILE_SITE_KEY or TURNSTILE_SECRET_KEY is a Cloudflare test key, which lets every request pass; set the real keys outside development")
 	case siteKey != "" && secretKey != "":
 		return siteKey, secretKey, nil
