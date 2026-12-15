@@ -86,18 +86,25 @@ jobs:
       - name: Per-run secrets
         working-directory: .
         run: |
-          for v in JWT_SECRET COOKIE_SECRET PRESENCE_ID_SECRET DIGEST_UNSUBSCRIBE_SECRET LAB_TOKEN_SECRET; do
-            echo "$v=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          for v in JWT_SECRET COOKIE_SECRET PRESENCE_ID_SECRET DIGEST_UNSUBSCRIBE_SECRET LAB_TOKEN_SECRET ENCRYPTION_KEY; do
+            if [ "$v" = ENCRYPTION_KEY ]; then s=$(openssl rand -hex 16); else s=$(openssl rand -hex 32); fi
+            echo "::add-mask::$s"
+            echo "$v=$s" >> "$GITHUB_ENV"
           done
-          echo "ENCRYPTION_KEY=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
           echo "LABPROXY_DB_URL=$DATABASE_URL" >> "$GITHUB_ENV"
-      - name: Start MinIO
+      # Object storage is RustFS (S3-compatible); the backend reaches it through the MINIO_* env vars.
+      - name: Start RustFS
         working-directory: .
+        env:
+          AWS_ACCESS_KEY_ID: ${{ env.MINIO_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ env.MINIO_SECRET_KEY }}
+          AWS_DEFAULT_REGION: us-east-1
         run: |
-          docker run -d --rm --name minio -p 9000:9000 -e MINIO_ROOT_USER="$MINIO_ACCESS_KEY" -e MINIO_ROOT_PASSWORD="$MINIO_SECRET_KEY" \
-            minio/minio:RELEASE.2024-11-07T00-52-20Z server /data
-          until curl -sf http://localhost:9000/minio/health/live; do sleep 1; done
-          docker exec minio sh -c 'mc alias set local http://localhost:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" && mc mb local/mindforge local/mindforge-private'
+          docker run -d --rm --name rustfs -p 9000:9000 -e RUSTFS_ACCESS_KEY="$MINIO_ACCESS_KEY" -e RUSTFS_SECRET_KEY="$MINIO_SECRET_KEY" \
+            rustfs/rustfs:1.0.7
+          s3() { aws --endpoint-url http://localhost:9000 s3 "$@"; }
+          for i in $(seq 1 60); do s3 ls >/dev/null 2>&1 && break; sleep 1; done
+          s3 mb s3://mindforge && s3 mb s3://mindforge-private
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: backend/go.mod
