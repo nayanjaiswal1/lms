@@ -32,6 +32,9 @@ jobs:
         uses: ./.github/actions/kit-access
         with:
           deploy-key: ${{ secrets.KIT_DEPLOY_KEY }}
+      - uses: ./.github/actions/content-sync
+        with:
+          deploy-key: ${{ secrets.LMS_CONTENT_DEPLOY_KEY }}
       - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - run: echo "IMAGE_TAG=$(git rev-parse --short=8 HEAD)" >> "$GITHUB_ENV"
       - run: bash scripts/build-k3s-local-images.sh all

@@ -42,6 +42,9 @@ jobs:
         uses: ./.github/actions/kit-access
         with:
           deploy-key: ${{ secrets.KIT_DEPLOY_KEY }}
+      - uses: ./.github/actions/content-sync
+        with:
+          deploy-key: ${{ secrets.LMS_CONTENT_DEPLOY_KEY }}
       # Same layer cache as ci.yml's image-scan; pull: true so a patched base image is never masked by the cache.
       - name: Build ${{ matrix.image }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
