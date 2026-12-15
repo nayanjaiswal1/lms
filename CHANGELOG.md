@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/nayanjaiswal1/lms/compare/v0.7.0...v0.7.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **ci:** image preflight must not put the ghcr token on a command line ([#745](https://github.com/nayanjaiswal1/lms/issues/745)) ([06613c6](https://github.com/nayanjaiswal1/lms/commit/06613c6ef2eff549006082b859057ccbe25d01c3))
+
 ## [0.7.0](https://github.com/nayanjaiswal1/lms/compare/v0.6.0...v0.7.0) (2026-12-15)
 
 
