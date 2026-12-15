@@ -9,6 +9,7 @@ import (
 )
 
 func TestAttestationCheck(t *testing.T) {
+	t.Parallel()
 	const digest = "sha256:d"
 	ran := verify.LabResult{Key: "ran"}
 	images := map[string]string{"img:1": "sha256:a"}

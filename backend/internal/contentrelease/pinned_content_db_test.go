@@ -35,6 +35,7 @@ func cfgLabArchive(t *testing.T, setup, run string, maxResets int) release.Bundl
 }
 
 func TestSessionLabConfigIsPinnedToItsVersion(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	r1 := e.ingestLive(t, e.orgA, cfgLabArchive(t, "echo one", "run-one", 3))
@@ -89,6 +90,7 @@ func quizArchive(t *testing.T, correct map[string]string, keys ...string) releas
 }
 
 func TestQuizAttemptKeepsItsVersionAcrossActivation(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	e.ingestLive(t, e.orgA, quizArchive(t, map[string]string{"q1": "a", "q2": "a"}, "q1", "q2"))
@@ -141,6 +143,7 @@ func TestQuizAttemptKeepsItsVersionAcrossActivation(t *testing.T) {
 }
 
 func TestYankBlocksConcurrentSessionStart(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	r1 := e.ingestLive(t, e.orgA, cfgLabArchive(t, "echo one", "", 3))

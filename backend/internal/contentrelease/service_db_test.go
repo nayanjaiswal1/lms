@@ -139,6 +139,7 @@ func (e env) tableHash(t *testing.T, tables ...string) string {
 var affected = []string{"courses", "course_sections", "course_modules", "lab_definitions", "content_releases", "content_blobs", "content_blob_refs", "module_progress"}
 
 func TestIngestLeavesLiveRowsAloneAndActivateIsIdempotent(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	b := archive(t, map[string]string{"a": "alpha", "b": "beta"})
@@ -174,6 +175,7 @@ func TestIngestLeavesLiveRowsAloneAndActivateIsIdempotent(t *testing.T) {
 }
 
 func TestIngestSlugTaken(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	b := archive(t, map[string]string{"a": "alpha"})
@@ -197,6 +199,7 @@ func TestIngestSlugTaken(t *testing.T) {
 }
 
 func TestTenantsDoNotSeeOrDedupeEachOther(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	b := archive(t, map[string]string{"a": "alpha"})
 	inB := e.ingest(t, e.orgB, b)
@@ -213,6 +216,7 @@ func TestTenantsDoNotSeeOrDedupeEachOther(t *testing.T) {
 }
 
 func TestRenameFollowsAliasAndRemovalSoftDeletes(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	v1 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha", "b": "beta"}))
@@ -249,6 +253,7 @@ func TestRenameFollowsAliasAndRemovalSoftDeletes(t *testing.T) {
 }
 
 func TestPinTrackYankLifecycle(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	r1 := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "one"})).Release
@@ -283,6 +288,7 @@ func TestPinTrackYankLifecycle(t *testing.T) {
 }
 
 func TestConcurrentVerifyAndPinRespectPinAndLatest(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	r1 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "one"}))
@@ -326,6 +332,7 @@ func (f *flakyStore) Download(ctx context.Context, key string) ([]byte, error) {
 }
 
 func TestVerifiedButNotActivatedHealsOnRetry(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	store := &flakyStore{memStore: &memStore{objs: map[string][]byte{}}}
@@ -351,6 +358,7 @@ func TestVerifiedButNotActivatedHealsOnRetry(t *testing.T) {
 }
 
 func TestConcurrentIngestOfSameBundle(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	b := archive(t, map[string]string{"a": "alpha", "b": "beta"})
 	const n = 6
@@ -401,6 +409,7 @@ func labArchiveWith(t *testing.T, task canonical.Task, setup, run string) releas
 }
 
 func TestLabVersionsAreImmutablePerRelease(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	r1 := e.ingestLive(t, e.orgA, labArchive(t, "first"))
@@ -449,6 +458,7 @@ func TestLabVersionsAreImmutablePerRelease(t *testing.T) {
 }
 
 func TestYankActiveReleaseRematerialisesOrUnpublishes(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	r1 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha"}))
@@ -498,6 +508,7 @@ func (fakeIsolatedRuntime) StartIsolatedValidation(context.Context, string, stri
 func (fakeIsolatedRuntime) StorageQuotaEnforced() bool { return true }
 
 func TestIngestRejectsBundleFailingSecurityLint(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	_, err := e.svc.Ingest(context.Background(), e.orgA, e.user, archive(t, map[string]string{"a": "hi <script>alert(1)</script>"}).Archive)
 	require.ErrorIs(t, err, contentrelease.ErrInvalid)

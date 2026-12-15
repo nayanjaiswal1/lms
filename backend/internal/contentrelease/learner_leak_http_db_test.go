@@ -20,6 +20,7 @@ import (
 var secretSentinels = []string{"VERIFY-SENTINEL", "HINT-SENTINEL", "EXPLAIN-SENTINEL", "SETUP-SENTINEL", "RUN-SENTINEL", "mindforge/lab-k8s"}
 
 func TestLabFetchForLearnerCarriesNoGraderMaterial(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	ctx := context.Background()
 	b := labArchiveWith(t, canonical.Task{IDKey: "t1", Title: "T", Points: 10, Description: "visible task text",
@@ -50,6 +51,7 @@ func TestLabFetchForLearnerCarriesNoGraderMaterial(t *testing.T) {
 }
 
 func TestReleaseListCarriesNoBundleContent(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	b := labArchiveWith(t, canonical.Task{IDKey: "t1", Title: "T", Points: 10, Description: "d",
 		VerificationScript: "VERIFY-SENTINEL", HintContext: "HINT-SENTINEL", ExplanationContext: "EXPLAIN-SENTINEL"}, "SETUP-SENTINEL", "RUN-SENTINEL")

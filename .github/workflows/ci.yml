@@ -66,7 +66,34 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      # setup-go's own cache is keyed by go.sum alone and shared with lab-blocks, so it went stale or partial.
+      # This one is keyed by commit and restores the newest for this go.sum: a PR's own earlier push first, then
+      # master's. Every run saves, so the second push of a PR is warm even before master has a cache.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+            ~/.cache/golangci-lint
+          key: backend-go-${{ hashFiles('backend/go.sum') }}-${{ github.sha }}
+          restore-keys: backend-go-${{ hashFiles('backend/go.sum') }}-
+      # One Postgres and one Redis for every test process (tmpfs, durability off), started now so they are up by
+      # the test step. testdb clones a database per test and redistest hands out a logical database per test, so
+      # no test process asks Docker for a container. Per-run names and random ports keep a self-hosted runner safe.
+      - name: Start test Postgres and Redis
+        run: |
+          id="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker run -d --rm --name "testpg-$id" -p 127.0.0.1::5432 -e POSTGRES_HOST_AUTH_METHOD=trust \
+            --tmpfs /var/lib/postgresql/data postgres:16-alpine \
+            postgres -c fsync=off -c full_page_writes=off -c synchronous_commit=off -c max_connections=500
+          docker run -d --rm --name "testredis-$id" -p 127.0.0.1::6379 redis:7-alpine \
+            redis-server --databases 1024 --save "" --appendonly no
+          {
+            echo "TEST_CONTAINERS=testpg-$id testredis-$id"
+            echo "TESTDB_URL=postgres://postgres@127.0.0.1:$(docker port "testpg-$id" 5432 | head -1 | cut -d: -f2)/postgres?sslmode=disable"
+            echo "TESTREDIS_URL=redis://127.0.0.1:$(docker port "testredis-$id" 6379 | head -1 | cut -d: -f2)/0"
+          } >> "$GITHUB_ENV"
       - name: Lint new migrations (expand/contract)
         if: ${{ github.event_name == 'pull_request' }}
         working-directory: .
@@ -75,19 +102,21 @@ jobs:
           bash scripts/lint-migrations.sh FETCH_HEAD
       - run: go vet ./...
       # Only issues new vs the base branch fail; the existing errcheck backlog is not a gate.
+      # A release binary, not `go run`: it must be built with a Go at least as new as go.mod's, so bump the
+      # version with the Go toolchain.
       - name: errcheck (new issues only)
         if: ${{ github.event_name == 'pull_request' }}
         run: |
           git fetch --depth=1 origin "${{ github.base_ref }}"
-          go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.5.0 run --allow-serial-runners --new-from-rev=FETCH_HEAD ./...
+          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/v2.16.0/install.sh | sh -s -- -b "$RUNNER_TEMP/bin" v2.16.0
+          "$RUNNER_TEMP/bin/golangci-lint" run --allow-serial-runners --new-from-rev=FETCH_HEAD ./...
       - name: deadcode
         working-directory: .
         run: bash scripts/check-deadcode.sh
-      # The runner's Docker daemon backs internal/testdb (Postgres) and kit/redistest. One package per CPU
-      # starts a container each at once and times out the daemon, so bound how many packages run together.
-      - run: go test -timeout 20m -p "${GO_TEST_PKG_PARALLEL}" -coverprofile=coverage.out ./...
-        env:
-          GO_TEST_PKG_PARALLEL: 4
+      - name: go test
+        run: |
+          until docker exec "testpg-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" pg_isready -q -U postgres -h 127.0.0.1; do sleep 1; done
+          go test -timeout 20m -coverprofile=coverage.out ./...
       # This test reads content/, outside the Go module, which the test cache does not track: never reuse a result.
       - run: go test -count=1 ./internal/contentpipeline/drift
       # Total statement coverage may not drop below the floor; raise GO_COVERAGE_MIN as coverage grows.
@@ -103,6 +132,17 @@ jobs:
         run: go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
       - if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.deps == 'true' }}
         run: govulncheck ./...
+      - name: Stop test Postgres and Redis
+        if: ${{ always() && env.TEST_CONTAINERS != '' }}
+        run: docker rm -f $TEST_CONTAINERS
+      - if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+            ~/.cache/golangci-lint
+          key: backend-go-${{ hashFiles('backend/go.sum') }}-${{ github.sha }}
 
   frontend:
     needs: changes

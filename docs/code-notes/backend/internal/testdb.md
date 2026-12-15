@@ -11,3 +11,9 @@ A kit `dbtest.Template` over MindForge's migrations: one shared `postgres:16-alp
 ("mindforge-testdb"), left running between runs, or the local Postgres in `TESTDB_URL`. The template is
 migrated once per migrations hash, and each `New` clones it into a fresh database that `t.Cleanup` drops.
 Docker or `TESTDB_URL` is required: `New` fails rather than skips, so a DB test never passes by not running.
+
+Every test gets its own database, so DB tests may call `t.Parallel()` (`internal/contentrelease` does: it was
+the slowest package at ~3 min serial). kit `redistest.New` likewise hands each test its own logical database
+on one shared Redis (`TESTREDIS_URL`, or the reused `kit-testredis` container). CI starts one Postgres and one
+Redis per job and passes both URLs, so test processes never race Docker for a container and `go test` runs at
+its default package parallelism.
