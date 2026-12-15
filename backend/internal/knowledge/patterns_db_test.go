@@ -30,24 +30,24 @@ func TestRefreshPatterns_DerivesSignalsAndIsIdempotent(t *testing.T) {
 		}
 	}
 
-	miss(u, "go/chan", "deadlock", "s1", 1, false)
-	miss(u, "go/chan", "deadlock", "s2", 2, false)
-	miss(u, "go/chan", "leak", "s3", 3, false)
+	miss(u, "Go chan", "deadlock", "s1", 1, false)
+	miss(u, "Go chan", "deadlock", "s2", 2, false)
+	miss(u, "Go chan", "leak", "s3", 3, false)
 
-	miss(u, "go/sql", "n+1", "s1", 1, false)
-	miss(u, "go/sql", "n+1", "s2", 1, false)
-	miss(u, "go/sql", "n+1", "s3", 1, true)
-	miss(u, "go/sql", "n+1", "s4", patternWindowDays+5, false)
+	miss(u, "Go sql", "n+1", "s1", 1, false)
+	miss(u, "Go sql", "n+1", "s2", 1, false)
+	miss(u, "Go sql", "n+1", "s3", 1, true)
+	miss(u, "Go sql", "n+1", "s4", patternWindowDays+5, false)
 
 	for i := range 3 {
-		miss(u, "zz/english", "Update all of this in MindForge.", "", i+1, false)
+		miss(u, "ZZ English", "Update all of this in MindForge.", "", i+1, false)
 	}
-	miss(u, "zz/english", "articles", "", 1, false)
-	miss(u, "zz/english", "articles", "", 2, false)
+	miss(u, "ZZ English", "articles", "", 1, false)
+	miss(u, "ZZ English", "articles", "", 2, false)
 
-	miss(other, "rust/borrow", "move", "x1", 1, false)
-	miss(other, "rust/borrow", "move", "x2", 1, false)
-	miss(other, "rust/borrow", "move", "x3", 1, false)
+	miss(other, "Rust borrow", "move", "x1", 1, false)
+	miss(other, "Rust borrow", "move", "x2", 1, false)
+	miss(other, "Rust borrow", "move", "x3", 1, false)
 
 	state := func(user, cluster string, ref, daysAgo int) {
 		t.Helper()
@@ -69,11 +69,11 @@ func TestRefreshPatterns_DerivesSignalsAndIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("patterns: %v", err)
 	}
-	if len(p.RecurringErrors) != 3 || p.RecurringErrors[0] != (RecurringError{Concept: "go/chan", Sig: "deadlock", N: 2}) ||
-		p.RecurringErrors[2] != (RecurringError{Concept: "zz/english", Sig: "articles", N: 2}) {
+	if len(p.RecurringErrors) != 3 || p.RecurringErrors[0] != (RecurringError{Concept: "Go chan", Sig: "deadlock", N: 2}) ||
+		p.RecurringErrors[2] != (RecurringError{Concept: "ZZ English", Sig: "articles", N: 2}) {
 		t.Errorf("recurring errors: %+v", p.RecurringErrors)
 	}
-	if !slices.Equal(p.RepeatMisses, []RepeatMiss{{Concept: "go/chan", Sessions: 3}}) {
+	if !slices.Equal(p.RepeatMisses, []RepeatMiss{{Concept: "Go chan", Sessions: 3}}) {
 		t.Errorf("repeat misses: %+v", p.RepeatMisses)
 	}
 	if len(p.IdleSubjects) != 1 || p.IdleSubjects[0].Subject != "idle" || p.IdleSubjects[0].Days != 10 {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronRight, ChevronsUpDown, Search } from "lucide-react";
 import { TopNavCrumbs } from "@/components/layout/top-nav-crumbs";
@@ -45,6 +45,15 @@ const PAGE_SEARCH_DEBOUNCE_MS = 300;
 const FIND_DEBOUNCE_MS = 150;
 const KEY_HINT = "Ctrl K";
 const CHIP_WIDTH = "4.25rem";
+const TIP_KEY = "finder-tip-seen";
+const noSubscribe = () => () => {};
+function tipSeen(): boolean {
+  try {
+    return window.localStorage.getItem(TIP_KEY) === "1";
+  } catch {
+    return true; // storage blocked: never nag
+  }
+}
 const isFinderShortcut = (e: KeyboardEvent) =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
 
@@ -53,6 +62,18 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
   const pathname = usePathname();
   const crumbs = useBreadcrumbTrail(pathname);
   const [open, setOpen] = useState(false);
+  // First visit: point at the search bar once, since it reaches every page.
+  const seen = useSyncExternalStore(noSubscribe, tipSeen, () => true);
+  const [tipClosed, setTipClosed] = useState(false);
+  const showTip = !seen && !tipClosed && !open;
+  const closeTip = () => {
+    try {
+      window.localStorage.setItem(TIP_KEY, "1");
+    } catch {
+      // storage blocked: hides for this page view only
+    }
+    setTipClosed(true);
+  };
   const [{ query, picked, scope, level, trail, visits }, setSearch] = useState<SearchState>(EMPTY_SEARCH);
   const inputRef = useRef<HTMLInputElement>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -108,6 +129,7 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
   };
 
   const onOpenChange = (next: boolean) => {
+    if (next && !seen && !tipClosed) closeTip();
     if (next && !open) {
       loadScope();
       loadVisits();
@@ -212,6 +234,16 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
               )}
               <ChevronsUpDown aria-hidden className="h-4 w-4" />
             </span>
+            {showTip && (
+              <div className="absolute left-0 top-full z-modal mt-2 flex w-72 items-center gap-2 rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-raised" role="note">
+                <span className="flex-1">
+                  Find any page here: click, or press <kbd className="kbd">{KEY_HINT}</kbd>.
+                </span>
+                <Button onClick={closeTip} size="sm" variant="ghost">
+                  Got it
+                </Button>
+              </div>
+            )}
           </div>
         </PopoverAnchor>
         <PopoverContent

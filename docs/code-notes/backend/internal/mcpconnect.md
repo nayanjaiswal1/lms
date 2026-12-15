@@ -565,6 +565,14 @@ itself from just the server URL instead of the user hand-entering endpoints.
 HandleProtectedResourceMetadata handles GET /.well-known/oauth-protected-resource
 (RFC 9728) — tells the client which authorization server protects /mcp.
 
+
+### `func (Router) validResource`
+
+RFC 8707 resource indicator: this server protects exactly one resource, `MCPPublicURL + "/mcp"`
+(`canonicalResource`). A `resource` sent to /oauth/authorize or /oauth/token must equal it (empty is
+allowed: older clients omit it), else `invalid_target`, so a token minted here can't be aimed at a
+server the client confused us with. Metadata also advertises `revocation_endpoint`.
+
 ## oauth_register.go
 
 ### `func (Router) HandleRegister`
@@ -617,6 +625,14 @@ one), persists the connection/token rows, and writes the token response.
 existingConnectionID is "" on first-time authorization (UpsertConnection
 creates the row); non-empty on a refresh (RotateRefreshToken updates it,
 compare-and-set against oldRefreshHash).
+
+
+### `func (Router) HandleRevoke`
+
+HandleRevoke handles POST /oauth/revoke (RFC 7009, public client, form `token`). A refresh token
+(current or previous hash) revokes its whole connection; an access token deletes only itself
+(`Repo.RevokeByTokenHash`, one transaction). Unknown tokens still get 200, as the RFC requires, so
+the endpoint can't be used to probe which tokens exist. Token responses carry `Cache-Control: no-store`.
 
 ## path_item_tools.go
 
@@ -800,6 +816,13 @@ compares it to the one recorded at /oauth/authorize. This is what stops an
 attacker who intercepts the authorization code (e.g. via a logged redirect)
 from exchanging it themselves — they'd need the verifier, which never
 leaves the client. Plain (unhashed) challenges are not accepted.
+
+
+### `func validCodeChallenge`
+
+RFC 7636: an S256 challenge is base64url without padding, 43-128 chars; the verifier is 43-128
+unreserved chars. Both are checked before hashing (authorize, approve and exchange), and the
+computed challenge is compared in constant time.
 
 ## preview_tools_db_test.go
 
