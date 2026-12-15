@@ -44,7 +44,7 @@ questions:
         correct: false
       - text: docker start --rm alpine:3.20 date
         correct: false
-    explanation: Docker options must come before the image name; anything after the image is the container's command, so option 1 passes --rm to the container. exec works on existing running containers and start works on existing containers; neither creates one from an image.
+    explanation: Docker options must come before the image name; anything after the image is the container's command, so `docker run alpine:3.20 --rm date` passes --rm to the container. exec works on existing running containers and start works on existing containers; neither creates one from an image.
   - stable_key: q3
     type: mcq
     difficulty: intermediate

@@ -61,6 +61,8 @@ func (s *Service) Update(ctx context.Context, id string, t Tier, updatedBy strin
 		href := strings.TrimSpace(*t.CTAHref)
 		if href == "" {
 			t.CTAHref = nil
+		} else if !safeCTAHref(href) {
+			return Tier{}, fmt.Errorf("%w: cta_href must be a path starting with / or an http(s) link", ErrInvalid)
 		} else {
 			t.CTAHref = &href
 		}
@@ -73,4 +75,13 @@ func (s *Service) Update(ctx context.Context, id string, t Tier, updatedBy strin
 	}
 
 	return s.repo.Update(ctx, id, t, updatedBy)
+}
+
+// safeCTAHref allows a site path or an http(s) URL; it refuses javascript:, data: and protocol-relative links.
+func safeCTAHref(h string) bool {
+	if strings.HasPrefix(h, "/") {
+		return !strings.HasPrefix(h, "//") && !strings.HasPrefix(h, "/\\")
+	}
+	l := strings.ToLower(h)
+	return strings.HasPrefix(l, "https://") || strings.HasPrefix(l, "http://")
 }
