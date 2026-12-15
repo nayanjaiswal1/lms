@@ -204,7 +204,7 @@ func main() {
 		fatal("gitlab: secrets vault init failed", err)
 	}
 
-	notificationsSvcForJobs := notifications.NewService(pool, jobsRegistry)
+	notificationsSvcForJobs := notifications.NewService(pool, jobsRegistry, notifications.DeliveryFrom(cfg))
 	gitlabSvcForJobs := gitlab.NewService(pool, cfg, gitlabVault, jobsRegistry, notificationsSvcForJobs, aiProvider)
 
 	workspaceSvcForJobs := workspace.NewService(workspace.Deps{Pool: pool, Cfg: cfg, Notif: notificationsSvcForJobs, AI: aiProvider, Gitlab: gitlabSvcForJobs, Jobs: jobsRegistry})
@@ -223,6 +223,9 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerEmailSend, handlers.NewEmailHandler(cfg, emailSender, pool, rdb))
 
 	jobsRegistry.OnDead(handlers.HandlerEmailSend, handlers.NewEmailDeadHook(pool))
+	if cfg.PushEnabled() {
+		jobsRegistry.Register(notifications.PushSendHandler, notifications.NewPushSender(pool, cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject))
+	}
 	jobsRegistry.Register(handlers.HandlerBulkInvite, handlers.NewInviteHandler(pool, cfg))
 	jobsRegistry.OnDead(handlers.HandlerBulkInvite, handlers.NewInviteDeadHook(pool))
 	jobsRegistry.Register(handlers.HandlerLLM, handlers.NewLLMHandler(pool, aiProvider, cfg))

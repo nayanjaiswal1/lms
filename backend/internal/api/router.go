@@ -33,7 +33,6 @@ import (
 	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
-	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/emaillog"
 	"github.com/mindforge/backend/internal/embedcache"
 	"github.com/mindforge/backend/internal/entitlements"
@@ -245,7 +244,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	mistakesRepo := mistakes.NewRepo(pool)
 	mistakesSvc := mistakes.NewService(mistakesRepo, pool, jobsRegistry, knowledgeSvc)
 	mistakesRouter := mistakes.NewHandler(mistakesRepo, mistakesSvc)
-	pathsRouter := paths.New(pool, jobsRegistry, rewardsSvc)
+	notificationsRouter := notifications.NewRouter(pool, jobsRegistry, notifications.DeliveryFrom(cfg))
+	pathsRouter := paths.New(pool, jobsRegistry, rewardsSvc, notificationsRouter.Service)
 
 	presenceSvc := paths.NewPresenceService(pool, rdb, cfg.PresenceIDSecret)
 	pathsRouter.SetGuestForgetter(presenceSvc)
@@ -285,8 +285,6 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, qbankRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder, knowledgeSvc, ratelimit.New(rdb), rewardsSvc)
 
-	notificationsRouter := notifications.NewRouter(pool, jobsRegistry)
-
 	gitlabRouter := gitlab.New(pool, cfg, secretsVault, jobsRegistry, notificationsRouter.Service, aiProvider, groupsSvc)
 
 	workspaceRouter := workspace.New(workspace.Deps{
@@ -311,7 +309,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	gitlabRouter.Service().SetWorkItemLinker(workspaceRouter.Service())
 
 	r.With(kitmw.MaxBody(clienterrors.MaxBodyBytes)).Post("/api/client-errors",
-		clienterrors.NewHandler(opsalert.NewService(pool, notifications.NewService(pool, jobsRegistry)), ratelimit.New(rdb)).Submit)
+		clienterrors.NewHandler(opsalert.NewService(pool, notifications.NewService(pool, jobsRegistry, notifications.DeliveryFrom(cfg))), ratelimit.New(rdb)).Submit)
 
 	r.Route("/api/auth", func(r chi.Router) {
 		r.Use(apimiddleware.RateLimit(rdb, cfg.AuthRateLimitMax, cfg.AuthRateLimitWindow))
@@ -375,7 +373,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	emaillog.NewWebhookHandler(emaillog.New(pool), cfg.BrevoWebhookSecret).RegisterPublicRoutes(r)
 
-	digest.NewUnsubscribeHandler(pool, cfg.DigestUnsubscribeSecret).RegisterPublicRoutes(r)
+	notifications.NewUnsubscribeHandler(pool, cfg.DigestUnsubscribeSecret).RegisterPublicRoutes(r)
 
 	payments.RegisterPublicRoutes(r, cfg)
 
@@ -553,7 +551,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		jobsHandler := jobs.NewHTTPHandler(pool, rdb, cfg, jobsRegistry)
 		jobsHandler.RegisterRoutes(r, authzHandler.Service())
-		opsalert.NewHTTPHandler(pool, opsalert.NewService(pool, notifications.NewService(pool, jobsRegistry))).RegisterRoutes(r)
+		opsalert.NewHTTPHandler(pool, opsalert.NewService(pool, notifications.NewService(pool, jobsRegistry, notifications.DeliveryFrom(cfg)))).RegisterRoutes(r)
 
 		rewardsHandler.RegisterRoutes(r)
 

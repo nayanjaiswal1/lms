@@ -39,9 +39,9 @@ type GuestForgetter interface {
 
 func (h *Handler) SetGuestForgetter(g GuestForgetter) { h.guests = g }
 
-func NewHandler(pool *pgxpool.Pool, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service) *Handler {
+func NewHandler(pool *pgxpool.Pool, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, notif *notifications.Service) *Handler {
 	repo := NewRepo(pool).WithRewards(rewardsSvc)
-	return &Handler{repo: repo, service: NewService(repo, pool, jobsRegistry), buddies: NewBuddies(pool, notifications.NewService(pool, jobsRegistry)), journal: entries.NewRepo(pool)}
+	return &Handler{repo: repo, service: NewService(repo, pool, jobsRegistry), buddies: NewBuddies(pool, notif), journal: entries.NewRepo(pool)}
 }
 
 const maxDiscoverPageSize = 50

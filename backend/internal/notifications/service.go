@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/jobs"
 )
 
@@ -21,30 +23,69 @@ type emailJobPayload struct {
 	TemplateData map[string]any `json:"template_data"`
 }
 
+type Delivery struct {
+	BackendURL        string
+	UnsubscribeSecret string
+	PushPublicKey     string
+}
+
 type Service struct {
 	repo         *Repo
 	pool         *pgxpool.Pool
 	jobsRegistry *jobs.Registry
+	delivery     Delivery
 }
 
-func NewService(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Service {
-	return &Service{repo: NewRepo(pool), pool: pool, jobsRegistry: jobsRegistry}
+func NewService(pool *pgxpool.Pool, jobsRegistry *jobs.Registry, delivery Delivery) *Service {
+	return &Service{repo: NewRepo(pool), pool: pool, jobsRegistry: jobsRegistry, delivery: delivery}
 }
 
 func (s *Service) Notify(ctx context.Context, tx pgx.Tx, n New) error {
 	if n.Priority == "" {
 		n.Priority = PriorityNormal
 	}
-	inserted, err := s.repo.Insert(ctx, tx, n)
+	id, err := s.repo.Insert(ctx, tx, n)
 	if err != nil {
 		return fmt.Errorf("notifications: notify: %w", err)
 	}
-	if inserted && n.AlsoEmail {
+	if id == "" || (!n.AlsoEmail && s.delivery.PushPublicKey == "") {
+		return nil
+	}
+	target, err := s.repo.deliveryTarget(ctx, tx, n.UserID)
+	if err != nil {
+		return fmt.Errorf("notifications: notify: %w", err)
+	}
+	category := Category(n.Type)
+	if n.AlsoEmail && target.prefs.Enabled(ChannelEmail, category) {
+		if n.UnsubscribeLink == "" && s.delivery.UnsubscribeSecret != "" {
+			n.UnsubscribeLink = UnsubscribeURLFor(s.delivery.BackendURL, s.delivery.UnsubscribeSecret, PrefKey(ChannelEmail, category), n.UserID)
+		}
 		if err := s.enqueueEmail(ctx, n); err != nil {
 			return fmt.Errorf("notifications: notify: enqueue email: %w", err)
 		}
 	}
+	if s.delivery.PushPublicKey != "" && target.hasPush && target.prefs.Enabled(ChannelPush, category) {
+		if err := s.enqueuePush(ctx, n, id, pushRunAt(time.Now(), target)); err != nil {
+			return fmt.Errorf("notifications: notify: enqueue push: %w", err)
+		}
+	}
 	return nil
+}
+
+func pushRunAt(now time.Time, t deliveryTarget) *time.Time {
+	start, end, ok := t.prefs.QuietHours()
+	if !ok {
+		return nil
+	}
+	loc, err := time.LoadLocation(t.timezone)
+	if err != nil || t.timezone == "" {
+		loc = time.UTC
+	}
+	until, quiet := QuietUntil(now, loc, start, end)
+	if !quiet {
+		return nil
+	}
+	return &until
 }
 
 func (s *Service) NotifyMany(ctx context.Context, tx pgx.Tx, base New, userIDs []string) error {
@@ -122,4 +163,18 @@ func (s *Service) Delete(ctx context.Context, userID, id string) error {
 
 func (s *Service) ClearAll(ctx context.Context, userID string) error {
 	return s.repo.DeleteAll(ctx, userID)
+}
+
+func (s *Service) PushPublicKey() string { return s.delivery.PushPublicKey }
+
+func (s *Service) SavePushSubscription(ctx context.Context, userID string, in PushSubscriptionInput, userAgent string) error {
+	return s.repo.upsertPushSubscription(ctx, userID, in, userAgent)
+}
+
+func (s *Service) DeletePushSubscription(ctx context.Context, userID, endpoint string) error {
+	return s.repo.deletePushSubscription(ctx, userID, endpoint)
+}
+
+func DeliveryFrom(cfg *config.Config) Delivery {
+	return Delivery{BackendURL: cfg.BackendURL, UnsubscribeSecret: cfg.DigestUnsubscribeSecret, PushPublicKey: cfg.VAPIDPublicKey}
 }

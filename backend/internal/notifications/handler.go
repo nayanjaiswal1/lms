@@ -120,3 +120,59 @@ func (h *Handler) ClearAll(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "All notifications cleared."})
 }
+
+func (h *Handler) PushConfig(w http.ResponseWriter, r *http.Request) {
+	if _, ok := claimsOrUnauthorized(w, r); !ok {
+		return
+	}
+	key := h.service.PushPublicKey()
+	httputil.WriteJSON(w, http.StatusOK, PushConfigView{Enabled: key != "", PublicKey: key})
+}
+
+func (h *Handler) SavePushSubscription(w http.ResponseWriter, r *http.Request) {
+	userID, ok := claimsOrUnauthorized(w, r)
+	if !ok {
+		return
+	}
+	if h.service.PushPublicKey() == "" {
+		httputil.WriteError(w, http.StatusNotFound, "Push notifications are not available.")
+		return
+	}
+	var in PushSubscriptionInput
+	if !httputil.DecodeJSON(w, r, &in) {
+		return
+	}
+	if err := in.Validate(); err != nil {
+		httputil.WriteError(w, http.StatusBadRequest, "Invalid push subscription.")
+		return
+	}
+	userAgent := r.UserAgent()
+	if len(userAgent) > 500 {
+		userAgent = userAgent[:500]
+	}
+	if err := h.service.SavePushSubscription(r.Context(), userID, in, userAgent); err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Could not save push subscription.")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) DeletePushSubscription(w http.ResponseWriter, r *http.Request) {
+	userID, ok := claimsOrUnauthorized(w, r)
+	if !ok {
+		return
+	}
+	var in PushEndpointInput
+	if !httputil.DecodeJSON(w, r, &in) {
+		return
+	}
+	if err := validEndpoint(in.Endpoint); err != nil {
+		httputil.WriteError(w, http.StatusBadRequest, "Invalid push subscription.")
+		return
+	}
+	if err := h.service.DeletePushSubscription(r.Context(), userID, in.Endpoint); err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Could not remove push subscription.")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

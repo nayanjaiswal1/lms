@@ -15,7 +15,7 @@ import (
 func testNotifications(pool *pgxpool.Pool) *notifications.Service {
 	reg := jobs.NewRegistry()
 	reg.Register("email.send", noopJob{})
-	return notifications.NewService(pool, reg)
+	return notifications.NewService(pool, reg, notifications.Delivery{})
 }
 
 func TestNextStatus(t *testing.T) {

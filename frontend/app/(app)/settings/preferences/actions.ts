@@ -35,3 +35,24 @@ export async function savePreferencesAction(
   revalidatePath('/settings/preferences')
   return { ok: true }
 }
+
+const pushSubscriptionSchema = z.object({
+  endpoint: z.url({ protocol: /^https$/ }).max(2048),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+})
+
+export async function savePushSubscriptionAction(subscription: unknown): Promise<{ ok: boolean; error?: string }> {
+  const parsed = pushSubscriptionSchema.safeParse(subscription)
+  if (!parsed.success) return { ok: false, error: 'This browser returned an invalid push subscription.' }
+  const result = await apiAction('POST', '/api/me/push-subscriptions', parsed.data)
+  if (!result.ok) return { ok: false, error: result.error ?? "Couldn't turn on push notifications." }
+  return { ok: true }
+}
+
+export async function deletePushSubscriptionAction(endpoint: string): Promise<{ ok: boolean; error?: string }> {
+  const parsed = pushSubscriptionSchema.shape.endpoint.safeParse(endpoint)
+  if (!parsed.success) return { ok: false, error: 'Invalid push subscription.' }
+  const result = await apiAction('DELETE', '/api/me/push-subscriptions', { endpoint: parsed.data })
+  if (!result.ok) return { ok: false, error: result.error ?? "Couldn't turn off push notifications." }
+  return { ok: true }
+}

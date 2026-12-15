@@ -746,6 +746,26 @@ export const LANGUAGE_OPTIONS = [
   { label: "Português",  value: "pt" },
 ] as const;
 
+export const NOTIFICATION_CATEGORY_OPTIONS = [
+  { value: "assignments", label: "Assignments", description: "Due dates and overdue work." },
+  { value: "paths", label: "Learning paths", description: "Study reminders and path buddies." },
+  { value: "labs", label: "Labs", description: "Lab environment problems." },
+  { value: "workspace", label: "Projects", description: "Specs, reviews, GitLab and team activity." },
+  { value: "content", label: "Content reviews", description: "Course release approvals." },
+  { value: "ops", label: "Operations", description: "Platform health alerts for admins." },
+  { value: "other", label: "Everything else", description: "Any notice not listed above." },
+] as const;
+
+export const NOTIFICATION_CHANNEL_OPTIONS = [
+  { value: "email", label: "Email" },
+  { value: "push", label: "Push" },
+] as const;
+
+export const QUIET_HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => ({
+  value: String(h),
+  label: `${String(h).padStart(2, "0")}:00`,
+}));
+
 export const NOTIFICATION_LABELS = {
   weeklyRecap: "Weekly recap email",
   dailyRecap: "Daily learning recap",

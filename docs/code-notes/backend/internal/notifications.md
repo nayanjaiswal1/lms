@@ -112,10 +112,13 @@ ErrNotFound — row does not exist or is not visible to the caller.
 
 ### `func (Repo) Insert`
 
+Returns the new row's id, or "" on a dedupe no-op (RETURNING yields no row
+on ON CONFLICT DO NOTHING). The id doubles as the push tag.
+
 Insert dedupe-inserts one notification row inside the caller's own
 transaction tx, keyed UNIQUE(user_id, dedupe_key) — ON CONFLICT DO NOTHING
 so calling this twice for the same logical event (e.g. a redelivered
-webhook) produces exactly one row. Returns inserted=false (not an error)
+webhook) produces exactly one row. Returns "" (not an error)
 on a dedupe no-op — Service.Notify uses this to decide whether to also
 fire the AlsoEmail side-effect, so a redelivery never double-emails either.
 
@@ -221,6 +224,17 @@ redelivered webhook) — see Repo.Insert's own doc comment. The AlsoEmail
 side-effect only fires on a genuinely fresh insert, never on a dedupe
 no-op, so a redelivery never double-emails either.
 
+Delivery gate (#286): the in-app row is always written, so quiet hours or a
+switched-off channel never lose a notice. Email and push are then checked
+per category (prefs.go): `email.<category>` / `push.<category>` = false in
+user_profiles.notifications turns that pair off, anything else leaves it on.
+An email with no caller-supplied link gets the category's one-click
+unsubscribe link. Push is queued only when VAPID is configured and the user
+has an active subscription, and is deferred with RunAt to the end of quiet
+hours. Security mail (verify, reset, passkey and session alerts) is sent
+straight through email.send and never passes here, so preferences cannot
+silence it.
+
 ### `func (Service) NotifyMany`
 
 NotifyMany calls Notify once per recipient inside the same tx, for
@@ -287,3 +301,126 @@ Message headers making an email one-click unsubscribable (RFC 8058).
 
 WithUnsubscribe appends the footer link to body and returns the headers that
 make mail clients show their own one-click unsubscribe button.
+
+### `const UnsubscribePath`
+
+UnsubscribePath is the public one-click unsubscribe endpoint (POST for mail
+clients' List-Unsubscribe-Post, GET for the footer link). Under /api/public/
+so the public rate limit applies; no auth, since the signed token is the proof.
+
+### `const KeyRevisionDigest, KeyPathReminder, unsubscribeKeyArg, ...`
+
+Preference keys under user_profiles.notifications that an unsubscribe link
+can switch off: these two, plus `email.<category>` for every category in
+prefs.go (see `unsubscribable`). KeyRevisionDigest is the default for links
+with no key. Moved here from internal/digest so Notify can mint category
+links (digest imports notifications, so the reverse import would cycle). The
+path stays /api/public/digest/unsubscribe so links already emailed keep working.
+
+### `func TokenFor`
+
+TokenFor returns the unsubscribe token for one preference key: base64url(userID
+"." hex HMAC-SHA256 over key:userID). No expiry and no table: it can only
+switch that one email off, and the secret is the only thing that can mint one.
+The digest key signs "revision_digest:<id>", so links already sent stay valid.
+
+### `func VerifyFor`
+
+VerifyFor returns the user a token for key was minted for, or ok=false if it
+is malformed or its signature does not match.
+
+### `func UnsubscribeURLFor`
+
+UnsubscribeURLFor is the absolute link that switches key off for userID,
+built on the backend's public base URL (the endpoint is served by the backend).
+
+### `type UnsubscribeHandler`
+
+UnsubscribeHandler serves UnsubscribePath.
+
+### `func (UnsubscribeHandler) RegisterPublicRoutes`
+
+RegisterPublicRoutes mounts the endpoint outside auth and CSRF.
+
+### `func (UnsubscribeHandler) handle`
+
+handle verifies the token before touching the DB. GET (a person clicking the
+footer link) answers with a page; POST (a mail client's one-click) with an
+empty 200. Both perform the same idempotent write.
+
+### `func (UnsubscribeHandler) optOut`
+
+optOut flips notifications.<key> off, creating the profile row if the user
+never had one. A token for a deleted user inserts nothing. key is one of
+unsubscribableKeys, never caller text, but it is still bound as a parameter.
+
+## prefs.go
+
+### `package`
+
+ponytail: preferences live as flat keys in the existing
+user_profiles.notifications jsonb (`email.assignments`, `push.labs`,
+`quiet_start`, `quiet_end`) instead of a separate notification_preferences
+table. That column was already saved by the preferences page through the
+debounced saver, written by the one-click unsubscribe, and covered by GDPR
+export/erasure, so a table would have added a second store for the same
+facts. Ceiling: no per-org defaults and no SQL-side reporting on who opted
+out of what. Move to a table when either is needed.
+
+Categories come from the notification type prefix. A new type with no
+matching prefix falls into `other`, which the user can still switch off.
+
+### `func QuietUntil`
+
+Hours are whole hours in the user's time zone (user_profiles.timezone, UTC
+when unset or invalid). 0 is a valid hour, start == end means off, and
+start > end is an overnight window. The window end is built with time.Date
+on the local calendar day, so it stays at the chosen wall-clock hour across
+DST changes.
+
+### `func ValidatePrefs`
+
+Called from profile.validate on PATCH /api/profile/me. It only checks keys
+it owns (`email.*`, `push.*`, quiet hours) and leaves other notification
+keys (weekly_recap, revision_digest, legacy email/push master toggles) alone.
+
+## push.go
+
+### `type PushSender`
+
+push.send job handler, registered only when VAPID_* are set (see
+config.validateVAPID: all three or none). Without them, /api/push/config
+reports enabled=false, the UI hides the push column, and Notify queues no
+push jobs.
+
+ponytail: one job per notification sends to all of the user's active
+subscriptions. A retry after a 429/5xx resends to the subscriptions that
+already succeeded. The service worker shows each message with `tag` = the
+notification id, so a resend replaces the shown notification and does not
+duplicate it. Ceiling: one extra request per healthy device on a retry.
+Split into a job per subscription if that load ever matters.
+
+### `func classifyPush`
+
+404/410: the subscription is gone, so it is deactivated and never retried.
+429/5xx and network errors: the job fails and the queue retries it with
+backoff. Other 4xx (for example 413): recorded in last_error and not
+retried, but the subscription stays active, since the fault is in the
+message, not the device.
+
+## handler.go (push)
+
+### `func (Handler) SavePushSubscription`
+
+POST /api/me/push-subscriptions upserts on (user_id, endpoint) and
+reactivates a previously dead endpoint. Self-scoped like the rest of this
+handler: no permission code, only the caller's own rows. Returns 404 when
+push is not configured.
+
+## unsubscribe_token_test.go
+
+### `func TestTokenVerify`
+
+Built at run time so the scanner never sees a key-shaped literal.
+
+Same signature re-labelled for another user, a different secret, and junk.

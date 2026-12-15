@@ -41,16 +41,12 @@ func TestNotifications_OtherTenantUserCannotReadOrModify(t *testing.T) {
 	if err != nil {
 		t.Fatalf("begin: %v", err)
 	}
-	inserted, err := repo.Insert(ctx, tx, notifications.New{OrgID: orgA, UserID: userA, Type: "test", Title: "A only", Priority: "normal", DedupeKey: "k1"})
-	if err != nil || !inserted {
-		t.Fatalf("insert: inserted=%v err=%v", inserted, err)
+	id, err := repo.Insert(ctx, tx, notifications.New{OrgID: orgA, UserID: userA, Type: "test", Title: "A only", Priority: "normal", DedupeKey: "k1"})
+	if err != nil || id == "" {
+		t.Fatalf("insert: id=%q err=%v", id, err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		t.Fatalf("commit: %v", err)
-	}
-	var id string
-	if err := pool.QueryRow(ctx, `SELECT id FROM notifications WHERE user_id = $1`, userA).Scan(&id); err != nil {
-		t.Fatalf("load id: %v", err)
 	}
 
 	if got, err := repo.List(ctx, userB, 50); err != nil || len(got) != 0 {

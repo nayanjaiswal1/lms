@@ -15,9 +15,10 @@ interface PreferencesWorkspaceProps {
   saved: PreferenceValues
   ui: UiPreferences
   timezones: readonly string[]
+  pushPublicKey: string | null
 }
 
-export function PreferencesWorkspace({ saved, ui, timezones }: PreferencesWorkspaceProps) {
+export function PreferencesWorkspace({ saved, ui, timezones, pushPublicKey }: PreferencesWorkspaceProps) {
   const [edited, setEdited] = useState(saved)
   const failed = useSaveState() === "error"
   const values = failed ? { ...saved, ...confirmedPreferences() } : edited
@@ -35,7 +36,7 @@ export function PreferencesWorkspace({ saved, ui, timezones }: PreferencesWorksp
       <AppearancePanel saved={ui} />
       <LearningPanel values={values} onChange={change} />
       <SchedulePanel timezones={timezones} values={values} onChange={change} />
-      <NotificationsPanel notifications={values.notifications} onChange={change} />
+      <NotificationsPanel notifications={values.notifications} pushPublicKey={pushPublicKey} onChange={change} />
     </div>
   )
 }

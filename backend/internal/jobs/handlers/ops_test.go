@@ -31,7 +31,7 @@ func opsEnv(t *testing.T) (*pgxpool.Pool, *opsalert.Service, *config.Config, str
 	reg := jobs.NewRegistry()
 	reg.Register(HandlerEmailSend, opsNoop{})
 	cfg := &config.Config{OpsQueueStaleMinutes: 15, OpsEmailDeadRatePercent: 50, OpsEmailDeadMinSample: 5}
-	return pool, opsalert.NewService(pool, notifications.NewService(pool, reg)), cfg, org
+	return pool, opsalert.NewService(pool, notifications.NewService(pool, reg, notifications.Delivery{})), cfg, org
 }
 
 func opsExec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {

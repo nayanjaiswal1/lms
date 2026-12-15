@@ -91,7 +91,7 @@ func TestHandleWebhook_RejectsWrongToken(t *testing.T) {
 	vault := testVault(t)
 	registry := jobs.NewRegistry()
 	registry.Register(jobIngestEvent, noopJobHandler{})
-	notifSvc := notifications.NewService(pool, registry)
+	notifSvc := notifications.NewService(pool, registry, notifications.Delivery{})
 	svc := NewService(pool, &config.Config{BackendURL: "http://localhost:8080"}, vault, registry, notifSvc, nil)
 	ctx := context.Background()
 
@@ -164,7 +164,7 @@ func TestHandleWebhook_SameGitlabProjectIDAcrossOrgsResolvesPerOrg(t *testing.T)
 	vault := testVault(t)
 	registry := jobs.NewRegistry()
 	registry.Register(jobIngestEvent, noopJobHandler{})
-	svc := NewService(pool, &config.Config{BackendURL: "http://localhost:8080"}, vault, registry, notifications.NewService(pool, registry), nil)
+	svc := NewService(pool, &config.Config{BackendURL: "http://localhost:8080"}, vault, registry, notifications.NewService(pool, registry, notifications.Delivery{}), nil)
 	ctx := context.Background()
 
 	a := seedWebhookTestTeam(t, pool, repo, vault, "secret-org-a")

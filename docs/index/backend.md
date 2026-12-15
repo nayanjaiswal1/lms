@@ -485,6 +485,8 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/me/page-visits` → `rt.handler` · `backend/internal/pagevisits/handler.go`
 - `POST /api/me/page-visits` → `rt.handler` · `backend/internal/pagevisits/handler.go`
 - `GET /api/me/permissions` → `h.HandleGetMyPermissions` · `backend/internal/authz/routes.go`
+- `DELETE /api/me/push-subscriptions` → `rt.handler` · `backend/internal/notifications/routes.go`
+- `POST /api/me/push-subscriptions` → `rt.handler` · `backend/internal/notifications/routes.go`
 - `PUT /api/me/recap` → `rt.handler` · `backend/internal/features/routes.go`
 - `GET /api/me/recap-prompt` → `rt.handler` · `backend/internal/features/routes.go`
 - `GET /api/me/skill-gap` → `h.Get` · `backend/internal/skillgap/handler.go`
@@ -735,6 +737,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/public/site-status` → `rt.getPublic` · `backend/internal/sitestatus/handler.go`
 - `GET /api/public/workspaces/{shareToken}` → `h.GetPublicProject` · `backend/internal/workspace/routes.go`
 - `POST /api/public/workspaces/{shareToken}/interest` → `h.SubmitInterest` · `backend/internal/workspace/routes.go`
+- `GET /api/push/config` → `rt.handler` · `backend/internal/notifications/routes.go`
 - `GET /api/questions` → `h.ListQuestions` · `backend/internal/assessment/routes.go`
 - `POST /api/questions` → `h.CreateQuestion` · `backend/internal/assessment/routes.go`
 - `GET /api/questions/tags` → `h.ListQuestionTags` · `backend/internal/assessment/routes.go`
@@ -1184,7 +1187,7 @@ Tables: coding_problem_bookmarks, coding_problem_submissions, coding_problems, c
 ### config
 
 - `captcha.go`
-- `config.go`: Config, WorkspaceLimits, Load, PasswordPolicy, Captcha, Storage, IsProd, IsLocalDev, SignupAllowlisted, ShouldSeedDev, IsLocalDB, ShouldSendRealEmail, EmailFromHeader, LoadMinioOnly, ParseImageProfiles
+- `config.go`: Config, WorkspaceLimits, Load, PasswordPolicy, Captcha, Storage, IsProd, IsLocalDev, SignupAllowlisted, ShouldSeedDev, IsLocalDB, ShouldSendRealEmail, EmailFromHeader, LoadMinioOnly, PushEnabled, ParseImageProfiles
 - `llm.go`
 
 ### contentpipeline
@@ -1291,14 +1294,13 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 
 ### digest
 
-Tables: course_modules, courses, learning_annotations, revision_digests, user_profiles, user_stats, users
+Tables: course_modules, courses, learning_annotations, revision_digests, user_stats
 
 - `cadence.go`: DueCadences, MergeCadences, ShouldSend, LocalMidnight, WindowFor
 - `mistakes.go`: ParseAISections
 - `models.go`: Cadence, Digest, HabitDay, Sources, PathDay, MistakeExample, MistakePattern, MistakeFix, AISections, PeriodDays
 - `render.go`: PromptContext, Render
 - `repo.go`: Repo, NewRepo, AnchorDate, AlreadySent, MonthlyCostUSD, HasActivity, GatherSources, HasPlanTomorrow, HasDueCards, InsertDigest
-- `unsubscribe.go`: UnsubscribeHandler, Token, TokenFor, Verify, VerifyFor, UnsubscribeURL, UnsubscribeURLFor, NewUnsubscribeHandler, RegisterPublicRoutes
 
 ### emaillog
 
@@ -1852,14 +1854,16 @@ Tables: content_reports, conversations, course_modules, courses, org_members, wi
 
 ### notifications
 
-Tables: notifications, users
+Tables: notifications, push_subscriptions, user_profiles, users
 
-- `handler.go`: Handler, NewHandler, List, UnreadCount, MarkRead, MarkAllRead, Delete, ClearAll
-- `models.go`: Notification, New, ListView, UnreadCountView
+- `handler.go`: Handler, NewHandler, List, UnreadCount, MarkRead, MarkAllRead, Delete, ClearAll, PushConfig, SavePushSubscription, DeletePushSubscription
+- `models.go`: Notification, New, ListView, UnreadCountView, PushSubscriptionInput, PushEndpointInput, PushConfigView, Validate
+- `prefs.go`: Prefs, Category, PrefKey, Enabled, QuietHours, ValidatePrefs, QuietUntil
+- `push.go`: PushSender, NewPushSender, Handle
 - `repo.go`: Repo, NewRepo, Insert, List, UnreadCount, MarkRead, MarkAllRead, Delete, DeleteAll
 - `routes.go`: Router, NewRouter, RegisterRoutes
-- `service.go`: Service, NewService, Notify, NotifyMany, List, UnreadCount, MarkRead, MarkAllRead, Delete, ClearAll
-- `unsubscribe.go`: WithUnsubscribe
+- `service.go`: Delivery, Service, NewService, Notify, NotifyMany, List, UnreadCount, MarkRead, MarkAllRead, Delete, ClearAll, PushPublicKey, SavePushSubscription, DeletePushSubscription, DeliveryFrom
+- `unsubscribe.go`: UnsubscribeHandler, WithUnsubscribe, TokenFor, VerifyFor, UnsubscribeURLFor, NewUnsubscribeHandler, RegisterPublicRoutes
 
 ### onboarding
 

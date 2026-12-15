@@ -1,6 +1,8 @@
 package config
 
 import (
+	"encoding/base64"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -48,6 +50,10 @@ type Config struct {
 	PresenceIDSecret string
 
 	DigestUnsubscribeSecret string
+
+	VAPIDPublicKey  string
+	VAPIDPrivateKey string
+	VAPIDSubject    string
 
 	PasswordBreachCheckEnabled bool
 	PasswordBreachAPIURL       string
@@ -347,6 +353,13 @@ func Load() *Config {
 	requireSecret("PRESENCE_ID_SECRET", cfg.PresenceIDSecret)
 	cfg.DigestUnsubscribeSecret = os.Getenv("DIGEST_UNSUBSCRIBE_SECRET")
 	requireSecret("DIGEST_UNSUBSCRIBE_SECRET", cfg.DigestUnsubscribeSecret)
+	cfg.VAPIDPublicKey = os.Getenv("VAPID_PUBLIC_KEY")
+	cfg.VAPIDPrivateKey = os.Getenv("VAPID_PRIVATE_KEY")
+	cfg.VAPIDSubject = os.Getenv("VAPID_SUBJECT")
+	if err := validateVAPID(cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject); err != nil {
+		slog.Error("invalid web push config", "error", err)
+		os.Exit(1)
+	}
 
 	if u, err := url.Parse(cfg.FrontendURL); err != nil || u.Hostname() == "" {
 		slog.Error("invalid FRONTEND_URL for WebAuthn relying-party config", "value", cfg.FrontendURL)
@@ -740,6 +753,27 @@ func requireEnum(key, value string, allowed ...string) {
 	slog.Error("env var has an unrecognised value",
 		"key", key, "value", value, "allowed", strings.Join(allowed, ", "))
 	os.Exit(1)
+}
+
+func (c *Config) PushEnabled() bool { return c.VAPIDPublicKey != "" }
+
+func validateVAPID(public, private, subject string) error {
+	if public == "" && private == "" && subject == "" {
+		return nil
+	}
+	if public == "" || private == "" || subject == "" {
+		return errors.New("VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT must be set together")
+	}
+	if b, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(public, "=")); err != nil || len(b) != 65 {
+		return errors.New("VAPID_PUBLIC_KEY must be an unpadded base64url P-256 public key (65 bytes)")
+	}
+	if b, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(private, "=")); err != nil || len(b) != 32 {
+		return errors.New("VAPID_PRIVATE_KEY must be an unpadded base64url P-256 private key (32 bytes)")
+	}
+	if !strings.HasPrefix(subject, "mailto:") && !strings.HasPrefix(subject, "https://") {
+		return errors.New("VAPID_SUBJECT must start with mailto: or https://")
+	}
+	return nil
 }
 
 func requireSecret(key, value string) {

@@ -72,6 +72,13 @@ must additionally differ from the dev values. `ENCRYPTION_KEY` must be exactly
 unsubscribe links in daily learning digest emails. The link is built on `BACKEND_URL`, which
 must be the publicly reachable backend address. Keep the value stable: rotating it invalidates
 every link already emailed.
+
+`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (optional, all three or none) turn on
+web push notifications. Keys are the unpadded base64url P-256 pair (generate once with
+`npx web-push generate-vapid-keys`); the subject is `mailto:` or `https://` contact for push
+services. Unset: push is off, the preferences page hides the push column, and in-app and
+email delivery are unchanged. Keep the pair stable: rotating it orphans every browser
+subscription until the user turns push on again.
 `PUBLIC_MCP_RATE_LIMIT_MAX` (default 600 per `PUBLIC_RATE_LIMIT_WINDOW`) is the
 per-IP budget of the no-sign-in `/mcp/public` endpoint.
 

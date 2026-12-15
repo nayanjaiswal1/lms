@@ -70,7 +70,7 @@ func TestTryMergeCheckpoint_RejectsInsufficientApprovals(t *testing.T) {
 	repo := NewRepo(pool)
 	vault := testVault(t)
 	registry := jobs.NewRegistry()
-	notifSvc := notifications.NewService(pool, registry)
+	notifSvc := notifications.NewService(pool, registry, notifications.Delivery{})
 	svc := NewService(pool, &config.Config{BackendURL: "http://localhost:8080"}, vault, registry, notifSvc, nil)
 	ctx := context.Background()
 
@@ -98,7 +98,7 @@ func TestTryMergeCheckpoint_EnoughApprovalsProceedsPastTheGate(t *testing.T) {
 	repo := NewRepo(pool)
 	vault := testVault(t)
 	registry := jobs.NewRegistry()
-	notifSvc := notifications.NewService(pool, registry)
+	notifSvc := notifications.NewService(pool, registry, notifications.Delivery{})
 	svc := NewService(pool, &config.Config{BackendURL: "http://localhost:8080"}, vault, registry, notifSvc, nil)
 	ctx := context.Background()
 

@@ -1,6 +1,11 @@
 package notifications
 
-import "time"
+import (
+	"errors"
+	"fmt"
+	"net/url"
+	"time"
+)
 
 const (
 	PriorityLow    = "low"
@@ -49,4 +54,41 @@ type ListView struct {
 
 type UnreadCountView struct {
 	UnreadCount int `json:"unread_count"`
+}
+
+type PushSubscriptionInput struct {
+	Endpoint string `json:"endpoint"`
+	Keys     struct {
+		P256dh string `json:"p256dh"`
+		Auth   string `json:"auth"`
+	} `json:"keys"`
+}
+
+type PushEndpointInput struct {
+	Endpoint string `json:"endpoint"`
+}
+
+type PushConfigView struct {
+	Enabled   bool   `json:"enabled"`
+	PublicKey string `json:"public_key"`
+}
+
+var ErrInvalidSubscription = errors.New("notifications: invalid push subscription")
+
+func validEndpoint(endpoint string) error {
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Scheme != "https" || u.Host == "" || len(endpoint) > 2048 {
+		return fmt.Errorf("endpoint must be an https URL of at most 2048 characters: %w", ErrInvalidSubscription)
+	}
+	return nil
+}
+
+func (in PushSubscriptionInput) Validate() error {
+	if err := validEndpoint(in.Endpoint); err != nil {
+		return err
+	}
+	if in.Keys.P256dh == "" || len(in.Keys.P256dh) > 200 || in.Keys.Auth == "" || len(in.Keys.Auth) > 100 {
+		return fmt.Errorf("keys.p256dh and keys.auth are required: %w", ErrInvalidSubscription)
+	}
+	return nil
 }
