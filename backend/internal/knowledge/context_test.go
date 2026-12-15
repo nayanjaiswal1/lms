@@ -15,7 +15,7 @@ func TestContextFitHoldsTokenCapWith500Points(t *testing.T) {
 	long := strings.Repeat("x", 400)
 	c := Context{Mode: ModeReturning, T: []Target{}}
 	for _, r := range ranked[:Room(Prefs{SessionTargets: 5, DailyReviewCap: 20}, 0)] {
-		c.T = append(c.T, Target{R: r.Ref, C: "go/concurrency", P: long[:60], L: r.Level, M: StatusGap, E: "misconception", S: long, Ru: long})
+		c.T = append(c.T, Target{R: r.Ref, C: "Go concurrency", P: long[:60], L: r.Level, M: StatusGap, E: "misconception", S: long, Ru: long})
 	}
 	for i := 0; i < maxClusters; i++ {
 		c.Cl = append(c.Cl, Cluster{K: fmt.Sprintf("cluster-%d", i), NPts: 50, Mastered: 10, Gaps: 5, LastSeen: "2026-01-01"})

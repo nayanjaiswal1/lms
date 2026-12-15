@@ -83,6 +83,8 @@ func (in RecordInput) validate() error {
 		return fmt.Errorf("%w: user_id required", ErrInvalid)
 	case strings.TrimSpace(in.Concept) == "" || utf8.RuneCountInString(in.Concept) > MaxConceptRunes:
 		return fmt.Errorf("%w: concept must be 1-%d characters", ErrInvalid, MaxConceptRunes)
+	case checkTopicName(in.Concept) != nil:
+		return checkTopicName(in.Concept)
 	case strings.TrimSpace(in.Point) == "" || utf8.RuneCountInString(in.Point) > MaxLabelRunes:
 		return fmt.Errorf("%w: point must be 1-%d characters", ErrInvalid, MaxLabelRunes)
 	case !slices.Contains(validOut, in.Outcome):
@@ -319,3 +321,15 @@ func (s *Service) mergeTx(ctx context.Context, tx pgx.Tx, userID, concept, from,
 }
 
 func ValidErrType(t string) bool { return slices.Contains(validErr, t) }
+
+// slugPath matches a file-path or slug name such as "frontend/react-hooks-rules".
+// A topic name shows to the student as is (notebook, Learn with AI path), so it must read like a title.
+var slugPath = regexp.MustCompile(`^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:/[a-z0-9]+(?:[-_][a-z0-9]+)*)+$`)
+
+// checkTopicName rejects a slug path with a message an AI can act on.
+func checkTopicName(name string) error {
+	if slugPath.MatchString(strings.TrimSpace(name)) {
+		return fmt.Errorf("%w: %q is a path, not a topic name: send a readable name such as \"React hooks rules\" and put the area in subject", ErrInvalid, name)
+	}
+	return nil
+}

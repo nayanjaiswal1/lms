@@ -1,29 +1,31 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, ListChecks } from "lucide-react";
+import { CalendarDays, GitCommitVertical, ListChecks } from "lucide-react";
 
 import { Segmented, type SegmentedOption } from "@nayanjaiswal1/kit/ui/segmented";
 import ROUTES from "@/lib/routes";
 
-type View = "questions" | "days";
+type View = "questions" | "days" | "timeline";
 
 const OPTIONS: SegmentedOption<View>[] = [
   { value: "questions", label: "Questions", icon: ListChecks },
   { value: "days", label: "By day", icon: CalendarDays },
+  { value: "timeline", label: "Timeline", icon: GitCommitVertical },
 ];
 
 export function NotebookViewSwitch() {
   const router = useRouter();
   const pathname = usePathname();
-  const value: View = useSearchParams().get("view") === "days" ? "days" : "questions";
+  const view = useSearchParams().get("view");
+  const value: View = view === "days" || view === "timeline" ? view : "questions";
   if (pathname !== ROUTES.LEARNING_SUBJECTS) return null;
   return (
     <Segmented
       ariaLabel="Notebook view"
       className="w-fit"
       showLabels
-      onChange={(v) => router.push(v === "days" ? `${ROUTES.LEARNING_SUBJECTS}?view=days` : ROUTES.LEARNING_SUBJECTS)}
+      onChange={(v) => router.push(v === "questions" ? ROUTES.LEARNING_SUBJECTS : `${ROUTES.LEARNING_SUBJECTS}?view=${v}`)}
       options={OPTIONS}
       value={value}
     />

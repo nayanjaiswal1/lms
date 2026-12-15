@@ -16,41 +16,41 @@ func TestEditSections_CollisionRollsBackAndTenantScoped(t *testing.T) {
 	u := seedUser(t, pool, "edit")
 	other := seedUser(t, pool, "edit-other")
 
-	if _, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Concept: "django/orm", Sections: []Section{
+	if _, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Concept: "Django ORM", Sections: []Section{
 		{Kind: "explanation", Title: "A", Body: "select_related follows foreign keys with a SQL join."},
 		{Kind: "gotcha", Title: "B", Body: "prefetch_related runs a second query and joins in Python."},
 	}}); err != nil {
 		t.Fatalf("add: %v", err)
 	}
-	secs, err := svc.repo.sections(ctx, pool, u, "django/orm")
+	secs, err := svc.repo.sections(ctx, pool, u, "Django ORM")
 	if err != nil || len(secs) != 2 {
 		t.Fatalf("sections: %v %v", secs, err)
 	}
 	a, b := secs[0], secs[1]
 
 	dup := b.Body
-	_, err = svc.EditSections(ctx, u, "django/orm", SectionsEdit{
+	_, err = svc.EditSections(ctx, u, "Django ORM", SectionsEdit{
 		Edits: []SectionPatch{{ID: a.ID, Body: &dup}},
 		Order: []string{b.ID, a.ID},
 	})
 	if !errors.Is(err, ErrDuplicate) {
 		t.Fatalf("want ErrDuplicate, got %v", err)
 	}
-	after, _ := svc.repo.sections(ctx, pool, u, "django/orm")
+	after, _ := svc.repo.sections(ctx, pool, u, "Django ORM")
 	if after[0].ID != a.ID || after[0].Body != a.Body {
 		t.Fatalf("batch must roll back: %+v", after)
 	}
 
-	got, err := svc.EditSections(ctx, u, "django/orm", SectionsEdit{Order: []string{b.ID, a.ID}})
+	got, err := svc.EditSections(ctx, u, "Django ORM", SectionsEdit{Order: []string{b.ID, a.ID}})
 	if err != nil || !slices.Equal([]string{got[0].ID, got[1].ID}, []string{b.ID, a.ID}) {
 		t.Fatalf("reorder: %+v %v", got, err)
 	}
 
 	title := "x"
-	if _, err := svc.EditSections(ctx, other, "django/orm", SectionsEdit{Edits: []SectionPatch{{ID: a.ID, Title: &title}}}); !errors.Is(err, ErrNotFound) {
+	if _, err := svc.EditSections(ctx, other, "Django ORM", SectionsEdit{Edits: []SectionPatch{{ID: a.ID, Title: &title}}}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("other edit: %v", err)
 	}
-	if err := svc.DeleteSection(ctx, other, "django/orm", a.ID); !errors.Is(err, ErrNotFound) {
+	if err := svc.DeleteSection(ctx, other, "Django ORM", a.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("other delete: %v", err)
 	}
 }
@@ -60,15 +60,15 @@ func TestEditSections_OwnerEditMayResembleSibling(t *testing.T) {
 	ctx := context.Background()
 	svc := NewService(pool)
 	u := seedUser(t, pool, "near")
-	if _, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Concept: "django/orm", Sections: []Section{
+	if _, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Concept: "Django ORM", Sections: []Section{
 		{Kind: "explanation", Title: "A", Body: "select_related follows foreign keys with a SQL join."},
 		{Kind: "gotcha", Title: "B", Body: "prefetch_related runs a second query and joins in Python."},
 	}}); err != nil {
 		t.Fatalf("add: %v", err)
 	}
-	secs, _ := svc.repo.sections(ctx, pool, u, "django/orm")
+	secs, _ := svc.repo.sections(ctx, pool, u, "Django ORM")
 	near := "prefetch_related runs a second query and joins in Python!"
-	if _, err := svc.EditSections(ctx, u, "django/orm", SectionsEdit{Edits: []SectionPatch{{ID: secs[0].ID, Body: &near}}}); err != nil {
+	if _, err := svc.EditSections(ctx, u, "Django ORM", SectionsEdit{Edits: []SectionPatch{{ID: secs[0].ID, Body: &near}}}); err != nil {
 		t.Fatalf("a near-copy edit must be allowed: %v", err)
 	}
 }
@@ -80,11 +80,11 @@ func TestConcepts_OneRowPerConceptAcrossClusters(t *testing.T) {
 	u := seedUser(t, pool, "clusters")
 	for i, cluster := range []string{"Go", "Backend"} {
 		if _, err := pool.Exec(ctx, `INSERT INTO user_concept_state (user_id, concept_key, point_key, label, cluster_key, ref)
-			VALUES ($1, 'go/channels', $2, $2, $3, $4)`, u, "p"+cluster, cluster, i+1); err != nil {
+			VALUES ($1, 'Go channels', $2, $2, $3, $4)`, u, "p"+cluster, cluster, i+1); err != nil {
 			t.Fatalf("seed point: %v", err)
 		}
 	}
-	if _, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Concept: "go/channels", Exact: true,
+	if _, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Concept: "Go channels", Exact: true,
 		Sections: []Section{{Kind: "explanation", Title: "T", Body: "Channels pass values between goroutines."}}}); err != nil {
 		t.Fatalf("add: %v", err)
 	}
@@ -101,8 +101,8 @@ func TestRecordBatch_FailureLeavesNothingSaved(t *testing.T) {
 	u := seedUser(t, pool, "batch-atomic")
 
 	items := []BatchItem{
-		{Concept: "go/maps", Label: "nil map write", Outcome: OutcomeMiss},
-		{Concept: "go/maps", Label: "!!!", Outcome: OutcomeMiss},
+		{Concept: "Go maps", Label: "nil map write", Outcome: OutcomeMiss},
+		{Concept: "Go maps", Label: "!!!", Outcome: OutcomeMiss},
 	}
 	if _, err := svc.RecordBatch(ctx, u, "", "", "atomic-key", items); err == nil {
 		t.Fatal("batch with a bad second item must fail")

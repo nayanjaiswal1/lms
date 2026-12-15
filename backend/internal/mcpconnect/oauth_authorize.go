@@ -62,14 +62,18 @@ func (rt *Router) HandleAuthorize(w http.ResponseWriter, r *http.Request) {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "code_challenge_method=S256 is required.")
 		return
 	}
-	if q.Get("code_challenge") == "" {
-		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "code_challenge is required.")
+	if !validCodeChallenge(q.Get("code_challenge")) {
+		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "A base64url S256 code_challenge of 43-128 characters is required.")
 		return
 	}
 
 	_, _, err := rt.resolveAuthRequest(r.Context(), q.Get("client_id"), q.Get("redirect_uri"), q.Get("scope"))
 	if err != nil {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "Unknown client or unregistered redirect_uri.")
+		return
+	}
+	if !rt.validResource(q.Get("resource")) {
+		writeOAuthError(w, http.StatusBadRequest, "invalid_target", "resource must be "+rt.canonicalResource()+".")
 		return
 	}
 
@@ -180,8 +184,8 @@ func (rt *Router) HandleAuthorizeApprove(w http.ResponseWriter, r *http.Request)
 		httputil.WriteError(w, http.StatusBadRequest, "Unknown client or unregistered redirect_uri.")
 		return
 	}
-	if req.CodeChallenge == "" {
-		httputil.WriteError(w, http.StatusBadRequest, "Missing code_challenge.")
+	if !validCodeChallenge(req.CodeChallenge) {
+		httputil.WriteError(w, http.StatusBadRequest, "Missing or malformed code_challenge.")
 		return
 	}
 	scopes, err = grantedSubset(scopes, req.GrantedScopes)

@@ -89,3 +89,33 @@ func TestCopySuffixedLabelsSnapOnWriteAndMergeOnOrganize(t *testing.T) {
 		t.Fatalf("history must follow the merge: %d %v", attempts, err)
 	}
 }
+
+func TestEditRelabelOntoTwinMerges_AndNoteOnlyConceptsShow(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	svc := NewService(pool)
+	u := seedUser(t, pool, "relabeltwin")
+	for _, l := range []string{"negation needs do", "grammar-negatives-with-do"} {
+		if _, err := svc.Record(ctx, RecordInput{UserID: u, Concept: "Negation", Cluster: "English", Point: l, Outcome: OutcomeMiss, Source: SourceMistake}); err != nil {
+			t.Fatalf("record: %v", err)
+		}
+	}
+	if _, err := svc.Edit(ctx, u, []Edit{{Op: EditRelabel, Concept: "Negation", Point: "grammar-negatives-with-do", Label: "Negation needs do"}}); err != nil {
+		t.Fatalf("relabel: %v", err)
+	}
+	nb, err := svc.Notebook(ctx, u, "English")
+	if err != nil || nb.Points != 1 {
+		t.Fatalf("relabel onto a twin must merge, got %+v %v", nb, err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO concept_sections (user_id, subject, concept_key, kind, title, body, fingerprint)
+		VALUES ($1, 'English', 'Reading', 'session', 't', 'b', 'fp')`, u); err != nil {
+		t.Fatalf("seed note: %v", err)
+	}
+	if nb, _ = svc.Notebook(ctx, u, "English"); nb.NoteOnly["Reading"] != 1 {
+		t.Fatalf("note-only concept must show: %+v", nb.NoteOnly)
+	}
+	out, err := svc.NotebookOutline(ctx, u)
+	if err != nil || len(out) != 1 || out[0].Points != 1 || out[0].Notes != 1 {
+		t.Fatalf("outline must count notes: %+v %v", out, err)
+	}
+}

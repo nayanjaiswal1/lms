@@ -175,7 +175,11 @@ describe("sidebar per role", () => {
   it("member: learner surfaces incl. Mentors directory, no teaching", () => {
     expect(labels(sidebar("member"))).toEqual(["Dashboard", "Calendar", "Learn", "Paths", "Mentors"]);
     const l = hub("member", LEARN_HUB_GROUPS);
-    expect(l).toEqual(expect.arrayContaining(["Paths", "Revision", "Saved Highlights", "Workspaces"]));
+    expect(l).toEqual(expect.arrayContaining(["Paths", "My learning", "Workspaces"]));
+    // Revision, Notebook, Highlights and the journal are tabs and views of My learning, not menu items.
+    expect(l).not.toEqual(expect.arrayContaining(["Revision"]));
+    expect(l).not.toContain("Saved Highlights");
+    expect(l).not.toContain("Journal");
   });
 
   it("instructor: Instructor hub + Groups, no Mentors directory, ticket inbox in sidebar", () => {
@@ -355,13 +359,15 @@ describe("top nav strip", () => {
   };
   const entries = (s: ReturnType<typeof strip>) => [...s.pinned.map((i) => i.label), ...s.menus.map((m) => m.label), ...s.links.map((i) => i.label)];
 
-  it("a learner gets Dashboard, Courses, Paths and the Learn menu", () => {
-    expect(entries(strip("member"))).toEqual(["Dashboard", "Courses", "Paths", "Learn"]);
+  it("a learner gets Dashboard and the Learn menu; Courses and Paths live in it, not beside it", () => {
+    const s = strip("member");
+    expect(entries(s)).toEqual(["Dashboard", "Learn"]);
+    expect(s.learn?.sections.flatMap((g) => g.items.map((i) => i.label))).toEqual(expect.arrayContaining(["Courses", "Paths"]));
   });
 
   it("platform staff keep the learner entries and get one Platform menu on top", () => {
     const out = entries(strip("member", "platform_admin"));
-    expect(out.slice(0, 4)).toEqual(["Dashboard", "Courses", "Paths", "Learn"]);
+    expect(out.slice(0, 2)).toEqual(["Dashboard", "Learn"]);
     expect(out.filter((l) => l === "Platform")).toHaveLength(1);
     expect(out).not.toContain("People");
   });
