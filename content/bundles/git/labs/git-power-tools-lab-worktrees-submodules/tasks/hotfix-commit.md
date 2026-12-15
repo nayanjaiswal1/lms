@@ -1,1 +1,0 @@
-In ~/work/shop-hotfix change price.txt to the single line "price=9.99" and commit it with the message "Fix price rounding". Your feature work in ~/work/shop must stay uncommitted and untouched.

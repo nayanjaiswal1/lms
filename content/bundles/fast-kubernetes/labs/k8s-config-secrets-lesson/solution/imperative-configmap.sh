@@ -1,1 +1,0 @@
-kubectl create configmap myconfigmap2 --from-literal=background=red --from-file=theme.txt

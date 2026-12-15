@@ -1,1 +1,0 @@
-f=/home/labuser/work/answers/remediation.md; [ -f $f ] && grep -qi helpdesk $f && grep -qi gmsa $f && grep -Eqi 'rc4|aes' $f && grep -Eqi 'mfa|detect|alert|monitor' $f && [ $(grep -cE '^\s*([-*]|[0-9]+\.)' $f) -ge 4 ]

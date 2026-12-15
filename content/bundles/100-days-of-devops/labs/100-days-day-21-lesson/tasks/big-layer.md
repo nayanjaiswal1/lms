@@ -1,1 +1,0 @@
-Which build instruction created the largest layer of `app:1.0`? Read the sizes in `docker history --no-trunc --human=false app:1.0` and write that instruction, as the history shows it, to `/home/labuser/work/day-21/big-layer.txt`.

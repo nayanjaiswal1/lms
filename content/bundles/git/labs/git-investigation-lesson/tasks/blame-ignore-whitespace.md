@@ -1,1 +1,0 @@
-Line 2 of discount.sh holds the real discount calculation, but a later reformat commit re-indented it. Plain blame names the reformatter; use git blame -w to ignore whitespace and find the real author. Write discount_author=<name> to ~/work/answers.txt.

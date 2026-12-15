@@ -1,1 +1,0 @@
-Save only the HTTP response headers of http://localhost:8080/ into answers/headers.txt.

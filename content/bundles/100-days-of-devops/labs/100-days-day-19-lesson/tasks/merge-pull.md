@@ -1,1 +1,0 @@
-Bob published his work as branch `retry-logic` in the bare repository `/home/labuser/work/day-19/bob.git`. Fetch it and merge it into `main` with a **merge commit** (no fast-forward), directly from that path, without adding a remote. His commits must keep his authorship. Your working tree must be clean afterwards.

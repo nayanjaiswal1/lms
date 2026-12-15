@@ -1,1 +1,0 @@
-Without creating anything, generate the YAML for a pod called `web` (image `nginx`) and save it to `~/work/web.yaml`.

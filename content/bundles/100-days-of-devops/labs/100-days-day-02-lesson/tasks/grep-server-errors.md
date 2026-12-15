@@ -1,1 +1,0 @@
-`/home/labuser/work/day-02/access.log` is a web server access log. The status code is the field right after the quoted request. Write every line whose status code is a **5xx** (500 to 599) into `/home/labuser/work/day-02/errors.txt`, unchanged.

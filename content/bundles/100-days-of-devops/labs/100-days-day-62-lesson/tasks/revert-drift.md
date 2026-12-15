@@ -1,1 +1,0 @@
-The manual edit was a mistake. Make the file match the configuration again by applying through Terraform (you can apply the saved `drift.tfplan` or run a new apply). `live/app.conf` must contain `workers=2` again, `main.tf` must still say `workers=2`, and a plan must show no changes.

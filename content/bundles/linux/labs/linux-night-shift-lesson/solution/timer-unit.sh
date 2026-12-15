@@ -1,2 +1,0 @@
-mkdir -p /home/labuser/work/units
-printf '[Unit]\nDescription=Run brewbot backup nightly\n\n[Timer]\nOnCalendar=*-*-* 02:30:00\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n' > /home/labuser/work/units/brewbot-backup.timer

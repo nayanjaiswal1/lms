@@ -1,1 +1,0 @@
-Suspend the CronJob `hello` so it stops creating new Jobs.

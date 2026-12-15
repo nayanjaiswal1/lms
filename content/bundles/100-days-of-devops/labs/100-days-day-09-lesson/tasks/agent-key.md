@@ -1,1 +1,0 @@
-Start an `ssh-agent` that listens on the socket `/home/labuser/work/day-09/agent.sock` and add your `id_lab` key to it. The agent must be running and `ssh-add -l` against that socket must list your key.

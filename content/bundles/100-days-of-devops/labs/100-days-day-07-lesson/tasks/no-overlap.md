@@ -1,1 +1,0 @@
-Add a second crontab line that runs `/home/labuser/work/day-07/slow.sh` every five minutes. If the previous run is still going, the new one must be skipped rather than started in parallel. Keep your first (backup) line.

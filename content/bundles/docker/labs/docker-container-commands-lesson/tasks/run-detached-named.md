@@ -1,1 +1,0 @@
-Start an nginx:1.27-alpine container named "myserver", detached, using --network host (this sandbox's Docker runs inside its own nested network — see the note below the examples).

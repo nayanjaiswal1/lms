@@ -1,1 +1,0 @@
-Find which package installed the file /usr/bin/jq and save just the package name into answers/jq-owner.txt.

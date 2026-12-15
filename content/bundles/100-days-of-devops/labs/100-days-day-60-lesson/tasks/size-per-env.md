@@ -1,1 +1,0 @@
-Add to `main.tf` a `local_file` named `replica` with `count` taken from a map by workspace: `dev` 1, `staging` 2, `prod` 3 (use `lookup` with a default of 1). Each replica writes `${path.module}/out/replica-<workspace>-<index>.txt`. Create the `prod` workspace and apply in `dev`, `staging` and `prod`. Plan must be empty in all three.

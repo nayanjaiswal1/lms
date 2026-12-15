@@ -1,1 +1,0 @@
-Delete the Deployment `mysqldeployment` and then the claim `mysqlclaim`. Check `kubectl get pv mysqlpv`. What is its STATUS now, and does a new claim get it automatically?

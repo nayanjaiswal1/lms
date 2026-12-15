@@ -1,1 +1,0 @@
-Set your umask to 027 permanently in ~/.bashrc, so new files are never readable by others.

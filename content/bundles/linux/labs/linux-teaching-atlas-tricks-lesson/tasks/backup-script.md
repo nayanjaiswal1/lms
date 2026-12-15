@@ -1,1 +1,0 @@
-Write the executable script /home/labuser/work/scripts/backup.sh taking SRC_DIR and DEST_DIR. It creates DEST_DIR if needed and writes DEST_DIR/NAME-YYYYMMDD.tar.gz, where NAME is the last part of SRC_DIR and YYYYMMDD is today's date. If SRC_DIR is not an existing directory it prints an error to stderr and exits with status 2.

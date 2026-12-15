@@ -1,1 +1,0 @@
-Stop the memory hog you found in the previous task with SIGTERM (not SIGKILL) and confirm it is gone.

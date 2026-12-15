@@ -1,1 +1,0 @@
-cd /home/labuser/work && helm template web ./webapp --set replicaCount=2 > rendered.yaml

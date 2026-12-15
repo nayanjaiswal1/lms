@@ -1,1 +1,0 @@
-Add a string variable `banner` and a `local_file` named `banner` that writes `${path.module}/out/banner-<workspace>.txt` with the content `banner=<value>`. Create `envs/dev.tfvars` (`banner = "DEV"`) and `envs/prod.tfvars` (`banner = "PROD"`), and apply `dev` and `prod` each with its own `-var-file`. Plan in both must then be empty when run with the same var file.

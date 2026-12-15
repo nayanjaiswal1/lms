@@ -1,1 +1,0 @@
-Apply `pv.yaml` and run `kubectl get pv`. What is its STATUS? Notice that PVs are cluster-wide, so `-n` does not apply to them.

@@ -1,1 +1,0 @@
-The runbook says to type brewctl status, but bash answers command not found. The tool exists in /home/labuser/work/incident/bin. Fix your PATH permanently in ~/.bashrc so brewctl status works from any directory.

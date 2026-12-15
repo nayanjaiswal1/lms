@@ -1,1 +1,0 @@
-f=/home/labuser/work/answers/triage.md; for h in Summary Severity 'ATT&CK' Affected 'Next steps'; do grep -Eiq "^#+ *$h" $f || exit 1; done; grep -q neha $f && grep -q dc01 $f && grep -q 185.220.101.4 $f

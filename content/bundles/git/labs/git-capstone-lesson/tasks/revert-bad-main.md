@@ -1,1 +1,0 @@
-Run ~/bin/teammate land-bad - it pushes a commit "Switch to experimental rounding" that breaks check.sh on main. Pull it, revert that commit (do not rewrite history) and push so check.sh passes again on origin/main.

@@ -1,1 +1,0 @@
-The team repository lives at /home/labuser/srv/git/origin.git (a bare repository acting as "the server"). Clone it into a directory called app inside your work directory.

@@ -1,1 +1,0 @@
-docker exec myserver sh -c "echo hello > /tmp/hello.txt"

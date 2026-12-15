@@ -1,1 +1,0 @@
-`feature/c` has three `wip search` commits. Bring its work into `main` as a **single normal commit** with the message `Add search`: the commit must have one parent (not a merge), contain the final `search.txt`, and `feature/c` itself must stay as it is.

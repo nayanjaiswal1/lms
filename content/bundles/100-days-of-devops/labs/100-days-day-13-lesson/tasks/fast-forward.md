@@ -1,1 +1,0 @@
-In `/home/labuser/work/day-13/site`, merge `feature/ff` into `main` as a **fast-forward**: no merge commit may be created, and `main` must end up with the two `feature/ff` commits directly on its line of history.

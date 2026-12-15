@@ -16,7 +16,8 @@ for sh in scripts/*.sh; do bash -n "$sh" || bad "$sh has a syntax error"; done
 
 # Every repo path a script or the Jenkinsfile names must exist (generated and git-ignored files excepted).
 while IFS= read -r ref; do
-  case "$ref" in k8s/secrets.*.env|k8s/overlays/*) continue ;; esac
+  # scripts/cheats and the lab-block fixture are synced from lms-content (not in this tree)
+  case "$ref" in k8s/secrets.*.env|k8s/overlays/*|scripts/cheats/*|backend/db/fixtures/lab-blocks.generated.sql) continue ;; esac
   [[ -e "$ref" ]] || bad "$ref is referenced by a script or the Jenkinsfile but does not exist"
 done < <(grep -hoE '(k8s|scripts|backend/db/fixtures)/[A-Za-z0-9_./-]+\.(yaml|yml|sh|py|sql|env\.example)' Jenkinsfile scripts/*.sh | sort -u)
 

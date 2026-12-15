@@ -1,1 +1,0 @@
-Without killing it, give the CPU hog you found in the previous task the lowest possible CPU priority (niceness 19).

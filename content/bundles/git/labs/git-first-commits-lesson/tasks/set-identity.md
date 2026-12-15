@@ -1,1 +1,0 @@
-Set your global identity to the name "Ada Student" and the email "ada@example.com".

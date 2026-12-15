@@ -1,1 +1,0 @@
-The bonus feature must come out. Revert the merge commit itself. A merge has two parents so Git needs to know which side to keep - use mainline parent 1 (the main side).

@@ -1,1 +1,0 @@
-Cron starts jobs with a tiny environment (`PATH=/usr/bin:/bin`, no login profile). `report.sh` calls a helper named `mytool` that lives in `/home/labuser/work/day-07/bin`, so it works in your shell but would fail under cron. Fix `report.sh` so it succeeds with cron's minimal `PATH` and writes `report.out`.

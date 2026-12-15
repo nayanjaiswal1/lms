@@ -1,1 +1,0 @@
-Run the helper ~/bin/teammate land-greeting (it pushes a commit to origin/main, changing the same GREETING line). Then fetch so you can see it in origin/main.

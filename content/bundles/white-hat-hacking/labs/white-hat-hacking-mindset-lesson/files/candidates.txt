@@ -1,7 +1,0 @@
-10.10.0.7
-10.10.1.7
-10.10.0.5
-api.shopx.test
-status.shopx.test
-shopx.test.evil.com
-10.10.0.250

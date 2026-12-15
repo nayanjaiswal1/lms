@@ -1,1 +1,0 @@
-Push the tag v2.0.0 to origin. A plain git push does not send tags.

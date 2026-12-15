@@ -1,1 +1,0 @@
-Install the chart as a release named `web` with 2 replicas. Then run `helm list`, `helm status web` and `kubectl get deploy,svc`.

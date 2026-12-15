@@ -1,1 +1,0 @@
-kubectl expose deployment frontend --type=NodePort --port=80

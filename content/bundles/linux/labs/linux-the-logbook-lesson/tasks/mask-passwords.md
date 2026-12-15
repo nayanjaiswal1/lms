@@ -1,1 +1,0 @@
-The app wrote passwords into its log. Create logbook/app-clean.log - a copy of app.log where every password=VALUE is replaced with password=*** - using sed. Leave app.log itself unchanged.

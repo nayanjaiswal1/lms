@@ -1,1 +1,0 @@
-t=$(grep 'Accepted password for deploy from 203.0.113.77' /home/labuser/work/logs/auth.log | awk '{print $3}'); [ -n "$t" ] && [ "$(tr -d '[:space:]' < /home/labuser/work/answers/first-success.txt)" = "$t" ]

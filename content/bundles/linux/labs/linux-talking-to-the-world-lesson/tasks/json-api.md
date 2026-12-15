@@ -1,1 +1,0 @@
-Fetch http://localhost:8080/status.json with curl and use jq to extract only the version field. Save that value (no quotes) into answers/api-version.txt.

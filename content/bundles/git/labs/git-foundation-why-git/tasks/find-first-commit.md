@@ -1,1 +1,0 @@
-Find the full hash of the very first commit in the notes repository and write it, alone on one line, into a file called first.txt inside your work directory.

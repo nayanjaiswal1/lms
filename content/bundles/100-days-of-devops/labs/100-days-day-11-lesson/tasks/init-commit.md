@@ -1,1 +1,0 @@
-Create a new repository in `/home/labuser/work/day-11/shop` whose branch is `main`. Copy `README.md` and `hello.sh` from `/home/labuser/work/day-11/starter/` into it and record them in **one** commit with the message `Initial commit`. The repository must have a clean working tree afterwards.

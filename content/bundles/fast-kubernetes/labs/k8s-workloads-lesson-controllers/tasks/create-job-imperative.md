@@ -1,1 +1,0 @@
-Create a Job called `hello` from `busybox:1.36` that runs `echo hello`, using `kubectl create job`. Check that it completes.

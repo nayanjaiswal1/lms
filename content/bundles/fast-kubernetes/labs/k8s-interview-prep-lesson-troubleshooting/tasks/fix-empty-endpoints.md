@@ -1,1 +1,0 @@
-Everything is in the `shop` namespace. The team says "catalog is up but nobody can reach it through its Service". Find the cause with `kubectl get endpoints -n shop` and friends, and fix it **without** changing the pods.

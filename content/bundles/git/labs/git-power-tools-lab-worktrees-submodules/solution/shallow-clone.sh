@@ -1,1 +1,0 @@
-git clone --depth 1 file:///home/labuser/srv/git/big.git ~/work/big-shallow

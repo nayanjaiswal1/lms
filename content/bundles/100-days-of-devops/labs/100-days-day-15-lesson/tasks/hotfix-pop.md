@@ -1,1 +1,0 @@
-Production needs a fix now. On top of `Add retry logic`, change `VERSION` to `1.0.1` and commit **only that** with a message starting with `Hotfix`. Then bring your shelved work back with the stash command that also removes the stash. Afterwards `app.py` has your `# wip: caching` edit uncommitted again and `scratch.txt` is back.

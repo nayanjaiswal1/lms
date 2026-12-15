@@ -1,1 +1,0 @@
-The folder `/home/labuser/work/day-04/bin-audit/` holds six small programs. Some of them have the **setuid** bit set, one has only **setgid**, the rest have neither. Write the file names (names only, one per line) of the setuid ones into `/home/labuser/work/day-04/suid.txt`.

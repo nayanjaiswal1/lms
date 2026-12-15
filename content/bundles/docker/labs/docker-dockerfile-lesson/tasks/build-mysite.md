@@ -1,1 +1,0 @@
-Build the Dockerfile in ~/work as mysite:latest.

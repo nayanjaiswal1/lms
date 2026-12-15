@@ -1,1 +1,0 @@
-Save the name of the largest subdirectory of /home/labuser/work/storeroom (just the name, like cups) into answers/biggest-dir.txt.

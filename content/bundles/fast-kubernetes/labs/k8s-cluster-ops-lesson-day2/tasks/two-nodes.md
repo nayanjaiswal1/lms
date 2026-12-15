@@ -1,1 +1,0 @@
-Register a second node (`kubectl apply -f node2.yaml`), then apply `web.yaml`. Check with `kubectl get pods -o wide` that the 4 pods are spread over both nodes.

@@ -1,1 +1,0 @@
-When an instance is critical, its warnings add nothing. Add an `inhibit_rules` entry to `/home/labuser/work/day-70/alertmanager.yml`: a firing alert with `severity="critical"` mutes alerts with `severity="warning"` that have the same `alertname` and `instance`. Keep the routing from the previous tasks working.

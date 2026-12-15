@@ -1,1 +1,0 @@
-Restore service by undoing the culprit commit in `/home/labuser/work/day-93/svc` with a **new commit** that reverts it. The history must stay intact (never `reset` a shared branch), the working tree must be clean, and the changes that came before and after the culprit (`log_level: debug` and `timeout_ms: 800`) must stay.

@@ -1,1 +1,0 @@
-Remove the SUID bit from the hidden helper script tools/.helper (keep its other permissions as they are). Leave brewstat alone.

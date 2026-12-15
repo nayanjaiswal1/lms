@@ -1,1 +1,0 @@
-The latest commit `Remove deprecated --shout flag` breaks existing users, so the next version is `2.0.0`. On `main`, write `2.0.0` into the file `VERSION`, commit it, and tag **that** commit with the annotated tag `v2.0.0`. The tag must point at the tip of `main`, and the working tree must be clean.

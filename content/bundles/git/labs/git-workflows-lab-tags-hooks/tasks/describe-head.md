@@ -1,1 +1,0 @@
-Write the output of git describe for the current HEAD, alone on one line, into ~/work/describe.txt.

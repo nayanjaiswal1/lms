@@ -1,1 +1,0 @@
-Use git show on the culprit commit to read its details and write culprit_email=<author email> to ~/work/answers.txt.

@@ -1,1 +1,0 @@
-`/home/labuser/work/day-18/shop` is a clone of the bare remote `origin.git` (next to it). The team integrates work on `develop`. Create a branch `feature/cart` **starting from `develop`**, add a file `cart.txt` in one commit, and push the branch to `origin` so your local branch **tracks** `origin/feature/cart`.

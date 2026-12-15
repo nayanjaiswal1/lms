@@ -1,1 +1,0 @@
-`main` is shared, so do not reset or rewrite it. Add a new commit on `main` that undoes the culprit (`Optimize multiply`) using the command made for this. Afterwards `./test.sh` passes, the culprit and every later commit are still in history, and the working tree is clean.

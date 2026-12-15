@@ -1,1 +1,0 @@
-Step main back to "Add February entries" with a mixed reset, so the March line remains in ledger.txt as an unstaged working-tree change. Nothing may be staged.

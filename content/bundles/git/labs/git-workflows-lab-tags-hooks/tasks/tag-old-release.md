@@ -1,1 +1,0 @@
-In ~/work/shop-release, release 2.0.0 was the commit "SHOP-3: Finish checkout", not the current tip. Create an annotated tag v2.0.0 with the message "Release 2.0.0" on that commit.

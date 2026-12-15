@@ -1,1 +1,0 @@
-Create a PodDisruptionBudget named `web-pdb` that keeps at least **3** pods with label `app=web` available during voluntary disruptions like a drain.

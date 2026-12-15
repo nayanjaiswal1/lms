@@ -1,1 +1,0 @@
-Write a script `/home/labuser/work/day-04/private-umask.sh` that sets a `umask` so that anything it creates is private to the owner, then creates a file `vault.txt` and a directory `vault.d` in the **current directory**. The checker runs it in an empty folder and expects `vault.txt` to be mode `600` and `vault.d` to be mode `700`. Do not use `chmod`.

@@ -1,1 +1,0 @@
-The folder `/home/labuser/work/day-01/logs-copy/` holds a mix of files. List every file that is **all three** of: named `*.log`, bigger than 1 KiB, and last modified more than 30 days ago. Search sub-directories too. Write one path per line into `/home/labuser/work/day-01/old-logs.txt`.

@@ -1,1 +1,0 @@
-kubectl create pdb web-pdb --selector=app=web --min-available=3

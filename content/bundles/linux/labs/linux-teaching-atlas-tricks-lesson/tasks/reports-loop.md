@@ -1,1 +1,0 @@
-Using a for loop at the prompt, create the directory /home/labuser/work/scripts/reports containing report-1.txt to report-5.txt, where each file holds one line "Report N" (Report 1, Report 2, ...).

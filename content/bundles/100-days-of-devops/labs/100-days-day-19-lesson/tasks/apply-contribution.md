@@ -1,1 +1,0 @@
-Alice sent the patch file in `/home/labuser/work/day-19/incoming/`. On `main` of `project`, apply it so her **authorship is preserved** (author `alice@example.com`) and add your own `Signed-off-by` line as maintainer. Do not create the commit by hand.

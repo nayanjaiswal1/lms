@@ -1,1 +1,0 @@
-`~/work/security-events.jsonl` is an export of a domain controller's Security log (one JSON event per line). Write the IP address that sprayed passwords across many accounts into `~/work/answers/spray-ip.txt`.

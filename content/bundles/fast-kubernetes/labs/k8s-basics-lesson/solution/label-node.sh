@@ -1,1 +1,0 @@
-kubectl label node kwok-node env=lab

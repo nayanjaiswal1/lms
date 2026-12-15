@@ -1,1 +1,0 @@
-kubectl run test --image=nginx:1.27

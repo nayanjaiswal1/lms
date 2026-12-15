@@ -1,1 +1,0 @@
-Decide this merge is not worth doing right now and abort it so the repository returns exactly to its state before you started.

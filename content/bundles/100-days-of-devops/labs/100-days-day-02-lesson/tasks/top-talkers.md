@@ -1,1 +1,0 @@
-Find the **three client IPs that made the most requests** in `access.log` (the IP is the first field). Write just the three IPs, one per line, most active first, into `/home/labuser/work/day-02/top-ips.txt`.

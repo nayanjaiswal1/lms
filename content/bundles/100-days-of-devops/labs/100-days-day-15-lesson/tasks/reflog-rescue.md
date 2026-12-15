@@ -1,1 +1,0 @@
-Earlier someone ran `git reset --hard` and lost a commit named `Add audit log`. No branch contains it any more, but git remembers where `HEAD` has been. Find the commit and create a branch `rescued` that points exactly at it.

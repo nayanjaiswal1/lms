@@ -1,1 +1,0 @@
-secret.txt was staged by accident. Remove it from the staging area but keep the file on disk, untracked.

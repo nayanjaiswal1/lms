@@ -1,1 +1,0 @@
-Apply `ingress-deploy.yaml`. It creates three apps (blue, green, todo), each with a ClusterIP Service. Check with `kubectl get deploy,svc`.

@@ -1,2 +1,0 @@
-if [ "$(kubectl get deployment api -o jsonpath='{.spec.template.spec.containers[0].image}')" != nginx:1.25 ]; then kubectl rollout undo deployment/api --to-revision=1; fi
-kubectl rollout status deployment/api --timeout=90s

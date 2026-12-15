@@ -1,1 +1,0 @@
-Write `~/work/answers/report.md`: an `# Executive Summary` heading, then a `## ` heading for each of F1, F2 and F3, each finding containing `Severity:`, `Evidence:`, `Impact:` and `Remediation:` lines.

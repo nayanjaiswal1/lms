@@ -1,1 +1,0 @@
-Create the compressed archive /home/labuser/work/backups/storeroom.tar.gz containing the storeroom directory. Paths inside the archive must start with storeroom/ (not /home/...).

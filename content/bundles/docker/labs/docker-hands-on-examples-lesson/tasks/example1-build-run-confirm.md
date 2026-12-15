@@ -1,1 +1,0 @@
-Write the Dockerfile shown above, build it as mysite, run it, and confirm it serves your custom page — chaining build, run, and confirm together end to end.

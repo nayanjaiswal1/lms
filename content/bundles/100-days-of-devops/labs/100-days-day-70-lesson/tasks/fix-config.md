@@ -1,1 +1,0 @@
-`/home/labuser/work/day-70/broken.yml` does not load: it has a bad duration, a route to a receiver that does not exist, and a URL that is not valid. Use `amtool check-config` to find the problems and fix the file in place. Keep its meaning: critical alerts go to `oncall` (add that receiver, with a webhook), `team="payments"` alerts go to `payments-team`, everything else to `ops`.

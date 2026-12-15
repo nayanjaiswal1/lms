@@ -1,1 +1,0 @@
-Use interactive rebase to squash the three commits into a single commit with the message "Add discount banner".

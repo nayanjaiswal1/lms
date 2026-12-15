@@ -1,1 +1,0 @@
-Your work folder already has `pod1.yaml`. Read it with `cat pod1.yaml`, then create the pod from it. Use `kubectl describe pod firstpod` to find its labels and environment variables.

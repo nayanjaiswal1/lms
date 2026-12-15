@@ -1,1 +1,0 @@
-The setup left `/home/labuser/work/day-67/broken.yml`, a configuration with several mistakes. Run `promtool check config broken.yml`, fix the file in place until it passes, and keep its intent: a job `web` scraping `localhost:8067` and a job `db` scraping `localhost:9100`.

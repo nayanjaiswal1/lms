@@ -1,1 +1,0 @@
-Bring the teammate's commit into main with git pull (merge strategy) and push main so origin has both the changelog commit and your notes commit.

@@ -1,1 +1,0 @@
-`/home/labuser/work/day-69/rules/broken.yml` contains three alerts with mistakes in the syntax, in a field name and in a PromQL expression. Use `promtool check rules` to find them one at a time and fix the file in place. All three alerts (`DiskAlmostFull`, `InstanceDown`, `HighCPU`) must still exist, and `DiskAlmostFull` must still wait 10 minutes.

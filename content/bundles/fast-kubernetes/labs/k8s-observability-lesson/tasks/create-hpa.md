@@ -1,1 +1,0 @@
-Create an HPA for the `api` Deployment that keeps average CPU around **60%**, with at least **2** and at most **8** replicas. Check it with `kubectl get hpa`.

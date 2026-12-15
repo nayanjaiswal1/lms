@@ -1,1 +1,0 @@
-`~/work/alerts.jsonl` is the overnight SIEM queue and `~/work/assets.csv` is the asset inventory. Write the IDs of alerts explained by **approved, scheduled activity** in the inventory, one per line, into `~/work/answers/benign.txt`.

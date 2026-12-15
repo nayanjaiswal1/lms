@@ -1,1 +1,0 @@
-Create the script ~/bin/hello-atlas that prints exactly "Atlas online", make it executable, and add ~/bin to your PATH in ~/.bashrc so typing hello-atlas from any directory works.

@@ -1,1 +1,0 @@
-Use the `ip` tool to find which network interface carries this machine's **default route** and its IPv4 address. Write them on one line, separated by a space, into `/home/labuser/work/day-08/iface.txt`, for example `eth0 10.0.0.5` (the address without the `/prefix`).

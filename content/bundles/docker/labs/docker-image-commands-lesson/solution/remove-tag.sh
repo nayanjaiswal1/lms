@@ -1,1 +1,0 @@
-docker rmi myimage:v1

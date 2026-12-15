@@ -1,7 +1,0 @@
-root:x:0:
-sudo:x:27:asha
-asha:x:1001:
-ravi:x:1002:
-tom:x:1004:
-deploy:x:1010:ravi,tom
-ops:x:1020:asha,kiran

@@ -1,1 +1,0 @@
-Add the label `env=lab` to the node `kwok-node`, then list nodes with `kubectl get nodes --show-labels` to see it.

@@ -1,1 +1,0 @@
-The constant LEGACY_FLAG used to exist in config.sh. Use git log -S to list the commits that added or removed it, work out which one removed it, and write legacy_removed_in=<that commit's subject> to ~/work/answers.txt.

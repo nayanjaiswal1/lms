@@ -1,1 +1,0 @@
-Use "docker inspect myserver" to look at its state, then confirm it's really serving by running a second, throwaway container (also --network host) that fetches its default page.

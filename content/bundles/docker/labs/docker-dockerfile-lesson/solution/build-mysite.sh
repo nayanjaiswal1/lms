@@ -1,1 +1,0 @@
-cd /home/labuser/work && docker build --network=host -t mysite:latest .

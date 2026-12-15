@@ -1,1 +1,0 @@
-echo beans-inventory.csv > /home/labuser/work/answers/biggest.txt

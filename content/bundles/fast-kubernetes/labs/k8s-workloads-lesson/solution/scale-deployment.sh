@@ -1,1 +1,0 @@
-kubectl scale deployment firstdeployment --replicas=5

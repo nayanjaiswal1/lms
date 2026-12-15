@@ -1,1 +1,0 @@
-Create a service named `frontend-np` for the Deployment `frontend` (pods labelled `app=frontend`, port 80) of type `NodePort`, listening on port `80` and reachable on the node port `30080`. It must have both frontend pods as endpoints.

@@ -1,1 +1,0 @@
-List every file under /home/labuser/work/audit that has the SUID bit set, one full path per line, into /home/labuser/work/answers/suid.txt.

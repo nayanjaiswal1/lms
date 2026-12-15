@@ -1,1 +1,0 @@
-From audit/auth.log, find the IP address with the most "Failed password" lines and save only that IP into answers/attacker.txt.

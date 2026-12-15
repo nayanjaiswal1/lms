@@ -1,1 +1,0 @@
-check.sh passes at the tag v1.0 but fails on main. Use git bisect start / git bisect run sh check.sh to let Git find the first bad commit, save its full hash in ~/work/culprit.txt, then end the bisect with git bisect reset so you are back on main.

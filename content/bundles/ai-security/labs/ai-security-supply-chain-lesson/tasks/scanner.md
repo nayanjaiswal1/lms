@@ -1,1 +1,0 @@
-Implement `is_safe(path)` in `~/work/fixme/scan.py`: return `False` if the pickle references any global other than those in `ALLOWED` (handle both `GLOBAL` and `STACK_GLOBAL`). Never unpickle the file.

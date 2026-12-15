@@ -1,1 +1,0 @@
-Create a bridge network named "mynetwork" and confirm it exists with the right driver.

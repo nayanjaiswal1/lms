@@ -1,1 +1,0 @@
-`drift/` manages `live/app.conf` with a `local_file`. Someone edits the file by hand: change `workers=2` to `workers=5` directly in `live/app.conf` (with `sed` or an editor, not through Terraform). Then run a plan and save it as `drift/drift.tfplan` (`-out`). Leave `main.tf` alone. The saved plan must show that Terraform noticed the change outside of Terraform.

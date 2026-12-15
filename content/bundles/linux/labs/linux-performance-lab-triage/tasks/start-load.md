@@ -1,1 +1,0 @@
-Run bash /home/labuser/work/start-load.sh once to start the scenario.

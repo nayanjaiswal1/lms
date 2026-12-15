@@ -1,1 +1,0 @@
-In onboarding, create welcome.txt containing the line "Hello from the new developer", commit it with the message "Add welcome note", and push it to origin main.
