@@ -16,5 +16,3 @@ config:
   NEXT_PUBLIC_API_URL: ""
   LABS_IMAGE_REGISTRY: localhost:5000
   SMTP_HOST: smtp.gmail.com
-  EMAIL_FROM: nayan.jaiswal.dev@gmail.com
-  DEV_EMAIL_ALLOWLIST: jaiswal2062@gmail.com

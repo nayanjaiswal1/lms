@@ -35,4 +35,4 @@ INSERT INTO feature_group_features (group_slug, feature_key)
 VALUES ('dev', 'captures'), ('dev', 'practice_ai');
 -- First member. A no-op where the account does not exist yet; add it later from Platform > Feature groups.
 INSERT INTO feature_group_members (group_slug, user_id)
-SELECT 'dev', id FROM users WHERE lower(email) = 'jaiswal2062@gmail.com' AND email_verified;
+SELECT 'dev', id FROM users WHERE lower(email) = 'owner@mindforge.dev' AND email_verified;

@@ -128,7 +128,7 @@ pipeline {
     // Defaults describe this box (polled builds run with them): the ideapad published on sadhaklab.in.
     string(name: 'DEPLOY_ENV', defaultValue: 'ideapad', description: 'Helm values/secrets set to deploy: dev, stage, prod or ideapad (k8s/chart/mindforge/values-<env>.yaml)')
     string(name: 'PUBLIC_HOST', defaultValue: 'sadhaklab.in', description: 'Internet hostname published through the Cloudflare Tunnel (chart value public.host); baked into the frontend image. Blank = LAN only. See docs/public-domain.md')
-    string(name: 'ALERT_EMAIL', defaultValue: 'nayan.jaiswal.dev@gmail.com', description: 'Recipient of failed / unstable / recovered build emails (sent with the app SMTP account); blank = no email')
+    string(name: 'ALERT_EMAIL', defaultValue: '', description: 'Recipient of failed / unstable / recovered build emails (sent with the app SMTP account); blank = ALERT_EMAIL from the secrets file, else no email')
     booleanParam(name: 'GOOGLE_OAUTH_ENABLED', defaultValue: true, description: 'Show Google sign-in (needs the host registered in the Google OAuth client)')
     // Skip switches for a manual "Build with Parameters". Polled builds keep the defaults (nothing skipped). Backup,
     // migrations and the deploy itself can never be skipped.
