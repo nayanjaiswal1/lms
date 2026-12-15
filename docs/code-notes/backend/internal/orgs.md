@@ -465,6 +465,13 @@ user sees "project no longer active".
 
 ## member.go
 
+### `func normalizeTitle`
+
+Trims the title; blank becomes NULL so "clear" needs no second field. Length is counted in runes to match the
+`char_length` check in migration 096, so a 100-character title in a non-Latin script is accepted by both.
+`TestNormalizeTitle` covers the edges; `TestMemberTitleIsLabelOnly` (DB) checks that a title change leaves roles
+and `session_version` untouched.
+
 ### `type MemberService`
 
 MemberService manages org membership records.

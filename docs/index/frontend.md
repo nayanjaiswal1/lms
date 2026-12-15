@@ -316,7 +316,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `frontend/app/(app)/settings/privacy/actions.ts`: Nominee, PrivacySettingsData, NomineeState, StepUp, exportMyDataAction, deleteMyAccountAction, setAiConsentAction, saveNomineeAction
 - `frontend/app/(app)/settings/profile/actions.ts`: updateBasicInfoAction, updatePrivacyAction, updateSocialLinksAction, addSkillAction, removeSkillAction, parseResumeAction, applyResumeAction, uploadAvatarAction
 - `frontend/app/(app)/settings/security/actions.ts`: registerPasskeyBeginAction, registerPasskeyFinishAction, renamePasskeyAction, deletePasskeyAction, beginMfaSetupAction, enableMfaAction, regenerateRecoveryCodesAction, disableMfaAction, changePasswordAction, revokeSessionAction
-- `frontend/app/(app)/users/actions.ts`: MemberActionState, updateUserStatusAction, removeUserAction, bulkUpdateUserStatusAction, bulkRemoveUsersAction, setAccountStatusAction, resetUserPasswordAction, revokeInviteAction, resendInviteAction, bulkCreateInvitesAction
+- `frontend/app/(app)/users/actions.ts`: MemberActionState, updateUserStatusAction, setMemberTitleAction, removeUserAction, bulkUpdateUserStatusAction, bulkRemoveUsersAction, setAccountStatusAction, resetUserPasswordAction, revokeInviteAction, resendInviteAction, bulkCreateInvitesAction
 - `frontend/app/(standalone)/habits/actions.ts`: createHabitAction, deleteHabitAction, updateHabitColorAction, updateHabitAppearanceAction, setHabitCompletionAction, clearHabitCompletionAction, updateHabitCompletionMetadataAction
 - `frontend/app/forgot-password/actions.ts`: ForgotPasswordState, forgotPasswordAction
 - `frontend/app/invitations/accept/actions.ts`: acceptGroupInvitationAction, declineGroupInvitationAction

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -58,7 +59,7 @@ func (s *MemberService) List(ctx context.Context, orgID, cursor string, limit in
 	var rows pgx.Rows
 	if cursor == "" {
 		rows, err = s.pool.Query(ctx,
-			`SELECT m.id, m.user_id, u.name, u.email, u.avatar_url, m.role, m.status, m.created_at
+			`SELECT m.id, m.user_id, u.name, u.email, u.avatar_url, m.role, m.status, m.created_at, m.title
 			 FROM org_members m
 			 JOIN users u ON u.id = m.user_id
 			 WHERE m.org_id = $1 AND m.status <> 'removed'
@@ -68,7 +69,7 @@ func (s *MemberService) List(ctx context.Context, orgID, cursor string, limit in
 		)
 	} else {
 		rows, err = s.pool.Query(ctx,
-			`SELECT m.id, m.user_id, u.name, u.email, u.avatar_url, m.role, m.status, m.created_at
+			`SELECT m.id, m.user_id, u.name, u.email, u.avatar_url, m.role, m.status, m.created_at, m.title
 			 FROM org_members m
 			 JOIN users u ON u.id = m.user_id
 			 WHERE m.org_id = $1 AND m.status <> 'removed'
@@ -86,7 +87,7 @@ func (s *MemberService) List(ctx context.Context, orgID, cursor string, limit in
 	var members []Member
 	for rows.Next() {
 		var m Member
-		if err := rows.Scan(&m.ID, &m.UserID, &m.Name, &m.Email, &m.AvatarURL, &m.Role, &m.Status, &m.JoinedAt); err != nil {
+		if err := rows.Scan(&m.ID, &m.UserID, &m.Name, &m.Email, &m.AvatarURL, &m.Role, &m.Status, &m.JoinedAt, &m.Title); err != nil {
 			return nil, fmt.Errorf("orgs: list members: scan: %w", err)
 		}
 		members = append(members, m)
@@ -116,13 +117,13 @@ func (s *MemberService) Update(ctx context.Context, orgID, actorUserID, actorRol
 
 	var target Member
 	err = tx.QueryRow(ctx,
-		`SELECT m.id, m.user_id, u.name, u.email, u.avatar_url, m.role, m.status, m.created_at
+		`SELECT m.id, m.user_id, u.name, u.email, u.avatar_url, m.role, m.status, m.created_at, m.title
 		 FROM org_members m
 		 JOIN users u ON u.id = m.user_id
 		 WHERE m.id = $1 AND m.org_id = $2
 		 FOR UPDATE OF m`,
 		memberID, orgID,
-	).Scan(&target.ID, &target.UserID, &target.Name, &target.Email, &target.AvatarURL, &target.Role, &target.Status, &target.JoinedAt)
+	).Scan(&target.ID, &target.UserID, &target.Name, &target.Email, &target.AvatarURL, &target.Role, &target.Status, &target.JoinedAt, &target.Title)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -166,6 +167,15 @@ func (s *MemberService) Update(ctx context.Context, orgID, actorUserID, actorRol
 		}
 		setClauses = append(setClauses, fmt.Sprintf("status = $%d", argIdx))
 		args = append(args, *req.Status)
+		argIdx++
+	}
+	if req.Title != nil {
+		title, err := normalizeTitle(*req.Title)
+		if err != nil {
+			return nil, err
+		}
+		setClauses = append(setClauses, fmt.Sprintf("title = $%d", argIdx))
+		args = append(args, title)
 		argIdx++
 	}
 
@@ -379,12 +389,12 @@ func removeFromOrgWorkspaces(ctx context.Context, tx pgx.Tx, orgID, userID strin
 func (s *MemberService) fetchMember(ctx context.Context, orgID, memberID string) (*Member, error) {
 	var m Member
 	err := s.pool.QueryRow(ctx,
-		`SELECT m.id, m.user_id, u.name, u.email, u.avatar_url, m.role, m.status, m.created_at
+		`SELECT m.id, m.user_id, u.name, u.email, u.avatar_url, m.role, m.status, m.created_at, m.title
 		 FROM org_members m
 		 JOIN users u ON u.id = m.user_id
 		 WHERE m.id = $1 AND m.org_id = $2`,
 		memberID, orgID,
-	).Scan(&m.ID, &m.UserID, &m.Name, &m.Email, &m.AvatarURL, &m.Role, &m.Status, &m.JoinedAt)
+	).Scan(&m.ID, &m.UserID, &m.Name, &m.Email, &m.AvatarURL, &m.Role, &m.Status, &m.JoinedAt, &m.Title)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -392,4 +402,15 @@ func (s *MemberService) fetchMember(ctx context.Context, orgID, memberID string)
 		return nil, fmt.Errorf("orgs: fetch member: %w", err)
 	}
 	return &m, nil
+}
+
+func normalizeTitle(raw string) (*string, error) {
+	title := strings.TrimSpace(raw)
+	if title == "" {
+		return nil, nil
+	}
+	if utf8.RuneCountInString(title) > 100 {
+		return nil, ErrInvalidTitle
+	}
+	return &title, nil
 }

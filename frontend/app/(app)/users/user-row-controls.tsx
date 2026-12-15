@@ -5,6 +5,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import type { OrgRole } from "@/lib/orgs/types";
 import { ManageFeaturesDialog } from "@/app/(app)/users/manage-features-dialog";
 import { ManageRolesDialog } from "@/app/(app)/users/manage-roles-dialog";
+import { MemberTitleDialog } from "@/app/(app)/users/member-title-dialog";
 import { UserActionsMenu } from "@/app/(app)/users/user-actions-menu";
 
 interface Props {
@@ -16,12 +17,13 @@ interface Props {
   status: string;
   accountStatus: string;
   orgRole: OrgRole | null;
+  title: string | null;
   manageable: boolean;
   grantableOrgRoles: OrgRole[];
 }
 
 export function UserRowControls({
-  orgId, userId, memberId, name, email, status, accountStatus, orgRole, manageable, grantableOrgRoles,
+  orgId, userId, memberId, name, email, status, accountStatus, orgRole, title, manageable, grantableOrgRoles,
 }: Props) {
   const canManageMembers = useHasPermission(PERMISSIONS.ADMIN.MANAGE_MEMBERS);
   const canManageOrg = useHasPermission(PERMISSIONS.ADMIN.MANAGE_ORG);
@@ -40,6 +42,7 @@ export function UserRowControls({
         status={status}
         userId={userId}
       />
+      <MemberTitleDialog memberId={memberId} orgId={orgId} title={title} userId={userId} userName={name} />
       <ManageRolesDialog
         grantableOrgRoles={grantableOrgRoles}
         memberId={memberId}

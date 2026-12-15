@@ -29,6 +29,7 @@ interface UserDetail {
   account_status: string
   joined_at: string
   manageable: boolean
+  title: string | null
   grantable_org_roles?: OrgRole[]
 }
 
@@ -111,6 +112,7 @@ export default async function UserDetailPage({ params }: PageProps) {
           </div>
           <div className="min-w-0">
             <h1 className="page-title truncate">{user.name}</h1>
+            {user.title && <p className="text-foreground mt-1 truncate">{user.title}</p>}
             <p className="text-muted-foreground mt-1 truncate">{user.email}</p>
           </div>
         </div>
@@ -126,6 +128,7 @@ export default async function UserDetailPage({ params }: PageProps) {
             orgId={orgId}
             orgRole={user.org_role}
             status={user.status}
+            title={user.title}
             userId={user.id}
           />
         </div>

@@ -115,6 +115,7 @@ type Member struct {
 	Role      string    `json:"role"`
 	Status    string    `json:"status"`
 	JoinedAt  time.Time `json:"joined_at"`
+	Title     *string   `json:"title"`
 }
 
 type MemberBrief struct {
@@ -237,6 +238,7 @@ type JoinOrgRequest struct {
 type UpdateMemberRequest struct {
 	Role   *string `json:"role"`
 	Status *string `json:"status"`
+	Title  *string `json:"title"`
 }
 
 type AddDomainRequest struct {

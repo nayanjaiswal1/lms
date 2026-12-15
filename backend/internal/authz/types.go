@@ -119,6 +119,8 @@ type UserSummary struct {
 
 	Manageable bool `json:"manageable"`
 
+	Title *string `json:"title"`
+
 	GrantableOrgRoles []string `json:"grantable_org_roles,omitempty"`
 }
 
