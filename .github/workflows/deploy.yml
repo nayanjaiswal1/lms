@@ -38,6 +38,6 @@ jobs:
         env:
           APP_VERSION: ${{ env.REF }}
           KIT_DEPLOY_KEY_FILE: ${{ steps.kit.outputs.key-file }}
-          IMAGE_REGISTRY: ghcr.io/nayanjaiswal1
+          IMAGE_REGISTRY: ghcr.io/nayanjaiswal1/lms
           DOMAIN: sadhaklab.in
           GOOGLE_OAUTH_ENABLED: "true"
