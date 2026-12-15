@@ -13,7 +13,12 @@ CRICTL="sudo -n k3s crictl"
 fail=0
 err="$(mktemp)"; trap 'rm -f "$err"' EXIT
 bad() { echo "MISSING/UNPULLABLE: $*" >&2; fail=1; }
-pull() { $CRICTL pull "$1" >/dev/null 2>&1 && echo "ok   $1" || bad "$1"; }
+# ghcr pulls use the cluster's own read:packages secret (ghcr-pull, also attached to the service accounts); k3s's registries.yaml
+# credential is not relied on.
+GHCR_CREDS="$(sudo -n kubectl -n mindforge get secret ghcr-pull -o jsonpath='{.data.\.dockerconfigjson}' 2>/dev/null | base64 -d 2>/dev/null \
+  | python3 -c 'import json,sys;a=json.load(sys.stdin)["auths"]["ghcr.io"];print(a["username"]+":"+a["password"])' 2>/dev/null || true)"
+crpull() { if [[ "$1" == ghcr.io/* && -n "$GHCR_CREDS" ]]; then $CRICTL pull --creds "$GHCR_CREDS" "$1"; else $CRICTL pull "$1"; fi >/dev/null 2>&1; }
+pull() { crpull "$1" && echo "ok   $1" || bad "$1"; }
 
 # app images built by the deploy workflow
 if [[ -n "$TAG" ]]; then for i in backend frontend labproxy; do pull "$REGISTRY/mindforge-$i:$TAG"; done; fi
@@ -23,7 +28,7 @@ if [[ -n "$TAG" ]]; then for i in backend frontend labproxy; do pull "$REGISTRY/
     k8s/chart/mindforge/values.yaml k8s/chart/mindforge/values-ideapad.yaml
   grep -rhoE "image: *[\"']?[a-z0-9./_-]+(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]+)?" k8s/chart/mindforge/templates/*.yaml | sed -E "s/image: *[\"']?//"
 } | grep -vE "\{\{|^$" | sort -u | while read -r ref; do
-    $CRICTL inspecti "$ref" >/dev/null 2>&1 && echo "ok   $ref (present)" || { $CRICTL pull "$ref" >/dev/null 2>&1 && echo "ok   $ref" || echo "MISSING/UNPULLABLE: $ref" | tee -a "$err" >&2; }
+    $CRICTL inspecti "$ref" >/dev/null 2>&1 && echo "ok   $ref (present)" || { crpull "$ref" && echo "ok   $ref" || echo "MISSING/UNPULLABLE: $ref" | tee -a "$err" >&2; }
   done
 [[ -s "$err" ]] && fail=1
 
