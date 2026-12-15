@@ -13,8 +13,8 @@ func TestToolsList_FeaturePreview(t *testing.T) {
 	userID := f.users["member"]
 	id := allScopesIdentity(f.orgID, userID)
 	if _, err := f.pool.Exec(ctx,
-		`INSERT INTO feature_group_features (group_slug, feature_key) VALUES ('dev', 'knowledge_memory')`); err != nil {
-		t.Fatalf("preview knowledge_memory: %v", err)
+		`INSERT INTO feature_group_features (group_slug, feature_key) VALUES ('dev', 'knowledge_memory'), ('dev', 'interview_prep')`); err != nil {
+		t.Fatalf("preview features: %v", err)
 	}
 	offers := func(tools map[string]map[string]any, tool, action string) bool {
 		t.Helper()

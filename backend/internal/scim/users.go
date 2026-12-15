@@ -374,9 +374,13 @@ func (s *Service) UpdateUser(ctx context.Context, orgID, id string, c UserChange
 				}
 				return err
 			}
-
-			if _, err := tx.Exec(ctx, `UPDATE users SET session_version = session_version + 1 WHERE id = $1`, cur.userID); err != nil {
-				return err
+			if err := session.RevokeUserSessions(ctx, tx, cur.userID); err != nil {
+				return fmt.Errorf("scim: revoke sessions: %w", err)
+			}
+			if next != memberActive {
+				if err := session.RevokeMCPConnections(ctx, tx, cur.userID, orgID); err != nil {
+					return fmt.Errorf("scim: %w", err)
+				}
 			}
 			statusChanged = true
 			after["status"] = next

@@ -33,6 +33,7 @@ var alwaysOrgEnabled = []string{
 	"interview_board",
 	"load_test",
 	"interview_exp",
+	"interview_prep",
 	"gitlab_integration",
 	"lesson_compiler_bottom_dock",
 	"multi_account",
@@ -40,7 +41,7 @@ var alwaysOrgEnabled = []string{
 	"captures",
 }
 
-var defaultOffKeys = []string{"path_list_view", "wiki", "knowledge_memory"}
+var defaultOffKeys = []string{"path_list_view", "wiki", "knowledge_memory", "interview_exp", "interview_prep", "interview_board"}
 
 func defaultEnabled(key string) bool { return !slices.Contains(defaultOffKeys, key) }
 
@@ -58,6 +59,7 @@ var alwaysEntitled = []string{
 	"interview_board",
 	"load_test",
 	"interview_exp",
+	"interview_prep",
 	"gitlab_integration",
 	"ai_connector",
 	"session_booking",
@@ -81,6 +83,7 @@ var userToggleable = []string{
 	"interview_board",
 	"load_test",
 	"interview_exp",
+	"interview_prep",
 	"gitlab_integration",
 	"lesson_compiler_bottom_dock",
 	"captures",
