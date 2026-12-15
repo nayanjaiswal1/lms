@@ -50,6 +50,7 @@ var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went 
 type Handler struct {
 	svc     *service
 	limiter *ratelimit.Limiter
+	authz   *authz.Service
 }
 
 func New(pool *pgxpool.Pool, rdb *redis.Client, coursesSvc *courses.Service, rewardsSvc *rewards.Service, cfg *config.Config) *Handler {
@@ -64,6 +65,7 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Post("/api/problems/{problemID}/run", h.run)
 		r.Post("/api/problems/{problemID}/submit", h.submit)
 	})
+	h.registerContestRoutes(r, authzSvc)
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -94,6 +96,11 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 
 func execute[T any](h *Handler, w http.ResponseWriter, r *http.Request, limit budget,
 	grade func(ctx context.Context, l learner, problemID, language, code string) (T, error)) {
+	executeWith(h, w, r, limit, writeDomainError, grade)
+}
+
+func executeWith[T any](h *Handler, w http.ResponseWriter, r *http.Request, limit budget, writeErr func(http.ResponseWriter, error),
+	grade func(ctx context.Context, l learner, problemID, language, code string) (T, error)) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
@@ -116,7 +123,11 @@ func execute[T any](h *Handler, w http.ResponseWriter, r *http.Request, limit bu
 		return
 	}
 	res, err := grade(r.Context(), learner{claims.OrgID, claims.UserID}, httputil.URLParam(r, "problemID"), req.Language, req.Code)
-	write(w, res, err)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, res)
 }
 
 func write(w http.ResponseWriter, v any, err error) {

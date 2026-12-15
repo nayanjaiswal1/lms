@@ -225,6 +225,19 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/content-reports` → `rt.handler` · `backend/internal/moderation/routes.go`
 - `GET /api/content-reports/counts` → `rt.handler` · `backend/internal/moderation/routes.go`
 - `PATCH /api/content-reports/{reportID}` → `rt.handler` · `backend/internal/moderation/routes.go`
+- `GET /api/contests` → `h.listContests` · `backend/internal/codingpractice/contest_handler.go`
+- `POST /api/contests` → `h.createContest` · `backend/internal/codingpractice/contest_handler.go`
+- `GET /api/contests/problem-options` → `h.problemOptions` · `backend/internal/codingpractice/contest_handler.go`
+- `DELETE /api/contests/{contestID}` → `h.deleteContest` · `backend/internal/codingpractice/contest_handler.go`
+- `GET /api/contests/{contestID}` → `h.getContest` · `backend/internal/codingpractice/contest_handler.go`
+- `PUT /api/contests/{contestID}` → `h.updateContest` · `backend/internal/codingpractice/contest_handler.go`
+- `GET /api/contests/{contestID}/board` → `h.contestBoard` · `backend/internal/codingpractice/contest_handler.go`
+- `GET /api/contests/{contestID}/problems` → `h.contestProblems` · `backend/internal/codingpractice/contest_handler.go`
+- `POST /api/contests/{contestID}/problems/{problemID}/run` → `h.contestRun` · `backend/internal/codingpractice/contest_handler.go`
+- `GET /api/contests/{contestID}/problems/{problemID}/submissions` → `h.contestHistory` · `backend/internal/codingpractice/contest_handler.go`
+- `POST /api/contests/{contestID}/problems/{problemID}/submit` → `h.contestSubmit` · `backend/internal/codingpractice/contest_handler.go`
+- `POST /api/contests/{contestID}/publish` → `h.publishContest` · `backend/internal/codingpractice/contest_handler.go`
+- `POST /api/contests/{contestID}/register` → `h.registerContest` · `backend/internal/codingpractice/contest_handler.go`
 - `GET /api/coupons` → `rt.handler` · `backend/internal/coupons/routes.go`
 - `POST /api/coupons` → `rt.handler` · `backend/internal/coupons/routes.go`
 - `DELETE /api/coupons/{couponID}` → `rt.handler` · `backend/internal/coupons/routes.go`
@@ -1145,9 +1158,13 @@ Tables: assessment_attempts, audit_logs, certificates, courses, users
 
 ### codingpractice
 
-Tables: coding_problem_bookmarks, coding_problem_submissions, coding_problems
+Tables: coding_problem_bookmarks, coding_problem_submissions, coding_problems, contest_participants, contest_problems, contest_results, contest_submissions, contests, course_modules, courses, users
 
 - `bookmarks.go`
+- `contest.go`: ContestProblem, Contest, ContestInput, ContestProblemInput, ContestBoard, ProblemOption
+- `contest_board.go`: BoardCell, BoardRow
+- `contest_finalize.go`: FinalizeHandler, NewFinalizeHandler, Handle
+- `contest_handler.go`
 - `handler.go`: Handler, New, RegisterRoutes
 - `run_cache.go`
 - `service.go`: LastSubmission, Problem, SuccessEstimate, Submission, SubmitResult, Standing
@@ -2030,7 +2047,7 @@ Tables: pricing_tiers
 
 ### privacy
 
-Tables: assessment_attempts, audit_logs, auth_events, captures, conversations, legal_acceptances, org_members, project_interests, project_members, purchases, tutor_memory, user_privacy_settings, users
+Tables: assessment_attempts, audit_logs, auth_events, captures, contest_submissions, conversations, legal_acceptances, org_members, project_interests, project_members, purchases, tutor_memory, user_privacy_settings, users
 
 - `consent_http.go`: EnforceAIConsent
 - `handler.go`: Handler, HandleExport, HandleDeleteAccount, HandleGetSettings, HandleSetAIConsent, HandleSetNominee

@@ -10,7 +10,7 @@ import type { usePracticeDrafts } from "@/lib/courses/use-practice-drafts";
 
 const BUILT_IN_FORMATTER = new Set(["javascript", "typescript"]);
 
-export function usePracticeCodeActions(drafts: ReturnType<typeof usePracticeDrafts>, problem: PracticeProblem, tabSize: number) {
+export function usePracticeCodeActions(drafts: ReturnType<typeof usePracticeDrafts>, problem: PracticeProblem, tabSize: number, contestId?: string) {
   const editor = useRef<CodeEditorInstance | null>(null);
   const onReady = (instance: CodeEditorInstance) => {
     editor.current = instance;
@@ -27,7 +27,7 @@ export function usePracticeCodeActions(drafts: ReturnType<typeof usePracticeDraf
   };
 
   const retrieveLast = async () => {
-    const res = await listPracticeSubmissionsAction(problem.id).catch(() => null);
+    const res = await listPracticeSubmissionsAction(problem.id, contestId).catch(() => null);
     if (!res?.ok || !res.data) {
       toast.error(res?.error ?? "Couldn't load your last submission.");
       return;

@@ -30,5 +30,16 @@ export async function ModuleCodingPractice(props: ModuleCodingPracticeProps) {
       </div>
     );
   }
-  return <PracticeWorkspace {...props} problems={problems} savedSettings={saved.settings} streak={saved.streak} userId={user.id} />;
+  const { account, menu, ...lesson } = props;
+  return (
+    <PracticeWorkspace
+      account={account}
+      lesson={lesson}
+      menu={menu}
+      problems={problems}
+      savedSettings={saved.settings}
+      streak={saved.streak}
+      userId={user.id}
+    />
+  );
 }

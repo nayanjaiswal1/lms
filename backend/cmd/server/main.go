@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/api"
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/captures"
+	"github.com/mindforge/backend/internal/codingpractice"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/contentrelease"
@@ -253,6 +254,7 @@ func main() {
 	labBuildSvc.RegisterJobs(jobsRegistry)
 	jobsRegistry.Register(handlers.HandlerLabWarmPool, handlers.NewLabWarmPoolHandler(pool, labsRuntime, cfg.LabsWarmPoolGlobalMax, labsWarmPoolOverrides))
 	jobsRegistry.Register(handlers.HandlerAssessmentExpire, handlers.NewAssessmentExpireHandler(assessmentHandlerForJobs))
+	jobsRegistry.Register(codingpractice.HandlerContestFinalize, codingpractice.NewFinalizeHandler(pool, rdb, rewardsSvc, cfg))
 	jobsRegistry.Register(handlers.HandlerMentorEscalate, handlers.NewMentorEscalationHandler(pool, cfg))
 	jobsRegistry.Register(handlers.HandlerCalendarReminder, handlers.NewCalendarReminderHandler(pool, cfg))
 	jobsRegistry.Register(handlers.HandlerGroupImport, handlers.NewGroupImportHandler(pool, cfg))
@@ -404,6 +406,7 @@ func cronJobs() []jobs.CronJobDef {
 
 		{Handler: handlers.HandlerLabWarmPool, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 210000},
 		{Handler: handlers.HandlerAssessmentExpire, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 60000},
+		{Handler: codingpractice.HandlerContestFinalize, Schedule: "* * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 		{Handler: handlers.HandlerMentorEscalate, Schedule: "0 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 		{Handler: handlers.HandlerCalendarReminder, Schedule: "*/5 * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 60000},
 		{Handler: handlers.HandlerGitlabTokenRefresh, Schedule: "*/15 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},

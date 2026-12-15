@@ -27,6 +27,9 @@ const (
 	EventSpeedDemon = "speed_demon"
 	SpeedDemonPct   = 85
 
+	EventContestWinner = "contest_winner"
+	XPContestWinner    = 500
+
 	XPProblemSolved     = 50
 	XPQuizPassedFirst   = 30
 	XPQuizPassedRepeat  = 10

@@ -40,6 +40,11 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/captures` · `frontend/app/(app)/captures/page.tsx`
 - `/certificates/[uuid]` · `frontend/app/(public)/certificates/[uuid]/page.tsx`
 - `/contact` · `frontend/app/(site)/contact/page.tsx`
+- `/contests` · `frontend/app/(app)/contests/page.tsx`
+- `/contests/[id]` · `frontend/app/(app)/contests/[id]/page.tsx`
+- `/contests/[id]/edit` · `frontend/app/(app)/contests/[id]/edit/page.tsx`
+- `/contests/[id]/solve` · `frontend/app/(app)/contests/[id]/solve/page.tsx`
+- `/contests/new` · `frontend/app/(app)/contests/new/page.tsx`
 - `/courses` · `frontend/app/(app)/courses/page.tsx`
 - `/courses/[slug]` · `frontend/app/(app)/courses/[slug]/page.tsx`
 - `/courses/[slug]/checkout/receipt/[purchaseId]` · `frontend/app/(app)/courses/[slug]/checkout/receipt/[purchaseId]/page.tsx`
@@ -443,6 +448,15 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `change-request-history.tsx`: ChangeRequestHistory
 - `org-change-requests.tsx`: OrgChangeRequests
 - `pending-approval-banner.tsx`: PendingApprovalBanner
+
+### components/contests/
+
+- `contest-actions.tsx`: ContestActions
+- `contest-form-loader.tsx`: ContestFormLoader
+- `contest-form.tsx`: ContestForm
+- `contest-leaderboard.tsx`: ContestLeaderboard
+- `contest-phase-badge.tsx`: ContestPhaseBadge
+- `contest-problem-picker.tsx`: ContestProblemPicker
 
 ### components/courses/analytics/
 
@@ -1625,6 +1639,11 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `constants.ts`: DEFAULT_LANDING_PAGE_OPTIONS, LAST_PAGE_COOKIE, GUEST_SHELL_HEADER, REQUEST_PATH_HEADER, SIGNED_IN_REDIRECT_PATHS, LAST_PAGE_SYNC_COOKIE, LAST_PAGE_SYNC_INTERVAL_MS, ACTIVE_LAB_PILL_COPY, BROWSE_MORE_COPY, COURSE_CARD_HOVER_DELAY_MS, COURSE_CARD_LEAVE_DELAY_MS, COURSE_ENROLLMENT_COPY, CONTENT_REPORT_REASON_OPTIONS, CONTENT_REPORT_STATUS_OPTIONS, DURATION_UNIT_OPTIONS, DIFFICULTY_OPTIONS, ORG_MEMBER_STATUS_OPTIONS, CODE_LANGUAGE_OPTIONS, ORG_ROLE_OPTIONS, QUESTION_TYPE, QUESTION_TYPE_OPTIONS, ASSESSMENT_DIFFICULTY_OPTIONS, WHATS_NEW_ICON, WHATS_NEW_ICON_OPTIONS, ASSESSMENT_STATUS_OPTIONS, ASSESSMENT_MANUAL_STATUS_OPTIONS, ASSESSMENT_PARENT_TYPE, AssessmentParentType, EXPERIENCE_LEVEL_OPTIONS, SKILL_LEVEL_OPTIONS, levelLabel, ROADMAP_LIMITS, LEARNING_STYLE_OPTIONS, optionValues, LEARNING_GOAL_OPTIONS, LEARNING_DOMAIN_OPTIONS, MODULE_CONTENT_TYPE_OPTIONS, COURSE_DIFFICULTY_OPTIONS, MENTOR_REPORT_REASON, MentorReportReason, MENTOR_REPORT_REASON_OPTIONS, MentorReportStatus, MentorChangeRequestStatus, WARM_POOL_MODE, ORG_TYPE, OrgType, ORG_TYPE_OPTIONS, SUGGESTED_SKILLS, RECAP_SNOOZE_COOKIE, RECAP_PROMPT_COPY, REVISION_MAX_STEPS, REVISION_MAX_DAYS, DEFAULT_REVISION_INTERVALS, REVISION_PRESETS, SRS_SOURCE_LABEL, SRS_SOURCE_FALLBACK_LABEL, SRS_MINUTES_PER_CARD, HIGHLIGHT_ADDED_TO_QUEUE_TOAST, PROJECT_VISIBILITY_OPTIONS, PROVISION_FAILED, PROVISION_STATUS_LABEL, PROVISION_VARIANT, CHECKPOINT_KIND_LABEL, CHECKPOINT_KIND_OPTIONS, CHECKPOINT_STATUS_LABEL, CHECKPOINT_STATUS_VARIANT, CI_STATUS_LABEL, CI_STATUS_VARIANT, ORIGINALITY_STATUS_LABEL, ORIGINALITY_STATUS_VARIANT, HANDOFF_MODE_OPTIONS, HANDOFF_STATUS_LABEL, HANDOFF_STATUS_VARIANT, WEEKDAY_OPTIONS, SESSION_SLOT_LENGTH_OPTIONS, NOTE_COLOR_OPTIONS, NOTE_CATEGORY, NOTE_CATEGORY_FILTER_OPTIONS, HabitColorValue, HABIT_COLOR_OPTIONS, TICKET_KIND, TicketKind, TicketStatus, SUPPORT_STATUS_OPTIONS, TicketCategory, TICKET_CATEGORY_OPTIONS, TicketPriority, TICKET_PRIORITY_OPTIONS, DNS_VERIFICATION_LABEL, DNS_VERIFICATION_VALUE_PREFIX, PLACEHOLDER_DOMAIN, ANALYTICS_DEFAULT_DAYS, ANALYTICS_TREND_DAY_OPTIONS, AT_RISK_DEFAULT_INACTIVE_DAYS, AT_RISK_INACTIVE_DAY_OPTIONS, AT_RISK_DEFAULT_PROGRESS_PCT, AT_RISK_PROGRESS_OPTIONS, RISK_REASON_LABEL, ANALYTICS_PAGE_STEP, ANALYTICS_QUESTIONS_DEFAULT_LIMIT, ANALYTICS_STUDENTS_DEFAULT_LIMIT, ANALYTICS_MAX_LIMIT, ANALYTICS_LESSONS_DEFAULT_LIMIT, ANALYTICS_LESSONS_PAGE_STEP, ORG_COURSES_DEFAULT_LIMIT, DEBUG_UI_MODE, DebugUiMode, DEBUG_UI_OPTIONS, LANGUAGE_OPTIONS, NOTIFICATION_LABELS, UI_ACCENT_OPTIONS, UI_NAV_OPTIONS, UI_THEME_OPTIONS, UI_FONT_OPTIONS, UI_LEADING_OPTIONS, UI_RADIUS_OPTIONS, UI_MOTION_OPTIONS, UI_FONT_SIZE_MIN, UI_FONT_SIZE_MAX, UI_FONT_SIZE_PRESETS, UiFont, UiPreferences, DEFAULT_UI_PREFERENCES, FOCUS_IN_PROGRESS_LIMIT, PATH_ITEM_LIMITS, PATH_ITEM_TYPE_OPTIONS, PATH_SOLVED_ELSEWHERE, PATH_PLAN_COPY, LEARNING_LIMITS, LEARNING_COPY, BUDDY_COPY, BRAND_LOADER_COPY
 - `content-approval.ts`: CONTENT_APPROVAL, ContentApprovalMode, CONTENT_APPROVAL_OPTIONS, APPROVAL_COMMENT_MAX, PendingApproval, shortId
 
+### lib/contests/
+
+- `actions.ts`: createContestAction, updateContestAction, publishContestAction, deleteContestAction, registerContestAction, searchContestProblemsAction
+- `types.ts`: ContestPhase, ContestScoring, ContestProblem, Contest, ContestInput, BoardCell, BoardRow, ContestBoard, ProblemOption, CONTEST_PHASE_LABEL, CONTEST_SCORING_OPTIONS, problemLetter, formatContestTime
+
 ### lib/courses/
 
 - `actions.ts`: createCourseAction, enrollAction, migrateAnonProgressAction, getNextTopicAction, submitReviewAction, updateProgressAction, saveCourseProgressAction, recordCheckAttemptAction, saveLessonNoteAction, createModuleAction, updateCourseAction, createSectionAction, updateSectionAction, deleteSectionAction, reorderSectionsAction, updateModuleAction, updateModuleLabRequiredAction, setNotesModuleLabAction, deleteModuleAction, reorderModulesAction, publishCourseAction, uploadAssetAction, upsertFinalTestAction, submitFinalTestAttemptAction, upsertCertificateRuleAction, saveCourseGeoRulesAction
@@ -1953,6 +1972,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `coding-practice.ts`: getPracticeProblems, practiceLoadMessage, getPracticeAccount
 - `concepts.ts`: ConceptSummary, SectionView, ConceptDetail, getConcepts, getConcept, getNotebookPrefs
 - `content-reports.ts`: ContentReportCounts, getContentReportCounts
+- `contests.ts`: getContests, getContest, getContestBoard, getContestProblems
 - `coupons.ts`: Coupon, getCoupons
 - `course-analytics.ts`: FunnelCounts, LessonStat, EnrollmentPoint, CourseAnalytics, HardestQuestions, LessonHelpfulnessPage, CourseStudents, OrgCourseSummaries, StudentQuery, getCourseAnalytics, getHardestQuestions, getLessonHelpfulness, getCourseStudents, getOrgCourseSummaries, getOrgEnrollmentTrend
 - `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, EnrollmentProgress, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, RelatedReason, RelatedCourse, getRelatedCourses, getCourseTree, RegionalPrice, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getInstructorCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, CourseGeoRules, getCourseGeoRules, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions

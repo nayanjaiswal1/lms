@@ -123,3 +123,12 @@ ponytail: "deterministic" is a word-list heuristic (random, time, date, now, net
 that skips caching when the source mentions one; a program that is nondeterministic without any of
 those words could be served a cached result for up to an hour. Run it with a different source
 (any edit) to bypass. Upgrade path: have the executor report a determinism flag.
+
+## contest*.go
+
+Contests reuse the practice judge (`gradeCode`/executor) but store attempts in `contest_submissions`, so contest runs never mark course progress. See [docs/contests.md](../../../contests.md).
+
+- `contest_board.go` `buildBoard` is pure and ranks in memory. The board loads every participant's attempts up to the cutoff. ponytail: an O(attempts) scan per board request; cache the computed board in Redis keyed by contest and cutoff if contests grow past a few thousand submissions.
+- `contest.go` `boardCutoff`: a frozen board is computed with attempts before `ends_at - freeze`, not by hiding rows, so ranks stay consistent.
+- `contest_finalize.go` grants rewards before the results transaction. Badge grants and the XP dedupe key are idempotent, so a retry after a partial failure is safe.
+- `handler.go` `executeWith` takes the error writer, so practice and contest routes share the request decoding, size check and rate limit.

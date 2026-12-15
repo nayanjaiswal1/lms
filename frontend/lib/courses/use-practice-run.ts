@@ -35,7 +35,7 @@ function withDeadline<T>(reply: Promise<ActionResult<T>>): Promise<ActionResult<
   return Promise.race([reply, deadline]).finally(() => clearTimeout(timer));
 }
 
-export function usePracticeRun(onSubmitted: (problemId: string) => void) {
+export function usePracticeRun(onSubmitted: (problemId: string) => void, contestId?: string) {
   const router = useRouter();
   const cacheRef = useRef<RunCache | null>(null);
   const [run, setRun] = useState<PracticeRun>(IDLE);
@@ -58,12 +58,12 @@ export function usePracticeRun(onSubmitted: (problemId: string) => void) {
     const done = (patch: Partial<PracticeRun>) => setRun({ ...started, running: false, ...patch });
     try {
       if (kind === "run") {
-        const res = await withDeadline(runPracticeAction(problem.id, language, code));
+        const res = await withDeadline(runPracticeAction(problem.id, language, code, contestId));
         if (res.ok && res.data) cache.set(problem.id, language, code, res.data);
         done(res.ok && res.data ? { result: res.data } : { error: res.error ?? FAILED });
         return;
       }
-      const res = await withDeadline(submitPracticeAction(problem.id, language, code));
+      const res = await withDeadline(submitPracticeAction(problem.id, language, code, contestId));
       if (!res.ok || !res.data) {
         done({ error: res.error ?? FAILED });
         return;

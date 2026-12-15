@@ -226,6 +226,7 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | admin | `admin.manage_security` | Manage Organisation Security — domains, sign-in/auth config, AI connector, GitLab installations, activation. Held only through the `org_owner` system role (migration 011) |
 | payments | `payments.manage_coupons` | Manage Coupons |
 | payments | `payments.manage_refunds` | Issue Refunds |
+| contests | `contests.manage` | Manage Contests: create, edit, publish and delete coding contests ([contests.md](contests.md); tenant_admin, instructor, migration 100) |
 | payments | `payments.manage_regional_pricing` | Manage Regional Pricing: per-country discount settings ([regional-pricing.md](regional-pricing.md); tenant_admin, migration 099) |
 | calendar | `calendar.events.manage` | Manage Calendar Events |
 | labs | `labauthor.compose` | Compose Lab Recipes (block library, recipes, validation, AI ticket drafts; instructor + tenant_admin, migration 047) |

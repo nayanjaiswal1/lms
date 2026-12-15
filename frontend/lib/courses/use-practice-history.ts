@@ -10,14 +10,14 @@ export interface PracticeHistory {
   error: string | null;
 }
 
-export function usePracticeHistory() {
+export function usePracticeHistory(contestId?: string) {
   const [history, setHistory] = useState<PracticeHistory>({ problemId: "", items: null, error: null });
   const latest = useRef("");
 
   const load = async (problemId: string) => {
     latest.current = problemId;
     setHistory((prev) => (prev.problemId === problemId ? { ...prev, error: null } : { problemId, items: null, error: null }));
-    const res = await listPracticeSubmissionsAction(problemId).catch(() => null);
+    const res = await listPracticeSubmissionsAction(problemId, contestId).catch(() => null);
     if (latest.current !== problemId) return;
     setHistory(
       res?.ok && res.data

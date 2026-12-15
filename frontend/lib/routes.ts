@@ -134,6 +134,8 @@ const ROUTES = {
 
   ADMIN_COUPONS:           "/admin/coupons",
   ADMIN_REGIONAL_PRICING:  "/admin/regional-pricing",
+  CONTESTS:                "/contests",
+  CONTEST_NEW:             "/contests/new",
 
   ADMIN_CONTENT_REPORTS:   "/admin/content-reports",
 
@@ -226,6 +228,9 @@ const ROUTES = {
   mentorConversation:       (id: string)                        => `/mentoring/conversations/${id}/chat`,
   platformFeatureGroup:     (slug: string)                      => `/platform/feature-groups/${slug}`,
   practiceSession:          (id: string)                        => `/practice/${id}`,
+  contest:                  (id: string)                        => `/contests/${id}`,
+  contestEdit:              (id: string)                        => `/contests/${id}/edit`,
+  contestSolve:             (id: string)                        => `/contests/${id}/solve`,
   interviewPrepPlan:        (id: string)                        => `/interview-prep/${id}`,
   learningQuestion:         (id: string)                        => `/learning/subjects?question=${id}`,
   learningJD:               (id: string)                        => `/learning/jd/${id}`,
