@@ -10,3 +10,8 @@ export function computeCompletion(moduleIds: string[], progress: ModuleProgress[
 }
 
 export const LOCKED_MODULE_HINT = "Complete the previous lesson to unlock this one.";
+
+export function minReadSecondsFor(estimatedMinutes: number | null | undefined): number {
+  if (!estimatedMinutes || estimatedMinutes <= 0) return 0;
+  return Math.min(180, Math.round(estimatedMinutes * 60 * 0.3));
+}
