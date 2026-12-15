@@ -1,0 +1,8 @@
+[Unit]
+Description=Deploy a new mindforge release if one is published (deploy/host/mindforge-deploy-poll.sh)
+After=k3s.service network-online.target
+
+[Service]
+Type=oneshot
+User=nayan
+ExecStart=/usr/bin/bash /home/nayan/mindforge-deploy/deploy/host/mindforge-deploy-poll.sh
