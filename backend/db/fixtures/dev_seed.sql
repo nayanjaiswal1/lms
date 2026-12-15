@@ -1612,7 +1612,7 @@ ON CONFLICT DO NOTHING;
 -- role on one account). Useful for testing role-gated UI/API in isolation.
 -- All writes are idempotent — safe to run multiple times.
 --
--- Login:  jaiswal2062+<role>@gmail.com / 123
+-- Login:  jaiswal2062+<role>@gmail.com / Admin123!
 --   jaiswal2062+viewer@gmail.com       -> viewer
 --   jaiswal2062+member@gmail.com       -> member
 --   jaiswal2062+instructor@gmail.com   -> instructor
@@ -1623,28 +1623,28 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES ('00000000-0000-0000-0000-000000000030', 'jaiswal2062+viewer@gmail.com', 'Test Viewer',
-        crypt('123', gen_salt('bf', 12)), 'user', true)
-ON CONFLICT (email) DO UPDATE SET password_hash = crypt('123', gen_salt('bf', 12)), updated_at = now();
+        crypt('Admin123!', gen_salt('bf', 12)), 'user', true)
+ON CONFLICT (email) DO UPDATE SET password_hash = crypt('Admin123!', gen_salt('bf', 12)), updated_at = now();
 
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES ('00000000-0000-0000-0000-000000000031', 'jaiswal2062+member@gmail.com', 'Test Member',
-        crypt('123', gen_salt('bf', 12)), 'user', true)
-ON CONFLICT (email) DO UPDATE SET password_hash = crypt('123', gen_salt('bf', 12)), updated_at = now();
+        crypt('Admin123!', gen_salt('bf', 12)), 'user', true)
+ON CONFLICT (email) DO UPDATE SET password_hash = crypt('Admin123!', gen_salt('bf', 12)), updated_at = now();
 
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES ('00000000-0000-0000-0000-000000000032', 'jaiswal2062+instructor@gmail.com', 'Test Instructor',
-        crypt('123', gen_salt('bf', 12)), 'user', true)
-ON CONFLICT (email) DO UPDATE SET password_hash = crypt('123', gen_salt('bf', 12)), updated_at = now();
+        crypt('Admin123!', gen_salt('bf', 12)), 'user', true)
+ON CONFLICT (email) DO UPDATE SET password_hash = crypt('Admin123!', gen_salt('bf', 12)), updated_at = now();
 
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES ('00000000-0000-0000-0000-000000000033', 'jaiswal2062+mentor@gmail.com', 'Test Mentor',
-        crypt('123', gen_salt('bf', 12)), 'user', true)
-ON CONFLICT (email) DO UPDATE SET password_hash = crypt('123', gen_salt('bf', 12)), updated_at = now();
+        crypt('Admin123!', gen_salt('bf', 12)), 'user', true)
+ON CONFLICT (email) DO UPDATE SET password_hash = crypt('Admin123!', gen_salt('bf', 12)), updated_at = now();
 
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES ('00000000-0000-0000-0000-000000000034', 'jaiswal2062+tenant_admin@gmail.com', 'Test Tenant Admin',
-        crypt('123', gen_salt('bf', 12)), 'user', true)
-ON CONFLICT (email) DO UPDATE SET password_hash = crypt('123', gen_salt('bf', 12)), updated_at = now();
+        crypt('Admin123!', gen_salt('bf', 12)), 'user', true)
+ON CONFLICT (email) DO UPDATE SET password_hash = crypt('Admin123!', gen_salt('bf', 12)), updated_at = now();
 
 -- ─── Org membership (coarse org_members.role) ────────────────────────────────
 -- org_members.role only accepts owner/admin/instructor/mentor/learner — viewer
