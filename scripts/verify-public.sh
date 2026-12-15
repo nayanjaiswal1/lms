@@ -26,7 +26,7 @@ fi
 loc="$(curl -s -o /dev/null -m 20 -w '%{redirect_url}' "https://${host}/api/auth/google" || true)"
 [[ "$loc" == *"redirect_uri=https%3A%2F%2F${host}%2Fapi%2Fauth%2Fgoogle%2Fcallback"* ]] || bad "Google sign-in redirect_uri is not on ${host}"
 
-counts="$(kubectl -n mindforge exec postgres-0 -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -F" " -c "SELECT (SELECT count(*) FROM courses), (SELECT count(*) FROM lab_definitions), (SELECT count(*) FROM lab_definitions WHERE published_version_id IS NULL)"')"
+counts="$(${KUBECTL:-kubectl} -n mindforge exec postgres-0 -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -F" " -c "SELECT (SELECT count(*) FROM courses), (SELECT count(*) FROM lab_definitions), (SELECT count(*) FROM lab_definitions WHERE published_version_id IS NULL)"')"
 read -r courses labs unpublished <<<"$counts"
 (( courses > 0 ))   || bad "no courses in the database (content seed did not run)"
 (( labs > 0 ))      || bad "no lab definitions in the database"

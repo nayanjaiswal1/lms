@@ -33,6 +33,6 @@ echo "== deploy (rollback target: revision ${prev:-none})"
 rollback() { echo "FAILED: rolling back to ${prev:-?}"; [[ -n "$prev" ]] && $K helm -n mindforge rollback mindforge "$prev" --wait --timeout 5m; exit 1; }
 $K env IMAGE_TAG="$TAG" IMAGE_REGISTRY="${IMAGE_REGISTRY:-ghcr.io/nayanjaiswal1}" PUBLIC_HOST="$HOST" GIT_COMMIT="$TAG" APP_VERSION="$VERSION" bash scripts/deploy-k8s.sh ideapad || rollback
 for d in backend frontend labproxy; do $K kubectl -n mindforge rollout status "deploy/$d" --timeout=5m || rollback; done
-echo "== smoke"; bash scripts/verify-public.sh "$HOST" || rollback
+echo "== smoke"; KUBECTL="$K kubectl" bash scripts/verify-public.sh "$HOST" || rollback
 git rev-parse HEAD > "$STATE_DIR/last-green-sha"
 echo "deployed $VERSION ($TAG)"
