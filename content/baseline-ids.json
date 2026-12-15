@@ -14361,7 +14361,7 @@
     "course": "docker",
     "entity": "question_versions",
     "id": "bb94115f-9b27-5d65-aaf7-747ff3756490",
-    "sha256": "f61c73eb5ee45afc325d363900a42905d13bdfd1101d4b6e2a0ffdd942f60b78"
+    "sha256": "8de406a8612d3a290818e3fc0c23fc867fb9ee8a8eb1f8323b296344178305fd"
   },
   {
     "course": "docker",
@@ -14373,7 +14373,7 @@
     "course": "docker",
     "entity": "question_versions",
     "id": "be736666-fd44-5a23-ab0b-abfcd1f889ff",
-    "sha256": "1164f31db0237f5bc938cd10b094f0294345161770748f1087e0531f00b8aa2e"
+    "sha256": "528106214aab9820924f1265f5ced9526182ae6afc4aa7c87da3b14a5296de0c"
   },
   {
     "course": "docker",
@@ -21315,7 +21315,7 @@
     "course": "git",
     "entity": "question_versions",
     "id": "d9d6a2b1-0c5b-5cda-8908-8873c2850d3e",
-    "sha256": "93060cf047a018dae826c9f21404e91cab8048a72d353e31c9a3235812462244"
+    "sha256": "ffbf9ad65c765a56ee0f3433fa7d2039d39ab4ea140634a39e019e1bc6e17e02"
   },
   {
     "course": "git",

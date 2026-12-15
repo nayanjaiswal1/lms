@@ -29,7 +29,7 @@ func TestDays_GroupsByLearningDayAndPages(t *testing.T) {
 	insert(u, "oldest", "2026-03-01")
 	insert(other, "not-mine", "2026-03-05")
 
-	first, err := svc.Days(ctx, u, "", 2)
+	first, err := svc.Days(ctx, u, DaysFilter{Limit: 2})
 	if err != nil {
 		t.Fatalf("first page: %v", err)
 	}
@@ -37,12 +37,71 @@ func TestDays_GroupsByLearningDayAndPages(t *testing.T) {
 		t.Fatalf("first page must hold the creation day for undated sections, then the entry day with both entries: %+v", first)
 	}
 
-	next, err := svc.Days(ctx, u, first.NextBefore, 2)
+	next, err := svc.Days(ctx, u, DaysFilter{Before: first.NextBefore, Limit: 2})
 	if err != nil || len(next.Days) != 1 || next.Days[0].Date != "2026-03-01" || next.NextBefore != "" {
 		t.Fatalf("second page must end the list: %+v %v", next, err)
 	}
 
-	if _, err := svc.Days(ctx, u, "tomorrow", 2); err == nil {
+	if _, err := svc.Days(ctx, u, DaysFilter{Before: "tomorrow", Limit: 2}); err == nil {
 		t.Fatal("a malformed before date must be rejected")
+	}
+}
+
+func TestDays_FiltersByTypeSubjectConceptAndText(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	svc := NewService(pool)
+	u := seedUser(t, pool, "days-filter")
+
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO concept_sections (user_id, subject, concept_key, kind, title, body, fingerprint, source, entry_date)
+		 VALUES ($1, 'Go', 'go/maps', 'session', 'Maps grow', 'buckets double', 'fp-1', 'journal', '2026-03-05'),
+		        ($1, 'SQL', 'sql/joins', 'session', 'Joins', 'left join keeps rows', 'fp-2', 'mcp', '2026-03-05')`, u); err != nil {
+		t.Fatalf("insert notes: %v", err)
+	}
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO tasks (user_id, title, status, category, completed_at)
+		 VALUES ($1, 'Ship release', 'done', 'Work', '2026-03-05 10:00:00+00'), ($1, 'Still open', 'inbox', 'Work', NULL)`, u); err != nil {
+		t.Fatalf("insert tasks: %v", err)
+	}
+
+	titles := func(f DaysFilter) []string {
+		t.Helper()
+		page, err := svc.Days(ctx, u, f)
+		if err != nil {
+			t.Fatalf("days %+v: %v", f, err)
+		}
+		out := []string{}
+		for _, d := range page.Days {
+			for _, it := range d.Items {
+				out = append(out, it.Type+":"+it.Title)
+			}
+		}
+		return out
+	}
+
+	if got := titles(DaysFilter{}); len(got) != 2 {
+		t.Fatalf("default types are notes, paths and courses, so done tasks stay out: %v", got)
+	}
+	if got := titles(DaysFilter{Types: []string{"note", "task"}}); len(got) != 3 {
+		t.Fatalf("asking for tasks adds only the done one: %v", got)
+	}
+	if got := titles(DaysFilter{Types: []string{"note", "task"}, Subject: "Go"}); len(got) != 1 || got[0] != "note:Maps grow" {
+		t.Fatalf("subject filter: %v", got)
+	}
+	if got := titles(DaysFilter{Concept: "sql/joins"}); len(got) != 1 || got[0] != "note:Joins" {
+		t.Fatalf("concept filter: %v", got)
+	}
+	if got := titles(DaysFilter{Types: []string{"note", "task"}, Query: "DOUBLE"}); len(got) != 1 || got[0] != "note:Maps grow" {
+		t.Fatalf("text search matches the body, ignoring case: %v", got)
+	}
+	page, _ := svc.Days(ctx, u, DaysFilter{})
+	for _, it := range page.Days[0].Items {
+		if it.Editable != (it.Title == "Maps grow") {
+			t.Fatalf("only journal notes are editable: %+v", it)
+		}
+	}
+	if _, err := svc.Days(ctx, u, DaysFilter{Types: []string{"bogus"}}); err == nil {
+		t.Fatal("an unknown type must be rejected")
 	}
 }

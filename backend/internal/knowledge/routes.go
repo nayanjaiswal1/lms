@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -135,7 +136,15 @@ func (s *Service) handleDays(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	out, err := s.Days(r.Context(), claims.UserID, httputil.QueryStr(r, "before"), httputil.QueryLimit(r, defaultDays, maxDays))
+	q := r.URL.Query()
+	out, err := s.Days(r.Context(), claims.UserID, DaysFilter{
+		Before:  q.Get("before"),
+		Subject: q.Get("subject"),
+		Concept: q.Get("concept"),
+		Query:   strings.TrimSpace(q.Get("q")),
+		Types:   splitTypes(q.Get("types")),
+		Limit:   httputil.QueryLimit(r, defaultDays, maxDays),
+	})
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -291,4 +300,14 @@ func (s *Service) handleUndoRestructure(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"undone": label})
+}
+
+func splitTypes(raw string) []string {
+	out := []string{}
+	for _, t := range strings.Split(raw, ",") {
+		if t = strings.TrimSpace(t); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
 }

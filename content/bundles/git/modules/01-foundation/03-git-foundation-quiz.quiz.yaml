@@ -108,4 +108,4 @@ questions:
         correct: false
       - text: git log report.txt
         correct: false
-    explanation: git restore copies the committed version over the working copy. git commit would save the junk as a new snapshot, git init creates a new repository, and git log only lists history.
+    explanation: git restore copies the committed version over the working copy. git commit would save the junk as a new snapshot, git rm --cached only unstages the file and leaves your junk in place, and git log only lists history.

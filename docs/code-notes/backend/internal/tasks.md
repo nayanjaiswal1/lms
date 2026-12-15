@@ -299,16 +299,6 @@ ListPlannedUnscheduled returns planned tasks with no scheduled_start,
 ordered by plan_position (nulls last, then created_at) — the Plan Day
 backlog, ranked the same way the Shelf's Today list already is.
 
-### `const maxCompletedTasksLimit`
-
-ListCompletedTasks returns every 'done' task for userID, newest completion
-first — backs the learning journal's day-timeline merge (see
-journal.Handler.ListEntries), which projects each into a read-only entry
-on the day it was completed.
-maxCompletedTasksLimit caps the journal timeline's merged-in completed-task
-feed — a long-time user accumulates years of done tasks, and the caller
-(journal.ListEntries) has no independent limit param for this branch.
-
 ### `func (Repo) ListDoneIDs`
 
 ListDoneIDs returns the set of task IDs with status 'done', used to check

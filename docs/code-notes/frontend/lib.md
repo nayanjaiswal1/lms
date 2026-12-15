@@ -615,6 +615,10 @@ backend/internal/features/service.go), no admin UI yet
 
 The list view of a path — default OFF (the table is the default view); a platform admin turns it on per org.
 
+### `NOTEBOOK_TIMELINE: 'notebook_timeline',`
+
+The notebook's Timeline view — default OFF; a platform admin turns it on per org. Off: the view switcher hides it and `?view=timeline` redirects to By day.
+
 ### `MULTI_ACCOUNT: 'multi_account',`
 
 Multi-account switcher — org-admin togglable, defaults on. Enforced on
@@ -1580,7 +1584,7 @@ Owns the select → crop → upload flow for a single avatar input.
 ### `export function useBreadcrumbTrail(pathname: string) {`
 
 Trail derived from the URL: Home / Segment / … / Current. Labels come from
-the sidebar nav where a segment is a nav destination, else the humanized slug.
+the sidebar nav where a segment is a nav destination, else the humanized slug. An ancestor that is a nav destination the user cannot see (missing permission or feature) is left out, so the bar never links to a page they cannot open; the parent link replaced the old back arrow.
 
 ## use-infinite-page.ts
 

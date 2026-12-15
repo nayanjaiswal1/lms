@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -25,7 +23,6 @@ import (
 type Handler struct {
 	repo     *Repo
 	provider llm.LLMProvider
-	tasks    *tasks.Repo
 	service  *Service
 	habits   *habit.Service
 }
@@ -34,7 +31,7 @@ func NewHandler(pool *pgxpool.Pool, provider llm.LLMProvider) *Handler {
 	repo := NewRepo(pool)
 	tasksRepo := tasks.NewRepo(pool)
 	habits := habit.NewService(habit.NewRepo(pool))
-	return &Handler{repo: repo, provider: provider, tasks: tasksRepo, service: NewService(repo, tasksRepo, provider, habits), habits: habits}
+	return &Handler{repo: repo, provider: provider, service: NewService(repo, tasksRepo, provider, habits), habits: habits}
 }
 
 const aiConsentMessage = "Turn on AI processing in Settings → Privacy to structure journal entries with AI."
@@ -60,80 +57,6 @@ func normalizeEntryDate(p *string) (*string, string) {
 		return nil, "entry_date must be in YYYY-MM-DD format."
 	}
 	return p, ""
-}
-
-func (h *Handler) ListEntries(w http.ResponseWriter, r *http.Request) {
-	claims, ok := auth.RequireClaims(w, r)
-	if !ok {
-		return
-	}
-	q := r.URL.Query()
-	filter := ListEntriesFilter{
-		Category:    q.Get("category"),
-		Subcategory: q.Get("subcategory"),
-		Search:      q.Get("q"),
-	}
-	if v := q.Get("limit"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			filter.Limit = n
-		}
-	}
-	entries, err := h.repo.ListEntries(r.Context(), claims.UserID, filter)
-	if err != nil {
-		writeDomainError(w, err)
-		return
-	}
-
-	tasks, err := h.tasks.ListCompletedTasks(r.Context(), claims.UserID)
-	if err != nil {
-		writeDomainError(w, fmt.Errorf("entries: list completed tasks: %w", err))
-		return
-	}
-	entries = append(entries, completedTaskEntries(tasks, filter, claims.UserID)...)
-	sort.SliceStable(entries, func(i, j int) bool { return entries[i].EntryDate > entries[j].EntryDate })
-
-	httputil.WriteJSON(w, http.StatusOK, entries)
-}
-
-func completedTaskEntries(done []tasks.Task, filter ListEntriesFilter, userID string) []Entry {
-	if filter.Subcategory != "" {
-		return nil
-	}
-	if filter.Category != "" && filter.Category != "Task" {
-		return nil
-	}
-	search := strings.ToLower(filter.Search)
-
-	out := make([]Entry, 0, len(done))
-	for _, t := range done {
-		if t.CompletedAt == "" {
-			continue
-		}
-		completedAt, err := time.Parse(time.RFC3339, t.CompletedAt)
-		if err != nil {
-			continue
-		}
-		if search != "" && !strings.Contains(strings.ToLower(t.Title), search) {
-			continue
-		}
-		subcategory := t.Category
-		if subcategory == "" {
-			subcategory = "Completed"
-		}
-		out = append(out, Entry{
-			ID:           "task:" + t.ID,
-			UserID:       userID,
-			EntryDate:    completedAt.Format(entryDateFormat),
-			Category:     "Task",
-			Subcategory:  subcategory,
-			Title:        t.Title,
-			CreatedAt:    completedAt,
-			UpdatedAt:    completedAt,
-			Source:       "task",
-			SourceTaskID: t.ID,
-		})
-	}
-	return out
 }
 
 func (h *Handler) ListCategories(w http.ResponseWriter, r *http.Request) {

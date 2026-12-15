@@ -99,6 +99,7 @@ func decode[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
 }
 
 func TestImportRequiresPermissionAndIsIdempotent(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	path := "/api/orgs/" + h.orgA + "/content/imports"
 	b := archive(t, map[string]string{"a": "alpha"})
@@ -134,6 +135,7 @@ func TestImportRequiresPermissionAndIsIdempotent(t *testing.T) {
 }
 
 func TestImportRejectsBadUploads(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	path := "/api/orgs/" + h.orgA + "/content/imports"
 
@@ -159,6 +161,7 @@ type zeroReader struct{}
 func (zeroReader) Read(p []byte) (int, error) { clear(p); return len(p), nil }
 
 func TestReleasesAreTenantScopedOverHTTP(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	r := h.ingestLive(t, h.orgA, archive(t, map[string]string{"a": "alpha"}))
 
@@ -179,6 +182,7 @@ func TestReleasesAreTenantScopedOverHTTP(t *testing.T) {
 }
 
 func TestVerifyWithoutIsolatedRuntimeIs503(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	r := h.ingest(t, h.orgA, archive(t, map[string]string{"a": "alpha"})).Release
 	rec := h.do(h.admin, http.MethodPost, "/api/orgs/"+h.orgA+"/content/releases/"+r.ID+"/verify", nil, "")
@@ -195,6 +199,7 @@ func (h httpEnv) statusOf(t *testing.T, releaseID string) string {
 }
 
 func TestImportIsRateLimitedPerOrgAndGlobally(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	ctx := context.Background()
 	path := "/api/orgs/" + h.orgA + "/content/imports"
@@ -225,6 +230,7 @@ func TestImportIsRateLimitedPerOrgAndGlobally(t *testing.T) {
 }
 
 func TestVerifyStatusUnknownReleaseIs404(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	r := h.ingest(t, h.orgA, archive(t, map[string]string{"a": "alpha"})).Release
 	url := "/api/orgs/" + h.orgA + "/content/releases/" + r.ID + "/verify"

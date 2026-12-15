@@ -32,6 +32,7 @@ func buildTree(t *testing.T, meta canonical.CourseMeta, docs ...*canonical.Docum
 }
 
 func TestHostileTitlesAreRejectedAndInertInSQL(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	meta := canonical.CourseMeta{SchemaVersion: 1, Slug: "demo", Title: "Demo"}
@@ -71,6 +72,7 @@ func TestHostileTitlesAreRejectedAndInertInSQL(t *testing.T) {
 }
 
 func TestIngestRejectsKeysOutsideCourseSlug(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha"}))
 	before := e.tableHash(t, "course_modules", "course_sections", "courses")
@@ -92,6 +94,7 @@ func TestIngestRejectsKeysOutsideCourseSlug(t *testing.T) {
 }
 
 func TestIngestRejectsRecipeLabs(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	lab := &canonical.Document{Kind: canonical.KindLab, Lab: &canonical.Lab{
 		Common: canonical.Common{Kind: canonical.KindLab, IDKey: "demo/l", Course: "demo", Section: "s", SectionTitle: "S",
@@ -106,6 +109,7 @@ func TestIngestRejectsRecipeLabs(t *testing.T) {
 }
 
 func TestMarkVerifiedRequiresTenantResult(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "alpha"})).Release
 	ctx := context.Background()
@@ -133,6 +137,7 @@ func courseRows(t *testing.T, e env, courseID string) string {
 }
 
 func TestSameKeysAcrossOrgsAreIsolated(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha"}))
 	e.ingestLive(t, e.orgB, archive(t, map[string]string{"a": "alpha"}))
@@ -148,6 +153,7 @@ func TestSameKeysAcrossOrgsAreIsolated(t *testing.T) {
 }
 
 func TestTenantCannotReachFirstPartyRows(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	_, err := e.pool.Exec(ctx, `INSERT INTO organizations (id, name, slug) VALUES ($1, 'platform', 'platform') ON CONFLICT DO NOTHING`, generator.PlatformOrgID)
@@ -177,6 +183,7 @@ func TestTenantCannotReachFirstPartyRows(t *testing.T) {
 }
 
 func TestIngestRejectsSeparatorInKeys(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	b, err := buildTree(t, canonical.CourseMeta{SchemaVersion: 1, Slug: "demo", Title: "Demo"}, lessonDoc("demo/a:question:x", "demo", "A"))
 	require.NoError(t, err)

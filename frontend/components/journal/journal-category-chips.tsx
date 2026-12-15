@@ -13,6 +13,7 @@ interface JournalCategoryChipsProps {
 export function JournalCategoryChips({ categories }: JournalCategoryChipsProps) {
   const [category, setCategory] = useQueryState("category", { defaultValue: "", shallow: false });
   const [subcategory, setSubcategory] = useQueryState("subcategory", { defaultValue: "", shallow: false });
+  const [, setBefore] = useQueryState("before", { shallow: false });
 
   if (categories.length === 0) return null;
 
@@ -21,6 +22,12 @@ export function JournalCategoryChips({ categories }: JournalCategoryChipsProps) 
   function selectCategory(next: string | null) {
     void setCategory(next);
     void setSubcategory(null);
+    void setBefore(null);
+  }
+
+  function selectSubcategory(next: string | null) {
+    void setSubcategory(next);
+    void setBefore(null);
   }
 
   return (
@@ -58,7 +65,7 @@ export function JournalCategoryChips({ categories }: JournalCategoryChipsProps) 
             size="sm"
             type="button"
             variant="ghost"
-            onClick={() => void setSubcategory(null)}
+            onClick={() => selectSubcategory(null)}
           >
             All {category}
           </Button>
@@ -73,7 +80,7 @@ export function JournalCategoryChips({ categories }: JournalCategoryChipsProps) 
               size="sm"
               type="button"
               variant="ghost"
-              onClick={() => void setSubcategory(s)}
+              onClick={() => selectSubcategory(s)}
             >
               <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", journalTagSwatchClass(category, s))} />
               {s}

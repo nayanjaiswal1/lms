@@ -141,7 +141,8 @@ export function buildGroups({ sections, allItems, onPath, scope, inside, query, 
   }
 
   const inHistory = new Set(visited.flatMap((v) => v.rows.map((r) => r.href)));
-  const unlisted = pages.map((p) => ({ ...p, rows: p.rows.filter((r) => !inHistory.has(r.href)) }));
+  const browsePages = q || active !== ALL_LABEL || inHistory.size === 0;
+  const unlisted = browsePages ? pages.map((p) => ({ ...p, rows: p.rows.filter((r) => !inHistory.has(r.href)) })) : [];
 
   const capScoped = active === ALL_LABEL ? ALL_LEVEL_SCOPE_ROWS : Infinity;
   const matched = (g: RowGroup, max = Infinity): RowGroup => ({ ...g, rows: filter(g.rows).slice(0, max) });
