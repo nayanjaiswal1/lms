@@ -62,6 +62,9 @@ func (r Restructure) validate() error {
 			return fmt.Errorf("%w: names take %d characters", ErrInvalid, MaxConceptRunes)
 		}
 	}
+	if err := checkTopicName(r.ToTopic); err != nil {
+		return err
+	}
 	need := map[string][]string{
 		OpRenameSubject: {r.Subject, r.ToSubject},
 		OpRenameTopic:   {r.Topic, r.ToTopic},

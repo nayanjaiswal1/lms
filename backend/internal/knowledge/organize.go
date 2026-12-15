@@ -21,6 +21,7 @@ type Notebook struct {
 	Points          int                            `json:"points"`
 	Truncated       bool                           `json:"truncated,omitempty"`
 	Dupes           [][]int                        `json:"dupes,omitempty"`
+	NoteOnly        map[string]int                 `json:"note_only,omitempty"`
 	SimilarSubjects [][]string                     `json:"similar_subjects,omitempty"`
 }
 
@@ -52,6 +53,27 @@ func (s *Service) Notebook(ctx context.Context, userID, subject string) (Noteboo
 		return out, fmt.Errorf("knowledge notebook: %w", err)
 	}
 	out.Dupes = notebookDupes(out)
+	if subject != "" {
+		rows, err := s.pool.Query(ctx,
+			`SELECT concept_key, count(*)::int FROM concept_sections cs
+			  WHERE user_id = $1 AND subject = $2 AND NOT EXISTS (
+			    SELECT 1 FROM user_concept_state p WHERE p.user_id = $1 AND p.concept_key = cs.concept_key)
+			  GROUP BY concept_key`, userID, subject)
+		if err != nil {
+			return out, fmt.Errorf("knowledge notebook notes: %w", err)
+		}
+		var c string
+		var n int
+		if _, err = pgx.ForEachRow(rows, []any{&c, &n}, func() error {
+			if out.NoteOnly == nil {
+				out.NoteOnly = map[string]int{}
+			}
+			out.NoteOnly[c] = n
+			return nil
+		}); err != nil {
+			return out, fmt.Errorf("knowledge notebook notes: %w", err)
+		}
+	}
 	if subject == "" {
 		out.SimilarSubjects = similarSubjects(sortedKeys(out.Subjects))
 	}
@@ -85,6 +107,9 @@ func (s *Service) Organize(ctx context.Context, userID string, moves []Move) (Or
 		if utf8.RuneCountInString(m.Subject) > MaxConceptRunes || utf8.RuneCountInString(m.Concept) > MaxConceptRunes ||
 			utf8.RuneCountInString(m.Label) > MaxLabelRunes {
 			return out, fmt.Errorf("%w: moves[%d]: subject and concept take %d characters, label %d", ErrInvalid, i, MaxConceptRunes, MaxLabelRunes)
+		}
+		if err := checkTopicName(m.Concept); err != nil {
+			return out, fmt.Errorf("moves[%d]: %w", i, err)
 		}
 		moves[i] = m
 	}
@@ -251,18 +276,23 @@ type SubjectOutline struct {
 	Subject string   `json:"subject"`
 	Topics  []string `json:"topics"`
 	Points  int      `json:"points"`
+	Notes   int      `json:"notes"`
 }
 
 func (s *Service) NotebookOutline(ctx context.Context, userID string) ([]SubjectOutline, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT cluster_key, array_agg(DISTINCT concept_key ORDER BY concept_key), count(*)
-		   FROM user_concept_state WHERE user_id = $1 GROUP BY cluster_key ORDER BY cluster_key`, userID)
+		`WITH c AS (
+		   SELECT cluster_key AS subject, concept_key, 1 AS point, 0 AS note FROM user_concept_state WHERE user_id = $1
+		   UNION ALL
+		   SELECT subject, concept_key, 0, 1 FROM concept_sections WHERE user_id = $1)
+		 SELECT subject, array_agg(DISTINCT concept_key ORDER BY concept_key), sum(point)::int, sum(note)::int
+		   FROM c GROUP BY subject ORDER BY subject`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("knowledge outline: %w", err)
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (SubjectOutline, error) {
 		var o SubjectOutline
-		err := r.Scan(&o.Subject, &o.Topics, &o.Points)
+		err := r.Scan(&o.Subject, &o.Topics, &o.Points, &o.Notes)
 		return o, err
 	})
 	if err != nil {

@@ -43,3 +43,11 @@ Rule: if proper implementation takes longer, do it anyway. On request to bypass/
 ## Prompt checklist
 
 Search for an existing helper first · delete what you replace · paginate lists · return `[]` not `null` · tenant-scope every query.
+
+## Homelab context (SadhakLab)
+- Check first: `git status`, `gh run list -L 3` (CI runs on the Oracle self-hosted runner via repo variable `CI_RUNS_ON`).
+- Run/test: `make dev-k3s`; `make test-backend`; `cd frontend && bun x vitest run`. Deploy: Jenkins job (see `Jenkinsfile`) on the ideapad, never by hand.
+- Gotchas: SadhakLab already has diary (FixEnglish), mistakes, SRS review cards, path `revision_intervals`; extend those before adding a new feature.
+- Homelab apps: SadhakLab (learning), Vitta (finance), Smriti (notes/second brain, vault repo `ai-memory`), Setu (clipboard sync, repo `clipsync`), Karya (to-dos, a checklist in the Smriti vault). Each MCP connector holds only its own data; never mix them.
+- Hosts: k3s on the ideapad (apps live here). Oracle free server `ssh oracle` (1 GB RAM): CI runner + scheduled jobs only, no apps. Scripts in `ideapad-config/oracle/`.
+- Never delete data, rename domains/DNS, drop databases or change secrets without asking first.
