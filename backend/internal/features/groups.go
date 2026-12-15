@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -35,6 +36,7 @@ const (
 	actionOrgFeatureCleared   = "org_feature.cleared"
 	actionGroupFeatureAdded   = "feature_group.feature_added"
 	actionGroupFeatureRemoved = "feature_group.feature_removed"
+	actionGroupRolloutSet     = "feature_group.rollout_set"
 	actionGroupMemberAdded    = "feature_group.member_added"
 	actionGroupMemberRemoved  = "feature_group.member_removed"
 )
@@ -46,14 +48,17 @@ var (
 	ErrGroupExists     = errors.New("features: group already exists")
 	ErrUserNotFound    = errors.New("features: user not found")
 	ErrEmailUnverified = errors.New("features: user has not verified their email")
+	ErrNotInGroup      = errors.New("features: feature is not in this group")
+	ErrInvalidRollout  = errors.New("features: rollout must be 0 to 100")
 )
 
 type Group struct {
-	Slug        string   `json:"slug"`
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
-	Features    []string `json:"features"`
-	MemberCount int      `json:"member_count"`
+	Slug        string         `json:"slug"`
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
+	Features    []string       `json:"features"`
+	MemberCount int            `json:"member_count"`
+	Rollout     map[string]int `json:"rollout"`
 }
 
 type GroupMember struct {
@@ -67,7 +72,9 @@ func (r *Repo) ListGroups(ctx context.Context) ([]Group, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT g.slug, g.name, g.description,
 		        ARRAY(SELECT feature_key FROM feature_group_features f WHERE f.group_slug = g.slug ORDER BY 1),
-		        (SELECT count(*) FROM feature_group_members m WHERE m.group_slug = g.slug)
+		        (SELECT count(*) FROM feature_group_members m WHERE m.group_slug = g.slug),
+		        (SELECT COALESCE(jsonb_object_agg(f.feature_key, f.rollout_pct), '{}'::jsonb)
+		           FROM feature_group_features f WHERE f.group_slug = g.slug)
 		   FROM feature_groups g ORDER BY g.slug`)
 	if err != nil {
 		return nil, fmt.Errorf("features: list groups: %w", err)
@@ -185,6 +192,26 @@ func (s *Service) SetGroupFeature(ctx context.Context, actorID, slug, key string
 		action, sql = actionGroupFeatureAdded, `INSERT INTO feature_group_features (group_slug, feature_key) VALUES ($1, $2) ON CONFLICT DO NOTHING`
 	}
 	_, err := s.repo.writeAudited(ctx, actorID, action, "", map[string]string{"group": slug, "feature": key}, sql, slug, key)
+	return err
+}
+
+func (s *Service) SetGroupRollout(ctx context.Context, actorID, slug, key string, pct int) error {
+	if pct < 0 || pct > 100 {
+		return ErrInvalidRollout
+	}
+	var assigned bool
+	if err := s.repo.pool.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM feature_group_features WHERE group_slug = $1 AND feature_key = $2)`, slug, key,
+	).Scan(&assigned); err != nil {
+		return fmt.Errorf("features: find group feature: %w", err)
+	}
+	if !assigned {
+		return ErrNotInGroup
+	}
+	_, err := s.repo.writeAudited(ctx, actorID, actionGroupRolloutSet, "",
+		map[string]string{"group": slug, "feature": key, "rollout_pct": strconv.Itoa(pct)},
+		`UPDATE feature_group_features SET rollout_pct = $3 WHERE group_slug = $1 AND feature_key = $2 AND rollout_pct <> $3`,
+		slug, key, pct)
 	return err
 }
 

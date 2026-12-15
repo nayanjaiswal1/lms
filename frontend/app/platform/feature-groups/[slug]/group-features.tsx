@@ -13,6 +13,7 @@ import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
 import { FEATURE_META, type Feature } from "@/lib/features";
 import type { FeatureGroup } from "@/lib/feature-groups";
 import { setGroupFeatureAction } from "../actions";
+import { RolloutForm } from "./rollout-form";
 
 const addFeatureSchema = z.object({ key: z.string().min(1, "Pick a feature.") });
 type AddFeatureInput = z.infer<typeof addFeatureSchema>;
@@ -63,14 +64,17 @@ export function GroupFeatures({ group, available, heldElsewhere }: GroupFeatures
       ) : (
         <ul className="stack-sm mt-4">
           {group.features.map((key) => (
-            <li className="card-base flex items-center justify-between gap-3 p-4" key={key}>
+            <li className="card-base flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between" key={key}>
               <div className="min-w-0">
                 <p className="font-medium text-foreground">{labelOf(key)}</p>
                 <p className="text-sm text-muted-foreground">{FEATURE_META[key as Feature]?.description}</p>
               </div>
-              <Button className="shrink-0" disabled={isPending} size="sm" variant="ghost" onClick={() => setChange({ key, assigned: false })}>
-                Remove
-              </Button>
+              <div className="flex shrink-0 items-end gap-2">
+                <RolloutForm featureKey={key} featureLabel={labelOf(key)} rolloutPct={group.rollout[key] ?? 0} slug={group.slug} />
+                <Button disabled={isPending} size="sm" variant="ghost" onClick={() => setChange({ key, assigned: false })}>
+                  Remove
+                </Button>
+              </div>
             </li>
           ))}
         </ul>

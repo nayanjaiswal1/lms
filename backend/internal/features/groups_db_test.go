@@ -89,6 +89,30 @@ func TestFeatureGroupPreview(t *testing.T) {
 	must(svc.SetGroupFeature(ctx, member, "dev", "captures", false))
 	check("released", outsider, "captures", true)
 
+	must(svc.SetGroupRollout(ctx, member, "dev", "practice_ai", 100))
+	check("100% rollout opens preview", outsider, "practice_ai", true)
+	must(svc.SetGroupRollout(ctx, member, "dev", "practice_ai", 0))
+	check("0% rollout keeps outsider out", outsider, "practice_ai", false)
+	check("0% rollout keeps member in", member, "practice_ai", true)
+	if err := svc.SetGroupRollout(ctx, member, "dev", "practice_ai", 101); !errors.Is(err, ErrInvalidRollout) {
+		t.Fatalf("101%% = %v, want ErrInvalidRollout", err)
+	}
+	if err := svc.SetGroupRollout(ctx, member, "dev", "captures", 50); !errors.Is(err, ErrNotInGroup) {
+		t.Fatalf("unassigned rollout = %v, want ErrNotInGroup", err)
+	}
+	var inHalf, stable int
+	if err := pool.QueryRow(ctx,
+		`SELECT count(*) FILTER (WHERE feature_rollout_bucket(u, 'wiki') < 50),
+		        count(*) FILTER (WHERE feature_rollout_bucket(u, 'wiki') = feature_rollout_bucket(u, 'wiki')
+		                           AND feature_rollout_bucket(u, 'wiki') BETWEEN 0 AND 99)
+		   FROM (SELECT gen_random_uuid() AS u FROM generate_series(1, 2000)) s`,
+	).Scan(&inHalf, &stable); err != nil {
+		t.Fatalf("bucket spread: %v", err)
+	}
+	if stable != 2000 || inHalf < 850 || inHalf > 1150 {
+		t.Fatalf("buckets: %d stable in range, %d of 2000 under 50", stable, inHalf)
+	}
+
 	if err := svc.SetGroupFeature(ctx, member, "dev", "path_tracker", true); !errors.Is(err, ErrUnknownFeatureKey) {
 		t.Fatalf("unenforced key = %v, want ErrUnknownFeatureKey", err)
 	}

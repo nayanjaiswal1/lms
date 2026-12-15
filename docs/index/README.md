@@ -41,7 +41,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | emaillog | 4 | 6 | email_events, email_log, email_suppressions, organizations |
 | entitlements | 5 | 9 | account_tier_changes, organizations, plan_limits, pricing_tiers, usage_counters, users |
 | entries | 8 | 15 | concept_sections, user_paths |
-| features | 9 | 16 | enrollments, feature_config_versions, feature_group_features, feature_group_members, feature_groups, org_feature_flags +9 |
+| features | 9 | 17 | enrollments, feature_config_versions, feature_group_features, feature_group_members, feature_groups, org_feature_flags +9 |
 | feedback | 5 | 3 | course_modules, courses, enrollments, feedback, user_profiles, users |
 | focuswall | 5 | 7 | focus_wall_categories, focus_wall_notes |
 | geo | 1 | 0 |  |

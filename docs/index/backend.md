@@ -26,6 +26,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/admin/feature-groups` → `rt.handler` · `backend/internal/features/routes.go`
 - `DELETE /api/admin/feature-groups/{slug}/features/{key}` → `rt.handler` · `backend/internal/features/routes.go`
 - `PUT /api/admin/feature-groups/{slug}/features/{key}` → `rt.handler` · `backend/internal/features/routes.go`
+- `PUT /api/admin/feature-groups/{slug}/features/{key}/rollout` → `rt.handler` · `backend/internal/features/routes.go`
 - `GET /api/admin/feature-groups/{slug}/members` → `rt.handler` · `backend/internal/features/routes.go`
 - `POST /api/admin/feature-groups/{slug}/members` → `rt.handler` · `backend/internal/features/routes.go`
 - `DELETE /api/admin/feature-groups/{slug}/members/{userID}` → `rt.handler` · `backend/internal/features/routes.go`
@@ -1299,8 +1300,8 @@ Tables: concept_sections, user_paths
 
 Tables: enrollments, feature_config_versions, feature_group_features, feature_group_members, feature_groups, org_feature_flags, org_members, org_settings, organizations, permissions, user_feature_flags, user_paths, user_permission_overrides, user_profiles, users
 
-- `groups.go`: Group, GroupMember, ListGroups, ListGroupMembers, ValidateGroup, CreateGroup, SetGroupFeature, AddGroupMember, RemoveGroupMember
-- `groups_handler.go`: ListGroups, CreateGroup, AddGroupFeature, RemoveGroupFeature, ListGroupMembers, AddGroupMember, RemoveGroupMember
+- `groups.go`: Group, GroupMember, ListGroups, ListGroupMembers, ValidateGroup, CreateGroup, SetGroupFeature, SetGroupRollout, AddGroupMember, RemoveGroupMember
+- `groups_handler.go`: ListGroups, CreateGroup, AddGroupFeature, RemoveGroupFeature, SetGroupRollout, ListGroupMembers, AddGroupMember, RemoveGroupMember
 - `handler.go`: Handler, GetMyFeatures, AdminListOrgFeatureFlags, AdminSetOrgFeatureFlag, AdminClearOrgFeatureFlag, ListMemberFeatureFlags, SetMemberFeatureFlag, ClearMemberFeatureFlag
 - `middleware.go`: RequireFeature
 - `models.go`: FeatureConfig, LockedFeatureInfo, OrgFeatureFlag, UserFeatureFlag, EntitledUser

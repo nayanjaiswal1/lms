@@ -23,6 +23,10 @@ export async function setGroupFeatureAction(slug: string, key: string, assigned:
   return mutate(assigned ? "PUT" : "DELETE", `${groupPath(slug)}/features/${encodeURIComponent(key)}`);
 }
 
+export async function setGroupRolloutAction(slug: string, key: string, rolloutPct: number): Promise<ActionResult> {
+  return mutate("PUT", `${groupPath(slug)}/features/${encodeURIComponent(key)}/rollout`, { rollout_pct: rolloutPct });
+}
+
 export async function addGroupMemberAction(slug: string, email: string): Promise<ActionResult> {
   return mutate("POST", `${groupPath(slug)}/members`, { email });
 }

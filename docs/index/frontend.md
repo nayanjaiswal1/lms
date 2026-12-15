@@ -331,7 +331,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `frontend/app/platform/ai-usage/actions.ts`: setAiBudgetAction
 - `frontend/app/platform/change-requests/actions.ts`: approveChangeRequestAction, rejectChangeRequestAction
 - `frontend/app/platform/email/actions.ts`: loadMoreEmailLogAction, loadMoreSuppressionsAction, resendEmailAction, addSuppressionAction, removeSuppressionAction
-- `frontend/app/platform/feature-groups/actions.ts`: createFeatureGroupAction, setGroupFeatureAction, addGroupMemberAction, removeGroupMemberAction
+- `frontend/app/platform/feature-groups/actions.ts`: createFeatureGroupAction, setGroupFeatureAction, setGroupRolloutAction, addGroupMemberAction, removeGroupMemberAction
 - `frontend/app/platform/features/[id]/actions.ts`: setOrgFeatureFlagAction, clearOrgFeatureFlagAction, setOrgTierAction
 - `frontend/app/platform/features/actions.ts`: loadMoreFeatureOrgsAction
 - `frontend/app/platform/jobs/actions.ts`: loadMoreAdminJobsAction, forceRetryJobAction, cancelJobAction, pauseOrgJobsAction
