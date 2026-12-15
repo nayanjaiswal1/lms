@@ -785,6 +785,9 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `PATCH /api/tickets/{ticketID}/properties` → `rt.handler` · `backend/internal/tickets/routes.go`
 - `PATCH /api/tickets/{ticketID}/status` → `rt.handler` · `backend/internal/tickets/routes.go`
 - `GET /api/timeline` → `s.handleGet` · `backend/internal/timeline/routes.go`
+- `DELETE /api/tutor/memory` → `s.handleClear` · `backend/internal/tutormemory/handler.go`
+- `GET /api/tutor/memory` → `s.handleGet` · `backend/internal/tutormemory/handler.go`
+- `PUT /api/tutor/memory` → `s.handleSetEnabled` · `backend/internal/tutormemory/handler.go`
 - `POST /api/upload` → `h.UploadAsset` · `backend/internal/courses/routes.go`
 - `POST /api/upload/course-asset` → `h.GetUploadURL` · `backend/internal/courses/routes.go`
 - `GET /api/user/onboarding` → `onboardingHandler.HandleGet` · `backend/internal/api/router.go`
@@ -976,7 +979,7 @@ Tables: assessment_attempts, assessments, completions, course_modules, courses, 
 ### ai
 
 - `outline.go`: OutlineParams, CourseOutline, CourseOutlineSection, CourseOutlineModule, Normalize, OutlineUserPrompt, GenerateOutline
-- `prompts.go`
+- `prompts.go`: LearnerMemoryBlock
 
 ### aiusage
 
@@ -2018,7 +2021,7 @@ Tables: pricing_tiers
 
 ### privacy
 
-Tables: assessment_attempts, audit_logs, auth_events, captures, conversations, legal_acceptances, org_members, project_interests, project_members, purchases, user_privacy_settings, users
+Tables: assessment_attempts, audit_logs, auth_events, captures, conversations, legal_acceptances, org_members, project_interests, project_members, purchases, tutor_memory, user_privacy_settings, users
 
 - `consent_http.go`: EnforceAIConsent
 - `handler.go`: Handler, HandleExport, HandleDeleteAccount, HandleGetSettings, HandleSetAIConsent, HandleSetNominee
@@ -2148,7 +2151,7 @@ Tables: system_design_attempts, system_design_chat_messages
 - `models.go`: Attempt, Scene, AttemptSummary, ChatMessage, Question, SaveSceneRequest, SendChatMessageRequest, FeedbackResponse
 - `repo.go`: Repo, NewRepo, ListAttemptSummaries, NextAttemptNumber, CreateAttempt, GetAttempt, SaveScene, SaveFeedback, ListChatMessages, InsertChatMessage
 - `routes.go`: Router, New, RegisterRoutes
-- `service.go`: Service, NewService, ListAttempts, CreateAttempt, GetAttempt, SaveScene, GenerateFeedback, ListChat, SendChatMessage
+- `service.go`: Service, SetMemory, NewService, ListAttempts, CreateAttempt, GetAttempt, SaveScene, GenerateFeedback, ListChat, SendChatMessage
 
 ### tasks
 
@@ -2184,6 +2187,13 @@ Tables: concept_attempts, concept_sections
 
 - `routes.go`: RegisterRoutes
 - `service.go`: Item, Feed, Service, New, Get, Merge
+
+### tutormemory
+
+Tables: course_modules, courses, system_design_chat_messages, tutor_memory
+
+- `handler.go`: RegisterRoutes
+- `memory.go`: Memory, Service, NewService, Get, Clear, SetEnabled, PromptBlock, ScheduleMerge, Merge, Bound
 
 ### useroverview
 

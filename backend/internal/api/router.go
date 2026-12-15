@@ -101,6 +101,7 @@ import (
 	"github.com/mindforge/backend/internal/tasks"
 	"github.com/mindforge/backend/internal/tickets"
 	"github.com/mindforge/backend/internal/timeline"
+	"github.com/mindforge/backend/internal/tutormemory"
 	"github.com/mindforge/backend/internal/useroverview"
 	"github.com/mindforge/backend/internal/weeklyrecap"
 	"github.com/mindforge/backend/internal/whatsnew"
@@ -253,6 +254,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	pageVisitsRouter := pagevisits.New(pool)
 	habitRouter := habit.New(pool)
 	systemDesignRouter := systemdesign.New(pool, coursesRepo, aiProvider)
+	tutorMemory := tutormemory.NewService(pool, jobsRegistry)
+	systemDesignRouter.Service.SetMemory(tutorMemory)
 
 	certificatesRouter := certificates.New(pool, coursesRepo, assessment.NewExecutor(cfg), mentoringRouter.Service, mentoringRouter.Service)
 	tasksRouter := tasks.New(pool)
@@ -606,6 +609,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		legalRouter.RegisterRoutes(r)
 
 		privacyRouter.RegisterRoutes(r)
+		tutorMemory.RegisterRoutes(r)
 
 		moderationRouter.RegisterRoutes(r)
 	})

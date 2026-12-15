@@ -313,7 +313,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `frontend/app/(app)/settings/integrations/activity/actions.ts`: loadMoreMcpActionsAction, revertMcpActionAction
 - `frontend/app/(app)/settings/integrations/authorize/actions.ts`: AuthorizeDecisionInput, approveMcpAuthorizeAction, denyMcpAuthorizeAction
 - `frontend/app/(app)/settings/preferences/actions.ts`: savePreferencesAction
-- `frontend/app/(app)/settings/privacy/actions.ts`: Nominee, PrivacySettingsData, NomineeState, StepUp, exportMyDataAction, deleteMyAccountAction, setAiConsentAction, saveNomineeAction
+- `frontend/app/(app)/settings/privacy/actions.ts`: Nominee, PrivacySettingsData, NomineeState, StepUp, exportMyDataAction, deleteMyAccountAction, setAiConsentAction, saveNomineeAction, TutorMemory, setTutorMemoryEnabledAction, clearTutorMemoryAction
 - `frontend/app/(app)/settings/profile/actions.ts`: updateBasicInfoAction, updatePrivacyAction, updateSocialLinksAction, addSkillAction, removeSkillAction, parseResumeAction, applyResumeAction, uploadAvatarAction
 - `frontend/app/(app)/settings/security/actions.ts`: registerPasskeyBeginAction, registerPasskeyFinishAction, renamePasskeyAction, deletePasskeyAction, beginMfaSetupAction, enableMfaAction, regenerateRecoveryCodesAction, disableMfaAction, changePasswordAction, revokeSessionAction
 - `frontend/app/(app)/users/actions.ts`: MemberActionState, updateUserStatusAction, setMemberTitleAction, removeUserAction, bulkUpdateUserStatusAction, bulkRemoveUsersAction, setAccountStatusAction, resetUserPasswordAction, revokeInviteAction, resendInviteAction, bulkCreateInvitesAction
@@ -1247,6 +1247,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `privacy-settings.tsx`: PrivacySettings
 - `sessions-card.tsx`: DeviceSession, SessionsCard
 - `settings-frame.tsx`: SettingsFrame
+- `tutor-memory-card.tsx`: TutorMemoryCard
 - `view-as-history-card.tsx`: ViewAsHistoryCard
 
 ### components/shared/

@@ -251,3 +251,8 @@ WorkspaceReleaseNotesPolishSystemPrompt backs GetReleaseNotes(polish=true):
 turning a release's raw shipped-item list into short, readable release
 notes prose.
 
+### `func LearnerMemoryBlock`
+
+The stored note is model output that learners indirectly steer, so it is fenced as untrusted data and the fence
+tags are removed from its text before wrapping. It copies the topics instead of rewriting the caller's slice.
+`TestMemoryBlockCannotCloseItsFence` lives in `internal/tutormemory`.

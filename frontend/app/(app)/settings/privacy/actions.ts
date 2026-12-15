@@ -63,3 +63,22 @@ export async function saveNomineeAction(_previous: NomineeState, formData: FormD
   revalidatePath(ROUTES.SETTINGS_PRIVACY);
   return { saved: true, values: nominee };
 }
+
+export interface TutorMemory {
+  enabled: boolean;
+  summary: string;
+  weak_topics: string[];
+  updated_at: string | null;
+}
+
+export async function setTutorMemoryEnabledAction(enabled: boolean): Promise<ActionResult<TutorMemory>> {
+  const result = await apiAction<TutorMemory>("PUT", "/api/tutor/memory", { enabled });
+  if (!result.error) revalidatePath(ROUTES.SETTINGS_PRIVACY);
+  return result;
+}
+
+export async function clearTutorMemoryAction(): Promise<ActionResult<TutorMemory>> {
+  const result = await apiAction<TutorMemory>("DELETE", "/api/tutor/memory");
+  if (!result.error) revalidatePath(ROUTES.SETTINGS_PRIVACY);
+  return result;
+}
