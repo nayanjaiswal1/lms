@@ -97,7 +97,19 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
     const tree = await getPublicCourseTree(slug);
     if (!tree) redirect(`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.courseLearnModule(slug, moduleId))}`);
     const moduleExists = tree.sections.some((s) => s.modules.some((m) => m.id === moduleId));
-    if (!moduleExists) notFound();
+    if (!moduleExists) {
+      // a shared link to a lesson a guest cannot see: say so and offer sign-in, not a bare 404
+      return (
+        <div className="empty-state flex-col gap-2 py-24">
+          <Lock aria-hidden className="h-10 w-10 text-muted-foreground" />
+          <h1 className="text-lg font-semibold">This lesson is for signed-in learners</h1>
+          <p className="text-sm text-muted-foreground">You need to sign in to open this page.</p>
+          <Link className="text-sm font-medium text-primary underline underline-offset-2" href={`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.courseLearnModule(slug, moduleId))}`}>
+            Sign in to continue
+          </Link>
+        </div>
+      );
+    }
     const translations = await getPublicModuleTranslations(slug, moduleId);
     return <AnonLessonPage activeLocale={pickTranslation(translations, lang)?.locale ?? null} course={tree} currentModuleId={moduleId} translations={translations} />;
   }
