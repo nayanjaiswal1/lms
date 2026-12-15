@@ -19,25 +19,6 @@ updates:
     patterns: ["*"]
     multi-ecosystem-group: all
   - package-ecosystem: docker
-    directories: ["/backend", "/frontend", "/lab-images/*"]
+    directories: ["/backend", "/frontend"]
     patterns: ["*"]
     multi-ecosystem-group: all
-  # lab fixtures: CVE fixes only, grouped per ecosystem
-  - package-ecosystem: pip
-    directories: ["/content/lab-blocks/*/app/*/src", "/content/lab-blocks/*/app/*/noise/*"]
-    schedule: { interval: weekly }
-    open-pull-requests-limit: 0
-    groups:
-      security: { applies-to: security-updates, patterns: ["*"] }
-  - package-ecosystem: npm
-    directories: ["/content/lab-blocks/*/app/*/src", "/content/lab-blocks/*/app/*/noise/*", "/lab-images/lab-debug/ide-extensions/mindforge-activity", "/lab-images/lab-node-web/scaffold"]
-    schedule: { interval: weekly }
-    open-pull-requests-limit: 0
-    groups:
-      security: { applies-to: security-updates, patterns: ["*"] }
-  - package-ecosystem: gomod
-    directory: /lab-images/lab-sec/slim
-    schedule: { interval: weekly }
-    open-pull-requests-limit: 0
-    groups:
-      security: { applies-to: security-updates, patterns: ["*"] }

@@ -1,1 +1,0 @@
-Create an annotated tag v1.1.0 with the message "Release 1.1.0" on the current main tip and push it to origin.

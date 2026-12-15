@@ -1,1 +1,0 @@
-kubectl create job manual --from=cronjob/hello

@@ -1,1 +1,0 @@
-Apply `deploy.yaml` (a Secret plus a MySQL Deployment). Use `kubectl describe pod -l app=mysql` and find the `Volumes:` section. Which claim does it use?

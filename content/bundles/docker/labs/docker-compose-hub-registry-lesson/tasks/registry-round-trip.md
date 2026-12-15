@@ -1,1 +1,0 @@
-Tag alpine:3.20 as localhost:5000/myimage:latest, push it, remove your local copy, then pull it back.

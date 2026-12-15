@@ -1,1 +1,0 @@
-kubectl create secret generic mysecret4 --from-file=config.json

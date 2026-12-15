@@ -1,1 +1,0 @@
-The old admin, Tom, hid a note somewhere under /home/labuser/work/atlas. Find it and save only the codeword (one word, capital letters) into answers/codeword.txt.

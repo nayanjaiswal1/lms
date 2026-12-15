@@ -1,1 +1,0 @@
-`feature/b` still starts from the old `main`. **Rebase** it onto the current `main` so its two commits (`Add blog`, `Add RSS feed`) sit on top of everything `main` has now, with no merge commit in the branch. `main` itself must not change.

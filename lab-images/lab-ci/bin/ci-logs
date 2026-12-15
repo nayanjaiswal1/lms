@@ -1,7 +1,0 @@
-#!/bin/bash
-# ci-logs REPO [JOB_NAME] [BRANCH]: log of a job in the branch head commit's latest run (first job when no name is given).
-set -euo pipefail
-n=${1:?usage: ci-logs REPO [JOB] [BRANCH]}; j=${2:-}; b=${3:-main}
-U=http://127.0.0.1:3300; A="student:lab-student-pw"
-jid=$(ci-latest "$n" "$b" | jq -r --arg j "$j" '[.runs[].jobs[]|select($j=="" or .name==$j)]|sort_by(.id)|last|.id')
-curl -sf -u $A "$U/api/v1/repos/student/$n/actions/jobs/$jid/logs" | sed -E 's/^[0-9T:.-]+Z //'

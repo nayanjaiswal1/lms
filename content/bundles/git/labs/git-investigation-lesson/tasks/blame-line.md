@@ -1,1 +1,0 @@
-In ~/work/inventory the tax rate line (line 1 of tax.sh) looks wrong. Use git blame -L to find its author and write the line rate_author=<name> into ~/work/answers.txt (for example rate_author=Jane Doe).

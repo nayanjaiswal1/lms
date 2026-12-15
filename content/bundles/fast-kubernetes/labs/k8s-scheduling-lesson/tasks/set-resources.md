@@ -1,1 +1,0 @@
-Set resources on the `nginx` container of `web` so its pods get the **Guaranteed** QoS class: CPU `250m` and memory `128Mi` for both requests and limits. Check with `kubectl get pods -l app=web -o jsonpath='{.items[*].status.qosClass}'`.

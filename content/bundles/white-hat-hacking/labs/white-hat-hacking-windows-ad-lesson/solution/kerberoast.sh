@@ -1,1 +1,0 @@
-cd ~/work && jq -r 'select(.EventID==4769 and .TicketEncryptionType=="0x17") | .TargetUserName' security-events.jsonl | sort | uniq -c | sort -rn | awk 'NR==1{print $2}' | sed 's/@.*//' > answers/kerberoast-user.txt

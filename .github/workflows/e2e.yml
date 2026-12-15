@@ -2,7 +2,7 @@ name: e2e
 
 on:
   pull_request:
-    paths: ["e2e/**", "backend/**", "frontend/**", "content/bundles/**", ".github/workflows/e2e.yml"]
+    paths: ["e2e/**", "backend/**", "frontend/**", ".github/workflows/e2e.yml"]
   schedule:
     - cron: "30 3 * * *"
   workflow_dispatch:
@@ -83,6 +83,9 @@ jobs:
       - uses: ./.github/actions/kit-access
         with:
           deploy-key: ${{ secrets.KIT_DEPLOY_KEY }}
+      - uses: ./.github/actions/content-sync
+        with:
+          deploy-key: ${{ secrets.LMS_CONTENT_DEPLOY_KEY }}
       - name: Per-run secrets
         working-directory: .
         run: |

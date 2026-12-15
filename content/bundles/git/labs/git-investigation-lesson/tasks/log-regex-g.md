@@ -1,1 +1,0 @@
-The timeout value in config.sh was changed from 30 to 45 at some point. Plain -S timeout= will not find that, because the number of occurrences did not change. Use git log -G with a regex to find the commit that CHANGED the value (not the one that created the file) and write timeout_changed_in=<subject> to ~/work/answers.txt.

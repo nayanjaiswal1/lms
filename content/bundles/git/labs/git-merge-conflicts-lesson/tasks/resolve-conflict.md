@@ -1,1 +1,0 @@
-Edit app.conf so it keeps the larger timeout from main (timeout=60) AND the new retries=3 line from the feature branch. Remove all conflict markers and stage the file. Do not commit yet.

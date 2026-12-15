@@ -1,1 +1,0 @@
-Customers report the brewbot storefront (port 8088) is unreachable from outside, yet the process is running. Find out why and fix it so the site listens on every interface. The config is incident/etc/brewbot-web.conf and the launcher is incident/bin/brewbot-web. Leave a working listener running.

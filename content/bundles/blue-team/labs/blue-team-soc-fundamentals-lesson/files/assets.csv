@@ -1,7 +1,0 @@
-ip_or_host,owner,role,notes
-10.0.9.5,secops,vulnerability scanner,approved weekly scans on Wednesdays 02:00-04:00
-10.0.4.10,it-ops,backup01,nightly rsync to 10.0.8.20 at 03:00
-10.0.8.20,it-ops,backup storage,
-81.2.69.160,it-ops,corporate VPN egress (London PoP),
-dc01,it-ops,domain controller,tier 0
-ws-17,neha,finance laptop,

@@ -1,1 +1,0 @@
-`deps.lock` is a generated file, so the rule is: on a conflict take the **incoming** branch's complete file instead of merging by hand. Merge `feature/lock` into `main` this way. The merge commit must contain `feature/lock`'s exact `deps.lock` and keep `main`'s README change.

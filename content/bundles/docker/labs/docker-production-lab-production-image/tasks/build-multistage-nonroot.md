@@ -1,1 +1,0 @@
-Write the Dockerfile shown above to ~/work/prod/Dockerfile and build it as webapp:1.0. The image must come from a multi-stage build whose final stage is busybox (no apk), run as user 1000, and define a HEALTHCHECK.

@@ -1,1 +1,0 @@
-Apply `podtoleration.yaml`. Both pods should run while `test` keeps waiting. Compare the two tolerations. One uses `Equal`, the other `Exists`.

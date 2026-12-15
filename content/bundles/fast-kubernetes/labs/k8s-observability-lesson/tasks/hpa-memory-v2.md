@@ -1,1 +1,0 @@
-Replace the HPA: delete `api` and write `hpa.yaml` with `apiVersion: autoscaling/v2`, name `api`, targeting Deployment `api`, min 2, max 10, and **two** metrics: CPU average utilization 60% and memory average utilization 75%. Apply it.

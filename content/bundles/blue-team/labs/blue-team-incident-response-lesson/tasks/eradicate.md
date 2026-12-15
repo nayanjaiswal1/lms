@@ -1,1 +1,0 @@
-Eradicate the attacker from `~/work/box/`: remove the malicious cron entry, the attacker's SSH key, the backdoor account (from `passwd` and `shadow`), the web shell and the implant directory. Everything legitimate must stay.

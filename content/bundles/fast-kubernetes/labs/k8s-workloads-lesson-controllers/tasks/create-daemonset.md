@@ -1,1 +1,0 @@
-Apply `daemonset.yaml`. Run `kubectl get daemonset` and `kubectl get pods -o wide`. How many pods are there, and on which node?

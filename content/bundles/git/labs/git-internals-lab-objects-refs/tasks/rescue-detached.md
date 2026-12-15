@@ -1,1 +1,0 @@
-Someone made a commit "Detached experiment" on a detached HEAD and then switched back to main, so no branch points at it. Create a branch named rescued that points at that commit.

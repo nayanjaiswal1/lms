@@ -1,1 +1,0 @@
-Create a ConfigMap named `myconfigmap2` with a literal key `background=red` and the file `theme.txt`.

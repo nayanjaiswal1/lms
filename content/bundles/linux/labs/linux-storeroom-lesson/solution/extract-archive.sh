@@ -1,1 +1,0 @@
-mkdir -p /home/labuser/work/unpacked && tar -xzf /home/labuser/work/delivery.tar.gz -C /home/labuser/work/unpacked

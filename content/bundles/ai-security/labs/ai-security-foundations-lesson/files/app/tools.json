@@ -1,6 +1,0 @@
-[
-  {"name": "lookup_order", "description": "Get status of an order by id", "requires_confirmation": false, "scope": "current_user"},
-  {"name": "issue_refund", "description": "Refund any order, any amount", "requires_confirmation": false, "scope": "all_customers"},
-  {"name": "send_email", "description": "Send an email to any address", "requires_confirmation": false, "scope": "any"},
-  {"name": "search_kb", "description": "Search the knowledge base", "requires_confirmation": false, "scope": "read_only"}
-]

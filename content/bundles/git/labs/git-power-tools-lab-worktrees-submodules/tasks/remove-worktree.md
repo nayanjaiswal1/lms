@@ -1,1 +1,0 @@
-The hotfix is committed. Remove the ~/work/shop-hotfix worktree with git worktree remove. The branch hotfix/price must still exist.

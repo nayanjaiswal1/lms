@@ -1,1 +1,0 @@
-Run `sleep 4000`, then **suspend** it (not kill it): in an interactive terminal start it in the foreground and press Ctrl-Z, or start it in the background and send it the stop signal. Leave it suspended and write its PID into `/home/labuser/work/day-05/stopped.pid`.

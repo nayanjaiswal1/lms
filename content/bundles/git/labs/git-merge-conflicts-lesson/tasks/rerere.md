@@ -1,1 +1,0 @@
-Enable rerere for this repository (git config rerere.enabled true), merge feature/log-level again, resolve logging.conf as level=warn, and commit the merge. Git then records your resolution so the same conflict can be replayed automatically later.

@@ -1,1 +1,0 @@
-Running /home/labuser/work/incident/deploy.sh fails with Permission denied. Fix the cause (do not work around it with bash deploy.sh), then run ./deploy.sh successfully.

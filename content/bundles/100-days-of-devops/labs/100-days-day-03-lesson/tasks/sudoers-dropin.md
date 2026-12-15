@@ -1,1 +1,0 @@
-Write a sudoers drop-in at `/home/labuser/work/day-03/sudoers.d/90-deploy` (the folder exists) that lets members of the group `deploy` run **only** `/usr/bin/systemctl restart myapp` as root **without a password**. It must contain exactly one rule, pass `visudo -cf`, and have the permissions sudo expects for drop-ins (read-only for owner and group, nothing for others).

@@ -1,4 +1,0 @@
-The lab has no Grafana, but a Grafana dashboard is only a JSON document, so you can write and test it like any other config file. Create `/home/labuser/work/day-71/dashboard.json` with `uid` `api-overview`, a `title`, `schemaVersion` 39 and at least three panels with unique ids that sit inside the 24-column grid without overlapping. Every panel uses the datasource `{"type": "prometheus", "uid": "prom"}`. Among the panels there must be one showing the total request rate, `sum(rate(http_requests_total[5m]))`, and one showing the 95th percentile latency from `http_request_duration_seconds_bucket`. The saved dataset is in `/home/labuser/work/day-71/data` (start it with `./start-prom.sh > prom.log 2>&1 &` to try your queries). Use fixed windows such as `[5m]` and no Grafana variables (`$__rate_interval`), since there is nothing here to expand them.
-
-
-The checker runs every panel query against a private Prometheus and requires real data from each of them.

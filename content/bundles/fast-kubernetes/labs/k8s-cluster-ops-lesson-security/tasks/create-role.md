@@ -1,1 +1,0 @@
-In `team-a`, create a Role named `deployer` that can `get`, `list`, `watch`, `create`, `update` and `patch` **deployments** (API group `apps`), and only `get`, `list`, `watch` **pods**.

@@ -1,1 +1,0 @@
-Create a Secret named `mysecret4` from `config.json` (the key should be the file name).

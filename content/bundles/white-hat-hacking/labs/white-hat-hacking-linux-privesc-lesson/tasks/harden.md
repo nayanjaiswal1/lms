@@ -1,1 +1,0 @@
-Fix the box: make `box/opt/scripts/backup.sh` writable only by its owner, remove the line containing the database password from `box/home/dev/.bash_history` (keep the rest), and change `box/etc/sudoers.d/dev` so it no longer grants `/usr/bin/find`.

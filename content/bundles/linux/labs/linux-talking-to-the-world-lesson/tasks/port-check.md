@@ -1,1 +1,0 @@
-Test which of the ports 8080, 8081 and 9090 on 127.0.0.1 accept a TCP connection right now, and save the open port numbers, one per line, into /home/labuser/work/answers/open-ports.txt. nc is not installed, so use curl or bash's /dev/tcp.

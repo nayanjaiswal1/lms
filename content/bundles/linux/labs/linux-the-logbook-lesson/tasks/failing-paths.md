@@ -1,1 +1,0 @@
-Save the list of distinct request paths that returned status 500 into answers/500-paths.txt, one path per line, sorted alphabetically with no duplicates. In access.log the path is field 7 and the status code is field 9.

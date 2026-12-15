@@ -1,1 +1,0 @@
-Maintenance mode must be switched on for every web host except `web2`. With one ad hoc command using a host pattern, make sure the file `out/<host>.txt` contains the line `maintenance=on` exactly once (use the `lineinfile` module, which does nothing if the line is already there). Run it twice to see `changed` turn to `false`. `out/web2.txt` must stay untouched.

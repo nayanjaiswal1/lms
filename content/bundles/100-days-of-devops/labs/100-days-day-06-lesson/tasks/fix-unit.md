@@ -1,1 +1,0 @@
-`broken.service` in your work folder has two mistakes that `systemd-analyze verify` reports. Edit it in place so verification prints nothing, while keeping it a service for `hello.sh` that restarts on failure.

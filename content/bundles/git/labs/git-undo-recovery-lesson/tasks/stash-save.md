@@ -1,1 +1,0 @@
-Append the line "WIP total" to ledger.txt, then stash it with the message "wip total" so the working tree is clean again.

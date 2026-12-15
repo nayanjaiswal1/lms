@@ -1,1 +1,0 @@
-The March entries were wrong, but history is already shared so you must not rewrite it. Revert the commit "Add March entries" with git revert (default message), keeping April.

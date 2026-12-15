@@ -1,1 +1,0 @@
-Create ~/work/www/index.html with some content, run python:3.12-alpine's http.server bind-mounting that directory, and confirm it serves your file.

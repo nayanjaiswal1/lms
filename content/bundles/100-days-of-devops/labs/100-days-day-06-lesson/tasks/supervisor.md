@@ -1,1 +1,0 @@
-Without systemd, the same idea is a loop. Write an executable `/home/labuser/work/day-06/supervise.sh` that runs the command given as its arguments (`./supervise.sh CMD ARG...`), runs it again after a one second pause whenever it exits with a non-zero status, and itself exits 0 as soon as the command succeeds.

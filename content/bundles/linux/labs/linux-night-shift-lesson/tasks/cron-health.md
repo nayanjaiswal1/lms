@@ -1,1 +1,0 @@
-Add a second line to cron/brewbot.cron that runs /opt/brewbot/health.sh every 15 minutes, Monday to Friday only.

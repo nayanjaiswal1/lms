@@ -1,1 +1,0 @@
-With your server running, request `http://127.0.0.1:PORT/status` using `curl` (PORT is in the file `port`). Save the response **body** into `/home/labuser/work/day-08/body.txt` and only the numeric **HTTP status code** into `/home/labuser/work/day-08/code.txt`.

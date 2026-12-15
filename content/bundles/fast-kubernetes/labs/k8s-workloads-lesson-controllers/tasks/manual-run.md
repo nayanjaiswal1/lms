@@ -1,1 +1,0 @@
-Do not wait for the schedule. Create a Job named `manual` from the CronJob `hello`.

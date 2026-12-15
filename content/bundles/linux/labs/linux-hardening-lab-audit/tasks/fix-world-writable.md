@@ -1,1 +1,0 @@
-Remove write permission for others from every file and directory under /home/labuser/work/audit, without changing any other permission bits.

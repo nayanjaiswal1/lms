@@ -1,1 +1,0 @@
-Commit the staged README change with the message "Update readme". Then realise main.sh belongs in the same commit, stage it, and amend so there is one commit with the message "Update README and script" that contains both files. History should have exactly three commits.

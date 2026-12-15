@@ -1,1 +1,0 @@
-In ~/work/vault, write a blob whose content is the line "hello objects" (with a trailing newline, as echo produces) straight into the object database, without creating any file or commit.

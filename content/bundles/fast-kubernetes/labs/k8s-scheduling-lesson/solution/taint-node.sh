@@ -1,1 +1,0 @@
-kubectl taint node kwok-node app=production:NoSchedule

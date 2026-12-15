@@ -1,1 +1,0 @@
-Apply `rolling-deployment.yaml` (10 replicas, maxSurge 2, maxUnavailable 2). When it is ready, change the image of its `nginx` container to `httpd:2.4` with `kubectl set image`. Watch it with `kubectl rollout status deployment/rolldeployment` and `kubectl get rs`.

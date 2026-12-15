@@ -1,1 +1,0 @@
-`app` has a remote named `origin` (a bare repository next to it, no network needed). Push `feature/login` to `origin` so that it exists there and so that `feature/login` **tracks** `origin/feature/login` (a later plain `git push` or `git pull` needs no arguments).

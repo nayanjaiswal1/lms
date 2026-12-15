@@ -1,1 +1,0 @@
-Create a named volume "mydata", write a file into it via one container, remove that container, then read the file back via a second container using the same volume.

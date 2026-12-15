@@ -1,1 +1,0 @@
-The lab ships an `sshd_config` that runs a private SSH server on `127.0.0.1:2222`. Prepare what it needs: create the server **host key** `hostkey` (ed25519, no passphrase) in the same folder, and an `authorized_keys` file there that contains your public key, mode 600. `sshd -t -f sshd_config` must accept the setup.

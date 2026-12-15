@@ -1,1 +1,0 @@
-`build.sh` hides two problems: a pipeline whose first command does not exist, and a variable that is never set. Right now it still prints `BUILD DONE`. Change it so it **stops with a non-zero exit status** on either problem and never prints `BUILD DONE` when something went wrong. Keep the existing lines; add the safety settings instead of removing the broken ones.

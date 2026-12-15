@@ -23,6 +23,9 @@ jobs:
       - uses: ./.github/actions/kit-access
         with:
           deploy-key: ${{ secrets.KIT_DEPLOY_KEY }}
+      - uses: ./.github/actions/content-sync
+        with:
+          deploy-key: ${{ secrets.LMS_CONTENT_DEPLOY_KEY }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: backend/go.mod

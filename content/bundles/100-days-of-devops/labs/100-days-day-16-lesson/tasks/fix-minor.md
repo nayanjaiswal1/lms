@@ -1,1 +1,0 @@
-`Add farewell command` adds a new feature without breaking anything, but someone tagged it `v1.2.0`. By semantic versioning it is `v1.1.0`. Remove the wrong tag and create `v1.1.0` as an **annotated** tag on that same commit. `v1.2.0` must not exist afterwards.

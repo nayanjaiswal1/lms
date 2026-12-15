@@ -1,1 +1,0 @@
-`main` moved the HTTP port to `8080`; `feature/ports` adds an `https=8443` line next to the old `http=80`. Rebase `feature/ports` onto `main`, resolve the conflict so `ports.conf` is exactly the lines `http=8080`, `https=8443`, `admin=9000` (in that order), and finish the rebase. No rebase may be left in progress.

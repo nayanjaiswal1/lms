@@ -1,1 +1,0 @@
-Apply `pvc.yaml`. Check `kubectl get pv,pvc`. Both should now show `Bound`, and the claim's VOLUME column should name `mysqlpv`.

@@ -1,1 +1,0 @@
-night/journal.txt is last night's journal. Save the name of the unit that failed to start (for example nginx.service) into answers/failed-unit.txt, and the highest restart counter systemd reached into answers/restarts.txt.

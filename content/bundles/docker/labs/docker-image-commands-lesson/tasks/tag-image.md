@@ -1,1 +1,0 @@
-Create a second tag, myimage:v1, pointing at the same image as myimage:latest.

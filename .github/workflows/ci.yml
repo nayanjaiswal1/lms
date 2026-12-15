@@ -29,7 +29,6 @@ jobs:
       backend: ${{ steps.f.outputs.backend }}
       frontend: ${{ steps.f.outputs.frontend }}
       deploy: ${{ steps.f.outputs.deploy }}
-      labblocks: ${{ steps.f.outputs.labblocks }}
       deps: ${{ steps.f.outputs.deps }}
       index: ${{ steps.f.outputs.index }}
     steps:
@@ -46,7 +45,6 @@ jobs:
           echo "backend=$([ $all = true ] && echo true || hit "$(cat scripts/backend-test-inputs.re)")" >> "$GITHUB_OUTPUT"
           echo "frontend=$([ $all = true ] && echo true || hit '^frontend/')" >> "$GITHUB_OUTPUT"
           echo "deploy=$([ $all = true ] && echo true || hit '^(k8s/|scripts/|Jenkinsfile|release-please|\.release-please|backend/db/fixtures/)')" >> "$GITHUB_OUTPUT"
-          echo "labblocks=$([ $all = true ] && echo true || hit '^(content/lab-blocks/|backend/db/fixtures/lab-blocks\.generated\.sql)')" >> "$GITHUB_OUTPUT"
           echo "index=$([ $all = true ] && echo true || hit '^(backend/(internal|cmd|db/migrations)/|frontend/(app|components|lib|hooks)/|scripts/gen-code-index\.py$|docs/index/)')" >> "$GITHUB_OUTPUT"
           # Dependency or image inputs: the only changes that can introduce a new CVE; the nightly workflow re-scans the rest.
           echo "deps=$([ $all = true ] && echo true || hit '^(backend/(go\.(mod|sum)|Dockerfile[^/]*)|frontend/(package\.json|bun\.lock|Dockerfile[^/]*))$')" >> "$GITHUB_OUTPUT"
@@ -65,6 +63,10 @@ jobs:
       - uses: ./.github/actions/kit-access
         with:
           deploy-key: ${{ secrets.KIT_DEPLOY_KEY }}
+      # Private content (bundles, lab blocks, lab images): the drift, bundle and lab tests read it (docs/content-repo.md).
+      - uses: ./.github/actions/content-sync
+        with:
+          deploy-key: ${{ secrets.LMS_CONTENT_DEPLOY_KEY }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: backend/go.mod
@@ -119,7 +121,7 @@ jobs:
         run: |
           until docker exec "testpg-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" pg_isready -q -U postgres -h 127.0.0.1; do sleep 1; done
           go test -timeout 20m -coverprofile=coverage.out ./...
-      # This test reads content/, outside the Go module, which the test cache does not track: never reuse a result.
+      # This test reads content/ (synced from lms-content), outside the Go module, which the test cache does not track: never reuse a result.
       - run: go test -count=1 ./internal/contentpipeline/drift
       # Total statement coverage may not drop below the floor; raise GO_COVERAGE_MIN as coverage grows.
       - name: Coverage gate
@@ -202,28 +204,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: python3 scripts/gen-code-index.py --check
 
-  # Lab block versions are immutable: a block edit without a version bump (e.g. a Dependabot CVE bump) otherwise
-  # only fails at deploy, when the seed rejects the changed hash.
-  lab-blocks:
-    needs: changes
-    if: ${{ needs.changes.outputs.labblocks == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      # Private shared kit (github.com/nayanjaiswal1/kit): read-only deploy key for go/bun (docs/shared-kit.md).
-      - uses: ./.github/actions/kit-access
-        with:
-          deploy-key: ${{ secrets.KIT_DEPLOY_KEY }}
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-      - name: Fixture is current and published versions are unchanged
-        run: |
-          git fetch --depth=1 origin "${{ github.base_ref }}"
-          bash scripts/lint-lab-blocks.sh FETCH_HEAD
-
   # Runs on PRs and master pushes: master has no branch protection (free plan), so a direct push must still be scanned.
   # New CVEs in unchanged code are the nightly workflow's job.
   secrets:
@@ -263,6 +243,9 @@ jobs:
         uses: ./.github/actions/kit-access
         with:
           deploy-key: ${{ secrets.KIT_DEPLOY_KEY }}
+      - uses: ./.github/actions/content-sync
+        with:
+          deploy-key: ${{ secrets.LMS_CONTENT_DEPLOY_KEY }}
       # Layers come from the Actions cache, shared with the nightly scan: only layers whose inputs changed are rebuilt.
       - name: Build ${{ matrix.image }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -284,7 +267,7 @@ jobs:
   # The single required status check: no job above may have failed or been cancelled (path-filtered skips pass).
   ci-ok:
     if: always()
-    needs: [changes, backend, frontend, deploy-config, code-index, lab-blocks, secrets, image-scan]
+    needs: [changes, backend, frontend, deploy-config, code-index, secrets, image-scan]
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 20
     steps:

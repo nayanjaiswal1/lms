@@ -1,1 +1,0 @@
-This sandbox's etcd listens on `http://127.0.0.1:2379` without TLS. Save a snapshot to `~/work/etcd-backup.db` with `etcdctl snapshot save`, then check it with `etcdctl --write-out=table snapshot status ~/work/etcd-backup.db`.

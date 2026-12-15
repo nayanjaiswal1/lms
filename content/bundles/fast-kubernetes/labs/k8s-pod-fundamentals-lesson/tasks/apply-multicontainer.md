@@ -1,1 +1,0 @@
-Create the pod in `multicontainer.yaml`. Check that it shows `READY 2/2`, and use `kubectl describe pod multicontainer` to see that both containers mount the same `sharedvolume`.

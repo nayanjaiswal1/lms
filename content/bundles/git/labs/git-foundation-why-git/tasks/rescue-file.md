@@ -1,1 +1,0 @@
-In the notes repository inside your work directory, report.txt was just overwritten by accident and the real report is gone from disk. Bring it back exactly as it was in the last commit.

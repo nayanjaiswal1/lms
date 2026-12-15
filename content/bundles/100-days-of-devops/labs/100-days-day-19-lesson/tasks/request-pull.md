@@ -1,1 +1,0 @@
-Publish `topic/greeting-fix` to your public copy, the bare repository `/home/labuser/work/day-19/fork.git` (add it as the remote `fork`). Then generate the pull request message for the maintainer's `origin/main` with the git command for that, and save its output in `/home/labuser/work/day-19/outgoing/pull-request.txt`.

@@ -1,1 +1,0 @@
-kubectl label pod firstpod tier=web

@@ -1,1 +1,0 @@
-Add an HTTP listener on port 80 to `web-alb` whose default action forwards to `web-tg`. Register the two instances tagged `Role=app` as targets of `web-tg` (select them with a tag filter, not by typing ids).

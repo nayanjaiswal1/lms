@@ -1,1 +1,0 @@
-Run a pod called `hello` from the `nginx` image in the `dev` namespace, with the label `app=hello`.

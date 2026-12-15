@@ -1,1 +1,0 @@
-kubectl get secret mysecret -o jsonpath='{.data.db_password}' | base64 -d > /home/labuser/work/decoded.txt

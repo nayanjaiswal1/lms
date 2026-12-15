@@ -1,1 +1,0 @@
-Extract /home/labuser/work/delivery.tar.gz into the directory /home/labuser/work/unpacked, so that unpacked/delivery/manifest.txt exists.

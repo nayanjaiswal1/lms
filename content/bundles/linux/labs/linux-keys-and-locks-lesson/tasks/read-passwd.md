@@ -1,1 +1,0 @@
-Using /etc/passwd, save labuser's numeric UID and login shell, separated by one space, into answers/passwd-check.txt - for example "1234 /bin/sh".

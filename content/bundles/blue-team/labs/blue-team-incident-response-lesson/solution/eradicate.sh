@@ -1,1 +1,0 @@
-cd ~/work/box && sed -i '/45\.77\.10\.9/d' var/spool/cron/crontabs/deploy && sed -i '/kali@kali/d' home/deploy/.ssh/authorized_keys && sed -i '/^sysupdate:/d' etc/passwd etc/shadow && rm -f var/www/html/uploads/img.php && rm -rf tmp/.x

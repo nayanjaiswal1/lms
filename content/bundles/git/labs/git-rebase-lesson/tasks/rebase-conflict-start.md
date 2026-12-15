@@ -1,1 +1,0 @@
-feature/title renames the heading to "# The Blog" but main already renamed it to "# Dev Blog". Rebase feature/title onto main and stop at the conflict.

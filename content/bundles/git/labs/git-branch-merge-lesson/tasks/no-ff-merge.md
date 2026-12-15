@@ -1,1 +1,0 @@
-Create branch feature/footer from main with one commit "Add footer" (file footer.txt). Switch to main and merge it using --no-ff with the message "Merge feature/footer", even though a fast-forward was possible.

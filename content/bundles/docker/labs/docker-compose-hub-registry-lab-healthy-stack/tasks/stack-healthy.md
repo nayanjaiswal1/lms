@@ -1,1 +1,0 @@
-In ~/work/stack, write the compose.yaml shown above (an "api" service with a healthcheck, and a "web" service that depends on api with condition service_healthy), then run "docker compose up -d". Both containers must be running and api must report healthy.

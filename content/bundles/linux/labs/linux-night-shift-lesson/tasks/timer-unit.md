@@ -1,1 +1,0 @@
-Create /home/labuser/work/units/brewbot-backup.timer. In a [Timer] section schedule it every day at 02:30 with OnCalendar and make it catch up on missed runs. In an [Install] section hook it into timers.target.

@@ -1,3 +1,0 @@
-`/home/labuser/work/day-30/build/Dockerfile` has several defects. Try `docker build -t svc-app .` in that folder and read what the builder says, then fix the Dockerfile in place: the folder next to it is the build context, so check each `COPY` source against it.
-
-After the fix every `COPY` source must exist, `app.conf` must be in the image at `/app/app.conf` and `main.py` in `/app` before anything runs them, the working directory must be absolute, the port must be valid (the app listens on 8080), and the command must be in exec form and start `main.py`. `hadolint` must pass at warning level, and a container from your image must answer on port 8080 with the content of `app.conf`.

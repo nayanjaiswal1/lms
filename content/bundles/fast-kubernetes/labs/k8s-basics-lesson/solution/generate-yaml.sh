@@ -1,1 +1,0 @@
-kubectl run web --image=nginx --dry-run=client -o yaml > /home/labuser/work/web.yaml

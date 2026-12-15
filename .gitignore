@@ -88,3 +88,9 @@ kubeconfig*
 *.backup
 secrets.env
 !content/**/secrets.env
+
+# ─── Private content (github.com/nayanjaiswal1/lms-content): `bash scripts/content-sync.sh` fills these (docs/content-repo.md) ───
+/content/
+/lab-images/
+/backend/db/fixtures/lab-blocks.generated.sql
+/scripts/cheats/

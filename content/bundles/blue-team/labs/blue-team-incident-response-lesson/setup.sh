@@ -1,1 +1,0 @@
-cd /home/labuser/work && mkdir -p answers && if [ -d .gen ]; then sh .gen/make_box.sh && rm -rf .gen && mkdir -p /tmp/.target && sha256sum box/tmp/.x/kworkerd | cut -d" " -f1 > /tmp/.target/hash; fi; test -f box/etc/passwd

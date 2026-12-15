@@ -1,1 +1,0 @@
-docker run --name myserver -d --network host nginx:1.27-alpine

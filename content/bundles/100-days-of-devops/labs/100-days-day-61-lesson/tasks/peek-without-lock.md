@@ -1,1 +1,0 @@
-Sometimes you only want to look. Write `/home/labuser/work/day-61/peek.sh` that runs a plan in `lockdemo/` without taking the lock and saves it to `lockdemo/peek.tfplan`. It must succeed (exit 0) even while `hold.sh` holds the lock, whereas a normal `terraform plan` at that moment fails. Never use this to apply.

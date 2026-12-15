@@ -1,1 +1,0 @@
-Render the chart with the release name `web` and `replicaCount=2`, and save the output to `~/work/rendered.yaml`. Open it and find the Deployment's `replicas:` line.

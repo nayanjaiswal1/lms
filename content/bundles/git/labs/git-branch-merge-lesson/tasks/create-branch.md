@@ -1,1 +1,0 @@
-In ~/work/shop create a branch feature/greeting from main, add greeting.txt and commit it with the message "Add greeting". main must stay untouched.

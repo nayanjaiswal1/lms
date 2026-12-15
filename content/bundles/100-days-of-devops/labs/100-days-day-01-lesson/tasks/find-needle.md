@@ -1,1 +1,0 @@
-Somewhere under `/home/labuser/work/day-01/maze/` a single file named `needle.txt` is hidden several directories deep. The directory names are random, so you have to look. Write its **absolute path** (one line, nothing else) into `/home/labuser/work/day-01/found.txt`.

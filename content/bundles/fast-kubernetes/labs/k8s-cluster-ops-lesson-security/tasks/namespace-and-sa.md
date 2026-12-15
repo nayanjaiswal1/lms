@@ -1,1 +1,0 @@
-Create the namespace `team-a` and, inside it, a ServiceAccount named `ci-bot`.

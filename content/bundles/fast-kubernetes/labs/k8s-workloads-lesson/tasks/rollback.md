@@ -1,1 +1,0 @@
-The new version is "broken". Look at `kubectl rollout history deployment/rolldeployment`, then roll back to the previous revision.

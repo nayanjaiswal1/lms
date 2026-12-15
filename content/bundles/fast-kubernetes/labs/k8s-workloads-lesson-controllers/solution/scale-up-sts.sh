@@ -1,1 +1,0 @@
-kubectl scale statefulset web --replicas=4
