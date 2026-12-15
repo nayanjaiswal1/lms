@@ -16,7 +16,7 @@ func TestAddSections_SnapsAndSkipsRepeats(t *testing.T) {
 	other := seedUser(t, pool, "sections-other")
 
 	body := "A QuerySet is lazy: it hits the database only when you iterate, slice with a step, or call len on it."
-	first, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Subject: "Django", Concept: "django/querysets",
+	first, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Subject: "Django", Concept: "Django querysets",
 		Sections: []Section{{Kind: "explanation", Title: "Laziness", Body: body}}})
 	if err != nil || !slices.Equal(first.Added, []string{"Laziness"}) || first.Subject != "Django" {
 		t.Fatalf("first: %+v %v", first, err)
@@ -30,14 +30,14 @@ func TestAddSections_SnapsAndSkipsRepeats(t *testing.T) {
 	if err != nil {
 		t.Fatalf("second: %v", err)
 	}
-	if second.Concept != "django/querysets" || second.Subject != "Django" || second.SkippedDuplicates != 2 ||
+	if second.Concept != "Django querysets" || second.Subject != "Django" || second.SkippedDuplicates != 2 ||
 		!slices.Equal(second.Added, []string{"Caching"}) || len(second.Covered) != 2 {
 		t.Fatalf("second must snap, keep the subject and skip repeats: %+v", second)
 	}
 
-	third, err := svc.AddSections(ctx, SectionsRequest{UserID: other, Concept: "django/querysets",
+	third, err := svc.AddSections(ctx, SectionsRequest{UserID: other, Concept: "Django querysets",
 		Sections: []Section{{Kind: "explanation", Title: "Laziness", Body: body}}})
-	if err != nil || len(third.Added) != 1 || third.Subject != "django/querysets" {
+	if err != nil || len(third.Added) != 1 || third.Subject != "Django querysets" {
 		t.Fatalf("other user: %+v %v", third, err)
 	}
 }
@@ -47,7 +47,7 @@ func TestContextTopic_ReturnsSections(t *testing.T) {
 	ctx := context.Background()
 	svc := NewService(pool)
 	u := seedUser(t, pool, "topic")
-	if _, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Concept: "django/orm",
+	if _, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Concept: "Django ORM",
 		Sections: []Section{{Kind: "qa", Title: "select_related", Body: "select_related joins in SQL for foreign keys."}}}); err != nil {
 		t.Fatalf("add: %v", err)
 	}
@@ -55,7 +55,7 @@ func TestContextTopic_ReturnsSections(t *testing.T) {
 	if err != nil {
 		t.Fatalf("context: %v", err)
 	}
-	if c.Topic == nil || c.Topic.C != "django/orm" || !slices.Equal(c.Topic.Sec, []string{"select_related"}) || c.Empty {
+	if c.Topic == nil || c.Topic.C != "Django ORM" || !slices.Equal(c.Topic.Sec, []string{"select_related"}) || c.Empty {
 		t.Fatalf("topic: %+v", c)
 	}
 }
@@ -74,7 +74,7 @@ func TestAddSections_ExactSkipsSnapping(t *testing.T) {
 	svc := NewService(pool)
 	u := seedUser(t, pool, "exact")
 	sec := []Section{{Kind: "explanation", Title: "T", Body: "Querysets are lazy."}}
-	if _, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Concept: "django/querysets", Sections: sec}); err != nil {
+	if _, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Concept: "Django querysets", Sections: sec}); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	res, err := svc.AddSections(ctx, SectionsRequest{UserID: u, Concept: "Django/QuerySets", Exact: true, Sections: sec})

@@ -15,6 +15,9 @@ func (s *Service) LinkPoint(ctx context.Context, tx pgx.Tx, userID, concept, sub
 	if concept == "" || utf8.RuneCountInString(concept) > MaxConceptRunes {
 		return "", "", fmt.Errorf("%w: concept must be 1-%d characters", ErrInvalid, MaxConceptRunes)
 	}
+	if err := checkTopicName(concept); err != nil {
+		return "", "", err
+	}
 	snapped, err := s.repo.snapConcept(ctx, tx, userID, concept)
 	if err != nil {
 		return "", "", err

@@ -12,7 +12,7 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-const testConcept = "go/concurrency"
+const testConcept = "Go concurrency"
 
 func seedUser(t *testing.T, pool *pgxpool.Pool, name string) string {
 	t.Helper()
