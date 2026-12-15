@@ -516,6 +516,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `course-sidebar.tsx`: CourseSidebar
 - `course-tab-page.tsx`: CourseTabPage
 - `course-tabs.tsx`: CourseTab, CourseTabs
+- `course-title-link.tsx`: CourseTitleLink
 - `course-tracker-filters.tsx`: COURSE_STATUS_VALUES, CourseTrackerFilters
 - `course-tracker.tsx`: CourseTracker
 - `course-wizard.tsx`: CourseWizard
@@ -952,7 +953,6 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `skip-to-content.tsx`: MAIN_CONTENT_ID, SkipToContent
 - `suspended-org-notice.tsx`: SuspendedOrgNotice
 - `timezone-mismatch-notice.tsx`: TimezoneMismatchNotice
-- `top-back-button.tsx`: TopBackButton
 - `top-bar.tsx`: findPageSearch, TopBar
 - `top-nav-bar.tsx`: TopNavBar
 - `top-nav-crumbs.tsx`: TopNavCrumbs
@@ -969,6 +969,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `day-card.tsx`: DayCard
 - `days-view.tsx`: DaysView
+- `older-days-link.tsx`: OlderDaysLink
 
 ### components/learning/notebook/
 
@@ -1991,10 +1992,10 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `course-analytics.ts`: FunnelCounts, LessonStat, EnrollmentPoint, CourseAnalytics, HardestQuestions, LessonHelpfulnessPage, CourseStudents, OrgCourseSummaries, StudentQuery, getCourseAnalytics, getHardestQuestions, getLessonHelpfulness, getCourseStudents, getOrgCourseSummaries, getOrgEnrollmentTrend
 - `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, EnrollmentProgress, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, RelatedReason, RelatedCourse, getRelatedCourses, getCourseTree, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getInstructorCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, CourseGeoRules, getCourseGeoRules, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions
 - `csp-nonce.ts`: getCspNonce
-- `days.ts`: DayItem, LearningDay, LearningDaysPage, getLearningDays
+- `days.ts`: DayItem, LearningDay, LearningDaysPage, LearningDaysFilter, getLearningDays
 - `design.ts`: getModuleDesign
 - `entitlements.ts`: getMyUsage, PlanLimit, getAdminPlanLimits
-- `entries.ts`: DiaryEntryPreview, getDiaryHistory, JournalEntry, CreateJournalEntryResult, MergeJournalEntriesResult, CreateJournalEntryInput, UpdateJournalEntryInput, JournalCategoryNode, StructureJournalEntryResult, getJournalEntries, getJournalCategories, getJournalEntry
+- `entries.ts`: DiaryEntryPreview, getDiaryHistory, JournalEntry, CreateJournalEntryResult, MergeJournalEntriesResult, CreateJournalEntryInput, UpdateJournalEntryInput, JournalCategoryNode, StructureJournalEntryResult, getJournalCategories, getJournalEntry
 - `features.ts`: FeatureConfig, getFeatureConfig, requireOrgFeature, requireAccess
 - `feedback.ts`: FeedbackSubjectType, FeedbackKind, ExperienceValue, Feedback, getMyFeedback, PublicReview, getPublicFeedback
 - `focus-wall.ts`: NoteColor, FocusNote, FocusCategory, getMyFocusNotes, getMyFocusCategories

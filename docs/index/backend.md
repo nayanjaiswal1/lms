@@ -292,7 +292,6 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/courses/{courseID}/sections` → `h.CreateSection` · `backend/internal/courses/routes.go`
 - `PUT /api/courses/{courseID}/sections/order` → `h.ReorderSections` · `backend/internal/courses/routes.go`
 - `GET /api/enrollments/me` → `h.MyEnrollments` · `backend/internal/courses/routes.go`
-- `GET /api/entries` → `h.ListEntries` · `backend/internal/entries/routes.go`
 - `POST /api/entries` → `h.CreateEntry` · `backend/internal/entries/routes.go`
 - `GET /api/entries/categories` → `h.ListCategories` · `backend/internal/entries/routes.go`
 - `GET /api/entries/diary` → `h.ListDiary` · `backend/internal/entries/routes.go`
@@ -1071,7 +1070,7 @@ Tables: content_assignments, course_modules, courses, enrollments, group_members
 
 ### auth
 
-Tables: auth_tokens, device_accounts, jobs, legal_acceptances, mcp_connections, org_invites, org_members, organizations, plan_limits, refresh_tokens, social_accounts, user_mfa, user_mfa_recovery_codes, user_profiles, users, webauthn_credentials
+Tables: auth_tokens, device_accounts, jobs, legal_acceptances, org_invites, org_members, organizations, plan_limits, refresh_tokens, social_accounts, user_mfa, user_mfa_recovery_codes, user_profiles, users, webauthn_credentials
 
 - `accounts.go`: HandleAccountsList, HandleDeviceAccounts, HandleAccountSwitch, HandleAccountRemove, HandleAccountsSignOutAll
 - `context.go`: GetClaims, RequireClaims, SetClaims
@@ -1334,7 +1333,7 @@ Tables: concept_sections, user_paths
 - `diary_handler.go`: GetDiaryToday, GetDiaryDay, ListDiary, UpdateDiaryDay, AnalyzePreview, AnalyzeApply, FixEnglish
 - `diary_models.go`: HighlightKind, Highlight, EntryPreview, ListEntriesResponse, UpdateContentRequest, AnalyzePreviewRequest, AnalyzePreviewResponse, ApplyAnalysisRequest, FixEnglishRequest, FixEnglishSegmentKind, FixEnglishSegment, FixEnglishResponse, GoalStatus, DiaryDayResponse
 - `diary_repo.go`: WithTx, ContentHash, GetOrCreateDiaryDay, GetDiaryDay, UpdateDiaryContent, SaveAnalysisTx, ListDiaryPreviews
-- `handler.go`: Handler, NewHandler, ListEntries, ListCategories, GetEntry, CreateEntry, UpdateEntry, MergeEntries, DeleteEntry, StructureEntry, WriteCategoryPairs, ClampField
+- `handler.go`: Handler, NewHandler, ListCategories, GetEntry, CreateEntry, UpdateEntry, MergeEntries, DeleteEntry, StructureEntry, WriteCategoryPairs, ClampField
 - `models.go`: Entry, CreateEntryRequest, UpdateEntryRequest, ListEntriesFilter, CategoryNode, CreateEntryResponse, MergeEntriesRequest, MergeEntriesResponse, StructureRequest, StructureResponse
 - `repo.go`: Repo, NewRepo, ListEntries, ListCategories, GetEntry, FindSimilarEntries, CreateEntry, CreateEntryTx, FindPathDayEntry, UpsertPathDayEntry, UpdateEntry, MergeEntries, DeleteEntry
 - `routes.go`: New, RegisterRoutes
@@ -1565,7 +1564,7 @@ Tables: concept_attempts, concept_links, concept_sections, course_modules, cours
 - `concept_paths.go`: ConceptPath
 - `concepts.go`: ConceptSummary, ConceptPage, SectionView, ClientStats, AttemptView, MistakeGroup, ConceptDetail, SectionPatch, SectionsEdit, NotebookPrefs, Concepts, Concept, EditSections, DeleteSection, SaveNotebookPrefs
 - `context.go`: Target, Cluster, TopicInfo, Vet, Context, ContextRequest, EstimateTokens
-- `days.go`: DayItem, Day, DaysPage, Days
+- `days.go`: DayItem, Day, DaysPage, DaysFilter, Days
 - `edit.go`: EditOp, Edit
 - `learner.go`: Behavior, Learner, LearnerNotes, SetLearnerNotes
 - `links.go`: Link, LinkRequest, LinkConcept, LinksFor
@@ -2143,10 +2142,10 @@ Tables: audit_logs, group_members, groups, org_domains, org_members, organizatio
 
 ### session
 
-Tables: jti_blocklist, refresh_tokens, users
+Tables: jti_blocklist, mcp_connections, refresh_tokens, users
 
 - `cache.go`: Cache, NewCache, BlockJTI, RevokeJTI, CheckSession, EndFamilies, IsJTIBlocked, InvalidateVersionCache, CheckVersion
-- `revoke.go`: RevokeFamilies, RevokeAllTokens, RevokeUserSessions
+- `revoke.go`: RevokeFamilies, RevokeAllTokens, RevokeUserSessions, RevokeMCPConnections
 
 ### sessions
 
@@ -2201,7 +2200,7 @@ Tables: task_links, task_templates, user_profiles
 
 - `handler.go`: Handler, NewHandler, GetNow, GetInbox, GetPlanToday, GetDecayed, GetWeeklyRecap, GetDayPlan, CaptureTask, GetOpen, PostPlanToday, StuckTask, ProposeBreakdown, ConfirmBreakdown, PatchTask, PutEnergy, GetBoard, CreateLink, DeleteTask, DeleteLink, ListTemplates, CreateTemplate, InstantiateTemplate
 - `models.go`: Energy, ChipKind, Chip, TaskStatus, TaskKind, Task, NowResponse, PatchResult, StuckReason, StuckResolution, BreakdownStep, BreakdownProposal, PlanToday, WeeklyRecap, TaskPatch, DayPlan, PlanTodayRequest, CaptureRequest, StuckRequest, EnergyRequest, NowQuery, BoardResponse, Quadrant, LinkTargetType, TaskLink, TaskLinkCreateRequest, TemplateFieldKind, TemplateField, TaskTemplate, TemplateCreateRequest, TemplateInstantiateRequest
-- `repo.go`: Repo, WeeklyStats, NewRepo, GetTask, ListByStatuses, ListBoardTasks, ListPlanned, ListScheduledForDay, ListPlannedUnscheduled, ListCompletedTasks, ListDoneIDs, InsertTask, InsertTaskTx, CompleteTx, UpdateTask, UpdateTaskTx, DeleteTask, InsertBreakdownStep, WithTx, DeleteTaskTx, SweepDecayed, GetWeeklyStats, GetUserState, UpsertUserState, ListLinksForTasks, CreateLink, DeleteLink, ListTemplates, GetTemplate, CreateTemplate
+- `repo.go`: Repo, WeeklyStats, NewRepo, GetTask, ListByStatuses, ListBoardTasks, ListPlanned, ListScheduledForDay, ListPlannedUnscheduled, ListDoneIDs, InsertTask, InsertTaskTx, CompleteTx, UpdateTask, UpdateTaskTx, DeleteTask, InsertBreakdownStep, WithTx, DeleteTaskTx, SweepDecayed, GetWeeklyStats, GetUserState, UpsertUserState, ListLinksForTasks, CreateLink, DeleteLink, ListTemplates, GetTemplate, CreateTemplate
 - `routes.go`: New, RegisterRoutes
 - `service.go`: Service, ParsedCapture, NewService, ParseCapture, PickNow, GetNow, GetInbox, CaptureTask, PatchTask, StuckTask, ProposeBreakdown, ConfirmBreakdown, GetPlanToday, GetDayPlan, PostPlanToday, GetDecayed, GetWeeklyRecap, PutEnergy, GetBoard, CreateLink, DeleteTask, DeleteLink, ListTemplates, CreateTemplate, InstantiateTemplate
 
