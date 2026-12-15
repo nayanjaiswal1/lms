@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0](https://github.com/nayanjaiswal1/lms/compare/v0.6.0...v0.7.0) (2026-12-15)
+
+
+### Features
+
+* move course content, lab blocks, lab images and graders to a private repo ([#742](https://github.com/nayanjaiswal1/lms/issues/742)) ([32a0aa4](https://github.com/nayanjaiswal1/lms/commit/32a0aa45cd8a33c70812a005263b85cab4f9fc05))
+
+
+### Bug Fixes
+
+* **ci:** image preflight pulls ghcr images with the cluster's ghcr-pull secret ([#741](https://github.com/nayanjaiswal1/lms/issues/741)) ([e2efa34](https://github.com/nayanjaiswal1/lms/commit/e2efa34ef631c13c75b157ca4371683e2045432a))
+
 ## [0.6.0](https://github.com/nayanjaiswal1/lms/compare/v0.5.0...v0.6.0) (2026-12-15)
 
 
