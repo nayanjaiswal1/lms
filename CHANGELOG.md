@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.6.0](https://github.com/nayanjaiswal1/lms/compare/v0.5.0...v0.6.0) (2026-12-15)
+
+
+### Features
+
+* **content:** add Database Scaling (Postgres) section to engineering-playbook ([#548](https://github.com/nayanjaiswal1/lms/issues/548)) ([3b528ae](https://github.com/nayanjaiswal1/lms/commit/3b528aeb068dfaca284cdec7039c08acc9f2d427))
+* **content:** AI Security course (LLM apps) with hands-on labs ([#542](https://github.com/nayanjaiswal1/lms/issues/542)) ([6b61567](https://github.com/nayanjaiswal1/lms/commit/6b6156768345238859467ee01aeddf2c906ee14a))
+* **content:** Blue Team course (SOC, detection, IR) with hands-on labs ([#545](https://github.com/nayanjaiswal1/lms/issues/545)) ([304c9ed](https://github.com/nayanjaiswal1/lms/commit/304c9ed18ea31e8bcf9e401199ea028aa86c4612))
+* **content:** merge study notes into interview-prep-45 as new-material lessons ([#549](https://github.com/nayanjaiswal1/lms/issues/549)) ([6e4b417](https://github.com/nayanjaiswal1/lms/commit/6e4b417e49406dca8b39e71faaf91aa0ff66682c))
+* **content:** networking-hands-on course ([#541](https://github.com/nayanjaiswal1/lms/issues/541)) ([ea573c7](https://github.com/nayanjaiswal1/lms/commit/ea573c782e3ac68450c9d993460879e72fe34346))
+* **content:** white-hat-hacking course ([#546](https://github.com/nayanjaiswal1/lms/issues/546)) ([548a72c](https://github.com/nayanjaiswal1/lms/commit/548a72c8742844c93e31face55d76f4c7d983c3f))
+* **features:** Interview hub is off by default ([#724](https://github.com/nayanjaiswal1/lms/issues/724)) ([e18147a](https://github.com/nayanjaiswal1/lms/commit/e18147acea94fe6acce5cf2b67584e3f75443a3d))
+* **labs:** add lab-netsec image for networking and security courses ([#539](https://github.com/nayanjaiswal1/lms/issues/539)) ([916e21d](https://github.com/nayanjaiswal1/lms/commit/916e21d04d4ad30d692c592cfd637c8fac2b86a6))
+* **learning:** Days and Timeline share one feed; Timeline behind a flag; nav cleanups ([#717](https://github.com/nayanjaiswal1/lms/issues/717)) ([836b579](https://github.com/nayanjaiswal1/lms/commit/836b579247eece9ed6513c046d94918df93fff8f))
+* **learning:** keep the notebook tidy as the AI writes, and filter the list from the sidebar ([#537](https://github.com/nayanjaiswal1/lms/issues/537)) ([61a066e](https://github.com/nayanjaiswal1/lms/commit/61a066ecb446ad0b5e239ee98ead8ec2e45849ff))
+* **learning:** learner profile and path resume over the AI connector ([#538](https://github.com/nayanjaiswal1/lms/issues/538)) ([55e8bc4](https://github.com/nayanjaiswal1/lms/commit/55e8bc45f0b27730963919f6785d865babdfdda2))
+* **learning:** merge journal, diary UI and paths into the notebook ([#557](https://github.com/nayanjaiswal1/lms/issues/557)) ([7ee847b](https://github.com/nayanjaiswal1/lms/commit/7ee847b4d0f824c6cc1586ac3ecd0e2c7885650c))
+* **learning:** questions and JD prep merged into My learning ([#529](https://github.com/nayanjaiswal1/lms/issues/529)) ([a2044c4](https://github.com/nayanjaiswal1/lms/commit/a2044c4ea36cbb64265eea34a93580cace6b920c))
+* **learning:** read and reorganise the whole notebook over the AI connector ([#536](https://github.com/nayanjaiswal1/lms/issues/536)) ([f0bc8fb](https://github.com/nayanjaiswal1/lms/commit/f0bc8fba059439dfce4eda25757d57c4bd4817d5))
+* **mcpconnect:** resource indicator, token revocation, strict PKCE ([#712](https://github.com/nayanjaiswal1/lms/issues/712)) ([f0a3ade](https://github.com/nayanjaiswal1/lms/commit/f0a3ade3b57cae8f16c51d10db29dcc7172e60c8))
+
+
+### Bug Fixes
+
+* **ci:** bind kit deploy key on the laptop agent and add stage skip flags ([#531](https://github.com/nayanjaiswal1/lms/issues/531)) ([ce532b2](https://github.com/nayanjaiswal1/lms/commit/ce532b2f490faec1a178fa02e5660a0836829781))
+* **ci:** drop stale tsbuildinfo before the frontend type-check ([#533](https://github.com/nayanjaiswal1/lms/issues/533)) ([2b383aa](https://github.com/nayanjaiswal1/lms/commit/2b383aa07d54dd3557594b8505ffb1d3945a12c4))
+* **ci:** give ssh a passwd entry in the frontend check container ([#532](https://github.com/nayanjaiswal1/lms/issues/532)) ([d1411ef](https://github.com/nayanjaiswal1/lms/commit/d1411efc948cfd58b92a71eaf2b65fa959d240f6))
+* **coursegen:** retry a failed lab recipe once before failing verification ([#550](https://github.com/nayanjaiswal1/lms/issues/550)) ([01905c2](https://github.com/nayanjaiswal1/lms/commit/01905c2299555085afbb4218434bdf798bb6be3b))
+* **courses:** lesson page crashes on minReadSecondsFor ([#716](https://github.com/nayanjaiswal1/lms/issues/716)) ([fd670a5](https://github.com/nayanjaiswal1/lms/commit/fd670a50d270cdd02f148c68a65cf59af87e56a0))
+* **deps:** bump Go/x/net for govulncheck and allow lab-netsec in the dev org ([#547](https://github.com/nayanjaiswal1/lms/issues/547)) ([9426750](https://github.com/nayanjaiswal1/lms/commit/9426750fed7e0ca070da32d37f4ba516a3ba96a1))
+* **jobs:** stamp a new job's run_at with the database clock ([#705](https://github.com/nayanjaiswal1/lms/issues/705)) ([c2e1be6](https://github.com/nayanjaiswal1/lms/commit/c2e1be6c6fcfdbd1329cb5baffe56dd909da06a0))
+* **knowledge:** reject path-like topic names such as frontend/react-hooks-rules ([#715](https://github.com/nayanjaiswal1/lms/issues/715)) ([e13b9c9](https://github.com/nayanjaiswal1/lms/commit/e13b9c9ade6dc8a36c600ec02251a77fd4a7b374))
+* **learning:** AI can see and move note-only topics; notes timeline moves into the notebook ([#713](https://github.com/nayanjaiswal1/lms/issues/713)) ([eaa34c2](https://github.com/nayanjaiswal1/lms/commit/eaa34c22e8a88c74c46d95cfe4f4aa5e7f33ca3c))
+* **learning:** file mistakes under their subject instead of as new subjects ([#534](https://github.com/nayanjaiswal1/lms/issues/534)) ([e159a37](https://github.com/nayanjaiswal1/lms/commit/e159a373ac20acf623388471e56545d28c888191))
+* **ops:** prune every Go cache on the k3s box and stale /tmp go-build dirs ([#526](https://github.com/nayanjaiswal1/lms/issues/526)) ([8f2f886](https://github.com/nayanjaiswal1/lms/commit/8f2f8861d8e8359506b42e944991282ec94bdf94))
+* **org:** keep the device and refresh cookies when creating an org ([#707](https://github.com/nayanjaiswal1/lms/issues/707)) ([48ec6fc](https://github.com/nayanjaiswal1/lms/commit/48ec6fcbff7ac6d6c136b0d75d63d6bdb7f02c7d))
+* QA pass issues from 12 and 13 Dec ([#703](https://github.com/nayanjaiswal1/lms/issues/703)) ([4b93465](https://github.com/nayanjaiswal1/lms/commit/4b9346561ee8c19fbf15221f7e9ce51fb4bf7c67))
+* QA retest findings, 403 page, Terms wording, loading skeletons, code index ([#725](https://github.com/nayanjaiswal1/lms/issues/725)) ([adf695d](https://github.com/nayanjaiswal1/lms/commit/adf695dedde1eea35870f50224ba21b2174f7fcb))
+* ticket sweep - cross-org platform labs, atomic reset tokens, lab session races, pod deadline ([#558](https://github.com/nayanjaiswal1/lms/issues/558)) ([dfd5c0a](https://github.com/nayanjaiswal1/lms/commit/dfd5c0acaaac93a692c60f717c92db1479ebda1a))
+* validate pricing CTA links, check role in platform job actions, quiz fixes ([#706](https://github.com/nayanjaiswal1/lms/issues/706)) ([c02c295](https://github.com/nayanjaiswal1/lms/commit/c02c29563812f7e05f704dbb1c935b3e73eea35c))
+
 ## [0.5.0](https://github.com/nayanjaiswal1/lms/compare/v0.4.0...v0.5.0) (2026-12-04)
 
 
