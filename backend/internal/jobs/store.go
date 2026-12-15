@@ -71,14 +71,16 @@ func Enqueue(ctx context.Context, pool *pgxpool.Pool, registry *Registry, params
 		return Job{}, fmt.Errorf("jobs.Enqueue: marshal payload: %w", err)
 	}
 
-	runAt := time.Now().UTC()
-	if params.RunAt != nil {
-		runAt = params.RunAt.UTC()
-	}
-
+	// No RunAt means "now" on the database clock: stamping it with this server's clock makes a job
+	// unclaimable for as long as the app clock runs ahead of the database's.
+	var runAt *time.Time
 	status := StatusQueued
-	if runAt.After(time.Now().UTC()) {
-		status = StatusPending
+	if params.RunAt != nil {
+		t := params.RunAt.UTC()
+		runAt = &t
+		if t.After(time.Now().UTC()) {
+			status = StatusPending
+		}
 	}
 
 	jobType := params.JobType
@@ -106,7 +108,7 @@ func Enqueue(ctx context.Context, pool *pgxpool.Pool, registry *Registry, params
 			handler, status, priority, payload, job_type, schedule,
 			run_at, max_retries, timeout_ms, idempotency_key,
 			org_id, created_by
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		) VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, NOW()), $8, $9, $10, $11, $12)
 		ON CONFLICT (idempotency_key) DO NOTHING
 		RETURNING `+jobColumns,
 		params.Handler, status, priority, payloadBytes, jobType, params.Schedule,

@@ -24,6 +24,7 @@ jobs:
   changes:
     if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
     outputs:
       backend: ${{ steps.f.outputs.backend }}
       frontend: ${{ steps.f.outputs.frontend }}
@@ -52,6 +53,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.backend == 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: backend
@@ -106,6 +108,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.frontend == 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: frontend
@@ -142,6 +145,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.deploy == 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: bash scripts/check-deploy-config.sh
@@ -153,6 +157,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.labblocks == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Private shared kit (github.com/nayanjaiswal1/kit): read-only deploy key for go/bun (docs/shared-kit.md).
@@ -173,6 +178,7 @@ jobs:
   secrets:
     if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
     permissions:
       contents: read
       pull-requests: read
@@ -193,6 +199,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.deps == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -228,6 +235,7 @@ jobs:
     if: always()
     needs: [changes, backend, frontend, deploy-config, lab-blocks, secrets, image-scan]
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
     steps:
       - name: Require all jobs green
         env:

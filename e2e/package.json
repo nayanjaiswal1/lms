@@ -1,0 +1,24 @@
+{
+  "name": "sadhaklab-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:writes": "playwright test",
+    "auth": "playwright test --project=setup --headed",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "list": "playwright test --list",
+    "check": "npm run typecheck && npm run lint && npm run list"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "eslint-plugin-playwright": "^2.12.2",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.75.0"
+  }
+}
