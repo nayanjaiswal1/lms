@@ -29,5 +29,5 @@ retry helm upgrade --install loki grafana/loki --version "$LOKI_VERSION" -n logg
 retry helm upgrade --install alloy grafana/alloy --version "$ALLOY_VERSION" -n logging \
   -f alloy-values.yaml --wait --timeout 10m
 kubectl apply -f grafana-datasource.yaml
-kubectl apply -f disk-alerts.yaml
+kubectl apply -f disk-alerts.yaml -f mindforge-alerts.yaml
 echo "Logs: Grafana > Explore > Loki, e.g. {namespace=\"mindforge\", app=\"backend\"} |= \"/mcp\""
