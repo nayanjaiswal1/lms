@@ -15,7 +15,7 @@ secrets="k8s/secrets.${DEPLOY_ENV:-}.env"
 secret() { grep -m1 "^$1=" "$secrets" | cut -d= -f2-; }
 ALERT_EMAIL="${ALERT_EMAIL:-$(secret ALERT_EMAIL)}"   # personal address lives in the secrets file, not in git
 [[ -n "$ALERT_EMAIL" ]] || skip "ALERT_EMAIL is empty"
-cfg() { kubectl get configmap mindforge-config -n mindforge -o "jsonpath={.data.$1}" 2>/dev/null; }
+cfg() { ${KUBECTL:-kubectl} get configmap mindforge-config -n mindforge -o "jsonpath={.data.$1}" 2>/dev/null; }
 
 user="$(secret SMTP_USER)"; pass="$(secret SMTP_PASS)"
 host="$(cfg SMTP_HOST)"; port="$(cfg SMTP_PORT)"; from="$(secret EMAIL_FROM)"; [[ -n "$from" ]] || from="$(cfg EMAIL_FROM)"
@@ -36,7 +36,7 @@ msg="$(mktemp)"; trap 'rm -f "$msg"' EXIT
   echo "Host:     $(hostname)"
   echo "Duration: ${NOTIFY_DURATION:-?}"
   [[ -z "$subject" ]] || echo "Commit:   ${GIT_COMMIT:0:7} ${subject}"
-  echo "Console:  ${BUILD_URL:-}console"
+  [[ -z "${BUILD_URL:-}" ]] || echo "Console:  ${BUILD_URL}console"
 } | sed 's/$/\r/' > "$msg"
 
 curl -fsS -m 30 --ssl-reqd --url "${scheme}://${host}:${port}" \

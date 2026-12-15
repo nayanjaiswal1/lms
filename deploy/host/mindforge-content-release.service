@@ -1,0 +1,9 @@
+[Unit]
+Description=Publish the private course content into the running release (scripts/content-release.sh)
+After=k3s.service network-online.target
+
+[Service]
+Type=oneshot
+User=nayan
+WorkingDirectory=/home/nayan/mindforge-deploy
+ExecStart=/usr/bin/bash scripts/content-release.sh

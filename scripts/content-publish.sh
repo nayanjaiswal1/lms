@@ -52,7 +52,7 @@ urlenc() {
 
 # in_backend runs a command in the backend; mf runs mf there.
 if [[ "$TARGET" == "k8s" ]]; then
-  in_backend() { kubectl -n mindforge exec -i deploy/backend -- "$@"; }
+  in_backend() { ${KUBECTL:-kubectl} -n mindforge exec -i deploy/backend -- "$@"; }
   mf() { in_backend /app/mf "$@"; }
 else
   CONTAINER="mindforge_backend_dev"

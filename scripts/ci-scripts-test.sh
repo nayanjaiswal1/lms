@@ -319,4 +319,26 @@ gate="$(assemble --assemble-only)"
 is "import: assemble-only never prunes" "1 0" "$(grep -c -- --cached-only <<<"$gate") $(grep -c -- --prune <<<"$gate" || true)"
 is "import: a real import prunes" 1 "$(assemble | grep -c -- --prune || true)"
 
+# ── content-release.sh: opt-in, only on a healthy matching rollout, once per release + content head ──
+mkdir -p "$tmp/cr/scripts" "$tmp/crbin" "$tmp/crstate"
+cp "$scripts/content-release.sh" "$tmp/cr/scripts/"
+printf '#!/usr/bin/env bash\ncase "$1" in describe) echo v1.0.0;; ls-remote) printf "%%s\\trefs/heads/master\\n" "$CR_HEAD";; esac\n' >"$tmp/crbin/git"
+printf '#!/usr/bin/env bash\necho "{\\"data\\":{\\"version\\":\\"$CR_RUNNING\\"}}"\n' >"$tmp/crbin/curl"
+printf '#!/usr/bin/env bash\necho "$1:${DRY_RUN:-0}" >>"$CR_LOG"\n' >"$tmp/crbin/hook"
+chmod +x "$tmp/crbin/hook" "$tmp/crbin/git" "$tmp/crbin/curl"
+echo key >"$tmp/cr.key"
+crun() { # <running version> <content head>: the steps that ran (sync, dry run, publish, drift)
+  : >"$tmp/cr.log"
+  PATH="$tmp/crbin:$PATH" CR_LOG="$tmp/cr.log" CR_RUNNING="$1" CR_HEAD="$2" STATE_DIR="$tmp/crstate" LMS_CONTENT_KEY_FILE="$tmp/cr.key" KUBECTL=true \
+    SYNC_CMD="$tmp/crbin/hook sync" PUBLISH_CMD="$tmp/crbin/hook publish" DRIFT_CMD="$tmp/crbin/hook drift" \
+    bash "$tmp/cr/scripts/content-release.sh" >/dev/null 2>&1 || echo failed >>"$tmp/cr.log"
+  tr '\n' ' ' <"$tmp/cr.log"
+}
+is "content-release: off until enabled" "" "$(crun v1.0.0 aaa)"
+touch "$tmp/crstate/content-publish.enabled"
+is "content-release: a release that is not running yet is skipped" "" "$(crun v0.9.0 aaa)"
+is "content-release: rehearsal, then publish, then drift" "sync:0 publish:1 publish:0 drift:0 " "$(crun v1.0.0 aaa)"
+is "content-release: already published is a no-op" "" "$(crun v1.0.0 aaa)"
+is "content-release: new content head publishes again" "sync:0 publish:1 publish:0 drift:0 " "$(crun v1.0.0 bbb)"
+
 exit "$fail"
