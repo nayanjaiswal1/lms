@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 	"time"
+	_ "time/tzdata"
 )
 
 func baseCfg() Config {
@@ -17,7 +18,7 @@ func mustLoad(t *testing.T, name string) *time.Location {
 	t.Helper()
 	loc, err := time.LoadLocation(name)
 	if err != nil {
-		t.Skipf("tzdata for %s unavailable on this platform: %v", name, err)
+		t.Fatalf("load %s: %v", name, err)
 	}
 	return loc
 }

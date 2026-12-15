@@ -1,11 +1,11 @@
 import { expect, test } from '../../src/fixtures';
 import { LEGAL_PAGES } from '../../src/data';
 import { env } from '../../src/env';
-import { issue } from '../../src/issues';
+import { details, issue } from '../../src/issues';
 import { need } from '../../src/need';
 
 test.describe('V6 sign in', () => {
-  test('uses a real Turnstile key, not Cloudflare\'s test key', issue(560), async ({ page, login }) => {
+  test('uses a real Turnstile key, not Cloudflare\'s test key', details(issue(560), { tag: '@production' }), async ({ page, login }) => {
     await login.goto();
     const isTurnstile = (url: string) => url.includes('challenges.cloudflare.com');
     await expect.poll(() => page.frames().some((frame) => isTurnstile(frame.url()))).toBe(true);
