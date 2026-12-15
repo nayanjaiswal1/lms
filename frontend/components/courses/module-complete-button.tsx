@@ -19,11 +19,6 @@ interface ModuleCompleteButtonProps {
   className?: string;
 }
 
-export function minReadSecondsFor(estimatedMinutes: number | null | undefined): number {
-  if (!estimatedMinutes || estimatedMinutes <= 0) return 0;
-  return Math.min(180, Math.round(estimatedMinutes * 60 * 0.3));
-}
-
 export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, minReadSeconds = 0, className }: ModuleCompleteButtonProps) {
   const queue = useProgressQueue();
   const served = useMemo(() => answeredItem(courseId, moduleId, initialCompleted), [courseId, moduleId, initialCompleted]);

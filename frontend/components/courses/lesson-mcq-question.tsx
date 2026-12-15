@@ -48,12 +48,12 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
   }
 
   return (
-    <div className="flex flex-col gap-4 border-t border-border pt-4">
-      <p className="text-base text-foreground">
+    <fieldset aria-labelledby={`${question.id}-prompt`} className="flex min-w-0 flex-col gap-4 border-t border-border pt-4">
+      <p className="text-base text-foreground" id={`${question.id}-prompt`}>
         {index}. <InlineText text={question.prompt} />
       </p>
 
-      <RadioGroup className="flex flex-col gap-0" disabled={solved} value={selected ?? undefined} onValueChange={(v) => { setSelected(v); setOutcome({ kind: "idle" }); }}>
+      <RadioGroup aria-labelledby={`${question.id}-prompt`} className="flex flex-col gap-0" disabled={solved} value={selected ?? undefined} onValueChange={(v) => { setSelected(v); setOutcome({ kind: "idle" }); }}>
         {question.options?.map((option) => (
           <label
             className="flex cursor-pointer items-center gap-3 border-b border-border px-2 py-2.5 text-base last:border-b-0 text-foreground transition-colors duration-fast hover:bg-muted"
@@ -67,21 +67,21 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
       </RadioGroup>
 
       <div className="flex items-center justify-between gap-3">
-        <div className="text-sm">
+        <output className="block text-sm">
           {outcome.kind === "incorrect" && (
-            <p className="flex items-center gap-1.5 text-destructive">
+            <span className="flex items-center gap-1.5 text-destructive">
               <XCircle aria-hidden className="h-4 w-4" />
               {outcome.explanation ? "Not quite. Here is why:" : "Not quite. Read the part above again and try another option."}
-            </p>
+            </span>
           )}
-          {outcome.kind === "error" && <p className="text-destructive">{outcome.message}</p>}
+          {outcome.kind === "error" && <span className="text-destructive">{outcome.message}</span>}
           {solved && (
-            <p className="flex items-center gap-1.5 text-success">
+            <span className="flex items-center gap-1.5 text-success">
               <CheckCircle2 aria-hidden className="h-4 w-4" />
               {outcome.kind === "correct" ? "Correct" : "You answered this correctly"}
-            </p>
+            </span>
           )}
-        </div>
+        </output>
         {!solved && (
           <Button disabled={!selected || isPending} size="sm" onClick={submit}>
             {isPending ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> : "Check answer"}
@@ -93,6 +93,6 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
           <InlineText text={outcome.explanation} />
         </p>
       )}
-    </div>
+    </fieldset>
   );
 }
