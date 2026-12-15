@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.2](https://github.com/nayanjaiswal1/lms/compare/v0.7.1...v0.7.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deploy:** smoke test reads the cluster with sudo kubectl, so a healthy rollout is not rolled back ([#748](https://github.com/nayanjaiswal1/lms/issues/748)) ([352bf3c](https://github.com/nayanjaiswal1/lms/commit/352bf3c6e8d4f0ad3de153709c4d753a2f1f25cf))
+
 ## [0.7.1](https://github.com/nayanjaiswal1/lms/compare/v0.7.0...v0.7.1) (2026-12-15)
 
 
