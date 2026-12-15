@@ -70,6 +70,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.Get("/api/courses/next-topic", h.GetNextTopic)
 	r.Get("/api/courses/by-slug/{slug}", h.GetCourseBySlug)
 	r.Get("/api/courses/{courseID}", h.GetCourse)
+	r.Get("/api/courses/{courseID}/related", h.RelatedCourses)
 	r.Get("/api/courses/{courseID}/revision-content", h.GetRevisionContent)
 	r.Post("/api/courses/{courseID}/enroll", h.Enroll)
 	r.Post("/api/courses/{courseID}/checkout", h.StartCheckout)

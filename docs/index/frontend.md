@@ -588,6 +588,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `practice-workspace.tsx`: PracticeWorkspaceProps, PracticeWorkspace
 - `problem-solver.tsx`: ProblemSolver
 - `progress-ring.tsx`: ProgressRing
+- `related-courses.tsx`: RelatedCourses
 - `review-form.tsx`: ReviewForm
 - `section-library-menu.tsx`: SectionLibraryMenu
 - `sql-result-compare.tsx`: SqlResultCompare
@@ -1951,7 +1952,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `content-reports.ts`: ContentReportCounts, getContentReportCounts
 - `coupons.ts`: Coupon, getCoupons
 - `course-analytics.ts`: FunnelCounts, LessonStat, EnrollmentPoint, CourseAnalytics, HardestQuestions, LessonHelpfulnessPage, CourseStudents, OrgCourseSummaries, StudentQuery, getCourseAnalytics, getHardestQuestions, getLessonHelpfulness, getCourseStudents, getOrgCourseSummaries, getOrgEnrollmentTrend
-- `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, EnrollmentProgress, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, getCourseTree, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getInstructorCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, CourseGeoRules, getCourseGeoRules, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions
+- `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, EnrollmentProgress, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, RelatedReason, RelatedCourse, getRelatedCourses, getCourseTree, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getInstructorCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, CourseGeoRules, getCourseGeoRules, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions
 - `csp-nonce.ts`: getCspNonce
 - `days.ts`: DayItem, LearningDay, LearningDaysPage, getLearningDays
 - `design.ts`: getModuleDesign

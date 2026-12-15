@@ -162,6 +162,18 @@ export async function getCourses(query = ""): Promise<Course[]> {
   return data.courses ?? [];
 }
 
+export type RelatedReason = "similar" | "taken_together" | "same_topics" | "popular";
+
+export interface RelatedCourse extends Pick<Course, "id" | "slug" | "title" | "description" | "cover_url" | "difficulty"> {
+  score: number;
+  reason: RelatedReason;
+}
+
+export async function getRelatedCourses(courseID: string): Promise<RelatedCourse[]> {
+  const data = await apiGet<{ courses: RelatedCourse[] }>(`/api/courses/${courseID}/related`);
+  return data.courses ?? [];
+}
+
 export async function getCourseTree(courseID: string): Promise<CourseTree> {
   return apiGet<CourseTree>(`/api/courses/${courseID}`);
 }

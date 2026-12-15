@@ -16,6 +16,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/embedcache"
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/storage"
@@ -28,6 +29,7 @@ type Service struct {
 	cfg        *config.Config
 	rewardsSvc *rewards.Service
 	quota      AssetQuota
+	embeddings *embedcache.Cache
 }
 
 type AssetQuota interface {

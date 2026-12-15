@@ -34,6 +34,7 @@ import (
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/emaillog"
+	"github.com/mindforge/backend/internal/embedcache"
 	"github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/features"
@@ -199,6 +200,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	entitlementsRouter := entitlements.New(pool, cfg.DefaultOrgID)
 	storageLedger := orgstorage.NewLedger(pool, entitlementsRouter.Service, cfg.DefaultOrgID)
 	coursesSvc := courses.NewService(coursesRepo, store, aiProvider, cfg, rewardsSvc, storageLedger)
+	coursesSvc.SetEmbeddings(embedcache.New(pool, embedder, cfg.EmbedModel, cfg.EmbedDims))
 
 	authzHandler := authz.New(pool, rdb, cache)
 	groupsSvc := groups.NewService(pool, authzHandler.Service())

@@ -2,15 +2,14 @@ package mcpconnect
 
 import (
 	"context"
-	"crypto/sha256"
 	"errors"
 	"fmt"
 	"log/slog"
-	"math"
 	"sort"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/mindforge/backend/internal/embedcache"
 	"github.com/mindforge/backend/internal/entries"
 )
 
@@ -131,10 +130,6 @@ func embedText(title, body string) string {
 	return strings.TrimSpace(title + "\n" + body)
 }
 
-func contentHash(model string, dims int, text string) string {
-	return fmt.Sprintf("%x", sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%s", model, dims, text))))
-}
-
 func staleCandidates(cands []relatedCandidate, limit int) []int {
 	var stale []int
 	for i := range cands {
@@ -168,7 +163,7 @@ func semanticRelated(ctx context.Context, rt *Router, userID, sources string, ti
 			return nil, fmt.Errorf("mcpconnect.semanticRelated: scan: %w", err)
 		}
 		c.text = embedText(c.Title, body)
-		c.hash = contentHash(model, dims, c.text)
+		c.hash = embedcache.ContentHash(model, dims, c.text)
 		cands = append(cands, c)
 	}
 	if err := rows.Err(); err != nil {
@@ -234,7 +229,7 @@ func rankRelated(q []float32, cands []relatedCandidate, trig []relatedHit, dupTh
 	out := []relatedHit{}
 	seen := map[string]bool{}
 	for _, c := range cands {
-		cos, tg := cosine(q, c.vec), trigram[c.ID]
+		cos, tg := embedcache.Cosine(q, c.vec), trigram[c.ID]
 		match := classifyRelated(tg, cos, dupThreshold, relThreshold)
 		if match == "" {
 			continue
@@ -256,21 +251,6 @@ func rankRelated(q []float32, cands []relatedCandidate, trig []relatedHit, dupTh
 		return out[a].Score > out[b].Score
 	})
 	return out[:min(len(out), relatedPerTitle)]
-}
-
-func cosine(a, b []float32) float64 {
-	if len(a) == 0 || len(a) != len(b) {
-		return 0
-	}
-	var dot, na, nb float64
-	for i := range a {
-		x, y := float64(a[i]), float64(b[i])
-		dot, na, nb = dot+x*y, na+x*x, nb+y*y
-	}
-	if na == 0 || nb == 0 {
-		return 0
-	}
-	return dot / math.Sqrt(na*nb)
 }
 
 type journalCreateResult struct {

@@ -1,6 +1,7 @@
 import { nullIfMissing } from "@/lib/server/api";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { CourseActionsMenu } from "@/components/courses/course-actions-menu";
 import { CourseCover } from "@/components/courses/course-cover";
 import { CourseDetails } from "@/components/courses/course-details";
@@ -8,6 +9,7 @@ import { CourseExtras } from "@/components/courses/course-extras";
 import { CourseHeader } from "@/components/courses/course-header";
 import { CourseTabs } from "@/components/courses/course-tabs";
 import { CourseTracker } from "@/components/courses/course-tracker";
+import { RelatedCourses } from "@/components/courses/related-courses";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getCourseDetailBySlug, getPublicCourseTree, getEnrollments, getFinalTest, getMyCertificateForCourse, checkThresholdCertificate } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
@@ -66,6 +68,9 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
       <div className="page-container">
         {breadcrumb}
         <PublicOverview course={course} currency={currency} faqs={faqs} />
+        <Suspense fallback={null}>
+          <RelatedCourses courseId={courseId} />
+        </Suspense>
       </div>
     );
   }
@@ -102,6 +107,9 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
         hasFinalTest={Boolean(finalTest)}
         slug={course.slug}
       />
+      <Suspense fallback={null}>
+        <RelatedCourses courseId={courseId} />
+      </Suspense>
     </div>
   );
 }

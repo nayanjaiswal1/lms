@@ -1921,3 +1921,18 @@ insert and the "requires purchase" list, and are returned as `geo_restricted_cou
 
 Covers: a course without rules is open; allow, unknown (closed policy) and block refusals; the lists are
 replaced, not merged; an enrolled learner passes; another org can neither read nor set the rules.
+
+## related.go
+
+### `func rankRelatedCourses`
+
+Every signal is divided by its maximum among the candidates, so one org's numbers never need a fixed scale;
+a max of 0 gives 0, never NaN. Ties break by title so the list is stable between requests.
+`TestRankRelatedCourses` covers both weightings, the cold-start case and the limit;
+`TestRelatedCoursesScopeAndFallback` (DB) covers org scope, drafts, enrolled and source exclusion.
+
+### `func (Service) courseSimilarity`
+
+Embeds the source and every candidate through `embedcache`, which only calls the provider for texts whose hash
+changed (rule 4: cached first). Any failure logs and returns nil so the caller ranks without similarity;
+`ErrUnavailable` (no provider configured) is expected and not logged.

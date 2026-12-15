@@ -264,6 +264,24 @@ so a browser cannot pick its country (`internal/geo`, ENV_VARS.md).
 
 ---
 
+## Related courses
+
+`GET /api/courses/{courseID}/related` (any signed-in org member) returns up to 6 courses, shown under the course
+page as "Related courses". Candidates are published courses of the caller's org only, never the source course
+and never one the caller is enrolled in (archived enrolments included); the busiest 300 are scored.
+
+Signals, each scaled to 0-1 across the candidates:
+- **similar**: cosine of course embeddings (title + description), cached in `content_embeddings` with
+  `source_type = 'course'` and refreshed when the text hash changes (`internal/embedcache`). No pgvector: the
+  catalogue per org is small enough to compare in Go, the same call as the AI connector's related-content check.
+- **taken together**: learners of the source course who also take the candidate.
+- **same topics**: Jaccard overlap of tags.
+- **popular**: log of active enrolments.
+
+With embeddings the score is 0.5 similar + 0.3 together + 0.1 topics + 0.1 popular; when no embedding provider is
+configured or it fails, it falls back to 0.45 topics + 0.35 together + 0.2 popular. `reason` names the signal that
+contributed most. The nightly retention purge drops course embeddings whose course is gone.
+
 ## Bundles
 
 A **bundle** clubs several existing courses together in an order (e.g. "Backend Engineer Path" = Python → Django → FastAPI). It only *references* courses — nothing is copied — so editing a course shows up in every bundle it belongs to. Enrollment, progress and certificates all stay per course; a bundle adds a curated path, an aggregate progress ring, and one **Enroll in all** action. Added in `043_course_bundles.sql`.

@@ -268,6 +268,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/courses/{courseID}/purchase-status` → `h.PurchaseStatus` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/purchases/{purchaseID}/receipt` → `h.GetReceipt` · `backend/internal/courses/routes.go`
 - `POST /api/courses/{courseID}/purchases/{purchaseID}/refund` → `h.RefundPurchase` · `backend/internal/courses/routes.go`
+- `GET /api/courses/{courseID}/related` → `h.RelatedCourses` · `backend/internal/courses/routes.go`
 - `POST /api/courses/{courseID}/reviews` → `h.SubmitReview` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/reviews/me` → `h.GetMyReview` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/revision-content` → `h.GetRevisionContent` · `backend/internal/courses/routes.go`
@@ -1241,6 +1242,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `lesson_helpfulness.go`: LessonHelpfulness, CourseLessonHelpfulness
 - `models.go`: Course, CourseReview, CourseSection, CourseModule, ModuleProblem, KnowledgeCheckQuestion, LessonCheckAttempt, LessonReflection, LessonNote, CourseTree, CourseDetailForViewer, SectionWithModules, Enrollment, EnrollmentProgress, ModuleProgress, CourseProgress, CourseProgressSummary, ModuleContent, LearningContext, CourseProgressBrief, ReflectionSummary, NextTopic, StudentProgress, Bundle, BundleCourse, BundleDetail, BundleRef, BundleEnrollResult, InstructorPreview, IsValidDifficulty
 - `next_topic.go`: GetNextTopic
+- `related.go`: RelatedCourse, SetEmbeddings, RelatedCourses
 - `repo.go`: ModuleLockedError, ValidationError, PublishBlockedError, Repo, CourseFilter, Error, Pool, NewRepo, CreateCourse, GetCourse, ListCourses, ListPublicCourses, UpdateCourse, PublishCourse, ArchiveCourse, GetCourseBySlug, GetPublicCourseBySlug, GetPublicCourseTreeBySlug, GetCourseTree, GetCourseTreeBySlug, CreateSection, GetSectionForOrg, UpdateSection, DeleteSection, ReorderSections, CreateModule, InsertModuleTx, LockSectionForOrg, ShiftModulePositionsTx, GetModule, GetModuleByAssessmentID, UpdateModule, SetModuleLabRequired, SetNotesModuleLab, SoftDeleteModule, ReorderModules, CreateEnrollment, CreateEnrollmentTx, RevokeEnrollmentTx, IsEnrolled, IsOrgStaff, UpsertReview, GetMyReview, UpsertReflection, GetMyReflection, UpsertLessonNote, GetMyLessonNote, DeleteReflection, DeleteLessonNote, GetMyEnrollments, AllMyEnrollments, SetEnrollmentArchived, Unenroll, UpsertProgress, UpsertProgressCompleted, GetCourseProgress, InsertCheckAttempt, GetPassedQuestionIDs, GetModuleProgressForCourse, GetAllStudentProgress, ForkCourse, GetRecentReflections, ListNextTopicCandidates, GetTopicsInterest, AssessmentInOrg, BlockingModuleID, IsSequential
 - `repo_analytics.go`: Funnel, LessonStat, HardQuestion, StudentRisk, StudentFilter, CourseSummary, TrendPoint, CourseFunnel, LessonStats, HardestQuestions, CourseStudents, EnrollmentTrend, CourseSummaries
 - `repo_bundles.go`: CreateBundle, UpdateBundle, DeleteBundle, ListBundles, GetBundleDetail, SetBundleCourses, EnrollInBundle, GetBundlesForCourse
@@ -1272,6 +1274,12 @@ Tables: email_events, email_log, email_suppressions, organizations
 - `log.go`: Log, Entry, Event, Outcome, New, Normalize, Begin, SuppressionReason, MarkSent, MarkFailed, MarkSuppressed, ApplyEvent
 - `routes.go`: Router, NewRouter, RegisterPlatformRoutes
 - `webhook.go`: WebhookHandler, NewWebhookHandler, RegisterPublicRoutes
+
+### embedcache
+
+Tables: content_embeddings
+
+- `embedcache.go`: Item, Cache, New, ContentHash, Cosine, Vectors
 
 ### entitlements
 
