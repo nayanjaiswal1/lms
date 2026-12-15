@@ -2,7 +2,7 @@ import "server-only";
 
 import { apiGet } from "@/lib/server/api";
 
-export type DayItemType = "note" | "task" | "path" | "course";
+type DayItemType = "note" | "task" | "path" | "course";
 
 export interface DayItem {
   id: string;
