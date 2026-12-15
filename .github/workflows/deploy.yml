@@ -13,14 +13,40 @@ concurrency:
 
 permissions:
   contents: read
+  packages: write
+
+env:
+  REF: ${{ github.event.release.tag_name || github.ref }}
 
 jobs:
+  # Heavy work (compiles, image builds) runs on GitHub's runners; the ideapad only pulls and runs helm.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
+      - id: kit
+        uses: ./.github/actions/kit-access
+        with:
+          deploy-key: ${{ secrets.KIT_DEPLOY_KEY }}
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: echo "IMAGE_TAG=$(git rev-parse --short=8 HEAD)" >> "$GITHUB_ENV"
+      - run: bash scripts/build-k3s-local-images.sh all
+        env:
+          APP_VERSION: ${{ env.REF }}
+          KIT_DEPLOY_KEY_FILE: ${{ steps.kit.outputs.key-file }}
+          IMAGE_REGISTRY: ghcr.io/nayanjaiswal1
+          DOMAIN: sadhaklab.in
+          GOOGLE_OAUTH_ENABLED: "true"
   deploy:
+    needs: build
     runs-on: [self-hosted, ideapad]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name || github.ref }}
+          ref: ${{ env.REF }}
           fetch-depth: 0
       - run: bash scripts/deploy-ideapad.sh "${{ github.event.release.tag_name || github.ref_name }}"
