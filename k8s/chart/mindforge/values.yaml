@@ -32,6 +32,32 @@ replicas:
   frontend: 2
   labproxy: 2
 
+# CPU autoscaling for the backend. Off by default (single-node k3s has no room to scale out); when on,
+# replicas.backend is ignored. Mind the Postgres connection budget: maxReplicas x pool_max_conns
+# (docs/database-scaling.md).
+autoscaling:
+  backend:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 4
+    cpuUtilization: 70
+
+# minAvailable: 1 for backend and frontend. Only rendered when that workload runs 2+ replicas, so a
+# single-replica install can still drain its node.
+podDisruptionBudget:
+  enabled: true
+
+# Ingress default-deny for the app namespace, plus allows for same-namespace traffic, the Gateway
+# controller namespace and the monitoring namespace. Off by default: turn on only after checking that the
+# tunnel/ingress client (cloudflared) runs in one of the allowed namespaces or is listed in extraIngressNamespaces.
+# Lab pods stay blocked: their egress policy already denies cluster ranges and no rule here admits their namespace.
+networkPolicy:
+  defaultDeny:
+    enabled: false
+    gatewayNamespace: kube-system
+    monitoringNamespace: monitoring
+    extraIngressNamespaces: []
+
 secret:
   name: mindforge-secrets
   # Pass sha256 of the secrets file on deploy so pods roll when secrets change:

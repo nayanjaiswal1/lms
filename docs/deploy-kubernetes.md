@@ -18,3 +18,12 @@ Limitations:
 - Piston needs a privileged Pod. If forbidden (GKE Autopilot etc.), set `piston.enabled: false` in the values file and set `config.PISTON_URL` to an external instance.
 - Postgres/Redis/MinIO run in-cluster as StatefulSets. Swap for managed services via `DATABASE_URL` / `REDIS_URL` / `MINIO_*`.
 - Lab pod egress is not restricted beyond `k8s/base/networkpolicy-labs.yaml`.
+
+## Hardening (HPA, PDB, NetworkPolicy)
+
+All in `templates/hardening.yaml`; values under `autoscaling`, `podDisruptionBudget`, `networkPolicy.defaultDeny`.
+
+- Backend HPA on CPU (`autoscaling.backend.enabled`, default off; `replicas.backend` is ignored when on). Keep `maxReplicas x pool_max_conns` inside the Postgres budget ([database-scaling.md](database-scaling.md)).
+- PodDisruptionBudget `minAvailable: 1` for backend and frontend, rendered only when that workload has 2+ replicas, so the single-replica ideapad can still drain its node.
+- Default-deny ingress for the app namespace (`networkPolicy.defaultDeny.enabled`, default off). Allows: the namespace itself, the Gateway namespace (`kube-system`), `monitoring` (Prometheus scrape), and `extraIngressNamespaces`. Check where cloudflared runs before enabling and add its namespace there. Postgres, Redis and MinIO keep their own allow-lists; lab pods are denied (their namespace is never allowed, and their egress policy already blocks cluster ranges).
+- Every workload in the chart already sets requests and limits.
