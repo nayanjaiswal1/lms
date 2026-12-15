@@ -51,8 +51,13 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
       )}
 
       <section className="grid-responsive">
-        {tiers.map((tier) => (
-          <PlanCard current={tier.id === myUsage.tier_id} key={tier.id} tier={tier} />
+        {tiers.map((tier, i) => (
+          <PlanCard
+            current={tier.id === myUsage.tier_id}
+            included={i < tiers.findIndex((t) => t.id === myUsage.tier_id)}
+            key={tier.id}
+            tier={tier}
+          />
         ))}
       </section>
 
@@ -119,7 +124,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
   );
 }
 
-function PlanCard({ tier, current }: { tier: PricingTier; current: boolean }) {
+function PlanCard({ tier, current, included }: { tier: PricingTier; current: boolean; included: boolean }) {
   const onSale = !tier.cta_disabled;
   return (
     <article className="card-base flex flex-col gap-4 p-6">
@@ -149,6 +154,8 @@ function PlanCard({ tier, current }: { tier: PricingTier; current: boolean }) {
 
       {current ? (
         <p className="mt-auto text-center text-sm font-medium text-muted-foreground">Your current plan</p>
+      ) : included ? (
+        <p className="mt-auto text-center text-sm font-medium text-muted-foreground">Included in your plan</p>
       ) : onSale && tier.cta_href ? (
         <Button asChild className="mt-auto w-full">
           <Link href={tier.cta_href}>{tier.cta_label}</Link>

@@ -130,6 +130,7 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
   };
 
   const onOpenChange = (next: boolean) => {
+    if (next && document.querySelector('[role="alertdialog"], [role="dialog"][data-state="open"]')) return;
     if (next && !seen && !tipClosed) closeTip();
     if (next && !open) {
       loadScope();
@@ -202,6 +203,7 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
             <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
             <Input
               aria-keyshortcuts="Control+K"
+              autoComplete="off"
               aria-label={placeholder}
               className={cn(
                 "h-11 border-border pl-10 pr-28 text-base shadow-none",
