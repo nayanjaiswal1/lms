@@ -19,8 +19,10 @@ pull() { $CRICTL pull "$1" >/dev/null 2>&1 && echo "ok   $1" || bad "$1"; }
 if [[ -n "$TAG" ]]; then for i in backend frontend labproxy; do pull "$REGISTRY/mindforge-$i:$TAG"; done; fi
 
 # third-party images pinned in the chart
-grep -rhoE "image: *[\"']?[a-z0-9./_-]+(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]+)?" k8s/chart/mindforge/values.yaml k8s/chart/mindforge/templates/*.yaml \
-  | sed -E "s/image: *[\"']?//" | grep -vE "\{\{|^$" | sort -u | while read -r ref; do
+{ awk '/^[a-z]/{k=$1} $1=="image:" && k!="image:" {gsub(/["\047]/,"",$2); r[k]=$2} END{for(k in r) print r[k]}' \
+    k8s/chart/mindforge/values.yaml k8s/chart/mindforge/values-ideapad.yaml
+  grep -rhoE "image: *[\"']?[a-z0-9./_-]+(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]+)?" k8s/chart/mindforge/templates/*.yaml | sed -E "s/image: *[\"']?//"
+} | grep -vE "\{\{|^$" | sort -u | while read -r ref; do
     $CRICTL inspecti "$ref" >/dev/null 2>&1 && echo "ok   $ref (present)" || { $CRICTL pull "$ref" >/dev/null 2>&1 && echo "ok   $ref" || echo "MISSING/UNPULLABLE: $ref" | tee -a "$err" >&2; }
   done
 [[ -s "$err" ]] && fail=1
