@@ -65,7 +65,7 @@ func TestActivateMaterialisesTranslationsWithFallback(t *testing.T) {
 
 	tree, err := release.ReadArchive(b.Archive)
 	require.NoError(t, err)
-	tree["i18n/hi/a.md"] = []byte("अल्फा\n")
+	tree["i18n/hi/demo/a.md"] = []byte("अल्फा\n")
 	nb, err := release.Build(tree)
 	require.NoError(t, err, "fixture with a translation must build")
 	e.ingestLive(t, e.orgA, nb)

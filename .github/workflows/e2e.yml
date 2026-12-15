@@ -70,7 +70,7 @@ jobs:
       MINIO_ENDPOINT: localhost:9000
       MINIO_PUBLIC_ENDPOINT: localhost:9000
       MINIO_ACCESS_KEY: mindforge
-      MINIO_SECRET_KEY: mindforge-e2e-secret
+      MINIO_SECRET_KEY: mindforge-e2e-secret # gitleaks:allow
       MINIO_USE_SSL: "false"
       TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
@@ -128,7 +128,10 @@ jobs:
             "$RUNNER_TEMP/mf" verify --in "$d" --out "$RUNNER_TEMP/results/$slug.json"
           done
           ls "$RUNNER_TEMP/bundles"
-          "$RUNNER_TEMP/mf" publish --bundles "$RUNNER_TEMP/bundles" --all --bootstrap --verify-result "$RUNNER_TEMP/results" --yes
+          for d in "$RUNNER_TEMP"/bundles/*/; do
+            slug=$(basename "$d")
+            "$RUNNER_TEMP/mf" publish --bundles "$RUNNER_TEMP/bundles" --course "$slug" --bootstrap --verify-result "$RUNNER_TEMP/results/$slug.json" --yes
+          done
           for f in system-design-roadmaps.sql leetcode-150-roadmap.sql course-post-seed.sql path_icons.sql; do
             docker exec -i "${{ job.services.postgres.id }}" psql -U mindforge -d mindforge_dev -v ON_ERROR_STOP=1 -q < "backend/db/fixtures/$f"
           done
