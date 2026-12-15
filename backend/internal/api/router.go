@@ -432,7 +432,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 			r.Use(featuresRouter.RequireFeature("practice_ai"))
 			practiceRouter.RegisterRoutes(r, authzHandler.Service())
 
-			interviewPrepRouter.RegisterRoutes(r, authzHandler.Service())
+			r.Group(func(r chi.Router) {
+				r.Use(featuresRouter.RequireFeature("interview_prep"))
+				interviewPrepRouter.RegisterRoutes(r, authzHandler.Service())
+			})
 		})
 
 		qbankRouter.RegisterRoutes(r, authzHandler.Service(), featuresRouter.RequireFeature("practice_ai"))
@@ -465,7 +468,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 			capturesRouter.RegisterRoutes(r, authzHandler.Service())
 		})
 
-		interviewExpRouter.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("interview_exp"))
+			interviewExpRouter.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		r.Group(func(r chi.Router) {
 			r.Use(featuresRouter.RequireFeature("wiki"))

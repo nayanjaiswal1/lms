@@ -540,13 +540,10 @@ func Load() *Config {
 	captchaDisabled := getEnvDefault("CAPTCHA_DISABLED", "false") == "true"
 	var captchaErr error
 	cfg.TurnstileSiteKey, cfg.TurnstileSecretKey, captchaErr = resolveCaptcha(
-		cfg.IsProd(), captchaDisabled, os.Getenv("TURNSTILE_SITE_KEY"), os.Getenv("TURNSTILE_SECRET_KEY"))
+		cfg.Env, cfg.IsProd(), captchaDisabled, os.Getenv("TURNSTILE_SITE_KEY"), os.Getenv("TURNSTILE_SECRET_KEY"))
 	if captchaErr != nil {
 		slog.Error(captchaErr.Error())
 		os.Exit(1)
-	}
-	if cfg.IsProd() && captchaDisabled {
-		slog.Warn("CAPTCHA_DISABLED=true: signup, login, forgot-password and access requests have no CAPTCHA")
 	}
 
 	cfg.StripeSecretKey = os.Getenv("STRIPE_SECRET_KEY")
