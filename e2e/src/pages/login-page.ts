@@ -36,5 +36,10 @@ export class LoginPage {
       await this.page.getByRole('button', { name: /verify|continue|sign in/i }).click();
     }
     await expect(this.page).not.toHaveURL(/\/login/, { timeout: SIGN_IN_TIMEOUT });
+    // A seeded account that has not accepted the current terms is sent to /legal/accept first.
+    if (new URL(this.page.url()).pathname.startsWith('/legal/accept')) {
+      await this.page.getByRole('checkbox').check();
+      await this.page.getByRole('button', { name: /agree and continue/i }).click();
+    }
   }
 }
