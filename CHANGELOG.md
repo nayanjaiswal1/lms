@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.8.0](https://github.com/nayanjaiswal1/lms/compare/v0.7.2...v0.8.0) (2026-12-15)
+
+
+### Features
+
+* **k8s:** HPA, PodDisruptionBudget and default-deny NetworkPolicy (opt-in) ([#755](https://github.com/nayanjaiswal1/lms/issues/755)) ([7bee418](https://github.com/nayanjaiswal1/lms/commit/7bee4188035745c4e524a900d0209479f5cdbb64))
+* **monitoring:** alert rules with runbook links and Alertmanager routing ([#754](https://github.com/nayanjaiswal1/lms/issues/754)) ([3327366](https://github.com/nayanjaiswal1/lms/commit/33273660337064adeb9516c88e972df213f0d78e))
+
+
+### Bug Fixes
+
+* billing CTA/copy on /billing, search autofill over modal ([#751](https://github.com/nayanjaiswal1/lms/issues/751)) ([dbcaf1b](https://github.com/nayanjaiswal1/lms/commit/dbcaf1bd759c4c97a6ac3ca90f9b52b54102f318))
+* **ci:** release workflow dispatches the deploy build with --repo (no checkout in that job) ([#747](https://github.com/nayanjaiswal1/lms/issues/747)) ([0a004d6](https://github.com/nayanjaiswal1/lms/commit/0a004d63e29548b9bb56b485e05e68e5fadf9112))
+* **deploy:** accept a complete pg_dump when kubectl exec resets its stream afterwards ([#753](https://github.com/nayanjaiswal1/lms/issues/753)) ([bab185b](https://github.com/nayanjaiswal1/lms/commit/bab185b848445f2eb488e0eea01475bf94007705))
+
 ## [0.7.2](https://github.com/nayanjaiswal1/lms/compare/v0.7.1...v0.7.2) (2026-12-15)
 
 
