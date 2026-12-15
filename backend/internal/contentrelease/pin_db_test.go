@@ -15,6 +15,7 @@ import (
 )
 
 func TestEnrollmentPinKeepsCompletionStable(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	r1 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha", "b": "beta"}))
@@ -57,6 +58,7 @@ func TestEnrollmentPinKeepsCompletionStable(t *testing.T) {
 }
 
 func TestActivateMaterialisesTranslationsWithFallback(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := context.Background()
 	b := archive(t, map[string]string{"a": "alpha", "b": "beta"})
@@ -84,6 +86,7 @@ func TestActivateMaterialisesTranslationsWithFallback(t *testing.T) {
 }
 
 func TestIngestRejectsNonPlatformImage(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ok := labArchive(t, "x")
 	_, err := e.svc.Ingest(context.Background(), e.orgA, e.user, ok.Archive)

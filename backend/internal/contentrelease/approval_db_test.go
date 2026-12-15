@@ -35,6 +35,7 @@ func (e env) approve(t *testing.T, r contentrelease.Release, submitter, approver
 }
 
 func TestUnapprovedReleaseIsNotServed(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	ctx := context.Background()
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
@@ -51,6 +52,7 @@ func TestUnapprovedReleaseIsNotServed(t *testing.T) {
 }
 
 func TestNewDigestNeedsItsOwnApproval(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	ctx := context.Background()
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
@@ -72,6 +74,7 @@ func TestNewDigestNeedsItsOwnApproval(t *testing.T) {
 }
 
 func TestApprovalOffServesUnapproved(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
 	r := h.verified(t, map[string]string{"a": "alpha"})
@@ -81,6 +84,7 @@ func TestApprovalOffServesUnapproved(t *testing.T) {
 }
 
 func TestYankIgnoresApproval(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	ctx := context.Background()
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
@@ -95,6 +99,7 @@ func TestYankIgnoresApproval(t *testing.T) {
 }
 
 func TestSelfApprovalOnlyForSoleApprover(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	ctx := context.Background()
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
@@ -119,6 +124,7 @@ func TestSelfApprovalOnlyForSoleApprover(t *testing.T) {
 }
 
 func TestApprovalOverHTTP(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	ctx := context.Background()
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)

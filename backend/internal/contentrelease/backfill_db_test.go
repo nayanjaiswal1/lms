@@ -162,6 +162,7 @@ func (e legacyEnv) backfill(t *testing.T) contentrelease.BackfillResult {
 }
 
 func TestBackfillLegacyCourseChangesNoRows(t *testing.T) {
+	t.Parallel()
 	e := legacyGit(t)
 	ctx := context.Background()
 	before := e.state(t)
@@ -193,6 +194,7 @@ func TestBackfillLegacyCourseChangesNoRows(t *testing.T) {
 }
 
 func TestBackfillAbortsWhenDBDiffersFromBundle(t *testing.T) {
+	t.Parallel()
 	e := legacyGit(t)
 	ctx := context.Background()
 	_, err := e.pool.Exec(ctx, `UPDATE course_modules SET title = title || ' (edited)' WHERE id = (SELECT id FROM course_modules WHERE course_id = $1 ORDER BY position LIMIT 1)`, e.courseID)
@@ -211,6 +213,7 @@ func TestBackfillAbortsWhenDBDiffersFromBundle(t *testing.T) {
 }
 
 func TestBackfilledCourseRemovedModuleKeepsProgress(t *testing.T) {
+	t.Parallel()
 	e := legacyGit(t)
 	ctx := context.Background()
 	e.backfill(t)
@@ -242,6 +245,7 @@ func TestBackfilledCourseRemovedModuleKeepsProgress(t *testing.T) {
 }
 
 func TestPublishFirstPartyEditAndAddModule(t *testing.T) {
+	t.Parallel()
 	e := legacyGit(t)
 	ctx := context.Background()
 	e.backfill(t)
@@ -316,6 +320,7 @@ func TestPublishFirstPartyEditAndAddModule(t *testing.T) {
 }
 
 func TestUnbackfillRestoresLegacyBehaviour(t *testing.T) {
+	t.Parallel()
 	e := legacyGit(t)
 	ctx := context.Background()
 	before := e.state(t)
@@ -340,6 +345,7 @@ func TestUnbackfillRestoresLegacyBehaviour(t *testing.T) {
 }
 
 func TestBackfillAllCoursesInPlanOrder(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	pool := testdb.New(t)
 	seedLegacy(t, pool, contentrelease.BackfillOrder...)
@@ -381,6 +387,7 @@ func TestBackfillAllCoursesInPlanOrder(t *testing.T) {
 }
 
 func TestBackfillDryRunPersistsNothing(t *testing.T) {
+	t.Parallel()
 	e := legacyGit(t)
 	ctx := context.Background()
 	tree, err := bundle.ReadDir(filepath.Join(bundlesDir, "git"))
@@ -415,6 +422,7 @@ func (e legacyEnv) requireNotBackfilled(t *testing.T) {
 }
 
 func TestBackfillProofRequiresDBEqualsBundle(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, sql, want string
 	}{
@@ -437,6 +445,7 @@ func TestBackfillProofRequiresDBEqualsBundle(t *testing.T) {
 }
 
 func TestBackfillTranslations(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	withI18n := func(t *testing.T) (bundle.Tree, string) {
 		c := gitCourse(t)
@@ -492,6 +501,7 @@ func TestBackfillTranslations(t *testing.T) {
 }
 
 func TestBackfillAdoptBundleRewritesDifferingColumns(t *testing.T) {
+	t.Parallel()
 	e := legacyGit(t)
 	ctx := context.Background()
 	_, err := e.pool.Exec(ctx, `UPDATE courses SET title = 'stale title' WHERE id = $1`, e.courseID)
@@ -508,6 +518,7 @@ func TestBackfillAdoptBundleRewritesDifferingColumns(t *testing.T) {
 }
 
 func TestBackfillIgnoresPlatformImportedDebugLabTasks(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	pool := testdb.New(t)
 	seedLegacy(t, pool, "production-debugging")
@@ -520,6 +531,7 @@ func TestBackfillIgnoresPlatformImportedDebugLabTasks(t *testing.T) {
 }
 
 func TestBackfillRefusesTenantOwnedCourse(t *testing.T) {
+	t.Parallel()
 	e := legacyGit(t)
 	ctx := context.Background()
 	var other string
@@ -533,6 +545,7 @@ func TestBackfillRefusesTenantOwnedCourse(t *testing.T) {
 }
 
 func TestUnbackfillRefusesAfterLaterReleaseAndDryRun(t *testing.T) {
+	t.Parallel()
 	e := legacyGit(t)
 	ctx := context.Background()
 	e.backfill(t)
@@ -556,6 +569,7 @@ func TestUnbackfillRefusesAfterLaterReleaseAndDryRun(t *testing.T) {
 }
 
 func TestCheckDriftReportsLiveRowsThatDifferFromActiveRelease(t *testing.T) {
+	t.Parallel()
 	e := legacyGit(t)
 	ctx := context.Background()
 	rep, err := e.svc.CheckDrift(ctx)
@@ -590,6 +604,7 @@ func TestCheckDriftReportsLiveRowsThatDifferFromActiveRelease(t *testing.T) {
 }
 
 func TestPublishBootstrapEmptyDatabaseEqualsLegacyBaseline(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	legacy := testdb.New(t)
 	seedLegacy(t, legacy, contentrelease.BackfillOrder...)

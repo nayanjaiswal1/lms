@@ -60,6 +60,7 @@ func (h httpEnv) events(t *testing.T, releaseID string) []string {
 }
 
 func TestPublishFlowOverHTTP(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	ctx := context.Background()
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
@@ -84,6 +85,7 @@ func TestPublishFlowOverHTTP(t *testing.T) {
 }
 
 func TestUnapprovedReleaseCannotBePinnedOverHTTP(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
 	r := h.importRelease(t, map[string]string{"a": "alpha"})
@@ -100,6 +102,7 @@ func TestUnapprovedReleaseCannotBePinnedOverHTTP(t *testing.T) {
 }
 
 func TestReuploadAfterApprovalNeedsNewApprovalOverHTTP(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
 	r1 := h.importRelease(t, map[string]string{"a": "alpha"})
@@ -117,6 +120,7 @@ func TestReuploadAfterApprovalNeedsNewApprovalOverHTTP(t *testing.T) {
 }
 
 func TestApprovalFlowIsTenantScopedOverHTTP(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
 	r := h.importRelease(t, map[string]string{"a": "alpha"})
@@ -137,6 +141,7 @@ func TestApprovalFlowIsTenantScopedOverHTTP(t *testing.T) {
 }
 
 func TestImportPermissionDoesNotApproveOverHTTP(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	ctx := context.Background()
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
@@ -159,6 +164,7 @@ func TestImportPermissionDoesNotApproveOverHTTP(t *testing.T) {
 }
 
 func TestApprovalSettingFlipOnlyBlocksNewPinsOverHTTP(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	r1 := h.importRelease(t, map[string]string{"a": "alpha"})
 	h.verifyRel(t, h.orgA, r1)
@@ -174,6 +180,7 @@ func TestApprovalSettingFlipOnlyBlocksNewPinsOverHTTP(t *testing.T) {
 }
 
 func TestYankWorksOnUnapprovedAndPendingOverHTTP(t *testing.T) {
+	t.Parallel()
 	h := setupHTTP(t)
 	h.setApproval(t, h.orgA, contentrelease.ApprovalRequired)
 	r1 := h.importRelease(t, map[string]string{"a": "alpha"})
