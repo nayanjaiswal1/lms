@@ -67,9 +67,7 @@ func TestActivateMaterialisesTranslationsWithFallback(t *testing.T) {
 	require.NoError(t, err)
 	tree["i18n/hi/a.md"] = []byte("अल्फा\n")
 	nb, err := release.Build(tree)
-	if err != nil {
-		t.Skipf("fixture is not canonical: %v", err)
-	}
+	require.NoError(t, err, "fixture with a translation must build")
 	e.ingestLive(t, e.orgA, nb)
 
 	crepo := courses.NewRepo(e.pool)
@@ -100,9 +98,7 @@ func TestIngestRejectsNonPlatformImage(t *testing.T) {
 		}
 	}
 	bad, err := release.Build(tree)
-	if err != nil {
-		t.Skipf("fixture re-pack not canonical: %v", err)
-	}
+	require.NoError(t, err, "fixture with a non-platform image must build so Ingest can reject it")
 	_, err = e.svc.Ingest(context.Background(), e.orgA, e.user, bad.Archive)
 	require.ErrorIs(t, err, contentrelease.ErrInvalid)
 }
