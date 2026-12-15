@@ -1,0 +1,41 @@
+Copyright (c) 2026 nayanjaiswal1. ALL RIGHTS RESERVED.
+
+PROPRIETARY, PRIVATE AND CONFIDENTIAL. NOT OPEN SOURCE. NOT FOR PUBLIC USE.
+
+This repository and everything in it, including source code, database schemas,
+migrations, course content, lessons, labs, lab images, graders, prompts, tests,
+configuration, deployment files, documentation, designs, text, data and the
+selection and arrangement of any of them (the "Work"), is the exclusive property
+of the copyright holder. NO LICENSE, RIGHT OR PERMISSION OF ANY KIND IS GRANTED,
+express or implied, by estoppel or otherwise, to anyone.
+
+Without the prior WRITTEN permission of the copyright holder, NO PERSON may do
+any of the following with the Work or with ANY PART of it, however small, even a
+single file, function, line, snippet, query, schema, lesson, lab, image, string
+or idea expressed in it:
+
+  1. use, run, execute, deploy, host, serve or operate it;
+  2. copy, reproduce, clone, fork, mirror, download for reuse, scrape, archive or
+     store it, in whole or in part, in any form or medium;
+  3. paste, adapt, translate, port, rewrite, paraphrase or "reimplement" it, or
+     create any derivative, similar or competing work from it;
+  4. distribute, publish, post, share, sell, sublicense, rent, lend or otherwise
+     make it available to any third party;
+  5. use it, or any output derived from it, to train, fine-tune, evaluate or
+     benchmark any machine learning model or AI system, or to build any dataset;
+  6. remove, alter or obscure this notice or any copyright or ownership marking;
+  7. reverse engineer it, probe it for vulnerabilities, or attempt to access any
+     system that runs it, except as expressly authorised in writing.
+
+Being able to see, read or download a file (for example because it is hosted on
+a platform) is NOT permission to use it. Platform terms that allow viewing or
+forking do not license the Work and do not override this notice. Any use not
+expressly permitted in writing is strictly prohibited and is infringement.
+
+The copyright holder will enforce these rights, including by DMCA and similar
+take-down notices and by legal action for injunctive relief and damages.
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE COPYRIGHT HOLDER
+IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM IT.
+
+Third-party components keep their own licenses and are not covered by this notice.

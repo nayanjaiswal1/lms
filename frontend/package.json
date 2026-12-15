@@ -110,5 +110,6 @@
   "trustedDependencies": [
     "sharp",
     "unrs-resolver"
-  ]
+  ],
+  "license": "SEE LICENSE IN LICENSE"
 }
