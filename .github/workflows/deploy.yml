@@ -1,0 +1,26 @@
+name: deploy
+
+# Deploys every published release (the release-please PR merge tags vX.Y.Z) to the ideapad k3s through a self-hosted
+# runner on that box (label `ideapad`). Manual run: Actions -> deploy -> Run workflow. See scripts/deploy-ideapad.sh.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ideapad
+  cancel-in-progress: false # never kill a deploy mid helm upgrade
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, ideapad]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+          fetch-depth: 0
+      - run: bash scripts/deploy-ideapad.sh "${{ github.event.release.tag_name || github.ref_name }}"
