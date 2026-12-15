@@ -17,6 +17,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/admin/rbac/permissions` · `frontend/app/(app)/admin/rbac/permissions/page.tsx`
 - `/admin/rbac/roles` · `frontend/app/(app)/admin/rbac/roles/page.tsx`
 - `/admin/rbac/roles/[id]` · `frontend/app/(app)/admin/rbac/roles/[id]/page.tsx`
+- `/admin/regional-pricing` · `frontend/app/(app)/admin/regional-pricing/page.tsx`
 - `/algo-visualizer` · `frontend/app/(app)/algo-visualizer/page.tsx`
 - `/assessments` · `frontend/app/(app)/assessments/page.tsx`
 - `/assessments/[id]/edit` · `frontend/app/(app)/assessments/[id]/edit/page.tsx`
@@ -285,6 +286,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `frontend/app/(app)/admin/content-reports/actions.ts`: resolveContentReportAction
 - `frontend/app/(app)/admin/coupons/actions.ts`: loadMoreCouponsAction, createCouponAction, updateCouponAction, deactivateCouponAction
 - `frontend/app/(app)/admin/rbac/roles/actions.ts`: createRoleAction, disableRoleAction, enableRoleAction, bulkDisableRolesAction, bulkEnableRolesAction, updateRoleAction
+- `frontend/app/(app)/admin/regional-pricing/actions.ts`: saveRegionalPricingAction
 - `frontend/app/(app)/assessments/[id]/results/actions.ts`: loadMoreAttemptsAction, loadMoreCandidatesAction
 - `frontend/app/(app)/assessments/[id]/take/actions.ts`: ActionResult, saveAnswerAction, recordEventAction, submitAttemptAction, runCodeAction
 - `frontend/app/(app)/assessments/actions.ts`: createAssessmentAction, updateAssessmentAction, addAssessmentQuestionAction, removeAssessmentQuestionAction, publishAssessmentAction, setAssessmentStatusAction, assignAssessmentAction, loadMoreAssessmentsAction
@@ -1953,7 +1955,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `content-reports.ts`: ContentReportCounts, getContentReportCounts
 - `coupons.ts`: Coupon, getCoupons
 - `course-analytics.ts`: FunnelCounts, LessonStat, EnrollmentPoint, CourseAnalytics, HardestQuestions, LessonHelpfulnessPage, CourseStudents, OrgCourseSummaries, StudentQuery, getCourseAnalytics, getHardestQuestions, getLessonHelpfulness, getCourseStudents, getOrgCourseSummaries, getOrgEnrollmentTrend
-- `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, EnrollmentProgress, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, RelatedReason, RelatedCourse, getRelatedCourses, getCourseTree, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getInstructorCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, CourseGeoRules, getCourseGeoRules, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions
+- `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, EnrollmentProgress, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, RelatedReason, RelatedCourse, getRelatedCourses, getCourseTree, RegionalPrice, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getInstructorCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, CourseGeoRules, getCourseGeoRules, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions
 - `csp-nonce.ts`: getCspNonce
 - `days.ts`: DayItem, LearningDay, LearningDaysPage, getLearningDays
 - `design.ts`: getModuleDesign
@@ -1992,6 +1994,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `projects.ts`: Project, listProjectsAction
 - `public.ts`: PublicTestInfo, PublicQuestion, PublicSession, PublicSubmitResult, PublicCandidate, getPublicTest
 - `questions.ts`: getQuestionsOverview, Learner, getLearner, listQuestions, countDuplicateQuestions, getQuestion, listJDAnalyses, getJDAnalysis, learningAccess
+- `regional-pricing.ts`: RegionalPricingSettings, RegionalPricingCountry, RegionalPricingView, getRegionalPricing
 - `revision-content.ts`: getRevisionContent
 - `revision-plan.ts`: RevisionPlan, getRevisionPlan
 - `rewards.ts`: UserLevel, UserAchievement, UserRewardProfile, LeaderboardEntry, MyRankResponse, AwardResult, getMyRewardProfile, getLeaderboard, getMyRank

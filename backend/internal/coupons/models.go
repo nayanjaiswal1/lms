@@ -76,4 +76,5 @@ type Preview struct {
 	DiscountCents       int    `json:"discount_cents"`
 	FinalAmountCents    int    `json:"final_amount_cents"`
 	OriginalAmountCents int    `json:"original_amount_cents"`
+	RegionalPriceWins   bool   `json:"regional_price_wins,omitempty"`
 }

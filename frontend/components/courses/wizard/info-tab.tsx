@@ -243,6 +243,16 @@ export function InfoTab({ info, coverFile, onChange, onCoverFile, titleError }: 
             onChange={(e) => onChange({ price_cents: toMinorUnits(Math.max(0, Number(e.target.value) || 0), currency) })}
           />
           <p className="text-xs text-muted-foreground">Students will see {formatMoney(info.price_cents, currency)}.</p>
+          <div className="flex items-center gap-2 pt-1">
+            <Checkbox
+              checked={info.ppp_enabled}
+              id="ppp_enabled"
+              onCheckedChange={(v) => onChange({ ppp_enabled: Boolean(v) })}
+            />
+            <Label className="cursor-pointer font-normal" htmlFor="ppp_enabled">
+              Offer regional pricing when it is turned on for the organization
+            </Label>
+          </div>
         </div>
       )}
 

@@ -133,6 +133,7 @@ const ROUTES = {
   ADMIN_LABS_USAGE:        "/admin/labs/usage",
 
   ADMIN_COUPONS:           "/admin/coupons",
+  ADMIN_REGIONAL_PRICING:  "/admin/regional-pricing",
 
   ADMIN_CONTENT_REPORTS:   "/admin/content-reports",
 

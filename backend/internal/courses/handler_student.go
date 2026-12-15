@@ -3,6 +3,7 @@ package courses
 import (
 	"encoding/json"
 	"errors"
+	"github.com/mindforge/backend/internal/ppp"
 	"net/http"
 	"strconv"
 	"strings"
@@ -251,6 +252,16 @@ func (h *Handler) PreviewCoupon(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusInternalServerError, "Could not apply coupon.")
 		}
 		return
+	}
+	if h.service.pricing != nil {
+		q, err := h.service.pricing.QuoteCourse(r.Context(), claims.OrgID, courseID, course.PriceCents)
+		if err != nil {
+			httputil.WriteError(w, http.StatusInternalServerError, "Could not apply coupon.")
+			return
+		}
+		if price := ppp.Best(course.PriceCents, q, preview.DiscountCents); price.DiscountType == ppp.DiscountTypePPP {
+			preview.DiscountCents, preview.FinalAmountCents, preview.RegionalPriceWins = price.DiscountCents, price.AmountCents, true
+		}
 	}
 	httputil.WriteJSON(w, http.StatusOK, preview)
 }

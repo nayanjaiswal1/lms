@@ -59,6 +59,11 @@ type Rules struct {
 	Blocked []string `json:"blocked"`
 }
 
+func Valid(code string) bool {
+	_, ok := countries[code]
+	return ok
+}
+
 func (r Rules) Empty() bool { return len(r.Allowed) == 0 && len(r.Blocked) == 0 }
 
 func NormalizeRules(in Rules) (Rules, error) {
@@ -67,7 +72,7 @@ func NormalizeRules(in Rules) (Rules, error) {
 	add := func(list *[]string, kind string, codes []string) error {
 		for _, raw := range codes {
 			code := strings.ToUpper(strings.TrimSpace(raw))
-			if _, ok := countries[code]; !ok {
+			if !Valid(code) {
 				return fmt.Errorf("%w: %q is not an ISO 3166-1 alpha-2 code", ErrInvalidCode, raw)
 			}
 			if prev, dup := seen[code]; dup {

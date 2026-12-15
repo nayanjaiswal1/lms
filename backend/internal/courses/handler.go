@@ -54,6 +54,8 @@ type CheckoutSession struct {
 	AmountCents   int               `json:"amount_cents"`
 	DiscountCents int               `json:"discount_cents"`
 	Currency      string            `json:"currency"`
+	DiscountType  string            `json:"discount_type,omitempty"`
+	PPPPercent    int               `json:"ppp_percent,omitempty"`
 }
 
 type PurchaseStatus struct {
@@ -61,6 +63,7 @@ type PurchaseStatus struct {
 	Status     string  `json:"status"`
 	Enrolled   bool    `json:"enrolled"`
 	TicketID   *string `json:"ticket_id,omitempty"`
+	Reason     *string `json:"failure_reason,omitempty"`
 }
 
 type Receipt struct {
@@ -168,6 +171,7 @@ type courseCreateReq struct {
 	DisableReflection     bool       `json:"disable_reflection"`
 	DisableKnowledgeCheck bool       `json:"disable_knowledge_check"`
 	EnforceSequential     bool       `json:"enforce_sequential"`
+	PPPEnabled            *bool      `json:"ppp_enabled"`
 }
 
 // maxPriceCents keeps price_cents far from int4 overflow.
@@ -237,6 +241,7 @@ func (h *Handler) CreateCourse(w http.ResponseWriter, r *http.Request) {
 		DisableReflection:     req.DisableReflection,
 		DisableKnowledgeCheck: req.DisableKnowledgeCheck,
 		EnforceSequential:     req.EnforceSequential,
+		PPPEnabled:            req.PPPEnabled == nil || *req.PPPEnabled,
 	}
 	created, err := h.repo.CreateCourse(r.Context(), c)
 	if err != nil {
@@ -332,6 +337,7 @@ type courseUpdateReq struct {
 	DisableReflection     bool       `json:"disable_reflection"`
 	DisableKnowledgeCheck bool       `json:"disable_knowledge_check"`
 	EnforceSequential     bool       `json:"enforce_sequential"`
+	PPPEnabled            *bool      `json:"ppp_enabled"`
 }
 
 func (h *Handler) UpdateCourse(w http.ResponseWriter, r *http.Request) {
@@ -375,7 +381,7 @@ func (h *Handler) UpdateCourse(w http.ResponseWriter, r *http.Request) {
 	if c.Tags == nil {
 		c.Tags = []string{}
 	}
-	updated, err := h.repo.UpdateCourse(r.Context(), claims.OrgID, c)
+	updated, err := h.repo.UpdateCourse(r.Context(), claims.OrgID, c, req.PPPEnabled)
 	if err != nil {
 		writeDomainError(w, err)
 		return

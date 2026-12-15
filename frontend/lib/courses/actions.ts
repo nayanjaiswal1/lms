@@ -22,6 +22,7 @@ export async function createCourseAction(input: {
   price_cents?: number;
   disable_code_run?: boolean;
   disable_knowledge_check?: boolean;
+  ppp_enabled?: boolean;
 }): Promise<ActionResult<{ id: string; slug: string }>> {
   const result = await apiAction<{ id: string; slug: string }>("POST", "/api/courses", input);
   if (result.ok) revalidatePath(ROUTES.COURSES);
@@ -138,6 +139,7 @@ export async function updateCourseAction(
     price_cents: number;
     disable_code_run: boolean;
     disable_knowledge_check: boolean;
+    ppp_enabled: boolean;
   },
 ): Promise<ActionResult> {
   const body: Record<string, unknown> = {
@@ -147,6 +149,7 @@ export async function updateCourseAction(
     is_free: input.is_free,
     disable_code_run: input.disable_code_run,
     disable_knowledge_check: input.disable_knowledge_check,
+    ppp_enabled: input.ppp_enabled,
     price_cents: input.price_cents,
   };
   if (input.description !== undefined) body.description = input.description;

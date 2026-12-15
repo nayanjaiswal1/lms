@@ -66,12 +66,14 @@ type rowScanner interface {
 }
 
 const purchaseColumns = `id, org_id, user_id, course_id, amount_cents, discount_cents, currency,
-	provider, provider_ref, payment_ref, coupon_id, status, receipt_number, purchased_at, updated_at`
+	provider, provider_ref, payment_ref, coupon_id, status, receipt_number, purchased_at, updated_at,
+	country, applied_ppp_percent, original_amount_cents, discount_type, failure_reason`
 
 func scanPurchase(row rowScanner) (Purchase, error) {
 	var p Purchase
 	err := row.Scan(&p.ID, &p.OrgID, &p.UserID, &p.CourseID, &p.AmountCents, &p.DiscountCents, &p.Currency,
-		&p.Provider, &p.ProviderRef, &p.PaymentRef, &p.CouponID, &p.Status, &p.ReceiptNumber, &p.PurchasedAt, &p.UpdatedAt)
+		&p.Provider, &p.ProviderRef, &p.PaymentRef, &p.CouponID, &p.Status, &p.ReceiptNumber, &p.PurchasedAt, &p.UpdatedAt,
+		&p.Country, &p.AppliedPPPPercent, &p.OriginalAmountCents, &p.DiscountType, &p.FailureReason)
 	return p, err
 }
 
@@ -90,10 +92,12 @@ type dbtx interface {
 func createPurchase(ctx context.Context, db dbtx, p Purchase) (Purchase, error) {
 	p.Status = PurchaseStatusPending
 	created, err := scanPurchase(db.QueryRow(ctx,
-		`INSERT INTO purchases (org_id, user_id, course_id, amount_cents, discount_cents, currency, provider, provider_ref, coupon_id, status, product_type)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+		`INSERT INTO purchases (org_id, user_id, course_id, amount_cents, discount_cents, currency, provider, provider_ref, coupon_id, status, product_type,
+		                        country, applied_ppp_percent, original_amount_cents, discount_type)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
 		 RETURNING `+purchaseColumns,
 		p.OrgID, p.UserID, p.CourseID, p.AmountCents, p.DiscountCents, p.Currency, p.Provider, p.ProviderRef, p.CouponID, p.Status, "course",
+		p.Country, p.AppliedPPPPercent, p.OriginalAmountCents, p.DiscountType,
 	))
 	if err != nil {
 		return Purchase{}, fmt.Errorf("mentoring: create purchase: %w", err)
@@ -136,14 +140,14 @@ func (r *Repo) ExpireStaleCouponHolds(ctx context.Context, userID, couponID stri
 	return nil
 }
 
-func (r *Repo) GetLivePendingPurchase(ctx context.Context, userID, courseID, provider string, couponID *string) (Purchase, error) {
+func (r *Repo) GetLivePendingPurchase(ctx context.Context, userID, courseID, provider string, couponID *string, amountCents int) (Purchase, error) {
 	p, err := scanPurchase(r.pool.QueryRow(ctx,
 		`SELECT `+purchaseColumns+` FROM purchases
 		 WHERE user_id = $1 AND course_id = $2 AND provider = $3 AND status = $4 AND product_type = 'course'
-		   AND (coupon_id = $5 OR (coupon_id IS NULL AND $5 IS NULL))
+		   AND (coupon_id = $5 OR (coupon_id IS NULL AND $5 IS NULL)) AND amount_cents = $6
 		   AND purchased_at > now() - interval '`+purchaseHoldWindow+`'
 		 ORDER BY purchased_at DESC LIMIT 1`,
-		userID, courseID, provider, PurchaseStatusPending, couponID,
+		userID, courseID, provider, PurchaseStatusPending, couponID, amountCents,
 	))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1027,4 +1031,14 @@ func (r *Repo) PaymentEventOutcome(ctx context.Context, eventRowID string) (stri
 		return "", nil
 	}
 	return *msg, nil
+}
+
+func (r *Repo) MarkPurchaseCountryMismatch(ctx context.Context, id, paymentRef, reason string) error {
+	if _, err := r.pool.Exec(ctx,
+		`UPDATE purchases SET status = $2, payment_ref = $3, failure_reason = $4, updated_at = now()
+		 WHERE id = $1 AND status IN ($5, $6, $2)`,
+		id, PurchaseStatusRefunding, paymentRef, reason, PurchaseStatusPending, PurchaseStatusFailed); err != nil {
+		return fmt.Errorf("mentoring: mark country mismatch: %w", err)
+	}
+	return nil
 }

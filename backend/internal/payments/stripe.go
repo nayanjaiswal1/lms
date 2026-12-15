@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/stripe/stripe-go/v82"
 	"github.com/stripe/stripe-go/v82/webhook"
@@ -58,6 +59,9 @@ func (p *StripeProvider) CreateCheckout(ctx context.Context, cp CheckoutParams) 
 	if cp.CustomerEmail != "" {
 		params.CustomerEmail = stripe.String(cp.CustomerEmail)
 	}
+	if cp.RequireBillingCountry {
+		params.BillingAddressCollection = stripe.String(string(stripe.CheckoutSessionBillingAddressCollectionRequired))
+	}
 
 	params.SetIdempotencyKey("checkout_" + cp.PurchaseID)
 
@@ -96,19 +100,23 @@ func normalizeStripe(event stripe.Event, rawBody []byte) (Event, error) {
 		if session.PaymentStatus != stripe.CheckoutSessionPaymentStatusPaid {
 			return Event{ID: event.ID, Type: string(event.Type), ProviderRef: session.ID, Status: StatusIgnored, Raw: rawBody}, nil
 		}
-		var paymentRef string
+		var paymentRef, payerCountry string
 		if session.PaymentIntent != nil {
 			paymentRef = session.PaymentIntent.ID
 		}
+		if session.CustomerDetails != nil && session.CustomerDetails.Address != nil {
+			payerCountry = strings.ToUpper(session.CustomerDetails.Address.Country)
+		}
 		return Event{
-			ID:          event.ID,
-			Type:        string(event.Type),
-			ProviderRef: session.ID,
-			PaymentRef:  paymentRef,
-			Currency:    string(session.Currency),
-			Status:      StatusSucceeded,
-			AmountCents: int(session.AmountTotal),
-			Raw:         rawBody,
+			PayerCountry: payerCountry,
+			ID:           event.ID,
+			Type:         string(event.Type),
+			ProviderRef:  session.ID,
+			PaymentRef:   paymentRef,
+			Currency:     string(session.Currency),
+			Status:       StatusSucceeded,
+			AmountCents:  int(session.AmountTotal),
+			Raw:          rawBody,
 		}, nil
 
 	case stripe.EventTypeCheckoutSessionExpired, stripe.EventTypeCheckoutSessionAsyncPaymentFailed:
@@ -160,6 +168,7 @@ func parseStripeReversal(event stripe.Event, rawBody []byte) (Event, error) {
 
 func (p *StripeProvider) Refund(ctx context.Context, paymentRef string, _ int) error {
 	params := &stripe.RefundCreateParams{PaymentIntent: stripe.String(paymentRef)}
+	params.SetIdempotencyKey("refund-" + paymentRef)
 	if _, err := p.client.V1Refunds.Create(ctx, params); err != nil {
 		return fmt.Errorf("payments: stripe refund: %w", err)
 	}

@@ -17,6 +17,8 @@ type CheckoutParams struct {
 	CustomerEmail string
 	SuccessURL    string
 	CancelURL     string
+
+	RequireBillingCountry bool
 }
 
 type Checkout struct {
@@ -44,6 +46,8 @@ type Event struct {
 	Status      EventStatus
 	AmountCents int
 	Raw         []byte
+
+	PayerCountry string
 }
 
 type Provider interface {

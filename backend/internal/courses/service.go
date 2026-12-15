@@ -18,6 +18,7 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/embedcache"
+	"github.com/mindforge/backend/internal/ppp"
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/storage"
@@ -32,7 +33,10 @@ type Service struct {
 	quota      AssetQuota
 	embeddings *embedcache.Cache
 	audit      *authz.AuditRepo
+	pricing    *ppp.Service
 }
+
+func (s *Service) SetPricing(p *ppp.Service) { s.pricing = p }
 
 type AssetQuota interface {
 	Reserve(ctx context.Context, orgID, key string, size int64) error
@@ -159,6 +163,14 @@ func (s *Service) GetCourseDetailForViewer(ctx context.Context, orgID, userID, s
 	}
 	if err := s.restrictTreeForViewer(ctx, orgID, userID, &detail.CourseTree, detail.IsEnrolled); err != nil {
 		return CourseDetailForViewer{}, fmt.Errorf("courses.GetCourseDetailForViewer: %w", err)
+	}
+	if s.pricing != nil && !detail.IsEnrolled && !tree.IsFree && tree.PriceCents > 0 {
+		q, err := s.pricing.QuoteCourse(ctx, orgID, tree.ID, tree.PriceCents)
+		if err != nil {
+			slog.WarnContext(ctx, "courses: regional price quote", "course", tree.ID, "error", err)
+		} else if q.Percent > 0 {
+			detail.RegionalPrice = &q
+		}
 	}
 	if !detail.IsEnrolled {
 		return detail, nil

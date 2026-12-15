@@ -68,6 +68,7 @@ export const PERMISSIONS = {
   PAYMENTS: {
     MANAGE_COUPONS: "payments.manage_coupons",
     MANAGE_REFUNDS: "payments.manage_refunds",
+    MANAGE_REGIONAL_PRICING: "payments.manage_regional_pricing",
   },
   SUPPORT: {
     MANAGE: "support.manage",

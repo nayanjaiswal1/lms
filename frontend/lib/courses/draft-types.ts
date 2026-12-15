@@ -44,6 +44,7 @@ export interface CourseInfo {
   price_cents:      number;
   disable_code_run: boolean;
   disable_knowledge_check: boolean;
+  ppp_enabled:      boolean;
 }
 
 export interface CourseDraft {
@@ -79,7 +80,7 @@ export function makeBlock(type: ContentBlock["type"]): ContentBlock {
 }
 
 export const EMPTY_DRAFT: CourseDraft = {
-  info: { title: "", description: "", cover_url: "", difficulty: "beginner", tags: [], is_free: true, price_cents: 0, disable_code_run: false, disable_knowledge_check: false },
+  info: { title: "", description: "", cover_url: "", difficulty: "beginner", tags: [], is_free: true, price_cents: 0, disable_code_run: false, disable_knowledge_check: false, ppp_enabled: true },
   sections: [],
   status: "draft",
 };
@@ -104,6 +105,7 @@ export function courseTreeToDraft(tree: {
   price_cents: number;
   disable_code_run: boolean;
   disable_knowledge_check: boolean;
+  ppp_enabled?: boolean;
   status: string;
   sections: {
     id: string;
@@ -129,6 +131,7 @@ export function courseTreeToDraft(tree: {
       price_cents: tree.price_cents,
       disable_code_run: tree.disable_code_run,
       disable_knowledge_check: tree.disable_knowledge_check,
+      ppp_enabled: tree.ppp_enabled ?? true,
     },
     sections: tree.sections.map((section) => ({
       localId: uid(),

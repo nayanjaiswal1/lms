@@ -36,6 +36,7 @@ export interface Course {
   enrollment_count?: number;
   disable_code_run: boolean;
   disable_knowledge_check: boolean;
+  ppp_enabled?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -178,8 +179,16 @@ export async function getCourseTree(courseID: string): Promise<CourseTree> {
   return apiGet<CourseTree>(`/api/courses/${courseID}`);
 }
 
+export interface RegionalPrice {
+  country: string;
+  percent: number;
+  original_cents: number;
+  amount_cents: number;
+}
+
 export interface CourseDetailForViewer extends CourseTree {
   enforce_sequential?: boolean;
+  regional_price?: RegionalPrice;
   is_enrolled: boolean;
   progress: CourseProgressSummary | null;
   my_rating: number | null;

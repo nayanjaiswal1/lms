@@ -2,6 +2,7 @@ package courses
 
 import (
 	"encoding/json"
+	"github.com/mindforge/backend/internal/ppp"
 	"time"
 )
 
@@ -78,6 +79,7 @@ type Course struct {
 	DisableKnowledgeCheck bool `json:"disable_knowledge_check"`
 
 	EnforceSequential bool      `json:"enforce_sequential"`
+	PPPEnabled        bool      `json:"ppp_enabled"`
 	CreatedAt         time.Time `json:"created_at"`
 	UpdatedAt         time.Time `json:"updated_at"`
 }
@@ -192,6 +194,8 @@ type CourseDetailForViewer struct {
 	MyRating   *int                   `json:"my_rating"`
 	MyComment  string                 `json:"my_comment"`
 	Bundles    []BundleRef            `json:"bundles"`
+
+	RegionalPrice *ppp.Quote `json:"regional_price,omitempty"`
 }
 
 type SectionWithModules struct {

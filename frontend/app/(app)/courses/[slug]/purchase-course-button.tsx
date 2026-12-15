@@ -40,6 +40,10 @@ export function PurchaseCourseButton({ courseId, courseSlug, priceCents, title }
     }
     const preview = result.data;
     setCoupon((c) => ({ ...c, preview }));
+    if (preview.regional_price_wins) {
+      toast.info(`Your regional price of ${money(preview.final_amount_cents)} is lower than this coupon, so it applies instead.`);
+      return;
+    }
     toast.success(`Coupon applied — ${money(preview.final_amount_cents)}`);
   }
 

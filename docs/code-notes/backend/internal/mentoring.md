@@ -972,6 +972,10 @@ DenyChangeRequest denies a pending change request; the ticket is untouched.
 
 ## service_purchase.go
 
+### Regional pricing (#282)
+
+`StartCheckout` quotes the regional (PPP) price and the coupon, then charges the lower of the two (`ppp.Best`); the losing coupon is not redeemed. A PPP purchase stores `country`, `applied_ppp_percent`, `original_amount_cents` and `discount_type='ppp'`, and asks Stripe for the billing address. `GetLivePendingPurchase` matches on the amount too, so a pending full-price checkout is not reused for a cheaper regional one (and the other way round). In `processEvent`, a PPP purchase whose `Event.PayerCountry` is set and differs from the stored country is marked `refunding` with `failure_reason='ppp_country_mismatch'`, refunded in full and never enrolled (`refundCountryMismatch`). An empty payer country (Razorpay, stub without one) skips the check; see [regional-pricing.md](../../../regional-pricing.md). `ppp_mismatch_db_test.go` covers both outcomes.
+
 ### `func newPendingProviderRef`
 
 newPendingProviderRef generates a unique placeholder for a purchase row

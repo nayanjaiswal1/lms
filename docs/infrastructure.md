@@ -336,6 +336,10 @@ POST /api/payments/webhooks/:provider    public route, gateway-signed — the on
 Coupons: `GET/POST /api/coupons`, `GET/PATCH/DELETE /api/coupons/:id`, gated by the
 `payments.manage_coupons` permission (see [rbac.md](rbac.md)).
 
+Regional (PPP) pricing: `GET/PUT /api/org/regional-pricing`, gated by
+`payments.manage_regional_pricing`; checkout picks the larger of the regional
+discount and a coupon, never both. See [regional-pricing.md](regional-pricing.md).
+
 Access to paid course content is enforced independently of all this —
 `courses.GetModuleContent` blocks non-enrolled users regardless of purchase
 status, so a webhook that never arrives simply means "never enrolled," not an

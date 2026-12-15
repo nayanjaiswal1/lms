@@ -82,6 +82,7 @@ import (
 	"github.com/mindforge/backend/internal/platformpayments"
 	"github.com/mindforge/backend/internal/platformstaff"
 	"github.com/mindforge/backend/internal/platformusers"
+	"github.com/mindforge/backend/internal/ppp"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/presence"
 	"github.com/mindforge/backend/internal/pricing"
@@ -217,6 +218,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	ticketsRouter := tickets.New(pool, authzHandler.Service(), cfg)
 
 	mentoringRouter := mentoring.New(pool, ticketsRouter.Repo, paymentProviders, couponsRouter.Service, coursesRepo, sessionsRouter.Service, authzHandler.Service(), cfg)
+	regionalPricing := ppp.NewService(pool)
+	mentoringRouter.Service.SetPricing(regionalPricing)
+	coursesSvc.SetPricing(regionalPricing)
 
 	coursesRouter := courses.NewHandler(coursesRepo, coursesSvc, mentoringRouter.Service, couponsRouter.Service, rdb, cfg, authzHandler.Service())
 
@@ -441,6 +445,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		mentoringRouter.RegisterRoutes(r)
 
 		couponsRouter.RegisterRoutes(r, authzHandler.Service())
+		regionalPricing.RegisterRoutes(r, authzHandler.Service())
 
 		r.Group(func(r chi.Router) {
 			r.Use(featuresRouter.RequireFeature("practice_ai"))

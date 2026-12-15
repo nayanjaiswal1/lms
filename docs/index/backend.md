@@ -565,6 +565,8 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/org/data/exports/{id}/download` → `h.download` · `backend/internal/orgdata/handler.go`
 - `GET /api/org/data/retention` → `h.getRetention` · `backend/internal/orgdata/handler.go`
 - `PUT /api/org/data/retention` → `h.putRetention` · `backend/internal/orgdata/handler.go`
+- `GET /api/org/regional-pricing` → `s.handleGet` · `backend/internal/ppp/handler.go`
+- `PUT /api/org/regional-pricing` → `s.handlePut` · `backend/internal/ppp/handler.go`
 - `GET /api/org/reports/courses/{courseID}/funnel` → `h.funnel` · `backend/internal/orgreports/handler.go`
 - `GET /api/org/reports/learners` → `h.learners` · `backend/internal/orgreports/handler.go`
 - `GET /api/org/reports/learners/export.csv` → `h.exportCSV` · `backend/internal/orgreports/handler.go`
@@ -1252,7 +1254,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `repo_revision.go`: RevisionContent, GetRevisionContent, PutRevisionContent
 - `repo_translations.go`: ModuleTranslation, ListModuleTranslations, ListPublicModuleTranslations, UpsertModuleTranslation, DeleteModuleTranslation
 - `routes.go`: RegisterRoutes, RegisterPublicRoutes
-- `service.go`: Service, AssetQuota, NewService, DeleteAssetObject, CompleteModule, CompleteModuleForAssessment, GetCourseDetailForViewer, GetCourseTree, GetModuleContent, CheckModuleAccess, GetMyLessonNote, GetMyReflection, SaveLessonNote, LogUnderstanding, GetLearningContext, PresignedUploadURL, UploadAsset, CheckUploadMime, Slugify
+- `service.go`: Service, AssetQuota, SetPricing, NewService, DeleteAssetObject, CompleteModule, CompleteModuleForAssessment, GetCourseDetailForViewer, GetCourseTree, GetModuleContent, CheckModuleAccess, GetMyLessonNote, GetMyReflection, SaveLessonNote, LogUnderstanding, GetLearningContext, PresignedUploadURL, UploadAsset, CheckUploadMime, Slugify
 
 ### db
 
@@ -1343,7 +1345,7 @@ Tables: focus_wall_categories, focus_wall_notes
 
 ### geo
 
-- `geo.go`: Rules, Empty, NormalizeRules, Decide, Country, WithCountry, Middleware
+- `geo.go`: Rules, Valid, Empty, NormalizeRules, Decide, Country, WithCountry, Middleware
 
 ### gitlab
 
@@ -1760,9 +1762,9 @@ Tables: calendar_event_attendees, calendar_events, change_requests, content_repo
 - `handler_tickets.go`: RequestMentor, ListTicketChangeRequests, ListTicketReports, ClaimTicket, AssignTicket, CloseTicket
 - `handler_webhook.go`: Webhook
 - `models.go`: Purchase, Report, ChangeRequest, MentorDirectoryEntry, MentorProfile, MentorConversation, DirectMessage, IsValidReportReason, IsValidReportResolution
-- `repo.go`: Repo, StalePendingPurchase, StuckPaymentEvent, StoredPaymentEvent, Error, IsConflict, IsClientError, NewRepo, CreatePurchase, CreatePurchaseTx, LockCouponForCheckoutTx, ExpireStaleCouponHolds, GetLivePendingPurchase, SetProviderRef, GetPurchaseByProviderRef, MarkPurchaseCompletedTx, MarkPurchaseFailed, GetPurchase, MarkPurchaseRefundedTx, MarkPurchaseRefunding, InsertPaymentEvent, MarkPaymentEventProcessedTx, MarkPaymentEventError, RecordPaymentEventFailure, GetPurchaseByPaymentRef, ListStalePendingPurchases, ListStuckPaymentEvents, MarkPaymentEventProcessed, GetLatestPurchase, HasActiveMentor, HasBeenMentoredBy, HasCompletedPurchase, ClaimTicket, AssignTicket, IsMentor, CloseTicket, ListMentorDirectory, GetMentorProfile, SetMentorVerified, CreateReport, ListReports, ResolveReport, ListReportsByTicket, GetOrCreateConversation, GetConversation, ListMyConversations, CreateDirectMessage, ListDirectMessages, CreateChangeRequest, ListChangeRequests, ListChangeRequestsByTicket, GetChangeRequest, DenyChangeRequest, ApproveChangeRequest, ClaimPaymentEventForReplay, PaymentEventOutcome
+- `repo.go`: Repo, StalePendingPurchase, StuckPaymentEvent, StoredPaymentEvent, Error, IsConflict, IsClientError, NewRepo, CreatePurchase, CreatePurchaseTx, LockCouponForCheckoutTx, ExpireStaleCouponHolds, GetLivePendingPurchase, SetProviderRef, GetPurchaseByProviderRef, MarkPurchaseCompletedTx, MarkPurchaseFailed, GetPurchase, MarkPurchaseRefundedTx, MarkPurchaseRefunding, InsertPaymentEvent, MarkPaymentEventProcessedTx, MarkPaymentEventError, RecordPaymentEventFailure, GetPurchaseByPaymentRef, ListStalePendingPurchases, ListStuckPaymentEvents, MarkPaymentEventProcessed, GetLatestPurchase, HasActiveMentor, HasBeenMentoredBy, HasCompletedPurchase, ClaimTicket, AssignTicket, IsMentor, CloseTicket, ListMentorDirectory, GetMentorProfile, SetMentorVerified, CreateReport, ListReports, ResolveReport, ListReportsByTicket, GetOrCreateConversation, GetConversation, ListMyConversations, CreateDirectMessage, ListDirectMessages, CreateChangeRequest, ListChangeRequests, ListChangeRequestsByTicket, GetChangeRequest, DenyChangeRequest, ApproveChangeRequest, ClaimPaymentEventForReplay, PaymentEventOutcome, MarkPurchaseCountryMismatch
 - `routes.go`: Router, New, RegisterPublicRoutes, RegisterRoutes
-- `service.go`: Service, PackConfirmer, NewService, RequestMentor, ClaimTicket, AssignTicket, CloseTicket, GetTicket, ListMentorDirectory, GetMentorProfile, SetMentorVerified, GetOrCreateConversation, ListMyConversations, SendConversationMessage, ListConversationMessages, ListTicketChangeRequests, ListTicketReports, HasBeenMentoredBy, HasCompletedPurchase, ReportMentor, ListReports, ResolveReport, RequestMentorChange, ListChangeRequests, ApproveChangeRequest, DenyChangeRequest
+- `service.go`: Service, PackConfirmer, SetPricing, NewService, RequestMentor, ClaimTicket, AssignTicket, CloseTicket, GetTicket, ListMentorDirectory, GetMentorProfile, SetMentorVerified, GetOrCreateConversation, ListMyConversations, SendConversationMessage, ListConversationMessages, ListTicketChangeRequests, ListTicketReports, HasBeenMentoredBy, HasCompletedPurchase, ReportMentor, ListReports, ResolveReport, RequestMentorChange, ListChangeRequests, ApproveChangeRequest, DenyChangeRequest
 - `service_purchase.go`: StartCheckout, PurchaseStatus, GetReceipt, Refund, HandleWebhook, ReplayEvent, ReconcilePayments
 
 ### messaging
@@ -1988,6 +1990,13 @@ Tables: auth_events, org_members, organizations, pricing_tiers, refresh_tokens, 
 - `erased.go`: ErasedAccount, ListErased
 - `routes.go`: Router, NewRouter, RegisterPlatformRoutes
 - `service.go`: Service, Detail, MFAState, Passkey, Membership, AuthEvent, New, Get, SetStatus, ResetMFA, RemovePasskey, RevokeSessions, ResendVerification
+
+### ppp
+
+Tables: audit_logs, courses, org_settings, ppp_factors
+
+- `handler.go`: RegisterRoutes
+- `ppp.go`: Settings, Country, Quote, Service, Price, DiscountPct, Apply, Normalize, NewService, SaveSettings, Countries, QuoteCourse, Best
 
 ### practice
 

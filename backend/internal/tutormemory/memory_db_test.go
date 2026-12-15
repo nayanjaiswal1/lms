@@ -21,7 +21,9 @@ func (f *recordingLLM) Complete(_ context.Context, req llm.CompletionRequest) (l
 	f.prompts = append(f.prompts, req.UserPrompt)
 	return llm.CompletionResponse{Content: f.reply}, nil
 }
-func (f *recordingLLM) CountTokens(context.Context, llm.CompletionRequest) (int, error) { return 0, nil }
+func (f *recordingLLM) CountTokens(context.Context, llm.CompletionRequest) (int, error) {
+	return 0, nil
+}
 
 func TestMergeScopeClearAndDisable(t *testing.T) {
 	pool := testdb.New(t)

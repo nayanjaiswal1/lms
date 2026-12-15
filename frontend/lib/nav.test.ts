@@ -141,6 +141,7 @@ const ROLES = {
     "messaging.moderate",
     "payments.manage_coupons",
     "payments.manage_refunds",
+    "payments.manage_regional_pricing",
     "projects.create",
     "projects.manage",
     "projects.oversee",

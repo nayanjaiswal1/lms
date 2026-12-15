@@ -59,6 +59,7 @@ export interface CouponPreview {
   discount_cents: number;
   final_amount_cents: number;
   original_amount_cents: number;
+  regional_price_wins?: boolean;
 }
 
 interface MentorChangeRequest {
