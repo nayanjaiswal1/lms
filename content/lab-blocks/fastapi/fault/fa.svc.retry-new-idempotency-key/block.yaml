@@ -69,7 +69,7 @@ fault:
       from: carrier/app/ext/order_export.py
   commit:
     message: 'payments: tag every provider request with its own id and add the finance order export'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
   checks:
   - ref: check.pytest-node
     role: symptom

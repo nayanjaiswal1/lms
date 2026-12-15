@@ -60,7 +60,7 @@ fault:
         from: carrier/ext/product_feed/views.py
   commit:
     message: "orders: drop unused indexes and add a partner product feed"
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
   checks:
     - ref: check.query-count
       role: symptom

@@ -64,7 +64,7 @@ fault:
       from: carrier/app/ext/stock_alerts.py
   commit:
     message: 'search: find products by synonym, plus the low-stock alerts endpoint'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
   checks:
   - ref: check.latency-while
     role: symptom

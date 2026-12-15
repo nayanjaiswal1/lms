@@ -68,7 +68,7 @@ fault:
       from: carrier/app/ext/order_export.py
   commit:
     message: "storefront: show the shipping notice, plus a CSV export of a customer's orders for finance"
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
   checks:
   - ref: check.latency-while
     role: symptom

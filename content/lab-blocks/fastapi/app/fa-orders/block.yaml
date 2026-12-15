@@ -67,70 +67,70 @@ app:
     description: Adding store credit to the balance (the read-modify-write of the balance).
   history:
   - message: 'orders: place orders with atomic stock reservation and an order history endpoint'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     feature: orders
     paths:
     - orders
   - message: 'wallet: store credit with a transaction ledger'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     feature: wallet
     paths:
     - wallet
   - message: 'payments: charge orders through the payments provider with retries and idempotency keys'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     feature: payments
     paths:
     - payments
   - message: 'flags: staff-managed feature flags'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     feature: flags
     paths:
     - flags
   - message: 'profile: partial profile updates'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     feature: profile
     paths:
     - profile
   - message: 'search: product search by name and SKU'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     feature: search
     paths:
     - search
   - message: 'stock: staff stock adjustments that never go negative'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     feature: stock
     paths:
     - stock
   - message: 'reports: paid orders and revenue per day for staff'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     feature: reports
     paths:
     - reports
   - message: 'webhooks: signed payment events from the provider'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     feature: webhooks
     paths:
     - webhooks
   - message: 'storefront: public home page combining featured products, promotions and the shipping notice'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     feature: storefront
     paths:
     - storefront
   noise:
   - message: 'docs: describe the project layout in the README'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     paths:
     - docs-readme
   - message: 'docs: add an operations runbook'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     paths:
     - docs-runbook
   - message: 'deps: group requirements by purpose'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     paths:
     - deps-grouping
   - message: 'chore: ignore log files and virtualenvs'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
     paths:
     - gitignore-logs
   services:

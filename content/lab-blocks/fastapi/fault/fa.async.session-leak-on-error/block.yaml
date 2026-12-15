@@ -108,7 +108,7 @@ fault:
       from: carrier/app/ext/stock_alerts.py
   commit:
     message: 'db: track open request sessions and add the staff stock alerts endpoint'
-    persona: Nayan Jaiswal <dev@example.com>
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
   checks:
   - ref: check.pytest-node
     role: symptom
