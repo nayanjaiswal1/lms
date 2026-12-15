@@ -28,6 +28,8 @@ export class LoginPage {
   async signIn({ email, password, totpSecret }: Credentials): Promise<void> {
     await this.email.fill(email);
     await this.password.fill(password);
+    // Submitting before Turnstile solves sends an empty token and the API answers 400.
+    await expect(this.page.locator('input[name="cf-turnstile-response"]')).not.toHaveValue('', { timeout: 30_000 });
     await this.submit.click();
     if (totpSecret) {
       await this.page.getByRole('textbox', { name: /code/i }).fill(totp(totpSecret));
