@@ -8,7 +8,6 @@ import (
 
 	"github.com/nayanjaiswal1/kit/pwpolicy"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/authevents"
 	"github.com/mindforge/backend/internal/session"
 	"github.com/nayanjaiswal1/kit/httputil"
@@ -122,21 +121,11 @@ func (h *Handler) applyPasswordChange(ctx context.Context, userID, newHash strin
 	if err := session.RevokeAllTokens(ctx, tx, userID); err != nil {
 		return 0, fmt.Errorf("revoke sessions: %w", err)
 	}
-	if err := revokeMCPConnections(ctx, tx, userID); err != nil {
-		return 0, err
+	if err := session.RevokeMCPConnections(ctx, tx, userID, ""); err != nil {
+		return 0, fmt.Errorf("auth: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return 0, fmt.Errorf("commit: %w", err)
 	}
 	return version, nil
-}
-
-func revokeMCPConnections(ctx context.Context, tx pgx.Tx, userID string) error {
-	if _, err := tx.Exec(ctx,
-		`UPDATE mcp_connections SET status = 'revoked', revoked_at = now()
-		 WHERE user_id = $1 AND status = 'active'`, userID,
-	); err != nil {
-		return fmt.Errorf("auth: revoke mcp connections: %w", err)
-	}
-	return nil
 }

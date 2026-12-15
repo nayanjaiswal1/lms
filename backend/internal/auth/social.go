@@ -405,12 +405,18 @@ func (h *Handler) findOrCreateSocialUser(ctx context.Context, provider string, p
 		onboardingCompleted, err = h.checkOnboardingCompleted(ctx, userID)
 		return
 	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return "", false, fmt.Errorf("lookup social account: %w", err)
+	}
 
 	if p.Email != "" && p.EmailVerified {
 		var localVerified bool
 		err = h.pool.QueryRow(ctx,
 			`SELECT id, email_verified FROM users WHERE email = $1`, p.Email,
 		).Scan(&userID, &localVerified)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return "", false, fmt.Errorf("lookup user by email: %w", err)
+		}
 		if err == nil {
 			tx, txErr := h.pool.Begin(ctx)
 			if txErr != nil {

@@ -398,7 +398,7 @@ revert both URLs to `localhost` when done.
 | `OAUTH_REGISTER_RATE_LIMIT_MAX` / `_WINDOW` | 10 / 1h | Per-IP budget on `/oauth/register` |
 | `TURNSTILE_SITE_KEY` | – (required outside `ENV=development`) | Public Cloudflare Turnstile widget key. The frontend reads it at request time from `GET /api/public/captcha`, so no rebuild is needed to change it. Chart: `config.TURNSTILE_SITE_KEY` |
 | `TURNSTILE_SECRET_KEY` | – (required outside `ENV=development`) | Secret half of the same widget; gates register/login/forgot-password/access requests (`X-Captcha-Token`). In dev, either key unset turns the CAPTCHA off |
-| `CAPTCHA_DISABLED` | `false` | The one switch: `true` hides the widget and stops requiring a token (allowed in production, logged as a warning). Restart the backend to apply |
+| `CAPTCHA_DISABLED` | `false` | The one switch: `true` hides the widget and stops requiring a token. Refused at startup when `ENV=production` (the backend exits); allowed in `staging`. Restart the backend to apply |
 | `CAPTCHA_BYPASS_SECRET` | – | Shared with the frontend server (same var) so demo login and admin password reset can skip the widget; empty = no bypass |
 | `USER_RATE_LIMIT_MAX` / `_WINDOW` | 600 / 1m | Per-user budget, authenticated routes |
 | `LLM_USER_MAX_PER_HOUR` / `_PER_DAY` | 60 / 300 | Per-user LLM call caps (429 when exceeded) |
