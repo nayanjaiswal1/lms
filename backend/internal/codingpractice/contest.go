@@ -13,6 +13,7 @@ import (
 	"github.com/nayanjaiswal1/kit/pagination"
 
 	"github.com/mindforge/backend/internal/assessment"
+	"github.com/mindforge/backend/internal/codesim"
 )
 
 const (
@@ -457,16 +458,22 @@ func (s *service) contestSubmit(ctx context.Context, l learner, contestID, probl
 	verdict := verdictOf(result)
 	redactHidden(&result)
 	out := SubmitResult{Result: result, Verdict: verdict}
-	if err := s.pool.QueryRow(ctx,
-		`WITH saved AS (
-		   INSERT INTO contest_submissions
-		     (contest_id, user_id, problem_id, language, source_code, status, tests_passed, tests_total, runtime_ms, created_at)
-		   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING status)
-		 SELECT EXISTS (SELECT 1 FROM saved WHERE status = $11)
-		     OR EXISTS (SELECT 1 FROM contest_submissions
-		                 WHERE contest_id = $1 AND user_id = $2 AND problem_id = $3 AND status = $11)`,
-		c.ID, l.userID, problemID, language, code, verdict, result.TestsPassed, result.TestsTotal, result.RuntimeMs, submittedAt, statusAccepted,
-	).Scan(&out.Solved); err != nil {
+	sub := codesim.Submission{OrgID: l.orgID, QuestionID: problemID, UserID: l.userID, Source: codesim.SourceContest, Language: language, Code: code}
+	if err := s.saveSubmission(ctx, verdict, sub, func(tx pgx.Tx) (string, error) {
+		var id string
+		err := tx.QueryRow(ctx,
+			`WITH saved AS (
+			   INSERT INTO contest_submissions
+			     (contest_id, user_id, problem_id, language, source_code, status, tests_passed, tests_total, runtime_ms, created_at)
+			   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, status)
+			 SELECT saved.id, saved.status = $11
+			     OR EXISTS (SELECT 1 FROM contest_submissions
+			                 WHERE contest_id = $1 AND user_id = $2 AND problem_id = $3 AND status = $11)
+			   FROM saved`,
+			c.ID, l.userID, problemID, language, code, verdict, result.TestsPassed, result.TestsTotal, result.RuntimeMs, submittedAt, statusAccepted,
+		).Scan(&id, &out.Solved)
+		return id, err
+	}); err != nil {
 		return SubmitResult{}, fmt.Errorf("codingpractice.contestSubmit: save: %w", err)
 	}
 	return out, nil

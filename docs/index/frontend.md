@@ -232,6 +232,8 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/support/queue` · `frontend/app/(app)/support/queue/page.tsx`
 - `/teach` · `frontend/app/(app)/teach/page.tsx`
 - `/teach/analytics` · `frontend/app/(app)/teach/analytics/page.tsx`
+- `/teach/code-similarity/[[...status]]` · `frontend/app/(app)/teach/code-similarity/[[...status]]/page.tsx`
+- `/teach/code-similarity/flag/[id]` · `frontend/app/(app)/teach/code-similarity/flag/[id]/page.tsx`
 - `/teach/labs` · `frontend/app/(app)/teach/labs/page.tsx`
 - `/teach/labs/[recipeId]` · `frontend/app/(app)/teach/labs/[recipeId]/page.tsx`
 - `/teach/labs/blocks` · `frontend/app/(app)/teach/labs/blocks/page.tsx`
@@ -714,6 +716,11 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `highlight-popup.tsx`: HighlightPopup
 - `highlight-provider.tsx`: HighlightProvider
 - `mermaid-diagram.tsx`: MermaidDiagram
+
+### components/integrity/
+
+- `flag-review-buttons.tsx`: FlagReviewButtons
+- `flag-status-switch.tsx`: FlagStatusSwitch
 
 ### components/interview/
 
@@ -1733,6 +1740,11 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `mark-html.ts`: markHighlightsInHtml
 - `stop-words.ts`: isMeaningfulSelection
 
+### lib/integrity/
+
+- `actions.ts`: reviewSimilarityFlagAction
+- `types.ts`: FlagStatus, FlagSource, FLAG_STATUSES, FLAG_SOURCE_LABEL, SimilarityFlag, SimilarAnswer, SimilarityFlagDetail, isFlagStatus, formatScore
+
 ### lib/interview-exp/
 
 - `actions.ts`: createPostAction, createEntryAction, createStandaloneQnaAction, createEntryQnaAction, createCommentAction, voteAction, updateFaqStatusAction, updateFaqStarredAction
@@ -2021,6 +2033,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `sessions.ts`: SessionStatus, FeedbackAuthorRole, LedgerReason, BookingConfig, AvailabilityRule, AvailabilityException, Slot, MentorSession, SessionFeedback, SessionNotes, SessionDetail, CreditPack, getBookingConfig, listSessions, getSessionDetail, getMyAvailability, getCredits, listPacks, getMenteeProgress, getMentorSlotsAction, bookSessionAction, bookGroupSessionAction, cancelSessionAction, rescheduleSessionAction, setSessionOutcomeAction, submitSessionFeedbackAction, saveSessionNotesAction, saveAvailabilityAction, addAvailabilityExceptionAction, deleteAvailabilityExceptionAction, buyCreditPackAction, updateBookingConfigAction, saveCreditPackAction, grantSessionCreditsAction
 - `set-cookie.ts`: forwardSetCookies
 - `signup.ts`: getSignupMode, getPendingAccessRequests, getAccessRequestNotify
+- `similarity-flags.ts`: getSimilarityFlags, getSimilarityFlag
 - `site-status.ts`: getSiteStatus, getAdminSiteStatus
 - `srs.ts`: SRSCard, getDueCards, getStrugglingCards
 - `tasks.ts`: PlanTask, DayPlan, PlanToday, getDayPlanAction, getPlanInboxAction, SchedulePatch, scheduleTaskAction, reorderBacklogAction, LinkTargetType, TaskKind, BoardTask, TemplateFieldKind, TaskTemplate, getBoardAction, patchBoardTaskAction, captureBoardTaskAction, createLinkAction, deleteLinkAction, listTemplatesAction, createTemplateAction, instantiateTemplateAction

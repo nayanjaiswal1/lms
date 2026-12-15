@@ -27,6 +27,7 @@ import (
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/certificates"
 	"github.com/mindforge/backend/internal/clienterrors"
+	"github.com/mindforge/backend/internal/codesim"
 	"github.com/mindforge/backend/internal/codingpractice"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/contentrelease"
@@ -446,6 +447,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		couponsRouter.RegisterRoutes(r, authzHandler.Service())
 		regionalPricing.RegisterRoutes(r, authzHandler.Service())
+		codesim.NewService(pool).RegisterRoutes(r, authzHandler.Service())
 
 		r.Group(func(r chi.Router) {
 			r.Use(featuresRouter.RequireFeature("practice_ai"))

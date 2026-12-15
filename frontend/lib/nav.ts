@@ -23,6 +23,7 @@ import {
   Bot,
   TicketPercent,
   Trophy,
+  ScanSearch,
   Globe,
   Lock,
   Flag,
@@ -281,6 +282,13 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     requiredPermission:  PERMISSIONS.ASSESSMENTS.CREATE,
     mode:                "badge",
   },
+  code_similarity: {
+    label:               "Code Similarity",
+    description:         "Review answers that closely match another learner's",
+    href:                ROUTES.CODE_SIMILARITY,
+    icon:                ScanSearch,
+    requiredPermission:  PERMISSIONS.INTEGRITY.REVIEW,
+  },
   question_bank: {
     label:               "Question Bank",
     description:         "Reusable questions for tests",
@@ -521,6 +529,7 @@ export const TEACHING_HUB_GROUPS: NavGroup[] = [
     items: [
       ALL_NAV_ITEMS.instructor_assessments,
       ALL_NAV_ITEMS.question_bank,
+      ALL_NAV_ITEMS.code_similarity,
     ],
   },
   {

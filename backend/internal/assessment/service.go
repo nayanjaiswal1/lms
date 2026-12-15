@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/mindforge/backend/internal/codesim"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/srs"
 )
@@ -412,7 +413,11 @@ func (s *Service) finalizeSubmit(ctx context.Context, orgID, userID, attemptID s
 				return Attempt{}, false, gErr
 			}
 			if src != "" {
-				if recErr := s.repo.RecordCodingSubmission(ctx, ans.ID, lang, src, run); recErr != nil {
+				var similar *codesim.Submission
+				if done && correct {
+					similar = &codesim.Submission{OrgID: orgID, QuestionID: ans.QuestionID, UserID: userID, Source: codesim.SourceAssessment, Language: lang, Code: src}
+				}
+				if recErr := s.repo.RecordCodingSubmission(ctx, ans.ID, lang, src, run, similar, s.cfg.SimilarityThreshold); recErr != nil {
 					return Attempt{}, false, recErr
 				}
 			}

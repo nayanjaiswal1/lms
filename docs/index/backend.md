@@ -764,6 +764,9 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/session-booking/packs` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `PATCH /api/session-booking/packs/{packID}` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `POST /api/session-booking/packs/{packID}/checkout` → `rt.handler` · `backend/internal/sessions/routes.go`
+- `GET /api/similarity-flags` → `s.handleList` · `backend/internal/codesim/handler.go`
+- `GET /api/similarity-flags/{flagID}` → `s.handleGet` · `backend/internal/codesim/handler.go`
+- `PUT /api/similarity-flags/{flagID}` → `s.handleReview` · `backend/internal/codesim/handler.go`
 - `POST /api/srs/cards` → `h.CreateCard` · `backend/internal/srs/routes.go`
 - `GET /api/srs/due` → `h.GetDueCards` · `backend/internal/srs/routes.go`
 - `POST /api/srs/review` → `h.ReviewCard` · `backend/internal/srs/routes.go`
@@ -1155,6 +1158,15 @@ Tables: assessment_attempts, audit_logs, certificates, courses, users
 ### codefile
 
 - `codefile.go`: Name
+
+### codesim
+
+Tables: audit_logs, code_fingerprints, similarity_flags, users
+
+- `fingerprint.go`: Fingerprint, Tokens, Jaccard
+- `handler.go`: RegisterRoutes
+- `record.go`: Source, Querier, Submission, Record
+- `review.go`: Service, Flag, Answer, FlagDetail, NewService, ValidStatus, List, Get, Review
 
 ### codingpractice
 

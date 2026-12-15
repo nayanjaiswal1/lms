@@ -25,6 +25,9 @@ export const PERMISSIONS = {
   CONTESTS: {
     MANAGE: "contests.manage",
   },
+  INTEGRITY: {
+    REVIEW: "integrity.review",
+  },
   PRACTICE: {
     USE: "practice.use",
   },

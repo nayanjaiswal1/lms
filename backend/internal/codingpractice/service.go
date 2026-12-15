@@ -15,6 +15,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/mindforge/backend/internal/assessment"
+	"github.com/mindforge/backend/internal/codesim"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/rewards"
@@ -104,11 +105,12 @@ type service struct {
 	exec    assessment.CodeExecutor
 	timeout time.Duration
 	cache   runCache
+	similar float64
 }
 
 func newService(pool *pgxpool.Pool, rdb *redis.Client, coursesSvc *courses.Service, rewardsSvc *rewards.Service, cfg *config.Config) *service {
 	return &service{pool: pool, courses: coursesSvc, rewards: rewardsSvc, exec: assessment.NewExecutor(cfg), timeout: cfg.Judge0Timeout,
-		cache: runCache{rdb: rdb, version: cfg.AppVersion}}
+		cache: runCache{rdb: rdb, version: cfg.AppVersion}, similar: cfg.SimilarityThreshold}
 }
 
 func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Problem, error) {
@@ -261,12 +263,17 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 	}
 	verdict := verdictOf(result)
 	redactHidden(&result)
-	if _, err := s.pool.Exec(ctx,
-		`INSERT INTO coding_problem_submissions
-		   (org_id, user_id, problem_id, language, source_code, status, tests_passed, tests_total, runtime_ms, memory_kb)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, 0))`,
-		l.orgID, l.userID, p.id, language, code, verdict, result.TestsPassed, result.TestsTotal, result.RuntimeMs, result.MemoryKb,
-	); err != nil {
+	sub := codesim.Submission{OrgID: l.orgID, QuestionID: p.id, UserID: l.userID, Source: codesim.SourcePractice, Language: language, Code: code}
+	if err := s.saveSubmission(ctx, verdict, sub, func(tx pgx.Tx) (string, error) {
+		var id string
+		err := tx.QueryRow(ctx,
+			`INSERT INTO coding_problem_submissions
+			   (org_id, user_id, problem_id, language, source_code, status, tests_passed, tests_total, runtime_ms, memory_kb)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, 0)) RETURNING id`,
+			l.orgID, l.userID, p.id, language, code, verdict, result.TestsPassed, result.TestsTotal, result.RuntimeMs, result.MemoryKb,
+		).Scan(&id)
+		return id, err
+	}); err != nil {
 		return SubmitResult{}, fmt.Errorf("codingpractice.submit: save: %w", err)
 	}
 
@@ -377,4 +384,18 @@ func redactHidden(r *assessment.RunResult) {
 			r.Cases[i].Stdout, r.Cases[i].Stderr = "", ""
 		}
 	}
+}
+
+func (s *service) saveSubmission(ctx context.Context, verdict string, sub codesim.Submission, insert func(pgx.Tx) (string, error)) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		id, err := insert(tx)
+		if err != nil {
+			return err
+		}
+		if verdict != statusAccepted {
+			return nil
+		}
+		sub.SubmissionID = id
+		return codesim.Record(ctx, tx, sub, s.similar)
+	})
 }

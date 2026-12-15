@@ -158,6 +158,7 @@ type Config struct {
 	Judge0URL                string
 	Judge0Token              string
 	Judge0Timeout            time.Duration
+	SimilarityThreshold      float64
 
 	LabsRuntime      string
 	LabsK8sNamespace string
@@ -438,6 +439,11 @@ func Load() *Config {
 	cfg.Judge0URL = strings.TrimRight(os.Getenv("JUDGE0_URL"), "/")
 	cfg.Judge0Token = os.Getenv("JUDGE0_TOKEN")
 	cfg.Judge0Timeout = parseDuration("JUDGE0_TIMEOUT", "30s")
+	cfg.SimilarityThreshold = getEnvFloat("ANTICHEAT_SIMILARITY_THRESHOLD", 0.9)
+	if cfg.SimilarityThreshold <= 0 || cfg.SimilarityThreshold > 1 {
+		slog.Error("ANTICHEAT_SIMILARITY_THRESHOLD must be in (0, 1]", "value", cfg.SimilarityThreshold)
+		os.Exit(1)
+	}
 
 	cfg.LabsRuntime = getEnvDefault("LABS_RUNTIME", "docker")
 	cfg.LabsK8sNamespace = getEnvDefault("LABS_K8S_NAMESPACE", "mindforge-labs")
