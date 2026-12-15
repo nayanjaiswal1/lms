@@ -11,6 +11,9 @@ resolveCaptcha returns the Turnstile key pair in force. Both keys come back
 set (CAPTCHA on: the frontend renders the widget and the API demands a token)
 or both empty (off: neither does), so the two can never disagree. Outside
 development a missing key is a startup error unless CAPTCHA_DISABLED=true.
+CAPTCHA_DISABLED=true is itself a startup error when ENV is exactly
+"production" (not IsProd, which also covers staging), so production cannot
+run without the CAPTCHA.
 
 ## llm.go
 

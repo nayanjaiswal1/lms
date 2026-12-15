@@ -244,7 +244,7 @@ describe("filterNavGroups", () => {
   it("lists Interview Experiences on its own only when the Interview hub is not listed", () => {
     const { interview_prep, interview_exp } = ALL_NAV_ITEMS;
     const listed = (practice: boolean) => {
-      const on = new Set<Feature>([FEATURES.INTERVIEW_EXP, ...(practice ? [FEATURES.PRACTICE_AI] : [])]);
+      const on = new Set<Feature>([FEATURES.INTERVIEW_EXP, ...(practice ? [FEATURES.INTERVIEW_PREP] : [])]);
       const groups = [{ items: [interview_prep, interview_exp] }];
       const flags = { orgFeatures: on, entitlements: on, lockedInfo: {} };
       return filterNavGroups(groups, new Set(ROLES.member), resolveTerminology(null), flags).flatMap((g) =>

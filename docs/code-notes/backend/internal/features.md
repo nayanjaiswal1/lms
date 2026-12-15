@@ -455,6 +455,12 @@ so there is nothing for a toggle to control yet.
 defaultOffKeys are the alwaysOrgEnabled keys that start disabled: an org has them only after a platform admin
 turns them on (an org_feature_flags row with enabled = true).
 
+The Interview hub is default-off for every org: `interview_prep` (mock interview plans, /interview-prep and its
+API, the interview-prep MCP tools) and `interview_exp` (Interview Experiences, /interview-exp and its API).
+`interview_prep` is its own key, not `practice_ai`, because `practice_ai` also runs /practice and AI question
+generation, which stay on. The interview-prep API and page need both keys. `interview_board` has no page yet
+and is default-off too, so it does not appear on its own once built.
+
 ### `func defaultEnabled`
 
 defaultEnabled is a key's state for an org with no override row.

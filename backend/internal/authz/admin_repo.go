@@ -767,6 +767,11 @@ func (r *AdminRepo) SetMemberStatus(ctx context.Context, actorID, userID, orgID,
 		if err := session.RevokeUserSessions(ctx, tx, userID); err != nil {
 			return "", fmt.Errorf("admin: set member status: %w", err)
 		}
+		if status != "active" {
+			if err := session.RevokeMCPConnections(ctx, tx, userID, orgID); err != nil {
+				return "", fmt.Errorf("admin: set member status: %w", err)
+			}
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return "", fmt.Errorf("admin: set member status: commit: %w", err)
@@ -825,6 +830,11 @@ func (r *AdminRepo) setUserStatus(ctx context.Context, userID, status, reason st
 	if previous != status {
 		if err = session.RevokeAllTokens(ctx, tx, userID); err != nil {
 			return "", fmt.Errorf("admin: set user status: revoke refresh tokens: %w", err)
+		}
+		if status != "active" {
+			if err = session.RevokeMCPConnections(ctx, tx, userID, ""); err != nil {
+				return "", fmt.Errorf("admin: set user status: %w", err)
+			}
 		}
 	}
 

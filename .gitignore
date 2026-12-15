@@ -72,3 +72,19 @@ __pycache__/
 
 # Legacy kustomize overlay secrets (the Helm chart replaced overlays); never commit
 k8s/overlays/
+
+# ─── Keys, certs, dumps, backups (never commit) ───────────────────────────────
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+kubeconfig*
+*.kubeconfig
+*.dump
+*.sql.gz
+*.bak
+*.backup
+secrets.env
+!content/**/secrets.env
