@@ -32,7 +32,9 @@ fi
 pg_present=true
 # kubectl exec streams through the API server and can be reset mid-dump ("connection reset by peer"); a retry is cheap, a failed backup fails the whole deploy.
 for attempt in 1 2 3; do
-  kubectl -n "$K8S_NS" exec "$K8S_PG_POD" -- sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' | gzip | if [[ -n "${BACKUP_AGE_RECIPIENT:-}" ]]; then age -r "$BACKUP_AGE_RECIPIENT"; else cat; fi > "$tmp" && break
+  if kubectl -n "$K8S_NS" exec "$K8S_PG_POD" -- sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' | gzip | if [[ -n "${BACKUP_AGE_RECIPIENT:-}" ]]; then age -r "$BACKUP_AGE_RECIPIENT"; else cat; fi > "$tmp"; then break; fi
+  # kubectl exec can reset its error stream after the dump already finished; a gzip stream ending in pg_dump's completion line is a whole dump
+  if [[ -z "${BACKUP_AGE_RECIPIENT:-}" ]] && gzip -t "$tmp" 2>/dev/null && gunzip -c "$tmp" | tail -n 3 | grep -q "PostgreSQL database dump complete"; then echo "pg_dump complete despite exec stream reset" >&2; break; fi
   [[ $attempt -lt 3 ]] || { echo "pg_dump failed after $attempt attempts" >&2; exit 1; }
   echo "pg_dump attempt $attempt failed; retrying" >&2; sleep 5
 done
