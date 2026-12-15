@@ -31,6 +31,8 @@ if grep -rnE 'new URL\([^)]*,\s*(req|request)\.url\)' frontend/app frontend/lib 
   bad "redirect anchored to req.url; use NEXT_PUBLIC_APP_URL (see frontend/app/auth/callback/route.ts)"
 fi
 
+bash scripts/check-alerts.sh || bad "alert rules or Alertmanager config failed promtool/amtool"
+
 command -v helm >/dev/null || { echo "helm not installed; skipped chart rendering" >&2; exit "$fail"; }
 for values in k8s/chart/mindforge/values-*.yaml; do
   env="$(basename "$values" .yaml)"; env="${env#values-}"

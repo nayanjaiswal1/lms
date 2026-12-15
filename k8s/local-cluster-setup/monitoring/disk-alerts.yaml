@@ -17,18 +17,18 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "/ is {{ $value | printf \"%.0f\" }}% full on {{ $labels.instance }}"
-            runbook: docs/runbooks/disk-pressure.md
+            runbook_url: https://github.com/nayanjaiswal1/lms/blob/master/docs/runbooks/disk-pressure.md
         - alert: NodeDiskUsageCritical
           expr: 100 - (node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} * 100) > 90
           for: 2m
           labels: { severity: critical }
           annotations:
             summary: "/ is {{ $value | printf \"%.0f\" }}% full on {{ $labels.instance }}: the kubelet taints the node and pods stop scheduling"
-            runbook: docs/runbooks/disk-pressure.md
+            runbook_url: https://github.com/nayanjaiswal1/lms/blob/master/docs/runbooks/disk-pressure.md
         - alert: NodeDiskPressure
           expr: kube_node_status_condition{condition="DiskPressure",status="true"} == 1 or kube_node_spec_taint{key="node.kubernetes.io/disk-pressure"} == 1
           for: 1m
           labels: { severity: critical }
           annotations:
             summary: "Node {{ $labels.node }} has DiskPressure: pods are evicted or unschedulable"
-            runbook: docs/runbooks/disk-pressure.md
+            runbook_url: https://github.com/nayanjaiswal1/lms/blob/master/docs/runbooks/disk-pressure.md

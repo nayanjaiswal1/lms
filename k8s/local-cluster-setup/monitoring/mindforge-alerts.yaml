@@ -1,0 +1,62 @@
+# App alerts. Applied by scripts/setup-monitoring.sh. Tested by scripts/check-alerts.sh (promtool test rules).
+# Each alert links a runbook in docs/runbooks/alerts.md.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: mindforge-app
+  namespace: monitoring
+  labels:
+    release: kps
+spec:
+  groups:
+    - name: mindforge-app
+      rules:
+        - alert: BackendDown
+          expr: up{job=~".*backend.*"} == 0
+          for: 2m
+          labels: { severity: critical }
+          annotations:
+            summary: "Backend {{ $labels.instance }} is not scrapable"
+            runbook_url: https://github.com/nayanjaiswal1/lms/blob/master/docs/runbooks/alerts.md#backenddown
+        - alert: BackendNotReady
+          expr: kube_pod_status_ready{namespace="mindforge",pod=~"backend-.*",condition="true"} == 0
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "Pod {{ $labels.pod }} fails its readiness probe (/ready pings Postgres)"
+            runbook_url: https://github.com/nayanjaiswal1/lms/blob/master/docs/runbooks/alerts.md#backendnotready
+        - alert: High5xxRate
+          expr: sum(rate(mindforge_http_requests_total{status=~"5.."}[5m])) / sum(rate(mindforge_http_requests_total[5m])) > 0.05
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "5xx ratio is {{ $value | printf \"%.2f\" }}"
+            runbook_url: https://github.com/nayanjaiswal1/lms/blob/master/docs/runbooks/alerts.md#high5xxrate
+        - alert: HighLatencyP95
+          expr: histogram_quantile(0.95, sum by (le) (rate(mindforge_http_request_duration_seconds_bucket[5m]))) > 1
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "p95 request latency is {{ $value | humanizeDuration }}"
+            runbook_url: https://github.com/nayanjaiswal1/lms/blob/master/docs/runbooks/alerts.md#highlatencyp95
+        - alert: DBPoolNearlyExhausted
+          expr: max by (instance) (mindforge_db_pool_acquired_conns) > 20
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $labels.instance }} holds {{ $value }} of 25 pool connections (80% of the default pool_max_conns)"
+            runbook_url: https://github.com/nayanjaiswal1/lms/blob/master/docs/runbooks/alerts.md#dbpoolnearlyexhausted
+        - alert: JobsFailing
+          expr: sum by (handler) (increase(mindforge_job_runs_total{status=~"failed|dead"}[15m])) > 5
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "Job {{ $labels.handler }} failed or died {{ $value }} times in 15 min"
+            runbook_url: https://github.com/nayanjaiswal1/lms/blob/master/docs/runbooks/alerts.md#jobsfailing
+        - alert: CertificateExpiringSoon
+          expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < 14 * 86400
+          for: 1h
+          labels: { severity: warning }
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires within 14 days"
+            runbook_url: https://github.com/nayanjaiswal1/lms/blob/master/docs/runbooks/alerts.md#certificateexpiringsoon
