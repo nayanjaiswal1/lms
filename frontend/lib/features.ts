@@ -19,6 +19,7 @@ export const FEATURES = {
   PATH_TRACKER:      'path_tracker',
   CAPTURES:          'captures',
   INTERVIEW_EXP:     'interview_exp',
+  INTERVIEW_PREP:    'interview_prep',
 
   PAYMENTS:          'payments',
   ANONYMOUS_TESTS:   'anonymous_tests',
@@ -74,6 +75,7 @@ export const FEATURE_META: Record<Feature, { label: string; description: string 
   captures:         { label: 'Captures',            description: 'Screenshots, PDFs and links inbox, sorted into the journal or flashcards' },
   path_tracker:     { label: 'Paths',               description: 'Problem lists and AI roadmaps with notes, spaced revision and overlap view' },
   interview_exp:    { label: 'Interview Experiences', description: 'Crowd-sourced company/position interview Q&A with voting and nested discussion' },
+  interview_prep:   { label: 'Interview Prep',     description: 'Mock interview plans with AI-graded conceptual, behavioral and coding rounds' },
   payments:         { label: 'Payments',            description: 'Paid course enrollment via Stripe / Razorpay' },
   anonymous_tests:  { label: 'Anonymous Tests',     description: 'Public tests with no login required' },
   multi_org:        { label: 'Multiple organizations', description: 'Belong to and switch between multiple organizations' },
