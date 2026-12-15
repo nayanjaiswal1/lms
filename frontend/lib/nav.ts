@@ -478,13 +478,8 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
   {
     label: "Library",
     items: [
-      ALL_NAV_ITEMS.review,
-      ALL_NAV_ITEMS.weekly_recap,
       ALL_NAV_ITEMS.learning,
-      ALL_NAV_ITEMS.notebook,
-      ALL_NAV_ITEMS.highlights,
       ALL_NAV_ITEMS.paths,
-      ALL_NAV_ITEMS.journal,
       ALL_NAV_ITEMS.captures,
       ALL_NAV_ITEMS.wiki,
       ALL_NAV_ITEMS.interview_exp,

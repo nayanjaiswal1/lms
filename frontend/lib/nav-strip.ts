@@ -29,11 +29,15 @@ const MORE_LABEL = "More";
 const MAX_LINKS = 3;
 
 const items = (groups: NavGroup[]) => groups.flatMap((g) => g.items);
+const pinnedFrom = (pool: Item[]) => PINNED_HREFS.flatMap((href) => pool.filter((i) => i.href === href).slice(0, 1));
 
 export function buildNavStrip({ main, learn, platform }: StripInput): NavStrip {
   const pool = [...items(main), ...items(learn)];
-  const pinned = PINNED_HREFS.flatMap((href) => pool.filter((i) => i.href === href).slice(0, 1));
-  const pinnedHrefs = new Set(pinned.map((i) => i.href));
+  const candidates = pinnedFrom(pool);
+  const pinnedHrefs = new Set(candidates.map((i) => i.href));
+  // An item the Learn menu already lists is not pinned beside it as well.
+  const inLearn = new Set(items(learn).map((i) => i.href));
+  const pinned = candidates.filter((i) => !inLearn.has(i.href));
 
   const menus: StripMenu[] = [];
   const links: Item[] = [];
@@ -64,7 +68,8 @@ export function buildNavStrip({ main, learn, platform }: StripInput): NavStrip {
 }
 
 export function primaryNavItems(main: NavGroup[], learn: NavGroup[]): Item[] {
-  const { pinned } = buildNavStrip({ main, learn, platform: [] });
+  // The bottom bar has no Learn menu to open, so it keeps every pinned shortcut.
+  const pinned = pinnedFrom([...items(main), ...items(learn)]);
   const rest = items(main).filter((i) => !i.hideFromBottomNav);
   const ordered = [...pinned, ...rest.filter((i) => i.href === ROUTES.LEARN), ...rest];
   return ordered.filter((item, i) => ordered.findIndex((o) => o.href === item.href) === i);
