@@ -9,15 +9,16 @@ set -uo pipefail
 
 skip() { echo "ci-notify: $* — skipping"; exit 0; }
 
-[[ -n "${ALERT_EMAIL:-}" ]] || skip "ALERT_EMAIL is empty"
 secrets="k8s/secrets.${DEPLOY_ENV:-}.env"
 [[ -f "$secrets" ]] || skip "$secrets not found"
 # grep, never `source`: values may contain characters the shell would interpret.
 secret() { grep -m1 "^$1=" "$secrets" | cut -d= -f2-; }
+ALERT_EMAIL="${ALERT_EMAIL:-$(secret ALERT_EMAIL)}"   # personal address lives in the secrets file, not in git
+[[ -n "$ALERT_EMAIL" ]] || skip "ALERT_EMAIL is empty"
 cfg() { kubectl get configmap mindforge-config -n mindforge -o "jsonpath={.data.$1}" 2>/dev/null; }
 
 user="$(secret SMTP_USER)"; pass="$(secret SMTP_PASS)"
-host="$(cfg SMTP_HOST)"; port="$(cfg SMTP_PORT)"; from="$(cfg EMAIL_FROM)"
+host="$(cfg SMTP_HOST)"; port="$(cfg SMTP_PORT)"; from="$(secret EMAIL_FROM)"; [[ -n "$from" ]] || from="$(cfg EMAIL_FROM)"
 [[ -n "$user" && -n "$pass" && -n "$host" && -n "$from" ]] || skip "SMTP settings unavailable (no deployed config yet?)"
 port="${port:-587}"
 scheme=smtp; [[ "$port" == 465 ]] && scheme=smtps   # 465 = implicit TLS; otherwise STARTTLS is required below

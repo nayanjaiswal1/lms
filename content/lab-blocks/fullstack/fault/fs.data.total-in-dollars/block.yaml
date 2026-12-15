@@ -53,7 +53,7 @@ fault:
       from: carrier/src/ext/order-total/index.js
   commit:
     message: 'orders: add a page total action and expose order totals in dollars'
-    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
+    persona: Nayan Jaiswal <dev@example.com>
   checks:
   - ref: check.pytest-node
     role: symptom

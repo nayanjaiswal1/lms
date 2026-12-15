@@ -51,7 +51,7 @@ fault:
       from: carrier/backend/app/ext/low_stock.py
   commit:
     message: 'catalog: build the search URL directly and add the low-stock report'
-    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
+    persona: Nayan Jaiswal <dev@example.com>
   checks:
   - ref: check.vitest-node
     role: symptom

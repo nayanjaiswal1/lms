@@ -108,7 +108,7 @@ fault:
       from: carrier/app/payments_killswitch/lifecycle.py
   commit:
     message: 'payments: add the payments_enabled kill switch and the public product feed'
-    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
+    persona: Nayan Jaiswal <dev@example.com>
   checks:
   - ref: check.http-behavior
     role: symptom

@@ -339,14 +339,14 @@ ON CONFLICT (id) DO NOTHING;
 -- ══════════════════════════════════════════════════════════════════════════
 -- Extended React assessment — 20-question mix (MCQ + code snippets +
 -- subjective + coding), max_attempts = 100 (unlimited), assigned to
--- jaiswal2062@gmail.com via the Frontend Cohort 2026 group.
+-- owner@mindforge.dev via the Frontend Cohort 2026 group.
 -- ══════════════════════════════════════════════════════════════════════════
 
--- ─── User: jaiswal2062@gmail.com ──────────────────────────────────────────────
+-- ─── User: owner@mindforge.dev ──────────────────────────────────────────────
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES (
   '00000000-0000-0000-0000-000000000015',
-  'jaiswal2062@gmail.com',
+  'owner@mindforge.dev',
   'Jaiswal Dev',
   crypt('Admin123!', gen_salt('bf', 12)),
   'user',
@@ -356,12 +356,12 @@ ON CONFLICT (email) DO UPDATE SET password_hash = crypt('Admin123!', gen_salt('b
 
 INSERT INTO org_members (id, org_id, user_id, role)
 SELECT gen_random_uuid(), '00000000-0000-0000-0000-000000000001', id, 'learner'
-FROM users WHERE email = 'jaiswal2062@gmail.com'
+FROM users WHERE email = 'owner@mindforge.dev'
 ON CONFLICT (org_id, user_id) DO NOTHING;
 
 INSERT INTO group_members (group_id, user_id, role)
 SELECT '00000000-0000-0000-0000-000000000130', id, 'student'
-FROM users WHERE email = 'jaiswal2062@gmail.com'
+FROM users WHERE email = 'owner@mindforge.dev'
 ON CONFLICT (group_id, user_id) DO NOTHING;
 
 -- ─── Questions 4–8: additional MCQ ───────────────────────────────────────────
@@ -913,7 +913,7 @@ WHERE id = '00000000-0000-0000-0000-000000000300'
   AND published_version_id IS NULL;
 
 -- ══════════════════════════════════════════════════════════════════════════
--- Interview Prep fixtures — jaiswal2062@gmail.com, one of each plan shape
+-- Interview Prep fixtures — owner@mindforge.dev, one of each plan shape
 -- (quick, targeted-technical, targeted-non-technical/behavioral), fully
 -- answered/graded so the merged UI has real-looking data to browse without
 -- needing a live AI provider. See internal/interviewprep + internal/practice.
@@ -1507,7 +1507,7 @@ DROP TABLE _seed_roadmap_src;
 -- ║ merged from fixtures/grant_all_roles_jaiswal.sql
 -- ╚══════════════════════════════════════════════════════════════════════╝
 
--- Grant jaiswal2062@gmail.com every role and permission on the platform.
+-- Grant owner@mindforge.dev every role and permission on the platform.
 -- Safe to run multiple times (all writes are idempotent).
 --
 -- Notes on the org_members role column:
@@ -1530,7 +1530,7 @@ UPDATE users
 SET    platform_role = 'super_admin',
        email_verified = true,
        updated_at     = now()
-WHERE  email = 'jaiswal2062@gmail.com';
+WHERE  email = 'owner@mindforge.dev';
 
 -- 2. Org-level: add to the default org as owner if not already a member
 INSERT INTO org_members (org_id, user_id, role)
@@ -1538,14 +1538,14 @@ SELECT '00000000-0000-0000-0000-000000000001',
        u.id,
        'owner'
 FROM   users u
-WHERE  u.email = 'jaiswal2062@gmail.com'
+WHERE  u.email = 'owner@mindforge.dev'
 ON CONFLICT (org_id, user_id) DO NOTHING;
 
 -- 3. Org-level: upgrade non-owner memberships to admin
 --    (owners are not touched — demoting the last owner is blocked by trigger)
 UPDATE org_members
 SET    role = 'admin'
-WHERE  user_id = (SELECT id FROM users WHERE email = 'jaiswal2062@gmail.com')
+WHERE  user_id = (SELECT id FROM users WHERE email = 'owner@mindforge.dev')
   AND  role NOT IN ('owner');
 
 -- 4. RBAC: assign every system role per org (only if migrations 016+017 applied)
@@ -1562,7 +1562,7 @@ BEGIN
     FROM   users u
     JOIN   org_members om ON om.user_id = u.id
     CROSS  JOIN roles r
-    WHERE  u.email = 'jaiswal2062@gmail.com'
+    WHERE  u.email = 'owner@mindforge.dev'
       AND  r.is_system = true
     ON CONFLICT DO NOTHING;
   END IF;
@@ -1577,7 +1577,7 @@ SELECT u.id,
 FROM   users u
 JOIN   org_members om ON om.user_id = u.id
 CROSS  JOIN permissions p
-WHERE  u.email = 'jaiswal2062@gmail.com'
+WHERE  u.email = 'owner@mindforge.dev'
   AND  p.code IN ('features.what_now', 'features.revision_digest')
   AND  p.is_active = true
 ON CONFLICT (user_id, org_id, permission_id) DO NOTHING;
@@ -1591,12 +1591,12 @@ USING  permissions p, users u
 WHERE  upo.permission_id = p.id
   AND  upo.user_id = u.id
   AND  p.code = 'features.revision_digest'
-  AND  u.email <> 'jaiswal2062@gmail.com';
+  AND  u.email <> 'owner@mindforge.dev';
 
 -- 7. Features in preview (Captures, Interview Prep) are open to the 'dev' feature
 --    group only; migration 054 runs before these fixtures create the account.
 INSERT INTO feature_group_members (group_slug, user_id)
-SELECT 'dev', id FROM users WHERE email = 'jaiswal2062@gmail.com'
+SELECT 'dev', id FROM users WHERE email = 'owner@mindforge.dev'
 ON CONFLICT DO NOTHING;
 
 
@@ -1608,41 +1608,41 @@ ON CONFLICT DO NOTHING;
 -- seed_role_test_accounts.sql — One dedicated dev login per RBAC system role
 -- ══════════════════════════════════════════════════════════════════════════
 -- Five accounts, each holding exactly one system RBAC role (unlike
--- grant_all_roles_jaiswal.sql, which grants jaiswal2062@gmail.com every
+-- grant_all_roles_jaiswal.sql, which grants owner@mindforge.dev every
 -- role on one account). Useful for testing role-gated UI/API in isolation.
 -- All writes are idempotent — safe to run multiple times.
 --
--- Login:  jaiswal2062+<role>@gmail.com / Admin123!
---   jaiswal2062+viewer@gmail.com       -> viewer
---   jaiswal2062+member@gmail.com       -> member
---   jaiswal2062+instructor@gmail.com   -> instructor
---   jaiswal2062+mentor@gmail.com       -> mentor
---   jaiswal2062+tenant_admin@gmail.com -> tenant_admin
+-- Login:  owner+<role>@mindforge.dev / Admin123!
+--   owner+viewer@mindforge.dev       -> viewer
+--   owner+member@mindforge.dev       -> member
+--   owner+instructor@mindforge.dev   -> instructor
+--   owner+mentor@mindforge.dev       -> mentor
+--   owner+tenant_admin@mindforge.dev -> tenant_admin
 
 -- ─── Users ────────────────────────────────────────────────────────────────────
 
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
-VALUES ('00000000-0000-0000-0000-000000000030', 'jaiswal2062+viewer@gmail.com', 'Test Viewer',
+VALUES ('00000000-0000-0000-0000-000000000030', 'owner+viewer@mindforge.dev', 'Test Viewer',
         crypt('Admin123!', gen_salt('bf', 12)), 'user', true)
 ON CONFLICT (email) DO UPDATE SET password_hash = crypt('Admin123!', gen_salt('bf', 12)), updated_at = now();
 
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
-VALUES ('00000000-0000-0000-0000-000000000031', 'jaiswal2062+member@gmail.com', 'Test Member',
+VALUES ('00000000-0000-0000-0000-000000000031', 'owner+member@mindforge.dev', 'Test Member',
         crypt('Admin123!', gen_salt('bf', 12)), 'user', true)
 ON CONFLICT (email) DO UPDATE SET password_hash = crypt('Admin123!', gen_salt('bf', 12)), updated_at = now();
 
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
-VALUES ('00000000-0000-0000-0000-000000000032', 'jaiswal2062+instructor@gmail.com', 'Test Instructor',
+VALUES ('00000000-0000-0000-0000-000000000032', 'owner+instructor@mindforge.dev', 'Test Instructor',
         crypt('Admin123!', gen_salt('bf', 12)), 'user', true)
 ON CONFLICT (email) DO UPDATE SET password_hash = crypt('Admin123!', gen_salt('bf', 12)), updated_at = now();
 
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
-VALUES ('00000000-0000-0000-0000-000000000033', 'jaiswal2062+mentor@gmail.com', 'Test Mentor',
+VALUES ('00000000-0000-0000-0000-000000000033', 'owner+mentor@mindforge.dev', 'Test Mentor',
         crypt('Admin123!', gen_salt('bf', 12)), 'user', true)
 ON CONFLICT (email) DO UPDATE SET password_hash = crypt('Admin123!', gen_salt('bf', 12)), updated_at = now();
 
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
-VALUES ('00000000-0000-0000-0000-000000000034', 'jaiswal2062+tenant_admin@gmail.com', 'Test Tenant Admin',
+VALUES ('00000000-0000-0000-0000-000000000034', 'owner+tenant_admin@mindforge.dev', 'Test Tenant Admin',
         crypt('Admin123!', gen_salt('bf', 12)), 'user', true)
 ON CONFLICT (email) DO UPDATE SET password_hash = crypt('Admin123!', gen_salt('bf', 12)), updated_at = now();
 
@@ -1878,7 +1878,7 @@ ON CONFLICT (team_id, user_id) DO NOTHING;
 -- ║ merged from fixtures/habits_seed_jaiswal.sql
 -- ╚══════════════════════════════════════════════════════════════════════╝
 
--- Seed 3 daily habits for jaiswal2062@gmail.com: Sleep (with night-wake
+-- Seed 3 daily habits for owner@mindforge.dev: Sleep (with night-wake
 -- tracking), Read Book, Learn English. Safe to run multiple times — each
 -- INSERT is guarded by NOT EXISTS on (user_id, name) so a rerun is a no-op.
 --
@@ -1888,7 +1888,7 @@ ON CONFLICT (team_id, user_id) DO NOTHING;
 -- "Add Habit" UI.
 
 WITH target_user AS (
-  SELECT id FROM users WHERE email = 'jaiswal2062@gmail.com'
+  SELECT id FROM users WHERE email = 'owner@mindforge.dev'
 ),
 existing AS (
   SELECT COUNT(*) AS n, COALESCE(MAX(sort_order) + 1, 0) AS next_order
@@ -1905,7 +1905,7 @@ WHERE NOT EXISTS (
 );
 
 WITH target_user AS (
-  SELECT id FROM users WHERE email = 'jaiswal2062@gmail.com'
+  SELECT id FROM users WHERE email = 'owner@mindforge.dev'
 ),
 existing AS (
   SELECT COUNT(*) AS n, COALESCE(MAX(sort_order) + 1, 0) AS next_order
@@ -1925,7 +1925,7 @@ WHERE NOT EXISTS (
 -- minutes practiced (number) and topic/activity (text) — both analyzable the
 -- same way the built-in types' numeric/text fields are.
 WITH target_user AS (
-  SELECT id FROM users WHERE email = 'jaiswal2062@gmail.com'
+  SELECT id FROM users WHERE email = 'owner@mindforge.dev'
 ),
 existing AS (
   SELECT COUNT(*) AS n, COALESCE(MAX(sort_order) + 1, 0) AS next_order

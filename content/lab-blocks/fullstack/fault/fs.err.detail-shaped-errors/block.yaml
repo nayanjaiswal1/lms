@@ -72,7 +72,7 @@ fault:
       from: carrier/backend/app/ext/order_summary.py
   commit:
     message: 'reports: add the order summary report and use the framework error shape'
-    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
+    persona: Nayan Jaiswal <dev@example.com>
   checks:
   - ref: check.pytest-node
     role: symptom

@@ -54,7 +54,7 @@ fault:
       from: carrier/src/ext/status-breakdown/index.js
   commit:
     message: 'auth: harden the login cookies and add a status breakdown action to Orders'
-    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
+    persona: Nayan Jaiswal <dev@example.com>
   checks:
   - ref: check.pytest-node
     role: symptom

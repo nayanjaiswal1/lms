@@ -57,7 +57,7 @@ fault:
       from: carrier/src/ext/status-breakdown/index.js
   commit:
     message: 'orders: add a status breakdown action to the Tools menu'
-    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
+    persona: Nayan Jaiswal <dev@example.com>
   checks:
   - ref: check.vitest-node
     role: symptom

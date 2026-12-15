@@ -60,7 +60,7 @@ fault:
       from: carrier/app/ext/order_timeline.py
   commit:
     message: 'orders: add the order timeline endpoint and simplify the order lookup'
-    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
+    persona: Nayan Jaiswal <dev@example.com>
   checks:
   - ref: check.http-behavior
     role: symptom

@@ -57,7 +57,7 @@ fault:
       from: carrier/ext/product_feed/views.py
   commit:
     message: 'catalog: publish a partner product feed'
-    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
+    persona: Nayan Jaiswal <dev@example.com>
   checks:
   - ref: check.http-behavior
     role: symptom

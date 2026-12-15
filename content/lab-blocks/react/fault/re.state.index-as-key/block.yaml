@@ -48,7 +48,7 @@ fault:
       from: carrier/src/ext/order-csv/index.js
   commit:
     message: 'orders: let the Tools menu copy the visible orders as CSV'
-    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
+    persona: Nayan Jaiswal <dev@example.com>
   checks:
   - ref: check.vitest-node
     role: symptom

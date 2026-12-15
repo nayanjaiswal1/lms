@@ -55,4 +55,3 @@ config:
   # starting value: a super admin switches Invite only / Open at /platform/access-requests and
   # that saved choice wins. Existing accounts sign in either way.
   SIGNUP_MODE: closed
-  SIGNUP_ALLOWED_EMAILS: jaiswal2062@gmail.com,nayan.jaiswal.dev@gmail.com
