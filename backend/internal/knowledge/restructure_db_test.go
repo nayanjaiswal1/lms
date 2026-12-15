@@ -95,11 +95,14 @@ func TestRestructure_DeleteTopicKeepsLookalikeSRS(t *testing.T) {
 		}
 	}
 	count := func(prefix string) (n int) {
-		_ = pool.QueryRow(ctx, `SELECT count(*) FROM srs_items WHERE user_id = $1 AND starts_with(subject_id, $2)`, u, prefix).Scan(&n)
+		t.Helper()
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM srs_items WHERE user_id = $1 AND starts_with(subject_id, $2)`, u, prefix).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
 		return
 	}
-	if count("binary-search/") == 0 {
-		t.Skip("record does not create SRS items")
+	if count("binary_search/") == 0 || count("binary-search/") == 0 {
+		t.Fatalf("Record must create SRS items for both topics: underscore=%d hyphen=%d", count("binary_search/"), count("binary-search/"))
 	}
 	if _, err := svc.Restructure(ctx, u, Restructure{Op: OpDeleteTopic, Topic: "binary_search"}); err != nil {
 		t.Fatal(err)

@@ -28,11 +28,18 @@ export class LoginPage {
   async signIn({ email, password, totpSecret }: Credentials): Promise<void> {
     await this.email.fill(email);
     await this.password.fill(password);
+    // Submitting before Turnstile solves sends an empty token and the API answers 400.
+    await expect(this.page.locator('input[name="cf-turnstile-response"]')).not.toHaveValue('', { timeout: 30_000 });
     await this.submit.click();
     if (totpSecret) {
       await this.page.getByRole('textbox', { name: /code/i }).fill(totp(totpSecret));
       await this.page.getByRole('button', { name: /verify|continue|sign in/i }).click();
     }
     await expect(this.page).not.toHaveURL(/\/login/, { timeout: SIGN_IN_TIMEOUT });
+    // A seeded account that has not accepted the current terms is sent to /legal/accept first.
+    if (new URL(this.page.url()).pathname.startsWith('/legal/accept')) {
+      await this.page.getByRole('checkbox').check();
+      await this.page.getByRole('button', { name: /agree and continue/i }).click();
+    }
   }
 }

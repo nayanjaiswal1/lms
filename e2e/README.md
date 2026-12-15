@@ -44,6 +44,7 @@ npm run report                        # open the last HTML report
 - `@writes`: changes data. Skipped unless `E2E_ALLOW_WRITES=1`.
 - `@slow`: waits on labs or answers many checks.
 - `@issue-N`: guards issue N in nayanjaiswal1/lms. The HTML report links each test to its issue.
+- `@production`: checks production-only config (such as the real Turnstile key). The PR stack job skips it.
 
 ## Known bugs as expected failures
 
@@ -57,7 +58,7 @@ npm run report                        # open the last HTML report
 - **Overlays** such as the email-recap dialog are closed by `page.addLocatorHandler`, so they cannot block a step at a random moment.
 - **Shared-account safety.** Write tests that touch the same lesson or settings share a `lock`, so parallel workers never run them at the same time.
 - **MCP tests** (`tests/mcp/`) use a small Streamable HTTP client (`src/mcp-client.ts`) on Playwright's request API, with no browser. Their checks look fields up by name (`src/json.ts`), so they pin a rule ("a paused path is not behind") rather than the nesting of the answer.
-- **GitHub Actions** (`.github/workflows/e2e.yml`): pull requests that touch `e2e/` run `npm run check`; the visitor project runs against sadhaklab.in every night and on demand.
+- **GitHub Actions** (`.github/workflows/e2e.yml`): pull requests that touch `e2e/`, `backend/`, `frontend/` or `content/bundles/` run `npm run check` and the `stack` job, which builds the PR's backend and frontend, publishes the lab-free bundles and runs the visitor project against it (Turnstile with Cloudflare's test keys, learner `student@sadhaklab.in` from the dev seed). The visitor project also runs against sadhaklab.in every night and on demand.
 - **CI**: `retries: 2`, `failOnFlakyTests`, traces on the first retry, blob reports. Split a big run with `--shard=1/4` and combine with `npx playwright merge-reports`.
 
 ## Coverage

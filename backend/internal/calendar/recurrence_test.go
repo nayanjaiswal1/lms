@@ -3,6 +3,7 @@ package calendar
 import (
 	"testing"
 	"time"
+	_ "time/tzdata"
 )
 
 func mustRule(t *testing.T, rule string) *string {
@@ -112,7 +113,7 @@ func TestExpandOccurrences_ExcludedOccurrenceStillSkippedAfterJump(t *testing.T)
 func TestOccurrenceIndexAtOrAfter(t *testing.T) {
 	nyc, err := time.LoadLocation("America/New_York")
 	if err != nil {
-		t.Skipf("America/New_York tzdata unavailable: %v", err)
+		t.Fatalf("load America/New_York: %v", err)
 	}
 
 	t.Run("from before start", func(t *testing.T) {
