@@ -21,6 +21,9 @@ func TestRelatedCoursesScopeAndFallback(t *testing.T) {
 
 	course := func(org, slug, status string, tags []string) string {
 		t.Helper()
+		if tags == nil {
+			tags = []string{}
+		}
 		var id string
 		if err := pool.QueryRow(ctx,
 			`INSERT INTO courses (org_id, creator_id, title, slug, status, tags) VALUES ($1, $2, $3, $3, $4, $5) RETURNING id`,

@@ -24,7 +24,7 @@ func TestLessonHelpfulOnlyEnrolledAndOneVote(t *testing.T) {
 	seed(&orgID, `INSERT INTO organizations (slug, name) VALUES ('fb-helpful', 'H') RETURNING id`)
 	seed(&learner, `INSERT INTO users (email, name) VALUES ('fb-learner@`+testdomain.Domain+`', 'L') RETURNING id`)
 	seed(&outsider, `INSERT INTO users (email, name) VALUES ('fb-outsider@`+testdomain.Domain+`', 'O') RETURNING id`)
-	seed(&courseID, `INSERT INTO courses (org_id, creator_id, title, slug) VALUES ($1, $2, 'C', 'fb-helpful-course') RETURNING id`, orgID, learner)
+	seed(&courseID, `INSERT INTO courses (org_id, creator_id, title, slug) VALUES ($1, $2, 'Course', 'fb-helpful-course') RETURNING id`, orgID, learner)
 	seed(&sectionID, `INSERT INTO course_sections (course_id, title) VALUES ($1, 'S') RETURNING id`, courseID)
 	seed(&moduleID, `INSERT INTO course_modules (course_id, section_id, title, type) VALUES ($1, $2, 'Intro', 'notes') RETURNING id`, courseID, sectionID)
 	if _, err := pool.Exec(ctx, `INSERT INTO enrollments (user_id, course_id) VALUES ($1, $2)`, learner, courseID); err != nil {

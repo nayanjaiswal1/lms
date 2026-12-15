@@ -36,7 +36,7 @@ func setPrefs(t *testing.T, pool *pgxpool.Pool, userID, timezone, prefs string) 
 func addPushSubscription(t *testing.T, pool *pgxpool.Pool, userID string) {
 	t.Helper()
 	_, err := pool.Exec(context.Background(),
-		`INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES ($1, 'https://push.example.test/'||$1, 'k', 'a')`, userID)
+		`INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES ($1, 'https://push.example.test/'||$2, 'k', 'a')`, userID, userID)
 	require.NoError(t, err)
 }
 

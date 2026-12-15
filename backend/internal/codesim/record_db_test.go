@@ -35,7 +35,7 @@ func newPracticeFixture(t *testing.T, pool *pgxpool.Pool, slug string) practiceF
 	var ownerID, courseID, sectionID, moduleID string
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO organizations (slug, name) VALUES ($1, $1) RETURNING id`, slug).Scan(&f.orgID))
 	ownerID = f.user(t, slug+"-owner")
-	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO courses (org_id, creator_id, title, slug) VALUES ($1, $2, 'C', $3) RETURNING id`, f.orgID, ownerID, slug).Scan(&courseID))
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO courses (org_id, creator_id, title, slug) VALUES ($1, $2, 'Course', $3) RETURNING id`, f.orgID, ownerID, slug).Scan(&courseID))
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO course_sections (course_id, title) VALUES ($1, 'S') RETURNING id`, courseID).Scan(&sectionID))
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO course_modules (course_id, section_id, title, type) VALUES ($1, $2, 'M', 'coding') RETURNING id`, courseID, sectionID).Scan(&moduleID))
 	require.NoError(t, pool.QueryRow(ctx,

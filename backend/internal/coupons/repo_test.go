@@ -252,7 +252,7 @@ func TestCreate_RejectsCrossOrgCourseID(t *testing.T) {
 
 	_, err := repo.Create(ctx, Coupon{
 		OrgID: orgA, Code: fmt.Sprintf("CROSSORG%d", time.Now().UnixNano()),
-		DiscountType: DiscountTypePercent, DiscountValue: 10,
+		DiscountType: DiscountTypePercent, DiscountValue: 10, MaxPerUser: 1,
 	}, []string{courseInOrgB})
 	if !errors.Is(err, ErrInvalid) {
 		t.Fatalf("expected ErrInvalid when scoping org A's coupon to org B's course, got %v", err)

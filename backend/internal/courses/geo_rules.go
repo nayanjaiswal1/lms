@@ -46,9 +46,9 @@ func (r *Repo) SetGeoRules(ctx context.Context, orgID, courseID string, rules ge
 		}
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO course_geo_rules (course_id, country_code, kind)
-			 SELECT $1, code, 'allow' FROM unnest($2::text[]) AS code
+			 SELECT $1::uuid, code, 'allow' FROM unnest($2::text[]) AS code
 			 UNION ALL
-			 SELECT $1, code, 'block' FROM unnest($3::text[]) AS code`,
+			 SELECT $1::uuid, code, 'block' FROM unnest($3::text[]) AS code`,
 			courseID, rules.Allowed, rules.Blocked); err != nil {
 			return fmt.Errorf("courses: insert geo rules: %w", err)
 		}

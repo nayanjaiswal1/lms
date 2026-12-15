@@ -37,7 +37,7 @@ func seedContestProblem(t *testing.T, pool *pgxpool.Pool, slug string) (orgID, u
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, 'Org') RETURNING id`, slug+"@"+testdomain.Domain).Scan(&userID))
 	var courseID, sectionID, moduleID string
 	require.NoError(t, pool.QueryRow(ctx,
-		`INSERT INTO courses (org_id, creator_id, title, slug, status) VALUES ($1, $2, 'C', $3, 'published') RETURNING id`, orgID, userID, slug).Scan(&courseID))
+		`INSERT INTO courses (org_id, creator_id, title, slug, status) VALUES ($1, $2, 'Course', $3, 'published') RETURNING id`, orgID, userID, slug).Scan(&courseID))
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO course_sections (course_id, title) VALUES ($1, 'S') RETURNING id`, courseID).Scan(&sectionID))
 	require.NoError(t, pool.QueryRow(ctx,
 		`INSERT INTO course_modules (course_id, section_id, title, type) VALUES ($1, $2, 'M', 'coding') RETURNING id`, courseID, sectionID).Scan(&moduleID))

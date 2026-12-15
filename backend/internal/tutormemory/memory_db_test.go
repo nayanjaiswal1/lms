@@ -41,7 +41,7 @@ func TestMergeScopeClearAndDisable(t *testing.T) {
 	user := id(`INSERT INTO users (email, name) VALUES ($1, 'Learner') RETURNING id`, "tutor-mem@"+testdomain.Domain)
 	module := func(slug string) (string, string) {
 		org := id(`INSERT INTO organizations (slug, name) VALUES ($1, $1) RETURNING id`, slug)
-		course := id(`INSERT INTO courses (org_id, creator_id, title, slug) VALUES ($1, $2, 'C', $3) RETURNING id`, org, user, slug)
+		course := id(`INSERT INTO courses (org_id, creator_id, title, slug) VALUES ($1, $2, 'Course', $3) RETURNING id`, org, user, slug)
 		section := id(`INSERT INTO course_sections (course_id, title, position) VALUES ($1, 'S', 0) RETURNING id`, course)
 		return org, id(`INSERT INTO course_modules (course_id, section_id, title, type) VALUES ($1, $2, 'Q', 'notes') RETURNING id`, course, section)
 	}

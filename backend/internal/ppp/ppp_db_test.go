@@ -22,7 +22,7 @@ func TestQuoteCourse(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx,
-		`INSERT INTO courses (org_id, creator_id, title, slug, price_cents, is_free, status) VALUES ($1, $2, 'C', 'ppp-c', 1000, false, 'published') RETURNING id`,
+		`INSERT INTO courses (org_id, creator_id, title, slug, price_cents, is_free, status) VALUES ($1, $2, 'Course', 'ppp-c', 1000, false, 'published') RETURNING id`,
 		orgID, userID).Scan(&courseID); err != nil {
 		t.Fatal(err)
 	}
