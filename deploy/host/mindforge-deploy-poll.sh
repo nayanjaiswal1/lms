@@ -15,4 +15,7 @@ api "actions/workflows/deploy.yml/runs?head_sha=$sha&status=success" | python3 -
   || { echo "release $tag: images not built yet"; exit 0; }
 [[ -d "$dir/.git" ]] || git clone -q "https://github.com/$repo.git" "$dir"
 git -C "$dir" fetch -q --tags --force && git -C "$dir" checkout -q -f "$tag"
-cd "$dir" && bash scripts/deploy-ideapad.sh "$tag"
+cd "$dir"
+# images must be pullable by k3s (ghcr credential valid); otherwise skip without a backup or any change, retry next tick
+bash scripts/check-images.sh "${sha:0:8}" >&2 || { echo "release $tag: images not pullable by k3s (check the ghcr credential in /etc/rancher/k3s/registries.yaml), skipping"; exit 0; }
+bash scripts/deploy-ideapad.sh "$tag"

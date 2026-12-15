@@ -19,6 +19,7 @@ for k in LINKEDIN_CLIENT_ID LINKEDIN_CLIENT_SECRET VAPID_PUBLIC_KEY VAPID_PRIVAT
 done
 
 echo "== backup"; $K HOME="$HOME" BACKUP_DIR="$HOME/mindforge-db-backups" bash scripts/backup-db.sh
+echo "== image preflight"; bash scripts/check-images.sh "$TAG"  # fails before anything is replaced: no rollback needed
 prev="$($K helm -n mindforge history mindforge -o json | python3 -c 'import json,sys;h=[r for r in json.load(sys.stdin) if r["status"]=="deployed"];print(h[-1]["revision"] if h else "")')"
 echo "== deploy (rollback target: revision ${prev:-none})"
 rollback() { echo "FAILED: rolling back to ${prev:-?}"; [[ -n "$prev" ]] && $K helm -n mindforge rollback mindforge "$prev" --wait --timeout 5m; exit 1; }
