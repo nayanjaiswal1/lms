@@ -78,6 +78,9 @@ type Config struct {
 	GitHubClientID     string
 	GitHubClientSecret string
 
+	LinkedInClientID     string
+	LinkedInClientSecret string
+
 	SMTPHost      string
 	SMTPPort      string
 	SMTPUser      string
@@ -414,6 +417,8 @@ func Load() *Config {
 	cfg.TrustedProxyCIDRs = getEnvCIDRs("TRUSTED_PROXY_CIDRS",
 		"127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
 	cfg.TrustedClientIPHeader = os.Getenv("TRUSTED_CLIENT_IP_HEADER")
+	cfg.LinkedInClientID = os.Getenv("LINKEDIN_CLIENT_ID")
+	cfg.LinkedInClientSecret = os.Getenv("LINKEDIN_CLIENT_SECRET")
 	cfg.TrustedCountryHeader = strings.TrimSpace(os.Getenv("TRUSTED_COUNTRY_HEADER"))
 	switch policy := getEnvDefault("GEO_UNKNOWN_COUNTRY_POLICY", "closed"); policy {
 	case "closed":

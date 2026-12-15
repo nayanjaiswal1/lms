@@ -153,6 +153,8 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/auth/github/callback` → `authHandler.HandleOAuthCallback` · `backend/internal/api/router.go`
 - `GET /api/auth/google` → `authHandler.HandleOAuthRedirect` · `backend/internal/api/router.go`
 - `GET /api/auth/google/callback` → `authHandler.HandleOAuthCallback` · `backend/internal/api/router.go`
+- `GET /api/auth/linkedin` → `authHandler.HandleOAuthRedirect` · `backend/internal/api/router.go`
+- `GET /api/auth/linkedin/callback` → `authHandler.HandleOAuthCallback` · `backend/internal/api/router.go`
 - `POST /api/auth/login` → `authHandler.HandleLogin` · `backend/internal/api/router.go`
 - `POST /api/auth/logout` → `authHandler.HandleLogout` · `backend/internal/api/router.go`
 - `POST /api/auth/logout-all` → `authHandler.HandleLogoutAll` · `backend/internal/api/router.go`

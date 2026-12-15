@@ -129,6 +129,10 @@ GET  /api/auth/google/callback      → verifies state cookie (CSRF); exchanges 
 GET  /api/auth/github?org=:slug     → same flow as Google
 GET  /api/auth/github/callback
 
+GET  /api/auth/linkedin              → same flow as Google (OpenID Connect: scopes openid profile email,
+GET  /api/auth/linkedin/callback       userinfo at api.linkedin.com/v2/userinfo; links only when email_verified)
+                                    → any provider without a client ID answers 404 "This sign-in method isn't enabled."
+
 GET  /api/auth/microsoft?org=:slug
 GET  /api/auth/microsoft/callback
 ```
@@ -239,7 +243,7 @@ jti_blocklist (
 social_accounts (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  provider     TEXT NOT NULL,   -- "google" | "github" | "microsoft"
+  provider     TEXT NOT NULL,   -- "google" | "github" | "microsoft" | "linkedin"
   provider_uid TEXT NOT NULL,
   email        TEXT,
   created_at   TIMESTAMPTZ DEFAULT now(),
@@ -360,6 +364,8 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
+LINKEDIN_CLIENT_ID=
+LINKEDIN_CLIENT_SECRET=
 
 WEBAUTHN_RP_DISPLAY_NAME=MindForge      # optional, defaults to "MindForge"
                                          # RPID/RPOrigin are NOT separate env vars — derived from FRONTEND_URL

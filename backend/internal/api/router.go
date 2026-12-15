@@ -330,6 +330,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		r.Get("/google/callback", authHandler.HandleOAuthCallback("google"))
 		r.Get("/github", authHandler.HandleOAuthRedirect("github"))
 		r.Get("/github/callback", authHandler.HandleOAuthCallback("github"))
+		r.Get("/linkedin", authHandler.HandleOAuthRedirect("linkedin"))
+		r.Get("/linkedin/callback", authHandler.HandleOAuthCallback("linkedin"))
 		r.Post("/social/exchange", authHandler.HandleSocialExchange)
 
 		r.Post("/webauthn/login/begin", authHandler.HandleWebAuthnLoginBegin)

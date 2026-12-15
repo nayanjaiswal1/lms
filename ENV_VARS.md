@@ -173,11 +173,13 @@ Settings → Integrations — must match `backend/.env`'s `MCP_PUBLIC_URL`.
 
 `NEXT_PUBLIC_MEDIA_URL` must match the backend's `MINIO_PUBLIC_ENDPOINT`.
 
-`NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED` / `NEXT_PUBLIC_GITHUB_OAUTH_ENABLED` only
+`NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED` / `NEXT_PUBLIC_GITHUB_OAUTH_ENABLED` / `NEXT_PUBLIC_LINKEDIN_OAUTH_ENABLED` only
 control social-login button visibility (enabled/disabled/grayed-out) — they
 don't carry the actual client ID (not needed client-side; the button just
 links to `/api/auth/<provider>`). Set to `"true"` only once the matching
-`GOOGLE_CLIENT_ID`/`GITHUB_CLIENT_ID` + secret are set in `backend/.env`.
+`GOOGLE_CLIENT_ID`/`GITHUB_CLIENT_ID`/`LINKEDIN_CLIENT_ID` + secret are set in `backend/.env`.
+The LinkedIn button is hidden, not grayed out, while its flag is off. LinkedIn needs an app with the
+"Sign In with LinkedIn using OpenID Connect" product and the redirect URL `<BACKEND_URL>/api/auth/linkedin/callback`.
 
 `ANTHROPIC_API_KEY` — server-side only, used for resume parsing (never
 exposed to the browser).

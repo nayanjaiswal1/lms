@@ -18,7 +18,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | activity | 4 | 1 | assessment_attempts, assessments, completions, course_modules, courses, enrollments +6 |
 | ai | 2 | 0 |  |
 | aiusage | 4 | 2 | ai_org_budgets, ai_org_month_spend, ai_usage_daily, ai_usage_events, organizations |
-| api | 4 | 48 |  |
+| api | 4 | 50 |  |
 | assessment | 36 | 52 | assessment_attempts, assessment_questions, assessments, attempt_answers, attempt_events, coding_submissions +21 |
 | assignments | 5 | 9 | content_assignments, course_modules, courses, enrollments, group_members, groups +9 |
 | auth | 15 | 0 | auth_tokens, device_accounts, jobs, legal_acceptances, mcp_connections, org_invites +10 |
