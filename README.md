@@ -1,5 +1,7 @@
 # MindForge
 
+> **Proprietary and confidential. All rights reserved.** No use, copying or redistribution of any part is permitted without written permission. See [LICENSE](LICENSE).
+
 Multi-tenant learning platform. LeetCode + KodeKloud + Udemy + Notion, self-hosted.
 
 **Stack:** Go 1.26 + Chi v5 + pgx/v5 · Next.js 16 + React 19 + Tailwind v4 · PostgreSQL 16 · Redis 7 · MinIO · Docker Compose / Kubernetes (Helm)
