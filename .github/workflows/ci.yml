@@ -66,8 +66,8 @@ jobs:
           go-version-file: backend/go.mod
           cache: false
       # setup-go's own cache is keyed by go.sum alone and shared with lab-blocks, so it went stale or partial.
-      # This one is keyed by commit, restores the newest for this go.sum, and only master saves (PR caches would
-      # evict master's from the 10 GB budget and no other PR can read them).
+      # This one is keyed by commit and restores the newest for this go.sum: a PR's own earlier push first, then
+      # master's. Every run saves, so the second push of a PR is warm even before master has a cache.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -133,7 +133,7 @@ jobs:
       - name: Stop test Postgres and Redis
         if: ${{ always() && env.TEST_CONTAINERS != '' }}
         run: docker rm -f $TEST_CONTAINERS
-      - if: ${{ github.event_name == 'push' }}
+      - if: ${{ !cancelled() }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
