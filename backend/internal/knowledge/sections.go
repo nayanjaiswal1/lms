@@ -50,6 +50,9 @@ func (r SectionsRequest) validate() error {
 	if c := strings.TrimSpace(r.Concept); c == "" || utf8.RuneCountInString(c) > MaxConceptRunes {
 		return fmt.Errorf("%w: concept must be 1-%d characters", ErrInvalid, MaxConceptRunes)
 	}
+	if err := checkTopicName(r.Concept); err != nil {
+		return err
+	}
 	if utf8.RuneCountInString(strings.TrimSpace(r.Subject)) > MaxSubjectRunes {
 		return fmt.Errorf("%w: subject must be at most %d characters", ErrInvalid, MaxSubjectRunes)
 	}
