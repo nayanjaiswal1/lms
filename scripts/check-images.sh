@@ -48,6 +48,7 @@ if [[ -n "$TAG" ]]; then for i in backend frontend labproxy; do pull "$REGISTRY/
 # lab sandbox images: one repo per lab-images/<dir> in the local registry, with at least one tag
 catalog="$(curl -fsS --max-time 15 "http://$LAB_REGISTRY/v2/_catalog?n=1000" || true)"
 for d in lab-images/lab-*/; do
+  [[ -d "$d" ]] || { echo "skip lab images (lab-images/ not synced; it lives in lms-content)"; break; }
   n="mindforge/$(basename "$d")"
   tags="$(curl -fsS --max-time 15 "http://$LAB_REGISTRY/v2/$n/tags/list" 2>/dev/null || true)"
   if grep -q '"tags":\[\]\|"tags":null' <<<"$tags" || ! grep -q "\"$n\"" <<<"$catalog"; then bad "lab image $n not in $LAB_REGISTRY"; else echo "ok   lab $n"; fi
