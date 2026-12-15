@@ -3,7 +3,7 @@ app_range: ^1
 seed: 2009
 difficulty_override: ""
 blocks:
-  - block: dj.shop@1.0.2
+  - block: dj.shop@1.0.1
     role: ""
     pool: ""
     chain: null

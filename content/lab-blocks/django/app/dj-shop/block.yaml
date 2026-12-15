@@ -1,6 +1,6 @@
 kind: app
 id: dj.shop
-version: 1.0.2
+version: 1.0.1
 stack: django
 title: Shop (Django e-commerce)
 summary: Catalog, carts, orders with invoices, a payments client, subscriptions, reviews, revenue reports, webhooks and a Celery worker on Django 5.1 + DRF + PostgreSQL.
