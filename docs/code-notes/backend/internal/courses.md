@@ -1886,3 +1886,17 @@ Flag off: nothing locked.
 
 A module's file goes back to the org's storage quota when the last module
 serving it is deleted, and not before.
+
+## lesson_helpfulness.go
+
+### `func rateHelpfulness`
+
+The percentage and the flag are only set once a lesson has `helpfulMinVotes`
+(5) votes, so one early thumbs-down does not flag a lesson. Flag threshold is
+`helpfulFlagBelow` (60%). The SQL ordering in `Repo.LessonHelpfulness` repeats
+the same integer formula so pages sort the same way the flag reads.
+
+### `func TestRateHelpfulnessFlagsOnlyWithEnoughVotes`
+
+Below the vote minimum there is no percentage; at the minimum the flag turns
+on under 60% and off at exactly 60%.

@@ -10,6 +10,7 @@ Instructor and org-admin view of how students move through courses: where they d
 - **Funnel** — `enrolled` (all enrollments), `started` (any module not `not_started`), `reached_25/50/75` (completed modules / total >= the threshold), `completed`.
 - **Lesson drop-off** — lessons ordered by section position then module position. `drop_off = max(previous lesson completed - this completed, 0)`; the first lesson is 0. `completion_rate` = completed / enrolled * 100.
 - **Hardest questions** — correct rate per submitted answer (not per student): correct evaluated answers / evaluated answers. Includes assessment modules and `knowledge_check` assessments attached to a module. Only answers by students enrolled in this course count (so a quiz shared with another course does not mix cohorts; anonymous attempts are dropped). Questions with fewer than `min_answers` answers are excluded. Sorted by correct rate ascending, then answers descending.
+- **Lesson helpfulness** — enrolled learners give each lesson one thumb up or down (`feedback` row, `kind = 'helpful'`, `subject_type = 'module'`, upserted so a learner can change it), with an optional reason. Only lessons with at least one vote are listed. `helpful_pct` is integer `up * 100 / votes` and is null below 5 votes; a lesson is `flagged` when it has at least 5 votes and is under 60% helpful. Sorted by `helpful_pct` ascending (lessons with too few votes last), then lesson position. `reasons` holds the 3 newest non-empty thumbs-down reasons.
 - **Last active** — later of `enrolled_at` and the newest `module_progress.updated_at` for the course.
 - **At risk** — not completed AND enrolled at least `inactive_days` ago (grace period, so new students are never flagged) AND (last active older than `inactive_days` OR progress < `max_progress_pct`). Reasons: `inactive`, `low_progress`. Only active org members are listed (suspended/removed excluded). `risk=all` lists every such member without the at-risk predicate (reasons still follow the same rule).
 - **Days** — enrollment trend buckets are UTC days, zero-filled, exactly `days` points ending today.
@@ -22,6 +23,7 @@ All GET, JSON, snake_case. Require `courses.view_analytics` and are rate limited
 |---|---|---|
 | `/api/courses/{courseID}/analytics` | `days` (30, 7-180) | `{course_id, generated_at, funnel, lessons, trend}` |
 | `/api/courses/{courseID}/analytics/questions` | `limit` (10, 1-200), `offset` (0), `min_answers` (5, 1-1000) | `{questions, total, limit, offset}` |
+| `/api/courses/{courseID}/analytics/lessons` | `limit` (10, 1-200), `offset` (0) | `{lessons, total, limit, offset, min_votes, flag_below_pct}` |
 | `/api/courses/{courseID}/analytics/students` | `risk` (`at_risk`\|`all`, at_risk), `inactive_days` (14, 1-365), `max_progress_pct` (25, 0-100), `limit` (25, 1-200), `offset` | `{students, total, limit, offset}` |
 | `/api/analytics/courses` | `limit` (20, 1-200), `offset`, `mine` (`true`\|`false`, false: `true` limits to courses the caller created) | `{courses, total, limit, offset, mine}` |
 | `/api/analytics/enrollment-trend` | `days` (30, 7-180) | `{points}` |

@@ -26,6 +26,7 @@ import { computeCompletion } from "@/lib/courses/progress";
 import { withoutBodies } from "@/lib/courses/slim-tree";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { CourseCompletionPrompt } from "@/components/feedback/course-completion-prompt";
+import { LessonHelpfulVote } from "@/components/courses/lesson-helpful-vote";
 import { CourseSidebarRail } from "@/components/courses/course-sidebar-rail";
 import { CourseSidebarDrawer } from "@/components/courses/course-sidebar-drawer";
 import { LiveCourseProgressBar } from "@/components/courses/live-course-progress-bar";
@@ -161,12 +162,13 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
         .find((v) => isRunnableLanguage(v.language))?.language ?? null
     : null;
   const isNotes = currentModule.type === "notes";
-  const [myCourseFeedback, passedCheckIds, initialNote, initialHighlights, moduleLab] = await Promise.all([
+  const [myCourseFeedback, passedCheckIds, initialNote, initialHighlights, moduleLab, myLessonVote] = await Promise.all([
     courseComplete ? getMyFeedback("course", tree.id).catch(() => null) : null,
     requiredCheckIds.length > 0 ? getMyCheckProgress(moduleId).catch(() => []) : [],
     notes ? getMyLessonNote(moduleId).catch(() => null) : null,
     notes ? getHighlightsForSource("lesson", moduleId).catch(() => []) : [],
     isNotes ? getModuleLab(moduleId) : null,
+    isEnrolled && !isLocked ? getMyFeedback("module", moduleId, "helpful").catch(() => null) : null,
   ]);
 
   const isLabOpen = Boolean(
@@ -324,6 +326,15 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
               <div className="empty-state py-16">
                 <p className="text-sm text-muted-foreground">Content is not available yet.</p>
               </div>
+            )}
+
+            {isEnrolled && !isLocked && (
+              <LessonHelpfulVote
+                key={moduleId}
+                initialComment={myLessonVote?.comment ?? ""}
+                initialHelpful={myLessonVote?.helpful ?? null}
+                moduleId={moduleId}
+              />
             )}
 
             <ModuleNavFooter

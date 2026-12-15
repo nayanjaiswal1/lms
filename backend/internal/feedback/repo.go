@@ -22,16 +22,17 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 func (r *Repo) Upsert(ctx context.Context, orgID *string, userID string, req SubmitRequest) (Feedback, error) {
 	var f Feedback
 	err := r.pool.QueryRow(ctx,
-		`INSERT INTO feedback (org_id, subject_type, subject_id, user_id, kind, rating, experience, comment, skipped_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $9 THEN now() ELSE NULL END)
+		`INSERT INTO feedback (org_id, subject_type, subject_id, user_id, kind, rating, experience, comment, skipped_at, helpful)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $9 THEN now() ELSE NULL END, $10)
 		 ON CONFLICT (kind, subject_type, subject_id, user_id) DO UPDATE
 		   SET rating     = EXCLUDED.rating,
 		       experience = EXCLUDED.experience,
+		       helpful    = EXCLUDED.helpful,
 		       comment    = EXCLUDED.comment,
 		       skipped_at = EXCLUDED.skipped_at,
 		       updated_at = now()
 		 RETURNING `+feedbackColumns,
-		orgID, req.SubjectType, req.SubjectID, userID, req.Kind, req.Rating, req.Experience, req.Comment, req.Skip,
+		orgID, req.SubjectType, req.SubjectID, userID, req.Kind, req.Rating, req.Experience, req.Comment, req.Skip, req.Helpful,
 	).Scan(feedbackDest(&f)...)
 	if err != nil {
 		return Feedback{}, fmt.Errorf("feedback: upsert: %w", err)
@@ -39,11 +40,11 @@ func (r *Repo) Upsert(ctx context.Context, orgID *string, userID string, req Sub
 	return f, nil
 }
 
-const feedbackColumns = `id, org_id, subject_type, subject_id, user_id, kind, rating, experience, comment, skipped_at, created_at, updated_at`
+const feedbackColumns = `id, org_id, subject_type, subject_id, user_id, kind, rating, experience, comment, skipped_at, created_at, updated_at, helpful`
 
 func feedbackDest(f *Feedback) []any {
 	return []any{&f.ID, &f.OrgID, &f.SubjectType, &f.SubjectID, &f.UserID, &f.Kind,
-		&f.Rating, &f.Experience, &f.Comment, &f.SkippedAt, &f.CreatedAt, &f.UpdatedAt}
+		&f.Rating, &f.Experience, &f.Comment, &f.SkippedAt, &f.CreatedAt, &f.UpdatedAt, &f.Helpful}
 }
 
 func (r *Repo) ListPublic(ctx context.Context, orgID *string, subjectType SubjectType, subjectID string, limit int) ([]PublicReview, error) {
@@ -72,6 +73,22 @@ func (r *Repo) ListPublic(ctx context.Context, orgID *string, subjectType Subjec
 		out = append(out, rv)
 	}
 	return out, rows.Err()
+}
+
+func (r *Repo) EnrolledInModuleCourse(ctx context.Context, orgID, userID, moduleID string) (bool, error) {
+	var ok bool
+	err := r.pool.QueryRow(ctx,
+		`SELECT EXISTS (
+		     SELECT 1 FROM course_modules cm
+		     JOIN courses c ON c.id = cm.course_id AND c.org_id = $1
+		     JOIN enrollments e ON e.course_id = cm.course_id AND e.user_id = $2
+		     WHERE cm.id = $3 AND cm.deleted_at IS NULL)`,
+		orgID, userID, moduleID,
+	).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("feedback: check lesson enrollment: %w", err)
+	}
+	return ok, nil
 }
 
 func (r *Repo) GetMine(ctx context.Context, kind Kind, subjectType SubjectType, subjectID, userID string) (Feedback, error) {

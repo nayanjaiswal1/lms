@@ -236,6 +236,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/courses/{courseID}` → `h.GetCourse` · `backend/internal/courses/routes.go`
 - `PATCH /api/courses/{courseID}` → `h.UpdateCourse` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/analytics` → `h.CourseAnalytics` · `backend/internal/courses/routes.go`
+- `GET /api/courses/{courseID}/analytics/lessons` → `h.CourseLessonHelpfulness` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/analytics/questions` → `h.CourseHardQuestions` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/analytics/students` → `h.CourseStudentRisk` · `backend/internal/courses/routes.go`
 - `POST /api/courses/{courseID}/anon-progress/migrate` → `h.MigrateAnonProgress` · `backend/internal/courses/routes.go`
@@ -1231,6 +1232,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `handler_student.go`: GetModuleContent, Enroll, StartCheckout, PurchaseStatus, GetReceipt, RefundPurchase, PreviewCoupon, MyEnrollments, ArchiveEnrollment, Unenroll, UpdateProgress, GetMyProgress, RecordCheckAttempt, GetMyCheckProgress, GetNextTopic, GetAllProgress
 - `handler_translations.go`: ListModuleTranslations, ListPublicModuleTranslations, PutModuleTranslation, DeleteModuleTranslation
 - `knowledgecheck.go`: RedactKnowledgeChecks, MarshalJSON
+- `lesson_helpfulness.go`: LessonHelpfulness, CourseLessonHelpfulness
 - `models.go`: Course, CourseReview, CourseSection, CourseModule, ModuleProblem, KnowledgeCheckQuestion, LessonCheckAttempt, LessonReflection, LessonNote, CourseTree, CourseDetailForViewer, SectionWithModules, Enrollment, EnrollmentProgress, ModuleProgress, CourseProgress, CourseProgressSummary, ModuleContent, LearningContext, CourseProgressBrief, ReflectionSummary, NextTopic, StudentProgress, Bundle, BundleCourse, BundleDetail, BundleRef, BundleEnrollResult, InstructorPreview, IsValidDifficulty
 - `next_topic.go`: GetNextTopic
 - `repo.go`: ModuleLockedError, ValidationError, PublishBlockedError, Repo, CourseFilter, Error, Pool, NewRepo, CreateCourse, GetCourse, ListCourses, ListPublicCourses, UpdateCourse, PublishCourse, ArchiveCourse, GetCourseBySlug, GetPublicCourseBySlug, GetPublicCourseTreeBySlug, GetCourseTree, GetCourseTreeBySlug, CreateSection, GetSectionForOrg, UpdateSection, DeleteSection, ReorderSections, CreateModule, InsertModuleTx, LockSectionForOrg, ShiftModulePositionsTx, GetModule, GetModuleByAssessmentID, UpdateModule, SetModuleLabRequired, SetNotesModuleLab, SoftDeleteModule, ReorderModules, CreateEnrollment, CreateEnrollmentTx, RevokeEnrollmentTx, IsEnrolled, IsOrgStaff, UpsertReview, GetMyReview, UpsertReflection, GetMyReflection, UpsertLessonNote, GetMyLessonNote, DeleteReflection, DeleteLessonNote, GetMyEnrollments, AllMyEnrollments, SetEnrollmentArchived, Unenroll, UpsertProgress, UpsertProgressCompleted, GetCourseProgress, InsertCheckAttempt, GetPassedQuestionIDs, GetModuleProgressForCourse, GetAllStudentProgress, ForkCourse, GetRecentReflections, ListNextTopicCandidates, GetTopicsInterest, AssessmentInOrg, BlockingModuleID, IsSequential
@@ -1304,11 +1306,11 @@ Tables: enrollments, feature_config_versions, feature_group_features, feature_gr
 
 ### feedback
 
-Tables: feedback, user_profiles, users
+Tables: course_modules, courses, enrollments, feedback, user_profiles, users
 
 - `handler.go`: Handler, SubmitFeedback, ListFeedback, GetMyFeedback
 - `models.go`: Kind, Experience, SubjectType, Feedback, SubmitRequest, PublicReview, IsValidKind, IsValidSubjectType
-- `repo.go`: Repo, NewRepo, Upsert, ListPublic, GetMine
+- `repo.go`: Repo, NewRepo, Upsert, ListPublic, EnrolledInModuleCourse, GetMine
 - `routes.go`: Router, New, RegisterRoutes
 - `service.go`: MentorshipVerifier, Service, NewService, Submit, GetMine, ListPublic
 

@@ -452,6 +452,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `funnel-chart.tsx`: FunnelChart
 - `hardest-questions-table.tsx`: HardestQuestionsTable
 - `lesson-dropoff-table.tsx`: LessonDropoffTable
+- `lesson-helpfulness-table.tsx`: LessonHelpfulnessTable
 - `stat-tile.tsx`: StatTile
 
 ### components/courses/
@@ -515,6 +516,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `lesson-code-runner.tsx`: LessonCodeRunner
 - `lesson-compiler-toggle.tsx`: LessonCompilerToggle
 - `lesson-figure.tsx`: LessonFigure
+- `lesson-helpful-vote.tsx`: LessonHelpfulVote
 - `lesson-html.tsx`: LessonHtml
 - `lesson-knowledge-check.tsx`: LessonKnowledgeCheck
 - `lesson-lab-hero.tsx`: LessonLabHero
@@ -1672,7 +1674,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/feedback/
 
-- `actions.ts`: submitFeedbackAction
+- `actions.ts`: submitFeedbackAction, submitLessonHelpfulAction
 
 ### lib/finder/
 
@@ -1946,7 +1948,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `concepts.ts`: ConceptSummary, SectionView, ConceptDetail, getConcepts, getConcept, getNotebookPrefs
 - `content-reports.ts`: ContentReportCounts, getContentReportCounts
 - `coupons.ts`: Coupon, getCoupons
-- `course-analytics.ts`: FunnelCounts, LessonStat, EnrollmentPoint, CourseAnalytics, HardestQuestions, CourseStudents, OrgCourseSummaries, StudentQuery, getCourseAnalytics, getHardestQuestions, getCourseStudents, getOrgCourseSummaries, getOrgEnrollmentTrend
+- `course-analytics.ts`: FunnelCounts, LessonStat, EnrollmentPoint, CourseAnalytics, HardestQuestions, LessonHelpfulnessPage, CourseStudents, OrgCourseSummaries, StudentQuery, getCourseAnalytics, getHardestQuestions, getLessonHelpfulness, getCourseStudents, getOrgCourseSummaries, getOrgEnrollmentTrend
 - `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, EnrollmentProgress, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, getCourseTree, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getInstructorCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions
 - `csp-nonce.ts`: getCspNonce
 - `days.ts`: DayItem, LearningDay, LearningDaysPage, getLearningDays
