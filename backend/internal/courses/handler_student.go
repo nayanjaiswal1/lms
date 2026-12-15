@@ -54,6 +54,10 @@ func (h *Handler) Enroll(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusPaymentRequired, "This course requires payment.")
 		return
 	}
+	if err := h.service.CheckGeo(r.Context(), claims.OrgID, claims.UserID, courseID); err != nil {
+		writeDomainError(w, err)
+		return
+	}
 	userID := claims.UserID
 	e := Enrollment{UserID: userID, CourseID: courseID, EnrolledBy: &userID}
 	created, err := h.repo.CreateEnrollment(r.Context(), e)
@@ -78,6 +82,10 @@ func (h *Handler) StartCheckout(w http.ResponseWriter, r *http.Request) {
 	}
 	if course.IsFree || course.PriceCents <= 0 {
 		httputil.WriteError(w, http.StatusBadRequest, "This course is free — use /enroll instead.")
+		return
+	}
+	if err := h.service.CheckGeo(r.Context(), claims.OrgID, claims.UserID, courseID); err != nil {
+		writeDomainError(w, err)
 		return
 	}
 	var req struct {

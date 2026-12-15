@@ -39,6 +39,7 @@ import (
 	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/feedback"
 	"github.com/mindforge/backend/internal/focuswall"
+	"github.com/mindforge/backend/internal/geo"
 	"github.com/mindforge/backend/internal/gitlab"
 	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/habit"
@@ -118,6 +119,12 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	r.Use(kitmw.RequestID)
 	r.Use(chimiddleware.Recoverer)
+	country, err := geo.Middleware(cfg.TrustedCountryHeader, cfg.TrustedProxyCIDRs)
+	if err != nil {
+		slog.Error("router: TRUSTED_PROXY_CIDRS", "error", err)
+		os.Exit(1)
+	}
+	r.Use(country)
 	edgeIP, err := apimiddleware.TrustedClientIPHeader(cfg.TrustedClientIPHeader, cfg.TrustedProxyCIDRs)
 	if err != nil {
 		slog.Error("router: TRUSTED_PROXY_CIDRS", "error", err)

@@ -188,8 +188,11 @@ func (r *Repo) SetBundleCourses(ctx context.Context, orgID, bundleID string, cou
 	})
 }
 
-func (r *Repo) EnrollInBundle(ctx context.Context, orgID, userID, bundleID string) (BundleEnrollResult, error) {
-	res := BundleEnrollResult{EnrolledCourseIDs: []string{}, RequiresPurchaseCourseIDs: []string{}}
+func (r *Repo) EnrollInBundle(ctx context.Context, orgID, userID, bundleID string, excluded []string) (BundleEnrollResult, error) {
+	if excluded == nil {
+		excluded = []string{}
+	}
+	res := BundleEnrollResult{EnrolledCourseIDs: []string{}, RequiresPurchaseCourseIDs: []string{}, GeoRestrictedCourseIDs: []string{}}
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		var exists bool
 		if err := tx.QueryRow(ctx,
@@ -206,8 +209,9 @@ func (r *Repo) EnrollInBundle(ctx context.Context, orgID, userID, bundleID strin
 			 FROM course_bundle_items bi JOIN courses c ON c.id = bi.course_id
 			 `+servable.JoinSQL("c.id")+`
 			 WHERE bi.bundle_id = $1 AND c.status = 'published' AND c.is_free AND `+servable.WhereSQL+`
+			   AND NOT (c.id = ANY($3::uuid[]))
 			 ON CONFLICT (user_id, course_id) DO NOTHING
-			 RETURNING course_id`, bundleID, userID)
+			 RETURNING course_id`, bundleID, userID, excluded)
 		if err != nil {
 			return fmt.Errorf("courses: bundle enroll: %w", err)
 		}
@@ -228,7 +232,8 @@ func (r *Repo) EnrollInBundle(ctx context.Context, orgID, userID, bundleID strin
 			`SELECT c.id FROM course_bundle_items bi JOIN courses c ON c.id = bi.course_id
 			 WHERE bi.bundle_id = $1 AND c.status = 'published' AND NOT c.is_free
 			   AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.course_id = c.id AND e.user_id = $2)
-			 ORDER BY bi.position`, bundleID, userID)
+			   AND NOT (c.id = ANY($3::uuid[]))
+			 ORDER BY bi.position`, bundleID, userID, excluded)
 		if err != nil {
 			return fmt.Errorf("courses: bundle paid courses: %w", err)
 		}

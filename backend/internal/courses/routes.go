@@ -33,6 +33,8 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Delete("/api/modules/{moduleID}/translations/{locale}", h.DeleteModuleTranslation)
 
 		r.Put("/api/courses/{courseID}/revision-content", h.PutRevisionContent)
+		r.Get("/api/courses/{courseID}/geo-rules", h.GetGeoRules)
+		r.Put("/api/courses/{courseID}/geo-rules", h.PutGeoRules)
 
 		r.Post("/api/upload", h.UploadAsset)
 		r.Post("/api/upload/course-asset", h.GetUploadURL)

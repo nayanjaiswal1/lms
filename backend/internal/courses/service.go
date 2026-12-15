@@ -289,6 +289,9 @@ func (s *Service) checkEnrolled(ctx context.Context, orgID, userID, moduleID str
 		return CourseModule{}, fmt.Errorf("courses.checkEnrolled: %w", err)
 	}
 	if m.IsFreePreview {
+		if err := s.CheckGeo(ctx, orgID, userID, m.CourseID); err != nil {
+			return CourseModule{}, err
+		}
 		return m, nil
 	}
 	enrolled, err := s.repo.IsEnrolled(ctx, userID, m.CourseID)

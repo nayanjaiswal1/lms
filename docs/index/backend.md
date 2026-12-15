@@ -258,6 +258,8 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `PUT /api/courses/{courseID}/final-test` → `rt.handler` · `backend/internal/certificates/routes.go`
 - `POST /api/courses/{courseID}/final-test/attempt` → `rt.handler` · `backend/internal/certificates/routes.go`
 - `POST /api/courses/{courseID}/fork` → `h.ForkCourse` · `backend/internal/courses/routes.go`
+- `GET /api/courses/{courseID}/geo-rules` → `h.GetGeoRules` · `backend/internal/courses/routes.go`
+- `PUT /api/courses/{courseID}/geo-rules` → `h.PutGeoRules` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/progress/me` → `h.GetMyProgress` · `backend/internal/courses/routes.go`
 - `POST /api/courses/{courseID}/publish` → `h.PublishCourse` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/purchase-status` → `h.PurchaseStatus` · `backend/internal/courses/routes.go`
@@ -1218,8 +1220,9 @@ Tables: coupon_courses, coupon_redemptions, coupons, courses
 
 ### courses
 
-Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases, course_bundle_items, course_bundles, course_modules, course_revision_content, course_sections, courses, enrollments, feedback, lab_definitions, learning_annotations, module_progress, module_translations, org_members, question_versions, questions, user_profiles, users
+Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases, course_bundle_items, course_bundles, course_geo_rules, course_modules, course_revision_content, course_sections, courses, enrollments, feedback, lab_definitions, learning_annotations, module_progress, module_translations, org_members, question_versions, questions, user_profiles, users
 
+- `geo_rules.go`: GetGeoRules, SetGeoRules, CheckGeo, EnrollInBundle, PutGeoRules
 - `handler.go`: CheckoutRequest, CheckoutSession, PurchaseStatus, Receipt, CoursePurchaser, Handler, NewHandler, WriteModuleLocked, CreateCourse, GetCourse, GetCourseBySlug, ListCourses, ListPublicCourses, GetPublicCourseTree, UpdateCourse, PublishCourse, DeleteCourse, ForkCourse, CreateSection, UpdateSection, DeleteSection, ReorderSections, CreateModule, UpdateModule, UpdateModuleLabRequired, SetNotesModuleLab, DeleteModule, ReorderModules, GetUploadURL, UploadAsset
 - `handler_ai.go`: GenerateOutline
 - `handler_analytics.go`: CourseAnalytics, CourseHardQuestions, CourseStudentRisk, OrgCourseAnalytics, OrgEnrollmentTrend
@@ -1323,6 +1326,10 @@ Tables: focus_wall_categories, focus_wall_notes
 - `repo.go`: Repo, NewRepo, Create, Update, Delete, ListByUser, ListCategories, CreateCategory, DeleteCategory
 - `routes.go`: Router, New, RegisterRoutes
 - `service.go`: Service, NewService, Create, Update, ListCategories, CreateCategory, DeleteCategory, Delete, ListMine
+
+### geo
+
+- `geo.go`: Rules, Empty, NormalizeRules, Decide, Country, WithCountry, Middleware
 
 ### gitlab
 

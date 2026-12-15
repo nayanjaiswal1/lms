@@ -238,6 +238,32 @@ Coupon management (`POST/GET/PATCH/DELETE /api/coupons`) is gated by the `paymen
 
 ---
 
+## Country availability
+
+A course can list allowed and blocked countries (`course_geo_rules`, one row per course and ISO 3166-1 alpha-2
+code, kind `allow` or `block`). Course settings has a "Country availability" form, backed by
+`GET`/`PUT /api/courses/{courseID}/geo-rules` (body `{allowed, blocked}`; PUT replaces both lists in one
+transaction; needs `courses.edit`). Codes are uppercased and checked against the ISO list. An unknown code, or
+the same code in both lists, gets 400.
+
+Check (`geo.Decide`): a course with no rules is open to everyone. Otherwise:
+1. unknown country → `GEO_UNKNOWN_COUNTRY_POLICY` (`closed` by default refuses with `geo_unknown_country`);
+2. allow list not empty and the country not in it → 403 `geo_not_allowed` ("This course is not available in your
+   country.");
+3. country in the block list → 403 `geo_blocked` ("This course is blocked in your country.").
+
+Where it applies: self-enrol (`POST /enroll`), checkout (`POST /checkout`), preview lessons
+(`GET /api/modules/{id}` and the other module reads for a free-preview lesson), and bundle enrol. A bundle
+skips refused courses and lists them in `geo_restricted_course_ids`. Who it skips: learners already enrolled in
+the course keep access wherever they are, and users with `courses.edit` in the org (course staff) are never
+checked. Enrolments made by staff (invites, group import) are not checked: staff choose who to add.
+
+The country comes only from the edge header named by `TRUSTED_COUNTRY_HEADER` (`CF-IPCountry` on Cloudflare),
+read only when the request's peer is in `TRUSTED_PROXY_CIDRS`. The frontend server forwards it on its own calls,
+so a browser cannot pick its country (`internal/geo`, ENV_VARS.md).
+
+---
+
 ## Bundles
 
 A **bundle** clubs several existing courses together in an order (e.g. "Backend Engineer Path" = Python → Django → FastAPI). It only *references* courses — nothing is copied — so editing a course shows up in every bundle it belongs to. Enrollment, progress and certificates all stay per course; a bundle adds a curated path, an aggregate progress ring, and one **Enroll in all** action. Added in `043_course_bundles.sql`.
@@ -318,6 +344,7 @@ Bundle-backed courses (`contentrelease.Activate`) do not go through this guard: 
 | `POST` | `/api/courses/{courseID}/publish` | Publish |
 | `DELETE` | `/api/courses/{courseID}` | Delete |
 | `POST` | `/api/courses/{courseID}/fork` | Fork a course |
+| `GET`/`PUT` | `/api/courses/{courseID}/geo-rules` | Read or replace the course's allowed and blocked countries |
 | `POST` | `/api/courses/{courseID}/sections` | Add a section |
 | `PUT` | `/api/courses/{courseID}/sections/order` | Reorder sections |
 | `PATCH` | `/api/sections/{sectionID}` | Update a section |

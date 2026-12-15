@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/coupons"
+	"github.com/mindforge/backend/internal/geo"
 	"github.com/mindforge/backend/internal/orgstorage"
 	"github.com/mindforge/backend/internal/validate"
 	"github.com/nayanjaiswal1/kit/httputil"
@@ -119,6 +120,9 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrForbidden:            {Status: http.StatusForbidden, Message: "Access denied."},
 	ErrConflict:             {Status: http.StatusConflict, Message: "Conflict."},
 	servable.ErrNotServable: {Status: http.StatusConflict, Code: "course_not_servable", Message: "This course is temporarily unavailable."},
+	geo.ErrNotAllowed:       {Status: http.StatusForbidden, Code: "geo_not_allowed", Message: "This course is not available in your country."},
+	geo.ErrBlocked:          {Status: http.StatusForbidden, Code: "geo_blocked", Message: "This course is blocked in your country."},
+	geo.ErrUnknownCountry:   {Status: http.StatusForbidden, Code: "geo_unknown_country", Message: "We couldn't tell which country you are in, so this course can't be opened here."},
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.", func(w http.ResponseWriter, err error) bool {

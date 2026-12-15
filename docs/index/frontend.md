@@ -485,6 +485,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `course-docs-toggle.tsx`: CourseDocsToggle
 - `course-extras.tsx`: CourseExtras
 - `course-filters.tsx`: CourseFilterState, parseCourseFilters, collectTags, hasActiveFilters, filterAndSortCourses, CourseFilters
+- `course-geo-rules-form.tsx`: CourseGeoRulesForm
 - `course-header.tsx`: CourseHeader
 - `course-module-row.tsx`: CourseModuleRow
 - `course-progress-bar.tsx`: CourseProgressBar
@@ -1622,10 +1623,11 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/courses/
 
-- `actions.ts`: createCourseAction, enrollAction, migrateAnonProgressAction, getNextTopicAction, submitReviewAction, updateProgressAction, saveCourseProgressAction, recordCheckAttemptAction, saveLessonNoteAction, createModuleAction, updateCourseAction, createSectionAction, updateSectionAction, deleteSectionAction, reorderSectionsAction, updateModuleAction, updateModuleLabRequiredAction, setNotesModuleLabAction, deleteModuleAction, reorderModulesAction, publishCourseAction, uploadAssetAction, upsertFinalTestAction, submitFinalTestAttemptAction, upsertCertificateRuleAction
+- `actions.ts`: createCourseAction, enrollAction, migrateAnonProgressAction, getNextTopicAction, submitReviewAction, updateProgressAction, saveCourseProgressAction, recordCheckAttemptAction, saveLessonNoteAction, createModuleAction, updateCourseAction, createSectionAction, updateSectionAction, deleteSectionAction, reorderSectionsAction, updateModuleAction, updateModuleLabRequiredAction, setNotesModuleLabAction, deleteModuleAction, reorderModulesAction, publishCourseAction, uploadAssetAction, upsertFinalTestAction, submitFinalTestAttemptAction, upsertCertificateRuleAction, saveCourseGeoRulesAction
 - `anon-progress.ts`: getAnonProgress, setAnonModuleCompleted, setAnonNote, clearAnonProgress, listAnonProgress
 - `compress-image.ts`: compressImage
 - `draft-types.ts`: HeadingLevel, CalloutVariant, ParagraphBlock, HeadingBlock, ImageBlock, CodeBlock, YouTubeBlock, VideoBlock, PdfBlock, DownloadBlock, DividerBlock, CalloutBlock, ContentBlock, DraftModule, DraftSection, CourseInfo, CourseDraft, makeSection, makeModule, makeBlock, EMPTY_DRAFT, parseBlocks, courseTreeToDraft
+- `geo-rules.ts`: geoRulesSchema, GeoRulesInput, toCodes
 - `knowledge-check-actions.ts`: KnowledgeCheckSetting, saveKnowledgeCheckSettingAction
 - `knowledge-check-settings.tsx`: KnowledgeChecksProvider, useHideKnowledgeChecks, useSetHideKnowledgeChecks
 - `markdown.ts`: TocEntry, KnowledgeCheckQuestion, CodeVariant, Segment, renderModuleMarkdown
@@ -1949,7 +1951,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `content-reports.ts`: ContentReportCounts, getContentReportCounts
 - `coupons.ts`: Coupon, getCoupons
 - `course-analytics.ts`: FunnelCounts, LessonStat, EnrollmentPoint, CourseAnalytics, HardestQuestions, LessonHelpfulnessPage, CourseStudents, OrgCourseSummaries, StudentQuery, getCourseAnalytics, getHardestQuestions, getLessonHelpfulness, getCourseStudents, getOrgCourseSummaries, getOrgEnrollmentTrend
-- `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, EnrollmentProgress, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, getCourseTree, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getInstructorCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions
+- `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, EnrollmentProgress, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, getCourseTree, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getInstructorCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, CourseGeoRules, getCourseGeoRules, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions
 - `csp-nonce.ts`: getCspNonce
 - `days.ts`: DayItem, LearningDay, LearningDaysPage, getLearningDays
 - `design.ts`: getModuleDesign

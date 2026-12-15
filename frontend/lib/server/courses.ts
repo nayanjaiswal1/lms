@@ -350,6 +350,15 @@ export async function getMyCertificateForCourse(courseID: string): Promise<Certi
   }
 }
 
+export interface CourseGeoRules {
+  allowed: string[];
+  blocked: string[];
+}
+
+export function getCourseGeoRules(courseID: string): Promise<CourseGeoRules> {
+  return apiGet<CourseGeoRules>(`/api/courses/${courseID}/geo-rules`);
+}
+
 export async function getCertificateRule(courseID: string): Promise<CertificateRule | null> {
   try {
     return await apiGet<CertificateRule>(`/api/courses/${courseID}/certificate-threshold`);

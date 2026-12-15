@@ -39,7 +39,7 @@ func TestBundles(t *testing.T) {
 	if _, err := repo.GetBundleDetail(ctx, orgID, userID, "", "backend-path", true); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("draft bundle visible to students: got %v", err)
 	}
-	if _, err := repo.EnrollInBundle(ctx, orgID, userID, b.ID); !errors.Is(err, ErrNotFound) {
+	if _, err := repo.EnrollInBundle(ctx, orgID, userID, b.ID, nil); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("enroll into draft bundle: expected ErrNotFound, got %v", err)
 	}
 
@@ -58,7 +58,7 @@ func TestBundles(t *testing.T) {
 		t.Fatalf("editor view should include the draft course, got %d", len(all.Courses))
 	}
 
-	res, err := repo.EnrollInBundle(ctx, orgID, userID, b.ID)
+	res, err := repo.EnrollInBundle(ctx, orgID, userID, b.ID, nil)
 	if err != nil {
 		t.Fatalf("EnrollInBundle: %v", err)
 	}
@@ -71,7 +71,7 @@ func TestBundles(t *testing.T) {
 	if ok, _ := repo.IsEnrolled(ctx, userID, paidID); ok {
 		t.Error("paid course must never be enrolled through a bundle")
 	}
-	if again, err := repo.EnrollInBundle(ctx, orgID, userID, b.ID); err != nil || len(again.EnrolledCourseIDs) != 0 {
+	if again, err := repo.EnrollInBundle(ctx, orgID, userID, b.ID, nil); err != nil || len(again.EnrolledCourseIDs) != 0 {
 		t.Errorf("re-enroll should be a no-op, got %+v, %v", again, err)
 	}
 

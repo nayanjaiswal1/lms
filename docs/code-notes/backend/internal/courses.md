@@ -1900,3 +1900,24 @@ the same integer formula so pages sort the same way the flag reads.
 
 Below the vote minimum there is no percentage; at the minimum the flag turns
 on under 60% and off at exactly 60%.
+
+## geo_rules.go
+
+### `func (Service) geoDenied`
+
+One rules query covers every course asked about, so a bundle costs the same as one course. Courses with no
+rules return early, before the staff and enrolment lookups. Staff (`courses.edit`) skip the check, and so do
+learners already enrolled in that course. The country comes from the request context, which `geo.Middleware`
+fills.
+
+### `func (Service) EnrollInBundle`
+
+Refused courses go to `Repo.EnrollInBundle` as `excluded`. They are left out of both the free enrolment
+insert and the "requires purchase" list, and are returned as `geo_restricted_course_ids`.
+
+## geo_rules_db_test.go
+
+### `func TestGeoRulesGateLearnersButKeepEnrollees`
+
+Covers: a course without rules is open; allow, unknown (closed policy) and block refusals; the lists are
+replaced, not merged; an enrolled learner passes; another org can neither read nor set the rules.

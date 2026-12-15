@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { apiAction, apiUpload } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import type { AwardResult } from "@/lib/server/rewards";
-import type { CertificateRule, FinalTestQuestion, NextTopic, SubmitFinalTestAttemptResult } from "@/lib/server/courses";
+import type { CertificateRule, CourseGeoRules, FinalTestQuestion, NextTopic, SubmitFinalTestAttemptResult } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
 
 interface ProgressResult {
@@ -280,4 +280,11 @@ export async function upsertCertificateRuleAction(
   );
   if (result.ok) revalidatePath("/courses/[slug]/edit", "page");
   return result;
+}
+
+export async function saveCourseGeoRulesAction(
+  courseID: string,
+  rules: CourseGeoRules,
+): Promise<ActionResult<CourseGeoRules>> {
+  return apiAction<CourseGeoRules>("PUT", `/api/courses/${courseID}/geo-rules`, rules);
 }

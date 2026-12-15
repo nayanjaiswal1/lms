@@ -190,7 +190,7 @@ func (h *Handler) EnrollInBundle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	bundleID := httputil.URLParam(r, "bundleID")
-	res, err := h.repo.EnrollInBundle(r.Context(), claims.OrgID, claims.UserID, bundleID)
+	res, err := h.service.EnrollInBundle(r.Context(), claims.OrgID, claims.UserID, bundleID)
 	if err != nil {
 		writeDomainError(w, err)
 		return

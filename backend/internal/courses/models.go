@@ -331,6 +331,7 @@ type BundleRef struct {
 type BundleEnrollResult struct {
 	EnrolledCourseIDs         []string `json:"enrolled_course_ids"`
 	RequiresPurchaseCourseIDs []string `json:"requires_purchase_course_ids"`
+	GeoRestrictedCourseIDs    []string `json:"geo_restricted_course_ids"`
 }
 
 type InstructorPreview struct {

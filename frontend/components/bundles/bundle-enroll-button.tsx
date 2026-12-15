@@ -21,7 +21,7 @@ export function BundleEnrollButton({ bundleID, slug, paidCourseTitles }: BundleE
         toast.error(result.error ?? "Could not enroll. Please try again.");
         return;
       }
-      const { enrolled_course_ids: enrolled, requires_purchase_course_ids: paid } = result.data;
+      const { enrolled_course_ids: enrolled, requires_purchase_course_ids: paid, geo_restricted_course_ids: restricted } = result.data;
       if (enrolled.length > 0) {
         toast.success(`Enrolled in ${enrolled.length} course${enrolled.length === 1 ? "" : "s"}.`);
       }
@@ -29,7 +29,10 @@ export function BundleEnrollButton({ bundleID, slug, paidCourseTitles }: BundleE
         const titles = paid.map((id) => paidCourseTitles[id] ?? "a course").join(", ");
         toast.info(`Purchase needed for: ${titles}. Open each course to buy it.`);
       }
-      if (enrolled.length === 0 && paid.length === 0) {
+      if (restricted.length > 0) {
+        toast.info(`${restricted.length} course${restricted.length === 1 ? " is" : "s are"} not available in your country.`);
+      }
+      if (enrolled.length === 0 && paid.length === 0 && restricted.length === 0) {
         toast.info("You're already enrolled in every course here.");
       }
     });

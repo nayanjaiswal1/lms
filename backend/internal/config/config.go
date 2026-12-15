@@ -30,6 +30,8 @@ type Config struct {
 
 	TrustedProxyCIDRs     []string
 	TrustedClientIPHeader string
+	TrustedCountryHeader  string
+	GeoUnknownClosed      bool
 
 	DatabaseURL string
 	RedisURL    string
@@ -412,6 +414,16 @@ func Load() *Config {
 	cfg.TrustedProxyCIDRs = getEnvCIDRs("TRUSTED_PROXY_CIDRS",
 		"127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
 	cfg.TrustedClientIPHeader = os.Getenv("TRUSTED_CLIENT_IP_HEADER")
+	cfg.TrustedCountryHeader = strings.TrimSpace(os.Getenv("TRUSTED_COUNTRY_HEADER"))
+	switch policy := getEnvDefault("GEO_UNKNOWN_COUNTRY_POLICY", "closed"); policy {
+	case "closed":
+		cfg.GeoUnknownClosed = true
+	case "open":
+		cfg.GeoUnknownClosed = false
+	default:
+		slog.Error("GEO_UNKNOWN_COUNTRY_POLICY must be open or closed", "value", policy)
+		os.Exit(1)
+	}
 
 	cfg.PistonURL = strings.TrimRight(os.Getenv("PISTON_URL"), "/")
 	cfg.PistonTimeout = parseDuration("PISTON_TIMEOUT", "30s")
