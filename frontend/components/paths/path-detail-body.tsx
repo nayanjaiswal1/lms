@@ -1,6 +1,7 @@
 "use client";
 
 import { useIsEntitled } from "@/lib/feature-context";
+import { useMediaQuery } from "@nayanjaiswal1/kit/hooks/use-media-query";
 import { FEATURES } from "@/lib/features";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -113,8 +114,10 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const notes = useNotesPanel();
   const canEdit = tracked && isOwner;
   const editing = canEdit && edit === "1";
+  // Phones: the wide table does not fit, so the list replaces it.
+  const phone = useMediaQuery("(max-width: 639px)");
   const views: readonly PathViewMode[] = [...(generated ? GENERATED_VIEWS : LIST_VIEWS), ...(tracked ? (["notes"] as const) : [])].filter(
-    (v) => v !== "list" || listOn || editing,
+    (v) => (phone ? v !== "table" : v !== "list" || listOn || editing),
   );
   const shownView = view === "insights" && tracked ? "insights" : views.includes(view) ? view : views[0];
 
