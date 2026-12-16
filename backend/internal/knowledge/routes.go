@@ -202,11 +202,15 @@ func (s *Service) handleAddSection(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var sec Section
-	if !httputil.DecodeJSON(w, r, &sec) {
+	// Subject is set when the explorer creates a new page inside a folder; empty keeps the topic's own.
+	var body struct {
+		Section
+		Subject string
+	}
+	if !httputil.DecodeJSON(w, r, &body) {
 		return
 	}
-	res, err := s.AddSections(r.Context(), SectionsRequest{UserID: claims.UserID, Source: SourceManual, Concept: key, Exact: true, Sections: []Section{sec}})
+	res, err := s.AddSections(r.Context(), SectionsRequest{UserID: claims.UserID, Source: SourceManual, Subject: body.Subject, Concept: key, Exact: true, Sections: []Section{body.Section}})
 	if err != nil {
 		writeDomainError(w, err)
 		return

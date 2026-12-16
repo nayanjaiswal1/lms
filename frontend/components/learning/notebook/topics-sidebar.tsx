@@ -20,8 +20,7 @@ function topicHref(topic?: string) {
 export function TopicsSidebar({ topics, active }: { topics: Topic[]; active?: string }) {
   const bySubject = new Map<string, Topic[]>();
   for (const t of topics) bySubject.set(t.subject, [...(bySubject.get(t.subject) ?? []), t]);
-  const subjects = [...bySubject.keys()];
-  const allTopics = topics.map((t) => t.concept);
+  const pages = topics.map((t) => ({ subject: t.subject, concept: t.concept }));
   const item = (current: boolean) =>
     cn("flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm", current ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground");
   return (
@@ -31,24 +30,22 @@ export function TopicsSidebar({ topics, active }: { topics: Topic[]; active?: st
       </Link>
       {[...bySubject].map(([subject, list]) => (
         <details className="group relative" key={subject} open={list.some((t) => t.concept === active) || undefined}>
+          <NotebookRowMenu notes={false} pages={pages} subject={subject}>
           <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium hover:bg-muted/50">
             <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90" />
             <span className="min-w-0 flex-1 truncate">{subject}</span>
-            <span className="shrink-0 text-xs group-data-[editing=true]/nav:pr-8 font-normal tabular-nums text-muted-foreground">{list.length}</span>
+            <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{list.length}</span>
           </summary>
-          <div className="absolute right-0 top-0.5 hidden group-data-[editing=true]/nav:block">
-            <NotebookRowMenu subject={subject} subjects={subjects} topics={allTopics} />
-          </div>
+          </NotebookRowMenu>
           <div className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l pl-2">
             {list.map((t) => (
               <div className="group/row relative" key={t.concept}>
+                <NotebookRowMenu notes={false} pages={pages} subject={subject} topic={t.concept}>
                 <Link aria-current={active === t.concept ? "page" : undefined} className={item(active === t.concept)} href={topicHref(t.concept)}>
                   <span className="min-w-0 truncate">{t.concept}</span>
-                  <span className="shrink-0 text-xs group-data-[editing=true]/nav:pr-7 tabular-nums text-muted-foreground">{t.due > 0 ? `${t.due} due` : t.total}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{t.due > 0 ? `${t.due} due` : t.total}</span>
                 </Link>
-                <div className="absolute right-0 top-0.5 hidden group-data-[editing=true]/nav:block">
-                  <NotebookRowMenu subject={subject} subjects={subjects} topic={t.concept} topics={allTopics} />
-                </div>
+                </NotebookRowMenu>
               </div>
             ))}
           </div>

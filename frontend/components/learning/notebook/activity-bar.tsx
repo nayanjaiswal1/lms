@@ -1,19 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { AlertTriangle, Brain, CalendarCheck, Files, Highlighter, LayoutDashboard } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { AlertTriangle, Brain, CalendarCheck, Files, GitBranch, GitCommitVertical, Highlighter, LayoutDashboard } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
+import { FEATURES } from "@/lib/features";
+import { useIsEntitled } from "@/lib/feature-context";
 
-type Item = { label: string; href: string; icon: typeof Files; modal?: boolean };
+type Item = { label: string; href: string; icon: typeof Files; modal?: boolean; view?: string };
 
 /** VS Code-style activity bar: one icon per learning view, left of the topic explorer. */
 export function ActivityBar({ canRevise }: { canRevise: boolean }) {
   const path = usePathname();
+  const current = useSearchParams().get("view") ?? "";
+  const timelineOn = useIsEntitled(FEATURES.NOTEBOOK_TIMELINE);
   const items: Item[] = [
-    { label: "Notebook", href: ROUTES.LEARNING_SUBJECTS, icon: Files },
+    { label: "Notebook", href: ROUTES.LEARNING_SUBJECTS, icon: Files, view: "" },
+    // Notebook history, git-log style: what you studied day by day.
+    { label: "By day", href: `${ROUTES.LEARNING_SUBJECTS}?view=days`, icon: GitCommitVertical, view: "days" },
+    ...(timelineOn ? [{ label: "Timeline", href: `${ROUTES.LEARNING_SUBJECTS}?view=timeline`, icon: GitBranch, view: "timeline" }] : []),
     { label: "Overview", href: ROUTES.LEARNING_OVERVIEW, icon: LayoutDashboard, modal: true },
     ...(canRevise ? [{ label: "Start revision", href: ROUTES.REVIEW, icon: Brain, modal: true }] : []),
     { label: "Mistakes", href: ROUTES.LEARNING_MISTAKES, icon: AlertTriangle },
@@ -21,9 +28,10 @@ export function ActivityBar({ canRevise }: { canRevise: boolean }) {
     ...(canRevise ? [{ label: "Weekly recap", href: ROUTES.WEEKLY_RECAP, icon: CalendarCheck }] : []),
   ];
   return (
-    <nav aria-label="Learning views" className="flex shrink-0 gap-1 border-b p-1 lg:flex-col lg:border-b-0 lg:border-r lg:py-2">
-      {items.map(({ label, href, icon: Icon, modal }) => {
-        const active = !modal && (path === href || path.startsWith(`${href}/`));
+    <nav aria-label="Learning views" className="flex shrink-0 gap-1 overflow-x-auto border-b p-1 lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r lg:py-2">
+      {items.map(({ label, href, icon: Icon, modal, view }) => {
+        const base = href.split("?")[0];
+        const active = !modal && (view !== undefined ? path === base && current === view : path === base || path.startsWith(`${base}/`));
         return (
           <Link
             aria-current={active ? "page" : undefined}

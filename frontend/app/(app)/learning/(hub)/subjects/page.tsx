@@ -18,8 +18,6 @@ import { IMPORTANCES, STATES, STATE_LABEL, isDue } from "@/lib/questions/types";
 import ROUTES from "@/lib/routes";
 import { FEATURES } from "@/lib/features";
 import { getFeatureConfig } from "@/lib/server/features";
-import { Suspense } from "react";
-import { NotebookViewSwitch } from "@/components/learning/notebook/notebook-view-switch";
 
 export const metadata = { title: "Notebook" };
 
@@ -36,12 +34,9 @@ function href(p: Params, change: Partial<Params>) {
 
 export default async function NotebookPage({ searchParams }: { searchParams: Promise<Params> }) {
   const p = await searchParams;
-  // Overview and revision live in the activity bar; the toolbar keeps only the view switch.
-  const viewSwitch = <Suspense><NotebookViewSwitch /></Suspense>;
   if (p.view === "days") {
     return (
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex justify-end">{viewSwitch}</div>
         <DaysView before={p.before} />
       </div>
     );
@@ -52,7 +47,6 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
     if (!on) redirect(`${ROUTES.LEARNING_SUBJECTS}?view=days`);
     return (
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex justify-end">{viewSwitch}</div>
         <TimelineView before={p.before} category={p.category} q={p.q} subcategory={p.subcategory} />
       </div>
     );
@@ -84,7 +78,7 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
             {p.state && <input name="state" type="hidden" value={p.state} />}
             {p.view && <input name="view" type="hidden" value={p.view} />}
             <Search aria-hidden className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input aria-label="Search questions" className="pl-9" defaultValue={p.q} name="q" placeholder="Search questions…" type="search" />
+            <Input aria-label="Search questions" className="border-border pl-9 shadow-none hover:border-muted-foreground/40 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 lg:h-9" defaultValue={p.q} name="q" placeholder="Search questions…" type="search" />
           </form></search>
           <FilterMenu
             label="Status"
@@ -101,16 +95,13 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
               ...IMPORTANCES.map((i) => ({ label: i.charAt(0).toUpperCase() + i.slice(1), href: href(p, { importance: i }), active: p.importance === i })),
             ]}
           />
-          <AddQuestionDialog topic={p.topic} topics={o.topics.map((t) => t.concept)} />
-          {access.knowledge && viewSwitch}
+          {/* With the explorer, Add question sits in its header. */}
+          {!access.knowledge && <AddQuestionDialog topic={p.topic} topics={o.topics.map((t) => t.concept)} />}
         </div>
 
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="text-muted-foreground tabular-nums">{offset > 0 || page.has_more ? `Showing ${offset + 1}–${offset + page.questions.length}` : page.questions.length === 1 ? "1 question" : `${page.questions.length} questions`}</span>
-          <span className="flex items-center gap-4">
-            {dups.extra > 0 && <MergeDuplicatesButton extra={dups.extra} />}
-            <Link className="text-primary hover:underline" href={ROUTES.HIGHLIGHTS}>Saved highlights</Link>
-          </span>
+          {dups.extra > 0 && <MergeDuplicatesButton extra={dups.extra} />}
         </div>
 
         {page.questions.length === 0 ? (

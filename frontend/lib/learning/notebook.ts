@@ -120,3 +120,6 @@ export function routeParam(v: string): string {
     return v;
   }
 }
+
+/** The notes page of one topic. */
+export const notesHref = (subject: string, concept: string) => `/learning/subjects/${encodeURIComponent(subject)}/${encodeURIComponent(concept)}`;

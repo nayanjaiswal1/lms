@@ -67,6 +67,19 @@ export async function addSectionAction(concept: string, section: z.input<typeof 
   return { ok: true };
 }
 
+const pageSchema = z.strictObject({ subject: z.string().trim().min(1).max(60), concept: z.string().trim().min(1).max(80), body });
+
+/** New page (topic) in a folder (subject): a topic exists once it holds a first note. */
+export async function createPageAction(page: z.input<typeof pageSchema>): Promise<Result> {
+  const parsed = pageSchema.safeParse(page);
+  if (!parsed.success) return { ok: false, error: "Give the folder and page a name and write a first note." };
+  const { subject, concept, body: text } = parsed.data;
+  const result = await apiAction("POST", sectionsPath(concept), { kind: "explanation", title: concept, body: text, subject });
+  if (!result.ok) return { ok: false, error: result.error ?? "Couldn't create the page." };
+  revalidatePath(ROUTES.LEARNING_SUBJECTS, "layout");
+  return { ok: true };
+}
+
 export async function saveNotebookPrefsAction(prefs: z.input<typeof prefsSchema>): Promise<Result> {
   const parsed = prefsSchema.safeParse(prefs);
   if (!parsed.success) return { ok: false, error: "Those settings are not valid." };
