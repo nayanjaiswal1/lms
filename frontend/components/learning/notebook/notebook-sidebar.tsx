@@ -103,7 +103,7 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
             {f.items.map((i) => (
               <option key={i.id} value={i.href}>
                 {i.label}
-                {i.badge ? ` (${i.badge} due)` : ""}
+                {typeof i.badge === "number" ? ` (${i.badge} due)` : ""}
               </option>
             ))}
           </optgroup>
