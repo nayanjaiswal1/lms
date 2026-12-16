@@ -12,7 +12,7 @@ export function TopicsEditNav({ actions, children }: { actions?: React.ReactNode
   return (
     <nav
       aria-label="Topics"
-      className="group/nav flex flex-col overflow-hidden rounded-lg border bg-card/40 lg:max-h-[calc(100dvh-8rem)]"
+      className="group/nav flex max-h-[60dvh] flex-col overflow-hidden rounded-lg border bg-card/40 lg:h-full lg:max-h-none lg:rounded-none lg:border-0 lg:border-r"
       data-editing={editing}
     >
       <div className="flex h-9 shrink-0 items-center gap-0.5 border-b pl-3 pr-1">

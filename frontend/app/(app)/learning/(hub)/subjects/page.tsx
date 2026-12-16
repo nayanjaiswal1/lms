@@ -18,6 +18,9 @@ import { IMPORTANCES, STATES, STATE_LABEL, isDue } from "@/lib/questions/types";
 import ROUTES from "@/lib/routes";
 import { FEATURES } from "@/lib/features";
 import { getFeatureConfig } from "@/lib/server/features";
+import { getMyPermissions } from "@/lib/server/permissions";
+import { PERMISSIONS } from "@/lib/auth/permission-codes";
+import { LearningActions } from "../_components/learning-actions";
 
 export const metadata = { title: "Notebook" };
 
@@ -34,9 +37,14 @@ function href(p: Params, change: Partial<Params>) {
 
 export default async function NotebookPage({ searchParams }: { searchParams: Promise<Params> }) {
   const p = await searchParams;
+  const actions = async () => {
+    const [access, perms] = await Promise.all([learningAccess(), getMyPermissions()]);
+    return access.knowledge ? <LearningActions canRevise={perms.includes(PERMISSIONS.CONTENT.SRS)} overview={access.questions} /> : null;
+  };
   if (p.view === "days") {
     return (
       <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex justify-end">{await actions()}</div>
         <DaysView before={p.before} />
       </div>
     );
@@ -45,15 +53,21 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
     const { orgFeatures, entitlements } = await getFeatureConfig();
     const on = orgFeatures.includes(FEATURES.NOTEBOOK_TIMELINE) && entitlements.includes(FEATURES.NOTEBOOK_TIMELINE);
     if (!on) redirect(`${ROUTES.LEARNING_SUBJECTS}?view=days`);
-    return <TimelineView before={p.before} category={p.category} q={p.q} subcategory={p.subcategory} />;
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex justify-end">{await actions()}</div>
+        <TimelineView before={p.before} category={p.category} q={p.q} subcategory={p.subcategory} />
+      </div>
+    );
   }
   const offset = Math.max(0, Number(p.offset) || 0);
-  const [o, page, access, picked, dups] = await Promise.all([
+  const [o, page, access, picked, dups, perms] = await Promise.all([
     getQuestionsOverview(),
     listQuestions({ q: p.q, topic: p.topic, subject: p.subject, state: p.state, importance: p.importance, starred: p.starred, offset, limit: PAGE }),
     learningAccess(),
     p.question ? getQuestion(p.question).catch(() => null) : null,
     countDuplicateQuestions().catch(() => ({ groups: 0, extra: 0 })),
+    getMyPermissions(),
   ]);
 
   return (
@@ -66,8 +80,9 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
       {/* The layout sidebar covers topics when the notebook is on. */}
       {!access.knowledge && <TopicsSidebar active={p.topic} topics={o.topics} />}
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <search className="flex-1"><form action={ROUTES.LEARNING_SUBJECTS} className="relative">
+        {/* One toolbar line (VS Code style); wraps only below lg. */}
+        <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+          <search className="min-w-48 flex-1 lg:min-w-0"><form action={ROUTES.LEARNING_SUBJECTS} className="relative">
             {p.topic && <input name="topic" type="hidden" value={p.topic} />}
             {p.subject && <input name="subject" type="hidden" value={p.subject} />}
             {p.state && <input name="state" type="hidden" value={p.state} />}
@@ -75,12 +90,6 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
             <Search aria-hidden className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input aria-label="Search questions" className="pl-9" defaultValue={p.q} name="q" placeholder="Search questions…" type="search" />
           </form></search>
-          <div className="flex gap-2">
-            <AddQuestionDialog topic={p.topic} topics={o.topics.map((t) => t.concept)} />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
           <FilterMenu
             label="Status"
             options={[
@@ -96,6 +105,8 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
               ...IMPORTANCES.map((i) => ({ label: i.charAt(0).toUpperCase() + i.slice(1), href: href(p, { importance: i }), active: p.importance === i })),
             ]}
           />
+          <AddQuestionDialog topic={p.topic} topics={o.topics.map((t) => t.concept)} />
+          {access.knowledge && <LearningActions canRevise={perms.includes(PERMISSIONS.CONTENT.SRS)} overview={access.questions} />}
         </div>
 
         <div className="flex items-center justify-between gap-3 text-sm">
