@@ -32,7 +32,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
   );
 
   return (
-    <LastOpenedItem as="li" className="group/card card-interactive relative flex rounded-lg flex-col gap-2 p-4" id={path.id} scope={LAST_OPENED_SCOPE.PATHS}>
+    <LastOpenedItem as="li" className="group/card card-interactive relative flex min-w-0 rounded-lg flex-col gap-2 p-4" id={path.id} scope={LAST_OPENED_SCOPE.PATHS}>
       {menu && <div className="absolute right-2 top-2 z-10">{menu}</div>}
       <div className="flex items-start gap-4">
         <div className="flex-center size-14 shrink-0 rounded-lg bg-primary/10">
@@ -43,7 +43,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
           <h3 className={cn("truncate", menu && "pr-8")}>
             {titleLink}
           </h3>
-          <p className="flex items-center gap-1.5 text-sm leading-4 tabular-nums text-muted-foreground">
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-4 tabular-nums text-muted-foreground">
             {generated ? <Layers aria-hidden className="h-3.5 w-3.5" /> : <ListChecks aria-hidden className="h-3.5 w-3.5" />}
             {tracked ? `${solvedCount}/${path.item_count}` : path.item_count} {unit}
             {path.duration_days ? (

@@ -598,7 +598,7 @@ html.dark[data-accent="amber"] {
 
   /* ── Grids ──────────────────────────────────────────────────────── */
   .card-grid   { @apply grid gap-5 sm:grid-cols-2 lg:grid-cols-3; }
-  .card-grid-2 { @apply grid gap-5 sm:grid-cols-2; }
+  .card-grid-2 { @apply grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2; }
   .card-grid-4 { @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-4; }
 
   /* ── Flex helpers ───────────────────────────────────────────────── */
