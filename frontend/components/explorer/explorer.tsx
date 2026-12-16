@@ -172,7 +172,7 @@ export function ExplorerTree({ root, folders, empty = "Nothing here yet.", folde
                   >
                     <FileText aria-hidden className="size-3.5 shrink-0 opacity-70" />
                     <span className="min-w-0 truncate">{item.label}</span>
-                    {item.badge != null && (
+                    {item.badge !== undefined && (
                       <span className={BADGE} title={item.badgeTitle}>
                         {item.badge}
                       </span>

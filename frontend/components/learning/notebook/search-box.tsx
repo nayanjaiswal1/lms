@@ -17,8 +17,12 @@ export function SearchBox({ placeholder, label }: { placeholder: string; label: 
   const [q, setQ] = useState(urlQ);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // Back/forward or a "Clear filters" link changes the URL: follow it.
-  useEffect(() => setQ(urlQ), [urlQ]);
+  // Back/forward or a "Clear filters" link changes the URL: follow it (adjusted during render, no effect).
+  const [seen, setSeen] = useState(urlQ);
+  if (seen !== urlQ) {
+    setSeen(urlQ);
+    setQ(urlQ);
+  }
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const apply = (value: string) => {

@@ -29,6 +29,12 @@ interface Props {
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 // A folder (subject) only exists while it holds a page, so a new folder is made with its first page.
+/** A text field from the form; file inputs and missing fields read as "". */
+const text = (fd: FormData, key: string) => {
+  const v = fd.get(key);
+  return typeof v === "string" ? v : "";
+};
+
 export function NewPageDialog({ folder, subject, pages, trigger, open: openProp, onOpenChange }: Props) {
   const router = useRouter();
   const [openState, setOpenState] = useState(false);
@@ -59,7 +65,7 @@ export function NewPageDialog({ folder, subject, pages, trigger, open: openProp,
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const page = { subject: String(fd.get("subject") ?? ""), concept: String(fd.get("concept") ?? ""), body: String(fd.get("body") ?? "") };
+    const page = { subject: text(fd, "subject"), concept: text(fd, "concept"), body: text(fd, "body") };
     const issue = problem(page);
     if (issue) return setError(issue);
     start(async () => {

@@ -9,6 +9,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 `URL` · page file
 
 - `/` · `frontend/app/(landing)/page.tsx`
+- `/(.)learning/overview` · `frontend/app/(app)/@modal/(.)learning/overview/page.tsx`
+- `/(.)learning/revision` · `frontend/app/(app)/@modal/(.)learning/revision/page.tsx`
+- `/[...catchAll]` · `frontend/app/(app)/@modal/[...catchAll]/page.tsx`
 - `/achievements` · `frontend/app/(app)/achievements/page.tsx`
 - `/admin/content-reports` · `frontend/app/(app)/admin/content-reports/page.tsx`
 - `/admin/coupons` · `frontend/app/(app)/admin/coupons/page.tsx`
@@ -118,6 +121,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/learning/jd` · `frontend/app/(app)/learning/(hub)/jd/page.tsx`
 - `/learning/jd/[id]` · `frontend/app/(app)/learning/(hub)/jd/[id]/page.tsx`
 - `/learning/mistakes` · `frontend/app/(app)/learning/(hub)/mistakes/page.tsx`
+- `/learning/overview` · `frontend/app/(app)/learning/overview/page.tsx`
 - `/learning/questions/[id]` · `frontend/app/(app)/learning/(hub)/questions/[id]/page.tsx`
 - `/learning/recap` · `frontend/app/(app)/learning/(hub)/recap/page.tsx`
 - `/learning/revision` · `frontend/app/(app)/learning/revision/page.tsx`
@@ -304,7 +308,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `frontend/app/(app)/journal/actions.ts`: createJournalEntryAction, updateJournalEntryAction, deleteJournalEntryAction, mergeJournalEntriesAction, undoJournalMergeAction, structureJournalEntryAction
 - `frontend/app/(app)/labs/[labId]/actions.ts`: startLabSessionAction, mintWSTokenAction, endLabSessionAction, resetLabSessionAction, verifyLabTaskAction, requestLabHintAction, listLabPortsAction, runLabScriptAction, submitLabAction, reviewLabWriteupAction, startMissionAction
 - `frontend/app/(app)/learning/(hub)/highlights/actions.ts`: createHighlightAction, explainHighlightAction, toggleRevisionAction, loadMoreHighlightsAction
-- `frontend/app/(app)/learning/(hub)/subjects/actions.ts`: PointEdit, editKnowledgePointsAction, editSectionsAction, addSectionAction, saveNotebookPrefsAction, restructureNotebookAction, undoNotebookAction, mergeDuplicatesAction
+- `frontend/app/(app)/learning/(hub)/subjects/actions.ts`: PointEdit, editKnowledgePointsAction, editSectionsAction, addSectionAction, createPageAction, saveNotebookPrefsAction, restructureNotebookAction, undoNotebookAction, mergeDuplicatesAction
 - `frontend/app/(app)/learning/revision/actions.ts`: ReviewAttempt, submitReviewAction, saveReviewCapAction
 - `frontend/app/(app)/mentoring/conversations/actions.ts`: loadMoreConversationsAction, loadOlderMessagesAction
 - `frontend/app/(app)/org/create/actions.ts`: CreateOrgState, createOrgAction
@@ -623,6 +627,10 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `info-tab.tsx`: InfoTab
 - `settings-tab.tsx`: SettingsTab
 - `structure-tab.tsx`: StructureTab
+
+### components/explorer/
+
+- `explorer.tsx`: Tip, EXPLORER_MENU, ExplorerItem, ExplorerFolder, ExplorerPanel, ExplorerTree
 
 ### components/feedback/
 
@@ -973,17 +981,19 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### components/learning/notebook/
 
+- `activity-bar.tsx`: ActivityBar
 - `add-section.tsx`: AddSection
 - `concept-rail.tsx`: ConceptRail
 - `filter-menu.tsx`: FilterMenu
 - `merge-duplicates-button.tsx`: MergeDuplicatesButton
-- `notebook-row-menu.tsx`: NotebookRowMenu
+- `new-page-dialog.tsx`: NewPageDialog
+- `notebook-row-menu.tsx`: restructure, NotebookRowMenu
 - `notebook-sidebar.tsx`: NotebookSidebar
 - `notebook-view-switch.tsx`: NotebookViewSwitch
 - `point-list.tsx`: PointList
+- `search-box.tsx`: SearchBox
 - `section-block.tsx`: SectionBlock
 - `section-editor.tsx`: SectionEditor
-- `topics-edit-nav.tsx`: TopicsEditNav
 - `topics-sidebar.tsx`: TopicsSidebar
 
 ### components/legal/
@@ -1189,7 +1199,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### components/questions/
 
 - `add-question-dialog.tsx`: AddQuestionDialog
-- `bits.tsx`: StatusBadge, ImportanceBadge, DueBadge, MasteryBar, askClaudePrompt, topicHref, questionHref, TopicRow, QuestionLink
+- `bits.tsx`: StatusBadge, ImportanceBadge, HiddenAnswer, DueBadge, MasteryBar, askClaudePrompt, topicHref, questionHref, TopicRow, QuestionLink
 - `jd-form.tsx`: JDForm, NewJDDialog
 - `jd-shell.tsx`: JDShell
 - `question-controls.tsx`: StarButton, GenerateAnswerButton, PracticeForm, NotesEditor
@@ -1823,7 +1833,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/learning/
 
-- `notebook.ts`: NOTEBOOK_VIEWS, NOTEBOOK_GROUPS, NotebookView, NotebookGroup, NotebookPrefs, NOTEBOOK_DEFAULTS, SECTION_KINDS, MAX_TITLE, MAX_BODY, MAX_SECTION_OPS, SectionFields, SectionChanges, NO_CHANGES, applyChanges, SectionsBatch, QueueItem, Queue, toBatch, dropFailed, bump, move, ConceptGroup, groupConcepts, hasDate, routeParam
+- `notebook.ts`: NOTEBOOK_VIEWS, NOTEBOOK_GROUPS, NotebookView, NotebookGroup, NotebookPrefs, NOTEBOOK_DEFAULTS, SECTION_KINDS, MAX_TITLE, MAX_BODY, MAX_SECTION_OPS, SectionFields, SectionChanges, NO_CHANGES, applyChanges, SectionsBatch, QueueItem, Queue, toBatch, dropFailed, bump, move, ConceptGroup, groupConcepts, hasDate, routeParam, notesHref
 - `use-notebook-prefs.ts`: useNotebookPrefs
 
 ### lib/learning-load/
