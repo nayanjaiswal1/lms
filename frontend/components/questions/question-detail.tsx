@@ -30,8 +30,9 @@ export function QuestionDetail({ q, access }: { q: Detail; access: { ai: boolean
             </>
           )}
         </nav>
-        <div className="flex items-start justify-between gap-4">
-          <h1 className="page-title text-balance">{q.title}</h1>
+        {/* Phones: the title gets the full width, actions sit below it. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          <h1 className="page-title min-w-0 text-pretty">{q.title}</h1>
           <div className="flex shrink-0 items-center gap-2">
             <StarButton id={q.id} starred={q.starred} />
             <CopyButton label="Ask Claude" value={askClaudePrompt(q)} />

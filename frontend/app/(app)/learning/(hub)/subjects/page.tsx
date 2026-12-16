@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SearchBox } from "@/components/learning/notebook/search-box";
 import { redirect } from "next/navigation";
-import { PanelRightOpen, PenLine, Search, SearchX } from "lucide-react";
+import { PenLine, Search, SearchX } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { EmptyState } from "@nayanjaiswal1/kit/ui/empty-state";
 import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
@@ -152,7 +152,7 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
             {page.questions.map((q) => (
               <li className="relative" key={q.id || `${q.concept}/${q.point_key}`}>
                 <details className="group">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 pl-4 pr-14 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 pl-4 pr-4 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="text-sm font-medium">
                         {q.starred && <span aria-label="Starred" className="mr-1 text-warning">★</span>}
@@ -168,24 +168,19 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
                     </span>
                   </summary>
                   <div className="flex flex-col items-start gap-3 px-4 pb-4 text-sm">
-                    {q.id && (
+                    {q.id ? (
                       <Link className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-3 font-medium text-primary-foreground hover:bg-primary/90 lg:min-h-9" href={href(p, { question: q.id })} scroll={false}>
                         <PenLine aria-hidden className="size-4" />
                         Practise
+                      </Link>
+                    ) : (
+                      <Link className="inline-flex min-h-11 items-center text-primary hover:underline lg:min-h-9" href={questionHref(q)}>
+                        Open notes
                       </Link>
                     )}
                     {q.answer ? <div className="w-full"><HiddenAnswer answer={q.answer} takeaways={q.takeaways} /></div> : <p className="text-muted-foreground">No answer saved yet.</p>}
                   </div>
                 </details>
-                <Link
-                  aria-label={q.id ? `Open ${q.title}` : `Open ${q.concept} notes`}
-                  className="absolute right-1.5 top-1 flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                  href={q.id ? href(p, { question: q.id }) : questionHref(q)}
-                  scroll={false}
-                  title={q.id ? "Open and practise" : "Open notes"}
-                >
-                  <PanelRightOpen aria-hidden className="size-4" />
-                </Link>
               </li>
             ))}
           </ul>
