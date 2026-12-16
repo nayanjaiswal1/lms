@@ -87,11 +87,13 @@ func (s *Service) Days(ctx context.Context, userID string, f DaysFilter) (DaysPa
 		          COALESCE(entry_date, (created_at AT TIME ZONE $2)::date) AS d
 		     FROM concept_sections WHERE user_id = $1 AND 'note' = ANY($5)
 		   UNION ALL
-		   SELECT q.id::text, 'question', q.title, st.cluster_key, st.cluster_key, q.concept_key, '', left(q.answer, 800), '',
-		          q.concept_key, false, q.created_at, (q.created_at AT TIME ZONE $2)::date
-		     FROM learning_questions q
-		     JOIN user_concept_state st ON st.user_id = q.user_id AND st.concept_key = q.concept_key AND st.point_key = q.point_key
-		    WHERE q.user_id = $1 AND 'question' = ANY($5)
+		   SELECT COALESCE(q.id::text, st.concept_key || '/' || st.point_key), 'question', COALESCE(q.title, st.label),
+		          st.cluster_key, st.cluster_key, st.concept_key, '', COALESCE(left(q.answer, 800), ''), '', st.concept_key, false,
+		          pt.ts, (pt.ts AT TIME ZONE $2)::date
+		     FROM user_concept_state st
+		     LEFT JOIN learning_questions q ON q.user_id = st.user_id AND q.concept_key = st.concept_key AND q.point_key = st.point_key
+		     CROSS JOIN LATERAL (SELECT LEAST(COALESCE(q.created_at, st.updated_at), st.last_seen_at) AS ts) pt
+		    WHERE st.user_id = $1 AND st.status <> 'suppressed' AND 'question' = ANY($5)
 		   UNION ALL
 		   SELECT t.id::text, 'task', t.title, 'Tasks', 'Task', COALESCE(NULLIF(t.category, ''), 'Completed'), '', '', '',
 		          COALESCE(NULLIF(t.category, ''), 'Completed'), false, t.completed_at, (t.completed_at AT TIME ZONE $2)::date
