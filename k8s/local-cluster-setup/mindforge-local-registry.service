@@ -12,7 +12,7 @@ Requires=docker.service
 # an outright `docker rm`; this is why the registry silently disappeared once
 # already (see docs/local-k3s-dev.md "Bugs found and fixed" #13).
 ExecStartPre=-/usr/bin/docker rm -f mindforge-local-registry
-ExecStart=/usr/bin/docker run --rm --name mindforge-local-registry -p 5000:5000 -v mindforge-registry-data:/var/lib/registry registry:2
+ExecStart=/usr/bin/docker run --rm --name mindforge-local-registry -p 127.0.0.1:5000:5000 -v mindforge-registry-data:/var/lib/registry registry:2
 ExecStop=/usr/bin/docker stop -t 5 mindforge-local-registry
 Restart=always
 RestartSec=2

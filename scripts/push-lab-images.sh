@@ -86,7 +86,7 @@ if [[ "$USING_LOCAL_DEFAULT" == true ]]; then
     docker start mindforge-local-registry >/dev/null
   else
     warn "No systemd unit found (see scripts/setup-k3s-local.sh) — starting a plain docker container instead. It won't survive a 'docker rm'; re-run scripts/setup-k3s-local.sh to install the self-healing systemd unit."
-    docker run -d --restart=always -p 5000:5000 -v mindforge-registry-data:/var/lib/registry --name mindforge-local-registry registry:2 >/dev/null
+    docker run -d --restart=always -p 127.0.0.1:5000:5000 -v mindforge-registry-data:/var/lib/registry --name mindforge-local-registry registry:2 >/dev/null
   fi
   success "Local registry ready at ${REGISTRY}."
 
