@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
-import { mergeDuplicatesAction, undoNotebookAction } from "@/app/(app)/learning/subjects/actions";
+import { mergeDuplicatesAction, undoNotebookAction } from "@/app/(app)/learning/(hub)/subjects/actions";
 
 export function MergeDuplicatesButton({ extra }: { extra: number }) {
   const [open, setOpen] = useState(false);

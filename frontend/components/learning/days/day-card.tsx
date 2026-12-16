@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, GraduationCap, Route, StickyNote, type LucideIcon } from "lucide-react";
+import { CheckCircle2, ChevronRight, CircleHelp, GraduationCap, Route, StickyNote, type LucideIcon } from "lucide-react";
+
+import { JournalMarkdown } from "@/components/journal/journal-markdown";
 
 import ROUTES from "@/lib/routes";
 import type { DayItem, LearningDay } from "@/lib/server/days";
@@ -10,12 +12,15 @@ interface DayCardProps {
 
 const TYPE: Record<DayItem["type"], { label: string; icon: LucideIcon }> = {
   note: { label: "Notes", icon: StickyNote },
+  question: { label: "Questions", icon: CircleHelp },
   task: { label: "Tasks", icon: CheckCircle2 },
   path: { label: "Path", icon: Route },
   course: { label: "Course", icon: GraduationCap },
 };
 
 const parse = (date: string) => new Date(`${date}T00:00:00`);
+
+const LEADING_DATE = /^\d{4}-\d{2}-\d{2}[\s:\-–—·]*/;
 
 const hrefFor = (item: DayItem) => {
   if (item.type === "path") return ROUTES.learningPath(item.slug);
@@ -39,10 +44,14 @@ function ItemRow({ item }: { item: DayItem }) {
       <details className="group rounded-md open:bg-muted/50">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md px-3 text-sm text-foreground transition-colors duration-fast ease-smooth hover:bg-muted focus-visible:bg-muted [&::-webkit-details-marker]:hidden">
           <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90" />
-          <span className="min-w-0 truncate">{item.title}</span>
+          <span className="min-w-0 truncate">{item.title.replace(LEADING_DATE, "") || item.title}</span>
         </summary>
         <div className="flex flex-col gap-2 px-3 pb-3 pl-9 text-sm">
-          {item.detail ? <p className="line-clamp-6 whitespace-pre-line text-muted-foreground">{item.detail}</p> : null}
+          {item.detail ? (
+            <div className="max-h-48 overflow-hidden">
+              <JournalMarkdown content={item.detail} />
+            </div>
+          ) : null}
           <Link className="w-fit font-medium text-primary underline-offset-4 hover:underline" href={hrefFor(item)}>
             Open {TYPE[item.type].label.toLowerCase()}
           </Link>

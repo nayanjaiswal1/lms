@@ -8,7 +8,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { restructureNotebookAction, undoNotebookAction } from "@/app/(app)/learning/subjects/actions";
+import { restructureNotebookAction, undoNotebookAction } from "@/app/(app)/learning/(hub)/subjects/actions";
 
 interface Props {
   subject: string;

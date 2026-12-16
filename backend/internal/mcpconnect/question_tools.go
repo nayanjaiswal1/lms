@@ -2,6 +2,8 @@ package mcpconnect
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/qbank"
@@ -82,7 +84,7 @@ var questionTools = []mcpTool{
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{
 			"question_id": strProp("Optional; set to update an existing question."),
 			"concept":     strProp("One technology or area, e.g. PostgreSQL; snapped to the student's existing concept. Required when adding."),
-			"subject":     strProp("Optional field or course the concept belongs to, e.g. Databases."),
+			"subject":     strProp("The student's existing subject the concept belongs to, e.g. Databases; never the concept's own name. Required when adding."),
 			"title":       strProp("The question, self-contained. Required when adding."),
 			"answer":      strProp("Markdown model answer with ### sections."),
 			"takeaways":   map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "3-5 one-line facts to remember."},
@@ -99,8 +101,12 @@ var questionTools = []mcpTool{
 				}
 				return rt.qbankSvc.Update(ctx, id.UserID, *qid, p)
 			}
+			concept, subject := optStringOr(args, "concept", ""), optStringOr(args, "subject", "")
+			if err := checkSubject(concept, subject); err != nil {
+				return nil, err
+			}
 			return rt.qbankSvc.Save(ctx, id.UserID, orgPtr(id), qbank.SaveInput{
-				Topic: optStringOr(args, "concept", ""), Subject: optStringOr(args, "subject", ""), Title: optStringOr(args, "title", ""),
+				Topic: concept, Subject: subject, Title: optStringOr(args, "title", ""),
 				Answer: optStringOr(args, "answer", ""), Takeaways: takeaways, Importance: optStringOr(args, "importance", ""),
 			})
 		},
@@ -163,4 +169,17 @@ func orgPtr(id mcpIdentity) *string {
 		return nil
 	}
 	return &id.OrgID
+}
+
+var topicFold = strings.NewReplacer("-", " ", "_", " ")
+
+func checkSubject(concept, subject string) error {
+	subject = strings.TrimSpace(subject)
+	if subject == "" {
+		return fmt.Errorf("missing required argument %q: pass the student's existing subject the concept belongs to, e.g. DevOps", "subject")
+	}
+	if strings.EqualFold(topicFold.Replace(subject), topicFold.Replace(strings.TrimSpace(concept))) {
+		return fmt.Errorf("subject %q repeats the concept: put the concept under a broader existing subject, e.g. DevOps", subject)
+	}
+	return nil
 }

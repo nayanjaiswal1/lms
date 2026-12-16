@@ -46,9 +46,9 @@ type DaysFilter struct {
 	Limit   int
 }
 
-var dayItemTypes = map[string]bool{"note": true, "task": true, "path": true, "course": true}
+var dayItemTypes = map[string]bool{"note": true, "question": true, "task": true, "path": true, "course": true}
 
-var defaultDayTypes = []string{"note", "path", "course"}
+var defaultDayTypes = []string{"note", "question", "path", "course"}
 
 func (f DaysFilter) normalize() (DaysFilter, error) {
 	if f.Before != "" {
@@ -86,6 +86,12 @@ func (s *Service) Days(ctx context.Context, userID string, f DaysFilter) (DaysPa
 		          source = 'journal' AS editable, created_at AS ts,
 		          COALESCE(entry_date, (created_at AT TIME ZONE $2)::date) AS d
 		     FROM concept_sections WHERE user_id = $1 AND 'note' = ANY($5)
+		   UNION ALL
+		   SELECT q.id::text, 'question', q.title, st.cluster_key, st.cluster_key, q.concept_key, '', left(q.answer, 800), '',
+		          q.concept_key, false, q.created_at, (q.created_at AT TIME ZONE $2)::date
+		     FROM learning_questions q
+		     JOIN user_concept_state st ON st.user_id = q.user_id AND st.concept_key = q.concept_key AND st.point_key = q.point_key
+		    WHERE q.user_id = $1 AND 'question' = ANY($5)
 		   UNION ALL
 		   SELECT t.id::text, 'task', t.title, 'Tasks', 'Task', COALESCE(NULLIF(t.category, ''), 'Completed'), '', '', '',
 		          COALESCE(NULLIF(t.category, ''), 'Completed'), false, t.completed_at, (t.completed_at AT TIME ZONE $2)::date

@@ -11,7 +11,7 @@ import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
 import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { MAX_BODY, MAX_TITLE, SECTION_KINDS } from "@/lib/learning/notebook";
-import { addSectionAction } from "@/app/(app)/learning/subjects/actions";
+import { addSectionAction } from "@/app/(app)/learning/(hub)/subjects/actions";
 
 const Schema = z.object({
   kind: z.string().min(1),

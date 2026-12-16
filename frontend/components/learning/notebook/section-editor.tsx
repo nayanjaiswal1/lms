@@ -20,7 +20,7 @@ import {
 } from "@/lib/learning/notebook";
 import { useNotebookPrefs } from "@/lib/learning/use-notebook-prefs";
 import type { SectionView } from "@/lib/server/concepts";
-import { editSectionsAction } from "@/app/(app)/learning/subjects/actions";
+import { editSectionsAction } from "@/app/(app)/learning/(hub)/subjects/actions";
 import { AddSection } from "./add-section";
 import { SectionBlock } from "./section-block";
 

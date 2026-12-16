@@ -1678,3 +1678,9 @@ myCourses is list_my_courses' reply: one row per enrolled course with the
 learner count and the instructor. The instructor's headline, bio and
 profile_slug come only from a public profile, so they are left out rather than
 sent as nulls when the instructor has none.
+
+## question_tools.go
+
+### `func checkSubject(concept, subject string) error`
+
+Adding a question over MCP needs a subject that differs from the concept. When the AI left subject out for a new concept, the server fell back to the concept's own name and the notebook grew a one-concept subject (e.g. "Http-5xx-Status-Codes"). The app's own Add question form is not affected.

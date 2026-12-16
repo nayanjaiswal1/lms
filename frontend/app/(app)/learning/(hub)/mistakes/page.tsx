@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { WeakSpotList } from "@/app/(app)/learning/_components/weak-spot-list";
+import { WeakSpotList } from "@/app/(app)/learning/(hub)/_components/weak-spot-list";
 import { ACCESS } from "@/lib/auth/permission-codes";
 import { requireAnyPermission } from "@/lib/server/permissions";
 import type { WeakSpotView } from "@/lib/server/mistakes";
