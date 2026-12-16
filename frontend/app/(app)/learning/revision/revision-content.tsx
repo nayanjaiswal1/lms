@@ -31,7 +31,7 @@ export async function RevisionContent({ variant = "page" }: { variant?: "page" |
   const body = (
     <>
       {count > 0 ? (
-        <ReviewSession cards={due.cards} roundSize={cap} />
+        <ReviewSession cards={due.cards} flat={variant === "modal"} roundSize={cap} />
       ) : (
         <div className="empty-state">
           <Brain aria-hidden className="size-10 text-muted-foreground" />

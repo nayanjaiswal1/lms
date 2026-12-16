@@ -8,7 +8,7 @@ import { Brain, CornerDownLeft, Eye } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { submitReviewAction, type ReviewAttempt } from "@/app/(app)/learning/revision/actions";
-import { SRS_MINUTES_PER_CARD, SRS_SOURCE_FALLBACK_LABEL, SRS_SOURCE_LABEL } from "@/lib/constants";
+import { SRS_SOURCE_FALLBACK_LABEL, SRS_SOURCE_LABEL } from "@/lib/constants";
 import { buildOptions } from "@/lib/review-options";
 import { SRS_QUALITY, type SrsRating } from "@/lib/srs-quality";
 import type { SRSCard } from "@/lib/server/srs";
@@ -65,6 +65,8 @@ const isTyping = (target: EventTarget | null) =>
 interface ReviewSessionProps {
   cards: SRSCard[];
   roundSize: number;
+  /** Inside a modal: no card frame around the card. */
+  flat?: boolean;
 }
 
 interface SessionState {
@@ -110,7 +112,7 @@ function reduce(state: SessionState, action: SessionAction): SessionState {
 
 const focusOnMount = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
-export function ReviewSession({ cards, roundSize }: ReviewSessionProps) {
+export function ReviewSession({ cards, roundSize, flat = false }: ReviewSessionProps) {
   const [state, dispatch] = React.useReducer(reduce, START);
   const { round, index, revealed, complete, submitting, picked, ratings } = state;
   const wantsMcq = useMcqPreference();
@@ -165,7 +167,7 @@ export function ReviewSession({ cards, roundSize }: ReviewSessionProps) {
     const reviewed = ratings.again + ratings.hard + ratings.good + ratings.easy;
     const recalled = ratings.good + ratings.easy;
     return (
-      <section aria-labelledby="round-done" className="card-base flex flex-col items-center gap-6 px-6 py-10 text-center">
+      <section aria-labelledby="round-done" className={cn("flex flex-col items-center gap-6 px-6 py-10 text-center", !flat && "card-base")}>
         <span className="flex size-14 items-center justify-center rounded-full bg-primary/10">
           <Brain aria-hidden className="size-7 text-primary" />
         </span>
@@ -203,34 +205,23 @@ export function ReviewSession({ cards, roundSize }: ReviewSessionProps) {
   if (!card) return null;
 
   const position = index + 1;
-  const minutes = Math.max(1, Math.round(roundCards.length * SRS_MINUTES_PER_CARD));
 
   return (
-    <section aria-label="Revision card" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-3 text-sm">
-          <p className="font-medium tabular-nums">
-            Card {position} <span className="text-muted-foreground">of {roundCards.length}</span>
-          </p>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            ~{minutes} min{cards.length > roundCards.length ? ` · ${cards.length} due in total` : ""}
-          </p>
-        </div>
-        <div aria-hidden className="flex h-1.5 gap-0.5">
-          {roundCards.map((c, i) => (
-            <span
-              aria-hidden
-              className={cn("h-full flex-1 rounded-full", i < index ? "bg-primary" : i === index ? "bg-primary/50" : "bg-muted")}
-              key={c.id}
-            />
-          ))}
-        </div>
+    <section aria-label={`Card ${position} of ${roundCards.length}`} className="flex flex-col gap-4">
+      <div aria-hidden className="flex h-1.5 gap-0.5">
+        {roundCards.map((c, i) => (
+          <span
+            aria-hidden
+            className={cn("h-full flex-1 rounded-full", i < index ? "bg-primary" : i === index ? "bg-primary/50" : "bg-muted")}
+            key={c.id}
+          />
+        ))}
       </div>
 
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <article
         aria-keyshortcuts="Space 1 2 3 4 Enter"
-        className="card-base flex min-h-80 flex-col gap-6 p-6 outline-none sm:p-8"
+        className={cn("flex min-h-80 flex-col gap-6 outline-none", flat ? "py-2" : "card-base p-6 sm:p-8")}
         key={card.id}
         ref={focusOnMount}
         tabIndex={-1}
