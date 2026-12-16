@@ -1,10 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { FilePlus, FolderPlus, ListTree, MessageSquarePlus, Tags } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { NotebookRowMenu, restructure } from "@/components/learning/notebook/notebook-row-menu";
-import { ExplorerPanel, ExplorerTree, type ExplorerFolder } from "@/components/explorer/explorer";
+import { ExplorerPanel, ExplorerTree, Tip, type ExplorerFolder } from "@/components/explorer/explorer";
 import { NewPageDialog } from "@/components/learning/notebook/new-page-dialog";
 import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
 import { groupConcepts, type NotebookPrefs } from "@/lib/learning/notebook";
@@ -19,6 +20,7 @@ interface NotebookSidebarProps {
 
 // Notebook adapter over the shared explorer: maps topics to folders and supplies the notebook actions.
 export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
+  const [dialog, setDialog] = useState<"page" | "folder" | "question" | null>(null);
   const { group, change } = useNotebookPrefs(saved);
   const search = useSearchParams();
   const timeline = search.get("view") === "timeline";
@@ -64,30 +66,28 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
       badgeTitle: `${c.due_count} due`,
     })),
   }));
-  const icon = (label: string, glyph: React.ReactNode) => (
-    <Button aria-label={label} className="size-11 lg:size-7" size="icon" title={label} variant="ghost">
-      {glyph}
-    </Button>
+  // Icon buttons open their dialogs by state, so each can carry a real tooltip.
+  const icon = (label: string, glyph: React.ReactNode, onClick: () => void) => (
+    <Tip label={label}>
+      <Button aria-label={label} className="size-11 lg:size-8" onClick={onClick} size="icon" variant="ghost">
+        {glyph}
+      </Button>
+    </Tip>
   );
+  const groupLabel = bySubject ? "Group by status" : "Group by subject";
 
   return (
     <ExplorerPanel
       title="Topics"
       actions={
         <>
-          <NewPageDialog pages={concepts} subject={openFolder} trigger={icon(openFolder ? `New page in ${openFolder}` : "New page", <FilePlus aria-hidden className="size-3.5" />)} />
-          <NewPageDialog folder pages={concepts} trigger={icon("New folder", <FolderPlus aria-hidden className="size-3.5" />)} />
-          <AddQuestionDialog topic={activeConcept || undefined} topics={topics} trigger={icon(activeConcept ? `Add question to ${activeConcept}` : "Add question", <MessageSquarePlus aria-hidden className="size-3.5" />)} />
-          <Button
-            aria-label={bySubject ? "Group by status" : "Group by subject"}
-            className="size-11 lg:size-7"
-            onClick={() => change({ group: nextGroup })}
-            size="icon"
-            title={bySubject ? "Grouped by subject: switch to status" : "Grouped by status: switch to subject"}
-            variant="ghost"
-          >
-            {bySubject ? <ListTree aria-hidden className="size-3.5" /> : <Tags aria-hidden className="size-3.5" />}
-          </Button>
+          {icon(openFolder ? `New page in ${openFolder}` : "New page", <FilePlus aria-hidden className="size-4" />, () => setDialog("page"))}
+          {icon("New folder", <FolderPlus aria-hidden className="size-4" />, () => setDialog("folder"))}
+          {icon(activeConcept ? `Add question to ${activeConcept}` : "Add question", <MessageSquarePlus aria-hidden className="size-4" />, () => setDialog("question"))}
+          {icon(groupLabel, bySubject ? <ListTree aria-hidden className="size-4" /> : <Tags aria-hidden className="size-4" />, () => change({ group: nextGroup }))}
+          <NewPageDialog onOpenChange={(o) => !o && setDialog(null)} open={dialog === "page"} pages={concepts} subject={openFolder} />
+          <NewPageDialog folder onOpenChange={(o) => !o && setDialog(null)} open={dialog === "folder"} pages={concepts} />
+          <AddQuestionDialog onOpenChange={(o) => !o && setDialog(null)} open={dialog === "question"} topic={activeConcept || undefined} topics={topics} />
         </>
       }
     >

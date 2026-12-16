@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SearchBox } from "@/components/learning/notebook/search-box";
 import { redirect } from "next/navigation";
-import { PanelRightOpen, Search } from "lucide-react";
+import { PanelRightOpen, PenLine, Search, SearchX } from "lucide-react";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { EmptyState } from "@nayanjaiswal1/kit/ui/empty-state";
 import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
-import { DueBadge, ImportanceBadge, questionHref, StatusBadge } from "@/components/questions/bits";
-import { JournalMarkdown } from "@/components/journal/journal-markdown";
+import { DueBadge, HiddenAnswer, ImportanceBadge, questionHref, StatusBadge } from "@/components/questions/bits";
 import { MergeDuplicatesButton } from "@/components/learning/notebook/merge-duplicates-button";
+import { getConcepts } from "@/lib/server/concepts";
 import { QuestionDetail } from "@/components/questions/question-detail";
 import { QuestionSheet } from "@/components/questions/question-sheet";
 import { FilterMenu } from "@/components/learning/notebook/filter-menu";
@@ -67,6 +68,18 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
     countDuplicateQuestions().catch(() => ({ groups: 0, extra: 0 })),
   ]);
 
+  // A stale link (renamed or merged topic) should say so, not "No questions match".
+  // Only checked when the list is empty; notebook pages count too (a folder can hold notes and no questions).
+  let missing: string | undefined;
+  let notesOnly = false;
+  if (page.questions.length === 0 && (p.subject || p.topic)) {
+    const known = [...o.topics, ...(access.knowledge ? await getConcepts().catch(() => []) : [])];
+    const name = (p.topic || p.subject) as string;
+    const found = known.some((t) => (p.topic ? t.concept === p.topic : t.subject === p.subject));
+    if (!found) missing = name;
+    else notesOnly = !o.topics.some((t) => (p.topic ? t.concept === p.topic : t.subject === p.subject));
+  }
+
   return (
     <div className={access.knowledge ? "min-w-0" : "grid min-w-0 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]"}>
       {picked && (
@@ -107,9 +120,33 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
         </div>
 
         {page.questions.length === 0 ? (
-          <EmptyState icon={<Search />} title={o.total ? "No questions match" : "No questions yet"}>
-            {o.total ? "Try another filter." : "Add one, analyze a JD, or let Claude save the questions you discuss."}
-          </EmptyState>
+          o.total === 0 ? (
+            <EmptyState icon={<Search />} title="No questions yet">
+              Add one, analyze a JD, or let Claude save the questions you discuss.
+            </EmptyState>
+          ) : missing ? (
+            <EmptyState icon={<SearchX />} title={`No topic named “${missing}”`}>
+              <span className="flex flex-col items-center gap-3">
+                It may have been renamed or merged.
+                <Button asChild size="sm" variant="outline">
+                  <Link href={ROUTES.LEARNING_SUBJECTS}>All topics</Link>
+                </Button>
+              </span>
+            </EmptyState>
+          ) : notesOnly && !p.q && !p.state && !p.importance && !p.starred ? (
+            <EmptyState icon={<Search />} title={`No questions in “${p.topic || p.subject}” yet`}>
+              Use Add question in the explorer, or open the page to read its notes.
+            </EmptyState>
+          ) : (
+            <EmptyState icon={<SearchX />} title="No questions match">
+              <span className="flex flex-col items-center gap-3">
+                Nothing matches these filters.
+                <Button asChild size="sm" variant="outline">
+                  <Link href={href(p, { q: undefined, state: undefined, importance: undefined, starred: undefined })}>Clear filters</Link>
+                </Button>
+              </span>
+            </EmptyState>
+          )
         ) : (
           <ul className="card-base divide-y overflow-hidden p-0">
             {page.questions.map((q) => (
@@ -130,18 +167,22 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
                       {isDue(q) ? <DueBadge /> : <StatusBadge status={q.status} />}
                     </span>
                   </summary>
-                  <div className="flex flex-col gap-3 px-4 pb-4 text-sm">
-                    {q.answer ? <JournalMarkdown content={q.answer} /> : <p className="text-muted-foreground">No answer saved yet.</p>}
-                    {q.takeaways.length > 0 && (
-                      <ul className="list-disc pl-5 text-muted-foreground">{q.takeaways.map((t) => <li key={t}>{t}</li>)}</ul>
+                  <div className="flex flex-col items-start gap-3 px-4 pb-4 text-sm">
+                    {q.id && (
+                      <Link className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-3 font-medium text-primary-foreground hover:bg-primary/90 lg:min-h-9" href={href(p, { question: q.id })} scroll={false}>
+                        <PenLine aria-hidden className="size-4" />
+                        Practise
+                      </Link>
                     )}
+                    {q.answer ? <div className="w-full"><HiddenAnswer answer={q.answer} takeaways={q.takeaways} /></div> : <p className="text-muted-foreground">No answer saved yet.</p>}
                   </div>
                 </details>
                 <Link
                   aria-label={q.id ? `Open ${q.title}` : `Open ${q.concept} notes`}
-                  className="absolute right-3 top-2.5 flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="absolute right-1.5 top-1 flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                   href={q.id ? href(p, { question: q.id }) : questionHref(q)}
                   scroll={false}
+                  title={q.id ? "Open and practise" : "Open notes"}
                 >
                   <PanelRightOpen aria-hidden className="size-4" />
                 </Link>

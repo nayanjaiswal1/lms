@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
 import Link from "next/link";
 import { ChevronRight, FileText, Folder, FolderOpen, Layers } from "lucide-react";
 
@@ -10,6 +11,16 @@ import { cn } from "@/lib/utils";
 // and supply the actions (right-click menu, move). Used by the learning notebook.
 
 /** Dense context-menu styling shared by explorer menus (notebook rows, lab file tree). */
+/** Fast tooltip for icon-only controls (the browser's title tip is slow and easy to miss). */
+export function Tip({ label, side = "bottom", children }: { label: string; side?: "top" | "right" | "bottom" | "left"; children: React.ReactElement }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side={side}>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 export const EXPLORER_MENU = "w-48 text-[13px] [&_[role=menuitem]]:py-1 [&_[role=menuitem]]:text-[13px] [&_svg]:size-3.5";
 
 export interface ExplorerItem {

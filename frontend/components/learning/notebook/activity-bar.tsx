@@ -5,6 +5,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { AlertTriangle, Brain, CalendarCheck, Files, GitBranch, GitCommitVertical, Highlighter, LayoutDashboard } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { Tip } from "@/components/explorer/explorer";
+import { useMediaQuery } from "@nayanjaiswal1/kit/hooks/use-media-query";
 import ROUTES from "@/lib/routes";
 import { FEATURES } from "@/lib/features";
 import { useIsEntitled } from "@/lib/feature-context";
@@ -16,6 +18,8 @@ export function ActivityBar({ canRevise }: { canRevise: boolean }) {
   const path = usePathname();
   const current = useSearchParams().get("view") ?? "";
   const timelineOn = useIsEntitled(FEATURES.NOTEBOOK_TIMELINE);
+  // The bar is vertical from lg up: tips go to the right there, below on small screens.
+  const wide = useMediaQuery("(min-width: 1024px)");
   const items: Item[] = [
     { label: "Notebook", href: ROUTES.LEARNING_SUBJECTS, icon: Files, view: "" },
     // Notebook history, git-log style: what you studied day by day.
@@ -33,6 +37,7 @@ export function ActivityBar({ canRevise }: { canRevise: boolean }) {
         const base = href.split("?")[0];
         const active = !modal && (view !== undefined ? path === base && current === view : path === base || path.startsWith(`${base}/`));
         return (
+          <Tip key={href} label={label} side={wide ? "right" : "bottom"}>
           <Link
             aria-current={active ? "page" : undefined}
             aria-label={label}
@@ -41,11 +46,10 @@ export function ActivityBar({ canRevise }: { canRevise: boolean }) {
               active && "text-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary",
             )}
             href={href}
-            key={href}
-            title={label}
           >
             <Icon aria-hidden className="size-5" />
           </Link>
+          </Tip>
         );
       })}
     </nav>

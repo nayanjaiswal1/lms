@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, CalendarClock, CheckCircle2, CircleHelp, FileText, TriangleAlert } from "lucide-react";
+import { ArrowRight, Brain, CalendarClock, CheckCircle2, CircleHelp, FileText, TriangleAlert } from "lucide-react";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CopyButton } from "@nayanjaiswal1/kit/ui/copy-button";
 import { EmptyState } from "@nayanjaiswal1/kit/ui/empty-state";
 import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
@@ -8,15 +9,19 @@ import { askClaudePrompt, MasteryBar, QuestionLink, TopicRow } from "@/component
 import { NewJDDialog } from "@/components/questions/jd-form";
 import { getLearner, getQuestionsOverview, learningAccess, type Learner } from "@/lib/server/questions";
 import ROUTES from "@/lib/routes";
+import { getDueCards } from "@/lib/server/srs";
+import { fetchMyProfile } from "@/lib/profile/server";
+import { reviewCapOf } from "@/app/(app)/learning/revision/revision-content";
 
 function Stat({ icon, label, value, href, sub }: { icon: React.ReactNode; label: string; value: number; href: string; sub?: string }) {
   return (
-    <Link className="card-base flex items-center gap-3 p-4 hover:border-primary/40" href={href}>
-      <span aria-hidden className="text-muted-foreground">{icon}</span>
-      <span className="flex flex-col">
-        <span className="text-2xl font-bold tabular-nums">{value}</span>
-        <span className="text-xs text-muted-foreground">{label}{sub && <span className="block">{sub}</span>}</span>
+    <Link className="flex min-w-0 flex-col gap-1 bg-card p-3 transition-colors hover:bg-muted/50 focus-visible:relative focus-visible:z-10" href={href}>
+      <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
+        <span aria-hidden className="[&_svg]:size-3.5">{icon}</span>
+        {label}
       </span>
+      <span className="text-2xl font-bold tabular-nums leading-tight">{value}</span>
+      {sub && <span className="truncate text-xs text-muted-foreground">{sub}</span>}
     </Link>
   );
 }
@@ -36,7 +41,7 @@ function LearnerCard({ learner }: { learner: Learner }) {
   return (
     <section aria-labelledby="learner" className="card-base p-5">
       <h2 className="mb-3 font-semibold" id="learner">How you learn</h2>
-      <ul className="grid gap-1.5 text-sm sm:grid-cols-2">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
+      <ul className="grid gap-x-6 gap-y-1.5 text-sm text-muted-foreground sm:grid-cols-2 [&_li]:text-foreground">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
       {learner.insights.length > 0 && (
         <ul className="mt-3 flex flex-col gap-1 border-t pt-3 text-sm">{learner.insights.map((n) => <li key={n}>{n}</li>)}</ul>
       )}
@@ -52,7 +57,13 @@ function LearnerCard({ learner }: { learner: Learner }) {
 export async function OverviewContent() {
   const access = await learningAccess();
   if (!access.questions) redirect(ROUTES.LEARNING_MISTAKES);
-  const [o, learner] = await Promise.all([getQuestionsOverview(), access.knowledge ? getLearner() : null]);
+  const [o, learner, due, profile] = await Promise.all([
+    getQuestionsOverview(),
+    access.knowledge ? getLearner() : null,
+    getDueCards().catch(() => ({ cards: [] })),
+    fetchMyProfile(),
+  ]);
+  const round = Math.min(reviewCapOf(profile), due.cards.length);
   const q = (state: string) => `${ROUTES.LEARNING_SUBJECTS}?state=${state}`;
 
   if (o.total === 0) {
@@ -71,20 +82,39 @@ export async function OverviewContent() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
-        <section aria-labelledby="ready" className="card-base flex flex-col gap-3 p-5">
-          <h2 className="text-sm text-muted-foreground" id="ready">Overall readiness</h2>
-          <span className="text-4xl font-bold tabular-nums">{o.readiness}%</span>
-          <MasteryBar label="Overall readiness" value={o.readiness} />
-          <p className="text-xs text-muted-foreground">Average mastery across all {o.total} questions.</p>
-        </section>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat href={ROUTES.LEARNING_SUBJECTS} icon={<CircleHelp className="size-5" />} label="Questions" sub={o.added_this_week ? `+${o.added_this_week} this week` : undefined} value={o.total} />
-          <Stat href={q("due")} icon={<CalendarClock className="size-5" />} label="Due to revise" value={o.due} />
-          <Stat href={q("weak")} icon={<TriangleAlert className="size-5" />} label="Weak" value={o.weak} />
-          <Stat href={q("mastered")} icon={<CheckCircle2 className="size-5" />} label="Mastered" sub={`${o.attempted} attempted`} value={o.mastered} />
+      {/* Lead with a doable round today, not the whole backlog. */}
+      <section aria-labelledby="today" className="card-base flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-sm text-muted-foreground" id="today">Today</h2>
+          <p className="text-xl font-semibold">{round > 0 ? `Revise ${round} ${round === 1 ? "card" : "cards"}` : "Nothing due today"}</p>
+          {o.due > 0 && <p className="text-sm text-muted-foreground">{o.due} {o.due === 1 ? "question is" : "questions are"} due in all; the rest come in later rounds.</p>}
         </div>
-      </div>
+        {round > 0 && (
+          <Button asChild className="shrink-0">
+            <Link href={ROUTES.REVIEW}>
+              <Brain aria-hidden className="size-4" />
+              Start revision
+            </Link>
+          </Button>
+        )}
+      </section>
+
+      <section aria-labelledby="ready" className="card-base flex flex-col gap-3 p-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+          <div>
+            <h2 className="text-sm text-muted-foreground" id="ready">Overall readiness</h2>
+            <span className="text-4xl font-bold tabular-nums">{o.readiness}%</span>
+          </div>
+          <p className="text-xs text-muted-foreground">Average mastery across all {o.total} questions.</p>
+        </div>
+        <MasteryBar label="Overall readiness" value={o.readiness} />
+        <div className="mt-1 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-4">
+          <Stat href={ROUTES.LEARNING_SUBJECTS} icon={<CircleHelp />} label="Questions" sub={o.added_this_week ? `+${o.added_this_week} this week` : undefined} value={o.total} />
+          <Stat href={q("due")} icon={<CalendarClock />} label="Due" value={o.due} />
+          <Stat href={q("weak")} icon={<TriangleAlert />} label="Weak" value={o.weak} />
+          <Stat href={q("mastered")} icon={<CheckCircle2 />} label="Mastered" sub={`of ${o.attempted} attempted`} value={o.mastered} />
+        </div>
+      </section>
 
       {learner && learner.behavior.active_days > 0 && <LearnerCard learner={learner} />}
 
