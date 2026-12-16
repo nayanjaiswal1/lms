@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Brain, NotebookPen } from "lucide-react";
+import { Brain, NotebookPen, X } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { DialogClose, DialogDescription, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { ReviewSession } from "@/components/review/review-session";
 import { ProblemsDue } from "@/components/review/problems-due";
@@ -15,7 +16,7 @@ import { RevisionSettings } from "./revision-settings";
 const DEFAULT_REVIEW_CAP = 20;
 
 // Shared by the /learning/revision page and the modal that intercepts in-app links to it.
-export async function RevisionContent() {
+export async function RevisionContent({ variant = "page" }: { variant?: "page" | "modal" }) {
   const [due, struggling, tracks, profile] = await Promise.all([
     getDueCards().catch(() => ({ cards: [] as SRSCard[] })),
     getStrugglingCards(),
@@ -25,17 +26,10 @@ export async function RevisionContent() {
   const cap = (profile as { learning?: { daily_review_cap?: number } } | null)?.learning?.daily_review_cap || DEFAULT_REVIEW_CAP;
   const problems = tracks?.revisions ?? [];
   const count = due.cards.length;
+  const description = count > 0 ? `${count} ${count === 1 ? "card" : "cards"} due today, ${Math.min(cap, count)} per round.` : "Nothing due right now.";
 
-  return (
+  const body = (
     <>
-      <PageHeader
-        description={count > 0 ? `${count} ${count === 1 ? "card" : "cards"} due today, ${Math.min(cap, count)} per round.` : "Nothing due right now."}
-        icon={<Brain aria-hidden className="size-6 text-primary" />}
-        title="Revision"
-      >
-        <RevisionSettings cap={cap} />
-      </PageHeader>
-
       {count > 0 ? (
         <ReviewSession cards={due.cards} roundSize={cap} />
       ) : (
@@ -58,6 +52,37 @@ export async function RevisionContent() {
           <StrugglingList cards={struggling.cards} />
         </div>
       ) : null}
+    </>
+  );
+
+  if (variant === "page") {
+    return (
+      <>
+        <PageHeader description={description} icon={<Brain aria-hidden className="size-6 text-primary" />} title="Revision">
+          <RevisionSettings cap={cap} />
+        </PageHeader>
+        {body}
+      </>
+    );
+  }
+
+  // Modal: the header stays put (title, settings and close on one row); only the cards scroll.
+  return (
+    <>
+      <header className="flex items-center gap-3 border-b px-4 py-3 sm:px-6 sm:py-4">
+        <Brain aria-hidden className="size-5 shrink-0 text-primary" />
+        <div className="min-w-0 flex-1">
+          <DialogTitle className="text-lg font-semibold leading-tight">Revision</DialogTitle>
+          <DialogDescription className="truncate text-sm text-muted-foreground">{description}</DialogDescription>
+        </div>
+        <RevisionSettings cap={cap} />
+        <DialogClose asChild>
+          <Button aria-label="Close revision" className="shrink-0" size="icon" variant="ghost">
+            <X aria-hidden className="size-4" />
+          </Button>
+        </DialogClose>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">{body}</div>
     </>
   );
 }

@@ -2,19 +2,17 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, FileText, Folder, FolderOpen, Layers, ListTree, Tags } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Segmented } from "@nayanjaiswal1/kit/ui/segmented";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { NotebookRowMenu } from "@/components/learning/notebook/notebook-row-menu";
 import { TopicsEditNav } from "@/components/learning/notebook/topics-edit-nav";
-import { groupConcepts, NOTEBOOK_GROUPS, type NotebookPrefs } from "@/lib/learning/notebook";
+import { groupConcepts, type NotebookPrefs } from "@/lib/learning/notebook";
 import { useNotebookPrefs } from "@/lib/learning/use-notebook-prefs";
 import ROUTES from "@/lib/routes";
 import type { ConceptSummary } from "@/lib/server/concepts";
 import { cn } from "@/lib/utils";
-
-const GROUP_OPTIONS = NOTEBOOK_GROUPS.map((value) => ({ value, label: value === "subject" ? "By subject" : "By status" }));
 
 interface NotebookSidebarProps {
   concepts: ConceptSummary[];
@@ -46,60 +44,89 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
     const s = next.toString();
     return s ? `${ROUTES.LEARNING_SUBJECTS}?${s}` : ROUTES.LEARNING_SUBJECTS;
   };
+  // VS Code explorer rows: dense on desktop, 44px touch targets below lg.
   const row = (current: boolean) =>
-    cn("touch-target flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm", current ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground");
+    cn(
+      "relative flex min-h-11 items-center gap-1.5 pr-2 text-[13px] lg:min-h-0 lg:h-[26px]",
+      "before:absolute before:inset-y-0 before:left-0 before:w-0.5",
+      current ? "bg-primary/15 text-foreground before:bg-primary" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+    );
+  const badge = "ml-auto shrink-0 rounded-full bg-primary/15 px-1.5 text-[10px] font-medium leading-4 tabular-nums text-primary";
+  const nextGroup = bySubject ? "status" : "subject";
 
   return (
-    <TopicsEditNav>
-      <Input aria-label="Search topics" onChange={(e) => void setQ(e.target.value || null)} placeholder="Search topics…" type="search" value={q} />
-      <Segmented ariaLabel="Group topics" className="my-1 self-start" onChange={(g) => change({ group: g })} options={GROUP_OPTIONS} showLabels value={group} />
-      <Link aria-current={!activeConcept && !activeSubject ? "page" : undefined} className={row(!activeConcept && !activeSubject)} href={link()}>
+    <TopicsEditNav
+      actions={
+        <Button
+          aria-label={bySubject ? "Group by status" : "Group by subject"}
+          className="size-11 lg:size-7"
+          onClick={() => change({ group: nextGroup })}
+          size="icon"
+          title={bySubject ? "Grouped by subject: switch to status" : "Grouped by status: switch to subject"}
+          variant="ghost"
+        >
+          {bySubject ? <ListTree aria-hidden className="size-3.5" /> : <Tags aria-hidden className="size-3.5" />}
+        </Button>
+      }
+    >
+      <div className="px-2 pb-1.5 pt-1">
+        <Input aria-label="Search topics" className="h-8 text-[13px]" onChange={(e) => void setQ(e.target.value || null)} placeholder="Search topics…" type="search" value={q} />
+      </div>
+      <Link aria-current={!activeConcept && !activeSubject ? "page" : undefined} className={cn(row(!activeConcept && !activeSubject), "pl-2")} href={link()}>
+        <Layers aria-hidden className="size-4 shrink-0" />
         All topics
       </Link>
-      {groups.length === 0 && <p className="px-2 text-sm text-muted-foreground">{q ? "No topic matches." : "No topics yet."}</p>}
-      {groups.map((g) => (
-        <details
-          className="group relative"
-          key={g.key}
-          open={Boolean(q) || g.items.some((c) => c.concept === activeConcept) || (bySubject && g.key === activeSubject) || undefined}
-        >
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium capitalize hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
-            <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90" />
-            {bySubject ? (
-              <Link
-                aria-current={!activeConcept && g.key === activeSubject ? "page" : undefined}
-                className={cn("min-w-0 flex-1 truncate hover:underline", !activeConcept && g.key === activeSubject && "text-primary")}
-                href={link(g.key)}
-              >
-                {g.key}
-              </Link>
-            ) : (
-              <span className="min-w-0 flex-1 truncate">{g.key}</span>
-            )}
-            <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground group-data-[editing=true]/nav:pr-8">{g.items.length}</span>
-          </summary>
-          {bySubject && (
-            <div className="absolute right-0 top-0.5 hidden group-data-[editing=true]/nav:block">
-              <NotebookRowMenu subject={g.key} subjects={subjects} topics={topics} />
-            </div>
-          )}
-          <ul className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l pl-2">
-            {g.items.map((c) => (
-              <li className="relative" key={`${c.subject}/${c.concept}`}>
-                <Link aria-current={c.concept === activeConcept ? "page" : undefined} className={row(c.concept === activeConcept)} href={link(c.subject, c.concept)}>
-                  <span className="min-w-0 truncate">{c.concept}</span>
-                  {c.due_count > 0 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground group-data-[editing=true]/nav:pr-7">{c.due_count} due</span>}
+      {groups.length === 0 && <p className="px-3 py-2 text-[13px] text-muted-foreground">{q ? "No topic matches." : "No topics yet."}</p>}
+      {groups.map((g) => {
+        const folderActive = bySubject && !activeConcept && g.key === activeSubject;
+        return (
+          <details
+            className="group relative"
+            key={g.key}
+            open={Boolean(q) || g.items.some((c) => c.concept === activeConcept) || (bySubject && g.key === activeSubject) || undefined}
+          >
+            <summary className={cn(row(folderActive), "cursor-pointer list-none pl-1.5 font-medium capitalize text-foreground [&::-webkit-details-marker]:hidden")}>
+              <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90 motion-reduce:transition-none" />
+              <Folder aria-hidden className="size-4 shrink-0 text-primary/80 group-open:hidden" />
+              <FolderOpen aria-hidden className="hidden size-4 shrink-0 text-primary/80 group-open:block" />
+              {bySubject ? (
+                <Link aria-current={folderActive ? "page" : undefined} className="min-w-0 flex-1 truncate" href={link(g.key)}>
+                  {g.key}
                 </Link>
-                {bySubject && (
-                  <div className="absolute right-0 top-0.5 hidden group-data-[editing=true]/nav:block">
-                    <NotebookRowMenu subject={c.subject} subjects={subjects} topic={c.concept} topics={topics} />
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ))}
+              ) : (
+                <span className="min-w-0 flex-1 truncate">{g.key}</span>
+              )}
+              <span className="shrink-0 text-[11px] font-normal tabular-nums text-muted-foreground group-data-[editing=true]/nav:pr-8">{g.items.length}</span>
+            </summary>
+            {bySubject && (
+              <div className="absolute right-1 top-0 hidden group-data-[editing=true]/nav:block">
+                <NotebookRowMenu subject={g.key} subjects={subjects} topics={topics} />
+              </div>
+            )}
+            {/* Indent guide sits under the folder chevron, like VS Code's tree. */}
+            <ul className="relative before:absolute before:inset-y-0 before:left-[13px] before:w-px before:bg-border">
+              {g.items.map((c) => (
+                <li className="relative" key={`${c.subject}/${c.concept}`}>
+                  <Link aria-current={c.concept === activeConcept ? "page" : undefined} className={cn(row(c.concept === activeConcept), "pl-7")} href={link(c.subject, c.concept)}>
+                    <FileText aria-hidden className="size-3.5 shrink-0 opacity-70" />
+                    <span className="min-w-0 truncate">{c.concept}</span>
+                    {c.due_count > 0 && (
+                      <span className={cn(badge, "group-data-[editing=true]/nav:mr-7")} title={`${c.due_count} due`}>
+                        {c.due_count}
+                      </span>
+                    )}
+                  </Link>
+                  {bySubject && (
+                    <div className="absolute right-1 top-0 hidden group-data-[editing=true]/nav:block">
+                      <NotebookRowMenu subject={c.subject} subjects={subjects} topic={c.concept} topics={topics} />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </details>
+        );
+      })}
     </TopicsEditNav>
   );
 }

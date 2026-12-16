@@ -4,19 +4,33 @@ import { useState } from "react";
 import { Check, Pencil } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { cn } from "@/lib/utils";
 
-export function TopicsEditNav({ children }: { children: React.ReactNode }) {
+// Explorer-style panel: a slim TOPICS header with icon actions over a dense tree.
+export function TopicsEditNav({ actions, children }: { actions?: React.ReactNode; children: React.ReactNode }) {
   const [editing, setEditing] = useState(false);
   return (
-    <nav aria-label="Topics" className="group/nav flex flex-col gap-1 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto" data-editing={editing}>
-      <div className="flex items-center justify-between pb-1">
-        <span className="px-2 text-xs font-medium text-muted-foreground">Topics</span>
-        <Button aria-pressed={editing} onClick={() => setEditing((e) => !e)} size="sm" variant={editing ? "secondary" : "ghost"}>
+    <nav
+      aria-label="Topics"
+      className="group/nav flex flex-col overflow-hidden rounded-lg border bg-card/40 lg:max-h-[calc(100dvh-8rem)]"
+      data-editing={editing}
+    >
+      <div className="flex h-9 shrink-0 items-center gap-0.5 border-b pl-3 pr-1">
+        <span className="flex-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Topics</span>
+        {actions}
+        <Button
+          aria-label={editing ? "Done editing topics" : "Edit topics"}
+          aria-pressed={editing}
+          className={cn("size-11 lg:size-7", editing && "bg-muted text-foreground")}
+          onClick={() => setEditing((e) => !e)}
+          size="icon"
+          title={editing ? "Done" : "Edit topics"}
+          variant="ghost"
+        >
           {editing ? <Check aria-hidden className="size-3.5" /> : <Pencil aria-hidden className="size-3.5" />}
-          {editing ? "Done" : "Edit"}
         </Button>
       </div>
-      {children}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">{children}</div>
     </nav>
   );
 }

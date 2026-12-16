@@ -4,7 +4,7 @@ import { RevisionModal } from "@/app/(app)/learning/revision/revision-modal";
 export default function RevisionModalPage() {
   return (
     <RevisionModal>
-      <RevisionContent />
+      <RevisionContent variant="modal" />
     </RevisionModal>
   );
 }
