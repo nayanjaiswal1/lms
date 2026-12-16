@@ -41,14 +41,14 @@ var journalTools = []mcpTool{
 	},
 	{
 		Name:        "save_journal_entry",
-		Description: "Without entry_id create an entry (category, subcategory, title and content required; free-typed category -> subcategory such as \"DSA\" / \"Graphs\"; entry_date defaults to today). The result lists similar_entries (look-alike titles) and related (look-alikes in paths, lessons and journal, match related or duplicate): mention them instead of logging a silent duplicate; on a duplicate entry fold the content into it with entry_id and delete the new one. With entry_id only the given fields of that entry change.",
+		Description: "Without entry_id create an entry (category, subcategory, title and content required; free-typed category -> subcategory such as \"DSA\" / \"Graphs\"; entry_date defaults to today). The result lists similar_entries (look-alike titles) and related (look-alikes in paths, lessons and journal, match related or duplicate): mention them instead of logging a silent duplicate; on a duplicate entry fold the content into it with entry_id and delete the new one. With entry_id only the given fields of that entry change. Importing notes from another tool: one entry per topic, titled by the topic, filed under its real category and subcategory, dated the day it was written; never a numbered chunk like \"(2/6)\", a \"from <app>\" title or an \"archive\" subcategory (the server rejects them).",
 		Scope:       ScopeJournal,
 		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"entry_id":    map[string]any{"type": "string", "description": "Omit to create; set to edit that entry."},
-				"entry_date":  map[string]any{"type": "string", "description": "YYYY-MM-DD, defaults to today on create."},
+				"entry_date":  map[string]any{"type": "string", "description": "YYYY-MM-DD, the day the note was written; defaults to today on create. When importing older notes always send their original date."},
 				"category":    map[string]any{"type": "string"},
 				"subcategory": map[string]any{"type": "string"},
 				"title":       map[string]any{"type": "string"},
@@ -65,6 +65,9 @@ var journalTools = []mcpTool{
 			return rt.journalRepo.GetEntry(ctx, id.UserID, *entryID)
 		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			if err := checkJournalArgs(args, time.Now()); err != nil {
+				return nil, err
+			}
 			if entryID := optString(args, "entry_id"); entryID != nil {
 				return rt.journalRepo.UpdateEntry(ctx, id.UserID, *entryID, entries.UpdateEntryRequest{
 					EntryDate:   optString(args, "entry_date"),

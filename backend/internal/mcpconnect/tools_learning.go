@@ -241,6 +241,7 @@ var learningTools = []mcpTool{
 							"kind":  map[string]any{"type": "string", "enum": knowledge.SectionKinds},
 							"title": map[string]any{"type": "string", "description": "Short title, max 120 characters."},
 							"body":  map[string]any{"type": "string", "description": "The note, max 20000 characters."},
+							"date":  map[string]any{"type": "string", "description": "YYYY-MM-DD, the day the note was written; omit for today. Send the original date when importing older notes."},
 						},
 						"required": []string{"kind", "title", "body"},
 					},
