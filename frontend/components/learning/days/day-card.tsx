@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, CircleHelp, GraduationCap, Route, StickyNote, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, ChevronRight, CircleHelp, GraduationCap, Route, StickyNote, type LucideIcon } from "lucide-react";
 
 import { JournalMarkdown } from "@/components/journal/journal-markdown";
 
 import ROUTES from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import type { DayItem, LearningDay } from "@/lib/server/days";
 
 interface DayCardProps {
@@ -38,22 +39,35 @@ const groupBy = (items: DayItem[], key: (item: DayItem) => string) => {
   return [...groups.values()];
 };
 
+const ROW = "flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-foreground transition-colors duration-fast ease-smooth hover:bg-muted focus-visible:bg-muted";
+
 function ItemRow({ item }: { item: DayItem }) {
+  const title = item.title.replace(LEADING_DATE, "") || item.title;
+  const content = item.body || item.detail;
+  const open = `Open ${TYPE[item.type].label.toLowerCase()}`;
+  if (!content) {
+    return (
+      <li className="min-w-0">
+        <Link aria-label={`${title}: ${open}`} className={cn(ROW, "group")} href={hrefFor(item)}>
+          <span aria-hidden className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">{title}</span>
+          <ArrowUpRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-colors duration-fast group-hover:text-foreground" />
+        </Link>
+      </li>
+    );
+  }
   return (
     <li className="min-w-0">
       <details className="group rounded-md open:bg-muted/50">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md px-3 text-sm text-foreground transition-colors duration-fast ease-smooth hover:bg-muted focus-visible:bg-muted [&::-webkit-details-marker]:hidden">
+        <summary className={cn(ROW, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
           <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90" />
-          <span className="min-w-0 truncate">{item.title.replace(LEADING_DATE, "") || item.title}</span>
+          <span className="min-w-0 flex-1 truncate">{title}</span>
         </summary>
-        <div className="flex flex-col gap-2 px-3 pb-3 pl-9 text-sm">
-          {item.detail ? (
-            <div className="max-h-48 overflow-hidden">
-              <JournalMarkdown content={item.detail} />
-            </div>
-          ) : null}
-          <Link className="w-fit font-medium text-primary underline-offset-4 hover:underline" href={hrefFor(item)}>
-            Open {TYPE[item.type].label.toLowerCase()}
+        <div className="flex min-w-0 flex-col gap-3 px-3 pb-3 pl-9 text-sm">
+          <JournalMarkdown content={content} />
+          <Link className="inline-flex w-fit items-center gap-1 font-medium text-primary underline-offset-4 hover:underline" href={hrefFor(item)}>
+            {open}
+            <ArrowUpRight aria-hidden className="size-3.5" />
           </Link>
         </div>
       </details>

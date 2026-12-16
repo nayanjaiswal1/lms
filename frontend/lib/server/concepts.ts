@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { apiAction, apiGet } from "@/lib/server/api";
 import { fetchAllPages, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { fetchMyProfile } from "@/lib/profile/server";
-import { NOTEBOOK_DEFAULTS, NOTEBOOK_GROUPS, NOTEBOOK_VIEWS, type NotebookPrefs } from "@/lib/learning/notebook";
+import { NOTEBOOK_DEFAULTS, NOTEBOOK_VIEWS, type NotebookPrefs } from "@/lib/learning/notebook";
 import type { KnowledgePoint, PointStatus } from "@/lib/server/knowledge";
 
 export interface ConceptSummary {
@@ -84,9 +84,8 @@ export async function getConcept(concept: string): Promise<ConceptDetail> {
 }
 
 export async function getNotebookPrefs(): Promise<NotebookPrefs> {
-  const learning = (await fetchMyProfile() as { learning?: { notebook_view?: string; notebook_group?: string } | null } | null)?.learning;
+  const learning = (await fetchMyProfile() as { learning?: { notebook_view?: string } | null } | null)?.learning;
   return {
     view: NOTEBOOK_VIEWS.find((v) => v === learning?.notebook_view) ?? NOTEBOOK_DEFAULTS.view,
-    group: NOTEBOOK_GROUPS.find((g) => g === learning?.notebook_group) ?? NOTEBOOK_DEFAULTS.group,
   };
 }

@@ -1,14 +1,11 @@
 import type { ConceptSummary, SectionView } from "@/lib/server/concepts";
 
 export const NOTEBOOK_VIEWS = ["edit", "read"] as const;
-export const NOTEBOOK_GROUPS = ["subject", "status"] as const;
 export type NotebookView = (typeof NOTEBOOK_VIEWS)[number];
-export type NotebookGroup = (typeof NOTEBOOK_GROUPS)[number];
 export interface NotebookPrefs {
   view: NotebookView;
-  group: NotebookGroup;
 }
-export const NOTEBOOK_DEFAULTS: NotebookPrefs = { view: "edit", group: "subject" };
+export const NOTEBOOK_DEFAULTS: NotebookPrefs = { view: "edit" };
 
 export const SECTION_KINDS = [
   { value: "explanation", label: "Explanation" },
@@ -92,23 +89,21 @@ export function move(ids: string[], id: string, by: -1 | 1): string[] {
   return next;
 }
 
-const STATUS_ORDER = ["gap", "stuck", "learning", "taught", "fixed", "new", "mastered", "known", "suppressed"];
-
 export interface ConceptGroup {
   key: string;
   items: ConceptSummary[];
 }
 
-export function groupConcepts(concepts: ConceptSummary[], group: NotebookGroup, query: string): ConceptGroup[] {
+export function groupConcepts(concepts: ConceptSummary[], query: string): ConceptGroup[] {
   const q = query.trim().toLowerCase();
   const shown = q ? concepts.filter((c) => `${c.subject} ${c.concept}`.toLowerCase().includes(q)) : concepts;
   const by = new Map<string, ConceptSummary[]>();
   for (const c of shown) {
-    const key = group === "subject" ? c.subject : c.status;
-    by.set(key, [...(by.get(key) ?? []), c]);
+    by.set(c.subject, [...(by.get(c.subject) ?? []), c]);
   }
-  const rank = (k: string) => (group === "status" ? STATUS_ORDER.indexOf(k) : 0);
-  return [...by].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b)).map(([key, items]) => ({ key, items }));
+  return [...by]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, items]) => ({ key, items: [...items].sort((x, y) => x.concept.localeCompare(y.concept)) }));
 }
 
 export const hasDate = (iso: string | null | undefined): iso is string => !!iso && !iso.startsWith("0001-");

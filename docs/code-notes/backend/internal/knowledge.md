@@ -1045,3 +1045,5 @@ One read feed backs both notebook views: Days (`/learning/subjects?view=days`, d
 ### `SELECT COALESCE(q.id::text, ...), 'question', ...`
 
 Knowledge points (with their saved question, when there is one) join the By-day feed (default types), dated the way the questions list dates them (`qbank.createdAt`: the question's creation, else the point's last change, capped by when it was last seen), grouped under their subject and concept like notes. Without them a batch of questions saved today did not show on today's card at all. Items are ordered newest first inside a day, so the latest batch is on top.
+
+The question's full answer is returned as `body` so the By-day row expands to the whole answer, not the 800-character preview in `detail`. A point with no saved question has neither, and the row is a plain link with an open icon instead of a collapsible.

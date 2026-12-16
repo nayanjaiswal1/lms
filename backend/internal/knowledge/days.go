@@ -88,7 +88,7 @@ func (s *Service) Days(ctx context.Context, userID string, f DaysFilter) (DaysPa
 		     FROM concept_sections WHERE user_id = $1 AND 'note' = ANY($5)
 		   UNION ALL
 		   SELECT COALESCE(q.id::text, st.concept_key || '/' || st.point_key), 'question', COALESCE(q.title, st.label),
-		          st.cluster_key, st.cluster_key, st.concept_key, '', COALESCE(left(q.answer, 800), ''), '', st.concept_key, false,
+		          st.cluster_key, st.cluster_key, st.concept_key, '', COALESCE(left(q.answer, 800), ''), COALESCE(q.answer, ''), st.concept_key, false,
 		          pt.ts, (pt.ts AT TIME ZONE $2)::date
 		     FROM user_concept_state st
 		     LEFT JOIN learning_questions q ON q.user_id = st.user_id AND q.concept_key = st.concept_key AND q.point_key = st.point_key

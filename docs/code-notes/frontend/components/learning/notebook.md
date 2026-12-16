@@ -17,9 +17,9 @@ What the learner's other work says about the concept: due revisions, mistakes, a
 
 ## notebook-sidebar.tsx
 
-### `export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {`
+### `export function NotebookSidebar({ concepts }: NotebookSidebarProps) {`
 
-Every concept, grouped by subject or status, with a search box; the open concept is marked.
+An explorer tree like VS Code's: each subject is a folder (`<details>`, open when it holds the current topic or a search is typed), each topic a file row under an indent guide, with due counts. Grouping by status was removed: subjects are the only grouping, so the backend no longer stores `notebook_group`. In edit mode each row shows its rename/move menu.
 
 ## section-block.tsx
 

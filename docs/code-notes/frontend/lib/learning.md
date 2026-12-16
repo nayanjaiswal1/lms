@@ -67,7 +67,7 @@ Status groups in the order the sidebar lists them: what needs work first.
 
 ### `export function groupConcepts(concepts: ConceptSummary[], group: NotebookGroup, query: ...`
 
-The sidebar tree: concepts matching `query`, grouped by subject (A-Z) or by status (needs work first).
+The sidebar tree: concepts matching `query`, grouped by subject, subjects and their topics A-Z.
 
 ### `export const hasDate = (iso: string | null | undefined): iso is string => !!iso && !iso...`
 

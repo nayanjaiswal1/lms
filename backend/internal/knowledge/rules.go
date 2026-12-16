@@ -366,11 +366,10 @@ type Prefs struct {
 	MaxConsecutiveFails int    `json:"max_consecutive_fails"`
 	ReturningAfterDays  int    `json:"returning_after_days"`
 	NotebookView        string `json:"notebook_view"`
-	NotebookGroup       string `json:"notebook_group"`
 }
 
 func DefaultPrefs() Prefs {
-	return Prefs{DailyReviewCap: 20, SessionTargets: 5, MaxConsecutiveFails: 2, ReturningAfterDays: 60, NotebookView: ViewEdit, NotebookGroup: GroupSubject}
+	return Prefs{DailyReviewCap: 20, SessionTargets: 5, MaxConsecutiveFails: 2, ReturningAfterDays: 60, NotebookView: ViewEdit}
 }
 
 const (
@@ -399,9 +398,6 @@ func (p Prefs) WithDefaults() Prefs {
 	if p.NotebookView == "" {
 		p.NotebookView = d.NotebookView
 	}
-	if p.NotebookGroup == "" {
-		p.NotebookGroup = d.NotebookGroup
-	}
 	return p
 }
 
@@ -429,10 +425,8 @@ func (p Prefs) Validate() error {
 }
 
 func (p Prefs) validateNotebook() error {
-	if p.NotebookView != "" && !slices.Contains(notebookViews, p.NotebookView) ||
-		p.NotebookGroup != "" && !slices.Contains(notebookGroups, p.NotebookGroup) {
-		return fmt.Errorf("%w: view must be one of %s and group one of %s", ErrInvalid,
-			strings.Join(notebookViews, ", "), strings.Join(notebookGroups, ", "))
+	if p.NotebookView != "" && !slices.Contains(notebookViews, p.NotebookView) {
+		return fmt.Errorf("%w: view must be one of %s", ErrInvalid, strings.Join(notebookViews, ", "))
 	}
 	return nil
 }

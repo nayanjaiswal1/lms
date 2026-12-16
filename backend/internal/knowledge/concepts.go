@@ -29,16 +29,11 @@ const (
 )
 
 const (
-	ViewEdit     = "edit"
-	ViewRead     = "read"
-	GroupSubject = "subject"
-	GroupStatus  = "status"
+	ViewEdit = "edit"
+	ViewRead = "read"
 )
 
-var (
-	notebookViews  = []string{ViewEdit, ViewRead}
-	notebookGroups = []string{GroupSubject, GroupStatus}
-)
+var notebookViews = []string{ViewEdit, ViewRead}
 
 const (
 	TrendWorsening = "worsening"
@@ -521,21 +516,20 @@ func lockConcept(ctx context.Context, tx pgx.Tx, userID, concept string) error {
 }
 
 type NotebookPrefs struct {
-	View  string `json:"view"`
-	Group string `json:"group"`
+	View string `json:"view"`
 }
 
 func (s *Service) SaveNotebookPrefs(ctx context.Context, userID string, p NotebookPrefs) (NotebookPrefs, error) {
-	if p.View == "" || p.Group == "" {
-		return NotebookPrefs{}, fmt.Errorf("%w: view and group are required", ErrInvalid)
+	if p.View == "" {
+		return NotebookPrefs{}, fmt.Errorf("%w: view is required", ErrInvalid)
 	}
-	if err := (Prefs{NotebookView: p.View, NotebookGroup: p.Group}).validateNotebook(); err != nil {
+	if err := (Prefs{NotebookView: p.View}).validateNotebook(); err != nil {
 		return NotebookPrefs{}, err
 	}
 	if _, err := s.pool.Exec(ctx, `INSERT INTO user_profiles (user_id, learning)
-		VALUES ($1, jsonb_build_object('notebook_view', $2::text, 'notebook_group', $3::text))
+		VALUES ($1, jsonb_build_object('notebook_view', $2::text))
 		ON CONFLICT (user_id) DO UPDATE SET learning = COALESCE(user_profiles.learning, '{}'::jsonb) || EXCLUDED.learning`,
-		userID, p.View, p.Group); err != nil {
+		userID, p.View); err != nil {
 		return NotebookPrefs{}, fmt.Errorf("knowledge save notebook prefs: %w", err)
 	}
 	return p, nil

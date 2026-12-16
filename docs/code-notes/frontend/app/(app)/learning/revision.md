@@ -10,7 +10,7 @@ Update the entry when you change the code it describes.
 submitReviewAction records a card review with a quality rating.
 quality: 0=Again, 1=Hard, 2=Good, 3=Easy. attempt is the option picked / text typed, when there was one.
 
-## page.tsx
+## revision-content.tsx
 
 ### `getDueCards().catch(() => ({ cards: [] as SRSCard[] })),`
 
@@ -30,7 +30,9 @@ The backend replaces the whole learning object, so send the current one with the
 
 ## Layout (route group)
 
-Revision is a focused page with no notebook tabs. The notebook pages live under `learning/(hub)/` and share its layout (header, tabs, "Start revision" button); `learning/revision/` sits outside that group, so the URL `/learning/revision` stays the same.
+The notebook pages live under `learning/(hub)/` and share its header with the "Overview" and "Start revision" buttons; there is no tab row. `/learning` redirects to the notebook By day view (Mistakes for users without the questions feature, who keep a small tab row).
+
+Overview (`/learning/overview`) and Revision (`/learning/revision`) open as modals over the notebook: the hub layout renders a `@modal` parallel slot whose `(.)overview` and `(.)revision` intercepting routes wrap the same server components (`OverviewContent`, `RevisionContent`) in `RouteModal`. Closing the modal is `router.back()`. A direct visit or refresh renders the full page instead; `@modal/[...catchAll]` returns null so the modal closes when the user navigates elsewhere in the hub. `learning/revision/` sits outside the `(hub)` group, so `(.)revision` in the slot resolves to `/learning/revision`.
 
 ## components/review/review-session.tsx
 

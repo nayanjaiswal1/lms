@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { apiAction } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
-import { MAX_BODY, MAX_SECTION_OPS, MAX_TITLE, NOTEBOOK_GROUPS, NOTEBOOK_VIEWS, SECTION_KINDS } from "@/lib/learning/notebook";
+import { MAX_BODY, MAX_SECTION_OPS, MAX_TITLE, NOTEBOOK_VIEWS, SECTION_KINDS } from "@/lib/learning/notebook";
 
 type Result = { ok: boolean; error?: string };
 
@@ -44,7 +44,7 @@ const batchSchema = z.strictObject({
   order: z.array(id).max(MAX_SECTION_OPS),
 });
 const sectionSchema = z.strictObject({ kind, title, body });
-const prefsSchema = z.strictObject({ view: z.enum(NOTEBOOK_VIEWS), group: z.enum(NOTEBOOK_GROUPS) });
+const prefsSchema = z.strictObject({ view: z.enum(NOTEBOOK_VIEWS) });
 
 
 const sectionsPath = (concept: string) => `/api/concepts/${encodeURIComponent(concept)}/sections`;

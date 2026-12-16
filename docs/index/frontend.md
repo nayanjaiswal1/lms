@@ -113,11 +113,15 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/leaderboard` · `frontend/app/(app)/leaderboard/page.tsx`
 - `/learn` · `frontend/app/(app)/learn/page.tsx`
 - `/learning` · `frontend/app/(app)/learning/(hub)/page.tsx`
+- `/learning/(.)overview` · `frontend/app/(app)/learning/(hub)/@modal/(.)overview/page.tsx`
+- `/learning/(.)revision` · `frontend/app/(app)/learning/(hub)/@modal/(.)revision/page.tsx`
+- `/learning/[...catchAll]` · `frontend/app/(app)/learning/(hub)/@modal/[...catchAll]/page.tsx`
 - `/learning/days` · `frontend/app/(app)/learning/(hub)/days/page.tsx`
 - `/learning/highlights` · `frontend/app/(app)/learning/(hub)/highlights/page.tsx`
 - `/learning/jd` · `frontend/app/(app)/learning/(hub)/jd/page.tsx`
 - `/learning/jd/[id]` · `frontend/app/(app)/learning/(hub)/jd/[id]/page.tsx`
 - `/learning/mistakes` · `frontend/app/(app)/learning/(hub)/mistakes/page.tsx`
+- `/learning/overview` · `frontend/app/(app)/learning/(hub)/overview/page.tsx`
 - `/learning/questions/[id]` · `frontend/app/(app)/learning/(hub)/questions/[id]/page.tsx`
 - `/learning/recap` · `frontend/app/(app)/learning/(hub)/recap/page.tsx`
 - `/learning/revision` · `frontend/app/(app)/learning/revision/page.tsx`
@@ -986,6 +990,10 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `topics-edit-nav.tsx`: TopicsEditNav
 - `topics-sidebar.tsx`: TopicsSidebar
 
+### components/learning/
+
+- `route-modal.tsx`: RouteModal
+
 ### components/legal/
 
 - `legal-page.tsx`: LegalPage
@@ -1823,7 +1831,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/learning/
 
-- `notebook.ts`: NOTEBOOK_VIEWS, NOTEBOOK_GROUPS, NotebookView, NotebookGroup, NotebookPrefs, NOTEBOOK_DEFAULTS, SECTION_KINDS, MAX_TITLE, MAX_BODY, MAX_SECTION_OPS, SectionFields, SectionChanges, NO_CHANGES, applyChanges, SectionsBatch, QueueItem, Queue, toBatch, dropFailed, bump, move, ConceptGroup, groupConcepts, hasDate, routeParam
+- `notebook.ts`: NOTEBOOK_VIEWS, NotebookView, NotebookPrefs, NOTEBOOK_DEFAULTS, SECTION_KINDS, MAX_TITLE, MAX_BODY, MAX_SECTION_OPS, SectionFields, SectionChanges, NO_CHANGES, applyChanges, SectionsBatch, QueueItem, Queue, toBatch, dropFailed, bump, move, ConceptGroup, groupConcepts, hasDate, routeParam
 - `use-notebook-prefs.ts`: useNotebookPrefs
 
 ### lib/learning-load/
