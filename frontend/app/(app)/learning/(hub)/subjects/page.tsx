@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { SearchBox } from "@/components/learning/notebook/search-box";
 import { redirect } from "next/navigation";
 import { PanelRightOpen, Search } from "lucide-react";
 import { EmptyState } from "@nayanjaiswal1/kit/ui/empty-state";
-import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
 import { DueBadge, ImportanceBadge, questionHref, StatusBadge } from "@/components/questions/bits";
 import { JournalMarkdown } from "@/components/journal/journal-markdown";
@@ -37,7 +38,10 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
   if (p.view === "days") {
     return (
       <div className="flex min-w-0 flex-col gap-4">
-        <DaysView before={p.before} />
+        <Suspense>
+          <SearchBox label="Search notes and activity" placeholder="Search notes and activity…" />
+        </Suspense>
+        <DaysView before={p.before} q={p.q} subject={p.subject} topic={p.topic} />
       </div>
     );
   }
@@ -47,6 +51,9 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
     if (!on) redirect(`${ROUTES.LEARNING_SUBJECTS}?view=days`);
     return (
       <div className="flex min-w-0 flex-col gap-4">
+        <Suspense>
+          <SearchBox label="Search the timeline" placeholder="Search the timeline…" />
+        </Suspense>
         <TimelineView before={p.before} category={p.category} q={p.q} subcategory={p.subcategory} />
       </div>
     );
@@ -72,14 +79,9 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
       <div className="flex min-w-0 flex-col gap-4">
         {/* One toolbar line (VS Code style); wraps only below lg. */}
         <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
-          <search className="min-w-48 flex-1 lg:min-w-0"><form action={ROUTES.LEARNING_SUBJECTS} className="relative">
-            {p.topic && <input name="topic" type="hidden" value={p.topic} />}
-            {p.subject && <input name="subject" type="hidden" value={p.subject} />}
-            {p.state && <input name="state" type="hidden" value={p.state} />}
-            {p.view && <input name="view" type="hidden" value={p.view} />}
-            <Search aria-hidden className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input aria-label="Search questions" className="border-border pl-9 shadow-none hover:border-muted-foreground/40 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 lg:h-9" defaultValue={p.q} name="q" placeholder="Search questions…" type="search" />
-          </form></search>
+          <Suspense>
+            <SearchBox label="Search questions" placeholder="Search questions…" />
+          </Suspense>
           <FilterMenu
             label="Status"
             options={[

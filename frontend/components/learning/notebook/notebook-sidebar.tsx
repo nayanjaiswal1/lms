@@ -30,15 +30,19 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
   // New pages go where you are: the open page's folder, else the open folder.
   const openFolder = concepts.find((c) => c.concept === activeConcept)?.subject || activeSubject || undefined;
 
-  // Filter the Timeline in place (it filters by category/subcategory); other views open the question list.
+  // Filter the current view in place: Timeline by category/subcategory, By day and questions by subject/topic.
   const link = (subject?: string, topic?: string) => {
     const next = new URLSearchParams();
     if (timeline) {
       next.set("view", "timeline");
       if (subject) next.set("category", subject);
       if (topic) next.set("subcategory", topic);
-    } else if (topic) next.set("topic", topic);
-    else if (subject) next.set("subject", subject);
+    } else {
+      // By day filters in place too; the questions view is the default.
+      if (search.get("view") === "days") next.set("view", "days");
+      if (topic) next.set("topic", topic);
+      else if (subject) next.set("subject", subject);
+    }
     const s = next.toString();
     return s ? `${ROUTES.LEARNING_SUBJECTS}?${s}` : ROUTES.LEARNING_SUBJECTS;
   };
