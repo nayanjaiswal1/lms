@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.0](https://github.com/nayanjaiswal1/lms/compare/v0.8.0...v0.9.0) (2026-12-16)
+
+
+### Features
+
+* **learning:** focused revision page, questions in By day, leaner MCP saves ([#761](https://github.com/nayanjaiswal1/lms/issues/761)) ([63f377e](https://github.com/nayanjaiswal1/lms/commit/63f377e51b946d71ac70a064df72c9ca406923a4))
+
+
+### Bug Fixes
+
+* **courses:** logged-out visitor opening a non-public lesson link gets a sign-in prompt, not a 404 ([#735](https://github.com/nayanjaiswal1/lms/issues/735)) ([0fcf208](https://github.com/nayanjaiswal1/lms/commit/0fcf208bf19471bd2c96aefac7c67bd7c797adaf))
+* **deploy:** bind local registry to 127.0.0.1 ([#757](https://github.com/nayanjaiswal1/lms/issues/757)) ([b3dab07](https://github.com/nayanjaiswal1/lms/commit/b3dab07c2b88ea2e16431e1afd2fbdd3028bc677))
+
 ## [0.8.0](https://github.com/nayanjaiswal1/lms/compare/v0.7.2...v0.8.0) (2026-12-15)
 
 
