@@ -23,7 +23,7 @@ export function Tip({ label, side = "bottom", children }: { label: string; side?
 
 export const EXPLORER_MENU = "w-48 text-[13px] [&_[role=menuitem]]:py-1 [&_[role=menuitem]]:text-[13px] [&_svg]:size-3.5";
 
-export interface ExplorerItem {
+interface ExplorerItem {
   id: string;
   label: string;
   href: string;
