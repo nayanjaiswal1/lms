@@ -108,3 +108,26 @@ func TestStatusFollowsKnowledgePoint(t *testing.T) {
 		t.Fatalf("want 2 entries, got %d", len(got))
 	}
 }
+
+func TestWeakSpotsGroupByPointNotGenericCategory(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	var me string
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, 'U') RETURNING id`, "ws-point@"+testdomain.Domain).Scan(&me); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	for _, point := range []string{"Goroutine leaks", "Goroutine leaks", "SQL isolation levels"} {
+		if _, err := pool.Exec(ctx,
+			`INSERT INTO learning_annotations (user_id, source_type, annotation_type, text, meta)
+			 VALUES ($1, 'chat', 'mistake', 'x', jsonb_build_object('category', 'wrong concept', 'sub_topic', $2::text))`, me, point); err != nil {
+			t.Fatalf("seed: %v", err)
+		}
+	}
+	spots, err := NewRepo(pool).WeakSpots(ctx, me, WeakSpotFilter{Statuses: []string{}})
+	if err != nil {
+		t.Fatalf("WeakSpots: %v", err)
+	}
+	if len(spots) != 2 || spots[0].Topic != "Goroutine leaks" || spots[0].Total != 2 || spots[0].Category != "wrong concept" {
+		t.Fatalf("want one spot per point, got %+v", spots)
+	}
+}

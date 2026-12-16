@@ -1,115 +1,155 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Pencil } from "lucide-react";
+import Link from "next/link";
+import { FilePlus, FileText, FolderInput, Merge, MessageSquarePlus, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+} from "@nayanjaiswal1/kit/ui/context-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { restructureNotebookAction, undoNotebookAction } from "@/app/(app)/learning/(hub)/subjects/actions";
+import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
+import { NewPageDialog } from "@/components/learning/notebook/new-page-dialog";
+import { notesHref } from "@/lib/learning/notebook";
+import { cn } from "@/lib/utils";
+import { EXPLORER_MENU } from "@/components/explorer/explorer";
 
 interface Props {
   subject: string;
+  /** Set for a page row; unset for a folder row. */
   topic?: string;
-  subjects: string[];
-  topics: string[];
+  pages: { subject: string; concept: string }[];
+  /** False without the notes feature: no Open notes / New page. */
+  notes?: boolean;
+  children: React.ReactNode;
 }
 
-type Mode = "edit" | "delete";
+type Mode = "rename" | "merge" | "delete" | "new-page" | "add-question";
 type Req = Parameters<typeof restructureNotebookAction>[0];
 
-function Choices({ items, onPick, pending }: { items: string[]; onPick: (to: string) => void; pending: boolean }) {
-  return (
-    <ul className="flex max-h-48 flex-col gap-0.5 overflow-y-auto rounded-md border p-1">
-      {items.map((c) => (
-        <li key={c}>
-          <Button className="w-full justify-start" disabled={pending} onClick={() => onPick(c)} size="sm" variant="ghost">{c}</Button>
-        </li>
-      ))}
-    </ul>
-  );
+const MAX_SUBMENU = 12;
+
+/** Run one notebook restructure and offer Undo in the toast. */
+export async function restructure(req: Req): Promise<boolean> {
+  const result = await restructureNotebookAction(req);
+  if (!result.ok) {
+    toast.error(result.error);
+    return false;
+  }
+  toast.success(result.label ?? "Done", {
+    action: { label: "Undo", onClick: () => void undoNotebookAction().then((r) => (r.ok ? toast.success("Undone") : toast.error(r.error))) },
+  });
+  return true;
 }
 
-export function NotebookRowMenu({ subject, topic, subjects, topics }: Props) {
+// VS Code-style right-click menu on an explorer row (long-press on touch, Menu key on keyboard).
+export function NotebookRowMenu({ subject, topic, pages, notes = true, children }: Props) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [pending, start] = useTransition();
   const name = topic ?? subject;
   const close = () => setMode(null);
+  const subjects = [...new Set(pages.map((p) => p.subject))].sort();
+  const topics = pages.map((p) => p.concept);
 
   function run(req: Req) {
     start(async () => {
-      const result = await restructureNotebookAction(req);
+      await restructure(req);
       close();
-      if (!result.ok) {
-        toast.error(result.error);
-        return;
-      }
-      toast.success(result.label ?? "Done", {
-        action: {
-          label: "Undo",
-          onClick: () => void undoNotebookAction().then((r) => (r.ok ? toast.success("Undone") : toast.error(r.error))),
-        },
-      });
     });
   }
-
+  // Renaming onto an existing name merges the two, so merge is a rename with a pick list.
   const rename = (to: string) => run(topic ? { op: "rename_topic", topic, to_topic: to } : { op: "rename_subject", subject, to_subject: to });
-  const merge = (to: string) => run(topic ? { op: "rename_topic", topic, to_topic: to } : { op: "rename_subject", subject, to_subject: to });
-  const move = (to: string) => run({ op: "move_topic", topic, to_subject: to });
-  const mergeChoices = topic ? topics.filter((t) => t !== topic) : subjects.filter((x) => x !== subject);
-  const moveChoices = subjects.filter((x) => x !== subject);
+  const otherFolders = subjects.filter((x) => x !== subject);
+  const mergeChoices = topic ? pages.filter((p) => p.subject === subject && p.concept !== topic).map((p) => p.concept) : otherFolders;
 
   return (
     <>
-      <Button aria-label={`Edit ${name}`} className="size-7" onClick={() => setMode("edit")} size="icon" variant="ghost">
-        <Pencil aria-hidden className="size-3.5" />
-      </Button>
+      <ContextMenu>
+        <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+        <ContextMenuContent className={EXPLORER_MENU}>
+          {topic ? (
+            <>
+              {notes && (
+                <ContextMenuItem asChild>
+                  <Link href={notesHref(subject, topic)}><FileText aria-hidden /> Open notes</Link>
+                </ContextMenuItem>
+              )}
+              <ContextMenuItem onSelect={() => setMode("add-question")}><MessageSquarePlus aria-hidden /> Add question</ContextMenuItem>
+            </>
+          ) : (
+            notes && <ContextMenuItem onSelect={() => setMode("new-page")}><FilePlus aria-hidden /> New page</ContextMenuItem>
+          )}
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => setMode("rename")}><Pencil aria-hidden /> Rename…</ContextMenuItem>
+          {topic && otherFolders.length > 0 && (
+            <ContextMenuSub>
+              <ContextMenuSubTrigger><FolderInput aria-hidden /> Move to</ContextMenuSubTrigger>
+              <ContextMenuSubContent className={cn(EXPLORER_MENU, "max-h-80 overflow-y-auto")}>
+                {otherFolders.map((f) => (
+                  <ContextMenuItem key={f} onSelect={() => run({ op: "move_topic", topic, to_subject: f })}>{f}</ContextMenuItem>
+                ))}
+              </ContextMenuSubContent>
+            </ContextMenuSub>
+          )}
+          {mergeChoices.length > 0 &&
+            (mergeChoices.length <= MAX_SUBMENU ? (
+              <ContextMenuSub>
+                <ContextMenuSubTrigger><Merge aria-hidden /> Merge into</ContextMenuSubTrigger>
+                <ContextMenuSubContent className={cn(EXPLORER_MENU, "max-h-80 overflow-y-auto")}>
+                  {mergeChoices.map((m) => (
+                    <ContextMenuItem key={m} onSelect={() => rename(m)}>{m}</ContextMenuItem>
+                  ))}
+                </ContextMenuSubContent>
+              </ContextMenuSub>
+            ) : (
+              <ContextMenuItem onSelect={() => setMode("merge")}><Merge aria-hidden /> Merge into…</ContextMenuItem>
+            ))}
+          {topic && (
+            <>
+              <ContextMenuSeparator />
+              <ContextMenuItem onSelect={() => setMode("delete")} variant="destructive"><Trash2 aria-hidden /> Delete</ContextMenuItem>
+            </>
+          )}
+        </ContextMenuContent>
+      </ContextMenu>
 
-      <Dialog onOpenChange={(o) => !o && close()} open={mode === "edit"}>
+      <Dialog onOpenChange={(o) => !o && close()} open={mode === "rename" || mode === "merge"}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit {name}</DialogTitle>
-            <DialogDescription>Changes can be undone for 15 minutes.</DialogDescription>
+            <DialogTitle>{mode === "merge" ? `Merge ${name} into…` : `Rename ${name}`}</DialogTitle>
+            <DialogDescription>
+              {mode === "merge" ? "Its notes and questions move into the one you pick." : "Using a name that already exists merges the two."} You can undo for 15 minutes.
+            </DialogDescription>
           </DialogHeader>
           <form
-            className="flex flex-col gap-2"
+            className="flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               const to = (e.currentTarget.elements.namedItem("name") as HTMLInputElement).value.trim();
               if (to && to !== name) rename(to);
             }}
           >
-            <label className="text-sm font-medium" htmlFor="notebook-name">Name</label>
-            <div className="flex gap-2">
-              <Input autoComplete="off" defaultValue={name} id="notebook-name" maxLength={80} name="name" />
-              <Button disabled={pending} type="submit">Save</Button>
-            </div>
-            <p className="text-xs text-muted-foreground">Using a name that already exists merges the two.</p>
+            <Input aria-label="Name" autoComplete="off" defaultValue={mode === "merge" ? "" : name} list={mode === "merge" ? "row-merge" : undefined} maxLength={topic ? 80 : 60} name="name" />
+            <datalist id="row-merge">{mergeChoices.map((m) => <option key={m} value={m} />)}</datalist>
+            <Button disabled={pending} type="submit">{mode === "merge" ? "Merge" : "Rename"}</Button>
           </form>
-          {topic && moveChoices.length > 0 && (
-            <details className="flex flex-col gap-2">
-              <summary className="cursor-pointer text-sm font-medium">Move to another subject</summary>
-              <div className="mt-2"><Choices items={moveChoices} onPick={move} pending={pending} /></div>
-            </details>
-          )}
-          {mergeChoices.length > 0 && (
-            <details>
-              <summary className="cursor-pointer text-sm font-medium">{topic ? "Merge into another topic" : "Merge into another subject"}</summary>
-              <div className="mt-2"><Choices items={mergeChoices} onPick={merge} pending={pending} /></div>
-            </details>
-          )}
-          {topic && (
-            <div className="border-t pt-4">
-              <Button onClick={() => setMode("delete")} variant="outline">Delete topic</Button>
-            </div>
-          )}
         </DialogContent>
       </Dialog>
 
       <ConfirmDialog
-        confirmLabel="Delete topic"
+        confirmLabel="Delete page"
         description="Its notes, questions and history are removed. You can undo this for 15 minutes."
         destructive
         onConfirm={() => topic && run({ op: "delete_topic", topic })}
@@ -118,6 +158,8 @@ export function NotebookRowMenu({ subject, topic, subjects, topics }: Props) {
         pending={pending}
         title={`Delete ${name}?`}
       />
+      {mode === "new-page" && <NewPageDialog onOpenChange={(o) => !o && close()} open pages={pages} subject={subject} />}
+      {mode === "add-question" && <AddQuestionDialog onOpenChange={(o) => !o && close()} open topic={topic} topics={topics} />}
     </>
   );
 }

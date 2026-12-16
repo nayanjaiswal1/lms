@@ -24,6 +24,8 @@ export type WeakSpotView = "open" | "improving" | "resolved";
 export interface WeakSpot {
   key: string;
   category: string;
+  /** The point or topic the spot is about; the category is only its kind. */
+  topic: string;
   total: number;
   open: number;
   status: string;

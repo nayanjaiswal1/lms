@@ -1,12 +1,14 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { SearchBox } from "@/components/learning/notebook/search-box";
 import { redirect } from "next/navigation";
-import { PanelRightOpen, Search } from "lucide-react";
+import { PenLine, Search, SearchX } from "lucide-react";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { EmptyState } from "@nayanjaiswal1/kit/ui/empty-state";
-import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
-import { DueBadge, ImportanceBadge, questionHref, StatusBadge } from "@/components/questions/bits";
-import { JournalMarkdown } from "@/components/journal/journal-markdown";
+import { DueBadge, HiddenAnswer, ImportanceBadge, questionHref, StatusBadge } from "@/components/questions/bits";
 import { MergeDuplicatesButton } from "@/components/learning/notebook/merge-duplicates-button";
+import { getConcepts } from "@/lib/server/concepts";
 import { QuestionDetail } from "@/components/questions/question-detail";
 import { QuestionSheet } from "@/components/questions/question-sheet";
 import { FilterMenu } from "@/components/learning/notebook/filter-menu";
@@ -37,7 +39,10 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
   if (p.view === "days") {
     return (
       <div className="flex min-w-0 flex-col gap-4">
-        <DaysView before={p.before} />
+        <Suspense>
+          <SearchBox label="Search notes and activity" placeholder="Search notes and activity…" />
+        </Suspense>
+        <DaysView before={p.before} q={p.q} subject={p.subject} topic={p.topic} />
       </div>
     );
   }
@@ -45,7 +50,14 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
     const { orgFeatures, entitlements } = await getFeatureConfig();
     const on = orgFeatures.includes(FEATURES.NOTEBOOK_TIMELINE) && entitlements.includes(FEATURES.NOTEBOOK_TIMELINE);
     if (!on) redirect(`${ROUTES.LEARNING_SUBJECTS}?view=days`);
-    return <TimelineView before={p.before} category={p.category} q={p.q} subcategory={p.subcategory} />;
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
+        <Suspense>
+          <SearchBox label="Search the timeline" placeholder="Search the timeline…" />
+        </Suspense>
+        <TimelineView before={p.before} category={p.category} q={p.q} subcategory={p.subcategory} />
+      </div>
+    );
   }
   const offset = Math.max(0, Number(p.offset) || 0);
   const [o, page, access, picked, dups] = await Promise.all([
@@ -55,6 +67,18 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
     p.question ? getQuestion(p.question).catch(() => null) : null,
     countDuplicateQuestions().catch(() => ({ groups: 0, extra: 0 })),
   ]);
+
+  // A stale link (renamed or merged topic) should say so, not "No questions match".
+  // Only checked when the list is empty; notebook pages count too (a folder can hold notes and no questions).
+  let missing: string | undefined;
+  let notesOnly = false;
+  if (page.questions.length === 0 && (p.subject || p.topic)) {
+    const known = [...o.topics, ...(access.knowledge ? await getConcepts().catch(() => []) : [])];
+    const name = (p.topic || p.subject) as string;
+    const found = known.some((t) => (p.topic ? t.concept === p.topic : t.subject === p.subject));
+    if (!found) missing = name;
+    else notesOnly = !o.topics.some((t) => (p.topic ? t.concept === p.topic : t.subject === p.subject));
+  }
 
   return (
     <div className={access.knowledge ? "min-w-0" : "grid min-w-0 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]"}>
@@ -66,21 +90,11 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
       {/* The layout sidebar covers topics when the notebook is on. */}
       {!access.knowledge && <TopicsSidebar active={p.topic} topics={o.topics} />}
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <search className="flex-1"><form action={ROUTES.LEARNING_SUBJECTS} className="relative">
-            {p.topic && <input name="topic" type="hidden" value={p.topic} />}
-            {p.subject && <input name="subject" type="hidden" value={p.subject} />}
-            {p.state && <input name="state" type="hidden" value={p.state} />}
-            {p.view && <input name="view" type="hidden" value={p.view} />}
-            <Search aria-hidden className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input aria-label="Search questions" className="pl-9" defaultValue={p.q} name="q" placeholder="Search questions…" type="search" />
-          </form></search>
-          <div className="flex gap-2">
-            <AddQuestionDialog topic={p.topic} topics={o.topics.map((t) => t.concept)} />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+        {/* One toolbar line (VS Code style); wraps only below lg. */}
+        <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+          <Suspense>
+            <SearchBox label="Search questions" placeholder="Search questions…" />
+          </Suspense>
           <FilterMenu
             label="Status"
             options={[
@@ -96,26 +110,49 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
               ...IMPORTANCES.map((i) => ({ label: i.charAt(0).toUpperCase() + i.slice(1), href: href(p, { importance: i }), active: p.importance === i })),
             ]}
           />
+          {/* With the explorer, Add question sits in its header. */}
+          {!access.knowledge && <AddQuestionDialog topic={p.topic} topics={o.topics.map((t) => t.concept)} />}
         </div>
 
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="text-muted-foreground tabular-nums">{offset > 0 || page.has_more ? `Showing ${offset + 1}–${offset + page.questions.length}` : page.questions.length === 1 ? "1 question" : `${page.questions.length} questions`}</span>
-          <span className="flex items-center gap-4">
-            {dups.extra > 0 && <MergeDuplicatesButton extra={dups.extra} />}
-            <Link className="text-primary hover:underline" href={ROUTES.HIGHLIGHTS}>Saved highlights</Link>
-          </span>
+          {dups.extra > 0 && <MergeDuplicatesButton extra={dups.extra} />}
         </div>
 
         {page.questions.length === 0 ? (
-          <EmptyState icon={<Search />} title={o.total ? "No questions match" : "No questions yet"}>
-            {o.total ? "Try another filter." : "Add one, analyze a JD, or let Claude save the questions you discuss."}
-          </EmptyState>
+          o.total === 0 ? (
+            <EmptyState icon={<Search />} title="No questions yet">
+              Add one, analyze a JD, or let Claude save the questions you discuss.
+            </EmptyState>
+          ) : missing ? (
+            <EmptyState icon={<SearchX />} title={`No topic named “${missing}”`}>
+              <span className="flex flex-col items-center gap-3">
+                It may have been renamed or merged.
+                <Button asChild size="sm" variant="outline">
+                  <Link href={ROUTES.LEARNING_SUBJECTS}>All topics</Link>
+                </Button>
+              </span>
+            </EmptyState>
+          ) : notesOnly && !p.q && !p.state && !p.importance && !p.starred ? (
+            <EmptyState icon={<Search />} title={`No questions in “${p.topic || p.subject}” yet`}>
+              Use Add question in the explorer, or open the page to read its notes.
+            </EmptyState>
+          ) : (
+            <EmptyState icon={<SearchX />} title="No questions match">
+              <span className="flex flex-col items-center gap-3">
+                Nothing matches these filters.
+                <Button asChild size="sm" variant="outline">
+                  <Link href={href(p, { q: undefined, state: undefined, importance: undefined, starred: undefined })}>Clear filters</Link>
+                </Button>
+              </span>
+            </EmptyState>
+          )
         ) : (
           <ul className="card-base divide-y overflow-hidden p-0">
             {page.questions.map((q) => (
               <li className="relative" key={q.id || `${q.concept}/${q.point_key}`}>
                 <details className="group">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 pl-4 pr-14 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 pl-4 pr-4 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="text-sm font-medium">
                         {q.starred && <span aria-label="Starred" className="mr-1 text-warning">★</span>}
@@ -130,21 +167,20 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
                       {isDue(q) ? <DueBadge /> : <StatusBadge status={q.status} />}
                     </span>
                   </summary>
-                  <div className="flex flex-col gap-3 px-4 pb-4 text-sm">
-                    {q.answer ? <JournalMarkdown content={q.answer} /> : <p className="text-muted-foreground">No answer saved yet.</p>}
-                    {q.takeaways.length > 0 && (
-                      <ul className="list-disc pl-5 text-muted-foreground">{q.takeaways.map((t) => <li key={t}>{t}</li>)}</ul>
+                  <div className="flex flex-col items-start gap-3 px-4 pb-4 text-sm">
+                    {q.id ? (
+                      <Link className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-3 font-medium text-primary-foreground hover:bg-primary/90 lg:min-h-9" href={href(p, { question: q.id })} scroll={false}>
+                        <PenLine aria-hidden className="size-4" />
+                        Practise
+                      </Link>
+                    ) : (
+                      <Link className="inline-flex min-h-11 items-center text-primary hover:underline lg:min-h-9" href={questionHref(q)}>
+                        Open notes
+                      </Link>
                     )}
+                    {q.answer ? <div className="w-full"><HiddenAnswer answer={q.answer} takeaways={q.takeaways} /></div> : <p className="text-muted-foreground">No answer saved yet.</p>}
                   </div>
                 </details>
-                <Link
-                  aria-label={q.id ? `Open ${q.title}` : `Open ${q.concept} notes`}
-                  className="absolute right-3 top-2.5 flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                  href={q.id ? href(p, { question: q.id }) : questionHref(q)}
-                  scroll={false}
-                >
-                  <PanelRightOpen aria-hidden className="size-4" />
-                </Link>
               </li>
             ))}
           </ul>

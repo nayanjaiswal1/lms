@@ -193,7 +193,7 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
   return (
     <Popover onOpenChange={onOpenChange} open={open}>
       <Command
-        className="relative h-auto w-full max-w-64 overflow-visible bg-transparent lg:max-w-96 xl:max-w-120"
+        className="relative h-auto w-64 max-w-full overflow-visible bg-transparent lg:w-96 xl:w-120"
         onValueChange={(href) => setSearch((s) => ({ ...s, picked: href }))}
         shouldFilter={false}
         value={selected}

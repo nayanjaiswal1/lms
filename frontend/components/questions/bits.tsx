@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Star } from "lucide-react";
+import { ChevronRight, Star } from "lucide-react";
+import { JournalMarkdown } from "@/components/journal/journal-markdown";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,24 @@ export function StatusBadge({ status }: { status: PointStatus }) {
 
 export function ImportanceBadge({ importance }: { importance: Importance }) {
   return <Badge className={cn("capitalize", IMPORTANCE_CLASS[importance])} variant="outline">{importance}</Badge>;
+}
+
+/** Answer text under a "Show answer" toggle, so the learner tries first. A leading "Answer" heading is dropped: the toggle already says it. */
+export function HiddenAnswer({ answer, takeaways = [] }: { answer: string; takeaways?: string[] }) {
+  const body = answer.replace(/^\s*(#{1,6}\s*|\*\*)answer:?(\*\*)?\s*\n+/i, "");
+  return (
+    <details className="group/ans rounded-md border">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-primary hover:bg-muted/50 lg:min-h-9 [&::-webkit-details-marker]:hidden">
+        <ChevronRight aria-hidden className="size-4 transition-transform group-open/ans:rotate-90 motion-reduce:transition-none" />
+        <span className="group-open/ans:hidden">Show answer</span>
+        <span className="hidden group-open/ans:inline">Hide answer</span>
+      </summary>
+      <div className="flex flex-col gap-3 border-t p-3 text-sm">
+        <JournalMarkdown content={body} />
+        {takeaways.length > 0 && <ul className="list-disc pl-5 text-muted-foreground marker:text-border">{takeaways.map((t) => <li key={t}>{t}</li>)}</ul>}
+      </div>
+    </details>
+  );
 }
 
 export function DueBadge() {

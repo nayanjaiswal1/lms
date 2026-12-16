@@ -1,105 +1,140 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { ChevronRight } from "lucide-react";
-import { parseAsString, useQueryState } from "nuqs";
-import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Segmented } from "@nayanjaiswal1/kit/ui/segmented";
-import { NotebookRowMenu } from "@/components/learning/notebook/notebook-row-menu";
-import { TopicsEditNav } from "@/components/learning/notebook/topics-edit-nav";
-import { groupConcepts, NOTEBOOK_GROUPS, type NotebookPrefs } from "@/lib/learning/notebook";
+import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FilePlus, FolderPlus, ListTree, MessageSquarePlus, Tags } from "lucide-react";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { NotebookRowMenu, restructure } from "@/components/learning/notebook/notebook-row-menu";
+import { ExplorerPanel, ExplorerTree, Tip, type ExplorerFolder } from "@/components/explorer/explorer";
+import { NewPageDialog } from "@/components/learning/notebook/new-page-dialog";
+import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
+import { groupConcepts, type NotebookPrefs } from "@/lib/learning/notebook";
 import { useNotebookPrefs } from "@/lib/learning/use-notebook-prefs";
 import ROUTES from "@/lib/routes";
 import type { ConceptSummary } from "@/lib/server/concepts";
-import { cn } from "@/lib/utils";
-
-const GROUP_OPTIONS = NOTEBOOK_GROUPS.map((value) => ({ value, label: value === "subject" ? "By subject" : "By status" }));
 
 interface NotebookSidebarProps {
   concepts: ConceptSummary[];
   saved: NotebookPrefs;
 }
 
-// The one notebook sidebar: every topic (questions and notes), search, grouping and edit.
+// Notebook adapter over the shared explorer: maps topics to folders and supplies the notebook actions.
 export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
-  const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
+  const router = useRouter();
+  const [dialog, setDialog] = useState<"page" | "folder" | "question" | null>(null);
   const { group, change } = useNotebookPrefs(saved);
   const search = useSearchParams();
   const timeline = search.get("view") === "timeline";
   const activeConcept = search.get(timeline ? "subcategory" : "topic") ?? "";
   const activeSubject = search.get(timeline ? "category" : "subject") ?? "";
-  const groups = groupConcepts(concepts, group, q);
+  const groups = groupConcepts(concepts, group, "");
   const bySubject = group === "subject";
-  const subjects = [...new Set(concepts.map((c) => c.subject))].sort();
   const topics = concepts.map((c) => c.concept);
+  // New pages go where you are: the open page's folder, else the open folder.
+  const openFolder = concepts.find((c) => c.concept === activeConcept)?.subject || activeSubject || undefined;
 
-  // Filter the Timeline in place (it filters by category/subcategory); other views open the question list.
+  // Filter the current view in place: Timeline by category/subcategory, By day and questions by subject/topic.
   const link = (subject?: string, topic?: string) => {
     const next = new URLSearchParams();
     if (timeline) {
       next.set("view", "timeline");
       if (subject) next.set("category", subject);
       if (topic) next.set("subcategory", topic);
-    } else if (topic) next.set("topic", topic);
-    else if (subject) next.set("subject", subject);
+    } else {
+      // By day filters in place too; the questions view is the default.
+      if (search.get("view") === "days") next.set("view", "days");
+      if (topic) next.set("topic", topic);
+      else if (subject) next.set("subject", subject);
+    }
     const s = next.toString();
     return s ? `${ROUTES.LEARNING_SUBJECTS}?${s}` : ROUTES.LEARNING_SUBJECTS;
   };
-  const row = (current: boolean) =>
-    cn("touch-target flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm", current ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground");
+  const nextGroup = bySubject ? "status" : "subject";
+  const subjectOf = (concept: string) => concepts.find((c) => c.concept === concept)?.subject;
+  // Status groups are not folders: no link, no menu, no drop.
+  const folders: ExplorerFolder[] = groups.map((g) => ({
+    id: g.key,
+    label: g.key,
+    href: bySubject ? link(g.key) : undefined,
+    active: bySubject && !activeConcept && g.key === activeSubject,
+    open: g.items.some((c) => c.concept === activeConcept) || (bySubject && g.key === activeSubject),
+    items: g.items.map((c) => ({
+      id: c.concept,
+      label: c.concept,
+      href: link(c.subject, c.concept),
+      active: c.concept === activeConcept,
+      badge: c.due_count > 0 ? c.due_count : undefined,
+      badgeTitle: `${c.due_count} due`,
+    })),
+  }));
+  // Icon buttons open their dialogs by state, so each can carry a real tooltip.
+  const icon = (label: string, glyph: React.ReactNode, onClick: () => void) => (
+    <Tip label={label}>
+      <Button aria-label={label} className="size-11 lg:size-8" onClick={onClick} size="icon" variant="ghost">
+        {glyph}
+      </Button>
+    </Tip>
+  );
+  const groupLabel = bySubject ? "Group by status" : "Group by subject";
+
+  const dialogs = (
+    <>
+      <NewPageDialog onOpenChange={(o) => !o && setDialog(null)} open={dialog === "page"} pages={concepts} subject={openFolder} />
+      <NewPageDialog folder onOpenChange={(o) => !o && setDialog(null)} open={dialog === "folder"} pages={concepts} />
+      <AddQuestionDialog onOpenChange={(o) => !o && setDialog(null)} open={dialog === "question"} topic={activeConcept || undefined} topics={topics} />
+    </>
+  );
+  // Phones: a select instead of the tree (one row, native picker), same links and actions.
+  const current = activeConcept ? link(subjectOf(activeConcept) ?? activeSubject, activeConcept) : activeSubject ? link(activeSubject) : link();
 
   return (
-    <TopicsEditNav>
-      <Input aria-label="Search topics" onChange={(e) => void setQ(e.target.value || null)} placeholder="Search topics…" type="search" value={q} />
-      <Segmented ariaLabel="Group topics" className="my-1 self-start" onChange={(g) => change({ group: g })} options={GROUP_OPTIONS} showLabels value={group} />
-      <Link aria-current={!activeConcept && !activeSubject ? "page" : undefined} className={row(!activeConcept && !activeSubject)} href={link()}>
-        All topics
-      </Link>
-      {groups.length === 0 && <p className="px-2 text-sm text-muted-foreground">{q ? "No topic matches." : "No topics yet."}</p>}
-      {groups.map((g) => (
-        <details
-          className="group relative"
-          key={g.key}
-          open={Boolean(q) || g.items.some((c) => c.concept === activeConcept) || (bySubject && g.key === activeSubject) || undefined}
-        >
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium capitalize hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
-            <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90" />
-            {bySubject ? (
-              <Link
-                aria-current={!activeConcept && g.key === activeSubject ? "page" : undefined}
-                className={cn("min-w-0 flex-1 truncate hover:underline", !activeConcept && g.key === activeSubject && "text-primary")}
-                href={link(g.key)}
-              >
-                {g.key}
-              </Link>
-            ) : (
-              <span className="min-w-0 flex-1 truncate">{g.key}</span>
-            )}
-            <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground group-data-[editing=true]/nav:pr-8">{g.items.length}</span>
-          </summary>
-          {bySubject && (
-            <div className="absolute right-0 top-0.5 hidden group-data-[editing=true]/nav:block">
-              <NotebookRowMenu subject={g.key} subjects={subjects} topics={topics} />
-            </div>
-          )}
-          <ul className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l pl-2">
-            {g.items.map((c) => (
-              <li className="relative" key={`${c.subject}/${c.concept}`}>
-                <Link aria-current={c.concept === activeConcept ? "page" : undefined} className={row(c.concept === activeConcept)} href={link(c.subject, c.concept)}>
-                  <span className="min-w-0 truncate">{c.concept}</span>
-                  {c.due_count > 0 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground group-data-[editing=true]/nav:pr-7">{c.due_count} due</span>}
-                </Link>
-                {bySubject && (
-                  <div className="absolute right-0 top-0.5 hidden group-data-[editing=true]/nav:block">
-                    <NotebookRowMenu subject={c.subject} subjects={subjects} topic={c.concept} topics={topics} />
-                  </div>
-                )}
-              </li>
+    <>
+    <div className="flex items-center gap-1 lg:hidden">
+      <select
+        aria-label="Topic"
+        className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+        onChange={(e) => router.push(e.target.value)}
+        value={current}
+      >
+        <option value={link()}>All topics</option>
+        {folders.map((f) => (
+          <optgroup key={f.id} label={f.label}>
+            {f.href && <option value={f.href}>All in {f.label}</option>}
+            {f.items.map((i) => (
+              <option key={i.id} value={i.href}>
+                {i.label}
+                {typeof i.badge === "number" ? ` (${i.badge} due)` : ""}
+              </option>
             ))}
-          </ul>
-        </details>
-      ))}
-    </TopicsEditNav>
+          </optgroup>
+        ))}
+      </select>
+      {icon(openFolder ? `New page in ${openFolder}` : "New page", <FilePlus aria-hidden className="size-4" />, () => setDialog("page"))}
+      {icon(activeConcept ? `Add question to ${activeConcept}` : "Add question", <MessageSquarePlus aria-hidden className="size-4" />, () => setDialog("question"))}
+      {icon("New folder", <FolderPlus aria-hidden className="size-4" />, () => setDialog("folder"))}
+    </div>
+    {dialogs}
+    <ExplorerPanel
+      className="hidden lg:flex"
+      title="Topics"
+      actions={
+        <>
+          {icon(openFolder ? `New page in ${openFolder}` : "New page", <FilePlus aria-hidden className="size-4" />, () => setDialog("page"))}
+          {icon("New folder", <FolderPlus aria-hidden className="size-4" />, () => setDialog("folder"))}
+          {icon(activeConcept ? `Add question to ${activeConcept}` : "Add question", <MessageSquarePlus aria-hidden className="size-4" />, () => setDialog("question"))}
+          {icon(groupLabel, bySubject ? <ListTree aria-hidden className="size-4" /> : <Tags aria-hidden className="size-4" />, () => change({ group: nextGroup }))}
+        </>
+      }
+    >
+      <ExplorerTree
+        empty="No topics yet."
+        folderMenu={bySubject ? (f, row) => <NotebookRowMenu pages={concepts} subject={f.id}>{row}</NotebookRowMenu> : undefined}
+        folders={folders}
+        itemMenu={(item, f, row) => <NotebookRowMenu pages={concepts} subject={subjectOf(item.id) ?? f.id} topic={item.id}>{row}</NotebookRowMenu>}
+        onMove={bySubject ? (item, _from, to) => void restructure({ op: "move_topic", topic: item.id, to_subject: to.id }) : undefined}
+        root={{ label: "All topics", href: link(), active: !activeConcept && !activeSubject }}
+      />
+    </ExplorerPanel>
+    </>
   );
 }

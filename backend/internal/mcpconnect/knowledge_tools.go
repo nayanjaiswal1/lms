@@ -27,7 +27,8 @@ const serverInstructions = `SadhakLab: the student's learning data only (courses
 3. END with ONE apply call holding every write as ops [{op, args}]: attempt for each answered saved question (question_id, score 0-100, gaps); knowledge for other points (outcome hit, miss or taught, level 0-4, misses with err_type and a short sig, sections for new notes); question for each new question worth keeping (repeats are matched, never duplicated); learner (notes: the FULL current list, max 8 short observations about how this student learns best, replacing the old list; refresh it when you learn something new, drop what no longer holds); mistake for mistakes in written work; analyze_jd for a job description. Reuse one idem_key per op so a retry is safe. If it returns a link, the student can review the session there.
 Keep labels under 60 characters and never paste the student's text into sig.
 Keep the notebook organised as you write: always pass subject and a concept (reuse an existing subject or concept, never invent a near-duplicate), name each point by its topic without a "wrong concept:" or "missed key point:" prefix, and never use a concept named like its subject. To tidy existing data call get action notebook, then apply op organize with all moves in one call; show the plan before any move that could merge points.
-Save less, not more: a question is worth keeping only when it tests understanding the student will revise. A reference set (status codes, CLI flags, shortcuts, one family of words) is ONE question or ONE note section covering the whole set, never one entry per item. Put a new concept under the closest existing subject (HTTP status codes go under an existing area such as DevOps or Backend); never create a subject for a single concept. Never put a date in a title or label: the app already shows when it was saved.`
+Save less, not more: a question is worth keeping only when it tests understanding the student will revise. A reference set (status codes, CLI flags, shortcuts, one family of words) is ONE question or ONE note section covering the whole set, never one entry per item. Put a new concept under the closest existing subject (HTTP status codes go under an existing area such as DevOps or Backend); never create a subject for a single concept. Never put a date in a title or label: the app already shows when it was saved.
+Importing notes from another tool (Smriti, Notion, files): split the source by topic, never by size. Each topic becomes one note (journal op, or sections on knowledge) titled by what it covers, filed under the real subject and topic, and dated the day it was originally written (entry_date or section date), never today. No "(2/6)" chunk numbers, no "from <app>" titles, no "archive" subjects or topics: the server rejects them. Check get notebook first and skip what is already there.`
 
 func (rt *Router) sessionContext(ctx context.Context, id mcpIdentity, args map[string]any) (any, error) {
 	entitled, err := rt.callerEntitlements(ctx, id)
@@ -110,6 +111,9 @@ func (rt *Router) recordKnowledge(ctx context.Context, id mcpIdentity, args map[
 	if err != nil {
 		return nil, err
 	}
+	if err := checkSectionArgs(args, secs, time.Now()); err != nil {
+		return nil, err
+	}
 	if len(raw) == 0 && len(secs) == 0 {
 		return nil, fmt.Errorf("send items, sections or both")
 	}
@@ -166,7 +170,7 @@ func knowledgeSections(args map[string]any) ([]knowledge.Section, error) {
 		if !ok {
 			return nil, fmt.Errorf("sections[%d] must be an object", i)
 		}
-		out = append(out, knowledge.Section{Kind: optStringOr(m, "kind", ""), Title: optStringOr(m, "title", ""), Body: optStringOr(m, "body", "")})
+		out = append(out, knowledge.Section{Kind: optStringOr(m, "kind", ""), Title: optStringOr(m, "title", ""), Body: optStringOr(m, "body", ""), Date: optStringOr(m, "date", "")})
 	}
 	return out, nil
 }

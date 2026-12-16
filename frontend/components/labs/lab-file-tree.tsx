@@ -12,6 +12,7 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
 } from "@nayanjaiswal1/kit/ui/context-menu";
+import { EXPLORER_MENU } from "@/components/explorer/explorer";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -357,7 +358,7 @@ export function LabFileTree({
       <div key={node.path}>
         <ContextMenu>
           <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
-          <ContextMenuContent>
+          <ContextMenuContent className={EXPLORER_MENU}>
             {isDir && (
               <>
                 <ContextMenuItem onSelect={() => startCreate("new-file", node.path)}>

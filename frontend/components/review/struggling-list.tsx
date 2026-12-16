@@ -7,7 +7,7 @@ interface StrugglingListProps {
 export function StrugglingList({ cards }: StrugglingListProps) {
   if (cards.length === 0) return null;
   return (
-    <section aria-labelledby="struggling-title" className="card-base flex flex-col gap-3 p-5">
+    <section aria-labelledby="struggling-title" className="flex flex-col gap-3">
       <h2 className="subsection-title" id="struggling-title">Struggling</h2>
       <ul className="flex flex-col gap-2">
         {cards.map((c) => (

@@ -27,6 +27,7 @@ export default async function NotFound() {
     <>
       <title>{`${TITLE} | ${branding.name || "MindForge"}`}</title>
       <StatusPage
+        brand
         actions={
           <>
             <GoBackButton />

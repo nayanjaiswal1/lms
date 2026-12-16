@@ -29,6 +29,8 @@ type Section struct {
 	Kind  string
 	Title string
 	Body  string
+	// Date is the day the note was written (YYYY-MM-DD); empty means today.
+	Date string
 }
 
 type SectionsRequest struct {
@@ -103,7 +105,7 @@ func (s *Service) AddSections(ctx context.Context, req SectionsRequest) (Section
 		res = SectionsResult{Concept: concept, Subject: subject, Added: []string{}}
 		for _, sec := range req.Sections {
 			title, body := strings.TrimSpace(sec.Title), strings.TrimSpace(sec.Body)
-			ok, err := s.repo.insertSection(ctx, tx, req, subject, concept, sec.Kind, title, body)
+			ok, err := s.repo.insertSection(ctx, tx, req, subject, concept, sec.Kind, title, body, sec.Date)
 			if err != nil {
 				return err
 			}
@@ -161,18 +163,18 @@ func (r *Repo) conceptSubject(ctx context.Context, q querier, userID, concept st
 	return subject, nil
 }
 
-func (r *Repo) insertSection(ctx context.Context, tx pgx.Tx, req SectionsRequest, subject, concept, kind, title, body string) (bool, error) {
+func (r *Repo) insertSection(ctx context.Context, tx pgx.Tx, req SectionsRequest, subject, concept, kind, title, body, date string) (bool, error) {
 	var id string
 	err := tx.QueryRow(ctx,
-		`INSERT INTO concept_sections (user_id, subject, concept_key, kind, title, body, fingerprint, conn_id, position, source)
+		`INSERT INTO concept_sections (user_id, subject, concept_key, kind, title, body, fingerprint, conn_id, position, source, entry_date)
 		 SELECT $1::uuid, $2, $3, $4, $5, $6, $7, NULLIF($8, ''),
 		        (SELECT COALESCE(max(position) + 1, 0) FROM concept_sections WHERE user_id = $1::uuid AND concept_key = $3),
-		        COALESCE(NULLIF($10, ''), 'mcp')
+		        COALESCE(NULLIF($10, ''), 'mcp'), NULLIF($11, '')::date
 		  WHERE NOT EXISTS (SELECT 1 FROM concept_sections
 		                     WHERE user_id = $1::uuid AND concept_key = $3 AND (fingerprint = $7 OR similarity(body, $6) >= $9))
 		 ON CONFLICT (user_id, concept_key, fingerprint) DO NOTHING
 		 RETURNING id`,
-		req.UserID, subject, concept, kind, title, body, Fingerprint(body), req.ConnID, snapSimilarity, req.Source).Scan(&id)
+		req.UserID, subject, concept, kind, title, body, Fingerprint(body), req.ConnID, snapSimilarity, req.Source, date).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}

@@ -10,7 +10,7 @@ import { ViewAsBanner } from "@/components/layout/view-as-banner";
 import { AccountSyncGuard } from "@/components/layout/account-sync-guard";
 import { AnonProgressMigrator } from "@/components/courses/anon-progress-migrator";
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   const me = await getAuthMe();
   const user = me?.user ?? null;
   const blocked = me?.orgs.find((o) => isOrgBlocked(o.status));
@@ -36,6 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <RecapOptInGate user={user} />
       </Suspense>
       <AdaptiveShell user={user}>{children}</AdaptiveShell>
+      {modal}
     </>
   );
 }

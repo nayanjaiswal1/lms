@@ -177,8 +177,8 @@ describe("sidebar per role", () => {
     expect(hub("viewer", LEARN_HUB_GROUPS)).toEqual(["Courses"]);
   });
 
-  it("member: learner surfaces incl. Mentors directory, no teaching", () => {
-    expect(labels(sidebar("member"))).toEqual(["Dashboard", "Calendar", "Learn", "Paths", "Mentors"]);
+  it("member: learner surfaces, no Mentors and no teaching", () => {
+    expect(labels(sidebar("member"))).toEqual(["Dashboard", "Calendar", "Learn", "Paths"]);
     const l = hub("member", LEARN_HUB_GROUPS);
     expect(l).toEqual(expect.arrayContaining(["Paths", "My learning", "Workspaces"]));
     // Revision, Notebook, Highlights and the journal are tabs and views of My learning, not menu items.

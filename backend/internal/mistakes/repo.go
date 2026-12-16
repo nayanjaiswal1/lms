@@ -82,9 +82,9 @@ var statusDerivationCTE = fmt.Sprintf(`
 		       (la.meta->>'subject')::text AS subject,
 		       (la.meta->>'topic_tag')::text AS topic_tag,
 		       COALESCE(la.meta->>'sub_topic', '') AS sub_topic,
-		       ROW_NUMBER() OVER (PARTITION BY `+categoryKeySQL("la.meta->>'category'")+` ORDER BY la.created_at) AS rn,
-		       LAG(la.created_at)    OVER (PARTITION BY `+categoryKeySQL("la.meta->>'category'")+` ORDER BY la.created_at) AS prev_created_at,
-		       LAG(la.created_at, 2) OVER (PARTITION BY `+categoryKeySQL("la.meta->>'category'")+` ORDER BY la.created_at) AS prev_prev_created_at,
+		       ROW_NUMBER() OVER (PARTITION BY `+categoryKeySQL(spotSQL("la."))+` ORDER BY la.created_at) AS rn,
+		       LAG(la.created_at)    OVER (PARTITION BY `+categoryKeySQL(spotSQL("la."))+` ORDER BY la.created_at) AS prev_created_at,
+		       LAG(la.created_at, 2) OVER (PARTITION BY `+categoryKeySQL(spotSQL("la."))+` ORDER BY la.created_at) AS prev_prev_created_at,
 		       (c.interval_days >= %[1]d OR fp.at IS NOT NULL) AS mastered,
 		       COALESCE(CASE WHEN c.interval_days >= %[1]d THEN c.last_reviewed_at END, fp.at) AS mastered_at
 		FROM learning_annotations la
@@ -108,6 +108,15 @@ var statusDerivationCTE = fmt.Sprintf(`
 	         ELSE '`+StatusImproving+`'
 	       END AS status
 	FROM ordered`, MasteredIntervalDays)
+
+// spotSQL names what a weak spot is about: its point, else its topic, else the category within its subject,
+// so "wrong concept" stops lumping unrelated topics together.
+func spotSQL(prefix string) string {
+	if prefix != "" {
+		return "COALESCE(NULLIF(" + prefix + "meta->>'sub_topic', ''), NULLIF(" + prefix + "meta->>'topic_tag', ''), " + prefix + "meta->>'category' || ' in ' || NULLIF(" + prefix + "meta->>'subject', ''), " + prefix + "meta->>'category')"
+	}
+	return "COALESCE(NULLIF(sub_topic, ''), NULLIF(topic_tag, ''), category || ' in ' || NULLIF(subject, ''), category)"
+}
 
 func categoryKeySQL(col string) string {
 	return "COALESCE(NULLIF(regexp_replace(lower(" + col + "), '[^[:alnum:]]+', '', 'g'), ''), lower(" + col + "))"

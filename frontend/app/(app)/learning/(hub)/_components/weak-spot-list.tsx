@@ -30,10 +30,11 @@ function SpotCard({ spot }: { spot: WeakSpot }) {
   return (
     <li className="card-base flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="subsection-title min-w-0 flex-1 break-words">{spot.category}</h2>
+        <h2 className="subsection-title min-w-0 flex-1 break-words">{spot.topic || spot.category}</h2>
         <Badge className={cn("border", badge.className)} variant="outline">{badge.label}</Badge>
       </div>
       <p className="text-xs text-muted-foreground">
+        {spot.topic && !spot.topic.startsWith(spot.category) && <>{spot.category} · </>}
         {spot.total} {spot.total === 1 ? "time" : "times"} · last {formatDay(spot.last_seen)}
         {spot.subjects.length > 0 && ` · ${spot.subjects.join(", ")}`}
       </p>

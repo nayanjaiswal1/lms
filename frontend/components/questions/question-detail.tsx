@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { CopyButton } from "@nayanjaiswal1/kit/ui/copy-button";
-import { askClaudePrompt, DueBadge, ImportanceBadge, StatusBadge, topicHref } from "@/components/questions/bits";
+import { askClaudePrompt, DueBadge, HiddenAnswer, ImportanceBadge, StatusBadge, topicHref } from "@/components/questions/bits";
 import { GenerateAnswerButton, NotesEditor, PracticeForm, StarButton } from "@/components/questions/question-controls";
-import { JournalMarkdown } from "@/components/journal/journal-markdown";
 import type { QuestionDetail as Detail } from "@/lib/questions/types";
 import { isDue } from "@/lib/questions/types";
 import ROUTES from "@/lib/routes";
@@ -31,8 +30,9 @@ export function QuestionDetail({ q, access }: { q: Detail; access: { ai: boolean
             </>
           )}
         </nav>
-        <div className="flex items-start justify-between gap-4">
-          <h1 className="page-title text-balance">{q.title}</h1>
+        {/* Phones: the title gets the full width, actions sit below it. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          <h1 className="page-title min-w-0 text-pretty">{q.title}</h1>
           <div className="flex shrink-0 items-center gap-2">
             <StarButton id={q.id} starred={q.starred} />
             <CopyButton label="Ask Claude" value={askClaudePrompt(q)} />
@@ -55,17 +55,12 @@ export function QuestionDetail({ q, access }: { q: Detail; access: { ai: boolean
       <section aria-labelledby="ans" className="flex flex-col gap-4">
         <h2 className="section-title" id="ans">Answer</h2>
         {q.answer ? (
-          <JournalMarkdown content={q.answer} />
+          <HiddenAnswer answer={q.answer} takeaways={q.takeaways} />
         ) : (
           <div className="flex flex-col items-start gap-3">
             <p className="text-sm text-muted-foreground">No answer yet. {access.ai ? "Generate one, or a" : "A"}sk Claude to write it in.</p>
             {access.ai && <GenerateAnswerButton id={q.id} />}
           </div>
-        )}
-        {q.takeaways.length > 0 && (
-          <ul className="list-disc pl-5 text-sm text-muted-foreground marker:text-border">
-            {q.takeaways.map((t) => <li key={t}>{t}</li>)}
-          </ul>
         )}
       </section>
 

@@ -1757,6 +1757,7 @@ Tables: audit_logs, auth_tokens, concept_sections, content_embeddings, course_mo
 - `mcp_auth.go`
 - `mcp_server.go`: HandleMCP
 - `models.go`: Client, Connection, AuthCode
+- `note_hygiene.go`
 - `notebook_tools.go`
 - `oauth_authorize.go`: HandleAuthorize, HandleAuthorizeDetails, HandleAuthorizeApprove, HandleAuthorizeDeny
 - `oauth_discovery.go`: HandleAuthServerMetadata, HandleProtectedResourceMetadata

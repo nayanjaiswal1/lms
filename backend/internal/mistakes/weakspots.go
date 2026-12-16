@@ -14,6 +14,7 @@ import (
 type WeakSpot struct {
 	Key           string    `json:"key"`
 	Category      string    `json:"category"`
+	Topic         string    `json:"topic"`
 	Total         int       `json:"total"`
 	Open          int       `json:"open"`
 	Status        string    `json:"status"`
@@ -51,8 +52,9 @@ func (r *Repo) WeakSpots(ctx context.Context, userID string, f WeakSpotFilter) (
 	rows, err := r.pool.Query(ctx, `
 		WITH s AS (`+statusDerivationCTE+`),
 		g AS (
-			SELECT `+categoryKeySQL("category")+` AS key,
+			SELECT `+categoryKeySQL(spotSQL(""))+` AS key,
 			       (array_agg(category ORDER BY created_at DESC))[1] AS category,
+			       (array_agg(`+spotSQL("")+` ORDER BY created_at DESC))[1] AS topic,
 			       COUNT(*) AS total,
 			       COUNT(*) FILTER (WHERE status <> '`+StatusResolved+`') AS open,
 			       COALESCE((array_agg(status ORDER BY created_at DESC) FILTER (WHERE status <> '`+StatusResolved+`'))[1], '`+StatusResolved+`') AS status,
@@ -66,7 +68,7 @@ func (r *Repo) WeakSpots(ctx context.Context, userID string, f WeakSpotFilter) (
 			WHERE ($2::text IS NULL OR subject = $2)
 			GROUP BY 1
 		)
-		SELECT key, category, total, open, status, first_seen, last_seen, subjects, latest_id, original_text, corrected_text
+		SELECT key, category, topic, total, open, status, first_seen, last_seen, subjects, latest_id, original_text, corrected_text
 		FROM g
 		WHERE cardinality($3::text[]) = 0 OR status = ANY($3)
 		ORDER BY open DESC, last_seen DESC
@@ -80,7 +82,7 @@ func (r *Repo) WeakSpots(ctx context.Context, userID string, f WeakSpotFilter) (
 	out := []WeakSpot{}
 	for rows.Next() {
 		var w WeakSpot
-		if err := rows.Scan(&w.Key, &w.Category, &w.Total, &w.Open, &w.Status, &w.FirstSeen, &w.LastSeen,
+		if err := rows.Scan(&w.Key, &w.Category, &w.Topic, &w.Total, &w.Open, &w.Status, &w.FirstSeen, &w.LastSeen,
 			&w.Subjects, &w.LatestID, &w.OriginalText, &w.CorrectedText); err != nil {
 			return nil, fmt.Errorf("mistakes: scan weak spot: %w", err)
 		}

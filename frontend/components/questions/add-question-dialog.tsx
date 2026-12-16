@@ -14,10 +14,21 @@ import { saveQuestionAction } from "@/lib/questions/actions";
 import { IMPORTANCES, formText } from "@/lib/questions/types";
 import ROUTES from "@/lib/routes";
 
-export function AddQuestionDialog({ topics, topic }: { topics: string[]; topic?: string }) {
+interface Props {
+  topics: string[];
+  topic?: string;
+  trigger?: React.ReactNode;
+  /** Controlled use, with no trigger (from a notebook row's right-click menu). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function AddQuestionDialog({ topics, topic, trigger, open: openProp, onOpenChange }: Props) {
   const router = useRouter();
   const withKey = useIdempotencyKey();
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (o: boolean) => (onOpenChange ?? setOpenState)(o);
   const [state, action, pending] = useActionState(async (_: string | null, fd: FormData) => {
     const input = {
       title: formText(fd, "title"),
@@ -36,9 +47,11 @@ export function AddQuestionDialog({ topics, topic }: { topics: string[]; topic?:
 
   return (
     <Dialog onOpenChange={setOpen} open={open}>
-      <DialogTrigger asChild>
-        <Button><Plus aria-hidden className="mr-2 h-4 w-4" />Add question</Button>
-      </DialogTrigger>
+      {openProp === undefined && (
+        <DialogTrigger asChild>
+          {trigger ?? <Button><Plus aria-hidden className="mr-2 h-4 w-4" />Add question</Button>}
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader><DialogTitle>Add a question</DialogTitle></DialogHeader>
         <form action={action} className="form-stack">

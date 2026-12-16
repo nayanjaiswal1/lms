@@ -13,7 +13,7 @@ import { SidebarUserMenu } from "@/components/layout/sidebar-user-menu";
 import { LEARN_HUB_GROUPS, useVisibleNavGroups } from "@/lib/nav";
 import { primaryNavItems } from "@/lib/nav-strip";
 import { useFeatureFlags } from "@/lib/feature-context";
-import { homeHref } from "@/lib/routes";
+import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 import type { Feature } from "@/lib/features";
@@ -28,20 +28,30 @@ const BOTTOM_NAV_MAX_ITEMS = 4;
 export function MobileNav({ user }: Props) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const primary = primaryNavItems(useVisibleNavGroups(), useVisibleNavGroups(LEARN_HUB_GROUPS));
+  const learnHub = useVisibleNavGroups(LEARN_HUB_GROUPS);
+  const primary = primaryNavItems(useVisibleNavGroups(), learnHub);
+  // Phones: the Learn tab opens My learning directly when the user has it.
+  const myLearning = learnHub.flatMap((g) => g.items).find((i) => i.href === ROUTES.LEARNING);
   const { orgFeatures, entitlements } = useFeatureFlags();
 
   const isReady = (feature?: Feature) =>
     !feature || (orgFeatures.has(feature) && entitlements.has(feature));
 
-  const bottomNavItems = primary
-    .filter((item) => isReady(item.feature))
+  const ready = primary.filter((item) => isReady(item.feature));
+  // Courses and Paths share one tab on phones; a switch at the top of either page moves between them.
+  const merged = ready.some((i) => i.href === ROUTES.COURSES) && ready.some((i) => i.href === ROUTES.PATHS);
+  const bottomNavItems = ready
+    // The logo opens the dashboard, so it needs no tab.
+    .filter((item) => item.href !== ROUTES.DASHBOARD && !(merged && item.href === ROUTES.PATHS))
+    .map((item) => (item.href === ROUTES.LEARN && myLearning ? myLearning : item))
     .slice(0, BOTTOM_NAV_MAX_ITEMS);
+  const onPaths = pathname === ROUTES.PATHS || pathname.startsWith(`${ROUTES.PATHS}/`);
+  const showSwitch = merged && (pathname === ROUTES.COURSES || pathname === ROUTES.PATHS);
 
   return (
     <>
       <header className="app-header lg:hidden">
-        <Link aria-label="Go to your home page" href={homeHref(user?.default_landing_page)}>
+        <Link aria-label="Go to dashboard" href={ROUTES.DASHBOARD}>
           <BrandMark />
         </Link>
         {user && (
@@ -51,6 +61,27 @@ export function MobileNav({ user }: Props) {
           </div>
         )}
       </header>
+
+      {showSwitch && (
+        <nav aria-label="Courses or paths" className="mx-4 mt-3 flex rounded-lg border bg-muted/40 p-1 lg:hidden">
+          {[
+            { href: ROUTES.COURSES, label: "Courses" },
+            { href: ROUTES.PATHS, label: "Paths" },
+          ].map((t) => (
+            <Link
+              aria-current={pathname === t.href ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 flex-1 items-center justify-center rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
+                pathname === t.href && "bg-background text-foreground shadow-sm",
+              )}
+              href={t.href}
+              key={t.href}
+            >
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {open && (
         <Button aria-label="Close navigation"
@@ -72,8 +103,8 @@ export function MobileNav({ user }: Props) {
       >
         <div className="flex-between px-5 py-5 border-b border-sidebar-border">
           <Link
-            aria-label="Go to your home page"
-            href={homeHref(user?.default_landing_page)}
+            aria-label="Go to dashboard"
+            href={ROUTES.DASHBOARD}
             onClick={() => setOpen(false)}
           >
             <BrandMark />
@@ -92,7 +123,8 @@ export function MobileNav({ user }: Props) {
 
       <nav aria-label="Primary" className="bottom-nav">
         {bottomNavItems.map((item) => {
-          const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+          const isActive =
+            (item.exact ? pathname === item.href : pathname.startsWith(item.href)) || (merged && item.href === ROUTES.COURSES && onPaths);
 
           return (
             <Link
