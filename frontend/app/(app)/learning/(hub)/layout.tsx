@@ -70,14 +70,14 @@ export default async function LearningLayout({ children }: { children: React.Rea
   );
   if (!explorer) return <div className="page-container">{page}</div>;
   return (
-    <div className="lg:grid lg:grid-cols-[20rem_minmax(0,1fr)]">
-      <aside className="mb-6 flex min-w-0 flex-col lg:sticky lg:top-[calc(var(--header-height)+env(safe-area-inset-top))] lg:-my-8 lg:-ml-8 lg:mb-0 lg:h-[calc(100dvh-var(--header-height)-env(safe-area-inset-top))] lg:self-start">
+    <div className="lg:flex lg:items-start">
+      <aside className="mb-6 flex min-w-0 flex-col lg:w-80 lg:shrink-0 lg:sticky lg:top-[calc(var(--header-height)+env(safe-area-inset-top))] lg:-my-8 lg:-ml-8 lg:mb-0 lg:h-[calc(100dvh-var(--header-height)-env(safe-area-inset-top))] lg:self-start">
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <ActivityBar canRevise={canRevise} />
           <div className="min-h-0 min-w-0 flex-1">{explorer}</div>
         </div>
       </aside>
-      <div className="min-w-0 lg:pl-8">{page}</div>
+      <div className="min-w-0 lg:flex-1 lg:pl-8">{page}</div>
     </div>
   );
 }
