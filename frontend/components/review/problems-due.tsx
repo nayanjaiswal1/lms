@@ -7,11 +7,11 @@ import type { RevisionDue } from "@/app/(app)/dashboard/_components/learner/lear
 export function ProblemsDue({ revisions }: { revisions: RevisionDue[] }) {
   if (revisions.length === 0) return null;
   return (
-    <div className="card-base flex flex-col gap-2 p-4">
-      <p className="flex items-center gap-2 text-sm font-medium">
-        <RotateCcw aria-hidden className="h-4 w-4 text-primary" />
+    <section aria-labelledby="problems-due-title" className="card-base flex flex-col gap-3 p-5">
+      <h2 className="subsection-title flex items-center gap-2" id="problems-due-title">
+        <RotateCcw aria-hidden className="size-4 text-primary" />
         Problems to revise today
-      </p>
+      </h2>
       <ul className="flex flex-col">
         {revisions.map((r) => (
           <li key={r.slug}>
@@ -25,6 +25,6 @@ export function ProblemsDue({ revisions }: { revisions: RevisionDue[] }) {
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }

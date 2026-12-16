@@ -112,18 +112,18 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/labs/sessions/[sessionId]/result` · `frontend/app/(app)/labs/sessions/[sessionId]/result/page.tsx`
 - `/leaderboard` · `frontend/app/(app)/leaderboard/page.tsx`
 - `/learn` · `frontend/app/(app)/learn/page.tsx`
-- `/learning` · `frontend/app/(app)/learning/page.tsx`
-- `/learning/days` · `frontend/app/(app)/learning/days/page.tsx`
-- `/learning/highlights` · `frontend/app/(app)/learning/highlights/page.tsx`
-- `/learning/jd` · `frontend/app/(app)/learning/jd/page.tsx`
-- `/learning/jd/[id]` · `frontend/app/(app)/learning/jd/[id]/page.tsx`
-- `/learning/mistakes` · `frontend/app/(app)/learning/mistakes/page.tsx`
-- `/learning/questions/[id]` · `frontend/app/(app)/learning/questions/[id]/page.tsx`
-- `/learning/recap` · `frontend/app/(app)/learning/recap/page.tsx`
+- `/learning` · `frontend/app/(app)/learning/(hub)/page.tsx`
+- `/learning/days` · `frontend/app/(app)/learning/(hub)/days/page.tsx`
+- `/learning/highlights` · `frontend/app/(app)/learning/(hub)/highlights/page.tsx`
+- `/learning/jd` · `frontend/app/(app)/learning/(hub)/jd/page.tsx`
+- `/learning/jd/[id]` · `frontend/app/(app)/learning/(hub)/jd/[id]/page.tsx`
+- `/learning/mistakes` · `frontend/app/(app)/learning/(hub)/mistakes/page.tsx`
+- `/learning/questions/[id]` · `frontend/app/(app)/learning/(hub)/questions/[id]/page.tsx`
+- `/learning/recap` · `frontend/app/(app)/learning/(hub)/recap/page.tsx`
 - `/learning/revision` · `frontend/app/(app)/learning/revision/page.tsx`
-- `/learning/subjects` · `frontend/app/(app)/learning/subjects/page.tsx`
-- `/learning/subjects/[subject]` · `frontend/app/(app)/learning/subjects/[subject]/page.tsx`
-- `/learning/subjects/[subject]/[concept]` · `frontend/app/(app)/learning/subjects/[subject]/[concept]/page.tsx`
+- `/learning/subjects` · `frontend/app/(app)/learning/(hub)/subjects/page.tsx`
+- `/learning/subjects/[subject]` · `frontend/app/(app)/learning/(hub)/subjects/[subject]/page.tsx`
+- `/learning/subjects/[subject]/[concept]` · `frontend/app/(app)/learning/(hub)/subjects/[subject]/[concept]/page.tsx`
 - `/legal/accept` · `frontend/app/legal/accept/page.tsx`
 - `/legal/acceptable-use` · `frontend/app/(site)/legal/acceptable-use/page.tsx`
 - `/legal/cookies` · `frontend/app/(site)/legal/cookies/page.tsx`
@@ -303,9 +303,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `frontend/app/(app)/groups/actions.ts`: createGroupAction, updateGroupAction, archiveGroupAction, moveGroupAction, addGroupMembersAction, removeGroupMemberAction, importParseAction, importValidateAction, confirmImportAction, ImportJobStatus, getImportJobStatusAction, listGroupInvitationsAction, resendGroupInvitationAction, revokeGroupInvitationAction, enterOfflineTestScoresAction, createTestTemplateAction, updateOfflineTestScoreAction
 - `frontend/app/(app)/journal/actions.ts`: createJournalEntryAction, updateJournalEntryAction, deleteJournalEntryAction, mergeJournalEntriesAction, undoJournalMergeAction, structureJournalEntryAction
 - `frontend/app/(app)/labs/[labId]/actions.ts`: startLabSessionAction, mintWSTokenAction, endLabSessionAction, resetLabSessionAction, verifyLabTaskAction, requestLabHintAction, listLabPortsAction, runLabScriptAction, submitLabAction, reviewLabWriteupAction, startMissionAction
-- `frontend/app/(app)/learning/highlights/actions.ts`: createHighlightAction, explainHighlightAction, toggleRevisionAction, loadMoreHighlightsAction
+- `frontend/app/(app)/learning/(hub)/highlights/actions.ts`: createHighlightAction, explainHighlightAction, toggleRevisionAction, loadMoreHighlightsAction
+- `frontend/app/(app)/learning/(hub)/subjects/actions.ts`: PointEdit, editKnowledgePointsAction, editSectionsAction, addSectionAction, saveNotebookPrefsAction, restructureNotebookAction, undoNotebookAction, mergeDuplicatesAction
 - `frontend/app/(app)/learning/revision/actions.ts`: ReviewAttempt, submitReviewAction, saveReviewCapAction
-- `frontend/app/(app)/learning/subjects/actions.ts`: PointEdit, editKnowledgePointsAction, editSectionsAction, addSectionAction, saveNotebookPrefsAction, restructureNotebookAction, undoNotebookAction, mergeDuplicatesAction
 - `frontend/app/(app)/mentoring/conversations/actions.ts`: loadMoreConversationsAction, loadOlderMessagesAction
 - `frontend/app/(app)/org/create/actions.ts`: CreateOrgState, createOrgAction
 - `frontend/app/(app)/org/settings/actions.ts`: updateOrgTypeAction, updateOrgBrandingAction, uploadOrgLogoAction
@@ -1200,7 +1200,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `dashboard-review-widget.tsx`: DashboardReviewWidget
 - `problems-due.tsx`: ProblemsDue
-- `review-session.tsx`: ReviewSession
+- `review-session.tsx`: saveMcq, useMcqPreference, ReviewSession
 - `struggling-list.tsx`: StrugglingList
 
 ### components/revision-content/

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { toast } from "sonner";
-import { saveNotebookPrefsAction } from "@/app/(app)/learning/subjects/actions";
+import { saveNotebookPrefsAction } from "@/app/(app)/learning/(hub)/subjects/actions";
 import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import { NOTEBOOK_GROUPS, NOTEBOOK_VIEWS, type NotebookPrefs } from "@/lib/learning/notebook";
 

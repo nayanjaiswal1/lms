@@ -28,13 +28,13 @@ export function ReviewCap({ saved }: { saved: number }) {
   }
 
   return (
-    <div className="card-base flex flex-wrap items-center justify-between gap-3 p-4">
+    <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <Label htmlFor="review-cap">Daily review limit</Label>
-        <p className="text-xs text-muted-foreground">The most revision questions Claude plans for you in a day.</p>
+        <Label htmlFor="review-cap">Cards per round</Label>
+        <p className="text-xs text-muted-foreground">Also the most revision questions Claude plans for you in a day.</p>
       </div>
       <Input
-        className="w-24"
+        className="w-20 shrink-0"
         id="review-cap"
         inputMode="numeric"
         max={200}

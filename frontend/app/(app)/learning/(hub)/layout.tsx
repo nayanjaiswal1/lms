@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { Target } from "lucide-react";
+import { Brain, Target } from "lucide-react";
+
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 import { NotebookViewSwitch } from "@/components/learning/notebook/notebook-view-switch";
 import { RouteTabs } from "@/components/layout/route-tabs";
@@ -19,7 +22,6 @@ export default async function LearningLayout({ children }: { children: React.Rea
     ...(access.questions
       ? [{ label: "Overview", href: ROUTES.LEARNING, exact: true, also: [ROUTES.LEARNING_MISTAKES, ROUTES.WEEKLY_RECAP] }]
       : [{ label: "Mistakes", href: ROUTES.LEARNING_MISTAKES }]),
-    ...(canRevise ? [{ label: "Revision", href: ROUTES.REVIEW }] : []),
     ...(access.questions
       ? [{ label: "Notebook", href: ROUTES.LEARNING_SUBJECTS, also: ["/learning/questions", ROUTES.LEARNING_JD, ROUTES.HIGHLIGHTS] }]
       : [{ label: "Highlights", href: ROUTES.HIGHLIGHTS }]),
@@ -31,7 +33,16 @@ export default async function LearningLayout({ children }: { children: React.Rea
         description="Your questions, mistakes, revision and notes in one place."
         icon={<Target aria-hidden className="size-6 text-primary" />}
         title="My learning"
-      />
+      >
+        {canRevise ? (
+          <Button asChild className="shrink-0">
+            <Link href={ROUTES.REVIEW}>
+              <Brain aria-hidden className="size-4" />
+              Start revision
+            </Link>
+          </Button>
+        ) : null}
+      </PageHeader>
       <RouteTabs
         tabs={tabs}
         trailing={

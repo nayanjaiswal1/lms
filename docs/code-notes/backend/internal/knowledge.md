@@ -1039,3 +1039,9 @@ the student's own text.
 ### `func (Service) Days` (days.go)
 
 One read feed backs both notebook views: Days (`/learning/subjects?view=days`, default types note/path/course) and Timeline (`?view=timeline`, `types=note,task` plus subject/concept/q filters). Each UNION branch is switched on by `'<type>' = ANY($5)`, so a view pays only for the sources it shows. Items carry the full `body` (Timeline renders and merges it) and `editable` (true only for `source='journal'` notes; other notes and done tasks are read-only, so the card hides Edit/Delete). Paging is by day: `before` is exclusive, `next_before` is the oldest day returned when one more day exists. The Timeline view sits behind the `notebook_timeline` feature (default off, `features.defaultOffKeys`): the switcher hides it and `?view=timeline` redirects to By day until an org admin turns it on. This replaced `GET /api/entries` and the completed-task projection in `entries`; the MCP `list_journal_entries` tool still uses `entries.Repo.ListEntries`.
+
+## days.go
+
+### `SELECT COALESCE(q.id::text, ...), 'question', ...`
+
+Knowledge points (with their saved question, when there is one) join the By-day feed (default types), dated the way the questions list dates them (`qbank.createdAt`: the question's creation, else the point's last change, capped by when it was last seen), grouped under their subject and concept like notes. Without them a batch of questions saved today did not show on today's card at all. Items are ordered newest first inside a day, so the latest batch is on top.

@@ -105,3 +105,28 @@ func TestDays_FiltersByTypeSubjectConceptAndText(t *testing.T) {
 		t.Fatal("an unknown type must be rejected")
 	}
 }
+
+func TestDays_ListsPointsOnTheDayTheyWereFirstSeen(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	svc := NewService(pool)
+	u := seedUser(t, pool, "days-points")
+
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO user_concept_state (user_id, concept_key, point_key, label, cluster_key, ref, status, last_seen_at, updated_at)
+		 VALUES ($1, 'HTTP status codes', '503-no-ready-pod', '503: no ready pod', 'DevOps', 1, 'learning', '2026-03-05 10:00:00+00', '2026-03-09 10:00:00+00'),
+		        ($1, 'HTTP status codes', 'hidden', 'Hidden point', 'DevOps', 2, 'suppressed', '2026-03-05 10:00:00+00', '2026-03-05 10:00:00+00')`, u); err != nil {
+		t.Fatalf("insert points: %v", err)
+	}
+
+	page, err := svc.Days(ctx, u, DaysFilter{Types: []string{"question"}})
+	if err != nil {
+		t.Fatalf("days: %v", err)
+	}
+	if len(page.Days) != 1 || page.Days[0].Date != "2026-03-05" || len(page.Days[0].Items) != 1 {
+		t.Fatalf("a point belongs to the day it was first seen and suppressed points stay out: %+v", page)
+	}
+	if it := page.Days[0].Items[0]; it.Title != "503: no ready pod" || it.Subject != "DevOps" || it.Concept != "HTTP status codes" {
+		t.Fatalf("point item must carry its label, subject and concept: %+v", it)
+	}
+}

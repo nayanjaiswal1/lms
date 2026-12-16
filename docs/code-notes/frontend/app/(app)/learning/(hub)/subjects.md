@@ -1,4 +1,4 @@
-# frontend/app/(app)/learning/subjects
+# frontend/app/(app)/learning/(hub)/subjects
 
 Design notes moved out of code comments. Keyed by file and the line of code each note sat above.
 Update the entry when you change the code it describes.
