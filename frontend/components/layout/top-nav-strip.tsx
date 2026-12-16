@@ -13,7 +13,7 @@ import { LEARN_HUB_GROUPS, useSearchablePages, useVisibleNavGroups, type NavGrou
 import { buildNavStrip, type StripMenu } from "@/lib/nav-strip";
 import { platformGroupsFor } from "@/lib/platform-nav";
 import { isPlatformStaff } from "@/lib/platform";
-import { homeHref } from "@/lib/routes";
+import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 
@@ -45,18 +45,19 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
   return (
     <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
       <div className="flex min-w-0 items-center gap-4">
-      <Link className="shrink-0" href={homeHref(user?.default_landing_page)}>
+      <Link aria-label="Go to dashboard" className="shrink-0" href={ROUTES.DASHBOARD}>
         <BrandMark showName />
       </Link>
       <nav aria-label="Main navigation" className="shrink-0">
         <ul className="flex items-center gap-1">
-          {pinned.map(pill)}
+          {/* The logo opens the dashboard, so it needs no pill. */}
+          {pinned.filter((i) => i.href !== ROUTES.DASHBOARD).map(pill)}
           {menus.map((menu) => (
             <li key={menu.label}>
               <TopNavDropdown current={menuCurrent(menu)} label={menu.label} onPath={onPath} sections={menu.sections} />
             </li>
           ))}
-          {links.map(pill)}
+          {links.filter((i) => i.href !== ROUTES.DASHBOARD).map(pill)}
         </ul>
       </nav>
       </div>

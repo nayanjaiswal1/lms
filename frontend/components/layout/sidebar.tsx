@@ -9,7 +9,7 @@ import { NotificationBell } from "@/components/shared/notification-bell";
 import { WhatsNewDialog } from "@/components/shared/whats-new-dialog";
 import { SidebarNavContent } from "@/components/layout/sidebar-nav-content";
 import { SidebarUserMenu } from "@/components/layout/sidebar-user-menu";
-import { homeHref, isCourseLearnRoute } from "@/lib/routes";
+import ROUTES, { isCourseLearnRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 
@@ -62,7 +62,7 @@ export function Sidebar({ user }: Props) {
         className={cn("app-sidebar transition-[width] duration-normal ease-smooth", collapsed && "w-16")}
       >
         <div className={cn("flex items-center px-5 py-4 border-b border-sidebar-border overflow-hidden", collapsed && "justify-center px-3")}>
-          <Link aria-label="Go to your home page" href={homeHref(user?.default_landing_page)}>
+          <Link aria-label="Go to dashboard" href={ROUTES.DASHBOARD}>
             <BrandMark showName={!collapsed} />
           </Link>
           {user && !collapsed && (

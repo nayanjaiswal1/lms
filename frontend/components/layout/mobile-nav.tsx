@@ -13,7 +13,7 @@ import { SidebarUserMenu } from "@/components/layout/sidebar-user-menu";
 import { LEARN_HUB_GROUPS, useVisibleNavGroups } from "@/lib/nav";
 import { primaryNavItems } from "@/lib/nav-strip";
 import { useFeatureFlags } from "@/lib/feature-context";
-import ROUTES, { homeHref } from "@/lib/routes";
+import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 import type { Feature } from "@/lib/features";
@@ -41,7 +41,8 @@ export function MobileNav({ user }: Props) {
   // Courses and Paths share one tab on phones; a switch at the top of either page moves between them.
   const merged = ready.some((i) => i.href === ROUTES.COURSES) && ready.some((i) => i.href === ROUTES.PATHS);
   const bottomNavItems = ready
-    .filter((item) => !(merged && item.href === ROUTES.PATHS))
+    // The logo opens the dashboard, so it needs no tab.
+    .filter((item) => item.href !== ROUTES.DASHBOARD && !(merged && item.href === ROUTES.PATHS))
     .map((item) => (item.href === ROUTES.LEARN && myLearning ? myLearning : item))
     .slice(0, BOTTOM_NAV_MAX_ITEMS);
   const onPaths = pathname === ROUTES.PATHS || pathname.startsWith(`${ROUTES.PATHS}/`);
@@ -50,7 +51,7 @@ export function MobileNav({ user }: Props) {
   return (
     <>
       <header className="app-header lg:hidden">
-        <Link aria-label="Go to your home page" href={homeHref(user?.default_landing_page)}>
+        <Link aria-label="Go to dashboard" href={ROUTES.DASHBOARD}>
           <BrandMark />
         </Link>
         {user && (
@@ -102,8 +103,8 @@ export function MobileNav({ user }: Props) {
       >
         <div className="flex-between px-5 py-5 border-b border-sidebar-border">
           <Link
-            aria-label="Go to your home page"
-            href={homeHref(user?.default_landing_page)}
+            aria-label="Go to dashboard"
+            href={ROUTES.DASHBOARD}
             onClick={() => setOpen(false)}
           >
             <BrandMark />
