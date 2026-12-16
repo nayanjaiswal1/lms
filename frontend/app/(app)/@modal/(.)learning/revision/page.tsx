@@ -1,10 +1,10 @@
 import { RevisionContent } from "@/app/(app)/learning/revision/revision-content";
-import { RevisionModal } from "@/app/(app)/learning/revision/revision-modal";
+import { LearningModal } from "@/app/(app)/learning/learning-modal";
 
 export default function RevisionModalPage() {
   return (
-    <RevisionModal>
+    <LearningModal>
       <RevisionContent />
-    </RevisionModal>
+    </LearningModal>
   );
 }

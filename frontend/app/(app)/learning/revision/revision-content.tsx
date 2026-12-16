@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Brain, NotebookPen, X } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -16,14 +17,8 @@ const DEFAULT_REVIEW_CAP = 20;
 
 // Revision lives only in the modal (@modal/(.)learning/revision).
 export async function RevisionContent() {
-  const [due, struggling, tracks, profile] = await Promise.all([
-    getDueCards().catch(() => ({ cards: [] as SRSCard[] })),
-    getStrugglingCards(),
-    loadTracks().catch(() => null),
-    fetchMyProfile(),
-  ]);
+  const [due, profile] = await Promise.all([getDueCards().catch(() => ({ cards: [] as SRSCard[] })), fetchMyProfile()]);
   const cap = (profile as { learning?: { daily_review_cap?: number } } | null)?.learning?.daily_review_cap || DEFAULT_REVIEW_CAP;
-  const problems = tracks?.revisions ?? [];
   const count = due.cards.length;
   const description = count > 0 ? `${count} ${count === 1 ? "card" : "cards"} due today, ${Math.min(cap, count)} per round.` : "Nothing due right now.";
 
@@ -45,12 +40,10 @@ export async function RevisionContent() {
         </div>
       )}
 
-      {problems.length > 0 || struggling.cards.length > 0 ? (
-        <div className="grid gap-6 border-t pt-5 sm:grid-cols-2">
-          <ProblemsDue revisions={problems} />
-          <StrugglingList cards={struggling.cards} />
-        </div>
-      ) : null}
+      {/* Path items are slow to load; stream these in after the cards. */}
+      <Suspense>
+        <RevisionLists />
+      </Suspense>
     </>
   );
 
@@ -72,5 +65,17 @@ export async function RevisionContent() {
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">{body}</div>
     </>
+  );
+}
+
+async function RevisionLists() {
+  const [struggling, tracks] = await Promise.all([getStrugglingCards(), loadTracks().catch(() => null)]);
+  const problems = tracks?.revisions ?? [];
+  if (problems.length === 0 && struggling.cards.length === 0) return null;
+  return (
+    <div className="grid gap-6 border-t pt-5 sm:grid-cols-2">
+      <ProblemsDue revisions={problems} />
+      <StrugglingList cards={struggling.cards} />
+    </div>
   );
 }

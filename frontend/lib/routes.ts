@@ -52,6 +52,7 @@ const ROUTES = {
   REVIEW:              "/learning/revision",
   WEEKLY_RECAP:        "/learning/recap",
   LEARNING:            "/learning",
+  LEARNING_OVERVIEW:   "/learning/overview",
   LEARNING_MISTAKES:   "/learning/mistakes",
   LEARNING_JD:         "/learning/jd",
   LEARNING_SUBJECTS:   "/learning/subjects",
