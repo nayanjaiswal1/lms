@@ -3,7 +3,6 @@ import { Brain, NotebookPen, X } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { DialogClose, DialogDescription, DialogTitle } from "@nayanjaiswal1/kit/ui/dialog";
-import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { ReviewSession } from "@/components/review/review-session";
 import { ProblemsDue } from "@/components/review/problems-due";
 import { StrugglingList } from "@/components/review/struggling-list";
@@ -15,8 +14,8 @@ import { RevisionSettings } from "./revision-settings";
 
 const DEFAULT_REVIEW_CAP = 20;
 
-// Shared by the /learning/revision page and the modal that intercepts in-app links to it.
-export async function RevisionContent({ variant = "page" }: { variant?: "page" | "modal" }) {
+// Revision lives only in the modal (@modal/(.)learning/revision).
+export async function RevisionContent() {
   const [due, struggling, tracks, profile] = await Promise.all([
     getDueCards().catch(() => ({ cards: [] as SRSCard[] })),
     getStrugglingCards(),
@@ -31,7 +30,7 @@ export async function RevisionContent({ variant = "page" }: { variant?: "page" |
   const body = (
     <>
       {count > 0 ? (
-        <ReviewSession cards={due.cards} flat={variant === "modal"} roundSize={cap} />
+        <ReviewSession cards={due.cards} roundSize={cap} />
       ) : (
         <div className="empty-state">
           <Brain aria-hidden className="size-10 text-muted-foreground" />
@@ -47,24 +46,13 @@ export async function RevisionContent({ variant = "page" }: { variant?: "page" |
       )}
 
       {problems.length > 0 || struggling.cards.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-6 border-t pt-5 sm:grid-cols-2">
           <ProblemsDue revisions={problems} />
           <StrugglingList cards={struggling.cards} />
         </div>
       ) : null}
     </>
   );
-
-  if (variant === "page") {
-    return (
-      <>
-        <PageHeader description={description} icon={<Brain aria-hidden className="size-6 text-primary" />} title="Revision">
-          <RevisionSettings cap={cap} />
-        </PageHeader>
-        {body}
-      </>
-    );
-  }
 
   // Modal: the header stays put (title, settings and close on one row); only the cards scroll.
   return (

@@ -12,6 +12,7 @@ import { SRS_SOURCE_FALLBACK_LABEL, SRS_SOURCE_LABEL } from "@/lib/constants";
 import { buildOptions } from "@/lib/review-options";
 import { SRS_QUALITY, type SrsRating } from "@/lib/srs-quality";
 import type { SRSCard } from "@/lib/server/srs";
+import { InlineText, PromptRenderer } from "@/components/shared/prompt-renderer";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -65,8 +66,6 @@ const isTyping = (target: EventTarget | null) =>
 interface ReviewSessionProps {
   cards: SRSCard[];
   roundSize: number;
-  /** Inside a modal: no card frame around the card. */
-  flat?: boolean;
 }
 
 interface SessionState {
@@ -112,7 +111,7 @@ function reduce(state: SessionState, action: SessionAction): SessionState {
 
 const focusOnMount = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
-export function ReviewSession({ cards, roundSize, flat = false }: ReviewSessionProps) {
+export function ReviewSession({ cards, roundSize }: ReviewSessionProps) {
   const [state, dispatch] = React.useReducer(reduce, START);
   const { round, index, revealed, complete, submitting, picked, ratings } = state;
   const wantsMcq = useMcqPreference();
@@ -167,7 +166,7 @@ export function ReviewSession({ cards, roundSize, flat = false }: ReviewSessionP
     const reviewed = ratings.again + ratings.hard + ratings.good + ratings.easy;
     const recalled = ratings.good + ratings.easy;
     return (
-      <section aria-labelledby="round-done" className={cn("flex flex-col items-center gap-6 px-6 py-10 text-center", !flat && "card-base")}>
+      <section aria-labelledby="round-done" className="flex flex-col items-center gap-6 px-6 py-10 text-center">
         <span className="flex size-14 items-center justify-center rounded-full bg-primary/10">
           <Brain aria-hidden className="size-7 text-primary" />
         </span>
@@ -221,7 +220,7 @@ export function ReviewSession({ cards, roundSize, flat = false }: ReviewSessionP
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <article
         aria-keyshortcuts="Space 1 2 3 4 Enter"
-        className={cn("flex min-h-80 flex-col gap-6 outline-none", flat ? "py-2" : "card-base p-6 sm:p-8")}
+        className="flex min-h-80 flex-col gap-6 py-2 outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
         key={card.id}
         ref={focusOnMount}
         tabIndex={-1}
@@ -230,11 +229,11 @@ export function ReviewSession({ cards, roundSize, flat = false }: ReviewSessionP
         <Badge className="self-start" variant="secondary">
           {SRS_SOURCE_LABEL[card.source_type] ?? SRS_SOURCE_FALLBACK_LABEL}
         </Badge>
-        <p className="text-balance text-center text-lg font-medium leading-relaxed sm:text-xl">{card.front}</p>
+        <PromptRenderer text={card.front} />
 
         {mcq && options ? (
           <>
-            <ol aria-label="Answer options" className="flex flex-col gap-2">
+            <ol aria-label="Answer options" className="flex flex-col gap-3">
               {options.map((option, i) => (
                 <li key={option}>
                   <McqOption
@@ -310,19 +309,23 @@ interface McqOptionProps {
   onPick: (option: string) => void;
 }
 
+// Same option card as the assessment MCQ (components/shared/mcq-question.tsx), plus right/wrong once picked.
 function McqOption({ option, picked, correct, disabled, keyHint, onPick }: McqOptionProps) {
   const answered = picked !== null;
+  const chosen = option === picked;
   const state = !answered
-    ? "border-border hover:bg-muted"
+    ? "border-border bg-card hover:border-primary/40"
     : correct
-      ? "border-success bg-success/10 text-success"
-      : option === picked
-        ? "border-destructive bg-destructive/10 text-destructive"
-        : "border-border opacity-60";
+      ? "border-success bg-success/5 shadow-raised"
+      : chosen
+        ? "border-destructive bg-destructive/5 shadow-raised"
+        : "border-border bg-card opacity-60";
+  const dot = !answered ? "border-muted-foreground/50" : correct ? "border-success bg-success" : chosen ? "border-destructive bg-destructive" : "border-muted-foreground/50";
   return (
     <Button
+      aria-keyshortcuts={String(keyHint)}
       className={cn(
-        "flex min-h-11 w-full items-start justify-start gap-3 whitespace-normal rounded-lg border px-4 py-2.5 text-left text-sm leading-relaxed transition-colors duration-fast ease-smooth",
+        "flex h-auto w-full items-start justify-start gap-3 whitespace-normal rounded-lg border p-4 text-left font-normal shadow-card transition-[border-color,background-color,box-shadow,opacity] duration-fast",
         state,
       )}
       disabled={disabled}
@@ -330,10 +333,10 @@ function McqOption({ option, picked, correct, disabled, keyHint, onPick }: McqOp
       variant="unstyled"
       onClick={() => onPick(option)}
     >
-      <span aria-hidden className="mt-0.5 hidden shrink-0 text-xs tabular-nums text-muted-foreground sm:inline">
-        {keyHint}
+      <span aria-hidden className={cn("mt-0.5 size-4 shrink-0 rounded-full border", dot)} />
+      <span className="min-w-0 text-sm leading-relaxed">
+        <InlineText text={option} />
       </span>
-      <span className="min-w-0">{option}</span>
     </Button>
   );
 }

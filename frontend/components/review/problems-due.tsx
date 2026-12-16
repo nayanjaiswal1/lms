@@ -7,7 +7,7 @@ import type { RevisionDue } from "@/app/(app)/dashboard/_components/learner/lear
 export function ProblemsDue({ revisions }: { revisions: RevisionDue[] }) {
   if (revisions.length === 0) return null;
   return (
-    <section aria-labelledby="problems-due-title" className="card-base flex flex-col gap-3 p-5">
+    <section aria-labelledby="problems-due-title" className="flex flex-col gap-3">
       <h2 className="subsection-title flex items-center gap-2" id="problems-due-title">
         <RotateCcw aria-hidden className="size-4 text-primary" />
         Problems to revise today

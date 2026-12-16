@@ -7,6 +7,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 import { NotebookViewSwitch } from "@/components/learning/notebook/notebook-view-switch";
 import { RouteTabs } from "@/components/layout/route-tabs";
+import { ReopenRevision } from "./_components/reopen-revision";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
@@ -29,6 +30,9 @@ export default async function LearningLayout({ children }: { children: React.Rea
   ];
   return (
     <div className="page-container">
+      <Suspense>
+        <ReopenRevision />
+      </Suspense>
       <PageHeader
         description="Your questions, mistakes, revision and notes in one place."
         icon={<Target aria-hidden className="size-6 text-primary" />}
