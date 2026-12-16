@@ -630,7 +630,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### components/explorer/
 
-- `explorer.tsx`: Tip, EXPLORER_MENU, ExplorerItem, ExplorerFolder, ExplorerPanel, ExplorerTree
+- `explorer.tsx`: Tip, EXPLORER_MENU, ExplorerFolder, ExplorerPanel, ExplorerTree
 
 ### components/feedback/
 
