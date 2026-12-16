@@ -10,7 +10,7 @@ const isGroup = (name: string) => name.startsWith("(");
 describe("known app routes", () => {
   it("lists exactly the top-level route folders of the app", () => {
     const top = dirs(appDir).flatMap((name) => (isGroup(name) ? dirs(`${appDir}/${name}`) : [name]));
-    expect([...new Set(top)].sort()).toEqual([...APP_TOP_SEGMENTS].sort());
+    expect([...new Set(top)].filter((name) => !name.startsWith("@")).sort()).toEqual([...APP_TOP_SEGMENTS].sort());
   });
 
   it("treats the home page and known sections as routes, anything else as unknown", () => {
