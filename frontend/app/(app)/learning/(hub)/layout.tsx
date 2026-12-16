@@ -7,6 +7,7 @@ import { RouteTabs } from "@/components/layout/route-tabs";
 import { ReopenModal } from "./_components/reopen-modal";
 import { HideOn } from "./_components/hide-on";
 import { LearningActions } from "./_components/learning-actions";
+import { ActivityBar } from "@/components/learning/notebook/activity-bar";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
@@ -37,7 +38,7 @@ export default async function LearningLayout({ children }: { children: React.Rea
         icon={<Target aria-hidden className="size-6 text-primary" />}
         title="My learning"
       >
-        <LearningActions canRevise={canRevise} overview={access.questions} viewSwitch={false} />
+        {!explorer && <LearningActions canRevise={canRevise} overview={access.questions} viewSwitch={false} />}
       </PageHeader>
       {/* One tab is no navigation: show only the view switch then. */}
       {tabs.length > 1 ? (
@@ -69,9 +70,12 @@ export default async function LearningLayout({ children }: { children: React.Rea
   );
   if (!explorer) return <div className="page-container">{page}</div>;
   return (
-    <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-      <aside className="mb-6 min-w-0 lg:sticky lg:top-[calc(var(--header-height)+env(safe-area-inset-top))] lg:-my-8 lg:-ml-8 lg:mb-0 lg:h-[calc(100dvh-var(--header-height)-env(safe-area-inset-top))] lg:self-start">
-        {explorer}
+    <div className="lg:grid lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <aside className="mb-6 flex min-w-0 flex-col lg:sticky lg:top-[calc(var(--header-height)+env(safe-area-inset-top))] lg:-my-8 lg:-ml-8 lg:mb-0 lg:h-[calc(100dvh-var(--header-height)-env(safe-area-inset-top))] lg:self-start">
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          <ActivityBar canRevise={canRevise} />
+          <div className="min-h-0 min-w-0 flex-1">{explorer}</div>
+        </div>
       </aside>
       <div className="min-w-0 lg:pl-8">{page}</div>
     </div>

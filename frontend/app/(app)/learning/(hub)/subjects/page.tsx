@@ -18,9 +18,8 @@ import { IMPORTANCES, STATES, STATE_LABEL, isDue } from "@/lib/questions/types";
 import ROUTES from "@/lib/routes";
 import { FEATURES } from "@/lib/features";
 import { getFeatureConfig } from "@/lib/server/features";
-import { getMyPermissions } from "@/lib/server/permissions";
-import { PERMISSIONS } from "@/lib/auth/permission-codes";
-import { LearningActions } from "../_components/learning-actions";
+import { Suspense } from "react";
+import { NotebookViewSwitch } from "@/components/learning/notebook/notebook-view-switch";
 
 export const metadata = { title: "Notebook" };
 
@@ -37,14 +36,12 @@ function href(p: Params, change: Partial<Params>) {
 
 export default async function NotebookPage({ searchParams }: { searchParams: Promise<Params> }) {
   const p = await searchParams;
-  const actions = async () => {
-    const [access, perms] = await Promise.all([learningAccess(), getMyPermissions()]);
-    return access.knowledge ? <LearningActions canRevise={perms.includes(PERMISSIONS.CONTENT.SRS)} overview={access.questions} /> : null;
-  };
+  // Overview and revision live in the activity bar; the toolbar keeps only the view switch.
+  const viewSwitch = <Suspense><NotebookViewSwitch /></Suspense>;
   if (p.view === "days") {
     return (
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex justify-end">{await actions()}</div>
+        <div className="flex justify-end">{viewSwitch}</div>
         <DaysView before={p.before} />
       </div>
     );
@@ -55,19 +52,18 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
     if (!on) redirect(`${ROUTES.LEARNING_SUBJECTS}?view=days`);
     return (
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex justify-end">{await actions()}</div>
+        <div className="flex justify-end">{viewSwitch}</div>
         <TimelineView before={p.before} category={p.category} q={p.q} subcategory={p.subcategory} />
       </div>
     );
   }
   const offset = Math.max(0, Number(p.offset) || 0);
-  const [o, page, access, picked, dups, perms] = await Promise.all([
+  const [o, page, access, picked, dups] = await Promise.all([
     getQuestionsOverview(),
     listQuestions({ q: p.q, topic: p.topic, subject: p.subject, state: p.state, importance: p.importance, starred: p.starred, offset, limit: PAGE }),
     learningAccess(),
     p.question ? getQuestion(p.question).catch(() => null) : null,
     countDuplicateQuestions().catch(() => ({ groups: 0, extra: 0 })),
-    getMyPermissions(),
   ]);
 
   return (
@@ -106,7 +102,7 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
             ]}
           />
           <AddQuestionDialog topic={p.topic} topics={o.topics.map((t) => t.concept)} />
-          {access.knowledge && <LearningActions canRevise={perms.includes(PERMISSIONS.CONTENT.SRS)} overview={access.questions} />}
+          {access.knowledge && viewSwitch}
         </div>
 
         <div className="flex items-center justify-between gap-3 text-sm">
