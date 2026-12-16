@@ -48,14 +48,15 @@ interface ExplorerPanelProps {
   label?: string;
   actions?: React.ReactNode;
   children: React.ReactNode;
+  className?: string;
 }
 
 /** Panel: slim uppercase header with icon actions over a scrolling body. */
-export function ExplorerPanel({ title, label = title, actions, children }: ExplorerPanelProps) {
+export function ExplorerPanel({ title, label = title, actions, children, className }: ExplorerPanelProps) {
   return (
     <nav
       aria-label={label}
-      className="flex max-h-[60dvh] flex-col overflow-hidden rounded-lg border bg-card/40 lg:h-full lg:max-h-none lg:rounded-none lg:border-0 lg:border-r"
+      className={cn("flex max-h-[60dvh] flex-col overflow-hidden rounded-lg border bg-card/40 lg:h-full lg:max-h-none lg:rounded-none lg:border-0 lg:border-r", className)}
     >
       <div className="flex h-9 shrink-0 items-center gap-0.5 border-b pl-3 pr-1">
         <span className="flex-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</span>

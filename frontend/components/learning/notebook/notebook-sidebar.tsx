@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FilePlus, FolderPlus, ListTree, MessageSquarePlus, Tags } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { NotebookRowMenu, restructure } from "@/components/learning/notebook/notebook-row-menu";
@@ -20,6 +20,7 @@ interface NotebookSidebarProps {
 
 // Notebook adapter over the shared explorer: maps topics to folders and supplies the notebook actions.
 export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
+  const router = useRouter();
   const [dialog, setDialog] = useState<"page" | "folder" | "question" | null>(null);
   const { group, change } = useNotebookPrefs(saved);
   const search = useSearchParams();
@@ -76,8 +77,45 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
   );
   const groupLabel = bySubject ? "Group by status" : "Group by subject";
 
+  const dialogs = (
+    <>
+      <NewPageDialog onOpenChange={(o) => !o && setDialog(null)} open={dialog === "page"} pages={concepts} subject={openFolder} />
+      <NewPageDialog folder onOpenChange={(o) => !o && setDialog(null)} open={dialog === "folder"} pages={concepts} />
+      <AddQuestionDialog onOpenChange={(o) => !o && setDialog(null)} open={dialog === "question"} topic={activeConcept || undefined} topics={topics} />
+    </>
+  );
+  // Phones: a select instead of the tree (one row, native picker), same links and actions.
+  const current = activeConcept ? link(subjectOf(activeConcept) ?? activeSubject, activeConcept) : activeSubject ? link(activeSubject) : link();
+
   return (
+    <>
+    <div className="flex items-center gap-1 lg:hidden">
+      <select
+        aria-label="Topic"
+        className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+        onChange={(e) => router.push(e.target.value)}
+        value={current}
+      >
+        <option value={link()}>All topics</option>
+        {folders.map((f) => (
+          <optgroup key={f.id} label={f.label}>
+            {f.href && <option value={f.href}>All in {f.label}</option>}
+            {f.items.map((i) => (
+              <option key={i.id} value={i.href}>
+                {i.label}
+                {i.badge ? ` (${i.badge} due)` : ""}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+      {icon(openFolder ? `New page in ${openFolder}` : "New page", <FilePlus aria-hidden className="size-4" />, () => setDialog("page"))}
+      {icon(activeConcept ? `Add question to ${activeConcept}` : "Add question", <MessageSquarePlus aria-hidden className="size-4" />, () => setDialog("question"))}
+      {icon("New folder", <FolderPlus aria-hidden className="size-4" />, () => setDialog("folder"))}
+    </div>
+    {dialogs}
     <ExplorerPanel
+      className="hidden lg:flex"
       title="Topics"
       actions={
         <>
@@ -85,9 +123,6 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
           {icon("New folder", <FolderPlus aria-hidden className="size-4" />, () => setDialog("folder"))}
           {icon(activeConcept ? `Add question to ${activeConcept}` : "Add question", <MessageSquarePlus aria-hidden className="size-4" />, () => setDialog("question"))}
           {icon(groupLabel, bySubject ? <ListTree aria-hidden className="size-4" /> : <Tags aria-hidden className="size-4" />, () => change({ group: nextGroup }))}
-          <NewPageDialog onOpenChange={(o) => !o && setDialog(null)} open={dialog === "page"} pages={concepts} subject={openFolder} />
-          <NewPageDialog folder onOpenChange={(o) => !o && setDialog(null)} open={dialog === "folder"} pages={concepts} />
-          <AddQuestionDialog onOpenChange={(o) => !o && setDialog(null)} open={dialog === "question"} topic={activeConcept || undefined} topics={topics} />
         </>
       }
     >
@@ -100,5 +135,6 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
         root={{ label: "All topics", href: link(), active: !activeConcept && !activeSubject }}
       />
     </ExplorerPanel>
+    </>
   );
 }
