@@ -24,6 +24,7 @@ import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
 import { NewPageDialog } from "@/components/learning/notebook/new-page-dialog";
 import { notesHref } from "@/lib/learning/notebook";
 import { cn } from "@/lib/utils";
+import { EXPLORER_MENU } from "@/components/explorer/explorer";
 
 interface Props {
   subject: string;
@@ -39,8 +40,6 @@ type Mode = "rename" | "merge" | "delete" | "new-page" | "add-question";
 type Req = Parameters<typeof restructureNotebookAction>[0];
 
 const MAX_SUBMENU = 12;
-// VS Code-sized menu: dense rows, 13px text, small icons.
-const MENU = "w-48 text-[13px] [&_[role=menuitem]]:py-1 [&_[role=menuitem]]:text-[13px] [&_svg]:size-3.5";
 
 /** Run one notebook restructure and offer Undo in the toast. */
 export async function restructure(req: Req): Promise<boolean> {
@@ -79,7 +78,7 @@ export function NotebookRowMenu({ subject, topic, pages, notes = true, children 
     <>
       <ContextMenu>
         <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-        <ContextMenuContent className={MENU}>
+        <ContextMenuContent className={EXPLORER_MENU}>
           {topic ? (
             <>
               {notes && (
@@ -97,7 +96,7 @@ export function NotebookRowMenu({ subject, topic, pages, notes = true, children 
           {topic && otherFolders.length > 0 && (
             <ContextMenuSub>
               <ContextMenuSubTrigger><FolderInput aria-hidden /> Move to</ContextMenuSubTrigger>
-              <ContextMenuSubContent className={cn(MENU, "max-h-80 overflow-y-auto")}>
+              <ContextMenuSubContent className={cn(EXPLORER_MENU, "max-h-80 overflow-y-auto")}>
                 {otherFolders.map((f) => (
                   <ContextMenuItem key={f} onSelect={() => run({ op: "move_topic", topic, to_subject: f })}>{f}</ContextMenuItem>
                 ))}
@@ -108,7 +107,7 @@ export function NotebookRowMenu({ subject, topic, pages, notes = true, children 
             (mergeChoices.length <= MAX_SUBMENU ? (
               <ContextMenuSub>
                 <ContextMenuSubTrigger><Merge aria-hidden /> Merge into</ContextMenuSubTrigger>
-                <ContextMenuSubContent className={cn(MENU, "max-h-80 overflow-y-auto")}>
+                <ContextMenuSubContent className={cn(EXPLORER_MENU, "max-h-80 overflow-y-auto")}>
                   {mergeChoices.map((m) => (
                     <ContextMenuItem key={m} onSelect={() => rename(m)}>{m}</ContextMenuItem>
                   ))}

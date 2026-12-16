@@ -1,10 +1,8 @@
-import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+"use client";
 
-import { TopicsEditNav } from "@/components/learning/notebook/topics-edit-nav";
-import { NotebookRowMenu } from "@/components/learning/notebook/notebook-row-menu";
+import { ExplorerPanel, ExplorerTree, type ExplorerFolder } from "@/components/explorer/explorer";
+import { NotebookRowMenu, restructure } from "@/components/learning/notebook/notebook-row-menu";
 import ROUTES from "@/lib/routes";
-import { cn } from "@/lib/utils";
 
 interface Topic {
   concept: string;
@@ -17,40 +15,34 @@ function topicHref(topic?: string) {
   return topic ? `${ROUTES.LEARNING_SUBJECTS}?topic=${encodeURIComponent(topic)}` : ROUTES.LEARNING_SUBJECTS;
 }
 
+// Question-topics adapter over the shared explorer, for accounts without notes (no notes links, no new pages).
 export function TopicsSidebar({ topics, active }: { topics: Topic[]; active?: string }) {
+  const pages = topics.map((t) => ({ subject: t.subject, concept: t.concept }));
   const bySubject = new Map<string, Topic[]>();
   for (const t of topics) bySubject.set(t.subject, [...(bySubject.get(t.subject) ?? []), t]);
-  const pages = topics.map((t) => ({ subject: t.subject, concept: t.concept }));
-  const item = (current: boolean) =>
-    cn("flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm", current ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground");
+  const folders: ExplorerFolder[] = [...bySubject].map(([subject, list]) => ({
+    id: subject,
+    label: subject,
+    // Questions filter by topic only, so a folder is not a link.
+    open: list.some((t) => t.concept === active),
+    items: list.map((t) => ({
+      id: t.concept,
+      label: t.concept,
+      href: topicHref(t.concept),
+      active: t.concept === active,
+      badge: t.due > 0 ? `${t.due} due` : t.total,
+    })),
+  }));
   return (
-    <TopicsEditNav>
-      <Link aria-current={active ? undefined : "page"} className={item(!active)} href={topicHref()}>
-        All topics
-      </Link>
-      {[...bySubject].map(([subject, list]) => (
-        <details className="group relative" key={subject} open={list.some((t) => t.concept === active) || undefined}>
-          <NotebookRowMenu notes={false} pages={pages} subject={subject}>
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium hover:bg-muted/50">
-            <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90" />
-            <span className="min-w-0 flex-1 truncate">{subject}</span>
-            <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{list.length}</span>
-          </summary>
-          </NotebookRowMenu>
-          <div className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l pl-2">
-            {list.map((t) => (
-              <div className="group/row relative" key={t.concept}>
-                <NotebookRowMenu notes={false} pages={pages} subject={subject} topic={t.concept}>
-                <Link aria-current={active === t.concept ? "page" : undefined} className={item(active === t.concept)} href={topicHref(t.concept)}>
-                  <span className="min-w-0 truncate">{t.concept}</span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{t.due > 0 ? `${t.due} due` : t.total}</span>
-                </Link>
-                </NotebookRowMenu>
-              </div>
-            ))}
-          </div>
-        </details>
-      ))}
-    </TopicsEditNav>
+    <ExplorerPanel title="Topics">
+      <ExplorerTree
+        empty="No topics yet."
+        folderMenu={(f, row) => <NotebookRowMenu notes={false} pages={pages} subject={f.id}>{row}</NotebookRowMenu>}
+        folders={folders}
+        itemMenu={(item, f, row) => <NotebookRowMenu notes={false} pages={pages} subject={f.id} topic={item.id}>{row}</NotebookRowMenu>}
+        onMove={(item, _from, to) => void restructure({ op: "move_topic", topic: item.id, to_subject: to.id })}
+        root={{ label: "All topics", href: topicHref(), active: !active }}
+      />
+    </ExplorerPanel>
   );
 }
