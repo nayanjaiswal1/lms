@@ -1,1 +1,0 @@
-DROP INDEX idx_learning_annotations_user_mistakes;

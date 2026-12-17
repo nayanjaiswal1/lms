@@ -15,18 +15,18 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | Package | Files | Routes | Tables |
 |---|---|---|---|
 | accessrequests | 2 | 9 | access_requests, jobs, org_members, platform_admin_prefs |
-| activity | 4 | 1 | assessment_attempts, assessments, completions, course_modules, courses, enrollments +6 |
+| activity | 4 | 1 | assessment_attempts, assessments, completions, course_modules, courses, enrollments +7 |
 | ai | 2 | 0 |  |
 | aiusage | 4 | 2 | ai_org_budgets, ai_org_month_spend, ai_usage_daily, ai_usage_events, organizations |
 | api | 4 | 50 |  |
-| assessment | 36 | 52 | assessment_attempts, assessment_questions, assessments, attempt_answers, attempt_events, coding_submissions +21 |
+| assessment | 36 | 52 | assessment_attempts, assessment_questions, assessments, attempt_answers, attempt_events, coding_submissions +23 |
 | assignments | 5 | 9 | content_assignments, course_modules, courses, enrollments, group_members, groups +9 |
-| auth | 15 | 0 | auth_tokens, device_accounts, jobs, legal_acceptances, org_invites, org_members +9 |
+| auth | 15 | 0 | auth_tokens, device_accounts, group_invitations, jobs, legal_acceptances, org_invites +10 |
 | authevents | 1 | 0 | auth_events |
 | authz | 14 | 10 | audit_logs, auth_events, org_members, organizations, permissions, project_members +6 |
 | backuprun | 1 | 0 | backup_runs |
 | calendar | 8 | 12 | assessments, auth_tokens, calendar_event_attendees, calendar_events, content_assignments, course_modules +7 |
-| captures | 6 | 6 | captures |
+| captures | 6 | 6 | captures, srs_items |
 | certificates | 5 | 11 | assessment_attempts, audit_logs, certificates, courses, users |
 | clienterrors | 1 | 0 |  |
 | codefile | 1 | 0 |  |
@@ -38,24 +38,24 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | coupons | 6 | 5 | coupon_courses, coupon_redemptions, coupons, courses |
 | courses | 24 | 67 | assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases +18 |
 | db | 1 | 0 |  |
-| digest | 5 | 0 | course_modules, courses, learning_annotations, revision_digests, user_stats |
+| digest | 5 | 0 | course_modules, courses, learning_annotations, revision_digests, srs_items, user_stats |
 | emaillog | 4 | 6 | email_events, email_log, email_suppressions, organizations |
 | embedcache | 1 | 0 | content_embeddings |
 | entitlements | 5 | 9 | account_tier_changes, organizations, plan_limits, pricing_tiers, usage_counters, users |
-| entries | 8 | 14 | concept_sections, user_paths |
+| entries | 8 | 14 | concept_sections, entries, user_paths |
 | features | 9 | 17 | enrollments, feature_config_versions, feature_group_features, feature_group_members, feature_groups, org_feature_flags +9 |
 | feedback | 5 | 3 | course_modules, courses, enrollments, feedback, user_profiles, users |
 | focuswall | 5 | 7 | focus_wall_categories, focus_wall_notes |
 | geo | 1 | 0 |  |
 | gitlab | 47 | 41 | auth_tokens, gitlab_commit_files, gitlab_commits, gitlab_connections, gitlab_installations, gitlab_merge_requests +16 |
-| groups | 9 | 3 | content_assignments, enrollments, group_members, group_waitlist, groups, org_members +2 |
+| groups | 9 | 3 | content_assignments, enrollments, group_members, group_messages, group_waitlist, groups +3 |
 | habit | 5 | 7 | completions, habits |
-| highlights | 5 | 5 | highlight_explanations, learning_annotations |
+| highlights | 5 | 5 | highlight_explanations, learning_annotations, srs_items |
 | impersonation | 2 | 1 | impersonation_sessions, org_members, users |
 | interviewexp | 5 | 15 | comments, content_reactions, interview_exp_entries, interview_exp_posts, interview_exp_qna, interview_exp_qna_progress |
 | interviewprep | 6 | 4 | interview_prep_plans, interview_prep_rounds |
-| jobs | 59 | 14 | ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questions, attempt_answers, attempt_events +34 |
-| knowledge | 22 | 16 | concept_attempts, concept_links, concept_sections, course_modules, course_sections, courses +12 |
+| jobs | 59 | 14 | ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questions, attempt_answers, attempt_events +35 |
+| knowledge | 22 | 16 | concept_attempts, concept_links, concept_sections, course_modules, course_sections, courses +14 |
 | labagent | 1 | 0 |  |
 | labauthor | 14 | 15 |  |
 | labblock | 4 | 0 |  |
@@ -66,16 +66,16 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | labkinds | 5 | 0 |  |
 | lablimits | 1 | 0 |  |
 | labs | 42 | 34 | content_assignments, course_modules, course_sections, courses, enrollments, group_members +24 |
-| learnhub | 4 | 1 | assessment_attempts, assessments, content_assignments, courses, enrollments, group_members +8 |
+| learnhub | 4 | 1 | assessment_attempts, assessments, content_assignments, courses, enrollments, group_members +9 |
 | leetcode | 3 | 5 | leetcode_accounts |
 | legal | 5 | 2 | legal_acceptances |
 | library | 6 | 4 | assessments, audit_logs, course_modules, courses, lab_definitions |
 | mcpconnect | 33 | 17 | audit_logs, auth_tokens, concept_sections, content_embeddings, course_modules, courses +9 |
 | mentoring | 13 | 21 | calendar_event_attendees, calendar_events, change_requests, content_reports, conversations, coupons +7 |
-| messaging | 5 | 14 | content_reactions, course_faqs, groups, users |
+| messaging | 5 | 14 | content_reactions, course_faqs, group_messages, groups, users |
 | metrics | 2 | 0 | user_concept_state |
 | middleware | 10 | 0 | idempotency_keys, org_members, organizations, users |
-| mistakes | 7 | 4 | concept_attempts, learning_annotations, user_concept_state |
+| mistakes | 7 | 4 | concept_attempts, learning_annotations, srs_items, user_concept_state |
 | moderation | 5 | 4 | content_reports, conversations, course_modules, courses, org_members, wiki_pages +1 |
 | notifications | 8 | 9 | notifications, push_subscriptions, user_profiles, users |
 | onboarding | 1 | 0 | user_profiles |
@@ -86,7 +86,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | orgs | 12 | 37 | audit_logs, jobs, org_auth_config, org_change_requests, org_domains, org_invites +15 |
 | orgstorage | 2 | 1 | course_assets, usage_counters |
 | pagevisits | 3 | 2 | user_page_visits |
-| paths | 26 | 46 | completions, courses, jobs, lab_definitions, org_members, path_buddies +11 |
+| paths | 26 | 46 | completions, courses, jobs, lab_definitions, org_members, path_buddies +12 |
 | payments | 6 | 1 |  |
 | platformaudit | 4 | 2 | platform_audit_logs, users |
 | platformorgs | 2 | 6 | audit_logs, courses, groups, org_members, organizations, pricing_tiers +1 |
@@ -100,9 +100,9 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | presence | 5 | 3 | presence_learners, presence_stats, presence_visitor_history |
 | pricing | 5 | 3 | pricing_tiers |
 | privacy | 6 | 5 | assessment_attempts, audit_logs, auth_events, captures, contest_submissions, conversations +8 |
-| profile | 7 | 11 | assessment_attempts, assessments, attempt_answers, certificates, coding_submissions, org_members +6 |
+| profile | 7 | 11 | assessment_attempts, assessments, attempt_answers, certificates, coding_submissions, group_member_details +7 |
 | project | 5 | 2 | projects |
-| qbank | 5 | 14 | concept_attempts, learning_jd_analyses, learning_jd_questions, learning_question_attempts, learning_questions, user_concept_state |
+| qbank | 5 | 14 | concept_attempts, learning_jd_analyses, learning_jd_questions, learning_question_attempts, learning_questions, srs_items +1 |
 | revisionplan | 7 | 3 | assessment_attempts, assessment_questions, assessments, attempt_answers, course_modules, course_sections +6 |
 | rewards | 5 | 4 | certificates, coding_problem_submissions, enrollments, group_members, org_members, organizations +7 |
 | scim | 10 | 18 | audit_logs, group_members, groups, org_domains, org_members, organizations +2 |
@@ -110,13 +110,13 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | sessions | 8 | 23 | feedback, group_members, groups, mentor_availability_exceptions, mentor_availability_rules, mentor_sessions +6 |
 | sitestatus | 1 | 5 |  |
 | skillgap | 3 | 1 | assessment_attempts, assessment_questions, assessments, attempt_answers, courses, enrollments +2 |
-| srs | 7 | 3 | completions |
+| srs | 7 | 3 | completions, srs_items |
 | systemdesign | 5 | 7 | system_design_attempts, system_design_chat_messages |
-| tasks | 5 | 21 | task_links, task_templates, user_profiles |
+| tasks | 5 | 21 | task_links, task_templates, tasks, user_profiles |
 | testdb | 1 | 0 |  |
 | testdomain | 1 | 0 |  |
 | tickets | 5 | 8 | conversations, jobs, messages, users |
-| timeline | 2 | 1 | concept_attempts, concept_sections |
+| timeline | 2 | 1 | concept_attempts, concept_sections, srs_items |
 | tutormemory | 2 | 3 | course_modules, courses, system_design_chat_messages, tutor_memory |
 | useroverview | 2 | 1 |  |
 | usertz | 1 | 0 | user_profiles |
