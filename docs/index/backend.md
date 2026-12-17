@@ -989,7 +989,7 @@ Tables: access_requests, jobs, org_members, platform_admin_prefs
 
 ### activity
 
-Tables: assessment_attempts, assessments, completions, course_modules, courses, enrollments, lab_definitions, lab_sessions, learning_annotations, module_progress, path_items, user_problem_progress
+Tables: assessment_attempts, assessments, completions, course_modules, courses, enrollments, lab_definitions, lab_sessions, learning_annotations, module_progress, path_items, srs_items, user_problem_progress
 
 - `handler.go`: Handler, New, List
 - `models.go`: Entry, Page
@@ -1019,7 +1019,7 @@ Tables: ai_org_budgets, ai_org_month_spend, ai_usage_daily, ai_usage_events, org
 
 ### assessment
 
-Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, attempt_events, coding_submissions, content_assignments, course_modules, course_sections, courses, enrollments, group_members, groups, interview_evaluations, interview_skill_scores, lab_ai_interactions, lab_definitions, lab_sessions, lab_task_completions, org_members, organizations, question_categories, question_versions, questions, test_templates, users, xp_events
+Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, attempt_events, coding_submissions, content_assignments, course_modules, course_sections, courses, enrollments, group_invitations, group_member_details, group_members, groups, interview_evaluations, interview_skill_scores, lab_ai_interactions, lab_definitions, lab_sessions, lab_task_completions, org_members, organizations, question_categories, question_versions, questions, test_templates, users, xp_events
 
 - `eval_bridge.go`: EvalQuestionRow, CandidateContext, EvalQuestion, EvalOverall, BuildSkillScores
 - `evaluator.go`: EvaluationResult, BuildQuestionPrompt, BuildOverallPrompt
@@ -1070,7 +1070,7 @@ Tables: content_assignments, course_modules, courses, enrollments, group_members
 
 ### auth
 
-Tables: auth_tokens, device_accounts, jobs, legal_acceptances, org_invites, org_members, organizations, plan_limits, refresh_tokens, social_accounts, user_mfa, user_mfa_recovery_codes, user_profiles, users, webauthn_credentials
+Tables: auth_tokens, device_accounts, group_invitations, jobs, legal_acceptances, org_invites, org_members, organizations, plan_limits, refresh_tokens, social_accounts, user_mfa, user_mfa_recovery_codes, user_profiles, users, webauthn_credentials
 
 - `accounts.go`: HandleAccountsList, HandleDeviceAccounts, HandleAccountSwitch, HandleAccountRemove, HandleAccountsSignOutAll
 - `context.go`: GetClaims, RequireClaims, SetClaims
@@ -1134,7 +1134,7 @@ Tables: assessments, auth_tokens, calendar_event_attendees, calendar_events, con
 
 ### captures
 
-Tables: captures
+Tables: captures, srs_items
 
 - `extract.go`: Write, String, ExtractPDFText, FetchLinkText
 - `handler.go`: Handler, NewHandler, Create, ListCaptures, GetCapture, Retry, Dismiss, Promote
@@ -1293,7 +1293,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 
 ### digest
 
-Tables: course_modules, courses, learning_annotations, revision_digests, user_stats
+Tables: course_modules, courses, learning_annotations, revision_digests, srs_items, user_stats
 
 - `cadence.go`: DueCadences, MergeCadences, ShouldSend, LocalMidnight, WindowFor
 - `mistakes.go`: ParseAISections
@@ -1328,7 +1328,7 @@ Tables: account_tier_changes, organizations, plan_limits, pricing_tiers, usage_c
 
 ### entries
 
-Tables: concept_sections, user_paths
+Tables: concept_sections, entries, user_paths
 
 - `diary_handler.go`: GetDiaryToday, GetDiaryDay, ListDiary, UpdateDiaryDay, AnalyzePreview, AnalyzeApply, FixEnglish
 - `diary_models.go`: HighlightKind, Highlight, EntryPreview, ListEntriesResponse, UpdateContentRequest, AnalyzePreviewRequest, AnalyzePreviewResponse, ApplyAnalysisRequest, FixEnglishRequest, FixEnglishSegmentKind, FixEnglishSegment, FixEnglishResponse, GoalStatus, DiaryDayResponse
@@ -1431,7 +1431,7 @@ Tables: auth_tokens, gitlab_commit_files, gitlab_commits, gitlab_connections, gi
 
 ### groups
 
-Tables: content_assignments, enrollments, group_members, group_waitlist, groups, org_members, user_paths, users
+Tables: content_assignments, enrollments, group_members, group_messages, group_waitlist, groups, org_members, user_paths, users
 
 - `capacity.go`: AddResult, WaitlistEntry, AddStudents, RemoveMember, ListWaitlist
 - `handler.go`: Handler, NewHandler, Create, List, ListMine, Get, Update, Move, Archive, ListMembers, AddMembers, ListWaitlist, RemoveMember, SetMemberRole, ListMentors, AddMentor, RemoveMentor
@@ -1455,7 +1455,7 @@ Tables: completions, habits
 
 ### highlights
 
-Tables: highlight_explanations, learning_annotations
+Tables: highlight_explanations, learning_annotations, srs_items
 
 - `handler.go`: Handler, Create, Explain, ToggleRevision, List, Analytics
 - `models.go`: SourceType, ListFilter, Highlight, Explanation, CreateRequest, ExplainRequest, ExplainResponse, ToggleRevisionRequest, AnalyticsEntry
@@ -1493,7 +1493,7 @@ Tables: interview_prep_plans, interview_prep_rounds
 
 ### jobs
 
-Tables: ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questions, attempt_answers, attempt_events, audit_logs, auth_events, auth_tokens, backup_runs, captures, concept_attempts, concept_sections, content_embeddings, conversations, course_modules, course_sections, courses, device_accounts, idempotency_keys, job_runs, jobs, jti_blocklist, lab_abuse_flags, lab_ai_interactions, lab_block_versions, lab_build_variants, lab_definitions, lab_sessions, learning_annotations, mcp_connections, org_invites, org_members, org_settings, organizations, path_items, refresh_tokens, user_profiles, users, xp_events
+Tables: ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questions, attempt_answers, attempt_events, audit_logs, auth_events, auth_tokens, backup_runs, captures, concept_attempts, concept_sections, content_embeddings, conversations, course_modules, course_sections, courses, device_accounts, idempotency_keys, job_runs, jobs, jti_blocklist, lab_abuse_flags, lab_ai_interactions, lab_block_versions, lab_build_variants, lab_definitions, lab_sessions, learning_annotations, mcp_connections, org_invites, org_members, org_settings, organizations, path_items, refresh_tokens, srs_items, user_profiles, users, xp_events
 
 - `annotation_card.go`: EnqueueAnnotationCard
 - `errors.go`: PermanentError, RetryAfterError, Permanent, Error, Unwrap, RetryAfter, RetryAfterLimited
@@ -1557,7 +1557,7 @@ Tables: ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questio
 
 ### knowledge
 
-Tables: concept_attempts, concept_links, concept_sections, course_modules, course_sections, courses, learning_annotations, learning_questions, module_progress, notebook_undo, path_item_acks, path_items, paths, user_concept_state, user_learning_patterns, user_paths, user_problem_progress, user_profiles
+Tables: concept_attempts, concept_links, concept_sections, course_modules, course_sections, courses, learning_annotations, learning_questions, module_progress, notebook_undo, path_item_acks, path_items, paths, srs_items, tasks, user_concept_state, user_learning_patterns, user_paths, user_problem_progress, user_profiles
 
 - `batch.go`: BatchItem, BatchResult, RecordBatch, UndoKey
 - `channels.go`: DueLabels, FixedLabels
@@ -1706,7 +1706,7 @@ Tables: content_assignments, course_modules, course_sections, courses, enrollmen
 
 ### learnhub
 
-Tables: assessment_attempts, assessments, content_assignments, courses, enrollments, group_members, interview_exp_posts, interview_prep_plans, learning_annotations, path_item_acks, path_items, paths, user_paths, user_problem_progress
+Tables: assessment_attempts, assessments, content_assignments, courses, enrollments, group_members, interview_exp_posts, interview_prep_plans, learning_annotations, path_item_acks, path_items, paths, srs_items, user_paths, user_problem_progress
 
 - `handler.go`: Handler, New, GetStats
 - `models.go`: Stats
@@ -1800,7 +1800,7 @@ Tables: calendar_event_attendees, calendar_events, change_requests, content_repo
 
 ### messaging
 
-Tables: content_reactions, course_faqs, groups, users
+Tables: content_reactions, course_faqs, group_messages, groups, users
 
 - `handler.go`: Handler, ListMessages, PostMessage, EditMessage, DeleteMessage, React, ResolveMessage, PinMessage, PromoteToFAQ, ListFAQs, GetSimilarFAQs, CreateFAQ, UpdateFAQ, DeleteFAQ, ReorderFAQs
 - `models.go`: MessageType, Reaction, GroupMessage, ReactionCount, CourseFAQ, SimilarFAQ, ListMessagesFilter
@@ -1832,7 +1832,7 @@ Tables: idempotency_keys, org_members, organizations, users
 
 ### mistakes
 
-Tables: concept_attempts, learning_annotations, user_concept_state
+Tables: concept_attempts, learning_annotations, srs_items, user_concept_state
 
 - `handler.go`: Handler, NewHandler, HandleList, HandleCreate, HandleSummary
 - `models.go`: Entry, LogRequest, ListFilter, CategorySummary, NormalizeCategory
@@ -1936,7 +1936,7 @@ Tables: user_page_visits
 
 ### paths
 
-Tables: completions, courses, jobs, lab_definitions, org_members, path_buddies, path_buddy_links, path_item_acks, path_items, path_pauses, paths, questions, user_path_preferences, user_paths, user_problem_progress, user_profiles, users
+Tables: completions, courses, jobs, lab_definitions, org_members, path_buddies, path_buddy_links, path_item_acks, path_items, path_pauses, paths, questions, srs_items, user_path_preferences, user_paths, user_problem_progress, user_profiles, users
 
 - `buddies.go`: LinkState, SetLinkRequest, PatchBuddyRequest, TokenRequest, InvitePreview, InvitePeek, BuddyState, BuddiesResponse, DayCount, SharedNote, BuddyProgress, DoneItem, BuddyProgressResponse, TodayResponse, Buddies, NewBuddies, SetLink, Link, Respond, Preview, Peek, Join, Pairs, Progress, Today, SetBuddyLink, ListBuddies, PatchBuddy, PreviewBuddyInvite, PeekBuddyLink, JoinBuddyLink
 - `daily_log.go`: DailyLog, GetDailyLog, PutDailyLog
@@ -2074,7 +2074,7 @@ Tables: assessment_attempts, audit_logs, auth_events, captures, contest_submissi
 
 ### profile
 
-Tables: assessment_attempts, assessments, attempt_answers, certificates, coding_submissions, org_members, paths, questions, user_problem_progress, user_profiles, user_stats, users
+Tables: assessment_attempts, assessments, attempt_answers, certificates, coding_submissions, group_member_details, org_members, paths, questions, user_problem_progress, user_profiles, user_stats, users
 
 - `handler.go`: Handler, HandleGetMyProfile, HandleGetMyOverview, HandleUpdateProfile, HandleUploadAvatar, HandleDeleteAvatar, HandleGetMySkills, HandleAddSkill, HandleRemoveSkill, HandleGetUserProfile, HandleGetPublicProfile
 - `models.go`: Profile, Skill, SocialLinks, Stats, DifficultyCount, CalendarDay, RecentActivityItem, LanguageCount, ProfileOverview, PublicProfile, PublicCertificate, UpdateProfileInput, AddSkillInput
@@ -2096,7 +2096,7 @@ Tables: projects
 
 ### qbank
 
-Tables: concept_attempts, learning_jd_analyses, learning_jd_questions, learning_question_attempts, learning_questions, user_concept_state
+Tables: concept_attempts, learning_jd_analyses, learning_jd_questions, learning_question_attempts, learning_questions, srs_items, user_concept_state
 
 - `duplicates.go`: DuplicateItem, DuplicateGroup, QuestionMerge, Merged, Duplicates, MergeAllDuplicates, MergeQuestions
 - `handler.go`: Handler, New, RegisterRoutes, WriteError
@@ -2175,7 +2175,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 
 ### srs
 
-Tables: completions
+Tables: completions, srs_items
 
 - `daily.go`: DailyPromptContext, ParseDailyCards
 - `handler.go`: Handler, NewHandler, SetReviewHook, GetDueCards, GetStrugglingCards, ReviewCard, CreateCard
@@ -2197,7 +2197,7 @@ Tables: system_design_attempts, system_design_chat_messages
 
 ### tasks
 
-Tables: task_links, task_templates, user_profiles
+Tables: task_links, task_templates, tasks, user_profiles
 
 - `handler.go`: Handler, NewHandler, GetNow, GetInbox, GetPlanToday, GetDecayed, GetWeeklyRecap, GetDayPlan, CaptureTask, GetOpen, PostPlanToday, StuckTask, ProposeBreakdown, ConfirmBreakdown, PatchTask, PutEnergy, GetBoard, CreateLink, DeleteTask, DeleteLink, ListTemplates, CreateTemplate, InstantiateTemplate
 - `models.go`: Energy, ChipKind, Chip, TaskStatus, TaskKind, Task, NowResponse, PatchResult, StuckReason, StuckResolution, BreakdownStep, BreakdownProposal, PlanToday, WeeklyRecap, TaskPatch, DayPlan, PlanTodayRequest, CaptureRequest, StuckRequest, EnergyRequest, NowQuery, BoardResponse, Quadrant, LinkTargetType, TaskLink, TaskLinkCreateRequest, TemplateFieldKind, TemplateField, TaskTemplate, TemplateCreateRequest, TemplateInstantiateRequest
@@ -2225,7 +2225,7 @@ Tables: conversations, jobs, messages, users
 
 ### timeline
 
-Tables: concept_attempts, concept_sections
+Tables: concept_attempts, concept_sections, srs_items
 
 - `routes.go`: RegisterRoutes
 - `service.go`: Item, Feed, Service, New, Get, Merge
