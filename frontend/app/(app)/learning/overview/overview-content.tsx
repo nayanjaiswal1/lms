@@ -60,7 +60,7 @@ export async function OverviewContent() {
   const [o, learner, due, profile] = await Promise.all([
     getQuestionsOverview(),
     access.knowledge ? getLearner() : null,
-    getDueCards().catch(() => ({ cards: [] })),
+    getDueCards().catch(() => ({ cards: [], total: 0 })),
     fetchMyProfile(),
   ]);
   const round = Math.min(reviewCapOf(profile), due.cards.length);

@@ -62,7 +62,7 @@
 - **messaging**: `PATCH|DELETE /api/messages/{id}`, `POST .../pin`, `POST .../reactions`, `POST /api/courses/{id}/faqs`, `PATCH|DELETE /api/faqs/{id}`, `PUT .../faqs/order`
 - **wiki**: `PATCH|DELETE /api/wiki/spaces/{id}`, `GET .../spaces/{id}/pages`, `DELETE /api/wiki/pages/{id}`, `GET|PUT .../pages/{id}/okf`, `GET .../spaces/{slug}/okf`, `GET .../versions/{version}`, `GET .../comments`, `DELETE .../templates/{id}`
 - **interviewexp**: `PATCH|DELETE /api/interview-exp/qna/{id}`, `PATCH|DELETE .../comments/{id}`
-- **others**: `GET /api/practice/technologies`, `PATCH /api/practice/sessions/{id}`, `PATCH /api/paths/{id}/items/{itemId}` (FE uses `/api/progress/*` instead), `POST /api/srs/cards`, `GET /api/entries/graph`, `GET /api/rewards/definitions`, `GET|PUT /api/admin/ops-alert-rules`, `GET /api/profile/user/{userID}`, `POST /api/auth/logout-all`, `GET /api/auth/csrf-token`, `POST /api/orgs/join`, `GET /api/me/permissions` (only consumed in-process by bootstrap), `PUT /api/admin/users/{id}/tier`
+- **others**: `GET /api/practice/technologies`, `PATCH /api/practice/sessions/{id}`, `PATCH /api/paths/{id}/items/{itemId}` (FE uses `/api/progress/*` instead), `GET /api/entries/graph`, `GET /api/rewards/definitions`, `GET|PUT /api/admin/ops-alert-rules`, `GET /api/profile/user/{userID}`, `POST /api/auth/logout-all`, `GET /api/auth/csrf-token`, `POST /api/orgs/join`, `GET /api/me/permissions` (only consumed in-process by bootstrap), `PUT /api/admin/users/{id}/tier`
 
 ### Exact duplicates
 

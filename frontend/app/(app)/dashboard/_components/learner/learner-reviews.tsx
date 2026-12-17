@@ -12,7 +12,7 @@ export async function LearnerReviews() {
     <section aria-labelledby="learner-reviews" className="flex flex-col gap-3">
       <DashboardSectionHeader id="learner-reviews" link={{ href: ROUTES.REVIEW, label: "All reviews" }} title="Review" />
       <DashboardReviewWidget
-        dueCount={cards?.cards.length ?? 0}
+        dueCount={cards?.total ?? 0}
         problems={problems}
         strugglingCount={struggling.cards.length}
       />

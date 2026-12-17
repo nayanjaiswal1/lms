@@ -10,6 +10,8 @@ import (
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
+const maxDueCards = 200
+
 type Handler struct {
 	repo *Repo
 }
@@ -24,6 +26,7 @@ func (h *Handler) SetReviewHook(f func(ctx context.Context, userID, cardID strin
 
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound: {Status: http.StatusNotFound, Message: "Not found."},
+	ErrConflict: {Status: http.StatusConflict, Message: "This card was just reviewed."},
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
@@ -46,7 +49,7 @@ func (h *Handler) writeCards(w http.ResponseWriter, r *http.Request, load func(c
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, DueCardsResponse{Cards: cards, Total: len(cards)})
+	httputil.WriteJSON(w, http.StatusOK, DueCardsResponse{Cards: cards[:min(len(cards), maxDueCards)], Total: len(cards)})
 }
 
 func (h *Handler) ReviewCard(w http.ResponseWriter, r *http.Request) {
@@ -85,36 +88,4 @@ func (h *Handler) ReviewCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, result)
-}
-
-func (h *Handler) CreateCard(w http.ResponseWriter, r *http.Request) {
-	claims, ok := auth.RequireClaims(w, r)
-	if !ok {
-		return
-	}
-	var req CreateCardRequest
-	if err := httputil.DecodeJSON(w, r, &req); !err {
-		return
-	}
-	if req.Front == "" || req.Back == "" {
-		fields := map[string]string{}
-		if req.Front == "" {
-			fields["front"] = "front is required."
-		}
-		if req.Back == "" {
-			fields["back"] = "back is required."
-		}
-		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
-		return
-	}
-	if req.SourceType == "" {
-		req.SourceType = "manual"
-	}
-
-	card, err := h.repo.CreateCard(r.Context(), claims.UserID, req)
-	if err != nil {
-		writeDomainError(w, err)
-		return
-	}
-	httputil.WriteJSON(w, http.StatusCreated, card)
 }

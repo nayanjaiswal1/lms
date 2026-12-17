@@ -17,11 +17,7 @@ func SM2(intervalDays, repetitions int, easeFactor float64, quality int) (newInt
 	}
 
 	switch quality {
-	case 0:
-
-		return 1, 0, easeFactor
-
-	case 1:
+	case 0, 1:
 
 		newEF = easeFactor - 0.15
 		if newEF < 1.3 {
@@ -72,7 +68,7 @@ func ReviewCard(ctx context.Context, repo *Repo, userID, cardID string, quality 
 	now := time.Now().In(loc)
 	today, nextDue := now.Format(time.DateOnly), now.AddDate(0, 0, newInterval).Format(time.DateOnly)
 
-	if err := repo.UpdateCardAfterReview(ctx, card.ID, newInterval, newReps, newEF, nextDue, today, quality, attempt); err != nil {
+	if err := repo.UpdateCardAfterReview(ctx, card.ID, newInterval, newReps, newEF, nextDue, today, quality, attempt, card.LastReviewedAt); err != nil {
 		return ReviewResult{}, fmt.Errorf("srs: review card: %w", err)
 	}
 

@@ -149,7 +149,7 @@ Cards come from wrong answers, logged mistakes (`source_type = 'mistake'`), high
 - `repetitions` (number of times seen)
 - `due_at` (next scheduled date)
 
-On each review, student grades recall 0–5. SM-2 updates `ease_factor`, `interval_days`, `due_at`.
+On each review, student grades recall 0–3. SM-2 updates `ease_factor`, `interval_days`, `due_at`.
 
 The dashboard shows all cards `due_at <= now()` as a review session.
 
@@ -169,7 +169,7 @@ Mistakes and "save for revision" highlights are `learning_annotations` rows; eac
 
 ### Weakest-first queue
 
-`GET /api/srs/due` (`content.srs` gate) returns every due card, uncapped, ranked weakest-first: score = overdue days + 3 × `lapses`, ties by lowest `ease_factor`. `lapses` (also a field on every card) is the count of that card's `completions` with `quality <= 1`. `GET /api/srs/struggling` returns up to 5 cards (due or not) with `lapses >= 4`, most lapses first. Both respond `{cards, total}`; both are computed on read, no AI. Answering goes through `POST /api/srs/review`, so SM-2 stays in one place.
+`GET /api/srs/due` (`content.srs` gate) returns up to 200 due cards (the largest review round), ranked weakest-first: score = overdue days + 3 × `lapses`, ties by lowest `ease_factor`. `lapses` (also a field on every card) is the count of that card's `completions` with `quality <= 1`. `GET /api/srs/struggling` returns up to 5 cards (due or not) with `lapses >= 4`, most lapses first. Both respond `{cards, total}`, where `total` counts every match; both are computed on read, no AI. Answering goes through `POST /api/srs/review`, so SM-2 stays in one place.
 
 ---
 
