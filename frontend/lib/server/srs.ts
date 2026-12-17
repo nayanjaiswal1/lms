@@ -21,11 +21,12 @@ export interface SRSCard {
 
 interface CardsResponse {
   cards: SRSCard[];
+  total: number;
 }
 
 async function getCards(path: string): Promise<CardsResponse> {
   const data = await apiGet<CardsResponse>(path);
-  return { cards: data.cards ?? [] };
+  return { cards: data.cards ?? [], total: data.total ?? 0 };
 }
 
 export function getDueCards(): Promise<CardsResponse> {
@@ -33,5 +34,5 @@ export function getDueCards(): Promise<CardsResponse> {
 }
 
 export function getStrugglingCards(): Promise<CardsResponse> {
-  return getCards("/api/srs/struggling").catch(() => ({ cards: [] }));
+  return getCards("/api/srs/struggling").catch(() => ({ cards: [], total: 0 }));
 }

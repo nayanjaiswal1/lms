@@ -1,4 +1,4 @@
--- Baseline: the full schema and seed rows as of migration 103, squashed (docs/migrations.md).
+-- Baseline: the full schema and seed rows as of migration 104, squashed (docs/migrations.md).
 -- The runner wraps this file in one transaction. Next migration is 002_*.
 
 -- roles are cluster-wide, so pg_dump does not carry them
@@ -6615,7 +6615,7 @@ INSERT INTO public.feature_group_features VALUES
 --
 
 INSERT INTO public.feature_groups VALUES
-	('dev', 'Developers', 'Features still being built or tested', '2026-12-17 08:02:00.97347+00');
+	('dev', 'Developers', 'Features still being built or tested', '2026-12-17 09:16:17.017867+00');
 
 
 --
@@ -7669,8 +7669,8 @@ INSERT INTO public.path_items VALUES
 INSERT INTO public.paths VALUES
 	('5ff3c7a5-0a47-4a3b-970c-5477c7d25bae', 'Blind 75', 'blind-75', 'The original 75-problem interview prep list.', 'DSA', true, NULL, '2026-07-10 02:05:37.88717+00', '2026-07-10 02:05:37.88717+00', NULL, NULL, true, NULL, 'active', NULL, NULL, NULL, NULL, '[]', NULL, NULL, NULL, '{"Heap": {"icon": "git-branch"}, "Tree": {"icon": "git-branch"}, "Array": {"icon": "layers"}, "Graph": {"icon": "network"}, "Binary": {"icon": "book-open"}, "Matrix": {"icon": "layers"}, "String": {"icon": "layers"}, "Interval": {"icon": "book-open"}, "Linked List": {"icon": "link"}, "Dynamic Programming": {"icon": "brain"}}', 'code', NULL, NULL),
 	('5a15074f-2a50-477e-82d0-c6a6af75a5ee', 'Grind 169', 'grind-169', 'TechInterviewHandbook''s Grind 169 problem list.', 'DSA', true, NULL, '2026-07-10 02:05:37.88717+00', '2026-07-10 02:05:37.88717+00', NULL, NULL, true, NULL, 'active', NULL, NULL, NULL, NULL, '[]', NULL, NULL, NULL, '{"Heap": {"icon": "git-branch"}, "Math": {"icon": "calculator"}, "Tree": {"icon": "git-branch"}, "Trie": {"icon": "git-branch"}, "Array": {"icon": "layers"}, "Graph": {"icon": "network"}, "Queue": {"icon": "workflow"}, "Stack": {"icon": "workflow"}, "Binary": {"icon": "book-open"}, "Greedy": {"icon": "book-open"}, "Matrix": {"icon": "layers"}, "String": {"icon": "layers"}, "Recursion": {"icon": "workflow"}, "Hash Table": {"icon": "link"}, "Binary Tree": {"icon": "git-branch"}, "Linked List": {"icon": "link"}, "Backtracking": {"icon": "workflow"}, "Binary Search": {"icon": "target"}, "Sliding Window": {"icon": "target"}, "Bit Manipulation": {"icon": "calculator"}, "Binary Search Tree": {"icon": "git-branch"}, "Dynamic Programming": {"icon": "brain"}}', 'code', NULL, NULL),
-	('ca8eff2b-c1f5-4548-8799-c10d0e80e638', 'Striver''s A2Z DSA', 'striver-a2z', 'A 95-problem selection from Striver''s A2Z DSA sheet (takeuforward), step by step from basics to advanced.', 'DSA', true, NULL, '2026-07-10 02:05:37.88717+00', '2026-12-17 08:02:05.249093+00', NULL, NULL, true, NULL, 'active', NULL, NULL, NULL, NULL, '[]', NULL, NULL, NULL, '{"Heaps": {"icon": "book-open"}, "Tries": {"icon": "book-open"}, "Arrays": {"icon": "layers"}, "Graphs": {"icon": "network"}, "Greedy": {"icon": "book-open"}, "Strings": {"icon": "layers"}, "Recursion": {"icon": "workflow"}, "Linked List": {"icon": "link"}, "Binary Trees": {"icon": "book-open"}, "Binary Search": {"icon": "target"}, "Stack and Queue": {"icon": "workflow"}, "Bit Manipulation": {"icon": "calculator"}, "Learn the Basics": {"icon": "settings"}, "Sorting Techniques": {"icon": "target"}, "Binary Search Trees": {"icon": "target"}, "Dynamic Programming": {"icon": "brain"}, "Sliding Window & Two Pointer": {"icon": "target"}}', 'code', NULL, NULL),
-	('20b37334-c88c-45c6-b898-ec5d23e37474', 'NeetCode 150', 'neetcode-150', 'NeetCode''s list of the 150 most important interview problems: 145 of them are available here, grouped by pattern.', 'DSA', true, NULL, '2026-07-10 02:05:37.88717+00', '2026-12-17 08:02:05.249093+00', NULL, NULL, true, NULL, 'active', NULL, NULL, NULL, NULL, '[]', NULL, NULL, NULL, '{"Stack": {"icon": "workflow"}, "Trees": {"icon": "book-open"}, "Tries": {"icon": "book-open"}, "1-D DP": {"icon": "brain"}, "2-D DP": {"icon": "brain"}, "Graphs": {"icon": "network"}, "Greedy": {"icon": "book-open"}, "Intervals": {"icon": "book-open"}, "Linked List": {"icon": "link"}, "Backtracking": {"icon": "workflow"}, "Two Pointers": {"icon": "target"}, "Binary Search": {"icon": "target"}, "Sliding Window": {"icon": "target"}, "Advanced Graphs": {"icon": "network"}, "Math & Geometry": {"icon": "calculator"}, "Arrays & Hashing": {"icon": "layers"}, "Bit Manipulation": {"icon": "calculator"}, "Heap / Priority Queue": {"icon": "git-branch"}}', 'code', NULL, NULL);
+	('ca8eff2b-c1f5-4548-8799-c10d0e80e638', 'Striver''s A2Z DSA', 'striver-a2z', 'A 95-problem selection from Striver''s A2Z DSA sheet (takeuforward), step by step from basics to advanced.', 'DSA', true, NULL, '2026-07-10 02:05:37.88717+00', '2026-12-17 09:16:22.007125+00', NULL, NULL, true, NULL, 'active', NULL, NULL, NULL, NULL, '[]', NULL, NULL, NULL, '{"Heaps": {"icon": "book-open"}, "Tries": {"icon": "book-open"}, "Arrays": {"icon": "layers"}, "Graphs": {"icon": "network"}, "Greedy": {"icon": "book-open"}, "Strings": {"icon": "layers"}, "Recursion": {"icon": "workflow"}, "Linked List": {"icon": "link"}, "Binary Trees": {"icon": "book-open"}, "Binary Search": {"icon": "target"}, "Stack and Queue": {"icon": "workflow"}, "Bit Manipulation": {"icon": "calculator"}, "Learn the Basics": {"icon": "settings"}, "Sorting Techniques": {"icon": "target"}, "Binary Search Trees": {"icon": "target"}, "Dynamic Programming": {"icon": "brain"}, "Sliding Window & Two Pointer": {"icon": "target"}}', 'code', NULL, NULL),
+	('20b37334-c88c-45c6-b898-ec5d23e37474', 'NeetCode 150', 'neetcode-150', 'NeetCode''s list of the 150 most important interview problems: 145 of them are available here, grouped by pattern.', 'DSA', true, NULL, '2026-07-10 02:05:37.88717+00', '2026-12-17 09:16:22.007125+00', NULL, NULL, true, NULL, 'active', NULL, NULL, NULL, NULL, '[]', NULL, NULL, NULL, '{"Stack": {"icon": "workflow"}, "Trees": {"icon": "book-open"}, "Tries": {"icon": "book-open"}, "1-D DP": {"icon": "brain"}, "2-D DP": {"icon": "brain"}, "Graphs": {"icon": "network"}, "Greedy": {"icon": "book-open"}, "Intervals": {"icon": "book-open"}, "Linked List": {"icon": "link"}, "Backtracking": {"icon": "workflow"}, "Two Pointers": {"icon": "target"}, "Binary Search": {"icon": "target"}, "Sliding Window": {"icon": "target"}, "Advanced Graphs": {"icon": "network"}, "Math & Geometry": {"icon": "calculator"}, "Arrays & Hashing": {"icon": "layers"}, "Bit Manipulation": {"icon": "calculator"}, "Heap / Priority Queue": {"icon": "git-branch"}}', 'code', NULL, NULL);
 
 
 --
@@ -7742,21 +7742,21 @@ INSERT INTO public.permissions VALUES
 	('5bd4326e-2d6e-431e-afd1-411486b1da53', 'wiki.manage_spaces', 'Manage Wiki Content', 'Read every course wiki space, see drafts, create pages and templates, edit own pages', 'content', true, '2026-10-25 14:19:55.57931+00', '2026-10-25 14:19:55.57931+00', false),
 	('473ca95e-c9ae-4858-9dec-c5acdd3d1f83', 'wiki.create_spaces', 'Create Wiki Spaces', 'Create org-wide and course-linked wiki spaces', 'content', true, '2026-10-25 14:19:55.57931+00', '2026-10-25 14:19:55.57931+00', false),
 	('aac97b45-8806-4836-9b99-b78cd91846c2', 'mentoring.claim_tickets', 'Claim Mentor Tickets', 'Claim open mentor tickets from the org queue', 'mentoring', true, '2026-10-25 14:19:55.57931+00', '2026-10-25 14:19:55.57931+00', false),
-	('17533980-affa-4505-b073-f6d1809b0879', 'groups.manage', 'Manage Groups', 'Create, organise and staff groups; lifts mentor scoping across the org', 'groups', true, '2026-12-17 08:01:52.616671+00', '2026-12-17 08:01:52.616671+00', false),
-	('e2f23218-7d3e-48fe-affd-073832743f6c', 'admin.manage_security', 'Manage Organisation Security', 'Domains, sign-in and AI connector settings, and organisation activation; owners only', 'admin', true, '2026-12-17 08:01:53.092741+00', '2026-12-17 08:01:53.092741+00', true),
+	('f5a553a1-3fc7-46df-a8a0-a566c4ec3e0c', 'groups.manage', 'Manage Groups', 'Create, organise and staff groups; lifts mentor scoping across the org', 'groups', true, '2026-12-17 09:16:07.441153+00', '2026-12-17 09:16:07.441153+00', false),
+	('405c0f42-86e3-4aa4-89d0-584c60629504', 'admin.manage_security', 'Manage Organisation Security', 'Domains, sign-in and AI connector settings, and organisation activation; owners only', 'admin', true, '2026-12-17 09:16:07.933896+00', '2026-12-17 09:16:07.933896+00', true),
 	('4001f3f1-1a57-4654-a730-001edb294c94', 'admin.manage_members', 'Manage Members', 'Invite, remove, and update org members', 'admin', true, '2026-07-10 02:05:37.104946+00', '2026-07-10 02:05:37.104946+00', true),
 	('ff117d7a-08a5-4aa1-b5af-720e5889e9e8', 'admin.manage_permissions', 'Manage Permissions', 'Assign permissions to roles', 'admin', true, '2026-07-10 02:05:37.104946+00', '2026-07-10 02:05:37.104946+00', true),
 	('667590df-e8cd-4d73-b2e0-f959f912fca3', 'admin.manage_org', 'Manage Organisation', 'Update org settings, seat limits, and status', 'admin', true, '2026-07-10 02:05:37.104946+00', '2026-07-10 02:05:37.104946+00', true),
-	('777e9a05-2007-4cc9-b779-ed9c07b00e0c', 'content.tasks', 'Tasks', 'Access the personal task store (What Now?, Plan Day, board, diary checklist)', 'content', true, '2026-12-17 08:01:55.245218+00', '2026-12-17 08:01:55.245218+00', false),
-	('60bc931f-0906-4830-9f58-1031821cb6d5', 'content.entries', 'Entries', 'Access the personal learning journal and diary', 'content', true, '2026-12-17 08:01:55.519044+00', '2026-12-17 08:01:55.519044+00', false),
-	('ee88c31d-5359-48d4-b233-465dc51b3221', 'content.import', 'Import Content Bundles', 'Upload, verify, pin and yank course content releases', 'content', true, '2026-12-17 08:01:58.369286+00', '2026-12-17 08:01:58.369286+00', false),
-	('09d48c6c-7c39-4c31-afeb-81f725654347', 'content.read', 'View Content Releases', 'List the content releases of the organisation', 'content', true, '2026-12-17 08:01:58.369286+00', '2026-12-17 08:01:58.369286+00', false),
-	('71de72cb-a203-4882-bc64-2b519dfa0ad6', 'content.approve', 'Approve Content Releases', 'Approve or reject verified course content releases before they are served', 'content', true, '2026-12-17 08:01:59.377332+00', '2026-12-17 08:01:59.377332+00', false),
-	('e28a297f-90f4-4373-adba-5f67f0752be5', 'admin.view_reports', 'View Learner Reports', 'View and export learner progress reports for the organisation', 'admin', true, '2026-12-17 08:02:03.025235+00', '2026-12-17 08:02:03.025235+00', false),
-	('c82f4240-69f0-4870-9706-f0f9687e8e60', 'admin.manage_assignments', 'Manage Assignments', 'Assign courses and paths to groups or people with due dates and track completion', 'admin', true, '2026-12-17 08:02:03.161198+00', '2026-12-17 08:02:03.161198+00', false),
-	('c41ada14-f741-4bb5-a036-d01a7fef47ca', 'payments.manage_regional_pricing', 'Manage Regional Pricing', 'Turn on purchasing-power pricing and set per-country discounts', 'payments', true, '2026-12-17 08:02:07.709243+00', '2026-12-17 08:02:07.709243+00', false),
-	('5f87cca4-2fb2-46f5-9471-4a4a36706f5e', 'contests.manage', 'Manage Contests', 'Create, schedule and publish coding contests and see the live scoreboard during a freeze', 'contests', true, '2026-12-17 08:02:07.865216+00', '2026-12-17 08:02:07.865216+00', false),
-	('8f329515-f8ae-4620-a804-8ac03c8ac3c1', 'integrity.review', 'Review Code Similarity', 'See and resolve code-similarity flags on accepted practice, contest and assessment answers', 'integrity', true, '2026-12-17 08:02:08.053334+00', '2026-12-17 08:02:08.053334+00', false);
+	('0e0a6c46-051e-4165-8da6-b2fb1874aa28', 'content.tasks', 'Tasks', 'Access the personal task store (What Now?, Plan Day, board, diary checklist)', 'content', true, '2026-12-17 09:16:10.689992+00', '2026-12-17 09:16:10.689992+00', false),
+	('8eb13a99-bf2e-422d-9582-f1cc34580cb8', 'content.entries', 'Entries', 'Access the personal learning journal and diary', 'content', true, '2026-12-17 09:16:10.890004+00', '2026-12-17 09:16:10.890004+00', false),
+	('b9796c68-a5b9-45d4-a45d-aade0f4a7236', 'content.import', 'Import Content Bundles', 'Upload, verify, pin and yank course content releases', 'content', true, '2026-12-17 09:16:13.937512+00', '2026-12-17 09:16:13.937512+00', false),
+	('ebced9a0-be6d-4c57-8dff-4e13be87a14d', 'content.read', 'View Content Releases', 'List the content releases of the organisation', 'content', true, '2026-12-17 09:16:13.937512+00', '2026-12-17 09:16:13.937512+00', false),
+	('9fb8ec21-8982-40f5-96d5-da5cf45e9731', 'content.approve', 'Approve Content Releases', 'Approve or reject verified course content releases before they are served', 'content', true, '2026-12-17 09:16:15.122097+00', '2026-12-17 09:16:15.122097+00', false),
+	('c1f41a2f-c500-4075-ac85-298051e0c1b5', 'admin.view_reports', 'View Learner Reports', 'View and export learner progress reports for the organisation', 'admin', true, '2026-12-17 09:16:19.431502+00', '2026-12-17 09:16:19.431502+00', false),
+	('e1934747-4142-414b-8b85-9db80eaaf266', 'admin.manage_assignments', 'Manage Assignments', 'Assign courses and paths to groups or people with due dates and track completion', 'admin', true, '2026-12-17 09:16:19.591479+00', '2026-12-17 09:16:19.591479+00', false),
+	('a39c9b10-4e01-4cce-ba6a-820883600734', 'payments.manage_regional_pricing', 'Manage Regional Pricing', 'Turn on purchasing-power pricing and set per-country discounts', 'payments', true, '2026-12-17 09:16:24.702046+00', '2026-12-17 09:16:24.702046+00', false),
+	('e0618531-2cff-4fc0-a268-de7d36618a5a', 'contests.manage', 'Manage Contests', 'Create, schedule and publish coding contests and see the live scoreboard during a freeze', 'contests', true, '2026-12-17 09:16:24.890066+00', '2026-12-17 09:16:24.890066+00', false),
+	('1989d918-35cc-464a-aa36-aefcac294ba0', 'integrity.review', 'Review Code Similarity', 'See and resolve code-similarity flags on accepted practice, contest and assessment answers', 'integrity', true, '2026-12-17 09:16:25.094059+00', '2026-12-17 09:16:25.094059+00', false);
 
 
 --
@@ -7788,11 +7788,11 @@ INSERT INTO public.plan_limits VALUES
 	('d91102d6-08a7-4955-b304-72fa3c981c6c', 'individual_free', 'lab_hours', 'quota', NULL, 3, 'month', NULL, '2026-10-09 11:19:17.211959+00'),
 	('b7cf20a1-1705-4948-9aad-71c4b8329d0b', 'individual_plus', 'lab_hours', 'quota', NULL, 15, 'month', NULL, '2026-10-09 11:19:17.211959+00'),
 	('3004ec6c-4870-427f-8c0d-9c510754b0c2', 'individual_pro', 'lab_hours', 'quota', NULL, 40, 'month', NULL, '2026-10-09 11:19:17.211959+00'),
-	('11976f2d-a3aa-4a60-adbe-f81dc10f6535', 'individual_free', 'login_sessions', 'quota', NULL, 2, 'concurrent', NULL, '2026-12-17 08:02:01.129509+00'),
-	('4dda0838-cd10-427d-b1b2-3854aea4c370', 'individual_plus', 'login_sessions', 'quota', NULL, 2, 'concurrent', NULL, '2026-12-17 08:02:01.129509+00'),
-	('81f76646-3dc1-4c46-8d63-365f4bbc30aa', 'individual_pro', 'login_sessions', 'quota', NULL, 2, 'concurrent', NULL, '2026-12-17 08:02:01.129509+00'),
-	('557d6bc5-03f3-47e0-a3a4-d4a7eee4badc', 'org_starter', 'storage_bytes', 'quota', NULL, 5368709120, 'total', NULL, '2026-12-17 08:02:02.869282+00'),
-	('9445d6b9-f4df-44a4-857b-b21c5ae52d87', 'org_growth', 'storage_bytes', 'quota', NULL, 53687091200, 'total', NULL, '2026-12-17 08:02:02.869282+00');
+	('feabc69c-8cb0-4baf-a80c-070ad6717684', 'individual_free', 'login_sessions', 'quota', NULL, 2, 'concurrent', NULL, '2026-12-17 09:16:17.201937+00'),
+	('4b10b7a9-bb34-44b2-a585-e8c6611ff68e', 'individual_plus', 'login_sessions', 'quota', NULL, 2, 'concurrent', NULL, '2026-12-17 09:16:17.201937+00'),
+	('5ea695c3-6758-4900-bc62-4faf25afd9d3', 'individual_pro', 'login_sessions', 'quota', NULL, 2, 'concurrent', NULL, '2026-12-17 09:16:17.201937+00'),
+	('8545bbe1-3281-4b62-ac99-62304557eca7', 'org_starter', 'storage_bytes', 'quota', NULL, 5368709120, 'total', NULL, '2026-12-17 09:16:19.25143+00'),
+	('4b86e224-fb3d-4530-8106-e3a9e4828bfa', 'org_growth', 'storage_bytes', 'quota', NULL, 53687091200, 'total', NULL, '2026-12-17 09:16:19.25143+00');
 
 
 --
@@ -7818,52 +7818,52 @@ INSERT INTO public.plan_limits VALUES
 --
 
 INSERT INTO public.ppp_factors VALUES
-	('US', 1.00, '2026-12-17 08:02:07.709243+00'),
-	('CA', 0.95, '2026-12-17 08:02:07.709243+00'),
-	('GB', 0.92, '2026-12-17 08:02:07.709243+00'),
-	('AU', 0.90, '2026-12-17 08:02:07.709243+00'),
-	('DE', 0.88, '2026-12-17 08:02:07.709243+00'),
-	('FR', 0.88, '2026-12-17 08:02:07.709243+00'),
-	('JP', 0.85, '2026-12-17 08:02:07.709243+00'),
-	('CH', 0.80, '2026-12-17 08:02:07.709243+00'),
-	('SE', 0.85, '2026-12-17 08:02:07.709243+00'),
-	('NO', 0.75, '2026-12-17 08:02:07.709243+00'),
-	('BR', 0.50, '2026-12-17 08:02:07.709243+00'),
-	('MX', 0.55, '2026-12-17 08:02:07.709243+00'),
-	('RU', 0.45, '2026-12-17 08:02:07.709243+00'),
-	('CN', 0.60, '2026-12-17 08:02:07.709243+00'),
-	('TR', 0.50, '2026-12-17 08:02:07.709243+00'),
-	('AR', 0.40, '2026-12-17 08:02:07.709243+00'),
-	('ZA', 0.45, '2026-12-17 08:02:07.709243+00'),
-	('TH', 0.55, '2026-12-17 08:02:07.709243+00'),
-	('MY', 0.60, '2026-12-17 08:02:07.709243+00'),
-	('PL', 0.65, '2026-12-17 08:02:07.709243+00'),
-	('IN', 0.30, '2026-12-17 08:02:07.709243+00'),
-	('PK', 0.25, '2026-12-17 08:02:07.709243+00'),
-	('BD', 0.20, '2026-12-17 08:02:07.709243+00'),
-	('NG', 0.25, '2026-12-17 08:02:07.709243+00'),
-	('EG', 0.35, '2026-12-17 08:02:07.709243+00'),
-	('ID', 0.40, '2026-12-17 08:02:07.709243+00'),
-	('PH', 0.40, '2026-12-17 08:02:07.709243+00'),
-	('VN', 0.35, '2026-12-17 08:02:07.709243+00'),
-	('KE', 0.30, '2026-12-17 08:02:07.709243+00'),
-	('GH', 0.25, '2026-12-17 08:02:07.709243+00'),
-	('UA', 0.35, '2026-12-17 08:02:07.709243+00'),
-	('RO', 0.55, '2026-12-17 08:02:07.709243+00'),
-	('BG', 0.50, '2026-12-17 08:02:07.709243+00'),
-	('RS', 0.45, '2026-12-17 08:02:07.709243+00'),
-	('CO', 0.45, '2026-12-17 08:02:07.709243+00'),
-	('PE', 0.45, '2026-12-17 08:02:07.709243+00'),
-	('CL', 0.60, '2026-12-17 08:02:07.709243+00'),
-	('VE', 0.20, '2026-12-17 08:02:07.709243+00'),
-	('MA', 0.40, '2026-12-17 08:02:07.709243+00'),
-	('TN', 0.40, '2026-12-17 08:02:07.709243+00'),
-	('ET', 0.15, '2026-12-17 08:02:07.709243+00'),
-	('TZ', 0.20, '2026-12-17 08:02:07.709243+00'),
-	('LK', 0.30, '2026-12-17 08:02:07.709243+00'),
-	('NP', 0.20, '2026-12-17 08:02:07.709243+00'),
-	('MM', 0.25, '2026-12-17 08:02:07.709243+00'),
-	('KH', 0.25, '2026-12-17 08:02:07.709243+00');
+	('US', 1.00, '2026-12-17 09:16:24.702046+00'),
+	('CA', 0.95, '2026-12-17 09:16:24.702046+00'),
+	('GB', 0.92, '2026-12-17 09:16:24.702046+00'),
+	('AU', 0.90, '2026-12-17 09:16:24.702046+00'),
+	('DE', 0.88, '2026-12-17 09:16:24.702046+00'),
+	('FR', 0.88, '2026-12-17 09:16:24.702046+00'),
+	('JP', 0.85, '2026-12-17 09:16:24.702046+00'),
+	('CH', 0.80, '2026-12-17 09:16:24.702046+00'),
+	('SE', 0.85, '2026-12-17 09:16:24.702046+00'),
+	('NO', 0.75, '2026-12-17 09:16:24.702046+00'),
+	('BR', 0.50, '2026-12-17 09:16:24.702046+00'),
+	('MX', 0.55, '2026-12-17 09:16:24.702046+00'),
+	('RU', 0.45, '2026-12-17 09:16:24.702046+00'),
+	('CN', 0.60, '2026-12-17 09:16:24.702046+00'),
+	('TR', 0.50, '2026-12-17 09:16:24.702046+00'),
+	('AR', 0.40, '2026-12-17 09:16:24.702046+00'),
+	('ZA', 0.45, '2026-12-17 09:16:24.702046+00'),
+	('TH', 0.55, '2026-12-17 09:16:24.702046+00'),
+	('MY', 0.60, '2026-12-17 09:16:24.702046+00'),
+	('PL', 0.65, '2026-12-17 09:16:24.702046+00'),
+	('IN', 0.30, '2026-12-17 09:16:24.702046+00'),
+	('PK', 0.25, '2026-12-17 09:16:24.702046+00'),
+	('BD', 0.20, '2026-12-17 09:16:24.702046+00'),
+	('NG', 0.25, '2026-12-17 09:16:24.702046+00'),
+	('EG', 0.35, '2026-12-17 09:16:24.702046+00'),
+	('ID', 0.40, '2026-12-17 09:16:24.702046+00'),
+	('PH', 0.40, '2026-12-17 09:16:24.702046+00'),
+	('VN', 0.35, '2026-12-17 09:16:24.702046+00'),
+	('KE', 0.30, '2026-12-17 09:16:24.702046+00'),
+	('GH', 0.25, '2026-12-17 09:16:24.702046+00'),
+	('UA', 0.35, '2026-12-17 09:16:24.702046+00'),
+	('RO', 0.55, '2026-12-17 09:16:24.702046+00'),
+	('BG', 0.50, '2026-12-17 09:16:24.702046+00'),
+	('RS', 0.45, '2026-12-17 09:16:24.702046+00'),
+	('CO', 0.45, '2026-12-17 09:16:24.702046+00'),
+	('PE', 0.45, '2026-12-17 09:16:24.702046+00'),
+	('CL', 0.60, '2026-12-17 09:16:24.702046+00'),
+	('VE', 0.20, '2026-12-17 09:16:24.702046+00'),
+	('MA', 0.40, '2026-12-17 09:16:24.702046+00'),
+	('TN', 0.40, '2026-12-17 09:16:24.702046+00'),
+	('ET', 0.15, '2026-12-17 09:16:24.702046+00'),
+	('TZ', 0.20, '2026-12-17 09:16:24.702046+00'),
+	('LK', 0.30, '2026-12-17 09:16:24.702046+00'),
+	('NP', 0.20, '2026-12-17 09:16:24.702046+00'),
+	('MM', 0.25, '2026-12-17 09:16:24.702046+00'),
+	('KH', 0.25, '2026-12-17 09:16:24.702046+00');
 
 
 --
@@ -7895,12 +7895,12 @@ INSERT INTO public.ppp_factors VALUES
 --
 
 INSERT INTO public.pricing_tiers VALUES
-	('individual_free', 'individual', 1, 'Free', '₹0', 'forever', 'Enough to actually learn something.', '["Enroll in free courses, no limit", "Coding problems, quizzes, and spaced-repetition flashcards", "3 lab-hours a month, 1 lab session at a time", "Public practice tests — no account needed to try them"]', 'Start learning free', false, '/register', false, NULL, '2026-12-17 08:02:05.113154+00'),
-	('individual_plus', 'individual', 2, 'Plus', '₹299', '/month', 'For steady, self-paced study.', '["Everything in Free", "15 lab-hours a month, 2 lab sessions at a time", "Verifiable completion certificates"]', 'Coming soon', true, NULL, false, NULL, '2026-12-17 08:02:05.113154+00'),
-	('org_starter', 'org', 1, 'Starter', '₹0', 'up to 10 seats', 'Everything you need to run one cohort.', '["Up to 10 members", "Admin, instructor, mentor, and student roles", "Shared course library and wiki", "Batch chat for each cohort", "Mentor session booking", "Audit log for admins"]', 'Set up your organization', false, '/org/create', false, NULL, '2026-12-17 08:02:05.113154+00'),
-	('org_enterprise', 'org', 3, 'Enterprise', 'Custom', 'priced per program', 'For large programs with custom requirements.', '["Everything in Growth", "SSO and custom domain", "Dedicated support and a custom AI token budget"]', 'Coming soon', true, NULL, false, NULL, '2026-12-17 08:02:05.113154+00'),
-	('org_growth', 'org', 2, 'Growth', '₹499', '/seat/month', 'For programs that need proof of learning.', '["Everything in Starter", "Unlimited seats", "Proctored assessments with auto-grading and analytics", "Anonymous public tests for candidate screening", "GitLab integration for graded submissions"]', 'Coming soon', true, NULL, false, NULL, '2026-12-17 08:02:05.113154+00'),
-	('individual_pro', 'individual', 3, 'Pro', '₹799', '/month', 'For interview prep on a deadline.', '["Everything in Free", "40 lab-hours a month, 3 lab sessions at a time", "System design canvas", "Live interview board", "Load-test simulator"]', 'Coming soon', true, NULL, false, NULL, '2026-12-17 08:02:08.393368+00');
+	('individual_free', 'individual', 1, 'Free', '₹0', 'forever', 'Enough to actually learn something.', '["Enroll in free courses, no limit", "Coding problems, quizzes, and spaced-repetition flashcards", "3 lab-hours a month, 1 lab session at a time", "Public practice tests — no account needed to try them"]', 'Start learning free', false, '/register', false, NULL, '2026-12-17 09:16:21.842961+00'),
+	('individual_plus', 'individual', 2, 'Plus', '₹299', '/month', 'For steady, self-paced study.', '["Everything in Free", "15 lab-hours a month, 2 lab sessions at a time", "Verifiable completion certificates"]', 'Coming soon', true, NULL, false, NULL, '2026-12-17 09:16:21.842961+00'),
+	('org_starter', 'org', 1, 'Starter', '₹0', 'up to 10 seats', 'Everything you need to run one cohort.', '["Up to 10 members", "Admin, instructor, mentor, and student roles", "Shared course library and wiki", "Batch chat for each cohort", "Mentor session booking", "Audit log for admins"]', 'Set up your organization', false, '/org/create', false, NULL, '2026-12-17 09:16:21.842961+00'),
+	('org_enterprise', 'org', 3, 'Enterprise', 'Custom', 'priced per program', 'For large programs with custom requirements.', '["Everything in Growth", "SSO and custom domain", "Dedicated support and a custom AI token budget"]', 'Coming soon', true, NULL, false, NULL, '2026-12-17 09:16:21.842961+00'),
+	('org_growth', 'org', 2, 'Growth', '₹499', '/seat/month', 'For programs that need proof of learning.', '["Everything in Starter", "Unlimited seats", "Proctored assessments with auto-grading and analytics", "Anonymous public tests for candidate screening", "GitLab integration for graded submissions"]', 'Coming soon', true, NULL, false, NULL, '2026-12-17 09:16:21.842961+00'),
+	('individual_pro', 'individual', 3, 'Pro', '₹799', '/month', 'For interview prep on a deadline.', '["Everything in Free", "40 lab-hours a month, 3 lab sessions at a time", "System design canvas", "Live interview board", "Load-test simulator"]', 'Coming soon', true, NULL, false, NULL, '2026-12-17 09:16:25.490068+00');
 
 
 --
@@ -8101,11 +8101,11 @@ INSERT INTO public.reward_definitions VALUES
 	('98166ecc-2100-4b4c-b1c7-fd84d61e423f', 'level_5', 'Halfway There', 'Reached level 5 (Proficient).', '⚔️', 'silver', 0, 'level_reached', 5, '2026-07-10 02:05:37.255488+00'),
 	('9b87d539-e4ba-4ccf-b926-dda7f16b72ef', 'level_10', 'Legend Status', 'Reached the maximum level.', '👑', 'platinum', 0, 'level_reached', 10, '2026-07-10 02:05:37.255488+00'),
 	('2970852d-780b-4038-b45d-250f0cd735b2', 'perfect_quiz', 'Perfect Score', 'Achieved a perfect score on an assessment.', '✨', 'bronze', 150, 'quiz_perfect', 1, '2026-07-10 02:05:37.255488+00'),
-	('6dad5ea1-1e40-4840-8f53-f902cda3fbb7', 'problem_500', 'Problem Master', 'Solved 500 problems.', '🧠', 'gold', 2500, 'problem_solved', 500, '2026-12-17 08:02:06.081217+00'),
-	('9024b6e6-9d81-4c7e-bd32-5c5b8ab5533c', 'course_10', 'Lifelong Learner', 'Completed 10 courses.', '🏛️', 'gold', 0, 'course_completed', 10, '2026-12-17 08:02:06.081217+00'),
-	('a4b98bd3-8aee-4e55-a65d-3b4fbd0d24c0', 'early_bird', 'Early Bird', 'Finished a lesson before 8 AM.', '🌅', 'bronze', 0, 'early_bird', 1, '2026-12-17 08:02:06.081217+00'),
-	('2e6dd765-b8ce-4424-9b02-1390460b7e58', 'speed_demon', 'Speed Demon', 'Solved a problem faster than 85% of other solvers.', '🏎️', 'silver', 0, 'speed_demon', 1, '2026-12-17 08:02:06.081217+00'),
-	('c87a7209-6152-431a-94b1-345c9f4bc78a', 'contest_winner', 'Contest Winner', 'Finished first in a coding contest.', '👑', 'gold', 500, 'contest_winner', 1, '2026-12-17 08:02:07.865216+00');
+	('18fe312c-4d98-4e87-8102-5c4503ea6957', 'problem_500', 'Problem Master', 'Solved 500 problems.', '🧠', 'gold', 2500, 'problem_solved', 500, '2026-12-17 09:16:23.002565+00'),
+	('b5f4d2cf-dbec-4935-b122-95bbe53e1ade', 'course_10', 'Lifelong Learner', 'Completed 10 courses.', '🏛️', 'gold', 0, 'course_completed', 10, '2026-12-17 09:16:23.002565+00'),
+	('4f9bbb60-88e4-49d3-90dc-fb6a672641c2', 'early_bird', 'Early Bird', 'Finished a lesson before 8 AM.', '🌅', 'bronze', 0, 'early_bird', 1, '2026-12-17 09:16:23.002565+00'),
+	('dc9c2c4e-8fd4-4cae-8400-c35bd68bccec', 'speed_demon', 'Speed Demon', 'Solved a problem faster than 85% of other solvers.', '🏎️', 'silver', 0, 'speed_demon', 1, '2026-12-17 09:16:23.002565+00'),
+	('9285775b-1eb7-4c6c-bf99-6c12f380a9cf', 'contest_winner', 'Contest Winner', 'Finished first in a coding contest.', '👑', 'gold', 500, 'contest_winner', 1, '2026-12-17 09:16:24.890066+00');
 
 
 --
@@ -8235,25 +8235,25 @@ INSERT INTO public.role_permissions VALUES
 	('11111111-1111-1111-1111-000000000005', '473ca95e-c9ae-4858-9dec-c5acdd3d1f83'),
 	('11111111-1111-1111-1111-000000000003', '473ca95e-c9ae-4858-9dec-c5acdd3d1f83'),
 	('11111111-1111-1111-1111-000000000004', 'aac97b45-8806-4836-9b99-b78cd91846c2'),
-	('11111111-1111-1111-1111-000000000003', '17533980-affa-4505-b073-f6d1809b0879'),
-	('11111111-1111-1111-1111-000000000005', '17533980-affa-4505-b073-f6d1809b0879'),
-	('98a0b04a-6940-4be2-b230-646327fe32b2', 'e2f23218-7d3e-48fe-affd-073832743f6c'),
-	('11111111-1111-1111-1111-000000000002', '777e9a05-2007-4cc9-b779-ed9c07b00e0c'),
-	('11111111-1111-1111-1111-000000000003', '777e9a05-2007-4cc9-b779-ed9c07b00e0c'),
-	('11111111-1111-1111-1111-000000000004', '777e9a05-2007-4cc9-b779-ed9c07b00e0c'),
-	('11111111-1111-1111-1111-000000000002', '60bc931f-0906-4830-9f58-1031821cb6d5'),
-	('11111111-1111-1111-1111-000000000003', '60bc931f-0906-4830-9f58-1031821cb6d5'),
-	('11111111-1111-1111-1111-000000000004', '60bc931f-0906-4830-9f58-1031821cb6d5'),
-	('11111111-1111-1111-1111-000000000005', 'ee88c31d-5359-48d4-b233-465dc51b3221'),
-	('11111111-1111-1111-1111-000000000005', '09d48c6c-7c39-4c31-afeb-81f725654347'),
-	('11111111-1111-1111-1111-000000000005', '71de72cb-a203-4882-bc64-2b519dfa0ad6'),
-	('11111111-1111-1111-1111-000000000005', 'e28a297f-90f4-4373-adba-5f67f0752be5'),
-	('11111111-1111-1111-1111-000000000005', 'c82f4240-69f0-4870-9706-f0f9687e8e60'),
-	('11111111-1111-1111-1111-000000000005', 'c41ada14-f741-4bb5-a036-d01a7fef47ca'),
-	('11111111-1111-1111-1111-000000000003', '5f87cca4-2fb2-46f5-9471-4a4a36706f5e'),
-	('11111111-1111-1111-1111-000000000005', '5f87cca4-2fb2-46f5-9471-4a4a36706f5e'),
-	('11111111-1111-1111-1111-000000000003', '8f329515-f8ae-4620-a804-8ac03c8ac3c1'),
-	('11111111-1111-1111-1111-000000000005', '8f329515-f8ae-4620-a804-8ac03c8ac3c1');
+	('11111111-1111-1111-1111-000000000003', 'f5a553a1-3fc7-46df-a8a0-a566c4ec3e0c'),
+	('11111111-1111-1111-1111-000000000005', 'f5a553a1-3fc7-46df-a8a0-a566c4ec3e0c'),
+	('11f72240-107f-4d08-b318-bc1dc5c69f77', '405c0f42-86e3-4aa4-89d0-584c60629504'),
+	('11111111-1111-1111-1111-000000000002', '0e0a6c46-051e-4165-8da6-b2fb1874aa28'),
+	('11111111-1111-1111-1111-000000000003', '0e0a6c46-051e-4165-8da6-b2fb1874aa28'),
+	('11111111-1111-1111-1111-000000000004', '0e0a6c46-051e-4165-8da6-b2fb1874aa28'),
+	('11111111-1111-1111-1111-000000000002', '8eb13a99-bf2e-422d-9582-f1cc34580cb8'),
+	('11111111-1111-1111-1111-000000000003', '8eb13a99-bf2e-422d-9582-f1cc34580cb8'),
+	('11111111-1111-1111-1111-000000000004', '8eb13a99-bf2e-422d-9582-f1cc34580cb8'),
+	('11111111-1111-1111-1111-000000000005', 'b9796c68-a5b9-45d4-a45d-aade0f4a7236'),
+	('11111111-1111-1111-1111-000000000005', 'ebced9a0-be6d-4c57-8dff-4e13be87a14d'),
+	('11111111-1111-1111-1111-000000000005', '9fb8ec21-8982-40f5-96d5-da5cf45e9731'),
+	('11111111-1111-1111-1111-000000000005', 'c1f41a2f-c500-4075-ac85-298051e0c1b5'),
+	('11111111-1111-1111-1111-000000000005', 'e1934747-4142-414b-8b85-9db80eaaf266'),
+	('11111111-1111-1111-1111-000000000005', 'a39c9b10-4e01-4cce-ba6a-820883600734'),
+	('11111111-1111-1111-1111-000000000003', 'e0618531-2cff-4fc0-a268-de7d36618a5a'),
+	('11111111-1111-1111-1111-000000000005', 'e0618531-2cff-4fc0-a268-de7d36618a5a'),
+	('11111111-1111-1111-1111-000000000003', '1989d918-35cc-464a-aa36-aefcac294ba0'),
+	('11111111-1111-1111-1111-000000000005', '1989d918-35cc-464a-aa36-aefcac294ba0');
 
 
 --
@@ -8267,7 +8267,7 @@ INSERT INTO public.roles VALUES
 	('11111111-1111-1111-1111-000000000004', NULL, 'mentor', 'Mentoring and batch supervision', true, false, true, '2026-07-10 02:05:37.109031+00', '2026-07-10 02:05:37.109031+00'),
 	('11111111-1111-1111-1111-000000000005', NULL, 'tenant_admin', 'Full organisation administration', true, false, true, '2026-07-10 02:05:37.109031+00', '2026-07-10 02:05:37.109031+00'),
 	('11111111-1111-1111-1111-000000000006', NULL, 'support_agent', 'Support ticket queue — view, reply, triage, and get notified', true, false, true, '2026-08-10 00:00:00+00', '2026-08-10 00:00:00+00'),
-	('98a0b04a-6940-4be2-b230-646327fe32b2', NULL, 'org_owner', 'Organisation owner — security settings on top of tenant_admin', true, false, true, '2026-12-17 08:01:53.092741+00', '2026-12-17 08:01:53.092741+00');
+	('11f72240-107f-4d08-b318-bc1dc5c69f77', NULL, 'org_owner', 'Organisation owner — security settings on top of tenant_admin', true, false, true, '2026-12-17 09:16:07.933896+00', '2026-12-17 09:16:07.933896+00');
 
 
 --
@@ -8299,16 +8299,16 @@ INSERT INTO public.roles VALUES
 --
 
 INSERT INTO public.skill_targets VALUES
-	('886ec598-227f-43ad-b835-edd61a3787b9', NULL, 'web_development', 'html/css', 3, '2026-12-17 08:01:58.501231+00'),
-	('c8dc10e0-477f-47b1-8ad9-0e254ee1fd3b', NULL, 'web_development', 'javascript', 3, '2026-12-17 08:01:58.501231+00'),
-	('52d782f9-b45b-4caf-8b3a-3e2cac073bac', NULL, 'web_development', 'react', 3, '2026-12-17 08:01:58.501231+00'),
-	('368990b6-2a3b-4ada-a1df-0eb896db1801', NULL, 'web_development', 'node.js', 2, '2026-12-17 08:01:58.501231+00'),
-	('990625cc-5b14-475e-8c59-fd19f0e65965', NULL, 'web_development', 'typescript', 2, '2026-12-17 08:01:58.501231+00'),
-	('50ac5d77-e886-4db9-b82d-9aa262a2a1d2', NULL, 'web_development', 'system design', 2, '2026-12-17 08:01:58.501231+00'),
-	('283045c1-bf13-4880-8349-cc951e26b559', NULL, 'data_science', 'python', 3, '2026-12-17 08:01:58.501231+00'),
-	('93272320-b43d-4f76-b50d-76518148b7ee', NULL, 'data_science', 'statistics', 3, '2026-12-17 08:01:58.501231+00'),
-	('5505c5e0-40f1-4fc7-997b-f4cd3c8161d1', NULL, 'data_science', 'pandas', 3, '2026-12-17 08:01:58.501231+00'),
-	('466a15bb-e39c-4f13-b940-8e7b3adea2ca', NULL, 'data_science', 'machine learning', 2, '2026-12-17 08:01:58.501231+00');
+	('1a71c3b5-804b-4c7a-ab39-7b3906a57d30', NULL, 'web_development', 'html/css', 3, '2026-12-17 09:16:14.097463+00'),
+	('110d3a97-a86e-46d1-a721-1e060361495f', NULL, 'web_development', 'javascript', 3, '2026-12-17 09:16:14.097463+00'),
+	('73af260a-de0a-4f93-bb8e-be1fb9188579', NULL, 'web_development', 'react', 3, '2026-12-17 09:16:14.097463+00'),
+	('d9c46fcf-49f2-40c6-bcc7-0ee784347ea6', NULL, 'web_development', 'node.js', 2, '2026-12-17 09:16:14.097463+00'),
+	('74a69589-a4bd-45e1-9029-eb8b409cd16b', NULL, 'web_development', 'typescript', 2, '2026-12-17 09:16:14.097463+00'),
+	('fe00e687-ac27-4b35-9425-709bfe37bd17', NULL, 'web_development', 'system design', 2, '2026-12-17 09:16:14.097463+00'),
+	('85f36aac-4141-45f2-8ed2-0b8351ad47b8', NULL, 'data_science', 'python', 3, '2026-12-17 09:16:14.097463+00'),
+	('9a842d69-55fc-46db-9048-f5b09b10e017', NULL, 'data_science', 'statistics', 3, '2026-12-17 09:16:14.097463+00'),
+	('634782fb-87f4-4852-b89a-0aa98902c846', NULL, 'data_science', 'pandas', 3, '2026-12-17 09:16:14.097463+00'),
+	('92bbce39-8fe7-40a4-9788-bed0087925d2', NULL, 'data_science', 'machine learning', 2, '2026-12-17 09:16:14.097463+00');
 
 
 --
@@ -13494,6 +13494,13 @@ CREATE UNIQUE INDEX idx_srs_items_point ON public.srs_items USING btree (user_id
 --
 
 CREATE UNIQUE INDEX idx_srs_items_problem ON public.srs_items USING btree (user_id, subject_id) WHERE (subject_type = 'problem'::text);
+
+
+--
+-- Name: idx_srs_items_question; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_srs_items_question ON public.srs_items USING btree (user_id, question_id) WHERE (question_id IS NOT NULL);
 
 
 --

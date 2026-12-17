@@ -21,7 +21,10 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-var ErrNotFound = errors.New("srs: not found")
+var (
+	ErrNotFound = errors.New("srs: not found")
+	ErrConflict = errors.New("srs: card already reviewed")
+)
 
 const cardSelect = `SELECT c.id, c.user_id, c.question_id, c.annotation_id, c.front, c.back, c.source_type,
         c.interval_days, c.repetitions, c.ease_factor,
@@ -185,7 +188,7 @@ func DeleteUnreviewedByAnnotationTx(ctx context.Context, tx pgx.Tx, annotationID
 	return nil
 }
 
-func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInterval, newReps int, newEF float64, nextDue, today string, quality int, attempt Attempt) error {
+func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInterval, newReps int, newEF float64, nextDue, today string, quality int, attempt Attempt, seen *time.Time) error {
 	tag, err := r.pool.Exec(ctx,
 		`WITH upd AS (
 		   UPDATE srs_items
@@ -194,7 +197,7 @@ func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInte
 		          ease_factor      = $4,
 		          due_at           = $5::date,
 		          last_reviewed_at = now()
-		    WHERE id = $1 AND subject_type = 'card'
+		    WHERE id = $1 AND subject_type = 'card' AND last_reviewed_at IS NOT DISTINCT FROM $10
 		   RETURNING id, user_id
 		 )
 		 INSERT INTO completions (user_id, subject_type, subject_id, occurred_on, metadata)
@@ -202,28 +205,14 @@ func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInte
 		        jsonb_build_object('quality', $6::int, 'interval_days', $2::int, 'ease_factor', $4::float8,
 		                   'mode', $7::text, 'answer', NULLIF($8::text, ''))
 		   FROM upd`,
-		cardID, newInterval, newReps, newEF, nextDue, quality, attempt.Mode, attempt.Answer, today)
+		cardID, newInterval, newReps, newEF, nextDue, quality, attempt.Mode, attempt.Answer, today, seen)
 	if err != nil {
 		return fmt.Errorf("srs: update card after review: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+		return ErrConflict
 	}
 	return nil
-}
-
-func (r *Repo) CardExists(ctx context.Context, userID, questionID string) (bool, error) {
-	var exists bool
-	err := r.pool.QueryRow(ctx,
-		`SELECT EXISTS(
-		   SELECT 1 FROM srs_items
-		   WHERE user_id = $1 AND question_id = $2
-		 )`, userID, questionID,
-	).Scan(&exists)
-	if err != nil {
-		return false, fmt.Errorf("srs: card exists: %w", err)
-	}
-	return exists, nil
 }
 
 func (r *Repo) GetCard(ctx context.Context, cardID, userID string) (Card, error) {
@@ -238,18 +227,14 @@ func (r *Repo) GetCard(ctx context.Context, cardID, userID string) (Card, error)
 }
 
 func MaybeCreateCard(ctx context.Context, pool *pgxpool.Pool, userID string, req CreateCardRequest) error {
-	r := NewRepo(pool)
-	if req.QuestionID != nil && *req.QuestionID != "" {
-		exists, err := r.CardExists(ctx, userID, *req.QuestionID)
-		if err != nil {
-			return err
-		}
-		if exists {
-			return nil
-		}
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO srs_items (user_id, question_id, annotation_id, front, back, source_type)
+		 VALUES ($1, $2, $3, $4, $5, $6)
+		 ON CONFLICT (user_id, question_id) WHERE question_id IS NOT NULL DO NOTHING`,
+		userID, req.QuestionID, req.AnnotationID, req.Front, req.Back, req.SourceType); err != nil {
+		return fmt.Errorf("srs: create card: %w", err)
 	}
-	_, err := r.CreateCard(ctx, userID, req)
-	return err
+	return nil
 }
 
 func (r *Repo) RecentFronts(ctx context.Context, userID string, limit int) ([]string, error) {

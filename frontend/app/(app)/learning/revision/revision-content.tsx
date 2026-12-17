@@ -22,9 +22,9 @@ export function reviewCapOf(profile: unknown): number {
 
 // Revision lives only in the modal (@modal/(.)learning/revision).
 export async function RevisionContent() {
-  const [due, profile] = await Promise.all([getDueCards().catch(() => ({ cards: [] as SRSCard[] })), fetchMyProfile()]);
+  const [due, profile] = await Promise.all([getDueCards().catch(() => ({ cards: [] as SRSCard[], total: 0 })), fetchMyProfile()]);
   const cap = reviewCapOf(profile);
-  const count = due.cards.length;
+  const count = due.total;
   // Lead with today's doable round, not the whole backlog.
   const round = Math.min(cap, count);
   const description =
