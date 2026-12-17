@@ -3,10 +3,10 @@ package srs
 import "testing"
 
 func TestSM2(t *testing.T) {
-	t.Run("again resets interval and repetitions, ease factor unchanged", func(t *testing.T) {
+	t.Run("again resets interval and repetitions and penalises ease factor", func(t *testing.T) {
 		interval, reps, ef := SM2(10, 3, 2.5, 0)
-		if interval != 1 || reps != 0 || ef != 2.5 {
-			t.Fatalf("quality=0: got (interval=%d, reps=%d, ef=%v), want (1, 0, 2.5)", interval, reps, ef)
+		if interval != 1 || reps != 0 || ef != 2.35 {
+			t.Fatalf("quality=0: got (interval=%d, reps=%d, ef=%v), want (1, 0, 2.35)", interval, reps, ef)
 		}
 	})
 

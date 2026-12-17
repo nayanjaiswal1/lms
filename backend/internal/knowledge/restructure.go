@@ -49,7 +49,7 @@ var snapshotTables = []snapshotTable{
 	{"questions", "learning_questions", "user_id = $1 AND concept_key = ANY($2)"},
 	{"sections", "concept_sections", "user_id = $1 AND concept_key = ANY($2)"},
 	{"links", "concept_links", "user_id = $1 AND concept_key = ANY($2)"},
-	{"srs", "srs_items", "user_id = $1 AND subject_type = 'point' AND EXISTS (SELECT 1 FROM unnest($2::text[]) c WHERE starts_with(subject_id, c || '/'))"},
+	{"srs", "srs_items", "user_id = $1 AND subject_type = 'point' AND EXISTS (SELECT 1 FROM unnest($2::text[]) c WHERE starts_with(subject_id, c || '/') AND strpos(substr(subject_id, length(c) + 2), '/') = 0)"},
 	{"qattempts", "learning_question_attempts", "user_id = $1 AND question_id IN (SELECT id FROM learning_questions WHERE user_id = $1 AND concept_key = ANY($2))"},
 	{"jdq", "learning_jd_questions", "question_id IN (SELECT id FROM learning_questions WHERE user_id = $1 AND concept_key = ANY($2))"},
 }
@@ -243,7 +243,7 @@ func (s *Service) repointPath(ctx context.Context, tx pgx.Tx, userID, from, to, 
 
 func (s *Service) deleteTopic(ctx context.Context, tx pgx.Tx, userID, topic string) error {
 	for _, q := range []string{
-		`DELETE FROM srs_items WHERE user_id = $1 AND subject_type = 'point' AND starts_with(subject_id, $2 || '/')`,
+		`DELETE FROM srs_items WHERE user_id = $1 AND subject_type = 'point' AND starts_with(subject_id, $2 || '/') AND strpos(substr(subject_id, length($2) + 2), '/') = 0`,
 		`DELETE FROM learning_questions WHERE user_id = $1 AND concept_key = $2`,
 		`DELETE FROM concept_attempts WHERE user_id = $1 AND concept_key = $2`,
 		`DELETE FROM concept_links WHERE user_id = $1 AND concept_key = $2`,

@@ -74,11 +74,6 @@ ReviewCard handles POST /api/srs/review.
 Accepts a ReviewRequest, runs the SM-2 algorithm, persists the new schedule,
 and returns the updated ReviewResult.
 
-### `func (Handler) CreateCard`
-
-CreateCard handles POST /api/srs/cards.
-Allows a student to create a card manually.
-
 ### `top of file`
 
 decodeJSON decodes r.Body into dst. Writes 400 and returns false on error.
@@ -137,7 +132,8 @@ DueCardsResponse is the payload returned by GET /api/srs/due.
 
 ### `type CreateCardRequest`
 
-CreateCardRequest is the body for POST /api/srs/cards.
+CreateCardRequest is what other packages pass to create a card; there is no HTTP
+route, so a client can never choose the annotation or question a card links to.
 
 ## problem.go
 
@@ -275,15 +271,14 @@ scheduling change while losing the history row on failure. nextDue is a
 YYYY-MM-DD string; quality is the raw SM-2 grade in [0, 3]; attempt
 (already Normalized) is stored beside it.
 
-### `func (Repo) CardExists`
-
-CardExists reports whether the user already has an SRS card for the given
-question. Both IDs must be valid UUIDs; it is the caller's responsibility to
-validate them before calling.
-
 ### `func (Repo) GetCard`
 
 GetCard returns one card by ID, verifying it belongs to userID.
+
+### `const maxDueCards`
+
+ponytail: the handler truncates after loading every due card, so the response is
+bounded but the query is not. Move the limit into SQL if backlogs reach thousands.
 
 ### `func MaybeCreateCard`
 

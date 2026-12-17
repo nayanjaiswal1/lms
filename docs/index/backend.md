@@ -769,7 +769,6 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/similarity-flags` → `s.handleList` · `backend/internal/codesim/handler.go`
 - `GET /api/similarity-flags/{flagID}` → `s.handleGet` · `backend/internal/codesim/handler.go`
 - `PUT /api/similarity-flags/{flagID}` → `s.handleReview` · `backend/internal/codesim/handler.go`
-- `POST /api/srs/cards` → `h.CreateCard` · `backend/internal/srs/routes.go`
 - `GET /api/srs/due` → `h.GetDueCards` · `backend/internal/srs/routes.go`
 - `POST /api/srs/review` → `h.ReviewCard` · `backend/internal/srs/routes.go`
 - `GET /api/srs/struggling` → `h.GetStrugglingCards` · `backend/internal/srs/routes.go`
@@ -2178,10 +2177,10 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 Tables: completions
 
 - `daily.go`: DailyPromptContext, ParseDailyCards
-- `handler.go`: Handler, NewHandler, SetReviewHook, GetDueCards, GetStrugglingCards, ReviewCard, CreateCard
+- `handler.go`: Handler, NewHandler, SetReviewHook, GetDueCards, GetStrugglingCards, ReviewCard
 - `models.go`: Card, ReviewRequest, Attempt, ReviewResult, DueCardsResponse, CreateCardRequest, Normalized
 - `problem.go`: Execer, SetProblemDue, SetProblemDues, AddProblemReview, SetProblemReviewDate, DeleteProblemReview, ClearProblems, DeleteTopics
-- `repo.go`: Repo, NewRepo, GetDueCards, GetStrugglingCards, GetDueCardsBySource, CreateCard, CreateCardTx, CreateCardsTx, DeleteUnreviewedByAnnotationTx, UpdateCardAfterReview, CardExists, GetCard, MaybeCreateCard, RecentFronts, CountBySourceSince, CreateCards
+- `repo.go`: Repo, NewRepo, GetDueCards, GetStrugglingCards, GetDueCardsBySource, CreateCard, CreateCardTx, CreateCardsTx, DeleteUnreviewedByAnnotationTx, UpdateCardAfterReview, GetCard, MaybeCreateCard, RecentFronts, CountBySourceSince, CreateCards
 - `routes.go`: New, RegisterRoutes
 - `service.go`: SM2, ReviewCard
 

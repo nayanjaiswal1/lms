@@ -140,7 +140,7 @@ export async function LearnerUpNext({ coursesOnly }: { coursesOnly: boolean }) {
     events: upcoming.flatMap((u) =>
       u.kind === "event" ? [{ id: u.event.id, title: u.event.title, startsAt: Date.parse(u.event.starts_at), href: `${ROUTES.CALENDAR}?event=${u.event.id}` }] : [],
     ),
-    dueCards: dueCards?.cards.length ?? 0,
+    dueCards: dueCards?.total ?? 0,
     revisionsDue: tracks?.revisions.reduce((n, r) => n + r.count, 0) ?? 0,
     courses: enrollments.map((e) => ({
       slug: e.course.slug,

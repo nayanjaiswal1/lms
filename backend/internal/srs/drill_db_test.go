@@ -2,11 +2,36 @@ package srs
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
 )
+
+func TestUpdateCardAfterReview_RejectsStaleWrite(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+
+	var userID string
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('stale@`+testdomain.Domain+`', 'Stale') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	card, err := repo.CreateCard(ctx, userID, CreateCardRequest{Front: "f", Back: "b", SourceType: "manual"})
+	if err != nil {
+		t.Fatalf("create card: %v", err)
+	}
+	review := func() error {
+		return repo.UpdateCardAfterReview(ctx, card.ID, 1, 1, 2.5, "2999-01-01", "2000-01-01", 2, Attempt{Mode: ModeFlashcard}, card.LastReviewedAt)
+	}
+	if err := review(); err != nil {
+		t.Fatalf("first review: %v", err)
+	}
+	if err := review(); !errors.Is(err, ErrConflict) {
+		t.Fatalf("stale review: got %v, want ErrConflict", err)
+	}
+}
 
 func TestGetDueCards_RanksLapsesUncapped(t *testing.T) {
 	pool := testdb.New(t)

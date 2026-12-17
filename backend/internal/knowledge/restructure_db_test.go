@@ -89,7 +89,7 @@ func TestRestructure_DeleteTopicKeepsLookalikeSRS(t *testing.T) {
 	ctx := context.Background()
 	svc := NewService(pool)
 	u := seedUser(t, pool, "rs3")
-	for _, c := range []string{"binary_search", "binary-search"} {
+	for _, c := range []string{"binary_search", "binary-search", "binary_search/II"} {
 		if _, err := svc.Record(ctx, RecordInput{UserID: u, Cluster: "DSA", Concept: c, Point: "mid", Outcome: OutcomeMiss, Source: SourceMistake}); err != nil {
 			t.Fatal(err)
 		}
@@ -107,7 +107,7 @@ func TestRestructure_DeleteTopicKeepsLookalikeSRS(t *testing.T) {
 	if _, err := svc.Restructure(ctx, u, Restructure{Op: OpDeleteTopic, Topic: "binary_search"}); err != nil {
 		t.Fatal(err)
 	}
-	if count("binary_search/") != 0 || count("binary-search/") == 0 {
-		t.Fatalf("srs after delete: underscore=%d hyphen=%d", count("binary_search/"), count("binary-search/"))
+	if count("binary_search/mid") != 0 || count("binary-search/") == 0 || count("binary_search/II/") == 0 {
+		t.Fatalf("srs after delete: deleted=%d hyphen=%d nested=%d", count("binary_search/mid"), count("binary-search/"), count("binary_search/II/"))
 	}
 }

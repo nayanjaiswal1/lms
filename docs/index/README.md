@@ -110,7 +110,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | sessions | 8 | 23 | feedback, group_members, groups, mentor_availability_exceptions, mentor_availability_rules, mentor_sessions +6 |
 | sitestatus | 1 | 5 |  |
 | skillgap | 3 | 1 | assessment_attempts, assessment_questions, assessments, attempt_answers, courses, enrollments +2 |
-| srs | 7 | 4 | completions |
+| srs | 7 | 3 | completions |
 | systemdesign | 5 | 7 | system_design_attempts, system_design_chat_messages |
 | tasks | 5 | 21 | task_links, task_templates, user_profiles |
 | testdb | 1 | 0 |  |
