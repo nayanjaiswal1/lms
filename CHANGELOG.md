@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.10.0](https://github.com/nayanjaiswal1/lms/compare/v0.9.0...v0.10.0) (2026-12-18)
+
+
+### Features
+
+* **analytics:** CSV export of per-course analytics ([#779](https://github.com/nayanjaiswal1/lms/issues/779)) ([145d3d7](https://github.com/nayanjaiswal1/lms/commit/145d3d726314a44fa5e2c58cfe814027d1bbf62a))
+* **analytics:** per-course revenue with refunds and net ([#777](https://github.com/nayanjaiswal1/lms/issues/777)) ([973ca57](https://github.com/nayanjaiswal1/lms/commit/973ca57cb999ad2aa081201bba48b65169e7f1c9))
+* **courses:** course wishlist ([#775](https://github.com/nayanjaiswal1/lms/issues/775)) ([91ff831](https://github.com/nayanjaiswal1/lms/commit/91ff8311b4cfd653299ceadf44f1bfcd2d1bf143))
+* **courses:** wishlist page ([#776](https://github.com/nayanjaiswal1/lms/issues/776)) ([3401244](https://github.com/nayanjaiswal1/lms/commit/3401244d1a73aeb5255bfe59b56093efeeb86921))
+* **labs:** per-learner lab score CSV export ([#780](https://github.com/nayanjaiswal1/lms/issues/780)) ([b30d9e2](https://github.com/nayanjaiswal1/lms/commit/b30d9e224ce155640d8de15217783a7f771b38de))
+* **learning:** notebook import hygiene, VS Code-style explorer and [#765](https://github.com/nayanjaiswal1/lms/issues/765) UI fixes ([#764](https://github.com/nayanjaiswal1/lms/issues/764)) ([976d93d](https://github.com/nayanjaiswal1/lms/commit/976d93d2080587de4ad6260d926d33b68211b71e))
+* **platform:** daily active users on the overview ([#778](https://github.com/nayanjaiswal1/lms/issues/778)) ([b618fe4](https://github.com/nayanjaiswal1/lms/commit/b618fe493feb92d8153156b7653f5ee1fd9b4e49))
+* **rewards:** week/month period filter on leaderboards ([#773](https://github.com/nayanjaiswal1/lms/issues/773)) ([d113f27](https://github.com/nayanjaiswal1/lms/commit/d113f27900aa715956f5f3def4e331e1485841fc))
+* **ui:** keyboard shortcut help dialog ([#774](https://github.com/nayanjaiswal1/lms/issues/774)) ([dd469ab](https://github.com/nayanjaiswal1/lms/commit/dd469ab638305e09f708e5c1cce3faf63d0d59ce))
+
+
+### Bug Fixes
+
+* **learning:** protect review schedules from over-delete and double writes ([#769](https://github.com/nayanjaiswal1/lms/issues/769)) ([5d1bef9](https://github.com/nayanjaiswal1/lms/commit/5d1bef9ee912dc178b09e62714d8680d83c545d3))
+* **sessions:** limit each free credit pack to one claim per user ([#772](https://github.com/nayanjaiswal1/lms/issues/772)) ([7ff9390](https://github.com/nayanjaiswal1/lms/commit/7ff9390116a2221eeee4c48c60cff53278d8447e))
+
 ## [0.9.0](https://github.com/nayanjaiswal1/lms/compare/v0.8.0...v0.9.0) (2026-12-16)
 
 
