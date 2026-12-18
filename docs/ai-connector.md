@@ -177,7 +177,7 @@ for both `tools/call` and `tools/list`:
 | `interview_prep:manage` | `practice.use` | `/api/interview-prep*` |
 | `paths:manage` | `content.paths` | `/api/paths*`, `/api/user/paths`, `/api/progress/*` |
 | `journal:manage` | `content.entries` | `/api/entries*` |
-| `record_knowledge` | `content.srs` | `/api/srs/*`; also hidden from `tools/list` and refused when the `knowledge_memory` flag (off by default) is off |
+| `record_knowledge` | `content.srs` | `/api/srs/*`; also hidden from `tools/list` and refused when the `knowledge_memory` flag is off (on by default; an org can switch it off) |
 | `wiki:read` | `content.wiki`, or membership of any project workspace in the org | `requireWikiOrProjectAccess` (shared `wiki.IsProjectMember`); the per-space ACL still applies inside each tool |
 
 "Any active member" tools use the `permActiveMember` sentinel; an empty

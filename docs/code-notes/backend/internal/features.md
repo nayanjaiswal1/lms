@@ -610,3 +610,5 @@ The admin list reports each key's no-override state, so Reset shows what the org
 TestConfigVersionsBumpOnInputWrites: each kind of write Resolve depends on moves
 the counter of the scope it affects (and only that one), so a cached config
 keyed by the counters can never outlive the data it was built from.
+
+`knowledge_memory` is on by default for every org (it left `defaultOffKeys`): it drives the notebook explorer in My learning, so a fresh org sees it without a platform admin. An org row with enabled = false still turns it off, and users can switch it off themselves (`userToggleable`).
