@@ -548,7 +548,7 @@ export default defineConfig({
         },
       },
       {
-        files: ["app/api/tasks/**", "app/api/org-reports/**", "app/api/org-assignments/**", "app/api/org-data/**", "app/api/course-analytics/**", "lib/workspace/phase5-actions.ts", "app/actions/account-actions.ts"],
+        files: ["app/api/tasks/**", "app/api/org-reports/**", "app/api/org-assignments/**", "app/api/org-data/**", "app/api/course-analytics/**", "app/api/lab-scores/**", "lib/workspace/phase5-actions.ts", "app/actions/account-actions.ts"],
         rules: {
           "no-restricted-imports": "off",
         },
