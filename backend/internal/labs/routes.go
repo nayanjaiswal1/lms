@@ -69,6 +69,7 @@ const permManageOrg = "admin.manage_org"
 func (h *Handler) RegisterAdminRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, permManageOrg)).Group(func(r chi.Router) {
 		r.Get("/api/admin/labs/usage", h.HandleGetLabUsage)
+		r.Get("/api/admin/labs/scores/export.csv", h.HandleExportLabScores)
 		r.Get("/api/admin/labs/settings", h.HandleGetLabSettings)
 		r.Patch("/api/admin/labs/settings", h.HandleSetLabSettings)
 		r.Get("/api/admin/labs/sessions/{sessionID}/activity", h.HandleAdminActivity)

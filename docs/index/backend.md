@@ -39,6 +39,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/admin/jobs/{jobID}/force-retry` → `h.handleAdminForceRetry` · `backend/internal/jobs/handler_http.go`
 - `GET /api/admin/lab-authoring/blocks/{versionID}/affected-labs` → `h.HandleAffectedLabs` · `backend/internal/labauthor/routes.go`
 - `POST /api/admin/lab-authoring/blocks/{versionID}/yank` → `h.HandleYankVersion` · `backend/internal/labauthor/routes.go`
+- `GET /api/admin/labs/scores/export.csv` → `h.HandleExportLabScores` · `backend/internal/labs/routes.go`
 - `GET /api/admin/labs/sessions/{sessionID}/activity` → `h.HandleAdminActivity` · `backend/internal/labs/routes.go`
 - `GET /api/admin/labs/settings` → `h.HandleGetLabSettings` · `backend/internal/labs/routes.go`
 - `PATCH /api/admin/labs/settings` → `h.HandleSetLabSettings` · `backend/internal/labs/routes.go`
@@ -1673,6 +1674,7 @@ Tables: content_assignments, course_modules, course_sections, courses, enrollmen
 - `credential.go`: DeriveContainerCredential, DeriveIDECredential
 - `errors.go`: RateLimitedError, Error, Unwrap
 - `handler.go`: Handler, Service, Repo, NewHandler
+- `handler_admin_scores.go`: LabScoreRows, HandleExportLabScores
 - `handler_admin_usage.go`: HandleGetLabUsage
 - `handler_admin_warmpool.go`: HandleListWarmPools
 - `handler_files.go`: HandleListFiles, HandleReadFile, HandleWriteFile, HandleCreateDirectory, HandleRenameFile, HandleDeleteFile, HandleValidateFile, HandleGetResources

@@ -65,7 +65,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | labimages | 1 | 0 |  |
 | labkinds | 5 | 0 |  |
 | lablimits | 1 | 0 |  |
-| labs | 42 | 34 | content_assignments, course_modules, course_sections, courses, enrollments, group_members +24 |
+| labs | 43 | 35 | content_assignments, course_modules, course_sections, courses, enrollments, group_members +24 |
 | learnhub | 4 | 1 | assessment_attempts, assessments, content_assignments, courses, enrollments, group_members +9 |
 | leetcode | 3 | 5 | leetcode_accounts |
 | legal | 5 | 2 | legal_acceptances |

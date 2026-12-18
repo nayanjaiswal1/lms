@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { UserLink } from "@/components/shared/user-link"
 import ROUTES from "@/lib/routes"
@@ -61,6 +62,9 @@ export function LabUsageView({
           </Link>
         }>
         <WindowSwitcher days={days} options={windowOptions} />
+        <Button asChild variant="outline">
+          <a download href={`/api/lab-scores/export?days=${days}`}>Export scores CSV</a>
+        </Button>
       </PageHeader>
 
       <div className="grid-stats mt-8">
