@@ -95,6 +95,10 @@ type CourseSummary struct {
 	Completed      int     `json:"completed"`
 	AvgProgressPct float64 `json:"avg_progress_pct"`
 	ActiveLast7d   int     `json:"active_last_7d"`
+	GrossCents     int64   `json:"gross_cents"`
+	RefundedCents  int64   `json:"refunded_cents"`
+	NetCents       int64   `json:"net_cents"`
+	Currency       string  `json:"currency"`
 }
 
 type TrendPoint struct {
@@ -355,7 +359,8 @@ WITH page AS (
 	LIMIT $2 OFFSET $3
 )
 SELECT page.id, page.title, page.slug, page.status, page.total,
-       s.enrolled, s.completed, s.avg_pct, s.active
+       s.enrolled, s.completed, s.avg_pct, s.active,
+       rev.gross, rev.refunded, rev.gross - rev.refunded, rev.currency
 FROM page
 CROSS JOIN LATERAL (
 	SELECT count(e.user_id)::int AS enrolled,
@@ -374,6 +379,14 @@ CROSS JOIN LATERAL (
 		GROUP BY mp.user_id
 	) p ON p.user_id = e.user_id
 ) s
+CROSS JOIN LATERAL (
+	SELECT COALESCE(sum(pu.amount_cents), 0)::bigint AS gross,
+	       COALESCE(sum(pu.amount_cents) FILTER (WHERE pu.status = 'refunded'), 0)::bigint AS refunded,
+	       COALESCE(max(pu.currency), '') AS currency
+	FROM purchases pu
+	WHERE pu.course_id = page.id AND pu.org_id = $1 AND pu.product_type = 'course'
+	  AND pu.status IN ('completed', 'refunding', 'refunded')
+) rev
 ORDER BY page.created_at DESC, page.id`, orgID, limit, offset, activeWindowDays, creatorID)
 	if err != nil {
 		return nil, 0, fmt.Errorf("courses: analytics CourseSummaries: %w", err)
@@ -384,7 +397,8 @@ ORDER BY page.created_at DESC, page.id`, orgID, limit, offset, activeWindowDays,
 	for rows.Next() {
 		var c CourseSummary
 		if err := rows.Scan(&c.CourseID, &c.Title, &c.Slug, &c.Status, &total,
-			&c.Enrolled, &c.Completed, &c.AvgProgressPct, &c.ActiveLast7d); err != nil {
+			&c.Enrolled, &c.Completed, &c.AvgProgressPct, &c.ActiveLast7d,
+			&c.GrossCents, &c.RefundedCents, &c.NetCents, &c.Currency); err != nil {
 			return nil, 0, fmt.Errorf("courses: analytics CourseSummaries scan: %w", err)
 		}
 		out = append(out, c)

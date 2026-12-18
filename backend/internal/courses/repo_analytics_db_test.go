@@ -240,6 +240,29 @@ func TestCourseAnalytics(t *testing.T) {
 		}
 	})
 
+	t.Run("course summaries revenue", func(t *testing.T) {
+		defer f.exec(`DELETE FROM purchases WHERE org_id = $1`, orgA)
+		for i, row := range []struct {
+			status string
+			cents  int
+		}{{"completed", 1000}, {"refunded", 400}, {"pending", 999}, {"failed", 777}} {
+			f.exec(`INSERT INTO purchases (org_id, user_id, course_id, amount_cents, currency, provider_ref, status)
+			        VALUES ($1, $2, $3, $4, 'USD', $5, $6)`, orgA, creator, course2, row.cents, fmt.Sprintf("rev-%d", i), row.status)
+		}
+		got, _, err := repo.CourseSummaries(ctx, orgA, nil, 10, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range got {
+			if c.CourseID == course2 && (c.GrossCents != 1400 || c.RefundedCents != 400 || c.NetCents != 1000 || c.Currency != "USD") {
+				t.Errorf("course2 revenue = %+v, want gross 1400 refunded 400 net 1000", c)
+			}
+			if c.CourseID == course1 && (c.GrossCents != 0 || c.NetCents != 0) {
+				t.Errorf("course1 revenue = %+v, want zero", c)
+			}
+		}
+	})
+
 	t.Run("course summaries mine", func(t *testing.T) {
 		var other, course3 string
 		f.one(&other, `INSERT INTO users (email, name) VALUES ('other-author@`+testdomain.Domain+`', 'Other') RETURNING id`)
