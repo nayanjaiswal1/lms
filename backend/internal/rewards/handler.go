@@ -3,6 +3,7 @@ package rewards
 import (
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -60,6 +61,11 @@ func (h *Handler) GetLeaderboard(w http.ResponseWriter, r *http.Request) {
 		limit = 100
 	}
 
+	if period := q.Get("period"); period != "" && period != "all" {
+		h.periodLeaderboard(w, r, claims, scope, period, limit, offset)
+		return
+	}
+
 	key, ok2 := h.resolveLBKey(w, r, scope, scopeID, featureType, claims.OrgID)
 	if !ok2 {
 		return
@@ -86,6 +92,35 @@ func (h *Handler) GetLeaderboard(w http.ResponseWriter, r *http.Request) {
 			"rank": rank,
 			"xp":   xp,
 		},
+	})
+}
+
+func (h *Handler) periodLeaderboard(w http.ResponseWriter, r *http.Request, claims *auth.Claims, scope, period string, limit, offset int) {
+	since, ok := PeriodSince(period, time.Now())
+	if !ok || (scope != "global" && scope != "org") {
+		httputil.WriteError(w, http.StatusBadRequest, "Period filter supports week or month on global and org leaderboards.")
+		return
+	}
+	orgID := ""
+	if scope == "org" {
+		orgID = claims.OrgID
+	}
+	entries, err := h.svc.PeriodLeaderboard(r.Context(), orgID, since, limit, offset)
+	if err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Could not load leaderboard.")
+		return
+	}
+	if scope == "global" {
+		entries = anonymiseGlobal(entries, claims.UserID)
+	}
+	rank, xp, err := h.svc.PeriodUserRank(r.Context(), orgID, since, claims.UserID)
+	if err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Could not load leaderboard.")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]any{
+		"entries": entries,
+		"me":      map[string]any{"rank": rank, "xp": xp},
 	})
 }
 

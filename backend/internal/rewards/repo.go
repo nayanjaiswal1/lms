@@ -869,3 +869,56 @@ func (r *Repo) ScopeInOrg(ctx context.Context, scope, scopeID, orgID string) (bo
 	}
 	return owned, nil
 }
+
+const periodRankedSQL = `
+	WITH totals AS (
+		SELECT xe.user_id, SUM(xe.xp_amount)::int AS xp
+		FROM xp_events xe
+		WHERE xe.created_at >= $1 AND ($2 = '' OR xe.org_id::text = $2)
+		GROUP BY xe.user_id
+		HAVING SUM(xe.xp_amount) > 0
+	)`
+
+func (r *Repo) PeriodLeaderboard(ctx context.Context, orgID string, since time.Time, limit, offset int) ([]LeaderboardEntry, error) {
+	rows, err := r.pool.Query(ctx, periodRankedSQL+`
+		SELECT u.id, u.name, u.avatar_url, t.xp,
+		       COALESCE(us.xp_level, 1), COALESCE(us.xp_level_name, 'Apprentice')
+		FROM totals t
+		JOIN users u ON u.id = t.user_id
+		LEFT JOIN user_stats us ON us.user_id = u.id
+		ORDER BY t.xp DESC, u.id
+		LIMIT $3 OFFSET $4`, since, orgID, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("rewards: period leaderboard: %w", err)
+	}
+	defer rows.Close()
+	entries := []LeaderboardEntry{}
+	for rank := offset + 1; rows.Next(); rank++ {
+		var e LeaderboardEntry
+		if err := rows.Scan(&e.UserID, &e.Name, &e.AvatarURL, &e.TotalXP, &e.Level, &e.LevelName); err != nil {
+			return nil, fmt.Errorf("rewards: period leaderboard scan: %w", err)
+		}
+		e.Rank = rank
+		entries = append(entries, e)
+	}
+	return entries, rows.Err()
+}
+
+func (r *Repo) PeriodUserRank(ctx context.Context, orgID string, since time.Time, userID string) (rank int64, xp float64, err error) {
+	var mine int
+	err = r.pool.QueryRow(ctx, periodRankedSQL+`
+		SELECT COALESCE((SELECT xp FROM totals WHERE user_id::text = $3), 0)`, since, orgID, userID).Scan(&mine)
+	if err != nil {
+		return -1, 0, fmt.Errorf("rewards: period rank xp: %w", err)
+	}
+	if mine == 0 {
+		return -1, 0, nil
+	}
+	var ahead int64
+	err = r.pool.QueryRow(ctx, periodRankedSQL+`
+		SELECT COUNT(*) FROM totals WHERE xp > $3`, since, orgID, mine).Scan(&ahead)
+	if err != nil {
+		return -1, 0, fmt.Errorf("rewards: period rank: %w", err)
+	}
+	return ahead + 1, float64(mine), nil
+}

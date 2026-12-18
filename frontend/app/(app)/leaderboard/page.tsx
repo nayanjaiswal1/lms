@@ -5,6 +5,7 @@ import { Trophy } from "lucide-react";
 import { LeaderboardTable } from "@/components/rewards/leaderboard-table";
 import { ScopeTabs } from "@/components/rewards/scope-tabs";
 import type { LeaderboardScope } from "@/components/rewards/scope-tabs";
+import { PeriodTabs } from "@/components/rewards/period-tabs";
 import { LeaderboardGroupPicker } from "@/components/groups/leaderboard-group-picker";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getLeaderboard, getMyRank } from "@/lib/server/rewards";
@@ -21,6 +22,7 @@ interface LeaderboardPageProps {
     scope?: string;
     scope_id?: string;
     feature_type?: string;
+    period?: string;
   }>;
 }
 
@@ -39,14 +41,19 @@ export default async function LeaderboardPage({ searchParams }: LeaderboardPageP
   const scope = sanitizeScope(params.scope);
   const scopeId = params.scope_id;
   const featureType = params.feature_type;
+  const periodScoped = scope === "global" || scope === "org";
+  const period = periodScoped && (params.period === "week" || params.period === "month") ? params.period : undefined;
 
-  const [leaderboardData, myRankData, groups] = await Promise.all([
-    getLeaderboard(scope, scopeId, featureType, 50, 0),
-    getMyRank(scope, scopeId, featureType),
+  const [leaderboardData, myRankResult, groups] = await Promise.all([
+    getLeaderboard(scope, scopeId, featureType, 50, 0, period),
+    period ? Promise.resolve(null) : getMyRank(scope, scopeId, featureType),
     getGroups().catch(() => []),
   ]);
 
   const entries = leaderboardData?.entries ?? [];
+  const myRankData = period
+    ? leaderboardData?.me && { ...leaderboardData.me, scope }
+    : myRankResult;
   const groupTree = buildGroupTree(groups);
   const activeGroup = scope === "group" ? groups.find((g) => g.id === scopeId) : undefined;
 
@@ -103,6 +110,12 @@ export default async function LeaderboardPage({ searchParams }: LeaderboardPageP
           tabs={tabs}
         />
       </div>
+
+      {periodScoped && (
+        <div className="mb-6">
+          <PeriodTabs active={period ?? "all"} />
+        </div>
+      )}
 
       {groupTree.length > 0 && (
         <div className="card-base mb-6 p-4">
