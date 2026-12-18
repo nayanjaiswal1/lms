@@ -4,6 +4,7 @@ const ROUTES = {
   COURSES:             "/courses",
   COURSES_BROWSE:      "/courses/browse",
   COURSES_ARCHIVED:    "/courses/archived",
+  COURSES_WISHLIST:    "/courses/wishlist",
   DEMO:                "/demo",
   DEMO_TOUR:           "/demo/tour",
   demoTour:            (tab: string, selection?: string) => (tab === "dashboard" ? "/demo/tour" : `/demo/tour/${tab}${selection ? `/${selection}` : ""}`),

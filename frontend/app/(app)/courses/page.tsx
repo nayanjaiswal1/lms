@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Archive, LayoutGrid } from "lucide-react";
+import { Archive, Heart, LayoutGrid } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CatalogPage } from "@/components/courses/catalog-page";
 import { CourseFilters, filterAndSortCourses, hasActiveFilters, parseCourseFilters } from "@/components/courses/course-filters";
@@ -70,6 +70,12 @@ async function MemberCoursesPage({ searchParams }: { searchParams: SearchParams 
           <Link href={ROUTES.COURSES_BROWSE}>
             <LayoutGrid aria-hidden className="mr-2 h-4 w-4" />
             Browse Other Courses
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href={ROUTES.COURSES_WISHLIST}>
+            <Heart aria-hidden className="mr-2 h-4 w-4" />
+            Wishlist
           </Link>
         </Button>
         {archivedEnrollments.length > 0 && (
