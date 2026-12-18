@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { EnrollmentTrendChart } from "@/components/courses/analytics/enrollment-trend-chart";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { LoadMoreButton } from "@/components/shared/load-more-button";
+import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
@@ -67,7 +68,10 @@ export default async function TeachAnalyticsPage({ searchParams }: Props) {
                     <th className="pb-2 font-medium">Enrolled</th>
                     <th className="pb-2 font-medium">Completed</th>
                     <th className="pb-2 font-medium">Avg progress</th>
-                    <th className="pb-2 font-medium">Active (7d)</th>
+                    <th className="pb-2 pr-4 font-medium">Active (7d)</th>
+                    <th className="pb-2 pr-4 font-medium">Revenue</th>
+                    <th className="pb-2 pr-4 font-medium">Refunded</th>
+                    <th className="pb-2 font-medium">Net</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -82,7 +86,10 @@ export default async function TeachAnalyticsPage({ searchParams }: Props) {
                       <td className="py-3 pr-4">{c.enrolled}</td>
                       <td className="py-3 pr-4">{c.completed}</td>
                       <td className="py-3 pr-4 text-primary">{Math.round(c.avg_progress_pct)}%</td>
-                      <td className="py-3">{c.active_last_7d}</td>
+                      <td className="py-3 pr-4">{c.active_last_7d}</td>
+                      <td className="py-3 pr-4">{c.currency ? formatMoney(c.gross_cents, c.currency) : "-"}</td>
+                      <td className="py-3 pr-4">{c.currency ? formatMoney(c.refunded_cents, c.currency) : "-"}</td>
+                      <td className="py-3">{c.currency ? formatMoney(c.net_cents, c.currency) : "-"}</td>
                     </tr>
                   ))}
                 </tbody>

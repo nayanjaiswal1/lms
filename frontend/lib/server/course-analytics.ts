@@ -103,6 +103,10 @@ interface OrgCourseSummary {
   completed: number;
   avg_progress_pct: number;
   active_last_7d: number;
+  gross_cents: number;
+  refunded_cents: number;
+  net_cents: number;
+  currency: string;
 }
 
 export interface OrgCourseSummaries extends Paged {
