@@ -87,9 +87,11 @@ export async function getLeaderboard(
   featureType?: string,
   limit = 20,
   offset = 0,
+  period?: string,
 ): Promise<LeaderboardResponse | null> {
   try {
     const params = new URLSearchParams({ scope, limit: String(limit), offset: String(offset) });
+    if (period) params.set("period", period);
     if (scopeId) params.set("scope_id", scopeId);
     if (featureType) params.set("feature_type", featureType);
     return await apiGet<LeaderboardResponse>(`/api/rewards/leaderboard?${params}`);

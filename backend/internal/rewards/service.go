@@ -3,6 +3,7 @@ package rewards
 import (
 	"context"
 	"log/slog"
+	"time"
 )
 
 type Service struct {
@@ -149,4 +150,25 @@ func (s *Service) ListDefinitions(ctx context.Context) ([]RewardDefinition, erro
 
 func (s *Service) ScopeInOrg(ctx context.Context, scope, scopeID, orgID string) (bool, error) {
 	return s.repo.ScopeInOrg(ctx, scope, scopeID, orgID)
+}
+
+func PeriodSince(period string, now time.Time) (time.Time, bool) {
+	switch period {
+	case "week":
+		return now.AddDate(0, 0, -7), true
+	case "month":
+		return now.AddDate(0, -1, 0), true
+	}
+	return time.Time{}, false
+}
+
+func (s *Service) PeriodLeaderboard(ctx context.Context, orgID string, since time.Time, limit, offset int) ([]LeaderboardEntry, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	return s.repo.PeriodLeaderboard(ctx, orgID, since, limit, offset)
+}
+
+func (s *Service) PeriodUserRank(ctx context.Context, orgID string, since time.Time, userID string) (int64, float64, error) {
+	return s.repo.PeriodUserRank(ctx, orgID, since, userID)
 }

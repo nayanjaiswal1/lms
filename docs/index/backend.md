@@ -2121,9 +2121,9 @@ Tables: certificates, coding_problem_submissions, enrollments, group_members, or
 
 - `handler.go`: Handler, NewHandler, ListDefinitions, GetMyProfile, GetLeaderboard, GetMyRank
 - `models.go`: RewardDefinition, UserAchievement, UserLevel, XPEvent, UserRewardProfile, LeaderboardEntry, AwardResult, AwardXPRequest, ComputeLevel
-- `repo.go`: Repo, NewRepo, AddXPAndGetTotal, UpdateUserLevel, UpdateDailyStreak, GetAllDefinitions, GetDefinitionsByEvent, GetEarnedSlugs, GrantAchievement, GetCountForBadgeCheck, CheckAndGrantBadges, GrantEventBadges, CheckAndGrantLevelBadges, GetUserRewardProfile, IncrementSortedSets, GetLeaderboard, SetUserProfileCache, GetUserRank, WarmLeaderboards, ScopeInOrg
+- `repo.go`: Repo, NewRepo, AddXPAndGetTotal, UpdateUserLevel, UpdateDailyStreak, GetAllDefinitions, GetDefinitionsByEvent, GetEarnedSlugs, GrantAchievement, GetCountForBadgeCheck, CheckAndGrantBadges, GrantEventBadges, CheckAndGrantLevelBadges, GetUserRewardProfile, IncrementSortedSets, GetLeaderboard, SetUserProfileCache, GetUserRank, WarmLeaderboards, ScopeInOrg, PeriodLeaderboard, PeriodUserRank
 - `routes.go`: New, NewServiceFromPool, RegisterRoutes
-- `service.go`: Service, NewService, WarmLeaderboards, AwardXP, GrantEventBadges, CheckStreakMilestones, UpdateStreakAndCheckMilestones, GetUserRewardProfile, GetLeaderboard, GetUserRank, ListDefinitions, ScopeInOrg
+- `service.go`: Service, NewService, WarmLeaderboards, AwardXP, GrantEventBadges, CheckStreakMilestones, UpdateStreakAndCheckMilestones, GetUserRewardProfile, GetLeaderboard, GetUserRank, ListDefinitions, ScopeInOrg, PeriodSince, PeriodLeaderboard, PeriodUserRank
 
 ### scim
 

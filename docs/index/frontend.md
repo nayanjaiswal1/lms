@@ -1227,6 +1227,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### components/rewards/
 
 - `leaderboard-table.tsx`: MyRewardSummary, LeaderboardTable
+- `period-tabs.tsx`: PeriodTabs
 - `reward-result-notifier.tsx`: RewardResultNotifier
 - `scope-select.tsx`: ScopeSelect
 - `scope-tabs.tsx`: LeaderboardScope, ScopeTabs
