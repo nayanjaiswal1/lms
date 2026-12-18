@@ -954,6 +954,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `recap-opt-in-dialog.tsx`: RecapOptInDialog
 - `recap-opt-in-gate.tsx`: RecapOptInGate
 - `route-tabs.tsx`: RouteTabs
+- `shortcut-help.tsx`: ShortcutHelp
 - `sidebar-nav-content.tsx`: SidebarNavContent
 - `sidebar-user-menu.tsx`: SidebarUserMenu
 - `sidebar.tsx`: Sidebar
