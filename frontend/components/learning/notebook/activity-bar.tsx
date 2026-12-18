@@ -10,11 +10,13 @@ import { useMediaQuery } from "@nayanjaiswal1/kit/hooks/use-media-query";
 import ROUTES from "@/lib/routes";
 import { FEATURES } from "@/lib/features";
 import { useIsEntitled } from "@/lib/feature-context";
+import { TopUserMenu } from "@/components/layout/top-user-menu";
+import type { AuthUser } from "@/lib/server/auth";
 
 type Item = { label: string; href: string; icon: typeof Files; modal?: boolean; view?: string };
 
 /** VS Code-style activity bar: one icon per learning view, left of the topic explorer. */
-export function ActivityBar({ canRevise }: { canRevise: boolean }) {
+export function ActivityBar({ canRevise, user }: { canRevise: boolean; user: AuthUser | null }) {
   const path = usePathname();
   const current = useSearchParams().get("view") ?? "";
   const timelineOn = useIsEntitled(FEATURES.NOTEBOOK_TIMELINE);
@@ -52,6 +54,11 @@ export function ActivityBar({ canRevise }: { canRevise: boolean }) {
           </Tip>
         );
       })}
+      {user && wide && (
+        <div className="mt-auto flex justify-center pb-1">
+          <TopUserMenu dock user={user} />
+        </div>
+      )}
     </nav>
   );
 }

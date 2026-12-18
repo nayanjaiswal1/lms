@@ -7,10 +7,14 @@ import { TopNavBar } from "@/components/layout/top-nav-bar";
 import { ContentColumn } from "@/components/layout/content-column";
 import { MAIN_CONTENT_ID, SkipToContent } from "@/components/layout/skip-to-content";
 import { GUEST_SHELL_HEADER } from "@/lib/constants";
+import { getFeatureConfig } from "@/lib/server/features";
+import { FEATURES } from "@/lib/features";
 import type { AuthUser } from "@/lib/server/auth";
 
 export async function AdaptiveShell({ user, children }: { user: AuthUser | null; children: React.ReactNode }) {
   if (!user && (await headers()).get(GUEST_SHELL_HEADER)) return <PublicShell>{children}</PublicShell>;
+  const { orgFeatures, entitlements } = await getFeatureConfig();
+  const notebook = orgFeatures.includes(FEATURES.KNOWLEDGE_MEMORY) && entitlements.includes(FEATURES.KNOWLEDGE_MEMORY);
   return (
     <div className="app-shell">
       <SkipToContent />
@@ -23,7 +27,7 @@ export async function AdaptiveShell({ user, children }: { user: AuthUser | null;
           <TopBar user={user} />
         </div>
         <div className="nav-top-only contents">
-          <TopNavBar user={user} />
+          <TopNavBar notebook={notebook} user={user} />
         </div>
         <main className="app-content focus:outline-none" id={MAIN_CONTENT_ID} tabIndex={-1}>
           <ContentColumn>{children}</ContentColumn>
