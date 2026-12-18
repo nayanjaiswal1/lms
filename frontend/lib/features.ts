@@ -47,6 +47,8 @@ export const FEATURES = {
   NOTEBOOK_TIMELINE: 'notebook_timeline',
 
   MULTI_ACCOUNT: 'multi_account',
+
+  ROLE_SWITCH: 'role_switch',
 } as const;
 
 export type Feature = (typeof FEATURES)[keyof typeof FEATURES];
@@ -93,5 +95,6 @@ export const FEATURE_META: Record<Feature, { label: string; description: string 
   lesson_compiler_bottom_dock: { label: 'Code runner at the bottom', description: 'Allow the lesson scratch compiler to dock to the bottom of the screen, not just the right side' },
   path_list_view:   { label: 'Path split view',     description: 'The list view of a path (split view with notes). Off by default: paths open in the table view' },
   notebook_timeline: { label: 'Notebook timeline', description: 'The Timeline view of the notebook: notes and finished tasks as cards by day, with category chips and merge. Off by default: the notebook shows Questions and By day' },
+  role_switch:      { label: 'Role switching',     description: 'Members with several roles pick one to act as; they then get only that role\'s permissions until they switch back to all roles. Off by default' },
   multi_account:    { label: 'Multiple Accounts',   description: 'Stay signed in to several accounts in one browser. Each account is added by signing in to it, and anyone using that browser can switch between them until they sign out' },
 };

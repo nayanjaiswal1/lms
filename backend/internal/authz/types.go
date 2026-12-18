@@ -139,3 +139,9 @@ type ListAuditParams struct {
 	Limit     int
 	Offset    int
 }
+
+type MyRole struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Active bool   `json:"active"`
+}

@@ -481,6 +481,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/mcp-connections` → `rt.ListMyConnections` · `backend/internal/mcpconnect/routes.go`
 - `POST /api/mcp-connections/revoke` → `rt.RevokeConnections` · `backend/internal/mcpconnect/routes.go`
 - `GET /api/me` → `meHandler(r` · `backend/internal/api/router.go`
+- `PUT /api/me/active-role` → `authzHandler.HandleSetActiveRole` · `backend/internal/api/router.go`
 - `GET /api/me/assignments` → `h.mine` · `backend/internal/assignments/handler.go`
 - `GET /api/me/features` → `rt.handler` · `backend/internal/features/routes.go`
 - `GET /api/me/page-visits` → `rt.handler` · `backend/internal/pagevisits/handler.go`
@@ -490,6 +491,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/me/push-subscriptions` → `rt.handler` · `backend/internal/notifications/routes.go`
 - `PUT /api/me/recap` → `rt.handler` · `backend/internal/features/routes.go`
 - `GET /api/me/recap-prompt` → `rt.handler` · `backend/internal/features/routes.go`
+- `GET /api/me/roles` → `authzHandler.HandleGetMyRoles` · `backend/internal/api/router.go`
 - `GET /api/me/skill-gap` → `h.Get` · `backend/internal/skillgap/handler.go`
 - `GET /api/me/usage` → `rt.handler` · `backend/internal/entitlements/routes.go`
 - `GET /api/me/weekly-recap` → `h.Get` · `backend/internal/weeklyrecap/handler.go`
@@ -1108,12 +1110,13 @@ Tables: audit_logs, auth_events, org_members, organizations, permissions, projec
 - `handler.go`: Handler, New, Service
 - `handler_admin.go`: HandleListPermissions, HandleListRoles, HandleCreateRole, HandleGetRole, HandleUpdateRole, HandleDisableRole, HandleEnableRole, HandleGetRolePermissions, HandleSetRolePermissions, HandleListUsers, HandleGetUser, HandleGetUserRoles, HandleAssignRole, HandleRevokeRole, HandleGetUserPermissions, HandleGetUserPermissionOverrides, HandleGrantUserPermission, HandleRevokeUserPermission, HandleSetUserStatus, HandleListAudit, HandleListUserSecurityEvents
 - `handler_me.go`: HandleGetMyPermissions
+- `handler_me_role.go`: HandleGetMyRoles, HandleSetActiveRole
 - `middleware.go`: RequirePermission, RequireAnyPermission, RequireOrgCtxPermission
-- `repo.go`: Repo, NewRepo, GetEffectivePermissions, OrgPermissionHolders, GetAssignmentsForRole, IsProjectMember
+- `repo.go`: Repo, NewRepo, GetEffectivePermissions, OrgPermissionHolders, GetAssignmentsForRole, IsProjectMember, MyRoles, SetActiveRole
 - `routes.go`: RegisterRoutes
-- `service.go`: Service, NewService, GetEffectivePermissions, HasPermission, HasAnyPermission, HasAllPermissions, OrgPermissionHolders, InvalidateUser, InvalidateForRoleChange
+- `service.go`: Service, NewService, GetEffectivePermissions, HasPermission, HasAnyPermission, HasAllPermissions, OrgPermissionHolders, InvalidateUser, InvalidateForRoleChange, MyRoles, SetActiveRole
 - `sysrole/sysrole.go`: Execer, Sync
-- `types.go`: Permission, Role, AuditEntry, UserRoleAssignment, AuditDiff, CreateRoleRequest, UpdateRoleRequest, SetPermissionsRequest, AssignRoleRequest, GrantPermissionRequest, SetUserStatusRequest, ListPermissionsParams, ListRolesParams, ListUsersParams, UserSummary, SecurityEvent, ListAuditParams
+- `types.go`: Permission, Role, AuditEntry, UserRoleAssignment, AuditDiff, CreateRoleRequest, UpdateRoleRequest, SetPermissionsRequest, AssignRoleRequest, GrantPermissionRequest, SetUserStatusRequest, ListPermissionsParams, ListRolesParams, ListUsersParams, UserSummary, SecurityEvent, ListAuditParams, MyRole
 - `uuid.go`
 
 ### backuprun

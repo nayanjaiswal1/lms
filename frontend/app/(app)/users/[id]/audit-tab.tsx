@@ -11,6 +11,7 @@ const ACTION_BADGE: Record<string, "default" | "secondary" | "destructive" | "ou
   "user.permission.grant": "default",
   "user.permission.revoke": "destructive",
   "user.status.update": "outline",
+  "user.role.switch": "outline",
 };
 
 export function AuditTab({ entries, userId, securityEvents }: { entries: AuditEntry[]; userId: string; securityEvents: SecurityEvent[] }) {

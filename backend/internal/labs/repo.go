@@ -878,7 +878,7 @@ func (r *Repo) CanAccessLab(ctx context.Context, userID, orgID string, lab *LabD
 	}
 	var ok bool
 	err := r.pool.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM effective_permissions WHERE org_id=$1 AND user_id=$2 AND code='courses.edit')
+		SELECT EXISTS(SELECT 1 FROM acting_permissions WHERE org_id=$1 AND user_id=$2 AND code='courses.edit')
 		    OR ($3::uuid IS NOT NULL AND EXISTS(SELECT 1 FROM enrollments WHERE user_id=$2 AND course_id=$3::uuid))`,
 		orgID, userID, courseID).Scan(&ok)
 	if err != nil {
@@ -890,7 +890,7 @@ func (r *Repo) CanAccessLab(ctx context.Context, userID, orgID string, lab *LabD
 func (r *Repo) canAccessStandaloneLab(ctx context.Context, userID, orgID, labID string) (bool, error) {
 	var ok bool
 	err := r.pool.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM effective_permissions WHERE org_id=$1 AND user_id=$2 AND code IN ('courses.edit','labauthor.compose'))
+		SELECT EXISTS(SELECT 1 FROM acting_permissions WHERE org_id=$1 AND user_id=$2 AND code IN ('courses.edit','labauthor.compose'))
 		    OR EXISTS(SELECT 1 FROM course_modules cm JOIN enrollments e ON e.course_id = cm.course_id
 		              WHERE cm.lab_id=$3 AND cm.deleted_at IS NULL AND e.user_id=$2)
 		    OR EXISTS(SELECT 1 FROM path_items pi JOIN user_paths up ON up.path_id = pi.path_id
