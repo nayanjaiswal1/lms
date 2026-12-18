@@ -9,9 +9,6 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 `URL` · page file
 
 - `/` · `frontend/app/(landing)/page.tsx`
-- `/(.)learning/overview` · `frontend/app/(app)/@modal/(.)learning/overview/page.tsx`
-- `/(.)learning/revision` · `frontend/app/(app)/@modal/(.)learning/revision/page.tsx`
-- `/[...catchAll]` · `frontend/app/(app)/@modal/[...catchAll]/page.tsx`
 - `/achievements` · `frontend/app/(app)/achievements/page.tsx`
 - `/admin/content-reports` · `frontend/app/(app)/admin/content-reports/page.tsx`
 - `/admin/coupons` · `frontend/app/(app)/admin/coupons/page.tsx`
@@ -117,6 +114,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/leaderboard` · `frontend/app/(app)/leaderboard/page.tsx`
 - `/learn` · `frontend/app/(app)/learn/page.tsx`
 - `/learning` · `frontend/app/(app)/learning/(hub)/page.tsx`
+- `/learning/(.)overview` · `frontend/app/(app)/learning/@modal/(.)overview/page.tsx`
+- `/learning/(.)revision` · `frontend/app/(app)/learning/@modal/(.)revision/page.tsx`
+- `/learning/[...catchAll]` · `frontend/app/(app)/learning/@modal/[...catchAll]/page.tsx`
 - `/learning/days` · `frontend/app/(app)/learning/(hub)/days/page.tsx`
 - `/learning/highlights` · `frontend/app/(app)/learning/(hub)/highlights/page.tsx`
 - `/learning/jd` · `frontend/app/(app)/learning/(hub)/jd/page.tsx`
