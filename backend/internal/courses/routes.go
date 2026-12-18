@@ -77,6 +77,8 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.Get("/api/courses/{courseID}/purchase-status", h.PurchaseStatus)
 	r.Get("/api/courses/{courseID}/purchases/{purchaseID}/receipt", h.GetReceipt)
 	r.Post("/api/courses/{courseID}/coupon/preview", h.PreviewCoupon)
+	r.Get("/api/wishlist", h.GetWishlist)
+	r.Put("/api/wishlist", h.SetWishlist)
 	r.Get("/api/enrollments/me", h.MyEnrollments)
 	r.Put("/api/courses/{courseID}/archive", h.ArchiveEnrollment)
 	r.Delete("/api/courses/{courseID}/enrollment", h.Unenroll)

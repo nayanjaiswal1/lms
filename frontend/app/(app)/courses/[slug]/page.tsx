@@ -11,7 +11,7 @@ import { CourseTabs } from "@/components/courses/course-tabs";
 import { CourseTracker } from "@/components/courses/course-tracker";
 import { RelatedCourses } from "@/components/courses/related-courses";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
-import { getCourseDetailBySlug, getPublicCourseTree, getEnrollments, getFinalTest, getMyCertificateForCourse, checkThresholdCertificate } from "@/lib/server/courses";
+import { getCourseDetailBySlug, getPublicCourseTree, getEnrollments, getWishlistIds, getFinalTest, getMyCertificateForCourse, checkThresholdCertificate } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getWikiSpaces } from "@/lib/server/wiki";
 import { getCourseFAQs } from "@/lib/server/messaging";
@@ -52,13 +52,14 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
   const courseId = course.id;
   const isEnrolled = course.is_enrolled;
 
-  const [faqs, wikiSpaces, finalTest, myCertificate, currency, archivedEnrollments] = await Promise.all([
+  const [faqs, wikiSpaces, finalTest, myCertificate, currency, archivedEnrollments, wishlistIds] = await Promise.all([
     isEnrolled ? Promise.resolve([]) : getCourseFAQs(courseId).catch(() => []),
     isEnrolled ? getWikiSpaces().catch(() => []) : Promise.resolve([]),
     isEnrolled ? getFinalTest(courseId) : Promise.resolve(null),
     isEnrolled ? getMyCertificateForCourse(courseId).then((cert) => cert ?? checkThresholdCertificate(courseId)) : Promise.resolve(null),
     getPaymentsCurrency(),
     isEnrolled ? getEnrollments({ archived: true }).catch(() => []) : Promise.resolve([]),
+    isEnrolled ? Promise.resolve([]) : getWishlistIds(),
   ]);
 
   const breadcrumb = <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: course.title }]} />;
@@ -67,7 +68,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
     return (
       <div className="page-container">
         {breadcrumb}
-        <PublicOverview course={course} currency={currency} faqs={faqs} />
+        <PublicOverview course={course} currency={currency} faqs={faqs} wishlisted={wishlistIds.includes(courseId)} />
         <Suspense fallback={null}>
           <RelatedCourses courseId={courseId} />
         </Suspense>

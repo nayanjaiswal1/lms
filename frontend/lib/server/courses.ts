@@ -400,3 +400,8 @@ export async function getAttachableLabOptions(): Promise<{ label: string; value:
   const page = await apiGet<{ items: { id: string; title: string }[] }>("/api/library?type=lab").catch(() => null);
   return (page?.items ?? []).map((i) => ({ label: i.title, value: i.id }));
 }
+
+export async function getWishlistIds(): Promise<string[]> {
+  const res = await apiGet<{ course_ids: string[] }>("/api/wishlist").catch(() => null);
+  return res?.course_ids ?? [];
+}
