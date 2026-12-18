@@ -40,7 +40,7 @@ export default async function PlatformOverviewPage() {
       <h2 className="mt-8 text-sm font-semibold text-muted-foreground">Growth</h2>
       <div className="mt-2 grid-stats">
         <StatCard icon={Users} label="Signups" unit={`last 7 days · ${count(g.signups_30d)} in 30`} value={count(g.signups_7d)} />
-        <StatCard icon={Activity} label="Active users" unit={`last 7 days · ${count(g.active_users_30d)} in 30`} value={count(g.active_users_7d)} />
+        <StatCard icon={Activity} label="Active users" unit={`last 7 days · ${count(g.active_users_1d)} today · ${count(g.active_users_30d)} in 30`} value={count(g.active_users_7d)} />
         <StatCard icon={Building2} label="Active orgs" unit="status active" value={count(g.active_orgs)} />
         <StatCard
           href={ROUTES.PLATFORM_LAB_ECONOMICS}

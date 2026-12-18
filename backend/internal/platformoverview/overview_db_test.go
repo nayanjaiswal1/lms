@@ -42,6 +42,9 @@ func TestLoadCountsOpenWorkAndGatesOps(t *testing.T) {
 	if got := after.Growth.ActiveUsers30d - before.Growth.ActiveUsers30d; got != 1 {
 		t.Errorf("active 30d delta = %d, want 1", got)
 	}
+	if got := after.Growth.ActiveUsers1d - before.Growth.ActiveUsers1d; got != 0 {
+		t.Errorf("active 1d delta = %d, want 0", got)
+	}
 	if got := after.Growth.ActiveUsers7d - before.Growth.ActiveUsers7d; got != 0 {
 		t.Errorf("active 7d delta = %d, want 0", got)
 	}

@@ -26,6 +26,7 @@ type Queues struct {
 type Growth struct {
 	Signups7d      int64 `json:"signups_7d"`
 	Signups30d     int64 `json:"signups_30d"`
+	ActiveUsers1d  int64 `json:"active_users_1d"`
 	ActiveUsers7d  int64 `json:"active_users_7d"`
 	ActiveUsers30d int64 `json:"active_users_30d"`
 	ActiveOrgs     int64 `json:"active_orgs"`
@@ -58,11 +59,12 @@ func Load(ctx context.Context, pool *pgxpool.Pool, includeOps bool) (*Overview, 
 		SELECT
 		  COUNT(*) FILTER (WHERE created_at > now() - interval '7 days'),
 		  COUNT(*) FILTER (WHERE created_at > now() - interval '30 days'),
+		  COUNT(*) FILTER (WHERE last_active_at > now() - interval '1 day'),
 		  COUNT(*) FILTER (WHERE last_active_at > now() - interval '7 days'),
 		  COUNT(*) FILTER (WHERE last_active_at > now() - interval '30 days'),
 		  (SELECT COUNT(*) FROM organizations WHERE status = 'active')
 		FROM users`,
-	).Scan(&o.Growth.Signups7d, &o.Growth.Signups30d, &o.Growth.ActiveUsers7d, &o.Growth.ActiveUsers30d, &o.Growth.ActiveOrgs); err != nil {
+	).Scan(&o.Growth.Signups7d, &o.Growth.Signups30d, &o.Growth.ActiveUsers1d, &o.Growth.ActiveUsers7d, &o.Growth.ActiveUsers30d, &o.Growth.ActiveOrgs); err != nil {
 		return nil, fmt.Errorf("platformoverview.Load: growth: %w", err)
 	}
 	if !includeOps {
