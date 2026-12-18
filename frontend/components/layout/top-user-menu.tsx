@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@nayanjaiswal1/kit/ui/dropdown-menu";
-import { RoleSwitcher } from "@/components/layout/role-switcher";
+import { RoleSwitcher, useMyRoles } from "@/components/layout/role-switcher";
 import { AccountActionsRow, AccountSwitcher, useDeviceAccounts } from "@/components/layout/account-switcher";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import ROUTES from "@/lib/routes";
@@ -19,6 +19,7 @@ import type { AuthUser } from "@/lib/server/auth";
 
 export function TopUserMenu({ user }: { user: AuthUser }) {
   const { list, load } = useDeviceAccounts();
+  const myRoles = useMyRoles();
 
   return (
     <DropdownMenu onOpenChange={(open) => open && load()}>
@@ -39,7 +40,7 @@ export function TopUserMenu({ user }: { user: AuthUser }) {
           </div>
         </DropdownMenuLabel>
         <AccountSwitcher list={list} onChanged={load} />
-        <RoleSwitcher />
+        <RoleSwitcher state={myRoles} />
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link className="flex items-center gap-2" href={ROUTES.SETTINGS_PROFILE}>

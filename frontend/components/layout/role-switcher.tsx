@@ -4,6 +4,18 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  Crown,
+  Eye,
+  GraduationCap,
+  HeartHandshake,
+  Layers,
+  LifeBuoy,
+  ShieldCheck,
+  User,
+  UserCog,
+  type LucideIcon,
+} from "lucide-react";
+import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -15,11 +27,26 @@ import { FEATURES } from "@/lib/features";
 
 const ALL_ROLES = "all";
 
-export function RoleSwitcher() {
+const ROLE_ICONS: Record<string, LucideIcon> = {
+  org_owner: Crown,
+  tenant_admin: ShieldCheck,
+  instructor: GraduationCap,
+  mentor: HeartHandshake,
+  member: User,
+  viewer: Eye,
+  support_agent: LifeBuoy,
+};
+
+const ICON_CLASS = "h-4 w-4 shrink-0 text-muted-foreground";
+
+export interface MyRolesState {
+  roles: MyRole[] | null;
+  setRoles: (roles: MyRole[]) => void;
+}
+
+export function useMyRoles(): MyRolesState {
   const enabled = useIsEntitled(FEATURES.ROLE_SWITCH);
-  const router = useRouter();
   const [roles, setRoles] = useState<MyRole[] | null>(null);
-  const [pending, startTransition] = useTransition();
 
   useEffect(() => {
     if (!enabled) return;
@@ -28,7 +55,15 @@ export function RoleSwitcher() {
     });
   }, [enabled]);
 
-  if (!enabled || !roles || roles.length < 2) return null;
+  return { roles: enabled ? roles : null, setRoles };
+}
+
+export function RoleSwitcher({ state }: { state: MyRolesState }) {
+  const { roles, setRoles } = state;
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+
+  if (!roles || roles.length < 2) return null;
 
   const value = roles.find((r) => r.active)?.id ?? ALL_ROLES;
 
@@ -52,14 +87,19 @@ export function RoleSwitcher() {
       <DropdownMenuSeparator />
       <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Acting as</DropdownMenuLabel>
       <DropdownMenuRadioGroup value={value} onValueChange={switchTo}>
-        <DropdownMenuRadioItem className="touch-target" disabled={pending} value={ALL_ROLES}>
+        <DropdownMenuRadioItem className="touch-target justify-start gap-2" disabled={pending} value={ALL_ROLES}>
+          <Layers aria-hidden className={ICON_CLASS} />
           All my roles
         </DropdownMenuRadioItem>
-        {roles.map((role) => (
-          <DropdownMenuRadioItem key={role.id} className="touch-target capitalize" disabled={pending} value={role.id}>
-            {role.name.replaceAll("_", " ")}
-          </DropdownMenuRadioItem>
-        ))}
+        {roles.map((role) => {
+          const Icon = ROLE_ICONS[role.name] ?? UserCog;
+          return (
+            <DropdownMenuRadioItem key={role.id} className="touch-target justify-start gap-2 capitalize" disabled={pending} value={role.id}>
+              <Icon aria-hidden className={ICON_CLASS} />
+              {role.name.replaceAll("_", " ")}
+            </DropdownMenuRadioItem>
+          );
+        })}
       </DropdownMenuRadioGroup>
     </>
   );

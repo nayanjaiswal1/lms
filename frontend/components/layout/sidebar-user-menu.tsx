@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { AccountActionsRow, AccountSwitcher, useDeviceAccounts } from "@/components/layout/account-switcher";
-import { RoleSwitcher } from "@/components/layout/role-switcher";
+import { RoleSwitcher, useMyRoles } from "@/components/layout/role-switcher";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
@@ -26,6 +26,7 @@ interface Props {
 
 export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) {
   const { list, load } = useDeviceAccounts();
+  const myRoles = useMyRoles();
 
   return (
     <div className="border-t border-sidebar-border p-3">
@@ -62,7 +63,7 @@ export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) 
             </div>
           </DropdownMenuLabel>
           <AccountSwitcher list={list} onChanged={load} />
-          <RoleSwitcher />
+          <RoleSwitcher state={myRoles} />
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
             <Link className="flex items-center gap-2" href={ROUTES.SETTINGS_PROFILE} onClick={onNavigate}>
