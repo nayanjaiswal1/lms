@@ -27,6 +27,8 @@ var (
 	ErrBookingDisabled = errors.New("sessions: booking is disabled for this organization")
 
 	ErrTooManyUpcoming = errors.New("sessions: too many upcoming sessions")
+
+	ErrFreePackClaimed = errors.New("sessions: free pack already claimed")
 )
 
 func exclusionViolation(err error) bool {
@@ -468,6 +470,38 @@ func (r *Repo) CreatePackPurchase(ctx context.Context, p PackPurchase) (PackPurc
 	).Scan(&p.ID, &p.Status)
 	if err != nil {
 		return PackPurchase{}, fmt.Errorf("sessions: create pack purchase: %w", err)
+	}
+	return p, nil
+}
+
+// CreateFreePackPurchase creates a pending purchase for a zero-price pack, once per user and pack.
+// The per-user credit lock serialises concurrent claims.
+func (r *Repo) CreateFreePackPurchase(ctx context.Context, p PackPurchase) (PackPurchase, error) {
+	err := r.tx(ctx, func(tx pgx.Tx) error {
+		if err := r.lockUserCredits(ctx, tx, p.OrgID, p.UserID); err != nil {
+			return err
+		}
+		var claimed bool
+		if err := tx.QueryRow(ctx,
+			`SELECT EXISTS (SELECT 1 FROM purchases
+			  WHERE user_id = $1 AND pack_id = $2 AND product_type = 'session_pack'
+			    AND amount_cents = 0 AND status IN ('completed', 'refunding', 'refunded'))`,
+			p.UserID, p.PackID).Scan(&claimed); err != nil {
+			return fmt.Errorf("sessions: check free pack claim: %w", err)
+		}
+		if claimed {
+			return ErrFreePackClaimed
+		}
+		return tx.QueryRow(ctx,
+			`INSERT INTO purchases
+			   (org_id, user_id, product_type, pack_id, amount_cents, currency, provider, provider_ref, status, granted)
+			 VALUES ($1, $2, 'session_pack', $3, 0, $4, $5, $6, 'pending', jsonb_build_object('sessions', $7::int))
+			 RETURNING id, status`,
+			p.OrgID, p.UserID, p.PackID, p.Currency, p.Provider, p.ProviderRef, p.Sessions,
+		).Scan(&p.ID, &p.Status)
+	})
+	if err != nil {
+		return PackPurchase{}, err
 	}
 	return p, nil
 }
