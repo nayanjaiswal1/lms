@@ -12,6 +12,7 @@ export interface PlatformOverview {
   growth: {
     signups_7d: number;
     signups_30d: number;
+    active_users_1d: number;
     active_users_7d: number;
     active_users_30d: number;
     active_orgs: number;
