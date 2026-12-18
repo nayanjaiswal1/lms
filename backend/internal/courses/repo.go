@@ -977,7 +977,7 @@ func (r *Repo) IsEnrolled(ctx context.Context, userID, courseID string) (bool, e
 func (r *Repo) IsOrgStaff(ctx context.Context, orgID, userID string) (bool, error) {
 	var ok bool
 	err := r.pool.QueryRow(ctx,
-		`SELECT EXISTS(SELECT 1 FROM effective_permissions
+		`SELECT EXISTS(SELECT 1 FROM acting_permissions
 		   WHERE org_id = $1 AND user_id = $2 AND code = $3)`,
 		orgID, userID, PermissionEdit,
 	).Scan(&ok)

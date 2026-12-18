@@ -119,3 +119,17 @@ func (s *Service) InvalidateForRoleChange(ctx context.Context, roleID string) er
 	}
 	return nil
 }
+
+func (s *Service) MyRoles(ctx context.Context, userID, orgID string) ([]MyRole, error) {
+	return s.repo.MyRoles(ctx, userID, orgID)
+}
+
+func (s *Service) SetActiveRole(ctx context.Context, userID, orgID string, roleID *string) error {
+	if err := s.repo.SetActiveRole(ctx, userID, orgID, roleID); err != nil {
+		return err
+	}
+	if err := s.cache.Invalidate(ctx, orgID, userID); err != nil {
+		return fmt.Errorf("authz service: set active role: %w", err)
+	}
+	return nil
+}

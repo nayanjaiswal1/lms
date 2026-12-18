@@ -468,6 +468,8 @@ API, the interview-prep MCP tools) and `interview_exp` (Interview Experiences, /
 generation, which stay on. The interview-prep API and page need both keys. `interview_board` has no page yet
 and is default-off too, so it does not appear on its own once built.
 
+`role_switch` (pick one of your roles to act as) is default-off and org-only: it is in `alwaysEntitled` but not `userToggleable`, because the `acting_permissions` view checks the org row alone. See `docs/rbac.md`, "Role switching".
+
 ### `func defaultEnabled`
 
 defaultEnabled is a key's state for an org with no override row.

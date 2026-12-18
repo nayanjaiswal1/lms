@@ -40,9 +40,10 @@ var alwaysOrgEnabled = []string{
 	"path_list_view",
 	"notebook_timeline",
 	"captures",
+	"role_switch",
 }
 
-var defaultOffKeys = []string{"path_list_view", "notebook_timeline", "wiki", "knowledge_memory", "interview_exp", "interview_prep", "interview_board"}
+var defaultOffKeys = []string{"role_switch", "path_list_view", "notebook_timeline", "wiki", "knowledge_memory", "interview_exp", "interview_prep", "interview_board"}
 
 func defaultEnabled(key string) bool { return !slices.Contains(defaultOffKeys, key) }
 
@@ -69,6 +70,7 @@ var alwaysEntitled = []string{
 	"path_list_view",
 	"notebook_timeline",
 	"captures",
+	"role_switch",
 }
 
 var userToggleable = []string{

@@ -150,6 +150,18 @@ JOIN org_members om ON om.org_id = upo.org_id AND om.user_id = upo.user_id AND o
 
 Every reader goes through it: `authz.Repo.GetEffectivePermissions` (per-user, behind the Redis cache), `authz.Repo.OrgPermissionHolders` / `Service.OrgPermissionHolders` (recipient lists: lab circuit-breaker and ops alerts → `admin.manage_org`; mentor escalations → `mentoring.claim_tickets` / `mentoring.assign_tickets`; ticket staff emails → the ticket kind's manage code), `courses.Repo.IsOrgStaff` (`courses.edit`), and `auth`'s MFA-mandatory check (`admin.manage_org` or `admin.manage_roles` in any org — `auth` cannot import `authz`, so it queries the view directly). Never re-join `user_roles → role_permissions` by hand: those copies skipped overrides, `is_active` and suspended memberships.
 
+### Role switching (`acting_permissions` view, `org_members.active_role_id`)
+
+**Introduced by:** migration `003_active_role.sql`. Behind the `role_switch` feature (default off; a platform admin turns it on per org at `/platform/features`; org-level only, not per member).
+
+A member with several roles picks one to act as from the user menu (`components/layout/role-switcher.tsx`, shown only with 2+ roles). Their permissions are then exactly that role's codes: other roles and `user_permission_overrides` stop applying until they choose "All my roles" again. The choice is stored on `org_members.active_role_id`, so it follows the account across devices.
+
+`acting_permissions` = `effective_permissions` narrowed to the active role's codes. The narrowing applies only when all hold: `active_role_id` is set, the org has a `role_switch` row with `enabled = true`, and the user still holds that role (active). Otherwise it equals `effective_permissions`, so revoking or disabling the active role, or turning the flag off, falls back to every held role. It can only ever remove codes, never add.
+
+Request-path readers use `acting_permissions`: `authz.Repo.GetEffectivePermissions` (every route guard, `/api/me/permissions`, the grant ceiling in `AdminService`), `courses.Repo.IsOrgStaff`, and the lab access checks in `labs/repo.go`. Readers asking "what does this person hold" keep `effective_permissions`: recipient lists (`OrgPermissionHolders`, so alerts and escalations still reach them) and the MFA-mandatory check (an admin acting as a learner still needs MFA).
+
+API (auth + `RequireFeature("role_switch")`; self-service, so no permission code): `GET /api/me/roles` returns `{roles: [{id, name, active}]}`; `PUT /api/me/active-role` `{role_id: uuid | null}` returns 204, or 404 if the role is not held. A switch writes a `user.role.switch` audit row (actor = target = the user; `before_state`/`after_state` = `{role_id, role}`, null for all roles) in the same statement as the update, so a repeat of the current choice writes nothing, and invalidates the user's `rbac:perms` cache. ponytail: turning the flag off does not flush caches, so a user acting as one role keeps the narrowed set for up to the 5-minute cache TTL (it only ever removes codes). Flush per org if that matters.
+
 ### `audit_log`
 
 ```sql
@@ -401,6 +413,7 @@ Audit action codes written:
 | `SetRolePermissions` | `role.permissions.set` |
 | `AssignRole` | `user.role.assign` |
 | `RevokeRole` | `user.role.revoke` |
+| `Repo.SetActiveRole` (self-service) | `user.role.switch` |
 
 ---
 

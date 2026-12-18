@@ -552,6 +552,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		platformoverview.New(pool).RegisterPlatformRoutes(r)
 
 		authzHandler.RegisterRoutes(r)
+		r.With(featuresRouter.RequireFeature("role_switch")).Get("/api/me/roles", authzHandler.HandleGetMyRoles)
+		r.With(featuresRouter.RequireFeature("role_switch")).Put("/api/me/active-role", authzHandler.HandleSetActiveRole)
 
 		useroverview.New(pool, authzHandler.Service(), coursesRepo).RegisterRoutes(r)
 
