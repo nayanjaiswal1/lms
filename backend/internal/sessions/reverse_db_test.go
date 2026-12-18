@@ -2,6 +2,7 @@ package sessions
 
 import (
 	"context"
+	"errors"
 	"github.com/mindforge/backend/internal/testdomain"
 	"testing"
 
@@ -125,4 +126,35 @@ func packIDOf(t *testing.T, repo *Repo, purchaseID string) (id string) {
 		t.Fatalf("pack id: %v", err)
 	}
 	return id
+}
+
+func TestCreateFreePackPurchase_OncePerUserAndPack(t *testing.T) {
+	repo := NewRepo(testdb.New(t))
+	ctx := context.Background()
+	orgID, userID, purchaseID := seedPackPurchase(t, repo, 1)
+	var freePack string
+	if err := repo.pool.QueryRow(ctx,
+		`INSERT INTO session_credit_packs (org_id, name, sessions, price_cents, currency) VALUES ($1, 'Free', 2, 0, 'USD') RETURNING id`,
+		orgID).Scan(&freePack); err != nil {
+		t.Fatalf("seed free pack: %v", err)
+	}
+	_ = purchaseID
+	claim := func(ref string) error {
+		p, err := repo.CreateFreePackPurchase(ctx, PackPurchase{OrgID: orgID, UserID: userID, PackID: freePack,
+			Sessions: 2, Currency: "USD", Provider: "stub", ProviderRef: ref})
+		if err != nil {
+			return err
+		}
+		_, err = repo.CompletePurchase(ctx, p.ID, "")
+		return err
+	}
+	if err := claim("free_1"); err != nil {
+		t.Fatalf("first claim: %v", err)
+	}
+	if err := claim("free_2"); !errors.Is(err, ErrFreePackClaimed) {
+		t.Fatalf("second claim err = %v, want ErrFreePackClaimed", err)
+	}
+	if bal, _ := repo.CreditBalance(ctx, orgID, userID); bal != 3 {
+		t.Fatalf("balance = %d, want 3 (1 paid + 2 free, once)", bal)
+	}
 }

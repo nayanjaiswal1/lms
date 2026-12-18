@@ -43,11 +43,16 @@ func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, 
 		return CheckoutSession{}, err
 	}
 
-	purchase, err := s.repo.CreatePackPurchase(ctx, PackPurchase{
+	pp := PackPurchase{
 		OrgID: orgID, UserID: userID, PackID: pack.ID, Sessions: pack.Sessions,
 		AmountCents: pack.PriceCents, Currency: pack.Currency,
 		Provider: provider.Name(), ProviderRef: "packcheckout_" + uuid.NewString(),
-	})
+	}
+	create := s.repo.CreatePackPurchase
+	if pack.PriceCents == 0 {
+		create = s.repo.CreateFreePackPurchase
+	}
+	purchase, err := create(ctx, pp)
 	if err != nil {
 		return CheckoutSession{}, err
 	}

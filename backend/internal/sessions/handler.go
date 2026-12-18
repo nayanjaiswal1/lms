@@ -21,6 +21,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrSlotTaken:           {Status: http.StatusConflict, Message: "That slot was just booked by someone else. Pick another time."},
 	ErrInsufficientCredits: {Status: http.StatusPaymentRequired, Message: "You have no session credits left. Buy a pack to book another session."},
 	ErrTooManyUpcoming:     {Status: http.StatusConflict, Message: "You have reached the limit of upcoming sessions. Complete or cancel one first."},
+	ErrFreePackClaimed:     {Status: http.StatusConflict, Message: "You have already claimed this free pack."},
 	ErrInvalid:             {Status: http.StatusUnprocessableEntity},
 }
 
