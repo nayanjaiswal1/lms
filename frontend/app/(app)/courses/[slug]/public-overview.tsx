@@ -6,6 +6,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ModuleTypeIcon } from "@/components/courses/module-type-icon";
 import { CourseCover } from "@/components/courses/course-cover";
 import { CourseIncludes } from "@/components/courses/course-details";
+import { WishlistButton } from "@/components/courses/wishlist-button";
 import { CourseHeader } from "@/components/courses/course-header";
 import { FAQPanel } from "@/components/shared/faq-panel";
 import { ANON_READABLE_TYPES, moduleKindLabel } from "@/lib/courses/module-types";
@@ -23,9 +24,10 @@ interface PublicOverviewProps {
   currency: string;
   faqs: CourseFAQ[];
   guest?: boolean;
+  wishlisted?: boolean;
 }
 
-export function PublicOverview({ course, currency, faqs, guest = false }: PublicOverviewProps) {
+export function PublicOverview({ course, currency, faqs, guest = false, wishlisted = false }: PublicOverviewProps) {
   const courseId = course.id;
   const sections = course.sections ?? [];
 
@@ -33,7 +35,11 @@ export function PublicOverview({ course, currency, faqs, guest = false }: Public
     <>
       <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <CourseHeader course={course} currency={currency} />
+          <CourseHeader
+            actions={guest ? undefined : <WishlistButton courseId={courseId} initial={wishlisted} />}
+            course={course}
+            currency={currency}
+          />
         </div>
         <CourseCover className="lg:w-96" title={course.title} url={course.cover_url} />
       </div>

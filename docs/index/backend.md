@@ -839,6 +839,8 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/wiki/templates` → `rt.handler` · `backend/internal/wiki/routes.go`
 - `POST /api/wiki/templates` → `rt.handler` · `backend/internal/wiki/routes.go`
 - `DELETE /api/wiki/templates/{id}` → `rt.handler` · `backend/internal/wiki/routes.go`
+- `GET /api/wishlist` → `h.GetWishlist` · `backend/internal/courses/routes.go`
+- `PUT /api/wishlist` → `h.SetWishlist` · `backend/internal/courses/routes.go`
 - `GET /api/workspaces` → `h.ListProjects` · `backend/internal/workspace/routes.go`
 - `POST /api/workspaces` → `h.CreateProject` · `backend/internal/workspace/routes.go`
 - `GET /api/workspaces/discover` → `h.Discover` · `backend/internal/workspace/routes.go`
@@ -1259,7 +1261,7 @@ Tables: coupon_courses, coupon_redemptions, coupons, courses
 
 ### courses
 
-Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases, course_bundle_items, course_bundles, course_geo_rules, course_modules, course_revision_content, course_sections, courses, enrollments, feedback, lab_definitions, learning_annotations, module_progress, module_translations, org_members, question_versions, questions, user_profiles, users
+Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases, course_bundle_items, course_bundles, course_geo_rules, course_modules, course_revision_content, course_sections, course_wishlist, courses, enrollments, feedback, lab_definitions, learning_annotations, module_progress, module_translations, org_members, question_versions, questions, user_profiles, users
 
 - `geo_rules.go`: GetGeoRules, SetGeoRules, CheckGeo, EnrollInBundle, PutGeoRules
 - `handler.go`: CheckoutRequest, CheckoutSession, PurchaseStatus, Receipt, CoursePurchaser, Handler, NewHandler, WriteModuleLocked, CreateCourse, GetCourse, GetCourseBySlug, ListCourses, ListPublicCourses, GetPublicCourseTree, UpdateCourse, PublishCourse, DeleteCourse, ForkCourse, CreateSection, UpdateSection, DeleteSection, ReorderSections, CreateModule, UpdateModule, UpdateModuleLabRequired, SetNotesModuleLab, DeleteModule, ReorderModules, GetUploadURL, UploadAsset
@@ -1273,6 +1275,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `handler_revision.go`: GetRevisionContent, PutRevisionContent
 - `handler_student.go`: GetModuleContent, Enroll, StartCheckout, PurchaseStatus, GetReceipt, RefundPurchase, PreviewCoupon, MyEnrollments, ArchiveEnrollment, Unenroll, UpdateProgress, GetMyProgress, RecordCheckAttempt, GetMyCheckProgress, GetNextTopic, GetAllProgress
 - `handler_translations.go`: ListModuleTranslations, ListPublicModuleTranslations, PutModuleTranslation, DeleteModuleTranslation
+- `handler_wishlist.go`: GetWishlist, SetWishlist
 - `knowledgecheck.go`: RedactKnowledgeChecks, MarshalJSON
 - `lesson_helpfulness.go`: LessonHelpfulness, CourseLessonHelpfulness
 - `models.go`: Course, CourseReview, CourseSection, CourseModule, ModuleProblem, KnowledgeCheckQuestion, LessonCheckAttempt, LessonReflection, LessonNote, CourseTree, CourseDetailForViewer, SectionWithModules, Enrollment, EnrollmentProgress, ModuleProgress, CourseProgress, CourseProgressSummary, ModuleContent, LearningContext, CourseProgressBrief, ReflectionSummary, NextTopic, StudentProgress, Bundle, BundleCourse, BundleDetail, BundleRef, BundleEnrollResult, InstructorPreview, IsValidDifficulty
