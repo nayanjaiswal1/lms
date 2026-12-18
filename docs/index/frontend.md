@@ -283,6 +283,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ## Route handlers
 
 - `/agent-setup.md` · `frontend/app/agent-setup.md/route.ts`
+- `/api/course-analytics/export` · `frontend/app/api/course-analytics/export/route.ts`
 - `/api/org-assignments/[id]/export` · `frontend/app/api/org-assignments/[id]/export/route.ts`
 - `/api/org-data/exports/[id]/download` · `frontend/app/api/org-data/exports/[id]/download/route.ts`
 - `/api/org-reports/export` · `frontend/app/api/org-reports/export/route.ts`

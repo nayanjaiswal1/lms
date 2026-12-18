@@ -5,6 +5,7 @@ import { EnrollmentTrendChart } from "@/components/courses/analytics/enrollment-
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { LoadMoreButton } from "@/components/shared/load-more-button";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
@@ -44,7 +45,11 @@ export default async function TeachAnalyticsPage({ searchParams }: Props) {
     <div className="page-container">
       <Breadcrumb items={[{ label: "Teach", href: ROUTES.TEACH }, { label: "Analytics" }]} />
 
-      <PageHeader title="Course analytics" />
+      <PageHeader title="Course analytics">
+        <Button asChild variant="outline">
+          <a download href="/api/course-analytics/export">Export CSV</a>
+        </Button>
+      </PageHeader>
 
       <section aria-labelledby="org-trend-heading" className="card-base mb-8 p-6">
         <h2 className="section-title mb-4" id="org-trend-heading">Enrollments, last {ANALYTICS_DEFAULT_DAYS} days</h2>

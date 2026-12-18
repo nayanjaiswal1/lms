@@ -63,6 +63,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Get("/api/courses/{courseID}/analytics/students", h.CourseStudentRisk)
 		r.Get("/api/courses/{courseID}/analytics/lessons", h.CourseLessonHelpfulness)
 		r.Get("/api/analytics/courses", h.OrgCourseAnalytics)
+		r.Get("/api/analytics/courses/export.csv", h.ExportCourseAnalytics)
 		r.Get("/api/analytics/enrollment-trend", h.OrgEnrollmentTrend)
 	})
 

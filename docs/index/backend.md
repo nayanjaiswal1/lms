@@ -112,6 +112,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `DELETE /api/admin/whats-new/{id}` → `rt.handler` · `backend/internal/whatsnew/routes.go`
 - `PATCH /api/admin/whats-new/{id}` → `rt.handler` · `backend/internal/whatsnew/routes.go`
 - `GET /api/analytics/courses` → `h.OrgCourseAnalytics` · `backend/internal/courses/routes.go`
+- `GET /api/analytics/courses/export.csv` → `h.ExportCourseAnalytics` · `backend/internal/courses/routes.go`
 - `GET /api/analytics/enrollment-trend` → `h.OrgEnrollmentTrend` · `backend/internal/courses/routes.go`
 - `GET /api/analytics/overview` → `h.OrgAnalytics` · `backend/internal/assessment/routes.go`
 - `GET /api/assessments` → `h.ListAssessments` · `backend/internal/assessment/routes.go`
@@ -1267,6 +1268,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `handler.go`: CheckoutRequest, CheckoutSession, PurchaseStatus, Receipt, CoursePurchaser, Handler, NewHandler, WriteModuleLocked, CreateCourse, GetCourse, GetCourseBySlug, ListCourses, ListPublicCourses, GetPublicCourseTree, UpdateCourse, PublishCourse, DeleteCourse, ForkCourse, CreateSection, UpdateSection, DeleteSection, ReorderSections, CreateModule, UpdateModule, UpdateModuleLabRequired, SetNotesModuleLab, DeleteModule, ReorderModules, GetUploadURL, UploadAsset
 - `handler_ai.go`: GenerateOutline
 - `handler_analytics.go`: CourseAnalytics, CourseHardQuestions, CourseStudentRisk, OrgCourseAnalytics, OrgEnrollmentTrend
+- `handler_analytics_export.go`: ExportCourseAnalytics
 - `handler_anon.go`: MigrateAnonProgress
 - `handler_bundles.go`: CreateBundle, UpdateBundle, DeleteBundle, SetBundleCourses, ListBundles, GetBundleBySlug, EnrollInBundle
 - `handler_notes.go`: SaveLessonNote, GetMyLessonNote

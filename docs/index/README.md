@@ -36,7 +36,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | contentpipeline | 37 | 0 | assessment_questions, assessments, attempt_answers, coding_problems, content_verify_jobs, course_modules +11 |
 | contentrelease | 11 | 10 | assessment_attempts, assessment_questions, assessments, attempt_answers, certificates, coding_problem_submissions +25 |
 | coupons | 6 | 5 | coupon_courses, coupon_redemptions, coupons, courses |
-| courses | 25 | 69 | assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases +20 |
+| courses | 26 | 70 | assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases +20 |
 | db | 1 | 0 |  |
 | digest | 5 | 0 | course_modules, courses, learning_annotations, revision_digests, srs_items, user_stats |
 | emaillog | 4 | 6 | email_events, email_log, email_suppressions, organizations |
