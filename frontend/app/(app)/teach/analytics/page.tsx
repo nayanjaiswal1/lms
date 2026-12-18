@@ -87,9 +87,9 @@ export default async function TeachAnalyticsPage({ searchParams }: Props) {
                       <td className="py-3 pr-4">{c.completed}</td>
                       <td className="py-3 pr-4 text-primary">{Math.round(c.avg_progress_pct)}%</td>
                       <td className="py-3 pr-4">{c.active_last_7d}</td>
-                      <td className="py-3 pr-4">{c.currency ? formatMoney(c.gross_cents, c.currency) : "—"}</td>
-                      <td className="py-3 pr-4">{c.currency ? formatMoney(c.refunded_cents, c.currency) : "—"}</td>
-                      <td className="py-3">{c.currency ? formatMoney(c.net_cents, c.currency) : "—"}</td>
+                      <td className="py-3 pr-4">{c.currency ? formatMoney(c.gross_cents, c.currency) : "-"}</td>
+                      <td className="py-3 pr-4">{c.currency ? formatMoney(c.refunded_cents, c.currency) : "-"}</td>
+                      <td className="py-3">{c.currency ? formatMoney(c.net_cents, c.currency) : "-"}</td>
                     </tr>
                   ))}
                 </tbody>
