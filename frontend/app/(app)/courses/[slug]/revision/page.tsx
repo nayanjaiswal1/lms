@@ -4,10 +4,12 @@ import Link from "next/link";
 import { Download, ListChecks } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CourseTabPage } from "@/components/courses/course-tab-page";
+import { OutputQuestionsBoard } from "@/components/output-questions/output-questions-board";
 import { RevisionContent } from "@/components/revision-content/revision-content";
 import { RevisionPlanCard } from "@/components/revision-plan/revision-plan-card";
 import { computeCompletion } from "@/lib/courses/progress";
 import { getCourseDetailBySlug } from "@/lib/server/courses";
+import { getOutputQuestions } from "@/lib/server/output-questions";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getRevisionContent } from "@/lib/server/revision-content";
 import { getRevisionPlan } from "@/lib/server/revision-plan";
@@ -31,7 +33,12 @@ export default async function CourseRevisionPage({ params }: Props) {
   const ids = course.sections.flatMap((s) => s.modules.map((m) => m.id));
   const { completed, total } = computeCompletion(ids, course.progress?.modules ?? []);
   const complete = total > 0 && completed === total;
-  const [content, plan, currency] = await Promise.all([getRevisionContent(course.id), complete ? getRevisionPlan(course.id).catch(() => null) : Promise.resolve(null), getPaymentsCurrency()]);
+  const [content, plan, currency, outputQuestions] = await Promise.all([
+    getRevisionContent(course.id),
+    complete ? getRevisionPlan(course.id).catch(() => null) : Promise.resolve(null),
+    getPaymentsCurrency(),
+    getOutputQuestions(course.id),
+  ]);
 
   return (
     <CourseTabPage active="revision" course={course} currency={currency}>
@@ -54,6 +61,13 @@ export default async function CourseRevisionPage({ params }: Props) {
           </a>
         </Button>
       </div>
+      {outputQuestions.length > 0 && (
+        <section aria-labelledby="predict-output" className="mb-4 space-y-1">
+          <h2 className="section-title" id="predict-output">Predict the output</h2>
+          <p className="text-sm text-muted-foreground">Read each snippet, type exactly what it prints, then check them all at once.</p>
+          <OutputQuestionsBoard courseSlug={course.slug} courseTitle={course.title} questions={outputQuestions} />
+        </section>
+      )}
       {complete ? (
         <RevisionPlanCard courseId={course.id} plan={plan} />
       ) : (

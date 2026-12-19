@@ -57,7 +57,6 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/courses/[slug]/final-test` · `frontend/app/(app)/courses/[slug]/final-test/page.tsx`
 - `/courses/[slug]/learn` · `frontend/app/(app)/courses/[slug]/learn/page.tsx`
 - `/courses/[slug]/learn/[moduleId]` · `frontend/app/(app)/courses/[slug]/learn/[moduleId]/page.tsx`
-- `/courses/[slug]/output` · `frontend/app/(app)/courses/[slug]/output/page.tsx`
 - `/courses/[slug]/reviews` · `frontend/app/(app)/courses/[slug]/reviews/page.tsx`
 - `/courses/[slug]/revision` · `frontend/app/(app)/courses/[slug]/revision/page.tsx`
 - `/courses/[slug]/solve/[problem]` · `frontend/app/(app)/courses/[slug]/solve/[problem]/page.tsx`

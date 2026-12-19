@@ -72,7 +72,7 @@ export function OutputQuestionsBoard({ courseTitle, courseSlug, questions }: Out
             Check answers
           </Button>
         </div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3">
           {questions.map((q, i) => (
             <OutputQuestionCard index={i} key={q.id} question={q} verdict={grade?.verdicts[q.id]} onEdit={clearGrade} />
           ))}

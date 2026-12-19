@@ -26,7 +26,7 @@ content/bundles/<slug>/
   modules/NN-<section>/PP-<key>.quiz.yaml   quiz
   labs/<key>/lab.yaml  setup.sh  files/<path>  tasks/<task>.md  grader/<task>.sh  solution/<task>.sh  recipe.yaml
   i18n/<lang>/<lesson stable_key>.md        optional translated lesson body
-  output-questions.yaml                     optional "predict the output" questions ("Predict the output" page)
+  output-questions.yaml                     optional "predict the output" questions (shown in the Revision tab)
 ```
 
 - `course.yaml` is strict: unknown keys fail. `slug` matches `^[a-z0-9][a-z0-9-]*$`; `difficulty` is
