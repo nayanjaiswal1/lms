@@ -5,8 +5,8 @@ import { Target } from "lucide-react";
 import { NotebookViewSwitch } from "@/components/learning/notebook/notebook-view-switch";
 import { RouteTabs } from "@/components/layout/route-tabs";
 import { ReopenModal } from "./_components/reopen-modal";
-import { HideOn } from "./_components/hide-on";
 import { LearningActions } from "./_components/learning-actions";
+import { EditorTabs } from "@/components/learning/notebook/editor-tabs";
 import { ActivityBar } from "@/components/learning/notebook/activity-bar";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
@@ -65,7 +65,7 @@ export default async function LearningLayout({ children }: { children: React.Rea
       <Suspense>
         <ReopenModal />
       </Suspense>
-      {explorer ? <HideOn path={ROUTES.LEARNING_SUBJECTS}>{header}</HideOn> : header}
+      {!explorer && header}
       {children}
     </>
   );
@@ -80,7 +80,12 @@ export default async function LearningLayout({ children }: { children: React.Rea
           <div className="min-h-0 min-w-0 flex-1">{explorer}</div>
         </div>
       </aside>
-      <div className="min-w-0 lg:flex-1 lg:py-8 lg:pl-8">{page}</div>
+      <div className="min-w-0 lg:flex-1 lg:py-8 lg:pl-8">
+        <Suspense>
+          <EditorTabs />
+        </Suspense>
+        {page}
+      </div>
     </div>
   );
 }

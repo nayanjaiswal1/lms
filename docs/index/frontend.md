@@ -948,6 +948,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `adaptive-shell.tsx`: AdaptiveShell
 - `content-column.tsx`: ContentColumn
 - `device-timezone-sync.tsx`: DeviceTimezoneSync
+- `find-toggles.tsx`: FindToggles
 - `hover-prefetch-link.tsx`: HoverPrefetchLink
 - `labs-tabs.tsx`: LabsTabs
 - `mobile-nav.tsx`: MobileNav
@@ -990,14 +991,15 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `activity-bar.tsx`: ActivityBar
 - `add-section.tsx`: AddSection
 - `concept-rail.tsx`: ConceptRail
+- `editor-tabs.tsx`: EditorTabs
 - `filter-menu.tsx`: FilterMenu
 - `merge-duplicates-button.tsx`: MergeDuplicatesButton
 - `new-page-dialog.tsx`: NewPageDialog
 - `notebook-row-menu.tsx`: restructure, NotebookRowMenu
 - `notebook-sidebar.tsx`: NotebookSidebar
 - `notebook-view-switch.tsx`: NotebookViewSwitch
+- `open-tab.tsx`: OpenTab
 - `point-list.tsx`: PointList
-- `search-box.tsx`: SearchBox
 - `section-block.tsx`: SectionBlock
 - `section-editor.tsx`: SectionEditor
 - `topics-sidebar.tsx`: TopicsSidebar
@@ -1210,6 +1212,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `jd-shell.tsx`: JDShell
 - `question-controls.tsx`: StarButton, GenerateAnswerButton, PracticeForm, NotesEditor
 - `question-detail.tsx`: QuestionDetail
+- `question-document.tsx`: QuestionDocument
 - `question-sheet.tsx`: QuestionSheet
 
 ### components/review/
@@ -1841,6 +1844,8 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/learning/
 
+- `editor-tabs.ts`: EditorTab, subscribeTabs, tabsSnapshot, serverTabs, openTab, closeTab
+- `find.ts`: FindOptions, buildMatcher, findQuestions, groupByTopic
 - `notebook.ts`: NOTEBOOK_VIEWS, NOTEBOOK_GROUPS, NotebookView, NotebookGroup, NotebookPrefs, NOTEBOOK_DEFAULTS, SECTION_KINDS, MAX_TITLE, MAX_BODY, MAX_SECTION_OPS, SectionFields, SectionChanges, NO_CHANGES, applyChanges, SectionsBatch, QueueItem, Queue, toBatch, dropFailed, bump, move, ConceptGroup, groupConcepts, hasDate, routeParam, notesHref
 - `use-notebook-prefs.ts`: useNotebookPrefs
 

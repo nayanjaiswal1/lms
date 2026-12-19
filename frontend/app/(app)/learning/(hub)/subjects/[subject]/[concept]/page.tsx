@@ -1,5 +1,7 @@
 import { ACCESS } from "@/lib/auth/permission-codes";
 import { FEATURES } from "@/lib/features";
+import { OpenTab } from "@/components/learning/notebook/open-tab";
+import ROUTES from "@/lib/routes";
 import { PointList } from "@/components/learning/notebook/point-list";
 import { ConceptRail } from "@/components/learning/notebook/concept-rail";
 import { SectionEditor } from "@/components/learning/notebook/section-editor";
@@ -17,6 +19,7 @@ export default async function ConceptPage({ params }: { params: Promise<{ subjec
   const [detail, prefs] = await Promise.all([getConcept(concept), getNotebookPrefs()]);
   return (
     <>
+      <OpenTab href={ROUTES.learningConcept(detail.subject, detail.concept)} title={detail.concept} />
       <PageHeader badge={<Badge variant="outline">{detail.status}</Badge>} description={detail.subject} title={detail.concept} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex min-w-0 flex-col gap-4">

@@ -30,6 +30,7 @@ const PAGE_SEARCH: [RegExp, PageSearch][] = [
   [/^\/platform\/features$/, { placeholder: "Search organizations…", param: "search" }],
   [/^\/library$/, { placeholder: "Search labs, quizzes, notes…", param: "q" }],
   [/^\/captures$/, { placeholder: "Search captures…", param: "q" }],
+  [/^\/learning\/subjects$/, { placeholder: "Search your notebook…", param: "q" }],
 ];
 export const findPageSearch = (pathname: string) => PAGE_SEARCH.find(([re]) => re.test(pathname))?.[1];
 

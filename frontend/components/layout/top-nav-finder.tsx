@@ -3,6 +3,7 @@
 import { Fragment, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronRight, ChevronsUpDown, Search } from "lucide-react";
+import { FindToggles } from "@/components/layout/find-toggles";
 import { TopNavCrumbs } from "@/components/layout/top-nav-crumbs";
 import { findPageSearch } from "@/components/layout/top-bar";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -189,6 +190,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false }: Top
     } else router.push(href);
   };
 
+  const toggles = vscode && Boolean(pageSearch) && pathname === "/learning/subjects";
   const placeholder = inside ? `Search in ${inside.label}…` : (pageSearch?.placeholder ?? PLACEHOLDER);
 
   return (
@@ -207,7 +209,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false }: Top
               autoComplete="off"
               aria-label={placeholder}
               className={cn(
-                vscode ? "h-8 rounded-md border-border pl-9 pr-16 text-sm shadow-none" : "h-11 border-border pl-10 pr-28 text-base shadow-none",
+                vscode ? "h-8 cursor-pointer rounded-md border-border bg-muted/50 px-9 text-center text-sm shadow-none" : "h-11 border-border pl-10 pr-28 text-base shadow-none",
                 "focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-offset-0",
                 open ? "bg-background" : cn("bg-muted text-transparent caret-transparent", crumbs.length > 0 && "placeholder:text-transparent"),
               )}
@@ -225,12 +227,13 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false }: Top
               type="text"
               value={query}
             />
+            {toggles && <FindToggles pathname={pathname} />}
             {!open && crumbs.length > 0 && (
-              <div className="pointer-events-none absolute inset-y-0 left-10 right-24 flex items-center overflow-hidden">
+              <div className={cn("pointer-events-none absolute inset-y-0 flex items-center overflow-hidden", vscode ? cn("left-9 justify-center text-sm", toggles ? "right-24" : "right-9") : "left-10 right-24")}>
                 <TopNavCrumbs allItems={allItems} crumbs={crumbs} onMenuOpen={loadScope} onSearch={() => inputRef.current?.focus()} scope={scope} />
               </div>
             )}
-            <span className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5 text-muted-foreground">
+            <span className={cn("pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5 text-muted-foreground", vscode && "hidden")}>
               {!query && (
                 <kbd aria-hidden className="kbd">
                   {KEY_HINT}
