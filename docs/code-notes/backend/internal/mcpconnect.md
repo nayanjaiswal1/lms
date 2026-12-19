@@ -21,7 +21,7 @@ before typed-unmarshaling.
 extractTargetID identifies the row a tool call acted on. For tools whose
 arguments name the target directly (module_id/event_id/topic_tag), that's
 authoritative; a tool only ever has one of these keys. topic_tag is the
-path-progress tools' key — user_problem_progress has no surrogate id of
+path-progress tools' key — user_topics has no surrogate id of
 its own, so the topic_tag argument (shared across every path containing
 it) is the only stable identifier a revert could act on. Every other
 mutating tool creates something new with no id to pass in — its target

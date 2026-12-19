@@ -170,7 +170,7 @@ already earned — ON CONFLICT returned no row
 GetCountForBadgeCheck returns the current stat value for a given trigger event.
 Counts are derived from their source tables; only course/streak use user_stats.
 
-problem_solved = topics marked done on paths (user_problem_progress) + distinct coding-practice problems
+problem_solved = done topics (user_topics) that sit on one of the user's paths + distinct coding-practice problems
 with an accepted submission. Counting the source tables (not xp_events) means solves from before XP was
 awarded for them still count toward the problem badges.
 

@@ -156,7 +156,7 @@ save links username to userID and marks solves done, in one transaction.
 
 Imported solves award no XP: they are history from another site (a full import can mark hundreds at once and
 would flood the leaderboard). They still count toward the problem badges, which are counted from
-user_problem_progress on the next on-platform solve.
+user_topics on the next on-platform solve.
 
 A different username starts a new link; the same one keeps linked_at and its last full import.
 
