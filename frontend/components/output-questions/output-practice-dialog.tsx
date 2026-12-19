@@ -20,7 +20,7 @@ export function OutputPracticeDialog({ courseTitle, courseSlug, questions }: Out
     <div className="card-base mb-4 flex flex-wrap items-center justify-between gap-3 p-5">
       <div className="space-y-1">
         <h2 className="section-title">Predict the output</h2>
-        <p className="font-mono text-xs text-muted-foreground">{questions.length} snippets · type what it prints, check all at once</p>
+        <p className="text-sm text-muted-foreground">{questions.length} snippets. Type what each prints, then check them all.</p>
       </div>
       <Dialog open={open} onOpenChange={(next) => void setOpen(next || null)}>
         <DialogTrigger asChild>
@@ -30,11 +30,11 @@ export function OutputPracticeDialog({ courseTitle, courseSlug, questions }: Out
           </Button>
         </DialogTrigger>
         <DialogContent className="modal-responsive flex flex-col gap-0 p-0 sm:max-w-3xl">
-          <DialogHeader className="border-b border-border px-5 py-4">
+          <DialogHeader className="border-b border-border px-5 py-3">
             <DialogTitle>Predict the output</DialogTitle>
-            <DialogDescription>{courseTitle}: read each snippet, type exactly what it prints, then check.</DialogDescription>
+            <DialogDescription>Type exactly what each snippet prints, then check them all at once.</DialogDescription>
           </DialogHeader>
-          <div className="focus-inset min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+          <div className="focus-inset min-h-0 flex-1 overflow-y-auto px-5 pb-2">
             <OutputQuestionsBoard courseSlug={courseSlug} courseTitle={courseTitle} questions={questions} />
           </div>
         </DialogContent>

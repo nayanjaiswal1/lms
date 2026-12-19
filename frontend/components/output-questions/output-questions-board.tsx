@@ -49,7 +49,7 @@ export function OutputQuestionsBoard({ courseTitle, courseSlug, questions }: Out
 
   return (
     <FormProvider {...form}>
-      <form className="space-y-3" noValidate onSubmit={check}>
+      <form noValidate onSubmit={check}>
         <div className="sticky top-0 z-sticky flex flex-wrap items-center gap-2 border-b border-border bg-background/95 py-2 backdrop-blur">
           <p aria-live="polite" className="mr-auto font-mono text-xs">
             {grade ? (
@@ -58,7 +58,7 @@ export function OutputQuestionsBoard({ courseTitle, courseSlug, questions }: Out
                 <span className="text-muted-foreground"> correct · {questions.length} snippets</span>
               </>
             ) : (
-              <span className="text-muted-foreground">{questions.length} snippets · answer any, check all at once</span>
+              <span className="text-muted-foreground">{questions.length} snippets</span>
             )}
           </p>
           <Button aria-label="Reset answers" size="icon" type="button" variant="ghost" onClick={reset}>
@@ -82,7 +82,7 @@ export function OutputQuestionsBoard({ courseTitle, courseSlug, questions }: Out
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <div className="grid pt-2">
+        <div className="grid">
           {questions.map((q, i) => (
             <OutputQuestionCard index={i} key={q.id} question={q} verdict={grade?.verdicts[q.id]} onEdit={clearGrade} />
           ))}
