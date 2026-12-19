@@ -108,7 +108,7 @@ Both screens (path and notebook) read and write the same rows:
 
 ## Status (2026-12-19, branch `feat/paths-notebook-merge`)
 
-Phases 1–4 and 6 are built. **Phase 5 (contract) is the remaining step**: no migration in this branch drops or deletes anything.
+All phases are built; phases 1–4 and 6 are live on prod since 2026-12-19.
 
 - **Phase 1:** migration `004_user_topics.sql` renames `user_problem_progress` → `user_topics` (`topic_tag` → `topic_key`, `is_starred` → `starred`), adds `subject` and `updated_at`, maps `todo/done/revisit` to `new/known/gap` under one 9-value CHECK, and leaves a compat view `user_problem_progress` with the old column names. `path_items.topic_tag` → `topic_key` (index renamed). `concept_sections.kind` allows `note`.
 - **Phase 2:** migration `005_user_topics_backfill.sql` (idempotent): acks → `known`, `subject` from sections or points, topic status from points, `learning_questions.notes` → note blocks linked by `concept_links` (`ref_type='question'`). `upp.notes` (TipTap JSON) → note blocks needs the Go TipTap→markdown converter, so it runs as the one-shot job `topics.notes_backfill.v1` (`jobs/handlers/topic_notes_backfill.go`), enqueued at start-up; it never overwrites a note block that already exists.
@@ -116,9 +116,9 @@ Phases 1–4 and 6 are built. **Phase 5 (contract) is the remaining step**: no m
 - **Phase 3:** package `internal/topics` owns topic state (`DoneSQL`, `SolvedSQL`, `SetState`, `SetStarred`, `SetSubject`, `SaveNote`, `SaveQuestionNote`, `SyncFromPoints`). Every reader and writer named above switched; `path_item_acks` is no longer read or written; `solved_elsewhere` is gone from the API. JSON names are unchanged (`topic_tag`, `is_starred`, `notes` as TipTap JSON).
 - **Phase 4:** status picker with the new enum and a notebook link in the path notes panel, path grouping in the notebook explorer, `note` section kind, question notes say where they live.
 
-### Phase 5 (to do, after one release with phase 3 live)
+### Phase 5 (contract)
 
-Back up first and ask before running on prod. Drop: the `user_problem_progress` compat view, `path_item_acks`, `user_topics.notes`, `learning_questions.notes`. Keep `srs_items` problem rows (see above). `path_items.category` is still read (`paths/repo.go` category lists, the note's subject fallback in `topics.writeNote`), so it stays. `concept_sections.subject` is still the notebook folder, so it stays.
+Migration `006_user_topics_contract.sql` drops the `user_problem_progress` compat view, `path_item_acks`, `user_topics.notes` and `learning_questions.notes`. The one-shot job `topics.notes_backfill.v1` and its test are removed: it ran on prod on 2026-12-19. The down migration restores the shapes empty; the data comes back only from the pre-deploy backup. `srs_items` problem rows, `path_items.category` and `concept_sections.subject` stay (still read).
 
 ### Decisions made while building
 

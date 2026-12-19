@@ -54,7 +54,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | impersonation | 2 | 1 | impersonation_sessions, org_members, users |
 | interviewexp | 5 | 15 | comments, content_reactions, interview_exp_entries, interview_exp_posts, interview_exp_qna, interview_exp_qna_progress |
 | interviewprep | 6 | 4 | interview_prep_plans, interview_prep_rounds |
-| jobs | 60 | 14 | ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questions, attempt_answers, attempt_events +36 |
+| jobs | 59 | 14 | ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questions, attempt_answers, attempt_events +35 |
 | knowledge | 22 | 16 | concept_attempts, concept_links, concept_sections, course_modules, course_sections, courses +12 |
 | labagent | 1 | 0 |  |
 | labauthor | 14 | 15 |  |

@@ -1501,7 +1501,7 @@ Tables: interview_prep_plans, interview_prep_rounds
 
 ### jobs
 
-Tables: ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questions, attempt_answers, attempt_events, audit_logs, auth_events, auth_tokens, backup_runs, captures, concept_attempts, concept_sections, content_embeddings, conversations, course_modules, course_sections, courses, device_accounts, idempotency_keys, job_runs, jobs, jti_blocklist, lab_abuse_flags, lab_ai_interactions, lab_block_versions, lab_build_variants, lab_definitions, lab_sessions, learning_annotations, mcp_connections, org_invites, org_members, org_settings, organizations, path_items, refresh_tokens, srs_items, user_paths, user_profiles, users, xp_events
+Tables: ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questions, attempt_answers, attempt_events, audit_logs, auth_events, auth_tokens, backup_runs, captures, concept_attempts, concept_sections, content_embeddings, conversations, course_modules, course_sections, courses, device_accounts, idempotency_keys, job_runs, jobs, jti_blocklist, lab_abuse_flags, lab_ai_interactions, lab_block_versions, lab_build_variants, lab_definitions, lab_sessions, learning_annotations, mcp_connections, org_invites, org_members, org_settings, organizations, path_items, refresh_tokens, srs_items, user_profiles, users, xp_events
 
 - `annotation_card.go`: EnqueueAnnotationCard
 - `errors.go`: PermanentError, RetryAfterError, Permanent, Error, Unwrap, RetryAfter, RetryAfterLimited
@@ -1547,7 +1547,6 @@ Tables: ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questio
 - `handlers/retention_purge.go`: RetentionPurgeHandler, NewRetentionPurgeHandler, Handle
 - `handlers/roadmap_stale_sweep.go`: RoadmapStaleSweepHandler, NewRoadmapStaleSweepHandler, Handle
 - `handlers/srs_daily.go`: SRSDailyUserPayload, SRSDailyFanoutHandler, SRSDailyUserHandler, NewSRSDailyFanoutHandler, Handle, NewSRSDailyUserHandler
-- `handlers/topic_notes_backfill.go`: TopicNotesBackfillHandler, NewTopicNotesBackfillHandler, Handle
 - `handlers/weekly_recap.go`: WeeklyRecapHandler, WeeklyRecapUserPayload, WeeklyRecapUserHandler, NewWeeklyRecapHandler, Handle, NewWeeklyRecapUserHandler
 - `handlers/workspace_ai_weekly_summary.go`: WorkspaceAIWeeklySummaryHandler, WorkspaceAIWeeklySummaryProjectPayload, WorkspaceAIWeeklySummaryProjectHandler, NewWorkspaceAIWeeklySummaryHandler, Handle, NewWorkspaceAIWeeklySummaryProjectHandler
 - `handlers/workspace_brief_reminder.go`: WorkspaceBriefReminderHandler, NewWorkspaceBriefReminderHandler, Handle
