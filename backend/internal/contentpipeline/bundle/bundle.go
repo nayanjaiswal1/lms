@@ -22,6 +22,8 @@ type Course struct {
 	Docs []*canonical.Document
 
 	I18n Tree
+
+	OutputQuestions []byte
 }
 
 var (
@@ -61,6 +63,9 @@ func FromCanonical(c Course) (Tree, error) {
 		return nil, fmt.Errorf("bundle.FromCanonical: course.yaml: %w", err)
 	}
 	t["course.yaml"] = meta
+	if len(c.OutputQuestions) > 0 {
+		t[canonical.OutputQuestionsFile] = c.OutputQuestions
+	}
 	for p, b := range c.I18n {
 		if err := t.put("i18n/"+p, b); err != nil {
 			return nil, fmt.Errorf("bundle.FromCanonical: %w", err)
@@ -236,6 +241,11 @@ func ToCanonical(t Tree) (Course, error) {
 	for _, p := range paths {
 		var err error
 		switch {
+		case p == canonical.OutputQuestionsFile:
+			consumed[p] = true
+			if _, err = canonical.ParseOutputQuestions(t[p]); err == nil {
+				c.OutputQuestions = t[p]
+			}
 		case strings.HasPrefix(p, "i18n/"):
 			if c.I18n == nil {
 				c.I18n = Tree{}

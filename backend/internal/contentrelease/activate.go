@@ -55,6 +55,9 @@ type activation struct {
 	script string
 
 	i18n []translation
+
+	outputQuestions []canonical.OutputQuestion
+	ns              string
 }
 
 type translation struct{ moduleID, locale, body string }
@@ -107,7 +110,11 @@ func (s *Service) render(orgID, creator string, rel Release, tree bundle.Tree, m
 	if err != nil {
 		return activation{}, fmt.Errorf("contentrelease.Activate: %w", err)
 	}
-	return activation{rel: rel, m: m, script: script, i18n: translationsOf(c.I18n, ns)}, nil
+	oqs, err := outputQuestionsOf(c.OutputQuestions)
+	if err != nil {
+		return activation{}, fmt.Errorf("contentrelease.Activate: %w: %w", ErrInvalid, err)
+	}
+	return activation{rel: rel, m: m, script: script, i18n: translationsOf(c.I18n, ns), outputQuestions: oqs, ns: ns}, nil
 }
 
 func translationsOf(i18n bundle.Tree, ns string) []translation {
@@ -153,6 +160,9 @@ func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pin
 				t.moduleID, t.locale, t.body); err != nil {
 				return fmt.Errorf("contentrelease.Activate: translation %s/%s: %w", t.locale, t.moduleID, err)
 			}
+		}
+		if err := replaceOutputQuestions(ctx, tx, orgID, rel.CourseID, a.ns, a.outputQuestions); err != nil {
+			return err
 		}
 		if err := followAliases(ctx, tx, rel.CourseID, a.m); err != nil {
 			return err

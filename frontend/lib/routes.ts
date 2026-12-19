@@ -250,6 +250,7 @@ const ROUTES = {
   attemptProctoring:        (attemptId: string)                 => `/assessments/attempts/${attemptId}/proctoring`,
   courseFinalTest:          (slug: string)                     => `/courses/${slug}/final-test`,
   courseRevision:           (slug: string)                     => `/courses/${slug}/revision`,
+  courseOutput:             (slug: string)                     => `/courses/${slug}/output`,
   courseFaq:                (slug: string)                     => `/courses/${slug}/faq`,
   courseReviews:            (slug: string)                     => `/courses/${slug}/reviews`,
   courseCheckoutReturn:     (slug: string)                     => `/courses/${slug}/checkout/return`,

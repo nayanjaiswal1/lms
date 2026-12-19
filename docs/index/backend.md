@@ -278,6 +278,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/courses/{courseID}/fork` → `h.ForkCourse` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/geo-rules` → `h.GetGeoRules` · `backend/internal/courses/routes.go`
 - `PUT /api/courses/{courseID}/geo-rules` → `h.PutGeoRules` · `backend/internal/courses/routes.go`
+- `GET /api/courses/{courseID}/output-questions` → `h.GetOutputQuestions` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/progress/me` → `h.GetMyProgress` · `backend/internal/courses/routes.go`
 - `POST /api/courses/{courseID}/publish` → `h.PublishCourse` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/purchase-status` → `h.PurchaseStatus` · `backend/internal/courses/routes.go`
@@ -1207,6 +1208,7 @@ Tables: assessment_questions, assessments, attempt_answers, coding_problems, con
 - `canonical/course_meta.go`: CourseMeta, Alias, ParseCourseMeta
 - `canonical/doc.go`
 - `canonical/ids.go`: ID, LabBlockID, LabBlockVersionID, LabRecipeID
+- `canonical/output_questions.go`: OutputQuestion, NormalizeOutput, ParseOutputQuestions
 - `canonical/parse.go`: Document, Common, SplitFrontmatter
 - `canonical/problem_prompt.go`: SplitProblemPrompt
 - `canonical/recipe.go`: RecipeSpec, RecipeBlock, LoadRecipe, Spec
@@ -1239,7 +1241,7 @@ Tables: assessment_questions, assessments, attempt_answers, coding_problems, con
 
 ### contentrelease
 
-Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, certificates, coding_problem_submissions, coding_problems, content_blob_refs, content_blobs, content_release_approval_events, content_release_approvals, content_releases, content_verify_jobs, course_modules, course_sections, courses, enrollments, lab_definitions, lab_sessions, lab_task_versions, lab_tasks, module_progress, module_translations, org_course_pins, org_settings, organizations, questions, revision_plan_topics, system_design_attempts, system_design_chat_messages, users
+Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, certificates, coding_problem_submissions, coding_problems, content_blob_refs, content_blobs, content_release_approval_events, content_release_approvals, content_releases, content_verify_jobs, course_modules, course_output_questions, course_sections, courses, enrollments, lab_definitions, lab_sessions, lab_task_versions, lab_tasks, module_progress, module_translations, org_course_pins, org_settings, organizations, questions, revision_plan_topics, system_design_attempts, system_design_chat_messages, users
 
 - `activate.go`: Activate
 - `approval.go`: Notifier, PendingApproval, WithNotifier, Submit, Approve, Reject, ListPending
@@ -1247,6 +1249,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `drift.go`: DriftReport, CheckDrift
 - `handler.go`: Handler, NewHandler, Import, List, Verify, VerifyStatus, Yank, Pin, Submit, Approve, Reject, ListPending
 - `lifecycle.go`: MarkVerified, Yank, ListReleases, Pin
+- `output_questions.go`
 - `publish.go`: Attestation, PublishOptions, PublishResult, PublishFirstParty
 - `routes.go`: RegisterRoutes
 - `servable/servable.go`: Querier, Resolve, IsTenant, JoinSQL
@@ -1266,7 +1269,7 @@ Tables: coupon_courses, coupon_redemptions, coupons, courses
 
 ### courses
 
-Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases, course_bundle_items, course_bundles, course_geo_rules, course_modules, course_revision_content, course_sections, course_wishlist, courses, enrollments, feedback, lab_definitions, learning_annotations, module_progress, module_translations, org_members, purchases, question_versions, questions, user_profiles, users
+Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases, course_bundle_items, course_bundles, course_geo_rules, course_modules, course_output_questions, course_revision_content, course_sections, course_wishlist, courses, enrollments, feedback, lab_definitions, learning_annotations, module_progress, module_translations, org_members, purchases, question_versions, questions, user_profiles, users
 
 - `geo_rules.go`: GetGeoRules, SetGeoRules, CheckGeo, EnrollInBundle, PutGeoRules
 - `handler.go`: CheckoutRequest, CheckoutSession, PurchaseStatus, Receipt, CoursePurchaser, Handler, NewHandler, WriteModuleLocked, CreateCourse, GetCourse, GetCourseBySlug, ListCourses, ListPublicCourses, GetPublicCourseTree, UpdateCourse, PublishCourse, DeleteCourse, ForkCourse, CreateSection, UpdateSection, DeleteSection, ReorderSections, CreateModule, UpdateModule, UpdateModuleLabRequired, SetNotesModuleLab, DeleteModule, ReorderModules, GetUploadURL, UploadAsset
@@ -1276,6 +1279,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `handler_anon.go`: MigrateAnonProgress
 - `handler_bundles.go`: CreateBundle, UpdateBundle, DeleteBundle, SetBundleCourses, ListBundles, GetBundleBySlug, EnrollInBundle
 - `handler_notes.go`: SaveLessonNote, GetMyLessonNote
+- `handler_output_questions.go`: OutputQuestion, ListOutputQuestions, GetOutputQuestions
 - `handler_reflections.go`: SubmitReflection, GetMyReflection
 - `handler_reviews.go`: SubmitReview, GetMyReview
 - `handler_revision.go`: GetRevisionContent, PutRevisionContent

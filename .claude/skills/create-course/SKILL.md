@@ -26,6 +26,7 @@ content/bundles/<slug>/
   modules/NN-<section>/PP-<key>.quiz.yaml   quiz
   labs/<key>/lab.yaml  setup.sh  files/<path>  tasks/<task>.md  grader/<task>.sh  solution/<task>.sh  recipe.yaml
   i18n/<lang>/<lesson stable_key>.md        optional translated lesson body
+  output-questions.yaml                     optional "predict the output" questions (Output questions tab)
 ```
 
 - `course.yaml` is strict: unknown keys fail. `slug` matches `^[a-z0-9][a-z0-9-]*$`; `difficulty` is
@@ -61,6 +62,11 @@ Quiz (`.quiz.yaml`): common fields as above plus `pass_percentage`, `duration_mi
 `options[{text,correct}]`, `explanation` (>=2 options, exactly one `correct` unless `multiple`); coding adds
 `languages`, `starter_code`, `test_cases[{stdin,expected,hidden,weight}]` (>=1). Question `difficulty` is
 `beginner|intermediate|advanced|expert`, not easy/medium/hard.
+
+Output questions (`output-questions.yaml`, strict): `questions[]` with `stable_key, topic, language
+(javascript|typescript|python|go|java|sql|bash), difficulty, prompt` (one line), `code`, `output` (exact
+stdout), `options` (2-6 distinct, exactly one equal to `output`), `explanation`. Run every snippet and paste
+its real output; see docs/courses.md "Output questions".
 
 Lab fields: [references/labs.md](references/labs.md). Special images: [references/lab-images.md](references/lab-images.md).
 
