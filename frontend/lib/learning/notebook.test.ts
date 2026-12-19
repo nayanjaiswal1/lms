@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { SectionView } from "@/lib/server/concepts";
-import { applyChanges, dropFailed, hasDate, NO_CHANGES, routeParam, toBatch } from "./notebook";
+import type { ConceptSummary, SectionView } from "@/lib/server/concepts";
+import { applyChanges, dropFailed, groupConcepts, hasDate, NO_CHANGES, NO_PATH_GROUP, routeParam, toBatch } from "./notebook";
 
 const sec = (id: string): SectionView => ({ id, kind: "example", title: id, body: id }) as SectionView;
 
@@ -50,5 +50,17 @@ describe("routeParam", () => {
     expect(routeParam("AI%20%2F%20LLM")).toBe("AI / LLM");
     expect(routeParam("System Design")).toBe("System Design");
     expect(routeParam("100% coverage")).toBe("100% coverage");
+  });
+});
+
+describe("groupConcepts by path", () => {
+  it("groups topics by their path and puts topics in no path last", () => {
+    const c = (concept: string, path: string) => ({ subject: "s", concept, status: "new", path }) as ConceptSummary;
+    const groups = groupConcepts([c("a", ""), c("b", "Blind 75"), c("c", "Arrays"), c("d", "Blind 75")], "path", "");
+    expect(groups.map((g) => [g.key, g.items.map((i) => i.concept)])).toEqual([
+      ["Arrays", ["c"]],
+      ["Blind 75", ["b", "d"]],
+      [NO_PATH_GROUP, ["a"]],
+    ]);
   });
 });

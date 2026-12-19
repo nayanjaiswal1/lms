@@ -16,6 +16,7 @@ export interface ConceptSummary {
   due_count: number;
   weak_count: number;
   last_activity: string | null;
+  path: string;
 }
 
 export interface SectionView {

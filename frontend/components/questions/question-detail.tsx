@@ -94,6 +94,9 @@ export function QuestionDetail({ q, access, flat = false }: { q: Detail; access:
       {!flat && (
       <section aria-labelledby="notes" className="flex flex-col gap-3 border-t pt-6">
         <h2 className="section-title" id="notes">Notes</h2>
+        <p className="text-sm text-muted-foreground">
+          Saved as a note block on the <Link className="text-primary hover:underline" href={ROUTES.learningConcept(q.subject, q.concept)}>{q.concept}</Link> page.
+        </p>
         <NotesEditor id={q.id} notes={q.notes} />
       </section>
       )}

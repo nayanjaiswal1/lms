@@ -1,13 +1,14 @@
 import type { ConceptSummary, SectionView } from "@/lib/server/concepts";
 
 export const NOTEBOOK_VIEWS = ["edit", "read"] as const;
-export const NOTEBOOK_GROUPS = ["subject", "status"] as const;
+export const NOTEBOOK_GROUPS = ["subject", "status", "path"] as const;
 export type NotebookView = (typeof NOTEBOOK_VIEWS)[number];
 export type NotebookGroup = (typeof NOTEBOOK_GROUPS)[number];
 export interface NotebookPrefs {
   view: NotebookView;
   group: NotebookGroup;
 }
+export const NOTEBOOK_GROUP_NEXT: Record<NotebookGroup, NotebookGroup> = { subject: "status", status: "path", path: "subject" };
 export const NOTEBOOK_DEFAULTS: NotebookPrefs = { view: "edit", group: "subject" };
 
 export const SECTION_KINDS = [
@@ -17,6 +18,7 @@ export const SECTION_KINDS = [
   { value: "qa", label: "Q&A" },
   { value: "problem", label: "Problem" },
   { value: "session", label: "Session" },
+  { value: "note", label: "Note" },
 ] as const;
 export const MAX_TITLE = 120;
 export const MAX_BODY = 4000;
@@ -99,15 +101,17 @@ export interface ConceptGroup {
   items: ConceptSummary[];
 }
 
+export const NO_PATH_GROUP = "Not in a path";
+
 export function groupConcepts(concepts: ConceptSummary[], group: NotebookGroup, query: string): ConceptGroup[] {
   const q = query.trim().toLowerCase();
   const shown = q ? concepts.filter((c) => `${c.subject} ${c.concept}`.toLowerCase().includes(q)) : concepts;
   const by = new Map<string, ConceptSummary[]>();
   for (const c of shown) {
-    const key = group === "subject" ? c.subject : c.status;
+    const key = group === "subject" ? c.subject : group === "status" ? c.status : c.path || NO_PATH_GROUP;
     by.set(key, [...(by.get(key) ?? []), c]);
   }
-  const rank = (k: string) => (group === "status" ? STATUS_ORDER.indexOf(k) : 0);
+  const rank = (k: string) => (group === "status" ? STATUS_ORDER.indexOf(k) : group === "path" && k === NO_PATH_GROUP ? 1 : 0);
   return [...by].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b)).map(([key, items]) => ({ key, items }));
 }
 

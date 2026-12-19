@@ -33,11 +33,12 @@ const (
 	ViewRead     = "read"
 	GroupSubject = "subject"
 	GroupStatus  = "status"
+	GroupPath    = "path"
 )
 
 var (
 	notebookViews  = []string{ViewEdit, ViewRead}
-	notebookGroups = []string{GroupSubject, GroupStatus}
+	notebookGroups = []string{GroupSubject, GroupStatus, GroupPath}
 )
 
 const (
@@ -65,6 +66,7 @@ type ConceptSummary struct {
 	DueCount     int        `json:"due_count"`
 	WeakCount    int        `json:"weak_count"`
 	LastActivity *time.Time `json:"last_activity"`
+	Path         string     `json:"path"`
 }
 
 type ConceptPage[T any] struct {
@@ -206,7 +208,12 @@ func (s *Service) Concepts(ctx context.Context, userID, subject, q, cursor strin
 	}
 	limit = clampLimit(limit)
 	rows, err := s.pool.Query(ctx, conceptsCTE+`
-SELECT subject, concept_key, status, level, sections, due, weak, last_activity
+SELECT subject, concept_key, status, level, sections, due, weak, last_activity,
+       COALESCE((SELECT p.name FROM path_items si
+                   JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = $1
+                   JOIN paths p ON p.id = si.path_id AND p.deleted_at IS NULL
+                  WHERE si.topic_key = c.concept_key
+                  ORDER BY up.added_at, p.id LIMIT 1), '')
   FROM c
  WHERE ($4 = '' OR subject = $4)
    AND ($5 = '' OR concept_key ILIKE '%' || $5 || '%' ESCAPE E'\\')
