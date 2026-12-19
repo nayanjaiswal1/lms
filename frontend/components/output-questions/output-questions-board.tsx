@@ -48,20 +48,20 @@ export function OutputQuestionsBoard({ courseTitle, courseSlug, questions }: Out
 
   return (
     <FormProvider {...form}>
-      <form className="space-y-4" noValidate onSubmit={check}>
-        <div className="sticky top-0 z-sticky flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background/95 p-3 backdrop-blur">
-          <p aria-live="polite" className="mr-auto text-sm">
+      <form className="space-y-3" noValidate onSubmit={check}>
+        <div className="sticky top-0 z-sticky flex flex-wrap items-center gap-2 border-b border-border bg-background/95 py-2 backdrop-blur">
+          <p aria-live="polite" className="mr-auto font-mono text-xs">
             {grade ? (
               <>
-                <span className="font-semibold">{grade.correct} of {grade.attempted}</span> correct · {questions.length} questions
+                <span className="font-semibold text-foreground">{grade.correct}/{grade.attempted}</span>
+                <span className="text-muted-foreground"> correct · {questions.length} snippets</span>
               </>
             ) : (
-              <span className="text-muted-foreground">Answer any questions, then check them all at once.</span>
+              <span className="text-muted-foreground">{questions.length} snippets · answer any, check all at once</span>
             )}
           </p>
-          <Button size="sm" type="button" variant="ghost" onClick={reset}>
+          <Button aria-label="Reset answers" size="icon" type="button" variant="ghost" onClick={reset}>
             <RotateCcw aria-hidden className="h-4 w-4" />
-            Reset
           </Button>
           <Button size="sm" type="button" variant="outline" onClick={exportForAI}>
             <Download aria-hidden className="h-4 w-4" />
@@ -72,7 +72,7 @@ export function OutputQuestionsBoard({ courseTitle, courseSlug, questions }: Out
             Check answers
           </Button>
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {questions.map((q, i) => (
             <OutputQuestionCard index={i} key={q.id} question={q} verdict={grade?.verdicts[q.id]} onEdit={clearGrade} />
           ))}

@@ -12,6 +12,7 @@ import { CourseTracker } from "@/components/courses/course-tracker";
 import { RelatedCourses } from "@/components/courses/related-courses";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getCourseDetailBySlug, getPublicCourseTree, getEnrollments, getWishlistIds, getFinalTest, getMyCertificateForCourse, checkThresholdCertificate } from "@/lib/server/courses";
+import { getOutputQuestions } from "@/lib/server/output-questions";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getWikiSpaces } from "@/lib/server/wiki";
 import { getCourseFAQs } from "@/lib/server/messaging";
@@ -52,7 +53,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
   const courseId = course.id;
   const isEnrolled = course.is_enrolled;
 
-  const [faqs, wikiSpaces, finalTest, myCertificate, currency, archivedEnrollments, wishlistIds] = await Promise.all([
+  const [faqs, wikiSpaces, finalTest, myCertificate, currency, archivedEnrollments, wishlistIds, outputQuestions] = await Promise.all([
     isEnrolled ? Promise.resolve([]) : getCourseFAQs(courseId).catch(() => []),
     isEnrolled ? getWikiSpaces().catch(() => []) : Promise.resolve([]),
     isEnrolled ? getFinalTest(courseId) : Promise.resolve(null),
@@ -60,6 +61,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
     getPaymentsCurrency(),
     isEnrolled ? getEnrollments({ archived: true }).catch(() => []) : Promise.resolve([]),
     isEnrolled ? Promise.resolve([]) : getWishlistIds(),
+    isEnrolled ? getOutputQuestions(courseId).catch(() => []) : Promise.resolve([]),
   ]);
 
   const breadcrumb = <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: course.title }]} />;
@@ -100,12 +102,13 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
         progress={progress}
         sections={sections}
         slug={course.slug}
-        tabs={<CourseTabs active="content" courseId={course.id} enrolled={course.is_enrolled} groupId={groupId} slug={course.slug} />}
+        tabs={<CourseTabs active="content" courseId={course.id} groupId={groupId} slug={course.slug} />}
       />
       <CourseExtras
         certificateUuid={myCertificate?.cert_uuid ?? null}
         docsSlug={docsSpace?.slug ?? null}
         hasFinalTest={Boolean(finalTest)}
+        outputQuestionCount={outputQuestions.length}
         slug={course.slug}
       />
       <Suspense fallback={null}>

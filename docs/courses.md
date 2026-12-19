@@ -456,7 +456,7 @@ There is no authoring UI yet; seed via the PUT endpoint or SQL (see `backend/db/
 
 ## Output questions (predict the output)
 
-Every course has an **Output questions** tab (`/courses/<slug>/output`). It shows a lock icon and an enroll prompt until the learner enrolls; after that it lists snippets whose exact printed output the learner predicts.
+A course with output questions shows a **Predict the output** card in the enrolled course page's extras (`CourseExtras`, only when the course has questions); it opens `/courses/<slug>/output`, a standalone page (no course tab). That page shows an enroll prompt to anyone not enrolled; after enrollment it lists snippets whose exact printed output the learner predicts.
 
 - Source: `output-questions.yaml` at the root of the course bundle (format in the `create-course` skill). `canonical.ParseOutputQuestions` decodes it strictly and checks each question: a known `language`, a valid `difficulty`, 2 to 6 distinct options with exactly one equal to `output` (compared after trimming trailing spaces per line and blank lines at the ends).
 - The bundle keeps the file's raw bytes (like `i18n/`), so the canonical round trip stays byte-exact. On release activation `contentrelease` replaces the course's rows in `course_output_questions` in the same transaction as the rest of the course: rows whose `stable_key` left the file are deleted, the rest upserted. A release without the file clears the course's questions. Row id is `canonical.ID(namespace + stable_key, "output_question")`.
