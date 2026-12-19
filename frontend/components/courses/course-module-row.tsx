@@ -12,6 +12,7 @@ import { LAST_OPENED_ROW, scrollIfLastOpened, setLastOpened, useLastOpenedId } f
 import { pathRowId } from "@/lib/paths/row-id";
 import type { PathItem } from "@/lib/server/paths";
 import { cn } from "@/lib/utils";
+import { isDone } from "@/lib/paths/status";
 
 const TICK = "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border";
 
@@ -26,7 +27,7 @@ interface CourseModuleRowProps {
 export function CourseModuleRow({ item: serverItem, module, href, locked, cta }: CourseModuleRowProps) {
   const queue = useProgressQueue();
   const item = useOptimisticItem(serverItem);
-  const done = item.status === "done";
+  const done = isDone(item.status);
   const isLastOpened = useLastOpenedId(serverItem.path_id) === serverItem.id;
   const remember = () => setLastOpened(serverItem.path_id, serverItem.id);
   const canTick = module.tickable && !locked;
@@ -46,7 +47,7 @@ export function CourseModuleRow({ item: serverItem, module, href, locked, cta }:
           className={cn(TICK, "relative after:absolute after:-inset-2.5", STATUS_CLASS[done ? "done" : "todo"])}
           type="button"
           variant="unstyled"
-          onClick={() => queue.enqueue(item.topic_tag, { type: "status", status: done ? "todo" : "done" })}
+          onClick={() => queue.enqueue(item.topic_tag, { type: "status", status: done ? "new" : "known" })}
         >
           <Check aria-hidden className={cn("h-3 w-3", !done && "opacity-0")} />
         </Button>

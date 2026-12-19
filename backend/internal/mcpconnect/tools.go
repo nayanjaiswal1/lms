@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/mistakes"
 	"github.com/mindforge/backend/internal/paths"
+	"github.com/mindforge/backend/internal/topics"
 	"github.com/mindforge/backend/internal/usertz"
 	"github.com/mindforge/backend/internal/wiki"
 )
@@ -262,8 +263,8 @@ func progressPatch(m map[string]any) (paths.TopicPatch, error) {
 		if err != nil {
 			return paths.TopicPatch{}, err
 		}
-		if status != "todo" && status != "done" && status != "revisit" {
-			return paths.TopicPatch{}, fmt.Errorf("mcpconnect: status must be one of: todo, done, revisit")
+		if !topics.Valid(status) {
+			return paths.TopicPatch{}, fmt.Errorf("mcpconnect: status must be one of: %s", strings.Join(topics.Statuses, ", "))
 		}
 		patch.Status = &status
 	}
@@ -272,12 +273,7 @@ func progressPatch(m map[string]any) (paths.TopicPatch, error) {
 		if err != nil {
 			return paths.TopicPatch{}, err
 		}
-		notes, err := wiki.MarkdownToTipTap(notesMD)
-		if err != nil {
-			return paths.TopicPatch{}, fmt.Errorf("notes_markdown: %w", err)
-		}
-		raw := json.RawMessage(notes)
-		patch.Notes = &raw
+		patch.NotesMarkdown = &notesMD
 	}
 	if _, ok := m["revision_at"]; ok {
 		at, err := argTime(m, "revision_at")
@@ -299,10 +295,10 @@ func progressPatch(m map[string]any) (paths.TopicPatch, error) {
 	if v, ok := m["starred"].(bool); ok {
 		patch.Starred = &v
 	}
-	if patch.Status == nil && patch.Notes == nil && patch.RevisionAt == nil && !patch.Review && patch.Starred == nil {
+	if patch.Status == nil && patch.Notes == nil && patch.NotesMarkdown == nil && patch.RevisionAt == nil && !patch.Review && patch.Starred == nil {
 		return paths.TopicPatch{}, fmt.Errorf("mcpconnect: pass at least one of status, notes_markdown, revision_at, reviewed, starred")
 	}
-	if (patch.Status != nil && *patch.Status == "done") || patch.Review {
+	if (patch.Status != nil && topics.IsDone(*patch.Status)) || patch.Review {
 		if patch.PathID, err = argString(m, "path_id"); err != nil {
 			return paths.TopicPatch{}, fmt.Errorf("path_id is required when status is \"done\" or reviewed is true")
 		}
@@ -372,7 +368,7 @@ func restoreProgressAndNotes(ctx context.Context, rt *Router, id mcpIdentity, en
 			if snap.Before != nil && len(snap.Before.Notes) > 0 {
 				notes = snap.Before.Notes
 			}
-			if _, err := rt.pathsRepo.UpsertNotes(ctx, id.UserID, snap.TopicTag, notes); err != nil {
+			if _, err := rt.pathsRepo.UpsertNotes(ctx, id.UserID, snap.TopicTag, "", notes); err != nil {
 				return err
 			}
 		}
@@ -444,7 +440,6 @@ type mcpPathItem struct {
 	HasNotes         bool       `json:"has_notes,omitempty"`
 	IsStarred        bool       `json:"is_starred,omitempty"`
 	NoRevision       bool       `json:"no_revision,omitempty"`
-	SolvedElsewhere  bool       `json:"solved_elsewhere,omitempty"`
 	GroupPath        []string   `json:"group_path,omitempty"`
 	Description      *string    `json:"description,omitempty"`
 	ItemType         *string    `json:"item_type,omitempty"`
@@ -489,7 +484,7 @@ func mcpPathItems(items []paths.PathItem) []mcpPathItem {
 			Status:   it.Status,
 			SolvedAt: it.SolvedAt, RevisionAt: it.RevisionAt, ReviewCount: it.ReviewCount,
 			HasNotes: strings.TrimSpace(md) != "", IsStarred: it.IsStarred, NoRevision: it.NoRevision,
-			SolvedElsewhere: it.SolvedElsewhere, GroupPath: it.GroupPath, Description: it.Description,
+			GroupPath: it.GroupPath, Description: it.Description,
 			ItemType: it.ItemType, ResourceType: it.ResourceType, ResourceID: it.ResourceID,
 			ResourceTitle: it.ResourceTitle, ResourceSlug: it.ResourceSlug, EstimatedMinutes: it.EstimatedMinutes,
 			DayOffset: it.DayOffset, CueText: it.CueText, DueOn: it.DueOn,

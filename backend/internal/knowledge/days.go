@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/mindforge/backend/internal/topics"
 	"github.com/mindforge/backend/internal/usertz"
 )
 
@@ -99,15 +100,16 @@ func (s *Service) Days(ctx context.Context, userID string, f DaysFilter) (DaysPa
 		          COALESCE(NULLIF(t.category, ''), 'Completed'), false, t.completed_at, (t.completed_at AT TIME ZONE $2)::date
 		     FROM tasks t WHERE t.user_id = $1 AND t.status = 'done' AND t.completed_at IS NOT NULL AND 'task' = ANY($5)
 		   UNION ALL
-		   SELECT a.path_id::text || ':' || a.topic_tag, 'path',
-		          COALESCE(pi.title, a.topic_tag), p.name, '', '', p.slug,
+		   SELECT pi.path_id::text || ':' || ut.topic_key, 'path',
+		          pi.title, p.name, '', '', p.slug,
 		          COALESCE(left(pi.description, 800), ''), '', COALESCE(array_to_string(pi.group_path, ' / '), ''),
-		          false, a.acked_at, (a.acked_at AT TIME ZONE $2)::date
-		     FROM path_item_acks a
-		     JOIN paths p ON p.id = a.path_id
-		     LEFT JOIN LATERAL (SELECT title, description, group_path FROM path_items
-		                         WHERE path_id = a.path_id AND topic_tag = a.topic_tag LIMIT 1) pi ON true
-		    WHERE a.user_id = $1 AND 'path' = ANY($5)
+		          false, ut.solved_at, (ut.solved_at AT TIME ZONE $2)::date
+		     FROM user_topics ut
+		     JOIN LATERAL (SELECT si.path_id, si.title, si.description, si.group_path
+		                     FROM path_items si JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = ut.user_id
+		                    WHERE si.topic_key = ut.topic_key ORDER BY up.added_at, si.path_id LIMIT 1) pi ON true
+		     JOIN paths p ON p.id = pi.path_id
+		    WHERE ut.user_id = $1 AND ut.solved_at IS NOT NULL AND `+topics.DoneSQL("ut")+` AND 'path' = ANY($5)
 		   UNION ALL
 		   SELECT mp.id::text, 'course', m.title, c.title, '', '', c.slug, COALESCE(left(m.content_body, 800), ''), '',
 		          COALESCE(cs.title, ''), false, mp.completed_at, (mp.completed_at AT TIME ZONE $2)::date

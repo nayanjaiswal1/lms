@@ -14,7 +14,17 @@ func TestAwardXPDedupeKeyAwardsOnce(t *testing.T) {
 	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('dedupe@example.test', 'D') RETURNING id`).Scan(&userID); err != nil {
 		t.Fatalf("user: %v", err)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO user_problem_progress (user_id, topic_tag, status, solved_at) VALUES ($1, 'two-sum', 'done', now())`, userID); err != nil {
+	var pathID string
+	if err := pool.QueryRow(ctx, `INSERT INTO paths (name, slug, is_system, created_by) VALUES ('Sheet', 'sheet-dedupe', false, $1) RETURNING id`, userID).Scan(&pathID); err != nil {
+		t.Fatalf("path: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO user_paths (user_id, path_id, role) VALUES ($1, $2, 'owner')`, userID, pathID); err != nil {
+		t.Fatalf("follow: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO path_items (path_id, title, topic_key, group_path) VALUES ($1, 'Two sum', 'two-sum', '{Arrays}')`, pathID); err != nil {
+		t.Fatalf("item: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO user_topics (user_id, topic_key, status, solved_at) VALUES ($1, 'two-sum', 'known', now())`, userID); err != nil {
 		t.Fatalf("progress: %v", err)
 	}
 	svc := NewService(NewRepo(pool, testRedis(t)))

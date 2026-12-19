@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/topics"
 )
 
 var (
@@ -166,6 +167,9 @@ func (r *Repo) saveState(ctx context.Context, tx pgx.Tx, userID, concept, point 
 	}
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound
+	}
+	if err := topics.SyncFromPoints(ctx, tx, userID, concept); err != nil {
+		return fmt.Errorf("save state: %w", err)
 	}
 
 	subject := concept + "/" + point

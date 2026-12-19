@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/topics"
 	"github.com/mindforge/backend/internal/usertz"
 )
 
@@ -19,7 +20,7 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-const eventsCTE = `
+var eventsCTE = `
 WITH ev AS (
 	SELECT mp.completed_at AS occurred_at, '` + KindModuleCompleted + `' AS kind,
 	       '` + KindModuleCompleted + `:'||mp.id AS key,
@@ -54,12 +55,12 @@ WITH ev AS (
 	 WHERE lr.user_id = $1 AND lr.org_id = $2 AND lr.source_type = 'module' AND lr.annotation_type = 'reflection'
 
 	UNION ALL
-	SELECT upp.solved_at, '` + KindPathSolved + `', '` + KindPathSolved + `:'||upp.topic_tag,
-	       -- a roadmap item's topic_tag is an opaque "rm:<id>": show its title instead
-	       COALESCE((SELECT si.title FROM path_items si WHERE upp.topic_tag LIKE 'rm:%' AND si.topic_tag = upp.topic_tag), upp.topic_tag),
+	SELECT ut.solved_at, '` + KindPathSolved + `', '` + KindPathSolved + `:'||ut.topic_key,
+	       COALESCE((SELECT si.title FROM path_items si WHERE ut.topic_key LIKE 'rm:%' AND si.topic_key = ut.topic_key LIMIT 1), ut.topic_key),
 	       NULL, NULL, 'path_item', NULL
-	  FROM user_problem_progress upp
-	 WHERE upp.user_id = $1 AND upp.solved_at IS NOT NULL AND upp.status <> 'todo'
+	  FROM user_topics ut
+	 WHERE ut.user_id = $1 AND ut.solved_at IS NOT NULL AND ` + topics.SolvedSQL("ut") + `
+	   AND EXISTS (SELECT 1 FROM path_items si JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = ut.user_id WHERE si.topic_key = ut.topic_key)
 
 	UNION ALL
 	SELECT ls.completed_at, '` + KindLabCompleted + `', '` + KindLabCompleted + `:'||ls.id,
@@ -82,7 +83,7 @@ WITH ev AS (
 )
 `
 
-const feedQuery = eventsCTE + `,
+var feedQuery = eventsCTE + `,
 marked AS (
 	SELECT ev.*,
 	       CASE WHEN LAG(kind) OVER w = kind
@@ -109,7 +110,7 @@ SELECT occurred_at, kind, key, title, COALESCE(summary, ''),
  LIMIT $5
 `
 
-const windowQuery = eventsCTE + `
+var windowQuery = eventsCTE + `
 SELECT occurred_at, kind, key, title, COALESCE(summary, ''),
        COALESCE(ref_id, ''), COALESCE(ref_type, ''), COALESCE(ref_slug, '')
   FROM ev
@@ -118,7 +119,7 @@ SELECT occurred_at, kind, key, title, COALESCE(summary, ''),
  LIMIT $5
 `
 
-const countByKindQuery = eventsCTE + `
+var countByKindQuery = eventsCTE + `
 SELECT kind, COUNT(*)
   FROM ev
  WHERE occurred_at >= $3 AND occurred_at < $4

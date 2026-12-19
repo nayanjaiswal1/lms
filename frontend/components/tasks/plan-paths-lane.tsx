@@ -74,7 +74,7 @@ export function PlanPathsLane({ today }: { today: TodayResponse | null }) {
               topicTag={item.topic_tag}
               onToggle={(next) => {
                 setOverrides((prev) => ({ ...prev, [key]: next }));
-                queue.enqueue(key, { type: "status", status: next ? "done" : "todo" });
+                queue.enqueue(key, { type: "status", status: next ? "known" : "new" });
               }}
             />
           );

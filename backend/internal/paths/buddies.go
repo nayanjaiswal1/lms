@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -628,12 +629,11 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 		bp.CurrentDay = cur + 1
 	}
 	err = b.pool.QueryRow(ctx,
-		`SELECT COUNT(si.id), COUNT(si.id) FILTER (WHERE upp.status = 'done' AND pia.topic_tag IS NOT NULL),
+		`SELECT COUNT(si.id), COUNT(si.id) FILTER (WHERE `+doneSQL+`),
 		        COUNT(si.id) FILTER (WHERE si.day_offset = $3::int),
-		        COUNT(si.id) FILTER (WHERE si.day_offset = $3::int AND `+doneOnSheetSQL+`)
+		        COUNT(si.id) FILTER (WHERE si.day_offset = $3::int AND `+solvedSQL+`)
 		   FROM path_items si
-		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
-		   `+ackJoinSQL("$2")+`
+		   `+topicJoinSQL("$2")+`
 		  WHERE si.path_id = $1`, pathID, otherID, cur).
 		Scan(&bp.Total, &bp.Done, &bp.TodayPlanned, &bp.TodayDone)
 	if err != nil {
@@ -641,11 +641,10 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 	}
 	counts := map[string]int{}
 	rows, err := b.pool.Query(ctx,
-		`SELECT (upp.solved_at AT TIME ZONE $3)::date::text, COUNT(*)
+		`SELECT (ut.solved_at AT TIME ZONE $3)::date::text, COUNT(*)
 		   FROM path_items si
-		   JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2 AND upp.status = 'done'
-		   JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = $2
-		  WHERE si.path_id = $1 AND upp.solved_at >= $4::timestamptz
+		   JOIN user_topics ut ON ut.topic_key = si.topic_key AND ut.user_id = $2
+		  WHERE si.path_id = $1 AND `+doneSQL+` AND ut.solved_at >= $4::timestamptz
 		  GROUP BY 1`, pathID, otherID, loc.String(), now.AddDate(0, 0, -(progressWindowDays+1)))
 	if err != nil {
 		return BuddyProgress{}, fmt.Errorf("paths: progress grid: %w", err)
@@ -668,12 +667,11 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 		bp.Last14Days = append(bp.Last14Days, DayCount{Date: d, Done: counts[d]})
 	}
 	drows, err := b.pool.Query(ctx,
-		`SELECT si.title, (upp.solved_at AT TIME ZONE $3)::date::text
+		`SELECT si.title, (ut.solved_at AT TIME ZONE $3)::date::text
 		   FROM path_items si
-		   JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2 AND upp.status = 'done' AND upp.solved_at IS NOT NULL
-		   JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = $2
-		  WHERE si.path_id = $1
-		  ORDER BY upp.solved_at DESC LIMIT $4`, pathID, otherID, loc.String(), recentDoneLimit)
+		   JOIN user_topics ut ON ut.topic_key = si.topic_key AND ut.user_id = $2 AND ut.solved_at IS NOT NULL
+		  WHERE si.path_id = $1 AND `+doneSQL+`
+		  ORDER BY ut.solved_at DESC LIMIT $4`, pathID, otherID, loc.String(), recentDoneLimit)
 	if err != nil {
 		return BuddyProgress{}, fmt.Errorf("paths: progress recent: %w", err)
 	}
@@ -690,19 +688,17 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 		return BuddyProgress{}, fmt.Errorf("paths: progress recent rows: %w", err)
 	}
 	err = b.pool.QueryRow(ctx,
-		`SELECT si.title, si.topic_tag FROM path_items si
-		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
-		   `+ackJoinSQL("$2")+`
-		  WHERE si.path_id = $1 AND NOT `+doneOnSheetSQL+`
+		`SELECT si.title, si.topic_key FROM path_items si
+		   `+topicJoinSQL("$2")+`
+		  WHERE si.path_id = $1 AND NOT `+solvedSQL+`
 		  ORDER BY si.order_index LIMIT 1`, pathID, otherID).Scan(&bp.NextUp, &bp.NextTag)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return BuddyProgress{}, fmt.Errorf("paths: progress next: %w", err)
 	}
 	trows, err := b.pool.Query(ctx,
-		`SELECT si.topic_tag FROM path_items si
-		   JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2 AND upp.status = 'done'
-		   JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = $2
-		  WHERE si.path_id = $1`, pathID, otherID)
+		`SELECT si.topic_key FROM path_items si
+		   JOIN user_topics ut ON ut.topic_key = si.topic_key AND ut.user_id = $2
+		  WHERE si.path_id = $1 AND `+doneSQL, pathID, otherID)
 	if err != nil {
 		return BuddyProgress{}, fmt.Errorf("paths: progress done tags: %w", err)
 	}
@@ -720,11 +716,11 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 	}
 	if shares {
 		nrows, err := b.pool.Query(ctx,
-			`SELECT si.title, upp.notes::text
+			`SELECT si.title, n.body
 			   FROM path_items si
-			   JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2 AND upp.notes <> '{}'::jsonb
+			   JOIN concept_sections n ON n.user_id = $2 AND n.concept_key = si.topic_key AND n.path_id = si.path_id
 			  WHERE si.path_id = $1
-			  ORDER BY upp.solved_at DESC NULLS LAST LIMIT $3`, pathID, otherID, maxSharedNotes)
+			  ORDER BY n.updated_at DESC LIMIT $3`, pathID, otherID, maxSharedNotes)
 		if err != nil {
 			return BuddyProgress{}, fmt.Errorf("paths: progress notes: %w", err)
 		}
@@ -734,7 +730,7 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 			if err := nrows.Scan(&title, &raw); err != nil {
 				return BuddyProgress{}, fmt.Errorf("paths: scan progress note: %w", err)
 			}
-			if text := tiptapText(raw); text != "" {
+			if text := strings.TrimSpace(raw); text != "" {
 				bp.Notes = append(bp.Notes, SharedNote{ItemTitle: title, Notes: text})
 			}
 		}

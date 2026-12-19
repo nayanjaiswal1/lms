@@ -255,8 +255,8 @@ alias l must expose user_id, content_type and content_id. It yields cp
 
   - course: modules not deleted; done = completed modules. enrollments.completed_at
     is never written, so a course is complete when every module is.
-  - path: items; done = items the learner solved and confirmed on that path
-    (user_problem_progress + path_item_acks, the same rule as the Learn hub).
+  - path: items; done = items whose topic is done in user_topics (topics.DoneSQL),
+    the same rule as the Learn hub. Done is per topic, not per path.
 
 ### `const totalExpr, doneExpr, stateExpr`
 

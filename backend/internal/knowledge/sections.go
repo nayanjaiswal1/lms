@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/mindforge/backend/internal/topics"
 )
 
 const (
@@ -23,7 +24,7 @@ const (
 	MaxSubjectRunes = 60
 )
 
-var SectionKinds = []string{"explanation", "example", "gotcha", "qa", "problem", "session"}
+var SectionKinds = []string{"explanation", "example", "gotcha", "qa", "problem", "session", topics.KindNote}
 
 type Section struct {
 	Kind  string

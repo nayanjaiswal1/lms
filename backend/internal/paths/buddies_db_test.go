@@ -2,6 +2,7 @@ package paths
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -67,12 +68,12 @@ func TestBuddyLinkConsentAndRevoke(t *testing.T) {
 	if err := repo.SetStartedOn(ctx, alice, p.ID, time.Now().UTC().Format(time.DateOnly)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO user_problem_progress (user_id, topic_tag, status, solved_at, notes)
-		VALUES ($1, $2, 'done', now(), '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"private thought"}]}]}')`,
+	if _, err := pool.Exec(ctx, `INSERT INTO user_topics (user_id, topic_key, status, solved_at) VALUES ($1, $2, 'known', now())`,
 		alice, it.TopicTag); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO path_item_acks (user_id, path_id, topic_tag) VALUES ($1, $2, $3)`, alice, p.ID, it.TopicTag); err != nil {
+	if _, err := repo.UpsertNotes(ctx, alice, it.TopicTag, p.ID,
+		json.RawMessage(`{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"private thought"}]}]}`)); err != nil {
 		t.Fatal(err)
 	}
 

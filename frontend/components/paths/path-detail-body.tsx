@@ -39,6 +39,7 @@ import { parseSolvedRange, solvedInRange } from "@/lib/paths/solved-filter";
 import { buildRoadmapTree } from "@/lib/paths/roadmap-tree";
 import type { PathMistake } from "@/lib/server/mistakes";
 import type { LearningPath, PathItem, PathPreferences } from "@/lib/server/paths";
+import { isDone, isOpen } from "@/lib/paths/status";
 
 const VIEW_OPTIONS = {
   list: { value: "list", label: "List view", icon: List },
@@ -122,7 +123,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const shownView = view === "insights" && tracked ? "insights" : views.includes(view) ? view : views[0];
 
   const live = useOptimisticItems(items);
-  const done = live.filter((i) => i.status === "done").length;
+  const done = live.filter((i) => isDone(i.status)).length;
   const visible = useMemo(
     () =>
       items.filter(
@@ -158,7 +159,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const flat = shownView === "map" || shownView === "notes" || shownView === "insights";
   const sideBox = panelOpen && !notesShown && !flat && groups.length > 0;
   const firstOpen = useRef<string | null>(null);
-  const firstOpenId = (groupBy === "none" ? visible : groups.flatMap((g) => g.items)).find((i) => live.find((l) => l.id === i.id)?.status !== "done")?.id ?? null;
+  const firstOpenId = (groupBy === "none" ? visible : groups.flatMap((g) => g.items)).find((i) => !isDone(live.find((l) => l.id === i.id)?.status ?? "new"))?.id ?? null;
   useEffect(() => {
     firstOpen.current = firstOpenId;
   });
@@ -310,5 +311,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
 function matches(item: PathItem | undefined, status: StatusChoice): boolean {
   if (!item || status === "all") return true;
   if (status === "starred") return item.is_starred;
-  return item.status === status;
+  if (status === "todo") return isOpen(item.status);
+  if (status === "done") return isDone(item.status);
+  return item.status === "gap";
 }

@@ -355,7 +355,7 @@ dates at UTC midnight; Since is when day Cur began
 
 dayStat is one day_offset of a path for one user.
 
-items not done or revisit
+items not done and not gap
 
 local date of the latest solved_at among finished items
 
@@ -483,10 +483,9 @@ restart while paused logs restarted.
 Moving on starts day 2 today, so it is not paused yet and restarting logs nothing. Re-dating the start
 back pauses day 1 again (a different wait than the one moved on from); restarting from there logs it, then a repeat sync adds nothing.
 
-### `func TestDayPlanNeedsConfirmation`
+### `func TestDayPlanDoneFromAnyPath`
 
-A problem solved elsewhere (no sheet confirmed it) is not done on the sheet for the day plan until it is
-confirmed there.
+Done is per topic: a topic marked known with no path is done on every path's day plan.
 
 ## day_test.go
 
@@ -835,9 +834,9 @@ maxProgressNotesBytes caps a topic note (TipTap JSON).
 
 PatchProgress handles PATCH /api/progress/{topic_tag} — a partial update of
 the caller's progress on one topic (shared by every path that tracks it):
-any of status, revision_at, notes, starred, no_revision. Marking "done" without an
+any of status, revision_at, notes, notes_markdown, starred, no_revision. Marking a done status without an
 explicit revision_at, or switching no_revision off, needs path_id, whose
-schedule dates the next revision; revision_at alone reschedules a done/revisit item.
+schedule dates the next revision; revision_at alone reschedules a done or gap topic.
 
 ### `type bulkLimits`
 
@@ -875,8 +874,8 @@ Best effort: the import already succeeded, and the guest row expires on its own 
 
 ### `func (Handler) ResetPathProgress`
 
-ResetPathProgress handles POST /api/paths/:id/progress/reset — resets the caller's progress on this sheet: wipes the problems that
-belong to this sheet and hides the shared ones on it only (see Repo.ResetPathProgress).
+ResetPathProgress handles POST /api/paths/:id/progress/reset — resets the caller's progress on this sheet: sets the topics only this sheet holds back to new
+(see Repo.ResetPathProgress); topics shared with another tracked path keep their state, since done is per topic.
 
 ### `func (Handler) GetPathPreferences`
 
@@ -990,8 +989,8 @@ revision on per problem from the revision panel.
 
 ### `func MarkSolved`
 
-MarkSolved marks each topic done for userID inside tx, but only where the user has no progress or
-it is still "todo": an import never downgrades, re-dates or resets progress the user made here.
+MarkSolved marks each topic known for userID inside tx, but only where the user has no progress or
+it is still new or learning: an import never downgrades, re-dates or resets progress the user made here.
 Returns how many topics it newly marked.
 
 ON CONFLICT cannot touch the same row twice in one statement
@@ -1177,7 +1176,8 @@ cross-path progress for its topic_tag.
 
 free-form per-item JSON (e.g. {"day": 3}); only ListItemsWithProgress fills it
 
-"todo" | "done" | "revisit"
+the topic status, one of new, learning, gap, stuck, taught, fixed, known, mastered, suppressed
+(topics.Statuses); done = taught, fixed, known or mastered
 
 revisions done since last freshly marked done (= len(Reviews))
 
@@ -1188,8 +1188,6 @@ opaque TipTap JSON, same shape as wiki_pages.content
 per-user bookmark, independent of status
 
 the user opted this solved problem out of revising: it never comes due
-
-done on another sheet the user tracks but not confirmed here: shown unticked until they mark it done here
 
 Roadmap items (zero on a plain path). GroupPath is [] / [phase] / [phase, milestone]. ResourceTitle and
 ResourceSlug are resolved from the catalog at read time, never persisted.
@@ -1481,19 +1479,13 @@ the entries before it.
 
 ### `func TestResetPathProgress`
 
-TestResetPathProgress: a reset wipes status, revisions and stars on the sheet's own problems, only drops this
-sheet's confirmation of the ones shared with another sheet (which keeps them and its own confirmation), keeps
-notes, and refuses a sheet the user does not track.
+TestResetPathProgress: a reset wipes status, revisions and stars on the sheet's own problems, leaves a topic shared
+with another tracked path known, keeps notes, and refuses a sheet the user does not track.
 
-confirming it again on the reset sheet shows it there
+### `func TestTopicStatusIsSharedAcrossPaths`
 
-### `func TestPerSheetConfirmation`
-
-TestPerSheetConfirmation: progress is shared, but a sheet counts a problem as done only once it was confirmed
-there. A completion with no sheet shows as solved elsewhere, confirming it is idempotent and keeps the shared row,
-and un-ticking removes only that sheet's confirmation.
-
-confirming twice is a no-op the second time
+TestTopicStatusIsSharedAcrossPaths: a topic done on one path is done on every path that holds it, and another
+user cannot read it (tenant scoping).
 
 ### `func TestRestoreProgress`
 

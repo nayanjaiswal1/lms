@@ -1424,7 +1424,7 @@ erDiagram
         uuid id PK
         uuid path_id 
         text title 
-        text topic_tag 
+        text topic_key 
         text category 
         text difficulty 
         text external_url 
@@ -2170,16 +2170,18 @@ erDiagram
         text nominee_contact 
         timestamp_with_time_zone updated_at 
     }
-    user_problem_progress {
+    user_topics {
         uuid user_id PK
-        text topic_tag PK
+        text topic_key PK
         text status 
         timestamp_with_time_zone solved_at 
         timestamp_with_time_zone revision_at 
         jsonb notes 
         integer review_count 
-        boolean is_starred 
+        boolean starred 
         boolean no_revision 
+        text subject 
+        timestamp_with_time_zone updated_at 
     }
     user_problem_reviews {
         uuid user_id PK
@@ -2884,9 +2886,9 @@ erDiagram
     users ||--o{ user_permission_overrides : "granted_by"
     users ||--o{ user_permission_overrides : "user_id"
     users ||--o{ user_privacy_settings : "user_id"
-    users ||--o{ user_problem_progress : "user_id"
-    user_problem_progress ||--o{ user_problem_reviews : "topic_tag"
-    user_problem_progress ||--o{ user_problem_reviews : "user_id"
+    users ||--o{ user_topics : "user_id"
+    user_topics ||--o{ user_problem_reviews : "topic_tag"
+    user_topics ||--o{ user_problem_reviews : "user_id"
     users ||--o{ user_profiles : "mentor_verified_by"
     users ||--o{ user_profiles : "user_id"
     organizations ||--o{ user_roles : "org_id"

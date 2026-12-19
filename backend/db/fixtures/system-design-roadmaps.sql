@@ -18,7 +18,7 @@ ON CONFLICT (id) DO UPDATE SET
   group_meta = EXCLUDED.group_meta, icon = EXCLUDED.icon, duration_days = EXCLUDED.duration_days,
   updated_at = now();
 
-INSERT INTO path_items (id, path_id, title, topic_tag, category, difficulty, external_url, order_index,
+INSERT INTO path_items (id, path_id, title, topic_key, category, difficulty, external_url, order_index,
   created_at, metadata, group_path, description, item_type, resource_type, estimated_minutes)
 VALUES
   ('ec8bc49b-97bf-4c25-bdf3-303bb23e61e1', '00000000-0000-0000-0000-000000007001', 'Session 1 — How Systems Break', 'rm:ec8bc49b-97bf-4c25-bdf3-303bb23e61e1', NULL, NULL, NULL, '0', '2026-10-25 04:33:19.111038+00', '{}'::jsonb, '{"Phase 1: Scalability, Databases & Caching","Week 01 — Scalability Thinking & System Primitives"}'::text[], 'Horizontal vs vertical scaling; Stateless vs stateful services; CAP theorem in practice; Latency vs throughput; P99 / P999 tail latencies; Little''s Law (L = λW); The 8 fallacies of distributed computing', 'reading', NULL, '150'),
@@ -168,7 +168,7 @@ VALUES
   ('b3450750-f767-4b73-8dd5-56955fc2767c', '00000000-0000-0000-0000-000000007002', 'Design a document Q&A system', 'rm:b3450750-f767-4b73-8dd5-56955fc2767c', NULL, NULL, NULL, '87', '2026-10-25 04:33:19.111038+00', '{}'::jsonb, '{"Phase 6: AI Agents & Production Systems","Designing AI-Powered Systems"}'::text[], 'Ingestion pipeline+RAG', 'project', NULL, '90'),
   ('ee23e641-27c6-4ec1-9368-da378af530fb', '00000000-0000-0000-0000-000000007002', 'ML platform design', 'rm:ee23e641-27c6-4ec1-9368-da378af530fb', NULL, NULL, NULL, '88', '2026-10-25 04:33:19.111038+00', '{}'::jsonb, '{"Phase 6: AI Agents & Production Systems","Designing AI-Powered Systems"}'::text[], 'Feature store, model registry, serving', 'project', NULL, '90')
 ON CONFLICT (id) DO UPDATE SET
-  title = EXCLUDED.title, topic_tag = EXCLUDED.topic_tag, category = EXCLUDED.category,
+  title = EXCLUDED.title, topic_key = EXCLUDED.topic_key, category = EXCLUDED.category,
   difficulty = EXCLUDED.difficulty, external_url = EXCLUDED.external_url,
   order_index = EXCLUDED.order_index, metadata = EXCLUDED.metadata, group_path = EXCLUDED.group_path,
   description = EXCLUDED.description, item_type = EXCLUDED.item_type,

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/knowledge"
+	"github.com/mindforge/backend/internal/topics"
 )
 
 var ErrNotFound = errors.New("qbank: not found")
@@ -33,9 +34,9 @@ const pointsFrom = ` FROM user_concept_state s
 
 const createdAt = `LEAST(COALESCE(q.created_at, s.updated_at), s.last_seen_at)`
 
-const qSelect = `SELECT COALESCE(q.id::text, ''), s.concept_key, s.cluster_key, s.point_key, COALESCE(q.title, s.label),
+var qSelect = `SELECT COALESCE(q.id::text, ''), s.concept_key, s.cluster_key, s.point_key, COALESCE(q.title, s.label),
 	COALESCE(q.answer, ''), COALESCE(q.takeaways, '{}'), COALESCE(q.importance, 'medium'),
-	s.status, s.level, s.hits + s.misses, s.last_seen_at, i.due_at, COALESCE(q.starred, false), COALESCE(q.notes, ''),
+	s.status, s.level, s.hits + s.misses, s.last_seen_at, i.due_at, COALESCE(q.starred, false), ` + topics.QuestionNoteSQL("q") + `,
 	` + createdAt + `, COALESCE(q.updated_at, s.updated_at)` + pointsFrom
 
 const (
@@ -271,9 +272,9 @@ func update(ctx context.Context, db querier, userID, id string, p Patch, fp, con
 		concept_key = COALESCE($3, concept_key), point_key = COALESCE($4, point_key),
 		title = COALESCE($5, title), fp = COALESCE($6, fp),
 		answer = COALESCE($7, answer), takeaways = COALESCE($8, takeaways), importance = COALESCE($9, importance),
-		notes = COALESCE($10, notes), starred = COALESCE($11, starred), updated_at = now()
+		starred = COALESCE($10, starred), updated_at = now()
 		WHERE id = $1 AND user_id = $2`,
-		id, userID, concept, point, p.Title, fp, p.Answer, p.Takeaways, p.Importance, p.Notes, p.Starred)
+		id, userID, concept, point, p.Title, fp, p.Answer, p.Takeaways, p.Importance, p.Starred)
 	if err != nil {
 		if isUnique(err) {
 			return ErrDuplicateTitle
@@ -282,6 +283,20 @@ func update(ctx context.Context, db querier, userID, id string, p Patch, fp, con
 	}
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound
+	}
+	if concept != nil {
+		if _, err := db.Exec(ctx,
+			`UPDATE concept_sections n SET concept_key = $3, updated_at = now()
+			  WHERE n.user_id = $1 AND n.fingerprint = $2 AND n.concept_key <> $3
+			    AND NOT EXISTS (SELECT 1 FROM concept_sections o WHERE o.user_id = $1 AND o.concept_key = $3 AND o.fingerprint = $2)`,
+			userID, topics.QuestionNoteFP(id), *concept); err != nil {
+			return fmt.Errorf("qbank: move note: %w", err)
+		}
+	}
+	if p.Notes != nil {
+		if err := topics.SaveQuestionNote(ctx, db, userID, id, *p.Notes); err != nil {
+			return fmt.Errorf("qbank: save note: %w", err)
+		}
 	}
 	return nil
 }

@@ -68,7 +68,8 @@ Platform ships with four system-seeded paths (`is_system = true`): Striver's A2Z
 
 - A `topic_tag` is minted by `paths.TopicTag(title, url)`: the LeetCode slug from the URL, else the title slug, never random, so a custom list's problem shares progress with the system lists. Signed-out visitors get the same sharing across sheets in their browser (`GuestStore`)
 - Progress stored by `topic_tag`, not by `path_item_id` — marking "Two Sum" done on Striver's also marks it done on NeetCode 150 and Blind 75 (all share the same `topic_tag`)
-- Status cycle: `todo` → `done` → `revisit`
+- Status is the topic's notebook status (`user_topics.status`): `new, learning, gap, stuck, taught, fixed, known, mastered, suppressed`. The tick sets `known` and un-ticks to `new`; done means taught, fixed, known or mastered; `gap` is "done, look again" (was `revisit`). Done is per topic: one tick shows on every path that holds the topic and in the notebook. Recording attempts on the topic's points updates it too (a stuck or gap point makes the topic stuck or gap). The notes panel has a picker for every status and links to the topic's notebook page.
+- A path's notes for a topic are the topic's `note` block in `concept_sections` (one per user and topic, `path_id` = the path it was first written from); buddies who share notes see the blocks whose `path_id` is the shared path. The API still sends and takes TipTap JSON; it is stored as markdown.
 - `solved_at` set when first marked `done`; cleared on reset to `todo`
 - `revision_at` is the next due date from the path's revision schedule (below); the user can override it
 
@@ -82,7 +83,7 @@ Platform ships with four system-seeded paths (`is_system = true`): Striver's A2Z
 | Owner edits flow to you | Yes | No (snapshot at fork time) |
 | You can edit items | No | Yes |
 | Attribution | "Subscribed" badge | "Forked from X" |
-| Progress | Your own (`user_problem_progress`) | Your own |
+| Progress | Your own (`user_topics`) | Your own |
 
 **Subscribe** — when you want to stay in sync with the owner's curation.
 **Fork** — when you want your own version to customize independently.
@@ -175,10 +176,10 @@ PUT    /api/paths/settings                body: {path_id, revision_intervals}  -
 
 Each user sets, per path, an ordered list of revision steps in days (`user_paths.revision_intervals`, 1-10 steps of 1-365 days; default `[1, 3, 5, 7]`). Each step is the wait **after the previous milestone**: marking a problem done starts the clock, so with `[1, 3, 5, 7]` the 1st revision is due 1 day after solving, the 2nd 3 days after the 1st revision was actually done, then 5, then 7. After the last step the problem is complete (`revision_at` is NULL) and further revisions are refused (409).
 
-- **History:** every revision is a row in `completions (user_id, topic_tag, review_no, reviewed_at)`; `user_problem_progress.review_count` is its count and `revision_at` the next due date. Marking `todo` (an un-check) keeps `solved_at`, the history and the no-revision flag and only drops the due date; `revisit` keeps it and is due now. Solving again from `todo` or `revisit` resumes the schedule; only a problem never solved starts a fresh one. The reset endpoints clear the history. Progress is stored once per problem but confirmed per sheet: a sheet counts a problem as done only when `path_item_acks (user_id, path_id, topic_tag)` has a row for it. Ticking on a sheet writes the shared progress and that row in one transaction; a problem done elsewhere (another sheet, a lab or lesson, the MCP tool, a LeetCode import) is listed with `solved_elsewhere: true`, not counted, and ticking it confirms it. Un-ticking removes only that sheet's row, and the shared progress goes back to `todo` only when no sheet confirms it any more. Sheet reset (`POST /api/paths/:id/progress/reset`) is per sheet: it deletes that sheet's rows, wipes problems only on that sheet, and leaves problems shared with other sheets (and those sheets' rows) as they are.
+- **History:** every revision is a row in `completions (user_id, topic_tag, review_no, reviewed_at)`; `user_topics.review_count` is its count and `revision_at` the next due date. Marking `todo` (an un-check) keeps `solved_at`, the history and the no-revision flag and only drops the due date; `revisit` keeps it and is due now. Solving again from `todo` or `revisit` resumes the schedule; only a problem never solved starts a fresh one. The reset endpoints clear the history. Progress is stored once per problem but confirmed per sheet: a sheet counts a problem as done only when `path_item_acks (user_id, path_id, topic_tag)` has a row for it. Ticking on a sheet writes the shared progress and that row in one transaction; a problem done elsewhere (another sheet, a lab or lesson, the MCP tool, a LeetCode import) is listed with `solved_elsewhere: true`, not counted, and ticking it confirms it. Un-ticking removes only that sheet's row, and the shared progress goes back to `todo` only when no sheet confirms it any more. Sheet reset (`POST /api/paths/:id/progress/reset`) is per sheet: it deletes that sheet's rows, wipes problems only on that sheet, and leaves problems shared with other sheets (and those sheets' rows) as they are.
 - **Dates:** a revision can be dated today or any past day, never in the future and never before the previous milestone (422 otherwise). Editing the latest revision re-dates the next step. Comparisons are by UTC calendar day.
 - **Changing the schedule** (`PUT /api/paths/settings`) re-dates the next revision of every solved problem in that path; revisions already made are kept. Progress is per `topic_tag`, so the schedule of the path an action is made from applies to it.
-- **No revision needed:** `PATCH /api/progress/:topic_tag {no_revision: true}` (`user_problem_progress.no_revision`, solved problems only) takes a problem out of revising: no due date, history kept, new revisions refused (409). `{no_revision: false, path_id}` resumes the schedule from the latest milestone. Marking the problem `todo` keeps it.
+- **No revision needed:** `PATCH /api/progress/:topic_tag {no_revision: true}` (`user_topics.no_revision`, solved problems only) takes a problem out of revising: no due date, history kept, new revisions refused (409). `{no_revision: false, path_id}` resumes the schedule from the latest milestone. Marking the problem `todo` keeps it.
 - **Checkbox:** unchecked (to do), checked (done) or, once the next revision's day has come, a *due* look (revisit icon). A click on to do solves it, on done un-solves it (history kept), and on due logs today's revision (`review_add`) and returns to done, with no trip to the revision panel. `lib/paths/check-state.ts` (`checkState`, `checkClickOp`) is the one place for this, used by the list row and the table cell. Marking a problem `revisit` is no longer on the checkbox.
 - **Solve day:** the `solved_at` bulk op (and the dotted date after "solved" in the revision panel) moves the day a problem was solved; the next revision is re-dated from it. It can't be in the future or after the first revision (422), and the problem must be solved.
 - **UI:** clicking the revision chip (list view) or cell (table view) opens the revision panel (`RevisionPanel`): one horizontal timeline of numbered milestones (filled = done, ringed = next, muted = planned) with each date underneath. A date is the control: click a done or next one to pick another day (a done one stays between its neighbours; the "solved" date in the header moves the solve day). Click the next milestone to log that revision as done today (a toast offers Undo; the latest done milestone takes it back); a single alert says when it is due today or overdue. The footer has **No revision needed** and **Reset**.
@@ -298,7 +299,7 @@ path_items (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   path_id     UUID NOT NULL REFERENCES paths(id) ON DELETE CASCADE,
   title        TEXT NOT NULL,
-  topic_tag    TEXT NOT NULL,   -- normalized slug: "two-sum"; overlap detection key
+  topic_key    TEXT NOT NULL,   -- normalized slug: "two-sum"; overlap key, = the notebook concept_key (API name: topic_tag)
   category     TEXT,
   difficulty   TEXT,
   external_url TEXT,
@@ -322,16 +323,20 @@ user_paths (
   PRIMARY KEY (user_id, path_id)
 )
 
--- One row covers every path sharing the same topic_tag — cross-path progress
-user_problem_progress (
+-- One row per user and topic, shared by every path and the notebook (was user_problem_progress;
+-- a compat view under the old name stays until phase 5 of docs/paths-notebook-merge-plan.md)
+user_topics (
   user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  topic_tag   TEXT NOT NULL,
-  status      TEXT NOT NULL DEFAULT 'todo',  -- 'todo' | 'done' | 'revisit'
+  topic_key   TEXT NOT NULL,                 -- path_items.topic_key = concept_key
+  status      TEXT NOT NULL DEFAULT 'new',   -- new|learning|gap|stuck|taught|fixed|known|mastered|suppressed
   solved_at   TIMESTAMPTZ,
   revision_at TIMESTAMPTZ,                  -- next revision due; NULL when none/complete
   review_count INT NOT NULL DEFAULT 0,      -- revisions done = rows in completions
-  notes       JSONB NOT NULL DEFAULT '{}',  -- TipTap doc JSON
-  PRIMARY KEY (user_id, topic_tag)
+  starred     BOOLEAN NOT NULL DEFAULT false,
+  no_revision BOOLEAN NOT NULL DEFAULT false,
+  subject     TEXT,                         -- notebook folder of the topic
+  notes       JSONB NOT NULL DEFAULT '{}',  -- legacy, no longer read: notes are concept_sections note blocks; dropped in phase 5
+  PRIMARY KEY (user_id, topic_key)
 )
 
 -- One row per revision actually done (review_no 1 = first revision after solving)

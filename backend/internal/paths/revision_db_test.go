@@ -30,7 +30,7 @@ func TestRevisionLifecycle(t *testing.T) {
 		t.Fatalf("add item: %v", err)
 	}
 	const tag = "two-sum"
-	done := "done"
+	done := "known"
 	day := func(n int) time.Time { return time.Now().AddDate(0, 0, n) }
 
 	settings, err := repo.GetPathSettings(ctx, userID, path.ID)
@@ -71,7 +71,7 @@ func TestRevisionLifecycle(t *testing.T) {
 			t.Fatalf("revision %d: %v", i, err)
 		}
 	}
-	if item.ReviewCount != 4 || len(item.Reviews) != 4 || item.RevisionAt != nil || item.Status != "done" {
+	if item.ReviewCount != 4 || len(item.Reviews) != 4 || item.RevisionAt != nil || item.Status != "known" {
 		t.Fatalf("schedule complete = %+v", item)
 	}
 	if _, err := repo.RecordReview(ctx, userID, tag, path.ID, nil); !errors.Is(err, ErrScheduleComplete) {
@@ -89,7 +89,7 @@ func TestRevisionLifecycle(t *testing.T) {
 	}
 
 	item, err = repo.ResetReviews(ctx, userID, tag, path.ID)
-	if err != nil || item.ReviewCount != 0 || len(item.Reviews) != 0 || item.Status != "done" || !sameDay(item.RevisionAt, item.SolvedAt.AddDate(0, 0, 1)) {
+	if err != nil || item.ReviewCount != 0 || len(item.Reviews) != 0 || item.Status != "known" || !sameDay(item.RevisionAt, item.SolvedAt.AddDate(0, 0, 1)) {
 		t.Fatalf("reset = %+v, %v", item, err)
 	}
 	if _, err := repo.UndoLastReview(ctx, userID, tag, path.ID); !errors.Is(err, ErrNotFound) {
@@ -100,7 +100,7 @@ func TestRevisionLifecycle(t *testing.T) {
 		t.Error("an invalid schedule must be rejected")
 	}
 
-	if _, err := pool.Exec(ctx, `INSERT INTO path_items (path_id, title, topic_tag, order_index) VALUES ($1, 'Two Sum', $2, 1)`, path.ID, tag); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO path_items (path_id, title, topic_key, order_index) VALUES ($1, 'Two Sum', $2, 1)`, path.ID, tag); err != nil {
 		t.Fatalf("seed item: %v", err)
 	}
 	if _, err := repo.UpsertPathSettings(ctx, userID, path.ID, []int{2, 9}); err != nil {
@@ -117,7 +117,7 @@ func TestRevisionLifecycle(t *testing.T) {
 		t.Fatalf("2-step schedule complete = %+v, %v", item, err)
 	}
 
-	revisit := "revisit"
+	revisit := "gap"
 	item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &revisit})
 	if err != nil || len(item.Reviews) != 2 || item.RevisionAt == nil || item.RevisionAt.After(time.Now().Add(time.Minute)) {
 		t.Fatalf("revisit = %+v, %v", item, err)
@@ -126,9 +126,9 @@ func TestRevisionLifecycle(t *testing.T) {
 		t.Fatalf("done after revisit = %+v, %v", item, err)
 	}
 
-	todo := "todo"
+	todo := "new"
 	item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &todo})
-	if err != nil || item.Status != "todo" || item.SolvedAt == nil || item.RevisionAt != nil || len(item.Reviews) != 2 {
+	if err != nil || item.Status != "new" || item.SolvedAt == nil || item.RevisionAt != nil || len(item.Reviews) != 2 {
 		t.Fatalf("todo = %+v, %v", item, err)
 	}
 	if _, err := repo.RecordReview(ctx, userID, tag, path.ID, nil); !errors.Is(err, ErrNotFound) {
@@ -156,7 +156,7 @@ func TestNoRevision(t *testing.T) {
 		t.Fatalf("add item: %v", err)
 	}
 	const tag = "valid-anagram"
-	done, off, on := "done", true, false
+	done, off, on := "known", true, false
 
 	if _, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{NoRevision: &off}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("no revision on an unsolved problem: want ErrNotFound, got %v", err)
@@ -193,7 +193,7 @@ func TestNoRevision(t *testing.T) {
 	if _, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{NoRevision: &off}); err != nil {
 		t.Fatalf("switch off again: %v", err)
 	}
-	todo := "todo"
+	todo := "new"
 	if item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &todo}); err != nil || !item.NoRevision {
 		t.Fatalf("todo = %+v, %v", item, err)
 	}
@@ -224,9 +224,9 @@ func TestBulkProgress(t *testing.T) {
 	flag := func(v bool) *bool { return &v }
 
 	items, err := repo.BulkProgress(ctx, userID, path.ID, []ProgressUpdate{
-		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("done")}, {Type: OpStarred, Starred: flag(true)}}},
+		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("known")}, {Type: OpStarred, Starred: flag(true)}}},
 		{TopicTag: "b", Ops: []ProgressOp{
-			{Type: OpStatus, Status: str("done")},
+			{Type: OpStatus, Status: str("known")},
 			{Type: OpReviewAdd},
 			{Type: OpReviewAdd},
 			{Type: OpReviewUndo},
@@ -236,7 +236,7 @@ func TestBulkProgress(t *testing.T) {
 		t.Fatalf("bulk = %+v, %v", items, err)
 	}
 	a, b := items[0], items[1]
-	if a.TopicTag != "a" || a.Status != "done" || !a.IsStarred || a.ReviewCount != 0 {
+	if a.TopicTag != "a" || a.Status != "known" || !a.IsStarred || a.ReviewCount != 0 {
 		t.Errorf("a = %+v", a)
 	}
 	if b.TopicTag != "b" || b.ReviewCount != 1 || len(b.Reviews) != 1 || !sameDay(b.RevisionAt, b.Reviews[0].AddDate(0, 0, 3)) {
@@ -244,10 +244,10 @@ func TestBulkProgress(t *testing.T) {
 	}
 
 	items, err = repo.BulkProgress(ctx, userID, path.ID, []ProgressUpdate{
-		{TopicTag: "b", Ops: []ProgressOp{{Type: OpStatus, Status: str("revisit")}, {Type: OpStatus, Status: str("done")}}},
-		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("done")}, {Type: OpStatus, Status: str("revisit")}}},
+		{TopicTag: "b", Ops: []ProgressOp{{Type: OpStatus, Status: str("gap")}, {Type: OpStatus, Status: str("known")}}},
+		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("known")}, {Type: OpStatus, Status: str("gap")}}},
 	})
-	if err != nil || items[0].TopicTag != "b" || items[0].Status != "done" || items[1].Status != "revisit" {
+	if err != nil || items[0].TopicTag != "b" || items[0].Status != "known" || items[1].Status != "gap" {
 		t.Fatalf("ordered ops = %+v, %v", items, err)
 	}
 
@@ -268,7 +268,7 @@ func TestBulkProgress(t *testing.T) {
 func TestValidateBulk(t *testing.T) {
 	str := func(v string) *string { return &v }
 	ok := BulkProgressRequest{PathID: "s", Updates: []ProgressUpdate{
-		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("done")}, {Type: OpReviewUndo}}},
+		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("known")}, {Type: OpReviewUndo}}},
 	}}
 	if got := validateBulk(ok, clickLimits); len(got) != 0 {
 		t.Fatalf("a well-formed request was rejected: %v", got)
@@ -364,7 +364,7 @@ func TestSetSolvedAt(t *testing.T) {
 	if _, err := set(day(-1)); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("an unsolved problem: want ErrNotFound, got %v", err)
 	}
-	done := "done"
+	done := "known"
 	if _, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &done, PathID: path.ID}); err != nil {
 		t.Fatalf("solve: %v", err)
 	}

@@ -22,17 +22,16 @@ type DueRevision struct {
 
 func (r *Repo) DueRevisions(ctx context.Context, userID string, pathID *string, now time.Time) ([]DueRevision, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT DISTINCT ON (due.due_at, upp.topic_tag, p.id)
-		        upp.topic_tag, si.title, p.id::text, p.name, due.due_at
-		   FROM user_problem_progress upp
-		   JOIN srs_items due ON due.user_id = upp.user_id AND due.subject_type = 'problem' AND due.subject_id = upp.topic_tag
-		   JOIN path_items si ON si.topic_tag = upp.topic_tag
+		`SELECT DISTINCT ON (due.due_at, ut.topic_key, p.id)
+		        ut.topic_key, si.title, p.id::text, p.name, due.due_at
+		   FROM user_topics ut
+		   JOIN srs_items due ON due.user_id = ut.user_id AND due.subject_type = 'problem' AND due.subject_id = ut.topic_key
+		   JOIN path_items si ON si.topic_key = ut.topic_key
 		   JOIN paths p ON p.id = si.path_id AND p.deleted_at IS NULL
-		   JOIN user_paths up ON up.path_id = p.id AND up.user_id = upp.user_id
-		   JOIN path_item_acks pia ON pia.path_id = p.id AND pia.topic_tag = upp.topic_tag AND pia.user_id = upp.user_id
-		  WHERE upp.user_id = $1 AND due.due_at <= $2
-		    AND NOT upp.no_revision AND ($3::uuid IS NULL OR p.id = $3::uuid)
-		  ORDER BY due.due_at, upp.topic_tag, p.id
+		   JOIN user_paths up ON up.path_id = p.id AND up.user_id = ut.user_id
+		  WHERE ut.user_id = $1 AND due.due_at <= $2 AND `+solvedSQL+`
+		    AND NOT ut.no_revision AND ($3::uuid IS NULL OR p.id = $3::uuid)
+		  ORDER BY due.due_at, ut.topic_key, p.id
 		  LIMIT $4`, userID, now, pathID, maxDueRevisions)
 	if err != nil {
 		return nil, fmt.Errorf("paths: due revisions: %w", err)

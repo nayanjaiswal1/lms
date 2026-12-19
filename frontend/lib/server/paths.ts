@@ -13,7 +13,8 @@ export interface GroupMeta {
   icon?: string | null;
 }
 
-export type ProgressStatus = "todo" | "done" | "revisit";
+export type { ProgressStatus } from "@/lib/paths/status";
+import type { ProgressStatus } from "@/lib/paths/status";
 export type Difficulty = "easy" | "medium" | "hard";
 
 export interface LearningPath {
@@ -117,7 +118,7 @@ export interface PathItem {
   notes: JSONContent;
   is_starred: boolean;
   no_revision: boolean;
-  solved_elsewhere: boolean;
+  subject?: string;
   created_at: string;
 }
 

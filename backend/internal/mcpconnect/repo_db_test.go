@@ -3,9 +3,10 @@ package mcpconnect
 import (
 	"context"
 	"errors"
-	"github.com/mindforge/backend/internal/testdomain"
 	"testing"
 	"time"
+
+	"github.com/mindforge/backend/internal/testdomain"
 
 	"github.com/mindforge/backend/internal/testdb"
 )

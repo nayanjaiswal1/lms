@@ -309,6 +309,15 @@ func main() {
 		fatal("enqueue knowledge backfill", err)
 	}
 
+	jobsRegistry.Register(handlers.HandlerTopicNotesBackfill, handlers.NewTopicNotesBackfillHandler(pool))
+	notesKey := handlers.TopicNotesBackfillIdemKey
+	if _, err := jobs.Enqueue(ctx, pool, jobsRegistry, jobs.EnqueueParams{
+		Handler: handlers.HandlerTopicNotesBackfill, Priority: jobs.PriorityBackground, IdempotencyKey: &notesKey,
+		TimeoutMS: &backfillTimeoutMS,
+	}); err != nil && !errors.Is(err, jobs.ErrDuplicateKey) {
+		fatal("enqueue topic notes backfill", err)
+	}
+
 	jobsRegistry.Register(handlers.HandlerKnowledgePatterns, handlers.NewKnowledgePatternsHandler(pool))
 	jobsRegistry.Register(handlers.HandlerMistakeLabelsBackfill, handlers.NewMistakeLabelsBackfillHandler(pool))
 	labelsKey := handlers.MistakeLabelsBackfillIdemKey

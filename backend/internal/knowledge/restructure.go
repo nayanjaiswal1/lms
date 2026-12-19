@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/mindforge/backend/internal/topics"
 )
 
 const undoWindow = 15 * time.Minute
@@ -165,11 +166,11 @@ func (s *Service) setSubject(ctx context.Context, tx pgx.Tx, userID string, conc
 		}
 	}
 	if _, err := tx.Exec(ctx,
-		`UPDATE path_items SET group_path = ARRAY[left($3, 200)] WHERE path_id = `+learnPathID+` AND topic_tag = ANY($2)`,
+		`UPDATE path_items SET group_path = ARRAY[left($3, 200)] WHERE path_id = `+learnPathID+` AND topic_key = ANY($2)`,
 		userID, concepts, to); err != nil {
 		return fmt.Errorf("set subject: path: %w", err)
 	}
-	return nil
+	return topics.SetSubject(ctx, tx, userID, concepts, to)
 }
 
 func (s *Service) renameTopic(ctx context.Context, tx pgx.Tx, userID string, req Restructure) (Restructured, error) {
@@ -229,13 +230,13 @@ func (s *Service) renameTopic(ctx context.Context, tx pgx.Tx, userID string, req
 
 func (s *Service) repointPath(ctx context.Context, tx pgx.Tx, userID, from, to, subject string) error {
 	if _, err := tx.Exec(ctx,
-		`DELETE FROM path_items WHERE path_id = `+learnPathID+` AND topic_tag = $2
-		   AND EXISTS (SELECT 1 FROM path_items WHERE path_id = `+learnPathID+` AND topic_tag = $3)`, userID, from, to); err != nil {
+		`DELETE FROM path_items WHERE path_id = `+learnPathID+` AND topic_key = $2
+		   AND EXISTS (SELECT 1 FROM path_items WHERE path_id = `+learnPathID+` AND topic_key = $3)`, userID, from, to); err != nil {
 		return fmt.Errorf("repoint path: %w", err)
 	}
 	if _, err := tx.Exec(ctx,
-		`UPDATE path_items SET topic_tag = $3, title = $3, group_path = ARRAY[left($4, 200)]
-		  WHERE path_id = `+learnPathID+` AND topic_tag = $2`, userID, from, to, subject); err != nil {
+		`UPDATE path_items SET topic_key = $3, title = $3, group_path = ARRAY[left($4, 200)]
+		  WHERE path_id = `+learnPathID+` AND topic_key = $2`, userID, from, to, subject); err != nil {
 		return fmt.Errorf("repoint path: %w", err)
 	}
 	return nil
@@ -249,7 +250,7 @@ func (s *Service) deleteTopic(ctx context.Context, tx pgx.Tx, userID, topic stri
 		`DELETE FROM concept_links WHERE user_id = $1 AND concept_key = $2`,
 		`DELETE FROM concept_sections WHERE user_id = $1 AND concept_key = $2`,
 		`DELETE FROM user_concept_state WHERE user_id = $1 AND concept_key = $2`,
-		`DELETE FROM path_items WHERE path_id = ` + learnPathID + ` AND topic_tag = $2`,
+		`DELETE FROM path_items WHERE path_id = ` + learnPathID + ` AND topic_key = $2`,
 	} {
 		if _, err := tx.Exec(ctx, q, userID, topic); err != nil {
 			return fmt.Errorf("delete topic: %w", err)
@@ -265,7 +266,7 @@ func (s *Service) saveUndo(ctx context.Context, tx pgx.Tx, userID, label string,
 			`'%s', COALESCE((SELECT jsonb_agg(to_jsonb(t)) FROM %s t WHERE %s), '[]'::jsonb)`, t.key, t.table, t.where))
 	}
 	parts = append(parts, `'items', COALESCE((SELECT jsonb_agg(to_jsonb(t)) FROM path_items t
-		WHERE path_id = `+learnPathID+` AND topic_tag = ANY($2)), '[]'::jsonb)`)
+		WHERE path_id = `+learnPathID+` AND topic_key = ANY($2)), '[]'::jsonb)`)
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO notebook_undo (user_id, label, concepts, snapshot, created_at)
 		 SELECT $1, $3, $2, jsonb_build_object(`+strings.Join(parts, ",")+`), now()`,
@@ -316,7 +317,7 @@ func (s *Service) UndoRestructure(ctx context.Context, userID string) (string, e
 		}
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO path_items SELECT * FROM jsonb_populate_recordset(NULL::path_items, $1::jsonb -> 'items')
-			 ON CONFLICT (id) DO UPDATE SET topic_tag = EXCLUDED.topic_tag, title = EXCLUDED.title, group_path = EXCLUDED.group_path`, snap); err != nil {
+			 ON CONFLICT (id) DO UPDATE SET topic_key = EXCLUDED.topic_key, title = EXCLUDED.title, group_path = EXCLUDED.group_path`, snap); err != nil {
 			return fmt.Errorf("restore path items: %w", err)
 		}
 		for i := len(snapshotTables) - 1; i >= 0; i-- {

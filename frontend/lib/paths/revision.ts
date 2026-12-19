@@ -1,4 +1,5 @@
 import type { ProgressStatus } from "@/lib/server/paths";
+import { isOpen } from "@/lib/paths/status";
 
 export interface RevisionSource {
   status: ProgressStatus;
@@ -50,7 +51,7 @@ function relativeDue(daysUntil: number): string {
 
 export function revisionState(item: RevisionSource, intervals: number[], now: Date = new Date()): RevisionState {
   const total = intervals.length;
-  if (item.status === "todo" || !item.solved_at) {
+  if (isOpen(item.status) || !item.solved_at) {
     return { phase: "unsolved", done: 0, total, nextDue: null, daysUntil: null, steps: [], label: "—" };
   }
 

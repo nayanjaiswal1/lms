@@ -75,7 +75,7 @@ func TestPathPauseLog(t *testing.T) {
 	}
 }
 
-func TestDayPlanNeedsConfirmation(t *testing.T) {
+func TestDayPlanDoneFromAnyPath(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
 	ctx := context.Background()
@@ -97,17 +97,13 @@ func TestDayPlanNeedsConfirmation(t *testing.T) {
 		return plans[0].Today[0].Done
 	}
 
-	status := "done"
-	if _, err := repo.UpsertProgress(ctx, u, it.TopicTag, status, "", nil); err != nil {
-		t.Fatal(err)
-	}
 	if done() {
-		t.Fatal("a problem solved elsewhere counted as done before it was confirmed on the sheet")
+		t.Fatal("an untouched topic counted as done")
 	}
-	if _, err := repo.UpsertProgress(ctx, u, it.TopicTag, status, p.ID, nil); err != nil {
+	if _, err := repo.UpsertProgress(ctx, u, it.TopicTag, "known", "", nil); err != nil {
 		t.Fatal(err)
 	}
 	if !done() {
-		t.Fatal("confirmed problem is not done on the sheet")
+		t.Fatal("a topic done outside the path is not done on the path's day plan")
 	}
 }

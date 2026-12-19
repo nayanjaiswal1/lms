@@ -1,5 +1,6 @@
 import { toDateInput } from "@/lib/paths/revision";
 import type { PathItem } from "@/lib/server/paths";
+import { isOpen } from "@/lib/paths/status";
 
 export interface SolvedRange {
   from: string;
@@ -20,7 +21,7 @@ export function formatSolvedRange({ from, to }: SolvedRange): string {
 }
 
 export function solvedInRange(item: Pick<PathItem, "status" | "solved_at">, range: SolvedRange): boolean {
-  if (item.status === "todo" || !item.solved_at) return false;
+  if (isOpen(item.status) || !item.solved_at) return false;
   const day = toDateInput(new Date(item.solved_at));
   return day >= range.from && day <= range.to;
 }

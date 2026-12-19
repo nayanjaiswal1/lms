@@ -25,6 +25,7 @@ import { isGenerated } from "@/lib/paths/generated";
 import type { PathItem, UserPathSummary } from "@/lib/server/paths";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { getDueCards, getStrugglingCards } from "@/lib/server/srs";
+import { isDone } from "@/lib/paths/status";
 
 const TRACK_ROWS_PER_KIND = 3;
 const REVISION_SCAN_LIMIT = 8;
@@ -109,7 +110,7 @@ function roadmapRow(r: UserPathSummary, items: PathItem[] | null): TrackRow {
 }
 
 function listRow(s: UserPathSummary, items: PathItem[] | null): TrackRow {
-  const item = items?.find((i) => i.status !== "done");
+  const item = items?.find((i) => !isDone(i.status));
   return {
     key: `s-${s.id}`,
     kind: "list",
@@ -123,7 +124,7 @@ function listRow(s: UserPathSummary, items: PathItem[] | null): TrackRow {
 }
 
 function revisionsDue(items: PathItem[], today: string): number {
-  return items.filter((i) => i.status === "done" && !i.no_revision && i.revision_at && i.revision_at.slice(0, 10) <= today).length;
+  return items.filter((i) => isDone(i.status) && !i.no_revision && i.revision_at && i.revision_at.slice(0, 10) <= today).length;
 }
 
 export const loadTracks = cache(async () => {

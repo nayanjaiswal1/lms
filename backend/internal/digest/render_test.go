@@ -23,7 +23,7 @@ func TestRenderRecap(t *testing.T) {
 		return srs.Card{Front: front, Back: back, SourceType: source, CreatedAt: created}
 	}
 	item := func(pathID, title string, due bool) paths.PathItem {
-		it := paths.PathItem{PathID: pathID, Title: title, Status: "todo"}
+		it := paths.PathItem{PathID: pathID, Title: title, Status: "new"}
 		if due {
 			it.RevisionAt = &revisionAt
 		}

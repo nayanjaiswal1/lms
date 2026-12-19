@@ -28,7 +28,7 @@ func TestPresencePublicSystemLists(t *testing.T) {
 		}
 		for i, c := range []string{"Arrays", "Hashing"} {
 			if _, err := pool.Exec(ctx,
-				`INSERT INTO path_items (path_id, title, topic_tag, category, order_index) VALUES ($1, $2, $3, $4, $5)`,
+				`INSERT INTO path_items (path_id, title, topic_key, category, order_index) VALUES ($1, $2, $3, $4, $5)`,
 				id, "q"+c, p.slug+"-"+c, c, i); err != nil {
 				t.Fatalf("seed item: %v", err)
 			}

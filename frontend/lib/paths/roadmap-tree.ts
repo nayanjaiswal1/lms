@@ -1,4 +1,5 @@
 import type { GroupMeta, PathItem } from "@/lib/server/paths";
+import { isDone } from "@/lib/paths/status";
 
 export interface RoadmapMilestone {
   key: string;
@@ -59,7 +60,7 @@ export function buildRoadmapTree(items: PathItem[], groupMeta: Record<string, Gr
 export function nextModule(phases: RoadmapPhase[]): { milestone: RoadmapMilestone; item: PathItem } | null {
   for (const phase of phases) {
     for (const milestone of phase.milestones) {
-      const item = milestone.items.find((i) => i.status !== "done");
+      const item = milestone.items.find((i) => !isDone(i.status));
       if (item) return { milestone, item };
     }
   }

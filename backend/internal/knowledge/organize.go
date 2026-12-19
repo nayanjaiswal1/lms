@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/mindforge/backend/internal/topics"
 )
 
 const (
@@ -199,6 +200,9 @@ func (s *Service) organizeIn(ctx context.Context, tx pgx.Tx, userID string, move
 				if _, err := tx.Exec(ctx, q, userID, concept, subject); err != nil {
 					return out, fmt.Errorf("set subject: %w", err)
 				}
+			}
+			if err := topics.SetSubject(ctx, tx, userID, []string{concept}, subject); err != nil {
+				return out, fmt.Errorf("set subject: %w", err)
 			}
 		}
 		out.Changed++

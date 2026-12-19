@@ -18,6 +18,7 @@ import (
 
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/srs"
+	"github.com/mindforge/backend/internal/topics"
 	"github.com/mindforge/backend/internal/usertz"
 )
 
@@ -42,9 +43,9 @@ func (r *Repo) awardSolves(ctx context.Context, userID string, topicTags []strin
 	// Only curated (system path) topics earn XP: a user-made topic or notebook concept would let one farm it.
 	var curated []string
 	if err := r.pool.QueryRow(ctx,
-		`SELECT COALESCE(array_agg(DISTINCT pi.topic_tag), '{}') FROM path_items pi
+		`SELECT COALESCE(array_agg(DISTINCT pi.topic_key), '{}') FROM path_items pi
 		   JOIN paths p ON p.id = pi.path_id AND p.is_system AND p.deleted_at IS NULL
-		  WHERE pi.topic_tag = ANY($1)`, topicTags).Scan(&curated); err != nil {
+		  WHERE pi.topic_key = ANY($1)`, topicTags).Scan(&curated); err != nil {
 		slog.Error("paths: filter curated solves for XP", "error", err)
 		return
 	}
@@ -102,7 +103,7 @@ func scanPath(row pgx.Row) (Path, error) {
 	return s, nil
 }
 
-const itemColumnsTpl = `{a}id, {a}path_id, {a}title, {a}topic_tag, {a}category, {a}difficulty, {a}external_url, {a}order_index, {a}created_at,
+const itemColumnsTpl = `{a}id, {a}path_id, {a}title, {a}topic_key, {a}category, {a}difficulty, {a}external_url, {a}order_index, {a}created_at,
 	{a}group_path, {a}description, {a}item_type, {a}resource_type, {a}resource_id::text, {a}estimated_minutes,
 	{a}day_offset, {a}cue_text`
 
@@ -194,22 +195,21 @@ func (r *Repo) GetPath(ctx context.Context, id, userID string) (Path, error) {
 	return s, nil
 }
 
-const (
-	doneOnSheetSQL = `(COALESCE(upp.status IN ('done', 'revisit'), false) AND pia.topic_tag IS NOT NULL)`
+var (
+	doneSQL = topics.DoneSQL("ut")
 
-	solvedElsewhereSQL = `(COALESCE(upp.status IN ('done', 'revisit'), false) AND pia.topic_tag IS NULL)`
+	solvedSQL = topics.SolvedSQL("ut")
 )
 
-func ackJoinSQL(userArg string) string {
-	return `LEFT JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = ` + userArg
+func topicJoinSQL(userArg string) string {
+	return `LEFT JOIN user_topics ut ON ut.topic_key = si.topic_key AND ut.user_id = ` + userArg
 }
 
 func (r *Repo) fillProgress(ctx context.Context, s *Path, userID string) error {
 	err := r.pool.QueryRow(ctx,
-		`SELECT COUNT(si.id), COUNT(*) FILTER (WHERE upp.status = 'done' AND `+doneOnSheetSQL+`)
+		`SELECT COUNT(si.id), COUNT(*) FILTER (WHERE `+doneSQL+`)
 		   FROM path_items si
-		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
-		   `+ackJoinSQL("$2")+`
+		   `+topicJoinSQL("$2")+`
 		  WHERE si.path_id = $1`, s.ID, nullable(userID)).Scan(&s.ItemCount, &s.SolvedCount)
 	if err != nil {
 		return fmt.Errorf("paths: count progress: %w", err)
@@ -461,18 +461,14 @@ func (r *Repo) IsOwner(ctx context.Context, userID, pathID string) (bool, error)
 func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string) ([]PathItem, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+itemColumnsS+`,
-		        CASE WHEN `+solvedElsewhereSQL+` THEN 'todo' ELSE COALESCE(upp.status, 'todo') END,
-		        CASE WHEN `+solvedElsewhereSQL+` THEN NULL ELSE upp.solved_at END,
-		        CASE WHEN `+solvedElsewhereSQL+` THEN NULL ELSE `+srs.ProblemDueSQL+` END,
-		        CASE WHEN `+solvedElsewhereSQL+` THEN 0 ELSE `+srs.ProblemReviewCountSQL+` END, COALESCE(upp.notes, '{}'::jsonb),
-		        COALESCE(upp.is_starred, false), si.metadata,
-		        CASE WHEN `+solvedElsewhereSQL+` THEN '{}' ELSE `+srs.ProblemReviewsSQL+` END,
-		        COALESCE(upp.no_revision, false) AND NOT `+solvedElsewhereSQL+`,
-		        `+solvedElsewhereSQL+`
+		        COALESCE(ut.status, 'new'), ut.solved_at, `+srs.ProblemDueSQL+`, COALESCE(`+srs.ProblemReviewCountSQL+`, 0),
+		        COALESCE(`+topics.PathNoteSQL("$2", "si.topic_key")+`, ''),
+		        COALESCE(ut.starred, false), si.metadata, `+srs.ProblemReviewsSQL+`, COALESCE(ut.no_revision, false),
+		        COALESCE(ut.subject,
+		                 (SELECT n.subject FROM concept_sections n WHERE n.user_id = $2 AND n.concept_key = si.topic_key ORDER BY n.created_at LIMIT 1),
+		                 (SELECT s.cluster_key FROM user_concept_state s WHERE s.user_id = $2 AND s.concept_key = si.topic_key ORDER BY s.ref LIMIT 1), '')
 		 FROM path_items si
-		 LEFT JOIN user_problem_progress upp
-		   ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
-		 `+ackJoinSQL("$2")+`
+		 `+topicJoinSQL("$2")+`
 		 WHERE si.path_id = $1
 		 ORDER BY si.order_index`, pathID, nullable(userID))
 	if err != nil {
@@ -483,12 +479,14 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string)
 	out := []PathItem{}
 	for rows.Next() {
 		var it PathItem
+		var note string
 		if err := rows.Scan(append(it.dest(),
-			&it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.Notes, &it.IsStarred,
-			&it.Metadata, &it.Reviews, &it.NoRevision, &it.SolvedElsewhere,
+			&it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &note, &it.IsStarred,
+			&it.Metadata, &it.Reviews, &it.NoRevision, &it.Subject,
 		)...); err != nil {
 			return nil, fmt.Errorf("paths: scan item: %w", err)
 		}
+		it.Notes = noteDoc(note)
 		it.normalize()
 		out = append(out, it)
 	}
@@ -527,33 +525,31 @@ func (r *Repo) NextTasks(ctx context.Context, userID string, limit int) ([]PathI
 	}
 	rows, err := r.pool.Query(ctx,
 		`WITH due AS (
-			SELECT si.id, si.path_id, si.title, si.topic_tag, si.category, si.difficulty,
+			SELECT si.id, si.path_id, si.title, si.topic_key, si.category, si.difficulty,
 			       si.external_url, si.order_index, si.created_at,
-			       upp.status, upp.solved_at, d.due_at AS revision_at, `+srs.ProblemReviewCountSQL+` AS review_count, upp.notes, upp.is_starred
+			       ut.status, ut.solved_at, d.due_at AS revision_at, `+srs.ProblemReviewCountSQL+` AS review_count, ut.starred
 			  FROM user_paths us
 			  JOIN paths s ON s.id = us.path_id AND s.deleted_at IS NULL
 			  JOIN path_items si ON si.path_id = us.path_id
-			  JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
-			  `+ackJoinSQL("us.user_id")+`
-			  JOIN srs_items d ON d.user_id = upp.user_id AND d.subject_type = 'problem' AND d.subject_id = upp.topic_tag
-			 WHERE us.user_id = $1 AND d.due_at::date <= $3::date + 1 AND `+doneOnSheetSQL+`
+			  JOIN user_topics ut ON ut.topic_key = si.topic_key AND ut.user_id = us.user_id
+			  JOIN srs_items d ON d.user_id = ut.user_id AND d.subject_type = 'problem' AND d.subject_id = ut.topic_key
+			 WHERE us.user_id = $1 AND d.due_at::date <= $3::date + 1 AND `+solvedSQL+`
 		),
 		next_todo AS (
 			SELECT DISTINCT ON (si.path_id)
-			       si.id, si.path_id, si.title, si.topic_tag, si.category, si.difficulty,
+			       si.id, si.path_id, si.title, si.topic_key, si.category, si.difficulty,
 			       si.external_url, si.order_index, si.created_at,
-			       'todo'::text, NULL::timestamptz, NULL::timestamptz AS revision_at, 0 AS review_count, upp.notes, upp.is_starred
+			       COALESCE(ut.status, 'new'), NULL::timestamptz, NULL::timestamptz AS revision_at, 0 AS review_count, ut.starred
 			  FROM user_paths us
 			  JOIN paths s ON s.id = us.path_id AND s.deleted_at IS NULL AND s.status = 'active'
 			  JOIN path_items si ON si.path_id = us.path_id
-			  LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
-			  `+ackJoinSQL("us.user_id")+`
-			 WHERE us.user_id = $1 AND NOT `+doneOnSheetSQL+`
+			  `+topicJoinSQL("us.user_id")+`
+			 WHERE us.user_id = $1 AND NOT `+solvedSQL+`
 			 ORDER BY si.path_id, si.order_index
 		)
-		SELECT id, path_id, title, topic_tag, category, difficulty, external_url, order_index, created_at,
-		       COALESCE(status, 'todo'), solved_at, revision_at, COALESCE(review_count, 0),
-		       COALESCE(notes, '{}'::jsonb), COALESCE(is_starred, false)
+		SELECT id, path_id, title, topic_key, category, difficulty, external_url, order_index, created_at,
+		       COALESCE(status, 'new'), solved_at, revision_at, COALESCE(review_count, 0),
+		       COALESCE(`+topics.PathNoteSQL("$1", "t.topic_key")+`, ''), COALESCE(starred, false)
 		  FROM (SELECT * FROM due UNION SELECT * FROM next_todo) t
 		 ORDER BY (revision_at IS NULL), revision_at, order_index
 		 LIMIT $2`,
@@ -566,13 +562,15 @@ func (r *Repo) NextTasks(ctx context.Context, userID string, limit int) ([]PathI
 	out := []PathItem{}
 	for rows.Next() {
 		var it PathItem
+		var note string
 		if err := rows.Scan(
 			&it.ID, &it.PathID, &it.Title, &it.TopicTag, &it.Category, &it.Difficulty,
 			&it.ExternalURL, &it.OrderIndex, &it.CreatedAt,
-			&it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.Notes, &it.IsStarred,
+			&it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &note, &it.IsStarred,
 		); err != nil {
 			return nil, fmt.Errorf("paths: scan next task: %w", err)
 		}
+		it.Notes = noteDoc(note)
 		it.normalize()
 		out = append(out, it)
 	}
@@ -632,7 +630,7 @@ func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req Combin
 	}
 
 	rows, err := tx.Query(ctx,
-		`SELECT title, topic_tag, category, difficulty, external_url, path_id, order_index, day_offset, cue_text, estimated_minutes
+		`SELECT title, topic_key, category, difficulty, external_url, path_id, order_index, day_offset, cue_text, estimated_minutes
 		 FROM path_items WHERE path_id = ANY($1::uuid[])`, req.PathIDs)
 	if err != nil {
 		return Path{}, fmt.Errorf("paths: query source items: %w", err)
@@ -710,7 +708,7 @@ func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req Combin
 
 	for i, it := range deduped {
 		if _, err := tx.Exec(ctx,
-			`INSERT INTO path_items (path_id, title, topic_tag, category, difficulty, external_url, order_index,
+			`INSERT INTO path_items (path_id, title, topic_key, category, difficulty, external_url, order_index,
 			                         day_offset, cue_text, estimated_minutes)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 			s.ID, it.title, it.topicTag, it.category, it.difficulty, it.externalURL, i,
@@ -773,7 +771,7 @@ func (r *Repo) ForkList(ctx context.Context, sourceID, userID string) (p Path, c
 		return Path{}, false, fmt.Errorf("paths: fork list: insert owner row: %w", err)
 	}
 	if _, err := tx.Exec(ctx,
-		`INSERT INTO path_items (id, path_id, title, topic_tag, category, difficulty, external_url, description,
+		`INSERT INTO path_items (id, path_id, title, topic_key, category, difficulty, external_url, description,
 		                         order_index, estimated_minutes, day_offset, cue_text)
 		 SELECT n.nid, $2, n.title, n.nid::text, n.category, n.difficulty, n.external_url, n.description,
 		        n.order_index, n.estimated_minutes, n.day_offset, n.cue_text
@@ -857,7 +855,7 @@ func addItemTx(ctx context.Context, tx pgx.Tx, pathID, topicTag string, req AddI
 		topicTag = id
 	}
 	it, err := scanItem(tx.QueryRow(ctx,
-		`INSERT INTO path_items (id, path_id, title, topic_tag, category, difficulty, external_url, order_index,
+		`INSERT INTO path_items (id, path_id, title, topic_key, category, difficulty, external_url, order_index,
 		                         day_offset, cue_text, estimated_minutes, metadata, description, item_type, group_path)
 		 SELECT $7::uuid, s.id, $2, $3, $4, $5, NULLIF($6::text, ''), COALESCE((SELECT MAX(order_index) + 1 FROM path_items WHERE path_id = s.id), 0),
 		        $8, NULLIF($9::text, ''), $10,
@@ -874,7 +872,8 @@ func addItemTx(ctx context.Context, tx pgx.Tx, pathID, topicTag string, req AddI
 		}
 		return PathItem{}, fmt.Errorf("paths: add item: %w", err)
 	}
-	it.Status = "todo"
+	it.Status = topics.StatusNew
+	it.Notes = noteDoc("")
 	return it, nil
 }
 
@@ -974,23 +973,16 @@ func deleteItemTx(ctx context.Context, tx pgx.Tx, pathID, itemID string) (*strin
 	err := tx.QueryRow(ctx,
 		`DELETE FROM path_items si USING paths s
 		  WHERE si.id = $1 AND si.path_id = $2 AND s.id = si.path_id
-		  RETURNING si.topic_tag, s.created_by::text, si.topic_tag = si.id::text`, itemID, pathID).Scan(&topicTag, &ownerID, &ownTag)
+		  RETURNING si.topic_key, s.created_by::text, si.topic_key = si.id::text`, itemID, pathID).Scan(&topicTag, &ownerID, &ownTag)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
 		}
 		return nil, fmt.Errorf("paths: delete item: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM path_item_acks WHERE path_id = $1 AND topic_tag = $2`, pathID, topicTag); err != nil {
-		return nil, fmt.Errorf("paths: delete item confirmations: %w", err)
-	}
-
 	if ownTag || strings.HasPrefix(topicTag, roadmapTagPrefix) {
-		if _, err := tx.Exec(ctx, `DELETE FROM user_problem_progress WHERE topic_tag = $1`, topicTag); err != nil {
-			return nil, fmt.Errorf("paths: delete item progress: %w", err)
-		}
-		if err := srs.DeleteTopics(ctx, tx, []string{topicTag}); err != nil {
-			return nil, fmt.Errorf("paths: delete item progress: %w", err)
+		if err := deleteTopicState(ctx, tx, []string{topicTag}); err != nil {
+			return nil, err
 		}
 	}
 	return ownerID, nil
@@ -1001,12 +993,11 @@ func (r *Repo) ListUserPaths(ctx context.Context, userID string) ([]UserPathSumm
 		`SELECT `+pathColumnsS+`, us.role, us.started_on::text, to_char(us.remind_time, 'HH24:MI'),
 		        COUNT(si.id),
 		        COALESCE(array_agg(DISTINCT si.category) FILTER (WHERE si.category IS NOT NULL), '{}'),
-		        COUNT(si.id) FILTER (WHERE upp.status = 'done' AND `+doneOnSheetSQL+`)
+		        COUNT(si.id) FILTER (WHERE `+doneSQL+`)
 		 FROM user_paths us
 		 JOIN paths s ON s.id = us.path_id AND s.deleted_at IS NULL
 		 LEFT JOIN path_items si ON si.path_id = s.id
-		 LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
-		 `+ackJoinSQL("us.user_id")+`
+		 `+topicJoinSQL("us.user_id")+`
 		 WHERE us.user_id = $1
 		 GROUP BY s.id, us.role, us.added_at, us.started_on, us.remind_time
 		 ORDER BY us.added_at`, userID)
@@ -1069,42 +1060,29 @@ func (r *Repo) Unsubscribe(ctx context.Context, userID, pathID string) error {
 	return nil
 }
 
-func (r *Repo) UpsertNotes(ctx context.Context, userID, topicTag string, notes json.RawMessage) (PathItem, error) {
-	return upsertNotes(ctx, r.pool, userID, topicTag, notes)
+func (r *Repo) UpsertNotes(ctx context.Context, userID, topicTag, pathID string, notes json.RawMessage) (PathItem, error) {
+	if err := saveNote(ctx, r.pool, userID, topicTag, pathID, notes); err != nil {
+		return PathItem{}, err
+	}
+	return loadProgress(ctx, r.pool, userID, topicTag)
 }
 
-func upsertNotes(ctx context.Context, q rowQuerier, userID, topicTag string, notes json.RawMessage) (PathItem, error) {
-	var it PathItem
-	err := q.QueryRow(ctx,
-		`INSERT INTO user_problem_progress (user_id, topic_tag, notes)
-		 VALUES ($1, $2, $3)
-		 ON CONFLICT (user_id, topic_tag) DO UPDATE SET notes = EXCLUDED.notes
-		 RETURNING topic_tag`,
-		userID, topicTag, notes,
-	).Scan(&it.TopicTag)
+func saveNote(ctx context.Context, db topics.DB, userID, topicTag, pathID string, notes json.RawMessage) error {
+	md, err := noteMarkdown(notes)
 	if err != nil {
-		return PathItem{}, fmt.Errorf("paths: upsert notes: %w", err)
+		return err
 	}
-	return loadProgress(ctx, q, userID, topicTag)
+	if err := topics.SaveNote(ctx, db, userID, topicTag, pathID, md); err != nil {
+		return fmt.Errorf("paths: save note: %w", err)
+	}
+	return nil
 }
 
 func (r *Repo) SetStarred(ctx context.Context, userID, topicTag string, starred bool) (PathItem, error) {
-	return setStarred(ctx, r.pool, userID, topicTag, starred)
-}
-
-func setStarred(ctx context.Context, q rowQuerier, userID, topicTag string, starred bool) (PathItem, error) {
-	var it PathItem
-	err := q.QueryRow(ctx,
-		`INSERT INTO user_problem_progress (user_id, topic_tag, is_starred)
-		 VALUES ($1, $2, $3)
-		 ON CONFLICT (user_id, topic_tag) DO UPDATE SET is_starred = EXCLUDED.is_starred
-		 RETURNING topic_tag`,
-		userID, topicTag, starred,
-	).Scan(&it.TopicTag)
-	if err != nil {
-		return PathItem{}, fmt.Errorf("paths: set starred: %w", err)
+	if err := topics.SetStarred(ctx, r.pool, userID, topicTag, starred); err != nil {
+		return PathItem{}, fmt.Errorf("paths: %w", err)
 	}
-	return loadProgress(ctx, q, userID, topicTag)
+	return loadProgress(ctx, r.pool, userID, topicTag)
 }
 
 type rowQuerier interface {

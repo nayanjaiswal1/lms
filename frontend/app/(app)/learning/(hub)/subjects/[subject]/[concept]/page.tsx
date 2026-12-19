@@ -19,8 +19,8 @@ export default async function ConceptPage({ params }: { params: Promise<{ subjec
   const [detail, prefs] = await Promise.all([getConcept(concept), getNotebookPrefs()]);
   return (
     <>
-      <OpenTab href={ROUTES.learningConcept(detail.subject, detail.concept)} title={detail.concept} />
-      <PageHeader badge={<Badge variant="outline">{detail.status}</Badge>} description={detail.subject} title={detail.concept} />
+      <OpenTab href={ROUTES.learningConcept(detail.subject, detail.concept)} title={detail.label || detail.concept} />
+      <PageHeader badge={<Badge variant="outline">{detail.status}</Badge>} description={detail.subject} title={detail.label || detail.concept} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <SectionEditor concept={detail.concept} saved={prefs} sections={detail.sections} />

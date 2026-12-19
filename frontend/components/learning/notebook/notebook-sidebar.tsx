@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { FilePlus, FolderPlus, ListTree, MessageSquarePlus, Tags } from "lucide-react";
+import { FilePlus, FolderPlus, ListTree, MessageSquarePlus, Route, Tags } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { NotebookRowMenu, restructure } from "@/components/learning/notebook/notebook-row-menu";
 import { ExplorerPanel, ExplorerTree, Tip, type ExplorerFolder } from "@/components/explorer/explorer";
 import { NewPageDialog } from "@/components/learning/notebook/new-page-dialog";
 import { AddQuestionDialog } from "@/components/questions/add-question-dialog";
-import { groupConcepts, type NotebookPrefs } from "@/lib/learning/notebook";
+import { groupConcepts, NOTEBOOK_GROUP_NEXT, type NotebookPrefs } from "@/lib/learning/notebook";
 import { useNotebookPrefs } from "@/lib/learning/use-notebook-prefs";
 import ROUTES from "@/lib/routes";
 import type { ConceptSummary } from "@/lib/server/concepts";
@@ -51,9 +51,9 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
     const s = next.toString();
     return s ? `${ROUTES.LEARNING_SUBJECTS}?${s}` : ROUTES.LEARNING_SUBJECTS;
   };
-  const nextGroup = bySubject ? "status" : "subject";
+  const nextGroup = NOTEBOOK_GROUP_NEXT[group];
   const subjectOf = (concept: string) => concepts.find((c) => c.concept === concept)?.subject;
-  // Status groups are not folders: no link, no menu, no drop.
+  // Status and path groups are not folders: no link, no menu, no drop.
   const folders: ExplorerFolder[] = groups.map((g) => ({
     id: g.key,
     label: g.key,
@@ -62,7 +62,7 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
     open: g.items.some((c) => c.concept === activeConcept) || (bySubject && g.key === activeSubject),
     items: g.items.map((c) => ({
       id: c.concept,
-      label: c.concept,
+      label: c.label || c.concept,
       href: ROUTES.learningConcept(c.subject, c.concept),
       active: c.concept === activeConcept,
       badge: c.due_count > 0 ? c.due_count : undefined,
@@ -77,7 +77,8 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
       </Button>
     </Tip>
   );
-  const groupLabel = bySubject ? "Group by status" : "Group by subject";
+  const groupLabel = `Group by ${nextGroup}`;
+  const groupIcon = { subject: <Tags aria-hidden className="size-4" />, status: <ListTree aria-hidden className="size-4" />, path: <Route aria-hidden className="size-4" /> }[nextGroup];
 
   const dialogs = (
     <>
@@ -124,7 +125,7 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
           {icon(openFolder ? `New page in ${openFolder}` : "New page", <FilePlus aria-hidden className="size-4" />, () => setDialog("page"))}
           {icon("New folder", <FolderPlus aria-hidden className="size-4" />, () => setDialog("folder"))}
           {icon(activeConcept ? `Add question to ${activeConcept}` : "Add question", <MessageSquarePlus aria-hidden className="size-4" />, () => setDialog("question"))}
-          {icon(groupLabel, bySubject ? <ListTree aria-hidden className="size-4" /> : <Tags aria-hidden className="size-4" />, () => change({ group: nextGroup }))}
+          {icon(groupLabel, groupIcon, () => change({ group: nextGroup }))}
         </>
       }
     >

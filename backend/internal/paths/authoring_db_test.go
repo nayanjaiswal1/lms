@@ -56,14 +56,14 @@ func TestSameTitleItemsKeepIndependentProgress(t *testing.T) {
 	if ia.TopicTag == ib.TopicTag || ia.TopicTag != ia.ID {
 		t.Fatalf("tags = %q, %q; want each item's own id", ia.TopicTag, ib.TopicTag)
 	}
-	done := "done"
+	done := "known"
 	if _, err := repo.PatchProgress(ctx, u, ia.TopicTag, ProgressPatch{Status: &done, PathID: a.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if got := findItem(t, ctx, repo, a.ID, u, ia.ID).Status; got != "done" {
+	if got := findItem(t, ctx, repo, a.ID, u, ia.ID).Status; got != "known" {
 		t.Fatalf("list a status = %q", got)
 	}
-	if got := findItem(t, ctx, repo, b.ID, u, ib.ID).Status; got == "done" {
+	if got := findItem(t, ctx, repo, b.ID, u, ib.ID).Status; got == "known" {
 		t.Fatal("progress leaked into list b")
 	}
 }
@@ -169,7 +169,7 @@ func TestForkListCopiesItemsWithoutProgress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	done := "done"
+	done := "known"
 	if _, err := repo.PatchProgress(ctx, src, it.TopicTag, ProgressPatch{Status: &done, PathID: p.ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +186,7 @@ func TestForkListCopiesItemsWithoutProgress(t *testing.T) {
 		t.Fatalf("fork items = %v, %v", items, err)
 	}
 	c := items[0]
-	if c.TopicTag == it.TopicTag || c.TopicTag != c.ID || c.Status == "done" {
+	if c.TopicTag == it.TopicTag || c.TopicTag != c.ID || c.Status == "known" {
 		t.Fatalf("copy = %+v; want fresh tag and no progress", c)
 	}
 	again, createdAgain, err := repo.ForkList(ctx, p.ID, dst)
@@ -324,7 +324,7 @@ func TestBulkItemsAreAtomic(t *testing.T) {
 		{Title: "a", Description: &desc, ItemType: &typ, GroupPath: &grp},
 		{Title: "b"},
 	})
-	if err != nil || len(added) != 2 || added[0].Title != "a" || added[1].Title != "b" || added[0].Status != "todo" {
+	if err != nil || len(added) != 2 || added[0].Title != "a" || added[1].Title != "b" || added[0].Status != "new" {
 		t.Fatalf("AddItems = %+v, err %v", added, err)
 	}
 	if got := findItem(t, ctx, repo, p.ID, u, added[0].ID); got.Description == nil || *got.Description != "why" || len(got.GroupPath) != 1 {

@@ -59,7 +59,7 @@ func TestBackfillIconsAreAllowed(t *testing.T) {
 		('Blind 75', 'ic-blind', 'dsa', true), ('Plain', 'ic-plain', NULL, true)`); err != nil {
 		t.Fatalf("seed paths: %v", err)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO path_items (path_id, title, topic_tag, category, order_index)
+	if _, err := pool.Exec(ctx, `INSERT INTO path_items (path_id, title, topic_key, category, order_index)
 		SELECT id, 'x', 'ic-x', 'Dynamic Programming', 0 FROM paths WHERE slug = 'ic-blind'`); err != nil {
 		t.Fatalf("seed item: %v", err)
 	}

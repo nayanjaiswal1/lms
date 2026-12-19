@@ -19,7 +19,7 @@ import { applyItemPatch, dueLabel, safeHref } from "@/lib/paths/plan";
 import { useToday } from "@/lib/paths/use-today";
 import { checkClickOp, checkState, type CheckState } from "@/lib/paths/check-state";
 import { pathRowId } from "@/lib/paths/row-id";
-import { PATH_SOLVED_ELSEWHERE } from "@/lib/constants";
+import { isDone, isOpen, PROGRESS_STATUS_LABEL, type ProgressStatus } from "@/lib/paths/status";
 import type { PathItem } from "@/lib/server/paths";
 
 interface PathTableRowProps {
@@ -43,6 +43,8 @@ const STATUS_LABEL: Record<CheckState, string> = {
   done: "Mark as unsolved",
   due: "Log today's revision",
 };
+
+const BINARY_STATUSES = new Set<ProgressStatus>(["new", "known", "gap"]);
 
 export const STATUS_CLASS: Record<CheckState, string> = {
   todo: "text-muted-foreground border-border",
@@ -90,7 +92,7 @@ export function PathTableRow({
   }
 
   const showCategory = Boolean(item.category) && !hideCategory;
-  const showRevision = tracked && item.status !== "todo" && Boolean(item.solved_at);
+  const showRevision = tracked && !isOpen(item.status) && Boolean(item.solved_at);
 
   return (
     <>
@@ -120,7 +122,7 @@ export function PathTableRow({
       }
     >
       <Button
-        aria-label={`${item.title}: ${item.solved_elsewhere ? PATH_SOLVED_ELSEWHERE.action : STATUS_LABEL[check]}`}
+        aria-label={`${item.title}: ${STATUS_LABEL[check]}`}
         className={cn(
           "touch-target-dense lg:h-8 lg:w-8 rounded-full border shrink-0",
           STATUS_CLASS[check],
@@ -176,13 +178,13 @@ export function PathTableRow({
           </div>
         </div>
         {item.description && <p className="text-xs text-muted-foreground">{item.description}</p>}
-        {item.solved_elsewhere && (
-          <Badge className="mt-1 w-fit" variant="outline">{PATH_SOLVED_ELSEWHERE.badge}</Badge>
+        {tracked && !BINARY_STATUSES.has(item.status) && (
+          <Badge className="mt-1 w-fit" variant="outline">{PROGRESS_STATUS_LABEL[item.status]}</Badge>
         )}
         {(typeof item.day_offset === "number" || item.cue_text) && (
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             {typeof item.day_offset === "number" && <Badge variant="outline">Day {item.day_offset + 1}</Badge>}
-            {item.due_on && item.status !== "done" && today && <span>{dueLabel(item.due_on, today)}</span>}
+            {item.due_on && !isDone(item.status) && today && <span>{dueLabel(item.due_on, today)}</span>}
             {item.cue_text && <span className="min-w-0 break-words">{item.cue_text}</span>}
           </div>
         )}

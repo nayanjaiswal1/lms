@@ -1,7 +1,7 @@
 -- LeetCode 150 Roadmap path fixture — 90-day plan (problems, review days, mocks)
 -- generated from Downloads/Copy of LeetCode_150_Roadmap.xlsx.
 -- System path (is_system = true): users subscribe or fork it, see docs/paths.md.
--- topic_tag = problem slug (overlap key), category = pattern; the day lives in metadata.
+-- topic_key = problem slug (overlap key), category = pattern; the day lives in metadata.
 -- Safe to re-run: items are keyed by
 -- deterministic id and upserted, so user progress rows are never orphaned.
 
@@ -17,7 +17,7 @@ BEGIN
     category = EXCLUDED.category, is_public = true, updated_at = now()
   RETURNING id INTO v_path_id;
 
-  INSERT INTO path_items (id, path_id, title, topic_tag, category, difficulty, external_url, order_index, metadata)
+  INSERT INTO path_items (id, path_id, title, topic_key, category, difficulty, external_url, order_index, metadata)
   VALUES
   ('47df551d-a002-5da2-9d2c-6d096c6524ec', v_path_id, 'Contains Duplicate', 'contains-duplicate', 'Arrays', 'easy', 'https://leetcode.com/problems/contains-duplicate/', 0, '{"day": 1}'::jsonb),
   ('fbf62a0d-006e-583d-bd73-4933ab9b6a96', v_path_id, 'Product of Array Except Self', 'product-of-array-except-self', 'Arrays', 'medium', 'https://leetcode.com/problems/product-of-array-except-self/', 1, '{"day": 1}'::jsonb),
@@ -182,7 +182,7 @@ BEGIN
   ('9753ec8d-f579-5b6c-be34-a129afa1425e', v_path_id, 'Sum of Two Integers', 'sum-of-two-integers', 'Bit Manipulation', 'medium', 'https://leetcode.com/problems/sum-of-two-integers/', 160, '{"day": 88}'::jsonb),
   ('eea5e056-8257-5949-a8f4-f0cca7834dfc', v_path_id, 'Reverse Integer (then redo your 5 weakest problems)', 'reverse-integer', 'Bit Manipulation', 'medium', 'https://leetcode.com/problems/reverse-integer/', 161, '{"day": 89}'::jsonb),
   ('50be48ae-98e7-565e-a34d-70d5b8a05ed3', v_path_id, 'Final Mock: 2 random Mediums + 1 Hard, 45 min each', 'final-mock-2-random-mediums-1-hard-45-min-each', 'Mock', NULL, NULL, 162, '{"day": 90}'::jsonb)
-  ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, topic_tag = EXCLUDED.topic_tag,
+  ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, topic_key = EXCLUDED.topic_key,
     category = EXCLUDED.category, difficulty = EXCLUDED.difficulty,
     external_url = EXCLUDED.external_url, order_index = EXCLUDED.order_index,
     metadata = EXCLUDED.metadata;

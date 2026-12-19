@@ -79,7 +79,7 @@ func (s *Service) PlaceMistake(ctx context.Context, userID string, m Mistake) (c
 		err = s.pool.QueryRow(ctx, `
 			SELECT i.title, COALESCE(p.category, '')
 			  FROM path_items i JOIN paths p ON p.id = i.path_id
-			 WHERE i.topic_tag = $2 AND p.deleted_at IS NULL
+			 WHERE i.topic_key = $2 AND p.deleted_at IS NULL
 			   AND (p.is_system OR p.created_by = $1
 			        OR EXISTS (SELECT 1 FROM user_paths u WHERE u.path_id = p.id AND u.user_id = $1))
 			 ORDER BY (COALESCE(p.category, '') = ''), i.created_at, i.id

@@ -1,12 +1,16 @@
 import { z } from "zod";
 import type { ProgressOp, ProgressUpdate } from "@/lib/paths/progress-ops";
 import type { PathItem } from "@/lib/server/paths";
+import { PROGRESS_STATUSES, isOpen, type ProgressStatus } from "@/lib/paths/status";
 
 const FORMAT_VERSION = 1;
+const LEGACY_STATUSES = ["todo", "done", "revisit"] as const;
+type LegacyStatus = (typeof LEGACY_STATUSES)[number];
+const LEGACY_MAP: Record<LegacyStatus, ProgressStatus> = { todo: "new", done: "known", revisit: "gap" };
 
 const entrySchema = z.object({
   topic_tag: z.string().min(1),
-  status: z.enum(["todo", "done", "revisit"]),
+  status: z.enum([...PROGRESS_STATUSES, ...LEGACY_STATUSES]).transform((s) => LEGACY_MAP[s as LegacyStatus] ?? (s as ProgressStatus)),
   is_starred: z.boolean(),
   no_revision: z.boolean(),
   revision_at: z.string().nullable(),
@@ -50,9 +54,9 @@ export function parseExport(text: string, sheetTags: ReadonlySet<string>): { upd
   for (const e of parsed.data.items) {
     if (!sheetTags.has(e.topic_tag)) continue;
     const reviews = [...e.reviews].sort();
-    if (e.status === "todo" && !e.is_starred && reviews.length === 0) continue;
+    if (isOpen(e.status) && !e.is_starred && reviews.length === 0) continue;
     const ops: ProgressOp[] = [{ type: "status", status: e.status }];
-    if (e.status !== "todo") {
+    if (!isOpen(e.status)) {
       ops.push({ type: "review_reset" }, ...reviews.map((reviewed_at): ProgressOp => ({ type: "review_add", reviewed_at })));
       if (e.no_revision) ops.push({ type: "no_revision", no_revision: true });
       else if (e.revision_at) ops.push({ type: "revision_at", revision_at: e.revision_at });

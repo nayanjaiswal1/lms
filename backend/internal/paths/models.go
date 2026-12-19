@@ -119,25 +119,25 @@ type UpdatePathRequest struct {
 }
 
 type PathItem struct {
-	ID              string          `json:"id"`
-	PathID          string          `json:"path_id"`
-	Title           string          `json:"title"`
-	TopicTag        string          `json:"topic_tag"`
-	Category        *string         `json:"category,omitempty"`
-	Difficulty      *string         `json:"difficulty,omitempty"`
-	ExternalURL     *string         `json:"external_url,omitempty"`
-	OrderIndex      int             `json:"order_index"`
-	Metadata        json.RawMessage `json:"metadata,omitempty"`
-	Status          string          `json:"status"`
-	SolvedAt        *time.Time      `json:"solved_at,omitempty"`
-	RevisionAt      *time.Time      `json:"revision_at,omitempty"`
-	ReviewCount     int             `json:"review_count"`
-	Reviews         []time.Time     `json:"reviews"`
-	Notes           json.RawMessage `json:"notes"`
-	IsStarred       bool            `json:"is_starred"`
-	NoRevision      bool            `json:"no_revision"`
-	SolvedElsewhere bool            `json:"solved_elsewhere"`
-	CreatedAt       time.Time       `json:"created_at"`
+	ID          string          `json:"id"`
+	PathID      string          `json:"path_id"`
+	Title       string          `json:"title"`
+	TopicTag    string          `json:"topic_tag"`
+	Category    *string         `json:"category,omitempty"`
+	Difficulty  *string         `json:"difficulty,omitempty"`
+	ExternalURL *string         `json:"external_url,omitempty"`
+	OrderIndex  int             `json:"order_index"`
+	Metadata    json.RawMessage `json:"metadata,omitempty"`
+	Status      string          `json:"status"`
+	SolvedAt    *time.Time      `json:"solved_at,omitempty"`
+	RevisionAt  *time.Time      `json:"revision_at,omitempty"`
+	ReviewCount int             `json:"review_count"`
+	Reviews     []time.Time     `json:"reviews"`
+	Notes       json.RawMessage `json:"notes"`
+	IsStarred   bool            `json:"is_starred"`
+	NoRevision  bool            `json:"no_revision"`
+	Subject     string          `json:"subject,omitempty"`
+	CreatedAt   time.Time       `json:"created_at"`
 
 	GroupPath        []string `json:"group_path"`
 	Description      *string  `json:"description,omitempty"`
