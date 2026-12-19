@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.11.0](https://github.com/nayanjaiswal1/lms/compare/v0.10.0...v0.11.0) (2026-12-19)
+
+
+### Features
+
+* **courses:** predict-the-output practice in the Revision tab ([#792](https://github.com/nayanjaiswal1/lms/issues/792)) ([64caab3](https://github.com/nayanjaiswal1/lms/commit/64caab387f1eb6241b9f8ccef3482bc1129b4b9f))
+* **db:** drop the pre-merge topic tables and notes columns (paths-notebook merge phase 5) ([#791](https://github.com/nayanjaiswal1/lms/issues/791)) ([41daaa7](https://github.com/nayanjaiswal1/lms/commit/41daaa78a087f82762b34b87e9a90937fc20ea4b))
+* **learning:** VS Code-style notebook shell, one search, editor tabs ([#790](https://github.com/nayanjaiswal1/lms/issues/790)) ([2754b89](https://github.com/nayanjaiswal1/lms/commit/2754b8989401cfd20cf8f0c1d6fac7220bf9bc67))
+* merge paths and notebook into one topic model ([#789](https://github.com/nayanjaiswal1/lms/issues/789)) ([fafe94f](https://github.com/nayanjaiswal1/lms/commit/fafe94f912ccd6660140a180d950961fab478498))
+* **rbac:** switch to acting as one of your roles (role_switch flag) ([#783](https://github.com/nayanjaiswal1/lms/issues/783)) ([f6adca1](https://github.com/nayanjaiswal1/lms/commit/f6adca16ae6259fed0f6d2bf5a2afee344e1a06a))
+
+
+### Bug Fixes
+
+* **frontend:** restore [@modal](https://github.com/modal) routes moved by mistake in [#782](https://github.com/nayanjaiswal1/lms/issues/782) ([#784](https://github.com/nayanjaiswal1/lms/issues/784)) ([f46e1cd](https://github.com/nayanjaiswal1/lms/commit/f46e1cd857d73823b84e18a971e7419dbf2551e6))
+* **frontend:** scope the [@modal](https://github.com/modal) slot to learning so auth and public pages resolve ([#788](https://github.com/nayanjaiswal1/lms/issues/788)) ([b8f8cdb](https://github.com/nayanjaiswal1/lms/commit/b8f8cdbfcc4d600926142d4427b9b1afd6ab962e))
+
 ## [0.10.0](https://github.com/nayanjaiswal1/lms/compare/v0.9.0...v0.10.0) (2026-12-18)
 
 
