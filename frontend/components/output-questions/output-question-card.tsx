@@ -125,22 +125,22 @@ export function OutputQuestionCard({ index, question: q, verdict, onEdit }: Outp
       )}
 
       {verdict && (
-        <output className="flex flex-wrap items-start gap-x-2 gap-y-1 text-xs" id={`oq-verdict-${q.id}`}>
+        <output className="flex flex-col gap-1 text-xs" id={`oq-verdict-${q.id}`}>
           <span className={cn("flex items-center gap-1 font-semibold", verdict === "correct" ? "text-success" : "text-destructive")}>
             {verdict === "correct" ? <Check aria-hidden className="h-3.5 w-3.5" /> : <X aria-hidden className="h-3.5 w-3.5" />}
             {verdict === "correct" ? "Correct" : "Expected"}
           </span>
-          {verdict === "wrong" && <pre className="min-w-0 flex-1 overflow-x-auto rounded-sm bg-muted px-2 py-1 font-mono text-xs">{q.expected_output}</pre>}
+          {verdict === "wrong" && <pre className="overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">{q.expected_output}</pre>}
         </output>
       )}
 
       {verdict && actual !== null && (
-        <output className="flex flex-wrap items-start gap-x-2 gap-y-1 text-xs">
+        <output className="flex flex-col gap-1 text-xs">
           <span className="flex items-center gap-1 font-semibold text-muted-foreground">
             <Play aria-hidden className="h-3.5 w-3.5" />
             Ran
           </span>
-          <pre className="min-w-0 flex-1 overflow-x-auto rounded-sm bg-terminal px-2 py-1 font-mono text-xs text-terminal-foreground">{actual}</pre>
+          <pre className="overflow-x-auto rounded-md bg-terminal px-3 py-2 font-mono text-xs text-terminal-foreground">{actual}</pre>
         </output>
       )}
 
