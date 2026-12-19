@@ -42,7 +42,6 @@ const (
 	HandlerKnowledgeBackfill     = "knowledge.backfill"
 	HandlerKnowledgePatterns     = "knowledge.patterns"
 	HandlerMistakeLabelsBackfill = "mistakes.labels_backfill"
-	HandlerTopicNotesBackfill    = "topics.notes_backfill"
 
 	HandlerWeeklyRecap     = "weekly_recap.fanout"
 	HandlerWeeklyRecapUser = "weekly_recap.user"

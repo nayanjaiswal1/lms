@@ -155,21 +155,10 @@ func SaveNote(ctx context.Context, db DB, userID, key, pathID, body string) erro
 		}
 		return nil
 	}
-	return writeNote(ctx, db, userID, key, pathID, body, true)
+	return writeNote(ctx, db, userID, key, pathID, body)
 }
 
-func AddNoteIfAbsent(ctx context.Context, db DB, userID, key, pathID, body string) error {
-	if strings.TrimSpace(body) == "" {
-		return nil
-	}
-	return writeNote(ctx, db, userID, key, pathID, strings.TrimSpace(body), false)
-}
-
-func writeNote(ctx context.Context, db DB, userID, key, pathID, body string, overwrite bool) error {
-	conflict := `DO NOTHING`
-	if overwrite {
-		conflict = `DO UPDATE SET body = EXCLUDED.body, path_id = COALESCE(concept_sections.path_id, EXCLUDED.path_id), updated_at = now()`
-	}
+func writeNote(ctx context.Context, db DB, userID, key, pathID, body string) error {
 	var subject string
 	if err := db.QueryRow(ctx,
 		`WITH home AS (
@@ -189,7 +178,7 @@ func writeNote(ctx context.Context, db DB, userID, key, pathID, body string, ove
 		          (SELECT COALESCE(max(position) + 1, 0) FROM concept_sections WHERE user_id = $1 AND concept_key = $2),
 		          (SELECT path_id FROM home)
 		     FROM subj s
-		   ON CONFLICT (user_id, concept_key, fingerprint) `+conflict+`
+		   ON CONFLICT (user_id, concept_key, fingerprint) DO UPDATE SET body = EXCLUDED.body, path_id = COALESCE(concept_sections.path_id, EXCLUDED.path_id), updated_at = now()
 		 )
 		 SELECT subject FROM subj`,
 		userID, key, body, pathID).Scan(&subject); err != nil {
