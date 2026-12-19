@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { CopyButton } from "@nayanjaiswal1/kit/ui/copy-button";
 import { askClaudePrompt, DueBadge, HiddenAnswer, ImportanceBadge, StatusBadge, topicHref } from "@/components/questions/bits";
+import { QuestionDocument } from "@/components/questions/question-document";
 import { GenerateAnswerButton, NotesEditor, PracticeForm, StarButton } from "@/components/questions/question-controls";
 import type { QuestionDetail as Detail } from "@/lib/questions/types";
 import { isDue } from "@/lib/questions/types";
@@ -13,7 +14,7 @@ function day(iso: string | null) {
   return iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—";
 }
 
-export function QuestionDetail({ q, access }: { q: Detail; access: { ai: boolean; knowledge: boolean } }) {
+export function QuestionDetail({ q, access, flat = false }: { q: Detail; access: { ai: boolean; knowledge: boolean }; flat?: boolean }) {
   const due = isDue(q);
 
   return (
@@ -32,7 +33,7 @@ export function QuestionDetail({ q, access }: { q: Detail; access: { ai: boolean
         </nav>
         {/* Phones: the title gets the full width, actions sit below it. */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-          <h1 className="page-title min-w-0 text-pretty">{q.title}</h1>
+          {flat ? <span /> : <h1 className="page-title min-w-0 text-pretty">{q.title}</h1>}
           <div className="flex shrink-0 items-center gap-2">
             <StarButton id={q.id} starred={q.starred} />
             <CopyButton label="Ask Claude" value={askClaudePrompt(q)} />
@@ -48,10 +49,13 @@ export function QuestionDetail({ q, access }: { q: Detail; access: { ai: boolean
         </p>
       </header>
 
-      <section aria-label="Practice">
+      {flat && <QuestionDocument q={q} />}
+
+      <section aria-label="Practice" className={flat ? "border-t pt-6" : undefined}>
         <PracticeForm ai={access.ai} id={q.id} />
       </section>
 
+      {!flat && (
       <section aria-labelledby="ans" className="flex flex-col gap-4">
         <h2 className="section-title" id="ans">Answer</h2>
         {q.answer ? (
@@ -63,6 +67,7 @@ export function QuestionDetail({ q, access }: { q: Detail; access: { ai: boolean
           </div>
         )}
       </section>
+      )}
 
       <section aria-labelledby="att" className="flex flex-col gap-3 border-t pt-6">
         <h2 className="section-title" id="att">Attempts</h2>
@@ -86,10 +91,12 @@ export function QuestionDetail({ q, access }: { q: Detail; access: { ai: boolean
         )}
       </section>
 
+      {!flat && (
       <section aria-labelledby="notes" className="flex flex-col gap-3 border-t pt-6">
         <h2 className="section-title" id="notes">Notes</h2>
         <NotesEditor id={q.id} notes={q.notes} />
       </section>
+      )}
 
       {q.related.length > 0 && (
         <section aria-labelledby="rel" className="flex flex-col gap-2 border-t pt-6">

@@ -71,7 +71,7 @@ export const FEATURE_META: Record<Feature, { label: string; description: string 
   certificates:     { label: 'Certificates',        description: 'Verifiable completion certificates' },
   ai_features:      { label: 'AI Features',         description: 'AI-generated curriculum, quizzes, and revision plans' },
   mentors:          { label: 'Mentors',             description: 'Mentor assignment and chat' },
-  knowledge_memory: { label: 'Knowledge Memory',  description: 'Per-point learning memory: what the student knows, due reviews and the AI connector session plan. Off by default' },
+  knowledge_memory: { label: 'Knowledge Memory',  description: 'Per-point learning memory: what the student knows, due reviews and the AI connector session plan' },
   wiki:             { label: 'Wiki',                description: 'Collaborative org knowledge base' },
   system_design:    { label: 'System Design',       description: 'Drag-and-drop architecture canvas' },
   interview_board:  { label: 'Interview Board',     description: 'Live coding interviews with real-time shared editor' },

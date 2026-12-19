@@ -5,21 +5,22 @@ import { Target } from "lucide-react";
 import { NotebookViewSwitch } from "@/components/learning/notebook/notebook-view-switch";
 import { RouteTabs } from "@/components/layout/route-tabs";
 import { ReopenModal } from "./_components/reopen-modal";
-import { HideOn } from "./_components/hide-on";
 import { LearningActions } from "./_components/learning-actions";
+import { EditorTabs } from "@/components/learning/notebook/editor-tabs";
 import { ActivityBar } from "@/components/learning/notebook/activity-bar";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { learningAccess } from "@/lib/server/questions";
 import { getMyPermissions } from "@/lib/server/permissions";
+import { getCurrentUser } from "@/lib/server/auth";
 import { NotebookSidebar } from "@/components/learning/notebook/notebook-sidebar";
 import { getConcepts, getNotebookPrefs } from "@/lib/server/concepts";
 
 export const metadata: Metadata = { title: "My learning" };
 
 export default async function LearningLayout({ children }: { children: React.ReactNode }) {
-  const [access, perms] = await Promise.all([learningAccess(), getMyPermissions()]);
+  const [access, perms, user] = await Promise.all([learningAccess(), getMyPermissions(), getCurrentUser()]);
   const [concepts, prefs] = access.knowledge ? await Promise.all([getConcepts(), getNotebookPrefs()]) : [null, null];
   const canRevise = perms.includes(PERMISSIONS.CONTENT.SRS);
   const tabs = [
@@ -64,7 +65,7 @@ export default async function LearningLayout({ children }: { children: React.Rea
       <Suspense>
         <ReopenModal />
       </Suspense>
-      {explorer ? <HideOn path={ROUTES.LEARNING_SUBJECTS}>{header}</HideOn> : header}
+      {!explorer && header}
       {children}
     </>
   );
@@ -74,12 +75,17 @@ export default async function LearningLayout({ children }: { children: React.Rea
       <aside className="mb-6 flex min-w-0 flex-col lg:w-80 lg:shrink-0 lg:sticky lg:top-[calc(var(--header-height)+env(safe-area-inset-top))] lg:mb-0 lg:h-[calc(100dvh-var(--header-height)-env(safe-area-inset-top))] lg:self-start">
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <Suspense>
-            <ActivityBar canRevise={canRevise} />
+            <ActivityBar canRevise={canRevise} user={user} />
           </Suspense>
           <div className="min-h-0 min-w-0 flex-1">{explorer}</div>
         </div>
       </aside>
-      <div className="min-w-0 lg:flex-1 lg:py-8 lg:pl-8">{page}</div>
+      <div className="min-w-0 lg:flex-1 lg:py-8 lg:pl-8">
+        <Suspense>
+          <EditorTabs />
+        </Suspense>
+        {page}
+      </div>
     </div>
   );
 }

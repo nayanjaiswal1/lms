@@ -2,6 +2,7 @@ package features
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -26,6 +27,7 @@ func (h *Handler) GetMyFeatures(w http.ResponseWriter, r *http.Request) {
 
 	cfg, err := h.service.Resolve(r.Context(), claims.UserID, claims.OrgID)
 	if err != nil {
+		slog.Error("features: resolve", "user_id", claims.UserID, "org_id", claims.OrgID, "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not resolve features.")
 		return
 	}

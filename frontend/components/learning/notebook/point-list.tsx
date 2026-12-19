@@ -51,23 +51,21 @@ export function PointList({ points }: { points: KnowledgePoint[] }) {
     );
   }
   return (
-    <ul className="flex flex-col gap-2" onBlur={() => void saver.flush()}>
+    <ul className="flex flex-col divide-y divide-border/60" onBlur={() => void saver.flush()}>
       {points.map((p) => {
         const id = pointId(p);
         const view = { ...p, ...shown[id] };
         const target = { concept: p.concept_key, point: p.point_key };
+        const act = (label: string, icon: React.ReactNode, onClick: () => void) => (
+          <Button aria-label={label} className="h-7 min-h-0 w-7 min-w-0 p-0" onClick={onClick} size="icon" title={label} type="button" variant="ghost">
+            {icon}
+          </Button>
+        );
         return (
-          <li className="card-base flex flex-col gap-2 p-3" key={id}>
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="break-words font-medium">{p.question_id ? <Link className="hover:text-primary hover:underline" href={ROUTES.learningQuestion(p.question_id)}>{view.label}</Link> : view.label}</p>
-                <p className="truncate text-xs text-muted-foreground">{p.cluster_key} · {p.hits} right, {p.misses} wrong</p>
-              </div>
-              <Badge className={BADGE[view.status] ?? "badge-muted"}>{view.status}</Badge>
-            </div>
+          <li className="group flex items-center gap-3 rounded-md px-2 py-2 hover:bg-muted/60 focus-within:bg-muted/60" key={id}>
             {renaming === id ? (
               <form
-                className="flex gap-2"
+                className="flex min-w-0 flex-1 gap-2"
                 onSubmit={(ev) => {
                   ev.preventDefault();
                   const raw = new FormData(ev.currentTarget).get("label");
@@ -76,20 +74,25 @@ export function PointList({ points }: { points: KnowledgePoint[] }) {
                   setRenaming(null);
                 }}
               >
-                <Input aria-label="New name" autoComplete="off" defaultValue={view.label} maxLength={200} name="label" />
+                <Input aria-label="New name" autoComplete="off" className="h-8" defaultValue={view.label} maxLength={200} name="label" />
                 <Button size="sm" type="submit">Save</Button>
               </form>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={() => edit(p, { ...target, op: "known" })}><CircleCheck aria-hidden className="size-4" />I know this</Button>
-                <Button size="sm" variant="outline" onClick={() => edit(p, { ...target, op: "reset" })}><RotateCcw aria-hidden className="size-4" />Start over</Button>
-                {view.status === "suppressed" ? (
-                  <Button size="sm" variant="outline" onClick={() => edit(p, { ...target, op: "reset" })}><Undo2 aria-hidden className="size-4" />Bring back</Button>
-                ) : (
-                  <Button size="sm" variant="outline" onClick={() => edit(p, { ...target, op: "suppress" })}><EyeOff aria-hidden className="size-4" />Hide</Button>
-                )}
-                <Button size="sm" variant="ghost" onClick={() => setRenaming(id)}><Pencil aria-hidden className="size-4" />Rename</Button>
-              </div>
+              <>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{p.question_id ? <Link className="hover:text-primary hover:underline" href={ROUTES.learningQuestion(p.question_id)}>{view.label}</Link> : view.label}</p>
+                  <p className="truncate text-xs text-muted-foreground">{p.cluster_key} · {p.hits} right, {p.misses} wrong</p>
+                </div>
+                <span className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 max-lg:opacity-100">
+                  {act("I know this", <CircleCheck aria-hidden className="size-4" />, () => edit(p, { ...target, op: "known" }))}
+                  {act("Start over", <RotateCcw aria-hidden className="size-4" />, () => edit(p, { ...target, op: "reset" }))}
+                  {view.status === "suppressed"
+                    ? act("Bring back", <Undo2 aria-hidden className="size-4" />, () => edit(p, { ...target, op: "reset" }))
+                    : act("Hide", <EyeOff aria-hidden className="size-4" />, () => edit(p, { ...target, op: "suppress" }))}
+                  {act("Rename", <Pencil aria-hidden className="size-4" />, () => setRenaming(id))}
+                </span>
+                <Badge className={BADGE[view.status] ?? "badge-muted"}>{view.status}</Badge>
+              </>
             )}
           </li>
         );

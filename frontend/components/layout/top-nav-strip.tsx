@@ -19,7 +19,7 @@ import type { AuthUser } from "@/lib/server/auth";
 
 type Item = NavGroup["items"][number];
 
-export function TopNavStrip({ user, children }: { user: AuthUser | null; children?: ReactNode }) {
+export function TopNavStrip({ user, children, vscode = false }: { user: AuthUser | null; children?: ReactNode; vscode?: boolean }) {
   const pathname = usePathname();
   const main = useVisibleNavGroups();
   const learnSections = useVisibleNavGroups(LEARN_HUB_GROUPS);
@@ -43,11 +43,12 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
   );
 
   return (
-    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
-      <div className="flex min-w-0 items-center gap-4">
+    <div className={cn("grid min-w-0 flex-1 items-center", vscode ? "grid-cols-[3.25rem_minmax(0,1fr)_auto_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4")}>
+      <div className={cn("flex min-w-0 items-center gap-4", vscode && "justify-center")}>
       <Link aria-label="Go to dashboard" className="shrink-0" href={ROUTES.DASHBOARD}>
-        <BrandMark showName />
+        <BrandMark showName={!vscode} />
       </Link>
+      {!vscode && (
       <nav aria-label="Main navigation" className="shrink-0">
         <ul className="flex items-center gap-1">
           {/* The logo opens the dashboard, so it needs no pill. */}
@@ -60,9 +61,11 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
           {links.filter((i) => i.href !== ROUTES.DASHBOARD).map(pill)}
         </ul>
       </nav>
+      )}
       </div>
-      <div className="flex min-w-0 justify-center">
-        <TopNavFinder allItems={allItems} onPath={onPath} sections={learn?.sections ?? [{ items: allItems }]} />
+      {vscode && <span aria-hidden />}
+      <div className={cn("flex min-w-0 justify-center", vscode && "w-[min(40vw,36rem)]")}>
+        <TopNavFinder allItems={allItems} onPath={onPath} sections={learn?.sections ?? [{ items: allItems }]} vscode={vscode} />
       </div>
       <div className="flex min-w-0 items-center justify-end gap-3">
         {user && <NotificationBell />}

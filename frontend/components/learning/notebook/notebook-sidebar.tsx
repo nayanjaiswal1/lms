@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FilePlus, FolderPlus, ListTree, MessageSquarePlus, Tags } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { NotebookRowMenu, restructure } from "@/components/learning/notebook/notebook-row-menu";
@@ -24,8 +24,10 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
   const [dialog, setDialog] = useState<"page" | "folder" | "question" | null>(null);
   const { group, change } = useNotebookPrefs(saved);
   const search = useSearchParams();
+  const pathname = usePathname();
+  const openPage = pathname.startsWith(`${ROUTES.LEARNING_SUBJECTS}/`) ? decodeURIComponent(pathname.split("/").pop() ?? "") : "";
   const timeline = search.get("view") === "timeline";
-  const activeConcept = search.get(timeline ? "subcategory" : "topic") ?? "";
+  const activeConcept = openPage || (search.get(timeline ? "subcategory" : "topic") ?? "");
   const activeSubject = search.get(timeline ? "category" : "subject") ?? "";
   const groups = groupConcepts(concepts, group, "");
   const bySubject = group === "subject";
@@ -61,7 +63,7 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
     items: g.items.map((c) => ({
       id: c.concept,
       label: c.concept,
-      href: link(c.subject, c.concept),
+      href: ROUTES.learningConcept(c.subject, c.concept),
       active: c.concept === activeConcept,
       badge: c.due_count > 0 ? c.due_count : undefined,
       badgeTitle: `${c.due_count} due`,

@@ -3,6 +3,7 @@
 import { Fragment, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronRight, ChevronsUpDown, Search } from "lucide-react";
+import { FindToggles } from "@/components/layout/find-toggles";
 import { TopNavCrumbs } from "@/components/layout/top-nav-crumbs";
 import { findPageSearch } from "@/components/layout/top-bar";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -27,6 +28,7 @@ interface TopNavFinderProps {
   sections: NavGroup[];
   allItems: Item[];
   onPath: (item: Item) => boolean;
+  vscode?: boolean;
 }
 
 interface SearchState {
@@ -57,7 +59,7 @@ function tipSeen(): boolean {
 const isFinderShortcut = (e: KeyboardEvent) =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
 
-export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) {
+export function TopNavFinder({ sections, allItems, onPath, vscode = false }: TopNavFinderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const trailCrumbs = useBreadcrumbTrail(pathname);
@@ -188,25 +190,26 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
     } else router.push(href);
   };
 
+  const toggles = vscode && Boolean(pageSearch) && pathname === "/learning/subjects";
   const placeholder = inside ? `Search in ${inside.label}…` : (pageSearch?.placeholder ?? PLACEHOLDER);
 
   return (
     <Popover onOpenChange={onOpenChange} open={open}>
       <Command
-        className="relative h-auto w-64 max-w-full overflow-visible bg-transparent lg:w-96 xl:w-120"
+        className={cn("relative h-auto max-w-full overflow-visible bg-transparent", vscode ? "w-full" : "w-64 lg:w-96 xl:w-120")}
         onValueChange={(href) => setSearch((s) => ({ ...s, picked: href }))}
         shouldFilter={false}
         value={selected}
       >
         <PopoverAnchor asChild>
           <div className="relative" ref={anchorRef}>
-            <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+            <Search aria-hidden className={cn("pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted-foreground", vscode ? "left-3 h-4 w-4" : "left-3.5 h-5 w-5")} />
             <Input
               aria-keyshortcuts="Control+K"
               autoComplete="off"
               aria-label={placeholder}
               className={cn(
-                "h-11 border-border pl-10 pr-28 text-base shadow-none",
+                vscode ? "h-8 cursor-pointer rounded-md border-border bg-muted/50 px-9 text-center text-sm shadow-none" : "h-11 border-border pl-10 pr-28 text-base shadow-none",
                 "focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-offset-0",
                 open ? "bg-background" : cn("bg-muted text-transparent caret-transparent", crumbs.length > 0 && "placeholder:text-transparent"),
               )}
@@ -224,12 +227,13 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
               type="text"
               value={query}
             />
+            {toggles && <FindToggles pathname={pathname} />}
             {!open && crumbs.length > 0 && (
-              <div className="pointer-events-none absolute inset-y-0 left-10 right-24 flex items-center overflow-hidden">
+              <div className={cn("pointer-events-none absolute inset-y-0 flex items-center overflow-hidden", vscode ? cn("left-9 justify-center text-sm", toggles ? "right-24" : "right-9") : "left-10 right-24")}>
                 <TopNavCrumbs allItems={allItems} crumbs={crumbs} onMenuOpen={loadScope} onSearch={() => inputRef.current?.focus()} scope={scope} />
               </div>
             )}
-            <span className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5 text-muted-foreground">
+            <span className={cn("pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5 text-muted-foreground", vscode && "hidden")}>
               {!query && (
                 <kbd aria-hidden className="kbd">
                   {KEY_HINT}
@@ -250,8 +254,8 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
           </div>
         </PopoverAnchor>
         <PopoverContent
-          align="start"
-          className="flex max-h-(--radix-popover-content-available-height) w-96 flex-col overflow-hidden p-0 lg:w-120"
+          align={vscode ? "center" : "start"}
+          className={cn("flex max-h-(--radix-popover-content-available-height) flex-col overflow-hidden p-0", vscode ? "w-[min(92vw,40rem)] rounded-lg shadow-raised" : "w-96 lg:w-120")}
           onInteractOutside={(e) => {
             if (e.target instanceof Node && anchorRef.current?.contains(e.target)) e.preventDefault();
           }}
@@ -311,7 +315,7 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
               >
                 {group.rows.map((row) => (
                   <CommandItem
-                    className={cn("group gap-3 px-3 py-2.5", row.current && "text-foreground")}
+                    className={cn("group gap-3 px-3", vscode ? "py-1.5 text-sm" : "py-2.5", row.current && "text-foreground")}
                     key={row.href}
                     onSelect={() => openPage(row.href)}
                     value={row.href}
@@ -319,7 +323,7 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
                     <row.icon aria-hidden className={cn("h-4 w-4 shrink-0", !row.current && "text-muted-foreground")} />
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-medium">{row.label}</span>
-                      {row.description && <span className="line-clamp-2 text-xs text-muted-foreground">{row.description}</span>}
+                      {row.description && !vscode && <span className="line-clamp-2 text-xs text-muted-foreground">{row.description}</span>}
                     </span>
                     {row.current && <Check aria-hidden className="ml-auto h-4 w-4 shrink-0" />}
                     {row.object && (

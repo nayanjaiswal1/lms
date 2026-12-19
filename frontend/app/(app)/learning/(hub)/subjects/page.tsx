@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
-import { SearchBox } from "@/components/learning/notebook/search-box";
 import { redirect } from "next/navigation";
 import { PenLine, Search, SearchX } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -11,9 +9,11 @@ import { MergeDuplicatesButton } from "@/components/learning/notebook/merge-dupl
 import { getConcepts } from "@/lib/server/concepts";
 import { QuestionDetail } from "@/components/questions/question-detail";
 import { QuestionSheet } from "@/components/questions/question-sheet";
+import { OpenTab } from "@/components/learning/notebook/open-tab";
 import { FilterMenu } from "@/components/learning/notebook/filter-menu";
 import { TopicsSidebar } from "@/components/learning/notebook/topics-sidebar";
 import { DaysView } from "@/components/learning/days/days-view";
+import { findQuestions } from "@/lib/learning/find";
 import { TimelineView } from "@/components/journal/timeline-view";
 import { countDuplicateQuestions, getQuestion, getQuestionsOverview, learningAccess, listQuestions } from "@/lib/server/questions";
 import { IMPORTANCES, STATES, STATE_LABEL, isDue } from "@/lib/questions/types";
@@ -25,7 +25,7 @@ export const metadata = { title: "Notebook" };
 
 const PAGE = 50;
 
-type Params = { q?: string; topic?: string; subject?: string; state?: string; importance?: string; starred?: string; view?: string; question?: string; offset?: string; before?: string; category?: string; subcategory?: string };
+type Params = { mc?: string; ww?: string; re?: string; q?: string; topic?: string; subject?: string; state?: string; importance?: string; starred?: string; view?: string; question?: string; offset?: string; before?: string; category?: string; subcategory?: string };
 
 function href(p: Params, change: Partial<Params>) {
   const next = new URLSearchParams();
@@ -39,9 +39,6 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
   if (p.view === "days") {
     return (
       <div className="flex min-w-0 flex-col gap-4">
-        <Suspense>
-          <SearchBox label="Search notes and activity" placeholder="Search notes and activity…" />
-        </Suspense>
         <DaysView before={p.before} q={p.q} subject={p.subject} topic={p.topic} />
       </div>
     );
@@ -52,21 +49,22 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
     if (!on) redirect(`${ROUTES.LEARNING_SUBJECTS}?view=days`);
     return (
       <div className="flex min-w-0 flex-col gap-4">
-        <Suspense>
-          <SearchBox label="Search the timeline" placeholder="Search the timeline…" />
-        </Suspense>
         <TimelineView before={p.before} category={p.category} q={p.q} subcategory={p.subcategory} />
       </div>
     );
   }
   const offset = Math.max(0, Number(p.offset) || 0);
-  const [o, page, access, picked, dups] = await Promise.all([
+  const opts = { q: p.q ?? "", matchCase: p.mc === "1", wholeWord: p.ww === "1", regex: p.re === "1" };
+  const advanced = Boolean(opts.q) && (opts.matchCase || opts.wholeWord || opts.regex);
+  const [o, listed, access, picked, dups] = await Promise.all([
     getQuestionsOverview(),
-    listQuestions({ q: p.q, topic: p.topic, subject: p.subject, state: p.state, importance: p.importance, starred: p.starred, offset, limit: PAGE }),
+    listQuestions({ q: advanced ? undefined : p.q, topic: p.topic, subject: p.subject, state: p.state, importance: p.importance, starred: p.starred, offset: advanced ? 0 : offset, limit: advanced ? 500 : PAGE }),
     learningAccess(),
     p.question ? getQuestion(p.question).catch(() => null) : null,
     countDuplicateQuestions().catch(() => ({ groups: 0, extra: 0 })),
   ]);
+
+  const page = advanced ? { questions: findQuestions(listed.questions, opts), has_more: false } : listed;
 
   // A stale link (renamed or merged topic) should say so, not "No questions match".
   // Only checked when the list is empty; notebook pages count too (a folder can hold notes and no questions).
@@ -80,8 +78,17 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
     else notesOnly = !o.topics.some((t) => (p.topic ? t.concept === p.topic : t.subject === p.subject));
   }
 
+  if (access.knowledge && picked)
+    return (
+      <div className="min-w-0 max-w-3xl">
+        <OpenTab href={ROUTES.learningQuestion(picked.id)} title={picked.title} />
+        <QuestionDetail access={access} flat q={picked} />
+      </div>
+    );
+
   return (
     <div className={access.knowledge ? "min-w-0" : "grid min-w-0 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]"}>
+      {picked && <OpenTab href={ROUTES.learningQuestion(picked.id)} title={picked.title} />}
       {picked && (
         <QuestionSheet closeHref={href(p, { question: undefined })}>
           <QuestionDetail access={access} q={picked} />
@@ -92,9 +99,6 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
       <div className="flex min-w-0 flex-col gap-4">
         {/* One toolbar line (VS Code style); wraps only below lg. */}
         <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
-          <Suspense>
-            <SearchBox label="Search questions" placeholder="Search questions…" />
-          </Suspense>
           <FilterMenu
             label="Status"
             options={[
