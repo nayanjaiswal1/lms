@@ -62,7 +62,7 @@ export function NotebookSidebar({ concepts, saved }: NotebookSidebarProps) {
     open: g.items.some((c) => c.concept === activeConcept) || (bySubject && g.key === activeSubject),
     items: g.items.map((c) => ({
       id: c.concept,
-      label: c.concept,
+      label: c.label || c.concept,
       href: ROUTES.learningConcept(c.subject, c.concept),
       active: c.concept === activeConcept,
       badge: c.due_count > 0 ? c.due_count : undefined,

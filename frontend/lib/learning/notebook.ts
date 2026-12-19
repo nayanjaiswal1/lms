@@ -21,7 +21,7 @@ export const SECTION_KINDS = [
   { value: "note", label: "Note" },
 ] as const;
 export const MAX_TITLE = 120;
-export const MAX_BODY = 4000;
+export const MAX_BODY = 20000;
 export const MAX_SECTION_OPS = 100;
 
 export type SectionFields = Pick<SectionView, "kind" | "title" | "body">;

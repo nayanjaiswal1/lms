@@ -10,6 +10,7 @@ import type { KnowledgePoint, PointStatus } from "@/lib/server/knowledge";
 export interface ConceptSummary {
   subject: string;
   concept: string;
+  label: string;
   status: PointStatus;
   level: number;
   section_count: number;
@@ -65,6 +66,7 @@ interface MistakeGroup {
 
 export interface ConceptDetail {
   concept: string;
+  label: string;
   subject: string;
   status: PointStatus;
   level: number;

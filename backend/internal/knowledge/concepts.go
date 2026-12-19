@@ -67,6 +67,7 @@ type ConceptSummary struct {
 	WeakCount    int        `json:"weak_count"`
 	LastActivity *time.Time `json:"last_activity"`
 	Path         string     `json:"path"`
+	Label        string     `json:"label"`
 }
 
 type ConceptPage[T any] struct {
@@ -120,6 +121,7 @@ type MistakeGroup struct {
 
 type ConceptDetail struct {
 	Concept  string         `json:"concept"`
+	Label    string         `json:"label"`
 	Subject  string         `json:"subject"`
 	Status   Status         `json:"status"`
 	Level    int            `json:"level"`
@@ -213,7 +215,10 @@ SELECT subject, concept_key, status, level, sections, due, weak, last_activity,
                    JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = $1
                    JOIN paths p ON p.id = si.path_id AND p.deleted_at IS NULL
                   WHERE si.topic_key = c.concept_key
-                  ORDER BY up.added_at, p.id LIMIT 1), '')
+                  ORDER BY up.added_at, p.id LIMIT 1), ''),
+       COALESCE(CASE WHEN c.concept_key ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                     THEN (SELECT si.title FROM path_items si WHERE si.topic_key = c.concept_key ORDER BY si.order_index LIMIT 1) END,
+                c.concept_key)
   FROM c
  WHERE ($4 = '' OR subject = $4)
    AND ($5 = '' OR concept_key ILIKE '%' || $5 || '%' ESCAPE E'\\')
@@ -246,7 +251,7 @@ func (s *Service) Concept(ctx context.Context, userID, concept string) (ConceptD
 	if len(points) == 0 && len(sections) == 0 && len(linked) == 0 {
 		return ConceptDetail{}, ErrNotFound
 	}
-	d := ConceptDetail{Concept: concept, Status: StatusNew, Sections: sections, Points: points, Due: []PointState{}, Paths: linked}
+	d := ConceptDetail{Concept: concept, Label: conceptLabel(concept, linked), Status: StatusNew, Sections: sections, Points: points, Due: []PointState{}, Paths: linked}
 	if len(points) > 0 || len(sections) > 0 {
 		if d.Subject, err = s.repo.conceptSubject(ctx, s.pool, userID, concept); err != nil {
 			return ConceptDetail{}, err
@@ -546,4 +551,11 @@ func (s *Service) SaveNotebookPrefs(ctx context.Context, userID string, p Notebo
 		return NotebookPrefs{}, fmt.Errorf("knowledge save notebook prefs: %w", err)
 	}
 	return p, nil
+}
+
+func conceptLabel(concept string, linked []ConceptPath) string {
+	if _, err := uuid.Parse(concept); err == nil && len(linked) > 0 && linked[0].Title != "" {
+		return linked[0].Title
+	}
+	return concept
 }
