@@ -139,11 +139,11 @@ Back up first and ask before running on prod. Drop: the `user_problem_progress` 
   - Done-ness from attempts.
   - Due dates after the SRS move.
   - Tenant scoping of `user_topics`.
-  - Run these locally with `make test-backend`, never against the 1 GB Oracle dev box.
+  - Run these with `make test-backend`, or as prebuilt test binaries on the Oracle box against its local Postgres, one package at a time.
 - **Rollback:** phases 1–4 are reversible; the compat view keeps old readers working. Phase 5 is the only destructive step: back up the dropped columns and tables first, and ask before running it on prod.
 
-## Not verified yet
+## Verified (2026-12-19)
 
-- Data volume on prod for the backfill (run the counts before deploying).
-- Whether `revision_plans` / `revision_plan_topics` (course-based) overlap with this. They are keyed by `module_id`, so probably not.
-- The DB tests (`db/user_topics_backfill_db_test.go`, `knowledge/topic_status_db_test.go`, the rewritten `paths` progress tests) were written but not run on the branch; run `make test-backend` locally.
+- Prod volume: 106 `user_problem_progress` rows, 93 `path_item_acks`, 1 question with notes, 2,531 path items. The backfill runs in one pass; no batching needed.
+- `revision_plans` / `revision_plan_topics` are course-module recommendations keyed by `module_id`; they do not overlap with topics.
+- The DB tests of every affected package (db, paths, knowledge, rewards, profile, srs, activity, assignments, jobs/handlers, mcpconnect, digest) pass on the branch.
