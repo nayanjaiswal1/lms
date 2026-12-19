@@ -106,6 +106,30 @@ Both screens (path and notebook) read and write the same rows:
    - **The old CHECK constraints are replaced by one.**
 3. **Buddies share topic notes.** When `*_shares_notes` is on, a buddy sees the topic's `concept_sections` blocks whose `path_id` is the shared path. They no longer see `upp.notes`.
 
+## Status (2026-12-19, branch `feat/paths-notebook-merge`)
+
+Phases 1–4 and 6 are built. **Phase 5 (contract) is the remaining step**: no migration in this branch drops or deletes anything.
+
+- **Phase 1:** migration `004_user_topics.sql` renames `user_problem_progress` → `user_topics` (`topic_tag` → `topic_key`, `is_starred` → `starred`), adds `subject` and `updated_at`, maps `todo/done/revisit` to `new/known/gap` under one 9-value CHECK, and leaves a compat view `user_problem_progress` with the old column names. `path_items.topic_tag` → `topic_key` (index renamed). `concept_sections.kind` allows `note`.
+- **Phase 2:** migration `005_user_topics_backfill.sql` (idempotent): acks → `known`, `subject` from sections or points, topic status from points, `learning_questions.notes` → note blocks linked by `concept_links` (`ref_type='question'`). `upp.notes` (TipTap JSON) → note blocks needs the Go TipTap→markdown converter, so it runs as the one-shot job `topics.notes_backfill.v1` (`jobs/handlers/topic_notes_backfill.go`), enqueued at start-up; it never overwrites a note block that already exists.
+- **SRS merge left out.** Point due dates live in `srs_items` (`subject_type='point'`, `subject_id='concept/point'`); path revisions live in `srs_items` with `subject_type='problem'` and `subject_id` = the topic key, plus `user_topics.revision_at`. A topic-level due date has no point to move to, and the problem rows are already keyed by the same string as the topic, so they stay as they are. Revisit only if topic revisions should become point reviews.
+- **Phase 3:** package `internal/topics` owns topic state (`DoneSQL`, `SolvedSQL`, `SetState`, `SetStarred`, `SetSubject`, `SaveNote`, `SaveQuestionNote`, `SyncFromPoints`). Every reader and writer named above switched; `path_item_acks` is no longer read or written; `solved_elsewhere` is gone from the API. JSON names are unchanged (`topic_tag`, `is_starred`, `notes` as TipTap JSON).
+- **Phase 4:** status picker with the new enum and a notebook link in the path notes panel, path grouping in the notebook explorer, `note` section kind, question notes say where they live.
+
+### Phase 5 (to do, after one release with phase 3 live)
+
+Back up first and ask before running on prod. Drop: the `user_problem_progress` compat view, `path_item_acks`, `user_topics.notes`, `learning_questions.notes`. Keep `srs_items` problem rows (see above). `path_items.category` is still read (`paths/repo.go` category lists, the note's subject fallback in `topics.writeNote`), so it stays. `concept_sections.subject` is still the notebook folder, so it stays.
+
+### Decisions made while building
+
+- The concept list is still built from points and sections; `user_topics.subject` follows notebook moves and is only a fallback for path items.
+- Renaming a topic does not move its `user_topics` row.
+- Profile and rewards "solved" counts only count topics in one of the user's paths.
+- Buddy note sharing filters on the note block's `path_id` (the path it was first written from).
+- Activity "by day" path events are one per topic, not one per path.
+- Rollout: until old pods are gone, an old pod writing `todo/done/revisit` fails the new CHECK.
+- User-made path items have uuid topic keys, so their notes open a notebook topic named by that uuid.
+
 ## Risks and checks
 
 - **Data volume:** `user_problem_progress` and `path_item_acks` sizes need measuring on prod before the backfill. Batch the backfill if they are over ~100k rows.
@@ -120,8 +144,6 @@ Both screens (path and notebook) read and write the same rows:
 
 ## Not verified yet
 
-- Whether `concept_sections.kind` allows `note`: the CHECK lists `explanation`, `example`, … and may need `note` added in phase 1.
-
-- Where `learning_questions` gets its due date (`isDue` on the frontend): this decides the revision merge.
-- Whether anything still reads `path_items.category`.
+- Data volume on prod for the backfill (run the counts before deploying).
 - Whether `revision_plans` / `revision_plan_topics` (course-based) overlap with this. They are keyed by `module_id`, so probably not.
+- The DB tests (`db/user_topics_backfill_db_test.go`, `knowledge/topic_status_db_test.go`, the rewritten `paths` progress tests) were written but not run on the branch; run `make test-backend` locally.

@@ -26,6 +26,7 @@ Goal: whatever the user learns, practises or is quizzed on (in the app or throug
 3. **Repeat in `vet_questions`: warn, not reject.** Returns `{rep, last, lvl_next}`; a recorded repeat is counted.
 4. **Unit = key point under a concept**, not the whole question. Labels are named by the AI client and snapped to existing labels by trigram similarity (>= 0.6, same concept). No server LLM.
 5. **Server decides what to ask.** The AI gets a small session plan, never the history.
+6. **Attempts set the topic status too.** After every recorded attempt, `topics.SyncFromPoints` sets `user_topics.status` from the concept's points (stuck > gap > all mastered > all done → known > learning; a done topic is not pulled back to learning). Paths and the notebook show that one status (`docs/paths-notebook-merge-plan.md`).
 
 ## Rules (pure Go, `knowledge/rules.go`)
 

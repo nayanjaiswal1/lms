@@ -76,7 +76,7 @@ title, summary, ref_id, ref_type, ref_slug) row set, ordered newest first.
 
 Org scoping: module_progress/enrollments (via courses.org_id),
 assessment_attempts, and lesson_reflections all carry org_id and are
-filtered to the caller's active org. user_problem_progress (paths) and
+filtered to the caller's active org. user_topics (paths) and
 srs_items/completions have no org_id — they're per-user personal data by
 design, not per-tenant, so they appear regardless of the caller's active
 org; that is intentional, not a leak.
